@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { BREAKDOWN_COLUMNS, BREAKDOWNS, breakdownCell, hasBreakdowns, type BreakdownRow } from '../src/utils/adjustedBreakdowns';
+import { formatMetricValue } from '../src/utils/misc';
 
 // 'cfb-adjusted-breakdowns': the team-season page's Adjusted Breakdowns table, on real 2025 rows of the
 // cfb_adjusted_breakdowns release (fixtures/README.md: adjusted-breakdowns-2025.json).
@@ -58,6 +59,23 @@ describe('the AdjustedBreakdownsTable', () => {
         expect((body.match(/data-tier="raw"/g) ?? []).length).toBe(15);
         // explosive rate (offense only) and EPA/success (defense only) each leave one blank cell
         expect((body.match(/not published/g) ?? []).length).toBe(4);
+    });
+
+    test('each cell carries its own breakdown and side', async () => {
+        const row = rowOf(INDIANA);
+        const html = await render(row);
+        const rows = html.slice(html.indexOf('<tbody>'), html.indexOf('</tbody>')).split('<tr').slice(1);
+        expect(rows).toHaveLength(BREAKDOWNS.length);
+        BREAKDOWNS.forEach((b, i) => {
+            const cells = rows[i].split('<td').slice(2); // the label cell first
+            (['off', 'def'] as const).forEach((side, j) => {
+                if (!b.sides.includes(side)) return expect(cells[j]).toContain('not published');
+                const v = row[`${b.key}_${side}_shrunk`];
+                const shown = formatMetricValue(v, b.format);
+                expect(cells[j], `${b.key} ${side}`).toContain(shown);
+                expect(cells[j], `${b.key} ${side}`).toContain(`#${row[`${b.key}_${side}_rank`]}`);
+            });
+        });
     });
 
     test('a published side the team is not rated in is a dash, not a blank', async () => {
