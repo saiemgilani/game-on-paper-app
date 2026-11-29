@@ -51,6 +51,9 @@ describe('the AdjustedBreakdownsTable', () => {
     test('one row per breakdown; shrunk values with rank and tier; blank where a side is not published', async () => {
         const html = await render(rowOf(INDIANA));
         expect(html).toContain('id="adjusted-breakdowns"');
+        // its own play pool, not the page's "not adjusted" sentence
+        expect(html).toContain('garbage time dropped by score margin');
+        expect(html).not.toContain('Not adjusted for opponent');
         const body = html.slice(html.indexOf('<tbody>'), html.indexOf('</tbody>'));
         expect((body.match(/<tr/g) ?? []).length).toBe(BREAKDOWNS.length);
         expect(body).toContain('0.25'); // Indiana's shrunk offensive EPA/play, 0.249

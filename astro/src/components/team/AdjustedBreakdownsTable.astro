@@ -13,13 +13,15 @@ interface Props {
 
 const { row, summary } = Astro.props;
 const teamCount = teamCountOf(summary ?? null, Astro.locals.league ?? DEFAULT_LEAGUE);
+// replaces the page's pool sentence, which says the season tables are not adjusted: these are
+const POOL_NOTE = 'FBS vs FBS passes and rushes, garbage time dropped by score margin; the whole season, postseason included.';
 const caption = 'Each value is shrunk toward the national average by its number of plays, so a small sample cannot rank '
     + 'first on luck. A: adjusted for the opponents faced. R: raw, where adjusting for opponents did not make the number '
     + 'more consistent within a season (checked on 2014-2023). Defense values are what the defense allowed; rank 1 is '
     + 'best. A blank cell is not published for that side; a dash means too few games to rate.';
 ---
 
-<TeamPlayerTable id="adjusted-breakdowns" title="Adjusted Breakdowns" show={true} caption={caption}>
+<TeamPlayerTable id="adjusted-breakdowns" title="Adjusted Breakdowns" show={true} caption={caption} note={POOL_NOTE}>
     <Fragment slot="subtitle">EPA/play and success rate by play type, down and half, from SportsDataverse.</Fragment>
     <Fragment slot="header">
         <th scope="col" rowspan="1" colspan="1"><span class="visually-hidden">Breakdown</span></th>
