@@ -7,6 +7,7 @@ vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/adjusted-breakdowns-2025.json', import.meta.url), 'utf8'));
 
 const reads: unknown[][] = [];
+let answer: () => unknown = () => fixture.rows.filter((r: any) => r.team_id === 84);
 vi.mock('../src/utils/telemetry', async (orig) => ({
     ...(await orig<typeof import('../src/utils/telemetry')>()),
     wrappedFetch: async () => new Response('{"data":[]}', { status: 200 }),
@@ -20,7 +21,7 @@ vi.mock('../src/resources/sdv', async (orig) => ({
     retrieveTeamTendencies: async () => [],
     retrieveTeamAdjustmentLedger: async () => [],
     retrieveTeamPassPlays: async () => ({ off: [], def: [] }),
-    retrieveTeamAdjustedBreakdowns: async (...a: unknown[]) => { reads.push(a); return fixture.rows.filter((r: any) => r.team_id === 84); },
+    retrieveTeamAdjustedBreakdowns: async (...a: unknown[]) => { reads.push(a); return answer(); },
 }));
 vi.mock('../src/resources/espn', async (orig) => ({
     ...(await orig<typeof import('../src/resources/espn')>()),
@@ -46,5 +47,28 @@ describe('loadSeasonTeam behind cfb-adjusted-breakdowns', () => {
         expect(off.breakdowns).toBeNull();
         expect(early.breakdowns).toBeNull();
         expect(nfl.breakdowns).toBeNull();
+    });
+});
+
+describe('a failed breakdowns read is not cached', () => {
+    test('null (failure): the render is kept out of the cache; [] (team not rated): it is not', async () => {
+        const { loadSeasonTeam } = await import('../src/routes/seasonTeam');
+        const run = async (value: unknown) => {
+            answer = () => value;
+            const sets: unknown[] = [];
+            const headers = new Headers();
+            const astro = { ...fakeAstro(true), cache: { set: (v: unknown) => { sets.push(v); } }, response: { headers } };
+            const out: any = await loadSeasonTeam(astro, 'cfb');
+            return { out, sets, noStore: headers.get('Cache-Control') === 'no-store' };
+        };
+        const failed = await run(null);
+        expect(failed.out.breakdowns).toBeNull();
+        expect(failed.sets).toContain(false);
+        expect(failed.noStore).toBe(true);
+        const unrated = await run([]);
+        expect(unrated.out.breakdowns).toEqual([]);
+        expect(unrated.sets).not.toContain(false);
+        expect(unrated.noStore).toBe(false);
+        answer = () => fixture.rows.filter((r: any) => r.team_id === 84);
     });
 });

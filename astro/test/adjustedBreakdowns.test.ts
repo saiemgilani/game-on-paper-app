@@ -57,7 +57,7 @@ describe('the AdjustedBreakdownsTable', () => {
         expect((body.match(/data-tier="adjusted"/g) ?? []).length).toBe(11);
         expect((body.match(/data-tier="raw"/g) ?? []).length).toBe(15);
         // explosive rate (offense only) and EPA/success (defense only) each leave one blank cell
-        expect((body.match(/<td><\/td>/g) ?? []).length).toBe(4);
+        expect((body.match(/not published/g) ?? []).length).toBe(4);
     });
 });
 
