@@ -25,11 +25,13 @@ describe('METHOD_NOTES', () => {
         expect(METHOD_NOTES.adjusted).toContain('43, 37, 27 or 21 points');
     });
 
-    test('the NFL adjusted hover names its own rule, not the college margins', () => {
+    test('the NFL adjusted hover gives the college margins, on regular-season games', () => {
         expect(adjustedNote('nfl')).toBe(METHOD_NOTES.adjustedNfl);
-        expect(adjustedNote('nfl')).not.toContain('43, 37, 27 or 21');
+        // nfl-data stage 06 runs cfb_adjusted_epa's current method: the same margins, no win-probability band
+        expect(adjustedNote('nfl')).toContain('43, 37, 27 or 21 points');
+        expect(adjustedNote('nfl')).toContain('regular season games');
         expect(adjustedNote('nfl')).not.toContain('FBS');
-        expect(adjustedNote('nfl')).toContain('10% and 90%');
+        expect(adjustedNote('nfl')).not.toContain('win probability');
         expect(adjustedNote('cfb')).toBe(METHOD_NOTES.adjusted);
         expect(adjustedNote(undefined)).toBe(METHOD_NOTES.adjusted);
     });
