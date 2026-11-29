@@ -6,7 +6,7 @@
 import type { AstroGlobal } from 'astro';
 import { retrieveTeamInformation, type ESPNTeam } from '../resources/espn';
 import {
-    SummaryType, retrievePlayerSummaries, retrieveSeasonOpponentSplits, retrieveTeamAdjustmentLedger, retrieveTeamOpponentSplits, retrieveTeamPassPlays, retrieveTeamSummaries, retrieveTeamSeasonInformation, retrieveTeamTendencies, teamSummaryColumns,
+    SummaryType, retrievePlayerSummaries, retrieveSeasonOpponentSplits, retrieveTeamAdjustedBreakdowns, retrieveTeamAdjustmentLedger, retrieveTeamOpponentSplits, retrieveTeamPassPlays, retrieveTeamSummaries, retrieveTeamSeasonInformation, retrieveTeamTendencies, teamSummaryColumns,
     type SDVPassingSummary, type SDVReceivingSummary, type SDVRushingSummary, type SDVTeamSeasonInformation, type SDVTeamSummary, type SDVTeamTendency,
 } from '../resources/sdv';
 import { isFeatureEnabled } from '../utils/features';
@@ -17,6 +17,7 @@ import { TEAM_NEIGHBOR_METRICS, teamNeighborLists, type NeighborList } from '../
 import { teamSplitColumns } from '../utils/teamSplits';
 import type { LedgerRow } from '../utils/scheduleEffect';
 import { PASS_DIRECTION_FIRST_SEASON, type PassPlay } from '../utils/passDirection';
+import { BREAKDOWNS_FIRST_SEASON, type BreakdownRow } from '../utils/adjustedBreakdowns';
 
 export interface SeasonTeamData {
     league: League;
@@ -41,6 +42,8 @@ export interface SeasonTeamData {
     ledger?: LedgerRow[] | null;
     /** 'team-pass-direction' only: the team-season's pass attempts, its own and its opponents'; null with the flag off (no read) or when either read failed */
     passPlays?: { off: PassPlay[], def: PassPlay[] } | null;
+    /** 'cfb-adjusted-breakdowns' only: the team-season's breakdowns row ([] when the season does not rate the team); null with the flag off (no read), before 2014 or when the read failed */
+    breakdowns?: BreakdownRow[] | null;
 }
 
 export type SeasonTeamResult = { notFound: true } | SeasonTeamData;
@@ -98,6 +101,14 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
         try { Astro.cache?.set(false); } catch { /* absent under the Container API */ }
         try { Astro.response?.headers?.set('Cache-Control', 'no-store'); } catch { /* as above */ }
     }
+    // the release starts in 2014 (the seasons the breakdowns' reliability was checked on): no read before it
+    const breakdownsOn = league === 'cfb' && Number(year) >= BREAKDOWNS_FIRST_SEASON && isFeatureEnabled('cfb-adjusted-breakdowns', Astro.locals);
+    const breakdowns = breakdownsOn ? await retrieveTeamAdjustedBreakdowns(Number(year), id, league) : null;
+    // a failed read drops the table: keep that render out of the cache, as the ledger read does
+    if (breakdownsOn && breakdowns == null) {
+        try { Astro.cache?.set(false); } catch { /* absent under the Container API */ }
+        try { Astro.response?.headers?.set('Cache-Control', 'no-store'); } catch { /* as above */ }
+    }
     const passPlays = passPlaysRead ? await passPlaysRead : null;
     // a failed pass-play read drops the panel: keep that render out of the cache, as the ledger read does
     if (passDirectionOn && passPlays == null) {
@@ -126,5 +137,5 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
         try { Astro.cache?.set(false); } catch { /* as above */ }
         try { Astro.response?.headers?.set('Cache-Control', 'no-store'); } catch { /* as above */ }
     }
-    return { league, year, id, team, teamSeason, teamSummaries, passers, rushers, receivers, opponentSplits, teamTendency, seasonTendencies, neighborLists, gameSet, ledger, passPlays };
+    return { league, year, id, team, teamSeason, teamSummaries, passers, rushers, receivers, opponentSplits, teamTendency, seasonTendencies, neighborLists, gameSet, ledger, passPlays, breakdowns };
 }

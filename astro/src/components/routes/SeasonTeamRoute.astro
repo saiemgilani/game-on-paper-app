@@ -26,13 +26,15 @@ import NeighborRanks from "../../components/leaderboards/NeighborRanks.astro";
 import { resumeRows } from "../../utils/resume";
 import { seasonNote } from "../../utils/methodNotes";
 import ScheduleEffect from "../../components/team/ScheduleEffect.astro";
+import AdjustedBreakdownsTable from "../../components/team/AdjustedBreakdownsTable.astro";
+import { hasBreakdowns } from "../../utils/adjustedBreakdowns";
 import PassDirectionTable from "../../components/team/PassDirectionTable.astro";
 import { anyCharted } from "../../utils/passDirection";
 
 // Route component: routes/seasonTeam.ts (per-league page) checked the params,
 // read ESPN + the season tables and made the not-found decision; this renders.
 type Props = SeasonTeamData;
-const { league, year, id, team, teamSeason, teamSummaries, passers, rushers, receivers, opponentSplits, teamTendency, seasonTendencies, neighborLists, gameSet, ledger, passPlays } = Astro.props;
+const { league, year, id, team, teamSeason, teamSummaries, passers, rushers, receivers, opponentSplits, teamTendency, seasonTendencies, neighborLists, gameSet, ledger, passPlays, breakdowns } = Astro.props;
 
 const teamData = teamSummaries.map((t:any) => {
     t.color = team.color
@@ -124,6 +126,12 @@ const breadcrumbs: PageBreadcrumb[] = [
     {isFeatureEnabled('five-factors', Astro.locals) && teamSummaries[0] && (
         <div class="container mb-3">
             <FiveFactorsTable summary={teamSummaries[0]} />
+        </div>
+    )}
+    {/* breakdowns are read only with 'cfb-adjusted-breakdowns' on; a team the season does not rate has no table */}
+    {breakdowns && hasBreakdowns(breakdowns[0]) && (
+        <div class="container mb-3">
+            <AdjustedBreakdownsTable row={breakdowns[0]} summary={teamSummaries[0]} />
         </div>
     )}
     {/* gameSet is read only with 'game-set-filter' on; a team with no games has no panel */}

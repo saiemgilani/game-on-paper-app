@@ -14,6 +14,7 @@ import { statSearchQuery } from '../utils/statSearch';
 import { earliestFinals, FIRST_FINAL_SPAN, type FinalScoreRow } from '../utils/finalScore';
 import { LEDGER_COLUMNS, type LedgerRow } from '../utils/scheduleEffect';
 import { PASS_PLAY_COLUMNS, type PassPlay } from '../utils/passDirection';
+import { BREAKDOWN_COLUMNS, type BreakdownRow } from '../utils/adjustedBreakdowns';
 
 const SDV_MAX_LOOKBACK_YEAR = 2004;
 
@@ -1506,6 +1507,25 @@ export async function retrieveTeamAdjustmentLedger(season: number, teamId: strin
         return content.data;
     } catch (e) {
         console.error(`ERROR while loading team_adjustment_ledger (${season} ${teamId}): ${e}`);
+        return null;
+    }
+}
+
+/**
+ * 'cfb-adjusted-breakdowns': one team-season row of the producer's adjusted breakdowns (sdv-py
+ * `cfb_adjusted_breakdowns`, table `adjusted_breakdowns`), the table's columns only: `[]` for a team the season does
+ * not rate, null on any failure or a non-array body (the page drops the table either way). College only.
+ */
+export const TEAM_BREAKDOWNS_TIMEOUT_MS = 8000;
+export async function retrieveTeamAdjustedBreakdowns(season: number, teamId: string | number, league: League = 'cfb'): Promise<BreakdownRow[] | null> {
+    if (league !== 'cfb' || !LEAGUES[league].sdvEnabled) return null;
+    try {
+        const query = new URLSearchParams({ season: String(season), team_id: String(teamId), select: BREAKDOWN_COLUMNS.join(',') });
+        const content = await requestSDV('adjusted_breakdowns', query, undefined, 60 * 60 * 24, true, leagueSource(league), true, TEAM_BREAKDOWNS_TIMEOUT_MS);
+        if (!Array.isArray(content?.data)) throw new Error(`no data array for team_id=${teamId}`);
+        return content.data;
+    } catch (e) {
+        console.error(`ERROR while loading adjusted_breakdowns (${season} ${teamId}): ${e}`);
         return null;
     }
 }

@@ -1,0 +1,107 @@
+import { readFileSync } from 'node:fs';
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { BREAKDOWN_COLUMNS, BREAKDOWNS, breakdownCell, hasBreakdowns, type BreakdownRow } from '../src/utils/adjustedBreakdowns';
+
+// 'cfb-adjusted-breakdowns': the team-season page's Adjusted Breakdowns table, on real 2025 rows of the
+// cfb_adjusted_breakdowns release (fixtures/README.md: adjusted-breakdowns-2025.json).
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
+const fixture = JSON.parse(readFileSync(new URL('./fixtures/adjusted-breakdowns-2025.json', import.meta.url), 'utf8'));
+const rowOf = (team: number): BreakdownRow => fixture.rows.find((r: BreakdownRow) => Number(r.team_id) === team);
+const INDIANA = 84;
+
+describe('breakdownCell on real rows', () => {
+    test('every column the table reads is in the release row, and every published side is drawn', () => {
+        const row = rowOf(INDIANA);
+        for (const c of BREAKDOWN_COLUMNS) expect(row, c).toHaveProperty(c);
+        // the table lists every (breakdown, side) the release publishes: 26 shrunk columns
+        const published = Object.keys(row).filter((k) => k.endsWith('_shrunk')).map((k) => k.replace(/_shrunk$/, '')).sort();
+        expect(BREAKDOWNS.flatMap((b) => b.sides.map((s) => `${b.key}_${s}`)).sort()).toEqual(published);
+    });
+
+    test('the shrunk value, its rank and plays; the tier follows a non-null _adj', () => {
+        const row = rowOf(INDIANA);
+        const epa = breakdownCell(row, 'epa_all', 'off')!;
+        expect(epa).toEqual({ value: row.epa_all_off_shrunk, rank: row.epa_all_off_rank, plays: row.epa_all_off_n, tier: 'adjusted' });
+        expect(epa.rank).toBe(6);
+        expect(breakdownCell(row, 'epa_pass', 'off')!.tier).toBe('raw'); // published raw: _adj is null
+        expect(breakdownCell(row, 'success_pass', 'off')!.tier).toBe('adjusted');
+        expect(breakdownCell(row, 'success_pass', 'def')!.tier).toBe('raw');
+    });
+
+    test('an unrated cell, a missing row or a row rating nothing is null / no table', () => {
+        const row = { ...rowOf(INDIANA), epa_q1_off_shrunk: null };
+        expect(breakdownCell(row, 'epa_q1', 'off')).toBeNull();
+        expect(breakdownCell(null, 'epa_all', 'off')).toBeNull();
+        expect(hasBreakdowns(rowOf(INDIANA))).toBe(true);
+        expect(hasBreakdowns({ team_id: 1 })).toBe(false);
+        expect(hasBreakdowns(undefined)).toBe(false);
+    });
+});
+
+describe('the AdjustedBreakdownsTable', () => {
+    let container: AstroContainer;
+    beforeAll(async () => { container = await AstroContainer.create(); });
+    const render = async (row: BreakdownRow) => {
+        const { default: Table } = await import('../src/components/team/AdjustedBreakdownsTable.astro');
+        return container.renderToString(Table, { props: { row, summary: null }, locals: { league: 'cfb' } as any });
+    };
+
+    test('one row per breakdown; shrunk values with rank and tier; blank where a side is not published', async () => {
+        const html = await render(rowOf(INDIANA));
+        expect(html).toContain('id="adjusted-breakdowns"');
+        const body = html.slice(html.indexOf('<tbody>'), html.indexOf('</tbody>'));
+        expect((body.match(/<tr/g) ?? []).length).toBe(BREAKDOWNS.length);
+        expect(body).toContain('0.25'); // Indiana's shrunk offensive EPA/play, 0.249
+        expect(body).toContain('#6');
+        expect((body.match(/data-tier="adjusted"/g) ?? []).length).toBe(11);
+        expect((body.match(/data-tier="raw"/g) ?? []).length).toBe(15);
+        // explosive rate (offense only) and EPA/success (defense only) each leave one blank cell
+        expect((body.match(/<td><\/td>/g) ?? []).length).toBe(4);
+    });
+});
+
+const seen: string[] = [];
+let respond: () => Response = () => new Response(JSON.stringify({ data: [rowOf(INDIANA)], next: null }), { status: 200 });
+vi.mock('../src/utils/telemetry', async (orig) => ({
+    ...(await orig<typeof import('../src/utils/telemetry')>()),
+    wrappedFetch: async (url: string) => {
+        if (String(url).endsWith('/v1/meta')) return new Response('{}', { status: 200 });
+        seen.push(String(url));
+        return respond();
+    },
+}));
+vi.mock('cloudflare:workers', () => {
+    const kv = { get: async () => null, getWithMetadata: async () => ({ value: null, metadata: null }), put: async () => {}, delete: async () => {} };
+    return { env: new Proxy({}, { get: (_, k) => (typeof k === 'string' && k.endsWith('_CACHE') ? kv : undefined) }) };
+});
+beforeEach(() => {
+    seen.length = 0;
+    respond = () => new Response(JSON.stringify({ data: [rowOf(INDIANA)], next: null }), { status: 200 });
+});
+
+describe('retrieveTeamAdjustedBreakdowns', () => {
+    test('one team-season URL with the table columns', async () => {
+        const { retrieveTeamAdjustedBreakdowns } = await import('../src/resources/sdv');
+        expect(await retrieveTeamAdjustedBreakdowns(2025, INDIANA, 'cfb')).toEqual([rowOf(INDIANA)]);
+        expect(seen).toHaveLength(1);
+        const u = new URL(seen[0]);
+        expect(u.origin + u.pathname).toBe('https://data.sportsdataverse.org/v1/cfb/adjusted_breakdowns');
+        expect(u.searchParams.get('season')).toBe('2025');
+        expect(u.searchParams.get('team_id')).toBe(String(INDIANA));
+        expect(u.searchParams.get('select')?.split(',')).toEqual(BREAKDOWN_COLUMNS);
+    });
+
+    test('an unrated team is []; a failed read or a body without a data array is null; the NFL makes no read', async () => {
+        const { retrieveTeamAdjustedBreakdowns } = await import('../src/resources/sdv');
+        respond = () => new Response(JSON.stringify({ data: [], next: null }), { status: 200 });
+        expect(await retrieveTeamAdjustedBreakdowns(2025, 1, 'cfb')).toEqual([]);
+        respond = () => new Response('oops', { status: 500 });
+        expect(await retrieveTeamAdjustedBreakdowns(2024, 61, 'cfb')).toBeNull();
+        respond = () => new Response(JSON.stringify({ error: 'no table' }), { status: 200 });
+        expect(await retrieveTeamAdjustedBreakdowns(2023, 61, 'cfb')).toBeNull();
+        seen.length = 0;
+        expect(await retrieveTeamAdjustedBreakdowns(2025, 14, 'nfl')).toBeNull();
+        expect(seen).toEqual([]);
+    });
+});

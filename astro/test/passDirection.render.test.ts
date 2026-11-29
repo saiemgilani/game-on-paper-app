@@ -89,6 +89,7 @@ vi.mock('../src/resources/sdv', async (orig) => ({
     retrieveTeamOpponentSplits: async () => null,
     retrieveTeamTendencies: async () => [],
     retrieveTeamAdjustmentLedger: async () => [],
+    retrieveTeamAdjustedBreakdowns: async () => [],
     retrieveTeamPassPlays: async (...a: unknown[]) => { passReads.push(a); return passAnswer; },
 }));
 vi.mock('../src/resources/espn', async (orig) => ({

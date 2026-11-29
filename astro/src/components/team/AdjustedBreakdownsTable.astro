@@ -1,0 +1,47 @@
+---
+import type { SDVTeamSummary } from '../../resources/sdv';
+import { BREAKDOWNS, TIER_HOVER, breakdownCell, type BreakdownRow } from '../../utils/adjustedBreakdowns';
+import { DEFAULT_LEAGUE, teamCountOf } from '../../utils/league';
+import { formatMetricValue, formatRank, generateColorRampValue } from '../../utils/misc';
+import TeamPlayerTable from './tables/TeamPlayerTable.astro';
+
+interface Props {
+    row: BreakdownRow
+    /** the season summary row, for the rank colour ramp's team count (as in FiveFactorsTable) */
+    summary?: SDVTeamSummary | null
+}
+
+const { row, summary } = Astro.props;
+const teamCount = teamCountOf(summary ?? null, Astro.locals.league ?? DEFAULT_LEAGUE);
+const caption = 'Each value is shrunk toward the national average by its number of plays, so a small sample cannot rank '
+    + 'first on luck. A: adjusted for the opponents faced. R: raw, where adjusting did not make the number more reliable '
+    + 'from one half of a season to the other (2014-2023). Defense values are what the defense allowed; rank 1 is best. '
+    + 'A blank cell is not published for that side.';
+---
+
+<TeamPlayerTable id="adjusted-breakdowns" title="Adjusted Breakdowns" show={true} caption={caption}>
+    <Fragment slot="subtitle">EPA/play and success rate by play type, down and half, from SportsDataverse.</Fragment>
+    <Fragment slot="header">
+        <th rowspan="1" colspan="1"></th>
+        <th rowspan="1" colspan="1" class="text-center">Offense</th>
+        <th rowspan="1" colspan="1" class="text-center">Defense</th>
+    </Fragment>
+
+    <Fragment slot="rows">
+        {BREAKDOWNS.map((b) => (
+            <tr>
+                <td class:list={["text-left", "text-nowrap", b.sub && "ps-4 text-muted text-small"]}><abbr title={b.hover}>{b.label}</abbr></td>
+                {(['off', 'def'] as const).map((side) => {
+                    const cell = b.sides.includes(side) ? breakdownCell(row, b.key, side) : null;
+                    return cell === null ? <td></td> : (
+                        <td class:list={["numeral", "text-center", "text-nowrap", generateColorRampValue(cell.rank, teamCount, true)]} data-tier={cell.tier}>
+                            {formatMetricValue(cell.value, b.format)}
+                            {cell.rank !== null && <span class="align-self-center text-small" style="opacity: 50%"> #{formatRank(cell.rank)}</span>}
+                            <abbr class="text-small ms-1" style="opacity: 60%" title={`${TIER_HOVER[cell.tier]}${cell.plays === null ? '' : `; ${cell.plays} plays`}`}>{cell.tier === 'adjusted' ? 'A' : 'R'}</abbr>
+                        </td>
+                    );
+                })}
+            </tr>
+        ))}
+    </Fragment>
+</TeamPlayerTable>
