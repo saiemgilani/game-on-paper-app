@@ -1968,3 +1968,12 @@ The `gameStory` object the processor adds to a final's payload (`python/game_sto
 (2026-11-26):** `python/game_story.py` run on the released plays in `python/tests/fixtures/game_story/` (copied from
 sportsdataverse-py's game-story fixtures), with sportsdataverse-py's game-story branch installed. **Used by:**
 `test/gameStory.test.ts`.
+
+## `adjusted-breakdowns-2025.json`
+The Adjusted Breakdowns table ('cfb-adjusted-breakdowns'): the 2025 rows of Georgia (61), Indiana (84) and Kent State
+(2309) of the `cfb_adjusted_breakdowns` release, every column, as cfbfastR-cfb-data's stage 69 built them
+(sportsdataverse-py `cfb_adjusted_breakdowns` at c6db86673 on the released `play_by_play_2025` asset), written
+2026-11-29. For every 2025 team the build's `epa_all_*_adj` sits a constant (the league mean) above the published
+`cfb_team_summaries_2025` `adj_off_epa` / `adj_def_epa` (spread 1.4e-16, checked the same day). Nothing is edited.
+
+**Used by:** `test/adjustedBreakdowns.test.ts`.

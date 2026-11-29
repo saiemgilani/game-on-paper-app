@@ -46,6 +46,7 @@ vi.mock('../src/resources/sdv', async (orig) => ({
     },
     retrieveTeamOpponentSplits: async () => null, // the Results by Opponent panel: no rows
     retrieveTeamAdjustmentLedger: async () => [], // cfb-schedule-effect: no ledger rows
+    retrieveTeamAdjustedBreakdowns: async () => [], // cfb-adjusted-breakdowns: no breakdowns row
     retrieveTeamPassPlays: async () => ({ off: [], def: [] }), // team-pass-direction: no pass attempts
 }));
 
