@@ -44,7 +44,7 @@ export const BREAKDOWNS: Breakdown[] = [
     { key: 'success_pass', label: 'Passing', hover: 'Success rate on pass plays', format: 'pct', sides: BOTH, sub: true },
     { key: 'success_rush', label: 'Rushing', hover: 'Success rate on rush plays', format: 'pct', sides: BOTH, sub: true },
     { key: 'success_late_down', label: 'Late Downs', hover: 'Success rate on third and fourth down', format: 'pct', sides: BOTH, sub: true },
-    { key: 'explosive_rate', label: 'Explosive Rate', hover: 'Share of plays that are explosive by EPA', format: 'pct', sides: ['off'] },
+    { key: 'explosive_rate', label: 'Explosive Play Rate', hover: 'Share of plays that are explosive by EPA', format: 'pct', sides: ['off'] },
     { key: 'iso_ppp', label: 'EPA/Success', hover: 'EPA per successful play (how big the successes are)', format: 'num2', sides: ['def'] },
 ];
 

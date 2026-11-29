@@ -16,7 +16,7 @@ const teamCount = teamCountOf(summary ?? null, Astro.locals.league ?? DEFAULT_LE
 const caption = 'Each value is shrunk toward the national average by its number of plays, so a small sample cannot rank '
     + 'first on luck. A: adjusted for the opponents faced. R: raw, where adjusting for opponents did not make the number '
     + 'more consistent within a season (checked on 2014-2023). Defense values are what the defense allowed; rank 1 is '
-    + 'best. A blank cell is not published for that side.';
+    + 'best. A blank cell is not published for that side; a dash means too few games to rate.';
 ---
 
 <TeamPlayerTable id="adjusted-breakdowns" title="Adjusted Breakdowns" show={true} caption={caption}>
@@ -32,8 +32,10 @@ const caption = 'Each value is shrunk toward the national average by its number 
             <tr>
                 <td class:list={["text-left", "text-nowrap", b.sub && "ps-4 text-muted text-small"]}><abbr title={b.hover}>{b.label}</abbr></td>
                 {(['off', 'def'] as const).map((side) => {
-                    const cell = b.sides.includes(side) ? breakdownCell(row, b.key, side) : null;
-                    return cell === null ? <td><span class="visually-hidden">not published</span></td> : (
+                    if (!b.sides.includes(side)) return <td><span class="visually-hidden">not published</span></td>;
+                    const cell = breakdownCell(row, b.key, side);
+                    // published, but the team has too few games with plays in this split to be rated
+                    return cell === null ? <td class="text-center text-muted" title="Not rated: too few games in this split">—</td> : (
                         <td class:list={["numeral", "text-center", "text-nowrap", generateColorRampValue(cell.rank, teamCount, true)]} data-tier={cell.tier}>
                             {formatMetricValue(cell.value, b.format)}
                             {cell.rank !== null && <span class="align-self-center text-small" style="opacity: 50%"> #{formatRank(cell.rank)}</span>}

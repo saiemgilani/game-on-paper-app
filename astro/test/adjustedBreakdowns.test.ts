@@ -59,6 +59,14 @@ describe('the AdjustedBreakdownsTable', () => {
         // explosive rate (offense only) and EPA/success (defense only) each leave one blank cell
         expect((body.match(/not published/g) ?? []).length).toBe(4);
     });
+
+    test('a published side the team is not rated in is a dash, not a blank', async () => {
+        const html = await render({ ...rowOf(INDIANA), epa_q1_off_shrunk: null });
+        const body = html.slice(html.indexOf('<tbody>'), html.indexOf('</tbody>'));
+        expect((body.match(/Not rated: too few games in this split/g) ?? []).length).toBe(1);
+        expect((body.match(/not published/g) ?? []).length).toBe(4);
+        expect((body.match(/data-tier=/g) ?? []).length).toBe(25);
+    });
 });
 
 const seen: string[] = [];

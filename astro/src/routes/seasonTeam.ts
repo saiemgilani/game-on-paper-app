@@ -87,6 +87,9 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     // an earlier season has (next to) no charted attempt: no read, so no panel and no uncacheable failure for nothing
     const passDirectionOn = league === 'cfb' && Number(year) >= PASS_DIRECTION_FIRST_SEASON && isFeatureEnabled('team-pass-direction', Astro.locals);
     const passPlaysRead = passDirectionOn ? retrieveTeamPassPlays(Number(year), id, league) : undefined;
+    // the same for the breakdowns row; the release starts in 2014 (the seasons its reliability was checked on): no read before it
+    const breakdownsOn = league === 'cfb' && Number(year) >= BREAKDOWNS_FIRST_SEASON && isFeatureEnabled('cfb-adjusted-breakdowns', Astro.locals);
+    const breakdownsRead = breakdownsOn ? retrieveTeamAdjustedBreakdowns(Number(year), id, league) : undefined;
     const passers = (await retrievePlayerSummaries(Number(year), SummaryType.PASSING, Number(id), "plays", false, 10, Number(year), league)) as SDVPassingSummary[];
     const rushers = (await retrievePlayerSummaries(Number(year), SummaryType.RUSHING, Number(id), "plays", false, 20, Number(year), league)) as SDVRushingSummary[];
     const receivers = (await retrievePlayerSummaries(Number(year), SummaryType.RECEIVING, Number(id), "plays", false, 25, Number(year), league)) as SDVReceivingSummary[];
@@ -101,9 +104,7 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
         try { Astro.cache?.set(false); } catch { /* absent under the Container API */ }
         try { Astro.response?.headers?.set('Cache-Control', 'no-store'); } catch { /* as above */ }
     }
-    // the release starts in 2014 (the seasons the breakdowns' reliability was checked on): no read before it
-    const breakdownsOn = league === 'cfb' && Number(year) >= BREAKDOWNS_FIRST_SEASON && isFeatureEnabled('cfb-adjusted-breakdowns', Astro.locals);
-    const breakdowns = breakdownsOn ? await retrieveTeamAdjustedBreakdowns(Number(year), id, league) : null;
+    const breakdowns = breakdownsRead ? await breakdownsRead : null;
     // a failed read drops the table: keep that render out of the cache, as the ledger read does
     if (breakdownsOn && breakdowns == null) {
         try { Astro.cache?.set(false); } catch { /* absent under the Container API */ }
