@@ -31,7 +31,7 @@ describe('METHOD_NOTES', () => {
         expect(adjustedNote('nfl')).toContain('43, 37, 27 or 21 points');
         expect(adjustedNote('nfl')).toContain('regular season games');
         expect(adjustedNote('nfl')).not.toContain('FBS');
-        expect(adjustedNote('nfl')).not.toContain('win probability');
+        expect(adjustedNote('nfl')).not.toMatch(/win.probability|10%/i);
         expect(adjustedNote('cfb')).toBe(METHOD_NOTES.adjusted);
         expect(adjustedNote(undefined)).toBe(METHOD_NOTES.adjusted);
     });
