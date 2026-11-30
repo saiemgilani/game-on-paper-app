@@ -6,7 +6,7 @@
  * deviation per game) and `_rank` (on `_shrunk`, 1 = best); plus the special-teams total per game and FG makes over
  * expected per attempt.
  *
- * Every phase is a weak signal over one season. Kick returns are the noisiest: on 2014-2023 they are the one phase
+ * Every phase is a weak signal over one season. Kick returns are labelled noisier: on 2014-2023 they are the one phase
  * whose shrunk value is less reliable split-half than the raw value, so the table marks that row as noisier.
  */
 import type { MetricFormat } from './misc';
@@ -30,7 +30,7 @@ export const PHASES: Phase[] = [
     { key: 'kick_return', label: 'Kick Returns', hover: 'EPA per opponent kickoff for the receiving team', noisy: true },
 ];
 
-export const NOISY_HOVER = 'Noisier: kick returns are the least consistent phase between the two halves of a season (checked on 2014-2023); read the rank loosely';
+export const NOISY_HOVER = 'Noisier: the one phase where shrinking toward the average did not make the value more consistent between the two halves of a season (checked on 2014-2023); read the rank loosely';
 
 export const PER_PLAY_FORMAT: MetricFormat = 'num2';
 

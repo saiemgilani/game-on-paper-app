@@ -57,7 +57,7 @@ describe('the SpecialTeamsPhaseTable', () => {
         const html = await render(rowOf(TULANE));
         expect(html).toContain('id="special-teams-phase"');
         expect(html).toContain('garbage time dropped by score margin');
-        expect(html).toContain('Kick returns are the noisiest');
+        expect(html).toMatch(/Kick returns are marked (&quot;|")noisier/);
         const body = bodyOf(html);
         expect((body.match(/<tr/g) ?? []).length).toBe(PHASES.length + 2);
         const rows = body.split('<tr').slice(1);

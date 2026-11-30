@@ -358,7 +358,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // The college football team-season page's Special Teams table, from the producer's special_teams_phase release
     // (sdv-py cfb_special_teams_phase): EPA per kick for punting, kickoffs, punt returns and kick returns, shrunk toward
     // the national average by sample size, with a per-game value, their total and field goals over expected. Kick returns
-    // are marked noisier (the least reliable phase on 2014-2023). Off: no read, and the page is today's.
+    // are marked noisier (the one phase shrinking did not make more reliable on 2014-2023). Off: no read, and the page is today's.
     'cfb-special-teams-phase': 'preview',
     // The college football team-season page's Passing Direction panel: the team's pass attempts (offense) and its
     // opponents' (defense) by depth (short / deep) and direction (left / middle / right), from the pbp table's
