@@ -148,7 +148,7 @@ const playerSpans = isFeatureEnabled('player-quarter-filter', Astro.locals) ? (g
 const officialTeam = isFeatureEnabled('official-team-box', Astro.locals)
     ? officialTeamBox(game.advBoxScore, [game.teamInfo.away.id, game.teamInfo.home.id], league, game.season.year)
     : null;
-// 'non-garbage-stats' (preview): Team Stats' All / Non-garbage toggle (a college game with garbage time) and the Overall
+// 'non-garbage-stats' (on): Team Stats' All / Non-garbage toggle (a college game with garbage time) and the Overall
 // box's run rows. Off, the island's props are exactly what they were (no extra keys).
 const NON_GARBAGE_SECTIONS = ['team', 'situational', 'defensive', 'drives', 'turnover', 'team_usage', 'drive_scripting', 'st_team'];
 const nonGarbageProps = isFeatureEnabled('non-garbage-stats', Astro.locals) ? {
@@ -156,7 +156,7 @@ const nonGarbageProps = isFeatureEnabled('non-garbage-stats', Astro.locals) ? {
     nonGarbage: game.advBoxScoreNonGarbage ? Object.fromEntries(NON_GARBAGE_SECTIONS.map((k) => [k, (game.advBoxScoreNonGarbage as any)[k] ?? []])) : null,
     runRows: true,
 } : {};
-// 'quarter-epa' (preview): each team's EPA by quarter under the linescore, final games only; null when the EPA fails its
+// 'quarter-epa' (on): each team's EPA by quarter under the linescore, final games only; null when the EPA fails its
 // sanity gate against the final margin (utils/quarterEpa.ts)
 // The sides are read by homeAway, as the linescore reads them, since the margin's sign depends on it.
 const sides = (['away', 'home'] as const).map((s) => game.header.competitions[0].competitors.find((c: any) => c.homeAway === s));
@@ -164,7 +164,7 @@ const quarterEpaRows = isFeatureEnabled('quarter-epa', Astro.locals) && gameStat
     ? quarterEpa(game.plays, [sides[0].team.id, sides[1].team.id], Number(sides[0].score) - Number(sides[1].score))
     : null;
 const quarterEpaTeams = sides.map((c: any) => c?.team);
-// 'decision-summary' (preview): the Fourth Down Bot cards summed per team, away first; no panel when no play has a card
+// 'decision-summary' (on): the Fourth Down Bot cards summed per team, away first; no panel when no play has a card
 // 'game-story' (preview): the processor's game story of a final (python/game_story.py); null hides the panel
 const storyPanel = isFeatureEnabled('game-story', Astro.locals) && gameStatus.type.completed == true ? storyView(game.gameStory, true) : null;
 const storyAbbr = storyPanel ? { [String(homeTeam.id)]: cleanAbbreviation(homeTeam), [String(awayTeam.id)]: cleanAbbreviation(awayTeam) } : {};
@@ -234,7 +234,7 @@ const wpPlays = fullGamePlays.filter(p => (p.scrimmage_play == true)).map(p => {
         gameSpreadAvailable: p.gameSpreadAvailable
     }
 });
-// E2, 'cfb-wp-naive-lens' / 'nfl-wp-naive-lens' (preview, one flag per league): the WP chart switches between our
+// E2, 'cfb-wp-naive-lens' / 'nfl-wp-naive-lens' (on, one flag per league): the WP chart switches between our
 // market-aware model and the same model without the spread, from the same charted plays. Off (or any play without a
 // spread-free value): no lenses, the chart is today's.
 const wpLensFlag = league === 'cfb' ? 'cfb-wp-naive-lens' : league === 'nfl' ? 'nfl-wp-naive-lens' : null;
@@ -318,7 +318,19 @@ const wpLenses = wpLensFlag && isFeatureEnabled(wpLensFlag, Astro.locals)
      Chart.js the wrapper div -- both charts then silently never draw. -->
                 <div id="wp-section" class="col-lg-6 ms-sm-auto px-md-4">
                     <WinProbabilityChart client:only id={id} homeComp={homeComp} awayComp={awayComp} gameStatus={game.header.competitions[0].status} homeTeamSpread={game.homeTeamSpread} overUnder={game.overUnder} plays={wpPlays} percentiles={percentiles.map(({ GEI }) => ({ GEI }))} gei={game.gei} exportMeta={wpExport} {...(wpLenses ? { lenses: wpLenses } : {})} {...colorProps}>
-                        <FallbackSpinner slot="fallback" />
+                        <div slot="fallback">
+                            <FallbackSpinner />
+                            {/* The lens row mounts with the client-only chart; an invisible copy of it here (in the
+                                island's own .row > div, so it wraps at the same width) reserves its height, so the
+                                switch adds no shift under the chart when it mounts. */}
+                            {wpLenses && (
+                                <div class="row"><div>
+                                    <div class="btn-group btn-group-sm mb-2 flex-wrap invisible" aria-hidden="true">
+                                        {wpLenses.map((l) => <span class="btn btn-outline-secondary">{l.label}</span>)}
+                                    </div>
+                                </div></div>
+                            )}
+                        </div>
                     </WinProbabilityChart>
                 </div>
                 <div id="ep-section" class="col-lg-6 ms-sm-auto px-md-4">

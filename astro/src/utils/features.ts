@@ -347,11 +347,11 @@ export const FLAGS: Record<string, FeatureState> = {
     // E2 on the college football game page: the WP chart switches between our model ("Market-aware", the pregame spread
     // priced in) and the same model without the spread ("Score-only", the processed plays' home_wp_before_naive), shown only
     // when every charted play has both; the "Current" readout follows the lens. Off: the chart props are today's.
-    'cfb-wp-naive-lens': 'preview',
+    'cfb-wp-naive-lens': 'on',
     // N3 on the NFL game page: the same two lenses. "Market-aware" is the processed play's spread WP (`vegas_wp`),
     // "Score-only" the same model's spread-free WP (`wp`, emitted per play as home_wp_before_naive). Its own flag, so the
     // NFL switch is promoted on its own. Off: the chart props are today's.
-    'nfl-wp-naive-lens': 'preview',
+    'nfl-wp-naive-lens': 'on',
     // B2/B3 on the college football team-season page: a Schedule Effect panel from the producer's adjusted-EPA ledger
     // (team_adjustment_ledger): the season Adj EPA/Play split into the team's raw net and what its schedule adds, the three
     // games that move it most, every game's line (raw, schedule, adjusted, how far the game moved the season value), and the
@@ -361,7 +361,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // (sdv-py cfb_adjusted_breakdowns): EPA/play and success rate by play type, down, half and quarter for offense and
     // defense, shrunk toward the national average by sample size, each marked Adjusted (opponent-adjusted) or Raw (where
     // adjusting did not make it more reliable), with its national rank. Off: no read, and the page is today's.
-    'cfb-adjusted-breakdowns': 'preview',
+    'cfb-adjusted-breakdowns': 'on',
     // The college football team-season page's Special Teams table, from the producer's special_teams_phase release
     // (sdv-py cfb_special_teams_phase): EPA per kick for punting, kickoffs, punt returns and kick returns, shrunk toward
     // the national average by sample size, with a per-game value, their total and field goals over expected. Kick returns
@@ -371,7 +371,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // opponents' (defense) by depth (short / deep) and direction (left / middle / right), from the pbp table's
     // pass_depth / pass_direction / air_yards (utils/passDirection.ts). ESPN's text carries them from 2025 Week 9 on,
     // so the panel says how many attempts it charts and an earlier season reads nothing. Off: no read, and the page is today's.
-    'team-pass-direction': 'preview',
+    'team-pass-direction': 'on',
     // The head-coach boards for both leagues: /year/N/coaches/*, /coaches/* and
     // their /nfl twins, the header's Head Coaches section and the sitemap's
     // coach URLs. Gated in middleware exactly like 'nfl' (utils/coaches.ts
@@ -508,16 +508,16 @@ export const FLAGS: Record<string, FeatureState> = {
     'player-quarter-filter': 'preview',
     // Method notes (IF-3): every advanced panel says its population in one voice (utils/methodNotes.ts). The
     // season team page's player tables and Profile panel carry the season note; the game page's Team Stats title
-    // carries the game note as a hover. Off: today's hand-typed subtitles. Promote once the copy is reviewed.
-    'method-notes': 'preview',
+    // carries the game note as a hover. Off: today's hand-typed subtitles.
+    'method-notes': 'on',
     // Player compare: /players/compare?ids=a,b&season=N and the /nfl twin, up to four player cards
     // side by side, plus the Compare button on the player page's header card. Off: the page is
     // the site's 404 and the player page has no button.
     'player-compare': 'preview',
     // Metric help on tap (N6): a "?" button beside a leaderboard column header opens that metric's glossary
     // definition in a native popover (utils/metricHelp.ts), linked to its /glossary/ anchor. Works on touch,
-    // where the <abbr title> hover never shows. Off: the headers are exactly today's. Promote once reviewed.
-    'metric-help': 'preview',
+    // where the <abbr title> hover never shows. Off: the headers are exactly today's.
+    'metric-help': 'on',
     // Game on Paper Pro: /pro/** (the paid player profiles, portal board and their
     // files), /pricing, the "Pro profile" link on the free player page and the
     // header's Pro entry. Gated in middleware like 'nfl': without the preview cookie
@@ -583,15 +583,15 @@ export const FLAGS: Record<string, FeatureState> = {
     // G16: the game page's Team Stats panel gets an All / Non-garbage toggle beside "Show only" (full game, college games
     // with garbage time: the processor's advBoxScoreNonGarbage, sportsdataverse-py's flag_garbage_time margins), and its
     // Overall box gets Power Success Rate and Def Run Stop Rate rows. Off: the island's props and the panel are today's.
-    'non-garbage-stats': 'preview',
+    'non-garbage-stats': 'on',
     // G18: under the linescore in Scoring Plays, each team's EPA by quarter (components/game/metrics/QuarterEpa.astro,
     // utils/quarterEpa.ts), final games only, and only when the game's net EPA lands within two touchdowns of the final
     // margin and no snap is missing its EPA. Off: the panel is the linescore and the plays, as today.
-    'quarter-epa': 'preview',
+    'quarter-epa': 'on',
     // G17: a "Fourth Down Decisions" panel under Team Stats, one row per team: the fourth downs the play rows'
     // Fourth Down Bot cards grade, how many agreed with the bot and the win probability lost on the rest
     // (components/game/metrics/DecisionSummary.astro, utils/fourthDown.ts). Off: no panel, no nav entry.
-    'decision-summary': 'preview',
+    'decision-summary': 'on',
     // The team's "Send feedback" button (components/FeedbackButton.astro, in the Footer every page shell renders) and
     // its endpoint, POST /admin/api/feedback, which posts each report to the #gop-inbox Discord forum
     // (utils/feedback.ts). Admin-only on top of the flag: the button renders only for a request the middleware
