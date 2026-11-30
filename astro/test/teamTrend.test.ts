@@ -226,6 +226,38 @@ describe('starting-five split, Boston 2025-26', () => {
         expect(FIVE_MIN_RUN).toBe(3);
     });
 
+    // rule tests (synthetic boxes are fine: they pin the run rule, not a result)
+    const synthReads = (fives: string[]) => {
+        const games = fives.map((_, i) => ({ id: String(900 + i), date: `2026-01-${String(i + 1).padStart(2, '0')}T00:00Z`, status_type_completed: true, neutral_site: false, home_id: CELTICS_ESPN, away_id: 99, home_abbreviation: 'BOS', away_abbreviation: 'OPP', home_display_name: 'Boston', away_display_name: 'Opp', home_score: 100 + i, away_score: 99 }));
+        const box = fives.flatMap((f, i) => f.split('').map((p) => ({ game_id: String(900 + i), athlete_id: p, athlete_short_name: `P${p}`, minutes: 30, starter: true, did_not_play: false })));
+        return { games, box };
+    };
+    const synth = (fives: string[]) => { const { games, box } = synthReads(fives); return startingFiveSplit(scheduleRows(games as any, [], CELTICS_ESPN), box); };
+    test('an interruption shorter than 3 games is no change: A A A B A A A has one five and no before side', () => {
+        const s = synth(['12345', '12345', '12345', '12346', '12345', '12345', '12345']);
+        expect(s.runs.length).toBe(1);
+        expect(s.before).toBeNull();
+        expect(s.current!.starts).toBe(6);
+        expect(s.latest).toBe(true);
+    });
+    test('a new five after a short run is compared with the last five of 3+ straight starts, not the short run', () => {
+        const s = synth(['12345', '12345', '12345', '12345', '12345', '12346', '12347', '12347', '12347', '12347', '12347']);
+        expect(s.runs.map((r) => r.starts)).toEqual([5, 5]);
+        expect(s.current!.in).toEqual(['P7']);
+        expect(s.current!.out).toEqual(['P5']);
+        expect(s.before!.games).toBe(6);
+        expect(s.after!.games).toBe(5);
+    });
+    test('a change after only 2 earlier games: the short side is the before side, and the line says so', async () => {
+        const s = synth(['12346', '12346', '12345', '12345', '12345', '12345', '12345']);
+        expect(s.before!.games).toBe(2);
+        expect(s.after!.games).toBe(5);
+        const { games, box } = synthReads(['12346', '12346', '12345', '12345', '12345', '12345', '12345']);
+        const html = await render(BbTeamRotation, { data: { rates: [], strength: null, games, gameRates: [] }, box, season: 2026, espnId: CELTICS_ESPN, split: true }, 'nba', `/nba/team/${CELTICS}`);
+        expect(html).toContain('only 2 games came before it, too few to compare.');
+        expect(html).not.toContain('five-split-card');
+    });
+
     test('6. small sample: a change three games ago hides the card and says so', async () => {
         const at = fives.findIndex((x) => x.g.gameId === split.current!.from.gameId);
         const keep = new Set(fives.slice(0, at + 3).map((x) => x.g.gameId));

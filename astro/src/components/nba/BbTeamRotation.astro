@@ -26,7 +26,7 @@ const rot = box ? rotation(sched, box) : null;
 const fv = split && box && rot && rot.players.length > 0 ? startingFiveSplit(sched, box, rot.players.map((p) => p.id)) : null;
 const compared = fv?.before && fv.after && fv.before.games >= SPLIT_MIN_GAMES && fv.after.games >= SPLIT_MIN_GAMES ? { before: fv.before, after: fv.after } : null;
 const rtg = (v: number | null) => (v === null ? '—' : roundNumber(v, 1, 1));
-const span = (s: SplitSide) => `${day(s.from.date)} – ${day(s.to.date)}`;
+const span = (s: SplitSide) => `${day(s.from.date)} to ${day(s.to.date)}`;
 const names = (n: string[]) => n.join(', ');
 const venueMark = { home: 'vs', away: '@', neutral: 'vs' } as const;
 const day = (iso: string) => DateTime.fromISO(iso, { zone: 'utc' }).setZone(cfg.scoreboardTimeZone).toFormat('LLL d');
@@ -65,7 +65,7 @@ const cellStyle = (min: number | null, started: boolean) =>
     <h3 class="h6">What changed</h3>
     {fv.current === null ? (<p class="small text-muted mb-0" id="five-split-none">No starting five has started {FIVE_MIN_RUN} straight games.</p>)
       : fv.before === null ? (<p class="small mb-0" id="five-split-unchanged">The starting five has not changed: {names(fv.current.names)} started {fmtInt(fv.current.starts)} of {fmtInt(fv.counted)} games.</p>)
-      : compared === null ? (<p class="small text-muted mb-0" id="five-split-short">Starting five unchanged in its last {fmtInt(fv.after!.games)} games; too few games to compare.</p>)
+      : compared === null ? (<p class="small text-muted mb-0" id="five-split-short">{fv.after!.games < SPLIT_MIN_GAMES ? `Starting five unchanged in its last ${fmtInt(fv.after!.games)} games; too few games to compare.` : `The current starting five has started since ${day(fv.current.from.date)}; only ${fmtInt(fv.before.games)} games came before it, too few to compare.`}</p>)
       : (<Fragment>
     <div class="row" id="five-split-card">
       {([['Before', compared.before], ['After', compared.after]] as const).map(([side, s]) => (
@@ -91,7 +91,7 @@ const cellStyle = (min: number | null, started: boolean) =>
     {fv.runs.length > 1 && (<details class="small mt-2" id="five-split-runs">
       <summary>This season's starting fives ({fmtInt(fv.runs.length)})</summary>
       <ol class="mb-0 mt-1">
-        {fv.runs.map((r) => (<li>{day(r.from.date)} – {day(r.to.date)}: {names(r.names)} ({fmtInt(r.starts)} starts){r.in.length > 0 && `. In: ${names(r.in)}; out: ${names(r.out)}`}</li>))}
+        {fv.runs.map((r) => (<li>{day(r.from.date)} to {day(r.to.date)}: {names(r.names)} ({fmtInt(r.starts)} starts){r.in.length > 0 && `. In: ${names(r.in)}; out: ${names(r.out)}`}</li>))}
       </ol>
       <p class="text-muted mb-0">A five that started fewer than {FIVE_MIN_RUN} straight games is left out.</p>
     </details>)}

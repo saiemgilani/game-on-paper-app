@@ -143,8 +143,8 @@ export interface TeamLuckRow {
     pbp_games: number | null;
 }
 const LUCK_SELECT = 'team_id,games,wins,losses,pts,opp_pts,exp_wins,luck_wins,pbp_games';
-/** Every row of a league-season: 30 / 15 pro, 727 MBB in 2025-26 (D-I and its non-D-I opponents). */
-const LUCK_LIMIT = '2000';
+/** Every row of a league-season: 30 / 15 pro; MBB 727 and WBB 663 in 2025-26 (D-I and its non-D-I opponents). */
+const LUCK_LIMIT = '1000';
 
 /** The trend board's one read (ACC-2026-0067): the league-season's team_luck rows, keyed like the season tables; strict. */
 export function retrieveTeamLuck(league: BasketballLeague, season: number): Promise<TeamLuckRow[]> {

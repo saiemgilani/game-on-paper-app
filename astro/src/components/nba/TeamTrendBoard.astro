@@ -55,7 +55,7 @@ const tip = (d: typeof team) => `${d.abbr}: ${d.wins}-${d.losses}, ${generateMar
           {board.dots.map((d) => (<circle cx={d.px} cy={d.py} r={d.id === team.id ? 4.5 : 3} fill="currentColor" fill-opacity={d.id === team.id ? 1 : 0.4} data-team={d.id}><title>{tip(d)}</title></circle>))}
           {board.labels.map((l) => (<text x={l.x} y={l.y} text-anchor={l.anchor} font-size={TREND_FONT} font-weight="bold" fill="currentColor" data-label={l.id}>{l.text}</text>))}
         </svg>
-        <img class={`team-logo-${espnId} position-absolute`} src={teamLogoUrl(league, espnId, false, season)} alt={team.abbr} style={logoStyle} />
+        <img class={`team-logo-${espnId} position-absolute pe-none`} src={teamLogoUrl(league, espnId, false, season)} alt="" style={logoStyle} />
       </figure>
       <p class="small text-muted mb-0" id="trend-note">{board.dots.length} teams{whose}: margin per game across, win% up. The line is each team's Pythagorean expectation from its margin; a team above it won more games than its margin predicts. Labeled: the two furthest above and below.</p>
     </div>

@@ -256,7 +256,7 @@ export function startingFiveSplit(rows: ScheduleRow[], box: RotationBoxRow[], de
         starters.set(k, [...(starters.get(k) ?? []), id]);
     }
     const games = rows.filter((g) => g.completed && starters.get(g.gameId)?.length === 5);
-    const keys = games.map((g) => starters.get(g.gameId)!.sort().join(','));
+    const keys = games.map((g) => [...starters.get(g.gameId)!].sort().join(','));
     const raw: { key: string; s: number; e: number }[] = [];
     keys.forEach((key, i) => { const last = raw.at(-1); if (last?.key === key) last.e = i; else raw.push({ key, s: i, e: i }); });
     const merged: { key: string; s: number; e: number }[] = [];
@@ -270,6 +270,7 @@ export function startingFiveSplit(rows: ScheduleRow[], box: RotationBoxRow[], de
     const named = (ids: string[]) => [...ids].sort((a, b) => (order.get(a) ?? 1e9) - (order.get(b) ?? 1e9) || nameOf(a).localeCompare(nameOf(b))).map(nameOf);
     const runs: FiveRun[] = merged.map((m, i) => {
         const ids = m.key.split(',');
+        // the previous five: the previous run's, or for the first run the game before it (an interruption's five)
         const prevKey = i > 0 ? merged[i - 1].key : m.s > 0 ? keys[m.s - 1] : null;
         const prev = new Set(prevKey ? prevKey.split(',') : ids);
         const cur = new Set(ids);
