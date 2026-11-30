@@ -32,8 +32,12 @@ describe('the feedback button in the footer', () => {
     });
 
     test('an admin with the flag off gets none', async () => {
-        expect(await footer({ adminAuthed: true })).not.toContain('feedback');
+        expect(await footer({ adminAuthed: true, flagOverrides: { 'feedback-inbox': false } })).not.toContain('feedback');
         expect(await footer({ adminAuthed: true, preview: true, flagOverrides: { 'feedback-inbox': false } })).not.toContain('feedback');
+    });
+
+    test('an admin gets it with no preview cookie (the flag is on)', async () => {
+        expect(await footer({ adminAuthed: true })).toContain('data-feedback-inbox');
     });
 
     test('an admin with the flag on gets the button and the sheet, never the secret', async () => {

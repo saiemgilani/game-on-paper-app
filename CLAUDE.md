@@ -224,7 +224,7 @@ source, the ESPN processor payload; a source request is held a minute at most; `
 (`utils/sourceCompare.ts`) sets them side by side on score, team box, four-factor
 rates and play count.
 
-**Feedback inbox** (`'feedback-inbox'`, preview, admin-only on top of the flag): a
+**Feedback inbox** (`'feedback-inbox'`, on, admin-only on top of the flag): a
 floating *Feedback* button (`components/FeedbackButton.astro`, mounted in
 `Footer.astro`, which every page shell renders) opens a native `<dialog>` sheet whose
 report goes to `POST /admin/api/feedback` (behind the `/admin` gate, and it re-checks
