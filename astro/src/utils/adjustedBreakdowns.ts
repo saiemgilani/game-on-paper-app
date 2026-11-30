@@ -25,8 +25,20 @@ export interface Breakdown {
     sub?: boolean;
 }
 
-/** The release's first season: the breakdowns' reliability was checked on 2014-2023, and nothing earlier is published. */
-export const BREAKDOWNS_FIRST_SEASON = 2014;
+/** The release's first season. Reliability was checked on 2014-2023; 2004-2013 were published later on the same tiers. */
+export const BREAKDOWNS_FIRST_SEASON = 2004;
+
+/** The last season whose ESPN play-by-play covers too few FBS games (67-90%) for the breakdowns to be as reliable. */
+export const BREAKDOWNS_LOW_COVERAGE_LAST_SEASON = 2007;
+
+/** Whether the table marks a season as less reliable (2004-2007: low play-by-play coverage). */
+export function isLowCoverageSeason(season: unknown): boolean {
+    const s = Number(season);
+    return Number.isInteger(s) && s >= BREAKDOWNS_FIRST_SEASON && s <= BREAKDOWNS_LOW_COVERAGE_LAST_SEASON;
+}
+
+export const LOW_COVERAGE_HOVER = 'Less reliable: play-by-play covers only 67-90% of FBS vs FBS games in 2004-2007, so '
+    + 'many teams are rated on a partial season and adjusted against partial schedules.';
 
 const BOTH: readonly Side[] = ['off', 'def'];
 

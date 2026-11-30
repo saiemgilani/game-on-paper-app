@@ -43,7 +43,7 @@ export interface SeasonTeamData {
     ledger?: LedgerRow[] | null;
     /** 'team-pass-direction' only: the team-season's pass attempts, its own and its opponents'; null with the flag off (no read) or when either read failed */
     passPlays?: { off: PassPlay[], def: PassPlay[] } | null;
-    /** 'cfb-adjusted-breakdowns' only: the team-season's breakdowns row ([] when the season does not rate the team); null with the flag off (no read), before 2014 or when the read failed */
+    /** 'cfb-adjusted-breakdowns' only: the team-season's breakdowns row ([] when the season does not rate the team); null with the flag off (no read), before 2004 or when the read failed */
     breakdowns?: BreakdownRow[] | null;
     /** 'cfb-special-teams-phase' only: the team-season's special-teams row ([] when the season does not rate the team); null with the flag off (no read), before 2014 or when the read failed */
     specialTeams?: SpecialTeamsRow[] | null;
@@ -90,7 +90,7 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     // an earlier season has (next to) no charted attempt: no read, so no panel and no uncacheable failure for nothing
     const passDirectionOn = league === 'cfb' && Number(year) >= PASS_DIRECTION_FIRST_SEASON && isFeatureEnabled('team-pass-direction', Astro.locals);
     const passPlaysRead = passDirectionOn ? retrieveTeamPassPlays(Number(year), id, league) : undefined;
-    // the same for the breakdowns row; the release starts in 2014 (the seasons its reliability was checked on): no read before it
+    // the same for the breakdowns row; the release starts in 2004: no read before it
     const breakdownsOn = league === 'cfb' && Number(year) >= BREAKDOWNS_FIRST_SEASON && isFeatureEnabled('cfb-adjusted-breakdowns', Astro.locals);
     const breakdownsRead = breakdownsOn ? retrieveTeamAdjustedBreakdowns(Number(year), id, league) : undefined;
     // the same for the special-teams row (the release starts in 2014, the first season its constants were fitted on)

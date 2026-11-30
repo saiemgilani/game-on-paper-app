@@ -361,7 +361,8 @@ export const FLAGS: Record<string, FeatureState> = {
     // The college football team-season page's Adjusted Breakdowns table, from the producer's adjusted_breakdowns release
     // (sdv-py cfb_adjusted_breakdowns): EPA/play and success rate by play type, down, half and quarter for offense and
     // defense, shrunk toward the national average by sample size, each marked Adjusted (opponent-adjusted) or Raw (where
-    // adjusting did not make it more reliable), with its national rank. Off: no read, and the page is today's.
+    // adjusting did not make it more reliable), with its national rank; 2004 on, with 2004-2007 marked less reliable (low
+    // play-by-play coverage). Off: no read, and the page is today's.
     'cfb-adjusted-breakdowns': 'on',
     // The college football team-season page's Special Teams table, from the producer's special_teams_phase release
     // (sdv-py cfb_special_teams_phase): EPA per kick for punting, kickoffs, punt returns and kick returns, shrunk toward
