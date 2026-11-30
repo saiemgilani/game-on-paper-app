@@ -596,8 +596,8 @@ export const FLAGS: Record<string, FeatureState> = {
     // its endpoint, POST /admin/api/feedback, which posts each report to the #gop-inbox Discord forum
     // (utils/feedback.ts). Admin-only on top of the flag: the button renders only for a request the middleware
     // authenticated with the gop_admin cookie, and that render is never cached (withPreviewCacheGuard), so no public
-    // page carries it whatever this says. Off: no button, and the endpoint answers 404.
-    'feedback-inbox': 'preview',
+    // page carries it whatever this says. 'on' still means admins only. Off: no button, and the endpoint answers 404.
+    'feedback-inbox': 'on',
 };
 
 /** The flags an admin can flip per request -- what the admin tools list. */

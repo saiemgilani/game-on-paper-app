@@ -62,14 +62,14 @@ describe('who may post', () => {
         expect(fetchMock).not.toHaveBeenCalled();
     });
 
-    test('an admin with the flag off (no preview): 404, nothing sent', async () => {
-        const { res } = await post({ adminAuthed: true });
+    test('an admin with the flag overridden off: 404, nothing sent', async () => {
+        const { res } = await post({ adminAuthed: true, flagOverrides: { 'feedback-inbox': false } });
         expect(res.status).toBe(404);
         expect(fetchMock).not.toHaveBeenCalled();
     });
 
-    test('an admin flag override turns it on without a preview cookie', async () => {
-        const { res } = await post({ adminAuthed: true, flagOverrides: { 'feedback-inbox': true } });
+    test('an admin posts with no preview cookie (the flag is on)', async () => {
+        const { res } = await post({ adminAuthed: true });
         expect(res.status).toBe(200);
     });
 

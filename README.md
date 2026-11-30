@@ -76,7 +76,7 @@ must be set as a wrangler secret to python's public URL.
 
 ## Team feedback inbox
 
-Behind the `feedback-inbox` preview flag, a signed-in admin (the `gop_admin`
+With the `feedback-inbox` flag on, a signed-in admin (the `gop_admin`
 cookie from `/admin/login`) sees a floating **Feedback** button on every page.
 It opens a sheet (type, title, message, optional screenshot or photo) that
 posts to `POST /admin/api/feedback`, which files a new post in the `#gop-inbox`
