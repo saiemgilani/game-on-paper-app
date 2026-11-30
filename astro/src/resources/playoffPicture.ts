@@ -8,7 +8,7 @@
  */
 import { retrieveRows } from './sdv';
 import type { Snapshot } from '../utils/bracketology';
-import type { ProLeague } from '../utils/playoffPicture';
+import type { ProLeague, ProWeekRow } from '../utils/playoffPicture';
 
 /** The snapshots move once a day (the season-products run): the season pages' window. */
 const TTL = 6 * 60 * 60;
@@ -97,6 +97,17 @@ export async function retrieveLatestProSnapshot(league: ProLeague, season?: numb
         ...(season != null ? { season: String(season) } : {}), order: '-as_of_date', limit: '1', select: 'season,as_of_date',
     }, TTL, true);
     return rows[0] ? { season: Number(rows[0].season), as_of_date: String(rows[0].as_of_date) } : null;
+}
+
+/** The latest snapshot day of `season` on or before `day`, with each team's top-6 and playoff chances; null when there is none. */
+export async function retrieveProWeekRef(league: ProLeague, season: number, day: string): Promise<{ as_of_date: string; rows: ProWeekRow[] } | null> {
+    const [first] = await retrieveRows<Snapshot>(league, 'season_sims', {
+        season: String(season), as_of_date__lte: day, order: '-as_of_date', limit: '1', select: 'season,as_of_date',
+    }, TTL, true);
+    if (!first) return null;
+    const as_of_date = String(first.as_of_date);
+    const rows = await retrieveRows<ProWeekRow>(league, 'season_sims', { season: String(season), as_of_date, select: 'team_id,p_top6,p_playoffs', limit: LIMIT }, TTL, true);
+    return { as_of_date, rows };
 }
 
 /** The sims and standings on one snapshot day, and the season's lottery odds. */

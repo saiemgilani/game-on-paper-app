@@ -51,6 +51,36 @@ export function conferenceTables(teams: ProTeam[]): ProTable[] {
     return names.map((name) => ({ name, rows: teams.filter((t) => (t.sim.conference ?? '') === name).sort(bySeed) }));
 }
 
+/**
+ * The Monday the seed-odds view's weekly change is measured from: the latest Monday strictly before `asOf`
+ * (YYYY-MM-DD), so a Monday snapshot is compared to the Monday a week earlier.
+ */
+export function weekStart(asOf: string): string {
+    const d = new Date(`${asOf}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() - (((d.getUTCDay() + 6) % 7) || 7));
+    return d.toISOString().slice(0, 10);
+}
+
+export type ProWeekRow = Pick<ProSimRow, 'team_id' | 'p_top6' | 'p_playoffs'>;
+
+/** A team's change in the top-6 (NBA) and playoff chances since the reference day; null when either side is null. */
+export interface WeekChange { top6: number | null; playoffs: number | null }
+
+/**
+ * Each shown team's change since the reference day, by team_id (the stats.nba.com id on both days). A team the
+ * reference day does not hold is left out (the page shows it as new); a team only the reference day holds is dropped.
+ */
+export function weekChanges(now: ProWeekRow[], ref: ProWeekRow[]): Map<number, WeekChange> {
+    const before = new Map(ref.map((r) => [Number(r.team_id), r]));
+    const diff = (a: number | null, b: number | null) => (a == null || b == null ? null : a - b);
+    const out = new Map<number, WeekChange>();
+    for (const r of now) {
+        const b = before.get(Number(r.team_id));
+        if (b) out.set(Number(r.team_id), { top6: diff(r.p_top6, b.p_top6), playoffs: diff(r.p_playoffs, b.p_playoffs) });
+    }
+    return out;
+}
+
 /** NBA divisions, East's three then West's, each by the official division rank (the WNBA has none: empty). */
 export function divisionTables(league: ProLeague, teams: ProTeam[]): ProTable[] {
     if (league !== 'nba') return [];
