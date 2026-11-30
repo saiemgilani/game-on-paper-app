@@ -371,7 +371,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // opponents' (defense) by depth (short / deep) and direction (left / middle / right), from the pbp table's
     // pass_depth / pass_direction / air_yards (utils/passDirection.ts). ESPN's text carries them from 2025 Week 9 on,
     // so the panel says how many attempts it charts and an earlier season reads nothing. Off: no read, and the page is today's.
-    'team-pass-direction': 'preview',
+    'team-pass-direction': 'on',
     // The head-coach boards for both leagues: /year/N/coaches/*, /coaches/* and
     // their /nfl twins, the header's Head Coaches section and the sitemap's
     // coach URLs. Gated in middleware exactly like 'nfl' (utils/coaches.ts
