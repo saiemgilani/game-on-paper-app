@@ -10,7 +10,7 @@ import { generateMarginalString, ordinal, roundNumber } from './misc';
 
 export const TREND_W = 480;
 export const TREND_H = 320;
-const L = 40, R = 10, T = 10, B = 34;
+const L = 40, R = 18, T = 10, B = 34;
 export const TREND_FONT = 14;
 /** the logo's side in viewBox units */
 export const TREND_LOGO = 28;

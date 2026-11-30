@@ -50,7 +50,7 @@ const tip = (d: typeof team) => `${d.abbr}: ${d.wins}-${d.losses}, ${generateMar
           {board.yTicks.map((t) => (<g><line x1={board.xTicks[0].p} x2={board.xTicks.at(-1)!.p} y1={t.p} y2={t.p} stroke="currentColor" opacity="0.12" />{t.p < plotBottom - TREND_FONT && (<text x={board.xTicks[0].p - 4} y={t.p + 4} text-anchor="end" font-size={TREND_FONT} fill="currentColor">{`${roundNumber(t.v * 100, 0, 0)}%`}</text>)}</g>))}
           {board.xTicks.map((t) => (<text x={t.p} y={plotBottom + 14} text-anchor="middle" font-size={TREND_FONT} fill="currentColor">{t.v > 0 ? `+${t.v}` : String(t.v)}</text>))}
           <line x1={zero.p} x2={zero.p} y1={board.yTicks.at(-1)!.p} y2={plotBottom} stroke="currentColor" opacity="0.3" stroke-dasharray="3 3" />
-          <text x={(board.xTicks[0].p + board.xTicks.at(-1)!.p) / 2} y={TREND_H - 2} text-anchor="middle" font-size={TREND_FONT} fill="currentColor" opacity="0.8">Point margin per game</text>
+          <text x={(board.xTicks[0].p + board.xTicks.at(-1)!.p) / 2} y={TREND_H - 5} text-anchor="middle" font-size={TREND_FONT} fill="currentColor" opacity="0.8">Point margin per game</text>
           <polyline points={board.curve} fill="none" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.25" data-curve />
           {board.dots.map((d) => (<line x1={d.px - 3} x2={d.px + 3} y1={d.pe} y2={d.pe} stroke="currentColor" stroke-opacity="0.45" />))}
           {board.dots.map((d) => (<circle cx={d.px} cy={d.py} r={d.id === team.id ? 4.5 : 3} fill="currentColor" fill-opacity={d.id === team.id ? 1 : 0.4} data-team={d.id}><title>{tip(d)}</title></circle>))}
