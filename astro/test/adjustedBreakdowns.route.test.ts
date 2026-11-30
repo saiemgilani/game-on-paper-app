@@ -40,7 +40,7 @@ describe('loadSeasonTeam behind cfb-adjusted-breakdowns', () => {
         const on: any = await loadSeasonTeam(fakeAstro(true), 'cfb');
         expect(reads).toEqual([[2025, '84', 'cfb']]);
         expect(on.breakdowns).toHaveLength(1);
-        // the release's first season, and 2013 (before the 2004-2013 seasons were published, the floor was 2014)
+        // the release's first season, and 2013
         reads.length = 0;
         await loadSeasonTeam(fakeAstro(true, '2004'), 'cfb');
         await loadSeasonTeam(fakeAstro(true, '2013'), 'cfb');

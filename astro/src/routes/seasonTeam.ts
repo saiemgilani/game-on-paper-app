@@ -43,7 +43,7 @@ export interface SeasonTeamData {
     ledger?: LedgerRow[] | null;
     /** 'team-pass-direction' only: the team-season's pass attempts, its own and its opponents'; null with the flag off (no read) or when either read failed */
     passPlays?: { off: PassPlay[], def: PassPlay[] } | null;
-    /** 'cfb-adjusted-breakdowns' only: the team-season's breakdowns row ([] when the season does not rate the team); null with the flag off (no read), before 2014 or when the read failed */
+    /** 'cfb-adjusted-breakdowns' only: the team-season's breakdowns row ([] when the season does not rate the team); null with the flag off (no read), before 2004 or when the read failed */
     breakdowns?: BreakdownRow[] | null;
     /** 'cfb-special-teams-phase' only: the team-season's special-teams row ([] when the season does not rate the team); null with the flag off (no read), before 2014 or when the read failed */
     specialTeams?: SpecialTeamsRow[] | null;
