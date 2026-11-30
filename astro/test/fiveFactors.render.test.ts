@@ -41,6 +41,7 @@ vi.mock('../src/resources/sdv', async (orig) => ({
     retrieveTeamOpponentSplits: async () => null,
     retrieveTeamAdjustmentLedger: async () => [], // cfb-schedule-effect: no ledger rows
     retrieveTeamAdjustedBreakdowns: async () => [], // cfb-adjusted-breakdowns: no breakdowns row
+    retrieveTeamSpecialTeamsPhase: async () => [], // cfb-special-teams-phase: no special-teams row
     retrieveTeamPassPlays: async () => ({ off: [], def: [] }), // team-pass-direction: no pass attempts
     retrieveTeamTendencies: async () => [],
 }));

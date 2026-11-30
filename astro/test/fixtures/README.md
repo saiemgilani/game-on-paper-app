@@ -1989,3 +1989,11 @@ from the same commit, so the change is the week's games and nothing else; the `n
 `playoff-picture-nba-2026.json.gz`'s (an older producer).
 
 **Used by:** `test/playoffPicture.test.ts` (`weekStart`, `weekChanges`, the seed-odds view's weekly columns).
+
+## `special-teams-phase-2025.json`
+The Special Teams table ('cfb-special-teams-phase'): the 2025 rows of Georgia (61), Indiana (84) and Tulane (2655) of
+the `cfb_special_teams_phase` release, every column, as cfbfastR-cfb-data's stage 70 built them (sportsdataverse-py
+`cfb_special_teams_phase` at 9f434a6859 on the released `play_by_play_2025` asset), written 2026-11-29. The release's
+2025 parquet has the same sha256 as that build. Tulane ranks first on the 2025 special-teams total. Nothing is edited.
+
+**Used by:** `test/specialTeamsPhase.test.ts`, `test/specialTeamsPhase.route.test.ts`.

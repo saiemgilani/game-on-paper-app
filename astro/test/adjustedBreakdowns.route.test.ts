@@ -22,6 +22,7 @@ vi.mock('../src/resources/sdv', async (orig) => ({
     retrieveTeamAdjustmentLedger: async () => [],
     retrieveTeamPassPlays: async () => ({ off: [], def: [] }),
     retrieveTeamAdjustedBreakdowns: async (...a: unknown[]) => { reads.push(a); return answer(); },
+    retrieveTeamSpecialTeamsPhase: async () => [],
 }));
 vi.mock('../src/resources/espn', async (orig) => ({
     ...(await orig<typeof import('../src/resources/espn')>()),
