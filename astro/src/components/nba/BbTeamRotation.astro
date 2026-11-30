@@ -65,7 +65,7 @@ const cellStyle = (min: number | null, started: boolean) =>
     <h3 class="h6">What changed</h3>
     {fv.current === null ? (<p class="small text-muted mb-0" id="five-split-none">No starting five has started {FIVE_MIN_RUN} straight games.</p>)
       : fv.before === null ? (<p class="small mb-0" id="five-split-unchanged">The starting five has not changed: {names(fv.current.names)} started {fmtInt(fv.current.starts)} of {fmtInt(fv.counted)} games.</p>)
-      : compared === null ? (<p class="small text-muted mb-0" id="five-split-short">{fv.after!.games < SPLIT_MIN_GAMES ? `Starting five unchanged in its last ${fmtInt(fv.after!.games)} games; too few games to compare.` : `The current starting five has started since ${day(fv.current.from.date)}; only ${fmtInt(fv.before.games)} games came before it, too few to compare.`}</p>)
+      : compared === null ? (<p class="small text-muted mb-0" id="five-split-short">{fv.after!.games < SPLIT_MIN_GAMES ? (fv.latest ? `Starting five unchanged in its last ${fmtInt(fv.after!.games)} games; too few games to compare.` : `The most recent five with ${FIVE_MIN_RUN}+ straight starts began ${day(fv.current.from.date)}, ${fmtInt(fv.after!.games)} games ago; too few games to compare.`) : `The current starting five has started since ${day(fv.current.from.date)}; only ${fmtInt(fv.before.games)} games came before it, too few to compare.`}</p>)
       : (<Fragment>
     <div class="row" id="five-split-card">
       {([['Before', compared.before], ['After', compared.after]] as const).map(([side, s]) => (

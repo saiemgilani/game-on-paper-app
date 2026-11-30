@@ -31,6 +31,8 @@ vi.mock('../src/resources/sdv', async (orig) => {
         if (key !== 'nba.team_luck') return (real.retrieveRows as any)(league, table, q, ...rest);
         sdv.calls.push(key);
         if (q.season !== '2026') throw new Error(`unfiltered ${key}`);
+        // the fixture was captured with exactly this projection and a limit above every league-season's rows
+        if (q.select !== 'team_id,games,wins,losses,pts,opp_pts,exp_wins,luck_wins,pbp_games' || q.limit !== '1000') throw new Error(`query ${JSON.stringify(q)}`);
         if (sdv.fail.has(key)) throw new Error(`503 ${key}`);
         return NBA.luck;
     } };
@@ -156,6 +158,11 @@ describe('trend board, college', () => {
         const d1 = scopeTrendRows([...MBB.luck, { ...MBB.luck[0], team_id: 999999 }], MBB.teams, MBB.groups, DUKE, 'd1');
         expect(d1.view).toBe('d1');
         expect(d1.rows.some((r) => r.team_id === 999999)).toBe(false); // no conference row: not D-I
+        // D-I keeps every conference: a member of another conference (its row cloned from an ACC one) is on it, off the ACC board
+        const other = Number(MBB.teams.find((r: any) => r.conference_id !== 'mbb:acc').team_id);
+        const withOther = [...MBB.luck, { ...MBB.luck[0], team_id: other }];
+        expect(scopeTrendRows(withOther, MBB.teams, MBB.groups, DUKE, 'd1').rows.length).toBe(19);
+        expect(scopeTrendRows(withOther, MBB.teams, MBB.groups, DUKE, 'conference').rows.some((r) => r.team_id === other)).toBe(false);
         // a team with no conference row falls back to D-I, with no conference to toggle to
         expect(scopeTrendRows(MBB.luck, MBB.teams, MBB.groups, 999999, 'conference')).toMatchObject({ view: 'd1', conference: null });
     });
@@ -256,6 +263,15 @@ describe('starting-five split, Boston 2025-26', () => {
         const html = await render(BbTeamRotation, { data: { rates: [], strength: null, games, gameRates: [] }, box, season: 2026, espnId: CELTICS_ESPN, split: true }, 'nba', `/nba/team/${CELTICS}`);
         expect(html).toContain('only 2 games came before it, too few to compare.');
         expect(html).not.toContain('five-split-card');
+    });
+    test('a short after side ending in a one-off five names the most recent 3+ five, never "unchanged"', async () => {
+        const fives = ['12345', '12345', '12345', '12345', '12345', '12346', '12346', '12346', '12347'];
+        expect(synth(fives)).toMatchObject({ latest: false, after: { games: 4 } });
+        const { games, box } = synthReads(fives);
+        const html = await render(BbTeamRotation, { data: { rates: [], strength: null, games, gameRates: [] }, box, season: 2026, espnId: CELTICS_ESPN, split: true }, 'nba', `/nba/team/${CELTICS}`);
+        expect(html).toContain('The most recent five with 3+ straight starts began');
+        expect(html).toContain('4 games ago; too few games to compare.');
+        expect(html).not.toContain('unchanged');
     });
 
     test('6. small sample: a change three games ago hides the card and says so', async () => {
