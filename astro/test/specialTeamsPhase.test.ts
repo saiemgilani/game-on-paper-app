@@ -64,7 +64,16 @@ describe('the SpecialTeamsPhaseTable', () => {
         expect(rows[3]).toContain('data-phase="kick_return"');
         expect(rows[3]).toContain('>noisier</span>');
         expect((body.match(/>noisier</g) ?? []).length).toBe(1);
-        expect(body).toContain('#1'); // Tulane's total rank
+        // literal cells: Tulane's punting 0.219 #1 (+0.72 a game), its total +1.33 #1, FG +5.1% #12 on 27 attempts
+        expect(rows[0]).toMatch(/0\.22\s*<span[^>]*> #1<\/span>/);
+        expect(rows[0]).toContain('+0.72');
+        expect(rows[4]).toContain('+1.33');
+        expect(rows[4]).toMatch(/> #1<\/span>/);
+        expect(rows[5]).toContain('+5.1%');
+        expect(rows[5]).toMatch(/> #12<\/span>/);
+        expect(rows[5]).toContain('(27 att)');
+        // rank 1 is best: the darkest end of the inverted ramp, as in the Adjusted Breakdowns table
+        expect(rows[0]).toContain('hulk-bg-level-9');
     });
 
     test('each phase row carries its own value, rank and per-game value', async () => {
@@ -78,7 +87,7 @@ describe('the SpecialTeamsPhaseTable', () => {
         });
         expect(rows[4]).toContain(formatMetricValue(row.st_epa_per_game, 'num2', true));
         expect(rows[5]).toContain(formatMetricValue(row.fg_moe_shrunk, 'pct', true));
-        expect(rows[5]).toContain(`${row.fg_att} att`);
+        expect(rows[5]).toContain(`(${row.fg_att} att)`);
     });
 
     test('a phase with no kicks and no rated field goal are dashes, never the trailing rank', async () => {
@@ -88,6 +97,12 @@ describe('the SpecialTeamsPhaseTable', () => {
         expect(rows[3]).not.toContain(`#${row.kick_return_rank}`);
         expect(rows[5]).toContain('No rated field goal attempts');
         expect(rows[5]).not.toContain(`#${row.fg_rank}`);
+    });
+
+    test('a null total shows no rank', async () => {
+        const row: SpecialTeamsRow = { ...rowOf(TULANE), st_epa_per_game: null };
+        const rows = bodyOf(await render(row)).split('<tr').slice(1);
+        expect(rows[4]).not.toMatch(/> #1<\/span>/);
     });
 });
 
