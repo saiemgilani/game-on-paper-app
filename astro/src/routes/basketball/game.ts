@@ -271,7 +271,8 @@ async function finalPanels(Astro: AstroGlobal, league: BasketballLeague, r: Bask
     const withInGame = withImpact && isFeatureEnabled('bball-ingame-lineups', Astro.locals);
     const withProps = PROPS_LEAGUES.includes(league) && isFeatureEnabled('bball-props', Astro.locals);
     // 'game-story': sdv-db's game story tables (false: no row, so the processor's story stays; a Data API final has none).
-    // No row holds no cache: the same ingest run builds an ingested final's story minutes after its plays; a failed read does
+    // No row on a recent final is held for the season window (the ingest tail builds its story minutes after its plays);
+    // an older final without one keeps its cache (the backfill's to fill); a failed read is never cached
     // (an admin's ?source= render keeps the processor's: the tables are told from the ingested ESPN plays)
     const withStory = final && !r.game.provenance && isFeatureEnabled('game-story', Astro.locals);
     if (!withImpact && !withFlow && !withShooting && !withFinalStints && !withShift && !withLeaders && !withEpv && !withGrid && !withExpected && !withSituational && !withViews && !withProps && !withStory) return { ...r, ...live };
@@ -299,7 +300,7 @@ async function finalPanels(Astro: AstroGlobal, league: BasketballLeague, r: Bask
     // a season with no league curve yet (fgPct null: no total row) draws no signature: held for the season window too; so is a
     // recent final with no stints yet (the nightly build), not an old one (stints start with recent seasons: never coming)
     // (BB-G37's units can land a night after the impact rows: no units yet is the season window too)
-    else if (r.game.source === 'data_api' && (impact?.players.length === 0 || impact?.inGame?.units.length === 0 || (flow && !flow.home && !flow.away) || season !== undefined || shooting?.fgPct === null || (((stints && Object.keys(stints).length === 0) || shift?.stints.length === 0) && recentFinal(r.game)) || averages !== undefined || (expected && (!expected.home || !expected.away)) || (counted && !counted.home.length) || (epv && (epv.players.length === 0 || epv.team.length < 2 || epv.plays.length === 0)) || playerSeason !== undefined || playerProps?.length === 0)) setCache(Astro, seasonCache(league));
+    else if (r.game.source === 'data_api' && (impact?.players.length === 0 || impact?.inGame?.units.length === 0 || (flow && !flow.home && !flow.away) || season !== undefined || shooting?.fgPct === null || (((stints && Object.keys(stints).length === 0) || shift?.stints.length === 0) && recentFinal(r.game)) || averages !== undefined || (expected && (!expected.home || !expected.away)) || (counted && !counted.home.length) || (epv && (epv.players.length === 0 || epv.team.length < 2 || epv.plays.length === 0)) || playerSeason !== undefined || playerProps?.length === 0 || (story === false && recentFinal(r.game)))) setCache(Astro, seasonCache(league));
     // the rows ride on the sides, where a processor game already has them
     // a final with no splits: each side's situational rows (Q23), from the grid's read or its own
     const sit = r.game.home.splits || r.game.away.splits ? undefined : (season?.game ?? counted ?? undefined);

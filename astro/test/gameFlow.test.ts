@@ -229,7 +229,12 @@ describe('prepareBasketballGame with game-story', () => {
         let a = fakeAstro({ preview: true }); a.astro.locals.flagOverrides = only;
         let r = await prepareBasketballGame(a.astro, 'nba');
         expect('game' in r && r.game.story).toBeUndefined();
-        expect((a.cache.at(-1) as any).maxAge).toBeGreaterThan(60 * 60 * 24 * 300);
+        expect((a.cache.at(-1) as any).maxAge).toBeGreaterThan(60 * 60 * 24 * 300); // an old final keeps its year
+        const recent = { ...gameApi().schedule[0], date: new Date(Date.now() - 60 * 60 * 1000).toISOString() };
+        sched.mockResolvedValueOnce(recent); rows.mockResolvedValueOnce({ ...gameApi(), schedule: [recent] });
+        a = fakeAstro({ preview: true }); a.astro.locals.flagOverrides = only;
+        await prepareBasketballGame(a.astro, 'nba');
+        expect((a.cache.at(-1) as any).maxAge).toBe(6 * 60 * 60); // a recent one waits for tonight's build
         storyFn.fn = async () => { throw new Error('down'); }; ingested();
         a = fakeAstro({ preview: true }); a.astro.locals.flagOverrides = only;
         r = await prepareBasketballGame(a.astro, 'nba');

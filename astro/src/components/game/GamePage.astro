@@ -168,7 +168,8 @@ const quarterEpaTeams = sides.map((c: any) => c?.team);
 // 'decision-summary' (preview): the Fourth Down Bot cards summed per team, away first; no panel when no play has a card
 // 'game-story' (preview): a final's game story, sdv-db's tables through the Data API (resources/gameStory.ts) where
 // they hold the game, else the processor's (python/game_story.py); a failed read falls back too, and an admin's ?source=
-// render keeps the processor's (the tables are ESPN's). null hides the panel
+// render keeps the processor's (the tables are ESPN's). A failed read cannot reach the cache headers from a component;
+// the page it renders is the processor's story, a whole page. null hides the panel
 const storyOn = isFeatureEnabled('game-story', Astro.locals) && gameStatus.type.completed == true;
 const apiStory = storyOn && !game.provenance ? await retrieveGameStory(leagueSource(league), String(id)).catch((e) => { console.error(`ERROR while loading the ${league} game story for ${id}: ${e}`); return null; }) : null;
 const storyPanel = storyOn ? (storyView(apiStory, true) ?? storyView(game.gameStory, true)) : null;
