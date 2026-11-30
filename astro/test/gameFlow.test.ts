@@ -40,6 +40,9 @@ vi.mock('../src/resources/sdv', async (orig) => ({
 }));
 // the route tests swap the game read; everything else uses the real one (through the mocked reads above)
 const flowFn = vi.hoisted(() => ({ fn: null as null | ((...a: unknown[]) => unknown) }));
+// 'game-story' (preview) reads sdv-db's tables for a final: none for these games unless a test swaps the read in
+const storyFn = vi.hoisted(() => ({ fn: null as null | ((...a: unknown[]) => unknown) }));
+vi.mock('../src/resources/gameStory', () => ({ retrieveGameStory: async (...a: unknown[]) => (storyFn.fn ? storyFn.fn(...a) : null) }));
 vi.mock('../src/resources/gameFlow', async (orig) => {
     const real = await orig<typeof import('../src/resources/gameFlow')>();
     return { ...real, retrieveGameFlow: (...a: Parameters<typeof real.retrieveGameFlow>) => (flowFn.fn ? flowFn.fn(...a) : real.retrieveGameFlow(...a)) };
@@ -58,6 +61,7 @@ import { fromDataApi, type NbaGame } from '../src/resources/nbaGame';
 import { prepareBasketballGame } from '../src/routes/basketball/game';
 import { FLAGS } from '../src/utils/features';
 import { bballOnly } from './helpers/flags';
+import { storyFromRows } from '../src/utils/gameStory';
 import { clockSeconds, gameSeconds, leadChanges, leadSeries, periodStart, runs } from '../src/utils/gameFlow';
 import { basketball, pickRegulation } from '../src/basketball/config';
 
@@ -203,6 +207,38 @@ describe('prepareBasketballGame with the flag', () => {
         expect('game' in r && r.flow).toBeNull();
         expect(cache.at(-1)).toBe(false);
         expect(headers.get('Cache-Control')).toBe('no-store');
+    });
+});
+
+// 'game-story': the story read rides the same panel reads (real rows, fixtures/game-story-api-nba-401910042.json)
+describe('prepareBasketballGame with game-story', () => {
+    const ingested = () => { sched.mockResolvedValueOnce(gameApi().schedule[0]); rows.mockResolvedValueOnce(gameApi()); };
+    const only = { ...bballOnly(), 'game-story': true };
+    const story = storyFromRows(JSON.parse(readFileSync(new URL('./fixtures/game-story-api-nba-401910042.json', import.meta.url)).toString()))!;
+    test("a row: the story rides the game, read from the league's games schema by the ESPN id; the final's year kept", async () => {
+        const fn = vi.fn(async () => story); storyFn.fn = fn; ingested();
+        const astro = fakeAstro({ preview: true }).astro; astro.locals.flagOverrides = only;
+        const { cache } = { cache: [] as unknown[] }; astro.cache = { set: (v: unknown) => cache.push(v) };
+        const r = await prepareBasketballGame(astro, 'nba');
+        expect(fn).toHaveBeenCalledWith(expect.objectContaining({ schema: 'nba' }), '401766458');
+        expect('game' in r && r.game.story).toEqual(story);
+        expect((cache.at(-1) as any).maxAge).toBeGreaterThan(60 * 60 * 24 * 300);
+    });
+    test('no row: no story and the cache untouched; a failed read: nothing cached; flag off: no read', async () => {
+        storyFn.fn = async () => null; ingested();
+        let a = fakeAstro({ preview: true }); a.astro.locals.flagOverrides = only;
+        let r = await prepareBasketballGame(a.astro, 'nba');
+        expect('game' in r && r.game.story).toBeUndefined();
+        expect((a.cache.at(-1) as any).maxAge).toBeGreaterThan(60 * 60 * 24 * 300);
+        storyFn.fn = async () => { throw new Error('down'); }; ingested();
+        a = fakeAstro({ preview: true }); a.astro.locals.flagOverrides = only;
+        r = await prepareBasketballGame(a.astro, 'nba');
+        expect(a.cache.at(-1)).toBe(false);
+        const fn = vi.fn(); storyFn.fn = fn; ingested();
+        a = fakeAstro({ preview: true }); a.astro.locals.flagOverrides = { ...only, 'game-story': false };
+        await prepareBasketballGame(a.astro, 'nba');
+        expect(fn).not.toHaveBeenCalled();
+        storyFn.fn = null;
     });
 });
 

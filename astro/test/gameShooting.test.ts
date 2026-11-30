@@ -19,6 +19,8 @@ afterAll(() => { vi.unstubAllGlobals(); expect(fetched).toEqual([]); });
 const ctxFn = vi.hoisted(() => ({ fn: (async () => []) as (...a: unknown[]) => Promise<unknown[]> }));
 vi.mock('../src/resources/nbaShots', async (orig) => ({ ...(await orig<typeof import('../src/resources/nbaShots')>()), retrieveLeagueContextRows: (...a: unknown[]) => ctxFn.fn(...a) }));
 const sched = vi.fn(), rows = vi.fn();
+// 'game-story' (preview) reads sdv-db's tables for a final: none for these games, never a read
+vi.mock('../src/resources/gameStory', () => ({ retrieveGameStory: async () => null }));
 vi.mock('../src/resources/nbaGames', async (orig) => ({ ...(await orig<typeof import('../src/resources/nbaGames')>()), retrieveNbaSchedule: (...a: unknown[]) => sched(...a), retrieveNbaGameRows: (...a: unknown[]) => rows(...a) }));
 
 import NbaGamePage from '../src/components/nba/game/NbaGamePage.astro';

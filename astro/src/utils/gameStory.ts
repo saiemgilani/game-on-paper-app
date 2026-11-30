@@ -1,8 +1,9 @@
 /**
  * 'game-story' (preview): the "How they won it" panel on the football and basketball game pages. The numbers are
- * sportsdataverse-py's game story (cfb_game_story / nfl_game_story / nba_game_story), computed by the processor
- * (python/game_story.py) and passed through as `gameStory`; nothing is recomputed here. This module only picks what
- * the panel shows and labels it. Pure, so the page and the tests share it.
+ * sportsdataverse-py's game story (cfb_game_story / nfl_game_story / nba_game_story): sdv-db's nightly
+ * `{league}.game_story_*` tables through the Data API (resources/gameStory.ts) where they hold the game, else the
+ * processor's (python/game_story.py, passed through as `gameStory`); nothing is recomputed here. This module only
+ * assembles the tables' rows and picks what the panel shows and labels it. Pure, so the page and the tests share it.
  */
 
 export interface StorySummary {
@@ -87,5 +88,41 @@ export function storyView(story: GameStory | null | undefined, epa: boolean): St
         runs: order(story.runs ?? []),
         performers: order(story.performers ?? []),
         unitLabel: epa ? 'EPA' : 'Pts',
+    };
+}
+
+/** The six sdv-db tables' rows for one game (`{league}.game_story_<frame>`), as the Data API returns them. */
+export interface GameStoryRows {
+    summary: Record<string, any>[]; edges: Record<string, any>[]; moment: Record<string, any>[]
+    periods: Record<string, any>[]; runs: Record<string, any>[]; performers: Record<string, any>[]
+}
+
+/** The tables' names, frame -> table. */
+export const STORY_TABLES = {
+    summary: 'game_story_summary', edges: 'game_story_edges', moment: 'game_story_moment',
+    periods: 'game_story_periods', runs: 'game_story_runs', performers: 'game_story_performers',
+} as const satisfies Record<keyof GameStoryRows, string>;
+
+/** The warehouse can hand a boolean back as the string 'True'/'true'. */
+const bool = (v: unknown): boolean => v === true || v === 'True' || v === 'true';
+const byNum = (k: string) => (a: Record<string, any>, b: Record<string, any>) => Number(a[k]) - Number(b[k]);
+
+/**
+ * One game's story from the tables' rows, in the shape the processor passes (python/game_story.py `_payload`):
+ * edges by rank, periods in order, the summary and moment as objects. Null without a summary row (the game is not
+ * in the tables yet), so the caller falls back to the processor's story.
+ */
+export function storyFromRows(rows: GameStoryRows): GameStory | null {
+    const s = rows.summary[0];
+    if (!s) return null;
+    const summary = { ...s, decided: bool(s.decided), periods_agree: bool(s.periods_agree), overtime: bool(s.overtime) } as StorySummary;
+    const periods = [...rows.periods].sort(byNum('period')).map((p) => ({ ...p, is_overtime: bool(p.is_overtime) }) as StoryPeriod);
+    return {
+        summary,
+        edges: [...rows.edges].sort(byNum('rank')) as StoryEdge[],
+        moment: (rows.moment[0] as StoryMoment | undefined) ?? null,
+        periods,
+        runs: rows.runs as StoryRun[],
+        performers: rows.performers as StoryPerformer[],
     };
 }

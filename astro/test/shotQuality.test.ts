@@ -64,6 +64,8 @@ vi.mock('../src/resources/nbaShots', async (orig) => ({
     retrievePlayerSeasons: async () => [2025, 2026],
 }));
 const games = vi.hoisted(() => ({ sched: vi.fn(), rows: vi.fn() }));
+// 'game-story' (preview) reads sdv-db's tables for a final: none for these games, never a read
+vi.mock('../src/resources/gameStory', () => ({ retrieveGameStory: async () => null }));
 vi.mock('../src/resources/nbaGames', () => ({ retrieveNbaSchedule: (...a: unknown[]) => games.sched(...a), retrieveNbaGameRows: (...a: unknown[]) => games.rows(...a), retrieveNbaProcessedGame: async () => { throw new Error('no processor in these tests'); } }));
 vi.mock('../src/resources/espn', async (orig) => ({ ...(await orig<typeof import('../src/resources/espn')>()), retrieveGamePageGuarded: async () => { throw new Error('no ESPN in these tests'); } }));
 vi.mock('../src/utils/telemetry', async (orig) => ({ ...(await orig<typeof import('../src/utils/telemetry')>()), gopStorage: { getStore: () => undefined } }));
