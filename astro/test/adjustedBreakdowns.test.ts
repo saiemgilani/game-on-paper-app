@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
-import { BREAKDOWN_COLUMNS, BREAKDOWNS, breakdownCell, hasBreakdowns, type BreakdownRow } from '../src/utils/adjustedBreakdowns';
+import { BREAKDOWN_COLUMNS, BREAKDOWNS, breakdownCell, hasBreakdowns, isLowCoverageSeason, type BreakdownRow } from '../src/utils/adjustedBreakdowns';
 import { formatMetricValue } from '../src/utils/misc';
 
 // 'cfb-adjusted-breakdowns': the team-season page's Adjusted Breakdowns table, on real 2025 rows of the
@@ -87,6 +87,25 @@ describe('the AdjustedBreakdownsTable', () => {
         expect((body.match(/Not rated: too few games in this split/g) ?? []).length).toBe(1);
         expect((body.match(/not published/g) ?? []).length).toBe(4);
         expect((body.match(/data-tier=/g) ?? []).length).toBe(25);
+    });
+
+    test('2004-2007 (low play-by-play coverage) are marked less reliable; 2008 on is not', async () => {
+        expect([2003, 2004, 2007, 2008, 2013, 2025].map(isLowCoverageSeason)).toEqual([false, true, true, false, false, false]);
+        expect(isLowCoverageSeason('2005')).toBe(true); // a string season from the API
+        expect(isLowCoverageSeason(undefined)).toBe(false);
+        // the season is read from the row itself; the 2025 row with its season relabelled stands in for an early one
+        const badge = />less reliable<\/span>/g;
+        for (const season of [2004, 2007]) {
+            const html = await render({ ...rowOf(INDIANA), season });
+            expect((html.match(badge) ?? []).length, String(season)).toBe(1);
+            expect(html).toContain('67-90% of FBS vs FBS games');
+            expect(html).toContain('covers only part of this season');
+        }
+        for (const season of [2008, 2010, 2025]) {
+            const html = await render({ ...rowOf(INDIANA), season });
+            expect(html, String(season)).not.toMatch(badge);
+            expect(html).not.toContain('covers only part of this season');
+        }
     });
 });
 

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test, vi } from 'vitest';
 
-// loadSeasonTeam behind 'cfb-adjusted-breakdowns': one read for the team-season when on (2014 on, college only), none
+// loadSeasonTeam behind 'cfb-adjusted-breakdowns': one read for the team-season when on (2004 on, college only), none
 // otherwise. The read itself is stubbed; test/adjustedBreakdowns.test.ts covers it.
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/adjusted-breakdowns-2025.json', import.meta.url), 'utf8'));
@@ -34,15 +34,20 @@ const fakeAstro = (flag: boolean, year = '2025') => ({
 }) as any;
 
 describe('loadSeasonTeam behind cfb-adjusted-breakdowns', () => {
-    test('on: one read for the team-season; off, before 2014 or the NFL: no read', async () => {
+    test('on: one read for the team-season; off, before 2004 or the NFL: no read', async () => {
         const { loadSeasonTeam } = await import('../src/routes/seasonTeam');
         reads.length = 0;
         const on: any = await loadSeasonTeam(fakeAstro(true), 'cfb');
         expect(reads).toEqual([[2025, '84', 'cfb']]);
         expect(on.breakdowns).toHaveLength(1);
+        // the release's first season, and 2013 (before the 2004-2013 seasons were published, the floor was 2014)
+        reads.length = 0;
+        await loadSeasonTeam(fakeAstro(true, '2004'), 'cfb');
+        await loadSeasonTeam(fakeAstro(true, '2013'), 'cfb');
+        expect(reads).toEqual([[2004, '84', 'cfb'], [2013, '84', 'cfb']]);
         reads.length = 0;
         const off: any = await loadSeasonTeam(fakeAstro(false), 'cfb');
-        const early: any = await loadSeasonTeam(fakeAstro(true, '2013'), 'cfb');
+        const early: any = await loadSeasonTeam(fakeAstro(true, '2003'), 'cfb');
         const nfl: any = await loadSeasonTeam(fakeAstro(true), 'nfl');
         expect(reads).toEqual([]);
         expect(off.breakdowns).toBeNull();

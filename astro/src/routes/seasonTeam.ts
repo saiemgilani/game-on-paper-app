@@ -90,7 +90,7 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     // an earlier season has (next to) no charted attempt: no read, so no panel and no uncacheable failure for nothing
     const passDirectionOn = league === 'cfb' && Number(year) >= PASS_DIRECTION_FIRST_SEASON && isFeatureEnabled('team-pass-direction', Astro.locals);
     const passPlaysRead = passDirectionOn ? retrieveTeamPassPlays(Number(year), id, league) : undefined;
-    // the same for the breakdowns row; the release starts in 2014 (the seasons its reliability was checked on): no read before it
+    // the same for the breakdowns row; the release starts in 2004: no read before it
     const breakdownsOn = league === 'cfb' && Number(year) >= BREAKDOWNS_FIRST_SEASON && isFeatureEnabled('cfb-adjusted-breakdowns', Astro.locals);
     const breakdownsRead = breakdownsOn ? retrieveTeamAdjustedBreakdowns(Number(year), id, league) : undefined;
     // the same for the special-teams row (the release starts in 2014, the first season its constants were fitted on)
