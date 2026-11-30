@@ -1,6 +1,6 @@
 // The NFL game page's WP lenses (N3): Baltimore at Kansas City, 2024 week 1. Switch between the market-aware and
-// score-only lenses and back. Behind 'nfl-wp-naive-lens': pass WALKTHROUGH_COOKIE (see README.md) or run against a
-// tree with the flag forced on.
+// score-only lenses and back. 'nfl-wp-naive-lens' is on, so the clean URL
+// renders the switch.
 export default async (page, base) => {
   const path = '/nfl/game/401671789';
   const res = await page.goto(base + path, { waitUntil: 'networkidle', timeout: 90_000 });

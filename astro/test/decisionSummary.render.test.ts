@@ -39,11 +39,11 @@ vi.mock('../src/resources/sdv', async (orig) => ({
 const NDSU = '2449', ACU = '2000';
 let container: AstroContainer;
 let game: any;
-const render = async (preview: boolean) => {
+const render = async (preview: boolean, flagOverrides?: Record<string, boolean>) => {
     const { default: GamePage } = await import('../src/components/game/GamePage.astro');
     return container.renderToString(GamePage, {
         props: { id: GAME_ID, game: structuredClone(game) },
-        locals: { league: 'cfb', preview } as any,
+        locals: { league: 'cfb', preview, ...(flagOverrides ? { flagOverrides } : {}) } as any,
         request: new Request(`https://gameonpaper.com/game/${GAME_ID}`),
     });
 };
@@ -74,8 +74,8 @@ describe('fourthDownSummary', () => {
 });
 
 describe('the game page panel', () => {
-    test('preview: one row per team, away first, one number per cell', async () => {
-        const html = await render(true);
+    test('public (the flag is on): one row per team, away first, one number per cell', async () => {
+        const html = await render(false);
         const panel = html.slice(html.indexOf('id="decision-summary-panel"'));
         expect(panel.length).toBeLessThan(html.length);
         const t = parseTable(panel);
@@ -87,7 +87,7 @@ describe('the game page panel', () => {
     });
 
     test('flag off: no panel and no nav entry', async () => {
-        const html = await render(false);
+        const html = await render(false, { 'decision-summary': false });
         expect(html).not.toContain('decision-summary-panel');
         expect(html).not.toContain('Fourth Down Decisions');
     });

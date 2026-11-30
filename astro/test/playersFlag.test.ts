@@ -122,7 +122,9 @@ describe('the links are gated with the pages', () => {
 
     test('leaderboard: flag off renders the name cell byte-identically to before the change', async () => {
         const off = await renderLeaderboard('cfb', {});
-        expect(off).not.toContain('/players/');
+        // no player page link (/players/<id>); the metric-help popovers ('metric-help', on) link the /year/N/players/<category>
+        // leaderboards, which share the segment
+        expect(off).not.toMatch(/\/players\/\d/);
         // exactly the markup the cell had before PlayerLink wrapped it
         const name = fx.passing[0].passer_player_name;
         expect(off).toContain(`<td class="text-left" colspan="1"><strong>${name}</strong></td>`);

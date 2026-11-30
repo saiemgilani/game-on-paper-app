@@ -36,11 +36,12 @@ const NDSU = '2449', ACU = '2000';
 const MARGIN = 31 - 51; // away minus home
 let container: AstroContainer;
 let game: any;
-const render = async (preview: boolean, g = game) => {
+// on: the public render (the flag is on); off: the flag overridden off
+const render = async (on: boolean, g = game) => {
     const { default: GamePage } = await import('../src/components/game/GamePage.astro');
     return container.renderToString(GamePage, {
         props: { id: GAME_ID, game: structuredClone(g) },
-        locals: { league: 'cfb', preview } as any,
+        locals: { league: 'cfb', ...(on ? {} : { flagOverrides: { 'quarter-epa': false } }) } as any,
         request: new Request(`https://gameonpaper.com/game/${GAME_ID}`),
     });
 };
@@ -76,7 +77,7 @@ describe('quarterEpa', () => {
 });
 
 describe('the Scoring Plays panel', () => {
-    test('preview: the EPA linescore under the linescore, away first, one number per cell', async () => {
+    test('public (the flag is on): the EPA linescore under the linescore, away first, one number per cell', async () => {
         const html = await render(true);
         const table = tableWithHeading(html, 'EPA');
         expect(table).not.toBeNull();

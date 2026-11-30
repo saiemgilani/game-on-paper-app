@@ -67,33 +67,33 @@ describe('season-team player tables', () => {
         return container.renderToString(Table, { props: { players: [] }, locals: locals as any });
     };
     for (const league of ['cfb', 'nfl'] as const) {
-        test(`[${league}] preview: the passing subtitle is the season note`, async () => {
-            expect(subtitle(await render({ league, preview: true }))).toBe(seasonNote(league));
+        test(`[${league}] public (the flag is on): the passing subtitle is the season note`, async () => {
+            expect(subtitle(await render({ league }))).toBe(seasonNote(league));
         }, 60_000);
     }
-    test('public: the hand-typed pool sentence, unchanged', async () => {
-        expect(subtitle(await render({ league: 'cfb' }))).toBe('Data shown is from FBS vs FBS games only.');
-        expect(subtitle(await render({ league: 'nfl' }))).toBe('Data shown is from regular season games only.');
+    test('flag off: the hand-typed pool sentence, unchanged', async () => {
+        expect(subtitle(await render({ league: 'cfb', flagOverrides: { 'method-notes': false } }))).toBe('Data shown is from FBS vs FBS games only.');
+        expect(subtitle(await render({ league: 'nfl', flagOverrides: { 'method-notes': false } }))).toBe('Data shown is from regular season games only.');
     }, 60_000);
 });
 
 describe('season team page Profile panel', () => {
     const credit = `(<a href="https://www.sbnation.com/college-football/2018/7/16/17532360/georgia-tech-football-2018-preview-schedule-roster">example</a>).`;
-    const profile = async (league: 'cfb' | 'nfl', preview: boolean) => {
+    const profile = async (league: 'cfb' | 'nfl', on: boolean) => {
         const { default: Page } = await import(
             league === 'nfl' ? '../src/pages/nfl/year/[year]/team/[id].astro' : '../src/pages/year/[year]/team/[id].astro');
         const html = await container.renderToString(Page, {
             params: { year: '2025', id: '333' },
             request: new Request(`https://gameonpaper.com${league === 'nfl' ? '/nfl' : ''}/year/2025/team/333`),
-            locals: (preview ? { preview: true } : {}) as App.Locals,
+            locals: (on ? {} : { flagOverrides: { 'method-notes': false } }) as App.Locals,
         });
         return html.split('id="radar-panel"')[1].match(/<p class="text-muted text-small m-0"[^>]*>([^]*?)<\/p>/)![1];
     };
     for (const league of ['cfb', 'nfl'] as const) {
-        test(`[${league}] public: the credit sentence ends the subtitle, unchanged`, async () => {
+        test(`[${league}] flag off: the credit sentence ends the subtitle, unchanged`, async () => {
             expect((await profile(league, false)).endsWith(credit)).toBe(true);
         }, 60_000);
-        test(`[${league}] preview: the season note follows the credit sentence`, async () => {
+        test(`[${league}] public (the flag is on): the season note follows the credit sentence`, async () => {
             expect((await profile(league, true)).endsWith(`${credit} ${seasonNote(league)}`)).toBe(true);
         }, 60_000);
     }
@@ -113,12 +113,12 @@ describe('game page Team Stats', () => {
         game = await retrieveProcessedGame(GAME_ID, 30);
     }, 60_000);
 
-    test('preview: the title carries the game note as a hover', async () => {
-        expect(await render({ preview: true })).toContain(
+    test('public (the flag is on): the title carries the game note as a hover', async () => {
+        expect(await render({})).toContain(
             '<abbr title="Every play, garbage time included. Not adjusted for opponent.">Team Stats</abbr>');
     }, 60_000);
-    test('public: no note', async () => {
-        const html = await render({});
+    test('flag off: no note', async () => {
+        const html = await render({ flagOverrides: { 'method-notes': false } });
         expect(html).not.toContain(METHOD_NOTES.game);
         expect(html).toMatch(/<h2 class="d-inline">\s*Team Stats\s*<span/);
     }, 60_000);

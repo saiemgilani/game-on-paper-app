@@ -1,6 +1,6 @@
 // The college football game page's WP lenses (E2): the 2026 Georgia - Ole Miss game. Switch between the market-aware
-// and score-only lenses and back. Behind 'cfb-wp-naive-lens': pass WALKTHROUGH_COOKIE (see README.md) or run against a
-// tree with the flag forced on.
+// and score-only lenses and back. 'cfb-wp-naive-lens' is on, so the clean URL
+// renders the switch.
 export default async (page, base) => {
   const path = '/game/401856741';
   const res = await page.goto(base + path, { waitUntil: 'networkidle', timeout: 90_000 });

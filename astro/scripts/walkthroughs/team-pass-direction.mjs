@@ -1,6 +1,6 @@
 // The college football team-season page's Passing Direction panel: Alabama 2026, Offense, then Defense from the side
-// select. Behind 'team-pass-direction': pass WALKTHROUGH_COOKIE (see README.md) or run against a tree with the flag
-// forced on. Without the flag (or a pbp read) the page renders as today and this flow says so.
+// select. 'team-pass-direction' is on, so the clean URL renders the panel. Without a pbp read the page has no panel
+// and this flow says so.
 export default async (page, base) => {
   const path = '/year/2026/team/333';
   const res = await page.goto(base + path, { waitUntil: 'networkidle', timeout: 90_000 });

@@ -148,16 +148,17 @@ describe('the team-season page', () => {
         const { getContainerRenderer } = await import('@astrojs/svelte/container-renderer');
         page = await AstroContainer.create({ renderers: await loadRenderers([getContainerRenderer()]) });
     });
-    const render = async (preview: boolean) => {
+    // on: the public render (the flag is on); off: the flag overridden off
+    const render = async (on: boolean) => {
         const { default: Page } = await import('../src/pages/year/[year]/team/[id].astro');
         return page.renderToString(Page, {
             params: { year: '2026', id: '333' },
             request: new Request('https://gameonpaper.com/year/2026/team/333'),
-            locals: (preview ? { preview: true } : {}) as App.Locals,
+            locals: (on ? {} : { flagOverrides: { 'team-pass-direction': false } }) as App.Locals,
         });
     };
 
-    test('a preview viewer gets the panel; anyone else gets today\'s page and no read', async () => {
+    test('a public viewer gets the panel (the flag is on); with the flag off the page is the old one and makes no read', async () => {
         passReads.length = 0;
         passAnswer = plays2026;
         const on = await render(true);

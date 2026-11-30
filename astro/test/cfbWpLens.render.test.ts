@@ -92,11 +92,21 @@ describe('the game page behind cfb-wp-naive-lens', () => {
     test('off: no lenses prop, and the chart props are the flag-on props minus the lenses', async () => {
         const off = wpIsland(await render({ flagOverrides: { 'cfb-wp-naive-lens': false } }));
         expect(off).not.toHaveProperty('lenses');
-        // a public viewer (no preview cookie, no override) is the flag-off render
-        expect(wpIsland(await render({}))).toEqual(off);
         const on = wpIsland(await render({ flagOverrides: { 'cfb-wp-naive-lens': true } }));
+        // a public viewer (no preview cookie, no override) gets the flag-on render: the flag is on
+        expect(wpIsland(await render({}))).toEqual(on);
         const { lenses: _l, ...rest } = on;
         expect(rest).toEqual(off);
+    });
+
+    test('the chart fallback reserves the lens row: an invisible copy of it, none without lenses', async () => {
+        // the island is client:only, so the switch would otherwise push everything under the chart down when it mounts
+        const reserve = (html: string) => html.match(/<div class="btn-group btn-group-sm mb-2 flex-wrap invisible" aria-hidden="true">([^]*?)<\/div>/);
+        const on = reserve(await render({}));
+        expect(on).not.toBeNull();
+        expect([...on![1].matchAll(/<span class="btn btn-outline-secondary">([^<]*)<\/span>/g)].map((m) => m[1]))
+            .toEqual([FOOTBALL_LENS_LABELS.model, FOOTBALL_LENS_LABELS.naive]);
+        expect(reserve(await render({ flagOverrides: { 'cfb-wp-naive-lens': false } }))).toBeNull();
     });
 
     test('an NFL game page never gets the college lenses', async () => {
@@ -104,7 +114,8 @@ describe('the game page behind cfb-wp-naive-lens', () => {
         const html = await container.renderToString(Page, {
             props: { id: GAME_ID, game: structuredClone(game), league: 'nfl' },
             request: new Request(`https://gameonpaper.com/nfl/game/${GAME_ID}`),
-            locals: { flagOverrides: { 'cfb-wp-naive-lens': true } } as any,
+            // the NFL's own lenses are 'nfl-wp-naive-lens' (on): held off here so only the college flag is in play
+            locals: { flagOverrides: { 'cfb-wp-naive-lens': true, 'nfl-wp-naive-lens': false } } as any,
         });
         expect(wpIsland(html)).not.toHaveProperty('lenses');
     });
