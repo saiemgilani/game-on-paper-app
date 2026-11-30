@@ -508,7 +508,7 @@ export const FLAGS: Record<string, FeatureState> = {
     'player-quarter-filter': 'preview',
     // Method notes (IF-3): every advanced panel says its population in one voice (utils/methodNotes.ts). The
     // season team page's player tables and Profile panel carry the season note; the game page's Team Stats title
-    // carries the game note as a hover. Off: today's hand-typed subtitles. Promote once the copy is reviewed.
+    // carries the game note as a hover. Off: today's hand-typed subtitles.
     'method-notes': 'on',
     // Player compare: /players/compare?ids=a,b&season=N and the /nfl twin, up to four player cards
     // side by side, plus the Compare button on the player page's header card. Off: the page is
@@ -516,7 +516,7 @@ export const FLAGS: Record<string, FeatureState> = {
     'player-compare': 'preview',
     // Metric help on tap (N6): a "?" button beside a leaderboard column header opens that metric's glossary
     // definition in a native popover (utils/metricHelp.ts), linked to its /glossary/ anchor. Works on touch,
-    // where the <abbr title> hover never shows. Off: the headers are exactly today's. Promote once reviewed.
+    // where the <abbr title> hover never shows. Off: the headers are exactly today's.
     'metric-help': 'on',
     // Game on Paper Pro: /pro/** (the paid player profiles, portal board and their
     // files), /pricing, the "Pro profile" link on the free player page and the
