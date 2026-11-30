@@ -237,6 +237,12 @@ export const FLAGS: Record<string, FeatureState> = {
     // the ATS result (game_lines, where lines exist), plus the ATS and back-to-back records; a Rotation section adds a minutes
     // strip (players x games, starts marked) from player_box. Off: none of the three reads and the page unchanged.
     'bball-schedule-context': 'preview',
+    // ACC-2026-0067: the trend board and the starting-five split on /<league>/team/[id], inside 'bball-team-season'. The board
+    // plots every team's win% against its margin per game with the producer's Pythagorean expectation (team_luck, BB-D22;
+    // college shows the team's conference, ?trend=d1 all of Division I); the split, under the Rotation strip (so with
+    // 'bball-schedule-context' on too), is the team's possession-weighted ratings before and after its latest starting-five
+    // change, with the season's changes on expand. Off: no team_luck read, and neither panel renders.
+    'bball-team-trend': 'preview',
     // The game page's Impact box and Lineups used (BB-G1) on /<league>/game/[id] for a final, inside each league's flag:
     // each side's on-court minutes, possessions, +/- and ratings and its five most-used units (sdv-db's game_player_impact
     // and game_lineups_used, BB-D6). Names link to player pages: a pro's stats id is his page's id; college maps through
