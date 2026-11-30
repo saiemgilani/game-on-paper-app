@@ -82,12 +82,14 @@ describe('the NFL game page behind nfl-wp-naive-lens', () => {
         expect(props.lenses[0].values).toEqual(props.plays.map((p: any) => (String(p.pos_team) === home ? p.winProbability.before : 1 - p.winProbability.before)));
     });
 
-    test('off, public, or only the college flag: no lenses, and the chart props are the flag-on props minus the lenses', async () => {
+    test('off, or only the college flag: no lenses, and the chart props are the flag-on props minus the lenses', async () => {
         const off = wpIsland(await render({ 'nfl-wp-naive-lens': false }));
         expect(off).not.toHaveProperty('lenses');
-        expect(wpIsland(await render(undefined))).toEqual(off);
-        expect(wpIsland(await render({ 'cfb-wp-naive-lens': true }))).toEqual(off);
-        const { lenses: _l, ...rest } = wpIsland(await render({ 'nfl-wp-naive-lens': true }));
+        expect(wpIsland(await render({ 'cfb-wp-naive-lens': true, 'nfl-wp-naive-lens': false }))).toEqual(off);
+        const on = wpIsland(await render({ 'nfl-wp-naive-lens': true }));
+        // a public viewer (no preview cookie, no override) gets the flag-on render: the flag is on
+        expect(wpIsland(await render(undefined))).toEqual(on);
+        const { lenses: _l, ...rest } = on;
         expect(rest).toEqual(off);
     });
 });

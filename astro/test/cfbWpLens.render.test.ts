@@ -104,7 +104,8 @@ describe('the game page behind cfb-wp-naive-lens', () => {
         const html = await container.renderToString(Page, {
             props: { id: GAME_ID, game: structuredClone(game), league: 'nfl' },
             request: new Request(`https://gameonpaper.com/nfl/game/${GAME_ID}`),
-            locals: { flagOverrides: { 'cfb-wp-naive-lens': true } } as any,
+            // the NFL's own lenses are 'nfl-wp-naive-lens' (on): held off here so only the college flag is in play
+            locals: { flagOverrides: { 'cfb-wp-naive-lens': true, 'nfl-wp-naive-lens': false } } as any,
         });
         expect(wpIsland(html)).not.toHaveProperty('lenses');
     });
