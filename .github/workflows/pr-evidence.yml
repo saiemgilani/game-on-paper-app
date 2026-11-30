@@ -106,13 +106,15 @@ jobs:
           route_re='^/[A-Za-z0-9/_.-]*(\?[A-Za-z0-9_.=&-]*)?(#[A-Za-z0-9_-]*)?$'
           tokens="$(printf '%s\n' "${line:-$DEFAULT_ROUTES}" | tr ' ,' '\n\n' | sed -E 's/^`+|`+$//g' | grep -v '^$' || true)"
           routes="$(printf '%s\n' "$tokens" | grep -E "$route_re" | awk '!seen[$0]++' || true)"
-          bad="$(printf '%s\n' "$tokens" | grep -vE "$route_re" | tr -d '`' | tr '\n' ' ' || true)"
+          # quoted back in a code span (no backtick can close it) with `%` blanked (the ::error
+          # annotation decodes %0A), cut short: the PR author's text renders as text, nothing else
+          bad="$(printf '%s\n' "$tokens" | grep -vE "$route_re" | tr '\n' ' ' | tr '`%' '__' | cut -c1-200 || true)"
           count="$(printf '%s' "$routes" | grep -c . || true)"
           # a token that is not a route, or a fifth route, fails the job instead of being dropped:
           # a silently skipped page reads as "checked" in the evidence comment
           reason=""
           if [ -n "${bad// /}" ]; then
-            reason="Evidence routes: not a route (paths start with /; a query may use letters, digits and _.=&-, a #fragment letters, digits and _-): ${bad% }."
+            reason="Evidence routes: not a route (paths start with /; a query may use letters, digits and _.=&-, a #fragment letters, digits and _-): \`${bad% }\`."
           elif [ "$count" -gt 4 ]; then
             reason="Evidence routes: $count routes listed; the job shoots at most 4."
           fi

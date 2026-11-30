@@ -66,7 +66,12 @@ describe.runIf(bash)('Resolve routes step (pr-evidence.yml)', () => {
     const r = resolve('/nba /a?x=$(id) players/1');
     expect(r.status).toBe(1);
     expect(r.routes).toBeUndefined();
-    expect(r.reason).toMatch(/not a route .*: \/a\?x=\$\(id\) players\/1\. Fix the `Evidence routes:` line/);
+    expect(r.reason).toMatch(/not a route .*: `\/a\?x=\$\(id\) players\/1`\. Fix the `Evidence routes:` line/);
+  });
+  test('a rejected token is quoted as inert text: no closing backtick, no %-escape', () => {
+    const r = resolve('/a`<img>`@team %0A::warning::x');
+    expect(r.status).toBe(1);
+    expect(r.reason).toMatch(/: `\/a_<img>_@team _0A::warning::x`\. Fix/);
   });
   test('a fifth route fails the job instead of being cut', () => {
     const r = resolve('/a /b /c /d /e');
