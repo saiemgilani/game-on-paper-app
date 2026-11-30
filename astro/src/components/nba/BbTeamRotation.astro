@@ -3,22 +3,31 @@
 // BB-G53, behind 'bball-schedule-context' (inside 'bball-team-season', whose schedule it reads): the team's rotation.
 // One row per player who played, in depth order (most minutes first), with games, starts and minutes per game, and a
 // minutes strip with one cell per final game: darker is more minutes, a bar on top marks a start. The most-used starting
-// five sits above it. Minutes and starts are ESPN's box (player_box).
+// five sits above it. Minutes and starts are ESPN's box (player_box). With 'bball-team-trend' (`split`), "What changed" sits
+// under the strip: the possession-weighted ratings before and after the latest starting-five change (game_team_rates), the
+// players in and out, and the season's fives on expand (utils/bballScheduleContext.ts startingFiveSplit).
 import { DateTime } from 'luxon';
 import type { TeamSeasonReads } from '../../resources/teamSeason';
 import type { RotationBoxRow } from '../../resources/bballScheduleContext';
-import { rotation } from '../../utils/bballScheduleContext';
+import { FIVE_MIN_RUN, SPLIT_MIN_GAMES, rotation, startingFiveSplit, type SplitSide } from '../../utils/bballScheduleContext';
 import { scheduleRows } from '../../utils/teamSeason';
 import { fmtDec, fmtInt } from '../../nba/format';
+import { generateMarginalString, roundNumber } from '../../utils/misc';
 import { basketball, regulationFor } from '../../basketball/config';
 
 // box: null when the player_box read failed (the section says so)
-interface Props { data: TeamSeasonReads; box: RotationBoxRow[] | null; season: number; espnId: number }
-const { data, box, season, espnId } = Astro.props;
+interface Props { data: TeamSeasonReads; box: RotationBoxRow[] | null; season: number; espnId: number; split?: boolean }
+const { data, box, season, espnId, split } = Astro.props;
 const cfg = basketball(Astro.locals.league);
 const reg = regulationFor(cfg.league, season);
 const full = reg.periods * reg.periodMinutes;
-const rot = box ? rotation(scheduleRows(data.games, data.gameRates, espnId), box) : null;
+const sched = box ? scheduleRows(data.games, data.gameRates, espnId) : [];
+const rot = box ? rotation(sched, box) : null;
+const fv = split && box && rot && rot.players.length > 0 ? startingFiveSplit(sched, box, rot.players.map((p) => p.id)) : null;
+const compared = fv?.before && fv.after && fv.before.games >= SPLIT_MIN_GAMES && fv.after.games >= SPLIT_MIN_GAMES ? { before: fv.before, after: fv.after } : null;
+const rtg = (v: number | null) => (v === null ? '—' : roundNumber(v, 1, 1));
+const span = (s: SplitSide) => `${day(s.from.date)} – ${day(s.to.date)}`;
+const names = (n: string[]) => n.join(', ');
 const venueMark = { home: 'vs', away: '@', neutral: 'vs' } as const;
 const day = (iso: string) => DateTime.fromISO(iso, { zone: 'utc' }).setZone(cfg.scoreboardTimeZone).toFormat('LLL d');
 // ponytail: one fixed hue at a minutes-scaled alpha reads on both themes; a theme token if the strip ever needs one
@@ -52,5 +61,40 @@ const cellStyle = (min: number | null, started: boolean) =>
       </tbody>
     </table>
   </div>
+  {fv && (<div id="five-split" class="mt-3">
+    <h3 class="h6">What changed</h3>
+    {fv.current === null ? (<p class="small text-muted mb-0" id="five-split-none">No starting five has started {FIVE_MIN_RUN} straight games.</p>)
+      : fv.before === null ? (<p class="small mb-0" id="five-split-unchanged">The starting five has not changed: {names(fv.current.names)} started {fmtInt(fv.current.starts)} of {fmtInt(fv.counted)} games.</p>)
+      : compared === null ? (<p class="small text-muted mb-0" id="five-split-short">Starting five unchanged in its last {fmtInt(fv.after!.games)} games; too few games to compare.</p>)
+      : (<Fragment>
+    <div class="row" id="five-split-card">
+      {([['Before', compared.before], ['After', compared.after]] as const).map(([side, s]) => (
+        <div class="col-sm-6 mb-2" data-side={side.toLowerCase()}>
+          <div class="border rounded p-2 h-100">
+            <p class="fw-bold mb-0">{side}</p>
+            <p class="small text-muted mb-1">{span(s)}: {fmtInt(s.games)} games, {s.w}-{s.l}{s.rated < s.games && `; ratings on ${fmtInt(s.rated)}`}</p>
+            <table class="table table-sm mb-0">
+              <tbody>
+                <tr><th scope="row" class="fw-normal">ORtg</th><td class="numeral text-end">{rtg(s.off)}</td></tr>
+                <tr><th scope="row" class="fw-normal">DRtg</th><td class="numeral text-end">{rtg(s.def)}</td></tr>
+                <tr><th scope="row" class="fw-normal">Net</th><td class="numeral text-end">{s.net === null ? '—' : generateMarginalString(s.net, 1, 1)}</td></tr>
+                <tr><th scope="row" class="fw-normal">Pace</th><td class="numeral text-end">{rtg(s.pace)}</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ))}
+    </div>
+    <p class="small mb-0" id="five-split-change">Since {day(fv.current.from.date)}: {names(fv.current.names)}.{fv.current.in.length > 0 && ` In: ${names(fv.current.in)}. Out: ${names(fv.current.out)}.`}{!fv.latest && (<span class="text-muted"> (the most recent five with {FIVE_MIN_RUN}+ straight starts)</span>)}</p>
+    <p class="small text-muted mb-0">Per 100 possessions, summed over each side's games; pace per game, weighted by minutes.</p>
+    </Fragment>)}
+    {fv.runs.length > 1 && (<details class="small mt-2" id="five-split-runs">
+      <summary>This season's starting fives ({fmtInt(fv.runs.length)})</summary>
+      <ol class="mb-0 mt-1">
+        {fv.runs.map((r) => (<li>{day(r.from.date)} – {day(r.to.date)}: {names(r.names)} ({fmtInt(r.starts)} starts){r.in.length > 0 && `. In: ${names(r.in)}; out: ${names(r.out)}`}</li>))}
+      </ol>
+      <p class="text-muted mb-0">A five that started fewer than {FIVE_MIN_RUN} straight games is left out.</p>
+    </details>)}
+  </div>)}
   </Fragment>)}
 </section>

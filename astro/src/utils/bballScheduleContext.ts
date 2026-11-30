@@ -179,3 +179,112 @@ export function rotation(rows: ScheduleRow[], box: RotationBoxRow[]): Rotation {
     }
     return { games, players: list.map(({ total: _t, ...p }) => p), five, fives: fiveCount.size };
 }
+
+/** ACC-2026-0067: a five with fewer straight starts than this is an interruption (injury churn), not a change. */
+export const FIVE_MIN_RUN = 3;
+/** A side of the split with fewer games than this is too small to compare. */
+export const SPLIT_MIN_GAMES = 5;
+
+export interface SplitSide {
+    games: number;
+    w: number;
+    l: number;
+    from: ScheduleRow;
+    to: ScheduleRow;
+    /** possession-weighted per 100 (sum(rtg * poss) / sum(poss)); null with no rated game */
+    off: number | null;
+    def: number | null;
+    net: number | null;
+    /** weighted by game minutes */
+    pace: number | null;
+    /** the games with possessions and both ratings, the ratings' sample */
+    rated: number;
+}
+export interface FiveRun {
+    from: ScheduleRow;
+    to: ScheduleRow;
+    /** games this five started between `from` and `to` */
+    starts: number;
+    names: string[];
+    /** against the previous run's five (or the game before, for the first) */
+    in: string[];
+    out: string[];
+}
+export interface FiveSplit {
+    /** final games with five box starters, the split's games (the rotation strip's games with a five-man start) */
+    counted: number;
+    /** each five with 3+ straight starts, oldest first; a shorter run between two of the same five's is no change */
+    runs: FiveRun[];
+    /** the latest of `runs`; null when no five started 3 straight games */
+    current: FiveRun | null;
+    /** the latest counted game's five is `current` (false: a short run has followed it) */
+    latest: boolean;
+    /** the games before `current.from`; null when there are none (the five has not changed) */
+    before: SplitSide | null;
+    /** `current.from` onward */
+    after: SplitSide | null;
+}
+
+function splitSide(games: ScheduleRow[]): SplitSide {
+    let w = 0, l = 0, poss = 0, offSum = 0, defSum = 0, minutes = 0, paceSum = 0, rated = 0;
+    for (const g of games) {
+        if (g.teamScore !== null && g.oppScore !== null) { if (g.teamScore > g.oppScore) w++; else l++; }
+        const p = numberOrNull(g.rates?.possessions), o = numberOrNull(g.rates?.off_rtg), d = numberOrNull(g.rates?.def_rtg);
+        if (p !== null && p > 0 && o !== null && d !== null) { poss += p; offSum += o * p; defSum += d * p; rated++; }
+        const m = numberOrNull(g.rates?.game_minutes), pace = numberOrNull(g.rates?.pace);
+        if (m !== null && m > 0 && pace !== null) { minutes += m; paceSum += pace * m; }
+    }
+    // sum and divide once: never an average of game ratings (sdv-db's team_game_possessions rule)
+    const off = poss > 0 ? offSum / poss : null, def = poss > 0 ? defSum / poss : null;
+    return { games: games.length, w, l, from: games[0], to: games[games.length - 1], off, def, net: off !== null && def !== null ? off - def : null, pace: minutes > 0 ? paceSum / minutes : null, rated };
+}
+
+/**
+ * The starting-five split: the team's games before and after its latest starting-five change, from the box starters
+ * (`rows` in date order, scheduleRows). A game's five is its five starters who played (the rotation strip's rule; a game
+ * without five is skipped and counts on neither side). `depth` orders names (the strip's player ids, most minutes first).
+ */
+export function startingFiveSplit(rows: ScheduleRow[], box: RotationBoxRow[], depth: readonly string[] = []): FiveSplit {
+    const starters = new Map<string, string[]>();
+    const names = new Map<string, string>();
+    for (const r of box) {
+        const min = isTrue(r.did_not_play) ? null : numberOrNull(r.minutes);
+        if (min === null || min <= 0 || !isTrue(r.starter)) continue;
+        const id = String(r.athlete_id);
+        names.set(id, String(r.athlete_short_name ?? id));
+        const k = String(r.game_id);
+        starters.set(k, [...(starters.get(k) ?? []), id]);
+    }
+    const games = rows.filter((g) => g.completed && starters.get(g.gameId)?.length === 5);
+    const keys = games.map((g) => starters.get(g.gameId)!.sort().join(','));
+    const raw: { key: string; s: number; e: number }[] = [];
+    keys.forEach((key, i) => { const last = raw.at(-1); if (last?.key === key) last.e = i; else raw.push({ key, s: i, e: i }); });
+    const merged: { key: string; s: number; e: number }[] = [];
+    for (const r of raw) {
+        if (r.e - r.s + 1 < FIVE_MIN_RUN) continue;
+        const last = merged.at(-1);
+        if (last?.key === r.key) last.e = r.e; else merged.push({ ...r });
+    }
+    const order = new Map(depth.map((id, i) => [id, i]));
+    const nameOf = (id: string) => names.get(id) ?? id;
+    const named = (ids: string[]) => [...ids].sort((a, b) => (order.get(a) ?? 1e9) - (order.get(b) ?? 1e9) || nameOf(a).localeCompare(nameOf(b))).map(nameOf);
+    const runs: FiveRun[] = merged.map((m, i) => {
+        const ids = m.key.split(',');
+        const prevKey = i > 0 ? merged[i - 1].key : m.s > 0 ? keys[m.s - 1] : null;
+        const prev = new Set(prevKey ? prevKey.split(',') : ids);
+        const cur = new Set(ids);
+        return {
+            from: games[m.s], to: games[m.e], starts: keys.slice(m.s, m.e + 1).filter((k) => k === m.key).length,
+            names: named(ids), in: named(ids.filter((id) => !prev.has(id))), out: named([...prev].filter((id) => !cur.has(id))),
+        };
+    });
+    const last = merged.at(-1);
+    return {
+        counted: games.length,
+        runs,
+        current: runs.at(-1) ?? null,
+        latest: !!last && keys.at(-1) === last.key,
+        before: last && last.s > 0 ? splitSide(games.slice(0, last.s)) : null,
+        after: last ? splitSide(games.slice(last.s)) : null,
+    };
+}

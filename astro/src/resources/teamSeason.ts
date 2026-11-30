@@ -91,8 +91,11 @@ export interface GameRateRow {
     tov_pct: number | null;
     orb_pct: number | null;
     ft_rate: number | null;
+    /** the starting-five split's weights (ACC-2026-0067): ratings by possessions, pace by game minutes */
+    possessions?: number | null;
+    game_minutes?: number | null;
 }
-const GAME_RATE_SELECT = 'game_id,off_rtg,def_rtg,pace,efg_pct,tov_pct,orb_pct,ft_rate';
+const GAME_RATE_SELECT = 'game_id,off_rtg,def_rtg,pace,efg_pct,tov_pct,orb_pct,ft_rate,possessions,game_minutes';
 
 export interface TeamSeasonReads {
     rates: TeamSeasonRateRow[];
@@ -124,6 +127,28 @@ export async function retrieveTeamSeason(league: BasketballLeague, season: numbe
 /** The team's team_strength row, or null for a team the producer has not rated; strict (a failed read throws). Also the share card's read (basketball/statCard.ts). */
 export async function retrieveTeamStrength(league: BasketballLeague, season: number, teamId: number): Promise<TeamStrengthRow | null> {
     return (await retrieveRows<TeamStrengthRow>(league, 'team_strength', { season: String(season), team_id: String(teamId), select: STRENGTH_SELECT, limit: '1' }, TTL, true))[0] ?? null;
+}
+
+/** One team_luck row (BB-D22): the record, final-score points, the producer's Pythagorean expected wins and wins - exp_wins. */
+export interface TeamLuckRow {
+    team_id: number | string;
+    games: number;
+    wins: number;
+    losses: number;
+    pts: number;
+    opp_pts: number;
+    exp_wins: number;
+    luck_wins: number;
+    /** games with published possessions */
+    pbp_games: number | null;
+}
+const LUCK_SELECT = 'team_id,games,wins,losses,pts,opp_pts,exp_wins,luck_wins,pbp_games';
+/** Every row of a league-season: 30 / 15 pro, 727 MBB in 2025-26 (D-I and its non-D-I opponents). */
+const LUCK_LIMIT = '2000';
+
+/** The trend board's one read (ACC-2026-0067): the league-season's team_luck rows, keyed like the season tables; strict. */
+export function retrieveTeamLuck(league: BasketballLeague, season: number): Promise<TeamLuckRow[]> {
+    return retrieveRows<TeamLuckRow>(league, 'team_luck', { season: String(season), select: LUCK_SELECT, limit: LUCK_LIMIT }, TTL, true);
 }
 
 /** One team-game's play-by-play totals (sdv-db team_game_possessions, split 'all'), the columns BB-G14's summed sets add. */

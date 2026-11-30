@@ -24,7 +24,9 @@ import { retrieveDepthLadder, type DepthLadderReads, type DepthLadderResult } fr
 import { parseTierView, scopeOf, type TierView } from '../../utils/depthLadder';
 import { retrieveSituational } from '../../resources/situational';
 import { retrieveTeamShotZones, type TeamZoneReads } from '../../resources/shotZones';
-import { retrieveGameSetCounts, retrieveTeamSeason, type GameSetCountReads, type TeamSeasonReads } from '../../resources/teamSeason';
+import { retrieveGameSetCounts, retrieveTeamLuck, retrieveTeamSeason, type GameSetCountReads, type TeamSeasonReads } from '../../resources/teamSeason';
+import type { GroupRow, TeamGroupRow } from '../../resources/nbaShots';
+import { scopeTrendRows, trendBoard, type TrendBoard, type TrendScope } from '../../utils/teamTrend';
 import { retrieveTeamGameFlow, type FlowRow } from '../../resources/bballGameLogs';
 import { retrieveScheduleContext, type ScheduleContextReads } from '../../resources/bballScheduleContext';
 import { scheduleRows } from '../../utils/teamSeason';
@@ -91,6 +93,14 @@ export interface BasketballTeamParams {
     depthLadder?: DepthLadderReads | null;
     /** BB-G61, college with the ladder: the ?tiers= view (Division I or the team's conference) */
     depthLadderView?: TierView;
+    /** ACC-2026-0067, only with 'bball-team-trend' on too: the trend board; absent when the team has no row or the read failed */
+    trend?: TrendView;
+}
+
+export interface TrendView {
+    board: TrendBoard;
+    /** college only: the view, and the conference's short name (null: the team has no conference row, so the board is D-I) */
+    scope?: { view: TrendScope; conference: string | null };
 }
 
 export type BasketballTeamPrep = { notFound: true } | { unavailable: true } | BasketballTeamParams;
@@ -134,11 +144,13 @@ export async function prepareBasketballTeam(Astro: AstroGlobal, league: Basketba
     // R-S14: membership + placed shots decide the page, not season-player rows (an NBA/WNBA team with shots always has rows)
     const hasShots = shots.length > 0;
     let member: Team | undefined = team;
+    let conferences: { teams: TeamGroupRow[]; groups: GroupRow[] } | undefined;
     if (membershipP) {
         // a season MEMBER with no linked shot is a page that says so; a non-member is a 404 with or without shots (Hartford 2026:
         // ESPN lists it, no conference row), as the index leaves it out. A failed read is the 503 (R-P12): never "gone".
         try {
             const [c, games] = await membershipP;
+            conferences = c;
             member = withSeasonMembers(team ? [team] : [], c.teams, games, season, league).find((t) => t.team_id === teamId);
         } catch (e: any) {
             console.error(`ERROR while reading the ${league} ${season} membership for team ${teamId}: ${e}, ${e?.stack}`);
@@ -163,9 +175,12 @@ export async function prepareBasketballTeam(Astro: AstroGlobal, league: Basketba
     const ladderOn = isFeatureEnabled('bball-depth-ladder', Astro.locals); // BB-G61
     // college pages pick Division I or conference tiers; the pros' ladder is league-wide only and never reads ?tiers=
     const ladderView = ladderOn && isNcaaDashboards(league) ? parseTierView(Astro.url.searchParams.get('tiers')) : undefined;
+    // ACC-2026-0067: the trend board's one read rides inside the season block's flag; college reads ?trend=
+    const trendOn = flagged && isFeatureEnabled('bball-team-trend', Astro.locals);
+    const trendScope: TrendScope | undefined = trendOn && conferences ? (Astro.url.searchParams.get('trend') === 'd1' ? 'd1' : 'conference') : undefined;
     const nearby = isFeatureEnabled('bball-rank-neighbors', Astro.locals); // BB-G12, started with the block's reads
     const neighborsP = nearby ? readTeamNeighbors(league, season, teamId, resolved.q) : undefined;
-    const [seasonBlock, lineups, onOff, situations, poe, shotZones, playStyles, depthLadder] = await Promise.all([
+    const [seasonBlock, lineups, onOff, situations, poe, shotZones, playStyles, depthLadder, trend] = await Promise.all([
         flagged ? readSeasonBlock(league, season, teamId) : undefined,
         lineupsOn ? readLineups(Astro, league, season, teamId, rows) : undefined,
         onOffOn ? readOnOff(Astro, league, season, teamId, rows) : undefined,
@@ -174,9 +189,10 @@ export async function prepareBasketballTeam(Astro: AstroGlobal, league: Basketba
         zonesOn ? readTeamShotZones(league, season, teamId) : undefined,
         stylesOn ? readTeamPlayStyles(season, teamId) : undefined,
         ladderOn ? readDepthLadder(league, season, teamId, ladderView ? scopeOf(ladderView) : 'league') : undefined,
+        trendOn ? readTrend(league, season, teamId, conferences, trendScope) : undefined,
     ]);
     // the block and the tabs are decorative: a failed read renders the rest of the page, never cached
-    if (seasonBlock === null || lineups?.units === null || onOff?.players === null || situations?.reads === null || poe === null || shotZones === null || playStyles === null || depthLadder === null || depthLadder === 'pending') uncacheable(Astro);
+    if (seasonBlock === null || lineups?.units === null || onOff?.players === null || situations?.reads === null || poe === null || shotZones === null || playStyles === null || depthLadder === null || depthLadder === 'pending' || trend === null) uncacheable(Astro);
     const neighbors = await neighborsP;
     if (neighbors === null) uncacheable(Astro);
     // BB-G14 rides on the block's reads; a summed set (wins, losses, last N, conference) adds the per-game possessions reads. Off,
@@ -192,7 +208,7 @@ export async function prepareBasketballTeam(Astro: AstroGlobal, league: Basketba
     const scheduleContext = seasonBlock && seasonBlock.games.length > 0 && isFeatureEnabled('bball-schedule-context', Astro.locals)
         ? await retrieveScheduleContext(league, season, espnIdOf(league, season, teamId)) : undefined;
     if (scheduleContext && (!scheduleContext.lines || !scheduleContext.strength || !scheduleContext.box || !scheduleContext.proj)) uncacheable(Astro);
-    const block = { ...(flagged ? { seasonBlock, ...(gameSet ? { gameSet } : {}), ...(gameSetCounts !== undefined ? { gameSetCounts } : {}), ...(teamFlow !== undefined ? { teamFlow } : {}), ...(scheduleContext ? { scheduleContext } : {}) } : {}), ...(lineupsOn ? { lineups } : {}), ...(onOffOn ? { onOff } : {}), ...(situationsOn ? { situations } : {}), ...(poeOn ? { poe } : {}), ...(zonesOn ? { shotZones } : {}), ...(stylesOn ? { playStyles } : {}), ...(nearby ? { neighbors } : {}), ...(depthLadder !== undefined && depthLadder !== 'none' && depthLadder !== 'pending' ? { depthLadder, ...(ladderView ? { depthLadderView: ladderView } : {}) } : {}) };
+    const block = { ...(flagged ? { seasonBlock, ...(gameSet ? { gameSet } : {}), ...(gameSetCounts !== undefined ? { gameSetCounts } : {}), ...(teamFlow !== undefined ? { teamFlow } : {}), ...(scheduleContext ? { scheduleContext } : {}), ...(trend ? { trend } : {}) } : {}), ...(lineupsOn ? { lineups } : {}), ...(onOffOn ? { onOff } : {}), ...(situationsOn ? { situations } : {}), ...(poeOn ? { poe } : {}), ...(zonesOn ? { shotZones } : {}), ...(stylesOn ? { playStyles } : {}), ...(nearby ? { neighbors } : {}), ...(depthLadder !== undefined && depthLadder !== 'none' && depthLadder !== 'pending' ? { depthLadder, ...(ladderView ? { depthLadderView: ladderView } : {}) } : {}) };
     // the picker lists only the franchise's seasons (Golden State: 2025-2026), so no option is a 404; the NBA's: all of them;
     // college: the team's member seasons (R-P11), already filtered from resolved.seasons
     const members = memberSeasonsOf(league, teamId, season, resolved.seasons);
@@ -220,6 +236,29 @@ export async function prepareBasketballTeam(Astro: AstroGlobal, league: Basketba
 }
 
 const espnIdOf = (league: BasketballLeague, season: number, teamId: number) => BASKETBALL[league].teams.inSeason(teamId, season)?.espn_id ?? (BASKETBALL[league].currentMembers ? teamId : 0);
+
+/**
+ * The trend board (ACC-2026-0067) from the league-season's team_luck rows: the pros' whole league (stats ids, named by the
+ * season's team module), college the team's conference or, with `scope` 'd1' or no conference row, every team with a
+ * conference row (team_luck also rates D-I's non-D-I opponents). Undefined: no row for the team (no board, cacheable);
+ * null: the read failed (no board, not cached).
+ */
+async function readTrend(league: BasketballLeague, season: number, teamId: number, conferences: { teams: TeamGroupRow[]; groups: GroupRow[] } | undefined, scope: TrendScope | undefined): Promise<TrendView | null | undefined> {
+    try {
+        const rows = await retrieveTeamLuck(league, season);
+        const abbrOf = (id: number) => BASKETBALL[league].teams.inSeason(id, season)?.tricode;
+        if (!conferences) {
+            const board = trendBoard(rows, teamId, abbrOf);
+            return board ? { board } : undefined;
+        }
+        const scoped = scopeTrendRows(rows, conferences.teams, conferences.groups, teamId, scope ?? 'conference');
+        const board = trendBoard(scoped.rows, teamId, abbrOf);
+        return board ? { board, scope: { view: scoped.view, conference: scoped.conference } } : undefined;
+    } catch (e: any) {
+        console.error(`ERROR while loading the ${league} ${season} trend board for team ${teamId}: ${e}, ${e?.stack}`);
+        return null;
+    }
+}
 
 /** The team game log's game_flow rows (BB-G50); null when the read failed (the log leaves its flow columns out). */
 async function readTeamFlow(league: BasketballLeague, season: number, teamId: number, block: TeamSeasonReads): Promise<Map<string, FlowRow> | null> {

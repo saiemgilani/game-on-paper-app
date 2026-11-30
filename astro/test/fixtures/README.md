@@ -1989,3 +1989,23 @@ from the same commit, so the change is the week's games and nothing else; the `n
 `playoff-picture-nba-2026.json.gz`'s (an older producer).
 
 **Used by:** `test/playoffPicture.test.ts` (`weekStart`, `weekChanges`, the seed-odds view's weekly columns).
+
+## `team-trend-nba-2026.json.gz`, `team-trend-mbb-2026.json.gz`, `team-split-nba-2026.json.gz`
+The reads behind the team page's trend board and starting-five split (ACC-2026-0067, `resources/teamSeason.ts`
+`retrieveTeamLuck` and the season block's reads), captured live on 2026-11-29, sequentially, the `data` array of each
+response, no edits other than the filter noted:
+- `team-trend-nba-2026`, as `{luck}`: `nba_stats/team_luck?season=2026&select=team_id,games,wins,losses,pts,opp_pts,exp_wins,luck_wins,pbp_games&limit=1000`
+  (all 30 teams; total wins equal total losses and the margins sum to zero, so the board's totals hold exactly).
+- `team-trend-mbb-2026`, as `{luck, teams, groups}`: `mbb/team_luck` with the same query (727 rows: D-I and its non-D-I
+  opponents), kept to the 18 ACC members; `mbb/team_group_seasons?season=2026&select=team_id,conference_id&limit=50000`
+  (365) and `mbb/group_seasons?season=2026&level=conference&select=group_id,short_name&limit=50000` (31), unfiltered.
+- `team-split-nba-2026`, as `{home, away, gameRates, box}`: the Boston Celtics 2025-26 (ESPN 2), the season block's
+  `nba/schedule?season=2026&season_type=2&home_id=2` and `&away_id=2` (`select=…&limit=200`, 41 + 41),
+  `nba/game_team_rates?season=2026&team_id=2&select=game_id,off_rtg,def_rtg,pace,efg_pct,tov_pct,orb_pct,ft_rate,possessions,game_minutes&limit=200`
+  (89: the playoffs too, joined by game id) and the rotation's
+  `nba/player_box?season=2026&team_id=2&season_type=2&select=game_id,athlete_id,athlete_short_name,minutes,starter,did_not_play&limit=3000`
+  (1,105). The known change: Jayson Tatum's return to the starting five on 2026-03-07.
+
+**Used by:** `test/teamTrend.test.ts`.
+
+**To regenerate:** rerun the same reads (season filter and limit as above, never unfiltered), keep the ACC rows of `luck`, wrap and gzip.
