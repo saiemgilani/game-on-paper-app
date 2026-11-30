@@ -320,12 +320,15 @@ const wpLenses = wpLensFlag && isFeatureEnabled(wpLensFlag, Astro.locals)
                     <WinProbabilityChart client:only id={id} homeComp={homeComp} awayComp={awayComp} gameStatus={game.header.competitions[0].status} homeTeamSpread={game.homeTeamSpread} overUnder={game.overUnder} plays={wpPlays} percentiles={percentiles.map(({ GEI }) => ({ GEI }))} gei={game.gei} exportMeta={wpExport} {...(wpLenses ? { lenses: wpLenses } : {})} {...colorProps}>
                         <div slot="fallback">
                             <FallbackSpinner />
-                            {/* The lens row mounts with the client-only chart; an invisible copy of it here
-                                reserves its height, so the switch moves nothing under the chart when it mounts. */}
+                            {/* The lens row mounts with the client-only chart; an invisible copy of it here (in the
+                                island's own .row > div, so it wraps at the same width) reserves its height, so the
+                                switch adds no shift under the chart when it mounts. */}
                             {wpLenses && (
-                                <div class="btn-group btn-group-sm mb-2 flex-wrap invisible" aria-hidden="true">
-                                    {wpLenses.map((l) => <span class="btn btn-outline-secondary">{l.label}</span>)}
-                                </div>
+                                <div class="row"><div>
+                                    <div class="btn-group btn-group-sm mb-2 flex-wrap invisible" aria-hidden="true">
+                                        {wpLenses.map((l) => <span class="btn btn-outline-secondary">{l.label}</span>)}
+                                    </div>
+                                </div></div>
                             )}
                         </div>
                     </WinProbabilityChart>
