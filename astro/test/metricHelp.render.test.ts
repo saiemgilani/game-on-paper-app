@@ -55,8 +55,8 @@ async function renderPassing(locals: Record<string, unknown>, league: League = '
 const count = (html: string, s: string) => html.split(s).length - 1;
 
 describe('metric help on the team leaderboard', () => {
-    test('preview: the SR% header opens the Success Rate popover, one popover per term', async () => {
-        const html = await renderTeams({ preview: true });
+    test('public (the flag is on): the SR% header opens the Success Rate popover, one popover per term', async () => {
+        const html = await renderTeams({});
         const sr = html.match(/<th[^>]*>SR%[^]*?<\/th>/)![0];
         expect(sr).toContain('popovertarget="help-successful-play-success-rate"');
         expect(count(html, 'id="help-successful-play-success-rate" popover')).toBe(1);
@@ -73,8 +73,8 @@ describe('metric help on the team leaderboard', () => {
     }, 60_000);
 
     test('the NFL twin gets no help: the glossary copy is FBS-only', async () => {
-        expect(await renderTeams({ preview: true }, 'nfl')).not.toContain('popover');
-        expect(await renderPassing({ preview: true }, 'nfl')).not.toContain('popover');
+        expect(await renderTeams({}, 'nfl')).not.toContain('popover');
+        expect(await renderPassing({}, 'nfl')).not.toContain('popover');
     }, 60_000);
 
     test('the NFL Adj EPA hover is the NFL note, never the FBS one', async () => {
@@ -83,23 +83,23 @@ describe('metric help on the team leaderboard', () => {
         expect(html).not.toContain(ADJ_TITLE);
     }, 60_000);
 
-    test('public: no popover, the abbr hover unchanged', async () => {
-        const html = await renderTeams({});
+    test('flag off: no popover, the abbr hover unchanged', async () => {
+        const html = await renderTeams({ flagOverrides: { 'metric-help': false } });
         expect(html).not.toContain('popover');
         expect(html).toContain(`<abbr title="${ADJ_TITLE}">Adj EPA/Play</abbr> <i`);
     }, 60_000);
 });
 
 describe('metric help on the player leaderboard', () => {
-    test('preview: EPA/DB and Pass SR% get help, Dropbacks does not', async () => {
-        const html = await renderPassing({ preview: true });
+    test('public (the flag is on): EPA/DB and Pass SR% get help, Dropbacks does not', async () => {
+        const html = await renderPassing({});
         expect(html.match(/<th[^>]*>EPA\/DB[^]*?<\/th>/)![0]).toContain('popovertarget="help-epa-per-play-epa-play"');
         expect(html.match(/<th[^>]*>Pass SR%[^]*?<\/th>/)![0]).toContain('popovertarget="help-successful-play-success-rate"');
         expect(html.match(/<th[^>]*>Dropbacks[^]*?<\/th>/)![0]).not.toContain('popovertarget');
         expect(count(html, 'id="help-epa-per-play-epa-play" popover')).toBe(1);
     }, 60_000);
 
-    test('public: no popover', async () => {
-        expect(await renderPassing({})).not.toContain('popover');
+    test('flag off: no popover', async () => {
+        expect(await renderPassing({ flagOverrides: { 'metric-help': false } })).not.toContain('popover');
     }, 60_000);
 });

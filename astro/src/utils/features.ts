@@ -517,7 +517,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // Metric help on tap (N6): a "?" button beside a leaderboard column header opens that metric's glossary
     // definition in a native popover (utils/metricHelp.ts), linked to its /glossary/ anchor. Works on touch,
     // where the <abbr title> hover never shows. Off: the headers are exactly today's. Promote once reviewed.
-    'metric-help': 'preview',
+    'metric-help': 'on',
     // Game on Paper Pro: /pro/** (the paid player profiles, portal board and their
     // files), /pricing, the "Pro profile" link on the free player page and the
     // header's Pro entry. Gated in middleware like 'nfl': without the preview cookie
