@@ -37,11 +37,12 @@ vi.mock('../src/resources/sdv', async (orig) => ({
 
 let container: AstroContainer;
 let game: any;
-const render = async (preview: boolean, g = game) => {
+// on: the public render (the flag is on); off: the flag overridden off
+const render = async (on: boolean, g = game) => {
     const { default: GamePage } = await import('../src/components/game/GamePage.astro');
     return container.renderToString(GamePage, {
         props: { id: GAME_ID, game: structuredClone(g) },
-        locals: { league: 'cfb', preview } as any,
+        locals: { league: 'cfb', ...(on ? {} : { flagOverrides: { 'non-garbage-stats': false } }) } as any,
         request: new Request(`https://gameonpaper.com/game/${GAME_ID}`),
     });
 };
@@ -56,7 +57,7 @@ beforeAll(async () => {
 }, 60_000);
 
 describe('the Overall box', () => {
-    test('preview: Power Success Rate under EPA/Rush and Def Run Stop Rate under the stuff rate', async () => {
+    test('public (the flag is on): Power Success Rate under EPA/Rush and Def Run Stop Rate under the stuff rate', async () => {
         const html = await render(true);
         const head = parseTable(tableWithHeading(html, 'Overall')!).rowHtml[0];
         expect(head.indexOf('team-logo-2000')).toBeLessThan(head.indexOf('team-logo-2449')); // ACU, then NDSU
