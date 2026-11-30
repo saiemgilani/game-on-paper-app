@@ -113,7 +113,9 @@ jobs:
           # a token that is not a route, or a fifth route, fails the job instead of being dropped:
           # a silently skipped page reads as "checked" in the evidence comment
           reason=""
-          if [ -n "${bad// /}" ]; then
+          if [ -n "$line" ] && [ -z "$tokens" ]; then
+            reason="Evidence routes: the line lists no route (an empty line uses the default)."
+          elif [ -n "${bad// /}" ]; then
             reason="Evidence routes: not a route (paths start with /; a query may use letters, digits and _.=&-, a #fragment letters, digits and _-): \`${bad% }\`."
           elif [ "$count" -gt 4 ]; then
             reason="Evidence routes: $count routes listed; the job shoots at most 4."

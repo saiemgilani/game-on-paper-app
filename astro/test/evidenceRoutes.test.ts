@@ -62,6 +62,11 @@ describe.runIf(bash)('Resolve routes step (pr-evidence.yml)', () => {
   test('no line falls back to the default route', () => {
     expect(resolve('')).toMatchObject({ status: 0, routes: '/game/401856682' });
   });
+  test('a line of only separators fails instead of falling back to the default', () => {
+    for (const line of [',,,', '``']) {
+      expect(resolve(line)).toMatchObject({ status: 1, routes: undefined, reason: expect.stringMatching(/lists no route/) });
+    }
+  });
   test('a token that is not a route fails the job, naming it', () => {
     const r = resolve('/nba /a?x=$(id) players/1');
     expect(r.status).toBe(1);
