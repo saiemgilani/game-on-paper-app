@@ -10,8 +10,8 @@ export default async (page, base) => {
     sent = route.request().postDataBuffer();
     await route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
   });
-  // ?view=preview: the admin's per-request override turns the preview flag on without a preview cookie
-  await page.goto(base + '/admin?view=preview', { waitUntil: 'load', timeout: 90_000 });
+  // the flag is 'on': an admin session alone shows the button, no preview cookie needed
+  await page.goto(base + '/admin', { waitUntil: 'load', timeout: 90_000 });
   const open = page.locator('#feedback-open');
   // the flow exists to exercise the sheet: no button (no admin session) is a failed recording, not a skip
   if ((await open.count()) < 1) throw new Error('no Feedback button: set WALKTHROUGH_COOKIE to an admin session');
