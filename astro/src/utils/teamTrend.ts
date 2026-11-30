@@ -102,6 +102,8 @@ export function trendBoard(rows: readonly TeamLuckRow[], teamId: number, abbrOf:
         const tries = [at(6, 4), at(-6, 4), at(6, -8), at(-6, -8), at(6, 16), at(-6, 16), at(0.1, -14), at(0.1, 26)];
         const inside = (b: Box) => b.x0 >= 0 && b.x1 <= TREND_W && b.y0 >= 0 && b.y1 <= TREND_H - B + 8;
         const best = tries.find((t) => inside(labelBox(t)) && !avoid.some((a) => overlaps(a, labelBox(t))))
+            // past the plot edge before on top of the logo or another label
+            ?? tries.find((t) => !avoid.some((a) => overlaps(a, labelBox(t))))
             ?? tries.find((t) => !overlaps(avoid[0], labelBox(t))) ?? tries[0];
         labels.push(best);
         avoid.push(labelBox(best));
