@@ -99,10 +99,33 @@ jobs:
         run: |
           body="$(gh api "repos/${{ github.repository }}/pulls/$PR" --jq '.body // ""')"
           line="$(printf '%s\n' "$body" | sed -n 's/^[[:space:]]*Evidence routes:[[:space:]]*//Ip' | head -1 | tr -d '\r')"
-          # keep only path-shaped tokens (at most 4), so nothing else reaches a command line;
-          # a query string is allowed (a player's game log lives under ?season=) but only of
-          # [A-Za-z0-9_.=&-]: no space, quote, $, backtick, ; or glob character
-          routes="$(printf '%s\n' "${line:-$DEFAULT_ROUTES}" | tr ' ,' '\n\n' | sed -E 's/^`+|`+$//g' | grep -E '^/[A-Za-z0-9/_.-]*(\?[A-Za-z0-9_.=&-]*)?$' | head -4 | tr '\n' ' ' || true)"
+          # only path-shaped tokens reach a command line. A query string is allowed (a player's
+          # game log lives under ?season=) but only of [A-Za-z0-9_.=&-]; a #fragment (a tab or
+          # section, e.g. #lineups) only of [A-Za-z0-9_-]: no space, quote, $, backtick, ; or glob
+          # character. The browser steps navigate to the fragment; the server never sees it.
+          route_re='^/[A-Za-z0-9/_.-]*(\?[A-Za-z0-9_.=&-]*)?(#[A-Za-z0-9_-]*)?$'
+          tokens="$(printf '%s\n' "${line:-$DEFAULT_ROUTES}" | tr ' ,' '\n\n' | sed -E 's/^`+|`+$//g' | grep -v '^$' || true)"
+          routes="$(printf '%s\n' "$tokens" | grep -E "$route_re" | awk '!seen[$0]++' || true)"
+          # quoted back in a code span (no backtick can close it) with `%` blanked (the ::error
+          # annotation decodes %0A), cut short: the PR author's text renders as text, nothing else
+          bad="$(printf '%s\n' "$tokens" | grep -vE "$route_re" | tr '\n' ' ' | tr '`%' '__' | cut -c1-200 || true)"
+          count="$(printf '%s' "$routes" | grep -c . || true)"
+          # a token that is not a route, or a fifth route, fails the job instead of being dropped:
+          # a silently skipped page reads as "checked" in the evidence comment
+          reason=""
+          if [ -n "$line" ] && [ -z "$tokens" ]; then
+            reason="Evidence routes: the line lists no route (an empty line uses the default)."
+          elif [ -n "${bad// /}" ]; then
+            reason="Evidence routes: not a route (paths start with /; a query may use letters, digits and _.=&-, a #fragment letters, digits and _-): \`${bad% }\`."
+          elif [ "$count" -gt 4 ]; then
+            reason="Evidence routes: $count routes listed; the job shoots at most 4."
+          fi
+          if [ -n "$reason" ]; then
+            printf '%s Fix the `Evidence routes:` line in the PR description, then re-run the job.\n' "$reason" > "$RUNNER_TEMP/route-check.txt"
+            echo "::error title=Evidence routes::$(cat "$RUNNER_TEMP/route-check.txt")"
+            exit 1
+          fi
+          routes="$(printf '%s\n' "$routes" | tr '\n' ' ')"
           echo "routes=${routes:-$DEFAULT_ROUTES}" >> "$GITHUB_OUTPUT"
           echo "routes: ${routes:-$DEFAULT_ROUTES}"
           # optional scripted flows: only committed files under scripts/walkthroughs/ (at most 4)

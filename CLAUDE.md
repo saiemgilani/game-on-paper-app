@@ -104,7 +104,9 @@ same-repo PR and keeps them in one PR comment. It compares GitHub's PR merge
 commit against the base tip it merged onto, so only this PR's changes differ even
 after `main` moves. Choose pages with an `Evidence routes: /a /b` line in the PR
 description (up to 4; a query string of letters, digits and `_.=&-` is kept, e.g.
-`/players/4837248?season=2025`); the default is a final game with full play-by-play (`/game/401856682`),
+`/players/4837248?season=2025`, and so is a `#fragment` of letters, digits and `_-` that
+the browser steps navigate to, e.g. `#lineups`; any other token, or a fifth route, fails
+the job instead of being dropped); the default is a final game with full play-by-play (`/game/401856682`),
 the heaviest page. Fork PRs get no secrets, so their evidence (screenshots and the
 walkthrough) is produced locally and pasted into the template. When the workflow fails, fix the cause or explain
 in the PR; never paste numbers the workflow didn't measure.

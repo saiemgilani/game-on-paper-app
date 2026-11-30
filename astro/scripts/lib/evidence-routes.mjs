@@ -22,8 +22,8 @@ const BASKETBALL_FILE = [
 /** A repo-relative path whose change shows on a basketball page. */
 export const isBasketballFile = (f) => BASKETBALL_FILE.some((re) => re.test(f));
 
-/** A route (path, optional query, optional /preview prefix) served by a basketball page. */
-export const isBasketballRoute = (r) => /^(\/preview)?\/(nba|wnba|mbb|wbb)(\/|\?|$)/.test(r);
+/** A route (path, optional query and #fragment, optional /preview prefix) served by a basketball page. */
+export const isBasketballRoute = (r) => /^(\/preview)?\/(nba|wnba|mbb|wbb)(\/|\?|#|$)/.test(r);
 
 /** Why a basketball route's page, now at `landedUrl`, is not this site's basketball page; null when it is (or the route is not basketball). */
 export function landedOffBasketball(route, landedUrl, base) {

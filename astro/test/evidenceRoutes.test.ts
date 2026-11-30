@@ -1,4 +1,5 @@
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
@@ -11,19 +12,77 @@ import { checkEvidenceRoutes, isBasketballFile, isBasketballRoute, landedOffBask
 
 // the exact filter pr-evidence.yml applies to the PR body's `Evidence routes:` tokens
 const workflow = readFileSync(new URL('../../.github/workflows/pr-evidence.yml', import.meta.url), 'utf8');
-const pattern = workflow.match(/grep -E '(\^\/[^']*)' \| head -4 \| tr/)?.[1];
+const pattern = workflow.match(/route_re='([^']*)'/)?.[1];
 const routeFilter = new RegExp(pattern ?? '(?!)');
 
 describe('Evidence routes filter (pr-evidence.yml)', () => {
   test('the workflow still has the filter this test reads', () => {
     expect(pattern).toBeTruthy();
   });
-  test.each(['/', '/game/401856682', '/year/2025/team/333', '/players/4837248?season=2025', '/nfl/x?a=1&b=two_3.4-5'])(
+  test.each(['/', '/game/401856682', '/year/2025/team/333', '/players/4837248?season=2025', '/nfl/x?a=1&b=two_3.4-5',
+    '/game/1#lineups', '/preview/nba/team/1610612750?season=2025&basis=points#lineups', '/a?x=1#'])(
     'keeps %s', (r) => expect(routeFilter.test(r)).toBe(true),
   );
-  test.each(['players/1', '/a b', '/a?x=$(id)', '/a?x=`id`', '/a?x;rm', "/a?x='y'", '/a?x"', '/a?*', '/a?x=[1]', '/a?x=%20', '/a?b?c', '/a#frag'])(
-    'drops %s', (r) => expect(routeFilter.test(r)).toBe(false),
+  test.each(['players/1', '/a b', '/a?x=$(id)', '/a?x=`id`', '/a?x;rm', "/a?x='y'", '/a?x"', '/a?*', '/a?x=[1]', '/a?x=%20', '/a?b?c',
+    '/a#b#c', '/a#x?y=1', '/a#x.y', '/a#$(id)', '/a#x=1'])(
+    'rejects %s', (r) => expect(routeFilter.test(r)).toBe(false),
   );
+});
+
+// the Resolve routes step's shell, run as the workflow runs it (bash -eo pipefail), on a stated line
+const resolveShell = workflow.replace(/\r/g, '').match(/\n( +)route_re=[\s\S]*?echo "routes: \$\{routes:-\$DEFAULT_ROUTES\}"\n/)?.[0] ?? '';
+const bash = spawnSync('bash', ['-c', 'echo ok'], { encoding: 'utf8' }).stdout?.trim() === 'ok';
+function resolve(line: string) {
+  const dir = mkdtempSync(join(tmpdir(), 'gop-routes-'));
+  const out = join(dir, 'out');
+  writeFileSync(out, '');
+  const run = spawnSync('bash', ['-eo', 'pipefail', '-c', resolveShell], {
+    encoding: 'utf8',
+    env: { ...process.env, line, DEFAULT_ROUTES: '/game/401856682', RUNNER_TEMP: dir, GITHUB_OUTPUT: out },
+  });
+  const check = join(dir, 'route-check.txt');
+  return {
+    status: run.status,
+    routes: readFileSync(out, 'utf8').match(/^routes=(.*)$/m)?.[1]?.trim(),
+    reason: existsSync(check) ? readFileSync(check, 'utf8') : undefined,
+  };
+}
+
+describe.runIf(bash)('Resolve routes step (pr-evidence.yml)', () => {
+  test('the workflow still has the shell this test runs', () => {
+    expect(resolveShell).toMatch(/exit 1/);
+  });
+  test('a #fragment route is kept, not dropped (#500 lost its #lineups route)', () => {
+    const r = resolve('/preview/nba/team/1610612751 /preview/nba/team/1610612750?season=2025&basis=points#lineups');
+    expect(r).toEqual({ status: 0, routes: '/preview/nba/team/1610612751 /preview/nba/team/1610612750?season=2025&basis=points#lineups', reason: undefined });
+  });
+  test('backticks and commas around routes are fine; duplicates collapse', () => {
+    expect(resolve('`/nba`, `/mbb` /nba').routes).toBe('/nba /mbb');
+  });
+  test('no line falls back to the default route', () => {
+    expect(resolve('')).toMatchObject({ status: 0, routes: '/game/401856682' });
+  });
+  test('a line of only separators fails instead of falling back to the default', () => {
+    for (const line of [',,,', '``']) {
+      expect(resolve(line)).toMatchObject({ status: 1, routes: undefined, reason: expect.stringMatching(/lists no route/) });
+    }
+  });
+  test('a token that is not a route fails the job, naming it', () => {
+    const r = resolve('/nba /a?x=$(id) players/1');
+    expect(r.status).toBe(1);
+    expect(r.routes).toBeUndefined();
+    expect(r.reason).toMatch(/not a route .*: `\/a\?x=\$\(id\) players\/1`\. Fix the `Evidence routes:` line/);
+  });
+  test('a rejected token is quoted as inert text: no closing backtick, no %-escape', () => {
+    const r = resolve('/a`<img>`@team %0A::warning::x');
+    expect(r.status).toBe(1);
+    expect(r.reason).toMatch(/: `\/a_<img>_@team _0A::warning::x`\. Fix/);
+  });
+  test('a fifth route fails the job instead of being cut', () => {
+    const r = resolve('/a /b /c /d /e');
+    expect(r.status).toBe(1);
+    expect(r.reason).toMatch(/5 routes listed; the job shoots at most 4/);
+  });
 });
 
 describe('slug', () => {
@@ -41,6 +100,8 @@ describe('slug', () => {
   });
   test('stems are filesystem-safe', () => {
     expect(slug('/nfl/x?a=1&b=two_3.4-5')).toMatch(/^[\w-]+$/);
+    expect(slug('/nba/team/1?season=2025#lineups')).toMatch(/^[\w-]+$/);
+    expect(slug('/nba/team/1?season=2025#lineups')).not.toBe(slug('/nba/team/1?season=2025'));
   });
 });
 
@@ -94,7 +155,7 @@ describe('basketball evidence-route check (pr-evidence.yml)', () => {
   test('the workflow default is the football game page', () => {
     expect(defaultRoutes).toEqual(['/game/401856682']);
   });
-  test.each(['/nba', '/wnba/', '/mbb/players/5105337?season=2026', '/wbb?x=1', '/preview/nba/game/401909088'])(
+  test.each(['/nba', '/wnba/', '/mbb/players/5105337?season=2026', '/wbb?x=1', '/preview/nba/game/401909088', '/nba#lineups'])(
     'basketball route %s', (r) => expect(isBasketballRoute(r)).toBe(true),
   );
   test.each(['/', '/nfl', '/game/401856682', '/nbax', '/players/1?league=nba'])(
