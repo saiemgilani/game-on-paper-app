@@ -509,7 +509,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // Method notes (IF-3): every advanced panel says its population in one voice (utils/methodNotes.ts). The
     // season team page's player tables and Profile panel carry the season note; the game page's Team Stats title
     // carries the game note as a hover. Off: today's hand-typed subtitles. Promote once the copy is reviewed.
-    'method-notes': 'preview',
+    'method-notes': 'on',
     // Player compare: /players/compare?ids=a,b&season=N and the /nfl twin, up to four player cards
     // side by side, plus the Compare button on the player page's header card. Off: the page is
     // the site's 404 and the player page has no button.
