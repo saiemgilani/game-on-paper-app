@@ -67,6 +67,8 @@ export type BasketballGamePrep = { notFound: true } | { unavailable: true }
     poe?: GameShotQuality | null;
     /** BB-G1, only with 'bball-impact-box' on and a final; null when a read failed (the panel says so) */
     impact?: ImpactBoxReads | null;
+    /** 'game-story': null when its read failed, so the outer cache decision sees it (never cached); absent otherwise */
+    storyRead?: null;
     /** BB-G28, only with 'bball-game-flow' on and a final; null when its read failed (the lead chart still draws) */
     flow?: GameFlowReads | null;
     /** BB-G26, only with 'bball-epv' on and an NBA final from 2021-22; null when a read failed (the panel says so) */
@@ -312,7 +314,7 @@ async function finalPanels(Astro: AstroGlobal, league: BasketballLeague, r: Bask
         ...(season !== undefined ? { season } : {}), ...(shooting !== undefined ? { shooting } : {}),
         ...(withStints ? { shotFilters: { stints: stints ?? null } } : {}), ...(shift !== undefined ? { shift } : {}),
         ...(averages !== undefined ? { averages } : {}), ...(playerSeason !== undefined ? { playerSeason } : {}),
-        ...(playerProps !== undefined ? { playerProps } : {}) };
+        ...(playerProps !== undefined ? { playerProps } : {}), ...(story === null ? { storyRead: null } : {}) };
 }
 
 /**

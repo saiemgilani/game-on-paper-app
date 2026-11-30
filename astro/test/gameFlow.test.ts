@@ -239,6 +239,8 @@ describe('prepareBasketballGame with game-story', () => {
         a = fakeAstro({ preview: true }); a.astro.locals.flagOverrides = only;
         r = await prepareBasketballGame(a.astro, 'nba');
         expect(a.cache.at(-1)).toBe(false);
+        // carried on the prep, so the Game info / Lines decision after it sees the failure too (its `failed` check)
+        expect('storyRead' in r && r.storyRead).toBeNull();
         const fn = vi.fn(); storyFn.fn = fn; ingested();
         a = fakeAstro({ preview: true }); a.astro.locals.flagOverrides = { ...only, 'game-story': false };
         await prepareBasketballGame(a.astro, 'nba');
