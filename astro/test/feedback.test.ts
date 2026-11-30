@@ -182,6 +182,78 @@ describe('the post sent to Discord', () => {
     });
 });
 
+// Discord's JSON error shapes: { code, message } and, for 50035, errors.<field>._errors[]
+const refusal = (status: number, code: number, message: string, errors?: unknown) =>
+    new Response(JSON.stringify({ code, message, ...(errors ? { errors } : {}) }), { status, headers: { 'content-type': 'application/json' } });
+const fieldErr = (field: string) => ({ [field]: { _errors: [{ code: 'X', message: 'bad' }] } });
+
+describe('when Discord refuses', () => {
+    const cases: [string, Response, RegExp][] = [
+        ['10015 unknown webhook', refusal(404, 10015, 'Unknown Webhook'), /no longer exists/],
+        ['50027 invalid webhook token', refusal(401, 50027, 'Invalid Webhook Token'), /rejected the webhook token/],
+        ['220003 not a forum channel', refusal(400, 220003, 'Webhooks can only create threads in forum channels'), /isn't on a forum channel/],
+        ['220001 thread_name missing', refusal(400, 220001, 'Webhooks posted to forum channels must have a thread_name or thread_id'), /post title \(thread_name\)/],
+        ['50035 thread_name', refusal(400, 50035, 'Invalid Form Body', fieldErr('thread_name')), /post title \(thread_name\)/],
+        ['50035 content', refusal(400, 50035, 'Invalid Form Body', fieldErr('content')), /message text \(content\)/],
+        ['40067 tag required', refusal(400, 40067, 'A tag is required to create a forum post in this channel'), /needs a tag/],
+    ];
+    test.each(cases)('%s: logs code, message and fields only, and tells the admin why', async (_n, res, want) => {
+        const [id, token] = HOOK.split('/').slice(-2);
+        fetchMock.mockResolvedValueOnce(res);
+        const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const { res: r, json } = await post(ADMIN, form({ message: 'secret report text' }));
+        expect(r.status).toBe(502);
+        expect(json.error).toMatch(want);
+        const logged = err.mock.calls.flat().join(' ');
+        expect(logged).toMatch(/answered \d+ code=\d+ message="/);
+        for (const x of [HOOK, id, token, 'secret report text', 'Play table overlaps']) expect(logged).not.toContain(x);
+        err.mockRestore();
+    });
+
+    test('an unknown code or body keeps the generic reply, with the code when there is one', async () => {
+        const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+        fetchMock.mockResolvedValueOnce(refusal(400, 99999, 'Something new'));
+        expect((await post(ADMIN)).json.error).toBe("Discord didn't take the report (400, code 99999). Try again in a minute.");
+        fetchMock.mockResolvedValueOnce(new Response('<html>Bad gateway</html>', { status: 502 }));
+        expect((await post(ADMIN)).json.error).toBe("Discord didn't take the report (502). Try again in a minute.");
+        err.mockRestore();
+    });
+
+    test('rejected tags: one retry without applied_tags, the type in the text, and the report is sent', async () => {
+        fetchMock.mockResolvedValueOnce(refusal(400, 50035, 'Invalid Form Body', fieldErr('applied_tags')));
+        const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const { res, json } = await post(ADMIN);
+        expect(res.status).toBe(200);
+        expect(json.ok).toBe(true);
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+        const sent = (i: number) => JSON.parse(String((fetchMock.mock.calls[i][1].body as FormData).get('payload_json')));
+        expect(sent(0).applied_tags).toEqual([FEEDBACK_TAGS.bug]);
+        expect(sent(1)).not.toHaveProperty('applied_tags');
+        expect(sent(1).content).toContain('Type: bug');
+        expect(sent(1).thread_name).toBe(sent(0).thread_name);
+        expect(err.mock.calls.flat().join(' ')).toContain('fields=[applied_tags]');
+        err.mockRestore();
+    });
+
+    test('the retry is once: tags rejected twice gives the tag error, not a loop', async () => {
+        fetchMock.mockImplementation(async () => refusal(400, 50035, 'Invalid Form Body', fieldErr('applied_tags')));
+        const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const { res, json } = await post(ADMIN);
+        expect(res.status).toBe(502);
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+        expect(json.error).toMatch(/tag \(applied_tags\)/);
+        err.mockRestore();
+    });
+
+    test('other refusals are not retried', async () => {
+        fetchMock.mockResolvedValueOnce(refusal(400, 50035, 'Invalid Form Body', fieldErr('thread_name')));
+        const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+        await post(ADMIN);
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        err.mockRestore();
+    });
+});
+
 describe('validation', () => {
     test.each([
         ['an unknown type', { type: 'rant' }],

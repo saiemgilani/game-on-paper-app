@@ -3,8 +3,8 @@ import { getSecret } from 'astro:env/server';
 import { env } from 'cloudflare:workers';
 import { isFeatureEnabled } from '../../../utils/features';
 import {
-    discordPayload, FEEDBACK_IMAGE_TYPES, FEEDBACK_LIMITS, imageFilename, pageRoute, parseFeedbackFields, rateKey, sniffImage,
-    webhookUrl,
+    discordFailure, discordPayload, feedbackErrorFor, FEEDBACK_IMAGE_TYPES, FEEDBACK_LIMITS, imageFilename, pageRoute, parseFeedbackFields,
+    rateKey, sniffImage, tagsRejected, webhookUrl,
 } from '../../../utils/feedback';
 import { auditAdmin } from '../../../utils/telemetry';
 
@@ -89,33 +89,45 @@ export const POST: APIRoute = async (context) => {
         console.error(`feedback: rate counter unavailable (${e?.name ?? 'error'}), sending anyway`);
     }
 
-    const payload = discordPayload({
+    const input = {
         ...fields,
         actor: locals.adminActor ?? 'admin-cookie',
         userAgent: request.headers.get('user-agent') ?? '',
         image,
-    });
-    const body = new FormData();
-    body.append('payload_json', JSON.stringify(payload));
-    if (image) body.append('files[0]', new Blob([image.buf], { type: image.type }), imageFilename(image.type));
-
-    let status = 0;
-    try {
-        const res = await fetch(`${hook}?wait=true`, { method: 'POST', body, signal: AbortSignal.timeout(15000) });
-        status = res.status;
-    } catch (e: any) {
-        // the name only: a fetch error's message can carry the URL
-        console.error(`feedback: Discord webhook unreachable (${e?.name ?? 'error'})`);
+    };
+    // one attempt at the webhook: the status (0 = no answer) and, when refused, Discord's own reason
+    const send = async (untagged: boolean) => {
+        const body = new FormData();
+        body.append('payload_json', JSON.stringify(discordPayload(input, { untagged })));
+        if (image) body.append('files[0]', new Blob([image.buf], { type: image.type }), imageFilename(image.type));
+        try {
+            const res = await fetch(`${hook}?wait=true`, { method: 'POST', body, signal: AbortSignal.timeout(15000) });
+            if (res.ok) return { status: res.status, why: null };
+            const why = discordFailure(await res.text().catch(() => ''));
+            // Discord's code, message and field names only: never the URL or the report
+            console.error(`feedback: Discord webhook answered ${res.status} code=${why.code ?? 'none'} message="${why.message}" fields=[${why.fields.join(',')}]`);
+            return { status: res.status, why };
+        } catch (e: any) {
+            // the name only: a fetch error's message can carry the URL
+            console.error(`feedback: Discord webhook unreachable (${e?.name ?? 'error'})`);
+            return { status: 0, why: null };
+        }
+    };
+    let { status, why } = await send(false);
+    // a tag Discord won't take must not cost the report: once more without applied_tags, the type in the text
+    const untagged = status === 400 && why !== null && tagsRejected(why);
+    if (untagged) {
+        ({ status, why } = await send(true));
+        if (status >= 200 && status < 300) console.error('feedback: sent without applied_tags (Discord rejected the tag)');
     }
     if (status < 200 || status >= 300) {
-        if (status) console.error(`feedback: Discord webhook answered ${status}`);
-        auditAdmin(locals, 'feedback', `${detail} (discord ${status || 'unreachable'})`, false);
+        auditAdmin(locals, 'feedback', `${detail} (discord ${status || 'unreachable'}${why?.code ? ` code ${why.code}` : ''})`, false);
         // no response at all (a timeout) may still have posted: say so, rather than invite a blind resend
         return reply(502, { ok: false, error: status
-            ? `Discord didn't take the report (${status}). Try again in a minute.`
+            ? (why && feedbackErrorFor(why)) ?? `Discord didn't take the report (${status}${why?.code ? `, code ${why.code}` : ''}). Try again in a minute.`
             : "Discord didn't answer. Check #gop-inbox before sending again: the report may have posted." });
     }
-    auditAdmin(locals, 'feedback', detail, true);
+    auditAdmin(locals, 'feedback', untagged ? `${detail} (sent untagged)` : detail, true);
     return reply(200, { ok: true });
 };
 
