@@ -13,6 +13,11 @@ const rows = vi.hoisted(() => ({ fn: (_table: string, _q: Record<string, string>
 vi.mock('../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../src/resources/sdv')>()),
     retrieveRows: vi.fn(async (_league: string, table: string, q: Record<string, string>) => rows.fn(table, q)),
+    retrieveRowsFrom: vi.fn(async (_source: unknown, table: string, q: Record<string, string>, _ttl: unknown, _strict: unknown, timeoutMs?: number) => {
+        // the weekly reads must carry a timeout: the page waits on them beside the day's reads
+        if (q.as_of_date__lte || q.select === 'team_id,p_top6,p_playoffs') expect(timeoutMs).toBeGreaterThan(0);
+        return rows.fn(table, q);
+    }),
 }));
 import PlayoffPictureRoute from '../src/components/routes/PlayoffPictureRoute.astro';
 import Header from '../src/components/Header.astro';
@@ -204,7 +209,9 @@ describe('the weekly change (seed odds view)', () => {
 
 describe('preparePlayoffPicture: the weekly reference read', () => {
     const { ref, now } = weekFixture.nba;
-    const astroFor = (url: string) => ({ url: new URL(url), locals: {} as App.Locals, response: { headers: new Headers() } }) as any;
+    // a cache provider, so the tests see the cache decision itself (setCache is a no-op without one)
+    const astroFor = (url: string) => ({ url: new URL(url), locals: {} as App.Locals, response: { headers: new Headers() }, cache: { set: vi.fn() } }) as any;
+    const cached = (A: any) => A.cache.set.mock.calls.at(-1)?.[0];
     const today = new Date('2026-02-14T12:00:00Z');
     let asked: Record<string, string>[];
     beforeEach(() => { asked = []; });
@@ -234,7 +241,8 @@ describe('preparePlayoffPicture: the weekly reference read', () => {
             { season: '2026', as_of_date__lte: '2026-02-09', order: '-as_of_date', limit: '1', select: 'season,as_of_date' },
             { season: '2026', as_of_date: '2026-02-09', select: 'team_id,p_top6,p_playoffs', limit: '500' },
         ]);
-        expect(A.response.headers.get('Cache-Control')).not.toBe('no-store');
+        expect(cached(A)).toMatchObject({ maxAge: 21600, tags: ['nba'] });
+        expect(A.response.headers.get('Cache-Control')).toBeNull();
     });
     test('the other views make no weekly read', async () => {
         rows.fn = live('2026-02-09');
@@ -248,7 +256,8 @@ describe('preparePlayoffPicture: the weekly reference read', () => {
         const r = await preparePlayoffPicture(A, 'nba', today);
         expect('week' in r && r.week).toBeNull();
         expect('data' in r && r.data!.sims).toHaveLength(30);
-        expect(A.response.headers.get('Cache-Control')).not.toBe('no-store');
+        expect(cached(A)).toMatchObject({ maxAge: 21600, tags: ['nba'] });
+        expect(A.response.headers.get('Cache-Control')).toBeNull();
     });
     test.each(['day', 'rows'] as const)('a failed weekly read (%s) hides the columns, keeps the page, and is not cached', async (fail) => {
         rows.fn = live('2026-02-09', fail);
@@ -257,6 +266,7 @@ describe('preparePlayoffPicture: the weekly reference read', () => {
         const r = await preparePlayoffPicture(A, 'nba', today);
         expect('week' in r && r.week).toBeNull();
         expect('data' in r && r.data!.sims).toHaveLength(30);
+        expect(cached(A)).toBe(false);
         expect(A.response.headers.get('Cache-Control')).toBe('no-store');
         expect(err.mock.calls.map((c) => String(c[0]))).toEqual([expect.stringContaining('seed-odds weekly reference: SDVRequestError')]);
         err.mockRestore();
@@ -266,7 +276,8 @@ describe('preparePlayoffPicture: the weekly reference read', () => {
         const A = astroFor('https://gameonpaper.com/nba/standings?view=seeds');
         const r = await preparePlayoffPicture(A, 'nba', today);
         expect('week' in r && r.week).toBeNull();
-        expect(A.response.headers.get('Cache-Control')).not.toBe('no-store');
+        expect(cached(A)).toMatchObject({ maxAge: 21600, tags: ['nba'] });
+        expect(A.response.headers.get('Cache-Control')).toBeNull();
     });
 });
 
