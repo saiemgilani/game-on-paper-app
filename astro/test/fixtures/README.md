@@ -1978,6 +1978,18 @@ The Adjusted Breakdowns table ('cfb-adjusted-breakdowns'): the 2025 rows of Geor
 
 **Used by:** `test/adjustedBreakdowns.test.ts`.
 
+## `playoff-picture-week-2026.json.gz`
+Real `nba_season_sim` output on two snapshot days four days apart, the seed-odds view's weekly change: the NBA on
+Monday 2026-02-09 (`ref`) and Friday 2026-02-13 (`now`), the WNBA on Monday 2026-09-21 and its final day 2026-09-25.
+Every column the producer returns, one row per team (30 / 15), as sdv-db's `season_sims` serves them.
+
+**Provenance (2026-11-29):** `nba_season_sim(2026, as_of_date=<day>, league_id="00" | "10")` (10,000 sims, the default
+seed) on sportsdataverse-py main 61489e152c8, reading the published releases. No hand edits. Both days of a league come
+from the same commit, so the change is the week's games and nothing else; the `now` rows are not
+`playoff-picture-nba-2026.json.gz`'s (an older producer).
+
+**Used by:** `test/playoffPicture.test.ts` (`weekStart`, `weekChanges`, the seed-odds view's weekly columns).
+
 ## `special-teams-phase-2025.json`
 The Special Teams table ('cfb-special-teams-phase'): the 2025 rows of Georgia (61), Indiana (84) and Tulane (2655) of
 the `cfb_special_teams_phase` release, every column, as cfbfastR-cfb-data's stage 70 built them (sportsdataverse-py

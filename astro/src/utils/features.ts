@@ -119,7 +119,8 @@ export const FLAGS: Record<string, FeatureState> = {
     'bball-bracketology': 'preview',
     // Pro standings and playoff picture (BB-G23): /nba/standings and /wnba/standings and their Header entry, inside each
     // league's flag. sdv-db's daily pro season snapshots (season_sims, season_standings, lottery_odds): the official
-    // standings with playoff / play-in / lottery odds, the seed distribution, the NBA's divisions, the first round on the
+    // standings with playoff / play-in / lottery odds, the seed distribution (with each team's top-6 / playoff change
+    // since the Monday snapshot), the NBA's divisions, the first round on the
     // CFP page's bracket component and the draft lottery. Off: the pages are the site's 404 and the Header is today's.
     'bball-playoff-picture': 'preview',
     // The team season block (BB-G5) on /<league>/team/[id], inside each league's flag: the record, the season rates with
