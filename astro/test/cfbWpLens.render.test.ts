@@ -92,9 +92,9 @@ describe('the game page behind cfb-wp-naive-lens', () => {
     test('off: no lenses prop, and the chart props are the flag-on props minus the lenses', async () => {
         const off = wpIsland(await render({ flagOverrides: { 'cfb-wp-naive-lens': false } }));
         expect(off).not.toHaveProperty('lenses');
-        // a public viewer (no preview cookie, no override) is the flag-off render
-        expect(wpIsland(await render({}))).toEqual(off);
         const on = wpIsland(await render({ flagOverrides: { 'cfb-wp-naive-lens': true } }));
+        // a public viewer (no preview cookie, no override) gets the flag-on render: the flag is on
+        expect(wpIsland(await render({}))).toEqual(on);
         const { lenses: _l, ...rest } = on;
         expect(rest).toEqual(off);
     });

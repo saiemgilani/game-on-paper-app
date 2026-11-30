@@ -347,7 +347,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // E2 on the college football game page: the WP chart switches between our model ("Market-aware", the pregame spread
     // priced in) and the same model without the spread ("Score-only", the processed plays' home_wp_before_naive), shown only
     // when every charted play has both; the "Current" readout follows the lens. Off: the chart props are today's.
-    'cfb-wp-naive-lens': 'preview',
+    'cfb-wp-naive-lens': 'on',
     // N3 on the NFL game page: the same two lenses. "Market-aware" is the processed play's spread WP (`vegas_wp`),
     // "Score-only" the same model's spread-free WP (`wp`, emitted per play as home_wp_before_naive). Its own flag, so the
     // NFL switch is promoted on its own. Off: the chart props are today's.
