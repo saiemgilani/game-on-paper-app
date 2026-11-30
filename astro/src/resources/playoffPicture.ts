@@ -6,9 +6,11 @@
  * probability, seed and rank is the producer's (sdv-py nba_season_sim / nba_season_standings / nba_draft_lottery_odds);
  * the page reads, orders and formats. Reads are strict, so an outage (503) is never mistaken for an empty season.
  */
-import { retrieveRows } from './sdv';
+import { retrieveRows, retrieveRowsFrom } from './sdv';
+import { NBA_READ_TIMEOUT_MS } from './nbaGames';
+import { leagueSource } from '../utils/league';
 import type { Snapshot } from '../utils/bracketology';
-import type { ProLeague } from '../utils/playoffPicture';
+import type { ProLeague, ProWeekRow } from '../utils/playoffPicture';
 
 /** The snapshots move once a day (the season-products run): the season pages' window. */
 const TTL = 6 * 60 * 60;
@@ -97,6 +99,19 @@ export async function retrieveLatestProSnapshot(league: ProLeague, season?: numb
         ...(season != null ? { season: String(season) } : {}), order: '-as_of_date', limit: '1', select: 'season,as_of_date',
     }, TTL, true);
     return rows[0] ? { season: Number(rows[0].season), as_of_date: String(rows[0].as_of_date) } : null;
+}
+
+/**
+ * The latest snapshot day of `season` on or before `day`, with each team's top-6 and playoff chances; null when there is
+ * none (or it holds no rows). Both reads carry a timeout: the page waits on them beside the day's reads.
+ */
+export async function retrieveProWeekRef(league: ProLeague, season: number, day: string): Promise<{ as_of_date: string; rows: ProWeekRow[] } | null> {
+    const read = <T>(q: Record<string, string>) => retrieveRowsFrom<T>(leagueSource(league), 'season_sims', { season: String(season), ...q }, TTL, true, NBA_READ_TIMEOUT_MS);
+    const [first] = await read<Snapshot>({ as_of_date__lte: day, order: '-as_of_date', limit: '1', select: 'season,as_of_date' });
+    if (!first) return null;
+    const as_of_date = String(first.as_of_date);
+    const rows = await read<ProWeekRow>({ as_of_date, select: 'team_id,p_top6,p_playoffs', limit: LIMIT });
+    return rows.length > 0 ? { as_of_date, rows } : null;
 }
 
 /** The sims and standings on one snapshot day, and the season's lottery odds. */

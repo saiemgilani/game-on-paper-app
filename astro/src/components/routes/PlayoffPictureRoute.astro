@@ -11,7 +11,7 @@ import { viewsFor, type PlayoffPictureParams } from '../../routes/basketball/pla
 import type { ProSimRow } from '../../resources/playoffPicture';
 import { snapshotDay, record } from '../../utils/bracketology';
 import {
-    PRO_FORMAT, conferenceTables, divisionTables, joinTeams, lotteryGrid, lotteryTeams, projectedBracket, seedGroups,
+    PRO_FORMAT, conferenceTables, divisionTables, joinTeams, lotteryGrid, lotteryTeams, projectedBracket, seedGroups, weekChanges,
     type BracketUnit, type ProTeam,
 } from '../../utils/playoffPicture';
 import { oddsShade, pct, type BracketSlot } from '../../utils/playoff';
@@ -22,7 +22,7 @@ import { teamHrefFromEspn, withParams } from '../../nba/links';
 import { isFeatureEnabled } from '../../utils/features';
 
 interface Props { data: PlayoffPictureParams }
-const { league, seasons, current, pick, data, view } = Astro.props.data;
+const { league, seasons, current, pick, data, view, week } = Astro.props.data;
 const nba = league === 'nba';
 const lp = (p: string) => leaguePath(league, p);
 const path = lp('/standings');
@@ -66,6 +66,14 @@ const divisions = divisionTables(league, teams);
 const seedCount = Math.max(0, ...conferences.map((c) => c.rows.length));
 const SEEDS = Array.from({ length: Math.min(seedCount, 15) }, (_, i) => i + 1);
 const seedProb = (r: ProSimRow, s: number) => r[`p_seed_${s}`] ?? 0;
+
+// the seed-odds view's weekly change, in percentage points, against the Monday snapshot (routes/basketball/playoffPicture.ts)
+const changes = week && sims.length > 0 ? weekChanges(sims, week.rows) : null;
+const weekDay = week ? snapshotDay(week.as_of_date) : '';
+const weekShort = week ? new Date(`${week.as_of_date}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }) : '';
+const weekCols = nba ? (['top6', 'playoffs'] as const) : (['playoffs'] as const);
+const WEEK_LABEL = { top6: 'Top 6', playoffs: 'Playoffs' } as const;
+const delta = (d: number | null | undefined) => (d == null ? '—' : Math.abs(d) < 0.0005 ? '0.0' : generateMarginalString(d * 100, 1, 1));
 
 // the bracket, one per conference: the official seeds on this day
 const slot = (u: BracketUnit<ProTeam>): BracketSlot | { seed: number; label: string } =>
@@ -157,6 +165,9 @@ const shownIds = teams.map(key);
       </Fragment>
     ))}
 
+    {data && view === 'seeds' && changes && (
+      <p class="small text-muted mt-3 mb-0" id="seed-week-note">The "since" columns: the change in {nba ? 'the top-6 and playoff chances' : 'the playoff chance'}, in percentage points, since the {weekDay} snapshot.</p>
+    )}
     {data && view === 'seeds' && conferences.map((c) => (
       <Fragment>
         {confTitle(c.name) && (<h2 class="fs-5 mt-4 mb-2">{confTitle(c.name)}</h2>)}
@@ -167,6 +178,7 @@ const shownIds = teams.map(key);
               <tr>
                 <th>Team</th>
                 <th class="text-center" title="Average simulated final seed">Avg Seed</th>
+                {changes && weekCols.map((k) => (<th class="text-center text-nowrap seed-week" aria-describedby="seed-week-note">{WEEK_LABEL[k]}<span class="d-block small fw-normal text-muted">since {weekShort}</span></th>))}
                 {SEEDS.map((s) => (<th class="text-center">{s}</th>))}
               </tr>
             </thead>
@@ -175,6 +187,10 @@ const shownIds = teams.map(key);
                 <tr>
                   <td class="text-left text-nowrap"><a href={href(key(t))}><img class={`team-logo-${key(t)} me-1`} width="18" height="18" src={logo(key(t))} alt="" loading="lazy" /><span class="d-md-none">{abbrs[key(t)]}</span><span class="d-none d-md-inline">{names[key(t)]}</span></a></td>
                   <td class="text-center numeral">{t.sim.mean_seed == null ? '—' : roundNumber(t.sim.mean_seed, 1, 1)}</td>
+                  {changes && weekCols.map((k) => {
+                      const w = changes.get(Number(t.sim.team_id));
+                      return w ? (<td class="text-center numeral text-nowrap seed-week">{delta(w[k])}</td>) : (<td class="text-center text-muted seed-week" title={`Not in the ${weekDay} snapshot`}>—<span class="visually-hidden"> not in the {weekDay} snapshot</span></td>);
+                  })}
                   {SEEDS.map((s) => (<td class:list={['text-center', 'numeral', oddsShade(seedProb(t.sim, s))]}>{seedProb(t.sim, s) > 0 ? pct(seedProb(t.sim, s)) : ''}</td>))}
                 </tr>
               ))}

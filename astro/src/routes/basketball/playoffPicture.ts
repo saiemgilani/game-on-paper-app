@@ -5,9 +5,9 @@
  * standings and the season's lottery odds. The template is components/routes/PlayoffPictureRoute.astro.
  */
 import type { AstroGlobal } from 'astro';
-import { retrieveLatestProSnapshot, retrieveProSnapshot, type ProSnapshot } from '../../resources/playoffPicture';
+import { retrieveLatestProSnapshot, retrieveProSnapshot, retrieveProWeekRef, type ProSnapshot } from '../../resources/playoffPicture';
 import { pickSnapshot, type SnapshotPick } from '../../utils/bracketology';
-import { PRO_SNAPSHOT_FIRST_SEASON, proSeasonOf, type ProLeague } from '../../utils/playoffPicture';
+import { PRO_SNAPSHOT_FIRST_SEASON, proSeasonOf, weekStart, type ProLeague, type ProWeekRow } from '../../utils/playoffPicture';
 import { seasonCache, setCache, uncacheable } from './cache';
 
 export const PRO_VIEWS = [
@@ -29,6 +29,8 @@ export interface PlayoffPictureParams {
     /** null when the pick found no snapshot */
     data: ProSnapshot | null;
     view: ProView;
+    /** the seed-odds view's weekly change: the latest snapshot on or before the Monday before the shown day (utils weekStart); null otherwise */
+    week: { as_of_date: string; rows: ProWeekRow[] } | null;
 }
 
 export type PlayoffPicturePrep = { unavailable: true } | PlayoffPictureParams;
@@ -43,16 +45,32 @@ export async function preparePlayoffPicture(Astro: AstroGlobal, league: ProLeagu
     const view = viewsFor(league).find((v) => v.key === sp.get('view'))?.key ?? 'standings';
     let pick: SnapshotPick;
     let data: ProSnapshot | null = null;
+    let week: PlayoffPictureParams['week'] = null;
+    let weekFailed = false;
     try {
         pick = await pickSnapshot(requested, current, (s) => retrieveLatestProSnapshot(league, s));
-        if (pick.snapshot) data = await retrieveProSnapshot(league, pick.snapshot);
+        const day = pick.snapshot;
+        if (day) {
+            // the weekly change is extra (seed odds only, beside the day's reads): a failed read hides the columns, not the
+            // page, and keeps the page out of the cache
+            [data, week] = await Promise.all([
+                retrieveProSnapshot(league, day),
+                view === 'seeds'
+                    ? retrieveProWeekRef(league, day.season, weekStart(day.as_of_date)).catch((e: any) => {
+                        console.error(`ERROR while loading the ${league} seed-odds weekly reference: ${e}`);
+                        weekFailed = true;
+                        return null;
+                    })
+                    : null,
+            ]);
+        }
     } catch (e: any) {
         console.error(`ERROR while loading the ${league} playoff picture snapshot: ${e}, ${e?.stack}`);
         uncacheable(Astro);
         return { unavailable: true };
     }
     // no snapshot (yet): never hold the empty page for the season window
-    if (data && data.sims.length > 0) setCache(Astro, seasonCache(league));
+    if (data && data.sims.length > 0 && !weekFailed) setCache(Astro, seasonCache(league));
     else uncacheable(Astro);
-    return { league, seasons, current, pick, data, view };
+    return { league, seasons, current, pick, data, view, week };
 }
