@@ -1,0 +1,7 @@
+# Throwaway: evidence routes for the preview-flag proof run (2026-11-29). Not for merge.
+/year/2026/team/194
+/game/401858540
+/nfl/game/401873080
+/year/2026/players/passing
+/year/2025/team/194
+/game/401856757
