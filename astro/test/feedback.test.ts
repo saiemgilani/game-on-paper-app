@@ -182,6 +182,148 @@ describe('the post sent to Discord', () => {
     });
 });
 
+// Discord's JSON error shapes: { code, message } and, for 50035, errors.<field>._errors[]
+const refusal = (status: number, code: number, message: string, errors?: unknown) =>
+    new Response(JSON.stringify({ code, message, ...(errors ? { errors } : {}) }), { status, headers: { 'content-type': 'application/json' } });
+const fieldErr = (field: string) => ({ [field]: { _errors: [{ code: 'X', message: 'bad' }] } });
+
+describe('when Discord refuses', () => {
+    const cases: [string, Response, RegExp][] = [
+        ['10015 unknown webhook', refusal(404, 10015, 'Unknown Webhook'), /no longer exists/],
+        ['50027 invalid webhook token', refusal(401, 50027, 'Invalid Webhook Token'), /rejected the webhook token/],
+        ['220001 thread_name missing', refusal(400, 220001, 'Webhooks posted to forum channels must have a thread_name or thread_id'), /post title \(thread_name\)/],
+        ['220004 service webhook', refusal(400, 220004, 'Webhook services cannot be used in forum channels'), /service or follower webhook/],
+        ['220002 title and id', refusal(400, 220002, 'Webhooks posted to forum channels cannot have both a thread_name and thread_id'), /both a thread title and a thread id/],
+        ['40005 too large', refusal(413, 40005, 'Request entity too large'), /too large/],
+        ['50035 thread_name', refusal(400, 50035, 'Invalid Form Body', fieldErr('thread_name')), /post title \(thread_name\)/],
+        ['50035 content', refusal(400, 50035, 'Invalid Form Body', fieldErr('content')), /message text \(content\)/],
+        ['40067 tag required', refusal(400, 40067, 'A tag is required to create a forum post in this channel'), /needs a tag/],
+    ];
+    test.each(cases)('%s: logs code, message and fields only, and tells the admin why', async (_n, res, want) => {
+        const [id, token] = HOOK.split('/').slice(-2);
+        fetchMock.mockResolvedValueOnce(res);
+        const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const { res: r, json } = await post(ADMIN, form({ message: 'secret report text' }));
+        expect(r.status).toBe(502);
+        expect(json.error).toMatch(want);
+        const logged = err.mock.calls.flat().join(' ');
+        expect(logged).toMatch(/answered \d+ code=\d+ message="/);
+        for (const x of [HOOK, id, token, 'secret report text', 'Play table overlaps']) expect(logged).not.toContain(x);
+        err.mockRestore();
+    });
+
+    test('220003 on the plain retry too: the admin is told the webhook must be on the forum', async () => {
+        fetchMock.mockImplementation(async () => refusal(400, 220003, 'Webhooks can only create threads in forum channels'));
+        const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const { res, json } = await post(ADMIN);
+        expect(res.status).toBe(502);
+        expect(json.error).toMatch(/isn't on a forum channel/);
+        err.mockRestore();
+    });
+
+    test('an unknown code or body keeps the generic reply, with the code when there is one', async () => {
+        const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+        fetchMock.mockResolvedValueOnce(refusal(400, 99999, 'Something new'));
+        expect((await post(ADMIN)).json.error).toBe("Discord didn't take the report (400, code 99999). Try again in a minute.");
+        fetchMock.mockResolvedValueOnce(new Response('<html>Bad gateway</html>', { status: 502 }));
+        expect((await post(ADMIN)).json.error).toBe("Discord didn't take the report (502). Try again in a minute.");
+        err.mockRestore();
+    });
+
+    test('rejected tags: one retry without applied_tags, the type in the text, and the report is sent', async () => {
+        fetchMock.mockResolvedValueOnce(refusal(400, 50035, 'Invalid Form Body', fieldErr('applied_tags')));
+        const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const { res, json } = await post(ADMIN);
+        expect(res.status).toBe(200);
+        expect(json.ok).toBe(true);
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+        const sent = (i: number) => JSON.parse(String((fetchMock.mock.calls[i][1].body as FormData).get('payload_json')));
+        expect(sent(0).applied_tags).toEqual([FEEDBACK_TAGS.bug]);
+        expect(sent(1)).not.toHaveProperty('applied_tags');
+        expect(sent(1).content).toContain('Type: bug');
+        expect(sent(1).thread_name).toBe(sent(0).thread_name);
+        expect(err.mock.calls.flat().join(' ')).toContain('fields=[applied_tags]');
+        err.mockRestore();
+    });
+
+    test('a bad tag id reported per array item (applied_tags.0) retries too, image kept, and a token in the message is blanked from the log', async () => {
+        const [, token] = HOOK.split('/').slice(-2);
+        fetchMock.mockResolvedValueOnce(refusal(400, 50035, `Invalid Form Body ${token}`, { applied_tags: { 0: { _errors: [{ code: 'X', message: 'bad' }] } } }));
+        const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const fd = form({ image: new Blob([PNG], { type: 'image/png' }) });
+        expect((await post(ADMIN, fd)).res.status).toBe(200);
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+        for (const i of [0, 1]) expect((fetchMock.mock.calls[i][1].body as FormData).get('files[0]')).toBeInstanceOf(File);
+        expect(JSON.parse(String((fetchMock.mock.calls[1][1].body as FormData).get('payload_json'))).attachments).toHaveLength(1);
+        const logged = err.mock.calls.flat().join(' ');
+        expect(logged).toContain('fields=[applied_tags.0]');
+        expect(logged).not.toContain(token);
+        err.mockRestore();
+    });
+
+    test('a webhook not on a forum (220003): one plain-message retry, no thread_name or tags, title and type in bold, warning logged', async () => {
+        fetchMock.mockResolvedValueOnce(refusal(400, 220003, 'Webhooks can only create threads in forum channels'));
+        const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const { res, json } = await post(ADMIN);
+        expect(res.status).toBe(200);
+        expect(json.ok).toBe(true);
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+        const plain = JSON.parse(String((fetchMock.mock.calls[1][1].body as FormData).get('payload_json')));
+        expect(plain).not.toHaveProperty('thread_name');
+        expect(plain).not.toHaveProperty('applied_tags');
+        expect(plain.allowed_mentions).toEqual({ parse: [] });
+        expect(plain.content.startsWith('**Play table overlaps on iPhone**\n**Type:** bug\n\n')).toBe(true);
+        expect(plain.content.length).toBeLessThanOrEqual(2000);
+        expect(err.mock.calls.flat().join(' ')).toContain('webhook is not on a forum channel; posted as a plain message');
+        err.mockRestore();
+    });
+
+    test('tags rejected, then not a forum: goes on to the plain message (three requests at most)', async () => {
+        fetchMock.mockResolvedValueOnce(refusal(400, 50035, 'Invalid Form Body', fieldErr('applied_tags')));
+        fetchMock.mockResolvedValueOnce(refusal(400, 220003, 'Webhooks can only create threads in forum channels'));
+        const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+        expect((await post(ADMIN)).res.status).toBe(200);
+        expect(fetchMock).toHaveBeenCalledTimes(3);
+        err.mockRestore();
+    });
+
+    test('a long message still fits 2000 characters as a plain message', async () => {
+        fetchMock.mockResolvedValueOnce(refusal(400, 220003, 'Webhooks can only create threads in forum channels'));
+        const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+        await post(ADMIN, form({ message: 'm'.repeat(1500), title: 't'.repeat(100) }));
+        expect(JSON.parse(String((fetchMock.mock.calls[1][1].body as FormData).get('payload_json'))).content.length).toBeLessThanOrEqual(2000);
+        err.mockRestore();
+    });
+
+    test('a URL inside Discord\'s message is blanked from the log', async () => {
+        fetchMock.mockResolvedValueOnce(refusal(404, 10015, `Unknown Webhook ${HOOK}`));
+        const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+        await post(ADMIN);
+        const logged = err.mock.calls.flat().join(' ');
+        expect(logged).not.toContain('discord.com');
+        expect(logged).not.toContain('webhooks/');
+        err.mockRestore();
+    });
+
+    test('the retry is once: tags rejected twice gives the tag error, not a loop', async () => {
+        fetchMock.mockImplementation(async () => refusal(400, 50035, 'Invalid Form Body', fieldErr('applied_tags')));
+        const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const { res, json } = await post(ADMIN);
+        expect(res.status).toBe(502);
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+        expect(json.error).toMatch(/tag \(applied_tags\)/);
+        err.mockRestore();
+    });
+
+    test('other refusals are not retried', async () => {
+        fetchMock.mockResolvedValueOnce(refusal(400, 50035, 'Invalid Form Body', fieldErr('thread_name')));
+        const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+        await post(ADMIN);
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        err.mockRestore();
+    });
+});
+
 describe('validation', () => {
     test.each([
         ['an unknown type', { type: 'rant' }],

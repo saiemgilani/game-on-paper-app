@@ -1,7 +1,8 @@
 // The team's feedback inbox ('feedback-inbox'): what an admin sends from the floating
 // button (components/FeedbackButton.astro) and how POST /admin/api/feedback turns it into a
 // new post in the #gop-inbox Discord forum (channel 1575249116445810769), through the webhook
-// in the DISCORD_INBOX_WEBHOOK_URL secret. Pure: no I/O, so test/feedback.test.ts pins it.
+// in the DISCORD_INBOX_WEBHOOK_URL secret, which must be a webhook created on the #gop-inbox FORUM channel
+// (a webhook on a normal text channel is refused for thread_name; the endpoint then falls back to a plain message). Pure: no I/O, so test/feedback.test.ts pins it.
 
 import { LEAGUES, PREFIXED_LEAGUES } from './league';
 
@@ -122,11 +123,13 @@ export function parseFeedbackFields(get: (k: string) => unknown): ParsedFeedback
  * applied, and allowed_mentions parses nothing, so no text in a report can ping anyone
  * (@everyone, a role, a user). The context block rides under the message.
  */
-export function discordPayload(f: FeedbackInput): Record<string, unknown> {
+export function discordPayload(f: FeedbackInput, opts: { mode?: 'untagged' | 'plain' } = {}): Record<string, unknown> {
     const where = pageRoute(f.page);
     const context = [
         '**Context**',
         `From: ${f.sender} (${oneLine(f.actor, 40)})`,
+        // the retry without applied_tags: the type rides in the text so it is never lost
+        opts.mode === 'untagged' ? `Type: ${f.type}` : null,
         // <...> keeps Discord from unfurling the page into an embed
         where ? `Page: <${where.href.slice(0, 400)}>` : null,
         where ? `League: ${where.league}, route: \`${oneLine(where.route, 200)}\`` : null,
@@ -135,16 +138,75 @@ export function discordPayload(f: FeedbackInput): Record<string, unknown> {
     ].filter(Boolean).join('\n');
     // the context block (at most ~1000 characters) always fits; the message gives way inside
     // the post's 2000 characters
-    const room = 2000 - context.length - 2;
-    const message = f.message.length > room ? `${f.message.slice(0, room - 1)}…` : f.message;
+    // plain mode (a webhook not on a forum): no thread, so the title and type head the message
+    const head = opts.mode === 'plain' ? `**${oneLine(f.title, FEEDBACK_LIMITS.title)}**\n**Type:** ${f.type}\n\n` : '';
+    const room = 2000 - context.length - 2 - head.length;
+    const message = head + (f.message.length > room ? `${f.message.slice(0, room - 1)}…` : f.message);
     const payload: Record<string, unknown> = {
-        thread_name: oneLine(f.title, FEEDBACK_LIMITS.title),
-        applied_tags: [FEEDBACK_TAGS[f.type]],
         content: `${message}\n\n${context}`,
         allowed_mentions: { parse: [] },
     };
+    if (opts.mode !== 'plain') payload.thread_name = oneLine(f.title, FEEDBACK_LIMITS.title);
+    if (!opts.mode) payload.applied_tags = [FEEDBACK_TAGS[f.type]];
     if (f.image) payload.attachments = [{ id: 0, filename: imageFilename(f.image.type) }];
     return payload;
+}
+
+/** What Discord's JSON error body says: its `code`, `message` and the field paths in `errors`. */
+export interface DiscordFailure { code: number | null; message: string; fields: string[] }
+
+/**
+ * Reads a Discord error body for logging and mapping. Only these three things leave it: a
+ * message has any long token-like run blanked (so a webhook token can't reach a log), and field
+ * names are plain identifiers. Never the URL, never the request.
+ */
+export function discordFailure(raw: string): DiscordFailure {
+    let j: any = null;
+    try { j = JSON.parse(raw); } catch { /* not JSON: an HTML error page, an empty body */ }
+    const fields: string[] = [];
+    const walk = (node: any, path: string, depth: number) => {
+        if (!node || typeof node !== 'object' || depth > 4 || fields.length >= 8) return;
+        if (Array.isArray(node._errors) && path) fields.push(path);
+        for (const [k, v] of Object.entries(node)) {
+            if (k !== '_errors' && /^\w{1,40}$/.test(k)) walk(v, path ? `${path}.${k}` : k, depth + 1);
+        }
+    };
+    walk(j?.errors, '', 0);
+    return {
+        code: typeof j?.code === 'number' ? j.code : null,
+        message: typeof j?.message === 'string' ? j.message.replace(/https?:\/\/\S+/gi, '…').replace(/[\w-]{20,}/g, '…').slice(0, 150) : '',
+        fields,
+    };
+}
+
+/** Discord says the webhook's channel is not a forum (220003): a thread_name can't be used there. */
+export const notForum = (f: DiscordFailure) => f.code === 220003;
+
+/** Discord refused the post over its applied tags: the one case worth a retry without them. */
+export const tagsRejected = (f: DiscordFailure) => f.fields.some((p) => p === 'applied_tags' || p.startsWith('applied_tags.'));
+
+/**
+ * A short, specific line for the admin when the code is one we know, else null (the caller falls
+ * back to the generic text). Codes are from Discord's JSON error code reference.
+ */
+export function feedbackErrorFor(f: DiscordFailure): string | null {
+    switch (f.code) {
+        case 10015: return 'Discord says that webhook no longer exists. Make a new one in #gop-inbox and update DISCORD_INBOX_WEBHOOK_URL.';
+        case 50027: return 'Discord rejected the webhook token. Re-copy the full webhook URL into DISCORD_INBOX_WEBHOOK_URL.';
+        case 220004: return 'That webhook is a service or follower webhook, which forums refuse. Make a plain webhook in the #gop-inbox forum.';
+        case 220003: return "That webhook isn't on a forum channel. DISCORD_INBOX_WEBHOOK_URL must be a webhook made in the #gop-inbox forum.";
+        case 220001: return 'Discord refused the post title (thread_name).';
+        case 220002: return 'Discord refused the post: it named both a thread title and a thread id.';
+        case 40067: return 'The #gop-inbox forum needs a tag and Discord refused ours. Check the tag ids in FEEDBACK_TAGS.';
+        case 40005: return 'Discord says the report or its image is too large.';
+        case 50006: return 'Discord refused an empty message.';
+        case 50035:
+            if (tagsRejected(f)) return "Discord doesn't recognise the report's tag (applied_tags). Check the tag ids in FEEDBACK_TAGS.";
+            if (f.fields.some((p) => p.startsWith('thread_name'))) return 'Discord refused the post title (thread_name).';
+            if (f.fields.some((p) => p.startsWith('content'))) return 'Discord refused the message text (content).';
+            return null;
+        default: return null;
+    }
 }
 
 /** the KV key counting a sender's posts in the current window */

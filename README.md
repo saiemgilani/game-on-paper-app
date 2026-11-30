@@ -85,7 +85,8 @@ sent the button: an admin's render is never cached. Optional secret:
 
 - `DISCORD_INBOX_WEBHOOK_URL`: the `#gop-inbox` forum's webhook URL (Discord:
   Server Settings > Integrations > Webhooks > New Webhook, channel `#gop-inbox`,
-  Copy Webhook URL). It must be a `https://discord.com/api/webhooks/...` URL;
+  Copy Webhook URL). Create it on the `#gop-inbox` **forum** channel, not a text
+  channel (on a text channel posts still arrive, as plain messages without tags). It must be a `https://discord.com/api/webhooks/...` URL;
   anything else counts as unset. Unset, the endpoint answers 503 and the sheet
   says feedback isn't configured. Never commit it.
   - Production: `cd astro && npx wrangler secret put DISCORD_INBOX_WEBHOOK_URL`
