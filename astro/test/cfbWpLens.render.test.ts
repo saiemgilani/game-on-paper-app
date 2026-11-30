@@ -99,6 +99,16 @@ describe('the game page behind cfb-wp-naive-lens', () => {
         expect(rest).toEqual(off);
     });
 
+    test('the chart fallback reserves the lens row: an invisible copy of it, none without lenses', async () => {
+        // the island is client:only, so the switch would otherwise push everything under the chart down when it mounts
+        const reserve = (html: string) => html.match(/<div class="btn-group btn-group-sm mb-2 flex-wrap invisible" aria-hidden="true">([^]*?)<\/div>/);
+        const on = reserve(await render({}));
+        expect(on).not.toBeNull();
+        expect([...on![1].matchAll(/<span class="btn btn-outline-secondary">([^<]*)<\/span>/g)].map((m) => m[1]))
+            .toEqual([FOOTBALL_LENS_LABELS.model, FOOTBALL_LENS_LABELS.naive]);
+        expect(reserve(await render({ flagOverrides: { 'cfb-wp-naive-lens': false } }))).toBeNull();
+    });
+
     test('an NFL game page never gets the college lenses', async () => {
         const { default: Page } = await import('../src/components/game/GamePage.astro');
         const html = await container.renderToString(Page, {
