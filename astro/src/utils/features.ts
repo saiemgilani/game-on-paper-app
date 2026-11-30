@@ -355,6 +355,11 @@ export const FLAGS: Record<string, FeatureState> = {
     // defense, shrunk toward the national average by sample size, each marked Adjusted (opponent-adjusted) or Raw (where
     // adjusting did not make it more reliable), with its national rank. Off: no read, and the page is today's.
     'cfb-adjusted-breakdowns': 'preview',
+    // The college football team-season page's Special Teams table, from the producer's special_teams_phase release
+    // (sdv-py cfb_special_teams_phase): EPA per kick for punting, kickoffs, punt returns and kick returns, shrunk toward
+    // the national average by sample size, with a per-game value, their total and field goals over expected. Kick returns
+    // are marked noisier (the least reliable phase on 2014-2023). Off: no read, and the page is today's.
+    'cfb-special-teams-phase': 'preview',
     // The college football team-season page's Passing Direction panel: the team's pass attempts (offense) and its
     // opponents' (defense) by depth (short / deep) and direction (left / middle / right), from the pbp table's
     // pass_depth / pass_direction / air_yards (utils/passDirection.ts). ESPN's text carries them from 2025 Week 9 on,

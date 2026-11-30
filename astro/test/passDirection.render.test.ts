@@ -90,6 +90,7 @@ vi.mock('../src/resources/sdv', async (orig) => ({
     retrieveTeamTendencies: async () => [],
     retrieveTeamAdjustmentLedger: async () => [],
     retrieveTeamAdjustedBreakdowns: async () => [],
+    retrieveTeamSpecialTeamsPhase: async () => [], // cfb-special-teams-phase: no special-teams row
     retrieveTeamPassPlays: async (...a: unknown[]) => { passReads.push(a); return passAnswer; },
 }));
 vi.mock('../src/resources/espn', async (orig) => ({

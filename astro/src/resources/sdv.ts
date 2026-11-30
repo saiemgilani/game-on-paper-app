@@ -15,6 +15,7 @@ import { earliestFinals, FIRST_FINAL_SPAN, type FinalScoreRow } from '../utils/f
 import { LEDGER_COLUMNS, type LedgerRow } from '../utils/scheduleEffect';
 import { PASS_PLAY_COLUMNS, type PassPlay } from '../utils/passDirection';
 import { BREAKDOWN_COLUMNS, type BreakdownRow } from '../utils/adjustedBreakdowns';
+import { SPECIAL_TEAMS_COLUMNS, type SpecialTeamsRow } from '../utils/specialTeamsPhase';
 
 const SDV_MAX_LOOKBACK_YEAR = 2004;
 
@@ -1526,6 +1527,25 @@ export async function retrieveTeamAdjustedBreakdowns(season: number, teamId: str
         return content.data;
     } catch (e) {
         console.error(`ERROR while loading adjusted_breakdowns (${season} ${teamId}): ${e}`);
+        return null;
+    }
+}
+
+/**
+ * 'cfb-special-teams-phase': one team-season row of the producer's special teams by phase (sdv-py
+ * `cfb_special_teams_phase`, table `special_teams_phase`), the table's columns only: `[]` for a team the season does
+ * not rate, null on any failure or a non-array body (the page drops the table either way). College only.
+ */
+export const TEAM_SPECIAL_TEAMS_TIMEOUT_MS = 8000;
+export async function retrieveTeamSpecialTeamsPhase(season: number, teamId: string | number, league: League = 'cfb'): Promise<SpecialTeamsRow[] | null> {
+    if (league !== 'cfb' || !LEAGUES[league].sdvEnabled) return null;
+    try {
+        const query = new URLSearchParams({ season: String(season), team_id: String(teamId), select: SPECIAL_TEAMS_COLUMNS.join(',') });
+        const content = await requestSDV('special_teams_phase', query, undefined, 60 * 60 * 24, true, leagueSource(league), true, TEAM_SPECIAL_TEAMS_TIMEOUT_MS);
+        if (!Array.isArray(content?.data)) throw new Error(`no data array for team_id=${teamId}`);
+        return content.data;
+    } catch (e) {
+        console.error(`ERROR while loading special_teams_phase (${season} ${teamId}): ${e}`);
         return null;
     }
 }
