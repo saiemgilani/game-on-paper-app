@@ -3,7 +3,7 @@
  * other team of the board (the league, or a college conference). x is the point margin per game, y the win%, both from the
  * producer's team_luck row (BB-D22); the curve joins each team's producer expectation, exp_wins / games, in x order, so the
  * page evaluates no Pythagorean formula. The team is drawn with its logo; the two teams furthest above the curve and the two
- * furthest below (luck_wins) are labelled. Layout is in viewBox units, so the logo overlay and the labels scale together.
+ * furthest below (luck_wins) are labeled. Layout is in viewBox units, so the logo overlay and the labels scale together.
  */
 import type { TeamLuckRow } from '../resources/teamSeason';
 import { generateMarginalString, ordinal, roundNumber } from './misc';
@@ -102,7 +102,7 @@ export function trendBoard(rows: readonly TeamLuckRow[], teamId: number, abbrOf:
         const tries = [at(6, 4), at(-6, 4), at(6, -8), at(-6, -8), at(6, 16), at(-6, 16), at(0.1, -14), at(0.1, 26)];
         const inside = (b: Box) => b.x0 >= 0 && b.x1 <= TREND_W && b.y0 >= 0 && b.y1 <= TREND_H - B + 8;
         const best = tries.find((t) => inside(labelBox(t)) && !avoid.some((a) => overlaps(a, labelBox(t))))
-            ?? tries.find((t) => !overlaps(avoid[0], labelBox(t)))!;
+            ?? tries.find((t) => !overlaps(avoid[0], labelBox(t))) ?? tries[0];
         labels.push(best);
         avoid.push(labelBox(best));
     }

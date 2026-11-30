@@ -165,7 +165,7 @@ describe('trend board, college', () => {
         const html = await render(TeamTrendBoard, { data: { board: trendBoard(conf.rows, DUKE, mbbAbbr)!, scope: { view: 'conference', conference: 'ACC' } }, rank: 1, season: 2026, current: 2027, espnId: DUKE, teamName: 'Duke', label: '2025-26', basePath: `/mbb/team/${DUKE}` }, 'mbb', `/mbb/team/${DUKE}`);
         expect(html).toContain(`value="/mbb/team/${DUKE}?season=2026#trend" selected`);
         expect(html).toContain(`value="/mbb/team/${DUKE}?season=2026&amp;trend=d1#trend"`);
-        expect(html).toContain('ACC teams by margin and win%');
+        expect(html).toContain('18 teams (ACC): margin per game across');
     });
 });
 

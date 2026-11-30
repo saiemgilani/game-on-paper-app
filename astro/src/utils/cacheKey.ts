@@ -18,7 +18,7 @@ export const CACHE_KEY_PARAMS: ReadonlySet<string> = new Set([
     // sortable tables and leaderboards (utils/leaderboards.ts parseControls, routes/basketball/*)
     'sort', 'dir', 'mode', 'board', 'basis', 'unit', 'impact', 'qualified', 'min', 'lsort', 'ldir',
     // basketball team and player splits
-    'situation', 'games', 'onoff', 'wowy', 'side', 'tiers',
+    'situation', 'games', 'onoff', 'wowy', 'side', 'tiers', 'trend',
     // the football team-season page's Passing Direction side select (components/team/PassDirectionTable.astro)
     'pass_side',
     // lineup shot chart (routes/basketball/lineupShots.ts)

@@ -21,7 +21,7 @@ const pct = (v: number, of: number) => `${roundNumber((v / of) * 100, 2, 2)}%`;
 const logoStyle = `left:${pct(team.px, TREND_W)};top:${pct(team.py, TREND_H)};width:${pct(TREND_LOGO, TREND_W)};height:auto;transform:translate(-50%,-50%)`;
 const zero = board.xTicks.find((t) => t.v === 0)!;
 const plotBottom = TREND_H - 34;
-const whose = scope ? (scope.view === 'conference' ? scope.conference ?? 'Conference' : 'Division I') : 'League';
+const whose = scope ? ` (${scope.view === 'conference' ? scope.conference ?? 'Conference' : 'Division I'})` : '';
 const viewHref = (v: TrendScope) => `${withParams(basePath, { season: String(season), trend: v }, { season: String(current), trend: 'conference' })}#trend`;
 const VIEW_LABEL: Record<TrendScope, string> = { conference: scope?.conference ?? 'Conference', d1: 'Division I' };
 const desc = `${board.dots.length} teams, ${label}: win% against point margin per game. ${trendSentence(team, rank)}`;
@@ -46,7 +46,7 @@ const tip = (d: typeof team) => `${d.abbr}: ${d.wins}-${d.losses}, ${generateMar
         <svg viewBox={`0 0 ${TREND_W} ${TREND_H}`} role="img" aria-labelledby="trend-title trend-desc" class="w-100 h-auto d-block">
           <title id="trend-title">{`${teamName}: record vs. margin, ${label}`}</title>
           <desc id="trend-desc">{desc}</desc>
-          {board.yTicks.map((t) => (<g><line x1={board.xTicks[0].p} x2={board.xTicks.at(-1)!.p} y1={t.p} y2={t.p} stroke="currentColor" opacity="0.12" /><text x={board.xTicks[0].p - 4} y={t.p + 4} text-anchor="end" font-size={TREND_FONT} fill="currentColor">{`${Math.round(t.v * 100)}%`}</text></g>))}
+          {board.yTicks.map((t) => (<g><line x1={board.xTicks[0].p} x2={board.xTicks.at(-1)!.p} y1={t.p} y2={t.p} stroke="currentColor" opacity="0.12" /><text x={board.xTicks[0].p - 4} y={t.p + 4} text-anchor="end" font-size={TREND_FONT} fill="currentColor">{`${roundNumber(t.v * 100, 0, 0)}%`}</text></g>))}
           {board.xTicks.map((t) => (<text x={t.p} y={plotBottom + 14} text-anchor="middle" font-size={TREND_FONT} fill="currentColor">{t.v > 0 ? `+${t.v}` : String(t.v)}</text>))}
           <line x1={zero.p} x2={zero.p} y1={board.yTicks.at(-1)!.p} y2={plotBottom} stroke="currentColor" opacity="0.3" stroke-dasharray="3 3" />
           <text x={(board.xTicks[0].p + board.xTicks.at(-1)!.p) / 2} y={TREND_H - 2} text-anchor="middle" font-size={TREND_FONT} fill="currentColor" opacity="0.8">Point margin per game</text>
@@ -57,7 +57,7 @@ const tip = (d: typeof team) => `${d.abbr}: ${d.wins}-${d.losses}, ${generateMar
         </svg>
         <img class={`team-logo-${espnId} position-absolute`} src={teamLogoUrl(league, espnId, false, season)} alt={team.abbr} style={logoStyle} />
       </figure>
-      <p class="small text-muted mb-0" id="trend-note">{whose} teams by margin and win%. The line is each team's Pythagorean expectation from its margin; a team above it won more games than its margin predicts. Labelled: the two furthest above and below.</p>
+      <p class="small text-muted mb-0" id="trend-note">{board.dots.length} teams{whose}: margin per game across, win% up. The line is each team's Pythagorean expectation from its margin; a team above it won more games than its margin predicts. Labeled: the two furthest above and below.</p>
     </div>
   </div>
 </section>
