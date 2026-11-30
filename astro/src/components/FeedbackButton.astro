@@ -32,7 +32,7 @@ const TYPE_LABELS: Record<keyof typeof FEEDBACK_TAGS, string> = { bug: 'Bug', id
     </div>
     <div class="modal-body">
       {!configured && (
-        <p class="alert alert-warning small" role="status" data-feedback-unconfigured>Feedback isn't configured yet: the DISCORD_INBOX_WEBHOOK_URL secret is not set on this deploy.</p>
+        <p class="alert alert-warning small" role="status" data-feedback-unconfigured>Feedback isn't configured yet: the DISCORD_INBOX_WEBHOOK_URL secret is not set on this deploy. It must be a webhook created on the #gop-inbox forum channel.</p>
       )}
       <div class="row g-2 mb-3">
         <div class="col-6">

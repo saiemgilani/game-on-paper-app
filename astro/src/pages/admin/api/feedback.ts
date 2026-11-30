@@ -4,7 +4,7 @@ import { env } from 'cloudflare:workers';
 import { isFeatureEnabled } from '../../../utils/features';
 import {
     discordFailure, discordPayload, feedbackErrorFor, FEEDBACK_IMAGE_TYPES, FEEDBACK_LIMITS, imageFilename, pageRoute, parseFeedbackFields,
-    rateKey, sniffImage, tagsRejected, webhookUrl,
+    notForum, rateKey, sniffImage, tagsRejected, webhookUrl,
 } from '../../../utils/feedback';
 import { auditAdmin } from '../../../utils/telemetry';
 
@@ -96,9 +96,9 @@ export const POST: APIRoute = async (context) => {
         image,
     };
     // one attempt at the webhook: the status (0 = no answer) and, when refused, Discord's own reason
-    const send = async (untagged: boolean) => {
+    const send = async (mode?: 'untagged' | 'plain') => {
         const body = new FormData();
-        body.append('payload_json', JSON.stringify(discordPayload(input, { untagged })));
+        body.append('payload_json', JSON.stringify(discordPayload(input, { mode })));
         if (image) body.append('files[0]', new Blob([image.buf], { type: image.type }), imageFilename(image.type));
         try {
             const res = await fetch(`${hook}?wait=true`, { method: 'POST', body, signal: AbortSignal.timeout(15000) });
@@ -113,12 +113,16 @@ export const POST: APIRoute = async (context) => {
             return { status: 0, why: null };
         }
     };
-    let { status, why } = await send(false);
-    // a tag Discord won't take must not cost the report: once more without applied_tags, the type in the text
-    const untagged = status === 400 && why !== null && tagsRejected(why);
-    if (untagged) {
-        ({ status, why } = await send(true));
-        if (status >= 200 && status < 300) console.error('feedback: sent without applied_tags (Discord rejected the tag)');
+    let { status, why } = await send();
+    // a report is never lost to a setup mismatch: a tag Discord won't take is retried without applied_tags (the
+    // type in the text); a webhook that is not on a forum is retried as a plain message (title and type in bold)
+    let mode: 'untagged' | 'plain' | undefined;
+    if (status === 400 && why !== null && tagsRejected(why)) { mode = 'untagged'; ({ status, why } = await send(mode)); }
+    if (status === 400 && why !== null && notForum(why)) { mode = 'plain'; ({ status, why } = await send(mode)); }
+    if (mode && status >= 200 && status < 300) {
+        console.error(mode === 'plain'
+            ? 'feedback: webhook is not on a forum channel; posted as a plain message'
+            : 'feedback: sent without applied_tags (Discord rejected the tag)');
     }
     if (status < 200 || status >= 300) {
         auditAdmin(locals, 'feedback', `${detail} (discord ${status || 'unreachable'}${why?.code ? ` code ${why.code}` : ''})`, false);
@@ -127,7 +131,7 @@ export const POST: APIRoute = async (context) => {
             ? (why && feedbackErrorFor(why)) ?? `Discord didn't take the report (${status}${why?.code ? `, code ${why.code}` : ''}). Try again in a minute.`
             : "Discord didn't answer. Check #gop-inbox before sending again: the report may have posted." });
     }
-    auditAdmin(locals, 'feedback', untagged ? `${detail} (sent untagged)` : detail, true);
+    auditAdmin(locals, 'feedback', mode ? `${detail} (sent ${mode})` : detail, true);
     return reply(200, { ok: true });
 };
 

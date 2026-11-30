@@ -230,7 +230,8 @@ floating *Feedback* button (`components/FeedbackButton.astro`, mounted in
 report goes to `POST /admin/api/feedback` (behind the `/admin` gate, and it re-checks
 `locals.adminAuthed` and the flag). The endpoint files a new post in the `#gop-inbox`
 Discord forum through the webhook in the `DISCORD_INBOX_WEBHOOK_URL` secret (setup:
-README *Team feedback inbox*; unset = 503): `thread_name` = title, `applied_tags` =
+README *Team feedback inbox*; the webhook must be created on the `#gop-inbox` FORUM
+channel; unset = 503): `thread_name` = title, `applied_tags` =
 the type's tag (`utils/feedback.ts` `FEEDBACK_TAGS`), `allowed_mentions: {parse: []}`,
 the image as `files[0]`. Rules that keep it safe, pinned by `test/feedback*.test.ts`:
 the secret is read server-side only (the page gets a configured yes/no), never logged
