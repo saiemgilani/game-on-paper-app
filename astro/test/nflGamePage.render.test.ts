@@ -12,6 +12,8 @@ import { beforeAll, describe, expect, test, vi } from 'vitest';
 // prefix, (c) no college-football ESPN URL leaks into an NFL page.
 const GAME_ID = 401772944;
 const apiPayload = gunzipSync(readFileSync(new URL('./fixtures/game-401772944-nfl.json.gz', import.meta.url))).toString();
+// 'game-story' (preview) reads sdv-db's tables for a final: none for these games, never a read
+vi.mock('../src/resources/gameStory', () => ({ retrieveGameStory: async () => null }));
 vi.mock('../src/utils/telemetry', async (orig) => ({
     ...(await orig<typeof import('../src/utils/telemetry')>()),
     wrappedFetch: async (url: string) => {

@@ -92,9 +92,10 @@ export const FLAGS: Record<string, FeatureState> = {
     // (resources/nbaGame.ts fromDataApi).
     'bball-gei': 'preview',
     // "How they won it" on the football and basketball game pages (components/GameStory.astro): sdv-py's game story
-    // (cfb_game_story / nfl_game_story / nba_game_story) as the processor passes it (python/game_story.py), finals only:
-    // the winner's three largest edges in points, the biggest win-probability swing, each side's largest run and top
-    // performer. A Data API-served basketball page has no story yet (resources/nbaGame.ts fromDataApi). Off: no panel.
+    // (cfb_game_story / nfl_game_story / nba_game_story), finals only: sdv-db's nightly `{league}.game_story_*` tables through
+    // the Data API (resources/gameStory.ts) where they hold the game, else the processor's (python/game_story.py; a Data
+    // API-served basketball page without a row has none). The winner's three largest edges in points, the biggest
+    // win-probability swing, each side's largest run and top performer. Off: no panel and no story read.
     'game-story': 'preview',
     // Basketball game link previews (nba/wnba/mbb/wbb, so inside each league's flag), as 'share-card' is for football:
     // a live or final game page's og:image is its 1200x630 card (`/<league>/game/<id>/card.png`, routes/basketball/

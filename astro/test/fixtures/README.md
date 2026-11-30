@@ -1969,6 +1969,17 @@ The `gameStory` object the processor adds to a final's payload (`python/game_sto
 sportsdataverse-py's game-story fixtures), with sportsdataverse-py's game-story branch installed. **Used by:**
 `test/gameStory.test.ts`.
 
+## `game-story-api-{nba-401910042,cfb-401856874}.json`, `game-story-payload-{nba-401910042,cfb-401856874}.json`
+The same two real finals twice, for the 'game-story' Data API read (`resources/gameStory.ts`): `-api-` is one object with
+a key per frame (`summary`, `edges`, `moment`, `periods`, `runs`, `performers`) holding the rows a LOCAL sdv-db Data API
+answered for `/v1/{nba,cfb}/game_story_<frame>?game_id=<id>`; `-payload-` is `python/game_story.py`'s `_payload` of the
+frames that build told. **Provenance (2026-11-29):** a local throwaway Postgres loaded with `sdv-db load` from the
+releases (NBA 2026-27 pbp / boxes / schedule plus the `nba_game_pages` build; `cfb.pbp` / `cfb.schedule` 2026), the
+`<league>_game_story` derived builds of sdv-db #268 (sportsdataverse-py 08b63f91), the API read through FastAPI's
+TestClient. Games: NBA 401910042 (123-119, overtime), CFB 401856874 (30-27). Nothing is edited.
+
+**Used by:** `test/gameStory.test.ts`, `test/gameStoryRead.test.ts`.
+
 ## `adjusted-breakdowns-2025.json`
 The Adjusted Breakdowns table ('cfb-adjusted-breakdowns'): the 2025 rows of Georgia (61), Indiana (84) and Kent State
 (2309) of the `cfb_adjusted_breakdowns` release, every column, as cfbfastR-cfb-data's stage 69 built them

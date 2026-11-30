@@ -51,6 +51,8 @@ vi.mock('../src/resources/epvBox', async (orig) => {
     return { ...real, retrieveEpvBox: (...a: Parameters<typeof real.retrieveEpvBox>) => (box.fn ? box.fn(...a) : real.retrieveEpvBox(...a)) };
 });
 const sched = vi.fn(), rows = vi.fn();
+// 'game-story' (preview) reads sdv-db's tables for a final: none for these games, never a read
+vi.mock('../src/resources/gameStory', () => ({ retrieveGameStory: async () => null }));
 vi.mock('../src/resources/nbaGames', async (orig) => ({ ...(await orig<typeof import('../src/resources/nbaGames')>()), retrieveNbaSchedule: (...a: unknown[]) => sched(...a), retrieveNbaGameRows: (...a: unknown[]) => rows(...a) }));
 
 import NbaEpvBox from '../src/components/nba/game/NbaEpvBox.astro';

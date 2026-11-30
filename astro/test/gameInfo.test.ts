@@ -18,6 +18,8 @@ vi.stubGlobal('fetch', async (input: RequestInfo | URL) => { fetched.push(String
 afterAll(() => { vi.unstubAllGlobals(); expect(fetched).toEqual([]); });
 
 const api = vi.hoisted(() => ({ calls: [] as { schema: string; table: string; query: Record<string, string> }[], answer: {} as Record<string, any[] | ((q: Record<string, string>) => any[])>, fail: false }));
+// 'game-story' (preview) reads sdv-db's tables for a final: none for these games, never a read
+vi.mock('../src/resources/gameStory', () => ({ retrieveGameStory: async () => null }));
 vi.mock('../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../src/resources/sdv')>()),
     retrieveRowsFrom: async (source: { schema: string }, table: string, query: Record<string, string>) => {

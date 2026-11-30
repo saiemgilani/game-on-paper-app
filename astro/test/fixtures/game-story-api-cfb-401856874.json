@@ -1,0 +1,247 @@
+{
+ "summary": [
+  {
+   "game_id": 401856874,
+   "season": 2026,
+   "home_team_id": 248,
+   "away_team_id": 239,
+   "home_score": 30,
+   "away_score": 27,
+   "winner_team_id": 248,
+   "loser_team_id": 239,
+   "margin": 3,
+   "decided": true,
+   "periods_agree": true,
+   "n_periods": 4,
+   "overtime": false
+  }
+ ],
+ "edges": [
+  {
+   "game_id": 401856874,
+   "season": 2026,
+   "winner_team_id": 248,
+   "loser_team_id": 239,
+   "edge": "late_downs",
+   "kind": "split",
+   "unit": "points",
+   "winner_value": 3.714395523071289,
+   "loser_value": -0.5645530223846436,
+   "points_worth": 4.278948545455933,
+   "rank": 1
+  },
+  {
+   "game_id": 401856874,
+   "season": 2026,
+   "winner_team_id": 248,
+   "loser_team_id": 239,
+   "edge": "success_rate",
+   "kind": "split",
+   "unit": "points",
+   "winner_value": 0.4880952380952381,
+   "loser_value": 0.4626865671641791,
+   "points_worth": 4.126002745611931,
+   "rank": 2
+  },
+  {
+   "game_id": 401856874,
+   "season": 2026,
+   "winner_team_id": 248,
+   "loser_team_id": 239,
+   "edge": "passing",
+   "kind": "accounting",
+   "unit": "points",
+   "winner_value": 1.817388653755188,
+   "loser_value": 0.2539379447698593,
+   "points_worth": 1.5634507089853287,
+   "rank": 3
+  },
+  {
+   "game_id": 401856874,
+   "season": 2026,
+   "winner_team_id": 248,
+   "loser_team_id": 239,
+   "edge": "special_teams",
+   "kind": "accounting",
+   "unit": "points",
+   "winner_value": 3.126158654689789,
+   "loser_value": 2.8750526010990143,
+   "points_worth": 0.25110605359077454,
+   "rank": 4
+  },
+  {
+   "game_id": 401856874,
+   "season": 2026,
+   "winner_team_id": 248,
+   "loser_team_id": 239,
+   "edge": "other",
+   "kind": "accounting",
+   "unit": "points",
+   "winner_value": -1.5294183492660522,
+   "loser_value": -1.4413052201271057,
+   "points_worth": -0.08811312913894653,
+   "rank": 5
+  },
+  {
+   "game_id": 401856874,
+   "season": 2026,
+   "winner_team_id": 248,
+   "loser_team_id": 239,
+   "edge": "turnovers",
+   "kind": "split",
+   "unit": "points",
+   "winner_value": -3.6170339584350586,
+   "loser_value": -1.8934332132339478,
+   "points_worth": -1.7236007452011108,
+   "rank": 6
+  },
+  {
+   "game_id": 401856874,
+   "season": 2026,
+   "winner_team_id": 248,
+   "loser_team_id": 239,
+   "edge": "rushing",
+   "kind": "accounting",
+   "unit": "points",
+   "winner_value": 11.058005586266518,
+   "loser_value": 13.274649560451508,
+   "points_worth": -2.21664397418499,
+   "rank": 7
+  },
+  {
+   "game_id": 401856874,
+   "season": 2026,
+   "winner_team_id": 248,
+   "loser_team_id": 239,
+   "edge": "explosive_plays",
+   "kind": "split",
+   "unit": "points",
+   "winner_value": 21.363772869110107,
+   "loser_value": 25.305049657821655,
+   "points_worth": -3.941276788711548,
+   "rank": 8
+  },
+  {
+   "game_id": 401856874,
+   "season": 2026,
+   "winner_team_id": 248,
+   "loser_team_id": 239,
+   "edge": "red_zone",
+   "kind": "split",
+   "unit": "points",
+   "winner_value": -2.6811001300811768,
+   "loser_value": 3.356207847595215,
+   "points_worth": -6.037307977676392,
+   "rank": 9
+  }
+ ],
+ "moment": [
+  {
+   "game_id": 401856874,
+   "season": 2026,
+   "play_id": 401856874785,
+   "order": 187,
+   "period": 4,
+   "clock": "0:53",
+   "team_id": 248,
+   "text": "(00:59) No Huddle-Shotgun #5 K.Henderson pass complete deep right to #2 K.Young caught at BAY00, for 42 yards to the BAY00 TOUCHDOWN, clock 00:53, 1ST DOWN #49 J.Dimas kick attempt good (H: #15 J.Sock, LS: #69 W.Edwards)",
+   "wpa": 0.3578612208366394,
+   "winner_wpa": 0.3578612208366394,
+   "home_score": 27,
+   "away_score": 27,
+   "rule": "max_abs_wpa"
+  }
+ ],
+ "periods": [
+  {
+   "game_id": 401856874,
+   "season": 2026,
+   "period": 1,
+   "period_label": "Q1",
+   "is_overtime": false,
+   "home_pts": 14,
+   "away_pts": 0,
+   "home_cum": 14,
+   "away_cum": 0
+  },
+  {
+   "game_id": 401856874,
+   "season": 2026,
+   "period": 2,
+   "period_label": "Q2",
+   "is_overtime": false,
+   "home_pts": 0,
+   "away_pts": 13,
+   "home_cum": 14,
+   "away_cum": 13
+  },
+  {
+   "game_id": 401856874,
+   "season": 2026,
+   "period": 3,
+   "period_label": "Q3",
+   "is_overtime": false,
+   "home_pts": 3,
+   "away_pts": 3,
+   "home_cum": 17,
+   "away_cum": 16
+  },
+  {
+   "game_id": 401856874,
+   "season": 2026,
+   "period": 4,
+   "period_label": "Q4",
+   "is_overtime": false,
+   "home_pts": 13,
+   "away_pts": 11,
+   "home_cum": 30,
+   "away_cum": 27
+  }
+ ],
+ "runs": [
+  {
+   "game_id": 401856874,
+   "season": 2026,
+   "team_id": 248,
+   "points": 14,
+   "start_order": 23,
+   "end_order": 36,
+   "start_period": 1,
+   "end_period": 1,
+   "home_score_after": 14,
+   "away_score_after": 0
+  },
+  {
+   "game_id": 401856874,
+   "season": 2026,
+   "team_id": 239,
+   "points": 13,
+   "start_order": 43,
+   "end_order": 62,
+   "start_period": 2,
+   "end_period": 2,
+   "home_score_after": 14,
+   "away_score_after": 13
+  }
+ ],
+ "performers": [
+  {
+   "game_id": 401856874,
+   "season": 2026,
+   "team_id": 239,
+   "player_id": 5295723,
+   "player_name": "Caden Knighten",
+   "metric": "epa",
+   "value": 12.29247385263443
+  },
+  {
+   "game_id": 401856874,
+   "season": 2026,
+   "team_id": 248,
+   "player_id": 5159035,
+   "player_name": "Keisean Henderson",
+   "metric": "epa",
+   "value": 13.985145151615143
+  }
+ ]
+}

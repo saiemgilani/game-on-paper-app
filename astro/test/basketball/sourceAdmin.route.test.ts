@@ -12,6 +12,8 @@ import { mockLive, procJson } from './liveSource';
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const sched = vi.fn(), rows = vi.fn(), proc = vi.fn(), espn = vi.fn(), sources = vi.fn();
+// 'game-story' (preview) reads sdv-db's tables for a final: none for these games, never a read
+vi.mock('../../src/resources/gameStory', () => ({ retrieveGameStory: async () => null }));
 vi.mock('../../src/resources/nbaGames', async (orig) => ({ ...(await orig<typeof import('../../src/resources/nbaGames')>()), retrieveNbaSchedule: (...a: unknown[]) => sched(...a), retrieveNbaGameRows: (...a: unknown[]) => rows(...a), retrieveNbaProcessedGame: (...a: unknown[]) => proc(...a) }));
 vi.mock('../../src/resources/espn', async (orig) => ({ ...(await orig<typeof import('../../src/resources/espn')>()), retrieveGamePageGuarded: (...a: unknown[]) => espn(...a) }));
 vi.mock('../../src/resources/python', async (orig) => ({ ...(await orig<typeof import('../../src/resources/python')>()), retrieveGameSources: (...a: unknown[]) => sources(...a) }));

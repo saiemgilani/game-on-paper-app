@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { edgeLabel, isRateEdge, storyView, STORY_EDGES, type GameStory } from '../src/utils/gameStory';
+import { edgeLabel, isRateEdge, storyFromRows, storyView, STORY_EDGES, type GameStory, type GameStoryRows } from '../src/utils/gameStory';
 
 // Real games, written by python/game_story.py from sportsdataverse-py's game story (python/tests/fixtures/game_story):
 // a college overtime game, an NFL tie (GB 40, DAL 40) and an NBA game.
@@ -52,5 +52,35 @@ describe('labels', () => {
         expect(edgeLabel('success_rate')).toBe('Success Rate');
         expect(isRateEdge('success_rate')).toBe(true);
         expect(isRateEdge('passing')).toBe(false);
+    });
+});
+
+// The same real games twice: sdv-db's game_story_* rows as a local Data API returned them, and the processor-shaped
+// payload (python/game_story.py `_payload`) of the frames that sdv-db build told (test/fixtures/README.md).
+describe('storyFromRows', () => {
+    const rows = (name: string): GameStoryRows => JSON.parse(readFileSync(join(__dirname, 'fixtures', `game-story-api-${name}.json`), 'utf8'));
+    const payload = (name: string): GameStory => load(`game-story-payload-${name}.json`);
+    const drop = (o: Record<string, any>) => { const { season: _s, ...rest } = o; return rest; };
+    const strip = (s: GameStory) => ({
+        summary: drop(s.summary), edges: s.edges.map(drop), moment: s.moment ? drop(s.moment) : null,
+        periods: s.periods.map(drop), runs: s.runs.map(drop), performers: s.performers.map(drop),
+    });
+
+    it.each(['nba-401910042', 'cfb-401856874'])('reassembles %s exactly as the processor passes it', (name) => {
+        expect(strip(storyFromRows(rows(name))!)).toEqual(payload(name));
+    });
+
+    it('orders edges by rank and periods by period whatever order the rows arrive in', () => {
+        const r = rows('nba-401910042');
+        const s = storyFromRows({ ...r, edges: [...r.edges].reverse(), periods: [...r.periods].reverse() })!;
+        expect(s.edges.map((e) => e.rank)).toEqual([...s.edges.map((e) => e.rank)].sort((a, b) => a - b));
+        expect(s.periods.map((p) => p.period)).toEqual([1, 2, 3, 4, 5]);
+    });
+
+    it('reads a string boolean as the warehouse can send it, and gives null without a summary row', () => {
+        const r = rows('cfb-401856874');
+        expect(storyFromRows({ ...r, summary: [{ ...r.summary[0], decided: 'True', overtime: 'false' }] })!.summary.decided).toBe(true);
+        expect(storyFromRows({ ...r, summary: [] })).toBeNull();
+        expect(storyView(storyFromRows({ ...r, moment: [] }), true)!.moment).toBeNull();
     });
 });
