@@ -83,7 +83,7 @@ export function fieldGoalCell(row: SpecialTeamsRow | null | undefined): FieldGoa
     return { value, rank: num(row.fg_rank), attempts };
 }
 
-/** Whether the row rates the team in any phase (no rated phase: no table). */
+/** Whether the row rates the team in any phase or in field goals (nothing rated: no table). */
 export function hasSpecialTeams(row: SpecialTeamsRow | null | undefined): boolean {
-    return PHASES.some((p) => phaseCell(row, p.key) !== null);
+    return PHASES.some((p) => phaseCell(row, p.key) !== null) || fieldGoalCell(row) !== null;
 }

@@ -40,6 +40,8 @@ describe('phaseCell and fieldGoalCell on real rows', () => {
         expect(phaseCell(null, 'punt')).toBeNull();
         expect(hasSpecialTeams(rowOf(INDIANA))).toBe(true);
         expect(hasSpecialTeams({ team_id: 1 })).toBe(false);
+        // field goals alone still draw the table
+        expect(hasSpecialTeams({ team_id: 1, fg_att: 3, fg_moe_shrunk: 0.01, fg_rank: 40 })).toBe(true);
         expect(hasSpecialTeams(undefined)).toBe(false);
     });
 });
