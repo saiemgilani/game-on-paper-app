@@ -45,24 +45,29 @@ export async function preparePlayoffPicture(Astro: AstroGlobal, league: ProLeagu
     const view = viewsFor(league).find((v) => v.key === sp.get('view'))?.key ?? 'standings';
     let pick: SnapshotPick;
     let data: ProSnapshot | null = null;
+    let week: PlayoffPictureParams['week'] = null;
+    let weekFailed = false;
     try {
         pick = await pickSnapshot(requested, current, (s) => retrieveLatestProSnapshot(league, s));
-        if (pick.snapshot) data = await retrieveProSnapshot(league, pick.snapshot);
+        const day = pick.snapshot;
+        if (day) {
+            // the weekly change is extra (seed odds only, beside the day's reads): a failed read hides the columns, not the
+            // page, and keeps the page out of the cache
+            [data, week] = await Promise.all([
+                retrieveProSnapshot(league, day),
+                view === 'seeds'
+                    ? retrieveProWeekRef(league, day.season, weekStart(day.as_of_date)).catch((e: any) => {
+                        console.error(`ERROR while loading the ${league} seed-odds weekly reference: ${e}`);
+                        weekFailed = true;
+                        return null;
+                    })
+                    : null,
+            ]);
+        }
     } catch (e: any) {
         console.error(`ERROR while loading the ${league} playoff picture snapshot: ${e}, ${e?.stack}`);
         uncacheable(Astro);
         return { unavailable: true };
-    }
-    // the weekly change is extra: a failed read hides the column rather than the page, and keeps it out of the cache
-    let week: PlayoffPictureParams['week'] = null;
-    let weekFailed = false;
-    if (view === 'seeds' && pick.snapshot && data && data.sims.length > 0) {
-        try {
-            week = await retrieveProWeekRef(league, pick.snapshot.season, weekStart(pick.snapshot.as_of_date));
-        } catch (e: any) {
-            console.error(`ERROR while loading the ${league} seed-odds weekly reference: ${e}`);
-            weekFailed = true;
-        }
     }
     // no snapshot (yet): never hold the empty page for the season window
     if (data && data.sims.length > 0 && !weekFailed) setCache(Astro, seasonCache(league));

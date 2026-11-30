@@ -208,26 +208,32 @@ describe('preparePlayoffPicture: the weekly reference read', () => {
     const today = new Date('2026-02-14T12:00:00Z');
     let asked: Record<string, string>[];
     beforeEach(() => { asked = []; });
-    const live = (refDay: string | null, fail = false) => (table: string, q: Record<string, string>) => {
+    const live = (refDay: string | null, fail: 'day' | 'rows' | 'empty' | null = null) => (table: string, q: Record<string, string>) => {
+        // no expect() in here: a throw from the weekly read is swallowed by design, so the queries are checked on `asked`
         asked.push(q);
         if (q.as_of_date__lte) {
-            if (fail) throw new SDVRequestError(503, table, 'unavailable');
-            expect(q).toMatchObject({ season: '2026', as_of_date__lte: '2026-02-09', order: '-as_of_date', limit: '1' });
+            if (fail === 'day') throw new SDVRequestError(503, table, 'unavailable');
             return refDay ? [{ season: 2026, as_of_date: refDay }] : [];
         }
         if (q.limit === '1') return [{ season: 2026, as_of_date: '2026-02-13' }];
-        if (q.as_of_date === refDay) return ref;
+        if (refDay && q.as_of_date === refDay) {
+            if (fail === 'rows') throw new SDVRequestError(503, table, 'unavailable');
+            return fail === 'empty' ? [] : ref;
+        }
         if (table === 'lottery_odds') return [];
-        expect(q).toMatchObject({ season: '2026', as_of_date: '2026-02-13' });
-        return table === 'season_sims' ? now : [];
+        return table === 'season_sims' && q.season === '2026' && q.as_of_date === '2026-02-13' ? now : [];
     };
+    const weekQueries = () => asked.filter((q) => q.as_of_date__lte || q.as_of_date === '2026-02-09');
     test("the seed-odds view reads the latest day on or before the Monday before the shown day; cached", async () => {
         rows.fn = live('2026-02-09');
         const A = astroFor('https://gameonpaper.com/nba/standings?view=seeds');
         const r = await preparePlayoffPicture(A, 'nba', today);
         expect('week' in r && r.week).toMatchObject({ as_of_date: '2026-02-09' });
         expect('week' in r && r.week!.rows).toHaveLength(30);
-        expect(asked.find((q) => q.as_of_date === '2026-02-09')).toMatchObject({ select: 'team_id,p_top6,p_playoffs' });
+        expect(weekQueries()).toEqual([
+            { season: '2026', as_of_date__lte: '2026-02-09', order: '-as_of_date', limit: '1', select: 'season,as_of_date' },
+            { season: '2026', as_of_date: '2026-02-09', select: 'team_id,p_top6,p_playoffs', limit: '500' },
+        ]);
         expect(A.response.headers.get('Cache-Control')).not.toBe('no-store');
     });
     test('the other views make no weekly read', async () => {
@@ -244,13 +250,23 @@ describe('preparePlayoffPicture: the weekly reference read', () => {
         expect('data' in r && r.data!.sims).toHaveLength(30);
         expect(A.response.headers.get('Cache-Control')).not.toBe('no-store');
     });
-    test('a failed weekly read hides the columns, keeps the page, and is not cached', async () => {
-        rows.fn = live('2026-02-09', true);
+    test.each(['day', 'rows'] as const)('a failed weekly read (%s) hides the columns, keeps the page, and is not cached', async (fail) => {
+        rows.fn = live('2026-02-09', fail);
+        const err = vi.spyOn(console, 'error').mockImplementation(() => {});
         const A = astroFor('https://gameonpaper.com/nba/standings?view=seeds');
         const r = await preparePlayoffPicture(A, 'nba', today);
         expect('week' in r && r.week).toBeNull();
         expect('data' in r && r.data!.sims).toHaveLength(30);
         expect(A.response.headers.get('Cache-Control')).toBe('no-store');
+        expect(err.mock.calls.map((c) => String(c[0]))).toEqual([expect.stringContaining('seed-odds weekly reference: SDVRequestError')]);
+        err.mockRestore();
+    });
+    test('a reference day with no rows is no reference (no columns of dashes), still cached', async () => {
+        rows.fn = live('2026-02-09', 'empty');
+        const A = astroFor('https://gameonpaper.com/nba/standings?view=seeds');
+        const r = await preparePlayoffPicture(A, 'nba', today);
+        expect('week' in r && r.week).toBeNull();
+        expect(A.response.headers.get('Cache-Control')).not.toBe('no-store');
     });
 });
 
@@ -312,18 +328,20 @@ describe('PlayoffPictureRoute', () => {
         const div = await render(params('nba', { view: 'divisions' }));
         for (const d of ['Atlantic', 'Central', 'Southeast', 'Northwest', 'Pacific', 'Southwest']) expect(div).toContain(`>${d}</caption>`);
     });
-    test('the seed odds view: the weekly columns against the Monday snapshot, a new team, and none without a reference', async () => {
+    test('the seed odds view: the weekly columns against the Monday snapshot, a team missing from it, and none without a reference', async () => {
         const { ref, now } = weekFixture.nba;
         const base = params('nba', { view: 'seeds' });
         const week = { as_of_date: '2026-02-09', rows: ref.slice(1) };
         const html = await render({ ...base, data: { ...base.data!, sims: now }, week });
-        expect(html).toContain('id="seed-week-note">The "wk" columns: the change in the top-6 and playoff chances, in percentage points, since the February 9, 2026 snapshot.');
-        expect(html.match(/<th[^>]*seed-week[^>]*>Top 6 wk</g)).toHaveLength(2);
-        expect(html.match(/<th[^>]*seed-week[^>]*>Playoffs wk</g)).toHaveLength(2);
-        const cells = [...html.matchAll(/<td[^>]*seed-week[^>]*>([^<]*)<\/td>/g)].map((m) => m[1]);
+        expect(html).toContain('id="seed-week-note">The "since" columns: the change in the top-6 and playoff chances, in percentage points, since the February 9, 2026 snapshot.');
+        const heads = [...html.matchAll(/<th[^>]*seed-week[^>]*>(.*?)<\/th>/g)];
+        expect(heads.map((m) => m[1].replace(/<[^>]+>/g, '|'))).toEqual(Array(2).fill(['Top 6|since Feb 9|', 'Playoffs|since Feb 9|']).flat());
+        expect(heads.every((m) => m[0].includes('aria-describedby="seed-week-note"'))).toBe(true);
+        const cells = [...html.matchAll(/<td[^>]*seed-week[^>]*>(.*?)<\/td>/g)].map((m) => m[1].replace(/<[^>]+>/g, ''));
         expect(cells).toHaveLength(60);
-        expect(cells.filter((c) => c === 'new')).toHaveLength(2); // the team left out of the reference, both columns
-        expect(cells.filter((c) => c !== 'new' && !/^([+-]\d+\.\d|0\.0)$/.test(c))).toEqual([]);
+        const missing = '— not in the February 9, 2026 snapshot';
+        expect(cells.filter((c) => c === missing)).toHaveLength(2); // the team left out of the reference, both columns
+        expect(cells.filter((c) => c !== missing && !/^([+-]\d+\.\d|0\.0)$/.test(c))).toEqual([]);
         // Philadelphia's row: -9.5 playoff points
         const phiRow = html.split('href="/nba/team/1610612755"')[1].split('</tr>')[0];
         expect(cellsOf(`<td>${phiRow}`).slice(-15 - 2, -15)).toEqual([expect.stringMatching(/^-\d+\.\d$/), '-9.5']);
@@ -332,8 +350,8 @@ describe('PlayoffPictureRoute', () => {
         expect(none).not.toContain('seed-week'); // neither the columns nor the note
         const wnbaBase = params('wnba', { view: 'seeds' });
         const wnba = await render({ ...wnbaBase, data: { ...wnbaBase.data!, sims: weekFixture.wnba.now }, week: { as_of_date: '2026-09-21', rows: weekFixture.wnba.ref } });
-        expect(wnba).toContain('id="seed-week-note">The "wk" columns: the change in the playoff chance, in percentage points, since the September 21, 2026 snapshot.');
-        expect(wnba).not.toContain('Top 6 wk');
+        expect(wnba).toContain('id="seed-week-note">The "since" columns: the change in the playoff chance, in percentage points, since the September 21, 2026 snapshot.');
+        expect(wnba).not.toMatch(/seed-week[^>]*>Top 6/);
         expect([...wnba.matchAll(/<td[^>]*seed-week[^>]*>([^<]*)<\/td>/g)].map((m) => m[1])).toEqual(Array(15).fill('0.0'));
     });
     test('the lottery view: NBA pick odds and the slot grid; the WNBA says not published yet', async () => {
