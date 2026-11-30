@@ -174,7 +174,7 @@ export function discordFailure(raw: string): DiscordFailure {
     walk(j?.errors, '', 0);
     return {
         code: typeof j?.code === 'number' ? j.code : null,
-        message: typeof j?.message === 'string' ? j.message.replace(/[\w-]{20,}/g, '…').slice(0, 150) : '',
+        message: typeof j?.message === 'string' ? j.message.replace(/https?:\/\/\S+/gi, '…').replace(/[\w-]{20,}/g, '…').slice(0, 150) : '',
         fields,
     };
 }

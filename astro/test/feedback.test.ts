@@ -295,6 +295,16 @@ describe('when Discord refuses', () => {
         err.mockRestore();
     });
 
+    test('a URL inside Discord\'s message is blanked from the log', async () => {
+        fetchMock.mockResolvedValueOnce(refusal(404, 10015, `Unknown Webhook ${HOOK}`));
+        const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+        await post(ADMIN);
+        const logged = err.mock.calls.flat().join(' ');
+        expect(logged).not.toContain('discord.com');
+        expect(logged).not.toContain('webhooks/');
+        err.mockRestore();
+    });
+
     test('the retry is once: tags rejected twice gives the tag error, not a loop', async () => {
         fetchMock.mockImplementation(async () => refusal(400, 50035, 'Invalid Form Body', fieldErr('applied_tags')));
         const err = vi.spyOn(console, 'error').mockImplementation(() => {});
