@@ -164,7 +164,7 @@ const quarterEpaRows = isFeatureEnabled('quarter-epa', Astro.locals) && gameStat
     ? quarterEpa(game.plays, [sides[0].team.id, sides[1].team.id], Number(sides[0].score) - Number(sides[1].score))
     : null;
 const quarterEpaTeams = sides.map((c: any) => c?.team);
-// 'decision-summary' (preview): the Fourth Down Bot cards summed per team, away first; no panel when no play has a card
+// 'decision-summary' (on): the Fourth Down Bot cards summed per team, away first; no panel when no play has a card
 // 'game-story' (preview): the processor's game story of a final (python/game_story.py); null hides the panel
 const storyPanel = isFeatureEnabled('game-story', Astro.locals) && gameStatus.type.completed == true ? storyView(game.gameStory, true) : null;
 const storyAbbr = storyPanel ? { [String(homeTeam.id)]: cleanAbbreviation(homeTeam), [String(awayTeam.id)]: cleanAbbreviation(awayTeam) } : {};

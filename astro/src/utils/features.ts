@@ -591,7 +591,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // G17: a "Fourth Down Decisions" panel under Team Stats, one row per team: the fourth downs the play rows'
     // Fourth Down Bot cards grade, how many agreed with the bot and the win probability lost on the rest
     // (components/game/metrics/DecisionSummary.astro, utils/fourthDown.ts). Off: no panel, no nav entry.
-    'decision-summary': 'preview',
+    'decision-summary': 'on',
     // The team's "Send feedback" button (components/FeedbackButton.astro, in the Footer every page shell renders) and
     // its endpoint, POST /admin/api/feedback, which posts each report to the #gop-inbox Discord forum
     // (utils/feedback.ts). Admin-only on top of the flag: the button renders only for a request the middleware
