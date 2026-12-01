@@ -17,6 +17,28 @@
             "flag": "cfb-drive-efficiency"
         }
     ],
+    "B": [
+        {
+            "term": "Boom rate",
+            "definition": "The share of a player's games that were booms: per-game EPA/play (see Game-to-game spread (σ)) more than one σ above the player's own average game. That average is the plain mean of the per-game values, each game counted once, not the season EPA/play, which weights games by their plays; σ is the player's own Game-to-game spread. Strictly more than, so a player whose games are all equal has no booms. Blank for a player with fewer than 3 such games: a spread over one or two games describes those games, not the player. The one consistency metric with a national rank (highest first, among the players who qualify), so it is the one the leaderboards shade.",
+            "source": "https://github.com/sportsdataverse/cfbfastR-cfb-data/blob/main/python/cfb_data_build/team_summaries.py",
+            "flag": "leaderboard-consistency"
+        },
+        {
+            "term": "Bust rate",
+            "definition": "The share of a player's games that were busts: per-game EPA/play (see Game-to-game spread (σ)) more than one σ below the player's own average game, with the average and σ as in Boom rate. Strictly less than, so a player whose games are all equal has no busts. Blank for a player with fewer than 3 such games: a spread over one or two games describes those games, not the player. Not ranked: the leaderboards sort it by value over the players who qualify for their ranks, most busts first, and leave it unshaded.",
+            "source": "https://github.com/sportsdataverse/cfbfastR-cfb-data/blob/main/python/cfb_data_build/team_summaries.py",
+            "flag": "leaderboard-consistency"
+        }
+    ],
+    "C": [
+        {
+            "term": "Ceiling (EPA/play)",
+            "definition": "A player's good-game level: the 90th percentile of the player's per-game EPA/play (see Game-to-game spread (σ)), interpolated linearly between games as the Floor is. Sort the games from worst to best and read position 1 + 0.9 × (games − 1): over 11 games that is exactly the second-best game, over 10 games 10% of the way from the second-best game to the best. Blank for a player with fewer than 3 such games: a spread over one or two games describes those games, not the player. Not ranked: the leaderboards sort it by value over the players who qualify for their ranks, and leave it unshaded.",
+            "source": "https://github.com/sportsdataverse/cfbfastR-cfb-data/blob/main/python/cfb_data_build/team_summaries.py",
+            "flag": "leaderboard-consistency"
+        }
+    ],
     "D": [
         {
             "term": "DETMER",
@@ -76,6 +98,12 @@
             "term": "First Down Share",
             "definition": "A player's first downs as a share of every first down the team earned by rush or reception in the game (penalty first downs excluded).",
             "source": "https://github.com/sportsdataverse/sportsdataverse-py/blob/main/sportsdataverse/football/usage_box.py"
+        },
+        {
+            "term": "Floor (EPA/play)",
+            "definition": "A player's bad-game level: the 10th percentile of the player's per-game EPA/play (see Game-to-game spread (σ)), interpolated linearly between games (R's default quantile, the spreadsheet PERCENTILE.INC). Sort the games from worst to best and read position 1 + 0.1 × (games − 1): over 11 games that is exactly the second-worst game, over 10 games 90% of the way from the worst game to the second-worst. Blank for a player with fewer than 3 such games: a spread over one or two games describes those games, not the player. Not ranked: the leaderboards sort it by value over the players who qualify for their ranks, highest floor first, and leave it unshaded.",
+            "source": "https://github.com/sportsdataverse/cfbfastR-cfb-data/blob/main/python/cfb_data_build/team_summaries.py",
+            "flag": "leaderboard-consistency"
         }
     ],
     "G": [
@@ -83,6 +111,12 @@
             "term": "Garbage time",
             "source": "https://www.footballstudyhall.com/2018/2/2/16963820/college-football-advanced-stats-glossary",
             "definition": "Plays run after a game is effectively decided, when starters sit and play-calling stops resembling a real contest. On Game on Paper, a play is garbage time when the score margin at the snap is more than 43 points in the first quarter, 37 in the second, 27 in the third, or 21 in the fourth quarter and overtime, which leaves about 91% of plays in. <a href='#glossary-section-A'>Adjusted EPA/Play</a> drops these plays from both the opponent-strength fit and each team's own EPA/play; raw EPA/play still counts every play. A college game page's Team Stats can switch to a Non-garbage view, the full-game box re-counted without these plays."
+        },
+        {
+            "term": "Game-to-game spread (σ)",
+            "definition": "How far a player's EPA per play moves from one game to the next: the population standard deviation (each game weighted equally, divided by the number of games) of the player's per-game EPA/play. A game's EPA/play is the player's total EPA in that game divided by the player's plays in it: dropbacks (pass attempts, sacks and interceptions) on the <a href='/year/{season}/players/passing'>passing</a> board, carries on the <a href='/year/{season}/players/rushing'>rushing</a> board, targets on the <a href='/year/{season}/players/receiving'>receiving</a> board. Every game with at least one such play counts once, however few plays it had. A higher σ is a less predictable player, not a worse one. Blank for a player with fewer than 3 such games: a spread over one or two games describes those games, not the player. Not ranked: the leaderboards sort it by value over the players who qualify for their ranks, and leave it unshaded.",
+            "source": "https://github.com/sportsdataverse/cfbfastR-cfb-data/blob/main/python/cfb_data_build/team_summaries.py",
+            "flag": "leaderboard-consistency"
         }
     ],
     "H": [

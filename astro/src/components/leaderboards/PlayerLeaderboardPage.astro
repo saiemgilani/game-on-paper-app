@@ -39,7 +39,9 @@ if (week !== undefined) metric = weekMetric(weekCategory, metric);
 // A stamped render reads its rows here, pinned to the stamp; any read that cannot confirm
 // that stamp clears the pin and the render shows none (the rows still render).
 const pin = week === undefined ? sdvPin(await sdvIngestStamp(league, category)) : undefined;
-const { sortBy, ranked } = playerBoardSort(category, metric);
+// TFD-5g: the consistency columns, college season boards only (a week board has one game per row)
+const consistency = league === 'cfb' && week === undefined && isFeatureEnabled('leaderboard-consistency', Astro.locals);
+const { sortBy, ranked, filters: qualifiers } = playerBoardSort(category, metric, consistency);
 // ACC-2026-0092: the conference and Power / Group filter, college only. A filtered board reads the
 // filter's own rows (utils/conferenceFilter.ts filterQueries), so its top 150 is the conference's,
 // not the national top 150 cut down.
@@ -53,10 +55,10 @@ if (week !== undefined) {
     const read = await retrieveWeek(season, week, [weekCategory]).catch(() => ({} as Partial<Record<WeeklyCategory, WeekRow[]>>));
     weekRows = weekBoard(read[weekCategory] ?? [], weekCategory, metric, filter, season);
 } else if (isFiltered(filter)) {
-    const reads = await Promise.all(filterQueries(filter, season).map((q) => retrievePlayerSummaries(season, category as SummaryType, null, sortBy, ranked, 150, season, league, pin, q)));
+    const reads = await Promise.all(filterQueries(filter, season).map((q) => retrievePlayerSummaries(season, category as SummaryType, null, sortBy, ranked, 150, season, league, pin, { ...q, ...qualifiers })));
     rows = mergeBoard(reads, keepRow(filter, season), sortBy, ranked, 150, (p) => `${p.player_id}-${p.team_id}`);
 } else {
-    rows = pin ? await retrievePlayerSummaries(season, category as SummaryType, null, sortBy, ranked, 150, season, league, pin) : undefined;
+    rows = pin ? await retrievePlayerSummaries(season, category as SummaryType, null, sortBy, ranked, 150, season, league, pin, qualifiers) : undefined;
 }
 const filterName = filter.conference?.name ?? (filter.tier ? tierLabel(filter.tier, season) : undefined);
 const dropdownFilter = filterOn ? {
@@ -109,12 +111,12 @@ const statMinimum = (week !== undefined ? WEEKLY_MINIMUMS[weekCategory].label : 
                 <FreshnessStamp stamp={stamp} />
             </div>
             <div class="ms-auto col-lg-6 col-xs-12">
-                <PlayerMetricDropdown client:idle season={season} category={category} metric={metric} league={league} {...(isFeatureEnabled('all-time-leaderboards', Astro.locals) ? { allTime: true } : {})} {...(dropdownFilter ? { filter: dropdownFilter } : {})} {...(week !== undefined ? { weekly: { week, metrics: WEEKLY_METRICS[weekCategory] } } : {})} />
+                <PlayerMetricDropdown client:idle season={season} category={category} metric={metric} league={league} {...(isFeatureEnabled('all-time-leaderboards', Astro.locals) ? { allTime: true } : {})} {...(dropdownFilter ? { filter: dropdownFilter } : {})} {...(week !== undefined ? { weekly: { week, metrics: WEEKLY_METRICS[weekCategory] } } : {})} {...(consistency ? { consistency: true } : {})} />
                 {weeks.length > 0 && <WeekSelect client:idle season={season} category={category} metric={metric} weeks={weeks} week={week ?? null} {...(dropdownFilter ? { filter: { conference: dropdownFilter.conference, tier: dropdownFilter.tier } } : {})} />}
             </div>
         </div>
     </div>
     {week !== undefined
         ? <WeeklyLeaderboardTable season={season} week={week} category={weekCategory} metric={metric} rows={weekRows} {...(filterName ? { filterName } : {})} />
-        : <PlayerLeaderboardTable season={season} category={category} metric={metric} rows={rows} {...(filterName ? { filterName } : {})} />}
+        : <PlayerLeaderboardTable season={season} category={category} metric={metric} rows={rows} {...(filterName ? { filterName } : {})} {...(consistency ? { consistency: true } : {})} />}
 </GenericPage>

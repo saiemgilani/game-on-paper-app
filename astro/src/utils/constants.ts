@@ -986,6 +986,12 @@ export const SDV_TEAM_METRIC_FORMATTING_VALUES: Record<string, Record<string, nu
  * registry carries a glossary_slug per metric.
  */
 export const METRIC_GLOSSARY_TERMS: [RegExp, string][] = [
+    // TFD-5g's consistency columns, ahead of the EPA/play pattern their EPAplay_ keys would otherwise match
+    [/^EPAplay_sd$/, "Game-to-game spread (σ)"],
+    [/^EPAplay_p10$/, "Floor (EPA/play)"],
+    [/^EPAplay_p90$/, "Ceiling (EPA/play)"],
+    [/^boom_rate$/, "Boom rate"],
+    [/^bust_rate$/, "Bust rate"],
     [/^success(_|$)/, "Successful play / Success Rate"],
     [/^EPAplay(_|$)/, "EPA per play (EPA/play)"],
     [/adj_.*epa|^net_adj_epa$/, "Adjusted EPA/Play"],
@@ -1043,7 +1049,8 @@ export const SDV_TEAM_METRIC_HOVER_TEXT: Record<string, Record<string, string>> 
  * than by its `_rank` (utils/players.ts playerBoardSort). The one list of metrics.
  */
 /** `counting`: a season total with no _rank column. `rate`: a per-play/percentage metric, which the all-time boards hold to ALL_TIME_MIN_SAMPLE. */
-export interface PlayerMetric { title: string; counting?: true; rate?: true }
+/** `qualifiersOnly`: published with no _rank, so the board sorts it by value over the producer's qualifiers (rows with a TEPA_rank). */
+export interface PlayerMetric { title: string; counting?: true; rate?: true; qualifiersOnly?: true }
 
 export const SDV_PLAYER_METRIC_CATEGORIES: Record<string, Record<string, PlayerMetric>> = {
     "passing": {
@@ -1073,6 +1080,26 @@ export const SDV_PLAYER_METRIC_CATEGORIES: Record<string, Record<string, PlayerM
         "success": { title: "Rec SR%", rate: true },
     }
 };
+
+/**
+ * TFD-5g ('leaderboard-consistency', CFB season boards only): the spread of a player's per-game EPA/play, as
+ * cfbfastR-cfb-data #135 publishes it on every category (null under 3 games). Only boom_rate carries a _rank; the
+ * producer leaves the other four descriptive, so the board sorts them by value over its qualifiers. The glossary
+ * entries (static/glossary.json, flag "leaderboard-consistency") hold the exact definitions.
+ */
+export const SDV_PLAYER_CONSISTENCY_METRICS: Record<string, PlayerMetric> = {
+    "EPAplay_sd": { title: "Game σ", qualifiersOnly: true },
+    "EPAplay_p10": { title: "Floor", qualifiersOnly: true },
+    "EPAplay_p90": { title: "Ceiling", qualifiersOnly: true },
+    "boom_rate": { title: "Boom %" },
+    "bust_rate": { title: "Bust %", qualifiersOnly: true },
+};
+
+/** A season board's metrics: the category's own, then the consistency columns when that flag is on for the request. */
+export function playerMetricsFor(category: string, consistency = false): Record<string, PlayerMetric> {
+    const metrics = SDV_PLAYER_METRIC_CATEGORIES[category];
+    return consistency ? { ...metrics, ...SDV_PLAYER_CONSISTENCY_METRICS } : metrics;
+}
 
 /**
  * The all-time boards' sample floor on a rate metric (Nov 17 decision on #361): each
@@ -1108,7 +1135,9 @@ export const SDV_PLAYER_METRIC_FORMATTING_VALUES: Record<string, Record<string, 
         "yardsdropback": [1,2,2],
         "EPAplay": [1,2,2],
         "success": [100,2,1],
-    }, 
+        "boom_rate": [100,2,1],
+        "bust_rate": [100,2,1],
+    },
     "rushing": {
         "games": [1,2,0],
         "plays": [1,2,0],
@@ -1117,7 +1146,9 @@ export const SDV_PLAYER_METRIC_FORMATTING_VALUES: Record<string, Record<string, 
         "yardsplay": [1,2,2],
         "EPAplay": [1,2,2],
         "success": [100,2,1],
-    }, 
+        "boom_rate": [100,2,1],
+        "bust_rate": [100,2,1],
+    },
     "receiving": {
         "games": [1,2,0],
         "comp": [1,2,0],
@@ -1128,6 +1159,8 @@ export const SDV_PLAYER_METRIC_FORMATTING_VALUES: Record<string, Record<string, 
         "yardsplay": [1,2,2],
         "EPAplay": [1,2,2],
         "success": [100,2,1],
+        "boom_rate": [100,2,1],
+        "bust_rate": [100,2,1],
     }
 };
 
@@ -1142,7 +1175,9 @@ export const SDV_TEAM_STYLE_COLUMNS: string[] = [
 
 export const SDV_PLAYER_PERCENT_COLUMNS: string[] = [
     "success",
-    "catchpct"
+    "catchpct",
+    "boom_rate",
+    "bust_rate",
 ];
 
 export const SDV_TEAM_PERCENT_COLUMNS: string[] = [

@@ -63,7 +63,8 @@ async function scoreboard(locals: Record<string, unknown>, week = 13) {
     });
 }
 /** a public viewer, and a preview viewer with the flag overridden off (the Header's league switch differs between them) */
-const OFF = { public: {}, 'preview-off': { preview: true, flagOverrides: { 'weekly-leaders': false } } };
+// 'leaderboard-consistency' (TFD-5g) is another preview feature on the same board: off here, it is its own test's
+const OFF = { public: {}, 'preview-off': { preview: true, flagOverrides: { 'weekly-leaders': false, 'leaderboard-consistency': false } } };
 
 describe("'weekly-leaders' off: today's pages, byte for byte, and no weekly read", () => {
     test('the passing board, even asked for ?week=13', async () => {
@@ -131,6 +132,8 @@ describe("'weekly-leaders' on", () => {
         const html = await board('?week=13&sort=EPAplay', ON, 'passing', 'EPAplay');
         expect(html).toContain('2026 Passing EPA per Play Leaders, Week 13</h1>');
         expect(html).toContain('data-week="13"');
+        // TFD-5g's season-board consistency columns (preview, so on here) never reach a week board or its dropdown
+        for (const t of ['Game σ', 'Floor', 'Ceiling', 'Boom %', 'Bust %']) expect(html).not.toContain(`>${t}<`);
         const rows = bodyRows(html);
         expect(rows).toHaveLength(133);
         expect(rows[0]).toContain('href="/players/5194626?season=2026"'); // Gagliano

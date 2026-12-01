@@ -261,6 +261,17 @@ for (const [k, v] of Object.entries(out)) console.log(k, v.length);
 '
 ```
 
+## `chart-players-cfb-2026.json.gz`
+Real rows from the live Data API, captured 2026-12-01, nothing edited: the chart builder's player-mode read
+(`retrieveRankedRows`, so `TEPA_rank__gte=1&order=TEPA_rank&limit=2000`) of CFB 2026 `passing` (138 rows),
+`rushing` (277) and `receiving` (729), each with `player_id`, the category's name column, `team_id`, `pos_team`,
+`position_group`, `conference`, `fbs_class`, its volume column (`dropbacks` / `plays` / `targets`), `season`, and
+`TEPA`, `EPAplay`, `success` with their `_rank`s; plus `team_info` (`select=team_id,color,alt_color&limit=2000`,
+684 rows). Every qualified 2026 passer is a QB with 155+ dropbacks, so the filter tests use receivers.
+**Used by:** `test/chartBuilderPlayers.test.ts`, `test/chartBuilder.render.test.ts`.
+**To regenerate:** the same reads with `season=2026`, stored as `{ captured, passing, rushing, receiving, team_info }`
+and gzipped.
+
 ## `neighbors-ranked-rows.json`
 Real rows from the live Data API, captured 2026-09-26: every team's six
 nearby-rank metrics and ranks (NFL 2025, CFB 2024) and every ranked row of NFL 2024 receiving and CFB 2024 passing
@@ -2082,6 +2093,16 @@ The Data API reads 'weekly-leaders' (TFD-1, `src/resources/weeklyLeaders.ts`) ma
 (`season=2026&select=player_id,<name column>,team_id,conference&limit=10000`: 537, 1,574 and 2,309). The week's top
 player-game by total EPA is Drew Mestemaker's (Oklahoma State, 32.04). **Used by:** `test/weeklyLeaders.render.test.ts`.
 **To regenerate:** the same reads (the test names week 13's players).
+
+## `cfb-player-consistency-2026.json`
+The 12 best-ranked qualifiers (`TEPA_rank` 1-12) of each 2026 player table, full rows, nothing edited: `passing`,
+`rushing` and `receiving` from the sportsdataverse-data release assets `cfb_<category>_2026.parquet` (tags
+`espn_cfb_passing` / `_rushing` / `_receiving`, assets updated 2026-12-01 15:02Z), which carry cfbfastR-cfb-data #135's
+dispersion columns (`dispersion_games`, `EPAplay_sd`, `EPAplay_p10`, `EPAplay_p90`, `boom_rate`, `bust_rate`,
+`boom_rate_rank` / `_pct` / `_pos_pct`). **Used by:** `test/leaderboardConsistency.render.test.ts`
+('leaderboard-consistency'), whose flag-off byte-identity snapshots (`test/__consistency_byte_identity__/`) were
+written from these rows by main's code at 2ab8b4622, before the flag existed. **To regenerate:** read each parquet,
+keep `TEPA_rank` not null, sort by it, take 12; the test names Mensah, Gutierrez, Smith and Sellers, so keep them.
 
 ## `cfb-drive-efficiency.json.gz`
 Real rows for the `cfb-drive-efficiency` board's render test (CFBE-1g), from the Data API on 2026-12-01, nothing

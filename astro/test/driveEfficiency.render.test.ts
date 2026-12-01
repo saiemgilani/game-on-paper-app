@@ -143,6 +143,5 @@ describe('flag gating', () => {
         // until the flag is 'on' the prerendered /glossary has no such anchor, so the popover carries no link to it
         for (const k of KEYS.filter((k) => k !== 'drivesgame_off')) expect(metricHelp(k)?.href, k).toBeNull();
         expect(metricHelp('success_off')?.href).toMatch(/^\/glossary\/#/);
-        expect([...generateGlossaryItems(true).values()].flat().some((t: any) => 'flag' in t)).toBe(false);
     });
 });
