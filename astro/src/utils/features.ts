@@ -374,6 +374,10 @@ export const FLAGS: Record<string, FeatureState> = {
     // pass_depth / pass_direction / air_yards (utils/passDirection.ts). ESPN's text carries them from 2025 Week 9 on,
     // so the panel says how many attempts it charts and an earlier season reads nothing. Off: no read, and the page is today's.
     'team-pass-direction': 'on',
+    // CFBE-4: the college football team-season page's Rating Trajectory panel, the team's Net Adj EPA/Play after each week
+    // from the producer's ratings_weekly release (utils/ratingTrajectory.ts), its national rank on a toggle, and every
+    // week in a table. Server-rendered SVG, no script. Off: no read, and the page is today's.
+    'cfb-rating-trajectory': 'preview',
     // The head-coach boards for both leagues: /year/N/coaches/*, /coaches/* and
     // their /nfl twins, the header's Head Coaches section and the sitemap's
     // coach URLs. Gated in middleware exactly like 'nfl' (utils/coaches.ts

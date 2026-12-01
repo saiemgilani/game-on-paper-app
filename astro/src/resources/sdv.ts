@@ -17,6 +17,7 @@ import { PASS_PLAY_COLUMNS, type PassPlay } from '../utils/passDirection';
 import { FOURTH_DOWN_COLUMNS, type FourthDownRow } from '../utils/fourthDownHistory';
 import { BREAKDOWN_COLUMNS, type BreakdownRow } from '../utils/adjustedBreakdowns';
 import { SPECIAL_TEAMS_COLUMNS, type SpecialTeamsRow } from '../utils/specialTeamsPhase';
+import { RATING_WEEK_COLUMNS, type RatingWeek } from '../utils/ratingTrajectory';
 import { conferenceOptions, type ConferenceOption } from '../utils/conferenceFilter';
 
 const SDV_MAX_LOOKBACK_YEAR = 2004;
@@ -1613,6 +1614,26 @@ export async function retrieveTeamSpecialTeamsPhase(season: number, teamId: stri
         return content.data;
     } catch (e) {
         console.error(`ERROR while loading special_teams_phase (${season} ${teamId}): ${e}`);
+        return null;
+    }
+}
+
+/**
+ * 'cfb-rating-trajectory': one team-season's weekly ratings (the producer's `cfb_ratings_weekly`, table
+ * `ratings_weekly`), one row per `through_week`, the chart's columns only: `[]` for a team-season with no rows, null on
+ * any failure or a non-array body (the page drops the chart either way). College only. The cache key carries the
+ * table's ingest stamp, so a re-ingest is read fresh.
+ */
+export const TEAM_RATINGS_WEEKLY_TIMEOUT_MS = 8000;
+export async function retrieveTeamRatingsWeekly(season: number, teamId: string | number, league: League = 'cfb'): Promise<RatingWeek[] | null> {
+    if (league !== 'cfb' || !LEAGUES[league].sdvEnabled) return null;
+    try {
+        const query = new URLSearchParams({ season: String(season), team_id: String(teamId), select: RATING_WEEK_COLUMNS.join(',') });
+        const content = await requestSDV('ratings_weekly', query, undefined, 60 * 60 * 24, true, leagueSource(league), true, TEAM_RATINGS_WEEKLY_TIMEOUT_MS);
+        if (!Array.isArray(content?.data)) throw new Error(`no data array for team_id=${teamId}`);
+        return content.data;
+    } catch (e) {
+        console.error(`ERROR while loading ratings_weekly (${season} ${teamId}): ${e}`);
         return null;
     }
 }
