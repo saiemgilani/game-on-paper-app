@@ -119,8 +119,8 @@ const breadcrumbs: PageBreadcrumb[] = [
             </TeamRadarChart>
         </GenericPanel>
     </div>
-    {/* ratingWeeks is read only with 'cfb-rating-trajectory' on; a team-season with no rated week has no panel */}
-    {ratingWeeks && ratingWeeks.length > 0 && (
+    {/* ratingWeeks is read only with 'cfb-rating-trajectory' on; a team-season with no rated week has no panel (and no empty wrapper) */}
+    {ratingWeeks && ratingWeeks.some((r) => r.adj_net != null) && (
         <div class="container mb-3">
             <RatingTrajectory team={cleanLocation(team)} rows={ratingWeeks} />
         </div>

@@ -178,9 +178,14 @@ describe('the team-season page', () => {
         expect(off).not.toContain('rating-trajectory');
     });
 
-    test('no rows for the team-season: no panel', async () => {
+    test('no rows, or no rated row, for the team-season: no panel and no empty wrapper', async () => {
         answer = () => [];
-        expect(await render({ preview: true })).not.toContain('rating-trajectory');
+        const none = await render({ preview: true });
+        expect(none).not.toContain('rating-trajectory');
+        answer = () => rowsOf(333).map((r) => ({ ...r, adj_net: null }));
+        const unrated = await render({ preview: true });
+        expect(unrated).not.toContain('rating-trajectory');
+        expect(unrated.match(/<div class="container mb-3">/g)?.length).toBe(none.match(/<div class="container mb-3">/g)?.length);
         answer = () => rowsOf(333);
     });
 });
