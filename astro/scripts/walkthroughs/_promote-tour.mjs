@@ -7,13 +7,17 @@
 // records; failures are logged (stderr + the json), not thrown, so the clip survives (see the end of tour()).
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { appliedScheme } from '../lib/browser.mjs';
 
 const OUT = process.env.OUT ?? 'img/walkthrough';
 
 /** @param {string} name @param {Array<[string, (page: any, base: string) => Promise<void>]>} stops */
 export const tour = (name, stops) => async (page, base) => {
   const dev = page.viewportSize().width >= 768 ? 'desktop' : 'mobile';
-  const log = { tour: name, dev, stops: [], console: [], pageErrors: [] };
+  // the applied scheme names the artifacts too, so a light and a dark run keep their own evidence
+  const scheme = await appliedScheme(page);
+  const tag = `${dev}-${scheme}`;
+  const log = { tour: name, dev, scheme, stops: [], console: [], pageErrors: [] };
   const start = Date.now();
   const at = () => Math.round((Date.now() - start) / 100) / 10;
   page.on('console', (m) => { if (m.type() === 'error') log.console.push(`${page.url().replace(base, '')}: ${m.text().slice(0, 300)}`); });
@@ -27,14 +31,14 @@ export const tour = (name, stops) => async (page, base) => {
       log.stops.push({ label, ok: false, url: page.url().replace(base, ''), from, to: at(), error: String(e.message).split('\n')[0].slice(0, 300) });
     }
     try {
-      await page.screenshot({ path: join(OUT, `qa-${name}-${label}-${dev}.jpg`), type: 'jpeg', quality: 80, fullPage: true });
+      await page.screenshot({ path: join(OUT, `qa-${name}-${label}-${tag}.jpg`), type: 'jpeg', quality: 80, fullPage: true });
     } catch { /* a shot is evidence, not the flow */ }
   }
-  writeFileSync(join(OUT, `qa-${name}-${dev}.json`), JSON.stringify(log, null, 2));
+  writeFileSync(join(OUT, `qa-${name}-${tag}.json`), JSON.stringify(log, null, 2));
   // Not a throw: walkthrough.mjs drops the clip of a flow that throws, and one missing panel should
   // not cost the recording of the other stops. The failures go to stderr (the run's log) and the json.
   const failed = log.stops.filter((s) => !s.ok);
-  if (failed.length) console.error(`TOUR FAILURES ${name} (${dev}): ${failed.map((s) => `${s.label}: ${s.error}`).join(' | ')}`);
+  if (failed.length) console.error(`TOUR FAILURES ${name} (${tag}): ${failed.map((s) => `${s.label}: ${s.error}`).join(' | ')}`);
 };
 
 /** Open a route and give it a slow scroll so the clip shows the whole page. */
