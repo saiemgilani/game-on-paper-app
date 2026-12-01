@@ -440,7 +440,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // a Share button beside Watch. Read in both game-page twins, PreGamePage and
     // GameHeader. Off: every head is exactly today's and ?spoilers=off is ignored.
     // The card endpoint itself is not gated (routes/shareCard.ts).
-    'share-card': 'preview',
+    'share-card': 'on',
     // Nearby-rank lists on the team-season and player pages: for each key
     // metric, the teams or players ranked within five places, the page's own
     // row marked. Promote once both leagues' lists have been reviewed.
