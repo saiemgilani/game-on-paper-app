@@ -3,6 +3,7 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { STATUS_SURFACES } from '../src/utils/freshness';
+import { CURRENT_YEAR } from '../src/utils/constants';
 
 // N4: the public data-status table in /data-sources' Freshness section, behind 'data-status'.
 // Each row stamps from its table's /v1/meta time (the N3 stamp); a key meta lacks reads "Unknown".
@@ -53,6 +54,8 @@ describe('data-status table (flag on: the public viewer)', () => {
         // the times are rewritten into the viewer's zone by the table's own script
         expect(html).toMatch(/<script type="module" src="[^"]*DataStatusTable\.astro\?astro&type=script/);
         expect(h2s(html)).toEqual(H2);
+        // the caption names the season the stamps are for (the current one: only its rows change on an ingest)
+        expect(html).toMatch(new RegExp(`<caption[^>]*>When each surface(?:'|&#39;|&#x27;)s ${CURRENT_YEAR} season data last refreshed from SportsDataverse\\.</caption>`));
     }, 60_000);
 
     test('meta down: every stamped row "Unknown", the page still renders, and it is not edge-cached', async () => {
