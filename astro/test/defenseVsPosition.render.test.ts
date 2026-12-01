@@ -183,6 +183,10 @@ describe('the read', () => {
         expect(reads.filter((u) => u.includes('/team_summaries'))).toEqual([]);
     }, 60_000);
 
+    test('the h3 is the short title (the long one wraps once the heading font loads: phone CLS)', async () => {
+        expect((await board(2026, 'qb_epa_per_play_allowed')).match(/<h3[^>]*>([^<]*)<\/h3>/)![1]).toBe('2026 Position Defense');
+    }, 60_000);
+
     test('the metric select lists every column, in one "Allowed" group', async () => {
         const select = (await board(2026, 'qb_epa_per_play_allowed')).match(/aria-label="Metric"[\s\S]*?<\/select>/)![0];
         expect(select.match(/<optgroup label="[^"]*"/g)).toEqual(['<optgroup label="Allowed"']);
