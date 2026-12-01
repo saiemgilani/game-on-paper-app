@@ -4,7 +4,7 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { env } from 'cloudflare:workers';
-import { bestSeasons, coachEras, conferenceSpans } from '../src/utils/teamHub';
+import { bestSeasons, coachEras, conferenceSpans, seasonsWithoutCoach } from '../src/utils/teamHub';
 
 // 'team-hub' (S12): the team profile's Best Seasons, Head Coaches and Conference History tables.
 // Fixtures: real Data API rows (test/fixtures/README.md) -- Texas A&M (245, Big 12 -> SEC in 2012),
@@ -44,7 +44,24 @@ vi.mock('../src/resources/espn', async (orig) => ({
 beforeEach(() => { net.seen.length = 0; net.signals.length = 0; net.timeout = false; });
 
 describe('bestSeasons', () => {
-    test('the lowest-rank season per metric, ties to the most recent', () => {
+    test('ties on rank go to the better value, not the most recent season', () => {
+        const kc = NFL.team_summaries['12'];
+        // Kansas City's off adj EPA is #1 in 2002, 2018, 2021 and 2022; 2018 carries the largest value (0.206)
+        expect(kc.filter((r: any) => r.adj_off_epa_rank === 1).map((r: any) => r.season)).toEqual([2002, 2018, 2021, 2022]);
+        const pick = (rows: any[], metric: string) => bestSeasons(rows, [metric])[0].row as any;
+        expect(pick(kc, 'adj_off_epa').season).toBe(2018);
+        // Kansas State's net adj EPA is #1 in 2012 (0.249) and 2022 (0.239): the stronger 2012, not the later 2022
+        expect(pick(CFB.team_summaries['2306'], 'net_adj_epa').season).toBe(2012);
+        // defensive EPA allowed: lower is better (Texas A&M adj def EPA #1 in 2010 at -0.199 and 2021 at -0.230)
+        const am = CFB.team_summaries['245'].map((r: any) => (r.season === 2010 ? { ...r, adj_def_epa: -0.25 } : r));
+        expect(pick(am, 'adj_def_epa').season).toBe(2010);
+        expect(pick(CFB.team_summaries['245'], 'adj_def_epa').season).toBe(2021);
+        // an equal value falls back to the most recent season
+        const same = kc.map((r: any) => (r.adj_off_epa_rank === 1 ? { ...r, adj_off_epa: 0.2 } : r));
+        expect(pick(same, 'adj_off_epa').season).toBe(2022);
+    });
+
+    test('the lowest-rank season per metric', () => {
         const best = bestSeasons(NFL.team_summaries['12'], METRICS);
         expect(best.map(b => b.metric)).toEqual(METRICS);
         // Kansas City: net adj EPA rank 1 in 2018 and in 2022
@@ -88,6 +105,16 @@ describe('coachEras', () => {
         // games are summed over the era
         const fisher = CFB.coach_tendencies['245'].filter((r: any) => r.coach === 'Jimbo Fisher');
         expect(coachEras(CFB.coach_tendencies['245']).find(e => e.coach === 'Jimbo Fisher')!.games).toBe(fisher.reduce((s: number, r: any) => s + r.games, 0));
+    });
+});
+
+describe('seasonsWithoutCoach', () => {
+    test('a season inside the coach span with no coach row (the 80% rule) is named; seasons outside are not', () => {
+        expect(seasonsWithoutCoach(CFB.team_summaries['245'], CFB.coach_tendencies['245'])).toEqual([2023]);
+        expect(seasonsWithoutCoach(CFB.team_summaries['2306'], CFB.coach_tendencies['2306'])).toEqual([]);
+        // coach rows starting later than the summaries do not flag the earlier seasons
+        expect(seasonsWithoutCoach(CFB.team_summaries['245'], CFB.coach_tendencies['245'].filter((r: any) => r.season >= 2012))).toEqual([2023]);
+        expect(seasonsWithoutCoach(CFB.team_summaries['245'], [])).toEqual([]);
     });
 });
 
@@ -137,6 +164,10 @@ describe('team profile route', () => {
         expect(conf).toContain('2012–2026 (15)');
         // tables only: the panels add no sentence
         for (const p of [best, coaches, conf]) expect(p).toMatch(/<p class="text-small text-muted"><\/p>/);
+        // the captions say what "best" means and state the coaches' 80% rule, naming Texas A&M's 2023 (Fisher fired
+        // mid-season), which has no era row
+        expect(best).toMatch(/<caption[^>]*>Best is the season with the best national rank[^<]*Ties go to the better value\.<\/caption>/);
+        expect(coaches).toMatch(/<caption[^>]*>A season counts for a head coach only when he led at least 80% of the team(&#39;|')s games\. Not listed \(a mid-season change\): 2023\.<\/caption>/);
     });
 
     test('flag on (nfl): Best Seasons and Head Coaches, no Conference History', async () => {
@@ -144,6 +175,8 @@ describe('team profile route', () => {
         expect(new URL(coachReads()[0]).pathname).toBe('/v1/nfl/coach_tendencies');
         expect(panel(html, 'best-seasons')).toContain('href="/nfl/year/2022/team/12"');
         expect(panel(html, 'head-coaches')).toContain('2013–2026 (14)');
+        // the 80% rule is CFB's: the NFL keeps both coaches of a split season (Kansas City 2011)
+        expect(panel(html, 'head-coaches')).not.toContain('80%');
         expect(html).not.toContain('conference-history');
     });
 

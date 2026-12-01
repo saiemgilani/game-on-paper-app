@@ -13,7 +13,7 @@ import { leaguePath, teamCountOf } from "../../utils/league";
 import type { TeamProfileData } from "../../routes/teamProfile";
 import TeamPlayerTable from "../../components/team/tables/TeamPlayerTable.astro";
 import { isFeatureEnabled } from "../../utils/features";
-import { bestSeasons, coachEras, conferenceSpans } from "../../utils/teamHub";
+import { bestSeasons, coachEras, conferenceSpans, seasonsWithoutCoach } from "../../utils/teamHub";
 import { formatSeasonSpan } from "../../utils/coaches";
 
 // Route component: routes/teamProfile.ts (per-league page) read ESPN + the
@@ -76,6 +76,14 @@ const HUB_METRICS: Record<string, string> = {
 };
 const best = hub ? bestSeasons(teamData, Object.keys(HUB_METRICS)) : [];
 const eras = hub ? coachEras(coachSeasons ?? []) : [];
+// CFB credits a coach with a season only at 80% of its games (the coaches board's rule), so say so, and name
+// the seasons that rule leaves out (a mid-season change), rather than let them vanish from the eras
+const uncoachedSeasons = hub && league === 'cfb' ? seasonsWithoutCoach(teamData, coachSeasons ?? []) : [];
+const coachesCaption = league === 'cfb'
+    ? `A season counts for a head coach only when he led at least 80% of the team's games.${uncoachedSeasons.length > 0 ? ` Not listed (a mid-season change): ${uncoachedSeasons.join(', ')}.` : ''}`
+    : undefined;
+const BEST_CAPTION = "Best is the season with the best national rank in that metric, not the largest value: ranks compare a team "
+    + "with that season's teams, so a #2 season can carry a bigger number than a #1. Ties go to the better value.";
 // CFB only: nfl team_summaries carries today's conference and division on every season
 // (Seattle is NFC West in 1999), so it has no realignment history to show
 const spans = hub && league === 'cfb' ? conferenceSpans(teamData) : [];
@@ -135,7 +143,7 @@ const spans = hub && league === 'cfb' ? conferenceSpans(teamData) : [];
     </div>
     {best.length > 0 && (
         <div class="container mb-3">
-            <TeamPlayerTable id="best-seasons" title="Best Seasons" show={true} population={false}>
+            <TeamPlayerTable id="best-seasons" title="Best Seasons" show={true} population={false} caption={BEST_CAPTION}>
                 <Fragment slot="header">
                     <th class="text-left" colspan="1">Metric</th>
                     <th class="text-center" colspan="1">Season</th>
@@ -155,7 +163,7 @@ const spans = hub && league === 'cfb' ? conferenceSpans(teamData) : [];
     )}
     {eras.length > 0 && (
         <div class="container mb-3">
-            <TeamPlayerTable id="head-coaches" title="Head Coaches" show={true} population={false}>
+            <TeamPlayerTable id="head-coaches" title="Head Coaches" show={true} population={false} caption={coachesCaption}>
                 <Fragment slot="header">
                     <th class="text-left text-nowrap" colspan="1">Head Coach</th>
                     <th class="text-center" colspan="1"><abbr title="First to last season as head coach (seasons)">Seasons</abbr></th>
