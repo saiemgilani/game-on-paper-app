@@ -5,7 +5,7 @@
  * browser that opened /plus signed in.
  */
 import { beforeEach, describe, expect, test } from 'vitest';
-import { applyMyTeams, cleanIds, gamesOnPage, initMyTeams, listKey, pendingKey, PLUS_HINT_KEY, syncedKey, teamsOnPage, viewKey } from '../src/utils/myTeams';
+import { applyMyTeams, cleanIds, gamesOnPage, initMyTeams, listKey, mountSheet, pendingKey, PLUS_HINT_KEY, syncedKey, teamsOnPage, viewKey } from '../src/utils/myTeams';
 
 type Team = [id: string, abbr: string, location: string];
 // The page as the scoreboard renders it, cut down: nothing on a game names its teams but its logos' team-logo-<id>.
@@ -113,7 +113,58 @@ describe('the filter', () => {
         initMyTeams(document, () => localStorage, async () => new Response('{}'));
         expect(document.querySelector('[data-my-teams-edit]')).toBeNull();
         expect(sheetOf()).toBeNull();
+        expect(document.querySelectorAll('style')).toHaveLength(0);  // no orphaned sheet styles either
         expect([byId('g1').hidden, byId('g2').hidden]).toEqual([true, false]);
+    });
+
+    test('the sheet is built once: a second mount reuses it and adds no second style', () => {
+        const first = mountSheet(document, byId('my-teams'));
+        expect(mountSheet(document, byId('my-teams'))).toBe(first);
+        expect(document.querySelectorAll('#my-teams-sheet')).toHaveLength(1);
+        expect(document.querySelectorAll('style')).toHaveLength(1);
+    });
+
+    test('init twice (the script evaluated twice): one sheet, one style, one set of listeners, so one save and one PUT', async () => {
+        localStorage.setItem(PLUS_HINT_KEY, '1');
+        localStorage.setItem(syncedKey('cfb'), String(Date.now()));  // no account read: only the save's PUT counts
+        const puts: unknown[] = [];
+        const fetchFn = async (_u: string, init?: RequestInit) => {
+            if (init?.method === 'PUT') puts.push(JSON.parse(String(init.body)));
+            return Response.json({ ok: true, teams: { cfb: ['1'], nfl: [] }, set: ['cfb'] });
+        };
+        initMyTeams(document, () => localStorage, fetchFn);
+        initMyTeams(document, () => localStorage, fetchFn);
+        expect(document.querySelectorAll('#my-teams-sheet')).toHaveLength(1);
+        expect(document.querySelectorAll('style')).toHaveLength(1);
+        const sheet = sheetOf();
+        let opens = 0;
+        (sheet as any).showModal = () => { opens++; };
+        open();
+        expect(opens).toBe(1);
+        (sheet.querySelector('[data-my-team][value="1"]') as HTMLInputElement).checked = true;
+        sheet.returnValue = 'save';
+        sheet.dispatchEvent(new Event('close'));
+        await flush(); await flush();
+        expect(puts).toEqual([{ cfb: ['1'] }]);
+    });
+
+    test('a team-logo-0 placeholder (whatever its label) is never offered, so never saved', () => {
+        byId('g2').insertAdjacentHTML('afterend', card('g3', ['0', 'TBA', ''], TTU));
+        expect(teamsOnPage(document).map((t) => t.id)).toEqual(['1', '2', '3']);
+        initMyTeams(document, () => localStorage, async () => new Response('{}'));
+        open();
+        const sheet = sheetOf();
+        sheet.querySelectorAll<HTMLInputElement>('[data-my-team]').forEach((b) => { b.checked = true; });
+        expect(sheet.querySelector('[data-my-team][value="0"]')).toBeNull();
+        sheet.returnValue = 'save';
+        sheet.dispatchEvent(new Event('close'));
+        expect(JSON.parse(localStorage.getItem(listKey('cfb'))!)).toEqual(['1', '2', '3']);
+    });
+
+    test('a team logo outside a game (card or phone row) is not listed', () => {
+        document.body.insertAdjacentHTML('afterbegin', `<header>${team(['77', 'NOPE', ''])}</header>`);
+        expect(teamsOnPage(document).map((t) => t.id)).toEqual(['1', '2', '3']);
+        expect([...gamesOnPage(document).values()].flat()).not.toContain('77');
     });
 
     test('storage off: the bar still works for this page', () => {

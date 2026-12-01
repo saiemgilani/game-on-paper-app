@@ -45,6 +45,7 @@ function write(store: Store | null, key: string, value: string | null) {
  * A game on the page: a desktop card's grid column (GameThumb, `.col-xl-3`) or a phone row (GameCompactRow,
  * `a.game-banner`). Both hold one logo per team, `img.team-logo-<id>` (TeamRow / GameCompactRow).
  */
+// leans on GameThumb's `.col-xl-3` grid class; test/myTeams.render.test.ts pins it against the real scoreboard render
 const GAME = '.game-banner, .col-xl-3';
 const LOGO = 'img[class*="team-logo-"]';
 const logoId = (img: Element) => /(?:^|\s)team-logo-(\S+)/.exec(img.getAttribute('class') ?? '')?.[1] ?? '';
@@ -71,6 +72,7 @@ function abbrBeside(img: Element): string {
     const name = img.closest('.gb-side')?.querySelector('.gb-abbr') ?? img.nextElementSibling?.querySelector('.h4');
     if (!name) return '';
     const copy = name.cloneNode(true) as Element;
+    // `.ms-1` is generic (any spacer inside the name goes too); inside a card's `.h4` it is only TeamRow's possession dot
     copy.querySelectorAll('.gb-rank, .gb-ball, .d-md-inline, .ms-1').forEach((n) => n.remove());
     return (copy.textContent ?? '').replace(/\s+/g, ' ').trim();
 }
@@ -147,18 +149,22 @@ const SHEET_HTML = `<form class="modal-content" method="dialog">
 </div>
 </form>`;
 
-/** The team-picker <dialog>, built after the bar (once; an existing one is reused). */
-export function mountSheet(doc: Document, root: HTMLElement): HTMLDialogElement {
+/**
+ * The team-picker <dialog>, built after the bar with its styles (once; an existing one is reused). Null in a
+ * browser without <dialog> support, and then nothing (sheet or style) is added to the page.
+ */
+export function mountSheet(doc: Document, root: HTMLElement): HTMLDialogElement | null {
     const existing = doc.getElementById('my-teams-sheet') as HTMLDialogElement | null;
     if (existing) return existing;
-    const style = doc.createElement('style');
-    style.textContent = SHEET_CSS;
-    doc.head.appendChild(style);
     const sheet = doc.createElement('dialog');
+    if (typeof sheet.showModal !== 'function') return null;
     sheet.id = 'my-teams-sheet';
     sheet.className = 'p-0';
     sheet.setAttribute('aria-labelledby', 'my-teams-title');
     sheet.innerHTML = SHEET_HTML;
+    const style = doc.createElement('style');
+    style.textContent = SHEET_CSS;
+    doc.head.appendChild(style);
     root.insertAdjacentElement('afterend', sheet);
     return sheet;
 }
@@ -202,7 +208,9 @@ async function stateOf(res: Response): Promise<{ teams: Record<string, unknown>;
 export function initMyTeams(doc: Document, getStore: () => Store | null, fetchFn: Fetch): void {
     const root = doc.getElementById('my-teams');
     const league = root?.dataset.league;
-    if (!root || !league) return;
+    // once per bar: a second call (the script evaluated twice) must not add listeners, so a save is one write and one PUT
+    if (!root || !league || root.dataset.myTeamsInit) return;
+    root.dataset.myTeamsInit = '1';
     // the page does not change under the script (a live scoreboard reloads itself), so its games are read once
     const games = gamesOnPage(doc);
     let teams: PageTeam[] | null = null;
@@ -287,7 +295,7 @@ export function initMyTeams(doc: Document, getStore: () => Store | null, fetchFn
 
     const edit = root.querySelector<HTMLButtonElement>('[data-my-teams-edit]');
     const sheet = mountSheet(doc, root);
-    if (typeof sheet.showModal === 'function') {
+    if (sheet) {
         edit?.setAttribute('aria-controls', sheet.id);
         edit?.addEventListener('click', () => {
             buildTeamGrid(doc, sheet, teams ??= teamsOnPage(doc));
@@ -310,9 +318,7 @@ export function initMyTeams(doc: Document, getStore: () => Store | null, fetchFn
             void push();
         });
     } else {
-        // no <dialog> support: no button that does nothing, and no sheet left in the page
-        edit?.remove();
-        sheet.remove();
+        edit?.remove();  // no <dialog> support (mountSheet added no sheet and no style): no button that does nothing
     }
 
     root.style.visibility = '';
