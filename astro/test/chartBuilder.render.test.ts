@@ -8,7 +8,6 @@ import { render as renderSvelte } from 'svelte/server';
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { filterPlayers, metricRail, PLAYER_AXES, plottedMedians } from '../src/utils/chartBuilder';
 import { LEAGUES } from '../src/utils/league';
-
 // /charts/builder and its /nfl twin, rendered from real Data API rows: the cfb
 // 2026 builder read (Rice has a null red-zone pass value) and the nfl 2025 top-4.
 const fixture = (name: string) => JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url)).toString());
@@ -26,9 +25,12 @@ const REQUEST = {
     nfl: { season: 2025, columns: ['adj_off_epa', 'adj_def_epa'], maxLookback: 2025, league: 'nfl' },
 };
 
-// player mode ('chart-builder-players'): every qualified cfb 2026 passer/rusher/receiver and every team's colours
-const PLAYERS = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/chart-players-cfb-2026.json.gz', import.meta.url))).toString());
-const feed: { calls: any[]; ranked: any[]; colors: number } = { calls: [], ranked: [], colors: 0 };
+// player mode ('chart-builder-players'): every qualified passer/rusher/receiver and every team's colours,
+// cfb 2026 and nfl 2025 (whose player ids are GSIS strings, not ESPN numbers)
+const gz = (name: string) => JSON.parse(gunzipSync(readFileSync(new URL(`./fixtures/${name}`, import.meta.url))).toString());
+const PLAYERS_BY: Record<string, any> = { cfb: gz('chart-players-cfb-2026.json.gz'), nfl: gz('chart-players-nfl-2025.json.gz') };
+const PLAYERS = PLAYERS_BY.cfb;
+const feed: { calls: any[]; ranked: any[]; colors: number; colorLeagues: string[] } = { calls: [], ranked: [], colors: 0, colorLeagues: [] };
 vi.mock('../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../src/resources/sdv')>()),
     retrieveTeamSummaries: async (req: any) => {
@@ -37,11 +39,12 @@ vi.mock('../src/resources/sdv', async (orig) => ({
     },
     retrieveRankedRows: async (req: any) => {
         feed.ranked.push(req);
-        return PLAYERS[req.table];
+        return PLAYERS_BY[req.league ?? 'cfb'][req.table];
     },
-    retrieveTeamColors: async () => {
+    retrieveTeamColors: async (league = 'cfb') => {
         feed.colors += 1;
-        return Object.fromEntries(PLAYERS.team_info.map((t: any) => [String(t.team_id), { color: t.color, alt_color: t.alt_color }]));
+        feed.colorLeagues.push(league);
+        return Object.fromEntries(PLAYERS_BY[league].team_info.map((t: any) => [String(t.team_id), { color: t.color, alt_color: t.alt_color }]));
     },
 }));
 
@@ -67,7 +70,7 @@ let container: AstroContainer;
 beforeAll(async () => {
     container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
 });
-beforeEach(() => { feed.calls = []; feed.ranked = []; feed.colors = 0; });
+beforeEach(() => { feed.calls = []; feed.ranked = []; feed.colors = 0; feed.colorLeagues = []; });
 
 /** What pages/{,nfl/}charts/builder.astro do: the loader (with a stub Astro, since the container has
  *  no Workers Caching), then the route component with its result spread in. */
@@ -268,5 +271,73 @@ describe("'chart-builder-players' on: player mode on the real cfb 2026 rows", ()
         expect(rows.match(/<tr>/g)).toHaveLength(kept);
         expect(html).toContain(`${kept} of 729 qualified receivers (the season leaderboards' minimum), at least 60 targets.`);
         expect(html).toMatch(/<canvas[^>]*aria-label="[^"]*\(Filtered\)"/);
+    });
+});
+
+describe("'chart-builder-players' on: player mode on the real nfl 2025 rows", () => {
+    const ON = { flagOverrides: { 'chart-builder-players': true } } as any;
+    const NFL = PLAYERS_BY.nfl;
+    const P = 'season=2025&entity=player&category=receiving';
+    const ids = (name: string) => ['player_id', name, 'team_id', 'pos_team', 'position_group', 'conference', 'fbs_class'];
+
+    test('the fixture is the README\'s capture: 34 passers, 48 rushers, 196 receivers, 32 teams', () => {
+        expect([NFL.passing.length, NFL.rushing.length, NFL.receiving.length, NFL.team_info.length]).toEqual([34, 48, 196, 32]);
+    });
+
+    test('receiving: one ranked nfl read, every qualified receiver, string GSIS ids kept, nfl colours for all 32 teams', async () => {
+        const props = island(await render('nfl', P, ON));
+        expect(feed.calls).toEqual([]);
+        expect(feed.colorLeagues).toEqual(['nfl']);
+        expect(feed.ranked).toEqual([{ table: 'receiving', season: 2025, metrics: ['TEPA', 'EPAplay', 'success'], league: 'nfl', idColumns: [...ids('receiver_player_name'), 'targets'] }]);
+        expect(props).toMatchObject({ league: 'nfl', season: '2025', x: 'EPAplay', y: 'success', mode: 'dots',
+            player: { entity: 'player', category: 'receiving', pos: 'all', min: 0, links: true } });
+        expect(props.points).toHaveLength(196);
+        expect(Object.keys(props.player.colors)).toHaveLength(32);
+        const top = NFL.receiving.find((r: any) => r.TEPA_rank === 1);
+        expect(top.player_id).toMatch(/^00-\d{7}$/);
+        // the dot colours are the nfl team's own, not a cfb team's that shares the small id
+        const info = NFL.team_info.find((t: any) => t.team_id === top.team_id);
+        expect(props.player.colors[String(top.team_id)]).toEqual({ color: info.color, alt_color: info.alt_color });
+        const p = props.points.find((q: any) => q.player_id === top.player_id);
+        expect(p).toMatchObject({ name: top.receiver_player_name, pos: top.position_group, team_id: top.team_id, conference: top.conference,
+            x_rank: top.EPAplay_rank, y_rank: top.success_rank });
+        expect(p.x).toBeCloseTo(top.EPAplay, 4);
+        expect(p.y).toBeCloseTo(top.success, 4);
+        expect(p.vol).toBe(top.targets);
+    });
+
+    test('the island: the positions the rows hold, one /nfl/players/<gsis> link per receiver, the canvas named for them', async () => {
+        const html = await islandMarkup('nfl', P, ON);
+        const pos = html.slice(html.indexOf('<select id="builder-pos"'), html.indexOf('</select>', html.indexOf('<select id="builder-pos"')));
+        expect([...pos.matchAll(/<option value="(\w+)"/g)].map((m) => m[1])).toEqual(['all', 'RB', 'WR', 'TE']);
+        expect(html).toMatch(/<label[^>]*for="builder-min">Min\. targets<\/label>/);
+        expect(html).toContain('196 of 196 qualified receivers');
+        const rows = html.slice(html.indexOf('<tbody>'), html.indexOf('</tbody>'));
+        expect(rows.match(/<tr>/g)).toHaveLength(196);
+        expect(rows.match(/<a href="\/nfl\/players\/00-\d{7}\?season=2025"/g)).toHaveLength(196);
+        const top = NFL.receiving.find((r: any) => r.EPAplay_rank === 1);
+        expect(rows).toContain(`<a href="/nfl/players/${top.player_id}?season=2025"`);
+        expect(html).toMatch(/<canvas[^>]*aria-label="[^"]*: Receiving \(2025\)"/);
+    });
+
+    test('?pos and ?min filter the nfl table on load', async () => {
+        const html = await islandMarkup('nfl', `${P}&pos=TE&min=60`, ON);
+        // counted straight from the rows, not through the island's own filter
+        const kept = NFL.receiving.filter((r: any) => r.position_group === 'TE' && r.targets >= 60).length;
+        expect(kept).toBeGreaterThan(5);
+        expect(kept).toBeLessThan(48);
+        const rows = html.slice(html.indexOf('<tbody>'), html.indexOf('</tbody>'));
+        expect(rows.match(/<tr>/g)).toHaveLength(kept);
+        expect(html).toContain(`${kept} of 196 qualified receivers (the season leaderboards' minimum), at least 60 targets.`);
+    });
+
+    test.each([
+        ['passing (the default)', '', 'passing', 'passer_player_name', 'dropbacks', 34, 'passers'],
+        ['rushing', '&category=rushing', 'rushing', 'rusher_player_name', 'plays', 48, 'rushers'],
+    ] as const)('%s: every qualified nfl player, read with its volume column', async (_, q, table, name, vol, n, noun) => {
+        const html = await islandMarkup('nfl', `season=2025&entity=player${q}`, ON);
+        expect(feed.ranked).toEqual([{ table, season: 2025, metrics: ['TEPA', 'EPAplay', 'success'], league: 'nfl', idColumns: [...ids(name), vol] }]);
+        expect(html).toContain(`${n} of ${n} qualified ${noun}`);
+        expect(html).toMatch(/<label[^>]*for="builder-min">Min\. \w+<\/label>/);
     });
 });
