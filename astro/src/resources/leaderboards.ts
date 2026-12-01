@@ -23,6 +23,9 @@ const TTL = 6 * 60 * 60;
 
 /** Most rows a board reads. A college season has ~4,000 rated players and ~365 teams; the impact and lineup reads keep the most-used. */
 export const BOARD_CAP = 500;
+/** A class board's read (ACC-2026-0118): the whole pool over the board's floor, so a class's leaders are never a cut of the
+ *  most-used 500 (a college season has ~4,000 players over the impact floor and ~1,900 over the POE floor). */
+export const CLASS_CAP = 10_000;
 const TEAM_CAP = '400';
 /** A college season's ncaa_rapm rows over the lineup floor (4,048 in 2025-26 at 100): the lineup board's names. */
 const NAME_CAP = '6000';
@@ -91,28 +94,28 @@ async function retrieveSeasonVsCurrent(league: BasketballLeague, s: string, q: R
     return { rows: joined, names: new Map(), asOf };
 }
 
-export async function retrieveBoard(league: BasketballLeague, season: number, board: Board, group: TeamGroup, unit: UnitSize, impact: ImpactView = 'measures'): Promise<BoardReads> {
+export async function retrieveBoard(league: BasketballLeague, season: number, board: Board, group: TeamGroup, unit: UnitSize, impact: ImpactView = 'measures', cap = BOARD_CAP): Promise<BoardReads> {
     const s = String(season);
     const spec = boardSpec(board, league, group, impact);
     if (board === 'value') {
         // the season schema's player_war (sdv-db #202): the regular season for the pros; strict, so a 404 before its
         // backfill is the board's "unavailable" line, never an empty board
         const select = `${selectFor(spec, VALUE_IDENTITY, false)},${VALUE_RANKS.join(',')}`;
-        const rows = await retrieveRowsFrom<BoardRow>(leagueSource(league), 'player_war', { season: s, poss__gte: String(IMPACT_FLOOR[league]), order: '-poss', select, limit: String(BOARD_CAP) }, TTL, true, NBA_READ_TIMEOUT_MS);
+        const rows = await retrieveRowsFrom<BoardRow>(leagueSource(league), 'player_war', { season: s, poss__gte: String(IMPACT_FLOOR[league]), order: '-poss', select, limit: String(cap) }, TTL, true, NBA_READ_TIMEOUT_MS);
         return { rows, names: new Map() };
     }
     if (board === 'poe') {
         // shot_quality_season's player rows (one per player and team), named from the season players: the same person id
         // (stats.nba.com's for the pros, ESPN's in college) the player pages use
         const [rows, names] = await Promise.all([
-            retrieveRowsFrom<BoardRow>(leagueSource(league), 'shot_quality_season', { season: s, level: 'player', attempts__gte: String(POE_FLOOR[league]), order: '-attempts', select: selectFor(spec, POE_IDENTITY, false), limit: String(BOARD_CAP) }, TTL, true, NBA_READ_TIMEOUT_MS),
+            retrieveRowsFrom<BoardRow>(leagueSource(league), 'shot_quality_season', { season: s, level: 'player', attempts__gte: String(POE_FLOOR[league]), order: '-attempts', select: selectFor(spec, POE_IDENTITY, false), limit: String(cap) }, TTL, true, NBA_READ_TIMEOUT_MS),
             retrieveSeasonPlayerRows(season, league).then((ps) => ps.map((p) => [String(p.person_id), p.player_name] as const)),
         ]);
         return { rows, names: new Map(names) };
     }
     const pro = PRO_LEAGUES.includes(league);
     if (board === 'impact') {
-        const q = { season: s, off_poss__gte: String(IMPACT_FLOOR[league]), order: '-off_poss', limit: String(BOARD_CAP) };
+        const q = { season: s, off_poss__gte: String(IMPACT_FLOOR[league]), order: '-off_poss', limit: String(cap) };
         if (impact === 'current' && impactViewsFor(league).includes('current')) return retrieveSeasonVsCurrent(league, s, q);
         const rows = pro
             ? await retrieveRowsFrom<BoardRow>(BASKETBALL[league].gamesSource, 'player_impact', { ...q, season_type: 'Regular Season', select: selectFor(spec, PRO_IMPACT_IDENTITY, false) }, TTL, true)

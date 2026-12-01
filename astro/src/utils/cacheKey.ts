@@ -19,6 +19,8 @@ export const CACHE_KEY_PARAMS: ReadonlySet<string> = new Set([
     'sort', 'dir', 'mode', 'board', 'basis', 'unit', 'impact', 'qualified', 'min', 'lsort', 'ldir',
     // the CFB season leaderboards' Power / Group filter (utils/conferenceFilter.ts; `conference` is above)
     'tier',
+    // the college player boards' class filter (utils/classFilter.ts)
+    'class',
     // the CFB player boards' week mode (TFD-1, resources/weeklyLeaders.ts)
     'week',
     // the coach Situations board's opt-out of its early-season fallback to the last season (routes/leaderboards.ts)
