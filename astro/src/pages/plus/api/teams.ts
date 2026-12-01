@@ -31,5 +31,11 @@ export const PUT: APIRoute = async ({ request, locals }) => {
     try { body = JSON.parse(text); } catch {
         return Response.json({ ok: false, error: 'not JSON' }, { status: 400, headers: NO_STORE });
     }
-    return Response.json({ ok: true, teams: await writeSavedTeams(locals.plus.email, body) }, { headers: NO_STORE });
+    try {
+        return Response.json({ ok: true, teams: await writeSavedTeams(locals.plus.email, body) }, { headers: NO_STORE });
+    } catch (e) {
+        // KV takes one write per key per second: a burst of saves gets a retryable answer, not a 500
+        console.error(`plus teams write: ${e}`);
+        return Response.json({ ok: false, error: 'try again' }, { status: 503, headers: NO_STORE });
+    }
 };

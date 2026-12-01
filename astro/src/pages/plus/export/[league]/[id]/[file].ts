@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { retrieveProcessedGame } from '../../../../../resources/python';
 import { isFeatureEnabled } from '../../../../../utils/features';
 import { gameSource } from '../../../../../utils/sourceOverride';
+import { claimExport, PLUS_EXPORTS_PER_DAY } from '../../../../../resources/plus';
 import { boxCsv, exportFilename, isExportFile, isExportLeague, isGameId, playsCsv } from '../../../../../utils/plus';
 
 export const prerender = false;
@@ -15,6 +16,9 @@ export const GET: APIRoute = async ({ params, locals }) => {
     const { league, id, file } = params;
     if (!isExportLeague(league) || !isGameId(id) || !isExportFile(file)) {
         return new Response('Not found', { status: 404, headers });
+    }
+    if (!(await claimExport(locals.plus.email))) {
+        return new Response(`Download limit reached for today (${PLUS_EXPORTS_PER_DAY} files). It resets at midnight UTC.`, { status: 429, headers });
     }
     let game;
     try {

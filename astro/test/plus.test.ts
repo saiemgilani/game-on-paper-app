@@ -46,7 +46,7 @@ import { mintPreviewCookie, PREVIEW_COOKIE } from '../src/utils/preview';
 import { activeEntitlement, activeStoredEntitlement, hasPlus, mintProCookie, PRO_COOKIE } from '../src/utils/pro';
 import { csvCell, toCsv } from '../src/utils/csv';
 import { BOX_CSV_COLUMNS, boxCsv, parseSavedTeams, PLAYS_CSV_COLUMNS, playsCsv, plusPaymentLinks, SAVED_TEAMS_MAX } from '../src/utils/plus';
-import { readSavedTeams, writeSavedTeams } from '../src/resources/plus';
+import { claimExport, PLUS_EXPORTS_PER_DAY, readSavedTeams, writeSavedTeams } from '../src/resources/plus';
 import { retrieveProcessedGame } from '../src/resources/python';
 import { applyFilters, parseFilters, toDecision, totals, type FourthDownRow } from '../src/utils/fourthDownHistory';
 
@@ -240,6 +240,16 @@ describe('CSV', () => {
             expect((await call(params)).status, JSON.stringify(params)).toBe(404);
         }
         expect((await call({ league: 'cfb', id: GAME_ID, file: 'plays.csv' }, null)).status).toBe(403);
+        // a daily cap per subscriber, counted before the processor runs; another address has its own
+        const day = new Date('2026-11-28T12:00:00Z');
+        for (let i = 0; i < PLUS_EXPORTS_PER_DAY; i++) expect(await claimExport('heavy@example.com', day)).toBe(true);
+        expect(await claimExport('heavy@example.com', day)).toBe(false);
+        expect(await claimExport('heavy@example.com', new Date('2026-11-29T00:00:01Z'))).toBe(true);
+        expect(await claimExport('other@example.com', day)).toBe(true);
+        await SESSION.put(`plus:dl:fan@example.com:${new Date().toISOString().slice(0, 10)}`, String(PLUS_EXPORTS_PER_DAY));
+        const capped: Response = await call({ league: 'cfb', id: GAME_ID, file: 'plays.csv' });
+        expect(capped.status).toBe(429);
+        expect(capped.headers.get('Cache-Control')).toBe('no-store');
     });
 });
 
