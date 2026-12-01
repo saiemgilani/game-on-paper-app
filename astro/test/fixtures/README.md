@@ -2059,3 +2059,14 @@ Boise State, Auburn (2) and Notre Dame in 2010. `team_summaries` is every FBS te
 differential board's columns (`select=pos_team,team_id,season,conference,division,fbs_class,net_adj_epa,EPAplay_margin,`
 `yardsplay_margin,success_margin` and their `_rank`s). **Used by:** `test/conferenceFilter.render.test.ts`.
 **To regenerate:** the same reads; keep the teams, since the test names their passers.
+
+## `game-401873094-nfl.json.gz`
+A real NFL `ProcessedGame`: the body the Python API serves for `GET /nfl/401873094/process` (Carolina Panthers 38 at
+Tampa Bay Buccaneers 20, 2026 REG week 12, Final; 179 plays). ~4.0 MB raw, ~300 KB gzipped. The game whose Fourth
+Down Decisions panel prompted G19: of its 14 graded fourth downs, 8 of the 11 the panel counts had the bot's pick
+within 1 point of WP of the next-best option.
+
+**Provenance (2026-11-30):** the Flask app in `python/` through its test client (`app.app.test_client()`, telemetry
+off) against ESPN's live summary, on sdv-py `2443d9ffd`. No hand edits.
+
+**Used by:** `test/fourthDownNearTies.render.test.ts` ('decision-near-ties').
