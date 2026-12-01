@@ -5,7 +5,7 @@
  * browser that opened /plus signed in.
  */
 import { beforeEach, describe, expect, test } from 'vitest';
-import { applyMyTeams, cleanIds, initMyTeams, listKey, parseTeamList, PLUS_HINT_KEY, SYNCED_KEY, viewKey } from '../src/utils/myTeams';
+import { applyMyTeams, cleanIds, initMyTeams, listKey, parseTeamList, PLUS_HINT_KEY, syncedKey, viewKey } from '../src/utils/myTeams';
 
 const page = () => {
     document.body.innerHTML = `
@@ -53,7 +53,7 @@ describe('the Plus sync', () => {
     test("the account's list wins once it has one", async () => {
         localStorage.setItem(PLUS_HINT_KEY, '1');
         localStorage.setItem(listKey('cfb'), JSON.stringify(['3']));
-        initMyTeams(document, () => localStorage, async () => Response.json({ ok: true, teams: { cfb: ['1'], nfl: [] } }));
+        initMyTeams(document, () => localStorage, async () => Response.json({ ok: true, teams: { cfb: ['1'], nfl: [] }, set: ['cfb'] }));
         await flush(); await flush();
         expect(JSON.parse(localStorage.getItem(listKey('cfb'))!)).toEqual(['1']);
     });
@@ -63,11 +63,26 @@ describe('the Plus sync', () => {
         localStorage.setItem(listKey('cfb'), JSON.stringify(['3']));
         const puts: unknown[] = [];
         initMyTeams(document, () => localStorage, async (_u, init) => {
-            if (init?.method === 'PUT') { puts.push(JSON.parse(String(init.body))); return Response.json({ ok: true, teams: { cfb: ['3'], nfl: ['12'] } }); }
-            return Response.json({ ok: true, teams: { cfb: [], nfl: ['12'] } });
+            if (init?.method === 'PUT') { puts.push(JSON.parse(String(init.body))); return Response.json({ ok: true, teams: { cfb: ['3'], nfl: ['12'] }, set: ['cfb', 'nfl'] }); }
+            return Response.json({ ok: true, teams: { cfb: [], nfl: ['12'] }, set: ['nfl'] });
         });
         await flush(); await flush(); await flush();
-        expect(puts).toEqual([{ cfb: ['3'], nfl: ['12'] }]);
+        expect(puts).toEqual([{ cfb: ['3'] }]);  // this league only: the NFL list is never re-sent from a stale copy
+    });
+
+    test('a list cleared on another device stays cleared (the league was saved, empty)', async () => {
+        localStorage.setItem(PLUS_HINT_KEY, '1');
+        localStorage.setItem(listKey('cfb'), JSON.stringify(['3']));
+        const methods: string[] = [];
+        initMyTeams(document, () => localStorage, async (_u, init) => {
+            methods.push(init?.method ?? 'GET');
+            return Response.json({ ok: true, teams: { cfb: [], nfl: [] }, set: ['cfb'] });
+        });
+        await flush(); await flush();
+        expect(JSON.parse(localStorage.getItem(listKey('cfb'))!)).toEqual([]);
+        expect(methods).toEqual(['GET']);  // no push of the stale local list
+        expect(localStorage.getItem(syncedKey('cfb'))).not.toBeNull();
+        expect(localStorage.getItem(syncedKey('nfl'))).toBeNull();  // per league
     });
 
     test('a 401 (signed out, lapsed) drops the hint and keeps the local list', async () => {
@@ -81,14 +96,14 @@ describe('the Plus sync', () => {
 
     test('the minute auto-refresh does not re-read the account; a save still reaches it', async () => {
         localStorage.setItem(PLUS_HINT_KEY, '1');
-        localStorage.setItem(SYNCED_KEY, String(Date.now()));
+        localStorage.setItem(syncedKey('cfb'), String(Date.now()));
         const calls: string[] = [];
         document.body.insertAdjacentHTML('beforeend', `<dialog id="my-teams-sheet"><div data-my-teams-grid></div></dialog>`);
         const sheet = document.getElementById('my-teams-sheet') as HTMLDialogElement;
         (sheet as any).showModal = () => {};
         initMyTeams(document, () => localStorage, async (_u, init) => {
             calls.push(init?.method ?? 'GET');
-            return Response.json({ ok: true, teams: { cfb: ['1'], nfl: ['12'] } });
+            return Response.json({ ok: true, teams: { cfb: ['1'], nfl: ['12'] }, set: ['cfb', 'nfl'] });
         });
         await flush();
         expect(calls).toEqual([]);  // synced a moment ago: no read
@@ -106,7 +121,7 @@ describe('the Plus sync', () => {
         sheet.returnValue = 'save';
         sheet.dispatchEvent(new Event('close'));
         await flush(); await flush(); await flush();
-        expect(calls).toEqual(['GET', 'PUT']);  // the save reads the account first, then writes it
+        expect(calls).toEqual(['PUT']);  // a save writes this league only, so it needs no fresh read first
     });
 
     test('the team list attribute: id:abbr pairs, encoded, malformed parts dropped', () => {

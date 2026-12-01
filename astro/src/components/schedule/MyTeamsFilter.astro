@@ -18,11 +18,14 @@ const { league, teams } = Astro.props;
 // (utils/myTeams.ts buildTeamGrid), so the scoreboard's HTML and DOM stay close to today's
 const teamList = teams.map((t) => `${encodeURIComponent(t.id)}:${encodeURIComponent(t.abbr)}`).join(',');
 ---
-<div class="d-flex align-items-center flex-wrap gap-1 mb-2" id="my-teams" data-league={league} data-logo-league={espnLogoLeague(league)} data-teams={teamList} hidden>
+<!-- `hidden` sits on a wrapper: Bootstrap's .d-flex is display:flex !important and would beat it -->
+<div id="my-teams" data-league={league} data-logo-league={espnLogoLeague(league)} data-teams={teamList} hidden>
+<div class="d-flex align-items-center flex-wrap gap-1 mb-2">
     <button type="button" class="btn btn-sm btn-outline-secondary active" data-my-teams-view="all" aria-pressed="true">All games</button>
     <button type="button" class="btn btn-sm btn-outline-secondary" data-my-teams-view="mine" aria-pressed="false"><i class="bi bi-star-fill me-1" aria-hidden="true"></i>My teams</button>
     <button type="button" class="btn btn-sm btn-outline-secondary" data-my-teams-edit aria-haspopup="dialog" aria-controls="my-teams-sheet">Choose teams</button>
     <span class="text-small text-muted ms-1" data-my-teams-note aria-live="polite"></span>
+</div>
 </div>
 <dialog id="my-teams-sheet" class="p-0" aria-labelledby="my-teams-title">
     <form class="modal-content" method="dialog">

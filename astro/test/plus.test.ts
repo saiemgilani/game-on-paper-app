@@ -31,6 +31,17 @@ vi.mock('../src/resources/sdv', async (orig) => ({
     retrieveTeamTendencies: async ({ season }: { season: number }) => (season === 2014 ? [] : [{ pos_team_id: 2, pos_team: 'Auburn' }, { pos_team_id: 333, pos_team: 'Alabama' }]),
     retrieveTeamFourthDowns: async (season: number, team: string) => (season === 2025 && team === '333' ? FOURTH_DOWN_FIXTURE : null),
 }));
+// the export asks the way the game page asks (routes/game.ts retrieveProcessedGameAsPage): ESPN's header, then the processor
+const espn = vi.hoisted(() => ({ comp: null as any }));
+vi.mock('../src/resources/espn', async (orig) => ({
+    ...(await orig<typeof import('../src/resources/espn')>()),
+    retrieveGamePageGuarded: async () => ({ page: espn.comp ? { gamepackageJSON: { header: { competitions: [espn.comp] } } } : null, regressed: false }),
+}));
+const procCalls = vi.hoisted(() => [] as unknown[][]);
+vi.mock('../src/resources/python', async (orig) => {
+    const m = await orig<typeof import('../src/resources/python')>();
+    return { ...m, retrieveProcessedGame: (...a: Parameters<typeof m.retrieveProcessedGame>) => { procCalls.push(a); return m.retrieveProcessedGame(...a); } };
+});
 vi.mock('../src/utils/telemetry', async (orig) => ({
     ...(await orig<typeof import('../src/utils/telemetry')>()),
     wrappedFetch: async (url: string) => {
@@ -45,8 +56,9 @@ import { FLAGS } from '../src/utils/features';
 import { mintPreviewCookie, PREVIEW_COOKIE } from '../src/utils/preview';
 import { activeEntitlement, activeStoredEntitlement, hasPlus, mintProCookie, PRO_COOKIE } from '../src/utils/pro';
 import { csvCell, toCsv } from '../src/utils/csv';
-import { BOX_CSV_COLUMNS, boxCsv, parseSavedTeams, PLAYS_CSV_COLUMNS, playsCsv, plusPaymentLinks, SAVED_TEAMS_MAX } from '../src/utils/plus';
-import { claimExport, PLUS_EXPORTS_PER_DAY, readSavedTeams, writeSavedTeams } from '../src/resources/plus';
+import { BOX_CSV_COLUMNS, boxCsv, parseSavedTeams, PLAYS_CSV_COLUMNS, playsCsv, plusPlans, SAVED_TEAMS_MAX, signInLanding } from '../src/utils/plus';
+import { countExport, exportAllowed, PLUS_EXPORTS_PER_DAY, readSavedState, readSavedTeams, writeSavedTeams } from '../src/resources/plus';
+import { processorRead } from '../src/routes/game';
 import { retrieveProcessedGame } from '../src/resources/python';
 import { applyFilters, parseFilters, toDecision, totals, type FourthDownRow } from '../src/utils/fourthDownHistory';
 
@@ -225,6 +237,20 @@ describe('CSV', () => {
         expect(lines.every((l) => l.split(',')[0] === GAME_ID || l === lines[0])).toBe(true);
     });
 
+    test("the export asks the processor the game page's way: its TTLs and the settled-final copy", async () => {
+        const { GET } = await import('../src/pages/plus/export/[league]/[id]/[file].ts');
+        const plus = { email: 'fan@example.com', ...plusRow() };
+        const old = { date: new Date(Date.now() - 5 * DAY).toISOString(), status: { type: { completed: true, name: 'STATUS_FINAL' } } };
+        espn.comp = old;
+        procCalls.length = 0;
+        try {
+            expect((await (GET as any)({ params: { league: 'cfb', id: GAME_ID, file: 'plays.csv' }, locals: { plus } })).status).toBe(200);
+        } finally { espn.comp = null; }
+        const read = processorRead(old);
+        expect(read).toMatchObject({ notFoundTtl: 600, settled: true });
+        expect(procCalls[0]).toEqual([GAME_ID, read.ttl, 'cfb', undefined, true, 600, true]);
+    });
+
     test('the export route: CSV for a subscriber, 404 for anything outside the list, never cacheable', async () => {
         const { GET } = await import('../src/pages/plus/export/[league]/[id]/[file].ts');
         const viewer = { email: 'fan@example.com', ...plusRow() };
@@ -242,10 +268,21 @@ describe('CSV', () => {
         expect((await call({ league: 'cfb', id: GAME_ID, file: 'plays.csv' }, null)).status).toBe(403);
         // a daily cap per subscriber, counted before the processor runs; another address has its own
         const day = new Date('2026-11-28T12:00:00Z');
-        for (let i = 0; i < PLUS_EXPORTS_PER_DAY; i++) expect(await claimExport('heavy@example.com', day)).toBe(true);
-        expect(await claimExport('heavy@example.com', day)).toBe(false);
-        expect(await claimExport('heavy@example.com', new Date('2026-11-29T00:00:01Z'))).toBe(true);
-        expect(await claimExport('other@example.com', day)).toBe(true);
+        for (let i = 0; i < PLUS_EXPORTS_PER_DAY; i++) { expect(await exportAllowed('heavy@example.com', day)).toBe(true); await countExport('heavy@example.com', day); }
+        expect(await exportAllowed('heavy@example.com', day)).toBe(false);
+        expect(await exportAllowed('heavy@example.com', new Date('2026-11-29T00:00:01Z'))).toBe(true);
+        expect(await exportAllowed('other@example.com', day)).toBe(true);
+        // only a built file is counted: a game that is not there costs nothing
+        const today = `plus:dl:fan@example.com:${new Date().toISOString().slice(0, 10)}`;
+        await SESSION.delete(today);
+        expect((await call({ league: 'cfb', id: GAME_ID, file: 'secret.csv' })).status).toBe(404);
+        expect(await SESSION.get(today)).toBeNull();
+        expect((await call({ league: 'cfb', id: GAME_ID, file: 'plays.csv' })).status).toBe(200);
+        expect(await SESSION.get(today)).toBe('1');
+        // KV refusing the count (one write per key per second) never fails a built file
+        const put = SESSION.put.bind(SESSION);
+        (SESSION as any).put = async (k: string, ...r: any[]) => { if (k.startsWith('plus:dl:')) throw new Error('429 Too Many Requests'); return (put as any)(k, ...r); };
+        try { expect((await call({ league: 'cfb', id: GAME_ID, file: 'box.csv' })).status).toBe(200); } finally { (SESSION as any).put = put; }
         await SESSION.put(`plus:dl:fan@example.com:${new Date().toISOString().slice(0, 10)}`, String(PLUS_EXPORTS_PER_DAY));
         const capped: Response = await call({ league: 'cfb', id: GAME_ID, file: 'plays.csv' });
         expect(capped.status).toBe(429);
@@ -277,7 +314,11 @@ describe('saved teams', () => {
         const json = { 'content-type': 'application/json', origin: 'https://gameonpaper.com' };
         const saved = await put(JSON.stringify({ cfb: ['333', 'bad'], nfl: ['12'] }), json);
         expect(saved.status).toBe(200);
-        expect((await saved.json()).teams).toEqual({ cfb: ['333'], nfl: ['12'] });
+        expect(await saved.json()).toMatchObject({ teams: { cfb: ['333'], nfl: ['12'] }, set: ['cfb', 'nfl'] });
+        // one league at a time: a college save never touches the NFL list another device saved
+        expect((await (await put(JSON.stringify({ cfb: ['57'] }), json)).json()).teams).toEqual({ cfb: ['57'], nfl: ['12'] });
+        expect((await (await put(JSON.stringify({ cfb: ['333'] }), json)).json()).teams).toEqual({ cfb: ['333'], nfl: ['12'] });
+        expect((await put('{}', { ...json, 'content-length': '999999' })).status).toBe(413);
         expect((await (await (GET as any)({ locals: { plus } })).json()).teams).toEqual({ cfb: ['333'], nfl: ['12'] });
         expect((await put('{}', { ...json, origin: 'https://evil.example' })).status).toBe(403);
         expect((await put('{}', { 'content-type': 'application/json' })).status).toBe(403);
@@ -352,11 +393,40 @@ describe('pages', () => {
         expect(plusOnly).not.toContain('href="/pro"');
     }, 60_000);
 
-    test('Payment Links come from env only when they are https', () => {
-        const env: Record<string, string> = { PLUS_LINK_MONTHLY: 'https://buy.example/m', PLUS_LINK_ANNUAL: 'javascript:alert(1)' };
-        expect(plusPaymentLinks((k) => env[k])).toEqual({ monthly: 'https://buy.example/m', annual: null });
-        expect(plusPaymentLinks(() => undefined)).toEqual({ monthly: null, annual: null });
+    test('a plan sells only with both a price and an https Payment Link in env', () => {
+        const plans = (env: Record<string, string>) => plusPlans((k) => env[k]);
+        expect(plans({})).toEqual({ monthly: { price: null, href: null }, annual: { price: null, href: null } });
+        // a link without a price never shows: no "Price to come" beside a live Subscribe button
+        expect(plans({ PLUS_LINK_MONTHLY: 'https://buy.example/m' }).monthly).toEqual({ price: null, href: null });
+        expect(plans({ PLUS_PRICE_MONTHLY: '$4/mo', PLUS_LINK_MONTHLY: 'https://buy.example/m' }).monthly).toEqual({ price: '$4/mo', href: 'https://buy.example/m' });
+        expect(plans({ PLUS_PRICE_ANNUAL: '$29/yr', PLUS_LINK_ANNUAL: 'javascript:alert(1)' }).annual).toEqual({ price: '$29/yr', href: null });
     });
+
+    test('sign-in lands where the viewer can go', () => {
+        expect(signInLanding('pro', true, false)).toBe('/pro');        // flag off: as before
+        expect(signInLanding('plus', true, true)).toBe('/plus');       // Plus only
+        expect(signInLanding('analyst', true, true)).toBe('/pro');     // Pro, 'pro' on
+        expect(signInLanding('analyst', false, true)).toBe('/plus');   // Pro, 'pro' off: /pro is the 404
+    });
+
+    test('the admin form stores a Plus row as tier and expiry only', async () => {
+        const { POST } = await import('../src/pages/admin/api/pro-entitlement.ts');
+        const form = new FormData();
+        for (const [k, v] of [['email', 'new@example.com'], ['tier', 'plus'], ['expires', '2027-01-31'], ['team', 'Somewhere'], ['addons', 'portal'], ['action', 'save']]) form.append(k, v);
+        const res: Response = await (POST as any)({ request: new Request('https://gameonpaper.com/admin/api/pro-entitlement', { method: 'POST', body: form }), locals: { preview: true, adminAuthed: true } });
+        expect(res.status).toBe(303);
+        expect(JSON.parse((await SESSION.get('pro:ent:new@example.com')) as string)).toEqual({ tier: 'plus', expires: '2027-01-31T23:59:59Z' });
+    });
+
+    test('the My teams bar hides with a wrapper (no display utility on the hidden element)', async () => {
+        const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
+        const { default: Bar } = await import('../src/components/schedule/MyTeamsFilter.astro');
+        const html = await container.renderToString(Bar, { props: { league: 'cfb', teams: [{ id: '1', abbr: 'A&M' }] } });
+        const open = html.match(/<div id="my-teams"[^>]*>/)![0];
+        expect(open).toContain('hidden');
+        expect(open).not.toMatch(/class=/);
+        expect(open).toContain('data-teams="1:A%26M"');
+    }, 60_000);
 
     test('the subscriber page names the plan and refuses to render without locals.plus', async () => {
         const html = await render('../src/pages/plus/index.astro', '/plus', { preview: true, plus: { email: 'fan@example.com', ...plusRow() } });
@@ -387,7 +457,8 @@ describe('pages', () => {
         expect(rows[0]).toContain('4.0%');
         expect(rows[0]).toContain('href="/game/401"');
         const sorted = await render('../src/pages/plus/fourth-downs.astro', '/plus/fourth-downs?season=2025&team=333&verdict=agree', { preview: true, plus });
-        expect(sorted).toContain('1 decision: 1 agreed');
+        expect(sorted).toContain('1 decision, all agreed with the bot.');
+        expect(sorted).not.toContain('left 0.0 points');
         // an unknown team is no read, and a failed read says so
         expect(await render('../src/pages/plus/fourth-downs.astro', '/plus/fourth-downs?season=2025&team=999', { preview: true, plus })).toContain('Pick a team');
         expect(await render('../src/pages/plus/fourth-downs.astro', '/plus/fourth-downs?season=2024&team=333', { preview: true, plus })).toContain('could not be loaded');

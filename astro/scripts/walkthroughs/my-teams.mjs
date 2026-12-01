@@ -2,7 +2,8 @@
 // save, check the filter hides every game without one, then switch back to All games.
 export default async (page, base) => {
   await page.goto(base + '/', { waitUntil: 'networkidle', timeout: 90_000 });
-  await page.waitForSelector('#my-teams:not([hidden])', { timeout: 20_000 });
+  // real visibility, not the attribute: a display utility on the hidden element once kept it on screen
+  await page.waitForSelector('#my-teams', { state: 'visible', timeout: 20_000 });
   await page.click('[data-my-teams-edit]');
   await page.waitForSelector('#my-teams-sheet[open]');
   const boxes = page.locator('#my-teams-sheet [data-my-team]');
@@ -12,7 +13,8 @@ export default async (page, base) => {
   await page.waitForTimeout(600);
   await page.click('#my-teams-sheet button[value="save"]');
   await page.waitForTimeout(800);
-  const shown = await page.locator('.row [data-team-ids]:not([hidden])').evaluateAll((els) => els.map((e) => e.getAttribute('data-team-ids')));
+  // what is on screen, not what lacks the attribute
+  const shown = await page.locator('.row [data-team-ids]').evaluateAll((els) => els.filter((e) => e.checkVisibility()).map((e) => e.getAttribute('data-team-ids')));
   if (!shown.length || shown.some((ids) => !ids.split(',').some((id) => picked.includes(id)))) {
     throw new Error(`the filter kept a game without a starred team: ${shown.join(' ')}`);
   }

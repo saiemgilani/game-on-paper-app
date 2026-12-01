@@ -104,6 +104,8 @@ const selects: [string, string, Record<string, string>, string | undefined][] = 
             <p id="fourth-down-totals">
                 {sum.decisions === 0
                     ? 'No graded fourth downs match.'
+                    : sum.agreed === sum.decisions
+                    ? `${sum.decisions} ${sum.decisions === 1 ? 'decision' : 'decisions'}, all agreed with the bot.`
                     : `${sum.decisions} ${sum.decisions === 1 ? 'decision' : 'decisions'}: ${sum.agreed} agreed with the bot (${roundNumber(sum.agreed / sum.decisions * 100, 1, 0)}%), and the rest left ${roundNumber(sum.wpLeft, 1, 1)} points of win probability on the field.`}
             </p>
         )}

@@ -9,8 +9,8 @@ export const listKey = (league: string) => `gop:myteams:${league}`;
 export const viewKey = (league: string) => `gop:myteams:view:${league}`;
 const TEAMS_API = '/plus/api/teams';
 const MAX = 40;
-/** When this browser last read the account's list; reads are at most every SYNC_EVERY_MS. */
-export const SYNCED_KEY = 'gop:myteams:synced';
+/** When this browser last read the account's list for a league; reads are at most every SYNC_EVERY_MS. */
+export const syncedKey = (league: string) => `gop:myteams:synced:${league}`;
 export const SYNC_EVERY_MS = 5 * 60_000;
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
@@ -91,15 +91,19 @@ export function buildTeamGrid(doc: Document, root: HTMLElement, sheet: HTMLEleme
         img.src = `https://a.espncdn.com/i/teamlogos/${logoLeague}/500/${id}.png`;
         const name = doc.createElement('span');
         name.textContent = abbr;
-        label.append(box, img, name);
-        grid.append(label);
+        // `as any`: the Workers types' Element.append (HTMLRewriter's) shadows the DOM one under astro check
+        (label as any).append(box, img, name);
+        (grid as any).append(label);
     }
 }
 
-/** The API's `teams` object, or null for any other body. */
-async function teamsOf(res: Response): Promise<Record<string, unknown> | null> {
-    const body = (await res.json().catch(() => null)) as { teams?: unknown } | null;
-    return body && body.teams && typeof body.teams === 'object' ? body.teams as Record<string, unknown> : null;
+/** The API's `{teams, set}`; an unexpected body reads as an account with nothing saved. */
+async function stateOf(res: Response): Promise<{ teams: Record<string, unknown>; set: string[] }> {
+    const body: unknown = await res.json().catch(() => null);
+    const b = (body && typeof body === 'object' ? body : {}) as { teams?: unknown; set?: unknown };
+    const teams = b.teams && typeof b.teams === 'object' ? b.teams as Record<string, unknown> : {};
+    const set = Array.isArray(b.set) ? b.set.map(String) : [];
+    return { teams, set };
 }
 
 export function initMyTeams(doc: Document, getStore: () => Store | null, fetchFn: Fetch): void {
@@ -110,7 +114,8 @@ export function initMyTeams(doc: Document, getStore: () => Store | null, fetchFn
     const store = safeStore(getStore);
     let mine = new Set(readList(store, league));
     let view: 'all' | 'mine' = (() => { try { return store?.getItem(viewKey(league)) === 'mine' ? 'mine' : 'all'; } catch { return 'all'; } })();
-    let remote: Record<string, unknown> | null = null;
+    /** the account's state as last read: its lists and the leagues ever saved */
+    let remote: { teams: Record<string, unknown>; set: string[] } | null = null;
     const note = root.querySelector<HTMLElement>('[data-my-teams-note]');
 
     const render = () => {
@@ -133,22 +138,22 @@ export function initMyTeams(doc: Document, getStore: () => Store | null, fetchFn
         const res = await fetchFn(TEAMS_API, { credentials: 'same-origin' });
         if (res.status === 401) { remote = null; write(store, PLUS_HINT_KEY, null); return false; }
         if (!res.ok) return false;
-        remote = (await teamsOf(res)) ?? {};
-        write(store, SYNCED_KEY, String(Date.now()));
+        remote = await stateOf(res);
+        write(store, syncedKey(league), String(Date.now()));
         return true;
     };
 
     const push = async () => {
         if (!hinted()) return;
         try {
-            if (!remote && !(await fetchRemote())) return;
+            // only this league is sent: the server keeps the other league's list, whatever this page last saw of it
             const res = await fetchFn(TEAMS_API, {
                 method: 'PUT', credentials: 'same-origin',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ ...remote, [league]: [...mine] }),
+                body: JSON.stringify({ [league]: [...mine] }),
             });
             if (res.status === 401) { remote = null; write(store, PLUS_HINT_KEY, null); return; }
-            if (res.ok) remote = (await teamsOf(res)) ?? remote;
+            if (res.ok) remote = await stateOf(res);
         } catch { /* offline: the local list stands and the next save retries */ }
     };
 
@@ -156,14 +161,14 @@ export function initMyTeams(doc: Document, getStore: () => Store | null, fetchFn
         if (!hinted()) return;
         // the scoreboard reloads itself every minute during live games: read the account at most every few minutes
         let last = 0;
-        try { last = Number(store?.getItem(SYNCED_KEY) ?? 0); } catch { /* no storage: no hint either */ }
+        try { last = Number(store?.getItem(syncedKey(league)) ?? 0); } catch { /* no storage: no hint either */ }
         if (Date.now() - last < SYNC_EVERY_MS) return;
         try {
-            if (!(await fetchRemote())) return;
-            const saved = cleanIds(remote![league]);
-            if (saved.length) {
-                // the account's list wins once it has one, so a removal on another device sticks
-                mine = new Set(saved);
+            if (!(await fetchRemote()) || !remote) return;
+            if (remote.set.includes(league)) {
+                // the account's list wins once this league was ever saved, an empty one included, so a removal or a
+                // clear on another device sticks
+                mine = new Set(cleanIds(remote.teams[league]));
                 write(store, listKey(league), JSON.stringify([...mine]));
                 render();
             } else if (mine.size) {

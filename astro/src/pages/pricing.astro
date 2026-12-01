@@ -14,16 +14,16 @@
  * reason as the methodology page.
  *
  * 'gop-plus' adds the Game on Paper Plus card (#plus) at the top and opens this page even while 'pro' is
- * off, in which case only the Plus card renders. Plus's Stripe Payment Links come from env
- * (PLUS_LINK_MONTHLY, PLUS_LINK_ANNUAL, utils/plus.ts plusPaymentLinks); unset, the card says
- * "Coming soon". The price is a placeholder until the owner sets one.
+ * off, in which case only the Plus card renders. Each Plus plan sells only with both a price and a Stripe Payment
+ * Link in env (PLUS_PRICE_MONTHLY + PLUS_LINK_MONTHLY, PLUS_PRICE_ANNUAL + PLUS_LINK_ANNUAL; utils/plus.ts plusPlans).
+ * No price: "Price to come"; no price or no link: "Coming soon" and no button.
  */
 import { getSecret } from 'astro:env/server';
 import GenericPage from '../layouts/GenericPage.astro';
 import { isEmail, normalizeEmail } from '../utils/pro';
 import { sendEmail } from '../resources/pro';
 import { isFeatureEnabled } from '../utils/features';
-import { plusPaymentLinks } from '../utils/plus';
+import { plusPlans } from '../utils/plus';
 
 const link = (name: string) => {
     const v = getSecret(name);
@@ -52,7 +52,7 @@ const extras = [
 const requestable = [...invoiced, ...extras].map((t) => t.tier).concat('Consulting');
 const proOn = isFeatureEnabled('pro', Astro.locals);
 const plusOn = isFeatureEnabled('gop-plus', Astro.locals);
-const plusLinks = plusOn ? plusPaymentLinks(getSecret) : { monthly: null, annual: null };
+const plusPlan = plusOn ? plusPlans(getSecret) : null;
 
 let sent: 'no' | 'ok' | 'invalid' | 'failed' = 'no';
 if (proOn && Astro.request.method === 'POST') {
@@ -97,10 +97,12 @@ if (proOn && Astro.request.method === 'POST') {
                 <tbody>
                     <tr>
                         <td class="text-left" colspan="1"><strong>Plus</strong><br /><span class="text-muted text-small">Fans, writers and students</span></td>
-                        <td class="text-left" colspan="1">CSV export of the play-by-play and box score from any college or NFL game page, saved teams on the scoreboard, and the searchable fourth-down decision history. Every Pro plan includes Plus.</td>
-                        {[plusLinks.monthly, plusLinks.annual].map((href) => (
+                        <td class="text-left" colspan="1">CSV export of the play-by-play and box score from any college or NFL game page, saved teams on the scoreboard, and the searchable college football fourth-down decision history. Every Pro plan includes Plus.</td>
+                        {(plusPlan ? [plusPlan.monthly, plusPlan.annual] : []).map(({ price, href }) => (
                             <td class="text-center" colspan="1">
-                                <span class="numeral text-muted" data-price-placeholder>Price to come</span><br />
+                                {price
+                                    ? <span class="numeral">{price}</span>
+                                    : <span class="numeral text-muted" data-price-placeholder>Price to come</span>}<br />
                                 {href
                                     ? <a class="btn btn-sm btn-outline-secondary" href={href}>Subscribe</a>
                                     : <span class="text-small text-muted">Coming soon</span>}

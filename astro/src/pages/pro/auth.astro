@@ -18,7 +18,8 @@ import { getSecret } from 'astro:env/server';
 import GenericPage from '../../layouts/GenericPage.astro';
 import ProNav from '../../components/pro/ProNav.astro';
 import { readCookie, sessionCookie } from '../../utils/preview';
-import { mintProCookie, PLUS_TIER, PRO_AUTH_NONCE_COOKIE, PRO_COOKIE, PRO_COOKIE_TTL_S, PRO_TOKEN_TTL_S } from '../../utils/pro';
+import { signInLanding } from '../../utils/plus';
+import { mintProCookie, PRO_AUTH_NONCE_COOKIE, PRO_COOKIE, PRO_COOKIE_TTL_S, PRO_TOKEN_TTL_S } from '../../utils/pro';
 import { readStoredEntitlement, redeemLoginToken } from '../../resources/pro';
 import { isFeatureEnabled } from '../../utils/features';
 
@@ -31,9 +32,10 @@ if (Astro.request.method === 'POST') {
     if (!email || !secret) {
         return new Response(null, { status: 303, headers: { Location: '/pro/login?err=1', 'Cache-Control': 'no-store' } });
     }
-    // 'gop-plus': a Plus-only subscriber lands on /plus, since /pro would send them to /pricing
-    const landing = isFeatureEnabled('gop-plus', Astro.locals) && (await readStoredEntitlement(email))?.tier === PLUS_TIER
-        ? '/plus' : '/pro';
+    // 'gop-plus': a Plus-only subscriber lands on /plus (/pro would send them to /pricing), and so does everyone while
+    // 'pro' is off (its pages are the 404). Off: /pro, as before.
+    const plusOn = isFeatureEnabled('gop-plus', Astro.locals);
+    const landing = signInLanding(plusOn ? (await readStoredEntitlement(email))?.tier : undefined, isFeatureEnabled('pro', Astro.locals), plusOn);
     return new Response(null, {
         status: 303,
         headers: {

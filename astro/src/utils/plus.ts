@@ -57,16 +57,20 @@ export function plusExportHref(league: League, gameId: string | number, file: Pl
     return `/plus/export/${league}/${gameId}/${file}`;
 }
 
+export interface PlusPlan { price: string | null; href: string | null }
+
 /**
- * Stripe Payment Links for Plus, from env (`PLUS_LINK_MONTHLY`, `PLUS_LINK_ANNUAL`). Unset, or anything
- * but an https URL, is null, and the pricing card says "Coming soon" instead of a button.
+ * Plus's two plans from env: a price (`PLUS_PRICE_MONTHLY`, `PLUS_PRICE_ANNUAL`, the text the card shows, e.g. "$4/mo")
+ * and a Stripe Payment Link (`PLUS_LINK_MONTHLY`, `PLUS_LINK_ANNUAL`, https only). A plan sells only when it has both:
+ * `href` is null unless the price is set too, so the card never shows "Price to come" beside a live Subscribe button.
  */
-export function plusPaymentLinks(get: (name: string) => string | undefined): { monthly: string | null; annual: string | null } {
-    const link = (name: string) => {
-        const v = get(name);
-        return v && v.startsWith('https://') ? v : null;
+export function plusPlans(get: (name: string) => string | undefined): { monthly: PlusPlan; annual: PlusPlan } {
+    const plan = (term: 'MONTHLY' | 'ANNUAL'): PlusPlan => {
+        const price = (get(`PLUS_PRICE_${term}`) ?? '').trim().slice(0, 40) || null;
+        const link = get(`PLUS_LINK_${term}`);
+        return { price, href: price && link && link.startsWith('https://') ? link : null };
     };
-    return { monthly: link('PLUS_LINK_MONTHLY'), annual: link('PLUS_LINK_ANNUAL') };
+    return { monthly: plan('MONTHLY'), annual: plan('ANNUAL') };
 }
 
 // ---- saved teams ----
@@ -88,6 +92,35 @@ export function parseSavedTeams(raw: unknown): SavedTeams {
         out[lg] = [...new Set(ids)].slice(0, SAVED_TEAMS_MAX);
     }
     return out;
+}
+
+/** The stored lists plus the leagues ever saved: an empty list in `set` is a cleared list, not a missing one. */
+export interface SavedState { teams: SavedTeams; set: SavedTeamLeague[] }
+
+export function parseSavedState(raw: unknown): SavedState {
+    const src = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {};
+    const set = (Array.isArray(src.set) ? src.set : []).filter((l): l is SavedTeamLeague => (SAVED_TEAM_LEAGUES as readonly unknown[]).includes(l));
+    return { teams: parseSavedTeams(raw), set: [...new Set(set)] };
+}
+
+/** The leagues present in `patch` (each cleaned) over `current`; the rest keep their lists. */
+export function mergeSavedTeams(current: SavedState, patch: unknown): SavedState {
+    const src = patch && typeof patch === 'object' ? patch as Record<string, unknown> : {};
+    const cleaned = parseSavedTeams(src);
+    const teams = { ...current.teams };
+    const set = new Set(current.set);
+    for (const lg of SAVED_TEAM_LEAGUES) {
+        if (!Object.hasOwn(src, lg)) continue;
+        teams[lg] = cleaned[lg];
+        set.add(lg);
+    }
+    return { teams, set: SAVED_TEAM_LEAGUES.filter((l) => set.has(l)) };
+}
+
+/** Where a sign-in lands: /plus for a Plus-only row, and for anyone while 'pro' is off (its pages are the 404). */
+export function signInLanding(tier: string | undefined, proOn: boolean, plusOn: boolean): '/pro' | '/plus' {
+    if (!plusOn) return '/pro';
+    return tier === 'plus' || !proOn ? '/plus' : '/pro';
 }
 
 // ---- CSV exports ----
