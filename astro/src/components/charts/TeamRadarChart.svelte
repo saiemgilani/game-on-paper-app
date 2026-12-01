@@ -97,10 +97,10 @@ function onChangeValue(e: Event) {
     {/if}
     <div class="row mb-3" id="radar_container">
         <div class="col-lg-6 col-xs-12 mb-xs-3">
-            <canvas id="offensive-canvas" style="display: block; box-sizing: border-box; height: 200px; width: 200px;" width="400px" height="400px"></canvas>
+            <canvas id="offensive-canvas" style="display: block; box-sizing: border-box; width: 100%; height: auto; aspect-ratio: 1 / 1;" width="400px" height="400px"></canvas>
         </div>
         <div class="col-lg-6 col-xs-12 mb-xs-3">
-            <canvas id="defensive-canvas" style="display: block; box-sizing: border-box; height: 200px; width: 200px;" width="400px" height="400px"></canvas>
+            <canvas id="defensive-canvas" style="display: block; box-sizing: border-box; width: 100%; height: auto; aspect-ratio: 1 / 1;" width="400px" height="400px"></canvas>
         </div>
     </div>
 </div>

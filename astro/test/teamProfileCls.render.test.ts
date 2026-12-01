@@ -1,0 +1,124 @@
+import { readFileSync } from 'node:fs';
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { loadRenderers } from 'astro:container';
+import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
+import { describe, expect, test } from 'vitest';
+
+// Team profile CLS: TeamTrendsChart and TeamRadarChart are client:only, so the server sends only a spinner
+// where the charts land (Lighthouse CLS 0.41 desktop, 0.25-0.48 phones). Each island sits in a slot whose
+// min-height is the island's final height at every breakpoint. Fixtures: real Data API rows
+// (test/fixtures/README.md) -- Texas A&M (cfb 245), Kansas City (nfl 12).
+const CFB = JSON.parse(readFileSync(new URL('./fixtures/team-hub-cfb.json', import.meta.url)).toString());
+const NFL = JSON.parse(readFileSync(new URL('./fixtures/team-hub-nfl.json', import.meta.url)).toString());
+
+async function render(league: 'cfb' | 'nfl', id: string) {
+    const fx = league === 'nfl' ? NFL : CFB;
+    const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
+    const { default: Route } = await import('../src/components/routes/TeamProfileRoute.astro');
+    const props = {
+        league, id,
+        team: { id, location: 'Team', name: 'Name', color: '500000', alternateColor: 'ffffff' },
+        percentiles: [], teamSummaries: structuredClone(fx.team_summaries[id]), seasonBands: false,
+        coachSeasons: fx.coach_tendencies[id],
+    };
+    return container.renderToString(Route, { props, request: new Request(`https://gameonpaper.com/team/${id}`), locals: {} as App.Locals });
+}
+
+// the slot element (its opening tag) directly around the island for `component` (the page's first
+// client:only island is preceded by Astro's one-time `astro:only` bootstrap <script>)
+const slotAround = (html: string, component: string) =>
+    html.match(new RegExp(`<div class="([^"]*team-chart-slot[^"]*)"([^>]*)>\\s*(?:<script>[^<]*</script>)?\\s*<astro-island\\b[^>]*component-url="[^"]*/${component}\\.svelte"`));
+
+// the route's own <style is:global> (global, so the route's markup carries no data-astro-cid attributes),
+// comments dropped, as { media query (or '') -> { selector -> min-height } }
+const src = readFileSync(new URL('../src/components/routes/TeamProfileRoute.astro', import.meta.url), 'utf8');
+const css = src.slice(src.lastIndexOf('<style is:global>')).replace(/\/\*[^]*?\*\//g, '');
+function minHeights() {
+    const out: Record<string, Record<string, string>> = {};
+    const rules = (body: string, at: string) => {
+        for (const m of body.matchAll(/([^{}]+)\{\s*min-height:\s*([^;]+);\s*\}/g)) {
+            for (const sel of m[1].split(',').map(s => s.trim())) (out[at] ??= {})[sel] = m[2].trim();
+        }
+    };
+    let rest = css;
+    for (const m of css.matchAll(/@media ([^{]+)\{((?:[^{}]*\{[^}]*\})*)\s*\}/g)) {
+        rules(m[2], m[1].trim());
+        rest = rest.replace(m[0], '');
+    }
+    rules(rest, '');
+    return out;
+}
+// evaluate one of the calc()s at a viewport width
+const px = (expr: string, vw: number) => Function(`return ${expr.replace(/^calc/, '').replace(/100vw/g, String(vw)).replace(/px/g, '')}`)() as number;
+
+describe('team profile chart slots', () => {
+    test('each client:only chart island is wrapped in a flow-root slot; the radar slot carries the league', async () => {
+        for (const [league, id] of [['cfb', '245'], ['nfl', '12']] as const) {
+            const html = await render(league, id);
+            const trends = slotAround(html, 'TeamTrendsChart');
+            const radar = slotAround(html, 'TeamRadarChart');
+            expect(trends?.[1]).toBe('team-chart-slot team-trends-slot');
+            expect(radar?.[1]).toBe('team-chart-slot team-radar-slot');
+            expect(radar?.[2]).toContain(`data-league="${league}"`);
+            // a scoped <style> would stamp data-astro-cid-* on every element of the route (and break its tests)
+            expect(`${trends?.[2]}${radar?.[2]}`).not.toContain('data-astro-cid');
+        }
+        expect(css).toMatch(/\.team-chart-slot\s*\{\s*display:\s*flow-root;/);
+    });
+
+    test('the reserved min-height is the rendered chart height at every breakpoint', () => {
+        const mh = minHeights();
+        const at = (media: string, sel: string) => mh[media]?.[sel];
+        // fixed-width containers (sm..xxl): header row + 16 + canvas + 16. Trends canvas is 3:2 at the container
+        // width less 48px; the radar's square canvases sit at col-lg-6 width less 24px, stacked below lg.
+        // Island heights measured on /team/194 and /nfl/team/25 (production, Chromium): the slot is within 2px under.
+        const cases: [string, string, number][] = [
+            ['(min-width: 576px)', '.team-trends-slot', 466.9 + 16],
+            ['(min-width: 768px)', '.team-trends-slot', 589.1 + 16],
+            ['(min-width: 992px)', '.team-trends-slot', 697.5 + 16],
+            ['(min-width: 1200px)', '.team-trends-slot', 819.4 + 16], // Lighthouse desktop (1350px)
+            ['(min-width: 1400px)', '.team-trends-slot', 939.4 + 16],
+            ['(min-width: 576px)', '.team-radar-slot', 1154.9 + 16],
+            ['(min-width: 576px)', '.team-radar-slot[data-league="cfb"]', 1175.9 + 16],
+            ['(min-width: 768px)', '.team-radar-slot', 1517.1 + 16],
+            ['(min-width: 768px)', '.team-radar-slot[data-league="cfb"]', 1517.1 + 16],
+            ['(min-width: 992px)', '.team-radar-slot', 545.5 + 16],
+            ['(min-width: 992px)', '.team-radar-slot[data-league="cfb"]', 566.5 + 16],
+            ['(min-width: 1200px)', '.team-radar-slot', 637.4 + 16],
+            ['(min-width: 1200px)', '.team-radar-slot[data-league="cfb"]', 658.4 + 16],
+            ['(min-width: 1400px)', '.team-radar-slot', 727.4 + 16],
+            ['(min-width: 1400px)', '.team-radar-slot[data-league="cfb"]', 727.4 + 16],
+        ];
+        for (const [media, sel, rendered] of cases) {
+            const v = at(media, sel);
+            expect(v, `${media} ${sel}`).toBeDefined();
+            const reserved = px(v!, 0);
+            expect(reserved, `${media} ${sel}`).toBeLessThanOrEqual(rendered);
+            expect(reserved, `${media} ${sel}`).toBeGreaterThan(rendered - 2);
+        }
+        // xs scales with the viewport: Lighthouse's phone (412px), an iPhone SE-width (375px) and 360px
+        const xs: [number, string, string, number][] = [
+            [412, '', '.team-trends-slot', 378.8 + 16],
+            [412, '', '.team-radar-slot', 896.9 + 16],
+            [412, '', '.team-radar-slot[data-league="cfb"]', 917.3 + 16],
+            [360, '(max-width: 379.98px)', '.team-trends-slot', 397.1 + 16],
+            [360, '', '.team-radar-slot[data-league="cfb"]', 813.7 + 16],
+        ];
+        for (const [vw, media, sel, rendered] of xs) {
+            const reserved = px(at(media, sel)!, vw);
+            expect(reserved, `${vw}px ${sel}`).toBeLessThanOrEqual(rendered);
+            expect(reserved, `${vw}px ${sel}`).toBeGreaterThan(rendered - 2);
+        }
+    });
+
+    test('before Chart.js sizes them, the canvases already take their final aspect ratio', () => {
+        // waitForElement sleeps a tick before the chart exists, so this first box is painted
+        const trends = readFileSync(new URL('../src/components/charts/TrendsChart.svelte', import.meta.url), 'utf8');
+        const radar = readFileSync(new URL('../src/components/charts/TeamRadarChart.svelte', import.meta.url), 'utf8');
+        expect(trends).toMatch(/<canvas id="metric_chart_canvas"[^>]*style="[^"]*width: 100%; height: auto; aspect-ratio: 3 \/ 2;[^"]*"[^>]*width="1200" height="800"/);
+        for (const id of ['offensive-canvas', 'defensive-canvas']) {
+            expect(radar).toMatch(new RegExp(`<canvas id="${id}"[^>]*style="[^"]*width: 100%; height: auto; aspect-ratio: 1 / 1;[^"]*"[^>]*width="400px" height="400px"`));
+        }
+        expect(trends).not.toContain('height: 1200px');
+    });
+});
