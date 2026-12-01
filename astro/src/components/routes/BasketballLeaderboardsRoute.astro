@@ -19,7 +19,7 @@ import { BASKETBALL, seasonLabelFor } from '../../basketball/config';
 import { LEAGUES, PRO_LEAGUES, leaguePath } from '../../utils/league';
 
 interface Props { data: LeaderboardsParams }
-const { league, season, seasons, current, controls, spec, rows, read, capped, pctAvailable, names, boards, asOf, classOffered, playerClass, cap } = Astro.props.data;
+const { league, season, seasons, current, controls, spec, rows, read, capped, pctAvailable, names, boards, asOf, classOffered, playerClass, cap, classMissing } = Astro.props.data;
 const { board, group, unit, impact, bases, basis, view, qualified, sort, basisFallback, viewFallback } = controls;
 const vsCurrent = board === 'impact' && impact === 'current';
 const pro = PRO_LEAGUES.includes(league);
@@ -204,7 +204,7 @@ const currentNote = !vsCurrent ? '' : `Season impact is the regular season’s p
     {rows === null ? (
       <p class="text-muted" id="lb-unavailable">The {label} leaderboard is temporarily unavailable. Please try again shortly.</p>
     ) : rows.length === 0 ? (
-      <p class="text-muted" id="lb-empty">{read === 0 ? `There are no ${label} rows for this board yet.` : playerClass ? (<Fragment>No {CLASS_NOUN[playerClass]} on this board meets its filters yet. <a href={url({ class: '' })}>Show every class</a>.</Fragment>) : 'No row qualifies yet. Choose "All" to see every row.'}</p>
+      <p class="text-muted" id="lb-empty">{read === 0 ? `There are no ${label} rows for this board yet.` : playerClass ? (<Fragment>{classMissing ? `There is no class listing for ${label} yet, so this board cannot be filtered by class. ` : `No ${CLASS_NOUN[playerClass]} on this board meets its filters yet. `}<a href={url({ class: '' })}>Show every class</a>.</Fragment>) : 'No row qualifies yet. Choose "All" to see every row.'}</p>
     ) : (
       <Fragment>
         <p class="small text-muted mb-2" id="lb-caption">{sample} {scope} {capped && `The ${fmtInt(cap ?? BOARD_CAP)} with the most ${board === 'poe' ? 'field-goal attempts' : 'possessions'} are read.`} {!pctAvailable ? 'Unshaded: the producer publishes no percentiles for this board yet.' : view === 'percentiles' ? `Each cell is the producer’s percentile among ${among}.` : `Shading is the producer’s percentile among ${among}.`} {unitNote}{vsCurrent && (<span id="lb-current-note"> {currentNote}</span>)}</p>

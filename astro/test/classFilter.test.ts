@@ -97,7 +97,9 @@ describe('the class map and the id keys, on real roster rows', () => {
         const poe = FX.mbbPoe2027.find((r) => r.person_id === Number(SADLER))!;
         expect(typeof poe.person_id).toBe('number');
         expect(idKey(poe.person_id)).toBe(idKey(FX.mbbRosters2027.find((r) => r.full_name === 'Miles Sadler')!.athlete_id));
-        expect([idKey('5210795'), idKey(5210795), idKey(null), idKey(''), idKey(5210795.5), idKey('5210795.0')]).toEqual([SADLER, SADLER, null, null, null, SADLER]);
+        expect([idKey('5210795'), idKey(5210795), idKey(null), idKey(''), idKey(5210795.5)]).toEqual([SADLER, SADLER, null, null, null]);
+        // a float-cast or otherwise non-digit string is not an id: no cast makes it one
+        expect([idKey('5210795.0'), idKey('1e3'), idKey('0x10'), idKey(' 5 '), idKey(true), idKey(-1.5)]).toEqual([null, null, null, null, null, null]);
         expect(idSet([1, '1', null, 'x']).size).toBe(1);
     });
 
@@ -175,6 +177,33 @@ describe('MBB / WBB boards', () => {
         expect(teams.data).not.toHaveProperty('playerClass');
     });
 
+    test('the class board reads past the most-used 500: a freshman behind 600 busier players is still listed', async () => {
+        // 600 real upperclassman POE rows re-keyed ahead of the capture: a BOARD_CAP read would end before any freshman
+        const ahead = Array.from({ length: 600 }, (_, i) => ({ ...FX.mbbPoe2027[1], person_id: 9_000_000 + i }));
+        TABLES['mbb:shot_quality_season:2027'] = [...ahead, ...FX.mbbPoe2027];
+        try {
+            const { data } = await board('?season=2027&board=poe&qualified=all&class=fr');
+            expect(data.rows!.map((r) => String(r.person_id))).toEqual(expect.arrayContaining([SADLER, CROWE]));
+            expect(data.capped).toBe(false);
+        } finally {
+            TABLES['mbb:shot_quality_season:2027'] = FX.mbbPoe2027;
+        }
+    });
+
+    test('a season with no class listing (an empty crosswalk read) says so, not "no freshman qualifies"', async () => {
+        const saved = TABLES['mbb:ncaa_player_crosswalk:2026'];
+        TABLES['mbb:ncaa_player_crosswalk:2026'] = [];
+        try {
+            const { data, html } = await board('?season=2026&qualified=all&class=fr');
+            expect(data.rows).toEqual([]);
+            expect(data.classMissing).toBe(true);
+            expect(html).toMatch(/There is no class listing for [^<]+ yet, so this board cannot be filtered by class\. <a href="\/mbb\/leaderboards\?season=2026&amp;qualified=all">Show every class<\/a>\./);
+            expect(html).not.toContain('meets its filters');
+        } finally {
+            TABLES['mbb:ncaa_player_crosswalk:2026'] = saved;
+        }
+    });
+
     test('an empty class says so and links every class back (never "Choose All", which keeps the class)', async () => {
         // no 2027 freshman has reached the 125-FGA qualifier yet (Sadler 115, Crowe 116)
         const { data, html } = await board('?season=2027&board=poe&class=fr');
@@ -194,20 +223,24 @@ describe('MBB / WBB boards', () => {
     });
 });
 
+/** The whole CFB page (routes/leaderboards.ts prepareClassRead runs in its frontmatter), with its response headers. */
 async function cfb(query: string, flags: Record<string, boolean>, metric = 'EPAplay') {
-    const { default: Page } = await import('../src/components/leaderboards/PlayerLeaderboardPage.astro');
-    return container.renderToString(Page, {
-        props: { season: 2026, category: 'passing', metric },
-        request: new Request(`https://gameonpaper.com/year/2026/players/passing${query}`),
+    const { default: Page } = await import('../src/pages/year/[year]/players/[category].astro');
+    const res = await container.renderToResponse(Page, {
+        params: { year: '2026', category: 'passing' },
+        request: new Request(`https://gameonpaper.com/year/2026/players/passing${query || `?sort=${metric}`}`),
         locals: { league: 'cfb', preview: true, flagOverrides: flags } as any, // the container needs only these; Locals' cfContext is a Workers runtime field
     });
+    return { html: await res.text(), noStore: res.headers.get('Cache-Control') === 'no-store' };
 }
 const passers = (html: string) => [...html.matchAll(/<strong>([^<]+)<\/strong><\/a><\/td>/g)].map((m) => m[1]).sort();
+const ON_CFB = { 'leaderboard-class-filter': true };
 
 describe('CFB season player boards', () => {
     test('2026 passing, freshmen: only the freshmen (Luke Fahey, Jared Curtis), read from the whole pool', async () => {
-        const html = await cfb('?sort=EPAplay&class=fr', { 'leaderboard-class-filter': true });
+        const { html, noStore } = await cfb('?sort=EPAplay&class=fr', ON_CFB);
         expect(passers(html)).toEqual(['Jared Curtis', 'Luke Fahey']);
+        expect(noStore).toBe(false);
         expect(reads.find((r) => r.table === 'passing')!.query.limit).toBe('5000');
         expect(html).toContain('id="lb-class-note"');
         expect(html).toContain('FBS Rk');
@@ -216,8 +249,17 @@ describe('CFB season player boards', () => {
         expect(html).toContain('&amp;class=fr');
     });
 
+    test('the class board is the whole pool, not the national top 150 cut down', async () => {
+        // 200 real upperclassman rows re-keyed ahead of every freshman: a top-150 read would hold no freshman at all
+        const ahead = Array.from({ length: 200 }, (_, i) => ({ ...FX.cfbPassing2026[0], player_id: 9_000_000 + i, EPAplay_rank: 1 }));
+        const base = sdv.summaries.getMockImplementation()!;
+        sdv.summaries.mockImplementation(async (...a: any[]) => [...ahead, ...(await base(...a))].slice(0, a[5]));
+        const { html } = await cfb('?sort=EPAplay&class=fr', ON_CFB);
+        expect(passers(html)).toEqual(['Jared Curtis', 'Luke Fahey']);
+    });
+
     test('2026 dropbacks (a counting board, unranked rows shown), seniors: exactly the captured seniors', async () => {
-        const html = await cfb('?sort=dropbacks&class=sr', { 'leaderboard-class-filter': true }, 'dropbacks');
+        const { html } = await cfb('?sort=dropbacks&class=sr', ON_CFB, 'dropbacks');
         const sr = new Set(FX.cfbRosters2026.filter((r) => r.experience_abbreviation === 'SR').map((r) => Number(r.athlete_id)));
         const want = FX.cfbPassing2026.filter((p) => sr.has(Number(p.player_id)) && p.dropbacks != null).map((p) => p.passer_player_name).sort();
         expect(want.length).toBeGreaterThan(3);
@@ -225,20 +267,29 @@ describe('CFB season player boards', () => {
         expect(passers(html)).toEqual(want);
     });
 
-    test('a failed roster read says the class lists are unavailable, never "no qualifying players"', async () => {
+    test('a failed roster read says the class lists are unavailable, never "no qualifying players", and is not cached', async () => {
         sdv.from.mockImplementation(async (_src: unknown, table: string) => { throw new Error(`${table} is down`); });
-        const html = await cfb('?sort=EPAplay&class=fr', { 'leaderboard-class-filter': true });
-        expect(html).toContain('id="lb-class-unavailable"');
-        expect(html).toContain('<a href="/year/2026/players/passing?sort=EPAplay">show every class</a>');
+        const { html, noStore } = await cfb('?sort=EPAplay&class=fr', ON_CFB);
+        expect(html).toContain('Please try again shortly. <a href="/year/2026/players/passing?sort=EPAplay">Show every class</a>.');
+        expect(html).toContain('<a href="/year/2026/players/passing?sort=EPAplay">Show every class</a>');
         expect(html).not.toContain('No qualifying players');
         expect(passers(html)).toEqual([]);
+        expect(noStore).toBe(true);
+    });
+
+    test('a season with no class listing (an empty roster read) says so and is not cached', async () => {
+        sdv.from.mockImplementation(async () => []);
+        const { html, noStore } = await cfb('?sort=EPAplay&class=fr', ON_CFB);
+        expect(html).toContain('There is no class listing for 2026 yet, so this board cannot be filtered by class. <a href="/year/2026/players/passing?sort=EPAplay">Show every class</a>.');
+        expect(html).not.toContain('No qualifying players');
+        expect(noStore).toBe(true);
     });
 
     test('flag off: ?class is not read and the board is the unfiltered one, byte for byte', async () => {
         const plain = await cfb('?sort=EPAplay', { 'leaderboard-class-filter': false });
         const asked = await cfb('?sort=EPAplay&class=fr', { 'leaderboard-class-filter': false });
-        expect(asked).toBe(plain);
-        expect(plain).not.toContain('lb-class');
+        expect(asked.html).toBe(plain.html);
+        expect(plain.html).not.toContain('lb-class');
         expect(reads.filter((r) => r.table === 'rosters')).toEqual([]);
     });
 });

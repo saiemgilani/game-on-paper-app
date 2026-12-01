@@ -26,11 +26,12 @@ export function parseClass(params: URLSearchParams): PlayerClass | undefined {
 /**
  * An id as the integer key both sides of the join compare on: the rosters' `athlete_id` is text ('5210795'),
  * shot_quality_season's `person_id` a number, ncaa_rapm's `player_id` text. A value that is not a whole number
- * (null, '', a fractional float) has no key, so it can never match; nothing is string-cast to make it match.
+ * (null, '', a fractional float, a float-cast string like '123.0') has no key, so it can never match; nothing is cast to
+ * make it match.
  */
 export function idKey(v: unknown): string | null {
-    if (v === null || v === undefined || v === '') return null;
-    const n = Number(v);
+    // only a whole number or a string of digits: '1e3', '0x10', ' 5 ', '5.0' and true are not ids
+    const n = typeof v === 'number' ? v : typeof v === 'string' && /^\d+$/.test(v) ? Number(v) : NaN;
     return Number.isSafeInteger(n) ? String(n) : null;
 }
 

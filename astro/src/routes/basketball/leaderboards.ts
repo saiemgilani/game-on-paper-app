@@ -40,6 +40,8 @@ export interface LeaderboardsParams {
     playerClass?: PlayerClass;
     /** the rows a class board read (CLASS_CAP); absent on every other board, whose read is BOARD_CAP */
     cap?: number;
+    /** the class read came back empty: the season has no class listing yet */
+    classMissing?: true;
 }
 
 /** The college player boards a class filter applies to, and the column holding the id its roster read returns. */
@@ -59,22 +61,29 @@ export async function prepareLeaderboards(Astro: AstroGlobal, league: Basketball
     let rows: BoardRow[] | null = null;
     let names = new Map<string, string>();
     let asOf: string | null | undefined;
-    // the rows the board read, before a class filter: its "no rows yet" line and the cap
-    let readN = 0;
+    // the rows the board read, before a class filter: its "no rows yet" line, the cap, and which bases and views have
+    // percentiles (a class with no rows does not make the producer's percentiles disappear)
+    let pool: BoardRow[] | null = null;
+    // the season has no class listing (an empty roster or crosswalk read): the board says so, not "no freshman qualifies"
+    let classMissing = false;
     try {
         const [read, ids] = await Promise.all([
             retrieveBoard(league, season, asked.board, asked.group, asked.unit, asked.impact, cap),
             playerClass ? retrieveClassIds(league, season, playerClass, asked.board === 'impact') : undefined,
         ]);
         ({ rows, names, asOf } = read);
-        readN = rows.length;
-        if (ids) rows = rows.filter(inClass(ids, CLASS_ID_COL[asked.board]!));
+        pool = rows;
+        if (ids) {
+            classMissing = ids.size === 0;
+            rows = rows.filter(inClass(ids, CLASS_ID_COL[asked.board]!));
+        }
     } catch (e: any) {
         console.error(`ERROR while loading the ${league} ${asked.board} board for ${season}: ${e}, ${e?.stack}`);
     }
     const all = rows ?? [];
     // a failed read keeps every basis: the page says the board is unavailable, not that a basis is
-    const controls = parseControls(sp, league, (spec, basis) => hasPercentiles(all, spec, basis), war, rows ?? undefined);
+    const read = pool ?? [];
+    const controls = parseControls(sp, league, (spec, basis) => hasPercentiles(read, spec, basis), war, pool ?? undefined);
     const spec = boardSpec(controls.board, league, controls.group, controls.impact);
     const sortCol = spec.cols.find((c) => c.key === controls.sort)!;
     const kept = controls.qualified ? all.filter((r) => isQualified(r, spec, league)) : all;
@@ -83,13 +92,14 @@ export async function prepareLeaderboards(Astro: AstroGlobal, league: Basketball
     return {
         league, season, seasons, current, controls, spec,
         rows: rows ? sortRows(kept, sortCol, controls.basis, controls.view) : null,
-        read: readN,
-        capped: controls.board !== 'teams' && readN >= cap,
-        pctAvailable: hasPercentiles(all, spec, controls.basis),
+        read: read.length,
+        capped: controls.board !== 'teams' && read.length >= cap,
+        pctAvailable: hasPercentiles(read, spec, controls.basis),
         names,
         boards: boardsFor(war),
         ...(asOf !== undefined ? { asOf } : {}),
         ...(classOffered ? { classOffered: true as const } : {}),
         ...(playerClass ? { playerClass, cap } : {}),
+        ...(classMissing ? { classMissing: true as const } : {}),
     };
 }

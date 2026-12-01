@@ -10,6 +10,9 @@ import { CURRENT_YEAR, METRIC_YEAR } from '../utils/constants';
 import { leaguePath, teamCategoriesFor, type League } from '../utils/league';
 import { modifyMetricForCategory } from '../utils/misc';
 import { isFeatureEnabled } from '../utils/features';
+import { parseClass, type PlayerClass } from '../utils/classFilter';
+import { retrieveClassIds } from '../resources/playerClass';
+import { uncacheable } from './player';
 import { PLAYER_LEADERBOARD_CATEGORIES } from '../utils/seo';
 import { COACH_BOARDS, COACH_SEASON_VIEW_CURRENT, DEFAULT_COACH_BOARD, coachBoardSlugs, resolveCoachSort } from '../utils/coaches';
 
@@ -145,4 +148,24 @@ export function prepareCoachCareers(Astro: AstroGlobal, league: League): CoachBo
     }
     const metric = resolveCoachSort(board, Astro.url.searchParams.get('sort'), league);
     return { board, metric };
+}
+
+/**
+ * ACC-2026-0118 ('leaderboard-class-filter'): a CFB season player board's class read, done here in the page's frontmatter
+ * because a failed or empty read must mark the response uncacheable, and on a streamed render a component's frontmatter
+ * runs after the response's headers are built (Astro's renderPage copies them once the page frontmatter settles). `ids`
+ * is null when the read failed and empty when the season has no class listing; the board says which, never "no
+ * qualifying players". Undefined when the flag is off or no class is asked for (the page then passes nothing).
+ */
+export interface ClassRead { playerClass: PlayerClass; ids: Set<string> | null }
+export async function prepareClassRead(Astro: AstroGlobal, league: League, season: number): Promise<ClassRead | undefined> {
+    if (league !== 'cfb' || !isFeatureEnabled('leaderboard-class-filter', Astro.locals)) return undefined;
+    const playerClass = parseClass(Astro.url.searchParams);
+    if (!playerClass) return undefined;
+    const ids = await retrieveClassIds(league, season, playerClass).catch((e) => {
+        console.error(`ERROR while loading the ${season} ${playerClass} class: ${e}`);
+        return null;
+    });
+    if (!ids || ids.size === 0) uncacheable(Astro);
+    return { playerClass, ids };
 }
