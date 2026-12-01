@@ -1058,6 +1058,45 @@ export async function retrieveDriveEfficiency(season: number, pin?: SdvPin): Pro
     });
 }
 
+/**
+ * TFD-2g, the 'cfb-defense-vs-position' board: cfb.defense_vs_position's FBS rows (one per defense and position group
+ * it faced, QB / RB / WR / TE) become one row per defense, its columns `<group>_<metric>` (`wr_epa_per_play_allowed`).
+ * Every value and percentile is the producer's. A column's `_rank` is only the order of the producer's `_pct` for it
+ * (higher is the better defense, among FBS defenses with 3+ games; ties share a rank), so the board sorts and shades
+ * as the producer ranks. A cell with no percentile (under 3 games) has no rank, and the board leaves it out.
+ */
+export const DVP_METRICS = ['epa_per_play_allowed', 'success_rate_allowed', 'rush_yards_per_carry_allowed', 'yards_per_target_allowed'];
+export function pivotDefenseVsPosition(rows: Record<string, any>[]): SDVTeamSummary[] {
+    const byTeam = new Map<string, Record<string, any>>();
+    for (const r of rows) {
+        const id = String(r.team_id);
+        if (!byTeam.has(id)) byTeam.set(id, { team_id: r.team_id, pos_team: r.pos_team, conference: r.conference });
+        const team = byTeam.get(id)!;
+        const group = String(r.position_group).toLowerCase();
+        for (const m of DVP_METRICS) {
+            if (r[m] == null) continue;
+            team[`${group}_${m}`] = r[m];
+            team[`${group}_${m}_pct`] = r[`${m}_pct`];
+        }
+    }
+    const teams = [...byTeam.values()];
+    // ponytail: O(teams^2) per column, ~140 FBS teams x 11 columns
+    for (const key of Object.keys(SDV_TEAM_METRIC_CATEGORIES['position-defense'])) {
+        const pcts = teams.map((t) => t[`${key}_pct`]).filter((p): p is number => typeof p === 'number');
+        for (const t of teams) {
+            const p = t[`${key}_pct`];
+            if (typeof p === 'number') t[`${key}_rank`] = 1 + pcts.filter((q) => q > p).length;
+        }
+    }
+    return teams as SDVTeamSummary[];
+}
+export async function retrieveDefenseVsPosition(season: number, pin?: SdvPin): Promise<SDVTeamSummary[]> {
+    const select = ['team_id', 'pos_team', 'conference', 'position_group', ...DVP_METRICS, ...DVP_METRICS.map((m) => `${m}_pct`)].join(',');
+    const query = new URLSearchParams({ season: String(season), division: 'fbs', select, limit: '1000' });
+    const content: SDVAPIResponse<Record<string, any>> = await requestSDV('defense_vs_position', query, undefined, 60 * 60 * 24 * 3, true, leagueSource('cfb'), false, undefined, pin);
+    return pivotDefenseVsPosition(content?.data ?? []);
+}
+
 /** `filters`: extra equality filters on the table (`{ conference: 'SEC' }`, the conference filter's reads; utils/conferenceFilter.ts). */
 export async function retrievePlayerSummaries(season: number, category: SummaryType, team_id?: string | number | null, sortBy?: string, ascending: boolean = false, limit: number = 150, maxLookback = SDV_MAX_LOOKBACK_YEAR, league: League = 'cfb', pin?: SdvPin, filters?: Record<string, string>): Promise<SDVPlayerSummary[]> {
     if (!LEAGUES[league].sdvEnabled) return [];

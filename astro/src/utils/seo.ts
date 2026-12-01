@@ -335,6 +335,13 @@ export const LEADERBOARD_COPY: Record<string, LeaderboardCopy> = {
         description: (s, l) => `Every ${poolNoun(l)} team in ${s} by points per drive for and against, opponent-adjusted EPA per drive, drives per game and the strength of the offenses and defenses it faced.`,
         intro: 'Points per drive counts what each possession produced. Adjusted EPA per drive values every drive by the expected points it added and corrects for opponent and home field, and the strength-faced columns show how hard the schedule was on each side of the ball.',
     },
+    // college only, behind 'cfb-defense-vs-position'
+    'position-defense': {
+        h1: (s, l) => `${s} ${sportTitle(l)} Defense vs Position Rankings`,
+        title: (s, l) => `${s} ${sportTitle(l)} Defense vs Position: EPA Allowed to QBs, RBs, WRs and TEs | Game on Paper`,
+        description: (s, l) => `Every ${poolNoun(l)} defense in ${s} by what opposing quarterbacks, running backs, wide receivers and tight ends produced against it: EPA per play, success rate and yards per carry or target allowed.`,
+        intro: 'A defense can be stout against the run and leak to tight ends. Each column is one position group, so a team\'s row shows where opponents found room and where they did not.',
+    },
 };
 
 /** The shared team-leaderboard categories every league has; per-league extras live in utils/league.ts. */

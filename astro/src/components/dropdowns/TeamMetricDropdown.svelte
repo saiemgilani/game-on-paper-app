@@ -61,6 +61,8 @@
             } else if (key.includes("_off") || key.includes("_def")) {
                 subcat = "overall"
             }
+            // TFD-2g: every column is what a defense allowed (rb_rush_yards_per_carry_allowed would land in "rushing")
+            if (c == "position-defense") subcat = "allowed"
 
             if (!Object.keys(optGroupMap).includes(subcat)) {
                 optGroupMap[subcat] = []

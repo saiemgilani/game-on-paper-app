@@ -1,7 +1,7 @@
 ---
 import FreshnessStamp from "../FreshnessStamp.astro";
-import { retrieveDriveEfficiency, retrieveTeamSummaries, sdvIngestStamp, sdvPin } from "../../resources/sdv";
-import { DRIVE_EFFICIENCY, flaggedTeamCategories } from "../../routes/leaderboards";
+import { retrieveDefenseVsPosition, retrieveDriveEfficiency, retrieveTeamSummaries, sdvIngestStamp, sdvPin } from "../../resources/sdv";
+import { DEFENSE_VS_POSITION, DRIVE_EFFICIENCY, DVP_FIRST_SEASON, flaggedTeamCategories } from "../../routes/leaderboards";
 import { freshnessStamp } from "../../utils/freshness";
 import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
 import { LEAGUES, leaguePath } from "../../utils/league";
@@ -27,14 +27,17 @@ category = category || "differential";
 metric = metric || "net_adj_epa";
 // A stamped render reads its rows here, pinned to the stamp; any read that cannot confirm
 // that stamp clears the pin and the render shows none (the rows still render).
-const pin = sdvPin(await sdvIngestStamp(league, 'team_summaries'));
-// ACC-2026-0092: the conference and Power / Group filter, college only. The board already reads every
-// FBS team, each with its conference in this season, so the filter and its options come from the rows.
-const filterOn = league === 'cfb' && isFeatureEnabled('leaderboard-conference-filter', Astro.locals);
 // CFBE-1g: the flagged categories this viewer may pick; the drive board joins cfb.ratings, so it reads its own rows
 const flagged = flaggedTeamCategories(league, Astro.locals);
 const driveBoard = category === DRIVE_EFFICIENCY && flagged.includes(category);
-const rows = driveBoard ? await retrieveDriveEfficiency(season, pin ?? undefined)
+// TFD-2g: the defense-vs-position board reads cfb.defense_vs_position, and its stamp is that table's
+const dvpBoard = category === DEFENSE_VS_POSITION && flagged.includes(category);
+const pin = sdvPin(await sdvIngestStamp(league, dvpBoard ? 'defense_vs_position' : 'team_summaries'));
+// ACC-2026-0092: the conference and Power / Group filter, college only. The board already reads every
+// FBS team, each with its conference in this season, so the filter and its options come from the rows.
+const filterOn = league === 'cfb' && isFeatureEnabled('leaderboard-conference-filter', Astro.locals);
+const rows = dvpBoard ? await retrieveDefenseVsPosition(season, pin ?? undefined)
+    : driveBoard ? await retrieveDriveEfficiency(season, pin ?? undefined)
     : pin || filterOn ? await retrieveTeamSummaries({ season, category, maxLookback: season, league, ...(pin ? { pin } : {}) }) : undefined;
 const stamp = pin?.held ? freshnessStamp(pin.version) : null;
 const conferences = filterOn ? conferenceOptions(rows ?? []) : [];
@@ -60,7 +63,8 @@ const dataset = datasetJsonLd({
     url: pageUrl,
     season,
     league,
-    variables: driveBoard ? ["points per drive", "adjusted EPA per drive", "drives per game", "opponent strength faced"] : ["adjusted EPA per play", "EPA per play", "success rate", "explosiveness", "havoc rate"],
+    variables: dvpBoard ? ["EPA per play allowed", "success rate allowed", "yards per carry allowed", "yards per target allowed"]
+        : driveBoard ? ["points per drive", "adjusted EPA per drive", "drives per game", "opponent strength faced"] : ["adjusted EPA per play", "EPA per play", "success rate", "explosiveness", "havoc rate"],
 });
 
 const breadcrumbs: PageBreadcrumb[] = [
@@ -76,10 +80,19 @@ const breadcrumbs: PageBreadcrumb[] = [
         <div class="row mb-3">
             <div class="col-lg-6 col-xs-12 mb-xs-3">
                 <h3>{season} {categoryTitle} Team Rankings</h3>
+                {dvpBoard ? (
+                <p class="m-0 text-muted"><strong>Available Seasons:</strong> {DVP_FIRST_SEASON} to {AVAILABLE_SEASONS[AVAILABLE_SEASONS.length - 1]} - Regular season and postseason games, against FBS and FCS opponents alike.</p>
+                ) : (
                 <p class="m-0 text-muted"><strong>Available Seasons:</strong> {AVAILABLE_SEASONS[0]} to {AVAILABLE_SEASONS[AVAILABLE_SEASONS.length - 1]}{league === 'cfb' && " - Data shown is from FBS vs FBS games only."}{league === 'nfl' && " - Regular season games only."}</p>
+                )}
                 <PhoneFold>
+                {dvpBoard ? (
+                <p class="m-0 mb-2 text-muted text-small">Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>, may differ from ESPN due to data availability/quality. Note: these metrics are <strong>not</strong> adjusted for quality of opponent or garbage time.</p>
+                <p class="m-0 mb-2 text-muted text-small">Each play counts for the position group of the player it went to, from the season's roster: every dropback (passes and sacks) and QB run is the QB's, a carry is the rusher's group's and a pass the receiver's, so a completion to a tight end counts once for QB and once for TE. RB includes fullbacks. Rk and shading rank the FBS defenses that faced the group in at least 3 games, least allowed first.</p>
+                ) : (
                 <p class="m-0 mb-2 text-muted text-small">Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>, may differ from ESPN due to data availability/quality. Note: other than for Adj EPA/{driveBoard ? "Drive" : "Play"}, metrics are <strong>not</strong> adjusted for quality of opponent or garbage time.</p>
-                {driveBoard ? (
+                )}
+                {dvpBoard ? null : driveBoard ? (
                 <p class="m-0 mb-2 text-muted text-small">Adj EPA/Drive sums the EPA of every snap of a drive, special teams included, and fits those drive values through a ridge regression on opponent and home field, FBS vs FBS games only; it is not filtered for garbage time. The two strength-faced columns average the opponent-adjusted EPA/play ratings of the defenses and offenses a team played.</p>
                 ) : (
                 <p class="m-0 mb-2 text-muted text-small">Adj EPA/Play methodology adapted from <a href="https://makennnahack.github.io/makenna-hack.github.io/publications/opp_adj_rank_project/">this article</a> by <a href="https://twitter.com/makennnahack">Makenna Hack</a> and <a href="https://blog.collegefootballdata.com/opponent-adjusted-stats-ridge-regression/">this article</a> from <a href="https://twitter.com/jbuddavis">Bud Davis</a>, accounting for home-field advantage, quality of opponent, and garbage time.{league === 'cfb' && " Only considers FBS vs FBS games -- as a result, adj EPA/Play and normal EPA/Play numbers may differ significantly until all teams have played multiple FBS vs FBS games."}</p>

@@ -870,6 +870,22 @@ export const SDV_TEAM_METRIC_CATEGORIES: Record<string, Record<string, string>> 
         "def_strength_faced": "Opp Defenses Faced",
         "off_strength_faced": "Opp Offenses Faced",
     },
+    // TFD-2g, college only, behind 'cfb-defense-vs-position' (routes/leaderboards.ts flaggedTeamCategories): what each
+    // defense allowed to the position group in the key, cfb.defense_vs_position pivoted per defense
+    // (resources/sdv.ts retrieveDefenseVsPosition)
+    "position-defense": {
+        "qb_epa_per_play_allowed": "QB EPA/Play",
+        "rb_epa_per_play_allowed": "RB EPA/Play",
+        "wr_epa_per_play_allowed": "WR EPA/Play",
+        "te_epa_per_play_allowed": "TE EPA/Play",
+        "qb_success_rate_allowed": "QB SR%",
+        "rb_success_rate_allowed": "RB SR%",
+        "wr_success_rate_allowed": "WR SR%",
+        "te_success_rate_allowed": "TE SR%",
+        "rb_rush_yards_per_carry_allowed": "RB Yards/Carry",
+        "wr_yards_per_target_allowed": "WR Yards/Target",
+        "te_yards_per_target_allowed": "TE Yards/Target",
+    },
     "differential": {
         "net_adj_epa": "Adj EPA/Play",
         "EPAplay_margin": "EPA/Play",
@@ -946,6 +962,19 @@ export const SDV_TEAM_METRIC_FORMATTING_VALUES: Record<string, Record<string, nu
         "def_strength_faced": [ 1, 3, 3 ],
         "off_strength_faced": [ 1, 3, 3 ],
     },
+    "position-defense": {
+        "qb_epa_per_play_allowed": [ 1, 2, 2 ],
+        "rb_epa_per_play_allowed": [ 1, 2, 2 ],
+        "wr_epa_per_play_allowed": [ 1, 2, 2 ],
+        "te_epa_per_play_allowed": [ 1, 2, 2 ],
+        "qb_success_rate_allowed": [ 100, 2, 1 ],
+        "rb_success_rate_allowed": [ 100, 2, 1 ],
+        "wr_success_rate_allowed": [ 100, 2, 1 ],
+        "te_success_rate_allowed": [ 100, 2, 1 ],
+        "rb_rush_yards_per_carry_allowed": [ 1, 2, 2 ],
+        "wr_yards_per_target_allowed": [ 1, 2, 2 ],
+        "te_yards_per_target_allowed": [ 1, 2, 2 ],
+    },
     "differential": {
         "net_adj_epa": [ 1, 2, 2 ],
         "EPAplay_margin": [ 1, 2, 2 ],
@@ -1002,6 +1031,8 @@ export const METRIC_GLOSSARY_TERMS: [RegExp, string][] = [
     [/^fei_/, "Adjusted EPA/Drive"],
     [/^pts_per_drive_/, "Points per drive"],
     [/_strength_faced$/, "Strength faced"],
+    // the 'cfb-defense-vs-position' board's columns; its entry is flag-tagged in static/glossary.json
+    [/^(qb|rb|wr|te)_.*_allowed$/, "Defense vs position"],
 ];
 
 export const SDV_TEAM_METRIC_HOVER_TEXT: Record<string, Record<string, string>> = {
@@ -1027,6 +1058,15 @@ export const SDV_TEAM_METRIC_HOVER_TEXT: Record<string, Record<string, string>> 
         "pts_per_drive_def": "Points allowed per opponent drive. Lower is better; ranked with the lowest first.",
         "def_strength_faced": "How good the defenses this offense played were: their average opponent-adjusted EPA/play allowed. Lower is tougher; ranked toughest first.",
         "off_strength_faced": "How good the offenses this defense played were: their average opponent-adjusted EPA/play. Higher is tougher; ranked toughest first.",
+    },
+    "position-defense": {
+        "qb_epa_per_play_allowed": "Opposing QBs' EPA per play against this defense: every dropback (passes and sacks) plus QB runs, scrambles included. Lower is better; ranked with the lowest first.",
+        "rb_epa_per_play_allowed": "Opposing RBs' EPA per play against this defense: their carries plus the passes thrown to them. Lower is better; ranked with the lowest first.",
+        "wr_epa_per_play_allowed": "Opposing WRs' EPA per play against this defense: the passes thrown to them (targets naming a receiver) plus their carries. Lower is better; ranked with the lowest first.",
+        "te_epa_per_play_allowed": "Opposing TEs' EPA per play against this defense: the passes thrown to them (targets naming a receiver) plus their carries. Lower is better; ranked with the lowest first.",
+        "rb_rush_yards_per_carry_allowed": "Rushing yards per carry by opposing RBs. Lower is better; ranked with the lowest first.",
+        "wr_yards_per_target_allowed": "Receiving yards per target to opposing WRs, on targets naming a receiver (an incompletion counts 0). ESPN names no receiver on most incompletions and every interception, so this runs higher than yards per pass. Lower is better; ranked with the lowest first.",
+        "te_yards_per_target_allowed": "Receiving yards per target to opposing TEs, on targets naming a receiver (an incompletion counts 0). ESPN names no receiver on most incompletions and every interception, so this runs higher than yards per pass. Lower is better; ranked with the lowest first.",
     },
     "differential": {
         "net_adj_epa": METHOD_NOTES.adjusted,
@@ -1184,6 +1224,7 @@ export const SDV_TEAM_PERCENT_COLUMNS: string[] = [
     // National Trends' game-ladder keys for the split rates (Akshay on #329: shown as 0.45, not 45%); the other ladder
     // rate keys (success, havoc, explosive, ...) were already here. No team_summaries column has these names.
     "pass_success", "rush_success", "pass_explosive", "rush_explosive",
+    "qb_success_rate_allowed", "rb_success_rate_allowed", "wr_success_rate_allowed", "te_success_rate_allowed",
     "pass_rate_off", "xpass_rate_off", "neutral_pass_rate_off", "neutral_xpass_rate_off",
     "fourth_go_rate_off", "fourth_go_expected_off", "fourth_go_over_expected_off", "fourth_go_when_recommended_off",
     "luck_fumble_rec_pct_off", "luck_fumble_rec_pct_def", "luck_opp_fg_pct_def",

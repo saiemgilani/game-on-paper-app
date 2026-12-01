@@ -2111,3 +2111,10 @@ team_summaries select (`select=pos_team,team_id,season,conference,division,fbs_c
 `pts_per_drive_off,pts_per_drive_def,drivesgame_off,def_strength_faced,off_strength_faced` plus each one's `_rank`,
 `limit=150`); `ratings` is every row of `cfb.ratings` with `select=team_id,fei_off,fei_def,fei_net` plus their
 `_rank`s. 136 teams in 2025, 138 in 2026; every team is in both tables.
+
+## `cfb-defense-vs-position.json.gz`
+Real rows for the `cfb-defense-vs-position` board's render test (TFD-2g), from the Data API on 2026-12-01
+(`cfb.defense_vs_position` ingested 2026-12-01T20:56Z), nothing edited, keyed by season (`2025`, `2026`): every FBS
+row with exactly the board's read (`division=fbs`, `select=team_id,pos_team,conference,position_group,`
+`epa_per_play_allowed,success_rate_allowed,rush_yards_per_carry_allowed,yards_per_target_allowed` plus each one's
+`_pct`, `limit=1000`). One row per defense and position group faced: 544 rows (136 defenses) in 2025, 552 (138) in 2026.

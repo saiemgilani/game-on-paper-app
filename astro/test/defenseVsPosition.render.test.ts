@@ -1,0 +1,177 @@
+/**
+ * TFD-2g, the 'cfb-defense-vs-position' board (/year/<y>/teams/position-defense), rendered from real Data API rows
+ * (fixtures/README.md, cfb-defense-vs-position): the read is mocked at the fetch, so the page's own pivot of
+ * cfb.defense_vs_position (one row per defense and position group -> one row per defense) runs. Every cell equals its
+ * payload row's value for that group, and every column sorts in the order of the producer's own `_pct` for it.
+ */
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { loadRenderers } from 'astro:container';
+import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
+import { beforeAll, describe, expect, test, vi } from 'vitest';
+import { SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_METRIC_FORMATTING_VALUES, METRIC_GLOSSARY_TERMS } from '../src/utils/constants';
+import { roundNumber } from '../src/utils/misc';
+import { generateGlossaryItems } from '../src/resources/glossary';
+import { metricHelp } from '../src/utils/metricHelp';
+import { parseTable } from './helpers/tables';
+
+const fx = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/cfb-defense-vs-position.json.gz', import.meta.url))).toString());
+const CATEGORY = 'position-defense';
+const FLAG = 'cfb-defense-vs-position';
+const KEYS = Object.keys(SDV_TEAM_METRIC_CATEGORIES[CATEGORY]);
+// 'wr_yards_per_target_allowed' -> ['WR', 'yards_per_target_allowed']
+const split = (key: string) => [key.slice(0, 2).toUpperCase(), key.slice(3)];
+
+const reads: string[] = [];
+vi.mock('../src/utils/telemetry', async (orig) => ({
+    ...(await orig<typeof import('../src/utils/telemetry')>()),
+    wrappedFetch: async (url: string) => {
+        reads.push(String(url));
+        const u = new URL(String(url));
+        const data = u.pathname.endsWith('/defense_vs_position') ? fx[u.searchParams.get('season') ?? ''] ?? [] : [];
+        return new Response(JSON.stringify({ data, count: data.length }), { status: 200 });
+    },
+}));
+vi.mock('../src/resources/sdv', async (orig) => ({
+    ...(await orig<typeof import('../src/resources/sdv')>()),
+    retrievePercentiles: async () => [],
+    sdvIngestStamp: async () => undefined,
+}));
+
+let container: AstroContainer;
+beforeAll(async () => {
+    container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
+});
+
+const ON = { league: 'cfb', flagOverrides: { [FLAG]: true } } as any;
+const desktopView = (html: string) => html.replace(/<t([hd])\b[^>]*class="[^"]*\bd-md-none\b[^"]*"[^>]*>[\s\S]*?<\/t\1>/g, '');
+
+async function board(season: number, metric: string) {
+    const { default: Page } = await import('../src/components/leaderboards/TeamLeaderboardPage.astro');
+    return container.renderToString(Page, {
+        props: { season, category: CATEGORY, metric },
+        request: new Request(`https://gameonpaper.com/year/${season}/teams/${CATEGORY}?sort=${metric}`),
+        locals: ON,
+    });
+}
+
+// the payload row for a defense and a column's position group
+const cell = (season: number, teamId: number, key: string) => {
+    const [group, metric] = split(key);
+    const r = fx[season].find((x: any) => x.team_id === teamId && x.position_group === group);
+    return r ? { value: r[metric], pct: r[`${metric}_pct`] } : undefined;
+};
+
+// the body rows of a rendered board, each with its defense's team id (from the logo)
+function bodyRows(html: string): { cells: string[]; id: number }[] {
+    const { rows, rowHtml } = parseTable(desktopView(html));
+    return rows.flatMap((cells, i) => cells.length === KEYS.length + 2 ? [{ cells, id: Number(rowHtml[i].match(/team-logo-(\d+)/)?.[1]) }] : []);
+}
+
+const teams = (season: number) => new Set(fx[season].map((r: any) => r.team_id)).size;
+
+for (const season of [2025, 2026]) {
+    describe(`${season} defense-vs-position board`, () => {
+        test('every FBS defense renders once, and every cell is its group\'s payload value', async () => {
+            const html = await board(season, 'qb_epa_per_play_allowed');
+            const { headers } = parseTable(desktopView(html));
+            expect(headers.slice(2).map((h) => h.trim())).toEqual(Object.values(SDV_TEAM_METRIC_CATEGORIES[CATEGORY]));
+            const body = bodyRows(html);
+            expect(body.length).toBe(teams(season));
+            expect(new Set(body.map((b) => b.id)).size).toBe(body.length);
+            for (const { cells, id } of body) {
+                KEYS.forEach((k, i) => {
+                    const [mult, p10, fixed] = SDV_TEAM_METRIC_FORMATTING_VALUES[CATEGORY][k];
+                    const src = cell(season, id, k);
+                    expect(src?.value, `${k} / ${cells[1]}`).not.toBeNull();
+                    const want = roundNumber(src!.value * mult, p10, fixed) + (k.includes('success_rate') ? '%' : '');
+                    expect(cells[2 + i], `${k} / ${cells[1]}`).toBe(want);
+                });
+            }
+        }, 60_000);
+
+        for (const key of KEYS) {
+            test(`sorted by ${key}: least allowed first, in the order of the producer's _pct`, async () => {
+                const body = bodyRows(await board(season, key));
+                expect(body.length).toBe(teams(season));
+                const pcts = body.map(({ id }) => cell(season, id, key)!.pct);
+                const values = body.map(({ id }) => cell(season, id, key)!.value);
+                expect(pcts[0]).toBe(Math.max(...pcts));
+                for (let i = 1; i < body.length; i++) {
+                    expect(pcts[i], `${key} row ${i}`).toBeLessThanOrEqual(pcts[i - 1]);
+                    expect(values[i], `${key} row ${i}`).toBeGreaterThanOrEqual(values[i - 1]);
+                }
+                // the Rk column: 1 at the top, and a row's rank is one more than the defenses with a higher _pct
+                const ranks = parseTable(desktopView(await board(season, key))).rows.filter((c) => c.length === KEYS.length + 2).map((c) => Number(c[0]));
+                expect(ranks[0]).toBe(1);
+                ranks.forEach((r, i) => expect(r, `${key} row ${i}`).toBe(1 + pcts.filter((p) => p > pcts[i]).length));
+            }, 60_000);
+        }
+    });
+}
+
+describe('the read', () => {
+    test('one request to cfb.defense_vs_position, FBS rows only, the board\'s columns only', async () => {
+        reads.length = 0;
+        await board(2026, 'wr_epa_per_play_allowed');
+        const dvp = reads.filter((u) => u.includes('/defense_vs_position'));
+        expect(dvp).toHaveLength(1);
+        const q = new URL(dvp[0]).searchParams;
+        expect(q.get('season')).toBe('2026');
+        expect(q.get('division')).toBe('fbs');
+        expect(q.get('select')!.split(',').sort()).toEqual(Object.keys(fx[2026][0]).sort());
+        expect(reads.filter((u) => u.includes('/team_summaries'))).toEqual([]);
+    }, 60_000);
+
+    test('the metric select lists every column, in one "Allowed" group', async () => {
+        const select = (await board(2026, 'qb_epa_per_play_allowed')).match(/aria-label="Metric"[\s\S]*?<\/select>/)![0];
+        expect(select.match(/<optgroup label="[^"]*"/g)).toEqual(['<optgroup label="Allowed"']);
+        expect([...select.matchAll(/<option value="([^"]+)"/g)].map((m) => m[1]).filter((v) => v !== '-1')).toEqual(KEYS);
+    }, 60_000);
+});
+
+describe('flag gating', () => {
+    test('the category select offers the board only with the flag on, and only for the college', async () => {
+        const { default: Page } = await import('../src/components/leaderboards/TeamLeaderboardPage.astro');
+        const render = (locals: any) => container.renderToString(Page, {
+            props: { season: 2025, category: 'differential', metric: 'net_adj_epa' },
+            request: new Request('https://gameonpaper.com/year/2025/teams/differential'),
+            locals,
+        });
+        expect(await render(ON)).toContain(`value="${CATEGORY}"`);
+        expect(await render({ league: 'cfb' })).not.toContain(CATEGORY);
+        expect(await render({ league: 'nfl', flagOverrides: { [FLAG]: true } })).not.toContain(CATEGORY);
+    }, 60_000);
+
+    test('the route is a 404 with the flag off, before 2014 and for the NFL, and resolves with it on', async () => {
+        const { prepareTeamCategory } = await import('../src/routes/leaderboards');
+        const astro = (year: string, locals: any) => ({ params: { year, category: CATEGORY }, url: new URL(`https://gameonpaper.com/year/${year}/teams/${CATEGORY}`), locals }) as any;
+        expect(prepareTeamCategory(astro('2025', {}), 'cfb')).toEqual({ notFound: true });
+        expect(prepareTeamCategory(astro('2025', { flagOverrides: { [FLAG]: true } }), 'cfb')).toEqual({ season: 2025, category: CATEGORY, metric: 'qb_epa_per_play_allowed' });
+        expect(prepareTeamCategory(astro('2014', { flagOverrides: { [FLAG]: true } }), 'cfb')).toEqual({ season: 2014, category: CATEGORY, metric: 'qb_epa_per_play_allowed' });
+        expect(prepareTeamCategory(astro('2013', { flagOverrides: { [FLAG]: true } }), 'cfb')).toEqual({ notFound: true });
+        expect(prepareTeamCategory(astro('2025', { flagOverrides: { [FLAG]: true } }), 'nfl')).toEqual({ notFound: true });
+    });
+
+    test('the glossary pattern matches no column outside this board, so no other board gains a help button', async () => {
+        const { SDV_PLAYER_METRIC_CATEGORIES } = await import('../src/utils/constants');
+        const added = METRIC_GLOSSARY_TERMS.filter(([, n]) => n === 'Defense vs position').map(([re]) => re);
+        expect(added).toHaveLength(1);
+        const others = [
+            ...Object.entries(SDV_TEAM_METRIC_CATEGORIES).filter(([c]) => c !== CATEGORY).flatMap(([, cols]) => Object.keys(cols)),
+            ...Object.values(SDV_PLAYER_METRIC_CATEGORIES).flatMap((cols) => Object.keys(cols)),
+        ];
+        expect(others.length).toBeGreaterThan(50);
+        expect(others.filter((k) => added.some((re) => re.test(k)))).toEqual([]);
+    });
+
+    test('the glossary keeps the term out while the flag is not on; every column\'s help popover has it', () => {
+        const terms = (g: ReturnType<typeof generateGlossaryItems>) => [...g.values()].flat().map((t) => t.term);
+        expect(terms(generateGlossaryItems())).not.toContain('Defense vs position');
+        expect(terms(generateGlossaryItems(true))).toContain('Defense vs position');
+        for (const k of KEYS) expect(metricHelp(k)?.term, k).toBe('Defense vs position');
+        // until the flag is 'on' the prerendered /glossary has no such anchor, so the popover carries no link to it
+        for (const k of KEYS) expect(metricHelp(k)?.href, k).toBeNull();
+    });
+});

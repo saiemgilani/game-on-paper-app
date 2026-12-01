@@ -44,8 +44,13 @@ export function prepareLeaderboard(Astro: AstroGlobal, league: League, kind: 'te
 // CFBE-1g: a team category behind a preview flag. It stays out of teamCategoriesFor, which also decides every
 // team_summaries select (resources/sdv.ts teamSummaryColumns), so a viewer without the flag gets today's reads.
 export const DRIVE_EFFICIENCY = 'drive-efficiency';
+// TFD-2g: the defense-vs-position board, its rows read from cfb.defense_vs_position
+export const DEFENSE_VS_POSITION = 'position-defense';
+// the producer's floor: CFB rosters carry usable positions from 2014 (cfb-data defense_vs_position)
+export const DVP_FIRST_SEASON = 2014;
+const FLAGGED_TEAM_CATEGORIES: [string, string][] = [[DRIVE_EFFICIENCY, 'cfb-drive-efficiency'], [DEFENSE_VS_POSITION, 'cfb-defense-vs-position']];
 export function flaggedTeamCategories(league: League, locals: AstroGlobal['locals']): string[] {
-    return league === 'cfb' && isFeatureEnabled('cfb-drive-efficiency', locals) ? [DRIVE_EFFICIENCY] : [];
+    return league === 'cfb' ? FLAGGED_TEAM_CATEGORIES.filter(([, flag]) => isFeatureEnabled(flag, locals)).map(([c]) => c) : [];
 }
 
 // An unknown category (/teams/offense, /teams/bogus) rendered as HTTP 200 with a
@@ -60,6 +65,8 @@ export function prepareTeamCategory(Astro: AstroGlobal, league: League): Leaderb
     }
     const season = seasonOf(Astro);
     if (season === null) return { notFound: true };
+    // before the producer's floor the board would be empty
+    if (category === DEFENSE_VS_POSITION && season < DVP_FIRST_SEASON) return { notFound: true };
     if (season === CURRENT_YEAR && METRIC_YEAR != CURRENT_YEAR) {
         return { redirect: leaguePath(league, `/year/${METRIC_YEAR}/teams/${category}`) };
     }

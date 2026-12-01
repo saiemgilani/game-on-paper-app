@@ -654,6 +654,12 @@ export const FLAGS: Record<string, FeatureState> = {
     // the prerendered /glossary keeps out until this is 'on'). Off: the category select has no such option, the URL
     // is the site's 404, and the glossary is today's.
     'cfb-drive-efficiency': 'preview',
+    // TFD-2g: a "Position Defense" category on the college team board (/year/<y>/teams/position-defense): what each
+    // FBS defense allowed to opposing QBs, RBs, WRs and TEs (EPA/play, success rate, yards per carry / target), from
+    // the Data API's cfb.defense_vs_position (routes/leaderboards.ts, resources/sdv.ts retrieveDefenseVsPosition),
+    // plus its glossary term (static/glossary.json, tagged with this flag). Off: the category select has no such
+    // option, the URL is the site's 404, and the glossary is today's.
+    'cfb-defense-vs-position': 'preview',
 };
 
 /** The flags an admin can flip per request -- what the admin tools list. */
