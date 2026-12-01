@@ -116,6 +116,40 @@ describe('the season board', () => {
     }, 60_000);
 });
 
+// Display-trust review of the PR build: the all-time cells must read as the season board's do,
+// counts as whole numbers, and equal values share a rank as the season boards print one ("T-4").
+describe('all-time cells and ranks', () => {
+    // Jayden Daniels' 2023 row as the Data API answers it (cfb/rushing?season=2023&player_id=4426348, 2026-12-01)
+    const daniels = { team_id: 99, pos_team: 'LSU', season: 2023, player_id: 4426348, rusher_player_name: 'Jayden Daniels', games: 11, plays: 108, yards: 1174, TEPA: 87.21484377980232, EPAplay: 0.8075448498129845, yardsplay: 10.87037037037037, success: 0.7129629629629629, TEPA_rank: 1, EPAplay_rank: 1, yards_rank: 21, yardsplay_rank: 1, success_rank: 1 };
+    const row = (player_id: number, yards: number, season: number) => ({ ...daniels, player_id, yards, TEPA: yards / 10, season, rusher_player_name: `Player ${player_id}` });
+    const rows = [row(1, 1500, 2019), daniels, row(2, 1174, 2015), row(3, 900, 2010)];
+
+    async function table(allTime: boolean, metric: string) {
+        const { default: Table } = await import('../src/components/leaderboards/PlayerLeaderboardTable.astro');
+        return container.renderToString(Table, {
+            props: allTime ? { category: 'rushing', metric, rows, allTime: true } : { category: 'rushing', metric, rows: [daniels], season: 2023 },
+            request: new Request('https://gameonpaper.com/all-time/players/rushing'),
+            locals: { league: 'cfb', preview: true } as App.Locals,
+        });
+    }
+    const rk = (r: string) => r.match(/<td class="text-right numeral" colspan="1">([^<]+)<\/td>/)?.[1];
+    const danielsCells = (html: string) => bodyRows(html).find((r) => r.includes('Jayden Daniels'))!.match(/<td class="text-center[^"]*" colspan="1">([^<]*)<\/td>/g)!.map((c) => c.replace(/<[^>]+>/g, '').trim());
+
+    test('tied values share a rank, "T-<n>", and the next value takes its position', async () => {
+        expect(bodyRows(await table(true, 'yards')).map(rk)).toEqual(['1', 'T-2', 'T-2', '4']);
+        // no tie, no T: the position
+        expect(bodyRows(await table(true, 'TEPA')).map(rk)).toEqual(['1', '2', '3', '4']);
+    }, 60_000);
+
+    test('yards are a whole count, and each cell reads exactly as the season board renders it', async () => {
+        const allTime = danielsCells(await table(true, 'EPAplay'));
+        const season = danielsCells(await table(false, 'EPAplay'));
+        // all-time: Season, Games, Carries, Yards, EPA, Yards/Rush, EPA/Rush, Rush SR%; the season board has no Season column
+        expect(allTime).toEqual(['2023', '11', '108', '1174', '87.21', '10.87', '0.81', '71.3%']);
+        expect(allTime.slice(1)).toEqual(season);
+    }, 60_000);
+});
+
 describe('all-time passing, nfl', () => {
     test('the nfl span and per-season links, the same player twice', async () => {
         const html = await render('nfl');

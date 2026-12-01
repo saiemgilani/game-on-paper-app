@@ -9,6 +9,7 @@ import { isFeatureEnabled } from '../../utils/features';
 import { metricHelpButton, metricHelpPopovers } from '../../utils/metricHelp';
 import PlayerLink from '../player/PlayerLink.astro';
 import { percentileOf } from '../../utils/players';
+import { allTimeRanks } from '../../routes/allTime';
 import "bootstrap-icons/font/bootstrap-icons.css";
 
 type Props = { category: string; metric: string } & (
@@ -44,6 +45,8 @@ content = content.toSorted((a, b) => {
     const compVal = parseFloat(retrieveValue(a, metric)) - parseFloat(retrieveValue(b, metric))
     return (-1 * compVal)
 })
+// the all-time Rk is the position on this board, a tie sharing "T-<n>" as the season boards print one
+const allTimeRk = allTime ? allTimeRanks(content.map((p) => parseFloat(retrieveValue(p, metric)))) : [];
 
 // the all-time board drops what its league hides (NFL Catch %); the season boards show every column
 const columns = allTime ? allTimeMetrics(category, Astro.locals.league) : SDV_PLAYER_METRIC_CATEGORIES[category];
@@ -109,7 +112,7 @@ if (category == "passing") {
                         {
                             content.map((p, i) => (
                                 <tr>
-                                    <td class={`text-right${allTime ? " numeral" : ""}`} colspan="1">{isMetricRanked && !allTime ? formatRank(parseFloat(retrieveValue(p, metric + `_rank`))) : (i + 1)}</td>
+                                    <td class={`text-right${allTime ? " numeral" : ""}`} colspan="1">{allTime ? allTimeRk[i] : isMetricRanked ? formatRank(parseFloat(retrieveValue(p, metric + `_rank`))) : (i + 1)}</td>
                                     <td class="text-left" colspan="1"><PlayerLink id={p.player_id} season={allTime ? p.season : season}><strong>{cleanField(p, nameField)}</strong></PlayerLink></td>
                                     {allTime && (<td class="text-center numeral" colspan="1">{p.season}</td>)}
                                     <td class="text-left" colspan="1"><a href={leaguePath(Astro.locals.league, `/year/${allTime ? p.season : season}/team/${p.team_id}`)}><img class={`img-fluid team-logo-${p.team_id} me-2`} width="20px" src={`https://a.espncdn.com/i/teamlogos/${espnLogoLeague(Astro.locals.league)}/500/${p.team_id}.png`} alt={`ESPN team id ${p.team_id} ${cleanField(p, nameField)}`} title={p.pos_team}/><span>{cleanField(p, "pos_team")}</span></a></td>
