@@ -272,6 +272,14 @@ Real rows from the live Data API, captured 2026-12-01, nothing edited: the chart
 **To regenerate:** the same reads with `season=2026`, stored as `{ captured, passing, rushing, receiving, team_info }`
 and gzipped.
 
+## `chart-players-nfl-2025.json.gz`
+The same reads as `chart-players-cfb-2026.json.gz`, from the NFL Data API (`/v1/nfl`) for the finished 2025 season,
+captured 2026-12-01, nothing edited: `passing` (34 rows, all QB), `rushing` (48, all RB), `receiving` (196: 109 WR,
+48 TE, 39 RB) and `team_info` (32 rows). `player_id` is a GSIS id string (`00-0039851`), not an ESPN number, so it
+covers the island's NFL link branch; `conference` is AFC/NFC and `fbs_class` is `NFL`.
+**Used by:** `test/chartBuilder.render.test.ts`.
+**To regenerate:** the same reads with `season=2025` against `/v1/nfl`, stored in the same shape and gzipped.
+
 ## `neighbors-ranked-rows.json`
 Real rows from the live Data API, captured 2026-09-26: every team's six
 nearby-rank metrics and ranks (NFL 2025, CFB 2024) and every ranked row of NFL 2024 receiving and CFB 2024 passing

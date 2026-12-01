@@ -8,6 +8,7 @@ import { render as renderSvelte } from 'svelte/server';
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { filterPlayers, metricRail, PLAYER_AXES, plottedMedians } from '../src/utils/chartBuilder';
 import { LEAGUES } from '../src/utils/league';
+import { playerPath } from '../src/utils/players';
 
 // /charts/builder and its /nfl twin, rendered from real Data API rows: the cfb
 // 2026 builder read (Rice has a null red-zone pass value) and the nfl 2025 top-4.
@@ -26,8 +27,11 @@ const REQUEST = {
     nfl: { season: 2025, columns: ['adj_off_epa', 'adj_def_epa'], maxLookback: 2025, league: 'nfl' },
 };
 
-// player mode ('chart-builder-players'): every qualified cfb 2026 passer/rusher/receiver and every team's colours
-const PLAYERS = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/chart-players-cfb-2026.json.gz', import.meta.url))).toString());
+// player mode ('chart-builder-players'): every qualified passer/rusher/receiver and every team's colours,
+// cfb 2026 and nfl 2025 (whose player ids are GSIS strings, not ESPN numbers)
+const gz = (name: string) => JSON.parse(gunzipSync(readFileSync(new URL(`./fixtures/${name}`, import.meta.url))).toString());
+const PLAYERS_BY: Record<string, any> = { cfb: gz('chart-players-cfb-2026.json.gz'), nfl: gz('chart-players-nfl-2025.json.gz') };
+const PLAYERS = PLAYERS_BY.cfb;
 const feed: { calls: any[]; ranked: any[]; colors: number } = { calls: [], ranked: [], colors: 0 };
 vi.mock('../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../src/resources/sdv')>()),
@@ -37,11 +41,11 @@ vi.mock('../src/resources/sdv', async (orig) => ({
     },
     retrieveRankedRows: async (req: any) => {
         feed.ranked.push(req);
-        return PLAYERS[req.table];
+        return PLAYERS_BY[req.league][req.table];
     },
-    retrieveTeamColors: async () => {
+    retrieveTeamColors: async (league = 'cfb') => {
         feed.colors += 1;
-        return Object.fromEntries(PLAYERS.team_info.map((t: any) => [String(t.team_id), { color: t.color, alt_color: t.alt_color }]));
+        return Object.fromEntries(PLAYERS_BY[league].team_info.map((t: any) => [String(t.team_id), { color: t.color, alt_color: t.alt_color }]));
     },
 }));
 
@@ -268,5 +272,61 @@ describe("'chart-builder-players' on: player mode on the real cfb 2026 rows", ()
         expect(rows.match(/<tr>/g)).toHaveLength(kept);
         expect(html).toContain(`${kept} of 729 qualified receivers (the season leaderboards' minimum), at least 60 targets.`);
         expect(html).toMatch(/<canvas[^>]*aria-label="[^"]*\(Filtered\)"/);
+    });
+});
+
+describe("'chart-builder-players' on: player mode on the real nfl 2025 rows", () => {
+    const ON = { flagOverrides: { 'chart-builder-players': true } } as any;
+    const NFL = PLAYERS_BY.nfl;
+    const P = 'season=2025&entity=player&category=receiving';
+    const ids = ['player_id', 'receiver_player_name', 'team_id', 'pos_team', 'position_group', 'conference', 'fbs_class'];
+
+    test('receiving: one ranked nfl read, every qualified receiver, string GSIS ids kept, colours for all 32 teams', async () => {
+        const props = island(await render('nfl', P, ON));
+        expect(feed.calls).toEqual([]);
+        expect(feed.colors).toBe(1);
+        expect(feed.ranked).toEqual([{ table: 'receiving', season: 2025, metrics: ['TEPA', 'EPAplay', 'success'], league: 'nfl', idColumns: [...ids, 'targets'] }]);
+        expect(props).toMatchObject({ league: 'nfl', season: '2025', x: 'EPAplay', y: 'success', mode: 'dots',
+            player: { entity: 'player', category: 'receiving', pos: 'all', min: 0, links: true } });
+        expect(props.points).toHaveLength(NFL.receiving.length);
+        expect(Object.keys(props.player.colors)).toHaveLength(32);
+        const top = NFL.receiving.find((r: any) => r.TEPA_rank === 1);
+        expect(top.player_id).toMatch(/^00-\d{7}$/);
+        const p = props.points.find((q: any) => q.player_id === top.player_id);
+        expect(p).toMatchObject({ name: top.receiver_player_name, pos: top.position_group, team_id: top.team_id, conference: top.conference, x_rank: top.EPAplay_rank });
+        expect(p.vol).toBe(top.targets);
+    });
+
+    test('the island: the positions the rows hold, one /nfl/ player link per receiver, the canvas named for them', async () => {
+        const html = await islandMarkup('nfl', P, ON);
+        const groups = new Set(NFL.receiving.map((r: any) => r.position_group));
+        const pos = html.slice(html.indexOf('<select id="builder-pos"'), html.indexOf('</select>', html.indexOf('<select id="builder-pos"')));
+        expect([...pos.matchAll(/<option value="(\w+)"/g)].map((m) => m[1])).toEqual(['all', ...['QB', 'RB', 'WR', 'TE', 'other'].filter((g) => groups.has(g))]);
+        expect(html).toMatch(/<label[^>]*for="builder-min">Min\. targets<\/label>/);
+        const n = NFL.receiving.length;
+        expect(html).toContain(`${n} of ${n} qualified receivers`);
+        const rows = html.slice(html.indexOf('<tbody>'), html.indexOf('</tbody>'));
+        expect(rows.match(/<tr>/g)).toHaveLength(n);
+        const top = NFL.receiving.find((r: any) => r.EPAplay_rank === 1);
+        const href = playerPath('nfl', top.player_id, 2025);
+        expect(href.startsWith('/nfl/')).toBe(true);
+        expect(rows).toContain(`<a href="${href}"`);
+        expect(html).toMatch(/<canvas[^>]*aria-label="[^"]*: Receiving \(2025\)"/);
+    });
+
+    test('?pos and ?min filter the nfl table on load', async () => {
+        const html = await islandMarkup('nfl', `${P}&pos=TE&min=60`, ON);
+        const kept = filterPlayers(NFL.receiving.map((r: any) => ({ pos: r.position_group, vol: r.targets })), 'TE', 60).length;
+        expect(kept).toBeGreaterThan(5);
+        expect(kept).toBeLessThan(NFL.receiving.filter((r: any) => r.position_group === 'TE').length);
+        const rows = html.slice(html.indexOf('<tbody>'), html.indexOf('</tbody>'));
+        expect(rows.match(/<tr>/g)).toHaveLength(kept);
+        expect(html).toContain(`${kept} of ${NFL.receiving.length} qualified receivers (the season leaderboards' minimum), at least 60 targets.`);
+    });
+
+    test('passing (the default): every qualified nfl passer', async () => {
+        const html = await islandMarkup('nfl', 'season=2025&entity=player', ON);
+        expect(html).toContain(`${NFL.passing.length} of ${NFL.passing.length} qualified passers`);
+        expect(feed.ranked.map((r) => [r.league, r.table])).toEqual([['nfl', 'passing']]);
     });
 });
