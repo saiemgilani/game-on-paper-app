@@ -1,7 +1,7 @@
 ---
 import type { ESPNCompetitor, ESPNStatus } from "../../resources/espn";
 import { teamLogoUrl } from '../../utils/league';
-import { cleanScore, getRecordString, cleanAbbreviation, cleanLocation, escapeHtml } from "../../utils/misc";
+import { cleanScore, getRecordString, cleanAbbreviation, cleanLocation, cx, escapeHtml } from "../../utils/misc";
 
 interface Props {
     espnComp: ESPNCompetitor
@@ -15,7 +15,7 @@ interface Props {
     season?: number | null
     /** The league's own conference list for the record line (MBB); absent, the football group list */
     conferences?: readonly { id: string; label: string }[]
-    /** #140 ('scoreboard-full-names', set by the football card): the location from md up, the abbreviation on phones */
+    /** #140 ('scoreboard-full-names', set by the CFB card, #533): the location from md up, the abbreviation on phones */
     fullName?: boolean
 }
 const { espnComp, espnStatus, isRedZone, hasBall, winner, completed, spacer, season, conferences, fullName } = Astro.props;
@@ -47,19 +47,21 @@ const possessionClass = isRedZone ? "text-danger" : "text-primary";
 const possessionMarker = hasBall ? `<span class="ms-1 ${possessionClass}">&#8226;</span>` : ''
 const abbr = formatScore(cleanAbbreviation(comp.team), winner, completed);
 // a TBD placeholder (or a team ESPN gives no location) keeps its abbreviation; the location is escaped (it lands in
-// set:html) and may break inside a word (text-break) rather than overflow a narrow four-up card
+// set:html). #533: it wraps only at spaces, never inside a word. A single word wider than a narrow four-up card ends
+// in an ellipsis (team-row-name) with the full name in the title; team-row-shrink lets the flex chain above it narrow.
 const teamLocation = fullName ? cleanLocation(comp.team) : "";
 const teamLabel = teamLocation
-    ? `<span class="d-none d-md-inline text-break">${formatScore(escapeHtml(teamLocation), winner, completed)}</span><span class="d-md-none">${abbr}</span>`
+    ? `<span class="d-none d-md-inline" title="${escapeHtml(teamLocation)}">${formatScore(escapeHtml(teamLocation), winner, completed)}</span><span class="d-md-none">${abbr}</span>`
     : abbr;
+const shrink = teamLocation ? "team-row-shrink" : null;
 ---
 <div class={`m-0 d-flex ${spacer}`}>
-    <div class="d-flex me-auto">
+    <div class={cx("d-flex me-auto", shrink)}>
         <img class=`float-start align-self-center me-2 team-logo-${comp.id}` width="30" height="30" loading="lazy" decoding="async" src={logoSrc} />
-        <div class="d-flex flex-column me-3 align-self-center">
+        <div class={cx("d-flex flex-column me-3 align-self-center", shrink)}>
             <div class="d-flex align-items-center">
                 <span class=`small text-muted ${(rank != 99) ? "me-1" : ""}`>{(rank != 99) ? ("#" + rank) : ""}</span>
-                <span class="align-self-center h4 mb-0"><Fragment set:html={teamLabel} /> <Fragment set:html={possessionMarker} /></span>
+                <span class={cx("align-self-center h4 mb-0", teamLocation && "team-row-name")}><Fragment set:html={teamLabel} /> <Fragment set:html={possessionMarker} /></span>
             </div>
             <Fragment set:html={getRecordString(comp, conferences)} />
         </div>

@@ -261,3 +261,18 @@ h1, h2, h3, h4, h5, h6 {
     position: relative;
     z-index: 2;
 }
+/* Scoreboard card full names (TeamRow, preview 'scoreboard-full-names', CFB
+   only; #533): the name wraps only at spaces, never inside a word. A single
+   word wider than the four-up card ends in an ellipsis instead (the full name
+   is in the span's title). The ellipsis needs the flex chain above the name
+   to shrink below its content width, hence team-row-shrink. */
+.team-row-shrink {
+    min-width: 0;
+}
+.team-row-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    overflow-wrap: normal;
+    word-break: normal;
+}

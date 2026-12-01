@@ -2028,3 +2028,16 @@ the `cfb_special_teams_phase` release, every column, as cfbfastR-cfb-data's stag
 2025 parquet has the same sha256 as that build. Tulane ranks first on the 2025 special-teams total. Nothing is edited.
 
 **Used by:** `test/specialTeamsPhase.test.ts`, `test/specialTeamsPhase.route.test.ts`.
+
+## `nfl/scoreboard-20261129.json` / `cfb/scoreboard-2026-w13.json`
+ESPN cdn football scoreboards with the requestESPN Safari User-Agent, captured 2026-11-30T23:05Z:
+`https://cdn.espn.com/core/nfl/scoreboard?xhr=1&dates=20261129` (2026 REG week 12) and
+`https://cdn.espn.com/core/college-football/scoreboard?group=80&limit=1000&xhr=1&week=13&seasontype=2&year=2026`.
+Trimmed to `{ content: { sbData: { season, week, events } } }`, with `trimScoreboardEvents`'s drops (event `links`,
+competition `highlights|headlines|geoBroadcasts`, competitor `statistics|linescores`) and nothing else edited. The NFL
+file keeps the five finals that carry the shared locations and the reported card: 401873079 (GB at LAR), 401873088
+(NYG at IND), 401873089 (NYJ at MIA), 401873093 (NE at LAC) and 401873092 (WSH 27, ARI 17). The CFB file keeps three
+finals: 401866475 (Bowling Green 13, Massachusetts 16), 401858541 (Oregon 27, Washington 33, Final/2OT) and
+401871082 (Florida International 28, Sam Houston 16). **Used by:** `test/scoreboardFullNames.render.test.ts` (#533).
+**To regenerate:** the requests above, keeping the same event ids; the trim is the `trimScoreboardEvents` map in
+`src/nba/scoreboard.ts` applied to the kept events.
