@@ -20,7 +20,7 @@ import type { CompareEntry } from '../../routes/compare';
 import { LEAGUES, espnLogoLeague, leaguePath } from '../../utils/league';
 import { cleanTextForTeam, formatRank, generateColorRampValue, numberOrNull, ordinal } from '../../utils/misc';
 import { categoryColumns, formatPlayerMetric, percentileOf, playerPath, type SeasonRow } from '../../utils/players';
-import { cardLines, cardSeason, compareCategories, compareHref, MAX_COMPARE } from '../../utils/compare';
+import { cardLines, cardSeason, compareCategories, compareHref, MAX_COMPARE, shortPosition } from '../../utils/compare';
 import { CURRENT_YEAR } from '../../utils/constants';
 import { teamAbbr } from '../../utils/teams';
 
@@ -55,10 +55,10 @@ const cards = entries.map((e) => {
         ...((): { line: string; lineSm: string } => {
             const team = cleanTextForTeam(realTeam, teamId);
             const abbr = teamId ? cleanTextForTeam(teamAbbr(league, teamId, realTeam), teamId) : '';
-            const head = [e.player.position, e.player.jersey ? `#${e.player.jersey}` : null];
+            const jersey = e.player.jersey ? `#${e.player.jersey}` : null;
             return {
-                line: [...head, team].filter(Boolean).join(' / '),
-                lineSm: [...head, abbr || team].filter(Boolean).join(' / '),
+                line: [e.player.position, jersey, team].filter(Boolean).join(' / '),
+                lineSm: [shortPosition(e.player.position), jersey, abbr || team].filter(Boolean).join(' / '),
             };
         })(),
         // his page 404s a season he has no rows for, so the name links to his career then
@@ -139,7 +139,7 @@ const addTemplate = compareHref(league, [...ids, '__ID__'], season);
         {cards.length === 0 && <p class="text-muted" id="player-compare-empty">Search for a player to start a comparison.</p>}
 
         {cards.length > 0 && (
-        <div class="table-responsive mb-3">
+        <div class="table-responsive mb-3" tabindex="0" role="region" aria-label="Player comparison table">
             <table class="table table-sm mb-0 compare-table" id="player-compare-cards">
                 <thead>
                     <tr>

@@ -54,6 +54,20 @@ export function cardLines(rows: SeasonRow[], season: number | null): Partial<Rec
     return out;
 }
 
+/**
+ * A position as a phone's column header writes it: ESPN's college rosters spell positions out
+ * ("Quarterback"), which wraps a narrow compare column to four lines; the NFL's are already "QB".
+ * Anything not listed is kept as given.
+ */
+const POSITION_SHORT: Record<string, string> = {
+    'quarterback': 'QB', 'running back': 'RB', 'fullback': 'FB', 'wide receiver': 'WR', 'tight end': 'TE',
+    'athlete': 'ATH', 'offensive lineman': 'OL', 'place kicker': 'PK', 'kicker': 'K', 'punter': 'P',
+};
+export function shortPosition(position: string | null | undefined): string | null {
+    if (!position) return null;
+    return POSITION_SHORT[position.trim().toLowerCase()] ?? position;
+}
+
 /** The categories any card has a line in, in the page's order. */
 export function compareCategories(lines: Partial<Record<PlayerCategory, SeasonRow>>[]): PlayerCategory[] {
     return PLAYER_CATEGORIES.filter((c) => lines.some((l) => l[c]));
