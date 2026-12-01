@@ -76,6 +76,9 @@ describe('the player-compare flag', () => {
         const { default: Player } = await import('../src/pages/players/[id].astro');
         const page = await container.renderToString(Player, { params: { id: '4433971' }, request: new Request('https://gameonpaper.com/players/4433971?season=2024'), locals: {} });
         expect(page).toMatch(/id="player-compare-link"\s+href="\/players\/compare\?ids=4433971&amp;season=2024"/);
+        // one button (the #359 merge had left a second copy after the Pro link: two "Compare"s, one id twice)
+        expect(page.match(/id="player-compare-link"/g)).toHaveLength(1);
+        expect(page.match(/>Compare<\/a>/g)).toHaveLength(1);
         // and the header's Tools menu lists the page
         expect(page).toMatch(/href="\/players\/compare" class="dropdown-item" id="nav-player-compare"/);
     });
