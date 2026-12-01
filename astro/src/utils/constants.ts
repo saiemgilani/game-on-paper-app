@@ -877,7 +877,7 @@ export const SDV_TEAM_METRIC_CATEGORIES: Record<string, Record<string, string>> 
         "luck_wins": "Wins Over Deserved",
         "luck_z": "Luck Z-Score",
         "deserved_wins": "Deserved Wins",
-        "paper_index_games_n": "Games",
+        "paper_index_games_n": "Games Counted",
     },
     "differential": {
         "net_adj_epa": "Adj EPA/Play",
