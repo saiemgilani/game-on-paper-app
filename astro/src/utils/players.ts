@@ -17,7 +17,7 @@
  *    plays, which would silently publish a different number.
  */
 
-import { SDV_PLAYER_METRIC_CATEGORIES, SDV_PLAYER_METRIC_FORMATTING_VALUES, SDV_PLAYER_PERCENT_COLUMNS } from './constants';
+import { SDV_PLAYER_METRIC_CATEGORIES, SDV_PLAYER_METRIC_FORMATTING_VALUES, SDV_PLAYER_PERCENT_COLUMNS, playerMetricsFor } from './constants';
 import { isFeatureEnabled } from './features';
 import { leaguePath, type League } from './league';
 import { numberOrNull, roundNumber } from './misc';
@@ -75,15 +75,20 @@ export function watchLeader<T extends { TEPA: number; position_group?: string | 
 export interface PlayerBoardSort {
     sortBy: string;
     ranked: boolean;
+    /** Data API filters the read adds: a `qualifiersOnly` metric keeps the producer's qualifiers (a TEPA_rank) */
+    filters?: Record<string, string>;
 }
 
 /**
  * How the player leaderboard sorts a metric: a `counting` metric in the dropdown's own
- * config (SDV_PLAYER_METRIC_CATEGORIES) by value, the rest by rank (ranked = ascending).
+ * config (SDV_PLAYER_METRIC_CATEGORIES, plus the consistency columns when `consistency`) by value,
+ * a `qualifiersOnly` one by value over the qualifiers, the rest by rank (ranked = ascending).
  */
-export function playerBoardSort(category: string, metric: string): PlayerBoardSort {
-    const counting = SDV_PLAYER_METRIC_CATEGORIES[category]?.[metric]?.counting === true;
-    return counting ? { sortBy: metric, ranked: false } : { sortBy: `${metric}_rank`, ranked: true };
+export function playerBoardSort(category: string, metric: string, consistency = false): PlayerBoardSort {
+    const m = playerMetricsFor(category, consistency)?.[metric];
+    if (m?.counting === true) return { sortBy: metric, ranked: false };
+    if (m?.qualifiersOnly === true) return { sortBy: metric, ranked: false, filters: { TEPA_rank__isnull: 'false' } };
+    return { sortBy: `${metric}_rank`, ranked: true };
 }
 
 /**

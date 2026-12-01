@@ -1,6 +1,6 @@
 <script>
     import { toTitleCase } from "../../utils/misc";
-    import { SDV_PLAYER_METRIC_CATEGORIES, allTimeMetrics } from "../../utils/constants";
+    import { SDV_PLAYER_METRIC_CATEGORIES, allTimeMetrics, playerMetricsFor } from "../../utils/constants";
     import { LEAGUES, leaguePath } from "../../utils/league";
     import { filterChoice, filterChoiceSearch, filterSearch } from "../../utils/conferenceFilter";
 
@@ -11,7 +11,8 @@
     // conference / Power / Group select: { conferences, conference, tier, tierLabels }.
     // `weekly` (TFD-1, the 'weekly-leaders' flag, college only; its Week select is WeekSelect.svelte): { week, metrics },
     // a week board's week and its { key: { title } } metrics, which replace the season metrics in the Metric select.
-    const { season, category, metric, league = 'cfb', allTime = false, filter = null, weekly = null } = $props()
+    // `consistency` (TFD-5g, the 'leaderboard-consistency' flag, read by the page) adds the season boards' consistency metrics.
+    const { season, category, metric, league = 'cfb', allTime = false, filter = null, weekly = null, consistency = false } = $props()
     const seasons = LEAGUES[league].seasons;
     const ALL_TIME = 'all-time';
     // the filter select's value: '' (All FBS), tier:p4 / tier:g6 or conference:<slug>
@@ -68,10 +69,10 @@
         <div class="col-auto mb-3 mb-sm-0">
             <select class="form-select form-select-md" aria-label="Metric" onchange={onChangeMetric}>
                 <option value="-1" disabled>Choose Metric...</option>
-                {#each Object.entries(SDV_PLAYER_METRIC_CATEGORIES) as [c, metrics]}
+                {#each Object.keys(SDV_PLAYER_METRIC_CATEGORIES) as c}
 					{#if category == c}
                     <optgroup label={toTitleCase(c)}>
-                        {#each Object.entries(weekly?.week ? weekly.metrics : allTime && season == null ? allTimeMetrics(c, league) : metrics) as [key, m]}
+                        {#each Object.entries(weekly?.week ? weekly.metrics : allTime && season == null ? allTimeMetrics(c, league) : playerMetricsFor(c, consistency)) as [key, m]}
                             <option value={key} selected={(metric == key)}>{m.title}</option>
                         {/each}
                     </optgroup>
