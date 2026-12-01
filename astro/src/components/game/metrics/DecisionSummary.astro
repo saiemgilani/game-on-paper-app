@@ -21,9 +21,9 @@ interface Props {
 }
 
 const { rows, teams, season, nearTieWpPoints } = Astro.props;
-const withinLabel = nearTieWpPoints != null ? `Within ${nearTieWpPoints}%` : null;
-// with the near-ties left out a row can have no decision at all (a decided game: every option within the line);
-// a 0 there reads as "agreed with nothing", so those cells are a dash and a sentence says why
+const withinLabel = nearTieWpPoints != null ? `Within ${nearTieWpPoints}%` : null;
+// with the near-ties left out a row can have no decision at all (a decided game: every option within the line);
+// a 0 there reads as "agreed with nothing", so those cells are a dash and a sentence says why
 const allNearTies = withinLabel != null && rows.length > 0 && rows.every((r) => r.decisions === 0) && rows.some((r) => r.nearTies > 0);
 ---
 <Panel id="decision-summary" title="Fourth Down Decisions" show={true}>
