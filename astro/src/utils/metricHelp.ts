@@ -6,19 +6,22 @@ import { generateGlossaryItems } from '../resources/glossary';
 import { METRIC_GLOSSARY_TERMS } from './constants';
 import { termSlugs } from './seo';
 
-export interface MetricHelp { slug: string; term: string; definition: string; href: string }
+/** `href` is null for a flag-tagged term the prerendered /glossary does not carry yet: the popover keeps the
+ *  definition but has no link to follow. */
+export interface MetricHelp { slug: string; term: string; definition: string; href: string | null }
 
 // resolved over the whole glossary exactly as pages/glossary.astro resolves its ids, so the anchor lands; the
 // flag-tagged entries are in too (a flagged board's columns), and termSlugs gives every other term the same id
 const TERMS = [...generateGlossaryItems(true).values()].flat();
 const SLUGS = termSlugs(TERMS);
+const PUBLISHED = new Set([...generateGlossaryItems().values()].flat().map((t) => t.term));
 
 export function metricHelp(key: string): MetricHelp | null {
     const name = METRIC_GLOSSARY_TERMS.find(([re]) => re.test(key))?.[1];
     const entry = name ? TERMS.find((t) => t.term === name) : undefined;
     const slug = entry && SLUGS.get(entry);
     if (!entry || !slug) return null;
-    return { slug, term: entry.term, definition: entry.definition, href: `/glossary/#${slug}` };
+    return { slug, term: entry.term, definition: entry.definition, href: PUBLISHED.has(entry.term) ? `/glossary/#${slug}` : null };
 }
 
 const attr = (s: string) => s.replaceAll('&', '&amp;').replaceAll('"', '&quot;');
@@ -41,6 +44,6 @@ export function metricHelpPopovers(keys: string[]): string {
         if (h && !seen.has(h.slug)) seen.set(h.slug, h);
     }
     return [...seen.values()].map((h) =>
-        `<div id="help-${h.slug}" popover class="metric-help border rounded p-2 small bg-body text-body"><a href="${h.href}"><strong>${h.term}</strong></a><div>${offPage(h.definition)}</div></div>`,
+        `<div id="help-${h.slug}" popover class="metric-help border rounded p-2 small bg-body text-body">${h.href ? `<a href="${h.href}"><strong>${h.term}</strong></a>` : `<strong>${h.term}</strong>`}<div>${offPage(h.definition)}</div></div>`,
     ).join('');
 }
