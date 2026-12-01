@@ -952,7 +952,8 @@ describe('round-4 review (PR #267)', () => {
         // flex with no gutters, so the picker sits flush on the card's right edge (round 6)
         expect(html).toMatch(/<div class="d-flex flex-column flex-md-row align-items-md-start justify-content-md-between gap-2" id="player-bio-row"/);
         expect(row).toContain('id="player-bio"');
-        expect(row).toMatch(/<div class="d-flex align-items-center gap-2 ms-md-auto"[^>]*>\s*<label[^>]*mb-0[^>]*for="player-season"/);
+        // flex-wrap: Season, its select, Compare and Pro profile overflowed a 390px phone on one line (#540 design review)
+        expect(row).toMatch(/<div class="d-flex flex-wrap align-items-center gap-2 ms-md-auto"[^>]*>\s*<label[^>]*mb-0[^>]*for="player-season"/);
         // the subtitle is GenericPage's meta-description FALLBACK and the player page
         // passes its own description, so the string never reaches the document; what
         // the reader sees is the h1, which already says it
