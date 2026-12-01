@@ -38,8 +38,8 @@ const fx = JSON.parse(readFileSync(new URL('./fixtures/nfl-coaches-2024.json', i
 const FIXTURE_BOARDS = Object.values(COACH_BOARDS).filter((b) => b.slug !== 'situations');
 
 describe('board definitions', () => {
-    test('the six public boards, each with a default sort it owns', () => {
-        expect(COACH_BOARD_SLUGS).toEqual(['pace', 'tendencies', 'efficiency', 'scoring', 'fourth-downs', 'defense']);
+    test('the seven public boards, each with a default sort it owns', () => {
+        expect(COACH_BOARD_SLUGS).toEqual(['pace', 'tendencies', 'efficiency', 'scoring', 'fourth-downs', 'defense', 'situations']);
         for (const b of Object.values(COACH_BOARDS)) {
             expect(b.columns.map((c) => c.key), b.slug).toContain(b.defaultSort);
             expect(new Set(b.columns.map((c) => c.key)).size).toBe(b.columns.length);
@@ -173,14 +173,15 @@ describe('situations board', () => {
         expect(board.minGames!.season).toBe(1);
     });
 
-    test('behind its own flag: not listed, not routable, not in the sitemap list unless coach-situations is on', () => {
-        expect(COACH_BOARD_SLUGS).not.toContain('situations');
-        expect(coachBoardSlugs({})).not.toContain('situations');
-        expect(coachBoardSlugs({ preview: true })).toEqual([...COACH_BOARD_SLUGS, 'situations']);
-        expect(coachBoardSlugs({ flagOverrides: { 'coach-situations': true } })).toContain('situations');
-        expect(prepareCoachCareers(fakeAstro('/coaches/situations', { board: 'situations' }), 'cfb')).toEqual({ notFound: true });
-        expect(prepareCoachBoard(fakeAstro('/nfl/year/2024/coaches/situations', { board: 'situations', year: '2024' }), 'nfl')).toEqual({ notFound: true });
-        const on = (p: string, params: Record<string, string>) => ({ ...fakeAstro(p, params), locals: { preview: true } });
+    test('coach-situations is on: listed, routable and in the sitemap list; a flag override can still drop it', () => {
+        expect(COACH_BOARD_SLUGS).toContain('situations');
+        expect(coachBoardSlugs({})).toContain('situations');
+        expect(coachBoardSlugs({ preview: true })).toEqual(COACH_BOARD_SLUGS);
+        expect(coachBoardSlugs({ flagOverrides: { 'coach-situations': false } })).not.toContain('situations');
+        const off = (p: string, params: Record<string, string>) => ({ ...fakeAstro(p, params), locals: { flagOverrides: { 'coach-situations': false } } });
+        expect(prepareCoachCareers(off('/coaches/situations', { board: 'situations' }), 'cfb')).toEqual({ notFound: true });
+        expect(prepareCoachBoard(off('/nfl/year/2024/coaches/situations', { board: 'situations', year: '2024' }), 'nfl')).toEqual({ notFound: true });
+        const on = (p: string, params: Record<string, string>) => fakeAstro(p, params); // public: the flag is on
         expect(prepareCoachCareers(on('/coaches/situations', { board: 'situations' }), 'cfb')).toEqual({ board: 'situations', metric: 'win_rate_one_score_game' });
         expect(prepareCoachBoard(on('/nfl/year/2024/coaches/situations?sort=win_rate_vs_ranked', { board: 'situations', year: '2024' }), 'nfl'))
             .toEqual({ season: 2024, board: 'situations', metric: 'win_rate_one_score_game' });
