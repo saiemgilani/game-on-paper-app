@@ -6,7 +6,7 @@
  * components.
  */
 import type { AstroGlobal } from 'astro';
-import { CURRENT_YEAR, METRIC_YEAR } from '../utils/constants';
+import { CURRENT_YEAR, METRIC_YEAR, SDV_TEAM_UNRANKED_COLUMNS } from '../utils/constants';
 import { leaguePath, teamCategoriesFor, type League } from '../utils/league';
 import { modifyMetricForCategory } from '../utils/misc';
 import { isFeatureEnabled } from '../utils/features';
@@ -44,8 +44,10 @@ export function prepareLeaderboard(Astro: AstroGlobal, league: League, kind: 'te
 // CFBE-1g: a team category behind a preview flag. It stays out of teamCategoriesFor, which also decides every
 // team_summaries select (resources/sdv.ts teamSummaryColumns), so a viewer without the flag gets today's reads.
 export const DRIVE_EFFICIENCY = 'drive-efficiency';
+export const DESERVED_WINS = 'deserved-wins'; // CFBE-5g
+const FLAGGED_TEAM_CATEGORIES: [string, string][] = [[DRIVE_EFFICIENCY, 'cfb-drive-efficiency'], [DESERVED_WINS, 'cfb-deserved-wins']];
 export function flaggedTeamCategories(league: League, locals: AstroGlobal['locals']): string[] {
-    return league === 'cfb' && isFeatureEnabled('cfb-drive-efficiency', locals) ? [DRIVE_EFFICIENCY] : [];
+    return league === 'cfb' ? FLAGGED_TEAM_CATEGORIES.filter(([, flag]) => isFeatureEnabled(flag, locals)).map(([c]) => c) : [];
 }
 
 // An unknown category (/teams/offense, /teams/bogus) rendered as HTTP 200 with a
@@ -63,7 +65,9 @@ export function prepareTeamCategory(Astro: AstroGlobal, league: League): Leaderb
     if (season === CURRENT_YEAR && METRIC_YEAR != CURRENT_YEAR) {
         return { redirect: leaguePath(league, `/year/${METRIC_YEAR}/teams/${category}`) };
     }
-    const metric = Astro.url.searchParams.get("sort") || modifyMetricForCategory(category, "net_adj_epa");
+    // a column without a producer rank is shown but never the sort: ?sort=deserved_wins falls back to the default
+    const sort = Astro.url.searchParams.get("sort");
+    const metric = sort && !SDV_TEAM_UNRANKED_COLUMNS.includes(sort) ? sort : modifyMetricForCategory(category, "net_adj_epa");
     return { season, category, metric };
 }
 

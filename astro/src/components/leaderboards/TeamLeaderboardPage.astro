@@ -1,7 +1,7 @@
 ---
 import FreshnessStamp from "../FreshnessStamp.astro";
-import { retrieveDriveEfficiency, retrieveTeamSummaries, sdvIngestStamp, sdvPin } from "../../resources/sdv";
-import { DRIVE_EFFICIENCY, flaggedTeamCategories } from "../../routes/leaderboards";
+import { retrieveDeservedWins, retrieveDriveEfficiency, retrieveTeamSummaries, sdvIngestStamp, sdvPin } from "../../resources/sdv";
+import { DESERVED_WINS, DRIVE_EFFICIENCY, flaggedTeamCategories } from "../../routes/leaderboards";
 import { freshnessStamp } from "../../utils/freshness";
 import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
 import { LEAGUES, leaguePath } from "../../utils/league";
@@ -34,8 +34,19 @@ const filterOn = league === 'cfb' && isFeatureEnabled('leaderboard-conference-fi
 // CFBE-1g: the flagged categories this viewer may pick; the drive board joins cfb.ratings, so it reads its own rows
 const flagged = flaggedTeamCategories(league, Astro.locals);
 const driveBoard = category === DRIVE_EFFICIENCY && flagged.includes(category);
+// CFBE-5g: the deserved-wins board reads its own columns (two of them have no producer rank)
+const luckBoard = category === DESERVED_WINS && flagged.includes(category);
 const rows = driveBoard ? await retrieveDriveEfficiency(season, pin ?? undefined)
+    : luckBoard ? await retrieveDeservedWins(season, pin ?? undefined)
     : pin || filterOn ? await retrieveTeamSummaries({ season, category, maxLookback: season, league, ...(pin ? { pin } : {}) }) : undefined;
+// The review gate (M-LUCK) asks that a season inside the model's training window read as in-sample. The span is the
+// producer's (paper_index_span, one value per season), never inferred here.
+const SPAN_NOTES: Record<string, [string, string]> = {
+    train: ["In-sample season", `The Deserved Win % model was fit on ${season}'s games, so it has already seen these results: its deserved wins sit closer to the actual wins than they would for a season it has not seen.`],
+    holdout: ["Holdout season", `The Deserved Win % model was not fit on ${season}'s games; it was tested on them. The expected-points model behind three of its eight inputs was trained on them, though.`],
+    out_of_span: ["Out-of-sample season", `The Deserved Win % model was not fit on ${season}'s games.`],
+};
+const spanNote = luckBoard ? SPAN_NOTES[rows?.find((r) => r.paper_index_span)?.paper_index_span ?? ''] : undefined;
 const stamp = pin?.held ? freshnessStamp(pin.version) : null;
 const conferences = filterOn ? conferenceOptions(rows ?? []) : [];
 const filter: BoardFilter = filterOn ? parseBoardFilter(Astro.url.searchParams, conferences) : {};
@@ -60,7 +71,9 @@ const dataset = datasetJsonLd({
     url: pageUrl,
     season,
     league,
-    variables: driveBoard ? ["points per drive", "adjusted EPA per drive", "drives per game", "opponent strength faced"] : ["adjusted EPA per play", "EPA per play", "success rate", "explosiveness", "havoc rate"],
+    variables: driveBoard ? ["points per drive", "adjusted EPA per drive", "drives per game", "opponent strength faced"]
+        : luckBoard ? ["deserved wins", "wins over deserved", "luck z-score", "games counted"]
+        : ["adjusted EPA per play", "EPA per play", "success rate", "explosiveness", "havoc rate"],
 });
 
 const breadcrumbs: PageBreadcrumb[] = [
@@ -76,10 +89,17 @@ const breadcrumbs: PageBreadcrumb[] = [
         <div class="row mb-3">
             <div class="col-lg-6 col-xs-12 mb-xs-3">
                 <h3>{season} {categoryTitle} Team Rankings</h3>
-                <p class="m-0 text-muted"><strong>Available Seasons:</strong> {AVAILABLE_SEASONS[0]} to {AVAILABLE_SEASONS[AVAILABLE_SEASONS.length - 1]}{league === 'cfb' && " - Data shown is from FBS vs FBS games only."}{league === 'nfl' && " - Regular season games only."}</p>
+                <p class="m-0 text-muted"><strong>Available Seasons:</strong> {AVAILABLE_SEASONS[0]} to {AVAILABLE_SEASONS[AVAILABLE_SEASONS.length - 1]}{league === 'cfb' && !luckBoard && " - Data shown is from FBS vs FBS games only."}{luckBoard && " - Every game the model scores counts, FCS opponents and the postseason included."}{league === 'nfl' && " - Regular season games only."}</p>
+                {spanNote && <p class="m-0 text-muted text-small"><strong>Deserved wins are a model estimate. {spanNote[0]}:</strong> {spanNote[1]}</p>}
                 <PhoneFold>
+                {luckBoard ? (
+                <p class="m-0 mb-2 text-muted text-small">Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>, may differ from ESPN due to data availability/quality.</p>
+                ) : (
                 <p class="m-0 mb-2 text-muted text-small">Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>, may differ from ESPN due to data availability/quality. Note: other than for Adj EPA/{driveBoard ? "Drive" : "Play"}, metrics are <strong>not</strong> adjusted for quality of opponent or garbage time.</p>
-                {driveBoard ? (
+                )}
+                {luckBoard ? (
+                <p class="m-0 mb-2 text-muted text-small">Deserved wins are what a team's play earned, not its record. Game on Paper's Deserved Win % gives each team a share of every game from eight margins in that game's play-by-play (success rate, explosive-play rate, explosiveness, scoring-chance conversion, points per scoring chance, starting field position, havoc and turnovers), and a season's deserved wins add up those shares. Wins Over Deserved is actual wins minus deserved wins over the same games, and the luck z-score divides it by how far that many games could swing by chance alone. A positive number does not make a win unearned; it says the record ran ahead of the play.</p>
+                ) : driveBoard ? (
                 <p class="m-0 mb-2 text-muted text-small">Adj EPA/Drive sums the EPA of every snap of a drive, special teams included, and fits those drive values through a ridge regression on opponent and home field, FBS vs FBS games only; it is not filtered for garbage time. The two strength-faced columns average the opponent-adjusted EPA/play ratings of the defenses and offenses a team played.</p>
                 ) : (
                 <p class="m-0 mb-2 text-muted text-small">Adj EPA/Play methodology adapted from <a href="https://makennnahack.github.io/makenna-hack.github.io/publications/opp_adj_rank_project/">this article</a> by <a href="https://twitter.com/makennnahack">Makenna Hack</a> and <a href="https://blog.collegefootballdata.com/opponent-adjusted-stats-ridge-regression/">this article</a> from <a href="https://twitter.com/jbuddavis">Bud Davis</a>, accounting for home-field advantage, quality of opponent, and garbage time.{league === 'cfb' && " Only considers FBS vs FBS games -- as a result, adj EPA/Play and normal EPA/Play numbers may differ significantly until all teams have played multiple FBS vs FBS games."}</p>

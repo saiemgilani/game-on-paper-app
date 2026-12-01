@@ -44,6 +44,12 @@
             "term": "DETMER",
             "definition": "<b>D</b>ownfield <b>E</b>ventful <b>T</b>hrowing <b>M</b>etric <b>E</b>ncouraging <b>R</b>ippin' it. Measuring how 'sicko' a quarterback's performance is, based on their passing yardage, interceptions, and touchdowns.",
             "source": "https://sickoscommittee.substack.com/p/introducing-detmer-the-first-ever"
+        },
+        {
+            "term": "Deserved wins",
+            "definition": "A model estimate of how many games a team's play earned, not a count of the games it won. For each game, Game on Paper's Deserved Win % compares the two teams on eight margins from the play-by-play (success rate, explosive-play rate, explosiveness, scoring-chance conversion, points per scoring chance, starting field position, havoc and turnovers) and gives each team a share of the game, the two shares adding up to 100%. &quot;Deserved&quot; means only this: in the past games the model was fit on, teams that won those margins by that much won the game that often. A team's deserved wins are its shares added up over the season, so a team with a 70% share in each of ten games deserved 7 wins. The final score is not one of the inputs (points per scoring chance is the closest), so a team that won the margins and lost the game still banks most of a win. Counted over every completed game with a winner in which both teams ran at least 20 scrimmage snaps, FCS opponents and the postseason included. The board marks a season whose games the model was fit on as in-sample.",
+            "source": "",
+            "flag": "cfb-deserved-wins"
         }
     ],
     "E": [
@@ -143,6 +149,12 @@
             "term": "Late down",
             "definition": "Third and fourth down.",
             "source": ""
+        },
+        {
+            "term": "Luck (wins over deserved)",
+            "definition": "Actual wins minus deserved wins over the same games. Positive means a team won more often than its play earned (close wins, late bounces, a missed kick) and negative means less often. The luck z-score divides that gap by how far a team's wins could swing by chance alone if every game were decided at its Deserved Win % (the square root of the sum of p &times; (1 &minus; p) over its games), so +2 wins over 13 games and +2 over 6 read differently; beyond &plusmn;2 is uncommon over a full season. Below about 8 games the z-score is not on a normal scale. Both rest on the Deserved Win % model, so a real edge its eight margins miss (a reliable kicker, say) shows up here as luck. Ranked luckiest first.",
+            "source": "",
+            "flag": "cfb-deserved-wins"
         }
     ],
     "M": [

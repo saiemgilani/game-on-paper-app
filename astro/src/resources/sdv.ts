@@ -1,6 +1,6 @@
 import { getSecret } from "astro:env/server";
 import { URLSearchParams } from "node:url";
-import { ALL_TIME_MIN_SAMPLE, CURRENT_YEAR, MIN_PERCENTILE_WEEK, SDV_PLAYER_METRIC_CATEGORIES, SDV_RADAR_COLUMNS, SDV_TEAM_CARD_COLUMNS, SDV_TEAM_METRIC_CATEGORIES, TEAM_SEASON_PCTILES } from "../utils/constants";
+import { ALL_TIME_MIN_SAMPLE, CURRENT_YEAR, MIN_PERCENTILE_WEEK, SDV_PLAYER_METRIC_CATEGORIES, SDV_RADAR_COLUMNS, SDV_TEAM_CARD_COLUMNS, SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_UNRANKED_COLUMNS, TEAM_SEASON_PCTILES } from "../utils/constants";
 import type { ESPNGameHeader } from "./espn";
 import { env } from "cloudflare:workers";
 import { calculateNormCdf, cleanUpParams, safeCachePut } from "../utils/misc";
@@ -419,6 +419,8 @@ export interface SDVTeamSummary {
     adj_off_epa_rank?: number
     adj_def_epa_rank?: number
     net_adj_epa_rank?: number
+    /** CFBE-5g (cfbfastR-cfb-data #138): whether this season's games were in the Paper Index fit */
+    paper_index_span?: 'train' | 'holdout' | 'out_of_span' | null
 }
 
 export interface SDVSeasonPercentile {
@@ -1056,6 +1058,25 @@ export async function retrieveDriveEfficiency(season: number, pin?: SdvPin): Pro
         const r = byTeam.get(String(s.team_id));
         return r ? [{ ...s, ...r, team_id: s.team_id }] : [];
     });
+}
+
+/**
+ * CFBE-5g, the 'cfb-deserved-wins' board: cfb.team_summaries' Paper Index roll-up as published (cfbfastR-cfb-data
+ * #138) -- deserved_wins, luck_wins (wins minus deserved), luck_z, the producer ranks of the two luck columns, the
+ * games counted and the season's fit span (train / holdout / out_of_span). The two unranked columns select no
+ * `_rank` (retrieveTeamSummaries would ask for one, and an unknown column is a 400). Nothing is computed here.
+ */
+export async function retrieveDeservedWins(season: number, pin?: SdvPin): Promise<SDVTeamSummary[]> {
+    const columns = Object.keys(SDV_TEAM_METRIC_CATEGORIES['deserved-wins']);
+    const select = ['pos_team', 'team_id', 'season', 'conference', 'division', 'fbs_class', 'paper_index_span', ...columns,
+        ...columns.filter((c) => !SDV_TEAM_UNRANKED_COLUMNS.includes(c)).map((c) => `${c}_rank`)].join(',');
+    try {
+        const content: SDVAPIResponse<SDVTeamSummary> = await requestSDV('team_summaries', new URLSearchParams({ season: String(season), select, limit: '150' }), undefined, 60 * 60 * 24 * 3, true, leagueSource('cfb'), false, undefined, pin);
+        return content?.data ?? [];
+    } catch (err) {
+        console.error(`ERROR while loading deserved wins from SDV: ${err}`);
+        return [];
+    }
 }
 
 /** `filters`: extra equality filters on the table (`{ conference: 'SEC' }`, the conference filter's reads; utils/conferenceFilter.ts). */
