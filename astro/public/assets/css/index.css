@@ -93,6 +93,31 @@ h1, h2, h3, h4, h5, h6 {
   border-color: #FF0000 !important;
 }
 
+/* G12 ('spice-cues'): the cue pill, filled with its border level's colour.
+   Black text clears WCAG AA (4.5:1) on every fill (lowest: 5.3:1 on red),
+   and dark-index.css sets no fill for it, so the pill reads the same in both
+   themes. .badge.spice-cue outranks dark-index.css's .badge text colour. */
+.badge.spice-cue {
+  color: #000;
+  font-weight: 600;
+}
+
+.spice-cue.spice-level-close-late {
+  background-color: #2ED017;
+}
+
+.spice-cue.spice-level-ranked-upset {
+  background-color: #FFE700;
+}
+
+.spice-cue.spice-level-ranked-close-late {
+  background-color: #FF9700;
+}
+
+.spice-cue.spice-level-fcs-upset {
+  background-color: #FF0000;
+}
+
 .rotate {
   animation: rotation 1s infinite linear;
 }
@@ -241,7 +266,8 @@ h1, h2, h3, h4, h5, h6 {
     background: var(--bs-primary);
 }
 .game-banner .gb-ball-rz { background: var(--bs-danger); }
-.game-banner .gb-rank { font-size: clamp(0.62rem, 2.7vw, 0.75rem); font-weight: 400; }
+/* floor at 11px: the #540 QA probe read 10.5px at 390px wide, below a legible minimum */
+.game-banner .gb-rank { font-size: clamp(0.6875rem, 2.8vw, 0.75rem); font-weight: 400; }
 .game-banner .gb-abbr {
     font-size: clamp(0.8rem, 3.5vw, 1rem);
     white-space: nowrap;
@@ -276,4 +302,17 @@ h1, h2, h3, h4, h5, h6 {
     text-overflow: ellipsis;
     overflow-wrap: normal;
     word-break: normal;
+}
+/* the longest word steps the size down (TeamRow nameSize): 8-9 letters 0.8em,
+   10-11 0.68em, 12+ 0.6em, so Oklahoma, Washington or Massachusetts fits the
+   four-up card whole, not "Northwe...". The classes sit on the md-up location
+   span only: a phone's abbreviation keeps its size. */
+.team-row-name-long {
+    font-size: 0.8em;
+}
+.team-row-name-long.team-row-name-xlong {
+    font-size: 0.68em;
+}
+.team-row-name-long.team-row-name-xxlong {
+    font-size: 0.6em;
 }

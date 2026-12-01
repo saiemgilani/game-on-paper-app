@@ -23,7 +23,8 @@ vi.mock('astro:env/server', () => ({ getSecret: (k: string) => (k === 'ADMIN_PAS
 vi.mock('astro:middleware', () => ({ defineMiddleware: (fn: unknown) => fn }));
 
 import { onRequest } from '../src/middleware';
-import { mintPreviewCookie, PREVIEW_COOKIE } from '../src/utils/preview';
+import { PREVIEW_COOKIE } from '../src/utils/preview';
+import { ADMIN_COOKIE, mintAdminCookie } from '../src/utils/adminSession';
 import { FLAGS } from '../src/utils/features';
 import { ALL_TIME_CACHE, ALL_TIME_SPAN, loadAllTime, prepareAllTime } from '../src/routes/allTime';
 import { isAllTimePath } from '../src/utils/players';
@@ -169,10 +170,10 @@ describe('the all-time route', () => {
     });
 });
 
-async function run(path: string, cookie: string | null) {
+async function run(path: string, cookie: string | null, cookieName: string = PREVIEW_COOKIE) {
     let rewrittenTo: string | undefined = 'never-called';
     const ctx: any = {
-        request: new Request(`https://gameonpaper.com${path}`, { headers: cookie ? { cookie: `${PREVIEW_COOKIE}=${cookie}` } : {} }),
+        request: new Request(`https://gameonpaper.com${path}`, { headers: cookie ? { cookie: `${cookieName}=${cookie}` } : {} }),
         locals: {}, cache: { set: () => {} },
         redirect: (l: string, status = 302) => new Response(null, { status, headers: { Location: l } }),
     };
@@ -181,26 +182,32 @@ async function run(path: string, cookie: string | null) {
 }
 
 describe('the all-time-leaderboards flag', () => {
-    test('is preview', () => { expect(FLAGS['all-time-leaderboards']).toBe('preview'); });
+    test('is on', () => { expect(FLAGS['all-time-leaderboards']).toBe('on'); });
 
-    test('a public viewer gets the 404, a preview-cookie holder the board', async () => {
+    test('a public viewer gets the board; flag off (admin override), the 404', async () => {
+        const admin = await mintAdminCookie('test-secret');
         for (const p of ['/all-time/players/passing', '/all-time/players/rushing?sort=EPAplay', '/nfl/all-time/players/receiving']) {
-            expect(await run(p, null), p).toBe('/404');
-            expect(await run(p, await mintPreviewCookie('test-secret')), p).toBeUndefined();
+            expect(await run(p, null), p).toBeUndefined();
+            const off = `${p}${p.includes('?') ? '&' : '?'}flags=all-time-leaderboards:off`;
+            expect(await run(off, admin, ADMIN_COOKIE), off).toBe('/404');
         }
         expect(await run('/year/2025/players/passing', null)).toBeUndefined();
+        expect(await run('/year/2025/players/passing?flags=all-time-leaderboards:off', admin, ADMIN_COOKIE)).toBeUndefined();
     });
 
-    test('no header entry for a public viewer; the preview viewer gets one per league', async () => {
+    test('a header entry per league for the public viewer; flag off (override), none', async () => {
         const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
         const render = (locals: object) => container.renderToString(Header, { locals: locals as App.Locals });
-        expect(await render({ league: 'cfb' })).not.toContain('/all-time/');
-        expect(await render({ league: 'cfb', preview: true })).toContain('href="/all-time/players/passing"');
-        expect(await render({ league: 'nfl', preview: true })).toContain('href="/nfl/all-time/players/passing"');
+        const off = { flagOverrides: { 'all-time-leaderboards': false } };
+        expect(await render({ league: 'cfb', ...off })).not.toContain('/all-time/');
+        expect(await render({ league: 'nfl', ...off })).not.toContain('/all-time/');
+        expect(await render({ league: 'cfb' })).toContain('href="/all-time/players/passing"');
+        expect(await render({ league: 'nfl' })).toContain('href="/nfl/all-time/players/passing"');
     }, 60_000);
 
-    test('no sitemap entry while the flag is preview', async () => {
+    test('the sitemap lists the boards in both leagues now that the flag is on', async () => {
         const xml = await ((sitemap as any)({} as any) as Response).text();
-        expect(xml).not.toContain('/all-time/');
+        expect(xml).toContain('/all-time/players/passing</loc>');
+        expect(xml).toContain('/nfl/all-time/players/passing</loc>');
     });
 });

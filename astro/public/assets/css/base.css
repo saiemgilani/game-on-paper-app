@@ -251,6 +251,11 @@ tr:has(+ .stat-line-row) > td { border-bottom-width: 0; }
 /* Metric help (flag 'metric-help'): the native popover centres itself in the viewport; this keeps a
    glossary definition to a readable measure on desktop and inside the screen on a phone. */
 .metric-help { max-width: min(32rem, calc(100vw - 2rem)); }
+/* The "?" is a 1em icon in a p-0 button: 18x26px at 16px, under the 24x24px minimum target (WCAG 2.5.8).
+   min-width/min-height lift the box to 24px at every width (the height is already over it, so nothing
+   grows vertically), and the negative inline margin hands the added width back, so the header lays out
+   exactly as before: same icon, same spacing, a wider hit box. */
+.metric-help-btn { min-width: 24px; min-height: 24px; margin-inline: min(0px, calc((1em + 2px - 24px) / 2)); }
 /* The "?" keeps its icon-sized box (p-0, so the header does not grow), but on xs screens an invisible
    pseudo-element widens what a finger can hit. Scoped to xs: tap-target CSS that applied at every width
    was walked back twice (design-conventions §4). */

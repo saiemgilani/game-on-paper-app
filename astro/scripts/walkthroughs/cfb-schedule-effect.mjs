@@ -1,5 +1,5 @@
-// The college football team-season page's Schedule Effect panel (B2): LSU 2025, then open "Every game". Behind
-// 'cfb-schedule-effect': pass WALKTHROUGH_COOKIE (see README.md) or run against a tree with the flag forced on. The panel
+// The college football team-season page's Schedule Effect panel (B2): LSU 2025, then open "Every game". The
+// 'cfb-schedule-effect' flag is 'on', so the clean URL renders the panel for everyone. The panel
 // needs the team_adjustment_ledger table in the Data API; without it the page renders as today and this flow says so.
 export default async (page, base) => {
   const path = '/year/2025/team/99';

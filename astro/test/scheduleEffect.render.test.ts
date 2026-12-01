@@ -2,7 +2,7 @@ import { gunzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
-import { effectSentence, scheduleEffect, type LedgerRow } from '../src/utils/scheduleEffect';
+import { effectSentence, fmtEpa, scheduleEffect, shownSchedule, type LedgerRow } from '../src/utils/scheduleEffect';
 
 // B2/B3, 'cfb-schedule-effect': the Schedule Effect panel on real 2025 ledger rows (fixtures/README.md:
 // team-adjustment-ledger-2025.json.gz). The season values the panel adds up to are checked against the published
@@ -31,8 +31,17 @@ describe('scheduleEffect on real ledger rows', () => {
         expect(e.schedule / e.adjusted).toBeGreaterThan(0.8);
         const parts = rowsOf('99').map((r) => Math.abs(r.schedule_contribution)).sort((a, b) => b - a).slice(0, 3);
         expect(e.drivers.map((d) => Math.abs(d.schedule_contribution))).toEqual(parts);
-        expect(effectSentence('LSU', e)).toBe(`LSU's schedule adds ${e.schedule.toFixed(3)} EPA/play: raw +${e.raw.toFixed(3)}, adjusted +${e.adjusted.toFixed(3)}.`);
-        expect(effectSentence('X', { ...e, schedule: -0.05 })).toContain('takes away 0.050 EPA/play');
+        expect(effectSentence('LSU', e)).toBe(`LSU's schedule adds 0.123 EPA/play: raw +0.016, adjusted +0.139.`);
+        expect(effectSentence('X', { ...e, raw: 0.2, adjusted: 0.15, schedule: -0.05 })).toContain('takes away 0.050 EPA/play');
+    });
+
+    test('the shown schedule figure is the shown adjusted minus the shown raw, so the sentence adds up', () => {
+        const e = scheduleEffect(rowsOf('99'), fixture.events)!;
+        // the reviewed render: raw 0.2684 + schedule 0.0922 = 0.3606, printed raw +0.268 and adjusted +0.361; rounding
+        // the schedule part on its own printed 0.092, one thousandth short of 0.361 − 0.268
+        const off = { ...e, raw: 0.2684, schedule: 0.0922, adjusted: 0.3606 };
+        expect(shownSchedule(off)).toBe(0.093);
+        expect(effectSentence('Ohio State', off)).toBe(`Ohio State's schedule adds 0.093 EPA/play: raw +0.268, adjusted +0.361.`);
     });
 
     test('rows that do not add up to their season value, or none, draw nothing', () => {
@@ -60,6 +69,24 @@ describe('the ScheduleEffect panel', () => {
         const body = html.slice(html.indexOf('<tbody>'), html.indexOf('</tbody>'));
         expect((body.match(/<tr>/g) ?? []).length).toBe(rowsOf('99').length);
         expect(html).toContain(`Averaged over ${rowsOf('99').length} FBS games`);
+        expect(html).toMatch(/id="schedule-effect-figures"[^>]*>Raw \+0\.016 → Schedule \+0\.123 → Adjusted \+0\.139</);
+    });
+
+    test('the driver list and the table\'s last column are one measure: each driver shows its row\'s value, same sign', async () => {
+        const html = await render(rowsOf('99'));
+        const e = scheduleEffect(rowsOf('99'), fixture.events)!;
+        const body = html.slice(html.indexOf('<tbody>'), html.indexOf('</tbody>'));
+        const lastCell = (tr: string) => [...tr.matchAll(/<td[^>]*>([^<]*)<\/td>/g)].at(-1)![1];
+        const column = body.split('<tr>').slice(1).map(lastCell);
+        // the column is the schedule part of each game, in schedule order (it used to print game_influence, the
+        // leave-one-out move, which is a different number with the opposite sign for some games)
+        expect(column).toEqual(e.rows.map((g) => fmtEpa(g.schedule_contribution)));
+        expect(html).not.toContain('Game moved it');
+        const items = [...html.matchAll(/<li>.*?<\/a>: ([^ ]+) \(raw/g)].map((m) => m[1]);
+        expect(items).toEqual(e.drivers.map((d) => fmtEpa(d.schedule_contribution)));
+        // the list is the column's three largest by size
+        const bySize = e.rows.toSorted((a, b) => Math.abs(b.schedule_contribution) - Math.abs(a.schedule_contribution)).slice(0, 3);
+        expect(items).toEqual(bySize.map((g) => fmtEpa(g.schedule_contribution)));
     });
 
     test('no rows, no panel', async () => {

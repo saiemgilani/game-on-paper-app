@@ -5,7 +5,8 @@
  * page's parts: the card is `team/TeamPlayerCard.astro`'s (centred headshot in
  * `img-circle-bg`, name, subtitle), the season picker is the player page's `<select>` of
  * URLs, and each metric cell is `PlayerSeasonTable.astro`'s: the leaderboards' columns and
- * formatting, shaded by his position percentile with the rank faded beside it.
+ * formatting, shaded by his position percentile (every qualifier's where there is none, which
+ * the card states) with the leaderboard rank, among every qualifier, faded beside it.
  *
  * Remove is a link to the same URL without that id. Add is the header search's
  * `/api/search` with its player hits turned into links to the URL with that id added.
@@ -70,9 +71,18 @@ const categories = compareCategories(loaded.map((c) => c.lines));
 const seasons = [...new Set(loaded.flatMap((c) => c.player.seasons))].toSorted((a, b) => b - a);
 const teamIds = [...new Set(loaded.map((c) => c.teamId).filter(Boolean))] as (string | number)[];
 
+// a cell percentileOf(row, k, true) shades by `_pct`, every qualifier, because the row has no
+// `_pos_pct` (CFB before 2014, a player with no roster position): the card says so
+const shadedByAll = (row: SeasonRow, k: string): boolean => numberOrNull(row[`${k}_pos_pct`]) === null && numberOrNull(row[`${k}_pct`]) !== null;
+const cardShadedByAll = (lines: Record<string, SeasonRow | undefined>): boolean =>
+    categories.some((cat) => { const row = lines[cat]; return !!row && categoryColumns(cat).some(([k]) => shadedByAll(row, k)); });
 const posPctTitle = (row: SeasonRow, k: string): string | undefined => {
     const pos = numberOrNull(row[`${k}_pos_pct`]);
-    return pos === null ? undefined : `${ordinal(Math.round(Math.min(Math.max(pos, 0), 100)))} percentile among ${row.position_group ? `${row.position_group}s` : 'his position'}`;
+    if (pos === null) {
+        const all = numberOrNull(row[`${k}_pct`]);
+        return all === null ? undefined : `${ordinal(Math.round(Math.min(Math.max(all, 0), 100)))} percentile among all qualified players`;
+    }
+    return `${ordinal(Math.round(Math.min(Math.max(pos, 0), 100)))} percentile among ${row.position_group ? `${row.position_group}s` : 'his position'}`;
 };
 const rankOf = (row: SeasonRow, k: string): number | null => numberOrNull(row[`${k}_rank`]);
 
@@ -162,6 +172,9 @@ const addTemplate = compareHref(league, [...ids, '__ID__'], season);
                                 </table>
                             </div>
                         ))}
+                        {cardShadedByAll(c.lines) && (
+                            <p class="mt-2 mb-0 text-muted text-small" data-compare-shading-all>Shaded among all qualified players: this season has no position-group percentile.</p>
+                        )}
                         </Fragment>
                         )}
                     </div>
@@ -171,7 +184,7 @@ const addTemplate = compareHref(league, [...ids, '__ID__'], season);
         </div>
 
         <p class="text-muted text-small" id="player-compare-provenance">
-            Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>. Shading is each player's percentile among his position group.
+            Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>. The faded #n beside a value is the player's rank on that season's leaderboard, among all qualified players at every position. Shading is his percentile among his position group, or among all qualified players where a card says so.
         </p>
     </div>
 </GenericPage>

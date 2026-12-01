@@ -26,8 +26,13 @@ describe('the filter', () => {
         expect(applyMyTeams(document, new Set(['1']), true)).toBe(2);
         expect([byId('g1').hidden, byId('g2').hidden, byId('r1').hidden, byId('r2').hidden]).toEqual([false, true, false, true]);
         expect([byId('s1').hidden, byId('s2').hidden]).toEqual([false, true]);
+        // a column with .d-flex (display:flex !important) would ignore `hidden`; the inline important rule does not
+        expect(byId('g2').style.getPropertyValue('display')).toBe('none');
+        expect(byId('g2').style.getPropertyPriority('display')).toBe('important');
+        expect(byId('g1').style.getPropertyValue('display')).toBe('');
         expect(applyMyTeams(document, new Set(['1']), false)).toBe(4);
         expect(byId('s2').hidden).toBe(false);
+        expect(byId('g2').style.getPropertyValue('display')).toBe('');
         expect(cleanIds(['1', 1, 'x', '1', null, '-2'])).toEqual(['1']);
     });
 

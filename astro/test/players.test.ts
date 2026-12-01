@@ -128,7 +128,10 @@ describe('formatting', () => {
         const row = cfb.seasons.data.find((r: any) => r.category === 'passing' && r.season === 2024);
         expect(formatPlayerMetric('passing', 'EPAplay', row.EPAplay)).toBe('0.31');
         expect(formatPlayerMetric('passing', 'dropbacks', row.dropbacks)).toBe('558');
-        expect(formatPlayerMetric('passing', 'sack_adj_yards', row.sack_adj_yards)).toBe('4191.0');
+        // yards are whole counts, as carries and dropbacks are (was "4191.0")
+        expect(formatPlayerMetric('passing', 'sack_adj_yards', row.sack_adj_yards)).toBe('4191');
+        expect(formatPlayerMetric('rushing', 'yards', 1174)).toBe('1174');
+        expect(formatPlayerMetric('receiving', 'yards', 1640)).toBe('1640');
         // a percent column carries its sign, scaled by the leaderboards' multiplier
         expect(formatPlayerMetric('passing', 'success', row.success)).toBe('54.2%');
         expect(formatPlayerMetric('passing', 'EPAplay', null)).toBe('—');

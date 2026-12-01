@@ -34,12 +34,22 @@ function write(store: Store | null, key: string, value: string | null) {
     try { value === null ? store?.removeItem(key) : store?.setItem(key, value); } catch { /* storage off: this page only */ }
 }
 
+/**
+ * `hidden` plus an inline `display: none !important`: a card's column can carry Bootstrap's `.d-flex` (display:flex
+ * !important, the full-names layout), which beats the `hidden` attribute; an inline important declaration beats both.
+ */
+function hide(el: HTMLElement, off: boolean) {
+    el.hidden = off;
+    if (off) el.style.setProperty('display', 'none', 'important');
+    else el.style.removeProperty('display');
+}
+
 /** Show or hide every `[data-team-ids]` element (and the phone list's empty kickoff headers); returns how many show. */
 export function applyMyTeams(doc: Document, mine: ReadonlySet<string>, filtering: boolean): number {
     let shown = 0;
     doc.querySelectorAll<HTMLElement>('[data-team-ids]').forEach((el) => {
         const keep = !filtering || (el.dataset.teamIds ?? '').split(',').some((id) => mine.has(id));
-        el.hidden = !keep;
+        hide(el, !keep);
         if (keep) shown++;
     });
     doc.querySelectorAll<HTMLElement>('.gb-slot').forEach((h) => {
@@ -47,7 +57,7 @@ export function applyMyTeams(doc: Document, mine: ReadonlySet<string>, filtering
         for (let n = h.nextElementSibling; n && !n.classList.contains('gb-slot'); n = n.nextElementSibling) {
             if (n.hasAttribute('data-team-ids') && !(n as HTMLElement).hidden) { any = true; break; }
         }
-        h.hidden = filtering && !any;
+        hide(h, filtering && !any);
     });
     return shown;
 }

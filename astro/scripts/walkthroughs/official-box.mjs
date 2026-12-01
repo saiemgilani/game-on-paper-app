@@ -4,8 +4,9 @@
 export default async (page, base) => {
   await page.goto(base + '/game/401856889', { waitUntil: 'networkidle', timeout: 90_000 });
   await page.waitForTimeout(1500);
-  const box = page.locator('th.box-heading', { hasText: 'Box Score' });
-  if ((await box.count()) !== 1) throw new Error(`expected one Box Score table, found ${await box.count()}`);
+  // two copies in the DOM since #540 (a phone one leading column 1, an md-up one heading column 2), one shown
+  const box = page.locator('th.box-heading:visible', { hasText: 'Box Score' });
+  if ((await box.count()) !== 1) throw new Error(`expected one visible Box Score table, found ${await box.count()}`);
   await box.scrollIntoViewIfNeeded();
   await page.waitForTimeout(2000);
   for (const id of ['away-stats-panel', 'home-stats-panel']) {

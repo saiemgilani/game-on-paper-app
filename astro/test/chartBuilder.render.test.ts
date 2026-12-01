@@ -106,7 +106,8 @@ describe('chart-builder-v2 on: the public builder is what main renders', () => {
         for (const id of ['builder-x', 'builder-y']) {
             const select = bar.slice(bar.indexOf(`<select id="${id}"`), bar.indexOf('</select>', bar.indexOf(`<select id="${id}"`)));
             expect([...select.matchAll(/<optgroup label="([^"]+)"/g)].map((m) => m[1])).toEqual(metricRail().map((f) => f.family));
-            expect(select).toMatch(new RegExp(`<option value="${id === 'builder-x' ? x : y}" selected`));
+            // a registry short label puts the full one in a title attribute before `selected`
+            expect(select).toMatch(new RegExp(`<option value="${id === 'builder-x' ? x : y}"(?: title="[^"]*")? selected`));
         }
         expect(bar).toMatch(/<button type="button"[^>]*id="random-axes"[^>]*>Random<\/button>/);
         expect(bar).toMatch(/<button type="submit"[^>]*id="plot-chart"[^>]*>Plot<\/button>/);
@@ -135,19 +136,22 @@ describe('chart-builder-v2 on: the public builder is what main renders', () => {
 
 describe("'metric-registry' (F13): the island gets it only when the flag admits the viewer", () => {
     const Q = 'season=2026&x=plays_off_rush&y=start_position_off';
-    test('flag off: the island props are exactly what main passes (no registry key)', async () => {
-        const props = island(await render('cfb', Q));
+    const OFF = { flagOverrides: { 'metric-registry': false } } as any;
+    test('flag off (override): the island props are exactly what main passes (no registry key)', async () => {
+        const props = island(await render('cfb', Q, OFF));
         expect(props).not.toHaveProperty('registry');
         expect(Object.keys(props).sort()).toEqual(['league', 'points', 'season', 'v2', 'highlight', 'mode', 'x', 'y'].sort());
     });
 
-    test('flag on: registry reaches the island, and the island renders the registry titles', async () => {
-        const locals = { flagOverrides: { 'metric-registry': true } } as any;
-        expect(island(await render('cfb', Q, locals))).toMatchObject({ registry: true });
-        const on = await islandMarkup('cfb', Q, locals);
-        expect(on).toMatch(/<option value="plays_off_rush"[^>]*>Off Total Rushes<\/option>/);
+    test('flag on (public viewer): registry reaches the island, and the island renders the registry titles', async () => {
+        expect(island(await render('cfb', Q))).toMatchObject({ registry: true });
+        const on = await islandMarkup('cfb', Q);
+        // the menus take the registry's short label, the full one as the option's tooltip
+        expect(on).toMatch(/<option value="plays_off_rush" title="Off Total Rushes"[^>]*>Off Rushes<\/option>/);
+        expect(on).toMatch(/<option value="pts_per_opp_off" title="Off Points\/Scoring Opportunity"[^>]*>Off Pts\/Opp<\/option>/);
         expect(on).toMatch(/<option value="playsdrive_off_rush"[^>]*>Off Rushes\/Drive<\/option>/);
-        const off = await islandMarkup('cfb', Q);
+        expect(on).not.toMatch(/<option value="playsdrive_off_rush" title=/);
+        const off = await islandMarkup('cfb', Q, OFF);
         expect(off).toMatch(/<option value="plays_off_rush"[^>]*>Off Total Rushs<\/option>/);
     });
 });

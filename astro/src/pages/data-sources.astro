@@ -2,6 +2,7 @@
 import GenericPage from '../layouts/GenericPage.astro';
 import DataStatusTable from '../components/DataStatusTable.astro';
 import { sdvIngestStamp } from '../resources/sdv';
+import { CURRENT_YEAR } from '../utils/constants';
 import { isFeatureEnabled } from '../utils/features';
 import { freshnessStamp, STATUS_SURFACES } from '../utils/freshness';
 import { faqPageJsonLd, type FaqEntry } from '../utils/seo';
@@ -60,7 +61,7 @@ const canonicalUrl = new URL('/data-sources', 'https://gameonpaper.com').href;
                     <li><strong>Completed games</strong>: cached after the game goes final. We will occasionally update these pages if ESPN cleans the play-by-play data upstream or if we have new metrics to display.</li>
                     <li><strong>Season metrics and percentiles</strong>: updated as the underlying SportsDataverse datasets refresh, typically within a day of games completing.</li>
                 </ul>
-                {showStatus && <DataStatusTable rows={status} />}
+                {showStatus && <DataStatusTable rows={status} season={CURRENT_YEAR} />}
 
                 <h2 class="fs-4 mt-4">Known limitations</h2>
                 <ul>

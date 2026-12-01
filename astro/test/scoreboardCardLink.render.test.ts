@@ -52,8 +52,8 @@ const card = (html: string, id: string) => {
 };
 
 describe('scoreboard card link', () => {
-    test('flag on: the Stats link stretches over a position-relative card, the broadcast button sits above it', async () => {
-        const html = await grid({ preview: true });
+    test('flag on (public viewer): the Stats link stretches over a position-relative card, the broadcast button sits above it', async () => {
+        const html = await grid({}); // the public viewer: the flag is on
         const final = card(html, '401');
         expect(final).toContain('<div class="col p-3 position-relative">');
         expect(final).toMatch(/<a class="btn btn-sm btn-outline-primary stretched-link" role="button" href="\/game\/401">Stats<\/a>/);
@@ -63,7 +63,7 @@ describe('scoreboard card link', () => {
     });
 
     test('flag on: a postponed game keeps its link disabled, so its card is not clickable either', async () => {
-        const html = await grid({ preview: true });
+        const html = await grid({}); // the public viewer: the flag is on
         // .disabled sets pointer-events: none, which the stretched ::after inherits
         expect(html).toMatch(/<a class="btn btn-sm btn-outline-primary disabled stretched-link" role="button" href="\/game\/402">/);
     });
@@ -77,8 +77,8 @@ describe('scoreboard card link', () => {
         expect(Number(over?.[1].match(/z-index:\s*(\d+)/)?.[1])).toBeGreaterThan(Number(overlay![1]));
     });
 
-    test('flag off: no stretched link, no positioned card, no raised broadcast slot', async () => {
-        const html = await grid({});
+    test('flag off (override): no stretched link, no positioned card, no raised broadcast slot', async () => {
+        const html = await grid({ flagOverrides: { 'scoreboard-card-link': false } });
         expect(html).not.toContain('stretched-link');
         expect(html).not.toContain('position-relative');
         expect(html).not.toContain('game-thumb-over');

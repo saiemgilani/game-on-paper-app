@@ -13,7 +13,7 @@ import { leaguePath, teamCountOf } from "../../utils/league";
 import type { TeamProfileData } from "../../routes/teamProfile";
 import TeamPlayerTable from "../../components/team/tables/TeamPlayerTable.astro";
 import { isFeatureEnabled } from "../../utils/features";
-import { bestSeasons, coachEras, conferenceSpans } from "../../utils/teamHub";
+import { bestSeasons, coachEras, conferenceSpans, seasonsWithoutCoach } from "../../utils/teamHub";
 import { formatSeasonSpan } from "../../utils/coaches";
 
 // Route component: routes/teamProfile.ts (per-league page) read ESPN + the
@@ -76,6 +76,14 @@ const HUB_METRICS: Record<string, string> = {
 };
 const best = hub ? bestSeasons(teamData, Object.keys(HUB_METRICS)) : [];
 const eras = hub ? coachEras(coachSeasons ?? []) : [];
+// CFB credits a coach with a season only at 80% of its games (the coaches board's rule), so say so, and name
+// the seasons that rule leaves out (a mid-season change), rather than let them vanish from the eras
+const uncoachedSeasons = hub && league === 'cfb' ? seasonsWithoutCoach(teamData, coachSeasons ?? []) : [];
+const coachesCaption = league === 'cfb'
+    ? `A season counts for a head coach only when he led at least 80% of the team's games.${uncoachedSeasons.length > 0 ? ` Not listed (a mid-season change): ${uncoachedSeasons.join(', ')}.` : ''}`
+    : undefined;
+const BEST_CAPTION = "Best is the season with the best national rank in that metric, not the largest value: ranks compare a team "
+    + "with that season's teams, so a #2 season can carry a bigger number than a #1. Ties go to the better value.";
 // CFB only: nfl team_summaries carries today's conference and division on every season
 // (Seattle is NFC West in 1999), so it has no realignment history to show
 const spans = hub && league === 'cfb' ? conferenceSpans(teamData) : [];
@@ -98,12 +106,17 @@ const spans = hub && league === 'cfb' ? conferenceSpans(teamData) : [];
             </div>
         </div>
     </div>
-    <TeamTrendsChart client:only title={cleanLocation(team)} teamColor={teamColorHex(team.color)} teamData={teamData} percentiles={allPctls} {...bandProps}>
-        <FallbackSpinner slot="fallback" />
-    </TeamTrendsChart>
-    <TeamRadarChart client:only team={team} teamData={teamData} showSeasonPicker={true} league={league}>
-        <FallbackSpinner slot="fallback" />
-    </TeamRadarChart>
+    {/* the client:only charts render nothing on the server: each slot holds its island's final height (<style> below) */}
+    <div class="team-chart-cq"><div class="team-chart-slot team-trends-slot">
+        <TeamTrendsChart client:only title={cleanLocation(team)} teamColor={teamColorHex(team.color)} teamData={teamData} percentiles={allPctls} {...bandProps}>
+            <FallbackSpinner slot="fallback" />
+        </TeamTrendsChart>
+    </div></div>
+    <div class="team-chart-cq"><div class="team-chart-slot team-radar-slot" data-league={league}>
+        <TeamRadarChart client:only team={team} teamData={teamData} showSeasonPicker={true} league={league}>
+            <FallbackSpinner slot="fallback" />
+        </TeamRadarChart>
+    </div></div>
     <div class="container mb-3">
         <div class="row mb-3">
             <div class="col-12">
@@ -135,7 +148,7 @@ const spans = hub && league === 'cfb' ? conferenceSpans(teamData) : [];
     </div>
     {best.length > 0 && (
         <div class="container mb-3">
-            <TeamPlayerTable id="best-seasons" title="Best Seasons" show={true} population={false}>
+            <TeamPlayerTable id="best-seasons" title="Best Seasons" show={true} population={false} caption={BEST_CAPTION}>
                 <Fragment slot="header">
                     <th class="text-left" colspan="1">Metric</th>
                     <th class="text-center" colspan="1">Season</th>
@@ -155,7 +168,7 @@ const spans = hub && league === 'cfb' ? conferenceSpans(teamData) : [];
     )}
     {eras.length > 0 && (
         <div class="container mb-3">
-            <TeamPlayerTable id="head-coaches" title="Head Coaches" show={true} population={false}>
+            <TeamPlayerTable id="head-coaches" title="Head Coaches" show={true} population={false} caption={coachesCaption}>
                 <Fragment slot="header">
                     <th class="text-left text-nowrap" colspan="1">Head Coach</th>
                     <th class="text-center" colspan="1"><abbr title="First to last season as head coach (seasons)">Seasons</abbr></th>
@@ -192,3 +205,51 @@ const spans = hub && league === 'cfb' ? conferenceSpans(teamData) : [];
         </div>
     )}
 </GenericPage>
+
+<style is:global>
+    /* Team profile CLS: TeamTrendsChart and TeamRadarChart are client:only, so before hydration the page had
+       only a spinner where ~0.4-1.5 screens of chart land, and everything below jumped (CLS 0.41-0.54).
+       Each slot reserves the island's final height: header row + its mb-3 (16px) + canvas + the trailing
+       mb-3 (16px; flow-root keeps that margin inside the slot). Canvas sizes follow from the markup:
+       - trends: 1200x800 canvas (3:2) at its nested container's content width (container - 48px);
+       - radar: two 400x400 (square) canvases at col-lg-6 content width, stacked below lg (container - 24px).
+       Containers are fixed-width from sm up, so those heights are exact; xs scales with the slot's width (100cqi). Header rows
+       were measured on /team/194 and /nfl/team/25 (Chromium) and rounded down, so a slot never holds a gap;
+       the cfb radar intro carries one more line ("FBS vs FBS games only") from xs to xl. */
+    /* xs sizes track the slot's own width (100cqi of the .team-chart-cq wrapper), not 100vw: with a classic
+       (non-overlay) scrollbar, Windows, 100vw counts the scrollbar and over-reserved ~45px (#543 review). Each
+       100vw line stays first as the fallback for a browser without container units. */
+    .team-chart-cq { container-type: inline-size; }
+    .team-chart-slot { display: flow-root; }
+    .team-trends-slot { min-height: calc((100vw - 48px) / 1.5 + 120px + 32px); min-height: calc((100cqi - 48px) / 1.5 + 120px + 32px); }
+    .team-radar-slot { min-height: calc(2 * (100vw - 24px) + 104px + 32px); min-height: calc(2 * (100cqi - 24px) + 104px + 32px); }
+    .team-radar-slot[data-league="cfb"] { min-height: calc(2 * (100vw - 24px) + 124px + 32px); min-height: calc(2 * (100cqi - 24px) + 124px + 32px); }
+    /* the two trends dropdowns need ~393px side by side and wrap to a second row below that; under 380px they
+       always do, while 380-392px keeps the one-row floor (a little shift there beats a gap where they fit) */
+    @media (max-width: 379.98px) {
+        .team-trends-slot { min-height: calc((100vw - 48px) / 1.5 + 172px + 32px); min-height: calc((100cqi - 48px) / 1.5 + 172px + 32px); }
+    }
+    @media (min-width: 576px) {
+        .team-trends-slot { min-height: calc(492px / 1.5 + 122px + 32px); }
+        .team-radar-slot { min-height: calc(2 * 516px + 106px + 32px); }
+        .team-radar-slot[data-league="cfb"] { min-height: calc(2 * 516px + 127px + 32px); }
+    }
+    @media (min-width: 768px) {
+        .team-trends-slot { min-height: calc(672px / 1.5 + 125px + 32px); }
+        .team-radar-slot, .team-radar-slot[data-league="cfb"] { min-height: calc(2 * 696px + 109px + 32px); }
+    }
+    @media (min-width: 992px) {
+        .team-trends-slot { min-height: calc(912px / 1.5 + 73px + 32px); }
+        .team-radar-slot { min-height: calc(456px + 73px + 32px); }
+        .team-radar-slot[data-league="cfb"] { min-height: calc(456px + 94px + 32px); }
+    }
+    @media (min-width: 1200px) {
+        .team-trends-slot { min-height: calc(1092px / 1.5 + 75px + 32px); }
+        .team-radar-slot { min-height: calc(546px + 75px + 32px); }
+        .team-radar-slot[data-league="cfb"] { min-height: calc(546px + 96px + 32px); }
+    }
+    @media (min-width: 1400px) {
+        .team-trends-slot { min-height: calc(1272px / 1.5 + 75px + 32px); }
+        .team-radar-slot, .team-radar-slot[data-league="cfb"] { min-height: calc(636px + 75px + 32px); }
+    }
+</style>

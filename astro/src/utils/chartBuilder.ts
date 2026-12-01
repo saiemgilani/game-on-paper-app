@@ -17,9 +17,28 @@ export type MarkMode = 'logos' | 'dots';
  *  turnovers is not registered, so it is carried over from misc.ts's list. */
 export const REGISTRY_WANTS_LOW = [...Object.values(METRICS).filter((m) => m.polarity === 'lower').map((m) => m.key), 'turnovers'];
 
-/** A column's title; with `registry` ('metric-registry') the registry's label first, else today's. */
-export function metricTitle(metric: string, registry = false): string {
-    return generateTeamMetricTitle(metric, registry ? resolveMetric : undefined);
+/**
+ * Which registry label a title uses: `label` (the full name: chart title, table, tooltip, summary),
+ * `short` (the builder's metric menus) or `axis` (the chart's axis titles).
+ */
+export type TitleVariant = 'label' | 'short' | 'axis';
+const SIDE_WORD = { off: 'Off', def: 'Def', margin: 'Net' } as const;
+
+/**
+ * A column's title; with `registry` ('metric-registry') the registry's label first, else today's.
+ * `variant` picks the registry's `short` or `axis` label instead; a column the registry does not
+ * resolve, a suffixed one (_rank), an empty label, and the axis label of a pass / rush column (the
+ * registry's axis text is the base metric's, with no phase in it) fall back to the full title.
+ * Without `registry` every variant is today's title.
+ */
+export function metricTitle(metric: string, registry = false, variant: TitleVariant = 'label'): string {
+    const title = generateTeamMetricTitle(metric, registry ? resolveMetric : undefined);
+    if (!registry || variant === 'label') return title;
+    const r = resolveMetric(metric);
+    if (!r || r.suffix) return title;
+    const text = variant === 'short' ? r.short : (r.phase ? '' : r.axis);
+    if (!text) return title;
+    return r.side ? `${SIDE_WORD[r.side]} ${text}` : text;
 }
 
 /**
@@ -49,12 +68,13 @@ export function plottedMedians(points: readonly { x: unknown; y: unknown }[]) {
     return { teams: plotted.length, x: median(plotted.map((p) => p.x)), y: median(plotted.map((p) => p.y)) };
 }
 
-export interface RailFamily { family: string; metrics: { key: string; title: string }[] }
+/** A menu entry: `title` is the menu text (the registry's short label when on), `label` the full title (the option's tooltip). */
+export interface RailFamily { family: string; metrics: { key: string; title: string; label: string }[] }
 const FAMILY_ORDER = ['Differential: Passing', 'Differential: Rushing', 'Differential: Other', 'Offensive: Passing',
     'Defensive: Passing', 'Offensive: Rushing', 'Defensive: Rushing', 'Offensive: Other', 'Defensive: Other'];
 const NOT_METRICS = ['fbs_class', 'valid_games', 'team_id', 'pos_team', 'division', 'conference', 'season'];
 
-/** Every plottable team column once, grouped as the builder's selects group them today. */
+/** Every plottable team column once, grouped as the builder's selects group them today; with `registry` each is titled by its short label. */
 export function metricRail(columns: string[] = SDV_TEAM_SUMMARY_AVAILABLE_COLUMNS, registry = false): RailFamily[] {
     const byFamily = new Map<string, RailFamily>();
     for (const m of columns) {
@@ -62,7 +82,7 @@ export function metricRail(columns: string[] = SDV_TEAM_SUMMARY_AVAILABLE_COLUMN
         if ((m.includes('passrate') && m.includes('_rush')) || (m.includes('rushrate') && m.includes('_pass'))) continue;
         const family = `${generateCategoryForMetric(m)}: ${generateSubCategoryForMetric(m)}`;
         if (!byFamily.has(family)) byFamily.set(family, { family, metrics: [] });
-        byFamily.get(family)!.metrics.push({ key: m, title: metricTitle(m, registry) });
+        byFamily.get(family)!.metrics.push({ key: m, title: metricTitle(m, registry, 'short'), label: metricTitle(m, registry) });
     }
     return FAMILY_ORDER.filter((f) => byFamily.has(f)).map((f) => byFamily.get(f)!);
 }

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { describe, expect, test } from 'vitest';
 import {
-    filterSearch, conferenceOptions, conferenceSlug, filterQueries, isFiltered, keepRow, mergeBoard,
+    filterChoice, filterChoiceSearch, filterSearch, conferenceOptions, conferenceSlug, filterQueries, isFiltered, keepRow, mergeBoard,
     parseBoardFilter, tierLabel, tierOf, type Tier,
 } from '../src/utils/conferenceFilter';
 
@@ -141,6 +141,24 @@ describe('conference options and the URL', () => {
         expect(filterSearch()).toBe('');
         expect(filterSearch('', 'g6')).toBe('&tier=g6');
         expect(filterSearch('big-ten', '')).toBe('&conference=big-ten');
+    });
+    // design review 2026-12-01 §16: one select, so "Sun Belt" + "Power 4" can no longer be picked
+    test('the one filter select: a value per filter, and back to exactly one parameter', () => {
+        expect(filterChoice()).toBe('');
+        expect(filterChoice('', 'p4')).toBe('tier:p4');
+        expect(filterChoice('sun-belt', '')).toBe('conference:sun-belt');
+        // a conference is the narrower and wins, as parseBoardFilter decides
+        expect(filterChoice('sun-belt', 'p4')).toBe('conference:sun-belt');
+        expect(filterChoiceSearch('')).toBe('');
+        expect(filterChoiceSearch('tier:g6')).toBe('&tier=g6');
+        expect(filterChoiceSearch('conference:big-ten')).toBe('&conference=big-ten');
+        expect(filterChoiceSearch('nonsense')).toBe('');
+        // each round trip parses back to the filter it came from
+        const options = conferenceOptions([{ conference: 'Sun Belt' }, { conference: 'SEC' }]);
+        for (const [c, t] of [['', ''], ['', 'p4'], ['', 'g6'], ['sec', ''], ['sun-belt', '']]) {
+            const back = parseBoardFilter(new URLSearchParams(filterChoiceSearch(filterChoice(c, t)).slice(1)), options);
+            expect([back.conference?.slug ?? '', back.tier ?? '']).toEqual([c, t]);
+        }
     });
 });
 

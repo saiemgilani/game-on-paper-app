@@ -93,26 +93,90 @@ describe('the page files', () => {
 });
 
 describe('the season board', () => {
-    test('offers the All-Time option only behind the flag', async () => {
+    test('offers the All-Time option to the public viewer; the flag-off override drops it', async () => {
         const { default: Page } = await import('../src/components/leaderboards/PlayerLeaderboardPage.astro');
-        const at = (preview: boolean) => container.renderToString(Page, {
+        const at = (on: boolean) => container.renderToString(Page, {
             props: { season: 2025, category: 'passing', metric: 'TEPA' },
             request: new Request('https://gameonpaper.com/year/2025/players/passing'),
-            locals: { league: 'cfb', preview } as App.Locals,
+            locals: (on ? { league: 'cfb' } : { league: 'cfb', flagOverrides: { 'all-time-leaderboards': false } }) as App.Locals,
         });
         expect(await at(false)).not.toContain('value="all-time"');
         expect(await at(true)).toMatch(/<option value="all-time"[^>]*>All-Time<\/option>/);
         expect(await at(true)).not.toMatch(/<option value="all-time" selected/);
     }, 60_000);
-    test('flag off, the island props carry no allTime key (the public page stays byte-identical)', async () => {
+    test('flag off (override), the island props carry no allTime key (the page stays byte-identical to the pre-flag one)', async () => {
         const { default: Page } = await import('../src/components/leaderboards/PlayerLeaderboardPage.astro');
         const html = await container.renderToString(Page, {
             props: { season: 2025, category: 'passing', metric: 'TEPA' },
             request: new Request('https://gameonpaper.com/year/2025/players/passing'),
-            locals: { league: 'cfb', preview: false } as App.Locals,
+            locals: { league: 'cfb', flagOverrides: { 'all-time-leaderboards': false } } as App.Locals,
         });
         expect(html).toContain('<astro-island');
         expect(html).not.toContain('allTime');
+    }, 60_000);
+});
+
+// Display-trust review of the PR build: the all-time cells must read as the season board's do,
+// counts as whole numbers, and equal values share a rank as the season boards print one ("T-4").
+describe('all-time cells and ranks', () => {
+    // Jayden Daniels' 2023 row as the Data API answers it (cfb/rushing?season=2023&player_id=4426348, 2026-12-01)
+    const daniels = { team_id: 99, pos_team: 'LSU', season: 2023, player_id: 4426348, rusher_player_name: 'Jayden Daniels', games: 11, plays: 108, yards: 1174, TEPA: 87.21484377980232, EPAplay: 0.8075448498129845, yardsplay: 10.87037037037037, success: 0.7129629629629629, TEPA_rank: 1, EPAplay_rank: 1, yards_rank: 21, yardsplay_rank: 1, success_rank: 1 };
+    const row = (player_id: number, yards: number, season: number) => ({ ...daniels, player_id, yards, TEPA: yards / 10, season, rusher_player_name: `Player ${player_id}` });
+    const rows = [row(1, 1500, 2019), daniels, row(2, 1174, 2015), row(3, 900, 2010)];
+
+    async function table(allTime: boolean, metric: string) {
+        const { default: Table } = await import('../src/components/leaderboards/PlayerLeaderboardTable.astro');
+        return container.renderToString(Table, {
+            props: allTime ? { category: 'rushing', metric, rows, allTime: true } : { category: 'rushing', metric, rows: [daniels], season: 2023 },
+            request: new Request('https://gameonpaper.com/all-time/players/rushing'),
+            locals: { league: 'cfb', preview: true } as App.Locals,
+        });
+    }
+    const rk = (r: string) => r.match(/<td class="text-right numeral" colspan="1">([^<]+)<\/td>/)?.[1];
+    // the cells md and up show: the phone-only copy of the sorted metric (d-md-none) is left out
+    const danielsCells = (html: string) => bodyRows(html).find((r) => r.includes('Jayden Daniels'))!.match(/<td class="text-center(?![^"]*\bd-md-none\b)[^"]*" colspan="1">([^<]*)<\/td>/g)!.map((c) => c.replace(/<[^>]+>/g, '').trim());
+
+    test('tied values share a rank, "T-<n>", and the next value takes its position', async () => {
+        expect(bodyRows(await table(true, 'yards')).map(rk)).toEqual(['1', 'T-2', 'T-2', '4']);
+        // no tie, no T: the position
+        expect(bodyRows(await table(true, 'TEPA')).map(rk)).toEqual(['1', '2', '3', '4']);
+    }, 60_000);
+
+    test('yards are a whole count, and each cell reads exactly as the season board renders it', async () => {
+        const allTime = danielsCells(await table(true, 'EPAplay'));
+        const season = danielsCells(await table(false, 'EPAplay'));
+        // all-time: Season, Games, Carries, Yards, EPA, Yards/Rush, EPA/Rush, Rush SR%; the season board has no Season column
+        expect(allTime).toEqual(['2023', '11', '108', '1174', '87.21', '10.87', '0.81', '71.3%']);
+        expect(allTime.slice(1)).toEqual(season);
+    }, 60_000);
+
+    // design review 2026-12-01 §5: at 390 px the sorted metric (EPA/Rush, the 9th column) was off-screen
+    test('phones: the sorted metric is the cell right after Player, the same cell the desktop column renders', async () => {
+        for (const allTime of [true, false]) {
+            const html = await table(allTime, 'EPAplay');
+            const r = bodyRows(html).find((x) => x.includes('Jayden Daniels'))!;
+            const cells = [...r.matchAll(/<td class="([^"]*)" colspan="1">([\s\S]*?)<\/td>/g)].map((m) => ({ cls: m[1], text: m[2].replace(/<[^>]+>/g, '').trim() }));
+            // Rk, Player, then the phone copy
+            expect(cells[1].text).toBe('Jayden Daniels');
+            expect(cells[2]).toEqual({ cls: expect.stringMatching(/\bd-md-none\b/), text: '0.81' });
+            // the desktop column is hidden below md, and is the copy's twin (value and shading)
+            const twin = cells.filter((c) => /\bd-none d-md-table-cell\b/.test(c.cls));
+            expect(twin).toHaveLength(1);
+            expect(twin[0].text).toBe('0.81');
+            expect(twin[0].cls.replace('d-none d-md-table-cell', '').trim()).toBe(cells[2].cls.replace('d-md-none', '').trim());
+            expect(cells.filter((c) => /\bd-md-none\b/.test(c.cls))).toHaveLength(1);
+            // its head sits after Player too, named for the metric
+            const head = html.slice(html.indexOf('<thead>'), html.indexOf('</thead>'));
+            expect(head).toMatch(/>Player<\/th>\s*<th class="text-center d-md-none"[^>]*>EPA\/Rush/);
+        }
+    }, 60_000);
+
+    test('phones: the methodology intro folds behind a disclosure, rendered open so md and up are unchanged', async () => {
+        const html = await render('cfb');
+        expect(html).toMatch(/<details class="leaderboard-intro" open data-phone-fold>\s*<summary class="d-md-none[^"]*">About this data<\/summary>\s*<p class="m-0 mb-2 text-muted text-small">The top 100 player-seasons/);
+        // the span line and the table stay outside the fold
+        expect(html.indexOf('<strong>Seasons covered:</strong>')).toBeLessThan(html.indexOf('<details class="leaderboard-intro"'));
+        expect(html).toContain("window.matchMedia('(max-width: 767.98px)')");
     }, 60_000);
 });
 

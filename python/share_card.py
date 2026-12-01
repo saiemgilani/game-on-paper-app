@@ -11,6 +11,7 @@ astro/public/assets/fonts/chivo).
 """
 
 import io
+import math
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -416,11 +417,16 @@ def render(
             )
             share = (game.get("paperIndex") or {}).get("homeShare")
             if completed and share is not None:
-                side, pct = (home, share) if share >= 0.5 else (away, 1 - share)
+                # the same clamp as the page's meter (PaperIndex.astro clampPct): the home share
+                # rounded half-up like JS Math.round, held to 1..99 (the model never says
+                # certain), and the away side as the rest, so the card never reads 100%
+                # where the game page reads 99%
+                home_pct = min(99, max(1, math.floor(share * 100 + 0.5)))
+                side, pct = (home, home_pct) if home_pct >= 50 else (away, 100 - home_pct)
                 card.text(
                     PAD,
                     590,
-                    f"Deserved Win %: {side['abbr']} {round(100 * pct)}%",
+                    f"Deserved Win %: {side['abbr']} {pct}%",
                     26,
                     BOLD,
                     ha="left",

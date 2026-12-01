@@ -1,8 +1,8 @@
 ---
 import type { SDVTeamSummary } from '../../resources/sdv';
-import { NOISY_HOVER, PER_PLAY_FORMAT, PHASES, fieldGoalCell, phaseCell, type SpecialTeamsRow } from '../../utils/specialTeamsPhase';
+import { NOISY_HOVER, PER_PLAY_FORMAT, PHASES, fieldGoalCell, phaseCell, signedRampClass, type SpecialTeamsRow } from '../../utils/specialTeamsPhase';
 import { DEFAULT_LEAGUE, teamCountOf } from '../../utils/league';
-import { formatMetricValue, formatRank, generateColorRampValue } from '../../utils/misc';
+import { formatMetricValue, formatRank } from '../../utils/misc';
 import TeamPlayerTable from './tables/TeamPlayerTable.astro';
 
 interface Props {
@@ -19,16 +19,19 @@ const total = typeof row.st_epa_per_game === 'number' ? row.st_epa_per_game : nu
 const totalRank = total !== null && typeof row.st_rank === 'number' ? row.st_rank : null;
 // replaces the page's pool sentence: these tables count punts, kickoffs and field goals, not passes and rushes
 const POOL_NOTE = 'FBS vs FBS games, garbage time dropped by score margin; the whole season, postseason included.';
-const caption = 'EPA per kick from the side of the team rated (higher is better), shrunk toward the national average by '
-    + 'its number of kicks; Per Game is that edge over an average unit times its kicks per game, and Total sums the four '
-    + 'phases. Field goals: makes over expected per attempt, each kicker shrunk toward the average. Every phase is a weak '
+// both columns are one edge over an average unit (the producer's shrunk deviation), signed, higher is better for the
+// team rated; the shrunk level itself (e.g. -0.06 per kickoff, better than the -0.09 average) is in the cell's hover
+const caption = 'Both columns are EPA versus an average unit, from the side of the team rated: + is better than '
+    + 'average, - worse. Per Kick is that edge per kick, shrunk toward average by the number of kicks; Per Game is the '
+    + 'same edge times its kicks per game, and Total sums the four phases. Shading follows the rank and is left off '
+    + 'where rank and sign disagree. Field goals: makes over expected per attempt, each kicker shrunk toward the average. Every phase is a weak '
     + 'signal over one season. Kick returns are marked "noisier": the one phase where shrinking did not make the value '
     + 'more consistent (checked on 2014-2023), so read their rank loosely. Rank 1 is best; '
     + 'a dash means no kicks in that phase (for field goals, no rated attempt).';
 ---
 
 <TeamPlayerTable id="special-teams-phase" title="Special Teams" show={true} caption={caption} note={POOL_NOTE}>
-    <Fragment slot="subtitle">EPA per kick by phase and field goals over expected, from SportsDataverse.</Fragment>
+    <Fragment slot="subtitle">EPA versus an average unit by phase, per kick and per game, and field goals over expected, from SportsDataverse.</Fragment>
     <Fragment slot="header">
         <th scope="col" rowspan="1" colspan="1"><span class="visually-hidden">Phase</span></th>
         <th scope="col" rowspan="1" colspan="1" class="text-center">Per Kick</th>
@@ -51,8 +54,8 @@ const caption = 'EPA per kick from the side of the team rated (higher is better)
                         </>
                     ) : (
                         <>
-                            <td class:list={["numeral", "text-center", "text-nowrap", generateColorRampValue(cell.rank, teamCount, true)]} title={`${cell.opportunities} kicks`}>
-                                {formatMetricValue(cell.value, PER_PLAY_FORMAT)}
+                            <td class:list={["numeral", "text-center", "text-nowrap", signedRampClass(cell.rank, teamCount, cell.perKick)]} title={`${cell.opportunities} kicks; ${cell.value.toFixed(3)} EPA per kick${cell.perKick === null ? '' : ` (average unit ${(cell.value - cell.perKick).toFixed(3)})`}`}>
+                                {formatMetricValue(cell.perKick, PER_PLAY_FORMAT, true)}
                                 {cell.rank !== null && <span class="align-self-center text-small" style="opacity: 50%"> #{formatRank(cell.rank)}</span>}
                             </td>
                             <td class="numeral text-center text-nowrap">{formatMetricValue(cell.perGame, 'num2', true)}</td>
@@ -64,7 +67,7 @@ const caption = 'EPA per kick from the side of the team rated (higher is better)
         <tr data-phase="total">
             <th scope="row" class="text-left text-nowrap"><abbr title="The four phases' Per Game values added up (field goals not included)">Total</abbr></th>
             <td class="text-center text-muted"><span class="visually-hidden">not a per-kick value</span></td>
-            <td class:list={["numeral", "text-center", "text-nowrap", generateColorRampValue(totalRank, teamCount, true)]}>
+            <td class:list={["numeral", "text-center", "text-nowrap", signedRampClass(totalRank, teamCount, total)]}>
                 {formatMetricValue(total, 'num2', true)}
                 {totalRank !== null && <span class="align-self-center text-small" style="opacity: 50%"> #{formatRank(totalRank)}</span>}
             </td>
@@ -78,7 +81,7 @@ const caption = 'EPA per kick from the side of the team rated (higher is better)
                 </>
             ) : (
                 <>
-                    <td class:list={["numeral", "text-center", "text-nowrap", generateColorRampValue(fg.rank, teamCount, true)]} title={`${fg.attempts} attempts`}>
+                    <td class:list={["numeral", "text-center", "text-nowrap", signedRampClass(fg.rank, teamCount, fg.value)]} title={`${fg.attempts} attempts`}>
                         {formatMetricValue(fg.value, 'pct', true)}
                         {fg.rank !== null && <span class="align-self-center text-small" style="opacity: 50%"> #{formatRank(fg.rank)}</span>}
                         <span class="text-small text-muted"> ({fg.attempts} att)</span>

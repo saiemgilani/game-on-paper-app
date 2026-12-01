@@ -1,0 +1,27 @@
+---
+/**
+ * The leaderboards' long methodology intro, folded behind a disclosure on phones (below md) so the
+ * table is not a screen down, and shown as before from md up, where the summary is hidden.
+ *
+ * It renders open, so md and up (and a render without script) are unchanged; the inline script right
+ * after it closes it on a phone-width viewport before first paint, and opens it again if the viewport
+ * widens to md (a rotated tablet), where its hidden summary could no longer open it.
+ */
+interface Props {
+    summary?: string
+}
+
+const { summary = "About this data" } = Astro.props;
+---
+<details class="leaderboard-intro" open data-phone-fold>
+    <summary class="d-md-none text-muted text-small mb-2">{summary}</summary>
+    <slot />
+</details>
+<script is:inline>
+    (function (fold) {
+        if (!fold || !window.matchMedia) return;
+        var phone = window.matchMedia('(max-width: 767.98px)');
+        if (phone.matches) fold.removeAttribute('open');
+        if (phone.addEventListener) phone.addEventListener('change', function (e) { if (!e.matches) fold.setAttribute('open', ''); });
+    })(document.currentScript && document.currentScript.previousElementSibling);
+</script>

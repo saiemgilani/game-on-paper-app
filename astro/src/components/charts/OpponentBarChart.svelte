@@ -107,8 +107,10 @@
 <div style={`position: relative; height: ${selected.bars.length * 28 + 70}px`}>
     <canvas bind:this={canvas} aria-hidden="true"></canvas>
 </div>
-<!-- the chart's data for screen readers: the canvas is pixels and its tooltips need a pointer -->
-<table class="visually-hidden">
+<!-- the chart's data for screen readers: the canvas is pixels and its tooltips need a pointer. The class sits on a
+     wrapper, not the table: a table sizes to its content, so a visually-hidden table still widened the page on a phone -->
+<div class="visually-hidden">
+<table>
     <caption>{title} by game. Season average: {fmt(average)}</caption>
     <thead><tr><th scope="col">Game</th><th scope="col">{title}</th></tr></thead>
     <tbody>
@@ -117,3 +119,4 @@
         {/each}
     </tbody>
 </table>
+</div>

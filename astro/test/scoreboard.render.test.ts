@@ -4,8 +4,8 @@ import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/containe
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, test } from 'vitest';
 
-// The compact scoreboard rows ('scoreboard-compact' flag) must render for a
-// previewing admin and stay entirely absent from the public page.
+// The compact scoreboard rows ('scoreboard-compact' flag, now 'on') render for
+// every viewer and stay entirely absent when the flag is overridden off.
 
 function competitor(id: string, abbr: string, score: string, rank = 99) {
     return {
@@ -100,8 +100,8 @@ async function render(locals: Record<string, unknown>) {
     });
 }
 
-describe('the compact scoreboard rows are preview-gated', () => {
-    test('preview renders banner rows under a kickoff-time header, card grid demoted to md+', async () => {
+describe('the compact scoreboard rows are flag-gated (on for everyone)', () => {
+    test('flag on: banner rows under a kickoff-time header, card grid demoted to md+', async () => {
         const html = await render({ preview: true });
         expect(html).toContain('game-compact-list');
         const rows = [...html.matchAll(/class="game-banner[" ]/g)];
@@ -164,8 +164,12 @@ describe('the compact scoreboard rows are preview-gated', () => {
         expect(html).toMatch(/class="row mb-3 d-none d-md-flex"/);
     });
 
-    test('the public page has no trace of the compact variant', async () => {
-        const html = await render({});
+    test('the public viewer gets the compact rows; flag off (override), no trace of the compact variant', async () => {
+        const pub = await render({});
+        expect(pub).toContain('game-compact-list');
+        expect([...pub.matchAll(/class="game-banner[" ]/g)]).toHaveLength(4);
+        expect(pub).toMatch(/class="row mb-3 d-none d-md-flex"/);
+        const html = await render({ flagOverrides: { 'scoreboard-compact': false } });
         expect(html).not.toContain('game-compact');
         expect(html).not.toContain('game-banner');
         expect(html).not.toContain('d-none d-md-flex');
@@ -268,12 +272,16 @@ describe('spice cues', () => {
     test('flag on: the spiced card names its border, the plain card does not', async () => {
         const html = await page({ preview: true });
         const grid = html.slice(html.indexOf('class="row mb-3'));
-        expect(grid).toMatch(/class="row border rounded m-2 mb-4 spice-level-ranked-upset" role="group" aria-label="Upset watch"/);
-        expect(grid).toContain('<span class="text-small text-muted text-nowrap ms-auto ps-2">Upset watch</span>');
+        // (preview also turns on 'scoreboard-full-names', whose equal-height card adds flex-grow-1)
+        expect(grid).toMatch(/class="row border rounded m-2 mb-4 spice-level-ranked-upset flex-grow-1" role="group" aria-label="Upset watch"/);
+        // the cue is a pill filled with the border's colour, not muted text
+        expect(grid).toContain('<span class="badge rounded-pill spice-cue spice-level-ranked-upset align-self-start ms-auto">Upset watch</span>');
+        expect(grid).toContain('<div class="d-flex justify-content-between flex-wrap gap-2">');
         // the final game draws the gray border and carries neither cue
-        expect(grid).toMatch(/class="row border rounded m-2 mb-4 spice-level-none">/);
+        expect(grid).toMatch(/class="row border rounded m-2 mb-4 spice-level-none flex-grow-1">/);
         expect([...grid.matchAll(/role="group" aria-label="/g)]).toHaveLength(1);
-        expect([...grid.matchAll(/text-muted text-nowrap ms-auto ps-2">Upset watch/g)]).toHaveLength(1);
+        expect([...grid.matchAll(/spice-cue/g)]).toHaveLength(1);
+        expect(grid).not.toContain('text-muted text-nowrap ms-auto ps-2');
     });
 
     test('flag on: the compact row carries the words on its note line, and only the spiced row', async () => {
@@ -284,7 +292,8 @@ describe('spice cues', () => {
         expect(rows).toContain('/game/405');
         expect(rows).toContain('/game/401');
         const spiced = rows.slice(rows.indexOf('/game/405'));
-        expect(spiced.slice(0, spiced.indexOf('</a>'))).toMatch(/<span class="gb-note small d-flex justify-content-center overflow-hidden text-muted">\s*<span class="text-nowrap flex-shrink-0 text-muted">Upset watch<\/span>\s*<\/span>/);
+        // no border on a row: the pill's fill is the border colour's only appearance
+        expect(spiced.slice(0, spiced.indexOf('</a>'))).toMatch(/<span class="gb-note small d-flex justify-content-center overflow-hidden text-muted">\s*<span class="badge rounded-pill spice-cue spice-level-ranked-upset align-self-center flex-shrink-0">Upset watch<\/span>\s*<\/span>/);
         const plain = rows.slice(rows.indexOf('/game/401'));
         expect(plain.slice(0, plain.indexOf('</a>'))).not.toContain('gb-note');
         // a row is a link whose name is its text; an aria-label would replace it
@@ -303,9 +312,9 @@ describe('spice cues', () => {
     test('flag on: a row with an ESPN note and a cue keeps ONE note line', async () => {
         const html = await notedRow('Iron Bowl');
         expect([...html.matchAll(/class="gb-note/g)]).toHaveLength(1);
-        // the cue is its own span after a ps-2 gap (the desktop card's cue
-        // spacing), with no separator glyph between note and cue
-        expect(html).toMatch(/<span class="text-truncate">Iron Bowl<\/span> <span class="text-nowrap flex-shrink-0 text-muted ps-2">Upset watch<\/span>/);
+        // the cue is its own pill after an ms-2 gap, with no separator glyph
+        // between note and cue
+        expect(html).toMatch(/<span class="text-truncate">Iron Bowl<\/span> <span class="badge rounded-pill spice-cue spice-level-ranked-upset align-self-center flex-shrink-0 ms-2">Upset watch<\/span>/);
         expect(html).not.toMatch(/[·•]/);
     });
 
@@ -317,7 +326,7 @@ describe('spice cues', () => {
         const note = html.slice(html.indexOf('class="gb-note'), html.indexOf('</a>'));
         expect(note).toMatch(/^class="gb-note small d-flex justify-content-center overflow-hidden /);
         expect(note).toContain('<span class="text-truncate">CFP Semifinal at the Allstate Sugar Bowl</span>');
-        expect(note).toContain('<span class="text-nowrap flex-shrink-0 text-muted ps-2">Upset watch</span>');
+        expect(note).toContain('<span class="badge rounded-pill spice-cue spice-level-ranked-upset align-self-center flex-shrink-0 ms-2">Upset watch</span>');
         // nothing but the note itself truncates
         expect([...note.matchAll(/text-truncate/g)]).toHaveLength(1);
     });
@@ -344,6 +353,7 @@ describe('spice cues', () => {
             expect(html).toContain('spice-level-ranked-upset'); // the border itself is public
             expect(html).not.toContain('aria-label="Upset watch"');
             expect(html).not.toContain('>Upset watch</span>');
+            expect(html).not.toContain('spice-cue');
             expect(legend(html)).toEqual([
                 'Gray - normal',
                 'Green - Close game late',
@@ -352,5 +362,132 @@ describe('spice cues', () => {
                 'Red - FCS Upset',
             ]);
         }
+    });
+});
+
+// Design review ('spice-cues'): the cue had never been rendered with real content, because every
+// fixture game is a Final and calculateSpiceLevel returns BELL (no cue) for a Final. These games are
+// the real ESPN week-13 scoreboard (fixtures/cfb/scoreboard-2026-w13.json) with only their status
+// fields turned live: 3:00 left in the 4th, scores as ESPN recorded them.
+describe('spice cues on a live real-ESPN scoreboard', () => {
+    function w13Events(): any[] {
+        return JSON.parse(readFileSync(new URL('./fixtures/cfb/scoreboard-2026-w13.json', import.meta.url), 'utf8')).content.sbData.events;
+    }
+    // the event and its competition carry the status separately; both are edited, nothing else is
+    function liveFromFixture(event: any, period: number, clock: number) {
+        const e = structuredClone(event);
+        const detail = `${Math.floor(clock / 60)}:${String(clock % 60).padStart(2, '0')} - ${['1st', '2nd', '3rd', '4th'][period - 1] ?? 'OT'}`;
+        const { altDetail: _final, ...type } = e.status.type;
+        const status = {
+            ...e.status, period, clock, displayClock: detail.split(' - ')[0],
+            type: { ...type, id: '2', name: 'STATUS_IN_PROGRESS', state: 'in', description: 'In Progress', completed: false, detail, shortDetail: detail },
+        };
+        e.status = status;
+        e.competitions[0].status = status;
+        return e;
+    }
+    // BGSU 13 - MASS 16 (both unranked) is Close late; #12 Oregon 27 - #24 Washington 33 is Ranked, close
+    // late; FIU 28 - SHSU 16 stays Final, the no-cue control
+    function liveGames() {
+        return w13Events().map((e) => (e.id === '401866475' || e.id === '401858541' ? liveFromFixture(e, 4, 180) : e));
+    }
+    async function page(locals: Record<string, unknown>) {
+        const { default: SchedulePage } = await import('../src/components/schedule/SchedulePage.astro');
+        return container.renderToString(SchedulePage, {
+            props: { season: 2026, week: 13, isScoreboard: true, games: liveGames() },
+            request: new Request('https://gameonpaper.com/'),
+            locals: locals as any,
+        });
+    }
+
+    test('the helper turns a Final live: the fixture is no cue, the edited copy is a cue', async () => {
+        const { calculateSpiceLevel } = await import('../src/utils/misc');
+        const levels = (games: any[]) => Object.fromEntries(games.map((e) => [e.id, calculateSpiceLevel(e)]));
+        expect(levels(w13Events())).toEqual({ '401866475': 'none', '401858541': 'none', '401871082': 'none' });
+        expect(levels(liveGames())).toEqual({ '401866475': 'close-late', '401858541': 'ranked-close-late', '401871082': 'none' });
+        // the fixture itself is untouched (structuredClone)
+        expect(w13Events().every((e) => e.status.type.completed === true)).toBe(true);
+    });
+
+    test('flag on: each live card has a pill in its border colour; the Final has none', async () => {
+        const html = await page({ preview: true });
+        const grid = html.slice(html.indexOf('class="row mb-3'));
+        const card = (id: string) => {
+            const at = grid.indexOf(`/game/${id}`);
+            return grid.slice(grid.lastIndexOf('<div class="col-xl-3', at), at);
+        };
+        expect(card('401866475')).toMatch(/class="row border rounded m-2 mb-4 spice-level-close-late flex-grow-1" role="group" aria-label="Close late"/);
+        expect(card('401866475')).toContain('<span class="badge rounded-pill spice-cue spice-level-close-late align-self-start ms-auto">Close late</span>');
+        expect(card('401866475')).toContain('3:00 - 4th');
+        expect(card('401858541')).toMatch(/spice-level-ranked-close-late flex-grow-1" role="group" aria-label="Ranked, close late"/);
+        expect(card('401858541')).toContain('<span class="badge rounded-pill spice-cue spice-level-ranked-close-late align-self-start ms-auto">Ranked, close late</span>');
+        expect(card('401871082')).not.toContain('spice-cue');
+        expect([...grid.matchAll(/class="badge rounded-pill spice-cue /g)]).toHaveLength(2);
+    });
+
+    test('flag on: the phone rows carry the same pills (no border there, so the fill is the cue)', async () => {
+        const html = await page({ preview: true });
+        const rows = html.slice(html.indexOf('game-compact-list'), html.indexOf('class="row mb-3'));
+        const row = (id: string) => {
+            const at = rows.indexOf(`/game/${id}`);
+            expect(at).toBeGreaterThan(-1);
+            return rows.slice(at, rows.indexOf('</a>', at));
+        };
+        expect(row('401866475')).toContain('<span class="badge rounded-pill spice-cue spice-level-close-late align-self-center flex-shrink-0">Close late</span>');
+        expect(row('401858541')).toContain('<span class="badge rounded-pill spice-cue spice-level-ranked-close-late align-self-center flex-shrink-0">Ranked, close late</span>');
+        expect(row('401871082')).not.toContain('spice-cue');
+    });
+
+    test('flag off: the live cards keep their borders and show no pill', async () => {
+        const html = await page({});
+        expect(html).toContain('spice-level-close-late');
+        expect(html).toContain('spice-level-ranked-close-late');
+        expect(html).not.toContain('spice-cue');
+    });
+});
+
+// The pill's fill is its border level's colour, and its text passes WCAG AA (4.5:1) on every fill, in both
+// themes: dark-index.css (a prefers-color-scheme overlay loaded after index.css) must not refill or recolour it.
+describe('spice cue pill colours', () => {
+    const css = readFileSync(new URL('../public/assets/css/index.css', import.meta.url), 'utf8');
+    const dark = readFileSync(new URL('../public/assets/css/dark-index.css', import.meta.url), 'utf8');
+    const decl = (sel: string, prop: string) => {
+        const body = css.match(new RegExp(`(?:^|\\n)${sel.replace(/\./g, '\\.')}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
+        const hex = body.match(new RegExp(`(?:^|[;\\s])${prop}:\\s*#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{3})\\b`))?.[1];
+        return hex && `#${hex.length === 3 ? [...hex].map((c) => c + c).join('') : hex}`;
+    };
+    const luminance = (hex: string) => {
+        const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+            .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contrast = (a: string, b: string) => {
+        const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+        return (hi + 0.05) / (lo + 0.05);
+    };
+    const levels = ['close-late', 'ranked-upset', 'ranked-close-late', 'fcs-upset'];
+
+    test('each pill is filled with its own border colour', () => {
+        for (const level of levels) {
+            const border = decl(`.spice-level-${level}`, 'border-color');
+            expect(border, level).toBeTruthy();
+            expect(decl(`.spice-cue.spice-level-${level}`, 'background-color')?.toUpperCase(), level).toBe(border!.toUpperCase());
+        }
+    });
+
+    test('the pill text passes AA on every fill', () => {
+        const text = decl('.badge.spice-cue', 'color');
+        expect(text).toBeTruthy();
+        for (const level of levels) {
+            expect(contrast(text!, decl(`.spice-cue.spice-level-${level}`, 'background-color')!), level).toBeGreaterThanOrEqual(4.5);
+        }
+    });
+
+    test('dark theme: nothing in dark-index.css overrides the pill, and its .badge colour is outranked', () => {
+        expect(dark).not.toContain('spice-cue');
+        // dark-index.css recolours .badge text (one class); .badge.spice-cue (two classes) wins
+        expect(dark).toMatch(/\.badge\s*\{[^}]*color:/);
+        // dark-index.css only re-sets the border colours, never a background, so the fill stays
+        expect(dark).not.toMatch(/\.spice-level-[\w-]+\s*\{[^}]*background/);
     });
 });
