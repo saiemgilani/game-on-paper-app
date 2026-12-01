@@ -1,6 +1,7 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
+import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, test } from 'vitest';
 
 // #140 ('scoreboard-full-names'): the football card names its teams by location
@@ -38,8 +39,8 @@ async function grid(locals: Record<string, unknown>) {
 describe('scoreboard full names', () => {
     test('flag on: the location from md up, the abbreviation below, both with the winner/loser styling', async () => {
         const html = await grid({ preview: true });
-        expect(html).toContain('<span class="d-none d-md-inline text-break"><strong>Missouri</strong></span><span class="d-md-none"><strong>MIZ</strong></span>');
-        expect(html).toContain('<span class="d-none d-md-inline text-break"><span style="opacity: 0.5;">Texas A&amp;M</span></span><span class="d-md-none"><span style="opacity: 0.5;">TA&M</span></span>');
+        expect(html).toContain('<span class="d-none d-md-inline" title="Missouri"><strong>Missouri</strong></span><span class="d-md-none"><strong>MIZ</strong></span>');
+        expect(html).toContain('<span class="d-none d-md-inline" title="Texas A&amp;M"><span style="opacity: 0.5;">Texas A&amp;M</span></span><span class="d-md-none"><span style="opacity: 0.5;">TA&M</span></span>');
         // routed through cleanLocation, so the meme team keeps its lowercase
         expect(html).toContain('<strong>georgia</strong>');
     });
@@ -47,7 +48,7 @@ describe('scoreboard full names', () => {
     test('flag on: a competitor with no location keeps its abbreviation alone', async () => {
         const html = await grid({ preview: true });
         expect(html).toContain('<span style="opacity: 0.5;">TBD</span>');
-        expect([...html.matchAll(/class="d-none d-md-inline text-break"/g)]).toHaveLength(3);
+        expect([...html.matchAll(/class="d-none d-md-inline"/g)]).toHaveLength(3);
     });
 
     test('flag on: a location carrying markup renders as text', async () => {
@@ -66,5 +67,84 @@ describe('scoreboard full names', () => {
         expect(html).not.toContain('d-md-inline');
         expect(html).not.toContain('Missouri');
         expect(html).toContain('<strong>MIZ</strong>');
+    });
+});
+
+// #533: on real ESPN scoreboards (fixtures/README.md: nfl/scoreboard-20261129.json,
+// cfb/scoreboard-2026-w13.json). The full-name flag is CFB-only: an NFL location is
+// shared by two teams (New York, Los Angeles), so the NFL card keeps its abbreviation.
+// A CFB name wraps only at spaces; one word too wide for the card ends in an ellipsis
+// (full name in the title) instead of breaking mid-word ("Washingto / n").
+function espnEvents(path: string) {
+    return JSON.parse(readFileSync(new URL(`./fixtures/${path}`, import.meta.url), 'utf8')).content.sbData.events;
+}
+
+async function fixtureGrid(path: string, locals: Record<string, unknown>) {
+    const { default: SchedulePage } = await import('../src/components/schedule/SchedulePage.astro');
+    const html = await container.renderToString(SchedulePage, {
+        props: { season: 2026, week: 13, isScoreboard: true, games: espnEvents(path) },
+        request: new Request('https://gameonpaper.com/'),
+        locals: locals as any,
+    });
+    return html.slice(html.indexOf('class="row mb-3'));
+}
+
+describe('scoreboard full names: CFB only, no mid-word breaks (#533)', () => {
+    test('NFL, flag on: every card keeps its abbreviation, so the two New York and two LA teams stay apart', async () => {
+        const html = await fixtureGrid('nfl/scoreboard-20261129.json', { preview: true, league: 'nfl' });
+        expect(html).not.toContain('d-md-inline');
+        for (const name of ['New York', 'Los Angeles', 'Washington', 'Arizona']) expect(html).not.toContain(name);
+        // winners bold, losers faded, as with the flag off
+        for (const abbr of ['NYG', 'NYJ', 'LAR', 'WSH']) expect(html).toContain(`<strong>${abbr}</strong>`);
+        for (const abbr of ['IND', 'MIA', 'GB', 'LAC', 'ARI']) expect(html).toContain(`<span style="opacity: 0.5;">${abbr}</span>`);
+    });
+
+    test('NFL, flag on: the same render as the flag off', async () => {
+        const on = await fixtureGrid('nfl/scoreboard-20261129.json', { preview: true, league: 'nfl' });
+        const off = await fixtureGrid('nfl/scoreboard-20261129.json', { league: 'nfl' });
+        const rows = (h: string) => [...h.matchAll(/<span class="align-self-center h4 mb-0[^"]*">[\s\S]*?<\/div>/g)].map((m) => m[0]);
+        expect(rows(on)).toHaveLength(10);
+        expect(rows(on)).toEqual(rows(off));
+    });
+
+    test('CFB, flag on: the location from md up, with its full name in a title', async () => {
+        for (const locals of [{ preview: true }, { preview: true, league: 'cfb' }]) {
+            const html = await fixtureGrid('cfb/scoreboard-2026-w13.json', locals);
+            expect(html).toContain('<span class="d-none d-md-inline" title="Massachusetts"><strong>Massachusetts</strong></span><span class="d-md-none"><strong>MASS</strong></span>');
+            expect(html).toContain('<span class="d-none d-md-inline" title="Washington"><strong>Washington</strong></span><span class="d-md-none"><strong>WASH</strong></span>');
+            expect(html).toContain('<span class="d-none d-md-inline" title="Florida International"><strong>Florida International</strong></span>');
+            expect(html).toContain('<span class="d-none d-md-inline" title="Oregon"><span style="opacity: 0.5;">Oregon</span></span>');
+            expect([...html.matchAll(/class="d-none d-md-inline"/g)]).toHaveLength(6);
+        }
+    });
+
+    test('CFB, flag on: no class that breaks a word anywhere; the name truncates with an ellipsis instead', async () => {
+        const html = await fixtureGrid('cfb/scoreboard-2026-w13.json', { preview: true });
+        expect(html).not.toContain('text-break');
+        expect([...html.matchAll(/<span class="align-self-center h4 mb-0 d-flex align-items-end team-row-shrink"><span class="team-row-name">/g)]).toHaveLength(6);
+        expect([...html.matchAll(/class="d-flex me-auto team-row-shrink"/g)]).toHaveLength(6);
+        expect([...html.matchAll(/class="d-flex flex-column me-3 align-self-center team-row-shrink"/g)]).toHaveLength(6);
+
+        const css = readFileSync(new URL('../public/assets/css/index.css', import.meta.url), 'utf8');
+        const rule = (sel: string) => css.match(new RegExp(`${sel.replace('.', '\\.')}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
+        expect(rule('.team-row-name')).toMatch(/overflow:\s*hidden/);
+        expect(rule('.team-row-name')).toMatch(/text-overflow:\s*ellipsis/);
+        expect(rule('.team-row-name')).toMatch(/overflow-wrap:\s*normal/);
+        expect(rule('.team-row-name')).toMatch(/word-break:\s*normal/);
+        expect(rule('.team-row-shrink')).toMatch(/min-width:\s*0/);
+    });
+
+    test('CFB, flag on: the possession dot sits outside the clipped name, so an ellipsis never hides it', async () => {
+        const { default: TeamRow } = await import('../src/components/schedule/TeamRow.astro');
+        const [, wash] = espnEvents('cfb/scoreboard-2026-w13.json').find((e: { id: string }) => e.id === '401858541').competitions[0].competitors;
+        const espnStatus = { type: { name: 'STATUS_IN_PROGRESS', completed: false, detail: '8:32 - 3rd' } };
+        const row = (fullName: boolean, isRedZone: boolean) => container.renderToString(TeamRow, {
+            props: { espnComp: wash, espnStatus, hasBall: true, isRedZone, winner: false, completed: false, spacer: '', fullName },
+            locals: {} as any,
+        });
+        expect(await row(true, false)).toContain('<span class="align-self-center h4 mb-0 d-flex align-items-end team-row-shrink"><span class="team-row-name"><span class="d-none d-md-inline" title="Washington"><span>Washington</span></span><span class="d-md-none"><span>WASH</span></span></span><span class="ms-1 text-primary">&#8226;</span></span>');
+        expect(await row(true, true)).toContain('</span></span><span class="ms-1 text-danger">&#8226;</span></span>');
+        // flag off: the row as it was before #140
+        expect(await row(false, false)).toContain('<span class="align-self-center h4 mb-0"><span>WASH</span> <span class="ms-1 text-primary">&#8226;</span></span>');
     });
 });

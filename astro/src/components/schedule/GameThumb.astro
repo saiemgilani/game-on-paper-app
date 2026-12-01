@@ -1,6 +1,6 @@
 ---
 import type { ESPNScheduleEvent } from "../../resources/espn";
-import { leaguePath } from "../../utils/league";
+import { DEFAULT_LEAGUE, leaguePath } from "../../utils/league";
 import { isChampionshipEvent, isEventFavorite, cleanScore, cx, calculateSpiceLevel, SPICE_LABEL } from "../../utils/misc";
 import { isFeatureEnabled } from "../../utils/features";
 import { SESSION_FAVORITES_DEFAULT } from "../../utils/constants";
@@ -72,8 +72,9 @@ const canLoadStats = gameStatus && !(
     || (gameStatus.type.name.includes("STATUS_IN_PROGRESS") && !hasLastPlay)
 )
 const canLoadStatsTheme = canLoadStats ? `` : `disabled`
-// #140 ('scoreboard-full-names'): the card names its teams in full from md up
-const fullNames = isFeatureEnabled('scoreboard-full-names', Astro.locals);
+// #140 ('scoreboard-full-names'): the card names its teams in full from md up. CFB only (#533): an NFL
+// location is shared (two New York teams, two Los Angeles teams), so the NFL card keeps the abbreviation.
+const fullNames = (Astro.locals.league ?? DEFAULT_LEAGUE) === 'cfb' && isFeatureEnabled('scoreboard-full-names', Astro.locals);
 // #139 ('scoreboard-card-link'): the Stats/Preview link stretches over the card
 // (Bootstrap's stretched-link, anchored on the position-relative col); a
 // disabled link has pointer-events none, so its card stays unclickable too.
