@@ -13,6 +13,9 @@
     const { season, x, y, points, league = 'cfb', v2 = false, highlight = '', mode = 'logos', registry = false } = $props();
     // 'metric-registry': titles and the lower-is-better list from the metric registry; off, today's
     const generateTeamMetricTitle = (m: string) => metricTitle(m, registry);
+    // and its short label in the metric menus, its axis label on the axes (each the full title where it has none)
+    const menuTitle = (m: string) => metricTitle(m, registry, 'short');
+    const axisTitle = (m: string) => metricTitle(m, registry, 'axis');
     let selectedSeason = season;
     let selectedMetricX = x;
     let selectedMetricY = y;
@@ -78,7 +81,7 @@
         
         let category = generateCategoryForMetric(m)
         let subcat = generateSubCategoryForMetric(m)
-        const title = generateTeamMetricTitle(m)
+        const title = menuTitle(m)
         availableMetricCategories[`${category} - ${subcat}`][m] = title;
     }
 
@@ -313,7 +316,7 @@
                         grid: gridLines,
                         title: {
                         display: true,
-                            text: generateTeamMetricTitle(selectedMetricX),
+                            text: axisTitle(selectedMetricX),
                             color: (isDarkMode) ? '#e8e6e3' : '#525252',
                             font: {
                                 size: getAxisTitleSizeForViewport(viewport),
@@ -332,7 +335,7 @@
                         grid: gridLines,
                         title: {
                         display: true,
-                            text: generateTeamMetricTitle(selectedMetricY),
+                            text: axisTitle(selectedMetricY),
                             color: (isDarkMode) ? '#e8e6e3' : '#525252',
                             font: {
                                 size: getAxisTitleSizeForViewport(viewport),
@@ -533,7 +536,7 @@
         {#snippet metricOptions()}
             {#each metricFamilies as fam}
                 <optgroup label={fam.family}>
-                    {#each fam.metrics as m}<option value={m.key}>{m.title}</option>{/each}
+                    {#each fam.metrics as m}<option value={m.key} title={m.title !== m.label ? m.label : undefined}>{m.title}</option>{/each}
                 </optgroup>
             {/each}
         {/snippet}
