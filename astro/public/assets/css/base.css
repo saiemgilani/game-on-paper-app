@@ -262,4 +262,6 @@ tr:has(+ .stat-line-row) > td { border-bottom-width: 0; }
 @media (max-width: 575.98px) {
   .metric-help-btn { position: relative; }
   .metric-help-btn::after { content: ""; position: absolute; inset: -0.75rem; }
+  /* above the title (flag 'metric-help-above'): don't reach down over the title */
+  .metric-help-above .metric-help-btn::after { bottom: 0; }
 }

@@ -104,48 +104,52 @@ describe('metric help on the player leaderboard', () => {
     }, 60_000);
 });
 
-// 'metric-help-above' (preview): the "?" moves onto its own centred line above the title. Bootstrap bottom-aligns
-// header cells, so with the "?" first every title in the row sits on one baseline, help or not.
+// 'metric-help-above' (preview): the "?" is drawn on its own centred line above the title (flex column-reverse), so
+// in Bootstrap's bottom-aligned header row every title sits on one baseline, help or not. The title stays first in
+// the DOM, so a header cell's accessible name still starts with the metric, not "What is ...?".
 describe('metric help above the title (flag metric-help-above)', () => {
     const ABOVE = { flagOverrides: { 'metric-help-above': true } };
-    const heads = (html: string) => html.match(/<th[^>]*>[^]*?<\/th>/g)!;
-    // the button opens the cell, is a real focusable <button> (Enter/Space open its popover natively) with a name
-    const LEADING = /^<th[^>]*><button type="button" class="btn btn-link p-0 d-block mx-auto metric-help-btn" popovertarget="help-[a-z0-9-]+" aria-label="What is [^"]+\?"><i class="bi bi-question-circle" aria-hidden="true"><\/i><\/button>(?:<abbr |[^<\s])/;
+    const heads = (html: string) => html.match(/<th\b(?!ead)[^>]*>[^]*?<\/th>/g)!;
+    // per header cell: its visible text and the popover its "?" opens (null without help)
+    const pairs = (html: string) => heads(html).map((h) => [h.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim(), h.match(/popovertarget="([^"]+)"/)?.[1] ?? null]);
+    // title (and sort arrow) first, then a real focusable <button> (Enter/Space open its popover natively) with a name
+    const ABOVE_CELL = /^<th[^>]*><span class="metric-help-above d-inline-flex flex-column-reverse align-items-center"><span>(?!<button)[^]+? <i class="bi bi-arrow-[a-z]+"[^>]*><\/i><\/span><button type="button" class="btn btn-link p-0 metric-help-btn" popovertarget="help-[a-z0-9-]+" aria-label="What is [^"]+\?"><i class="bi bi-question-circle" aria-hidden="true"><\/i><\/button><\/span><\/th>$/;
 
-    test('team board: every "?" opens its header cell, before the title; the same buttons as today', async () => {
-        const html = await renderTeams(ABOVE);
-        const withHelp = heads(html).filter((h) => h.includes('popovertarget'));
-        for (const h of withHelp) expect(h).toMatch(LEADING);
-        // the same set of buttons the public render has (incl. the phone-only copy of the sorted column), just moved
-        expect(count(html, 'popovertarget=')).toBe(count(await renderTeams({}), 'popovertarget='));
-        expect(withHelp.length).toBeGreaterThan(0);
-        expect(html).toMatch(/<button[^>]*popovertarget="help-successful-play-success-rate"[^>]*>[^]*?<\/button>SR% <i/);
-        expect(html).toContain(`</button><abbr title="${ADJ_TITLE}">Adj EPA/Play</abbr> <i`);
-        // no "?" is left after a title, and a title without help is untouched
-        expect(html).not.toContain('align-baseline metric-help-btn');
-        expect(html.match(/<th[^>]*>Yards\/Play[^]*?<\/th>/)![0]).not.toContain('popovertarget');
-        expect(count(html, ' popover ')).toBe(4);
-    }, 60_000);
+    for (const [board, render] of [['team', renderTeams], ['player', renderPassing]] as const) {
+        test(`${board} board: every "?" sits above its title, same columns and popovers as the public render`, async () => {
+            const html = await render(ABOVE);
+            const withHelp = heads(html).filter((h) => h.includes('popovertarget'));
+            expect(withHelp.length).toBeGreaterThan(0);
+            for (const h of withHelp) expect(h.trim()).toMatch(ABOVE_CELL);
+            // moved, not added or re-targeted: the same (column, popover) pairs as today, incl. the phone-only sorted copy
+            expect(pairs(html)).toEqual(pairs(await render({})));
+            // no "?" is left after a title, and a cell without help has no wrapper
+            expect(html).not.toContain('align-baseline metric-help-btn');
+            for (const h of heads(html).filter((x) => !x.includes('popovertarget'))) expect(h).not.toContain('metric-help-above');
+        }, 60_000);
+    }
 
-    test('player board: the same placement', async () => {
-        const html = await renderPassing(ABOVE);
-        const withHelp = heads(html).filter((h) => h.includes('popovertarget'));
-        for (const h of withHelp) expect(h).toMatch(LEADING);
-        expect(count(html, 'popovertarget=')).toBe(count(await renderPassing({}), 'popovertarget='));
-        expect(html).toMatch(/<button[^>]*popovertarget="help-epa-per-play-epa-play"[^>]*>[^]*?<\/button>EPA\/DB <i/);
-        expect(html).not.toContain('align-baseline metric-help-btn');
-        expect(html.match(/<th[^>]*>Dropbacks[^]*?<\/th>/)![0]).not.toContain('popovertarget');
+    test('the titles: SR%, the Adj EPA hover and EPA/DB come before their "?"', async () => {
+        const teams = await renderTeams(ABOVE);
+        expect(teams).toMatch(/<span>SR% <i[^>]*><\/i><\/span><button[^>]*popovertarget="help-successful-play-success-rate"/);
+        expect(teams).toContain(`<span><abbr title="${ADJ_TITLE}">Adj EPA/Play</abbr> <i`);
+        expect(teams.match(/<th\b(?!ead)[^>]*>Yards\/Play[^]*?<\/th>/)![0]).not.toContain('popovertarget');
+        expect(count(teams, ' popover ')).toBe(4);
+        expect(await renderPassing(ABOVE)).toMatch(/<span>EPA\/DB <i[^>]*><\/i><\/span><button[^>]*popovertarget="help-epa-per-play-epa-play"/);
     }, 60_000);
 
     test('it moves help, never adds it: metric-help off or the NFL twin still render none', async () => {
-        expect(await renderTeams({ flagOverrides: { 'metric-help': false, 'metric-help-above': true } })).not.toContain('popover');
-        expect(await renderPassing({ flagOverrides: { 'metric-help': false, 'metric-help-above': true } })).not.toContain('popover');
-        expect(await renderTeams(ABOVE, 'nfl')).not.toContain('popover');
+        const off = { flagOverrides: { 'metric-help': false, 'metric-help-above': true } };
+        for (const html of [await renderTeams(off), await renderPassing(off), await renderTeams(ABOVE, 'nfl'), await renderPassing(ABOVE, 'nfl')]) {
+            expect(html).not.toContain('popover');
+            expect(html).not.toContain('metric-help-above');
+        }
     }, 60_000);
 
-    test('public (preview flag, no cookie): the "?" stays after the title', async () => {
-        const html = await renderTeams({});
-        expect(html).not.toContain('d-block mx-auto metric-help-btn');
-        expect(html).toContain(`<abbr title="${ADJ_TITLE}">Adj EPA/Play</abbr> <button`);
+    test('the gate: a preview viewer gets it, a public one keeps the "?" after the title', async () => {
+        expect(await renderTeams({ preview: true })).toContain(`<span><abbr title="${ADJ_TITLE}">Adj EPA/Play</abbr> <i`);
+        const pub = await renderTeams({});
+        expect(pub).not.toContain('metric-help-above');
+        expect(pub).toContain(`<abbr title="${ADJ_TITLE}">Adj EPA/Play</abbr> <button`);
     }, 60_000);
 });

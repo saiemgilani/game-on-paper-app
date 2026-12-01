@@ -32,15 +32,20 @@ const attr = (s: string) => s.replaceAll('&', '&amp;').replaceAll('"', '&quot;')
 
 /**
  * The " ?" (leading space included) beside a column title; '' when the metric has no glossary entry.
- * `above` (flag 'metric-help-above'): the "?" on its own centred line, rendered BEFORE the title, so
- * every title in a bottom-aligned header row sits on one baseline whether or not it has help.
+ * `above` (flag 'metric-help-above'): no leading space, for the second child of a HELP_ABOVE wrapper.
  */
 export function metricHelpButton(key: string, above = false): string {
     const h = metricHelp(key);
     if (!h) return '';
-    const place = above ? 'd-block mx-auto' : 'align-baseline';
-    return `${above ? '' : ' '}<button type="button" class="btn btn-link p-0 ${place} metric-help-btn" popovertarget="help-${h.slug}" aria-label="${attr(`What is ${h.term}?`)}"><i class="bi bi-question-circle" aria-hidden="true"></i></button>`;
+    return `${above ? '' : ' '}<button type="button" class="btn btn-link p-0${above ? '' : ' align-baseline'} metric-help-btn" popovertarget="help-${h.slug}" aria-label="${attr(`What is ${h.term}?`)}"><i class="bi bi-question-circle" aria-hidden="true"></i></button>`;
 }
+
+/**
+ * Flag 'metric-help-above': wraps [title, "?"] so the "?" is drawn on its own centred line ABOVE the title
+ * (column-reverse) while the title stays first in the DOM, so a header cell's name still starts with the
+ * metric. Bootstrap bottom-aligns header cells, so every title in the row then shares one baseline.
+ */
+export const HELP_ABOVE = 'metric-help-above d-inline-flex flex-column-reverse align-items-center';
 
 // the glossary copy links to its own sections as href='#glossary-section-X'; off the glossary page they need the path
 const offPage = (html: string) => html.replace(/href=(['"])#/g, 'href=$1/glossary/#');

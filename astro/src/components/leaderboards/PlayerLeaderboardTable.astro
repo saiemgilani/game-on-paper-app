@@ -6,7 +6,7 @@ import { playerBoardSort } from '../../utils/players';
 import { allTimeMetrics, playerMetricsFor, SDV_PLAYER_CONSISTENCY_METRICS, SDV_PLAYER_METRIC_FORMATTING_VALUES, SDV_PLAYER_PERCENT_COLUMNS, SESSION_FAVORITES_DEFAULT } from '../../utils/constants';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import { isFeatureEnabled } from '../../utils/features';
-import { metricHelpButton, metricHelpPopovers } from '../../utils/metricHelp';
+import { HELP_ABOVE, metricHelpButton, metricHelpPopovers } from '../../utils/metricHelp';
 import PlayerLink from '../player/PlayerLink.astro';
 import { percentileOf } from '../../utils/players';
 import { allTimeRanks } from '../../routes/allTime';
@@ -116,13 +116,17 @@ if (category == "passing") {
                     <thead>
                         <th class="text-right" colspan="1">{filterName && isMetricRanked ? <abbr title="Rank among all FBS players, kept when the board is filtered">FBS Rk</abbr> : "Rk"}</th>
                         <th class="text-left" colspan="1">Player</th>
-                        {phoneSorted && (<th class={`text-center ${PHONE_ONLY}`} colspan="1">{helpAbove && <Fragment set:html={metricHelpButton(metric, true)} />}{columns[metric].title}{help && !helpAbove && <Fragment set:html={metricHelpButton(metric)} />} <i class="bi bi-arrow-down"></i></th>)}
+                        {phoneSorted && (<th class={`text-center ${PHONE_ONLY}`} colspan="1">{helpAbove && metricHelpButton(metric, true)
+                            ? (<span class={HELP_ABOVE}><span>{columns[metric].title} <i class="bi bi-arrow-down"></i></span><Fragment set:html={metricHelpButton(metric, true)} /></span>)
+                            : (<Fragment>{columns[metric].title}{help && <Fragment set:html={metricHelpButton(metric)} />}{" "}<i class="bi bi-arrow-down"></i></Fragment>)}</th>)}
                         {allTime && (<th class="text-center" colspan="1">Season</th>)}
                         <th class="text-left" colspan="1">Team</th>
                         <th class="text-center" colspan="1">Games</th>
                         {
                             Object.entries(columns).map(([k, v]) => (
-                                <th class={`text-center${phoneSorted && k == metric ? ` ${DESKTOP_ONLY}` : ""}`} colspan="1">{helpAbove && <Fragment set:html={metricHelpButton(k, true)} />}{v.title}{help && !helpAbove && <Fragment set:html={metricHelpButton(k)} />} <i class="bi bi-arrow-down" hidden={metric != k}></i></th>
+                                <th class={`text-center${phoneSorted && k == metric ? ` ${DESKTOP_ONLY}` : ""}`} colspan="1">{helpAbove && metricHelpButton(k, true)
+                                    ? (<span class={HELP_ABOVE}><span>{v.title} <i class="bi bi-arrow-down" hidden={metric != k}></i></span><Fragment set:html={metricHelpButton(k, true)} /></span>)
+                                    : (<Fragment>{v.title}{help && <Fragment set:html={metricHelpButton(k)} />}{" "}<i class="bi bi-arrow-down" hidden={metric != k}></i></Fragment>)}</th>
                             ))
                         }
                     </thead>
