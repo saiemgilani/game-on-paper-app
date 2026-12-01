@@ -78,13 +78,17 @@ describe('tierOf: the owner\'s Power / Group rule, on real team-seasons', () => 
 describe('filterQueries: the Data API reads behind a filter', () => {
     // the API filters a column by equality (`conference=SEC`); this applies the same rule to the fixture
     const read = (season: number, q: Record<string, string>) => teams.filter((t) => t.season === season && Object.entries(q).every(([k, v]) => String((t as any)[k]) === v));
-    test('for every season and tier, the reads hold every team the rule keeps', () => {
+    test('for every season and tier, the reads return exactly the teams the rule keeps', () => {
         for (const season of [...new Set(teams.map((t) => t.season))]) {
             for (const tier of ['p4', 'g6'] as Tier[]) {
                 const filter = { tier };
                 const want = teams.filter((t) => t.season === season && keepRow(filter, season)(t)).map((t) => t.team_id).sort();
-                const got = [...new Set(filterQueries(filter, season).flatMap((q) => read(season, q)).filter(keepRow(filter, season)).map((t) => t.team_id))].sort();
-                expect(got, `${season} ${tier}`).toEqual(want);
+                const returned = filterQueries(filter, season).flatMap((q) => read(season, q));
+                // nothing the rule keeps is missing...
+                expect([...new Set(returned.map((t) => t.team_id))].sort(), `${season} ${tier}`).toEqual(want);
+                // ...and no read returns a row the rule drops: a dropped row would take one of a read's
+                // 150 slots, and the filter's 150th row would fall off the board
+                expect(returned.filter((t) => !keepRow(filter, season)(t)).map((t) => t.pos_team), `${season} ${tier}`).toEqual([]);
                 expect(want.length, `${season} ${tier}`).toBeGreaterThan(0);
             }
         }
@@ -95,6 +99,11 @@ describe('filterQueries: the Data API reads behind a filter', () => {
         expect(filterQueries({}, 2024)).toEqual([]);
         expect(filterQueries({ tier: 'p4' }, 2023)).toEqual([{ fbs_class: 'P5' }]);
         expect(filterQueries({ tier: 'g6' }, 2010)).toEqual([{ fbs_class: 'G5' }, { conference: 'Big East' }]);
+        // the Big East seasons' Power read goes by conference, so no Big East row takes a slot
+        expect(filterQueries({ tier: 'p4' }, 2010)).toEqual([
+            { conference: 'ACC' }, { conference: 'Big Ten' }, { conference: 'Big 12' }, { conference: 'SEC' },
+            { conference: 'Pac-12' }, { conference: 'Pac-10' }, { team_id: '87' },
+        ]);
     });
 });
 
@@ -113,6 +122,9 @@ describe('conference options and the URL', () => {
         expect(p('conference=big-east')).toEqual({});
         expect(p('conference=big-east', 2010)).toEqual({ conference: { slug: 'big-east', name: 'Big East' } });
         expect(isFiltered(p('conference=nope&tier=x'))).toBe(false);
+        // a conference wins over a tier, as the selects (which clear each other) would have it
+        expect(p('conference=sec&tier=g6')).toEqual({ conference: { slug: 'sec', name: 'SEC' } });
+        expect(p('conference=nope&tier=g6')).toEqual({ tier: 'g6' });
     });
     test('?tier= takes p4 / g6 (and the pre-2024 p5 / g5 spellings)', () => {
         const p = (q: string) => parseBoardFilter(new URLSearchParams(q), []);

@@ -67,17 +67,18 @@ export interface BoardFilter {
 /**
  * The filter a request asks for. `conference` must be one of the season's own conferences
  * (`options`), so a slug from another season (`big-east` on a 2024 board) is ignored rather than
- * rendering an empty board; `tier` takes p4 / g6 and the pre-2024 spellings p5 / g5.
+ * rendering an empty board; `tier` takes p4 / g6 and the pre-2024 spellings p5 / g5. A conference
+ * is the narrower of the two and wins: `?conference=sec&tier=g6` is the SEC board, as the selects
+ * (which clear one another) would have made it.
  */
 export function parseBoardFilter(params: URLSearchParams, options: readonly ConferenceOption[]): BoardFilter {
-    const filter: BoardFilter = {};
     const asked = (params.get('conference') ?? '').toLowerCase();
     const conference = asked ? options.find((o) => o.slug === asked) : undefined;
-    if (conference) filter.conference = conference;
+    if (conference) return { conference };
     const tier = (params.get('tier') ?? '').toLowerCase();
-    if (tier === 'p4' || tier === 'p5') filter.tier = 'p4';
-    else if (tier === 'g6' || tier === 'g5') filter.tier = 'g6';
-    return filter;
+    if (tier === 'p4' || tier === 'p5') return { tier: 'p4' };
+    if (tier === 'g6' || tier === 'g5') return { tier: 'g6' };
+    return {};
 }
 
 export const isFiltered = (f: BoardFilter): boolean => f.conference !== undefined || f.tier !== undefined;
@@ -88,17 +89,24 @@ export function keepRow(f: BoardFilter, season: number): (row: ConferenceRow) =>
 }
 
 /**
- * The Data API reads (each an extra equality filter on the season table) whose rows, together, hold
- * every row `keepRow` keeps, so the board's top N is the filter's top N rather than a cut of the
- * national top N. A tier reads the producer's fbs_class, which agrees with `tierOf` everywhere except
- * the Big East: a Power read drops it afterwards (keepRow), and a Group read adds it.
+ * The Data API reads (each an extra equality filter on the season table) whose rows, together, are
+ * exactly the rows `keepRow` keeps: every row the filter wants is in one of them, and no read returns
+ * a row the filter drops, so each read's top N holds the filter's top N and none of its slots go to
+ * discarded rows. A tier reads the producer's fbs_class, which agrees with `tierOf` everywhere except
+ * the Big East (to 2012, which fbs_class calls P5): those seasons' Power reads go conference by
+ * conference plus Notre Dame, and their Group read adds the Big East.
  */
 export function filterQueries(f: BoardFilter, season: number): Record<string, string>[] {
     if (f.conference) return [{ conference: f.conference.name }];
     if (!f.tier) return [];
     const four = season >= POWER_FOUR_FROM;
-    if (f.tier === 'p4') return [{ fbs_class: four ? 'P4' : 'P5' }];
-    return [{ fbs_class: four ? 'G6' : 'G5' }, ...(season <= BIG_EAST_LAST_SEASON ? [{ conference: BIG_EAST }] : [])];
+    const bigEast = season <= BIG_EAST_LAST_SEASON;
+    if (f.tier === 'p4') {
+        if (!bigEast) return [{ fbs_class: four ? 'P4' : 'P5' }];
+        const reads: Record<string, string>[] = [...POWER_FOUR, ...PAC].map((conference) => ({ conference }));
+        return [...reads, { team_id: String(NOTRE_DAME_ID) }];
+    }
+    return [{ fbs_class: four ? 'G6' : 'G5' }, ...(bigEast ? [{ conference: BIG_EAST }] : [])];
 }
 
 /**

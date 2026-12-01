@@ -1091,8 +1091,15 @@ export async function retrievePlayerSummaries(season: number, category: SummaryT
 export async function retrieveSeasonConferences(season: number, league: League = 'cfb'): Promise<ConferenceOption[]> {
     if (!LEAGUES[league].sdvEnabled) return [];
     const query = new URLSearchParams({ season: String(season), select: 'team_id,conference', limit: '500' });
-    const content: SDVAPIResponse<{ team_id: number; conference: string }> = await requestSDV('team_summaries', query, undefined, 60 * 60 * 24 * 3, true, leagueSource(league));
-    return conferenceOptions(content?.data ?? []);
+    try {
+        // a season's membership is fixed once its first game is ingested, so the KV entry's 3 days cannot go stale
+        const content: SDVAPIResponse<{ team_id: number; conference: string }> = await requestSDV('team_summaries', query, undefined, 60 * 60 * 24 * 3, true, leagueSource(league));
+        return conferenceOptions(content?.data ?? []);
+    } catch (err) {
+        // no options: the board renders unfiltered (a ?conference= is ignored), never an error page
+        console.error(`ERROR while loading the ${season} conference list from SDV: ${err}`);
+        return [];
+    }
 }
 
 /**

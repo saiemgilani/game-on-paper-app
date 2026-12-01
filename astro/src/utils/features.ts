@@ -479,7 +479,8 @@ export const FLAGS: Record<string, FeatureState> = {
     // ACC-2026-0092: a conference select and an All / Power 4 / Group of 6 select on the CFB season leaderboards
     // (/year/N/players[/category], /year/N/teams[/category]), read from ?conference=<slug>&tier=p4|g6 (utils/conferenceFilter.ts):
     // each row's conference in that season, Notre Dame counted Power, the Power 5 before 2024. The NFL boards never get
-    // it. Off: neither parameter is read, and the boards, their reads and their cache keys are today's.
+    // it. Off: neither parameter is read, and the boards and their reads are today's (the page cache keeps `tier`
+    // in its key either way: utils/cacheKey.ts is one list for every route).
     'leaderboard-conference-filter': 'preview',
     // The team profile as a history hub (/team/<id> and the /nfl twin): Best Seasons, Head Coaches and,
     // CFB only, Conference History tables under Seasons. Only this path reads the team's

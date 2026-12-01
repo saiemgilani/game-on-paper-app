@@ -58,9 +58,11 @@ function generateMetricCell(player: any, c: string, m: string): string {
     // the <= 150 rows shown: with 744 receiving qualifiers, rank 145 is the 80th
     // percentile but read as the bottom of the page (audit D5)
     const pct = percentileOf(player, m);
-    // a row with a rank but no published percentile keeps the old rank-over-rows-shown ramp
+    // a row with a rank but no published percentile keeps the old rank-over-rows-shown ramp; a
+    // filtered board shows fewer rows than its FBS ranks run over, so there it is left unshaded
     const rank = retrieveValue(player, m + '_rank');
     const shade = pct !== null ? generateColorRampValue(pct, 100)
+        : filterName ? null
         : generateColorRampValue(rank == "NA" ? null : parseFloat(rank), content.length, true);
     return `
     <td class="text-center ${shade ?? ""}" colspan="1">${valString}</td>

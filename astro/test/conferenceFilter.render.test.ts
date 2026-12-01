@@ -85,10 +85,13 @@ describe('player leaderboard, filter on', () => {
         expect(html).toMatch(/<option value="pac-12" selected[^>]*>Pac-12<\/option>/);
         expect(html).toContain('<abbr title="FBS rank">Rk</abbr>');
     }, 60_000);
-    test('2010 Group of 5 reads the Big East beside fbs_class G5; Power 5 drops it', async () => {
+    test('2010 Group of 5 reads the Big East beside fbs_class G5; Power 5 reads conference by conference, Notre Dame by id', async () => {
         expect(passers(await players(2010, '?tier=g5'))).toEqual(['Geno Smith', 'Kellen Moore']);
         expect(reads).toEqual([{ fbs_class: 'G5' }, { conference: 'Big East' }]);
+        reads.length = 0;
         expect(passers(await players(2010, '?tier=p4'))).toEqual(['Cameron Newton', 'Dayne Crist']);
+        expect(reads).not.toContainEqual({ fbs_class: 'P5' });
+        expect(reads).toContainEqual({ team_id: '87' });
     }, 60_000);
     test('an empty filter says so', async () => {
         const html = await players(2024, '?conference=sun-belt');
