@@ -481,7 +481,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // each row's conference in that season, Notre Dame counted Power, the Power 5 before 2024. The NFL boards never get
     // it. Off: neither parameter is read, and the boards and their reads are today's (the page cache keeps `tier`
     // in its key either way: utils/cacheKey.ts is one list for every route).
-    'leaderboard-conference-filter': 'preview',
+    'leaderboard-conference-filter': 'on',
     // The team profile as a history hub (/team/<id> and the /nfl twin): Best Seasons, Head Coaches and,
     // CFB only, Conference History tables under Seasons. Only this path reads the team's
     // coach_tendencies rows; the other two pivot the team_summaries rows the page already reads.

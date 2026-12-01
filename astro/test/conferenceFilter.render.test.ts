@@ -162,11 +162,12 @@ describe('team leaderboard, filter on', () => {
 const FILTER_SELECT = 'aria-label="Conference or Power / Group"';
 describe('filter off', () => {
     test('without the flag, ?tier= is never read and no select renders', async () => {
-        const html = await players(2024, '?tier=g6', { league: 'cfb' });
+        // the flag is public ('on'), so off is the admin override
+        const html = await players(2024, '?tier=g6', { league: 'cfb', flagOverrides: { 'leaderboard-conference-filter': false } });
         expect(passers(html)).toHaveLength(8);
         expect(html).not.toContain(FILTER_SELECT);
         expect(reads).toEqual([undefined]);
-        const t = await teams(2024, '?conference=pac-12', { league: 'cfb' });
+        const t = await teams(2024, '?conference=pac-12', { league: 'cfb', flagOverrides: { 'leaderboard-conference-filter': false } });
         expect(teamIds(t, 2024).length).toBeGreaterThan(100);
         expect(t).not.toContain(FILTER_SELECT);
     }, 60_000);
