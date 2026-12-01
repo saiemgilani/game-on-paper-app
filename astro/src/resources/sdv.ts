@@ -16,6 +16,7 @@ import { LEDGER_COLUMNS, type LedgerRow } from '../utils/scheduleEffect';
 import { PASS_PLAY_COLUMNS, type PassPlay } from '../utils/passDirection';
 import { BREAKDOWN_COLUMNS, type BreakdownRow } from '../utils/adjustedBreakdowns';
 import { SPECIAL_TEAMS_COLUMNS, type SpecialTeamsRow } from '../utils/specialTeamsPhase';
+import { conferenceOptions, type ConferenceOption } from '../utils/conferenceFilter';
 
 const SDV_MAX_LOOKBACK_YEAR = 2004;
 
@@ -1033,7 +1034,8 @@ export async function retrieveTeamSummaries({ season, week, fbs_class, category,
     }
 }
 
-export async function retrievePlayerSummaries(season: number, category: SummaryType, team_id?: string | number | null, sortBy?: string, ascending: boolean = false, limit: number = 150, maxLookback = SDV_MAX_LOOKBACK_YEAR, league: League = 'cfb', pin?: SdvPin): Promise<SDVPlayerSummary[]> {
+/** `filters`: extra equality filters on the table (`{ conference: 'SEC' }`, the conference filter's reads; utils/conferenceFilter.ts). */
+export async function retrievePlayerSummaries(season: number, category: SummaryType, team_id?: string | number | null, sortBy?: string, ascending: boolean = false, limit: number = 150, maxLookback = SDV_MAX_LOOKBACK_YEAR, league: League = 'cfb', pin?: SdvPin, filters?: Record<string, string>): Promise<SDVPlayerSummary[]> {
     if (!LEAGUES[league].sdvEnabled) return [];
     if (!season && !category) {
         console.error(`failed to retreive remote league data, must provide 'year' AND/OR 'type'`)
@@ -1047,6 +1049,10 @@ export async function retrievePlayerSummaries(season: number, category: SummaryT
 
     if (team_id) {
         payload["team_id"] = String(team_id)
+    }
+
+    for (const [k, v] of Object.entries(filters ?? {})) {
+        payload[k] = v
     }
 
     if (sortBy) {
@@ -1073,8 +1079,26 @@ export async function retrievePlayerSummaries(season: number, category: SummaryT
         } else if ((season >= SDV_MAX_LOOKBACK_YEAR) && ((season - 1) < maxLookback)) {
             return [];
         } else {
-            return await retrievePlayerSummaries((season - 1), category, team_id, sortBy, ascending, limit, maxLookback, league, pin);
+            return await retrievePlayerSummaries((season - 1), category, team_id, sortBy, ascending, limit, maxLookback, league, pin, filters);
         }
+    }
+}
+
+/**
+ * The conferences a season's FBS teams played in, from that season's team_summaries (each row
+ * carries its team's conference in that season): the options of the leaderboards' conference filter.
+ */
+export async function retrieveSeasonConferences(season: number, league: League = 'cfb'): Promise<ConferenceOption[]> {
+    if (!LEAGUES[league].sdvEnabled) return [];
+    const query = new URLSearchParams({ season: String(season), select: 'team_id,conference', limit: '500' });
+    try {
+        // a season's membership is fixed once its first game is ingested, so the KV entry's 3 days cannot go stale
+        const content: SDVAPIResponse<{ team_id: number; conference: string }> = await requestSDV('team_summaries', query, undefined, 60 * 60 * 24 * 3, true, leagueSource(league));
+        return conferenceOptions(content?.data ?? []);
+    } catch (err) {
+        // no options: the board renders unfiltered (a ?conference= is ignored), never an error page
+        console.error(`ERROR while loading the ${season} conference list from SDV: ${err}`);
+        return [];
     }
 }
 

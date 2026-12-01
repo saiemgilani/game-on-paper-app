@@ -8,6 +8,8 @@ import { toTitleCase } from "../../utils/misc";
 import { LEADERBOARD_COPY, datasetJsonLd } from "../../utils/seo";
 import TeamLeaderboardTable from "./TeamLeaderboardTable.astro";
 import TeamMetricDropdown from "../dropdowns/TeamMetricDropdown.svelte";
+import { isFeatureEnabled } from "../../utils/features";
+import { conferenceOptions, parseBoardFilter, tierLabel, type BoardFilter } from "../../utils/conferenceFilter";
 
 interface Props {
     season: number
@@ -24,8 +26,20 @@ metric = metric || "net_adj_epa";
 // A stamped render reads its rows here, pinned to the stamp; any read that cannot confirm
 // that stamp clears the pin and the render shows none (the rows still render).
 const pin = sdvPin(await sdvIngestStamp(league, 'team_summaries'));
-const rows = pin ? await retrieveTeamSummaries({ season, category, maxLookback: season, league, pin }) : undefined;
+// ACC-2026-0092: the conference and Power / Group filter, college only. The board already reads every
+// FBS team, each with its conference in this season, so the filter and its options come from the rows.
+const filterOn = league === 'cfb' && isFeatureEnabled('leaderboard-conference-filter', Astro.locals);
+const rows = pin || filterOn ? await retrieveTeamSummaries({ season, category, maxLookback: season, league, ...(pin ? { pin } : {}) }) : undefined;
 const stamp = pin?.held ? freshnessStamp(pin.version) : null;
+const conferences = filterOn ? conferenceOptions(rows ?? []) : [];
+const filter: BoardFilter = filterOn ? parseBoardFilter(Astro.url.searchParams, conferences) : {};
+const filterName = filter.conference?.name ?? (filter.tier ? tierLabel(filter.tier, season) : undefined);
+const dropdownFilter = filterOn ? {
+    conferences,
+    conference: filter.conference?.slug ?? '',
+    tier: filter.tier ?? '',
+    tierLabels: { p4: tierLabel('p4', season), g6: tierLabel('g6', season) },
+} : undefined;
 
 const categoryTitle = category == "differential" ? "Net" : toTitleCase(category.replace("-", " "));
 // Title, H1 and description carry the words people actually search -- "EPA per
@@ -62,9 +76,9 @@ const breadcrumbs: PageBreadcrumb[] = [
                 <FreshnessStamp stamp={stamp} />
             </div>
             <div class="ms-auto col-lg-6 col-xs-12">
-                <TeamMetricDropdown client:idle season={season} category={category} metric={metric} onChangeValue={null} league={league} />
+                <TeamMetricDropdown client:idle season={season} category={category} metric={metric} onChangeValue={null} league={league} {...(dropdownFilter ? { filter: dropdownFilter } : {})} />
             </div>
         </div>
     </div>
-    <TeamLeaderboardTable season={season} category={category} metric={metric} rows={rows} />
+    <TeamLeaderboardTable season={season} category={category} metric={metric} rows={rows} {...(filterName ? { filter, filterName } : {})} />
 </GenericPage>

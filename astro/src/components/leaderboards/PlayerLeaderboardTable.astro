@@ -13,7 +13,9 @@ import "bootstrap-icons/font/bootstrap-icons.css";
 
 type Props = { category: string; metric: string } & (
     /** a season board; a stamped page reads its rows itself (pinned to its stamp) and passes them */
-    | { allTime?: false; season: number; rows?: SDVPlayerSummary[] }
+    | { allTime?: false; season: number; rows?: SDVPlayerSummary[];
+        /** a filtered board's conference or Power / Group label (ACC-2026-0092): its rows are the filter's, and Rk stays the FBS rank */
+        filterName?: string }
     /** the all-time board (S17): always passes its rows, which span seasons, so Rk is the position,
      *  a Season column joins, and links open each row's own season */
     | { allTime: true; season?: undefined; rows: SDVPlayerSummary[] }
@@ -23,6 +25,7 @@ const props = Astro.props;
 const { category, metric } = props;
 const allTime = props.allTime === true;
 const season = props.season;
+const filterName = props.allTime ? undefined : props.filterName;
 const { sortBy, ranked: isMetricRanked } = playerBoardSort(category, metric);
 
 let content: SDVPlayerSummary[] = props.allTime ? props.rows
@@ -55,9 +58,11 @@ function generateMetricCell(player: any, c: string, m: string): string {
     // the <= 150 rows shown: with 744 receiving qualifiers, rank 145 is the 80th
     // percentile but read as the bottom of the page (audit D5)
     const pct = percentileOf(player, m);
-    // a row with a rank but no published percentile keeps the old rank-over-rows-shown ramp
+    // a row with a rank but no published percentile keeps the old rank-over-rows-shown ramp; a
+    // filtered board shows fewer rows than its FBS ranks run over, so there it is left unshaded
     const rank = retrieveValue(player, m + '_rank');
     const shade = pct !== null ? generateColorRampValue(pct, 100)
+        : filterName ? null
         : generateColorRampValue(rank == "NA" ? null : parseFloat(rank), content.length, true);
     return `
     <td class="text-center ${shade ?? ""}" colspan="1">${valString}</td>
@@ -89,7 +94,7 @@ if (category == "passing") {
             <div class="table-responsive">
                 <table class="table table-sm table-responsive">
                     <thead>
-                        <th class="text-right" colspan="1">Rk</th>
+                        <th class="text-right" colspan="1">{filterName && isMetricRanked ? <abbr title="FBS rank">Rk</abbr> : "Rk"}</th>
                         <th class="text-left" colspan="1">Player</th>
                         {allTime && (<th class="text-center" colspan="1">Season</th>)}
                         <th class="text-left" colspan="1">Team</th>
@@ -116,6 +121,7 @@ if (category == "passing") {
                     </tbody>
                 </table>
             </div>
+            {filterName && content.length === 0 && (<p class="text-muted">No qualifying players in {filterName}.</p>)}
             {help && <Fragment set:html={metricHelpPopovers(Object.keys(columns))} />}
         </div>
     </div>

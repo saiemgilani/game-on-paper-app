@@ -1,6 +1,7 @@
 ---
 import FreshnessStamp from "../FreshnessStamp.astro";
-import { retrievePlayerSummaries, sdvIngestStamp, sdvPin, type SummaryType } from "../../resources/sdv";
+import { retrievePlayerSummaries, retrieveSeasonConferences, sdvIngestStamp, sdvPin, type SDVPlayerSummary, type SummaryType } from "../../resources/sdv";
+import { filterQueries, isFiltered, keepRow, mergeBoard, parseBoardFilter, tierLabel, type BoardFilter } from "../../utils/conferenceFilter";
 import { freshnessStamp } from "../../utils/freshness";
 import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
 import { LEAGUES, leaguePath } from "../../utils/league";
@@ -27,7 +28,26 @@ metric = metric || "EPAplay";
 // that stamp clears the pin and the render shows none (the rows still render).
 const pin = sdvPin(await sdvIngestStamp(league, category));
 const { sortBy, ranked } = playerBoardSort(category, metric);
-const rows = pin ? await retrievePlayerSummaries(season, category as SummaryType, null, sortBy, ranked, 150, season, league, pin) : undefined;
+// ACC-2026-0092: the conference and Power / Group filter, college only. A filtered board reads the
+// filter's own rows (utils/conferenceFilter.ts filterQueries), so its top 150 is the conference's,
+// not the national top 150 cut down.
+const filterOn = league === 'cfb' && isFeatureEnabled('leaderboard-conference-filter', Astro.locals);
+const conferences = filterOn ? await retrieveSeasonConferences(season, league) : [];
+const filter: BoardFilter = filterOn ? parseBoardFilter(Astro.url.searchParams, conferences) : {};
+let rows: SDVPlayerSummary[] | undefined;
+if (isFiltered(filter)) {
+    const reads = await Promise.all(filterQueries(filter, season).map((q) => retrievePlayerSummaries(season, category as SummaryType, null, sortBy, ranked, 150, season, league, pin, q)));
+    rows = mergeBoard(reads, keepRow(filter, season), sortBy, ranked, 150, (p) => `${p.player_id}-${p.team_id}`);
+} else {
+    rows = pin ? await retrievePlayerSummaries(season, category as SummaryType, null, sortBy, ranked, 150, season, league, pin) : undefined;
+}
+const filterName = filter.conference?.name ?? (filter.tier ? tierLabel(filter.tier, season) : undefined);
+const dropdownFilter = filterOn ? {
+    conferences,
+    conference: filter.conference?.slug ?? '',
+    tier: filter.tier ?? '',
+    tierLabels: { p4: tierLabel('p4', season), g6: tierLabel('g6', season) },
+} : undefined;
 const stamp = pin?.held ? freshnessStamp(pin.version) : null;
 
 const categoryTitle = toTitleCase(category);
@@ -70,9 +90,9 @@ const statMinimum = (PLAYER_STAT_MINIMUMS[category] ?? "")
                 <FreshnessStamp stamp={stamp} />
             </div>
             <div class="ms-auto col-lg-6 col-xs-12">
-                <PlayerMetricDropdown client:idle season={season} category={category} metric={metric} league={league} {...(isFeatureEnabled('all-time-leaderboards', Astro.locals) ? { allTime: true } : {})} />
+                <PlayerMetricDropdown client:idle season={season} category={category} metric={metric} league={league} {...(isFeatureEnabled('all-time-leaderboards', Astro.locals) ? { allTime: true } : {})} {...(dropdownFilter ? { filter: dropdownFilter } : {})} />
             </div>
         </div>
     </div>
-    <PlayerLeaderboardTable season={season} category={category} metric={metric} rows={rows} />
+    <PlayerLeaderboardTable season={season} category={category} metric={metric} rows={rows} {...(filterName ? { filterName } : {})} />
 </GenericPage>
