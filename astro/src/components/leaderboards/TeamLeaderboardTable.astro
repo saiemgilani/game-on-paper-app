@@ -61,7 +61,7 @@ content = content.toSorted((a, b) => {
 // after Team there and the original hides; md and up see the table unchanged. Both cells come from
 // generateMetricCell, so the value and its shading have one source; both heads may carry a help
 // button, each opening the one popover.
-const phoneSorted = metric in columns;
+const phoneSorted = Object.hasOwn(columns, metric); // own keys only: ?sort=constructor is not a column
 const PHONE_ONLY = "d-md-none";
 const DESKTOP_ONLY = "d-none d-md-table-cell";
 

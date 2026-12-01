@@ -210,10 +210,12 @@ function formatTeamStrings(teams?: string | number | null): string {
         .coach-board-sticky .coach-name-cell { background-color: rgb(24, 26, 27); }
     }
     /* every row is in the HTML; without :has() support the rows stay visible and the toggle stays hidden */
-    .coach-show-all { display: none; }
+    /* without :has() the checkbox is out of the tab order too (it would focus and do nothing) */
+    .coach-show-all, .coach-show-all-toggle { display: none; }
     @supports selector(:has(*)) {
         .coach-paged:has(.coach-show-all-toggle:not(:checked)) tr.coach-more { display: none; }
         .coach-show-all { display: inline-block; }
+        .coach-show-all-toggle { display: inline-block; }
     }
     .coach-show-all-toggle:checked + .coach-show-all .coach-show-all-closed,
     .coach-show-all-toggle:not(:checked) + .coach-show-all .coach-show-all-open { display: none; }
