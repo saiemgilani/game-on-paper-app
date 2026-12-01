@@ -49,7 +49,9 @@ const filter: BoardFilter = filterOn ? parseBoardFilter(Astro.url.searchParams, 
 let rows: SDVPlayerSummary[] | undefined;
 let weekRows: WeekRow[] = [];
 if (week !== undefined) {
-    weekRows = weekBoard((await retrieveWeek(season, week, [weekCategory]))[weekCategory] ?? [], weekCategory, metric, filter, season);
+    // a failed read renders the board's "No qualifying players" line, never an error page
+    const read = await retrieveWeek(season, week, [weekCategory]).catch(() => ({} as Partial<Record<WeeklyCategory, WeekRow[]>>));
+    weekRows = weekBoard(read[weekCategory] ?? [], weekCategory, metric, filter, season);
 } else if (isFiltered(filter)) {
     const reads = await Promise.all(filterQueries(filter, season).map((q) => retrievePlayerSummaries(season, category as SummaryType, null, sortBy, ranked, 150, season, league, pin, q)));
     rows = mergeBoard(reads, keepRow(filter, season), sortBy, ranked, 150, (p) => `${p.player_id}-${p.team_id}`);

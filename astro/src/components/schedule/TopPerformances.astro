@@ -19,7 +19,8 @@ const { season, isScoreboard } = Astro.props;
 const weeks = await retrieveWeeks(season);
 const last = weeks[weeks.length - 1];
 const week = weeks.includes(Astro.props.week) ? Astro.props.week : isScoreboard && last < Astro.props.week ? last : undefined;
-const top = week === undefined ? [] : topPerformances(await retrieveWeek(season, week));
+// a failed read is no strip: never a total summed over the categories that happened to load
+const top = week === undefined ? [] : await retrieveWeek(season, week).then((byCategory) => topPerformances(byCategory), () => []);
 const lp = (path: string) => leaguePath('cfb', path);
 ---
 {top.length > 0 && (

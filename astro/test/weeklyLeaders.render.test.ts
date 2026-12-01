@@ -19,8 +19,11 @@ const games = JSON.parse(readFileSync(new URL('./fixtures/cfb/scoreboard-2026-w1
 
 /** Every table read, by table name; each answers what the fixture holds for it (the week's reads are week 13's). */
 const reads: string[] = [];
+/** a table whose read throws, as a strict read does on an outage */
+let failing: string | null = null;
 function answer(table: string, query: Record<string, string>): unknown[] {
     reads.push(table);
+    if (table === failing) throw new Error(`${table} is down`);
     if (table === 'adv_passing' && query.select === 'week') return query.order === 'week' ? fx.weeks.first : fx.weeks.last;
     if (table === 'schedule' || table.startsWith('adv_')) return query.week === '13' ? fx[table] : [];
     return fx[table] ?? [];
@@ -35,11 +38,13 @@ vi.mock('../src/resources/sdv', async (orig) => ({
 }));
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url)).replaceAll('\\', '/').replace(/\/$/, '');
-const normalize = (html: string) => html.replaceAll(ROOT, '<astro-root>').replace(/ uid="[^"]*"/g, ' uid=""').replace(/data-astro-cid-[a-z0-9]+/g, 'data-astro-cid-x');
+// the LocalDate island prints kickoffs in the host's time zone (ET here, UTC on CI), so those are host bytes too
+const normalize = (html: string) => html.replaceAll(ROOT, '<astro-root>').replace(/ uid="[^"]*"/g, ' uid=""').replace(/data-astro-cid-[a-z0-9]+/g, 'data-astro-cid-x')
+    .replace(/\d{1,2}\/\d{1,2}\/\d{4}, \d{1,2}:\d{2} [AP]M/g, '<local-date>');
 
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
-beforeEach(() => { reads.length = 0; });
+beforeEach(() => { reads.length = 0; failing = null; });
 
 async function board(search: string, locals: Record<string, unknown>, category = 'passing', metric = 'TEPA') {
     const { default: Page } = await import('../src/components/leaderboards/PlayerLeaderboardPage.astro');
@@ -175,6 +180,15 @@ describe("'weekly-leaders' on", () => {
         expect(html).toContain('href="/game/401858311"');
         expect(html).toContain('(+32.0 EPA)');
         expect(html).toContain('href="/year/2026/players/passing?sort=TEPA&amp;week=13"');
+    }, 60_000);
+    test('a failed week read is no strip and an empty board, never a partial sum or an error page', async () => {
+        failing = 'adv_rushing'; // Mensah's -0.54 rushing would go missing from his total
+        const sb = await scoreboard(ON);
+        expect(sb).toContain('team-logo-'); // the scoreboard still rendered
+        expect(sb).not.toContain('top-performances');
+        const html = await board('?week=13', ON, 'rushing', 'TEPA');
+        expect(html).toContain('data-week="13"');
+        expect(html).toContain('No qualifying players in week 13.');
     }, 60_000);
     test("the scoreboard's unplayed week 14 shows week 13; a week page shows only its own week", async () => {
         expect(await scoreboard(ON, 14)).toContain('Top performances, week 13</h2>');

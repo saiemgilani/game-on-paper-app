@@ -175,23 +175,27 @@ export function topPerformances(byCategory: Partial<Record<WeeklyCategory, reado
     return [...games.values()].toSorted((a, b) => b.epa - a.epa).slice(0, limit);
 }
 
-/** The season's regular-season weeks with per-game rows, first to last; [] when the reads find none. */
+/** The season's regular-season weeks with per-game rows, first to last; [] when the reads find none or fail. */
 export async function retrieveWeeks(season: number): Promise<number[]> {
     const read = (order: string) => retrieveRows<{ week: number }>('cfb', 'adv_passing', { season: String(season), select: 'week', order, limit: '1' }, TTL);
-    const [[first], [last]] = await Promise.all([read('week'), read('-week')]);
+    const [[first], [last]] = await Promise.all([read('week'), read('-week')]).catch(() => [[], []]);
     const a = Number(first?.week), b = Number(last?.week);
     if (!Number.isInteger(a) || !Number.isInteger(b) || b < a) return [];
     return Array.from({ length: b - a + 1 }, (_, i) => a + i);
 }
 
-/** The categories' week rows, the schedule read once. */
+/**
+ * The categories' week rows, the schedule read once. Strict: any failed read throws, since a failed read and an empty
+ * table both answer [] otherwise, and a top-performances total summed over the categories that did load would be wrong.
+ * Callers render no board or strip on a throw.
+ */
 export async function retrieveWeek(season: number, week: number, categories: readonly WeeklyCategory[] = WEEKLY_CATEGORIES): Promise<Partial<Record<WeeklyCategory, WeekRow[]>>> {
     const s = String(season), w = String(week);
     const [schedule, ...reads] = await Promise.all([
-        retrieveRows<Row>('cfb', 'schedule', { season: s, week: w, season_type: 'regular', select: SCHEDULE_SELECT, limit: '1000' }, TTL),
+        retrieveRows<Row>('cfb', 'schedule', { season: s, week: w, season_type: 'regular', select: SCHEDULE_SELECT, limit: '1000' }, TTL, true),
         ...categories.flatMap((c) => [
-            retrieveRows<Row>('cfb', `adv_${c}`, { season: s, week: w, select: `game_id,pos_team_id,${NAME[c]},${ADV[c]}`, limit: '5000' }, TTL),
-            retrieveRows<Row>('cfb', c, { season: s, select: `player_id,${NAME[c]},team_id,conference`, limit: '10000' }, TTL),
+            retrieveRows<Row>('cfb', `adv_${c}`, { season: s, week: w, select: `game_id,pos_team_id,${NAME[c]},${ADV[c]}`, limit: '5000' }, TTL, true),
+            retrieveRows<Row>('cfb', c, { season: s, select: `player_id,${NAME[c]},team_id,conference`, limit: '10000' }, TTL, true),
         ]),
     ]);
     return Object.fromEntries(categories.map((c, i) => [c, buildWeekRows(c, schedule, reads[2 * i], reads[2 * i + 1])]));
