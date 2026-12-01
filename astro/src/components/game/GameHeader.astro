@@ -75,7 +75,7 @@ const plusExport = isFeatureEnabled('gop-plus', Astro.locals) && !!game?.plays?.
                         (gameNote != "") && <p class={`text-small mt-0 mb-3 ${isChampEvent ? "championship-text" : "text-primary"}`}><strong>{gameNote}</strong></p>
                     }
                     {
-                        (isGameInactive) && <LocalDate client:only divClass="text-small m-0" date={gameDate} format={DateTime.DATETIME_FULL} prefix={statusDescription} />
+                        (isGameInactive) && <LocalDate client:only divClass="text-small m-0" date={gameDate} format={DateTime.DATETIME_FULL} prefix={statusDescription}><p slot="fallback" class="text-small m-0 invisible" aria-hidden="true">&nbsp;</p></LocalDate>
                     }
                     {
                         (!isGameInactive) && <p class="text-small m-0">{`LIVE - ${statusDetail}`}</p>
@@ -99,7 +99,7 @@ const plusExport = isFeatureEnabled('gop-plus', Astro.locals) && !!game?.plays?.
                         (gameNote != "") && <p class={`text-small mt-0 mb-3 ${isChampEvent ? "championship-text" : "text-primary"}`}><strong>{gameNote}</strong></p>
                     }
                     {
-                        (isGameInactive) && <LocalDate client:only divClass="text-small m-0" date={gameDate} format={DateTime.DATETIME_FULL} prefix={statusDescription} />
+                        (isGameInactive) && <LocalDate client:only divClass="text-small m-0" date={gameDate} format={DateTime.DATETIME_FULL} prefix={statusDescription}><p slot="fallback" class="text-small m-0 invisible" aria-hidden="true">&nbsp;</p></LocalDate>
                     }
                     {
                         (!isGameInactive) && <p class="text-small m-0">{`LIVE - ${statusDetail}`}</p>
