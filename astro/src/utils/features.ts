@@ -603,7 +603,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // G19: that panel leaves out the near-ties, the fourth downs where the bot's pick was less than 1 point of WP
     // ahead of the next-best option (utils/fourthDown.ts NEAR_TIE_WP_POINTS), and counts them in a muted "Within 1%"
     // column, with a caption sentence saying so. Off: the panel counts every decision, as today.
-    'decision-near-ties': 'preview',
+    'decision-near-ties': 'on',
     // The team's "Send feedback" button (components/FeedbackButton.astro, in the Footer every page shell renders) and
     // its endpoint, POST /admin/api/feedback, which posts each report to the #gop-inbox Discord forum
     // (utils/feedback.ts). Admin-only on top of the flag: the button renders only for a request the middleware

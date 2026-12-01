@@ -155,7 +155,7 @@ describe('fourthDownSummary with the near-tie threshold', () => {
 });
 
 describe('the game page panel', () => {
-    test('flag off (public): the panel is unchanged', async () => {
+    test('flag off (admin override; the flag is public): the panel as it was', async () => {
         const panel = panelOf(await render('cfb', cfb, false))!;
         const t = parseTable(panel);
         expect(t.headers).toEqual(['Team', 'Decisions', 'Agreed', 'WP Lost']);
