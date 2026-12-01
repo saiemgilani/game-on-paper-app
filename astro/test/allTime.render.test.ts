@@ -133,7 +133,8 @@ describe('all-time cells and ranks', () => {
         });
     }
     const rk = (r: string) => r.match(/<td class="text-right numeral" colspan="1">([^<]+)<\/td>/)?.[1];
-    const danielsCells = (html: string) => bodyRows(html).find((r) => r.includes('Jayden Daniels'))!.match(/<td class="text-center[^"]*" colspan="1">([^<]*)<\/td>/g)!.map((c) => c.replace(/<[^>]+>/g, '').trim());
+    // the cells md and up show: the phone-only copy of the sorted metric (d-md-none) is left out
+    const danielsCells = (html: string) => bodyRows(html).find((r) => r.includes('Jayden Daniels'))!.match(/<td class="text-center(?![^"]*\bd-md-none\b)[^"]*" colspan="1">([^<]*)<\/td>/g)!.map((c) => c.replace(/<[^>]+>/g, '').trim());
 
     test('tied values share a rank, "T-<n>", and the next value takes its position', async () => {
         expect(bodyRows(await table(true, 'yards')).map(rk)).toEqual(['1', 'T-2', 'T-2', '4']);
@@ -147,6 +148,35 @@ describe('all-time cells and ranks', () => {
         // all-time: Season, Games, Carries, Yards, EPA, Yards/Rush, EPA/Rush, Rush SR%; the season board has no Season column
         expect(allTime).toEqual(['2023', '11', '108', '1174', '87.21', '10.87', '0.81', '71.3%']);
         expect(allTime.slice(1)).toEqual(season);
+    }, 60_000);
+
+    // design review 2026-12-01 §5: at 390 px the sorted metric (EPA/Rush, the 9th column) was off-screen
+    test('phones: the sorted metric is the cell right after Player, the same cell the desktop column renders', async () => {
+        for (const allTime of [true, false]) {
+            const html = await table(allTime, 'EPAplay');
+            const r = bodyRows(html).find((x) => x.includes('Jayden Daniels'))!;
+            const cells = [...r.matchAll(/<td class="([^"]*)" colspan="1">([\s\S]*?)<\/td>/g)].map((m) => ({ cls: m[1], text: m[2].replace(/<[^>]+>/g, '').trim() }));
+            // Rk, Player, then the phone copy
+            expect(cells[1].text).toBe('Jayden Daniels');
+            expect(cells[2]).toEqual({ cls: expect.stringMatching(/\bd-md-none\b/), text: '0.81' });
+            // the desktop column is hidden below md, and is the copy's twin (value and shading)
+            const twin = cells.filter((c) => /\bd-none d-md-table-cell\b/.test(c.cls));
+            expect(twin).toHaveLength(1);
+            expect(twin[0].text).toBe('0.81');
+            expect(twin[0].cls.replace('d-none d-md-table-cell', '').trim()).toBe(cells[2].cls.replace('d-md-none', '').trim());
+            expect(cells.filter((c) => /\bd-md-none\b/.test(c.cls))).toHaveLength(1);
+            // its head sits after Player too, named for the metric
+            const head = html.slice(html.indexOf('<thead>'), html.indexOf('</thead>'));
+            expect(head).toMatch(/>Player<\/th>\s*<th class="text-center d-md-none"[^>]*>EPA\/Rush/);
+        }
+    }, 60_000);
+
+    test('phones: the methodology intro folds behind a disclosure, rendered open so md and up are unchanged', async () => {
+        const html = await render('cfb');
+        expect(html).toMatch(/<details class="leaderboard-intro" open data-phone-fold>\s*<summary class="d-md-none[^"]*">About this data<\/summary>\s*<p class="m-0 mb-2 text-muted text-small">The top 100 player-seasons/);
+        // the span line and the table stay outside the fold
+        expect(html.indexOf('<strong>Seasons covered:</strong>')).toBeLessThan(html.indexOf('<details class="leaderboard-intro"'));
+        expect(html).toContain("window.matchMedia('(max-width: 767.98px)')");
     }, 60_000);
 });
 
