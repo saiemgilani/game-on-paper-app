@@ -36,8 +36,11 @@ const css = src.slice(src.lastIndexOf('<style is:global>')).replace(/\/\*[^]*?\*
 function minHeights() {
     const out: Record<string, Record<string, string>> = {};
     const rules = (body: string, at: string) => {
-        for (const m of body.matchAll(/([^{}]+)\{\s*min-height:\s*([^;]+);\s*\}/g)) {
-            for (const sel of m[1].split(',').map(s => s.trim())) (out[at] ??= {})[sel] = m[2].trim();
+        // the LAST min-height of a rule wins (an xs rule states a 100vw fallback, then the 100cqi value)
+        for (const m of body.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+            const values = [...m[2].matchAll(/min-height:\s*([^;]+);/g)].map((v) => v[1].trim());
+            if (!values.length) continue;
+            for (const sel of m[1].split(',').map(s => s.trim())) (out[at] ??= {})[sel] = values.at(-1)!;
         }
     };
     let rest = css;
@@ -49,7 +52,8 @@ function minHeights() {
     return out;
 }
 // evaluate one of the calc()s at a viewport width
-const px = (expr: string, vw: number) => Function(`return ${expr.replace(/^calc/, '').replace(/100vw/g, String(vw)).replace(/px/g, '')}`)() as number;
+// (100cqi is the slot's own width, which at xs is the viewport's less any classic scrollbar: the model has none)
+const px = (expr: string, vw: number) => Function(`return ${expr.replace(/^calc/, '').replace(/100(?:vw|cqi)/g, String(vw)).replace(/px/g, '')}`)() as number;
 
 describe('team profile chart slots', () => {
     test('each client:only chart island is wrapped in a flow-root slot; the radar slot carries the league', async () => {
@@ -64,6 +68,16 @@ describe('team profile chart slots', () => {
             expect(`${trends?.[2]}${radar?.[2]}`).not.toContain('data-astro-cid');
         }
         expect(css).toMatch(/\.team-chart-slot\s*\{\s*display:\s*flow-root;/);
+        // each slot sits in an inline-size container, so the xs heights track the slot's width, not 100vw
+        // (100vw counts a classic scrollbar: ~45px over-reserved in a narrow Windows window)
+        expect(css).toMatch(/\.team-chart-cq\s*\{\s*container-type:\s*inline-size;/);
+        for (const [league, id] of [['cfb', '245'], ['nfl', '12']] as const) {
+            const html = await render(league, id);
+            expect([...html.matchAll(/<div class="team-chart-cq"><div class="team-chart-slot /g)]).toHaveLength(2);
+        }
+        const mh = minHeights();
+        for (const sel of ['.team-trends-slot', '.team-radar-slot', '.team-radar-slot[data-league="cfb"]']) expect(mh[''][sel]).toContain('100cqi');
+        expect(mh['(max-width: 379.98px)']['.team-trends-slot']).toContain('100cqi');
     });
 
     test('the reserved min-height is the rendered chart height at every breakpoint', () => {

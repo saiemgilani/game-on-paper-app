@@ -107,16 +107,16 @@ const spans = hub && league === 'cfb' ? conferenceSpans(teamData) : [];
         </div>
     </div>
     {/* the client:only charts render nothing on the server: each slot holds its island's final height (<style> below) */}
-    <div class="team-chart-slot team-trends-slot">
+    <div class="team-chart-cq"><div class="team-chart-slot team-trends-slot">
         <TeamTrendsChart client:only title={cleanLocation(team)} teamColor={teamColorHex(team.color)} teamData={teamData} percentiles={allPctls} {...bandProps}>
             <FallbackSpinner slot="fallback" />
         </TeamTrendsChart>
-    </div>
-    <div class="team-chart-slot team-radar-slot" data-league={league}>
+    </div></div>
+    <div class="team-chart-cq"><div class="team-chart-slot team-radar-slot" data-league={league}>
         <TeamRadarChart client:only team={team} teamData={teamData} showSeasonPicker={true} league={league}>
             <FallbackSpinner slot="fallback" />
         </TeamRadarChart>
-    </div>
+    </div></div>
     <div class="container mb-3">
         <div class="row mb-3">
             <div class="col-12">
@@ -213,17 +213,21 @@ const spans = hub && league === 'cfb' ? conferenceSpans(teamData) : [];
        mb-3 (16px; flow-root keeps that margin inside the slot). Canvas sizes follow from the markup:
        - trends: 1200x800 canvas (3:2) at its nested container's content width (container - 48px);
        - radar: two 400x400 (square) canvases at col-lg-6 content width, stacked below lg (container - 24px).
-       Containers are fixed-width from sm up, so those heights are exact; xs scales with 100vw. Header rows
+       Containers are fixed-width from sm up, so those heights are exact; xs scales with the slot's width (100cqi). Header rows
        were measured on /team/194 and /nfl/team/25 (Chromium) and rounded down, so a slot never holds a gap;
        the cfb radar intro carries one more line ("FBS vs FBS games only") from xs to xl. */
+    /* xs sizes track the slot's own width (100cqi of the .team-chart-cq wrapper), not 100vw: with a classic
+       (non-overlay) scrollbar, Windows, 100vw counts the scrollbar and over-reserved ~45px (#543 review). Each
+       100vw line stays first as the fallback for a browser without container units. */
+    .team-chart-cq { container-type: inline-size; }
     .team-chart-slot { display: flow-root; }
-    .team-trends-slot { min-height: calc((100vw - 48px) / 1.5 + 120px + 32px); }
-    .team-radar-slot { min-height: calc(2 * (100vw - 24px) + 104px + 32px); }
-    .team-radar-slot[data-league="cfb"] { min-height: calc(2 * (100vw - 24px) + 124px + 32px); }
+    .team-trends-slot { min-height: calc((100vw - 48px) / 1.5 + 120px + 32px); min-height: calc((100cqi - 48px) / 1.5 + 120px + 32px); }
+    .team-radar-slot { min-height: calc(2 * (100vw - 24px) + 104px + 32px); min-height: calc(2 * (100cqi - 24px) + 104px + 32px); }
+    .team-radar-slot[data-league="cfb"] { min-height: calc(2 * (100vw - 24px) + 124px + 32px); min-height: calc(2 * (100cqi - 24px) + 124px + 32px); }
     /* the two trends dropdowns need ~393px side by side and wrap to a second row below that; under 380px they
        always do, while 380-392px keeps the one-row floor (a little shift there beats a gap where they fit) */
     @media (max-width: 379.98px) {
-        .team-trends-slot { min-height: calc((100vw - 48px) / 1.5 + 172px + 32px); }
+        .team-trends-slot { min-height: calc((100vw - 48px) / 1.5 + 172px + 32px); min-height: calc((100cqi - 48px) / 1.5 + 172px + 32px); }
     }
     @media (min-width: 576px) {
         .team-trends-slot { min-height: calc(492px / 1.5 + 122px + 32px); }
