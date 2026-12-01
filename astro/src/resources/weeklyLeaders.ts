@@ -1,0 +1,202 @@
+/**
+ * Weekly leaders (roadmap TFD-1, behind 'weekly-leaders'): one CFB regular-season week's player games, for the
+ * week mode of the player boards (`?week=N` on /year/N/players[/category]) and the scoreboard's Top performances.
+ *
+ * The rows are the Data API's per-game `adv_passing` / `adv_rushing` / `adv_receiving` (one row per player-game,
+ * with the producer's EPA, EPA/play and success rate). They name the player but carry no id, so each joins the
+ * season table's row for the same team and name, which gives the player id and the team's conference that season;
+ * a row the season table does not hold (or holds for two players of the team) keeps no link, and takes its conference
+ * from the team's other rows. FBS vs FBS games only, as the season boards:
+ * the week's regular-season schedule decides (the postseason restarts its week numbers, so it is left out).
+ *
+ * College only: the NFL's per-game rows carry ESPN full names while its season tables carry nflverse short names
+ * keyed on gsis ids, so the same join links almost nothing there.
+ */
+import { retrieveRows } from './sdv';
+import { keepRow, isFiltered, type BoardFilter } from '../utils/conferenceFilter';
+
+export type WeeklyCategory = 'passing' | 'rushing' | 'receiving';
+export const WEEKLY_CATEGORIES: readonly WeeklyCategory[] = ['passing', 'rushing', 'receiving'];
+
+/** A finished week's rows do not change; the latest week's refresh with the nightly build. */
+const TTL = 60 * 60 * 6;
+const SCHEDULE_SELECT = 'game_id,fbs_game,home_id,away_id,home_team,away_team,home_abbreviation,away_abbreviation';
+
+/** The season boards' per-team-game minimums (utils/players.ts PLAYER_STAT_MINIMUMS), for one game: rounded up. */
+export const WEEKLY_MINIMUMS: Record<WeeklyCategory, { min: number; label: string }> = {
+    passing: { min: 14, label: 'min. 14 dropbacks in the game' },
+    rushing: { min: 7, label: 'min. 7 carries in the game' },
+    receiving: { min: 2, label: 'min. 2 targets in the game' },
+};
+
+/** The week mode's columns, keyed as the season boards key the same measure, so ?sort= carries across. */
+export const WEEKLY_METRICS: Record<WeeklyCategory, Record<string, { title: string; percent?: boolean; fixed: number }>> = {
+    passing: {
+        dropbacks: { title: 'Dropbacks', fixed: 0 },
+        yards: { title: 'Yards', fixed: 0 },
+        TEPA: { title: 'EPA', fixed: 2 },
+        EPAplay: { title: 'EPA/Play', fixed: 2 },
+        success: { title: 'Pass SR%', percent: true, fixed: 1 },
+    },
+    rushing: {
+        plays: { title: 'Carries', fixed: 0 },
+        yards: { title: 'Yards', fixed: 0 },
+        TEPA: { title: 'EPA', fixed: 2 },
+        EPAplay: { title: 'EPA/Rush', fixed: 2 },
+        success: { title: 'Rush SR%', percent: true, fixed: 1 },
+    },
+    receiving: {
+        targets: { title: 'Targets', fixed: 0 },
+        comp: { title: 'Catches', fixed: 0 },
+        yards: { title: 'Yards', fixed: 0 },
+        TEPA: { title: 'EPA', fixed: 2 },
+        EPAplay: { title: 'EPA/Tgt', fixed: 2 },
+        success: { title: 'Rec SR%', percent: true, fixed: 1 },
+    },
+};
+
+/** The sort a week board uses: the asked metric when the week mode has it, else total EPA. */
+export const weekMetric = (category: WeeklyCategory, metric: string): string =>
+    Object.hasOwn(WEEKLY_METRICS[category], metric) ? metric : 'TEPA';
+
+export interface WeekRow {
+    category: WeeklyCategory;
+    player_id: number | string | null;
+    name: string;
+    team_id: number;
+    team: string;
+    conference: string | null;
+    game_id: number;
+    home: boolean;
+    opponent: string;
+    /** the qualifying volume: dropbacks, carries or targets */
+    volume: number;
+    /** the WEEKLY_METRICS columns */
+    stats: Record<string, number>;
+    line: string;
+}
+
+type Row = Record<string, any>;
+const NAME: Record<WeeklyCategory, string> = { passing: 'passer_player_name', rushing: 'rusher_player_name', receiving: 'receiver_player_name' };
+const ADV: Record<WeeklyCategory, string> = {
+    passing: 'Comp,Att,Sck,Yds,Pass_TD,Int,EPA,EPA_per_Play,SR',
+    rushing: 'Car,Yds,Rush_TD,EPA,EPA_per_Play,SR',
+    receiving: 'Tar,Rec,Yds,Rec_TD,EPA,EPA_per_Play,SR',
+};
+const n = (v: unknown): number => (Number.isFinite(Number(v)) ? Number(v) : 0);
+const td = (k: number, label = 'TD') => (k > 0 ? `, ${k} ${label}` : '');
+
+function statsOf(category: WeeklyCategory, r: Row): { volume: number; stats: Record<string, number>; line: string } {
+    const common = { yards: n(r.Yds), TEPA: n(r.EPA), EPAplay: n(r.EPA_per_Play), success: n(r.SR) };
+    if (category === 'passing') {
+        const dropbacks = n(r.Att) + n(r.Sck);
+        return { volume: dropbacks, stats: { dropbacks, ...common }, line: `${n(r.Comp)}/${n(r.Att)}, ${n(r.Yds)} yds${td(n(r.Pass_TD))}${td(n(r.Int), 'INT')}` };
+    }
+    if (category === 'rushing') {
+        return { volume: n(r.Car), stats: { plays: n(r.Car), ...common }, line: `${n(r.Car)} car, ${n(r.Yds)} yds${td(n(r.Rush_TD))}` };
+    }
+    return { volume: n(r.Tar), stats: { targets: n(r.Tar), comp: n(r.Rec), ...common }, line: `${n(r.Rec)} rec, ${n(r.Yds)} yds${td(n(r.Rec_TD))}` };
+}
+
+/** One category's player-games of the week, in FBS vs FBS regular-season games, each joined to its season row. */
+export function buildWeekRows(category: WeeklyCategory, schedule: readonly Row[], adv: readonly Row[], season: readonly Row[]): WeekRow[] {
+    const games = new Map(schedule.filter((g) => g.fbs_game === true).map((g) => [Number(g.game_id), g]));
+    const name = NAME[category];
+    // (team, name) -> the season row; a name the team carries twice (two players, or one player's two rows) is
+    // ambiguous and gets no id rather than a guess
+    const ids = new Map<string, Row | null>();
+    // the team's conference that season, from any of its rows, so an unlinked row still filters by conference
+    const conferences = new Map<number, string>();
+    for (const s of season) {
+        if (s.conference) conferences.set(Number(s.team_id), s.conference);
+        const k = `${Number(s.team_id)}|${s[name]}`;
+        ids.set(k, ids.has(k) && ids.get(k)?.player_id !== s.player_id ? null : s);
+    }
+    const out: WeekRow[] = [];
+    for (const r of adv) {
+        const g = games.get(Number(r.game_id));
+        const team_id = Number(r.pos_team_id);
+        if (!g || !r[name] || (team_id !== Number(g.home_id) && team_id !== Number(g.away_id))) continue;
+        const home = team_id === Number(g.home_id);
+        const s = ids.get(`${team_id}|${r[name]}`);
+        out.push({
+            category, name: r[name], team_id, game_id: Number(r.game_id), home,
+            player_id: s?.player_id ?? null,
+            conference: conferences.get(team_id) ?? null,
+            team: home ? g.home_team : g.away_team,
+            opponent: home ? g.away_abbreviation : g.home_abbreviation,
+            ...statsOf(category, r),
+        });
+    }
+    return out;
+}
+
+/** A week board: the rows that clear the minimum (and the filter), best `metric` first (total EPA breaks ties). */
+export function weekBoard(rows: readonly WeekRow[], category: WeeklyCategory, metric: string, filter: BoardFilter, season: number, limit = 150): WeekRow[] {
+    const keep = isFiltered(filter) ? keepRow(filter, season) : () => true;
+    return rows
+        .filter((r) => r.volume >= WEEKLY_MINIMUMS[category].min && keep(r))
+        .toSorted((a, b) => (b.stats[metric] - a.stats[metric]) || (b.stats.TEPA - a.stats.TEPA))
+        .slice(0, limit);
+}
+
+export interface Performance {
+    name: string;
+    player_id: number | string | null;
+    team_id: number;
+    team: string;
+    game_id: number;
+    home: boolean;
+    opponent: string;
+    epa: number;
+    line: string;
+}
+
+/**
+ * The week's best individual games by total EPA: each player-game's passing, rushing and receiving EPA summed
+ * (a quarterback's carries count with their throws), the stat lines joined in that order. No minimum: a total is
+ * not a rate.
+ */
+export function topPerformances(byCategory: Partial<Record<WeeklyCategory, readonly WeekRow[]>>, limit = 5): Performance[] {
+    const games = new Map<string, Performance>();
+    for (const category of WEEKLY_CATEGORIES) {
+        for (const r of byCategory[category] ?? []) {
+            const key = `${r.game_id}|${r.team_id}|${r.name}`;
+            const p = games.get(key);
+            if (p) {
+                p.epa += r.stats.TEPA;
+                p.line += ` · ${r.line}`;
+                p.player_id ??= r.player_id;
+            } else {
+                games.set(key, { name: r.name, player_id: r.player_id, team_id: r.team_id, team: r.team, game_id: r.game_id, home: r.home, opponent: r.opponent, epa: r.stats.TEPA, line: r.line });
+            }
+        }
+    }
+    return [...games.values()].toSorted((a, b) => b.epa - a.epa).slice(0, limit);
+}
+
+/** The season's regular-season weeks with per-game rows, first to last; [] when the reads find none or fail. */
+export async function retrieveWeeks(season: number): Promise<number[]> {
+    const read = (order: string) => retrieveRows<{ week: number }>('cfb', 'adv_passing', { season: String(season), select: 'week', order, limit: '1' }, TTL);
+    const [[first], [last]] = await Promise.all([read('week'), read('-week')]).catch(() => [[], []]);
+    const a = Number(first?.week), b = Number(last?.week);
+    if (!Number.isInteger(a) || !Number.isInteger(b) || b < a) return [];
+    return Array.from({ length: b - a + 1 }, (_, i) => a + i);
+}
+
+/**
+ * The categories' week rows, the schedule read once. Strict: any failed read throws, since a failed read and an empty
+ * table both answer [] otherwise, and a top-performances total summed over the categories that did load would be wrong.
+ * Callers render no board or strip on a throw.
+ */
+export async function retrieveWeek(season: number, week: number, categories: readonly WeeklyCategory[] = WEEKLY_CATEGORIES): Promise<Partial<Record<WeeklyCategory, WeekRow[]>>> {
+    const s = String(season), w = String(week);
+    const [schedule, ...reads] = await Promise.all([
+        retrieveRows<Row>('cfb', 'schedule', { season: s, week: w, season_type: 'regular', select: SCHEDULE_SELECT, limit: '1000' }, TTL, true),
+        ...categories.flatMap((c) => [
+            retrieveRows<Row>('cfb', `adv_${c}`, { season: s, week: w, select: `game_id,pos_team_id,${NAME[c]},${ADV[c]}`, limit: '5000' }, TTL, true),
+            retrieveRows<Row>('cfb', c, { season: s, select: `player_id,${NAME[c]},team_id,conference`, limit: '10000' }, TTL, true),
+        ]),
+    ]);
+    return Object.fromEntries(categories.map((c, i) => [c, buildWeekRows(c, schedule, reads[2 * i], reads[2 * i + 1])]));
+}
