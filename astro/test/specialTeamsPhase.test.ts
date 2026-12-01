@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
-import { PHASES, SPECIAL_TEAMS_COLUMNS, fieldGoalCell, hasSpecialTeams, phaseCell, type SpecialTeamsRow } from '../src/utils/specialTeamsPhase';
+import { PHASES, SPECIAL_TEAMS_COLUMNS, fieldGoalCell, hasSpecialTeams, phaseCell, signedRampClass, type SpecialTeamsRow } from '../src/utils/specialTeamsPhase';
 import { formatMetricValue } from '../src/utils/misc';
 
 // 'cfb-special-teams-phase': the team-season page's Special Teams table, on real 2025 rows of the
@@ -25,7 +25,10 @@ describe('phaseCell and fieldGoalCell on real rows', () => {
     test('the shrunk value, per-game value, rank and kicks; field goals per attempt', () => {
         const row = rowOf(TULANE);
         const punt = phaseCell(row, 'punt')!;
-        expect(punt).toEqual({ value: row.punt_epa_shrunk, perGame: row.punt_epa_per_game, rank: row.punt_rank, opportunities: row.punt_n });
+        expect(punt).toEqual({
+            value: row.punt_epa_shrunk, perKick: (row.punt_epa_per_game as number) * (row.games as number) / (row.punt_n as number),
+            perGame: row.punt_epa_per_game, rank: row.punt_rank, opportunities: row.punt_n,
+        });
         expect(row.st_rank).toBe(1); // Tulane: 2025's best special-teams total
         expect(phaseCell(row, 'kick_return')!.rank).toBe(2);
         expect(fieldGoalCell(row)).toEqual({ value: row.fg_moe_shrunk, rank: row.fg_rank, attempts: row.fg_att });
@@ -43,6 +46,35 @@ describe('phaseCell and fieldGoalCell on real rows', () => {
         // field goals alone still draw the table
         expect(hasSpecialTeams({ team_id: 1, fg_att: 3, fg_moe_shrunk: 0.01, fg_rank: 40 })).toBe(true);
         expect(hasSpecialTeams(undefined)).toBe(false);
+    });
+
+    test('Per Kick is the edge over an average unit, the same sign as Per Game (the shrunk value is a level, not an edge)', () => {
+        const row = rowOf(INDIANA);
+        // every rated team's level minus its per-kick edge is one league mean per phase
+        for (const p of PHASES) {
+            const means = fixture.rows.map((r: SpecialTeamsRow) => phaseCell(r, p.key)).filter(Boolean).map((c: any) => c.value - c.perKick);
+            for (const m of means) expect(m, p.key).toBeCloseTo(means[0], 9);
+        }
+        // Indiana's kickoffs: -0.061 per kick as a level, better than the -0.091 average, so + per kick and + per game
+        const kickoff = phaseCell(row, 'kickoff')!;
+        expect(kickoff.value).toBeLessThan(0);
+        expect(kickoff.perKick).toBeCloseTo(0.030, 3);
+        expect(Math.sign(kickoff.perKick!)).toBe(Math.sign(kickoff.perGame!));
+        // its kick returns: +0.070 per return as a level, worse than the +0.091 average, so - in both columns
+        const kr = phaseCell(row, 'kick_return')!;
+        expect(kr.value).toBeGreaterThan(0);
+        expect(kr.perKick).toBeCloseTo(-0.022, 3);
+        expect(kr.perGame).toBeLessThan(0);
+        // without games the per-kick edge is unknown, not the level
+        expect(phaseCell({ ...row, games: null }, 'kickoff')!.perKick).toBeNull();
+    });
+
+    test('the rank shading is dropped where it would contradict the sign', () => {
+        expect(signedRampClass(1, 136, 0.2)).toBe('hulk-bg-level-9');
+        expect(signedRampClass(1, 136, -0.01)).toBeNull();
+        expect(signedRampClass(136, 136, -0.2)).toBe('hulk-bg-level-0');
+        expect(signedRampClass(136, 136, 0.01)).toBeNull();
+        expect(signedRampClass(1, 136, null)).toBeNull();
     });
 });
 
@@ -83,13 +115,31 @@ describe('the SpecialTeamsPhaseTable', () => {
         const rows = bodyOf(await render(row)).split('<tr').slice(1);
         PHASES.forEach((p, i) => {
             const cells = rows[i].split('<td').slice(1);
-            expect(cells[0], p.key).toContain(formatMetricValue(row[`${p.key}_epa_shrunk`], 'num2'));
+            expect(cells[0], p.key).toContain(formatMetricValue(phaseCell(row, p.key)!.perKick, 'num2', true));
             expect(cells[0], p.key).toContain(`#${row[`${p.key}_rank`]}`);
             expect(cells[1], p.key).toContain(formatMetricValue(row[`${p.key}_epa_per_game`], 'num2', true));
         });
         expect(rows[4]).toContain(formatMetricValue(row.st_epa_per_game, 'num2', true));
         expect(rows[5]).toContain(formatMetricValue(row.fg_moe_shrunk, 'pct', true));
         expect(rows[5]).toContain(`(${row.fg_att} att)`);
+    });
+
+    test('Indiana: both columns signed and agreeing, and no green cell carries a minus (the reviewed kickoff / kick return rows)', async () => {
+        const rows = bodyOf(await render(rowOf(INDIANA))).split('<tr').slice(1);
+        const kickoff = rows[1].split('<td').slice(1);
+        expect(kickoff[0]).toMatch(/>\s*\+0\.03\s*<span[^>]*> #15<\/span>/);
+        expect(kickoff[1]).toContain('+0.17');
+        expect(kickoff[0]).toContain('-0.061 EPA per kick (average unit -0.091)');
+        const kr = rows[3].split('<td').slice(1);
+        expect(kr[0]).toMatch(/>\s*-0\.02\s*<span/);
+        expect(kr[1]).toContain('-0.06');
+        for (const tr of rows) {
+            for (const td of tr.split('<td').slice(1)) {
+                const level = /hulk-bg-level-(\d)/.exec(td)?.[1];
+                const shown = />\s*([+-])\d/.exec(td)?.[1];
+                if (level && shown) expect(Number(level) >= 6 ? '+' : '-', td).toBe(shown);
+            }
+        }
     });
 
     test('a phase with no kicks and no rated field goal are dashes, never the trailing rank', async () => {

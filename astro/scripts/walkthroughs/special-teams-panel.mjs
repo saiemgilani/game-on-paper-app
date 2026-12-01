@@ -1,6 +1,6 @@
 // Open a season team page, read the kick-return "noisier" mark, then collapse and expand the
-// Special Teams panel ('cfb-special-teams-phase'), the way a reader does. The evidence build forces
-// every 'preview' flag on (lighthouse-compare.mjs), so the clean URL renders the flagged panel.
+// Special Teams panel ('cfb-special-teams-phase', on), the way a reader does. The clean URL renders
+// the panel for everyone.
 export default async (page, base) => {
   await page.goto(base + '/year/2025/team/2655', { waitUntil: 'networkidle', timeout: 90_000 });
   const toggle = page.locator('a[data-bs-toggle="collapse"][href="#special-teams-phase"]');

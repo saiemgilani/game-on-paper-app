@@ -2,12 +2,12 @@
     import { SDV_TEAM_METRIC_CATEGORIES } from "../../utils/constants";
     import { toTitleCase, modifyMetricForCategory } from "../../utils/misc";
     import { LEAGUES, leaguePath, teamCategoriesFor } from "../../utils/league";
-    import { filterSearch } from "../../utils/conferenceFilter";
+    import { filterChoice, filterChoiceSearch, filterSearch } from "../../utils/conferenceFilter";
 
     // `league` is passed by the SSR page (Astro.locals.league); cfb default
     // keeps every existing caller unchanged.
     // `filter` (ACC-2026-0092, the 'leaderboard-conference-filter' flag, college only) adds the
-    // conference and Power / Group selects: { conferences, conference, tier, tierLabels }.
+    // conference / Power / Group select: { conferences, conference, tier, tierLabels }.
     const { season, category, metric, onChangeValue, league = 'cfb', filter = null } = $props()
     const seasons = LEAGUES[league].seasons;
     // the shared three plus this league's extras (rbsdm-style nfl categories)
@@ -36,13 +36,11 @@
         }
     }
 
-    // picking a conference clears the tier and the other way round
-    function onChangeConference(e) {
-        window.location = leaguePath(league, `/year/${season}/teams/${category}?sort=${metric}${filterSearch(e.target.value, '')}`);
-    }
-
-    function onChangeTier(e) {
-        window.location = leaguePath(league, `/year/${season}/teams/${category}?sort=${metric}${filterSearch('', e.target.value)}`);
+    // one select, so a conference and a tier are never both set (?conference= or ?tier=);
+    // its value is '' (All FBS), tier:p4 / tier:g6 or conference:<slug>
+    const choice = filter ? filterChoice(filter.conference, filter.tier) : '';
+    function onChangeFilter(e) {
+        window.location = leaguePath(league, `/year/${season}/teams/${category}?sort=${metric}${filterChoiceSearch(e.target.value)}`);
     }
 
     let optGroupMap = {};
@@ -73,7 +71,7 @@
 <form class="mb-0 mb-sm-3 d-flex justify-content-xs-start justify-content-md-end" id="dropdown-form">
     <div class="row">
         <div class="col-lg-auto mb-3">
-            <select class="form-select form-select-md" onchange={onChangeSeason}>
+            <select class="form-select form-select-md" aria-label="Season" onchange={onChangeSeason}>
 				<option value="-1" disabled>Choose Season...</option>
 				{#each seasons as s}
 					<option value={s} selected={(season == s)}>{s}</option>
@@ -81,7 +79,7 @@
             </select>
         </div>
         <div class="col-auto mb-3 mb-sm-0">
-            <select class="form-select form-select-md" onchange={onChangeCategory}>
+            <select class="form-select form-select-md" aria-label="Category" onchange={onChangeCategory}>
                 <option value="-1" disabled>Choose Category...</option>
                 <option value="differential" selected={(category == 'differential')}>Net Statistics</option>
                 <option value="offensive" selected={(category == 'offensive')}>Offensive</option>
@@ -92,7 +90,7 @@
             </select>
         </div>
         <div class="col-auto mb-3 mb-sm-0">
-            <select class="form-select form-select-md" onchange={onChangeMetric}>
+            <select class="form-select form-select-md" aria-label="Metric" onchange={onChangeMetric}>
                 <option value="-1" disabled>Choose Metric...</option>
                 {#each Object.entries(optGroupMap) as [subcat, metrics]}
                     <optgroup label={toTitleCase(subcat)}>
@@ -109,18 +107,17 @@
 <form class="mb-0 mb-sm-3 d-flex justify-content-xs-start justify-content-md-end">
     <div class="row">
         <div class="col-auto mb-3 mb-sm-0">
-            <select class="form-select form-select-md" aria-label="Conference" onchange={onChangeConference}>
-                <option value="" selected={!filter.conference}>All Conferences</option>
-                {#each filter.conferences as o}
-                    <option value={o.slug} selected={filter.conference == o.slug}>{o.name}</option>
-                {/each}
-            </select>
-        </div>
-        <div class="col-auto mb-3 mb-sm-0">
-            <select class="form-select form-select-md" aria-label="Power or Group of conferences" onchange={onChangeTier}>
-                <option value="" selected={!filter.tier}>All FBS</option>
-                <option value="p4" selected={filter.tier == 'p4'}>{filter.tierLabels.p4}</option>
-                <option value="g6" selected={filter.tier == 'g6'}>{filter.tierLabels.g6}</option>
+            <select class="form-select form-select-md" aria-label="Conference or Power / Group" onchange={onChangeFilter}>
+                <option value="" selected={choice == ''}>All FBS</option>
+                <optgroup label="Power / Group">
+                    <option value="tier:p4" selected={choice == 'tier:p4'}>{filter.tierLabels.p4}</option>
+                    <option value="tier:g6" selected={choice == 'tier:g6'}>{filter.tierLabels.g6}</option>
+                </optgroup>
+                <optgroup label="Conference">
+                    {#each filter.conferences as o}
+                        <option value={`conference:${o.slug}`} selected={choice == `conference:${o.slug}`}>{o.name}</option>
+                    {/each}
+                </optgroup>
             </select>
         </div>
     </div>

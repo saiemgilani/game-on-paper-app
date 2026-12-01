@@ -8,8 +8,12 @@ import {
     coachBoardColumn,
     coachBoardColumns,
     coachBoardSlugs,
+    coachGamesFloor,
     coachMetricColumns,
+    coachRankedCount,
     coachSourceColumns,
+    formatCoachCell,
+    formatCoachRecord,
     formatCoachValue,
     formatSeasonSpan,
     numericValue,
@@ -18,6 +22,7 @@ import {
     sortCoachRows,
     splitByMinPlays,
     teamsWithoutCoach,
+    winLossRecord,
     withDerivedColumns,
     type CoachRow,
 } from '../src/utils/coaches';
@@ -38,8 +43,8 @@ const fx = JSON.parse(readFileSync(new URL('./fixtures/nfl-coaches-2024.json', i
 const FIXTURE_BOARDS = Object.values(COACH_BOARDS).filter((b) => b.slug !== 'situations');
 
 describe('board definitions', () => {
-    test('the six public boards, each with a default sort it owns', () => {
-        expect(COACH_BOARD_SLUGS).toEqual(['pace', 'tendencies', 'efficiency', 'scoring', 'fourth-downs', 'defense']);
+    test('the seven public boards, each with a default sort it owns', () => {
+        expect(COACH_BOARD_SLUGS).toEqual(['pace', 'tendencies', 'efficiency', 'scoring', 'fourth-downs', 'defense', 'situations']);
         for (const b of Object.values(COACH_BOARDS)) {
             expect(b.columns.map((c) => c.key), b.slug).toContain(b.defaultSort);
             expect(new Set(b.columns.map((c) => c.key)).size).toBe(b.columns.length);
@@ -134,18 +139,107 @@ describe('situations board', () => {
         expect(board.defaultSort).toBe('win_rate_one_score_game');
     });
 
-    test('win rates are pct fractions, games are int counts', () => {
+    test('win rates are pct fractions shown as one W–L cell over their games; no separate games columns', () => {
         const rows = Object.values(sx).flat();
         for (const c of board.columns) {
             if (c.key.startsWith('win_rate_')) {
-                expect(c.format, c.key).toBe('pct');
+                expect([c.format, c.record], c.key).toEqual(['pct', true]);
                 const vals = rows.map((r) => numericValue(r, c.key)).filter((v): v is number => v !== null);
                 expect(vals.length, c.key).toBeGreaterThan(0);
                 expect(Math.max(...vals), c.key).toBeLessThanOrEqual(1);
             }
-            if (c.key.startsWith('games_')) expect([c.format, c.neutral], c.key).toEqual(['int', true]);
+            expect(c.key, 'a games count is inside its record cell, not a column').not.toMatch(/^games_/);
             expect(c.games, c.key).toMatch(/^games_/);
+            expect(c.gamesLabel, c.key).toBeTruthy();
         }
+        // 12 stat columns (8 games/rate + Plays + Seasons + 2 EPA) are now Seasons + 4 records + 2 EPA
+        expect(coachBoardColumns(board, 'cfb').map((c) => c.label)).toEqual(['After Bye', 'Openers', 'One-Score', 'vs Ranked', 'EPA/Play vs Ranked', 'EPA/Play Allowed vs Ranked']);
+        expect(coachBoardColumns(board, 'nfl').map((c) => c.label)).toEqual(['After Bye', 'Openers', 'One-Score']);
+        // the select still asks for each record's games count
+        for (const k of ['games_after_bye', 'games_opener', 'games_one_score_game']) expect(coachMetricColumns('nfl')).toContain(k);
+        expect(coachMetricColumns('cfb')).toContain('games_vs_ranked');
+    });
+
+    test('only the situations board drops Plays, pages at 50 and sticks the coach column', () => {
+        expect([board.hidePlays, board.pageSize, board.stickyCoach]).toEqual([true, 50, true]);
+        for (const b of Object.values(COACH_BOARDS).filter((x) => x.slug !== 'situations')) {
+            expect([b.hidePlays, b.pageSize, b.stickyCoach], b.slug).toEqual([undefined, undefined, undefined]);
+            expect(b.columns.some((c) => c.record), b.slug).toBe(false);
+        }
+    });
+
+    test('W–L is shown only when rate x games is a whole number', () => {
+        expect(winLossRecord(8 / 9, 9)).toEqual([8, 1]);
+        expect(winLossRecord(0.5480769230769231, 104)).toEqual([57, 47]);
+        expect(winLossRecord(0, 3)).toEqual([0, 3]);
+        expect(winLossRecord(1, 4)).toEqual([4, 0]);
+        // not wins / games (a rounded rate, or a tie as half a win): no record rather than a rounded one
+        expect(winLossRecord(0.889, 9)).toBeNull();
+        expect(winLossRecord(4.5 / 9, 9)).toBeNull();
+        expect(winLossRecord(null, 9)).toBeNull();
+        expect(winLossRecord(0.5, 0)).toBeNull();
+        expect(winLossRecord(0.5, null)).toBeNull();
+        expect(winLossRecord(0.5, 4.5)).toBeNull();
+        // every live rate in the fixtures is exact, and matches the producer's wins column
+        for (const r of Object.values(sx).flat()) {
+            for (const c of board.columns.filter((x) => x.record)) {
+                const rate = numericValue(r, c.key);
+                if (rate === null) continue;
+                const wins = numericValue(r, c.key.replace('win_rate_', 'wins_'));
+                const games = numericValue(r, c.games!)!;
+                expect(winLossRecord(rate, games), `${r.coach} ${c.key}`).toEqual([wins, games - wins!]);
+            }
+        }
+    });
+
+    test('the tables carry no ties, so an NFL tie is in the losses column (W–L, never W–L–T)', () => {
+        // the builder writes wins_<ctx> and games_<ctx> only; a ties_<ctx> column would make W–L–T possible
+        for (const [t, rows] of Object.entries(sx)) {
+            expect(Object.keys(rows[0]).filter((k) => /(^|_)ties?(_|$)/.test(k)), t).toEqual([]);
+        }
+        // win, tie, loss in three one-score games: the rate is wins / games, the tie a loss
+        const one = board.columns.find((c) => c.key === 'win_rate_one_score_game')!;
+        expect(winLossRecord(1 / 3, 3)).toEqual([1, 2]);
+        expect(formatCoachRecord({ games_one_score_game: 3, win_rate_one_score_game: 1 / 3 }, one)).toBe('1–2 · 33.3%');
+        // the NFL 2024 one-score rows: losses are games minus wins, whatever ended tied
+        for (const r of sx.nfl_coach_tendencies_2024) {
+            const games = numericValue(r, 'games_one_score_game');
+            if (!games) continue;
+            const wins = numericValue(r, 'wins_one_score_game')!;
+            expect(formatCoachRecord(r, one), String(r.coach)).toMatch(new RegExp(`^${wins}–${games - wins} · `));
+        }
+    });
+
+    test('a record cell reads "W–L · rate", keeps the sample when inexact, a dash with no game', () => {
+        const one = board.columns.find((c) => c.key === 'win_rate_one_score_game')!;
+        expect(formatCoachRecord({ games_one_score_game: 9, win_rate_one_score_game: 8 / 9 }, one)).toBe('8–1 · 88.9%');
+        expect(formatCoachCell({ games_one_score_game: '9', win_rate_one_score_game: '0.8888888888888888' }, one)).toBe('8–1 · 88.9%');
+        expect(formatCoachRecord({ games_one_score_game: 9, win_rate_one_score_game: 0.889 }, one)).toBe('88.9% · 9 G');
+        expect(formatCoachRecord({ games_one_score_game: 0, win_rate_one_score_game: null }, one)).toBe('—');
+        // a non-record column formats as before
+        const epa = board.columns.find((c) => c.key === 'epa_per_play_vs_ranked')!;
+        expect(formatCoachCell({ epa_per_play_vs_ranked: 0.1234, games_vs_ranked: 3 }, epa)).toBe('0.12');
+    });
+
+    test('the default sort needs 15 one-score games over a career (3 in a season): an 8–1 two-season record is not rank 1', () => {
+        const one = board.columns.find((c) => c.key === board.defaultSort)!;
+        expect(coachGamesFloor(board, one, true)).toEqual({ key: 'games_one_score_game', min: 15, label: 'one-score games' });
+        expect(coachGamesFloor(board, one, false)).toEqual({ key: 'games_one_score_game', min: 3, label: 'one-score games' });
+        // the other situations keep the board's floor
+        const opener = board.columns.find((c) => c.key === 'win_rate_opener')!;
+        expect(coachGamesFloor(board, opener, true)).toEqual({ key: 'games_opener', min: 5, label: 'openers' });
+        expect(coachGamesFloor(board, opener, false)?.min).toBe(1);
+        expect(coachGamesFloor(COACH_BOARDS.pace, COACH_BOARDS.pace.columns[0], true)).toBeUndefined();
+
+        const floor = coachGamesFloor(board, one, true)!;
+        const { qualified, partial } = splitByMinPlays(sortCoachRows(sx.cfb_coach_careers, one), COACH_MIN_PLAYS.careers, floor);
+        const moore = sx.cfb_coach_careers.find((r) => r.coach === 'Sherrone Moore')!;
+        expect(formatCoachRecord(moore, one)).toBe('8–1 · 88.9%');
+        expect(partial).toContain(moore);
+        expect(numericValue(qualified[0], 'games_one_score_game')!).toBeGreaterThanOrEqual(15);
+        for (const r of qualified) expect(numericValue(r, 'games_one_score_game')!).toBeGreaterThanOrEqual(15);
+        // under the old 5-game floor he was rank 1
+        expect(splitByMinPlays(sortCoachRows(sx.cfb_coach_careers, one), COACH_MIN_PLAYS.careers, { key: floor.key, min: 5 }).qualified[0]).toBe(moore);
     });
 
     test('a ?sort the league lacks falls back to the default', () => {
@@ -173,14 +267,15 @@ describe('situations board', () => {
         expect(board.minGames!.season).toBe(1);
     });
 
-    test('behind its own flag: not listed, not routable, not in the sitemap list unless coach-situations is on', () => {
-        expect(COACH_BOARD_SLUGS).not.toContain('situations');
-        expect(coachBoardSlugs({})).not.toContain('situations');
-        expect(coachBoardSlugs({ preview: true })).toEqual([...COACH_BOARD_SLUGS, 'situations']);
-        expect(coachBoardSlugs({ flagOverrides: { 'coach-situations': true } })).toContain('situations');
-        expect(prepareCoachCareers(fakeAstro('/coaches/situations', { board: 'situations' }), 'cfb')).toEqual({ notFound: true });
-        expect(prepareCoachBoard(fakeAstro('/nfl/year/2024/coaches/situations', { board: 'situations', year: '2024' }), 'nfl')).toEqual({ notFound: true });
-        const on = (p: string, params: Record<string, string>) => ({ ...fakeAstro(p, params), locals: { preview: true } });
+    test('coach-situations is on: listed, routable and in the sitemap list; a flag override can still drop it', () => {
+        expect(COACH_BOARD_SLUGS).toContain('situations');
+        expect(coachBoardSlugs({})).toContain('situations');
+        expect(coachBoardSlugs({ preview: true })).toEqual(COACH_BOARD_SLUGS);
+        expect(coachBoardSlugs({ flagOverrides: { 'coach-situations': false } })).not.toContain('situations');
+        const off = (p: string, params: Record<string, string>) => ({ ...fakeAstro(p, params), locals: { flagOverrides: { 'coach-situations': false } } });
+        expect(prepareCoachCareers(off('/coaches/situations', { board: 'situations' }), 'cfb')).toEqual({ notFound: true });
+        expect(prepareCoachBoard(off('/nfl/year/2024/coaches/situations', { board: 'situations', year: '2024' }), 'nfl')).toEqual({ notFound: true });
+        const on = (p: string, params: Record<string, string>) => fakeAstro(p, params); // public: the flag is on
         expect(prepareCoachCareers(on('/coaches/situations', { board: 'situations' }), 'cfb')).toEqual({ board: 'situations', metric: 'win_rate_one_score_game' });
         expect(prepareCoachBoard(on('/nfl/year/2024/coaches/situations?sort=win_rate_vs_ranked', { board: 'situations', year: '2024' }), 'nfl'))
             .toEqual({ season: 2024, board: 'situations', metric: 'win_rate_one_score_game' });
@@ -296,6 +391,17 @@ describe('formatting', () => {
         expect(formatCoachValue(NaN, 'num2')).toBe('—');
     });
 
+    test('a value that rounds to zero carries no minus sign (/coaches/situations showed "-0.00")', () => {
+        expect(formatCoachValue(-0.004, 'num2')).toBe('0.00');
+        expect(formatCoachValue(-0.04, 'num1')).toBe('0.0');
+        expect(formatCoachValue(-0.0004, 'pct')).toBe('0.0%');
+        expect(formatCoachValue(-0.04, 'pct_format')).toBe('0.0%');
+        expect(formatCoachValue(-0.4, 'int')).toBe('0');
+        // a value that does not round to zero keeps its sign
+        expect(formatCoachValue(-0.006, 'num2')).toBe('-0.01');
+        expect(formatCoachValue(-0.06, 'num1')).toBe('-0.1');
+    });
+
     test('numericValue reads numbers, numeric strings, and treats blanks/NA as null', () => {
         expect(numericValue({ x: 1.5 }, 'x')).toBe(1.5);
         expect(numericValue({ x: '1.5' }, 'x')).toBe(1.5);
@@ -398,6 +504,45 @@ describe('coach loaders', () => {
             .toEqual({ season: 2024, board: 'fourth-downs', metric: 'fourth_agreement_rate' });
         expect(prepareCoachBoard(fakeAstro('/year/2024/coaches/pace?sort=nope', { year: '2024', board: 'pace' }), 'cfb'))
             .toEqual({ season: 2024, board: 'pace', metric: 'sec_per_play' });
+    });
+
+    test('?season_view=current is the current season Situations board\'s opt-out: kept and noindex there, ignored elsewhere', () => {
+        const withResponse = (p: string, params: Record<string, string>) => ({ ...fakeAstro(p, params), response: { headers: new Headers() } });
+        const y = `${CURRENT_YEAR}`;
+        const cur = withResponse(`/year/${y}/coaches/situations?season_view=current`, { year: y, board: 'situations' });
+        if (METRIC_YEAR == CURRENT_YEAR) {
+            expect(prepareCoachBoard(cur, 'cfb')).toEqual({ season: CURRENT_YEAR, board: 'situations', metric: 'win_rate_one_score_game', seasonView: 'current' });
+            expect(cur.response.headers.get('X-Robots-Tag')).toBe('noindex');
+            // the bare board is indexable, and no other value opts out
+            const bare = withResponse(`/nfl/year/${y}/coaches/situations?season_view=all`, { year: y, board: 'situations' });
+            expect(prepareCoachBoard(bare, 'nfl')).toEqual({ season: CURRENT_YEAR, board: 'situations', metric: 'win_rate_one_score_game' });
+            expect(bare.response.headers.get('X-Robots-Tag')).toBeNull();
+            // a board without the fallback ignores it
+            const pace = withResponse(`/year/${y}/coaches/pace?season_view=current`, { year: y, board: 'pace' });
+            expect(prepareCoachBoard(pace, 'cfb')).toEqual({ season: CURRENT_YEAR, board: 'pace', metric: 'sec_per_play' });
+            expect(pace.response.headers.get('X-Robots-Tag')).toBeNull();
+        }
+        // a past season ignores it
+        const past = withResponse('/year/2024/coaches/situations?season_view=current&sort=win_rate_opener', { year: '2024', board: 'situations' });
+        expect(prepareCoachBoard(past, 'cfb')).toEqual({ season: 2024, board: 'situations', metric: 'win_rate_opener' });
+        expect(past.response.headers.get('X-Robots-Tag')).toBeNull();
+        // only the Situations board carries the fallback
+        expect(Object.values(COACH_BOARDS).filter((b) => b.previousSeasonEarly).map((b) => b.slug)).toEqual(['situations']);
+    });
+
+    test('coachRankedCount counts the rows the table ranks: the plays floor and the sorted column\'s games floor', () => {
+        const def = COACH_BOARDS.situations;
+        const rows: CoachRow[] = [
+            { plays: 400, games_one_score_game: 3, games_opener: 1, win_rate_one_score_game: 0.5 },
+            { plays: 400, games_one_score_game: 2, games_opener: 1, win_rate_one_score_game: 0.5 },
+            { plays: 299, games_one_score_game: 5, games_opener: 1, win_rate_one_score_game: 0.4 },
+        ];
+        expect(coachRankedCount(rows, def, 'win_rate_one_score_game', 'cfb')).toBe(1);
+        expect(coachRankedCount(rows, def, 'win_rate_opener', 'nfl')).toBe(2);
+        // a column the league does not carry ranks no one
+        expect(coachRankedCount(rows, def, 'win_rate_vs_ranked', 'nfl')).toBe(0);
+        // a board with no games floor counts the plays floor alone
+        expect(coachRankedCount(rows, COACH_BOARDS.pace, 'sec_per_play', 'cfb')).toBe(2);
     });
 
     test('careers board: no season, same board and sort checks', () => {

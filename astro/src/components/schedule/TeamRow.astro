@@ -38,7 +38,8 @@ const rank = comp.curatedRank?.current || 99;
 // A TBD placeholder competitor has no real team id; ESPN's default shield
 // stands in so the card never shows a broken image. teamLogoUrl is the id path
 // for every league except the WNBA, whose logos ESPN serves by abbreviation. ESPN's combiner resizes only its own files,
-// so a site-hosted logo (a defunct WNBA franchise's, root-relative) is used as it is.
+// so a site-hosted logo (a defunct WNBA franchise's, root-relative) is used as it is. The logo is decorative (the
+// team's name sits beside it), so its alt is empty and a screen reader skips it.
 const logo = teamLogoUrl(Astro.locals.league, comp.id, false, season);
 const logoSrc = comp.id && String(comp.id) !== "0" && comp.team?.abbreviation !== "TBD"
     ? (logo.startsWith('/') ? logo : `https://a.espncdn.com/combiner/i?img=${logo.replace('https://a.espncdn.com', '')}&h=80&w=80`)
@@ -51,14 +52,19 @@ const abbr = formatScore(cleanAbbreviation(comp.team), winner, completed);
 // in an ellipsis (team-row-name) with the full name in the title; team-row-shrink lets the flex chain above it narrow.
 // The possession dot sits outside the clipped name, bottom-aligned with its last line, so the ellipsis never hides it.
 const teamLocation = fullName ? cleanLocation(comp.team) : "";
+// the longest word sets the size, in three steps, so a four-up card fits it whole: the #540 QA probe still read
+// Oklahoma and Tennessee clipped at full size, Washington at 0.8em and Massachusetts at 0.8em. The ellipsis stays
+// as the last resort. 8-9 letters: 0.8em; 10-11: 0.68em; 12 or more: 0.6em (team-row-name-long / -xlong / -xxlong)
+const longestWord = Math.max(0, ...teamLocation.split(/\s+/).map((w) => w.length));
+const nameSize = longestWord >= 12 ? ' team-row-name-long team-row-name-xxlong' : longestWord >= 10 ? ' team-row-name-long team-row-name-xlong' : longestWord >= 8 ? ' team-row-name-long' : '';
 const teamLabel = teamLocation
-    ? `<span class="team-row-name"><span class="d-none d-md-inline" title="${escapeHtml(teamLocation)}">${formatScore(escapeHtml(teamLocation), winner, completed)}</span><span class="d-md-none">${abbr}</span></span>`
+    ? `<span class="team-row-name"><span class="d-none d-md-inline${nameSize}" title="${escapeHtml(teamLocation)}">${formatScore(escapeHtml(teamLocation), winner, completed)}</span><span class="d-md-none">${abbr}</span></span>`
     : abbr;
 const shrink = teamLocation ? "team-row-shrink" : null;
 ---
 <div class={`m-0 d-flex ${spacer}`}>
     <div class={cx("d-flex me-auto", shrink)}>
-        <img class=`float-start align-self-center me-2 team-logo-${comp.id}` width="30" height="30" loading="lazy" decoding="async" src={logoSrc} />
+        <img class=`float-start align-self-center me-2 team-logo-${comp.id}` width="30" height="30" loading="lazy" decoding="async" src={logoSrc} alt="" />
         <div class={cx("d-flex flex-column me-3 align-self-center", shrink)}>
             <div class="d-flex align-items-center">
                 <span class=`small text-muted ${(rank != 99) ? "me-1" : ""}`>{(rank != 99) ? ("#" + rank) : ""}</span>

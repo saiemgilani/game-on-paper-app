@@ -45,6 +45,20 @@ export function prepareAllTime(Astro: AstroGlobal, league: League): AllTimePrep 
     return { category, metric };
 }
 
+/**
+ * The all-time board's Rk cells, for rows already sorted by the board's metric: the
+ * position, except that equal values share the first position of their run as "T-<n>",
+ * the season boards' spelling of a tie (utils/misc.ts formatRank, whose producer rank
+ * 4.5 reads "T-4"). Equal means the same stored value, as the producer's season ranks do.
+ */
+export function allTimeRanks(values: number[]): string[] {
+    return values.map((v, i) => {
+        const first = values.indexOf(v);
+        if (first === -1) return String(i + 1); // NaN: never equal to anything, so never tied
+        return values.lastIndexOf(v) !== first ? `T-${first + 1}` : String(i + 1);
+    });
+}
+
 /** The season boards' policy (astro.config.mjs routeRules "/year/[...slug]"): the board moves when a season does. */
 export const ALL_TIME_CACHE = { maxAge: 60 * 60 * 24 * 3, tags: ['season'] };
 

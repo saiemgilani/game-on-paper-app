@@ -16,11 +16,11 @@ const fx = JSON.parse(readFileSync(new URL('./fixtures/nfl-coaches-2024.json', i
 };
 
 // per-test control of what the mocked client returns
-const feed = { season: fx.coach_tendencies as CoachRow[], careers: fx.coach_careers as CoachRow[], fbs: [] as CoachRow[], calls: [] as any[] };
+const feed = { season: fx.coach_tendencies as CoachRow[], careers: fx.coach_careers as CoachRow[], fbs: [] as CoachRow[], calls: [] as any[], bySeason: {} as Record<number, CoachRow[]> };
 
 vi.mock('../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../src/resources/sdv')>()),
-    retrieveCoachTendencies: async (req: any) => { feed.calls.push(['coach_tendencies', req]); return feed.season; },
+    retrieveCoachTendencies: async (req: any) => { feed.calls.push(['coach_tendencies', req]); return feed.bySeason[req.season] ?? feed.season; },
     retrieveCoachCareers: async (req: any) => { feed.calls.push(['coach_careers', req]); return feed.careers; },
     retrieveTeamTendencies: async () => fx.team_tendencies,
     retrieveTeamSummaries: async (req: any) => { feed.calls.push(['team_summaries', req]); return feed.fbs; },
@@ -31,7 +31,7 @@ beforeAll(async () => {
     container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
 });
 
-async function renderBoard(league: 'cfb' | 'nfl', board: string, opts: { season?: number; metric?: string; preview?: boolean } = {}) {
+async function renderBoard(league: 'cfb' | 'nfl', board: string, opts: { season?: number; metric?: string; preview?: boolean; flagOverrides?: Record<string, boolean> } = {}) {
     const { default: Page } = await import('../src/components/leaderboards/CoachLeaderboardPage.astro');
     const prefix = league === 'nfl' ? '/nfl' : '';
     const path = opts.season === undefined ? `${prefix}/coaches/${board}` : `${prefix}/year/${opts.season}/coaches/${board}`;
@@ -40,7 +40,7 @@ async function renderBoard(league: 'cfb' | 'nfl', board: string, opts: { season?
         request: new Request(`https://gameonpaper.com${path}`),
         // the boards are behind the 'coaches' flag, so the only viewer who reaches
         // one holds the preview cookie -- render as that viewer (header entry included)
-        locals: { league, preview: opts.preview ?? true },
+        locals: { league, preview: opts.preview ?? true, ...(opts.flagOverrides ? { flagOverrides: opts.flagOverrides } : {}) },
     });
 }
 
@@ -61,15 +61,26 @@ describe('situations board (coach-situations)', () => {
             expect(headers(html)[0][1]).toMatch(/12 days after/);
             expect(html).toContain('data-sort="win_rate_one_score_game"');
             expect(html).toMatch(/<option value="\/coaches\/situations" selected[^>]*>Situations<\/option>/);
-            expect(html).toContain('Win % vs Ranked');
-            expect(html).toContain('fewer than 5 games in the situation the board is sorted by');
-            expect(feed.calls[0][1].columns).toEqual(expect.arrayContaining(['games_vs_ranked', 'win_rate_one_score_game']));
-            // rank 1 is the best one-score record among coaches with 5+ one-score games and the plays floor
-            const eligible = sx.cfb_coach_careers.filter((r) => (numericValue(r, 'plays') ?? 0) >= 1500 && (numericValue(r, 'games_one_score_game') ?? 0) >= 5);
+            expect(html).toContain('>vs Ranked</abbr>');
+            // the caption names the default sort's floor
+            expect(html).toContain('So are coaches with fewer than 15 one-score games, the situation the board is sorted by.');
+            expect(html).toContain('A situation shows the record (wins–losses) and the share won; losses are games not won.');
+            // a college game cannot end tied, so the CFB caption does not mention ties
+            expect(html).not.toContain('a tie counts');
+            expect(feed.calls[0][1].columns).toEqual(expect.arrayContaining(['games_vs_ranked', 'win_rate_one_score_game', 'games_one_score_game', 'games_opener', 'games_after_bye']));
+            // rank 1 is the best one-score record among coaches with 15+ one-score games and the plays floor
+            const eligible = sx.cfb_coach_careers.filter((r) => (numericValue(r, 'plays') ?? 0) >= 1500 && (numericValue(r, 'games_one_score_game') ?? 0) >= 15);
             const top = byTop(eligible, 'win_rate_one_score_game');
             const rows = html.split('<tr').slice(2);
             expect(rows[0]).toContain(`<strong>${top.coach}</strong>`);
-            expect(rows[0]).toContain(`${((numericValue(top, 'win_rate_one_score_game') as number) * 100).toFixed(1)}%`);
+            const g = numericValue(top, 'games_one_score_game') as number;
+            const w = numericValue(top, 'wins_one_score_game') as number;
+            expect(rows[0]).toContain(`>${w}–${g - w} · ${((numericValue(top, 'win_rate_one_score_game') as number) * 100).toFixed(1)}%</td>`);
+            // the 8–1 two-season record that used to lead sits under the divider
+            const [above, below] = html.split('coach-partial-divider');
+            expect(above).not.toContain('<strong>Sherrone Moore</strong>');
+            expect(below).toContain('<strong>Sherrone Moore</strong>');
+            expect(below).toMatch(/Sherrone Moore[\s\S]*?>8–1 · 88\.9%<\/td>/);
         } finally {
             feed.careers = saved;
         }
@@ -82,13 +93,13 @@ describe('situations board (coach-situations)', () => {
             const html = await renderBoard('cfb', 'situations');
             const { COACH_BOARDS } = await import('../src/utils/coaches');
             const at = COACH_BOARDS.situations.columns.findIndex((c) => c.key === 'win_rate_opener');
-            // the board's metric cells, in column order, for one coach's row
+            // the board's metric cells, in column order, for one coach's row (a record cell also carries text-nowrap)
             const cells = (coach: string) => {
                 const row = html.split('<tr').find((r) => r.includes(`<strong>${coach}</strong>`))!;
-                return [...row.matchAll(/<td class="text-center ([^"]*)" colspan="1">/g)].map((m) => m[1].trim()).slice(-COACH_BOARDS.situations.columns.length);
+                return [...row.matchAll(/<td class="text-center ([^"]*)" colspan="1">/g)].map((m) => m[1].replace('text-nowrap', '').trim()).slice(-COACH_BOARDS.situations.columns.length);
             };
             // ranked on one-score games, but too few openers to have his opener record shaded
-            const ranked = sx.cfb_coach_careers.filter((r) => (numericValue(r, 'plays') ?? 0) >= 1500 && (numericValue(r, 'games_one_score_game') ?? 0) >= 5);
+            const ranked = sx.cfb_coach_careers.filter((r) => (numericValue(r, 'plays') ?? 0) >= 1500 && (numericValue(r, 'games_one_score_game') ?? 0) >= 15);
             const few = ranked.filter((r) => (numericValue(r, 'games_opener') ?? 0) < 5 && numericValue(r, 'win_rate_opener') !== null);
             expect(few.length).toBeGreaterThan(0);
             for (const r of few) expect(cells(String(r.coach))[at]).toBe('');
@@ -110,35 +121,95 @@ describe('situations board (coach-situations)', () => {
             expect(feed.calls[0][1].columns.some((c: string) => c.includes('vs_ranked'))).toBe(false);
             expect(html).toContain('data-sort="win_rate_opener"');
             expect(html).toContain('or fewer than 5 openers: shown, not ranked');
+            expect(html).toContain('So are coaches with fewer than 5 openers, the situation the board is sorted by.');
+            // the tables carry no ties: an NFL tie is a game not won, and the caption says where it went
+            expect(html).toContain('losses are games not won, so a tie counts in the losses column.');
             const callahan = html.split('<tr').find((r) => r.includes('<strong>Bill Callahan</strong>'))!;
-            expect(callahan).toContain('class="coach-partial"');
-            // his Openers cell reads 0 and his opener win rate a dash, never 0.0%
-            expect(callahan).toMatch(/>0<\/td>\s*<td[^>]*>—<\/td>/);
+            expect(callahan).toMatch(/class="coach-partial( coach-more)?"/);
+            // no opener: his Openers record is a dash, never "0–0" or 0.0%
+            const { COACH_BOARDS } = await import('../src/utils/coaches');
+            const at = COACH_BOARDS.situations.columns.findIndex((c) => c.key === 'win_rate_opener');
+            const texts = [...callahan.matchAll(/<td class="text-center[^"]*" colspan="1">([^<]*)<\/td>/g)].map((m) => m[1]);
+            expect(texts.slice(-3)[at]).toBe('—');
+            expect(callahan).not.toContain('0–0');
         } finally {
             feed.careers = saved;
         }
     }, 60_000);
 
-    test('a CFB season ranks only coaches with at least one game in the sorted situation', async () => {
+    test('a CFB season ranks only coaches with at least three games in the sorted one-score situation', async () => {
         const saved = feed.season;
-        // every 2025 FBS coach had a one-score game; give the first row none, as the producer writes it
+        // give the first row no one-score game, as the producer writes it
         const [first, ...rest] = sx.cfb_coach_tendencies_2025;
         feed.season = [{ ...first, games_one_score_game: 0, wins_one_score_game: 0, win_rate_one_score_game: null }, ...rest];
         try {
             const html = await renderBoard('cfb', 'situations', { season: 2025 });
-            expect(html).toContain('or no one-score games: shown, not ranked');
-            expect(html).toContain('So are coaches with no game in the situation the board is sorted by.');
+            expect(html).toContain('or fewer than 3 one-score games: shown, not ranked');
+            expect(html).toContain('So are coaches with fewer than 3 one-score games, the situation the board is sorted by.');
             expect(html).toContain('data-sort="win_rate_one_score_game"');
             const row = html.split('<tr').find((r) => r.includes(`<strong>${first.coach}</strong>`))!;
-            expect(row).toContain('class="coach-partial"');
-            expect(row).toMatch(/>0<\/td>\s*<td[^>]*>—<\/td>/);
+            expect(row).toMatch(/class="coach-partial( coach-more)?"/);
+            expect(row).not.toContain('0–0');
+            // a 1-0 season sits under the divider
+            const [above] = html.split('coach-partial-divider');
+            const ones = rest.filter((r) => (numericValue(r, 'games_one_score_game') ?? 0) < 3);
+            expect(ones.length).toBeGreaterThan(0);
+            for (const r of ones) expect(above).not.toContain(`<strong>${r.coach}</strong>`);
+            // the opener sort keeps the board's one-game season floor
+            const opener = await renderBoard('cfb', 'situations', { season: 2025, metric: 'win_rate_opener' });
+            expect(opener).toContain('So are coaches with no openers, the situation the board is sorted by.');
         } finally {
             feed.season = saved;
         }
     }, 60_000);
 
-    test('coach-situations off: the board select does not list it, other boards unchanged', async () => {
-        const html = await renderBoard('nfl', 'tendencies', { season: 2024, preview: false });
+    test('no Plays column, a sticky coach column, and the top 50 rows with the rest behind "Show all"', async () => {
+        const saved = feed.careers;
+        feed.careers = sx.cfb_coach_careers;
+        try {
+            const html = await renderBoard('cfb', 'situations');
+            const head = html.slice(html.indexOf('<thead>'), html.indexOf('</thead>'));
+            expect(head).not.toContain('>Plays</abbr>');
+            // Rk, Head Coach, Teams, Seasons + 6 stat columns = 10 header cells
+            expect((head.match(/<th /g) ?? []).length).toBe(10);
+            expect(html).toContain('coach-board-sticky');
+            expect(head).toContain('<th class="text-left text-nowrap coach-name-cell" colspan="1">Head Coach</th>');
+            // the container render leaves out component CSS: pin the rules in the component's source
+            const css = readFileSync(new URL('../src/components/leaderboards/CoachLeaderboardTable.astro', import.meta.url)).toString();
+            expect(css).toMatch(/\.coach-board-sticky \.coach-name-cell \{ position: sticky; left: 0;[^}]*background-color/);
+            expect(css).toMatch(/\.coach-paged:has\(\.coach-show-all-toggle:not\(:checked\)\) tr\.coach-more \{ display: none; \}/);
+            // every row is server-rendered; past the 50th they carry coach-more
+            const body = html.slice(html.indexOf('<tbody>'), html.indexOf('</tbody>'));
+            const dataRows = [...body.matchAll(/<tr( class="([^"]*)")?>/g)].filter((m) => !(m[2] ?? '').includes('coach-partial-divider'));
+            expect(dataRows.length).toBe(sx.cfb_coach_careers.length);
+            expect(dataRows.slice(0, 50).every((m) => !(m[2] ?? '').includes('coach-more'))).toBe(true);
+            expect(dataRows.slice(50).every((m) => (m[2] ?? '').includes('coach-more'))).toBe(true);
+            expect(html).toContain('coach-paged');
+            expect(html).toContain('<input type="checkbox" class="visually-hidden coach-show-all-toggle" id="coach-show-all">');
+            expect(html).toContain(`Show all ${sx.cfb_coach_careers.length} coaches`);
+        } finally {
+            feed.careers = saved;
+        }
+    }, 60_000);
+
+    test('the other boards keep Plays, plain rows, no sticky column and no paging', async () => {
+        const saved = feed.careers;
+        feed.careers = sx.cfb_coach_careers.map((r) => ({ ...r, sec_per_play: 25 }));
+        try {
+            const html = await renderBoard('cfb', 'pace');
+            expect(html).toContain('>Plays</abbr>');
+            expect(html).not.toContain('coach-board-sticky');
+            expect(html).not.toContain('coach-name-cell');
+            expect(html).not.toContain('coach-more');
+            expect(html).not.toContain('coach-show-all-toggle"');
+            expect(html).toContain('<th class="text-left text-nowrap" colspan="1">Head Coach</th>');
+        } finally {
+            feed.careers = saved;
+        }
+    }, 60_000);
+
+    test('coach-situations off (override): the board select does not list it, other boards unchanged', async () => {
+        const html = await renderBoard('nfl', 'tendencies', { season: 2024, preview: false, flagOverrides: { 'coach-situations': false } });
         expect(html).not.toContain('Situations');
         expect(html).not.toContain('/coaches/situations');
         expect(html).toContain('value="/nfl/year/2024/coaches/defense"');
@@ -404,5 +475,96 @@ describe('nfl page files render the shared component as NFL', () => {
         expect(html).toContain('2024 College Football Head Coach Pace');
         expect(html).toContain('href="/year/2024/team/12"');
         expect(html).not.toContain('href="/nfl/');
+    }, 60_000);
+});
+
+describe('the current season Situations board early in the year', () => {
+    const PREV = CURRENT_YEAR - 1;
+    // an early-season table: every coach under the 300-play floor but `n` of them
+    const sparse = (rows: CoachRow[], n: number) => rows.map((r, i) => (i < n
+        ? { ...r, season: CURRENT_YEAR, plays: 320, games_one_score_game: 3, wins_one_score_game: 2, win_rate_one_score_game: 2 / 3 }
+        : { ...r, season: CURRENT_YEAR, plays: 180 }));
+    async function withSeasons<T>(bySeason: Record<number, CoachRow[]>, body: () => Promise<T>): Promise<T> {
+        feed.bySeason = bySeason;
+        feed.calls = [];
+        try {
+            return await body();
+        } finally {
+            feed.bySeason = {};
+        }
+    }
+    const canonical = (html: string) => html.match(/<link rel="canonical" href="([^"]+)">/)?.[1];
+    const seasonsAsked = () => feed.calls.filter((c) => c[0] === 'coach_tendencies').map((c) => c[1].season);
+
+    test(`under ten ranked coaches the board shows last season, says so, links to the sparse one and canonicalises to last season`, async () => {
+        const html = await withSeasons({ [CURRENT_YEAR]: sparse(sx.cfb_coach_tendencies_2025, 4), [PREV]: sx.cfb_coach_tendencies_2025 }, () => renderBoard('cfb', 'situations', { season: CURRENT_YEAR }));
+        expect(seasonsAsked()).toEqual([CURRENT_YEAR, PREV]);
+        expect(html).toContain(`Early in ${CURRENT_YEAR}, only 4 coaches have the 300 plays and 3 one-score games a rank needs, so this shows ${PREV}.`);
+        expect(html).toContain(`<a href="/year/${CURRENT_YEAR}/coaches/situations?season_view=current">See ${CURRENT_YEAR} so far →</a>`);
+        expect(canonical(html)).toBe(`https://gameonpaper.com/year/${PREV}/coaches/situations`);
+        expect(html).toContain(`${PREV} CFB Head Coaches: Situations`);
+        expect(html).toMatch(new RegExp(`<option value="/year/${PREV}/coaches/situations" selected`));
+        // last season's table: its top one-score record leads
+        const eligible = sx.cfb_coach_tendencies_2025.filter((r) => (numericValue(r, 'plays') ?? 0) >= 300 && (numericValue(r, 'games_one_score_game') ?? 0) >= 3);
+        expect(html.split('<tr').slice(2)[0]).toContain(`<strong>${byTop(eligible, 'win_rate_one_score_game').coach}</strong>`);
+        // the column-header sort links stay on the bare board (they fall back too)
+        expect(html).toContain('href="?sort=win_rate_opener"');
+    }, 60_000);
+
+    test('a non-default sort keeps its column on the opt-out link and names that column\'s floor; the /nfl twin links under /nfl', async () => {
+        const html = await withSeasons({ [CURRENT_YEAR]: sparse(sx.nfl_coach_tendencies_2024, 1), [PREV]: sx.nfl_coach_tendencies_2024 }, () => renderBoard('nfl', 'situations', { season: CURRENT_YEAR, metric: 'win_rate_opener' }));
+        // one coach over the plays floor; every 2024 row has its opener, which meets the one-game floor
+        expect(html).toContain(`Early in ${CURRENT_YEAR}, only 1 coach has the 300 plays and any openers a rank needs, so this shows ${PREV}.`);
+        expect(html).toContain(`href="/nfl/year/${CURRENT_YEAR}/coaches/situations?sort=win_rate_opener&amp;season_view=current"`);
+        expect(canonical(html)).toBe(`https://gameonpaper.com/nfl/year/${PREV}/coaches/situations`);
+    }, 60_000);
+
+    test('with ten ranked coaches the current season stands, and last season is never fetched', async () => {
+        const html = await withSeasons({ [CURRENT_YEAR]: sparse(sx.cfb_coach_tendencies_2025, 10), [PREV]: sx.cfb_coach_tendencies_2025 }, () => renderBoard('cfb', 'situations', { season: CURRENT_YEAR }));
+        expect(seasonsAsked()).toEqual([CURRENT_YEAR]);
+        expect(html).not.toContain('coach-early-season');
+        expect(canonical(html)).toBe(`https://gameonpaper.com/year/${CURRENT_YEAR}/coaches/situations`);
+        expect(html).toContain(`${CURRENT_YEAR} CFB Head Coaches: Situations`);
+    }, 60_000);
+
+    test('?season_view=current renders the sparse season, keeps the opt-out on the sort links, and is noindex', async () => {
+        const html = await withSeasons({ [CURRENT_YEAR]: sparse(sx.cfb_coach_tendencies_2025, 4), [PREV]: sx.cfb_coach_tendencies_2025 }, async () => {
+            const { default: Page } = await import('../src/pages/year/[year]/coaches/[board].astro');
+            const res = await container.renderToResponse(Page, {
+                params: { year: `${CURRENT_YEAR}`, board: 'situations' },
+                request: new Request(`https://gameonpaper.com/year/${CURRENT_YEAR}/coaches/situations?season_view=current`),
+                locals: { preview: true },
+            });
+            expect(res.headers.get('X-Robots-Tag')).toBe('noindex');
+            return res.text();
+        });
+        expect(seasonsAsked()).toEqual([CURRENT_YEAR]);
+        expect(html).not.toContain('coach-early-season');
+        expect(html).toContain(`${CURRENT_YEAR} CFB Head Coaches: Situations`);
+        expect(html).toContain('href="?sort=win_rate_opener&amp;season_view=current"');
+        // four ranked, the rest under the divider
+        const [above] = html.split('coach-partial-divider');
+        expect((above.match(/<td class="text-right" colspan="1">\d+<\/td>/g) ?? []).length).toBe(4);
+    }, 60_000);
+
+    test('other boards, past seasons and the careers board never fall back', async () => {
+        const bySeason = { [CURRENT_YEAR]: sparse(sx.cfb_coach_tendencies_2025, 2), [PREV]: sx.cfb_coach_tendencies_2025, [PREV - 1]: sparse(sx.cfb_coach_tendencies_2025, 2) };
+        for (const board of ['pace', 'efficiency', 'fourth-downs']) {
+            const html = await withSeasons(bySeason, () => renderBoard('cfb', board, { season: CURRENT_YEAR }));
+            expect(seasonsAsked(), board).toEqual([CURRENT_YEAR]);
+            expect(html, board).not.toContain('coach-early-season');
+        }
+        const past = await withSeasons(bySeason, () => renderBoard('cfb', 'situations', { season: PREV - 1 }));
+        expect(seasonsAsked()).toEqual([PREV - 1]);
+        expect(past).not.toContain('coach-early-season');
+        const saved = feed.careers;
+        feed.careers = sx.cfb_coach_careers;
+        try {
+            const careers = await withSeasons(bySeason, () => renderBoard('cfb', 'situations'));
+            expect(careers).not.toContain('coach-early-season');
+            expect(canonical(careers)).toBe('https://gameonpaper.com/coaches/situations');
+        } finally {
+            feed.careers = saved;
+        }
     }, 60_000);
 });

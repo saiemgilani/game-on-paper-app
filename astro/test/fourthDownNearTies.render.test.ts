@@ -190,7 +190,9 @@ describe('the game page panel', () => {
         });
         const html = await render('cfb', nearOnly, true);
         const t = parseTable(panelOf(html)!);
-        expect(t.rows.slice(1)).toEqual([['ACU', '0', '0', '0.0%', '2'], ['NDSU', '0', '0', '0.0%', '4']]);
+        // no decision on either side: a dash, not a 0 that reads as "agreed with nothing", and the sentence says why
+        expect(t.rows.slice(1)).toEqual([['ACU', '0', '—', '—', '2'], ['NDSU', '0', '—', '—', '4']]);
+        expect(panelOf(html)).toContain('id="decision-summary-all-near-ties"');
         expect(html).toContain('href="#decision-summary-panel"');
     });
 

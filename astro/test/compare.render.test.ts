@@ -14,8 +14,13 @@ const nfl = JSON.parse(readFileSync(new URL('./fixtures/player-nfl-16800-2024.js
 const other = { ...cfb.identity, espn_id: '5000001', player_id: '5000001', name: 'Second Passer', seasons: [2024] };
 const otherRows = cfb.seasons.data.filter((r: any) => r.season === 2024 && r.category === 'passing')
     // EPA/DB has no percentile at all; Pass SR% is 95th among QBs but 5th overall, so the
-    // shade says which one the cell read
-    .map((r: any) => ({ ...r, player_id: '5000001', EPAplay_pct: null, EPAplay_pos_pct: null, success_pos_pct: 95, success_pct: 5 }));
+    // shade says which one the cell read. Every other column carries a position percentile
+    // (the captured rows predate `_pos_pct`), so this card never falls back to all players.
+    .map((r: any) => ({
+        ...r,
+        ...Object.fromEntries(Object.keys(r).filter((k) => k.endsWith('_pct') && !k.endsWith('_pos_pct')).map((k) => [k.replace(/_pct$/, '_pos_pct'), r[k]])),
+        player_id: '5000001', EPAplay_pct: null, EPAplay_pos_pct: null, success_pos_pct: 95, success_pct: 5,
+    }));
 
 // every nullable identity field null but the team name, and no season rows
 const bare = { ...cfb.identity, espn_id: '5000002', player_id: '5000002', name: 'Bare Player', position: null, jersey: null, team_id: null, team: 'Syracuse', headshot_url: null, seasons: [] };
@@ -63,18 +68,22 @@ const metricCells = (c: string, cat: string) => [...(c.split(`data-compare-categ
     .matchAll(/<td class="([^"]*numeral[^"]*)"[^>]*>([\s\S]*?)<\/td>/g)].map((m) => [m[1], m[2].replace(/<[^>]*>/g, '').trim()]);
 
 describe('the player-compare flag', () => {
-    test('off, the page is the site\'s 404 and the player page has no Compare button', async () => {
-        expect(await prep('/players/compare?ids=4433971,5000001', {})).toEqual({ notFound: true });
+    test('flag off (override), the page is the site\'s 404 and the player page has no Compare button', async () => {
+        const off = { flagOverrides: { 'player-compare': false } };
+        expect(await prep('/players/compare?ids=4433971,5000001', off)).toEqual({ notFound: true });
         const { default: Player } = await import('../src/pages/players/[id].astro');
-        const page = await container.renderToString(Player, { params: { id: '4433971' }, request: new Request('https://gameonpaper.com/players/4433971?season=2024'), locals: {} });
+        const page = await container.renderToString(Player, { params: { id: '4433971' }, request: new Request('https://gameonpaper.com/players/4433971?season=2024'), locals: off });
         expect(page).toContain('Kyle McCord');
         expect(page).not.toContain('player-compare-link');
         expect(page).not.toContain('nav-player-compare');
     });
-    test('on, the player page links to a comparison seeded with him', async () => {
+    test('on (public viewer), the player page links to a comparison seeded with him', async () => {
         const { default: Player } = await import('../src/pages/players/[id].astro');
-        const page = await container.renderToString(Player, { params: { id: '4433971' }, request: new Request('https://gameonpaper.com/players/4433971?season=2024'), locals: { preview: true } });
+        const page = await container.renderToString(Player, { params: { id: '4433971' }, request: new Request('https://gameonpaper.com/players/4433971?season=2024'), locals: {} });
         expect(page).toMatch(/id="player-compare-link"\s+href="\/players\/compare\?ids=4433971&amp;season=2024"/);
+        // one button (the #359 merge had left a second copy after the Pro link: two "Compare"s, one id twice)
+        expect(page.match(/id="player-compare-link"/g)).toHaveLength(1);
+        expect(page.match(/>Compare<\/a>/g)).toHaveLength(1);
         // and the header's Tools menu lists the page
         expect(page).toMatch(/href="\/players\/compare" class="dropdown-item" id="nav-player-compare"/);
     });
@@ -111,6 +120,21 @@ describe('CFB compare page', () => {
         // a phone gets the team abbreviation, md and up the name
         expect(a).toMatch(/<span class="d-md-none"[^>]*>QB \/ #6 \/ SYR<\/span>/);
         expect(a).toMatch(/<span class="d-none d-md-inline"[^>]*>QB \/ #6 \/ Syracuse<\/span>/);
+    });
+    test('the caption says what the number and the shading each mean; a card shaded among all players says so', async () => {
+        const page = await html('cfb', '?ids=4433971,5000001&season=2024');
+        const caption = page.split('id="player-compare-provenance"')[1].split('</p>')[0];
+        // the faded number is the national leaderboard rank, not a position rank
+        expect(caption).toContain('rank on that season\'s leaderboard, among all qualified players at every position');
+        expect(caption).toContain('Shading is his percentile among his position group, or among all qualified players where a card says so');
+        // McCord's captured rows carry no _pos_pct, so his cells are shaded by _pct: his card says so
+        const a = card(page, '4433971');
+        expect(a).toContain('data-compare-shading-all');
+        expect(a).toContain('Shaded among all qualified players');
+        // and a cell's hover names the pool it read
+        expect(a).toContain('percentile among all qualified players"');
+        // every shaded cell of the second card read a position percentile: no note
+        expect(card(page, '5000001')).not.toContain('data-compare-shading-all');
     });
     test('no position, jersey or team id: no stray separators, and a phone falls back to the team name', async () => {
         const c = card(await html('cfb', '?ids=5000002'), '5000002');

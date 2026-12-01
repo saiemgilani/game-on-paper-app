@@ -214,7 +214,7 @@ const teamContextColumns: [(t: Record<string, any>) => string, string][] = [
                             <p class="m-0 text-muted text-small" id="player-bio">
                                 {bio.length > 0 ? bio.join(' / ') : 'No biographical detail published for this player.'}
                             </p>
-                            <div class="d-flex align-items-center gap-2 ms-md-auto">
+                            <div class="d-flex flex-wrap align-items-center gap-2 ms-md-auto">
                                 <label class="form-label text-muted text-small mb-0" for="player-season">Season</label>
                                 <select id="player-season" class="form-select form-select-md w-auto" onchange="window.location.href = this.value">
                                     <option value={playerPath(league, player.espn_id)} selected={season === null}>Career</option>
@@ -231,10 +231,6 @@ const teamContextColumns: [(t: Record<string, any>) => string, string][] = [
                                     /pro sends anyone without an entitlement on to /pricing. */}
                                 {league === 'cfb' && isFeatureEnabled('pro', Astro.locals) && (
                                     <a class="btn btn-sm btn-outline-secondary text-nowrap" href={`/pro/players/${player.espn_id}`} id="player-pro-cta">Pro profile</a>
-                                )}
-                                {isFeatureEnabled('player-compare', Astro.locals) && (
-                                    <a class="btn btn-sm btn-outline-secondary" id="player-compare-link"
-                                        href={compareHref(league, [String(player.espn_id)], season)}>Compare</a>
                                 )}
                             </div>
                         </div>
