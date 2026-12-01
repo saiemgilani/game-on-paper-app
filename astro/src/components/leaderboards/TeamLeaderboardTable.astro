@@ -5,7 +5,7 @@ import { SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_METRIC_FORMATTING_VALUES, SDV_TEAM
 import { roundNumber, cleanField, retrieveValue, generateColorRampValue, shouldInvertSortForMetric, STANDARD_THEME_COLOR, isTeamFavorite, formatRank, generateMarginalString  } from '../../utils/misc';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import { isFeatureEnabled } from '../../utils/features';
-import { metricHelpButton, metricHelpPopovers } from '../../utils/metricHelp';
+import { HELP_ABOVE, metricHelpButton, metricHelpPopovers } from '../../utils/metricHelp';
 import { METHOD_NOTES, adjustedNote } from '../../utils/methodNotes';
 import { isFiltered, keepRow, type BoardFilter } from '../../utils/conferenceFilter';
 import "bootstrap-icons/font/bootstrap-icons.css";
@@ -24,6 +24,7 @@ const { season, category, metric, rows, filter, filterName } = Astro.props;
 const columns = SDV_TEAM_METRIC_CATEGORIES[category];
 // the glossary is the college one (FBS-only copy, links to the cfb boards), so the NFL twin gets no help yet
 const help = isFeatureEnabled('metric-help', Astro.locals) && Astro.locals.league !== 'nfl';
+const helpAbove = help && isFeatureEnabled('metric-help-above', Astro.locals);
 const arrowDirection = (shouldInvertSortForMetric(category, metric)) ? "up" : "down"
 
 let content: SDVTeamSummary[] = rows ?? await retrieveTeamSummaries({ season, category, maxLookback: season, league: Astro.locals.league });
@@ -72,8 +73,13 @@ function generateMetricHead(key: string, title: string, visibility = ""): string
     if (abbr) {
         title = `<abbr title="${abbr}">${title}</abbr>`
     }
+    const arrow = `<i class="bi bi-arrow-${arrowDirection}" ${(key != metric ? 'hidden' : '')}></i>`;
+    const above = helpAbove ? metricHelpButton(key, true) : '';
+    const body = above
+        ? `<span class="${HELP_ABOVE}"><span>${title} ${arrow}</span>${above}</span>`
+        : `${title}${help ? metricHelpButton(key) : ''} ${arrow}`;
     return `
-        <th class="text-center${visibility ? ` ${visibility}` : ''}" colspan="1">${title}${help ? metricHelpButton(key) : ''} <i class="bi bi-arrow-${arrowDirection}" ${(key != metric ? 'hidden' : '')}></i></th>
+        <th class="text-center${visibility ? ` ${visibility}` : ''}" colspan="1">${body}</th>
     `
 }
 
