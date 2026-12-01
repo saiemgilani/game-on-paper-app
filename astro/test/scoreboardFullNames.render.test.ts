@@ -152,3 +152,47 @@ describe('scoreboard full names: CFB only, no mid-word breaks (#533)', () => {
         expect(await row(false, false)).toContain('<span class="align-self-center h4 mb-0"><span>WASH</span> <span class="ms-1 text-primary">&#8226;</span></span>');
     });
 });
+
+// Design review ('scoreboard-full-names'): at four cards a row a wrapped name ("Ole / Miss") made one card taller
+// than its neighbours and the Stats/TV buttons no longer lined up. With full names each card fills its grid row
+// (col d-flex flex-column, card flex-grow-1) and its body is a flex column whose button row sits at the bottom
+// (mt-auto). Phones get the compact rows (d-md-none), which this does not touch.
+describe('scoreboard full names: equal-height cards, buttons on one line', () => {
+    const cards = (html: string) => [...html.matchAll(/<div class="col-xl-3[\s\S]*?game-thumb-actions[^"]*"/g)].map((m) => m[0]);
+
+    test('CFB, flag on: every card fills its row and pins its button row to the bottom', async () => {
+        const html = await fixtureGrid('cfb/scoreboard-2026-w13.json', { preview: true });
+        const all = cards(html);
+        expect(all).toHaveLength(3);
+        for (const card of all) {
+            expect(card).toMatch(/^<div class="col-xl-3 col-lg-6 d-flex flex-column">/);
+            expect(card).toMatch(/<div class="row border rounded m-2 mb-4 [^"]*\bflex-grow-1\b[^"]*"/);
+            expect(card).toMatch(/<div class="col p-3 position-relative d-flex flex-column">/);
+            expect(card).toMatch(/class="d-flex justify-content-between game-thumb-actions mt-auto"$/);
+        }
+    });
+
+    test('CFB, flag off (and NFL, no full names): the card as it was', async () => {
+        for (const [path, locals] of [['cfb/scoreboard-2026-w13.json', {}], ['nfl/scoreboard-20261129.json', { preview: true, league: 'nfl' }]] as const) {
+            const all = cards(await fixtureGrid(path, locals));
+            expect(all.length, path).toBeGreaterThan(0);
+            for (const card of all) {
+                expect(card).toMatch(/^<div class="col-xl-3 col-lg-6">/);
+                expect(card).not.toMatch(/flex-grow-1|mt-auto/);
+                expect(card).toMatch(/<div class="col p-3(?: position-relative)?">/);
+            }
+        }
+    });
+
+    test('phones: the compact rows carry none of the equal-height classes', async () => {
+        const { default: SchedulePage } = await import('../src/components/schedule/SchedulePage.astro');
+        const html = await container.renderToString(SchedulePage, {
+            props: { season: 2026, week: 13, isScoreboard: true, games: espnEvents('cfb/scoreboard-2026-w13.json') },
+            request: new Request('https://gameonpaper.com/'),
+            locals: { preview: true } as any,
+        });
+        const rows = html.slice(html.indexOf('game-compact-list'), html.indexOf('class="row mb-3'));
+        expect([...rows.matchAll(/class="game-banner /g)]).toHaveLength(3);
+        expect(rows).not.toMatch(/flex-grow-1|mt-auto/);
+    });
+});
