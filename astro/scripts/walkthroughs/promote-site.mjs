@@ -5,7 +5,8 @@ import { tour, visit } from './_promote-tour.mjs';
 import cardLink from './scoreboard-card-link.mjs';
 
 export default tour('site', [
-  // scoreboard-compact is promoted; scoreboard-full-names and spice-cues (also on this page) stay 'preview' in #540
+  // scoreboard-compact (#540), scoreboard-full-names and spice-cues (feat/promote-proof-flags) are all public; spice cues
+  // show on live games only, so a finished week shows the full names and the compact rows
   ['scoreboard-2026-week-13', visit('/year/2026/type/2/week/13', { scrolls: 5 })],
   ['scoreboard-card-link', cardLink],
   ['data-status', async (page, base) => {

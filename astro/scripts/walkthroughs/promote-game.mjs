@@ -9,11 +9,11 @@ import shareCard from './share-card.mjs';
 import decisionSummary from './decision-summary.mjs';
 
 export default tour('game', [
-  // proof-: flags this run proves but #540 does NOT promote (they stay 'preview'); the evidence build forces them on
-  ['proof-official-team-box', officialBox],
+  // promoted by feat/promote-proof-flags (the #540 proof run proved them)
+  ['official-team-box', officialBox],
   ['player-quarter-filter', playerQuarterFilter],
   ['share-card', shareCard],
-  ['proof-decision-near-ties', decisionSummary],
+  ['decision-near-ties', decisionSummary],
   // held (stays 'preview'), shown for the annotated walkthrough: the evidence build renders every preview flag
   ['held-game-story', async (page, base) => {
     await visit('/game/401858540', { scrolls: 0 })(page, base);
