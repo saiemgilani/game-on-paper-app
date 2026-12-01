@@ -1,0 +1,40 @@
+---
+/**
+ * TFD-1 ('weekly-leaders', CFB only): the week's five best player games by total EPA under the scoreboard and week
+ * pages, as the basketball hub's Standouts list is laid out. The scoreboard names its upcoming week before any of it
+ * is played, so there it shows the latest week with rows instead; a week page shows its own week or nothing.
+ * Rendered on the server with the page, so it moves nothing after load.
+ */
+import { retrieveWeek, retrieveWeeks, topPerformances } from '../../resources/weeklyLeaders';
+import { leaguePath } from '../../utils/league';
+import { roundNumber } from '../../utils/misc';
+import PlayerLink from '../player/PlayerLink.astro';
+
+interface Props {
+    season: number;
+    week: number;
+    isScoreboard?: boolean;
+}
+const { season, isScoreboard } = Astro.props;
+const weeks = await retrieveWeeks(season);
+const last = weeks[weeks.length - 1];
+const week = weeks.includes(Astro.props.week) ? Astro.props.week : isScoreboard && last < Astro.props.week ? last : undefined;
+// a failed read is no strip: never a total summed over the categories that happened to load
+const top = week === undefined ? [] : await retrieveWeek(season, week).then((byCategory) => topPerformances(byCategory), () => []);
+const lp = (path: string) => leaguePath('cfb', path);
+---
+{top.length > 0 && (
+    <section aria-labelledby="top-performances-heading" id="top-performances" class="mb-3">
+        <h2 id="top-performances-heading" class="h4">Top performances, week {week}</h2>
+        <p class="text-muted small mb-2">The week's best individual games by total EPA (passing, rushing and receiving), FBS vs FBS games only. <a href={lp(`/year/${season}/players/passing?sort=TEPA&week=${week}`)}>Week {week} leaders</a></p>
+        <ol class="mb-0">
+            {top.map((p) => (
+                <li class="mb-1" data-top-performance={p.game_id}>
+                    <PlayerLink id={p.player_id} season={season}><strong>{p.name}</strong></PlayerLink>{' '}
+                    <span class="text-muted">{p.team} {p.home ? 'vs' : 'at'} <a href={lp(`/game/${p.game_id}`)}>{p.opponent}</a></span>: {p.line}{' '}
+                    <span class="text-muted">({p.epa >= 0 ? '+' : ''}{roundNumber(p.epa, 1, 1)} EPA)</span>
+                </li>
+            ))}
+        </ol>
+    </section>
+)}
