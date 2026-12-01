@@ -14,8 +14,11 @@ interface Props {
     teams: { id: string; abbr: string }[]
 }
 const { league, teams } = Astro.props;
+// one attribute, not a label per team: the dialog's checkboxes are built in the browser the first time it opens
+// (utils/myTeams.ts buildTeamGrid), so the scoreboard's HTML and DOM stay close to today's
+const teamList = teams.map((t) => `${encodeURIComponent(t.id)}:${encodeURIComponent(t.abbr)}`).join(',');
 ---
-<div class="d-flex align-items-center flex-wrap gap-1 mb-2" id="my-teams" data-league={league} hidden>
+<div class="d-flex align-items-center flex-wrap gap-1 mb-2" id="my-teams" data-league={league} data-logo-league={espnLogoLeague(league)} data-teams={teamList} hidden>
     <button type="button" class="btn btn-sm btn-outline-secondary active" data-my-teams-view="all" aria-pressed="true">All games</button>
     <button type="button" class="btn btn-sm btn-outline-secondary" data-my-teams-view="mine" aria-pressed="false"><i class="bi bi-star-fill me-1" aria-hidden="true"></i>My teams</button>
     <button type="button" class="btn btn-sm btn-outline-secondary" data-my-teams-edit aria-haspopup="dialog" aria-controls="my-teams-sheet">Choose teams</button>
@@ -29,15 +32,7 @@ const { league, teams } = Astro.props;
         </div>
         <div class="modal-body">
             <p class="text-small text-muted">Star the teams to follow. Teams not playing on this page stay starred.</p>
-            <div class="my-teams-grid">
-                {teams.map((t) => (
-                    <label class="d-flex align-items-center gap-2">
-                        <input class="form-check-input mt-0" type="checkbox" value={t.id} data-my-team />
-                        <img class={`team-logo-${t.id}`} width="20" height="20" loading="lazy" src={`https://a.espncdn.com/i/teamlogos/${espnLogoLeague(league)}/500/${t.id}.png`} alt="" />
-                        <span>{t.abbr}</span>
-                    </label>
-                ))}
-            </div>
+            <div class="my-teams-grid" data-my-teams-grid></div>
         </div>
         <div class="modal-footer">
             <button type="submit" class="btn btn-sm btn-outline-secondary" value="cancel">Cancel</button>

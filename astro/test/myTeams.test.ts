@@ -5,11 +5,11 @@
  * browser that opened /plus signed in.
  */
 import { beforeEach, describe, expect, test } from 'vitest';
-import { applyMyTeams, cleanIds, initMyTeams, listKey, PLUS_HINT_KEY, SYNCED_KEY, viewKey } from '../src/utils/myTeams';
+import { applyMyTeams, cleanIds, initMyTeams, listKey, parseTeamList, PLUS_HINT_KEY, SYNCED_KEY, viewKey } from '../src/utils/myTeams';
 
 const page = () => {
     document.body.innerHTML = `
-        <div id="my-teams" data-league="cfb" hidden>
+        <div id="my-teams" data-league="cfb" data-logo-league="ncaa" data-teams="1:TTU,2:UTAH,3:%3Cb%3Ex" hidden>
             <button data-my-teams-view="all"></button><button data-my-teams-view="mine"></button>
             <button data-my-teams-edit></button><span data-my-teams-note></span>
         </div>
@@ -83,7 +83,7 @@ describe('the Plus sync', () => {
         localStorage.setItem(PLUS_HINT_KEY, '1');
         localStorage.setItem(SYNCED_KEY, String(Date.now()));
         const calls: string[] = [];
-        document.body.insertAdjacentHTML('beforeend', `<dialog id="my-teams-sheet"><input type="checkbox" value="1" data-my-team></dialog>`);
+        document.body.insertAdjacentHTML('beforeend', `<dialog id="my-teams-sheet"><div data-my-teams-grid></div></dialog>`);
         const sheet = document.getElementById('my-teams-sheet') as HTMLDialogElement;
         (sheet as any).showModal = () => {};
         initMyTeams(document, () => localStorage, async (_u, init) => {
@@ -92,10 +92,25 @@ describe('the Plus sync', () => {
         });
         await flush();
         expect(calls).toEqual([]);  // synced a moment ago: no read
+        // the checkboxes exist only once the dialog opens, built from data-teams; text never becomes markup
+        expect(sheet.querySelectorAll('[data-my-team]')).toHaveLength(0);
+        (document.querySelector('[data-my-teams-edit]') as HTMLButtonElement).click();
+        const boxes = sheet.querySelectorAll<HTMLInputElement>('[data-my-team]');
+        expect([...boxes].map((b) => b.value)).toEqual(['1', '2', '3']);
+        expect(boxes[0].checked).toBe(false);  // nothing starred locally, and the throttled init read no account
+        expect(sheet.querySelector('b')).toBeNull();
+        expect(sheet.textContent).toContain('<b>x');
+        (document.querySelector('[data-my-teams-edit]') as HTMLButtonElement).click();
+        expect(sheet.querySelectorAll('[data-my-team]')).toHaveLength(3);  // built once
         (sheet.querySelector('[data-my-team]') as HTMLInputElement).checked = true;
         sheet.returnValue = 'save';
         sheet.dispatchEvent(new Event('close'));
         await flush(); await flush(); await flush();
         expect(calls).toEqual(['GET', 'PUT']);  // the save reads the account first, then writes it
+    });
+
+    test('the team list attribute: id:abbr pairs, encoded, malformed parts dropped', () => {
+        expect(parseTeamList('68:TTU,2641:UTAH,x:BAD,:NOID,12:%E0%A4%A,57:uga')).toEqual([['68', 'TTU'], ['2641', 'UTAH'], ['57', 'uga']]);
+        expect(parseTeamList(undefined)).toEqual([]);
     });
 });

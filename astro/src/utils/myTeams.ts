@@ -52,6 +52,50 @@ export function applyMyTeams(doc: Document, mine: ReadonlySet<string>, filtering
     return shown;
 }
 
+/** `id:abbr,id:abbr` (each part URI-encoded), the bar's `data-teams`, to [id, abbr] pairs; malformed parts are dropped. */
+export function parseTeamList(raw: string | undefined): [string, string][] {
+    const out: [string, string][] = [];
+    for (const part of (raw ?? '').split(',')) {
+        const i = part.indexOf(':');
+        if (i < 1) continue;
+        try {
+            const id = decodeURIComponent(part.slice(0, i)), abbr = decodeURIComponent(part.slice(i + 1));
+            if (/^\d{1,8}$/.test(id)) out.push([id, abbr]);
+        } catch { /* a malformed escape: skip that team */ }
+    }
+    return out;
+}
+
+/**
+ * The dialog's checkboxes, built the first time it opens from the bar's `data-teams`, so the scoreboard's HTML and
+ * DOM carry one attribute instead of a label per team. Text goes in through textContent, never markup.
+ */
+export function buildTeamGrid(doc: Document, root: HTMLElement, sheet: HTMLElement): void {
+    const grid = sheet.querySelector<HTMLElement>('[data-my-teams-grid]');
+    if (!grid || grid.childElementCount) return;
+    const logoLeague = root.dataset.logoLeague ?? 'ncaa';
+    for (const [id, abbr] of parseTeamList(root.dataset.teams)) {
+        const label = doc.createElement('label');
+        label.className = 'd-flex align-items-center gap-2';
+        const box = doc.createElement('input');
+        box.className = 'form-check-input mt-0';
+        box.type = 'checkbox';
+        box.value = id;
+        box.setAttribute('data-my-team', '');
+        const img = doc.createElement('img');
+        img.className = `team-logo-${id}`;
+        img.width = 20;
+        img.height = 20;
+        img.alt = '';
+        img.loading = 'lazy';
+        img.src = `https://a.espncdn.com/i/teamlogos/${logoLeague}/500/${id}.png`;
+        const name = doc.createElement('span');
+        name.textContent = abbr;
+        label.append(box, img, name);
+        grid.append(label);
+    }
+}
+
 /** The API's `teams` object, or null for any other body. */
 async function teamsOf(res: Response): Promise<Record<string, unknown> | null> {
     const body = (await res.json().catch(() => null)) as { teams?: unknown } | null;
@@ -137,6 +181,7 @@ export function initMyTeams(doc: Document, getStore: () => Store | null, fetchFn
     const edit = root.querySelector<HTMLButtonElement>('[data-my-teams-edit]');
     if (sheet && typeof sheet.showModal === 'function') {
         edit?.addEventListener('click', () => {
+            buildTeamGrid(doc, root, sheet);
             sheet.querySelectorAll<HTMLInputElement>('[data-my-team]').forEach((c) => { c.checked = mine.has(c.value); });
             sheet.showModal();
         });
