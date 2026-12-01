@@ -606,7 +606,7 @@ if (document.readyState !== 'loading') {
         </div>
         {/if}
     </div>
-    <div class="w-100"  width="900" height="380" id="wp_container"><canvas id="wpChart"></canvas></div>
+    <div class="w-100"  width="900" height="380" id="wp_container"><canvas id="wpChart" style="display: block; box-sizing: border-box; width: 100%; height: auto; aspect-ratio: 2 / 1;"></canvas></div>
     {#if moments}
     <p class="text-small mb-0" id="wp-readout" aria-live="polite">{readout}</p>
     {/if}

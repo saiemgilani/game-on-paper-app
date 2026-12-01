@@ -544,6 +544,10 @@ export const FLAGS: Record<string, FeatureState> = {
     // definition in a native popover (utils/metricHelp.ts), linked to its /glossary/ anchor. Works on touch,
     // where the <abbr title> hover never shows. Off: the headers are exactly today's.
     'metric-help': 'on',
+    // Metric help above the title: the leaderboard "?" moves to its own centred line above the column
+    // title (both team and player boards), so the titles share one baseline in the bottom-aligned header.
+    // Off: the "?" sits after the title, as today.
+    'metric-help-above': 'preview',
     // Game on Paper Pro: /pro/** (the paid player profiles, portal board and their
     // files), /pricing, the "Pro profile" link on the free player page and the
     // header's Pro entry. Gated in middleware like 'nfl': without the preview cookie

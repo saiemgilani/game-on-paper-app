@@ -3,7 +3,7 @@ import NavScroller, { type ScrollerItem } from '../../components/NavScroller.ast
 import { type ProcessedGame } from '../../resources/python';
 import { GAME_PAGE_MANIFEST, evaluateManifest, salvageGame } from '../../utils/manifest';
 import { gopStorage } from '../../utils/telemetry';
-import { cleanAbbreviation, cleanLocation, isChampionshipEvent, deduplicateByKey, pickGameColors } from '../../utils/misc';
+import { cleanAbbreviation, cleanLocation, roundNumber, isChampionshipEvent, deduplicateByKey, pickGameColors } from '../../utils/misc';
 import { isFeatureEnabled } from '../../utils/features';
 import { METHOD_NOTES } from '../../utils/methodNotes';
 import Panel from '../../layouts/panel/GenericPanel.astro';
@@ -29,7 +29,6 @@ import DarkModeLogos from '../DarkModeLogos.astro';
 import Footer from '../Footer.astro';
 import SiteIcons from '../SiteIcons.astro';
 import "bootstrap-icons/font/bootstrap-icons.css";
-import FallbackSpinner from '../FallbackSpinner.astro';
 import { gameDescription, gameTitle, jsonLdScript, sportsEventJsonLd } from '../../utils/seo';
 import { cardState, shareTags } from '../../utils/shareTags';
 import { latestDriveSubtitle } from '../../utils/latestDrive';
@@ -250,6 +249,22 @@ const wpLensFlag = league === 'cfb' ? 'cfb-wp-naive-lens' : league === 'nfl' ? '
 const wpLenses = wpLensFlag && isFeatureEnabled(wpLensFlag, Astro.locals)
     ? footballWpLenses(fullGamePlays.filter(p => (p.scrimmage_play == true)), homeComp.team.id)
     : null;
+// Phone CLS: the WP and EP charts are client:only, so the server sends only their fallbacks, and the page below them
+// jumped ~350px when they mounted. Each fallback repeats its chart's markup (heading, text line, lens row, and a 2:1 box
+// where Chart.js draws, since its canvas is (width - 24px) / 2 tall at every breakpoint). The WP text line is repeated
+// invisibly, in WinProbabilityChart's words, so it wraps to the same number of lines.
+// ponytail: copies the chart's line format; if that drifts, the cost is a small shift, not a broken page.
+const wpStatus = game.header.competitions[0].status;
+const wpLive = !(wpStatus.type.completed == true) && /STATUS_(IN_PROGRESS|END_PERIOD|HALFTIME)/.test(wpStatus.type.name) && wpPlays.length > 0;
+const wpSpread = parseFloat(String(game.homeTeamSpread));
+// (the GEI value keeps the chart's px-1 span, which widens the line by 8px)
+const wpGei = wpLive ? null : (Math.round((game.gei || 0) * 100) / 100).toFixed(2);
+const wpLine = [
+    `Odds: ${wpSpread > 0 ? `${cleanAbbreviation(homeTeam)} -${game.homeTeamSpread}` : wpSpread < 0 ? `${cleanAbbreviation(awayTeam)} ${game.homeTeamSpread}` : 'PUSH'}, O/U ${roundNumber(parseFloat(String(game.overUnder)), 2, 1)}`,
+    wpLive && `Current: ${cleanAbbreviation(homeTeam)} 00.0%`,
+    'Download Chart',
+].filter(Boolean).join(' | ');
+const wpNoSpreadNote = wpPlays.length > 0 && !wpPlays[wpPlays.length - 1].gameSpreadAvailable;
 ---
 <!DOCTYPE html>
 <html>
@@ -327,24 +342,32 @@ const wpLenses = wpLensFlag && isFeatureEnabled(wpLensFlag, Astro.locals)
      Chart.js the wrapper div -- both charts then silently never draw. -->
                 <div id="wp-section" class="col-lg-6 ms-sm-auto px-md-4">
                     <WinProbabilityChart client:only id={id} homeComp={homeComp} awayComp={awayComp} gameStatus={game.header.competitions[0].status} homeTeamSpread={game.homeTeamSpread} overUnder={game.overUnder} plays={wpPlays} percentiles={percentiles.map(({ GEI }) => ({ GEI }))} gei={game.gei} exportMeta={wpExport} {...(wpLenses ? { lenses: wpLenses } : {})} {...colorProps}>
-                        <div slot="fallback">
-                            <FallbackSpinner />
-                            {/* The lens row mounts with the client-only chart; an invisible copy of it here (in the
-                                island's own .row > div, so it wraps at the same width) reserves its height, so the
-                                switch adds no shift under the chart when it mounts. */}
-                            {wpLenses && (
-                                <div class="row"><div>
+                        {/* the chart's own .row markup (see wpLine above): heading, text line, lens row, then the canvas's
+                            2:1 box with the spinner in it, so nothing below moves when the chart mounts */}
+                        <div slot="fallback" class="row">
+                            <div>
+                                <h2 class="mb-0">Win Probability</h2>
+                                {wpNoSpreadNote && <p class="m-0 text-muted text-small invisible" aria-hidden="true">ESPN does not list betting odds for this game, so we've used default values: {cleanAbbreviation(homeTeam)} -2.5, O/U 55.5.</p>}
+                                <p class="text-small invisible" aria-hidden="true">{wpGei && <>Game Excitement Index: <span class="px-1">{wpGei}</span> | </>}{wpLine}</p>
+                                {wpLenses && (
                                     <div class="btn-group btn-group-sm mb-2 flex-wrap invisible" aria-hidden="true">
                                         {wpLenses.map((l) => <span class="btn btn-outline-secondary">{l.label}</span>)}
                                     </div>
-                                </div></div>
-                            )}
+                                )}
+                            </div>
+                            <div class="w-100"><div class="d-flex align-items-center justify-content-center" style="aspect-ratio: 2 / 1;"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div></div></div>
                         </div>
                     </WinProbabilityChart>
                 </div>
                 <div id="ep-section" class="col-lg-6 ms-sm-auto px-md-4">
                     <ExpectedPointsChart client:only id={id} plays={epPlays} homeTeam={game.teamInfo.home} awayTeam={game.teamInfo.away} {...colorProps}>
-                        <FallbackSpinner slot="fallback" />
+                        <div slot="fallback" class="row">
+                            <div>
+                                <h2 class="mb-0">Expected Points</h2>
+                                <p class="text-small invisible" aria-hidden="true">Download Chart</p>
+                            </div>
+                            <div class="w-100"><div class="d-flex align-items-center justify-content-center" style="aspect-ratio: 2 / 1;"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div></div></div>
+                        </div>
                     </ExpectedPointsChart>
                 </div>
             </div>

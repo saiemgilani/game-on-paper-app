@@ -192,5 +192,5 @@ if (document.readyState !== 'loading') {
         <h2 class="mb-0">Expected Points</h2>
         <p class="text-small"><a id="ep-download" download={`game-ep-${id}.jpg`} href="#">Download Chart</a></p>
     </div>
-    <div class="w-100"  width="900" height="380" id="ep_container"><canvas id="epChart"></canvas></div>
+    <div class="w-100"  width="900" height="380" id="ep_container"><canvas id="epChart" style="display: block; box-sizing: border-box; width: 100%; height: auto; aspect-ratio: 2 / 1;"></canvas></div>
 </div>
