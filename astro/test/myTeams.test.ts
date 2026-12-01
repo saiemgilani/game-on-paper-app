@@ -9,7 +9,7 @@ import { applyMyTeams, cleanIds, initMyTeams, listKey, parseTeamList, PLUS_HINT_
 
 const page = () => {
     document.body.innerHTML = `
-        <div id="my-teams" data-league="cfb" data-logo-league="ncaa" data-teams="1:TTU,2:UTAH,3:%3Cb%3Ex" hidden>
+        <div id="my-teams" data-league="cfb" data-logo-league="ncaa" data-teams="1:TTU,2:UTAH,3:%3Cb%3Ex" style="visibility: hidden">
             <button data-my-teams-view="all"></button><button data-my-teams-view="mine"></button>
             <button data-my-teams-edit></button><span data-my-teams-note></span>
         </div>
@@ -42,14 +42,14 @@ describe('the filter', () => {
         const calls: string[] = [];
         initMyTeams(document, () => localStorage, async (u) => { calls.push(u); return new Response('{}'); });
         await flush();
-        expect(byId('my-teams').hidden).toBe(false);
+        expect(byId('my-teams').style.visibility).toBe('');
         expect([byId('g1').hidden, byId('g2').hidden]).toEqual([true, false]);
         expect(calls).toEqual([]);
     });
 
     test('storage off: the bar still works for this page', () => {
         initMyTeams(document, () => { throw new Error('SecurityError'); }, async () => new Response('{}'));
-        expect(byId('my-teams').hidden).toBe(false);
+        expect(byId('my-teams').style.visibility).toBe('');
         expect(byId('g1').hidden).toBe(false);
     });
 });

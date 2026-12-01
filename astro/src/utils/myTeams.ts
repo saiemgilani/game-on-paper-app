@@ -215,7 +215,7 @@ export function initMyTeams(doc: Document, getStore: () => Store | null, fetchFn
         edit?.remove();  // no <dialog>: no button that does nothing
     }
 
-    root.hidden = false;
+    root.style.visibility = '';
     render();
     void sync();
 }

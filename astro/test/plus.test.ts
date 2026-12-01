@@ -418,13 +418,14 @@ describe('pages', () => {
         expect(JSON.parse((await SESSION.get('pro:ent:new@example.com')) as string)).toEqual({ tier: 'plus', expires: '2027-01-31T23:59:59Z' });
     });
 
-    test('the My teams bar hides with a wrapper (no display utility on the hidden element)', async () => {
+    test('the My teams bar keeps its space but stays invisible until the script runs (no display utility, no layout shift)', async () => {
         const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
         const { default: Bar } = await import('../src/components/schedule/MyTeamsFilter.astro');
         const html = await container.renderToString(Bar, { props: { league: 'cfb', teams: [{ id: '1', abbr: 'A&M' }] } });
         const open = html.match(/<div id="my-teams"[^>]*>/)![0];
-        expect(open).toContain('hidden');
+        expect(open).toContain('style="visibility: hidden"');
         expect(open).not.toMatch(/class=/);
+        expect(open).not.toMatch(/ hidden[ >]/);  // not display:none: showing it would shift the games below
         expect(open).toContain('data-teams="1:A%26M"');
     }, 60_000);
 
