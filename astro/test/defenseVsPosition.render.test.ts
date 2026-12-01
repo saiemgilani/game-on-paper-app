@@ -164,6 +164,8 @@ describe('pivot and partial seasons', () => {
             expect(bodyRows(html)).toEqual([]);
             expect(html).toContain('No defense has faced this position group in 3 games yet this season.');
             expect(await board(2026, 'qb_epa_per_play_allowed')).not.toContain('No defense has faced');
+            // an empty or failed read is not "nobody qualifies yet": the note needs rows to speak about
+            expect(await board(2032, 'qb_epa_per_play_allowed')).not.toContain('No defense has faced');
         } finally { delete fx[2031]; }
     }, 60_000);
 });

@@ -139,7 +139,7 @@ const allTeamIds = content.map((c) => c.team_id);
                 </table>
             </div>
             {filterName && content.length === 0 && (<p class="text-muted">No ranked teams in {filterName}.</p>)}
-            {!filterName && category === "position-defense" && content.length === 0 && (<p class="text-muted">No defense has faced this position group in 3 games yet this season.</p>)}
+            {!filterName && category === "position-defense" && (rows?.length ?? 0) > 0 && content.length === 0 && (<p class="text-muted">No defense has faced this position group in 3 games yet this season.</p>)}
             {help && <Fragment set:html={metricHelpPopovers(Object.keys(columns))} />}
         </div>
     </div>
