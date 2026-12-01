@@ -38,7 +38,7 @@ async function grid(locals: Record<string, unknown>) {
 
 describe('scoreboard full names', () => {
     test('flag on: the location from md up, the abbreviation below, both with the winner/loser styling', async () => {
-        const html = await grid({ preview: true });
+        const html = await grid({}) /* the public viewer */;
         expect(html).toContain('<span class="d-none d-md-inline team-row-name-long" title="Missouri"><strong>Missouri</strong></span><span class="d-md-none"><strong>MIZ</strong></span>');
         expect(html).toContain('<span class="d-none d-md-inline" title="Texas A&amp;M"><span style="opacity: 0.5;">Texas A&amp;M</span></span><span class="d-md-none"><span style="opacity: 0.5;">TA&M</span></span>');
         // routed through cleanLocation, so the meme team keeps its lowercase
@@ -46,7 +46,7 @@ describe('scoreboard full names', () => {
     });
 
     test('flag on: a competitor with no location keeps its abbreviation alone', async () => {
-        const html = await grid({ preview: true });
+        const html = await grid({}) /* the public viewer */;
         expect(html).toContain('<span style="opacity: 0.5;">TBD</span>');
         expect([...html.matchAll(/class="d-none d-md-inline(?: team-row-name-long(?: team-row-name-x{1,2}long)?)?"/g)]).toHaveLength(3);
     });
