@@ -189,12 +189,12 @@ const addTemplate = compareHref(league, [...ids, '__ID__'], season);
                         <tr>
                             <th scope="row" class="compare-label text-left fw-normal">{label}</th>
                             {cards.map((c) => {
-                                if ('unavailable' in c) return <td class="text-center numeral" data-compare-player={c.id}>—</td>;
+                                if ('unavailable' in c) return <td class="text-center text-nowrap numeral" data-compare-player={c.id}>—</td>;
                                 const row = c.lines[cat];
                                 const rank = row ? rankOf(row, k) : null;
                                 const isBest = best !== null && rank === best;
                                 return (
-                                <td class:list={["text-center", "numeral", row ? generateColorRampValue(percentileOf(row, k, true), 100) : null, isBest ? "fw-bold" : null]} data-compare-player={c.id} data-compare-best={isBest ? 'true' : undefined} title={row ? posPctTitle(row, k) : undefined}>
+                                <td class:list={["text-center", "text-nowrap", "numeral", row ? generateColorRampValue(percentileOf(row, k, true), 100) : null, isBest ? "fw-bold" : null]} data-compare-player={c.id} data-compare-best={isBest ? 'true' : undefined} title={row ? posPctTitle(row, k) : undefined}>
                                     {formatPlayerMetric(cat, k, row?.[k])}
                                     {rank !== null && (
                                         <span class="align-self-center text-small" style="opacity: 50%"> #{formatRank(rank)}</span>

@@ -128,6 +128,8 @@ describe('CFB compare page', () => {
         const page = await html('cfb', '?ids=4433971,5000001&season=2024');
         expect(page.match(/id="player-compare-cards"/g)).toHaveLength(1);
         expect(page.match(/<table/g)).toHaveLength(1);
+        // a value, its #rank and its mark never wrap apart in a narrow phone column (CodeRabbit on #546)
+        for (const id of ['4433971', '5000001']) expect(metricCells(page, id, 'passing').every(([c]) => c.includes('text-nowrap')), id).toBe(true);
         for (const cat of ['passing', 'rushing']) {
             const rows = section(page, cat).split('<tr').slice(1).filter((r) => r.includes('scope="row"'));
             expect(rows.length, cat).toBe(categoryColumns(cat).length);
