@@ -1,0 +1,14 @@
+---
+// The model prediction tracker ('prediction-tracker', gated in middleware). Cached inside the route.
+import PredictionTrackerRoute from '../components/routes/PredictionTrackerRoute.astro';
+import { trackedSeasons } from '../utils/predictions';
+
+Astro.locals.league = 'cfb';
+// One spelling per page: the cache key keeps the raw query, so any season but a listed one written canonically (one
+// value, no padding, decimals, spaces or hex: String(Number(s)) === s) redirects, rather than costing a cache miss
+// and a KV list() per spelling.
+const seasons = Astro.url.searchParams.getAll('season');
+const canonical = seasons.length === 1 && String(Number(seasons[0])) === seasons[0] && trackedSeasons().includes(Number(seasons[0]));
+if (seasons.length > 0 && !canonical) return Astro.redirect('/predictions', 301);
+---
+<PredictionTrackerRoute league={'cfb'} />

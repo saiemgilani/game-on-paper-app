@@ -50,7 +50,8 @@ describe('explicit /nfl pages', () => {
         // version (yet). Standings are NOT in here: the NFL
         // publishes them per division and /nfl/standings renders them. Game on
         // Paper Pro (pro/**) and the agents tour (for/**) are college football only.
-        const cfbOnly = /^(rankings\.|playoff\.|pro\/|for\/)/;
+        // The prediction tracker too: the NFL pregame page has no projection to track.
+        const cfbOnly = /^(rankings\.|playoff\.|predictions\.|pro\/|for\/)/;
         const cfb = walk(PAGES).filter((p) => !leagueless.test(p) && !cfbOnly.test(p)).sort();
         const nfl = walk(join(PAGES, 'nfl')).sort();
         expect(nfl).toEqual(cfb);

@@ -6,6 +6,9 @@ import { CURRENT_SEASON_CONFIG } from './utils/config';
 import { type IngestStamps, PURGED_FOR_INGEST_KEY, SUMMARY_PAGE_TAGS } from './utils/pagePurge';
 import { runProDigest, sweepLoginMarkers } from './resources/pro';
 import { keyedRequest } from './utils/cacheKey';
+import { FLAGS } from './utils/features';
+import { PREDICTION_LEAGUES, shouldSnapshot } from './utils/predictions';
+import { runPredictionSnapshot } from './resources/predictions';
 
 // Clear the summary-backed pages once per Data API ingest (utils/pagePurge.ts).
 async function purgePagesAfterIngest(env: Env, ctx: ExecutionContext) {
@@ -62,6 +65,18 @@ export default {
             }
         } else {
             console.info(`Skipping scheduled refresh of scoreboard, cadence: every ${refreshMinutes} min.`)
+        }
+
+        // The model prediction tracker's snapshot ('prediction-tracker', utils/predictions.ts): every 30 minutes while the
+        // flag is not 'off', college football's scheduled games get the pregame projection before kickoff and finals get scored.
+        if (shouldSnapshot(scheduledMinute, FLAGS['prediction-tracker'])) {
+            for (const league of PREDICTION_LEAGUES) {
+                // the clock it checks kickoff against is the wall clock when it runs, never the (earlier) scheduled minute:
+                // a cron delivered late must not stamp a projection with a time before the one it was made at
+                ctx.waitUntil(runPredictionSnapshot(league)
+                    .then((r) => console.info(`prediction snapshot ${league}: ${r.recorded} recorded, ${r.settled} settled`))
+                    .catch((err) => console.error(`ERROR in prediction snapshot ${league}: ${err}`)));
+            }
         }
 
         // Game on Paper Pro's portal digest, 12:00 UTC (7 a.m. Eastern in the Dec/Jan

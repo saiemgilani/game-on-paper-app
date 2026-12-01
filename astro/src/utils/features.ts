@@ -611,6 +611,14 @@ export const FLAGS: Record<string, FeatureState> = {
     // every Pro tier includes Plus, and a Plus row opens nothing under /pro. Gated in middleware like 'pro': off,
     // /plus/** is the site's 404, the admin form has no `plus` tier and every page is today's.
     'gop-plus': 'preview',
+    // The model prediction tracker: /predictions (college football; the NFL pregame page has no projection to track), the
+    // pregame page's projection (Net Adj EPA/play margin and win probability, GameEssentials) for every scheduled game,
+    // recorded before kickoff by a 30-minute cron
+    // snapshot (resources/predictions.ts, worker.ts) and scored once final: accuracy, Brier score, margin error and a
+    // calibration chart by season and week. The snapshot runs while this is 'preview' too, so the page has data when it
+    // is promoted; it writes only KV keys under pred:v1:. Nothing is backfilled, so tracking starts from the deploy.
+    // The Header's Tools menu links it. Off: the snapshot does not run, the page is the site's 404 and Tools has no link.
+    'prediction-tracker': 'preview',
     // The team's "Send feedback" button (components/FeedbackButton.astro, in the Footer every page shell renders) and
     // its endpoint, POST /admin/api/feedback, which posts each report to the #gop-inbox Discord forum
     // (utils/feedback.ts). Admin-only on top of the flag: the button renders only for a request the middleware
