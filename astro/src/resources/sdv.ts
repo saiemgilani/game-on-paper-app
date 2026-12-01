@@ -448,6 +448,9 @@ export interface SDVSeasonPercentile {
     lineyards: number
     opportunity_run: number
     third_down_distance: number
+    /** cfbfastR-cfb-data #178 on; absent from older ladders and NFL's */
+    run_stopped?: number | null
+    power_success?: number | null
 }
 
 export interface SDVPassingSummary {
