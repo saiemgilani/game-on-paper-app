@@ -1,11 +1,12 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { render as renderSvelte } from 'svelte/server';
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
-import { metricRail, plottedMedians } from '../src/utils/chartBuilder';
+import { filterPlayers, metricRail, PLAYER_AXES, plottedMedians } from '../src/utils/chartBuilder';
 import { LEAGUES } from '../src/utils/league';
 
 // /charts/builder and its /nfl twin, rendered from real Data API rows: the cfb
@@ -25,12 +26,22 @@ const REQUEST = {
     nfl: { season: 2025, columns: ['adj_off_epa', 'adj_def_epa'], maxLookback: 2025, league: 'nfl' },
 };
 
-const feed: { calls: any[] } = { calls: [] };
+// player mode ('chart-builder-players'): every qualified cfb 2026 passer/rusher/receiver and every team's colours
+const PLAYERS = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/chart-players-cfb-2026.json.gz', import.meta.url))).toString());
+const feed: { calls: any[]; ranked: any[]; colors: number } = { calls: [], ranked: [], colors: 0 };
 vi.mock('../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../src/resources/sdv')>()),
     retrieveTeamSummaries: async (req: any) => {
         feed.calls.push(req);
         return ROWS[req.league];
+    },
+    retrieveRankedRows: async (req: any) => {
+        feed.ranked.push(req);
+        return PLAYERS[req.table];
+    },
+    retrieveTeamColors: async () => {
+        feed.colors += 1;
+        return Object.fromEntries(PLAYERS.team_info.map((t: any) => [String(t.team_id), { color: t.color, alt_color: t.alt_color }]));
     },
 }));
 
@@ -56,7 +67,7 @@ let container: AstroContainer;
 beforeAll(async () => {
     container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
 });
-beforeEach(() => { feed.calls = []; });
+beforeEach(() => { feed.calls = []; feed.ranked = []; feed.colors = 0; });
 
 /** What pages/{,nfl/}charts/builder.astro do: the loader (with a stub Astro, since the container has
  *  no Workers Caching), then the route component with its result spread in. */
@@ -153,5 +164,103 @@ describe("'metric-registry' (F13): the island gets it only when the flag admits 
         expect(on).not.toMatch(/<option value="playsdrive_off_rush" title=/);
         const off = await islandMarkup('cfb', Q, OFF);
         expect(off).toMatch(/<option value="plays_off_rush"[^>]*>Off Total Rushs<\/option>/);
+    });
+});
+
+describe("'chart-builder-players' off (every public viewer): the builder is today's, whatever the URL says", () => {
+    const PLAYER_Q = 'entity=player&category=receiving&pos=WR&min=40&mode=logos';
+    test.each(['cfb', 'nfl'] as const)('%s: ?entity=player renders the same page, props and single team read as without it', async (league) => {
+        const plain = await render(league, QUERY[league]);
+        expect(feed.calls).toEqual([REQUEST[league]]);
+        feed.calls = [];
+        const asked = await render(league, `${QUERY[league]}&${PLAYER_Q}`);
+        expect(normalise(asked)).toBe(normalise(plain));
+        expect(feed.calls).toEqual([REQUEST[league]]);
+        expect(feed.ranked).toEqual([]);
+        expect(feed.colors).toBe(0);
+        // exactly main's prop list: no players / player key reaches the island
+        expect(Object.keys(island(asked)).sort()).toEqual(['league', 'points', 'season', 'v2', 'highlight', 'mode', 'registry', 'x', 'y'].sort());
+    });
+
+    test('the island renders no Teams / Players select and no player controls', async () => {
+        const html = await islandMarkup('cfb', `${QUERY.cfb}&${PLAYER_Q}`);
+        for (const id of ['builder-entity', 'builder-category', 'builder-pos', 'builder-min', 'builder-marks', 'player-count']) expect(html).not.toContain(`id="${id}"`);
+    });
+});
+
+describe("'chart-builder-players' on: player mode on the real cfb 2026 rows", () => {
+    const ON = { flagOverrides: { 'chart-builder-players': true } } as any;
+    const P = 'season=2026&entity=player';
+    const NAME: Record<string, string> = { passing: 'passer_player_name', rushing: 'rusher_player_name', receiving: 'receiver_player_name' };
+    const ids = (cat: string) => ['player_id', NAME[cat], 'team_id', 'pos_team', 'position_group', 'conference', 'fbs_class'];
+
+    test('team mode only gains the select: the same read, and a `players` prop', async () => {
+        const props = island(await render('cfb', QUERY.cfb, ON));
+        expect(props.players).toBe(true);
+        expect(props).not.toHaveProperty('player');
+        expect(feed.calls).toEqual([REQUEST.cfb]);
+        expect(feed.ranked).toEqual([]);
+        const html = await islandMarkup('cfb', QUERY.cfb, ON);
+        const bar = html.slice(html.indexOf('id="builder-controls"'), html.indexOf('id="chart_container"'));
+        expect([...bar.matchAll(/<select id="(builder-\w+)"/g)].map((m) => m[1])).toEqual(['builder-entity', 'builder-season', 'builder-x', 'builder-y']);
+        expect(bar).toMatch(/<option value="team" selected="">Teams<\/option>/);
+    });
+
+    test('passing (the default): one ranked read of the two axes plus TEPA, every qualified passer, colours for their teams only', async () => {
+        const props = island(await render('cfb', `${P}&category=kicking&x=EPAplay&y=nonsense`, ON));
+        expect(feed.calls).toEqual([]);
+        expect(feed.colors).toBe(1);
+        expect(feed.ranked).toEqual([{ table: 'passing', season: 2026, metrics: ['TEPA', 'EPAplay', 'success'], league: 'cfb', idColumns: [...ids('passing'), 'dropbacks'] }]);
+        expect(props).toMatchObject({ x: 'EPAplay', y: 'success', mode: 'dots', players: true,
+            player: { entity: 'player', category: 'passing', pos: 'all', min: 0, links: true } });
+        expect(props.points).toHaveLength(138);
+        const teams = new Set(props.points.map((p: any) => String(p.team_id)));
+        expect(Object.keys(props.player.colors).every((id) => teams.has(id))).toBe(true);
+        expect(Object.keys(props.player.colors).length).toBeGreaterThan(teams.size * 0.9);
+        const top = PLAYERS.passing.find((r: any) => r.TEPA_rank === 1);
+        const p = props.points.find((q: any) => q.player_id === top.player_id);
+        expect(p).toMatchObject({ name: top.passer_player_name, pos: top.position_group, team_id: top.team_id, x_rank: top.EPAplay_rank, y_rank: top.success_rank });
+        expect(p.x).toBeCloseTo(top.EPAplay, 4);
+        expect(p.vol).toBeCloseTo(top.dropbacks, 4);
+    });
+
+    test('a counting axis is read as a column, never as a _rank', async () => {
+        const props = island(await render('cfb', `${P}&category=receiving&x=targets&y=catchpct&pos=TE&min=25&mode=logos`, ON));
+        expect(feed.ranked).toEqual([{ table: 'receiving', season: 2026, metrics: ['TEPA', 'catchpct'], league: 'cfb', idColumns: [...ids('receiving'), 'targets'] }]);
+        expect(props).toMatchObject({ x: 'targets', y: 'catchpct', mode: 'logos', player: { category: 'receiving', pos: 'TE', min: 25 } });
+        expect(props.points).toHaveLength(729);
+        expect(props.points[0].x_rank).toBeNull();
+    });
+
+    test('the island: Players and the category selected, position / minimum / marks controls, one linked row per player', async () => {
+        const html = await islandMarkup('cfb', `${P}&category=passing`, ON);
+        expect(html).toMatch(/<option value="player" selected="">Players<\/option>/);
+        expect(html).toMatch(/<select id="builder-category"[^>]*>[\s\S]*?<option value="passing" selected="">Passing<\/option>/);
+        // the X / Y menus are the category's columns
+        const x = html.slice(html.indexOf('<select id="builder-x"'), html.indexOf('</select>', html.indexOf('<select id="builder-x"')));
+        expect([...x.matchAll(/<option value="(\w+)"/g)].map((m) => m[1])).toEqual(Object.keys(PLAYER_AXES.passing));
+        const groups = [...new Set(PLAYERS.passing.map((r: any) => r.position_group))];
+        const pos = html.slice(html.indexOf('<select id="builder-pos"'), html.indexOf('</select>', html.indexOf('<select id="builder-pos"')));
+        expect([...pos.matchAll(/<option value="(\w+)"/g)].map((m) => m[1])).toEqual(['all', ...['QB', 'RB', 'WR', 'TE', 'other'].filter((g) => groups.includes(g))]);
+        expect(html).toMatch(/<label[^>]*for="builder-min">Min\. dropbacks<\/label>/);
+        expect(html).toMatch(/<select id="builder-marks"[^>]*>[\s\S]*?<option value="dots" selected="">Team colours<\/option>/);
+        expect(html).toContain('138 of 138 qualified passers');
+        const rows = html.slice(html.indexOf('<tbody>'), html.indexOf('</tbody>'));
+        expect(rows.match(/<tr>/g)).toHaveLength(138);
+        const top = PLAYERS.passing.find((r: any) => r.EPAplay_rank === 1);
+        expect(rows).toContain(`<a href="/players/${top.player_id}?season=2026"`);
+        // the canvas is named for the players
+        expect(html).toMatch(/<canvas[^>]*aria-label="Pass SR% vs EPA\/DB: Passing \(2026\)"/);
+    });
+
+    test('?pos and ?min filter the table on load, and the count says by how much', async () => {
+        const html = await islandMarkup('cfb', `${P}&category=receiving&pos=WR&min=60`, ON);
+        const kept = filterPlayers(PLAYERS.receiving.map((r: any) => ({ pos: r.position_group, vol: r.targets })), 'WR', 60).length;
+        expect(kept).toBeGreaterThan(10);
+        expect(kept).toBeLessThan(729);
+        const rows = html.slice(html.indexOf('<tbody>'), html.indexOf('</tbody>'));
+        expect(rows.match(/<tr>/g)).toHaveLength(kept);
+        expect(html).toContain(`${kept} of 729 qualified receivers (the season leaderboards' minimum), at least 60 targets.`);
+        expect(html).toMatch(/<canvas[^>]*aria-label="[^"]*\(Filtered\)"/);
     });
 });

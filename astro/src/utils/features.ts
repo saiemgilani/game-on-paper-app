@@ -459,6 +459,12 @@ export const FLAGS: Record<string, FeatureState> = {
     // Chart Builder v2 on /charts/builder (both leagues): one control bar (Season, X, Y, Random axes,
     // Plot) above the chart, and a median crosshair with quadrant labels. Off: today's builder.
     'chart-builder-v2': 'on',
+    // Player mode on the v2 builder (roadmap S4.2; /charts/builder and the /nfl twin): a Teams / Players select in the
+    // control bar; ?entity=player&category=passing|rushing|receiving plots the season's qualified players (the producer's
+    // ranked rows) on two of the category's columns, as team-colour dots or team logos (no headshots, by decision), with
+    // position and minimum-volume filters (?pos=, ?min=, ?mode=logos) kept in the URL. Off: ?entity= is never read and
+    // the builder, its props and its one team_summaries read are today's.
+    'chart-builder-players': 'preview',
     // The Record panel on the season team page (/year/N/team/<id> and the /nfl
     // twin): the team's record split by home/away/neutral, conference (division
     // in the NFL), one-score games, vs FBS and vs ranked. It pivots the schedule

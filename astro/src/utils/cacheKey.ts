@@ -32,6 +32,8 @@ export const CACHE_KEY_PARAMS: ReadonlySet<string> = new Set([
     'shot_on', 'shot_off', 'shift_on', 'order', 'garbage',
     // best games, compare, the matchup builder, the chart builder
     'from', 'to', 'ids', 'awaySeason', 'awayTeamId', 'homeSeason', 'homeTeamId', 'x', 'y', 'hl',
+    // the chart builder's player mode (routes/charts.ts; 'min' and 'mode' are above)
+    'entity', 'category', 'pos',
     // game pages and share cards
     'spoilers', 'state', 'variant',
     // /api/search

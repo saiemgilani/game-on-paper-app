@@ -3,11 +3,12 @@
  * and the cache policy. The template lives in `components/routes/ChartBuilderRoute.astro`.
  */
 import type { AstroGlobal } from 'astro';
-import { retrieveTeamSummaries } from '../resources/sdv';
-import type { MarkMode } from '../utils/chartBuilder';
+import { retrieveRankedRows, retrieveTeamColors, retrieveTeamSummaries } from '../resources/sdv';
+import { PLAYER_AXES, PLAYER_VOLUME, playerAxes, playerCategory, playerMinimum, playerPosition, type MarkMode } from '../utils/chartBuilder';
 import { METRIC_YEAR } from '../utils/constants';
 import { isFeatureEnabled } from '../utils/features';
 import type { League } from '../utils/league';
+import { PLAYER_NAME_FIELD, type PlayerCategory } from '../utils/players';
 
 export interface ChartPoint {
     team_id: number | string;
@@ -20,6 +21,26 @@ export interface ChartPoint {
     fbs_class: string;
 }
 
+/** A player mode point: a team point plus who it is, his position group and his volume (dropbacks, carries, targets). */
+export interface PlayerChartPoint extends ChartPoint {
+    player_id: string | number;
+    name: string;
+    pos: string | null;
+    vol: number | null;
+}
+
+/** What the island gets in player mode ('chart-builder-players'); absent in team mode. */
+export interface PlayerModeData {
+    entity: 'player';
+    category: PlayerCategory;
+    pos: string;
+    min: number;
+    /** team id -> colours, only the teams that plot */
+    colors: Record<string, { color: string | null; alt_color: string | null }>;
+    /** 'player-pages' admits the viewer, so names link to player pages */
+    links: boolean;
+}
+
 export interface ChartBuilderData {
     league: League;
     season: string;
@@ -30,12 +51,71 @@ export interface ChartBuilderData {
     highlight: string;
     mode: MarkMode;
     registry: boolean;
+    /** 'chart-builder-players' admits the viewer: the island shows the Teams / Players select */
+    players?: true;
+    player?: PlayerModeData;
+}
+
+/** Four decimals is finer than any axis draws or any cell prints, and keeps a 700-point prop list small. */
+const round4 = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 1e4) / 1e4 : null);
+
+/**
+ * The season's qualified players in a category (the producer ranks only the rows that clear the boards'
+ * per-team-game floor, so `TEPA_rank >= 1` is "qualified"), with the two plotted columns, their ranks where
+ * the column has one, and the volume column. One read, cached a day; a failed read is no points.
+ */
+async function loadPlayerPoints(category: PlayerCategory, season: number, x: string, y: string, league: League): Promise<PlayerChartPoint[]> {
+    const axes = PLAYER_AXES[category];
+    const ranked = [...new Set(['TEPA', x, y].filter((m) => !axes[m]?.counting))];
+    const volume = PLAYER_VOLUME[category].column;
+    const counting = [...new Set([volume, x, y].filter((m) => axes[m]?.counting))];
+    const name = PLAYER_NAME_FIELD[category];
+    try {
+        const rows = await retrieveRankedRows({ table: category, season, metrics: ranked, league,
+            idColumns: ['player_id', name, 'team_id', 'pos_team', 'position_group', 'conference', 'fbs_class', ...counting] });
+        return rows.map((r) => ({
+            team_id: r.team_id, pos_team: r.pos_team, conference: r.conference, fbs_class: r.fbs_class,
+            x: round4(r[x]) as number, x_rank: r[`${x}_rank`] ?? null,
+            y: round4(r[y]) as number, y_rank: r[`${y}_rank`] ?? null,
+            player_id: r.player_id, name: r[name] ?? '', pos: r.position_group ?? null, vol: round4(r[volume]),
+        }));
+    } catch (e) {
+        console.error(`chart builder: the ${league} ${category} ${season} player read failed: ${e}`);
+        return [];
+    }
 }
 
 export async function loadChartBuilder(Astro: AstroGlobal, league: League): Promise<ChartBuilderData> {
     Astro.locals.league = league;
     const query = Astro.url.searchParams;
     const season = query.get("season") || `${METRIC_YEAR}`;
+    // v2-only view state (highlight, marks): read for a viewer the flag admits, empty for everyone else
+    const v2 = isFeatureEnabled('chart-builder-v2', Astro.locals);
+    const highlight = v2 ? (query.get('hl') ?? '').slice(0, 60) : '';
+    const registry = isFeatureEnabled('metric-registry', Astro.locals);
+    // 'chart-builder-players': ?entity= is read only for a viewer the flag admits (and only on v2)
+    const players = v2 && isFeatureEnabled('chart-builder-players', Astro.locals);
+    if (players && query.get('entity') === 'player') {
+        const category = playerCategory(query.get('category'));
+        const [metricX, metricY] = playerAxes(category, query.get('x'), query.get('y'));
+        const [points, allColors] = await Promise.all([
+            loadPlayerPoints(category, Number(season), metricX, metricY, league),
+            retrieveTeamColors(league),
+        ]);
+        const colors = Object.fromEntries([...new Set(points.map((p) => String(p.team_id)))]
+            .filter((id) => allColors[id]).map((id) => [id, allColors[id]]));
+        // a preview render is never cached (withPreviewCacheGuard); this is the policy once the flag is on
+        Astro.cache.set(points.length > 0 ? { maxAge: 60 * 60 * 24, tags: ['chart', 'favorites-enabled'] } : false);
+        // player marks default to dots (a few hundred logos crowd the chart); ?mode=logos asks for logos
+        const mode: MarkMode = query.get('mode') === 'logos' ? 'logos' : 'dots';
+        return {
+            league, season, metricX, metricY, points, v2, highlight, mode, registry, players: true,
+            player: {
+                entity: 'player', category, pos: playerPosition(query.get('pos')), min: playerMinimum(query.get('min')), colors,
+                links: isFeatureEnabled('player-pages', Astro.locals),
+            },
+        };
+    }
     const metricX = query.get("x") || "adj_off_epa";
     const metricY = query.get("y") || "adj_def_epa";
     const teamData = await retrieveTeamSummaries({ season: Number(season), columns: [metricX, metricY], maxLookback: Number(season), league })
@@ -59,10 +139,6 @@ export async function loadChartBuilder(Astro: AstroGlobal, league: League): Prom
     } else {
         Astro.cache.set(false);
     }
-    // v2-only view state (highlight, marks): read for a viewer the flag admits, empty for everyone else
-    const v2 = isFeatureEnabled('chart-builder-v2', Astro.locals);
-    const highlight = v2 ? (query.get('hl') ?? '').slice(0, 60) : '';
     const mode: MarkMode = v2 && query.get('mode') === 'dots' ? 'dots' : 'logos';
-    const registry = isFeatureEnabled('metric-registry', Astro.locals);
-    return { league, season, metricX, metricY, points, v2, highlight, mode, registry };
+    return { league, season, metricX, metricY, points, v2, highlight, mode, registry, ...(players ? { players: true as const } : {}) };
 }
