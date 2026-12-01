@@ -53,7 +53,15 @@ const columns = allTime ? allTimeMetrics(category, Astro.locals.league) : SDV_PL
 // the glossary is the college one (FBS-only copy, links to the cfb boards), so the NFL twin gets no help yet
 const help = isFeatureEnabled('metric-help', Astro.locals) && Astro.locals.league !== 'nfl';
 
-function generateMetricCell(player: any, c: string, m: string): string {
+// Phones (below md): the sorted metric is the 9th column, off-screen at 390 px, so a copy of it sits
+// right after Player there and the original hides; md and up see the table unchanged. Both cells come
+// from generateMetricCell, so the value and its shading have one source; both heads may carry a help
+// button, each opening the one popover.
+const phoneSorted = Object.hasOwn(columns, metric); // own keys only: ?sort=constructor is not a column
+const PHONE_ONLY = "d-md-none";
+const DESKTOP_ONLY = "d-none d-md-table-cell";
+
+function generateMetricCell(player: any, c: string, m: string, visibility = ""): string {
     const [multiplier, power10, fixed] = SDV_PLAYER_METRIC_FORMATTING_VALUES[c][m] || [1, 2, 2];
     const value = parseFloat(retrieveValue(player, m)) * multiplier;
     const valString = roundNumber(value, power10, fixed) + ((SDV_PLAYER_PERCENT_COLUMNS.includes(m)) ? "%" : "")
@@ -68,12 +76,12 @@ function generateMetricCell(player: any, c: string, m: string): string {
         : filterName ? null
         : generateColorRampValue(rank == "NA" ? null : parseFloat(rank), content.length, true);
     return `
-    <td class="text-center ${shade ?? ""}" colspan="1">${valString}</td>
+    <td class="text-center ${shade ?? ""}${visibility ? ` ${visibility}` : ""}" colspan="1">${valString}</td>
     `
 }
 
 function generateMetricRow(player: any): string {
-    return Object.entries(columns).map(([k, _]) => generateMetricCell(player, category, k)).join("")
+    return Object.entries(columns).map(([k, _]) => generateMetricCell(player, category, k, phoneSorted && k == metric ? DESKTOP_ONLY : "")).join("")
 }
 
 const allTeamIds = content.map(p => p.team_id);
@@ -99,12 +107,13 @@ if (category == "passing") {
                     <thead>
                         <th class="text-right" colspan="1">{filterName && isMetricRanked ? <abbr title="Rank among all FBS teams, kept when the board is filtered">FBS Rk</abbr> : "Rk"}</th>
                         <th class="text-left" colspan="1">Player</th>
+                        {phoneSorted && (<th class={`text-center ${PHONE_ONLY}`} colspan="1">{columns[metric].title}{help && <Fragment set:html={metricHelpButton(metric)} />} <i class="bi bi-arrow-down"></i></th>)}
                         {allTime && (<th class="text-center" colspan="1">Season</th>)}
                         <th class="text-left" colspan="1">Team</th>
                         <th class="text-center" colspan="1">Games</th>
                         {
                             Object.entries(columns).map(([k, v]) => (
-                                <th class="text-center" colspan="1">{v.title}{help && <Fragment set:html={metricHelpButton(k)} />} <i class="bi bi-arrow-down" hidden={metric != k}></i></th>
+                                <th class={`text-center${phoneSorted && k == metric ? ` ${DESKTOP_ONLY}` : ""}`} colspan="1">{v.title}{help && <Fragment set:html={metricHelpButton(k)} />} <i class="bi bi-arrow-down" hidden={metric != k}></i></th>
                             ))
                         }
                     </thead>
@@ -114,6 +123,7 @@ if (category == "passing") {
                                 <tr>
                                     <td class={`text-right${allTime ? " numeral" : ""}`} colspan="1">{allTime ? allTimeRk[i] : isMetricRanked ? formatRank(parseFloat(retrieveValue(p, metric + `_rank`))) : (i + 1)}</td>
                                     <td class="text-left" colspan="1"><PlayerLink id={p.player_id} season={allTime ? p.season : season}><strong>{cleanField(p, nameField)}</strong></PlayerLink></td>
+                                    {phoneSorted && <Fragment set:html={generateMetricCell(p, category, metric, PHONE_ONLY)} />}
                                     {allTime && (<td class="text-center numeral" colspan="1">{p.season}</td>)}
                                     <td class="text-left" colspan="1"><a href={leaguePath(Astro.locals.league, `/year/${allTime ? p.season : season}/team/${p.team_id}`)}><img class={`img-fluid team-logo-${p.team_id} me-2`} width="20px" src={`https://a.espncdn.com/i/teamlogos/${espnLogoLeague(Astro.locals.league)}/500/${p.team_id}.png`} alt={`ESPN team id ${p.team_id} ${cleanField(p, nameField)}`} title={p.pos_team}/><span>{cleanField(p, "pos_team")}</span></a></td>
                                     <Fragment set:html={generateMetricCell(p, category, "games")} />

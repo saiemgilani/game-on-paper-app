@@ -10,7 +10,7 @@ import { CURRENT_YEAR, METRIC_YEAR } from '../utils/constants';
 import { leaguePath, teamCategoriesFor, type League } from '../utils/league';
 import { modifyMetricForCategory } from '../utils/misc';
 import { PLAYER_LEADERBOARD_CATEGORIES } from '../utils/seo';
-import { DEFAULT_COACH_BOARD, coachBoardSlugs, resolveCoachSort } from '../utils/coaches';
+import { COACH_BOARDS, COACH_SEASON_VIEW_CURRENT, DEFAULT_COACH_BOARD, coachBoardSlugs, resolveCoachSort } from '../utils/coaches';
 
 export interface LeaderboardParams {
     season: number;
@@ -79,6 +79,8 @@ export interface CoachBoardParams {
     season?: number;
     board: string;
     metric: string;
+    /** 'current' when the reader opted out of the early-season fallback (`?season_view=current`) */
+    seasonView?: typeof COACH_SEASON_VIEW_CURRENT;
 }
 
 export type CoachBoardPrep = { redirect: string } | { notFound: true } | CoachBoardParams;
@@ -115,6 +117,12 @@ export function prepareCoachBoard(Astro: AstroGlobal, league: League): CoachBoar
         return { redirect: leaguePath(league, `/year/${METRIC_YEAR}/coaches/${board}`) };
     }
     const metric = resolveCoachSort(board, Astro.url.searchParams.get('sort'), league);
+    // the current season's sparse board, kept out of the index: the bare URL is the
+    // board's page, and early in the season it shows (and canonicalises to) the last one
+    if (season === CURRENT_YEAR && COACH_BOARDS[board].previousSeasonEarly && Astro.url.searchParams.get('season_view') === COACH_SEASON_VIEW_CURRENT) {
+        Astro.response.headers.set('X-Robots-Tag', 'noindex');
+        return { season, board, metric, seasonView: COACH_SEASON_VIEW_CURRENT };
+    }
     return { season, board, metric };
 }
 

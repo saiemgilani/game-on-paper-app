@@ -400,5 +400,7 @@ document.addEventListener(EVENT_KEY_TRENDS_METRIC_CHANGED, () => {
 
 </script>
 <div class="container" id="chart_container">
-    <canvas id="metric_chart_canvas" class="mb-3" style="display: block; box-sizing: border-box; height: 1200px; width: 800px;"  width="1200" height="800"></canvas>
+    <!-- Before Chart.js sizes it (waitForElement sleeps a tick, so this state is painted) the canvas takes the
+         chart's own 1200x800 (3:2) box at the container width; a fixed 1200px-tall style here shifted the page (CLS). -->
+    <canvas id="metric_chart_canvas" class="mb-3" style="display: block; box-sizing: border-box; width: 100%; height: auto; aspect-ratio: 3 / 2;"  width="1200" height="800"></canvas>
 </div>

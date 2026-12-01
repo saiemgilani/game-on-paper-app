@@ -92,8 +92,48 @@ describe("flag on: the registry's labels and polarity", () => {
         expect(chartTitle('plays_off_rush', 'pts_per_opp_off', 2025, false, true)).toBe('Off Points/Scoring Opportunity vs Off Total Rushes (2025)');
         expect(emptyChartMessage([], 'plays_off_rush', 'success_off', 2025, true)).toBe('No data for Off Total Rushes vs Off Success % in 2025.');
         const rail = metricRail(undefined, true).flatMap((f) => f.metrics);
-        expect(rail.find((m) => m.key === 'playsdrive_off_rush')?.title).toBe('Off Rushes/Drive');
-        expect(rail.every(({ key, title }) => title === (REGISTRY_TITLES[key] ?? TITLES[key]))).toBe(true);
+        expect(rail.find((m) => m.key === 'playsdrive_off_rush')?.label).toBe('Off Rushes/Drive');
+        expect(rail.every(({ key, label }) => label === (REGISTRY_TITLES[key] ?? TITLES[key]))).toBe(true);
+    });
+});
+
+// The design review (2026-12-01 §10): the registry ships `short` and `axis` labels the builder ignored.
+// The menus take `short`, the axes `axis`; where a column has neither, its full title stays.
+describe("flag on: the registry's short and axis labels", () => {
+    test('short labels a menu, axis labels an axis, both with the side word', () => {
+        expect(metricTitle('pts_per_opp_off', true, 'short')).toBe('Off Pts/Opp');
+        expect(metricTitle('pts_per_opp_off', true, 'axis')).toBe('Off Points per scoring opportunity');
+        expect(metricTitle('pts_per_opp_margin', true, 'short')).toBe('Net Pts/Opp');
+        expect(metricTitle('success_def', true, 'axis')).toBe('Def Success rate (%)');
+        expect(metricTitle('start_position_off', true, 'short')).toBe('Off Start Pos');
+    });
+
+    test('a pass / rush column: the registry phases its short label, but its axis label is the base\'s, so the axis keeps the full title', () => {
+        expect(metricTitle('EPAplay_off_pass', true, 'short')).toBe('Off EPA/DB');
+        expect(metricTitle('EPAplay_off_pass', true, 'axis')).toBe(TITLES.EPAplay_off_pass);
+        expect(metricTitle('success_off_rush', true, 'axis')).toBe(TITLES.success_off_rush);
+    });
+
+    test('a suffixed or unregistered column keeps its title in every variant', () => {
+        for (const v of ['short', 'axis'] as const) {
+            expect(metricTitle('EPAplay_off_rank', true, v)).toBe(TITLES.EPAplay_off_rank);
+            expect(metricTitle('turnovers_off', true, v)).toBe(generateTeamMetricTitle('turnovers_off'));
+        }
+    });
+
+    test('flag off: every variant is the fixture title, for every column', () => {
+        for (const v of ['short', 'axis'] as const) {
+            expect(Object.fromEntries(COLUMNS.map((c) => [c, metricTitle(c, false, v)]))).toEqual(TITLES);
+        }
+        expect(metricRail().flatMap((f) => f.metrics).every(({ title, label }) => title === label)).toBe(true);
+    });
+
+    test('the rail titles each menu entry by its short label and keeps the full one beside it', () => {
+        const rail = metricRail(undefined, true).flatMap((f) => f.metrics);
+        expect(rail.find((m) => m.key === 'pts_per_opp_off')).toEqual({ key: 'pts_per_opp_off', title: 'Off Pts/Opp', label: 'Off Points/Scoring Opportunity' });
+        expect(rail.every(({ key, title }) => title === metricTitle(key, true, 'short'))).toBe(true);
+        // the chart title and the table keep the full label
+        expect(chartTitle('success_off', 'pts_per_opp_off', 2025, false, true)).toBe('Off Points/Scoring Opportunity vs Off Success % (2025)');
     });
 });
 

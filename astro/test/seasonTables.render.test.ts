@@ -34,6 +34,10 @@ import { generateMarginalString, retrieveValue, roundNumber } from '../src/utils
 import { COACH_BOARDS, formatCoachValue, numericValue, resolveCoachSort, sortCoachRows, splitByMinPlays, COACH_MIN_PLAYS } from '../src/utils/coaches';
 import { loadJson, locals, parseTable } from './helpers/tables';
 
+// The board's desktop columns: since the #540 follow-up a phone-only copy of the sorted metric (d-md-none) follows
+// Player/Team; these checks pin the md-up table, so that copy is set aside before parsing.
+const desktopView = (html: string) => html.replace(/<t([hd])\b[^>]*class="[^"]*\bd-md-none\b[^"]*"[^>]*>[\s\S]*?<\/t\1>/g, '');
+
 const cfb = loadJson('cfb-summaries-2024.json');
 const nfl = loadJson('nfl-summaries-2025.json');
 const coaches = loadJson('nfl-coaches-2024.json');
@@ -74,7 +78,7 @@ for (const c of CASES) {
                     request: new Request(`https://gameonpaper.com/year/${c.season}/teams/${category}`),
                     locals: locals(c.league),
                 });
-                const { headers, rows } = parseTable(html);
+                const { headers, rows } = parseTable(desktopView(html));
                 const keys = Object.keys(SDV_TEAM_METRIC_CATEGORIES[category]);
                 expect(headers.slice(2).map((h) => h.replace(/\s*$/, ''))).toEqual(Object.values(SDV_TEAM_METRIC_CATEGORIES[category]));
                 const body = rows.filter((r) => r.length === keys.length + 2);
@@ -142,7 +146,7 @@ describe('player season board cells equal the column they are headed by', () => 
             locals: locals('nfl'),
         });
         const keys = Object.keys(SDV_PLAYER_METRIC_CATEGORIES[category]);
-        const { rows } = parseTable(html);
+        const { rows } = parseTable(desktopView(html));
         const body = rows.filter((r) => r.length === keys.length + 4);
         expect(body.length).toBe(nfl.passing.length);
         const cell = (key: string, p: any) => {

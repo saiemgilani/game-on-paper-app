@@ -33,6 +33,12 @@ export interface CoachBoardColumn {
     leagues?: League[];
     /** the games count a situational rate is over: a board with `minGames` qualifies on it when sorted by this column */
     games?: string;
+    /** the games count's noun for the floor copy ("one-score games") */
+    gamesLabel?: string;
+    /** a win rate shown as its record and rate in one cell ("8–1 · 88.9%"), read from `games` */
+    record?: boolean;
+    /** this column's games floor, over the board's `minGames`: a rate over a handful of games is luck */
+    minGames?: { season: number; careers: number };
 }
 
 export interface CoachBoard {
@@ -45,6 +51,17 @@ export interface CoachBoard {
     flag?: string;
     /** besides the plays floor, the sorted column's `games` count must reach this for a rank */
     minGames?: { season: number; careers: number };
+    /** no Plays column: it is only the qualifier, which the copy already states */
+    hidePlays?: boolean;
+    /** rows past this many are hidden behind a "Show all" toggle (all are server-rendered) */
+    pageSize?: number;
+    /** the coach column sticks to the left edge when the table scrolls sideways (phones) */
+    stickyCoach?: boolean;
+    /**
+     * the current season's board shows the previous season while fewer than
+     * COACH_EARLY_SEASON_MIN_RANKED coaches clear its floors (`?season_view=current` opts out)
+     */
+    previousSeasonEarly?: boolean;
 }
 
 export type CoachRow = Record<string, string | number | null | undefined>;
@@ -158,24 +175,47 @@ export const COACH_BOARDS: Record<string, CoachBoard> = {
         flag: 'coach-situations',
         // one opener a season, so a season needs one game in the situation; a career needs five
         minGames: { season: 1, careers: 5 },
+        hidePlays: true,
+        pageSize: 50,
+        stickyCoach: true,
+        // three one-score games is about a month of football, so September's board ranks a handful
+        previousSeasonEarly: true,
         columns: [
-            ...situation('after_bye', 'Games After Bye', 'Win % After Bye', 'regular-season games played at least 12 days after the team\'s previous game'),
-            ...situation('opener', 'Openers', 'Opener Win %', 'season openers (the team\'s first regular-season game)'),
-            ...situation('one_score_game', 'One-Score Games', 'One-Score Win %', 'games decided by 8 points or fewer'),
-            ...situation('vs_ranked', 'Games vs Ranked', 'Win % vs Ranked', 'games against an opponent ranked at kickoff', ['cfb']),
-            { ...num('epa_per_play_vs_ranked', 'EPA/Play vs Ranked', 'Offensive EPA per play against opponents ranked at kickoff', 'num2'), games: 'games_vs_ranked', leagues: ['cfb'] },
-            { ...num('def_epa_per_play_vs_ranked', 'EPA/Play Allowed vs Ranked', 'EPA per play allowed to opponents ranked at kickoff; lower is better', 'num2', true), games: 'games_vs_ranked', leagues: ['cfb'] },
+            situation('after_bye', 'After Bye', 'games after a bye', 'regular-season games played at least 12 days after the team\'s previous game'),
+            situation('opener', 'Openers', 'openers', 'season openers (the team\'s first regular-season game)'),
+            // the default sort: about five a season, so 9 games over two seasons ranked first on luck;
+            // a career needs 15 (about three seasons), a season three
+            { ...situation('one_score_game', 'One-Score', 'one-score games', 'games decided by 8 points or fewer'), minGames: { season: 3, careers: 15 } },
+            situation('vs_ranked', 'vs Ranked', 'games vs ranked', 'games against an opponent ranked at kickoff', ['cfb']),
+            { ...num('epa_per_play_vs_ranked', 'EPA/Play vs Ranked', 'Offensive EPA per play against opponents ranked at kickoff', 'num2'), games: 'games_vs_ranked', gamesLabel: 'games vs ranked', leagues: ['cfb'] },
+            { ...num('def_epa_per_play_vs_ranked', 'EPA/Play Allowed vs Ranked', 'EPA per play allowed to opponents ranked at kickoff; lower is better', 'num2', true), games: 'games_vs_ranked', gamesLabel: 'games vs ranked', leagues: ['cfb'] },
         ],
     },
 };
 
-/** A game-context split's two columns: its games (a count, unshaded) and the share of them won. */
-function situation(ctx: string, gamesLabel: string, winLabel: string, what: string, leagues?: League[]): CoachBoardColumn[] {
-    const games = `games_${ctx}`;
-    return [
-        { key: games, label: gamesLabel, hover: `Number of ${what}`, format: 'int', neutral: true, games, leagues },
-        { key: `win_rate_${ctx}`, label: winLabel, hover: `Share of ${what} won; blank with no such game`, format: 'pct', games, leagues },
-    ];
+/** A game-context split: one cell with the record over its games and the share won, sorted and shaded by the share. */
+function situation(ctx: string, label: string, gamesLabel: string, what: string, leagues?: League[]): CoachBoardColumn {
+    return {
+        key: `win_rate_${ctx}`,
+        label,
+        hover: `Record (wins–losses) in ${what}, and the share won; a dash with no such game`,
+        format: 'pct',
+        record: true,
+        games: `games_${ctx}`,
+        gamesLabel,
+        leagues,
+    };
+}
+
+/**
+ * The games floor a board applies when sorted by `column`: the column's own
+ * floor, else the board's; none for a column without a games count or a board
+ * without `minGames`.
+ */
+export function coachGamesFloor(board: CoachBoard, column: CoachBoardColumn, careers: boolean): { key: string; min: number; label: string } | undefined {
+    const floor = column.minGames ?? board.minGames;
+    if (!floor || !column.games) return undefined;
+    return { key: column.games, min: careers ? floor.careers : floor.season, label: column.gamesLabel ?? 'games' };
 }
 
 /** The board's columns the league's tables carry (the vs-ranked columns are college only). */
@@ -233,9 +273,14 @@ export function withDerivedColumns<T extends CoachRow>(rows: T[]): T[] {
     });
 }
 
+/** The table columns a board column needs: its source columns plus its games count (a record cell and the games floor read it). */
+export function coachColumnSources(column: CoachBoardColumn): string[] {
+    return column.games ? [...coachSourceColumns(column.key), column.games] : coachSourceColumns(column.key);
+}
+
 /** Every table column any board reads, once -- the `select` for the API calls. */
 export function coachMetricColumns(league: League = 'cfb'): string[] {
-    return [...new Set(Object.values(COACH_BOARDS).flatMap((b) => coachBoardColumns(b, league).flatMap((c) => coachSourceColumns(c.key))))];
+    return [...new Set(Object.values(COACH_BOARDS).flatMap((b) => coachBoardColumns(b, league).flatMap(coachColumnSources)))];
 }
 
 /**
@@ -292,6 +337,41 @@ export function formatCoachValue(value: number | null | undefined, format: Coach
     }
 }
 
+/**
+ * Wins and losses from a win rate and its games, only when they are exact:
+ * rate x games must be a whole number to within float error. Null otherwise
+ * (no games, a missing rate, or a rate that is not wins / games), so a record
+ * is never rounded into existence. Losses are games not won: the builder
+ * (sportsdataverse.football.tendencies) writes `wins_<ctx>` and `games_<ctx>`
+ * but no ties count, and an NFL tie is a win for nobody, so a tie sits in the
+ * losses column; the board's caption says so.
+ */
+export function winLossRecord(rate: number | null, games: number | null): [number, number] | null {
+    if (rate === null || games === null || !Number.isInteger(games) || games <= 0 || rate < 0 || rate > 1) return null;
+    const x = rate * games;
+    const wins = Math.round(x);
+    return Math.abs(x - wins) <= 1e-6 * games ? [wins, games - wins] : null;
+}
+
+/**
+ * A record cell: "8–1 · 88.9%". When the record is not exact the rate keeps
+ * its sample ("88.9% · 9 G"); no game in the situation is a dash.
+ */
+export function formatCoachRecord(row: CoachRow, column: CoachBoardColumn): string {
+    const rate = numericValue(row, column.key);
+    if (rate === null) return '—';
+    const games = column.games ? numericValue(row, column.games) : null;
+    const share = formatCoachValue(rate, column.format);
+    const wl = winLossRecord(rate, games);
+    if (wl) return `${wl[0]}–${wl[1]} · ${share}`;
+    return games === null ? share : `${share} · ${formatCoachValue(games, 'int')} G`;
+}
+
+/** A board cell's text: a record column's record, else the value in the column's format. */
+export function formatCoachCell(row: CoachRow, column: CoachBoardColumn): string {
+    return column.record ? formatCoachRecord(row, column) : formatCoachValue(numericValue(row, column.key), column.format);
+}
+
 /** Sort by a column: nulls last, descending unless the column says lower is better. Stable. */
 export function sortCoachRows<T extends CoachRow>(rows: T[], column: CoachBoardColumn): T[] {
     const dir = column.lowerIsBetter ? 1 : -1;
@@ -335,6 +415,32 @@ export function splitByMinPlays<T extends CoachRow>(rows: T[], minPlays: number,
     const ok = (r: T) => (numericValue(r, 'plays') ?? 0) >= minPlays && (!minGames || (numericValue(r, minGames.key) ?? 0) >= minGames.min);
     for (const r of rows) (ok(r) ? qualified : partial).push(r);
     return { qualified, partial };
+}
+
+/**
+ * The fewest ranked coaches a current-season board with `previousSeasonEarly`
+ * shows before it falls back to the previous season. Ten is the smallest list
+ * that still reads as a leaderboard (a top ten) rather than a few names over a
+ * long unranked tail, and the rank shading is a ramp over the ranked rows, so
+ * under ten it paints two or three coaches as the extremes. It is a fixed
+ * count, not a share: about a third of the NFL's 32 coaches and under a tenth
+ * of FBS, so both boards return to their own season once a top ten exists,
+ * well before most coaches have reached the floors.
+ */
+export const COACH_EARLY_SEASON_MIN_RANKED = 10;
+
+/** The opt-out query value: `?season_view=current` renders the sparse current season. */
+export const COACH_SEASON_VIEW_CURRENT = 'current';
+
+/**
+ * How many of a season board's rows get a rank under `sortKey`: the plays
+ * floor and the sorted column's games floor, exactly as the table splits them.
+ */
+export function coachRankedCount(rows: CoachRow[], board: CoachBoard, sortKey: string, league: League): number {
+    const column = coachBoardColumns(board, league).find((c) => c.key === sortKey);
+    if (!column) return 0;
+    const floor = coachGamesFloor(board, column, false);
+    return splitByMinPlays(rows, COACH_MIN_PLAYS.season, floor && { key: floor.key, min: floor.min }).qualified.length;
 }
 
 /** "2019-2024 (6)" for a career row; a single season is just the year. */

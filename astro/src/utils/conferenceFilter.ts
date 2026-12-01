@@ -141,3 +141,22 @@ export function mergeBoard<T>(lists: readonly T[][], keep: (row: T) => boolean, 
 export function filterSearch(conference?: string | null, tier?: string | null): string {
     return (conference ? `&conference=${encodeURIComponent(conference)}` : '') + (tier ? `&tier=${encodeURIComponent(tier)}` : '');
 }
+
+/**
+ * The dropdowns' one filter select (All FBS, then Power / Group, then each conference), so a
+ * conference and a tier can never both be picked: its option value for a filter is '' (All FBS),
+ * `tier:<p4|g6>` or `conference:<slug>`. A conference wins, as in parseBoardFilter.
+ */
+export function filterChoice(conference?: string | null, tier?: string | null): string {
+    if (conference) return `conference:${conference}`;
+    return tier ? `tier:${tier}` : '';
+}
+
+/** A filter select value back to the query parameters filterSearch writes: one of the two, never both. */
+export function filterChoiceSearch(choice: string): string {
+    const at = choice.indexOf(':');
+    const [kind, value] = at < 0 ? ['', ''] : [choice.slice(0, at), choice.slice(at + 1)];
+    if (kind === 'conference') return filterSearch(value, '');
+    if (kind === 'tier') return filterSearch('', value);
+    return '';
+}
