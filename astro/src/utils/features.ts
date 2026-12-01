@@ -482,6 +482,12 @@ export const FLAGS: Record<string, FeatureState> = {
     // it. Off: neither parameter is read, and the boards and their reads are today's (the page cache keeps `tier`
     // in its key either way: utils/cacheKey.ts is one list for every route).
     'leaderboard-conference-filter': 'on',
+    // TFD-5g: five consistency columns on the CFB season player boards (/year/N/players/<category>): Game σ, Floor,
+    // Ceiling, Boom % and Bust % of a player's per-game EPA/play, read as published (cfbfastR-cfb-data #135;
+    // utils/constants.ts SDV_PLAYER_CONSISTENCY_METRICS), in the metric dropdown too, with glossary entries that the
+    // prerendered /glossary/ shows only once this is 'on' (resources/glossary.ts). The NFL and all-time boards never
+    // get them. Off: the boards, their reads and /glossary/ are today's.
+    'leaderboard-consistency': 'preview',
     // The team profile as a history hub (/team/<id> and the /nfl twin): Best Seasons, Head Coaches and,
     // CFB only, Conference History tables under Seasons. Only this path reads the team's
     // coach_tendencies rows; the other two pivot the team_summaries rows the page already reads.

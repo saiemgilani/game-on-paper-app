@@ -3,7 +3,7 @@ import { roundNumber, cleanField, retrieveValue, generateColorRampValue, isTeamF
 import { espnLogoLeague, leaguePath } from '../../utils/league';
 import { retrievePlayerSummaries, type SDVPlayerSummary, SummaryType }  from '../../resources/sdv';
 import { playerBoardSort } from '../../utils/players';
-import { allTimeMetrics, SDV_PLAYER_METRIC_CATEGORIES, SDV_PLAYER_METRIC_FORMATTING_VALUES, SDV_PLAYER_PERCENT_COLUMNS, SESSION_FAVORITES_DEFAULT } from '../../utils/constants';
+import { allTimeMetrics, playerMetricsFor, SDV_PLAYER_CONSISTENCY_METRICS, SDV_PLAYER_METRIC_FORMATTING_VALUES, SDV_PLAYER_PERCENT_COLUMNS, SESSION_FAVORITES_DEFAULT } from '../../utils/constants';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import { isFeatureEnabled } from '../../utils/features';
 import { metricHelpButton, metricHelpPopovers } from '../../utils/metricHelp';
@@ -16,7 +16,9 @@ type Props = { category: string; metric: string } & (
     /** a season board; a stamped page reads its rows itself (pinned to its stamp) and passes them */
     | { allTime?: false; season: number; rows?: SDVPlayerSummary[];
         /** a filtered board's conference or Power / Group label (ACC-2026-0092): its rows are the filter's, and Rk stays the FBS rank */
-        filterName?: string }
+        filterName?: string
+        /** TFD-5g ('leaderboard-consistency', set by the page): the consistency columns join */
+        consistency?: boolean }
     /** the all-time board (S17): always passes its rows, which span seasons, so Rk is the position,
      *  a Season column joins, and links open each row's own season */
     | { allTime: true; season?: undefined; rows: SDVPlayerSummary[] }
@@ -27,10 +29,11 @@ const { category, metric } = props;
 const allTime = props.allTime === true;
 const season = props.season;
 const filterName = props.allTime ? undefined : props.filterName;
-const { sortBy, ranked: isMetricRanked } = playerBoardSort(category, metric);
+const consistency = props.allTime ? false : props.consistency === true;
+const { sortBy, ranked: isMetricRanked, filters: qualifiers } = playerBoardSort(category, metric, consistency);
 
 let content: SDVPlayerSummary[] = props.allTime ? props.rows
-    : props.rows ?? await retrievePlayerSummaries(props.season, category as SummaryType, null, sortBy, isMetricRanked, 150, props.season, Astro.locals.league);
+    : props.rows ?? await retrievePlayerSummaries(props.season, category as SummaryType, null, sortBy, isMetricRanked, 150, props.season, Astro.locals.league, undefined, qualifiers);
 content = content.filter((p: any) => {
     const nonNullValue = retrieveValue(p, metric) != null && retrieveValue(p, metric) != "NA"
     const nonNullRank = retrieveValue(p, `${metric}_rank`) != null && retrieveValue(p, `${metric}_rank`) != "NA"
@@ -49,7 +52,7 @@ content = content.toSorted((a, b) => {
 const allTimeRk = allTime ? allTimeRanks(content.map((p) => parseFloat(retrieveValue(p, metric)))) : [];
 
 // the all-time board drops what its league hides (NFL Catch %); the season boards show every column
-const columns = allTime ? allTimeMetrics(category, Astro.locals.league) : SDV_PLAYER_METRIC_CATEGORIES[category];
+const columns = allTime ? allTimeMetrics(category, Astro.locals.league) : playerMetricsFor(category, consistency);
 // the glossary is the college one (FBS-only copy, links to the cfb boards), so the NFL twin gets no help yet
 const help = isFeatureEnabled('metric-help', Astro.locals) && Astro.locals.league !== 'nfl';
 
@@ -62,6 +65,11 @@ const PHONE_ONLY = "d-md-none";
 const DESKTOP_ONLY = "d-none d-md-table-cell";
 
 function generateMetricCell(player: any, c: string, m: string, visibility = ""): string {
+    // a consistency column is null under 3 games (early in a season, every row): blank, as its glossary entry says.
+    // ponytail: scoped to those keys so the existing columns' cells stay byte for byte today's
+    if (Object.hasOwn(SDV_PLAYER_CONSISTENCY_METRICS, m) && retrieveValue(player, m) == null) {
+        return `<td class="text-center${visibility ? ` ${visibility}` : ""}" colspan="1"></td>`;
+    }
     const [multiplier, power10, fixed] = SDV_PLAYER_METRIC_FORMATTING_VALUES[c][m] || [1, 2, 2];
     const value = parseFloat(retrieveValue(player, m)) * multiplier;
     const valString = roundNumber(value, power10, fixed) + ((SDV_PLAYER_PERCENT_COLUMNS.includes(m)) ? "%" : "")

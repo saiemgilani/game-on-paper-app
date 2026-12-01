@@ -9,7 +9,8 @@ import { termSlugs } from './seo';
 export interface MetricHelp { slug: string; term: string; definition: string; href: string }
 
 // resolved over the whole glossary exactly as pages/glossary.astro resolves its ids, so the anchor lands
-const TERMS = [...generateGlossaryItems().values()].flat();
+// flagged entries included: a flagged column (and so its help) renders only where its flag is on
+const TERMS = [...generateGlossaryItems(true).values()].flat();
 const SLUGS = termSlugs(TERMS);
 
 export function metricHelp(key: string): MetricHelp | null {
