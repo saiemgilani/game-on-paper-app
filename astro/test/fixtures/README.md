@@ -2118,3 +2118,18 @@ Real rows for the `cfb-defense-vs-position` board's render test (TFD-2g), from t
 row with exactly the board's read (`division=fbs`, `select=team_id,pos_team,conference,position_group,`
 `epa_per_play_allowed,success_rate_allowed,rush_yards_per_carry_allowed,yards_per_target_allowed` plus each one's
 `_pct`, `limit=1000`). One row per defense and position group faced: 544 rows (136 defenses) in 2025, 552 (138) in 2026.
+
+## `class-filter-boards.json.gz`
+Real rows for the class filter's tests (ACC-2026-0118), from the Data API on 2026-12-01, nothing edited.
+`mbbRosters2027` / `mbbRosters2026`: every `mbb/rosters` row of West Virginia (277) and Missouri (142) in that season
+(`select=athlete_id,full_name,team_id,experience_years,experience_display_value`; `athlete_id` and `experience_years`
+are text, as served). `mbbPoe2027`: their `mbb/shot_quality_season?level=player&attempts__gte=40` rows (full rows;
+`person_id` is a number), Miles Sadler and Jason Crowe Jr. among them. `mbbImpact2026`: their `mbb/ncaa_rapm`
+`estimand=league&off_poss__gte=100` rows (stats.ncaa.org `player_id`). `mbbCrosswalk2026`: the 2026
+`mbb/ncaa_player_crosswalk` rows whose `espn_athlete_id` is on those two rosters. `cfbRosters2026`: every `cfb/rosters`
+row of Alabama (333), Oregon (2483), Ohio State (194) and Vanderbilt (238) in 2026
+(`select=athlete_id,first_name,last_name,team_id,experience_years,experience_abbreviation,experience_display_value`;
+`experience_years` a double). `cfbPassing2026`: those teams' full `cfb/passing` 2026 rows (freshmen Luke Fahey and Jared
+Curtis among them). **Used by:** `test/classFilter.test.ts` and `test/classFilter.byteIdentity.test.ts`, whose flag-off
+snapshots (`test/__class_filter_byte_identity__/`) were written from these rows by main's code at 4c1a33411, before the
+flag existed. **To regenerate:** the reads above with `limit=50000`, gzipped JSON keyed as named here.

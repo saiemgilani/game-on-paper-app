@@ -12,7 +12,9 @@
     // `weekly` (TFD-1, the 'weekly-leaders' flag, college only; its Week select is WeekSelect.svelte): { week, metrics },
     // a week board's week and its { key: { title } } metrics, which replace the season metrics in the Metric select.
     // `consistency` (TFD-5g, the 'leaderboard-consistency' flag, read by the page) adds the season boards' consistency metrics.
-    const { season, category, metric, league = 'cfb', allTime = false, filter = null, weekly = null, consistency = false } = $props()
+    // `classSearch` (ACC-2026-0118, the 'leaderboard-class-filter' flag; the page renders the Class select itself): the
+    // season board's `&class=<fr|so|jr|sr>`, kept across a season, category, metric or filter change.
+    const { season, category, metric, league = 'cfb', allTime = false, filter = null, weekly = null, consistency = false, classSearch = '' } = $props()
     const seasons = LEAGUES[league].seasons;
     const ALL_TIME = 'all-time';
     // the filter select's value: '' (All FBS), tier:p4 / tier:g6 or conference:<slug>
@@ -23,7 +25,7 @@
     const weekSearch = (s) => (weekly?.week && s == season ? `&week=${weekly.week}` : '');
 
     function onChangeFilter(e) {
-        window.location = leaguePath(league, `/year/${season}/players/${category}?sort=${metric}${filterChoiceSearch(e.target.value)}${weekSearch(season)}`);
+        window.location = leaguePath(league, `/year/${season}/players/${category}?sort=${metric}${filterChoiceSearch(e.target.value)}${classSearch}${weekSearch(season)}`);
     }
 
     function onChangeSeason(e) {
@@ -41,7 +43,7 @@
     function onChangeValue(s, c, m) {
 		// the all-time board has no filter, so it drops one; a season board keeps it
 		const keep = filter ? filterSearch(filter.conference, filter.tier) : '';
-		window.location = leaguePath(league, (s === ALL_TIME || s === null) ? `/all-time/players/${c}?sort=${m}` : `/year/${s}/players/${c}?sort=${m}${keep}${weekSearch(s)}`);
+		window.location = leaguePath(league, (s === ALL_TIME || s === null) ? `/all-time/players/${c}?sort=${m}` : `/year/${s}/players/${c}?sort=${m}${keep}${classSearch}${weekSearch(s)}`);
     }
 
 </script>
