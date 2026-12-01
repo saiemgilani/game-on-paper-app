@@ -2,7 +2,8 @@
  * TFD-2g: with 'cfb-defense-vs-position' off (the public viewer while it is 'preview'), the pages the flag touches
  * render byte for byte what they did before it existed. The snapshots under
  * __snapshots__/defense-vs-position-flag-off/ were cut by THIS file run on the tree before the flag (PR #550's head,
- * 79744b7f4, every preview flag off), and this tree must reproduce them exactly. Only the random astro-island uid and
+ * 79744b7f4, every preview flag off; origin/main 997c03a0f's src reproduces them unchanged), and this tree must
+ * reproduce them exactly. Only the random astro-island uid and
  * the checkout's own path are normalised. A later, intentional change to one of these pages refreshes them with
  * `vitest -u`.
  */
