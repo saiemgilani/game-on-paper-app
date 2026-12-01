@@ -1,9 +1,10 @@
 // An in-memory Workers KV for tests that write: honours expirationTtl against
-// Date.now(), so vi.setSystemTime can expire a key. `memEnv` stands in for the
+// Date.now(), so vi.setSystemTime can expire a key, and keeps put()'s metadata for list()
+// and getWithMetadata(). `memEnv` stands in for the
 // `cloudflare:workers` env: SESSION is this KV, every *_CACHE binding the stub's
 // always-miss KV, PRO_BUCKET an empty in-memory R2 (memR2), anything else undefined.
 export function memKV() {
-    const m = new Map<string, { v: string; exp?: number }>();
+    const m = new Map<string, { v: string; exp?: number; meta?: unknown }>();
     const live = (k: string) => {
         const e = m.get(k);
         return e && (e.exp === undefined || e.exp > Date.now()) ? e : null;
@@ -14,14 +15,15 @@ export function memKV() {
             const e = live(k);
             return e ? (type === 'json' ? JSON.parse(e.v) : e.v) : null;
         },
-        async put(k: string, v: string, o?: { expirationTtl?: number }) {
-            m.set(k, { v, exp: o?.expirationTtl ? Date.now() + o.expirationTtl * 1000 : undefined });
+        async put(k: string, v: string, o?: { expirationTtl?: number; metadata?: unknown }) {
+            m.set(k, { v, exp: o?.expirationTtl ? Date.now() + o.expirationTtl * 1000 : undefined, meta: o?.metadata });
         },
         async delete(k: string) { m.delete(k); },
         async list({ prefix = '' }: { prefix?: string; cursor?: string } = {}) {
-            return { keys: [...m.keys()].filter((k) => k.startsWith(prefix) && live(k)).map((name) => ({ name })), list_complete: true };
+            // metadata round-trips through JSON, as the real binding stores it
+            return { keys: [...m.keys()].filter((k) => k.startsWith(prefix) && live(k)).map((name) => ({ name, ...(m.get(name)!.meta !== undefined ? { metadata: JSON.parse(JSON.stringify(m.get(name)!.meta)) } : {}) })), list_complete: true };
         },
-        async getWithMetadata(k: string) { return { value: await this.get(k), metadata: null }; },
+        async getWithMetadata(k: string) { return { value: await this.get(k), metadata: live(k)?.meta ?? null }; },
     };
 }
 
