@@ -168,7 +168,7 @@ describe('scoreboard full names: equal-height cards, buttons on one line', () =>
         const all = cards(html);
         expect(all).toHaveLength(3);
         for (const card of all) {
-            expect(card).toMatch(/^<div class="col-xl-3 col-lg-6 d-flex flex-column"(?: data-team-ids="[\d,]+")?>/);
+            expect(card).toMatch(/^<div class="col-xl-3 col-lg-6 d-flex flex-column">/);
             expect(card).toMatch(/<div class="row border rounded m-2 mb-4 [^"]*\bflex-grow-1\b[^"]*"/);
             expect(card).toMatch(/<div class="col p-3 position-relative d-flex flex-column">/);
             expect(card).toMatch(/class="d-flex justify-content-between game-thumb-actions mt-auto"$/);

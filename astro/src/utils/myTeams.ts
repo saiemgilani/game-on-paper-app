@@ -2,6 +2,11 @@
  * 'gop-plus': the browser half of "My teams" (components/schedule/MyTeamsFilter.astro). Runs client-side only:
  * no server import, so the scoreboard's HTML stays the same for every viewer. The list is localStorage first;
  * a browser that opened /plus signed in (`gop:plus`) also syncs with /plus/api/teams.
+ *
+ * The server renders only the bar. Which teams play in which game is read from the page: every card and phone row
+ * already carries each team's logo with a `team-logo-<id>` class (the dark-mode logo swap keys on it), so the
+ * scoreboard adds nothing per game or per team. The dialog and its styles are built here, and its team list (logo
+ * and abbreviation, as the cards show them) the first time it opens.
  */
 
 export const PLUS_HINT_KEY = 'gop:plus';
@@ -37,6 +42,61 @@ function write(store: Store | null, key: string, value: string | null) {
 }
 
 /**
+ * A game on the page: a desktop card's grid column (GameThumb, `.col-xl-3`) or a phone row (GameCompactRow,
+ * `a.game-banner`). Both hold one logo per team, `img.team-logo-<id>` (TeamRow / GameCompactRow).
+ */
+// leans on GameThumb's `.col-xl-3` grid class; test/myTeams.render.test.ts pins it against the real scoreboard render
+const GAME = '.game-banner, .col-xl-3';
+const LOGO = 'img[class*="team-logo-"]';
+const logoId = (img: Element) => /(?:^|\s)team-logo-(\S+)/.exec(img.getAttribute('class') ?? '')?.[1] ?? '';
+
+/** Every game on the page (in `scope`) with the ids of its teams, read from their logos. */
+export function gamesOnPage(scope: ParentNode): Map<HTMLElement, string[]> {
+    const games = new Map<HTMLElement, string[]>();
+    scope.querySelectorAll<HTMLImageElement>(LOGO).forEach((img) => {
+        const game = img.closest<HTMLElement>(GAME);
+        if (!game) return;
+        const ids = games.get(game) ?? [];
+        ids.push(logoId(img));
+        games.set(game, ids);
+    });
+    return games;
+}
+
+/**
+ * The abbreviation beside a logo as the page shows it on a phone: a phone row's `.gb-abbr`, or a card's name
+ * (`.h4`; with full names, its `.d-md-none` abbreviation). The rank, the possession dot and its screen-reader text,
+ * and the md+ location are not part of it.
+ */
+function abbrBeside(img: Element): string {
+    const name = img.closest('.gb-side')?.querySelector('.gb-abbr') ?? img.nextElementSibling?.querySelector('.h4');
+    if (!name) return '';
+    const copy = name.cloneNode(true) as Element;
+    // `.ms-1` is generic (any spacer inside the name goes too); inside a card's `.h4` it is only TeamRow's possession dot
+    copy.querySelectorAll('.gb-rank, .gb-ball, .d-md-inline, .ms-1').forEach((n) => n.remove());
+    return (copy.textContent ?? '').replace(/\s+/g, ' ').trim();
+}
+
+export interface PageTeam { id: string; abbr: string; logo: string }
+
+/**
+ * One entry per real team on the page, sorted by abbreviation: the dialog's list. A TBD placeholder (id 0, or an
+ * abbreviation of TBD) is left out, as the server's check for the bar leaves it out. The logo is the page's own
+ * `src`, already in the browser's cache, and keeps its `team-logo-<id>` class for the dark-mode swap.
+ */
+export function teamsOnPage(scope: ParentNode): PageTeam[] {
+    const teams = new Map<string, PageTeam>();
+    scope.querySelectorAll<HTMLImageElement>(LOGO).forEach((img) => {
+        const id = logoId(img);
+        if (teams.has(id) || !/^\d{1,8}$/.test(id) || id === '0' || !img.closest(GAME)) return;
+        const abbr = abbrBeside(img);
+        if (!abbr || abbr === 'TBD') return;
+        teams.set(id, { id, abbr, logo: img.getAttribute('src') ?? '' });
+    });
+    return [...teams.values()].sort((a, b) => a.abbr.localeCompare(b.abbr));
+}
+
+/**
  * `hidden` plus an inline `display: none !important`: a card's column can carry Bootstrap's `.d-flex` (display:flex
  * !important, the full-names layout), which beats the `hidden` attribute; an inline important declaration beats both.
  */
@@ -46,47 +106,83 @@ function hide(el: HTMLElement, off: boolean) {
     else el.style.removeProperty('display');
 }
 
-/** Show or hide every `[data-team-ids]` element (and the phone list's empty kickoff headers); returns how many show. */
-export function applyMyTeams(doc: Document, mine: ReadonlySet<string>, filtering: boolean): number {
+/** Show or hide every game (and the phone list's empty kickoff headers); returns how many show. */
+export function applyMyTeams(doc: Document, mine: ReadonlySet<string>, filtering: boolean, games = gamesOnPage(doc)): number {
     let shown = 0;
-    doc.querySelectorAll<HTMLElement>('[data-team-ids]').forEach((el) => {
-        const keep = !filtering || (el.dataset.teamIds ?? '').split(',').some((id) => mine.has(id));
+    games.forEach((ids, el) => {
+        const keep = !filtering || ids.some((id) => mine.has(id));
         hide(el, !keep);
         if (keep) shown++;
     });
     doc.querySelectorAll<HTMLElement>('.gb-slot').forEach((h) => {
         let any = false;
         for (let n = h.nextElementSibling; n && !n.classList.contains('gb-slot'); n = n.nextElementSibling) {
-            if (n.hasAttribute('data-team-ids') && !(n as HTMLElement).hidden) { any = true; break; }
+            if (games.has(n as HTMLElement) && !(n as HTMLElement).hidden) { any = true; break; }
         }
         hide(h, filtering && !any);
     });
     return shown;
 }
 
-/** `id:abbr,id:abbr` (each part URI-encoded), the bar's `data-teams`, to [id, abbr] pairs; malformed parts are dropped. */
-export function parseTeamList(raw: string | undefined): [string, string][] {
-    const out: [string, string][] = [];
-    for (const part of (raw ?? '').split(',')) {
-        const i = part.indexOf(':');
-        if (i < 1) continue;
-        try {
-            const id = decodeURIComponent(part.slice(0, i)), abbr = decodeURIComponent(part.slice(i + 1));
-            if (/^\d{1,8}$/.test(id)) out.push([id, abbr]);
-        } catch { /* a malformed escape: skip that team */ }
-    }
-    return out;
+/** The dialog's styles, injected once with it rather than shipped in every scoreboard's HTML. */
+const SHEET_CSS = `#my-teams-sheet { border: 0; background: transparent; color: inherit; width: min(36rem, 100% - 2rem); max-height: calc(100% - 2rem); }
+#my-teams-sheet .modal-content { overflow-y: auto; max-height: calc(100dvh - 2rem); }
+#my-teams-sheet .my-teams-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: .5rem; }
+@media (max-width: 575.98px) {
+    #my-teams-sheet .btn, #my-teams-sheet .my-teams-grid label { min-height: 44px; }
+    #my-teams-sheet .btn-close { min-width: 44px; min-height: 44px; }
+}`;
+
+/** An element from fixed attributes and children; text goes in as text nodes, never parsed as markup. */
+function el(doc: Document, tag: string, attrs: Record<string, string>, ...children: (Node | string)[]): HTMLElement {
+    const e = doc.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+    // `as any`: the Workers types' Element.append (HTMLRewriter's) shadows the DOM one under astro check
+    (e as any).append(...children);
+    return e;
+}
+
+/** The sheet's fixed contents: the team list goes in later (buildTeamGrid). */
+function sheetForm(doc: Document): HTMLElement {
+    const submit = (cls: string, value: string, text: string, attrs: Record<string, string> = {}) =>
+        el(doc, 'button', { type: 'submit', class: cls, value, ...attrs }, text);
+    return el(doc, 'form', { class: 'modal-content', method: 'dialog' },
+        el(doc, 'div', { class: 'modal-header' },
+            el(doc, 'h2', { class: 'modal-title fs-5', id: 'my-teams-title' }, 'My teams'),
+            submit('btn-close', 'cancel', '', { 'aria-label': 'Close' })),
+        el(doc, 'div', { class: 'modal-body' },
+            el(doc, 'p', { class: 'text-small text-muted' }, 'Star the teams to follow. Teams not playing on this page stay starred.'),
+            el(doc, 'div', { class: 'my-teams-grid', 'data-my-teams-grid': '' })),
+        el(doc, 'div', { class: 'modal-footer' },
+            submit('btn btn-sm btn-outline-secondary', 'cancel', 'Cancel'),
+            submit('btn btn-sm btn-outline-primary', 'save', 'Save')));
 }
 
 /**
- * The dialog's checkboxes, built the first time it opens from the bar's `data-teams`, so the scoreboard's HTML and
- * DOM carry one attribute instead of a label per team. Text goes in through textContent, never markup.
+ * The team-picker <dialog>, built after the bar with its styles (once; an existing one is reused). Null in a
+ * browser without <dialog> support, and then nothing (sheet or style) is added to the page.
  */
-export function buildTeamGrid(doc: Document, root: HTMLElement, sheet: HTMLElement): void {
+export function mountSheet(doc: Document, root: HTMLElement): HTMLDialogElement | null {
+    const existing = doc.getElementById('my-teams-sheet') as HTMLDialogElement | null;
+    if (existing) return existing;
+    const sheet = doc.createElement('dialog');
+    if (typeof sheet.showModal !== 'function') return null;
+    sheet.id = 'my-teams-sheet';
+    sheet.className = 'p-0';
+    sheet.setAttribute('aria-labelledby', 'my-teams-title');
+    (sheet as any).append(sheetForm(doc));
+    const style = doc.createElement('style');
+    style.textContent = SHEET_CSS;
+    doc.head.appendChild(style);
+    root.insertAdjacentElement('afterend', sheet);
+    return sheet;
+}
+
+/** The dialog's checkboxes, built the first time it opens from the teams on the page. Text goes in through textContent. */
+export function buildTeamGrid(doc: Document, sheet: HTMLElement, teams: readonly PageTeam[]): void {
     const grid = sheet.querySelector<HTMLElement>('[data-my-teams-grid]');
     if (!grid || grid.childElementCount) return;
-    const logoLeague = root.dataset.logoLeague ?? 'ncaa';
-    for (const [id, abbr] of parseTeamList(root.dataset.teams)) {
+    for (const { id, abbr, logo } of teams) {
         const label = doc.createElement('label');
         label.className = 'd-flex align-items-center gap-2';
         const box = doc.createElement('input');
@@ -100,7 +196,7 @@ export function buildTeamGrid(doc: Document, root: HTMLElement, sheet: HTMLEleme
         img.height = 20;
         img.alt = '';
         img.loading = 'lazy';
-        img.src = `https://a.espncdn.com/i/teamlogos/${logoLeague}/500/${id}.png`;
+        img.src = logo;
         const name = doc.createElement('span');
         name.textContent = abbr;
         // `as any`: the Workers types' Element.append (HTMLRewriter's) shadows the DOM one under astro check
@@ -120,9 +216,13 @@ async function stateOf(res: Response): Promise<{ teams: Record<string, unknown>;
 
 export function initMyTeams(doc: Document, getStore: () => Store | null, fetchFn: Fetch): void {
     const root = doc.getElementById('my-teams');
-    const sheet = doc.getElementById('my-teams-sheet') as HTMLDialogElement | null;
     const league = root?.dataset.league;
-    if (!root || !league) return;
+    // once per bar: a second call (the script evaluated twice) must not add listeners, so a save is one write and one PUT
+    if (!root || !league || root.dataset.myTeamsInit) return;
+    root.dataset.myTeamsInit = '1';
+    // the page does not change under the script (a live scoreboard reloads itself), so its games are read once
+    const games = gamesOnPage(doc);
+    let teams: PageTeam[] | null = null;
     const store = safeStore(getStore);
     let mine = new Set(readList(store, league));
     let view: 'all' | 'mine' = (() => { try { return store?.getItem(viewKey(league)) === 'mine' ? 'mine' : 'all'; } catch { return 'all'; } })();
@@ -132,7 +232,7 @@ export function initMyTeams(doc: Document, getStore: () => Store | null, fetchFn
 
     const render = () => {
         const filtering = view === 'mine' && mine.size > 0;
-        const shown = applyMyTeams(doc, mine, filtering);
+        const shown = applyMyTeams(doc, mine, filtering, games);
         root.querySelectorAll<HTMLButtonElement>('[data-my-teams-view]').forEach((b) => {
             const on = b.dataset.myTeamsView === view;
             b.classList.toggle('active', on);
@@ -203,9 +303,11 @@ export function initMyTeams(doc: Document, getStore: () => Store | null, fetchFn
     }));
 
     const edit = root.querySelector<HTMLButtonElement>('[data-my-teams-edit]');
-    if (sheet && typeof sheet.showModal === 'function') {
+    const sheet = mountSheet(doc, root);
+    if (sheet) {
+        edit?.setAttribute('aria-controls', sheet.id);
         edit?.addEventListener('click', () => {
-            buildTeamGrid(doc, root, sheet);
+            buildTeamGrid(doc, sheet, teams ??= teamsOnPage(doc));
             sheet.querySelectorAll<HTMLInputElement>('[data-my-team]').forEach((c) => { c.checked = mine.has(c.value); });
             // a dismissal (Escape) keeps the last returnValue, so a reopen after a Save would save again on Escape
             sheet.returnValue = '';
@@ -225,7 +327,7 @@ export function initMyTeams(doc: Document, getStore: () => Store | null, fetchFn
             void push();
         });
     } else {
-        edit?.remove();  // no <dialog>: no button that does nothing
+        edit?.remove();  // no <dialog> support (mountSheet added no sheet and no style): no button that does nothing
     }
 
     root.style.visibility = '';
