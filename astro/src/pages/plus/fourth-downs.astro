@@ -97,7 +97,8 @@ const selects: [string, string, Record<string, string>, string | undefined][] = 
             <button class="btn btn-sm btn-outline-secondary" type="submit">Search</button>
         </form>
 
-        {!team && <p>Pick a team and a season.</p>}
+        {teams.length === 0 && <p class="text-danger">The team list for that season could not be loaded. Try again in a minute.</p>}
+        {teams.length > 0 && !team && <p>Pick a team and a season.</p>}
         {failed && <p class="text-danger">The play-by-play for that season could not be loaded. Try again in a minute.</p>}
         {sum && (
             <p id="fourth-down-totals">

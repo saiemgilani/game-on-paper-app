@@ -5,7 +5,7 @@
  * browser that opened /plus signed in.
  */
 import { beforeEach, describe, expect, test } from 'vitest';
-import { applyMyTeams, cleanIds, initMyTeams, listKey, PLUS_HINT_KEY, viewKey } from '../src/utils/myTeams';
+import { applyMyTeams, cleanIds, initMyTeams, listKey, PLUS_HINT_KEY, SYNCED_KEY, viewKey } from '../src/utils/myTeams';
 
 const page = () => {
     document.body.innerHTML = `
@@ -77,5 +77,25 @@ describe('the Plus sync', () => {
         await flush(); await flush();
         expect(localStorage.getItem(PLUS_HINT_KEY)).toBeNull();
         expect(JSON.parse(localStorage.getItem(listKey('cfb'))!)).toEqual(['3']);
+    });
+
+    test('the minute auto-refresh does not re-read the account; a save still reaches it', async () => {
+        localStorage.setItem(PLUS_HINT_KEY, '1');
+        localStorage.setItem(SYNCED_KEY, String(Date.now()));
+        const calls: string[] = [];
+        document.body.insertAdjacentHTML('beforeend', `<dialog id="my-teams-sheet"><input type="checkbox" value="1" data-my-team></dialog>`);
+        const sheet = document.getElementById('my-teams-sheet') as HTMLDialogElement;
+        (sheet as any).showModal = () => {};
+        initMyTeams(document, () => localStorage, async (_u, init) => {
+            calls.push(init?.method ?? 'GET');
+            return Response.json({ ok: true, teams: { cfb: ['1'], nfl: ['12'] } });
+        });
+        await flush();
+        expect(calls).toEqual([]);  // synced a moment ago: no read
+        (sheet.querySelector('[data-my-team]') as HTMLInputElement).checked = true;
+        sheet.returnValue = 'save';
+        sheet.dispatchEvent(new Event('close'));
+        await flush(); await flush(); await flush();
+        expect(calls).toEqual(['GET', 'PUT']);  // the save reads the account first, then writes it
     });
 });

@@ -9,6 +9,9 @@ export const listKey = (league: string) => `gop:myteams:${league}`;
 export const viewKey = (league: string) => `gop:myteams:view:${league}`;
 const TEAMS_API = '/plus/api/teams';
 const MAX = 40;
+/** When this browser last read the account's list; reads are at most every SYNC_EVERY_MS. */
+export const SYNCED_KEY = 'gop:myteams:synced';
+export const SYNC_EVERY_MS = 5 * 60_000;
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
@@ -80,9 +83,21 @@ export function initMyTeams(doc: Document, getStore: () => Store | null, fetchFn
         }
     };
 
+    const hinted = () => { try { return store?.getItem(PLUS_HINT_KEY) === '1'; } catch { return false; } };
+    /** GET the account's lists into `remote`; false when signed out (the hint goes) or unreachable. */
+    const fetchRemote = async (): Promise<boolean> => {
+        const res = await fetchFn(TEAMS_API, { credentials: 'same-origin' });
+        if (res.status === 401) { remote = null; write(store, PLUS_HINT_KEY, null); return false; }
+        if (!res.ok) return false;
+        remote = (await teamsOf(res)) ?? {};
+        write(store, SYNCED_KEY, String(Date.now()));
+        return true;
+    };
+
     const push = async () => {
-        if (!remote) return;
+        if (!hinted()) return;
         try {
+            if (!remote && !(await fetchRemote())) return;
             const res = await fetchFn(TEAMS_API, {
                 method: 'PUT', credentials: 'same-origin',
                 headers: { 'Content-Type': 'application/json' },
@@ -94,13 +109,14 @@ export function initMyTeams(doc: Document, getStore: () => Store | null, fetchFn
     };
 
     const sync = async () => {
-        try { if (store?.getItem(PLUS_HINT_KEY) !== '1') return; } catch { return; }
+        if (!hinted()) return;
+        // the scoreboard reloads itself every minute during live games: read the account at most every few minutes
+        let last = 0;
+        try { last = Number(store?.getItem(SYNCED_KEY) ?? 0); } catch { /* no storage: no hint either */ }
+        if (Date.now() - last < SYNC_EVERY_MS) return;
         try {
-            const res = await fetchFn(TEAMS_API, { credentials: 'same-origin' });
-            if (res.status === 401) { write(store, PLUS_HINT_KEY, null); return; }
-            if (!res.ok) return;
-            remote = (await teamsOf(res)) ?? {};
-            const saved = cleanIds(remote[league]);
+            if (!(await fetchRemote())) return;
+            const saved = cleanIds(remote![league]);
             if (saved.length) {
                 // the account's list wins once it has one, so a removal on another device sticks
                 mine = new Set(saved);

@@ -28,7 +28,7 @@ const FOURTH_DOWN_FIXTURE = vi.hoisted(() => [
 const PAYLOAD = gunzipSync(readFileSync(new URL('./fixtures/game-401729745.json.gz', import.meta.url))).toString();
 vi.mock('../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../src/resources/sdv')>()),
-    retrieveTeamTendencies: async () => [{ pos_team_id: 2, pos_team: 'Auburn' }, { pos_team_id: 333, pos_team: 'Alabama' }],
+    retrieveTeamTendencies: async ({ season }: { season: number }) => (season === 2014 ? [] : [{ pos_team_id: 2, pos_team: 'Auburn' }, { pos_team_id: 333, pos_team: 'Alabama' }]),
     retrieveTeamFourthDowns: async (season: number, team: string) => (season === 2025 && team === '333' ? FOURTH_DOWN_FIXTURE : null),
 }));
 vi.mock('../src/utils/telemetry', async (orig) => ({
@@ -364,6 +364,8 @@ describe('pages', () => {
         const plus = { email: 'fan@example.com', ...plusRow() };
         const blank = await render('../src/pages/plus/fourth-downs.astro', '/plus/fourth-downs?season=2025', { preview: true, plus });
         expect(blank).toContain('Pick a team and a season.');
+        // an empty team list (a failed read) says so rather than offering an empty select
+        expect(await render('../src/pages/plus/fourth-downs.astro', '/plus/fourth-downs?season=2014', { preview: true, plus })).toContain('could not be loaded');
         expect(blank).toContain('>Alabama</option>');
         const html = await render('../src/pages/plus/fourth-downs.astro', '/plus/fourth-downs?season=2025&team=333', { preview: true, plus });
         expect(html).toContain('2 decisions: 1 agreed with the bot (50%), and the rest left 4.0 points of win probability on the field.');
