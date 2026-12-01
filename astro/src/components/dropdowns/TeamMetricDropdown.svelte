@@ -8,10 +8,12 @@
     // keeps every existing caller unchanged.
     // `filter` (ACC-2026-0092, the 'leaderboard-conference-filter' flag, college only) adds the
     // conference / Power / Group select: { conferences, conference, tier, tierLabels }.
-    const { season, category, metric, onChangeValue, league = 'cfb', filter = null } = $props()
+    // `flaggedCategories` (CFBE-1g): the preview-flagged categories this viewer has on (routes/leaderboards.ts
+    // flaggedTeamCategories); the page passes it only when non-empty, so a viewer without one gets today's props.
+    const { season, category, metric, onChangeValue, league = 'cfb', filter = null, flaggedCategories = [] } = $props()
     const seasons = LEAGUES[league].seasons;
     // the shared three plus this league's extras (rbsdm-style nfl categories)
-    const extraCategories = teamCategoriesFor(league).filter((c) => !['differential', 'offensive', 'defensive'].includes(c));
+    const extraCategories = teamCategoriesFor(league).filter((c) => !['differential', 'offensive', 'defensive'].includes(c)).concat(flaggedCategories);
 
     function onChangeSeason(e) {
         onChangeValueWrapper(e.target.value, category, metric)
