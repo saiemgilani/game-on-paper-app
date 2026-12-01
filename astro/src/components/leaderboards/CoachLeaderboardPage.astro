@@ -2,7 +2,7 @@
 import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
 import { retrieveCoachCareers, retrieveCoachTendencies, retrieveTeamSummaries } from "../../resources/sdv";
 import { METRIC_YEAR } from "../../utils/constants";
-import { COACH_BOARDS, COACH_MIN_PLAYS, coachBoardColumns, coachBoardSlugs, coachSourceColumns, numericValue, teamsWithoutCoach, withDerivedColumns, type CoachRow } from "../../utils/coaches";
+import { COACH_BOARDS, COACH_MIN_PLAYS, coachBoardColumns, coachBoardSlugs, coachColumnSources, coachGamesFloor, numericValue, resolveCoachSort, teamsWithoutCoach, withDerivedColumns, type CoachRow } from "../../utils/coaches";
 import { LEAGUES, leaguePath } from "../../utils/league";
 import { cleanField } from "../../utils/misc";
 import { COACH_BOARD_COPY, datasetJsonLd } from "../../utils/seo";
@@ -33,7 +33,7 @@ const description = copy.description(seasonOrNull, league);
 const seasons = cfg.seasons.filter((y) => y <= METRIC_YEAR).toSorted((a, b) => b - a);
 
 // the page fetches so the Dataset's coverage can come from the rows themselves
-const columnKeys = [...new Set(coachBoardColumns(def, league).flatMap((c) => coachSourceColumns(c.key)))];
+const columnKeys = [...new Set(coachBoardColumns(def, league).flatMap(coachColumnSources))];
 const fetched: CoachRow[] = careers
     ? await retrieveCoachCareers({ league, columns: columnKeys })
     : await retrieveCoachTendencies({ season, league, columns: columnKeys });
@@ -80,7 +80,11 @@ const breadcrumbs: PageBreadcrumb[] = careers
         { title: "Head Coaches", url: boardBase, active: false },
         { title: def.title, url: pageUrl, active: true },
     ];
-const minGamesText = (n: number) => (n === 1 ? 'no game' : `fewer than ${n} games`);
+// the games floor of the column the board is sorted by, stated by name ("fewer than 15 one-score games")
+const sortColumn = coachBoardColumns(def, league).find((c) => c.key === resolveCoachSort(board, metric, league));
+const floor = sortColumn && coachGamesFloor(def, sortColumn, careers);
+const minGamesText = (n: number, label: string) => (n === 1 ? `no ${label}` : `fewer than ${n} ${label}`);
+const hasRecords = def.columns.some((c) => c.record);
 const subtitle = careers ? `Head coach ${def.title.toLowerCase()} across every season` : `Head coach ${def.title.toLowerCase()} during the ${season} season`;
 ---
 
@@ -94,7 +98,8 @@ const subtitle = careers ? `Head coach ${def.title.toLowerCase()} across every s
                     {careers
                         ? <Fragment>Coaches with fewer than {COACH_MIN_PLAYS.careers} plays are listed below the divider without a rank.</Fragment>
                         : <Fragment>Coaches with fewer than {COACH_MIN_PLAYS.season} plays are listed below the divider without a rank.</Fragment>}
-                    {def.minGames && ` So are coaches with ${minGamesText(careers ? def.minGames.careers : def.minGames.season)} in the situation the board is sorted by.`}
+                    {floor && ` So are coaches with ${minGamesText(floor.min, floor.label)}, the situation the board is sorted by.`}
+                    {hasRecords && ` A situation shows the record (wins–losses) and the share won; losses are games not won.`}
                     {league === 'cfb' && " Includes all games (including bowls/CFP and those against FCS opponents)."}{league === 'nfl' && " Regular season and playoffs."}
                 </p>
                 <p class="m-0 mb-2 text-muted text-small">Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>; head coaches per {league === 'cfb' ? <a href="https://collegefootballdata.com">CFBD</a> : "the nflverse schedule"}. Click a column heading to sort by it. Rows with no clock data show "—".</p>

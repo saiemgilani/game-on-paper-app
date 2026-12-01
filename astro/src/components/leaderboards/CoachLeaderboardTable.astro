@@ -1,5 +1,5 @@
 ---
-import { COACH_BOARDS, COACH_MIN_PLAYS, coachBoardColumns, formatCoachValue, formatSeasonSpan, numericValue, rankCoachRows, resolveCoachSort, sortCoachRows, splitByMinPlays, type CoachRow } from '../../utils/coaches';
+import { COACH_BOARDS, COACH_MIN_PLAYS, coachBoardColumns, coachGamesFloor, formatCoachCell, formatSeasonSpan, rankCoachRows, resolveCoachSort, sortCoachRows, splitByMinPlays, type CoachRow } from '../../utils/coaches';
 import { MEME_STRING_LIST } from '../../utils/constants';
 import { espnLogoLeague, leaguePath } from '../../utils/league';
 import { cleanField, countRegexMatches, generateColorRampValue } from '../../utils/misc';
@@ -23,18 +23,19 @@ const sortKey = resolveCoachSort(board, metric, league);
 const sortColumn = def.columns.find((c) => c.key === sortKey) ?? def.columns[0];
 
 const minPlays = careers ? COACH_MIN_PLAYS.careers : COACH_MIN_PLAYS.season;
-// a situational board ranks only coaches with games in the sorted situation
-const minGames = def.minGames && sortColumn.games ? { key: sortColumn.games, min: careers ? def.minGames.careers : def.minGames.season } : undefined;
-const gamesLabel = minGames && def.columns.find((c) => c.key === minGames.key)?.label.toLowerCase();
+// a situational board ranks only coaches with enough games in the sorted situation
+const floor = coachGamesFloor(def, sortColumn, careers);
+const minGames = floor && { key: floor.key, min: floor.min };
+const gamesLabel = floor?.label;
 const { qualified, partial } = splitByMinPlays(sortCoachRows(rows, sortColumn), minPlays, minGames);
 const ranks = rankCoachRows(qualified, sortKey);
 // every quality cell is shaded by its own column's rank, as the team grid does;
 // a style column (pace, pass rate, go rate) has no good end, so it stays plain
 // a situational column is shaded only among coaches who also clear the games floor in its own
 // situation, so a 1-opener career's 100% is not painted the best opener record
-const gamesFloor = def.minGames && (careers ? def.minGames.careers : def.minGames.season);
 const columnRank = new Map<string, { n: number; ranks: Map<CoachRow, number | null> }>(def.columns.filter((c) => !c.neutral).map((c) => {
-    const pool = gamesFloor && c.games ? splitByMinPlays(qualified, 0, { key: c.games, min: gamesFloor }).qualified : qualified;
+    const own = coachGamesFloor(def, c, careers);
+    const pool = own ? splitByMinPlays(qualified, 0, { key: own.key, min: own.min }).qualified : qualified;
     const sorted = sortCoachRows(pool, c);
     const r = rankCoachRows(sorted, c.key);
     return [c.key, { n: pool.length, ranks: new Map(sorted.map((row, i) => [row, r[i]])) }];
@@ -48,8 +49,20 @@ const arrow = sortColumn.lowerIsBetter ? 'up' : 'down';
 const teamHref = (row: CoachRow) => leaguePath(league, `/year/${row.season}/team/${row.pos_team_id}`);
 const logoSrc = (row: CoachRow) => `https://a.espncdn.com/i/teamlogos/${espnLogoLeague(league)}/500/${row.pos_team_id}.png`;
 const teamIds = careers ? [] : [...new Set(qualified.concat(partial).map((r) => String(r.pos_team_id)))];
-// Rk, Coach, Team|Teams, G|Seasons, Plays, then the board's metrics
-const totalColumns = 5 + def.columns.length;
+// Rk, Coach, Team|Teams, G|Seasons, Plays (unless the board drops it), then the board's metrics
+const showPlays = !def.hidePlays;
+const totalColumns = (showPlays ? 5 : 4) + def.columns.length;
+// board options (the situations board): a sticky coach column for phones, and the
+// top `pageSize` rows with the rest server-rendered but hidden until "Show all"
+const sticky = def.stickyCoach === true;
+const coachCellClass = sticky ? 'text-left text-nowrap coach-name-cell' : 'text-left text-nowrap';
+const total = qualified.length + partial.length;
+const pageSize = def.pageSize;
+const paged = pageSize !== undefined && total > pageSize;
+const shown = paged ? pageSize : Infinity;
+/** a row's class past the page: undefined keeps an unpaged board's markup as it was */
+const more = (index: number, base?: string) => (index >= shown ? (base ? `${base} coach-more` : 'coach-more') : base);
+const cellClass = (c: (typeof def.columns)[number], extra: string) => `text-center${c.record ? ' text-nowrap' : ''} ${extra}`;
 
 function formatCoachString(row: CoachRow): string {
     if (!row.coach) {
@@ -94,17 +107,17 @@ function formatTeamStrings(teams?: string | number | null): string {
 <DarkModeLogos teamIds={teamIds} />
 <div class="container">
     <div class="row mb-3">
-        <div class="col-12">
+        <div class={paged ? 'col-12 coach-paged' : 'col-12'}>
             {rows.length === 0 && (
                 <p class="text-muted coach-empty">No head coach data {careers ? 'yet' : `for the ${season} season yet`}. It is published once the season's play-by-play has been processed.</p>
             )}
             {rows.length > 0 && (
             <div class="table-responsive">
-                <table class="table table-sm table-responsive coach-board" data-board={board} data-sort={sortKey}>
+                <table class={sticky ? 'table table-sm table-responsive coach-board coach-board-sticky' : 'table table-sm table-responsive coach-board'} data-board={board} data-sort={sortKey}>
                     <thead>
                         <tr>
                             <th class="text-right text-nowrap" colspan="1">Rk</th>
-                            <th class="text-left text-nowrap" colspan="1">Head Coach</th>
+                            <th class={coachCellClass} colspan="1">Head Coach</th>
                             {careers ? (
                                 <Fragment>
                                     <th class="text-left text-nowrap" colspan="1">Teams</th>
@@ -116,7 +129,7 @@ function formatTeamStrings(teams?: string | number | null): string {
                                     <th class="text-center" colspan="1"><abbr title="Games as head coach">Games</abbr></th>
                                 </Fragment>
                             )}
-                            <th class="text-center" colspan="1"><abbr title="Offensive plays as head coach">Plays</abbr></th>
+                            {showPlays && <th class="text-center" colspan="1"><abbr title="Offensive plays as head coach">Plays</abbr></th>}
                             {def.columns.map((c) => (
                                 <th class="text-center" colspan="1">
                                     <a class="text-reset text-decoration-none" href={hrefFor(c.key)}><abbr title={c.hover}>{c.label}</abbr></a>
@@ -127,9 +140,9 @@ function formatTeamStrings(teams?: string | number | null): string {
                     </thead>
                     <tbody>
                         {qualified.map((row, i) => (
-                            <tr>
+                            <tr class={more(i)}>
                                 <td class="text-right" colspan="1">{ranks[i] ?? '—'}</td>
-                                <td class="text-left text-nowrap" colspan="1"><strong>{formatCoachString(row)}</strong></td>
+                                <td class={coachCellClass} colspan="1"><strong>{formatCoachString(row)}</strong></td>
                                 {careers ? (
                                     <Fragment>
                                         <td class="text-left" colspan="1"><Fragment set:html={formatTeamStrings(row.teams)} /></td>
@@ -143,21 +156,21 @@ function formatTeamStrings(teams?: string | number | null): string {
                                         <td class="text-center" colspan="1">{row.games}</td>
                                     </Fragment>
                                 )}
-                                <td class="text-center" colspan="1">{row.plays}</td>
+                                {showPlays && <td class="text-center" colspan="1">{row.plays}</td>}
                                 {def.columns.map((c) => (
-                                    <td class={`text-center ${shade(row, c.key)}`} colspan="1">{formatCoachValue(numericValue(row, c.key), c.format)}</td>
+                                    <td class={cellClass(c, shade(row, c.key))} colspan="1">{formatCoachCell(row, c)}</td>
                                 ))}
                             </tr>
                         ))}
                         {partial.length > 0 && (
-                            <tr class="table-secondary coach-partial-divider">
+                            <tr class={more(qualified.length, 'table-secondary coach-partial-divider')}>
                                 <td colspan={totalColumns} class="text-muted small">Fewer than {minPlays} plays{careers ? '' : ' this season'} (interim or partial {careers ? 'careers' : 'seasons'}){minGames && `, or ${minGames.min === 1 ? 'no' : `fewer than ${minGames.min}`} ${gamesLabel}`}: shown, not ranked.</td>
                             </tr>
                         )}
-                        {partial.map((row) => (
-                            <tr class="coach-partial">
+                        {partial.map((row, j) => (
+                            <tr class={more(qualified.length + j, 'coach-partial')}>
                                 <td class="text-right text-muted" colspan="1">—</td>
-                                <td class="text-left text-nowrap" colspan="1"><strong>{cleanField(row, "coach")}</strong></td>
+                                <td class={coachCellClass} colspan="1"><strong>{cleanField(row, "coach")}</strong></td>
                                 {careers ? (
                                     <Fragment>
                                         <td class="text-left" colspan="1">{formatTeamStrings(row.teams)}</td>
@@ -171,9 +184,9 @@ function formatTeamStrings(teams?: string | number | null): string {
                                         <td class="text-center" colspan="1">{row.games}</td>
                                     </Fragment>
                                 )}
-                                <td class="text-center" colspan="1">{row.plays}</td>
+                                {showPlays && <td class="text-center" colspan="1">{row.plays}</td>}
                                 {def.columns.map((c) => (
-                                    <td class="text-center text-muted" colspan="1">{formatCoachValue(numericValue(row, c.key), c.format)}</td>
+                                    <td class={cellClass(c, 'text-muted')} colspan="1">{formatCoachCell(row, c)}</td>
                                 ))}
                             </tr>
                         ))}
@@ -181,6 +194,28 @@ function formatTeamStrings(teams?: string | number | null): string {
                 </table>
             </div>
             )}
+            {paged && (
+                <Fragment>
+                    <input type="checkbox" class="visually-hidden coach-show-all-toggle" id="coach-show-all" />
+                    <label for="coach-show-all" class="btn btn-sm btn-outline-secondary coach-show-all"><span class="coach-show-all-closed">Show all {total} coaches</span><span class="coach-show-all-open">Show the top {pageSize}</span></label>
+                </Fragment>
+            )}
         </div>
     </div>
 </div>
+<style is:global>
+    /* the situations board (stickyCoach, pageSize); global so the other boards' markup gains no scope attributes */
+    .coach-board-sticky .coach-name-cell { position: sticky; left: 0; z-index: 1; background-color: #fff; }
+    @media (prefers-color-scheme: dark) {
+        .coach-board-sticky .coach-name-cell { background-color: rgb(24, 26, 27); }
+    }
+    /* every row is in the HTML; without :has() support the rows stay visible and the toggle stays hidden */
+    .coach-show-all { display: none; }
+    @supports selector(:has(*)) {
+        .coach-paged:has(.coach-show-all-toggle:not(:checked)) tr.coach-more { display: none; }
+        .coach-show-all { display: inline-block; }
+    }
+    .coach-show-all-toggle:checked + .coach-show-all .coach-show-all-closed,
+    .coach-show-all-toggle:not(:checked) + .coach-show-all .coach-show-all-open { display: none; }
+    .coach-show-all-toggle:focus-visible + .coach-show-all { outline: 2px solid currentColor; outline-offset: 2px; }
+</style>
