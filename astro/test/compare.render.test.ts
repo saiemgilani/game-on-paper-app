@@ -63,17 +63,18 @@ const metricCells = (c: string, cat: string) => [...(c.split(`data-compare-categ
     .matchAll(/<td class="([^"]*numeral[^"]*)"[^>]*>([\s\S]*?)<\/td>/g)].map((m) => [m[1], m[2].replace(/<[^>]*>/g, '').trim()]);
 
 describe('the player-compare flag', () => {
-    test('off, the page is the site\'s 404 and the player page has no Compare button', async () => {
-        expect(await prep('/players/compare?ids=4433971,5000001', {})).toEqual({ notFound: true });
+    test('flag off (override), the page is the site\'s 404 and the player page has no Compare button', async () => {
+        const off = { flagOverrides: { 'player-compare': false } };
+        expect(await prep('/players/compare?ids=4433971,5000001', off)).toEqual({ notFound: true });
         const { default: Player } = await import('../src/pages/players/[id].astro');
-        const page = await container.renderToString(Player, { params: { id: '4433971' }, request: new Request('https://gameonpaper.com/players/4433971?season=2024'), locals: {} });
+        const page = await container.renderToString(Player, { params: { id: '4433971' }, request: new Request('https://gameonpaper.com/players/4433971?season=2024'), locals: off });
         expect(page).toContain('Kyle McCord');
         expect(page).not.toContain('player-compare-link');
         expect(page).not.toContain('nav-player-compare');
     });
-    test('on, the player page links to a comparison seeded with him', async () => {
+    test('on (public viewer), the player page links to a comparison seeded with him', async () => {
         const { default: Player } = await import('../src/pages/players/[id].astro');
-        const page = await container.renderToString(Player, { params: { id: '4433971' }, request: new Request('https://gameonpaper.com/players/4433971?season=2024'), locals: { preview: true } });
+        const page = await container.renderToString(Player, { params: { id: '4433971' }, request: new Request('https://gameonpaper.com/players/4433971?season=2024'), locals: {} });
         expect(page).toMatch(/id="player-compare-link"\s+href="\/players\/compare\?ids=4433971&amp;season=2024"/);
         // and the header's Tools menu lists the page
         expect(page).toMatch(/href="\/players\/compare" class="dropdown-item" id="nav-player-compare"/);
