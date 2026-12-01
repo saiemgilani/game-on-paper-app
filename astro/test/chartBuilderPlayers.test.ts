@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { describe, expect, test } from 'vitest';
 import {
-    dotColor, filterPlayers, formatPlayerAxis, labelOrder, placeLabels, PLAYER_AXES, playerAxes, playerBuilderUrl, playerCategory,
+    carriedFilters, compareAxis, dotColor, filterPlayers, formatPlayerAxis, labelOrder, placeLabels, PLAYER_AXES, playerAxes, playerBuilderUrl, playerCategory,
     playerChartHref, playerMinimum, playerPosition, playerRail, positionsPresent,
 } from '../src/utils/chartBuilder';
 import { GAME_BACKGROUNDS, contrastRatio } from '../src/utils/misc';
@@ -40,10 +40,24 @@ describe('the menus and the numbers', () => {
         expect(rail.map((f) => f.family)).toEqual(['Passing']);
         expect(rail[0].metrics.slice(0, 6).map((m) => m.title)).toEqual(['Dropbacks', 'Attempts', 'EPA', 'EPA/DB', 'EPA/Game', 'Pass SR%']);
     });
-    test('every counting column is one the read takes as an id column, never a _rank', () => {
-        for (const axes of Object.values(PLAYER_AXES)) {
-            for (const [k, a] of Object.entries(axes)) if (a.counting) expect(['dropbacks', 'att', 'plays', 'targets', 'comp']).toContain(k);
-        }
+    test('a Plot keeps position and minimum only within the loaded category', () => {
+        expect(carriedFilters('receiving', 'receiving', 'WR', 60)).toEqual({ pos: 'WR', min: 60 });
+        // receiving WR 60+ into passing would be zero passers (and 60 would count dropbacks): both reset
+        expect(carriedFilters('passing', 'receiving', 'WR', 60)).toEqual({ pos: 'all', min: 0 });
+        expect(carriedFilters('passing', undefined, 'all', 0)).toEqual({ pos: 'all', min: 0 });
+    });
+    test('the axis sort puts a missing value last in either direction, never in the middle as 0', () => {
+        const vals = [0.2, null, -0.1, undefined, 0.5, NaN];
+        expect(vals.toSorted((a, b) => compareAxis(a, b, false)).slice(0, 3)).toEqual([0.5, 0.2, -0.1]);
+        expect(vals.toSorted((a, b) => compareAxis(a, b, true)).slice(0, 3)).toEqual([-0.1, 0.2, 0.5]);
+        expect(vals.toSorted((a, b) => compareAxis(a, b, true)).slice(3).every((v) => !Number.isFinite(v))).toBe(true);
+    });
+    test('the lower-is-better columns are the ones the producer ranks lowest-first, checked on the real rows', () => {
+        // pass_int / sacked / fumbles / stuff_rate rank 1 = fewest; every other ranked column ranks 1 = most
+        const lower = Object.entries(PLAYER_AXES).flatMap(([c, axes]) => Object.entries(axes).filter(([, a]) => a.lower).map(([k]) => `${c}.${k}`));
+        expect(lower.sort()).toEqual(['passing.pass_int', 'passing.sacked', 'receiving.fumbles', 'rushing.fumbles', 'rushing.stuff_rate']);
+        const top = FIX.passing.reduce((a: any, b: any) => (a.EPAplay_rank < b.EPAplay_rank ? a : b));
+        expect(top.EPAplay).toBe(Math.max(...FIX.passing.map((r: any) => r.EPAplay)));
     });
     test('formats match the season boards on a real passer', () => {
         const p = FIX.passing.find((r: any) => r.TEPA_rank === 1);

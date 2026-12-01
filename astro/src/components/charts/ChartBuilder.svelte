@@ -6,7 +6,7 @@
     import { AVAILABLE_SEASONS, SDV_TEAM_SUMMARY_AVAILABLE_COLUMNS, SPECIAL_IMAGES, SPECIAL_IMAGES_DARK } from '../../utils/constants';
     import { formatNumberForMetric, getAxisTitleSizeForViewport, getCurrentViewport, getImageSizeForViewport, getTitleSizeForViewport, roundNumber, waitForElement, metricHasBetterSide, generateCategoryForMetric, generateSubCategoryForMetric, STANDARD_THEME_COLOR, cleanField, generateColorRampValue, isTeamFavorite, escapeHtml } from '../../utils/misc'
     import "bootstrap-icons/font/bootstrap-icons.css";
-    import { builderUrl, CHART_TEXT, chartLabelLayout, chartSummary, chartTitle, dotColor, emptyChartMessage, filterPlayers, formatPlayerAxis, keepPreviewSurface, LABEL_PX, labelOrder, lowerIsBetter, metricRail, metricTitle, PLAYER_AXES, PLAYER_CATEGORY_TITLES, PLAYER_DEFAULT_AXES, PLAYER_NOUN, PLAYER_VOLUME, playerBuilderUrl, playerChartHref, playerMetricTitle, playerRail, placeLabels, plottedMedians, positionsPresent, quadrantLabels, randomAxes } from '../../utils/chartBuilder';
+    import { builderUrl, carriedFilters, CHART_TEXT, chartLabelLayout, compareAxis, chartSummary, chartTitle, dotColor, emptyChartMessage, filterPlayers, formatPlayerAxis, keepPreviewSurface, LABEL_PX, labelOrder, lowerIsBetter, metricRail, metricTitle, PLAYER_AXES, PLAYER_CATEGORY_TITLES, PLAYER_DEFAULT_AXES, PLAYER_NOUN, PLAYER_VOLUME, playerBuilderUrl, playerChartHref, playerMetricTitle, playerRail, placeLabels, plottedMedians, positionsPresent, quadrantLabels, randomAxes } from '../../utils/chartBuilder';
     import { GAME_BACKGROUNDS } from '../../utils/misc';
     import { PLAYER_CATEGORIES } from '../../utils/players';
 
@@ -51,10 +51,10 @@
     }
     function onPlot(e: SubmitEvent) {
         e.preventDefault();
-        // a minimum counts the loaded category's volume, so it carries over only within that category
+        // position and minimum carry over only within the loaded category (carriedFilters)
         const target = formEntity === 'player'
             ? playerBuilderUrl(league, { season: formSeason, category: formCategory, x: formX, y: formY, hl: highlight,
-                pos: selectedPos, min: formCategory === cat ? selectedMin : 0, mode: cat ? selectedMode : 'dots' })
+                ...carriedFilters(formCategory, cat, selectedPos, selectedMin), mode: cat ? selectedMode : 'dots' })
             : builderUrl(league, { season: formSeason, x: formX, y: formY, hl: highlight, mode: cat ? 'logos' : mode });
         window.location.href = keepPreviewSurface(target, window.location.pathname);
     }
@@ -62,10 +62,11 @@
     let conferenceList = [...new Set(points.map(p => p.conference))].sort()
 
     // player mode's own filters, live like the FBS ones and written back to the URL so the view is shareable
-    let selectedPos = $state(player?.pos ?? 'all');
+    const positions = cat ? positionsPresent(points) : [];
+    // a ?pos= with nobody at that position this season (a shared WR link opened on passing) reads as All
+    let selectedPos = $state(player && positions.includes(player.pos) ? player.pos : 'all');
     let selectedMin = $state(player?.min ?? 0);
     let selectedMode = $state(mode);
-    const positions = cat ? positionsPresent(points) : [];
     const volume = cat ? PLAYER_VOLUME[cat] : null;
     function syncPlayerUrl() {
         const target = playerBuilderUrl(league, { season, category: cat, x, y, hl: highlight, pos: selectedPos, min: selectedMin, mode: selectedMode });
@@ -83,7 +84,9 @@
         (cat ? filterPlayers(points, selectedPos, selectedMin) : points)
             .filter((p) => (selectedFBSClassFilter == "all") || (selectedFBSClassFilter == p.fbs_class))
             .filter((p) => (selectedConferenceFilter == "all") || (selectedConferenceFilter == p.conference))
-            .toSorted((a, b) => flipArrow ? (a[selectedSort] - b[selectedSort]) : (b[selectedSort] - a[selectedSort]))
+            // player mode puts a player with no value last; team mode sorts as it always has
+            .toSorted((a, b) => cat ? compareAxis(a[selectedSort], b[selectedSort], flipArrow)
+                : flipArrow ? (a[selectedSort] - b[selectedSort]) : (b[selectedSort] - a[selectedSort]))
     )
     // the chart and the table title, in player mode naming the category
     const titleFor = (sx: string, sy: string, s: string | number, f: boolean) => cat
@@ -95,7 +98,8 @@
         const active = i === null ? [] : [{ datasetIndex: 0, index: i }];
         builderChart.setActiveElements(active);
         builderChart.tooltip?.setActiveElements(active, { x: 0, y: 0 });
-        builderChart.update();
+        // no animation: sweeping the pointer down 700 rows must not queue 700 animated redraws
+        builderChart.update('none');
     }
 
     // v2 lists the league's own seasons (NFL from 2002), and the copy reads from the same list
@@ -224,6 +228,11 @@
         // other name and mark (utils/chartBuilder placeLabels); fewer on a narrow chart
         const labelPx = viewport === 'xs' || viewport === 'sm' ? 9 : 10;
         const maxLabels = viewport === 'xl' || viewport === 'lg' ? 14 : viewport === 'md' ? 8 : 5;
+        // the label order and the name widths depend only on the points, so they are worked out once per chart,
+        // not on every hover redraw; only the mark positions are read at draw time
+        const labelPoints = cat ? chartedPoints : [];
+        const order = labelOrder(labelPoints, highlight);
+        let widths: number[] | null = null;
         const labelsPlugin = {
             id: 'player-labels',
             afterDatasetsDraw: (chart: any) => {
@@ -231,20 +240,20 @@
                 const ctx = chart.ctx;
                 ctx.save();
                 ctx.font = `${labelPx}px "Chivo", "Fira Mono", serif`;
-                const order = labelOrder(chartedPoints, highlight);
-                const cands = chartedPoints.map((p: any, i: number) => ({
-                    x: marks[i]?.x ?? NaN, y: marks[i]?.y ?? NaN, r: markRadius, h: labelPx + 2, w: ctx.measureText(p.name).width,
+                widths ??= labelPoints.map((p: any) => ctx.measureText(p.name).width);
+                const cands = labelPoints.map((_: any, i: number) => ({
+                    x: marks[i]?.x ?? NaN, y: marks[i]?.y ?? NaN, r: markRadius, h: labelPx + 2, w: widths![i],
                 }));
                 const placed = placeLabels(cands, order.filter((i) => Number.isFinite(cands[i].x) && Number.isFinite(cands[i].y)), chart.chartArea, maxLabels);
-                // a halo of the page background keeps a name readable over the median lines
+                // a halo of the theme's page background keeps a name readable over the median lines
                 ctx.lineJoin = 'round';
                 ctx.lineWidth = 3;
-                ctx.strokeStyle = getComputedStyle(document.body).backgroundColor;
+                ctx.strokeStyle = background;
                 ctx.fillStyle = isDarkMode ? CHART_TEXT.dark : CHART_TEXT.light;
                 for (const l of placed) {
                     ctx.textAlign = l.align;
-                    ctx.strokeText(chartedPoints[l.i].name, l.x, l.y);
-                    ctx.fillText(chartedPoints[l.i].name, l.x, l.y);
+                    ctx.strokeText(labelPoints[l.i].name, l.x, l.y);
+                    ctx.fillText(labelPoints[l.i].name, l.x, l.y);
                 }
                 ctx.restore();
             },
@@ -713,7 +722,7 @@
         <form class="col-xs-12 col-sm-auto mb-3 mr-xs-0 mr-sm-2 d-flex align-items-center gap-2" onsubmit={(e) => e.preventDefault()}>
             <label class="form-label text-muted text-small mb-0 text-nowrap" for="builder-min">Min. {volume.label}</label>
             <input id="builder-min" class="form-control form-control-md w-auto" type="number" min="0" step="1" inputmode="numeric" size="5"
-                bind:value={selectedMin} onchange={() => { selectedMin = Math.max(0, Math.floor(Number(selectedMin) || 0)); syncPlayerUrl(); }} />
+                value={selectedMin} onchange={(e) => { selectedMin = Math.max(0, Math.floor(Number(e.currentTarget.value) || 0)); e.currentTarget.value = String(selectedMin); syncPlayerUrl(); }} />
         </form>
         <form class="col-xs-12 col-sm-auto mb-3 mr-xs-0 mr-sm-2 d-flex align-items-center gap-2" onsubmit={(e) => e.preventDefault()}>
             <label class="form-label text-muted text-small mb-0" for="builder-marks">Marks</label>
@@ -769,11 +778,11 @@
                             <th class="text-center" colspan="1">Pos</th>
                             <th class="text-center" colspan="1">{playerMetricTitle(cat, volume.column)}</th>
                             <th class="text-center" colspan="1">
-                                <a href="#points_table" style={isDarkMode ? "color: #e8e6e3" : "color: #212529"} onclick={() => { selectedSort = "x" }}>{generateTeamMetricTitle(selectedMetricX)}</a>
+                                <a href="#points_table" class="text-reset" onclick={() => { selectedSort = "x" }}>{generateTeamMetricTitle(selectedMetricX)}</a>
                                 <i hidden={selectedSort != "x"} class={`bi-arrow-${flipArrow ? "up" : "down"}`}></i>
                             </th>
                             <th class="text-center" colspan="1">
-                                <a href="#points_table" style={isDarkMode ? "color: #e8e6e3" : "color: #212529"} onclick={() => { selectedSort = "y" }}>{generateTeamMetricTitle(selectedMetricY)}</a>
+                                <a href="#points_table" class="text-reset" onclick={() => { selectedSort = "y" }}>{generateTeamMetricTitle(selectedMetricY)}</a>
                                 <i hidden={selectedSort != "y"} class={`bi-arrow-${flipArrow ? "up" : "down"}`}></i>
                             </th>
                         </tr>

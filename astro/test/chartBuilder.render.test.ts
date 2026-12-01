@@ -253,6 +253,12 @@ describe("'chart-builder-players' on: player mode on the real cfb 2026 rows", ()
         expect(html).toMatch(/<canvas[^>]*aria-label="Pass SR% vs EPA\/DB: Passing \(2026\)"/);
     });
 
+    test('a ?pos= nobody plays this season reads as All Positions, not an empty chart', async () => {
+        const html = await islandMarkup('cfb', `${P}&category=passing&pos=WR`, ON);
+        expect(html).toMatch(/<select id="builder-pos"[^>]*>\s*<option value="all" selected="">All Positions<\/option>/);
+        expect(html).toContain('138 of 138 qualified passers');
+    });
+
     test('?pos and ?min filter the table on load, and the count says by how much', async () => {
         const html = await islandMarkup('cfb', `${P}&category=receiving&pos=WR&min=60`, ON);
         const kept = filterPlayers(PLAYERS.receiving.map((r: any) => ({ pos: r.position_group, vol: r.targets })), 'WR', 60).length;

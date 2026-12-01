@@ -304,6 +304,22 @@ export function filterPlayers<T extends PlayerChartPoint>(points: readonly T[], 
     return points.filter((p) => (pos === 'all' || p.pos === pos) && (min <= 0 || (p.vol ?? 0) >= min));
 }
 
+/**
+ * The filters a Plot keeps: within the loaded category both carry over; into another category neither does,
+ * since a minimum counts the old category's volume and a position may have nobody there (WR passers).
+ */
+export function carriedFilters(next: PlayerCategory, loaded: PlayerCategory | undefined, pos: string, min: number): { pos: string; min: number } {
+    return next === loaded ? { pos, min } : { pos: 'all', min: 0 };
+}
+
+/** A table/chart sort on one axis that puts players with no value last whichever way it runs (never read as 0). */
+export function compareAxis(a: unknown, b: unknown, ascending: boolean): number {
+    const fa = typeof a === 'number' && Number.isFinite(a);
+    const fb = typeof b === 'number' && Number.isFinite(b);
+    if (!fa || !fb) return Number(!fa) - Number(!fb);
+    return ascending ? (a as number) - (b as number) : (b as number) - (a as number);
+}
+
 /** The position filter's options: the groups the season's rows carry, in POSITION_ORDER. */
 export function positionsPresent(points: readonly PlayerChartPoint[]): string[] {
     const present = new Set(points.map((p) => p.pos));
