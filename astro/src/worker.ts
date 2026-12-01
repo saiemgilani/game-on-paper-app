@@ -71,7 +71,9 @@ export default {
         // flag is not 'off', each league's scheduled games get the pregame projection before kickoff and finals get scored.
         if (shouldSnapshot(scheduledMinute, FLAGS['prediction-tracker'])) {
             for (const league of PREDICTION_LEAGUES) {
-                ctx.waitUntil(runPredictionSnapshot(league, controller.scheduledTime)
+                // the clock it checks kickoff against is the wall clock when it runs, never the (earlier) scheduled minute:
+                // a cron delivered late must not stamp a projection with a time before the one it was made at
+                ctx.waitUntil(runPredictionSnapshot(league)
                     .then((r) => console.info(`prediction snapshot ${league}: ${r.recorded} recorded, ${r.settled} settled`))
                     .catch((err) => console.error(`ERROR in prediction snapshot ${league}: ${err}`)));
             }

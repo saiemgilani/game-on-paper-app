@@ -44,7 +44,12 @@ async function netAdjEpaBySeason(league: PredictionLeague, season: number): Prom
     return m;
 }
 
-/** One pass over the league's scoreboard; returns how many projections it recorded and how many games it settled. */
+/**
+ * One pass over the league's scoreboard; returns how many projections it recorded and how many games it settled.
+ * `now` is the wall clock (worker.ts passes nothing): it is both the record's `at` and what a kickoff must still be
+ * ahead of. The scoreboard may be a cached or last-good copy, so a game's ESPN state alone is never trusted: its
+ * scheduled start must also be in the future.
+ */
 export async function runPredictionSnapshot(league: PredictionLeague, now = Date.now()): Promise<{ recorded: number; settled: number }> {
     const events = await getCurrentScoreboard(true, false, league);
     const seasons = [...new Set(events.map((e) => Number(e.season?.year)).filter(Number.isInteger))];

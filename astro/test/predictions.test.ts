@@ -127,6 +127,12 @@ describe('the snapshot job', () => {
         expect(await runPredictionSnapshot('cfb', NOW + 10 * HOUR)).toEqual({ recorded: 0, settled: 0 });
     });
 
+    test('a stale scoreboard that still says pre after the scheduled start records nothing', async () => {
+        board.events = [event('501', { home: '10', away: '20', date: '2026-11-28T14:30:00Z', state: 'pre' })];
+        expect(await runPredictionSnapshot('cfb', NOW)).toEqual({ recorded: 0, settled: 0 });
+        expect(SESSION.m.size).toBe(0);
+    });
+
     test('a new projection before kickoff replaces the old one; no summaries read when nothing is scheduled', async () => {
         board.events = [event('301', { home: '10', away: '20', date: '2026-11-28T20:00:00Z', state: 'pre' })];
         await runPredictionSnapshot('cfb', NOW);
