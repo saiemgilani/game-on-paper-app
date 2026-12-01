@@ -25,6 +25,11 @@ let garbageOut = $state(false);
 const showingNonGarbage = $derived(!!nonGarbage && garbageOut && selectedSpan == "all");
 let selectedBoxScore = $derived((showingNonGarbage ? nonGarbage : advBoxScoreSpans[selectedSpan]) || EMPTY_PROCESSED_BOX_SCORE)
 
+// ESPN's college box counts a sack as a rush (attempt and lost yards, the NCAA convention) where
+// the advanced box counts it as a dropback, so the two tables' rushes and rush yards differ;
+// the caption says why. The NFL box keeps sacks out of rushing, so its caption stays bare.
+const espnCaption = $derived(league === 'cfb' ? "From ESPN's box score, which counts sacks as rushes." : "From ESPN's box score.");
+
 function onChangeSpan(e: Event) {
     selectedSpan = (e.target as HTMLSelectElement).value
 }
@@ -57,7 +62,7 @@ function onChangeSpan(e: Event) {
         box={{ official: officialTeam }}
         useSuffix={false}
         decimalPoints={0}
-        caption={officialTeam.some((r: any) => OFFICIAL_TEAM_ROWS.some(([k]) => r[k]?.pbp)) ? "From ESPN's box score. *Counted from the play-by-play." : "From ESPN's box score."}
+        caption={officialTeam.some((r: any) => OFFICIAL_TEAM_ROWS.some(([k]) => r[k]?.pbp)) ? `${espnCaption} *Counted from the play-by-play.` : espnCaption}
     />
     {:else if officialTeam}
     <!-- ESPN publishes no quarter, half or non-garbage box: say so rather than let the table vanish -->
