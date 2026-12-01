@@ -66,6 +66,19 @@ describe('the phone tap target', () => {
         const inXs = xsBlocks.map(([a, b]) => css.slice(a, b)).join('\n');
         expect(inXs).toMatch(/\.metric-help-btn::after\s*\{[^}]*inset:/);
         const outside = xsBlocks.reduceRight((rest, [a, b]) => rest.slice(0, a) + rest.slice(b), css);
-        expect(outside).not.toContain('.metric-help-btn');
+        expect(outside).not.toContain('.metric-help-btn::after');
+        expect(outside).not.toMatch(/\.metric-help-btn\s*\{[^}]*position:/);
+    });
+
+    test('every width: the box is at least 24x24px (WCAG 2.5.8) and keeps its footprint', () => {
+        // measured 18x26px (a 1em icon + 1px borders at the .btn's 16px) on /year/2025/teams; the negative
+        // inline margin returns the 6px min-width adds, so the icon and the header text do not move
+        const outside = xsBlocks.reduceRight((rest, [a, b]) => rest.slice(0, a) + rest.slice(b), css);
+        const rule = outside.match(/\.metric-help-btn\s*\{([^}]*)\}/)?.[1] ?? '';
+        expect(rule).toMatch(/min-width:\s*24px/);
+        expect(rule).toMatch(/min-height:\s*24px/);
+        expect(rule).toMatch(/margin-inline:\s*min\(0px,\s*calc\(\(1em \+ 2px - 24px\) \/ 2\)\)/);
+        // the button keeps p-0 (an icon-sized box, so the header row does not grow) and the btn-link look
+        expect(metricHelpButton('success_off')).toMatch(/class="btn btn-link p-0 align-baseline metric-help-btn"/);
     });
 });
