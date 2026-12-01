@@ -33,7 +33,11 @@ export const TRAJ_FONT = 14;
 // plot box: left for the y labels, top for the rank labels over the highest point, bottom for the x labels and title
 const L = 46, R = 12, T = 22, B = 42;
 
-export interface TrajPoint extends RatingWeek { adj_net: number; px: number; py: number }
+export interface TrajPoint extends RatingWeek {
+    adj_net: number; px: number; py: number;
+    /** the rank label's baseline: under a dip (the point below its neighbours' mean) it goes below, off the line */
+    ly: number;
+}
 export interface Trajectory {
     points: TrajPoint[];
     /** one polyline `points` attribute per run of consecutive weeks: a missing week breaks the line; a lone week draws none */
@@ -50,7 +54,7 @@ export interface Trajectory {
     low: TrajPoint;
     /** the best (lowest) national rank, the first week it was reached; null when no week has a rank */
     best: TrajPoint | null;
-    /** label every Nth week's rank (the last always): 2 once a week is under 30 units wide, so "#104"s do not collide */
+    /** label every Nth week's rank (the last always): 2 once a week is under 26 units wide (a 13-week season is ~28), so "#104"s do not collide */
     rankEvery: number;
 }
 
@@ -86,15 +90,26 @@ export function ratingTrajectory(rows: RatingWeek[]): Trajectory | null {
     const step = niceStep(Math.max(hi - lo, 0.1));
     // round to the step's grid without float drift (0.3 / 0.1 = 2.9999999999999996 would floor a band too low)
     const snap = (v: number) => Number(v.toFixed(6));
-    let y0 = snap(Math.floor(snap(lo / step)) * step);
+    // the floor sits at least a quarter step under the lowest point, so a rank label fits under the season low
+    let y0 = snap(Math.floor(snap((lo - step / 4) / step)) * step);
     let y1 = snap(Math.ceil(snap(hi / step)) * step);
     // a perfectly flat season on a tick: one band either side, the line across the middle
     if (y1 === y0) { y0 = snap(y0 - step); y1 = snap(y1 + step); }
     const plotRight = TRAJ_W - R;
     const plotBottom = TRAJ_H - B;
-    const px = (w: number) => r1(L + ((w - x0) / (x1 - x0)) * (plotRight - L));
+    // half a week of inset at each end: the first week's label clears the lowest y label, and no dot sits on the edge
+    const slot = (plotRight - L) / (x1 - x0 + 1);
+    const px = (w: number) => r1(L + (w - x0 + 0.5) * slot);
     const py = (v: number) => r1(plotBottom - ((v - y0) / (y1 - y0)) * (plotBottom - T));
-    const points = rated.map((r) => ({ ...r, px: px(r.through_week), py: py(r.adj_net) }));
+    const placed = rated.map((r) => ({ ...r, px: px(r.through_week), py: py(r.adj_net) }));
+    const points = placed.map((p, i) => {
+        const near = [placed[i - 1], placed[i + 1]].filter((n) => n !== undefined);
+        // svg y grows downward: a dip has its neighbours' mean y above (smaller than) its own
+        const dip = near.length > 0 && near.reduce((a, n) => a + n.py, 0) / near.length < p.py;
+        // below the point only while it clears the x labels (their tops sit ~4 units under the plot)
+        const below = r1(p.py + TRAJ_FONT + 4);
+        return { ...p, ly: dip && below <= plotBottom + 2 ? below : r1(p.py - 8) };
+    });
     const yTicks: { v: number; p: number }[] = [];
     for (let v = y0; v <= y1 + step / 2; v = snap(v + step)) yTicks.push({ v, p: py(v) });
     const weeks = Array.from({ length: x1 - x0 + 1 }, (_, i) => x0 + i);
@@ -121,7 +136,7 @@ export function ratingTrajectory(rows: RatingWeek[]): Trajectory | null {
         high: points.reduce((a, b) => (b.adj_net > a.adj_net ? b : a)),
         low: points.reduce((a, b) => (b.adj_net < a.adj_net ? b : a)),
         best: ranked.length ? ranked.reduce((a, b) => (b.net_rank! < a.net_rank! ? b : a)) : null,
-        rankEvery: (plotRight - L) / (x1 - x0) < 30 ? 2 : 1,
+        rankEvery: slot < 26 ? 2 : 1,
     };
 }
 

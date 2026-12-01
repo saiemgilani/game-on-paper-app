@@ -26,6 +26,8 @@ const axisMid = t ? (t.plotLeft + t.plotRight) / 2 : 0;
                 <input class="form-check-input" type="checkbox" role="switch" id="rating-trajectory-rank" />
                 <label class="form-check-label text-small" for="rating-trajectory-rank">Show national rank</label>
             </div>
+            {/* half the width from lg up, as the site's other server-drawn charts sit in a column: full width there it was ~770px tall */}
+            <div class="row"><div class="col-lg-6">
             <figure class="mb-1" id="rating-trajectory-chart" data-weeks={t.points.length}>
                 <svg viewBox={`0 0 ${TRAJ_W} ${TRAJ_H}`} role="img" aria-labelledby="rating-trajectory-title" aria-describedby="rating-trajectory-summary" class="w-100 h-auto d-block">
                     <title id="rating-trajectory-title">{`${team}: Net Adj EPA/Play after each week`}</title>
@@ -35,9 +37,10 @@ const axisMid = t ? (t.plotLeft + t.plotRight) / 2 : 0;
                     <text x={axisMid} y={TRAJ_H - 5} text-anchor="middle" font-size={TRAJ_FONT} fill="currentColor" opacity="0.8">After week</text>
                     {t.runs.map((run) => (<polyline points={run} fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />))}
                     {t.points.map((p) => (<circle cx={p.px} cy={p.py} r={p === t.last ? 4.5 : 3.5} fill="currentColor" data-week={p.through_week}><title>{pointTitle(p)}</title></circle>))}
-                    {t.points.filter((p, i) => p.net_rank != null && (i % t.rankEvery === 0 || p === t.last)).map((p) => (<text class="rank-label" x={p.px} y={p.py - 8} text-anchor="middle" font-size={TRAJ_FONT - 2} font-weight="bold" fill="currentColor" data-week={p.through_week}>{fmtRank(p.net_rank)}</text>))}
+                    {t.points.filter((p, i) => p.net_rank != null && (i % t.rankEvery === 0 || p === t.last)).map((p) => (<text class="rank-label" x={p.px} y={p.ly} text-anchor="middle" font-size={TRAJ_FONT - 2} font-weight="bold" fill="currentColor" data-week={p.through_week}>{fmtRank(p.net_rank)}</text>))}
                 </svg>
             </figure>
+            </div></div>
             <details>
                 <summary class="text-small">Every week</summary>
                 <div class="table-responsive">

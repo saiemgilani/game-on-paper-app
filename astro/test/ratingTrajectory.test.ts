@@ -23,8 +23,10 @@ describe('ratingTrajectory on real weekly ratings', () => {
         const bama = ratingTrajectory(rowsOf(333))!;
         expect(bama.points.map((p) => p.through_week)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
         expect(bama.points.every((p, i) => i === 0 || p.px > bama.points[i - 1].px)).toBe(true);
-        expect(bama.points[0].px).toBe(bama.plotLeft);
-        expect(bama.last.px).toBe(bama.plotRight);
+        // half a week in from each edge
+        const slot = (bama.plotRight - bama.plotLeft) / 13;
+        expect(bama.points[0].px).toBeCloseTo(bama.plotLeft + slot / 2, 0);
+        expect(bama.last.px).toBeCloseTo(bama.plotRight - slot / 2, 0);
         expect(bama.xTicks.map((x) => x.v)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
         const nu = ratingTrajectory(rowsOf(77))!;
         expect(nu.points).toHaveLength(11);
@@ -72,7 +74,9 @@ describe('ratingTrajectory on real weekly ratings', () => {
             for (const y of t.yTicks) expect(Number(fmtNet(y.v))).toBe(y.v);
             const vals = t.points.map((p) => p.adj_net);
             const step = t.yTicks[1].v - t.yTicks[0].v;
-            expect(Math.min(...vals) - t.yTicks[0].v).toBeLessThan(step);
+            // a quarter step to a step and a quarter of room under the lowest point (its rank label goes there)
+            expect(Math.min(...vals) - t.yTicks[0].v).toBeGreaterThanOrEqual(step / 4 - 1e-9);
+            expect(Math.min(...vals) - t.yTicks[0].v).toBeLessThan(step * 1.25);
             expect(t.yTicks.at(-1)!.v - Math.max(...vals)).toBeLessThan(step);
         }
     });
@@ -85,6 +89,16 @@ describe('ratingTrajectory on real weekly ratings', () => {
         const dup = ratingTrajectory([...rowsOf(333), { ...rowsOf(333)[12], adj_net: 0.3 }])!;
         expect(dup.points).toHaveLength(13);
         expect(dup.last.adj_net).toBe(0.3);
+    });
+
+    test('a rank label sits below a dip and above anything else, never into the x labels', () => {
+        const t = ratingTrajectory(rowsOf(333))!;
+        const at = (w: number) => t.points.find((p) => p.through_week === w)!;
+        // week 5 is the peak; week 7 a dip off it; week 2 the season low, whose label still fits under it
+        expect(at(5).ly).toBeLessThan(at(5).py);
+        expect(at(7).ly).toBeGreaterThan(at(7).py);
+        expect(at(2).ly).toBeGreaterThan(at(2).py);
+        expect(t.points.every((p) => p.ly <= t.plotBottom + 2)).toBe(true);
     });
 
     test('rank labels thin to every other week once weeks get narrow (a long postseason run)', () => {
