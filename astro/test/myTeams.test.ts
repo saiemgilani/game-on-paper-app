@@ -5,25 +5,72 @@
  * browser that opened /plus signed in.
  */
 import { beforeEach, describe, expect, test } from 'vitest';
-import { applyMyTeams, cleanIds, initMyTeams, listKey, parseTeamList, pendingKey, PLUS_HINT_KEY, syncedKey, viewKey } from '../src/utils/myTeams';
+import { applyMyTeams, cleanIds, gamesOnPage, initMyTeams, listKey, pendingKey, PLUS_HINT_KEY, syncedKey, teamsOnPage, viewKey } from '../src/utils/myTeams';
+
+type Team = [id: string, abbr: string, location: string];
+// The page as the scoreboard renders it, cut down: nothing on a game names its teams but its logos' team-logo-<id>.
+// A phone row (GameCompactRow): logo, then .gb-abbr with the rank ahead and the possession dot after.
+const row = (id: string, a: Team, b: Team) => `<a class="game-banner border" id="${id}">
+    <span class="gb-side"><span class="gb-logo"><img class="team-logo-${a[0]}" src="/logos/${a[0]}.png" alt=""></span><span class="gb-abbr fw-bold"><span class="gb-rank text-muted">#4</span> ${a[1]}<span class="gb-ball ms-1"><span class="visually-hidden">${a[1]} has the ball</span></span></span></span>
+    <span class="gb-pts">21</span><span class="gb-mid">Final</span><span class="gb-pts">14</span>
+    <span class="gb-side gb-side-home"><span class="gb-abbr">${b[1]}</span><span class="gb-logo"><img class="team-logo-${b[0]}" src="/logos/${b[0]}.png" alt=""></span></span></a>`;
+// A desktop card (GameThumb > TeamRow): logo, then the name in .h4; with full names, the location from md up
+const team = ([tid, abbr, loc]: Team) => `<div class="m-0 d-flex"><div class="d-flex me-auto">
+    <img class="float-start align-self-center me-2 team-logo-${tid}" src="/logos/${tid}.png" alt="">
+    <div class="d-flex flex-column me-3"><div class="d-flex align-items-center"><span class="small text-muted me-1">#4</span>${loc
+        ? `<span class="align-self-center h4 mb-0 d-flex"><span class="team-row-name"><span class="d-none d-md-inline" title="${loc}">${loc}</span><span class="d-md-none">${abbr}</span></span><span class="ms-1 text-primary">&#8226;</span></span>`
+        : `<span class="align-self-center h4 mb-0"><strong>${abbr}</strong> <span class="ms-1 text-primary">&#8226;</span></span>`}</div>
+    <p class="small">(9-2)</p></div></div><span class="align-self-center h4"><strong>21</strong></span></div>`;
+const card = (id: string, a: Team, b: Team, cls = '') => `<div class="col-xl-3 col-lg-6${cls}" id="${id}"><div class="row border"><div class="col p-3">${team(a)}${team(b)}<a class="btn btn-sm" href="/game/1">Stats</a></div></div></div>`;
+const TTU: Team = ['1', 'TTU', ''];
+const UTAH: Team = ['2', 'UTAH', 'Utah'];
+const ODD: Team = ['3', 'WSU&lt;b&gt;x', 'Somewhere'];
+const TBD: Team = ['4', 'TBD', ''];
 
 const page = () => {
-    document.body.innerHTML = `
-        <div id="my-teams" data-league="cfb" data-logo-league="ncaa" data-teams="1:TTU,2:UTAH,3:%3Cb%3Ex" style="visibility: hidden">
+    document.head.innerHTML = '';
+    document.body.innerHTML = `<div class="container">
+        <div id="my-teams" data-league="cfb" style="visibility: hidden">
             <button data-my-teams-view="all"></button><button data-my-teams-view="mine"></button>
-            <button data-my-teams-edit></button><span data-my-teams-note></span>
+            <button data-my-teams-edit aria-haspopup="dialog"></button><span data-my-teams-note></span>
         </div>
-        <div data-team-ids="1,2" id="g1"></div><div data-team-ids="3,4" id="g2"></div>
-        <div><h6 class="gb-slot" id="s1"></h6><a data-team-ids="1,9" id="r1"></a><h6 class="gb-slot" id="s2"></h6><a data-team-ids="5,6" id="r2"></a></div>`;
+        <div class="game-compact-list"><h6 class="gb-slot" id="s1"></h6>${row('r1', TTU, UTAH)}<h6 class="gb-slot" id="s2"></h6>${row('r2', ODD, TBD)}</div>
+        <div class="row mb-3">${card('g1', TTU, UTAH)}${card('g2', ODD, TBD, ' d-flex flex-column')}</div>
+        <div class="row mb-3"><div class="col-12"><p>Because there are active games, this page auto-refreshes.</p></div></div>
+        </div>`;
 };
 const byId = (id: string) => document.getElementById(id)!;
 const flush = () => new Promise((r) => setTimeout(r, 0));
+const sheetOf = () => document.getElementById('my-teams-sheet') as HTMLDialogElement;
+const open = () => (document.querySelector('[data-my-teams-edit]') as HTMLButtonElement).click();
 
-beforeEach(() => { localStorage.clear(); page(); });
+// jsdom has no HTMLDialogElement.showModal
+beforeEach(() => { localStorage.clear(); page(); (HTMLDialogElement.prototype as any).showModal = function () { /* opened */ }; });
+
+describe('the page, read in the browser', () => {
+    test('every game (card and phone row) with its teams, from the logos alone', () => {
+        const games = gamesOnPage(document);
+        expect([...games.keys()].map((g) => g.id)).toEqual(['r1', 'r2', 'g1', 'g2']);
+        expect([...games.values()]).toEqual([['1', '2'], ['3', '4'], ['1', '2'], ['3', '4']]);
+    });
+
+    test('one entry per real team, sorted, with the abbreviation a phone shows and the logo the page loaded', () => {
+        expect(teamsOnPage(document)).toEqual([
+            { id: '1', abbr: 'TTU', logo: '/logos/1.png' },
+            { id: '2', abbr: 'UTAH', logo: '/logos/2.png' },
+            { id: '3', abbr: 'WSU<b>x', logo: '/logos/3.png' },  // the TBD placeholder is left out
+        ]);
+        // the cards alone (no phone rows): the same names, without the rank, the dot or the md+ location
+        document.querySelector('.game-compact-list')!.remove();
+        expect(teamsOnPage(document).map((t) => t.abbr)).toEqual(['TTU', 'UTAH', 'WSU<b>x']);
+    });
+});
 
 describe('the filter', () => {
     test('hides games without a starred team, and empty kickoff headers; off, everything shows', () => {
         expect(applyMyTeams(document, new Set(['1']), true)).toBe(2);
+        // the rows that are not games (the auto-refresh note) are never touched
+        expect(document.querySelector<HTMLElement>('.col-12')!.hidden).toBe(false);
         expect([byId('g1').hidden, byId('g2').hidden, byId('r1').hidden, byId('r2').hidden]).toEqual([false, true, false, true]);
         expect([byId('s1').hidden, byId('s2').hidden]).toEqual([false, true]);
         // a column with .d-flex (display:flex !important) would ignore `hidden`; the inline important rule does not
@@ -45,6 +92,28 @@ describe('the filter', () => {
         expect(byId('my-teams').style.visibility).toBe('');
         expect([byId('g1').hidden, byId('g2').hidden]).toEqual([true, false]);
         expect(calls).toEqual([]);
+    });
+
+    test('init builds the dialog after the bar (no team list yet), with its styles, once', () => {
+        expect(sheetOf()).toBeNull();
+        initMyTeams(document, () => localStorage, async () => new Response('{}'));
+        const sheet = sheetOf();
+        expect(sheet.previousElementSibling).toBe(byId('my-teams'));
+        expect(byId('my-teams').querySelector('[data-my-teams-edit]')!.getAttribute('aria-controls')).toBe('my-teams-sheet');
+        expect(sheet.querySelector('button[value="save"]')).not.toBeNull();
+        expect(sheet.querySelectorAll('[data-my-team]')).toHaveLength(0);
+        expect(document.head.querySelectorAll('style')).toHaveLength(1);
+        expect(document.head.textContent).toContain('#my-teams-sheet .my-teams-grid');
+    });
+
+    test('no <dialog> support: no Choose teams button and no sheet; the filter still works', () => {
+        delete (HTMLDialogElement.prototype as any).showModal;
+        localStorage.setItem(listKey('cfb'), JSON.stringify(['3']));
+        localStorage.setItem(viewKey('cfb'), 'mine');
+        initMyTeams(document, () => localStorage, async () => new Response('{}'));
+        expect(document.querySelector('[data-my-teams-edit]')).toBeNull();
+        expect(sheetOf()).toBeNull();
+        expect([byId('g1').hidden, byId('g2').hidden]).toEqual([true, false]);
     });
 
     test('storage off: the bar still works for this page', () => {
@@ -103,35 +172,31 @@ describe('the Plus sync', () => {
         localStorage.setItem(PLUS_HINT_KEY, '1');
         localStorage.setItem(syncedKey('cfb'), String(Date.now()));
         const calls: string[] = [];
-        document.body.insertAdjacentHTML('beforeend', `<dialog id="my-teams-sheet"><div data-my-teams-grid></div></dialog>`);
-        const sheet = document.getElementById('my-teams-sheet') as HTMLDialogElement;
-        (sheet as any).showModal = () => {};
         initMyTeams(document, () => localStorage, async (_u, init) => {
             calls.push(init?.method ?? 'GET');
             return Response.json({ ok: true, teams: { cfb: ['1'], nfl: ['12'] }, set: ['cfb', 'nfl'] });
         });
+        const sheet = sheetOf();
         await flush();
         expect(calls).toEqual([]);  // synced a moment ago: no read
-        // the checkboxes exist only once the dialog opens, built from data-teams; text never becomes markup
+        // the checkboxes exist only once the dialog opens, built from the page's logos; text never becomes markup
         expect(sheet.querySelectorAll('[data-my-team]')).toHaveLength(0);
-        (document.querySelector('[data-my-teams-edit]') as HTMLButtonElement).click();
+        open();
         const boxes = sheet.querySelectorAll<HTMLInputElement>('[data-my-team]');
         expect([...boxes].map((b) => b.value)).toEqual(['1', '2', '3']);
         expect(boxes[0].checked).toBe(false);  // nothing starred locally, and the throttled init read no account
+        // each label reuses the page's logo: its src (already loaded) and its team-logo-<id> class (the dark-mode swap)
+        expect([...sheet.querySelectorAll('img')].map((i) => [i.className, i.getAttribute('src')])).toEqual([
+            ['team-logo-1', '/logos/1.png'], ['team-logo-2', '/logos/2.png'], ['team-logo-3', '/logos/3.png']]);
         expect(sheet.querySelector('b')).toBeNull();
-        expect(sheet.textContent).toContain('<b>x');
-        (document.querySelector('[data-my-teams-edit]') as HTMLButtonElement).click();
+        expect(sheet.textContent).toContain('WSU<b>x');
+        open();
         expect(sheet.querySelectorAll('[data-my-team]')).toHaveLength(3);  // built once
         (sheet.querySelector('[data-my-team]') as HTMLInputElement).checked = true;
         sheet.returnValue = 'save';
         sheet.dispatchEvent(new Event('close'));
         await flush(); await flush(); await flush();
         expect(calls).toEqual(['PUT']);  // a save writes this league only, so it needs no fresh read first
-    });
-
-    test('the team list attribute: id:abbr pairs, encoded, malformed parts dropped', () => {
-        expect(parseTeamList('68:TTU,2641:UTAH,x:BAD,:NOID,12:%E0%A4%A,57:uga')).toEqual([['68', 'TTU'], ['2641', 'UTAH'], ['57', 'uga']]);
-        expect(parseTeamList(undefined)).toEqual([]);
     });
 
     test('a save the account never confirmed (offline, a 503) wins over the account on the next load', async () => {
@@ -151,9 +216,6 @@ describe('the Plus sync', () => {
 
     test('a slow account read that started before a save never undoes it', async () => {
         localStorage.setItem(PLUS_HINT_KEY, '1');
-        document.body.insertAdjacentHTML('beforeend', `<dialog id="my-teams-sheet"><div data-my-teams-grid></div></dialog>`);
-        const sheet = document.getElementById('my-teams-sheet') as HTMLDialogElement;
-        (sheet as any).showModal = () => {};
         let releaseGet!: () => void;
         const gate = new Promise<void>((r) => { releaseGet = r; });
         const puts: unknown[] = [];
@@ -162,7 +224,8 @@ describe('the Plus sync', () => {
             await gate;  // the GET is slow
             return Response.json({ ok: true, teams: { cfb: ['1'], nfl: [] }, set: ['cfb'] });
         });
-        (document.querySelector('[data-my-teams-edit]') as HTMLButtonElement).click();
+        const sheet = sheetOf();
+        open();
         (sheet.querySelector('[data-my-team][value="2"]') as HTMLInputElement).checked = true;
         sheet.returnValue = 'save';
         sheet.dispatchEvent(new Event('close'));
@@ -173,10 +236,8 @@ describe('the Plus sync', () => {
     });
 
     test('reopening after a Save and dismissing (Escape) saves nothing', async () => {
-        document.body.insertAdjacentHTML('beforeend', `<dialog id="my-teams-sheet"><div data-my-teams-grid></div></dialog>`);
-        const sheet = document.getElementById('my-teams-sheet') as HTMLDialogElement;
-        (sheet as any).showModal = () => {};
         initMyTeams(document, () => localStorage, async () => Response.json({}));
+        const sheet = sheetOf();
         const edit = document.querySelector('[data-my-teams-edit]') as HTMLButtonElement;
         edit.click();
         (sheet.querySelector('[data-my-team][value="1"]') as HTMLInputElement).checked = true;

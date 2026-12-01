@@ -6,7 +6,7 @@ import SiteIcons from "../SiteIcons.astro";
 import GameCompactRow from "./GameCompactRow.astro";
 import GameThumb from "./GameThumb.astro";
 import { isFeatureEnabled } from "../../utils/features";
-import { cleanAbbreviation, SPICE_LABEL, SpiceLevel } from "../../utils/misc";
+import { SPICE_LABEL, SpiceLevel } from "../../utils/misc";
 import ScheduleDropdown from "./ScheduleDropdown.svelte";
 import MyTeamsFilter from "./MyTeamsFilter.astro";
 import Header from "../Header.astro"
@@ -94,13 +94,12 @@ const allTeamIds = games.map(g => {
 // cards are ~40% of a phone viewport each); the card grid stays the >=768px
 // rendering either way.
 const compactRows = isFeatureEnabled('scoreboard-compact', Astro.locals);
-// 'gop-plus': "My teams" over the football scoreboard and week pages, one entry per team on the page (cards and
-// phone rows carry data-team-ids; the filter runs in the browser, so the cached HTML is the same for everyone)
+// 'gop-plus': "My teams" over the football scoreboard and week pages, when at least one real team plays on the page.
+// Only the bar is rendered here: the browser reads each game's teams from the logos the cards and phone rows already
+// carry (team-logo-<id>), and builds the dialog from them, so the cards are byte-for-byte the flag-off cards
 const myTeamsLeague = isFeatureEnabled('gop-plus', Astro.locals) && (league === 'cfb' || league === 'nfl') ? league : null;
-const myTeams = myTeamsLeague ? [...new Map(games.flatMap((g) => g.competitions[0].competitors)
-    .filter((c) => c.id && String(c.id) !== '0' && c.team?.abbreviation !== 'TBD')
-    .map((c) => [String(c.id), { id: String(c.id), abbr: cleanAbbreviation(c.team) }])).values()]
-    .sort((a, b) => a.abbr.localeCompare(b.abbr)) : [];
+const showMyTeams = !!myTeamsLeague && games.some((g) => g.competitions[0].competitors
+    .some((c) => c.id && String(c.id) !== '0' && c.team?.abbreviation !== 'TBD'));
 // G12: with 'spice-cues' the legend names each colour with the same words the
 // cards carry (SPICE_LABEL), in border order
 const spiceCues = isFeatureEnabled('spice-cues', Astro.locals);
@@ -178,7 +177,7 @@ if (compactRows) {
         <div class="container mt-3">
             <h1 class="visually-hidden">{title || titleText}</h1>
             <ScheduleDropdown client:idle season={season} week={week} seasontype={seasontype} group={group} league={league} />
-            {myTeamsLeague && myTeams.length > 0 && <MyTeamsFilter league={myTeamsLeague} teams={myTeams} />}
+            {myTeamsLeague && showMyTeams && <MyTeamsFilter league={myTeamsLeague} />}
             {
                 (compactRows && games.length > 0) && (
                     <div class="game-compact-list d-md-none mb-3">

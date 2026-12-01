@@ -505,13 +505,15 @@ describe('pages', () => {
     test('the My teams bar keeps its space but stays invisible until the script runs (no display utility, no layout shift)', async () => {
         const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
         const { default: Bar } = await import('../src/components/schedule/MyTeamsFilter.astro');
-        const html = await container.renderToString(Bar, { props: { league: 'cfb', teams: [{ id: '1', abbr: 'A&M' }] } });
+        const html = await container.renderToString(Bar, { props: { league: 'cfb' } });
         const open = html.match(/<div id="my-teams"[^>]*>/)![0];
         expect(open).toContain('style="visibility: hidden"');
         expect(html).not.toContain('<!--');  // no developer comment ships in the scoreboard's HTML
         expect(open).not.toMatch(/class=/);
         expect(open).not.toMatch(/ hidden[ >]/);  // not display:none: showing it would shift the games below
-        expect(open).toContain('data-teams="1:A%26M"');
+        // the bar only: the dialog, its styles and its team list are built in the browser from the page
+        expect(open).toBe('<div id="my-teams" data-league="cfb" style="visibility: hidden">');
+        expect(html).not.toMatch(/<dialog|<style|my-teams-sheet/);
     }, 60_000);
 
     test('the subscriber page names the plan and refuses to render without locals.plus', async () => {

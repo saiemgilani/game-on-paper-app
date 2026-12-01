@@ -13,8 +13,9 @@ export default async (page, base) => {
   await page.waitForTimeout(600);
   await page.click('#my-teams-sheet button[value="save"]');
   await page.waitForTimeout(800);
-  // what is on screen, not what lacks the attribute: the cards on desktop, the compact rows on a phone
-  const shown = await page.locator('[data-team-ids]').evaluateAll((els) => els.filter((e) => e.checkVisibility()).map((e) => e.getAttribute('data-team-ids')));
+  // what is on screen: the cards on desktop, the compact rows on a phone; a game's teams are its logos' team-logo-<id>
+  const shown = await page.locator('.game-banner, .row.mb-3 > .col-xl-3').evaluateAll((els) => els.filter((e) => e.checkVisibility())
+    .map((e) => [...e.querySelectorAll('img[class*="team-logo-"]')].map((i) => /team-logo-(\S+)/.exec(i.className)?.[1]).join(',')));
   if (!shown.length || shown.some((ids) => !ids.split(',').some((id) => picked.includes(id)))) {
     throw new Error(`the filter kept a game without a starred team: ${shown.join(' ')}`);
   }
