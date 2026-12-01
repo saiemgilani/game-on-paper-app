@@ -71,9 +71,13 @@ export async function runPredictionSnapshot(league: PredictionLeague, clock: () 
         const prior = existing.get(String(e.id));
         const final = finalScore(e);
         if (final) {
-            // settle only a projection recorded before kickoff; a game with no record stays unrecorded
-            if (prior && !prior.final && isLeakFree(prior)) {
-                await put({ ...prior, final: { ...final, at: clock() } });
+            // A game with no record stays unrecorded. A recorded one is settled against the FINAL event's start, not
+            // the one stored with the projection: a stale scoreboard can have shown a later kickoff, and a projection
+            // made after the real start must read as leaked (isLeakFree false: counted as excluded, never scored).
+            if (prior && !prior.final) {
+                const k = Date.parse(e.date ?? e.competitions?.[0]?.date ?? '');
+                const kickoff = Number.isFinite(k) ? new Date(k).toISOString() : prior.kickoff;
+                await put({ ...prior, kickoff, ...(kickoff !== prior.kickoff ? { recordedKickoff: prior.kickoff } : {}), final: { ...final, at: clock() } });
                 settled++;
             }
             continue;

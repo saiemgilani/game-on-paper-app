@@ -76,6 +76,8 @@ const leagueName = LEAGUES[league].name;
             {firstLabel ? ` Tracking began ${firstLabel}; earlier games are not included.` : ''}
         </p>
 
+        {/* outside the scored branch: a season whose every record was excluded still says why nothing is scored */}
+        {score.excluded > 0 && <p class="text-muted text-small" id="prediction-excluded">{score.excluded} {score.excluded === 1 ? 'game recorded at or after its start is' : 'games recorded at or after their start are'} left out.</p>}
         {score.scored === 0
             ? <p id="prediction-empty">No games scored yet. Projections are recorded before kickoff from the day this page went live, so the first scores appear after that week's games end.</p>
             : (
@@ -100,7 +102,6 @@ const leagueName = LEAGUES[league].name;
                     </tbody>
                 </table>
             </div>
-            {score.excluded > 0 && <p class="text-muted text-small" id="prediction-excluded">{score.excluded} {score.excluded === 1 ? 'game recorded at or after its start is' : 'games recorded at or after their start are'} left out.</p>}
             <p class="text-muted text-small">Brier score is the mean squared error of the home team's projected chance (a tie counts as half); lower is better, and saying 50% every game scores 0.250. Margin error is the mean absolute miss on the final margin.</p>
 
             <h2 class="fs-4 mt-4" id="prediction-calibration">Calibration</h2>

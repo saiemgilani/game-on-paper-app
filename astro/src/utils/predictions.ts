@@ -25,8 +25,10 @@ export interface PredictionRecord {
     seasonType: number
     week: number | null
     gameId: string
-    /** ESPN's scheduled start, ISO */
+    /** ESPN's scheduled start, ISO; on a settled record, the final event's start */
     kickoff: string
+    /** the start the projection was recorded against, when the final event's differs (a corrected schedule) */
+    recordedKickoff?: string
     home: { id: string; abbr: string }
     away: { id: string; abbr: string }
     neutral: boolean
