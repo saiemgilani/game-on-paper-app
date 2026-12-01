@@ -93,6 +93,7 @@ describe('flag on: the five columns on the 2026 boards, as the release publishes
         test(`${category}: the headers follow the category's own, and ${name}'s cells are the release's`, async () => {
             const html = await render(category, 'TEPA', { preview: true });
             const at = TITLES.map((t) => html.indexOf(`>${t}`));
+            expect(html.indexOf('>EPA<')).toBeGreaterThan(-1);
             expect(at.every((i) => i > html.indexOf('>EPA<'))).toBe(true);
             expect(at).toEqual([...at].sort((x, y) => x - y));
             expect(cells(html, name).slice(-5)).toEqual(want);
@@ -149,6 +150,29 @@ describe('flag on: the five columns on the 2026 boards, as the release publishes
         const html = await render('rushing', 'TEPA', { preview: true });
         for (const t of TERMS) expect(html).toContain(`aria-label="What is ${t}?"`);
         expect(html).toContain('position 1 + 0.1 × (games − 1)');
+        // /glossary/ prerenders without them while the flag is preview, so their help links nowhere yet (no dead anchor);
+        // the category's own entries keep theirs
+        for (const t of TERMS) {
+            expect(html).toContain(`popover class="metric-help border rounded p-2 small bg-body text-body"><strong>${t}</strong>`);
+        }
+        expect(html).toMatch(/<a href="\/glossary\/#[^"]+"><strong>Expected points added \(EPA\)<\/strong><\/a>/);
+    });
+
+    test('only Boom %, the one with a published percentile, is shaded', async () => {
+        const html = await render('rushing', 'TEPA', { preview: true });
+        const tr = html.split('<tr>').find((t) => t.includes('<strong>Jackson Gutierrez</strong>'))!;
+        const classes = [...tr.split('</tr>')[0].matchAll(/<td class="([^"]*)"/g)].map((m) => m[1]).slice(-5);
+        // Gutierrez's boom_rate_pct is 27.0: the ramp's level 3
+        expect(classes.map((c) => /hulk-bg-level-/.test(c))).toEqual([false, false, false, true, false]);
+        expect(classes[3]).toContain('hulk-bg-level-3');
+    });
+
+    test('an "NA" from the API is blank too', async () => {
+        reads.edit = (rows) => rows.map((r) => ({ ...r, EPAplay_p10: 'NA', bust_rate: 'NA' }));
+        const html = await render('rushing', 'TEPA', { preview: true });
+        const c = cells(html, 'Jackson Gutierrez').slice(-5);
+        expect([c[1], c[4]]).toEqual(['', '']);
+        expect(html).not.toContain('NaN');
     });
 });
 

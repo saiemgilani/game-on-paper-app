@@ -67,7 +67,7 @@ const DESKTOP_ONLY = "d-none d-md-table-cell";
 function generateMetricCell(player: any, c: string, m: string, visibility = ""): string {
     // a consistency column is null under 3 games (early in a season, every row): blank, as its glossary entry says.
     // ponytail: scoped to those keys so the existing columns' cells stay byte for byte today's
-    if (Object.hasOwn(SDV_PLAYER_CONSISTENCY_METRICS, m) && retrieveValue(player, m) == null) {
+    if (Object.hasOwn(SDV_PLAYER_CONSISTENCY_METRICS, m) && (retrieveValue(player, m) == null || retrieveValue(player, m) == "NA")) {
         return `<td class="text-center${visibility ? ` ${visibility}` : ""}" colspan="1"></td>`;
     }
     const [multiplier, power10, fixed] = SDV_PLAYER_METRIC_FORMATTING_VALUES[c][m] || [1, 2, 2];
