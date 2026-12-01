@@ -49,9 +49,10 @@ const abbr = formatScore(cleanAbbreviation(comp.team), winner, completed);
 // a TBD placeholder (or a team ESPN gives no location) keeps its abbreviation; the location is escaped (it lands in
 // set:html). #533: it wraps only at spaces, never inside a word. A single word wider than a narrow four-up card ends
 // in an ellipsis (team-row-name) with the full name in the title; team-row-shrink lets the flex chain above it narrow.
+// The possession dot sits outside the clipped name, bottom-aligned with its last line, so the ellipsis never hides it.
 const teamLocation = fullName ? cleanLocation(comp.team) : "";
 const teamLabel = teamLocation
-    ? `<span class="d-none d-md-inline" title="${escapeHtml(teamLocation)}">${formatScore(escapeHtml(teamLocation), winner, completed)}</span><span class="d-md-none">${abbr}</span>`
+    ? `<span class="team-row-name"><span class="d-none d-md-inline" title="${escapeHtml(teamLocation)}">${formatScore(escapeHtml(teamLocation), winner, completed)}</span><span class="d-md-none">${abbr}</span></span>`
     : abbr;
 const shrink = teamLocation ? "team-row-shrink" : null;
 ---
@@ -61,7 +62,9 @@ const shrink = teamLocation ? "team-row-shrink" : null;
         <div class={cx("d-flex flex-column me-3 align-self-center", shrink)}>
             <div class="d-flex align-items-center">
                 <span class=`small text-muted ${(rank != 99) ? "me-1" : ""}`>{(rank != 99) ? ("#" + rank) : ""}</span>
-                <span class={cx("align-self-center h4 mb-0", teamLocation && "team-row-name")}><Fragment set:html={teamLabel} /> <Fragment set:html={possessionMarker} /></span>
+                {teamLocation
+                    ? <span class="align-self-center h4 mb-0 d-flex align-items-end team-row-shrink"><Fragment set:html={teamLabel + possessionMarker} /></span>
+                    : <span class="align-self-center h4 mb-0"><Fragment set:html={teamLabel} /> <Fragment set:html={possessionMarker} /></span>}
             </div>
             <Fragment set:html={getRecordString(comp, conferences)} />
         </div>
