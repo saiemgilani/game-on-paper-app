@@ -1104,6 +1104,22 @@ export async function retrieveSeasonConferences(season: number, league: League =
 }
 
 /**
+ * Every team's colours, keyed by team id (the chart builder's player dots): one read of team_info,
+ * cached a week as the single-team read is. A failed read is no colours (the dots draw in the theme colour).
+ */
+export async function retrieveTeamColors(league: League = 'cfb'): Promise<Record<string, { color: string | null; alt_color: string | null }>> {
+    if (!LEAGUES[league].sdvEnabled) return {};
+    const query = new URLSearchParams({ select: 'team_id,color,alt_color', limit: '2000' });
+    try {
+        const content: SDVAPIResponse<{ team_id: number; color: string | null; alt_color: string | null }> = await requestSDV('team_info', query, undefined, 60 * 60 * 24 * 7, true, leagueSource(league));
+        return Object.fromEntries((content?.data ?? []).map((t) => [String(t.team_id), { color: t.color, alt_color: t.alt_color }]));
+    } catch (err) {
+        console.error(`ERROR while loading ${league} team colours from SDV: ${err}`);
+        return {};
+    }
+}
+
+/**
  * The query behind the all-time player boards: one read of a season player table
  * with NO season filter, the top 100 rows by `metric`, each qualified in its own
  * season (`<metric>_rank__gte=1`; the producer leaves a non-qualifier's ranks null).

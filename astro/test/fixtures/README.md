@@ -261,6 +261,17 @@ for (const [k, v] of Object.entries(out)) console.log(k, v.length);
 '
 ```
 
+## `chart-players-cfb-2026.json.gz`
+Real rows from the live Data API, captured 2026-12-01, nothing edited: the chart builder's player-mode read
+(`retrieveRankedRows`, so `TEPA_rank__gte=1&order=TEPA_rank&limit=2000`) of CFB 2026 `passing` (138 rows),
+`rushing` (277) and `receiving` (729), each with `player_id`, the category's name column, `team_id`, `pos_team`,
+`position_group`, `conference`, `fbs_class`, its volume column (`dropbacks` / `plays` / `targets`), `season`, and
+`TEPA`, `EPAplay`, `success` with their `_rank`s; plus `team_info` (`select=team_id,color,alt_color&limit=2000`,
+684 rows). Every qualified 2026 passer is a QB with 155+ dropbacks, so the filter tests use receivers.
+**Used by:** `test/chartBuilderPlayers.test.ts`, `test/chartBuilder.render.test.ts`.
+**To regenerate:** the same reads with `season=2026`, stored as `{ captured, passing, rushing, receiving, team_info }`
+and gzipped.
+
 ## `neighbors-ranked-rows.json`
 Real rows from the live Data API, captured 2026-09-26: every team's six
 nearby-rank metrics and ranks (NFL 2025, CFB 2024) and every ranked row of NFL 2024 receiving and CFB 2024 passing
