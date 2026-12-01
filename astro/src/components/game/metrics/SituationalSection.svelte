@@ -48,21 +48,7 @@ function onChangeSpan(e: Event) {
 <div class="row">
     <div class="col-md-4 ms-sm-auto col-lg-4">
         <BinionBoxScore season={season} advancedBoxScore={selectedBoxScore} percentiles={percentiles} league={league} span={showingNonGarbage ? "non-garbage" : selectedSpan} runRows={runRows} />
-        {#if officialTeam && selectedSpan == "all" && !showingNonGarbage}
         <TeamMetricsTable
-            title="Box Score"
-            league={league}
-            teamKey='pos_team'
-            teamIds={teamIds}
-            season={season}
-            columns={OFFICIAL_TEAM_ROWS.map(([k]) => `official.${k}`)}
-            box={{ official: officialTeam }}
-            useSuffix={false}
-            decimalPoints={0}
-            caption={officialTeam.some((r: any) => OFFICIAL_TEAM_ROWS.some(([k]) => r[k]?.pbp)) ? "From ESPN's box score. *Counted from the play-by-play." : "From ESPN's box score."}
-        />
-        {/if}
-        <TeamMetricsTable 
             title="Expected Points"
             league={league}
             teamKey='pos_team'
@@ -159,7 +145,22 @@ function onChangeSpan(e: Event) {
         />
     </div>
     <div class="col-md-4 ms-sm-auto col-lg-4">
-        <TeamMetricsTable 
+        <!-- top of column 2: beside the Binion box, which keeps Expected Points directly under it (G20) -->
+        {#if officialTeam && selectedSpan == "all" && !showingNonGarbage}
+        <TeamMetricsTable
+            title="Box Score"
+            league={league}
+            teamKey='pos_team'
+            teamIds={teamIds}
+            season={season}
+            columns={OFFICIAL_TEAM_ROWS.map(([k]) => `official.${k}`)}
+            box={{ official: officialTeam }}
+            useSuffix={false}
+            decimalPoints={0}
+            caption={officialTeam.some((r: any) => OFFICIAL_TEAM_ROWS.some(([k]) => r[k]?.pbp)) ? "From ESPN's box score. *Counted from the play-by-play." : "From ESPN's box score."}
+        />
+        {/if}
+        <TeamMetricsTable
             title="Explosiveness"
             league={league}
             teamKey='pos_team'
