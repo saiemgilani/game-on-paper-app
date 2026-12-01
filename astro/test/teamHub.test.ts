@@ -102,8 +102,9 @@ describe('conferenceSpans', () => {
 });
 
 describe('team profile route', () => {
-    async function render(league: 'cfb' | 'nfl', id: string, preview: boolean) {
-        const locals = (preview ? { preview: true } : {}) as App.Locals;
+    // on: the public viewer ('team-hub' is on); off: the admin flag-off override
+    async function render(league: 'cfb' | 'nfl', id: string, on: boolean) {
+        const locals = (on ? {} : { flagOverrides: { 'team-hub': false } }) as App.Locals;
         const { loadTeamProfile } = await import('../src/routes/teamProfile');
         const cache: unknown[] = [];
         const headers = new Headers();
@@ -146,7 +147,7 @@ describe('team profile route', () => {
         expect(html).not.toContain('conference-history');
     });
 
-    test('flag off: no coach read, no coachSeasons, no panels', async () => {
+    test('flag off (override): no coach read, no coachSeasons, no panels', async () => {
         for (const [league, id] of [['cfb', '245'], ['nfl', '12']] as const) {
             const { data, html } = await render(league, id, false);
             expect('coachSeasons' in data).toBe(false);
