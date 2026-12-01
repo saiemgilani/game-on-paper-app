@@ -1,4 +1,4 @@
-// The scoreboard card link ('scoreboard-card-link', preview): a click on a desktop card's team rows, away from its
+// The scoreboard card link ('scoreboard-card-link', on): a click on a desktop card's team rows, away from its
 // Stats button, opens the game. Phones get the compact rows (one link each, 'scoreboard-compact'), so the mobile
 // pass clicks a row instead.
 export default async (page, base) => {
