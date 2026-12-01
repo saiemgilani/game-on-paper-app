@@ -29,7 +29,6 @@ import DarkModeLogos from '../DarkModeLogos.astro';
 import Footer from '../Footer.astro';
 import SiteIcons from '../SiteIcons.astro';
 import "bootstrap-icons/font/bootstrap-icons.css";
-import FallbackSpinner from '../FallbackSpinner.astro';
 import { gameDescription, gameTitle, jsonLdScript, sportsEventJsonLd } from '../../utils/seo';
 import { cardState, shareTags } from '../../utils/shareTags';
 import { latestDriveSubtitle } from '../../utils/latestDrive';
@@ -258,8 +257,9 @@ const wpLenses = wpLensFlag && isFeatureEnabled(wpLensFlag, Astro.locals)
 const wpStatus = game.header.competitions[0].status;
 const wpLive = !(wpStatus.type.completed == true) && /STATUS_(IN_PROGRESS|END_PERIOD|HALFTIME)/.test(wpStatus.type.name) && wpPlays.length > 0;
 const wpSpread = parseFloat(String(game.homeTeamSpread));
+// (the GEI value keeps the chart's px-1 span, which widens the line by 8px)
+const wpGei = wpLive ? null : (Math.round((game.gei || 0) * 100) / 100).toFixed(2);
 const wpLine = [
-    !wpLive && `Game Excitement Index: ${(Math.round((game.gei || 0) * 100) / 100).toFixed(2)}`,
     `Odds: ${wpSpread > 0 ? `${cleanAbbreviation(homeTeam)} -${game.homeTeamSpread}` : wpSpread < 0 ? `${cleanAbbreviation(awayTeam)} ${game.homeTeamSpread}` : 'PUSH'}, O/U ${roundNumber(parseFloat(String(game.overUnder)), 2, 1)}`,
     wpLive && `Current: ${cleanAbbreviation(homeTeam)} 00.0%`,
     'Download Chart',
@@ -348,14 +348,14 @@ const wpNoSpreadNote = wpPlays.length > 0 && !wpPlays[wpPlays.length - 1].gameSp
                             <div>
                                 <h2 class="mb-0">Win Probability</h2>
                                 {wpNoSpreadNote && <p class="m-0 text-muted text-small invisible" aria-hidden="true">ESPN does not list betting odds for this game, so we've used default values: {cleanAbbreviation(homeTeam)} -2.5, O/U 55.5.</p>}
-                                <p class="text-small invisible" aria-hidden="true">{wpLine}</p>
+                                <p class="text-small invisible" aria-hidden="true">{wpGei && <>Game Excitement Index: <span class="px-1">{wpGei}</span> | </>}{wpLine}</p>
                                 {wpLenses && (
                                     <div class="btn-group btn-group-sm mb-2 flex-wrap invisible" aria-hidden="true">
                                         {wpLenses.map((l) => <span class="btn btn-outline-secondary">{l.label}</span>)}
                                     </div>
                                 )}
                             </div>
-                            <div class="w-100"><div class="d-flex align-items-center justify-content-center" style="aspect-ratio: 2 / 1;"><FallbackSpinner /></div></div>
+                            <div class="w-100"><div class="d-flex align-items-center justify-content-center" style="aspect-ratio: 2 / 1;"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div></div></div>
                         </div>
                     </WinProbabilityChart>
                 </div>
@@ -366,7 +366,7 @@ const wpNoSpreadNote = wpPlays.length > 0 && !wpPlays[wpPlays.length - 1].gameSp
                                 <h2 class="mb-0">Expected Points</h2>
                                 <p class="text-small invisible" aria-hidden="true">Download Chart</p>
                             </div>
-                            <div class="w-100"><div class="d-flex align-items-center justify-content-center" style="aspect-ratio: 2 / 1;"><FallbackSpinner /></div></div>
+                            <div class="w-100"><div class="d-flex align-items-center justify-content-center" style="aspect-ratio: 2 / 1;"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div></div></div>
                         </div>
                     </ExpectedPointsChart>
                 </div>

@@ -54,6 +54,10 @@ const shareProps = { url: shareUrl, spoilerFreeUrl: `${shareUrl}?spoilers=off` }
 // 'final-score-first' (preview): the chip's label, looked up by the game route (routes/game.ts)
 // before it picks the cache policy. Unset (flag off, not final, pregame): nothing rendered.
 const firstFinal = Astro.locals.firstFinal ?? null;
+// LocalDate is client:only (it shows the viewer's time zone), so its fallback is the same line formatted on the server,
+// invisible: it wraps like the real one on a narrow phone, and the header does not grow when it mounts (phone CLS).
+const serverDate = DateTime.fromISO(gameDate).toLocaleString(DateTime.DATETIME_FULL);
+const dateLine = statusDescription ? `${statusDescription} - ${serverDate}` : serverDate;
 // 'gop-plus': the Plus CSV exports of a processed game (football only). The line is the same for every viewer, so
 // the cached page never depends on who is looking; /plus/export checks the entitlement, and sends a non-subscriber
 // to the Plus card on /pricing.
@@ -75,7 +79,7 @@ const plusExport = isFeatureEnabled('gop-plus', Astro.locals) && !!game?.plays?.
                         (gameNote != "") && <p class={`text-small mt-0 mb-3 ${isChampEvent ? "championship-text" : "text-primary"}`}><strong>{gameNote}</strong></p>
                     }
                     {
-                        (isGameInactive) && <LocalDate client:only divClass="text-small m-0" date={gameDate} format={DateTime.DATETIME_FULL} prefix={statusDescription}><p slot="fallback" class="text-small m-0 invisible" aria-hidden="true">&nbsp;</p></LocalDate>
+                        (isGameInactive) && <LocalDate client:only divClass="text-small m-0" date={gameDate} format={DateTime.DATETIME_FULL} prefix={statusDescription}><p slot="fallback" class="text-small m-0 invisible" aria-hidden="true">{dateLine}</p></LocalDate>
                     }
                     {
                         (!isGameInactive) && <p class="text-small m-0">{`LIVE - ${statusDetail}`}</p>
@@ -99,7 +103,7 @@ const plusExport = isFeatureEnabled('gop-plus', Astro.locals) && !!game?.plays?.
                         (gameNote != "") && <p class={`text-small mt-0 mb-3 ${isChampEvent ? "championship-text" : "text-primary"}`}><strong>{gameNote}</strong></p>
                     }
                     {
-                        (isGameInactive) && <LocalDate client:only divClass="text-small m-0" date={gameDate} format={DateTime.DATETIME_FULL} prefix={statusDescription}><p slot="fallback" class="text-small m-0 invisible" aria-hidden="true">&nbsp;</p></LocalDate>
+                        (isGameInactive) && <LocalDate client:only divClass="text-small m-0" date={gameDate} format={DateTime.DATETIME_FULL} prefix={statusDescription}><p slot="fallback" class="text-small m-0 invisible" aria-hidden="true">{dateLine}</p></LocalDate>
                     }
                     {
                         (!isGameInactive) && <p class="text-small m-0">{`LIVE - ${statusDetail}`}</p>
