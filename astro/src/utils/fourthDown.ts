@@ -38,7 +38,8 @@ const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFi
 /**
  * G19 ('decision-near-ties'): a fourth down counts toward the summary only when the bot's pick was at least this many
  * points of win probability (0-100) ahead of the next-best option; a closer call is a near-tie, counted apart. The
- * same line the card's LOW confidence label draws, though the card measures Go against the best kick (`go_boost`).
+ * card's LOW confidence label cuts at the same 1 point but on a different number, `go_boost` (Go against the best kick),
+ * which is never smaller than this gap: a kick the card calls MEDIUM can still be a near-tie here.
  */
 export const NEAR_TIE_WP_POINTS = 1.0;
 // (a - b) * 100 for WPs a decimal point apart can land a hair under it (0.4513 - 0.4413 -> 0.99999...)

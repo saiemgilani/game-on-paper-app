@@ -156,8 +156,10 @@ describe('fourthDownSummary with the near-tie threshold', () => {
 
 describe('the game page panel', () => {
     test('flag off (public): the panel is unchanged', async () => {
-        const t = parseTable(panelOf(await render('cfb', cfb, false))!);
+        const panel = panelOf(await render('cfb', cfb, false))!;
+        const t = parseTable(panel);
         expect(t.headers).toEqual(['Team', 'Decisions', 'Agreed', 'WP Lost']);
+        expect(panel.slice(panel.indexOf('<caption'), panel.indexOf('</caption>'))).not.toContain('Within');
         expect(t.rows.slice(1)).toEqual([['ACU', '7', '4', '5.0%'], ['NDSU', '8', '4', '4.3%']]);
     });
 
@@ -168,7 +170,7 @@ describe('the game page panel', () => {
         expect(t.rows.slice(1)).toEqual([['ACU', '5', '3', '5.0%', '2'], ['NDSU', '4', '2', '3.8%', '4']]);
         expect(t.rowHtml[1]).toMatch(/<td class="[^"]*text-muted[^"]*">2<\/td>/);
         const caption = panel.slice(panel.indexOf('<caption'), panel.indexOf('</caption>'));
-        expect(caption).toContain('Decisions where the options were within 1% WP are left out');
+        expect(caption).toContain("Decisions where the bot&#39;s pick was less than 1% WP ahead of the next-best option are left out and counted under Within 1%.");
     });
 
     test('flag on, NFL: the same panel, CAR 2 / 1 / 1.2% and TB 1 / 1 / 0.0%', async () => {
