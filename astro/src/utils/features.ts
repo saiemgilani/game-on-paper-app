@@ -505,7 +505,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // Stat-threshold search (S15): /search/seasons and the /nfl twin, player-seasons at or above every
     // threshold from sdv-db's player_seasons_wide. Gated in middleware (utils/statSearch.ts isStatSearchPath);
     // the header's Tools entry reads the same flag. Not in the sitemap.
-    'stat-search': 'preview',
+    'stat-search': 'on',
     // IF-6: on a final game, GameHeader shows "First <W>-<L> final (<span>)" when no earlier
     // completed game in the Data API schedule table ended with that score (CFB: FBS vs FBS
     // since 2001; NFL: since 1999). utils/finalScore.ts. Off: no read, the header is unchanged.
