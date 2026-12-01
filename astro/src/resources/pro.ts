@@ -5,7 +5,8 @@
 // The site writes only two small object families to the bucket, both outside `pro/`:
 // the download counter and spent-magic-link markers.
 //
-//   pro:ent:<email>      {tier, expires, team?}       written from /admin
+//   pro:ent:<email>      {tier, expires, team?}       written from /admin (tier `plus` = Plus only)
+//   plus:teams:<email>   {cfb: [id...], nfl: [id...]} a Plus viewer's saved teams (resources/plus.ts)
 //   pro:tok:<hex>        <email>, 15-minute TTL       one magic link (spent by its R2 marker)
 //   pro:board:<email>    ["<entrantKey>", ...]        "Save to my board"
 //   pro:filters:<email>  {pos?, metric?, min?}        what the portal digest matches
@@ -19,9 +20,9 @@
 import { env } from 'cloudflare:workers';
 import { CURRENT_YEAR } from '../utils/constants';
 import {
-    activeEntitlement, digestEntrants, digestText, parseBoardFilters, PRO_ANALYST_PDFS_PER_MONTH,
+    activeEntitlement, activeStoredEntitlement, digestEntrants, digestText, parseBoardFilters, PRO_ANALYST_PDFS_PER_MONTH,
     PRO_AUTH_RETRY_S, PRO_FILES_PER_DAY, PRO_TOKEN_TTL_S, type BoardEntrant, type BoardFilters, type ProEntitlement,
-    type ProViewer,
+    type ProViewer, type StoredEntitlement,
 } from '../utils/pro';
 
 /** The season every Pro route reads: the site's current CFB season. */
@@ -40,7 +41,13 @@ export async function readEntitlement(email: string, now = Date.now()): Promise<
     return activeEntitlement(await kv().get(`pro:ent:${email}`, 'json'), now);
 }
 
-export async function writeEntitlement(email: string, ent: ProEntitlement): Promise<void> {
+/** The live row of any tier, Plus included ('gop-plus'): what the Plus gate and the shared sign-in read. */
+export async function readStoredEntitlement(email: string, now = Date.now()): Promise<StoredEntitlement | null> {
+    if (!email) return null;
+    return activeStoredEntitlement(await kv().get(`pro:ent:${email}`, 'json'), now);
+}
+
+export async function writeEntitlement(email: string, ent: ProEntitlement | StoredEntitlement): Promise<void> {
     await kv().put(`pro:ent:${email}`, JSON.stringify(ent));
 }
 

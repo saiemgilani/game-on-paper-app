@@ -24,7 +24,11 @@ const links: [string, string, Props['active']][] = ([
 ] as [string, string, Props['active']][])
     .filter(([href]) => href !== '/pro/odds' || isFeatureEnabled('pro-odds', Astro.locals))
     .filter(([href]) => !viewer || proAllows(viewer, href));
+// 'gop-plus' opens the shared sign-in pages while 'pro' may still be off: no row of links into a 404 then.
+// With 'gop-plus' off this is always true, as before.
+const showNav = isFeatureEnabled('pro', Astro.locals) || !isFeatureEnabled('gop-plus', Astro.locals);
 ---
+{showNav && (
 <div class="container mb-3">
     <div class="d-flex align-items-center flex-wrap gap-1" id="pro-nav">
         {links.map(([href, title, key]) => (
@@ -40,3 +44,4 @@ const links: [string, string, Props['active']][] = ([
             : <a href="/pro/login" class="btn btn-sm btn-outline-secondary ms-auto">Sign in</a>}
     </div>
 </div>
+)}

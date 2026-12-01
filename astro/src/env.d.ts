@@ -25,6 +25,8 @@ declare namespace App {
         firstFinal?: string | null;
         /** the Pro entitlement, resolved by the middleware on /pro paths; null = none or expired */
         pro?: import('./utils/pro').ProViewer | null;
+        /** 'gop-plus': the viewer's live entitlement of any tier (Pro includes Plus), resolved by the middleware on /plus paths; null = none */
+        plus?: import('./utils/plus').PlusViewer | null;
     }
   interface SessionData {
     favorites?: {

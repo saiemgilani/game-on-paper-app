@@ -1,0 +1,146 @@
+---
+/**
+ * 'gop-plus': the fourth-down decision history. One team-season of graded fourth downs on offense (the plays the
+ * game page's Fourth Down Bot card grades), searchable by the call, the bot's recommendation, agreement, field zone,
+ * distance, score, quarter and play text, sortable by the win probability left on the field. College only (the NFL
+ * pbp table has no bot columns). The middleware has checked the flag and the entitlement and keeps it no-store.
+ */
+import GenericPage from '../../layouts/GenericPage.astro';
+import DarkModeLogos from '../../components/DarkModeLogos.astro';
+import { retrieveTeamFourthDowns, retrieveTeamTendencies } from '../../resources/sdv';
+import { CURRENT_YEAR } from '../../utils/constants';
+import { teamLogoUrl } from '../../utils/league';
+import { roundNumber } from '../../utils/misc';
+import {
+    applyFilters, CHOICE_LABEL, DISTANCES, parseFilters, QUARTERS, SCORES, SORTS, toDecision, totals, VERDICTS, ZONES,
+    type FourthDownDecisionRow,
+} from '../../utils/fourthDownHistory';
+
+export const prerender = false;
+
+if (!Astro.locals.plus) return Astro.redirect('/pricing#plus', 302);
+
+/** The first season the Data API's pbp carries the bot's columns for. */
+const FIRST_SEASON = 2014;
+const seasons = Array.from({ length: CURRENT_YEAR - FIRST_SEASON + 1 }, (_, i) => CURRENT_YEAR - i);
+const params = Astro.url.searchParams;
+const seasonParam = Number(params.get('season'));
+const season = Number.isInteger(seasonParam) && seasonParam >= FIRST_SEASON && seasonParam <= CURRENT_YEAR ? seasonParam : CURRENT_YEAR;
+const teams = (await retrieveTeamTendencies({ season, league: 'cfb', columns: ['fourth_decisions'] }))
+    .filter((t) => t.pos_team_id != null && t.pos_team)
+    .sort((a, b) => String(a.pos_team).localeCompare(String(b.pos_team)));
+const teamParam = params.get('team') ?? '';
+const team = teams.find((t) => String(t.pos_team_id) === teamParam) ?? null;
+const filters = parseFilters(params);
+
+let rows: FourthDownDecisionRow[] | null = null;
+let failed = false;
+if (team) {
+    const raw = await retrieveTeamFourthDowns(season, String(team.pos_team_id), 'cfb');
+    failed = raw === null;
+    rows = raw ? applyFilters(raw.map(toDecision).filter((r): r is FourthDownDecisionRow => r !== null), filters) : null;
+}
+const sum = rows ? totals(rows) : null;
+const yardline = (ytez: number | null) => ytez === null ? '' : ytez > 50 ? `Own ${100 - ytez}` : ytez < 50 ? `Opp ${ytez}` : '50';
+const weekLabel = (r: FourthDownDecisionRow) => r.seasonType === 3 ? 'Post' : r.week != null ? `Wk ${r.week}` : '';
+const scoreLabel = (d: number | null) => d === null ? '' : d > 0 ? `+${d}` : String(d);
+const opponentIds = [...new Set((rows ?? []).map((r) => r.opponentId).filter((id): id is string => !!id))];
+const selects: [string, string, Record<string, string>, string | undefined][] = [
+    ['call', 'Call', CHOICE_LABEL, filters.call],
+    ['rec', 'Bot', CHOICE_LABEL, filters.rec],
+    ['verdict', 'Verdict', VERDICTS, filters.verdict],
+    ['zone', 'Field', ZONES, filters.zone],
+    ['dist', 'To go', DISTANCES, filters.dist],
+    ['score', 'Score', SCORES, filters.score],
+    ['quarter', 'Quarter', QUARTERS, filters.quarter],
+];
+---
+<GenericPage title="Fourth-Down Decisions | Game on Paper Plus" subtitle="Every graded fourth down by team and season" slug="/plus/fourth-downs"
+    heading="Fourth-down decisions"
+    breadcrumbs={[{ title: 'Plus', url: '/plus', active: false }, { title: 'Fourth-down decisions', active: true }]}>
+    <div class="container mb-4" id="fourth-down-history">
+        <h1 class="fs-3">Fourth-down decisions</h1>
+        <p class="text-muted text-small">College football. Each row is a fourth down the Fourth Down Bot graded, with what the offense did and the win probability its call left on the field.</p>
+        <form method="get" action="/plus/fourth-downs" class="d-flex flex-wrap gap-2 align-items-end mb-3" id="fourth-down-form">
+            <div>
+                <label class="form-label text-small mb-0" for="fd-season">Season</label>
+                <select class="form-select form-select-sm" id="fd-season" name="season">
+                    {seasons.map((s) => <option value={s} selected={s === season}>{s}</option>)}
+                </select>
+            </div>
+            <div>
+                <label class="form-label text-small mb-0" for="fd-team">Team</label>
+                <select class="form-select form-select-sm" id="fd-team" name="team" required>
+                    <option value="" selected={!team}>Pick a team</option>
+                    {teams.map((t) => <option value={String(t.pos_team_id)} selected={team === t}>{t.pos_team}</option>)}
+                </select>
+            </div>
+            {selects.map(([name, label, opts, cur]) => (
+                <div>
+                    <label class="form-label text-small mb-0" for={`fd-${name}`}>{label}</label>
+                    <select class="form-select form-select-sm" id={`fd-${name}`} name={name}>
+                        <option value="" selected={!cur}>Any</option>
+                        {Object.entries(opts).map(([v, l]) => <option value={v} selected={cur === v}>{l}</option>)}
+                    </select>
+                </div>
+            ))}
+            <div>
+                <label class="form-label text-small mb-0" for="fd-q">Play text</label>
+                <input class="form-control form-control-sm" id="fd-q" name="q" maxlength="60" value={filters.q ?? ''} placeholder="e.g. sneak" />
+            </div>
+            <div>
+                <label class="form-label text-small mb-0" for="fd-sort">Sort</label>
+                <select class="form-select form-select-sm" id="fd-sort" name="sort">
+                    {Object.entries(SORTS).map(([v, l]) => <option value={v} selected={filters.sort === v}>{l}</option>)}
+                </select>
+            </div>
+            <button class="btn btn-sm btn-outline-secondary" type="submit">Search</button>
+        </form>
+
+        {!team && <p>Pick a team and a season.</p>}
+        {failed && <p class="text-danger">The play-by-play for that season could not be loaded. Try again in a minute.</p>}
+        {sum && (
+            <p id="fourth-down-totals">
+                {sum.decisions === 0
+                    ? 'No graded fourth downs match.'
+                    : `${sum.decisions} ${sum.decisions === 1 ? 'decision' : 'decisions'}: ${sum.agreed} agreed with the bot (${roundNumber(sum.agreed / sum.decisions * 100, 1, 0)}%), and the rest left ${roundNumber(sum.wpLeft, 1, 1)} points of win probability on the field.`}
+            </p>
+        )}
+        {rows && rows.length > 0 && (
+            <div class="table-responsive">
+                <table class="table table-sm" id="fourth-down-table">
+                    <thead>
+                        <tr>
+                            <th class="text-left">Game</th>
+                            <th class="text-center">Time</th>
+                            <th class="text-center">Situation</th>
+                            <th class="text-center">Score</th>
+                            <th class="text-center">Bot</th>
+                            <th class="text-center">Call</th>
+                            <th class="text-center">WP Left</th>
+                            <th class="text-left">Play</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {rows.map((r) => (
+                            <tr>
+                                <td class="text-left text-nowrap">
+                                    <a href={`/game/${r.gameId}`}>{weekLabel(r)}</a>
+                                    {r.opponentId && <img class={`team-logo-${r.opponentId} ms-1`} width="20" height="20" loading="lazy" src={teamLogoUrl('cfb', r.opponentId, false)} alt={r.opponentName ?? `ESPN team id ${r.opponentId}`} />}
+                                </td>
+                                <td class="text-center text-nowrap">{r.period >= 5 ? 'OT' : `Q${r.period} ${r.clock}`}</td>
+                                <td class="text-center text-nowrap">4th & {r.distance ?? '?'} at {yardline(r.yardsToEndzone)}</td>
+                                <td class="text-center numeral">{scoreLabel(r.scoreDiff)}</td>
+                                <td class="text-center">{CHOICE_LABEL[r.rec]}</td>
+                                <td class:list={['text-center', { 'fw-bold': !r.agreed }]}>{CHOICE_LABEL[r.call]}</td>
+                                <td class="text-center numeral">{r.wpCost === null ? '' : `${roundNumber(r.wpCost, 1, 1)}%`}</td>
+                                <td class="text-left text-small">{r.text}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+        )}
+    </div>
+    <DarkModeLogos teamIds={opponentIds} />
+</GenericPage>

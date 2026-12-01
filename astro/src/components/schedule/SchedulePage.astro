@@ -8,6 +8,8 @@ import GameThumb from "./GameThumb.astro";
 import { isFeatureEnabled } from "../../utils/features";
 import { SPICE_LABEL, SpiceLevel } from "../../utils/misc";
 import ScheduleDropdown from "./ScheduleDropdown.svelte";
+import MyTeamsFilter from "./MyTeamsFilter.astro";
+import { cleanAbbreviation } from "../../utils/misc";
 import Header from "../Header.astro"
 import Scripts from "../Scripts.astro"
 import { jsonLdScript, websiteJsonLd } from "../../utils/seo"
@@ -93,6 +95,13 @@ const allTeamIds = games.map(g => {
 // cards are ~40% of a phone viewport each); the card grid stays the >=768px
 // rendering either way.
 const compactRows = isFeatureEnabled('scoreboard-compact', Astro.locals);
+// 'gop-plus': "My teams" over the football scoreboard and week pages, one entry per team on the page (cards and
+// phone rows carry data-team-ids; the filter runs in the browser, so the cached HTML is the same for everyone)
+const myTeamsLeague = isFeatureEnabled('gop-plus', Astro.locals) && (league === 'cfb' || league === 'nfl') ? league : null;
+const myTeams = myTeamsLeague ? [...new Map(games.flatMap((g) => g.competitions[0].competitors)
+    .filter((c) => c.id && String(c.id) !== '0' && c.team?.abbreviation !== 'TBD')
+    .map((c) => [String(c.id), { id: String(c.id), abbr: cleanAbbreviation(c.team) }])).values()]
+    .sort((a, b) => a.abbr.localeCompare(b.abbr)) : [];
 // G12: with 'spice-cues' the legend names each colour with the same words the
 // cards carry (SPICE_LABEL), in border order
 const spiceCues = isFeatureEnabled('spice-cues', Astro.locals);
@@ -170,6 +179,7 @@ if (compactRows) {
         <div class="container mt-3">
             <h1 class="visually-hidden">{title || titleText}</h1>
             <ScheduleDropdown client:idle season={season} week={week} seasontype={seasontype} group={group} league={league} />
+            {myTeamsLeague && myTeams.length > 0 && <MyTeamsFilter league={myTeamsLeague} teams={myTeams} />}
             {
                 (compactRows && games.length > 0) && (
                     <div class="game-compact-list d-md-none mb-3">

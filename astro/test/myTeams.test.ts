@@ -1,0 +1,81 @@
+// @vitest-environment jsdom
+/**
+ * 'gop-plus': the browser half of "My teams" (utils/myTeams.ts, components/schedule/MyTeamsFilter.astro). The filter
+ * hides games without a starred team; the list is localStorage first and syncs with /plus/api/teams only for a
+ * browser that opened /plus signed in.
+ */
+import { beforeEach, describe, expect, test } from 'vitest';
+import { applyMyTeams, cleanIds, initMyTeams, listKey, PLUS_HINT_KEY, viewKey } from '../src/utils/myTeams';
+
+const page = () => {
+    document.body.innerHTML = `
+        <div id="my-teams" data-league="cfb" hidden>
+            <button data-my-teams-view="all"></button><button data-my-teams-view="mine"></button>
+            <button data-my-teams-edit></button><span data-my-teams-note></span>
+        </div>
+        <div data-team-ids="1,2" id="g1"></div><div data-team-ids="3,4" id="g2"></div>
+        <div><h6 class="gb-slot" id="s1"></h6><a data-team-ids="1,9" id="r1"></a><h6 class="gb-slot" id="s2"></h6><a data-team-ids="5,6" id="r2"></a></div>`;
+};
+const byId = (id: string) => document.getElementById(id)!;
+const flush = () => new Promise((r) => setTimeout(r, 0));
+
+beforeEach(() => { localStorage.clear(); page(); });
+
+describe('the filter', () => {
+    test('hides games without a starred team, and empty kickoff headers; off, everything shows', () => {
+        expect(applyMyTeams(document, new Set(['1']), true)).toBe(2);
+        expect([byId('g1').hidden, byId('g2').hidden, byId('r1').hidden, byId('r2').hidden]).toEqual([false, true, false, true]);
+        expect([byId('s1').hidden, byId('s2').hidden]).toEqual([false, true]);
+        expect(applyMyTeams(document, new Set(['1']), false)).toBe(4);
+        expect(byId('s2').hidden).toBe(false);
+        expect(cleanIds(['1', 1, 'x', '1', null, '-2'])).toEqual(['1']);
+    });
+
+    test('init: the stored list and view apply, and the bar shows; an anonymous browser never calls the API', async () => {
+        localStorage.setItem(listKey('cfb'), JSON.stringify(['3']));
+        localStorage.setItem(viewKey('cfb'), 'mine');
+        const calls: string[] = [];
+        initMyTeams(document, () => localStorage, async (u) => { calls.push(u); return new Response('{}'); });
+        await flush();
+        expect(byId('my-teams').hidden).toBe(false);
+        expect([byId('g1').hidden, byId('g2').hidden]).toEqual([true, false]);
+        expect(calls).toEqual([]);
+    });
+
+    test('storage off: the bar still works for this page', () => {
+        initMyTeams(document, () => { throw new Error('SecurityError'); }, async () => new Response('{}'));
+        expect(byId('my-teams').hidden).toBe(false);
+        expect(byId('g1').hidden).toBe(false);
+    });
+});
+
+describe('the Plus sync', () => {
+    test("the account's list wins once it has one", async () => {
+        localStorage.setItem(PLUS_HINT_KEY, '1');
+        localStorage.setItem(listKey('cfb'), JSON.stringify(['3']));
+        initMyTeams(document, () => localStorage, async () => Response.json({ ok: true, teams: { cfb: ['1'], nfl: [] } }));
+        await flush(); await flush();
+        expect(JSON.parse(localStorage.getItem(listKey('cfb'))!)).toEqual(['1']);
+    });
+
+    test('an empty account starts from the local list (one PUT, both leagues kept)', async () => {
+        localStorage.setItem(PLUS_HINT_KEY, '1');
+        localStorage.setItem(listKey('cfb'), JSON.stringify(['3']));
+        const puts: unknown[] = [];
+        initMyTeams(document, () => localStorage, async (_u, init) => {
+            if (init?.method === 'PUT') { puts.push(JSON.parse(String(init.body))); return Response.json({ ok: true, teams: { cfb: ['3'], nfl: ['12'] } }); }
+            return Response.json({ ok: true, teams: { cfb: [], nfl: ['12'] } });
+        });
+        await flush(); await flush(); await flush();
+        expect(puts).toEqual([{ cfb: ['3'], nfl: ['12'] }]);
+    });
+
+    test('a 401 (signed out, lapsed) drops the hint and keeps the local list', async () => {
+        localStorage.setItem(PLUS_HINT_KEY, '1');
+        localStorage.setItem(listKey('cfb'), JSON.stringify(['3']));
+        initMyTeams(document, () => localStorage, async () => new Response('{}', { status: 401 }));
+        await flush(); await flush();
+        expect(localStorage.getItem(PLUS_HINT_KEY)).toBeNull();
+        expect(JSON.parse(localStorage.getItem(listKey('cfb'))!)).toEqual(['3']);
+    });
+});

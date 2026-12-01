@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
-import { isEmail, normalizeEmail, PRO_ADDONS, PRO_TIERS, type ProAddon, type ProTier } from '../../../utils/pro';
+import { ENTITLEMENT_TIERS, isEmail, normalizeEmail, PRO_ADDONS, PRO_TIERS, type EntitlementTier, type ProAddon } from '../../../utils/pro';
+import { isFeatureEnabled } from '../../../utils/features';
 import { deleteEntitlement, writeEntitlement } from '../../../resources/pro';
 import { auditAdmin } from '../../../utils/telemetry';
 
@@ -32,9 +33,11 @@ export const POST: APIRoute = async ({ request, locals }) => {
         auditAdmin(locals, 'pro-entitlement', `remove ${email}`, true);
         return back(`removed ${email}`);
     }
-    const tier = field('tier') as ProTier;
+    const tier = field('tier') as EntitlementTier;
+    // 'gop-plus': `plus` is a tier too (Plus only); off, the Pro tiers only, as before
+    const tiers: readonly string[] = isFeatureEnabled('gop-plus', locals) ? ENTITLEMENT_TIERS : PRO_TIERS;
     const day = field('expires');
-    if (!(PRO_TIERS as readonly string[]).includes(tier) || !/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isFinite(Date.parse(day))) {
+    if (!tiers.includes(tier) || !/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isFinite(Date.parse(day))) {
         return back('error: tier and an expiry date are required');
     }
     const team = field('team').slice(0, 100);

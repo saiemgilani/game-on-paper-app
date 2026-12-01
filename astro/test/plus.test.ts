@@ -1,0 +1,383 @@
+/**
+ * Game on Paper Plus ('gop-plus', preview): the entitlement (a `plus` row in Pro's entitlement model; every Pro tier
+ * includes Plus; a Plus row opens nothing under /pro), the /plus namespace gate, the CSV exports, the saved teams,
+ * the fourth-down decision history, the Plus pricing card and the flag-off render. In-memory KV; the processor's
+ * payload is a committed fixture (fixtures/game-401729745.json.gz); nothing reaches a network.
+ */
+import { gunzipSync } from 'node:zlib';
+import { readFileSync } from 'node:fs';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { loadRenderers } from 'astro:container';
+import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
+
+vi.mock('astro:env/server', () => ({
+    getSecret: (k: string) => ({ ADMIN_PASS: 'test-secret', PRO_COOKIE_SECRET: 'pro-secret', PYTHON_HTTP_TOKEN: 'test' } as Record<string, string>)[k],
+}));
+vi.mock('astro:middleware', () => ({ defineMiddleware: (fn: unknown) => fn }));
+vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV')).memEnv }));
+const GAME_ID = '401729745';
+const FOURTH_DOWN_FIXTURE = vi.hoisted(() => [
+    { game_id: 401, week: 1, seasonType: 2, game_play_number: 50, period: 2, 'clock.displayValue': '1:10', 'start.distance': 3, 'start.yardsToEndzone': 38,
+      'start.pos_score_diff': 0, def_pos_team_id: 99, 'start.def_pos_team.name': 'Opponent U', text: 'Punt for 38 yards', fourth_down_recommendation: 'go',
+      go_wp: 0.62, fg_wp: 0.55, punt_wp: 0.58, punt: true },
+    { game_id: 401, week: 1, seasonType: 2, game_play_number: 70, period: 4, 'clock.displayValue': '9:00', 'start.distance': 1, 'start.yardsToEndzone': 2,
+      'start.pos_score_diff': 7, def_pos_team_id: 99, 'start.def_pos_team.name': 'Opponent U', text: 'QB sneak for 1 yard, TOUCHDOWN', fourth_down_recommendation: 'go',
+      go_wp: 0.95, fg_wp: 0.93, punt_wp: null, rush: true },
+]);
+const PAYLOAD = gunzipSync(readFileSync(new URL('./fixtures/game-401729745.json.gz', import.meta.url))).toString();
+vi.mock('../src/resources/sdv', async (orig) => ({
+    ...(await orig<typeof import('../src/resources/sdv')>()),
+    retrieveTeamTendencies: async () => [{ pos_team_id: 2, pos_team: 'Auburn' }, { pos_team_id: 333, pos_team: 'Alabama' }],
+    retrieveTeamFourthDowns: async (season: number, team: string) => (season === 2025 && team === '333' ? FOURTH_DOWN_FIXTURE : null),
+}));
+vi.mock('../src/utils/telemetry', async (orig) => ({
+    ...(await orig<typeof import('../src/utils/telemetry')>()),
+    wrappedFetch: async (url: string) => {
+        if (!String(url).includes(`/cfb/${GAME_ID}/process`)) throw new Error(`unexpected fetch in test: ${url}`);
+        return new Response(PAYLOAD, { status: 200, headers: { 'content-type': 'application/json' } });
+    },
+}));
+
+import { SESSION } from './helpers/memKV';
+import { onRequest } from '../src/middleware';
+import { FLAGS } from '../src/utils/features';
+import { mintPreviewCookie, PREVIEW_COOKIE } from '../src/utils/preview';
+import { activeEntitlement, activeStoredEntitlement, hasPlus, mintProCookie, PRO_COOKIE } from '../src/utils/pro';
+import { csvCell, toCsv } from '../src/utils/csv';
+import { BOX_CSV_COLUMNS, boxCsv, parseSavedTeams, PLAYS_CSV_COLUMNS, playsCsv, plusPaymentLinks, SAVED_TEAMS_MAX } from '../src/utils/plus';
+import { readSavedTeams, writeSavedTeams } from '../src/resources/plus';
+import { retrieveProcessedGame } from '../src/resources/python';
+import { applyFilters, parseFilters, toDecision, totals, type FourthDownRow } from '../src/utils/fourthDownHistory';
+
+const DAY = 86_400_000;
+const soon = () => new Date(Date.now() + 30 * DAY).toISOString();
+const plusRow = () => ({ tier: 'plus', expires: soon() });
+const proRow = () => ({ tier: 'analyst', expires: soon() });
+
+beforeEach(async () => {
+    SESSION.m.clear();
+    await SESSION.put('pro:ent:fan@example.com', JSON.stringify(plusRow()));
+    await SESSION.put('pro:ent:coach@example.edu', JSON.stringify(proRow()));
+    await SESSION.put('pro:ent:lapsed@example.com', JSON.stringify({ tier: 'plus', expires: new Date(Date.now() - DAY).toISOString() }));
+});
+afterEach(() => { FLAGS['pro'] = 'preview'; FLAGS['gop-plus'] = 'preview'; });
+
+async function run(path: string, opts: { preview?: boolean; email?: string; method?: string } = {}) {
+    const cookies = [
+        opts.preview ? `${PREVIEW_COOKIE}=${await mintPreviewCookie('test-secret')}` : null,
+        opts.email ? `${PRO_COOKIE}=${await mintProCookie(opts.email, 'pro-secret')}` : null,
+    ].filter(Boolean).join('; ');
+    const locals: Record<string, any> = {};
+    let rewrittenTo: string | undefined = 'never-called';
+    const ctx: any = {
+        request: new Request(`https://gameonpaper.com${path}`, { method: opts.method ?? 'GET', headers: cookies ? { cookie: cookies } : {} }),
+        locals,
+        cache: { set: () => {} },
+        redirect: (l: string, status = 302) => new Response(null, { status, headers: { Location: l } }),
+    };
+    const res: Response = await (onRequest as any)(ctx, async (to?: string) => { rewrittenTo = to; return new Response('ok'); });
+    return { res, locals, rewrittenTo };
+}
+
+describe('the entitlement', () => {
+    test('a plus row is a stored entitlement with Plus, never a Pro entitlement', () => {
+        const row = plusRow();
+        expect(activeStoredEntitlement(row)).toMatchObject({ tier: 'plus' });
+        expect(activeEntitlement(row)).toBeNull();
+        expect(hasPlus(activeStoredEntitlement(row))).toBe(true);
+        // every Pro tier includes Plus
+        for (const tier of ['analyst', 'pro', 'program', 'agency']) {
+            expect(hasPlus(activeStoredEntitlement({ tier, expires: soon() })), tier).toBe(true);
+            expect(activeEntitlement({ tier, expires: soon() }), tier).toMatchObject({ tier });
+        }
+        // unknown, expired or malformed rows are nothing
+        expect(activeStoredEntitlement({ tier: 'platinum', expires: soon() })).toBeNull();
+        expect(activeStoredEntitlement({ tier: 'plus', expires: new Date(Date.now() - 1).toISOString() })).toBeNull();
+        expect(activeStoredEntitlement({ tier: 'plus' })).toBeNull();
+        expect(hasPlus(null)).toBe(false);
+    });
+});
+
+describe('the /plus gate', () => {
+    test("flag off: /plus/** is the site's 404 even for a subscriber, and Pro's gate is unchanged", async () => {
+        for (const p of ['/plus', '/plus/fourth-downs', '/plus/api/teams', `/plus/export/cfb/${GAME_ID}/plays.csv`]) {
+            expect((await run(p, { email: 'fan@example.com' })).rewrittenTo, p).toBe('/404');
+        }
+        for (const p of ['/pricing', '/pro/login']) expect((await run(p)).rewrittenTo, p).toBe('/404');
+    });
+
+    test('a Plus row opens /plus, with locals.plus resolved and no-store', async () => {
+        const { res, locals, rewrittenTo } = await run('/plus', { preview: true, email: 'fan@example.com' });
+        expect(rewrittenTo).toBeUndefined();
+        expect(res.headers.get('Cache-Control')).toBe('no-store');
+        expect(locals.plus).toMatchObject({ email: 'fan@example.com', tier: 'plus' });
+    });
+
+    test('a Pro row includes Plus', async () => {
+        const { locals, rewrittenTo } = await run('/plus/fourth-downs', { preview: true, email: 'coach@example.edu' });
+        expect(rewrittenTo).toBeUndefined();
+        expect(locals.plus).toMatchObject({ tier: 'analyst' });
+    });
+
+    test('a Plus row opens nothing under /pro (no entitlement bypass)', async () => {
+        for (const p of ['/pro', '/pro/players/1', '/pro/compare']) {
+            const { res, locals } = await run(p, { preview: true, email: 'fan@example.com' });
+            expect(res.status, p).toBe(302);
+            expect(res.headers.get('Location'), p).toBe('/pricing');
+            expect(locals.pro, p).toBeNull();
+        }
+        for (const p of ['/pro/export', '/pro/file/pro/2026/players/1.pdf']) {
+            expect((await run(p, { preview: true, email: 'fan@example.com' })).res.status, p).toBe(403);
+        }
+    });
+
+    test('no entitlement: pages and downloads go to the Plus card, the API answers 401; nothing is cacheable', async () => {
+        for (const email of [undefined, 'lapsed@example.com', 'nobody@example.com']) {
+            for (const p of ['/plus', '/plus/fourth-downs', `/plus/export/cfb/${GAME_ID}/plays.csv`]) {
+                const { res, locals } = await run(p, { preview: true, email });
+                expect(res.status, `${p} ${email}`).toBe(302);
+                expect(res.headers.get('Location'), p).toBe('/pricing#plus');
+                expect(res.headers.get('Cache-Control'), p).toBe('no-store');
+                expect(locals.plus ?? null, p).toBeNull();
+            }
+            const api = await run('/plus/api/teams', { preview: true, email });
+            expect(api.res.status).toBe(401);
+            expect(api.res.headers.get('Cache-Control')).toBe('no-store');
+        }
+        // a forged cookie for a subscriber's address is no entitlement
+        const forged = await mintProCookie('fan@example.com', 'wrong-secret');
+        const ctx: any = {
+            request: new Request('https://gameonpaper.com/plus/api/teams', { headers: { cookie: `${PREVIEW_COOKIE}=${await mintPreviewCookie('test-secret')}; ${PRO_COOKIE}=${forged}` } }),
+            locals: {}, cache: { set: () => {} }, redirect: () => new Response(null),
+        };
+        expect((await (onRequest as any)(ctx, async () => new Response('ok'))).status).toBe(401);
+    });
+
+    test("'gop-plus' opens /pricing and the shared sign-in while 'pro' is off, and nothing else under /pro", async () => {
+        FLAGS['pro'] = 'off';
+        for (const p of ['/pricing', '/pro/login', '/pro/auth', '/pro/logout']) {
+            expect((await run(p, { preview: true })).rewrittenTo, p).toBeUndefined();
+        }
+        for (const p of ['/pro', '/pro/methodology', '/pro/players/1']) {
+            expect((await run(p, { preview: true, email: 'coach@example.edu' })).rewrittenTo, p).toBe('/404');
+        }
+        FLAGS['gop-plus'] = 'off';
+        for (const p of ['/pricing', '/pro/login']) expect((await run(p, { preview: true })).rewrittenTo, p).toBe('/404');
+    });
+
+    test('a public page pays no KV read and gets no locals.plus', async () => {
+        expect((await run('/', { preview: true, email: 'fan@example.com' })).locals.plus).toBeUndefined();
+    });
+});
+
+describe('CSV', () => {
+    test('formula injection: a text cell that starts with = + - @ tab or CR is quoted as text; numbers keep their sign', () => {
+        expect(csvCell('=HYPERLINK("http://x","y")')).toBe(`"'=HYPERLINK(""http://x"",""y"")"`);
+        expect(csvCell('+1')).toBe("'+1");
+        expect(csvCell('-2 yard loss')).toBe("'-2 yard loss");
+        expect(csvCell('@SUM(A1)')).toBe("'@SUM(A1)");
+        expect(csvCell('  =1+1')).toBe("'  =1+1");
+        expect(csvCell('\tx')).toBe("'\tx");
+        expect(csvCell('\rx')).toBe(`"'\rx"`);
+        expect(csvCell(-3.5)).toBe('-3.5');
+        expect(csvCell('a, "b"')).toBe('"a, ""b"""');
+        expect(csvCell(null)).toBe('');
+        expect(csvCell(NaN)).toBe('');
+        expect(toCsv([['a', 'b'], [1, '=x']])).toBe("a,b\r\n1,'=x\r\n");
+    });
+
+    test('the plays CSV is the page\'s play list: one row per play, its columns, fourth-down inputs on fourth downs only', async () => {
+        const game = await retrieveProcessedGame(GAME_ID, 30, 'cfb');
+        const lines = playsCsv(game, GAME_ID).trimEnd().split('\r\n');
+        expect(lines[0]).toBe(PLAYS_CSV_COLUMNS.join(','));
+        expect(lines.length - 1).toBe(game.plays.length);
+        const header = lines[0].split(',');
+        const col = (name: string) => header.indexOf(name);
+        const first = game.plays[0] as any;
+        const firstCells = lines[1].split(',');
+        expect(firstCells[col('game_id')]).toBe(GAME_ID);
+        expect(firstCells[col('play_number')]).toBe(String(first.game_play_number));
+        const fourth = (game.plays as any[]).findIndex((p) => p.start?.down == 4 && p.fourth_down_recommendation);
+        expect(fourth).toBeGreaterThanOrEqual(0);
+        // a quoted description can hold commas, so read the fourth-down columns off the end of the row
+        const tail = lines[fourth + 1].split(',').slice(-4);
+        expect(tail[0]).toBe(String((game.plays[fourth] as any).fourth_down_recommendation));
+        const notFourth = (game.plays as any[]).findIndex((p) => p.start?.down != 4);
+        expect(lines[notFourth + 1].split(',').slice(-4)).toEqual(['', '', '', '']);
+    });
+
+    test('a play description that looks like a formula leaves as text', () => {
+        const game: any = { id: 1, plays: [{ game_play_number: 1, period: 1, clock: { displayValue: '15:00' }, homeTeamId: 1, awayTeamId: 2,
+            homeTeamAbbrev: 'AAA', awayTeamAbbrev: 'BBB', start: { pos_team: { id: 1 }, down: 1, distance: 10, yardsToEndzone: 75 },
+            type: { text: 'Rush' }, text: '=cmd|"/c calc"!A1', expectedPoints: {}, winProbability: {} }] };
+        expect(playsCsv(game, '1')).toContain(`"'=cmd|""/c calc""!A1"`);
+    });
+
+    test('the box CSV is tidy: one row per section, team, player and stat', async () => {
+        const game = await retrieveProcessedGame(GAME_ID, 30, 'cfb');
+        const lines = boxCsv(game, GAME_ID).trimEnd().split('\r\n');
+        expect(lines[0]).toBe(BOX_CSV_COLUMNS.join(','));
+        const sections = new Set(lines.slice(1).map((l) => l.split(',')[1]));
+        for (const s of ['team', 'pass', 'rush', 'receiver']) expect(sections.has(s), s).toBe(true);
+        const passRow = lines.find((l) => l.split(',')[1] === 'pass' && l.includes(',Yds,'));
+        expect(passRow?.split(',')[4]).toBeTruthy();  // a passer's name
+        expect(lines.every((l) => l.split(',')[0] === GAME_ID || l === lines[0])).toBe(true);
+    });
+
+    test('the export route: CSV for a subscriber, 404 for anything outside the list, never cacheable', async () => {
+        const { GET } = await import('../src/pages/plus/export/[league]/[id]/[file].ts');
+        const viewer = { email: 'fan@example.com', ...plusRow() };
+        const call = (params: Record<string, string>, plus: unknown = viewer) => (GET as any)({ params, locals: { plus } });
+        const ok: Response = await call({ league: 'cfb', id: GAME_ID, file: 'plays.csv' });
+        expect(ok.status).toBe(200);
+        expect(ok.headers.get('Content-Type')).toContain('text/csv');
+        expect(ok.headers.get('Cache-Control')).toBe('no-store');
+        expect(ok.headers.get('Content-Disposition')).toContain(`gop-cfb-${GAME_ID}-plays.csv`);
+        expect((await ok.text()).startsWith(PLAYS_CSV_COLUMNS.join(','))).toBe(true);
+        expect((await call({ league: 'cfb', id: GAME_ID, file: 'box.csv' })).status).toBe(200);
+        for (const params of [{ league: 'nba', id: GAME_ID, file: 'plays.csv' }, { league: 'cfb', id: '../x', file: 'plays.csv' }, { league: 'cfb', id: GAME_ID, file: 'secret.csv' }]) {
+            expect((await call(params)).status, JSON.stringify(params)).toBe(404);
+        }
+        expect((await call({ league: 'cfb', id: GAME_ID, file: 'plays.csv' }, null)).status).toBe(403);
+    });
+});
+
+describe('saved teams', () => {
+    test('parse: ids only, distinct, capped, per league; anything else dropped', () => {
+        expect(parseSavedTeams({ cfb: ['333', 333, '57', 'x', '-1', '1'.repeat(9)], nfl: '12', extra: ['1'] })).toEqual({ cfb: ['333', '57'], nfl: [] });
+        expect(parseSavedTeams(null)).toEqual({ cfb: [], nfl: [] });
+        expect(parseSavedTeams({ cfb: Array.from({ length: 100 }, (_, i) => String(i)) }).cfb).toHaveLength(SAVED_TEAMS_MAX);
+    });
+
+    test('KV: one key per address, under its own prefix; two subscribers never share a list', async () => {
+        await writeSavedTeams('a@example.com', { cfb: ['1'] });
+        await writeSavedTeams('b@example.com', { cfb: ['2'] });
+        expect((await readSavedTeams('a@example.com')).cfb).toEqual(['1']);
+        expect((await readSavedTeams('b@example.com')).cfb).toEqual(['2']);
+        expect([...SESSION.m.keys()].filter((k) => k.startsWith('plus:teams:')).sort()).toEqual(['plus:teams:a@example.com', 'plus:teams:b@example.com']);
+        expect(await readSavedTeams('')).toEqual({ cfb: [], nfl: [] });
+    });
+
+    test('the API: GET and PUT for a subscriber; a cross-site, non-JSON or oversized PUT is refused', async () => {
+        const { GET, PUT } = await import('../src/pages/plus/api/teams.ts');
+        const plus = { email: 'fan@example.com', ...plusRow() };
+        const put = (body: string, headers: Record<string, string>) => (PUT as any)({
+            request: new Request('https://gameonpaper.com/plus/api/teams', { method: 'PUT', body, headers }), locals: { plus } });
+        const json = { 'content-type': 'application/json', origin: 'https://gameonpaper.com' };
+        const saved = await put(JSON.stringify({ cfb: ['333', 'bad'], nfl: ['12'] }), json);
+        expect(saved.status).toBe(200);
+        expect((await saved.json()).teams).toEqual({ cfb: ['333'], nfl: ['12'] });
+        expect((await (await (GET as any)({ locals: { plus } })).json()).teams).toEqual({ cfb: ['333'], nfl: ['12'] });
+        expect((await put('{}', { ...json, origin: 'https://evil.example' })).status).toBe(403);
+        expect((await put('{}', { 'content-type': 'application/json' })).status).toBe(403);
+        expect((await put('cfb=1', { ...json, 'content-type': 'application/x-www-form-urlencoded' })).status).toBe(415);
+        expect((await put('x'.repeat(5000), json)).status).toBe(413);
+        expect((await put('{', json)).status).toBe(400);
+        expect((await (GET as any)({ locals: {} })).status).toBe(401);
+        // what was refused never reached the store
+        expect((await readSavedTeams('fan@example.com')).cfb).toEqual(['333']);
+    });
+
+});
+
+describe('the fourth-down history', () => {
+    const base = { game_id: 1, week: 3, seasonType: 2, game_play_number: 10, period: 2, 'clock.displayValue': '5:00', 'start.distance': 2,
+        'start.yardsToEndzone': 40, 'start.pos_score_diff': -3, def_pos_team_id: 9, 'start.def_pos_team.name': 'Opp', text: 'Punt',
+        go_wp: 0.55, fg_wp: 0.40, punt_wp: 0.50 } as unknown as FourthDownRow;
+
+    test('a call against the bot costs the WP gap in points; agreeing costs nothing; a no-play is no decision', () => {
+        const punted = toDecision({ ...base, fourth_down_recommendation: 'go', punt: true } as FourthDownRow)!;
+        expect(punted).toMatchObject({ rec: 'go', call: 'punt', agreed: false });
+        expect(punted.wpCost).toBeCloseTo(5, 6);
+        const went = toDecision({ ...base, fourth_down_recommendation: 'go', rush: true } as FourthDownRow)!;
+        expect(went).toMatchObject({ agreed: true, wpCost: 0 });
+        expect(toDecision({ ...base, fourth_down_recommendation: 'go', penalty_flag: true, penalty_no_play: true } as FourthDownRow)).toBeNull();
+        expect(toDecision({ ...base, fourth_down_recommendation: null, punt: true } as FourthDownRow)).toBeNull();
+        expect(toDecision({ ...base, fourth_down_recommendation: 'go', punt: true, punt_wp: null } as FourthDownRow)!.wpCost).toBeNull();
+    });
+
+    test('filters from the query (unknown values dropped), the cost sort and the totals', () => {
+        const rows = [
+            toDecision({ ...base, fourth_down_recommendation: 'go', punt: true } as FourthDownRow)!,
+            toDecision({ ...base, game_play_number: 20, period: 4, 'start.yardsToEndzone': 10, 'start.distance': 1, fourth_down_recommendation: 'go', rush: true, text: 'QB sneak' } as FourthDownRow)!,
+            toDecision({ ...base, game_play_number: 30, 'start.pos_score_diff': 7, fourth_down_recommendation: 'field_goal', punt: true, punt_wp: 0.30 } as FourthDownRow)!,
+        ];
+        const f = (q: string) => applyFilters(rows, parseFilters(new URLSearchParams(q)));
+        expect(f('verdict=disagree')).toHaveLength(2);
+        expect(f('zone=rz')).toHaveLength(1);
+        expect(f('dist=1&quarter=4')[0].text).toBe('QB sneak');
+        expect(f('score=leading')).toHaveLength(1);
+        expect(f('q=SNEAK')).toHaveLength(1);
+        expect(f('call=punt&rec=go')).toHaveLength(1);
+        expect(f('call=<script>&zone=x')).toHaveLength(3);
+        expect(f('sort=cost').map((r) => r.wpCost)).toEqual([10.000000000000002, 5.000000000000004, 0].map((v) => expect.closeTo(v, 6)));
+        expect(totals(rows)).toMatchObject({ decisions: 3, agreed: 1 });
+        expect(totals(rows).wpLeft).toBeCloseTo(15, 6);
+    });
+});
+
+describe('pages', () => {
+    const render = async (file: string, url: string, locals: Record<string, unknown>) => {
+        const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
+        const { default: Page } = await import(/* @vite-ignore */ file);
+        return container.renderToString(Page, { request: new Request(`https://gameonpaper.com${url}`), locals: locals as any });
+    };
+
+    test('pricing: the Plus card with a placeholder price and "Coming soon" when no payment link is set; off, no card', async () => {
+        const on = await render('../src/pages/pricing.astro', '/pricing', { preview: true });
+        const card = on.split('id="plus-card"')[1].split('</table>')[0];
+        expect(card).toContain('Price to come');
+        expect(card).toContain('Coming soon');
+        expect(card).not.toMatch(/\$\d/);
+        expect(card).not.toContain('Subscribe');
+        expect(on).toContain('id="pricing-card"');  // Pro's plans still render beside it
+        const off = await render('../src/pages/pricing.astro', '/pricing', { preview: true, flagOverrides: { 'gop-plus': false } });
+        expect(off).not.toContain('id="plus"');
+        expect(off).not.toContain('Price to come');
+        // 'pro' off, 'gop-plus' on: the Plus card alone, no Pro plans and no link into /pro
+        const plusOnly = await render('../src/pages/pricing.astro', '/pricing', { preview: true, flagOverrides: { pro: false } });
+        expect(plusOnly).toContain('id="plus-card"');
+        expect(plusOnly).not.toContain('id="pricing-card"');
+        expect(plusOnly).not.toContain('href="/pro"');
+    }, 60_000);
+
+    test('Payment Links come from env only when they are https', () => {
+        const env: Record<string, string> = { PLUS_LINK_MONTHLY: 'https://buy.example/m', PLUS_LINK_ANNUAL: 'javascript:alert(1)' };
+        expect(plusPaymentLinks((k) => env[k])).toEqual({ monthly: 'https://buy.example/m', annual: null });
+        expect(plusPaymentLinks(() => undefined)).toEqual({ monthly: null, annual: null });
+    });
+
+    test('the subscriber page names the plan and refuses to render without locals.plus', async () => {
+        const html = await render('../src/pages/plus/index.astro', '/plus', { preview: true, plus: { email: 'fan@example.com', ...plusRow() } });
+        expect(html).toContain('Your plan: Plus');
+        expect(html).toContain('href="/plus/fourth-downs"');
+        const pro = await render('../src/pages/plus/index.astro', '/plus', { preview: true, plus: { email: 'coach@example.edu', ...proRow() } });
+        expect(pro).toContain('which includes Plus');
+        const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
+        const { default: Page } = await import('../src/pages/plus/index.astro');
+        const res = await container.renderToResponse(Page, { request: new Request('https://gameonpaper.com/plus'), locals: { preview: true } as any });
+        expect(res.status).toBe(302);
+    }, 60_000);
+
+    test('the fourth-down history: the team select, the totals, one row per decision, the bot and the call', async () => {
+        const plus = { email: 'fan@example.com', ...plusRow() };
+        const blank = await render('../src/pages/plus/fourth-downs.astro', '/plus/fourth-downs?season=2025', { preview: true, plus });
+        expect(blank).toContain('Pick a team and a season.');
+        expect(blank).toContain('>Alabama</option>');
+        const html = await render('../src/pages/plus/fourth-downs.astro', '/plus/fourth-downs?season=2025&team=333', { preview: true, plus });
+        expect(html).toContain('2 decisions: 1 agreed with the bot (50%), and the rest left 4.0 points of win probability on the field.');
+        const rows = html.split('id="fourth-down-table"')[1].split('</table>')[0].split('<tr').slice(2);
+        expect(rows).toHaveLength(2);
+        expect(rows[0]).toContain('4th & 3 at Opp 38');
+        expect(rows[0]).toContain('Go for it');
+        expect(rows[0]).toContain('Punt');
+        expect(rows[0]).toContain('4.0%');
+        expect(rows[0]).toContain('href="/game/401"');
+        const sorted = await render('../src/pages/plus/fourth-downs.astro', '/plus/fourth-downs?season=2025&team=333&verdict=agree', { preview: true, plus });
+        expect(sorted).toContain('1 decision: 1 agreed');
+        // an unknown team is no read, and a failed read says so
+        expect(await render('../src/pages/plus/fourth-downs.astro', '/plus/fourth-downs?season=2025&team=999', { preview: true, plus })).toContain('Pick a team');
+        expect(await render('../src/pages/plus/fourth-downs.astro', '/plus/fourth-downs?season=2024&team=333', { preview: true, plus })).toContain('could not be loaded');
+    }, 60_000);
+});

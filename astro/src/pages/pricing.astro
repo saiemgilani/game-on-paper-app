@@ -12,11 +12,18 @@
  *
  * Behind the 'pro' flag in middleware like /pro/**, and not prerendered for the same
  * reason as the methodology page.
+ *
+ * 'gop-plus' adds the Game on Paper Plus card (#plus) at the top and opens this page even while 'pro' is
+ * off, in which case only the Plus card renders. Plus's Stripe Payment Links come from env
+ * (PLUS_LINK_MONTHLY, PLUS_LINK_ANNUAL, utils/plus.ts plusPaymentLinks); unset, the card says
+ * "Coming soon". The price is a placeholder until the owner sets one.
  */
 import { getSecret } from 'astro:env/server';
 import GenericPage from '../layouts/GenericPage.astro';
 import { isEmail, normalizeEmail } from '../utils/pro';
 import { sendEmail } from '../resources/pro';
+import { isFeatureEnabled } from '../utils/features';
+import { plusPaymentLinks } from '../utils/plus';
 
 const link = (name: string) => {
     const v = getSecret(name);
@@ -43,9 +50,12 @@ const extras = [
       price: '$2,500 / $7,500' },
 ];
 const requestable = [...invoiced, ...extras].map((t) => t.tier).concat('Consulting');
+const proOn = isFeatureEnabled('pro', Astro.locals);
+const plusOn = isFeatureEnabled('gop-plus', Astro.locals);
+const plusLinks = plusOn ? plusPaymentLinks(getSecret) : { monthly: null, annual: null };
 
 let sent: 'no' | 'ok' | 'invalid' | 'failed' = 'no';
-if (Astro.request.method === 'POST') {
+if (proOn && Astro.request.method === 'POST') {
     let form: FormData | null = null;
     try { form = await Astro.request.formData(); } catch { /* empty */ }
     const field = (k: string) => String(form?.get(k) ?? '').trim().slice(0, 2000);
@@ -67,8 +77,42 @@ if (Astro.request.method === 'POST') {
     }
 }
 ---
-<GenericPage title="Pricing | Game on Paper Pro" subtitle="Game on Paper Pro plans and prices" slug="/pricing"
-    breadcrumbs={[{ title: 'Pro', url: '/pro', active: false }, { title: 'Pricing', active: true }]} heading="Game on Paper Pro pricing">
+<GenericPage title={proOn ? "Pricing | Game on Paper Pro" : "Pricing | Game on Paper"} subtitle={proOn ? "Game on Paper Pro plans and prices" : "Game on Paper Plus"} slug="/pricing"
+    breadcrumbs={proOn ? [{ title: 'Pro', url: '/pro', active: false }, { title: 'Pricing', active: true }] : [{ title: 'Home', url: '/', active: false }, { title: 'Pricing', active: true }]}
+    heading={proOn ? "Game on Paper Pro pricing" : "Game on Paper Plus pricing"}>
+    {plusOn && (
+    <div class="container mb-4" id="plus">
+        <h1 class="fs-3">Game on Paper Plus</h1>
+        <p>For fans who want the numbers to keep. Already subscribed? <a href="/pro/login">Sign in</a>.</p>
+        <div class="table-responsive">
+            <table class="table table-sm" id="plus-card">
+                <thead>
+                    <tr>
+                        <th class="text-left" colspan="1">Plan</th>
+                        <th class="text-left" colspan="1">Includes</th>
+                        <th class="text-center" colspan="1">Monthly</th>
+                        <th class="text-center" colspan="1">Annual</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="text-left" colspan="1"><strong>Plus</strong><br /><span class="text-muted text-small">Fans, writers and students</span></td>
+                        <td class="text-left" colspan="1">CSV export of the play-by-play and box score from any college or NFL game page, saved teams on the scoreboard, and the searchable fourth-down decision history. Every Pro plan includes Plus.</td>
+                        {[plusLinks.monthly, plusLinks.annual].map((href) => (
+                            <td class="text-center" colspan="1">
+                                <span class="numeral text-muted" data-price-placeholder>Price to come</span><br />
+                                {href
+                                    ? <a class="btn btn-sm btn-outline-secondary" href={href}>Subscribe</a>
+                                    : <span class="text-small text-muted">Coming soon</span>}
+                            </td>
+                        ))}
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    )}
+    {proOn && (
     <div class="container mb-4">
         <h1 class="fs-3">Game on Paper Pro</h1>
         <p>
@@ -162,4 +206,5 @@ if (Astro.request.method === 'POST') {
             </div>
         </div>
     </div>
+    )}
 </GenericPage>

@@ -73,8 +73,10 @@ const side = (c: any, score: number, other: number) => ({
 const spiceLabel = isFeatureEnabled('spice-cues', Astro.locals) ? SPICE_LABEL[calculateSpiceLevel(game)] : null;
 const away = side(awayComp, awayScore, homeScore);
 const home = side(homeComp, homeScore, awayScore);
+// 'gop-plus': the "My teams" filter (MyTeamsFilter.astro) matches on these ids; off, no attribute
+const teamIds = isFeatureEnabled('gop-plus', Astro.locals) ? `${awayComp.id},${homeComp.id}` : undefined;
 ---
-<a class:list={["game-banner border rounded mb-2 py-2 text-reset text-decoration-none", { "outline-championship": isChamp }]} href={leaguePath(Astro.locals.league, `/game/${game.id}`)}>
+<a class:list={["game-banner border rounded mb-2 py-2 text-reset text-decoration-none", { "outline-championship": isChamp }]} href={leaguePath(Astro.locals.league, `/game/${game.id}`)} data-team-ids={teamIds}>
   <span class="gb-side">
     <span class="gb-logo">
       <img width="28" height="28" loading="lazy" decoding="async" alt="" class={`team-logo-${away.id}`} src={away.logo} />

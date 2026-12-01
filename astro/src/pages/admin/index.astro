@@ -3,10 +3,13 @@ export const prerender = false;
 
 import GenericPage from "../../layouts/GenericPage.astro";
 import { QA_WINDOWS } from "../../utils/adminQa";
-import { PRO_ADDONS, PRO_TIERS } from "../../utils/pro";
+import { ENTITLEMENT_TIERS, PRO_ADDONS, PRO_TIERS } from "../../utils/pro";
+import { isFeatureEnabled } from "../../utils/features";
 
 // the Pro entitlement form's last result, handed back by its 303
 const proStatus = Astro.url.searchParams.get("pro");
+// 'gop-plus': the form can grant the Plus tier (same row, utils/pro.ts PLUS_TIER); off, the Pro tiers only
+const tiers = isFeatureEnabled("gop-plus", Astro.locals) ? ENTITLEMENT_TIERS : PRO_TIERS;
 
 const title = `Admin | Game on Paper`;
 const subtitle = "Operational dashboards for Game on Paper";
@@ -61,7 +64,7 @@ const subtitle = "Operational dashboards for Game on Paper";
       <form method="post" action="/admin/api/pro-entitlement" class="d-flex flex-wrap gap-2 align-items-center">
         <input class="form-control form-control-sm w-auto" name="email" type="email" placeholder="email" size="28" required />
         <select class="form-select form-select-sm w-auto" name="tier">
-          {PRO_TIERS.map((t) => <option value={t}>{t}</option>)}
+          {tiers.map((t) => <option value={t}>{t}</option>)}
         </select>
         <input class="form-control form-control-sm w-auto" name="expires" type="date" title="Access runs to the end of this day, UTC" />
         <input class="form-control form-control-sm w-auto" name="team" placeholder="team (Program only)" size="18" />

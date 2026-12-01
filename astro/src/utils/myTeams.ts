@@ -1,0 +1,145 @@
+/**
+ * 'gop-plus': the browser half of "My teams" (components/schedule/MyTeamsFilter.astro). Runs client-side only:
+ * no server import, so the scoreboard's HTML stays the same for every viewer. The list is localStorage first;
+ * a browser that opened /plus signed in (`gop:plus`) also syncs with /plus/api/teams.
+ */
+
+export const PLUS_HINT_KEY = 'gop:plus';
+export const listKey = (league: string) => `gop:myteams:${league}`;
+export const viewKey = (league: string) => `gop:myteams:view:${league}`;
+const TEAMS_API = '/plus/api/teams';
+const MAX = 40;
+
+type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
+
+/** Any stored value to a clean list of ESPN team ids (the server's parseSavedTeams rule). */
+export function cleanIds(raw: unknown): string[] {
+    const ids = (Array.isArray(raw) ? raw : []).map((v) => String(v ?? '').trim()).filter((v) => /^\d{1,8}$/.test(v));
+    return [...new Set(ids)].slice(0, MAX);
+}
+
+function safeStore(get: () => Store | null): Store | null {
+    try { return get(); } catch { return null; }
+}
+
+function readList(store: Store | null, league: string): string[] {
+    try { return cleanIds(JSON.parse(store?.getItem(listKey(league)) ?? '[]')); } catch { return []; }
+}
+
+function write(store: Store | null, key: string, value: string | null) {
+    try { value === null ? store?.removeItem(key) : store?.setItem(key, value); } catch { /* storage off: this page only */ }
+}
+
+/** Show or hide every `[data-team-ids]` element (and the phone list's empty kickoff headers); returns how many show. */
+export function applyMyTeams(doc: Document, mine: ReadonlySet<string>, filtering: boolean): number {
+    let shown = 0;
+    doc.querySelectorAll<HTMLElement>('[data-team-ids]').forEach((el) => {
+        const keep = !filtering || (el.dataset.teamIds ?? '').split(',').some((id) => mine.has(id));
+        el.hidden = !keep;
+        if (keep) shown++;
+    });
+    doc.querySelectorAll<HTMLElement>('.gb-slot').forEach((h) => {
+        let any = false;
+        for (let n = h.nextElementSibling; n && !n.classList.contains('gb-slot'); n = n.nextElementSibling) {
+            if (n.hasAttribute('data-team-ids') && !(n as HTMLElement).hidden) { any = true; break; }
+        }
+        h.hidden = filtering && !any;
+    });
+    return shown;
+}
+
+/** The API's `teams` object, or null for any other body. */
+async function teamsOf(res: Response): Promise<Record<string, unknown> | null> {
+    const body = (await res.json().catch(() => null)) as { teams?: unknown } | null;
+    return body && body.teams && typeof body.teams === 'object' ? body.teams as Record<string, unknown> : null;
+}
+
+export function initMyTeams(doc: Document, getStore: () => Store | null, fetchFn: Fetch): void {
+    const root = doc.getElementById('my-teams');
+    const sheet = doc.getElementById('my-teams-sheet') as HTMLDialogElement | null;
+    const league = root?.dataset.league;
+    if (!root || !league) return;
+    const store = safeStore(getStore);
+    let mine = new Set(readList(store, league));
+    let view: 'all' | 'mine' = (() => { try { return store?.getItem(viewKey(league)) === 'mine' ? 'mine' : 'all'; } catch { return 'all'; } })();
+    let remote: Record<string, unknown> | null = null;
+    const note = root.querySelector<HTMLElement>('[data-my-teams-note]');
+
+    const render = () => {
+        const filtering = view === 'mine' && mine.size > 0;
+        const shown = applyMyTeams(doc, mine, filtering);
+        root.querySelectorAll<HTMLButtonElement>('[data-my-teams-view]').forEach((b) => {
+            const on = b.dataset.myTeamsView === view;
+            b.classList.toggle('active', on);
+            b.setAttribute('aria-pressed', String(on));
+        });
+        if (note) {
+            note.textContent = view === 'mine' && mine.size === 0 ? 'Choose teams to filter by.'
+                : filtering && shown === 0 ? 'None of your teams play here.' : '';
+        }
+    };
+
+    const push = async () => {
+        if (!remote) return;
+        try {
+            const res = await fetchFn(TEAMS_API, {
+                method: 'PUT', credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ...remote, [league]: [...mine] }),
+            });
+            if (res.status === 401) { remote = null; write(store, PLUS_HINT_KEY, null); return; }
+            if (res.ok) remote = (await teamsOf(res)) ?? remote;
+        } catch { /* offline: the local list stands and the next save retries */ }
+    };
+
+    const sync = async () => {
+        try { if (store?.getItem(PLUS_HINT_KEY) !== '1') return; } catch { return; }
+        try {
+            const res = await fetchFn(TEAMS_API, { credentials: 'same-origin' });
+            if (res.status === 401) { write(store, PLUS_HINT_KEY, null); return; }
+            if (!res.ok) return;
+            remote = (await teamsOf(res)) ?? {};
+            const saved = cleanIds(remote[league]);
+            if (saved.length) {
+                // the account's list wins once it has one, so a removal on another device sticks
+                mine = new Set(saved);
+                write(store, listKey(league), JSON.stringify([...mine]));
+                render();
+            } else if (mine.size) {
+                await push();  // first sync from this browser: the account starts from the local list
+            }
+        } catch { /* offline: the local list stands */ }
+    };
+
+    root.querySelectorAll<HTMLButtonElement>('[data-my-teams-view]').forEach((b) => b.addEventListener('click', () => {
+        view = b.dataset.myTeamsView === 'mine' ? 'mine' : 'all';
+        write(store, viewKey(league), view);
+        render();
+    }));
+
+    const edit = root.querySelector<HTMLButtonElement>('[data-my-teams-edit]');
+    if (sheet && typeof sheet.showModal === 'function') {
+        edit?.addEventListener('click', () => {
+            sheet.querySelectorAll<HTMLInputElement>('[data-my-team]').forEach((c) => { c.checked = mine.has(c.value); });
+            sheet.showModal();
+        });
+        sheet.addEventListener('close', () => {
+            if (sheet.returnValue !== 'save') return;
+            const boxes = [...sheet.querySelectorAll<HTMLInputElement>('[data-my-team]')];
+            const onPage = new Set(boxes.map((c) => c.value));
+            // teams not on this page keep their star; the page's teams take the checkboxes
+            mine = new Set(cleanIds([...[...mine].filter((id) => !onPage.has(id)), ...boxes.filter((c) => c.checked).map((c) => c.value)]));
+            write(store, listKey(league), JSON.stringify([...mine]));
+            if (mine.size && view === 'all') { view = 'mine'; write(store, viewKey(league), view); }
+            render();
+            void push();
+        });
+    } else {
+        edit?.remove();  // no <dialog>: no button that does nothing
+    }
+
+    root.hidden = false;
+    render();
+    void sync();
+}

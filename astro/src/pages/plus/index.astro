@@ -1,0 +1,40 @@
+---
+/**
+ * Game on Paper Plus ('gop-plus'): the subscriber's page. The middleware has already checked the
+ * flag and the entitlement (any live tier: Pro includes Plus) and keeps the page no-store; the check
+ * below is a second lock, so the page never renders for a viewer it did not resolve.
+ */
+import GenericPage from '../../layouts/GenericPage.astro';
+import { PLUS_TIER } from '../../utils/pro';
+
+export const prerender = false;
+
+const viewer = Astro.locals.plus ?? null;
+if (!viewer) return Astro.redirect('/pricing#plus', 302);
+const planName = viewer.tier === PLUS_TIER ? 'Plus' : `Pro (${viewer.tier}), which includes Plus`;
+const through = viewer.expires.slice(0, 10);
+---
+<GenericPage title="Plus | Game on Paper" subtitle="Your Game on Paper Plus subscription" slug="/plus" heading="Game on Paper Plus"
+    breadcrumbs={[{ title: 'Home', url: '/', active: false }, { title: 'Plus', active: true }]}>
+    <div class="container mb-4" id="plus-home" data-plus-viewer="1">
+        <div class="d-flex align-items-center flex-wrap gap-2 mb-3">
+            <h1 class="fs-3 mb-0">Game on Paper Plus</h1>
+            <form method="post" action="/pro/logout" class="ms-auto mb-0 d-flex align-items-center gap-2">
+                <span class="text-muted text-small d-none d-md-inline">{viewer.email}</span>
+                <button class="btn btn-sm btn-outline-secondary" type="submit">Sign out</button>
+            </form>
+        </div>
+        <p>Your plan: {planName}, through {through}.</p>
+        <h2 class="fs-4 mt-4">What Plus opens</h2>
+        <ul>
+            <li><strong>CSV export.</strong> Every college and NFL game page has a "Download CSV" line under the header: the play-by-play and the advanced box score.</li>
+            <li><strong>My teams.</strong> Star teams on the scoreboard and filter it to their games. Your list follows you to any browser you sign in on.</li>
+            <li><strong><a href="/plus/fourth-downs">Fourth-down decisions</a>.</strong> Every graded fourth down by team and season, searchable by situation, the bot's call and the win probability left on the field.</li>
+        </ul>
+    </div>
+    <script>
+        // The scoreboard syncs "My teams" with /plus/api/teams only for a browser that has been here signed in,
+        // so an anonymous scoreboard view never calls the API.
+        try { localStorage.setItem('gop:plus', '1'); } catch { /* storage off: the scoreboard keeps a local list */ }
+    </script>
+</GenericPage>

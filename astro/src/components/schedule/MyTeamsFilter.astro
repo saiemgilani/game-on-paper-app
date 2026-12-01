@@ -1,0 +1,60 @@
+---
+/**
+ * 'gop-plus': "My teams" on the CFB and NFL scoreboards. Star teams in a native <dialog>, then filter the cards and
+ * the phone rows (each carries `data-team-ids`) to their games. The list lives in localStorage
+ * (`gop:myteams:<league>`), so the page HTML is the same for every viewer and stays cacheable. A browser that has
+ * opened /plus signed in (`gop:plus`) also syncs the list with /plus/api/teams, so it follows the subscriber; a 401
+ * there drops the hint and the local list carries on. No JS: the bar stays hidden and the page is today's.
+ */
+import { espnLogoLeague } from '../../utils/league';
+
+interface Props {
+    league: 'cfb' | 'nfl'
+    /** every team on this page, in card order */
+    teams: { id: string; abbr: string }[]
+}
+const { league, teams } = Astro.props;
+---
+<div class="d-flex align-items-center flex-wrap gap-1 mb-2" id="my-teams" data-league={league} hidden>
+    <button type="button" class="btn btn-sm btn-outline-secondary active" data-my-teams-view="all" aria-pressed="true">All games</button>
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-my-teams-view="mine" aria-pressed="false"><i class="bi bi-star-fill me-1" aria-hidden="true"></i>My teams</button>
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-my-teams-edit aria-haspopup="dialog" aria-controls="my-teams-sheet">Choose teams</button>
+    <span class="text-small text-muted ms-1" data-my-teams-note aria-live="polite"></span>
+</div>
+<dialog id="my-teams-sheet" class="p-0" aria-labelledby="my-teams-title">
+    <form class="modal-content" method="dialog">
+        <div class="modal-header">
+            <h2 class="modal-title fs-5" id="my-teams-title">My teams</h2>
+            <button type="submit" class="btn-close" aria-label="Close" value="cancel"></button>
+        </div>
+        <div class="modal-body">
+            <p class="text-small text-muted">Star the teams to follow. Teams not playing on this page stay starred.</p>
+            <div class="my-teams-grid">
+                {teams.map((t) => (
+                    <label class="d-flex align-items-center gap-2">
+                        <input class="form-check-input mt-0" type="checkbox" value={t.id} data-my-team />
+                        <img class={`team-logo-${t.id}`} width="20" height="20" loading="lazy" src={`https://a.espncdn.com/i/teamlogos/${espnLogoLeague(league)}/500/${t.id}.png`} alt="" />
+                        <span>{t.abbr}</span>
+                    </label>
+                ))}
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="submit" class="btn btn-sm btn-outline-secondary" value="cancel">Cancel</button>
+            <button type="submit" class="btn btn-sm btn-outline-primary" value="save">Save</button>
+        </div>
+    </form>
+</dialog>
+<style is:inline>
+    #my-teams-sheet { border: 0; background: transparent; color: inherit; width: min(36rem, 100% - 2rem); max-height: calc(100% - 2rem); }
+    #my-teams-sheet .modal-content { overflow-y: auto; max-height: calc(100dvh - 2rem); }
+    #my-teams-sheet .my-teams-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: .5rem; }
+    @media (max-width: 575.98px) {
+        #my-teams-sheet .btn, #my-teams-sheet .my-teams-grid label { min-height: 44px; }
+        #my-teams-sheet .btn-close { min-width: 44px; min-height: 44px; }
+    }
+</style>
+<script>
+    import { initMyTeams } from '../../utils/myTeams';
+    initMyTeams(document, () => window.localStorage, window.fetch.bind(window));
+</script>
