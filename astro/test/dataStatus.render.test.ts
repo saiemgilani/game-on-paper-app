@@ -55,7 +55,7 @@ describe('data-status table (flag on: the public viewer)', () => {
         expect(html).toMatch(/<script type="module" src="[^"]*DataStatusTable\.astro\?astro&type=script/);
         expect(h2s(html)).toEqual(H2);
         // the caption names the season the stamps are for (the current one: only its rows change on an ingest)
-        expect(html).toMatch(new RegExp(`<caption[^>]*>When each surface(?:'|&#39;|&#x27;)s ${CURRENT_YEAR} season data last refreshed from SportsDataverse\\.</caption>`));
+        expect(html).toMatch(new RegExp(`<caption[^>]*>When each surface(?:'|&#39;|&#x27;)s ${CURRENT_YEAR} season data last refreshed from SportsDataverse; the live row reads ESPN directly\\.</caption>`));
     }, 60_000);
 
     test('meta down: every stamped row "Unknown", the page still renders, and it is not edge-cached', async () => {

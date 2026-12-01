@@ -75,7 +75,7 @@
 
 		{#if cfg.defaultGroup !== null}
         <div class="col-lg-auto mb-3">
-            <select class="form-select form-select-lg" aria-label="Division" onchange={(e) => selectedGroup.value = e.target.value}>
+            <select class="form-select form-select-lg" aria-label="Division or conference" onchange={(e) => selectedGroup.value = e.target.value}>
 				{#each groupList as g}
 					<option value={g.id} selected={selectedGroup.value == g.id}>{g.name}</option>
 				{/each}

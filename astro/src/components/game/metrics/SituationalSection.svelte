@@ -62,7 +62,7 @@ function onChangeSpan(e: Event) {
         box={{ official: officialTeam }}
         useSuffix={false}
         decimalPoints={0}
-        caption={officialTeam.some((r: any) => OFFICIAL_TEAM_ROWS.some(([k]) => r[k]?.pbp)) ? `${espnCaption} *Counted from the play-by-play.` : espnCaption}
+        caption={officialTeam.some((r: any) => OFFICIAL_TEAM_ROWS.some(([k]) => r[k]?.pbp)) ? `${espnCaption} *Counted from the play-by-play${league === 'cfb' && officialTeam.some((r: any) => r.rushes?.pbp || r.rush_yards?.pbp) ? ', where a sack is a dropback, not a rush' : ''}.` : espnCaption}
     />
     {:else if officialTeam}
     <!-- ESPN publishes no quarter, half or non-garbage box: say so rather than let the table vanish -->

@@ -39,7 +39,7 @@ async function grid(locals: Record<string, unknown>) {
 describe('scoreboard full names', () => {
     test('flag on: the location from md up, the abbreviation below, both with the winner/loser styling', async () => {
         const html = await grid({ preview: true });
-        expect(html).toContain('<span class="d-none d-md-inline" title="Missouri"><strong>Missouri</strong></span><span class="d-md-none"><strong>MIZ</strong></span>');
+        expect(html).toContain('<span class="d-none d-md-inline team-row-name-long" title="Missouri"><strong>Missouri</strong></span><span class="d-md-none"><strong>MIZ</strong></span>');
         expect(html).toContain('<span class="d-none d-md-inline" title="Texas A&amp;M"><span style="opacity: 0.5;">Texas A&amp;M</span></span><span class="d-md-none"><span style="opacity: 0.5;">TA&M</span></span>');
         // routed through cleanLocation, so the meme team keeps its lowercase
         expect(html).toContain('<strong>georgia</strong>');
@@ -48,7 +48,7 @@ describe('scoreboard full names', () => {
     test('flag on: a competitor with no location keeps its abbreviation alone', async () => {
         const html = await grid({ preview: true });
         expect(html).toContain('<span style="opacity: 0.5;">TBD</span>');
-        expect([...html.matchAll(/class="d-none d-md-inline"/g)]).toHaveLength(3);
+        expect([...html.matchAll(/class="d-none d-md-inline(?: team-row-name-long(?: team-row-name-x{1,2}long)?)?"/g)]).toHaveLength(3);
     });
 
     test('flag on: a location carrying markup renders as text', async () => {
@@ -110,20 +110,20 @@ describe('scoreboard full names: CFB only, no mid-word breaks (#533)', () => {
     test('CFB, flag on: the location from md up, with its full name in a title', async () => {
         for (const locals of [{ preview: true }, { preview: true, league: 'cfb' }]) {
             const html = await fixtureGrid('cfb/scoreboard-2026-w13.json', locals);
-            expect(html).toContain('<span class="d-none d-md-inline" title="Massachusetts"><strong>Massachusetts</strong></span><span class="d-md-none"><strong>MASS</strong></span>');
-            expect(html).toContain('<span class="d-none d-md-inline" title="Washington"><strong>Washington</strong></span><span class="d-md-none"><strong>WASH</strong></span>');
-            expect(html).toContain('<span class="d-none d-md-inline" title="Florida International"><strong>Florida International</strong></span>');
+            expect(html).toContain('<span class="d-none d-md-inline team-row-name-long team-row-name-xxlong" title="Massachusetts"><strong>Massachusetts</strong></span><span class="d-md-none"><strong>MASS</strong></span>');
+            expect(html).toContain('<span class="d-none d-md-inline team-row-name-long team-row-name-xlong" title="Washington"><strong>Washington</strong></span><span class="d-md-none"><strong>WASH</strong></span>');
+            expect(html).toContain('<span class="d-none d-md-inline team-row-name-long team-row-name-xxlong" title="Florida International"><strong>Florida International</strong></span>');
             expect(html).toContain('<span class="d-none d-md-inline" title="Oregon"><span style="opacity: 0.5;">Oregon</span></span>');
-            expect([...html.matchAll(/class="d-none d-md-inline"/g)]).toHaveLength(6);
+            expect([...html.matchAll(/class="d-none d-md-inline(?: team-row-name-long(?: team-row-name-x{1,2}long)?)?"/g)]).toHaveLength(6);
         }
     });
 
     test('CFB, flag on: no class that breaks a word anywhere; the name truncates with an ellipsis instead', async () => {
         const html = await fixtureGrid('cfb/scoreboard-2026-w13.json', { preview: true });
         expect(html).not.toContain('text-break');
-        expect([...html.matchAll(/<span class="align-self-center h4 mb-0 d-flex align-items-end team-row-shrink"><span class="team-row-name(?: team-row-name-long(?: team-row-name-x{1,2}long)?)?">/g)]).toHaveLength(6);
-        // the longest word sets the step: International (13) is the smallest; a short one (Oregon) stays full size
-        expect(html).toMatch(/<span class="team-row-name team-row-name-long team-row-name-xxlong"><span class="d-none d-md-inline" title="Florida International">/);
+        expect([...html.matchAll(/<span class="align-self-center h4 mb-0 d-flex align-items-end team-row-shrink"><span class="team-row-name">/g)]).toHaveLength(6);
+        // the longest word sets the step, on the md-up span: International (13) is the smallest; Oregon stays full size
+        expect(html).toMatch(/<span class="team-row-name"><span class="d-none d-md-inline team-row-name-long team-row-name-xxlong" title="Florida International">/);
         expect(html).toMatch(/<span class="team-row-name"><span class="d-none d-md-inline" title="Oregon">/);
         expect([...html.matchAll(/class="d-flex me-auto team-row-shrink"/g)]).toHaveLength(6);
         expect([...html.matchAll(/class="d-flex flex-column me-3 align-self-center team-row-shrink"/g)]).toHaveLength(6);
@@ -148,7 +148,7 @@ describe('scoreboard full names: CFB only, no mid-word breaks (#533)', () => {
             props: { espnComp: wash, espnStatus, hasBall: true, isRedZone, winner: false, completed: false, spacer: '', fullName },
             locals: {} as any,
         });
-        expect(await row(true, false)).toContain('<span class="align-self-center h4 mb-0 d-flex align-items-end team-row-shrink"><span class="team-row-name team-row-name-long team-row-name-xlong"><span class="d-none d-md-inline" title="Washington"><span>Washington</span></span><span class="d-md-none"><span>WASH</span></span></span><span class="ms-1 text-primary">&#8226;</span></span>');
+        expect(await row(true, false)).toContain('<span class="align-self-center h4 mb-0 d-flex align-items-end team-row-shrink"><span class="team-row-name"><span class="d-none d-md-inline team-row-name-long team-row-name-xlong" title="Washington"><span>Washington</span></span><span class="d-md-none"><span>WASH</span></span></span><span class="ms-1 text-primary">&#8226;</span></span>');
         expect(await row(true, true)).toContain('</span></span><span class="ms-1 text-danger">&#8226;</span></span>');
         // flag off: the row as it was before #140
         expect(await row(false, false)).toContain('<span class="align-self-center h4 mb-0"><span>WASH</span> <span class="ms-1 text-primary">&#8226;</span></span>');

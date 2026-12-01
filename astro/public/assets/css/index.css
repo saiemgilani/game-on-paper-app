@@ -305,7 +305,8 @@ h1, h2, h3, h4, h5, h6 {
 }
 /* the longest word steps the size down (TeamRow nameSize): 8-9 letters 0.8em,
    10-11 0.68em, 12+ 0.6em, so Oklahoma, Washington or Massachusetts fits the
-   four-up card whole, not "Northwe..." */
+   four-up card whole, not "Northwe...". The classes sit on the md-up location
+   span only: a phone's abbreviation keeps its size. */
 .team-row-name-long {
     font-size: 0.8em;
 }

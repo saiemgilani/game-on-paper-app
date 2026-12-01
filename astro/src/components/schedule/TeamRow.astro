@@ -58,7 +58,7 @@ const teamLocation = fullName ? cleanLocation(comp.team) : "";
 const longestWord = Math.max(0, ...teamLocation.split(/\s+/).map((w) => w.length));
 const nameSize = longestWord >= 12 ? ' team-row-name-long team-row-name-xxlong' : longestWord >= 10 ? ' team-row-name-long team-row-name-xlong' : longestWord >= 8 ? ' team-row-name-long' : '';
 const teamLabel = teamLocation
-    ? `<span class="team-row-name${nameSize}"><span class="d-none d-md-inline" title="${escapeHtml(teamLocation)}">${formatScore(escapeHtml(teamLocation), winner, completed)}</span><span class="d-md-none">${abbr}</span></span>`
+    ? `<span class="team-row-name"><span class="d-none d-md-inline${nameSize}" title="${escapeHtml(teamLocation)}">${formatScore(escapeHtml(teamLocation), winner, completed)}</span><span class="d-md-none">${abbr}</span></span>`
     : abbr;
 const shrink = teamLocation ? "team-row-shrink" : null;
 ---

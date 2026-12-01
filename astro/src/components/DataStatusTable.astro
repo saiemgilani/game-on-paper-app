@@ -10,7 +10,7 @@ interface Props { rows: { label: string; live: boolean; stamp: FreshnessStamp | 
 const { rows, season } = Astro.props;
 ---
 <table class="table table-sm table-responsive">
-    <caption class="text-small text-muted">When each surface's {season} season data last refreshed from SportsDataverse.</caption>
+    <caption class="text-small text-muted">When each surface's {season} season data last refreshed from SportsDataverse; the live row reads ESPN directly.</caption>
     <thead>
         <tr>
             <th scope="col" class="text-left">Surface</th>

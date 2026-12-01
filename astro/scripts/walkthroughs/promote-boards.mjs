@@ -13,6 +13,7 @@ export default tour('boards', [
   ['player-compare', playerCompare],
   ['all-time-leaderboards', allTime],
   ['stat-search', statSearch],
-  ['leaderboard-conference-filter', conferenceFilter],
+  // proof-: stays 'preview' in #540 (proved here, promoted later)
+  ['proof-leaderboard-conference-filter', conferenceFilter],
   ['metric-registry', chartTitles],
 ]);
