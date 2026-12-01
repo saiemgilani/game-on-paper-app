@@ -175,6 +175,14 @@ describe('MBB / WBB boards', () => {
         expect(teams.data).not.toHaveProperty('playerClass');
     });
 
+    test('an empty class says so and links every class back (never "Choose All", which keeps the class)', async () => {
+        // no 2027 freshman has reached the 125-FGA qualifier yet (Sadler 115, Crowe 116)
+        const { data, html } = await board('?season=2027&board=poe&class=fr');
+        expect(data.rows).toEqual([]);
+        expect(html).toContain('No freshman on this board meets its filters yet. <a href="/mbb/leaderboards?board=poe">Show every class</a>.');
+        expect(html).not.toContain('Choose "All"');
+    });
+
     test('flag off: ?class is not read and the page is the unfiltered one, byte for byte; no select, no caption', async () => {
         const plain = await board('?season=2027&board=poe&qualified=all', OFF);
         const asked = await board('?season=2027&board=poe&qualified=all&class=fr', OFF);
@@ -215,6 +223,15 @@ describe('CFB season player boards', () => {
         expect(want.length).toBeGreaterThan(3);
         expect(want).toContain('Dante Moore');
         expect(passers(html)).toEqual(want);
+    });
+
+    test('a failed roster read says the class lists are unavailable, never "no qualifying players"', async () => {
+        sdv.from.mockImplementation(async (_src: unknown, table: string) => { throw new Error(`${table} is down`); });
+        const html = await cfb('?sort=EPAplay&class=fr', { 'leaderboard-class-filter': true });
+        expect(html).toContain('id="lb-class-unavailable"');
+        expect(html).toContain('<a href="/year/2026/players/passing?sort=EPAplay">show every class</a>');
+        expect(html).not.toContain('No qualifying players');
+        expect(passers(html)).toEqual([]);
     });
 
     test('flag off: ?class is not read and the board is the unfiltered one, byte for byte', async () => {

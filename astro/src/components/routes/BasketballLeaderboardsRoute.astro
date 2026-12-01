@@ -8,7 +8,7 @@
 // The NBA's Impact board also offers Season vs Current impact (#463 Q18), its date in the caption.
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import { CLASS_ID_COL, type LeaderboardsParams } from '../../routes/basketball/leaderboards';
-import { CLASSES, CLASS_LABEL, classNote } from '../../utils/classFilter';
+import { CLASSES, CLASS_LABEL, CLASS_NOUN, classNote } from '../../utils/classFilter';
 import { BASIS_LABEL, BOARD_LABEL, TEAM_GROUP_LABEL, TEAM_GROUPS, UNIT_SIZES, IMPACT_QUALIFIED_POSS, IMPACT_VIEW_LABEL, impactViewsFor, cellOf, labelFor, shown, ncaaName, offeredBases, type Col } from '../../utils/leaderboards';
 import { IMPACT_FLOOR, LINEUP_FLOOR, POE_FLOOR, BOARD_CAP } from '../../resources/leaderboards';
 import { fmtDate, fmtDec, fmtInt, fmtPct, fmtPts } from '../../nba/format';
@@ -204,7 +204,7 @@ const currentNote = !vsCurrent ? '' : `Season impact is the regular season’s p
     {rows === null ? (
       <p class="text-muted" id="lb-unavailable">The {label} leaderboard is temporarily unavailable. Please try again shortly.</p>
     ) : rows.length === 0 ? (
-      <p class="text-muted" id="lb-empty">{read === 0 ? `There are no ${label} rows for this board yet.` : 'No row qualifies yet. Choose "All" to see every row.'}</p>
+      <p class="text-muted" id="lb-empty">{read === 0 ? `There are no ${label} rows for this board yet.` : playerClass ? (<Fragment>No {CLASS_NOUN[playerClass]} on this board meets its filters yet. <a href={url({ class: '' })}>Show every class</a>.</Fragment>) : 'No row qualifies yet. Choose "All" to see every row.'}</p>
     ) : (
       <Fragment>
         <p class="small text-muted mb-2" id="lb-caption">{sample} {scope} {capped && `The ${fmtInt(cap ?? BOARD_CAP)} with the most ${board === 'poe' ? 'field-goal attempts' : 'possessions'} are read.`} {!pctAvailable ? 'Unshaded: the producer publishes no percentiles for this board yet.' : view === 'percentiles' ? `Each cell is the producer’s percentile among ${among}.` : `Shading is the producer’s percentile among ${among}.`} {unitNote}{vsCurrent && (<span id="lb-current-note"> {currentNote}</span>)}</p>

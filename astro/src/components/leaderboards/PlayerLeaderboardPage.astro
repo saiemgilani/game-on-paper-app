@@ -4,6 +4,7 @@ import { retrievePlayerSummaries, retrieveSeasonConferences, sdvIngestStamp, sdv
 import { filterQueries, filterSearch, isFiltered, keepRow, mergeBoard, parseBoardFilter, tierLabel, type BoardFilter } from "../../utils/conferenceFilter";
 import { CLASSES, CLASS_LABEL, CLASS_NOUN, classNote, inClass, parseClass } from "../../utils/classFilter";
 import { retrieveClassIds } from "../../resources/playerClass";
+import { uncacheable } from "../../routes/player";
 import { freshnessStamp } from "../../utils/freshness";
 import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
 import { LEAGUES, leaguePath } from "../../utils/league";
@@ -56,6 +57,8 @@ const filter: BoardFilter = filterOn ? parseBoardFilter(Astro.url.searchParams, 
 const classOn = league === 'cfb' && week === undefined && isFeatureEnabled('leaderboard-class-filter', Astro.locals);
 const playerClass = classOn ? parseClass(Astro.url.searchParams) : undefined;
 const CLASS_READ = 5000;
+/** the class read failed: the board says so (never "no qualifying players") and the response is not cached */
+let classUnavailable = false;
 let rows: SDVPlayerSummary[] | undefined;
 let weekRows: WeekRow[] = [];
 if (week !== undefined) {
@@ -63,14 +66,19 @@ if (week !== undefined) {
     const read = await retrieveWeek(season, week, [weekCategory]).catch(() => ({} as Partial<Record<WeeklyCategory, WeekRow[]>>));
     weekRows = weekBoard(read[weekCategory] ?? [], weekCategory, metric, filter, season);
 } else if (playerClass) {
-    // a failed roster read is an empty class, as a failed summary read is an empty board on this page
     const [ids, ...reads] = await Promise.all([
-        retrieveClassIds(league, season, playerClass).catch(() => new Set<string>()),
+        retrieveClassIds(league, season, playerClass).catch((e) => { console.error(`ERROR while loading the ${season} ${playerClass} class: ${e}`); return null; }),
         ...(isFiltered(filter) ? filterQueries(filter, season) : [{}]).map((q) => retrievePlayerSummaries(season, category as SummaryType, null, sortBy, ranked, CLASS_READ, season, league, pin, { ...q, ...qualifiers })),
     ]);
-    const keep = keepRow(filter, season);
-    const isClass = inClass(ids, "player_id");
-    rows = mergeBoard(reads, (p) => keep(p) && isClass(p as unknown as Record<string, unknown>), sortBy, ranked, 150, (p) => `${p.player_id}-${p.team_id}`);
+    if (ids === null) {
+        // this component is the page's whole body, so no byte has been sent yet and the header still applies
+        classUnavailable = true;
+        uncacheable(Astro);
+    } else {
+        const keep = keepRow(filter, season);
+        const isClass = inClass(ids, "player_id");
+        rows = mergeBoard(reads, (p) => keep(p) && isClass(p as unknown as Record<string, unknown>), sortBy, ranked, 150, (p) => `${p.player_id}-${p.team_id}`);
+    }
 } else if (isFiltered(filter)) {
     const reads = await Promise.all(filterQueries(filter, season).map((q) => retrievePlayerSummaries(season, category as SummaryType, null, sortBy, ranked, 150, season, league, pin, { ...q, ...qualifiers })));
     rows = mergeBoard(reads, keepRow(filter, season), sortBy, ranked, 150, (p) => `${p.player_id}-${p.team_id}`);
@@ -151,7 +159,8 @@ const statMinimum = (week !== undefined ? WEEKLY_MINIMUMS[weekCategory].label : 
             </div>
         </div>
     </div>
-    {week !== undefined
+    {classUnavailable ? <div class="container"><p class="text-muted" id="lb-class-unavailable">The class lists are temporarily unavailable, so this board cannot be filtered by class right now. Please try again shortly, or <a href={classUrl("")}>show every class</a>.</p></div>
+    : week !== undefined
         ? <WeeklyLeaderboardTable season={season} week={week} category={weekCategory} metric={metric} rows={weekRows} {...(filterName ? { filterName } : {})} />
         : <PlayerLeaderboardTable season={season} category={category} metric={metric} rows={rows} {...(filterName ? { filterName } : {})} {...(consistency ? { consistency: true } : {})} />}
 </GenericPage>
