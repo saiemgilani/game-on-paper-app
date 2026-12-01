@@ -9,15 +9,20 @@
     // (the 'all-time-leaderboards' flag, read by the page); a null season is that board.
     // `filter` (ACC-2026-0092, the 'leaderboard-conference-filter' flag, college only) adds the
     // conference / Power / Group select: { conferences, conference, tier, tierLabels }.
-    const { season, category, metric, league = 'cfb', allTime = false, filter = null } = $props()
+    // `weekly` (TFD-1, the 'weekly-leaders' flag, college only; its Week select is WeekSelect.svelte): { week, metrics },
+    // a week board's week and its { key: { title } } metrics, which replace the season metrics in the Metric select.
+    const { season, category, metric, league = 'cfb', allTime = false, filter = null, weekly = null } = $props()
     const seasons = LEAGUES[league].seasons;
     const ALL_TIME = 'all-time';
     // the filter select's value: '' (All FBS), tier:p4 / tier:g6 or conference:<slug>
     const choice = filter ? filterChoice(filter.conference, filter.tier) : '';
 
     // one select, so a conference and a tier are never both set (?conference= or ?tier=)
+    // a week board keeps its week across a category, metric or filter change; a season change drops it
+    const weekSearch = (s) => (weekly?.week && s == season ? `&week=${weekly.week}` : '');
+
     function onChangeFilter(e) {
-        window.location = leaguePath(league, `/year/${season}/players/${category}?sort=${metric}${filterChoiceSearch(e.target.value)}`);
+        window.location = leaguePath(league, `/year/${season}/players/${category}?sort=${metric}${filterChoiceSearch(e.target.value)}${weekSearch(season)}`);
     }
 
     function onChangeSeason(e) {
@@ -35,7 +40,7 @@
     function onChangeValue(s, c, m) {
 		// the all-time board has no filter, so it drops one; a season board keeps it
 		const keep = filter ? filterSearch(filter.conference, filter.tier) : '';
-		window.location = leaguePath(league, (s === ALL_TIME || s === null) ? `/all-time/players/${c}?sort=${m}` : `/year/${s}/players/${c}?sort=${m}${keep}`);
+		window.location = leaguePath(league, (s === ALL_TIME || s === null) ? `/all-time/players/${c}?sort=${m}` : `/year/${s}/players/${c}?sort=${m}${keep}${weekSearch(s)}`);
     }
 
 </script>
@@ -66,7 +71,7 @@
                 {#each Object.entries(SDV_PLAYER_METRIC_CATEGORIES) as [c, metrics]}
 					{#if category == c}
                     <optgroup label={toTitleCase(c)}>
-                        {#each Object.entries(allTime && season == null ? allTimeMetrics(c, league) : metrics) as [key, m]}
+                        {#each Object.entries(weekly?.week ? weekly.metrics : allTime && season == null ? allTimeMetrics(c, league) : metrics) as [key, m]}
                             <option value={key} selected={(metric == key)}>{m.title}</option>
                         {/each}
                     </optgroup>

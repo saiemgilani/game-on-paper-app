@@ -2070,3 +2070,15 @@ within 1 point of WP of the next-best option.
 off) against ESPN's live summary, on sdv-py `2443d9ffd`. No hand edits.
 
 **Used by:** `test/fourthDownNearTies.render.test.ts` ('decision-near-ties').
+
+## `weekly-leaders-cfb-2026-w13.json.gz`
+The Data API reads 'weekly-leaders' (TFD-1, `src/resources/weeklyLeaders.ts`) makes for CFB 2026 week 13, captured
+2026-12-01T18:07Z, answers stored verbatim (`data` arrays), nothing edited: `weeks.first` / `weeks.last` are
+`adv_passing?season=2026&select=week&order=week|-week&limit=1`; `schedule` is
+`schedule?season=2026&week=13&season_type=regular&select=game_id,fbs_game,home_id,away_id,home_team,away_team,home_abbreviation,away_abbreviation&limit=1000`
+(104 games, 69 FBS vs FBS); `adv_passing` / `adv_rushing` / `adv_receiving` are each table's week 13 rows
+(`season=2026&week=13&select=game_id,pos_team_id,<name column>,<the module's ADV columns>&limit=5000`: 239, 830 and
+1,393 player-games); `passing` / `rushing` / `receiving` are the season tables' id rows
+(`season=2026&select=player_id,<name column>,team_id,conference&limit=10000`: 537, 1,574 and 2,309). The week's top
+player-game by total EPA is Drew Mestemaker's (Oklahoma State, 32.04). **Used by:** `test/weeklyLeaders.render.test.ts`.
+**To regenerate:** the same reads (the test names week 13's players).

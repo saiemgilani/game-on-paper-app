@@ -74,3 +74,85 @@ describe("'weekly-leaders' off: today's pages, byte for byte, and no weekly read
         }
     }, 60_000);
 });
+
+describe('the week rows, from the real week 13 reads', () => {
+    test('FBS vs FBS games only, each row joined to its season row for the id, conference and stat line', async () => {
+        const { buildWeekRows } = await import('../src/resources/weeklyLeaders');
+        const rows = buildWeekRows('passing', fx.schedule, fx.adv_passing, fx.passing);
+        expect(rows).toHaveLength(214); // of the week's 239 passer-games; Weber State's (an FCS game) among the dropped
+        expect(rows.some((r) => r.name === 'Nate Dahle')).toBe(false);
+        const mensah = rows.find((r) => r.name === 'Darian Mensah')!;
+        expect(mensah).toMatchObject({ player_id: 5121169, team_id: 2390, team: 'Miami', home: true, opponent: 'BC', conference: 'ACC', game_id: 401858311, volume: 41, line: '29/40, 431 yds, 5 TD' });
+        expect(mensah.stats).toMatchObject({ dropbacks: 41, TEPA: 28.93, EPAplay: 0.71 });
+    });
+    test('a board: the minimum, the sort, and the conference filter', async () => {
+        const { buildWeekRows, weekBoard } = await import('../src/resources/weeklyLeaders');
+        const rows = buildWeekRows('passing', fx.schedule, fx.adv_passing, fx.passing);
+        const board = weekBoard(rows, 'passing', 'EPAplay', {}, 2026);
+        expect(board).toHaveLength(133); // the 133 with 14+ dropbacks
+        expect(board.slice(0, 3).map((r) => r.name)).toEqual(['Roman Gagliano', 'Devon Dampier', 'Conner Harrell']);
+        const sec = weekBoard(rows, 'passing', 'TEPA', { conference: { slug: 'sec', name: 'SEC' } }, 2026);
+        expect(sec).toHaveLength(14);
+        expect(sec[0].name).toBe('Gunner Stockton');
+        expect(sec.every((r) => r.conference === 'SEC')).toBe(true);
+    });
+    test('top performances: passing, rushing and receiving EPA summed per player-game', async () => {
+        const { retrieveWeek, topPerformances } = await import('../src/resources/weeklyLeaders');
+        const top = topPerformances(await retrieveWeek(2026, 13));
+        expect(top.map((p) => [p.name, Math.round(p.epa * 100) / 100])).toEqual([
+            ['Drew Mestemaker', 32.04], ['Darian Mensah', 28.39], ['Roman Gagliano', 26.97], ['Deshawn Purdie', 24.51], ['Jackson Arnold', 23.78],
+        ]);
+        expect(top[1]).toMatchObject({ player_id: 5121169, line: expect.stringMatching(/^29\/40, 431 yds, 5 TD · \d+ car, -?\d+ yds/) });
+        expect(top[0].line.split(' · ')).toHaveLength(2); // Mestemaker's throws and carries, one line each
+    });
+    test('the weeks a season has rows for', async () => {
+        const { retrieveWeeks } = await import('../src/resources/weeklyLeaders');
+        expect(await retrieveWeeks(2026)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+    });
+});
+
+describe("'weekly-leaders' on", () => {
+    const ON = { preview: true };
+    const bodyRows = (html: string) => html.split('<tr>').slice(1).filter((r) => r.startsWith('<td class="text-right"'));
+    test('?week=13: the week board, its Week select and week metrics, no season read', async () => {
+        const html = await board('?week=13&sort=EPAplay', ON, 'passing', 'EPAplay');
+        expect(html).toContain('2026 Passing EPA per Play Leaders, Week 13</h1>');
+        expect(html).toContain('data-week="13"');
+        const rows = bodyRows(html);
+        expect(rows).toHaveLength(133);
+        expect(rows[0]).toContain('href="/players/5194626?season=2026"'); // Gagliano
+        expect(rows[0]).toContain('<td class="text-left text-nowrap" colspan="1">16/18, ');
+        expect(html).toContain('min. 14 dropbacks in the game');
+        expect(html).toContain('WeekSelect');
+        expect(html).toMatch(/<option value="13" selected="">Week 13<\/option>/);
+        expect(html).toContain('&quot;weekly&quot;'); // the metric dropdown gets the week metrics
+        // the week's reads only: no season summary read (that is retrievePlayerSummaries, not a table read here)
+        expect(new Set(reads)).toEqual(new Set(['adv_passing', 'schedule', 'passing']));
+    }, 60_000);
+    test('a week the season has no rows for is the season board, with the Week select on Season', async () => {
+        const html = await board('?week=20', ON);
+        expect(html).not.toContain('data-week=');
+        expect(html).toMatch(/<option value="" selected="">Season<\/option>/);
+        expect(html).not.toContain('&quot;weekly&quot;');
+    }, 60_000);
+    test('the scoreboard lists the week 13 top five, linked to the players and games', async () => {
+        const html = await scoreboard(ON);
+        const items = html.match(/<li class="mb-1" data-top-performance="\d+">/g) ?? [];
+        expect(items).toHaveLength(5);
+        expect(html).toContain('Top performances, week 13</h2>');
+        expect(html).toContain('href="/players/5219834?season=2026"'); // Mestemaker
+        expect(html).toContain('href="/game/401858311"');
+        expect(html).toContain('(+32.0 EPA)');
+        expect(html).toContain('href="/year/2026/players/passing?sort=TEPA&amp;week=13"');
+    }, 60_000);
+    test("the scoreboard's unplayed week 14 shows week 13; a week page shows only its own week", async () => {
+        expect(await scoreboard(ON, 14)).toContain('Top performances, week 13</h2>');
+        const { default: SchedulePage } = await import('../src/components/schedule/SchedulePage.astro');
+        const weekPage = await container.renderToString(SchedulePage, {
+            props: { season: 2026, week: 14, seasontype: 2, isScoreboard: false, games },
+            request: new Request('https://gameonpaper.com/year/2026/type/2/week/14'),
+            locals: ON as App.Locals,
+        });
+        expect(weekPage).not.toContain('top-performances');
+    }, 60_000);
+});
