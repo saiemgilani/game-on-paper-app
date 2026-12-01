@@ -2116,5 +2116,5 @@ row of Alabama (333), Oregon (2483), Ohio State (194) and Vanderbilt (238) in 20
 (`select=athlete_id,first_name,last_name,team_id,experience_years,experience_abbreviation,experience_display_value`;
 `experience_years` a double). `cfbPassing2026`: those teams' full `cfb/passing` 2026 rows (freshmen Luke Fahey and Jared
 Curtis among them). **Used by:** `test/classFilter.test.ts` and `test/classFilter.byteIdentity.test.ts`, whose flag-off
-snapshots (`test/__class_filter_byte_identity__/`) were written from these rows by main's code at 18da7e15e, before the
+snapshots (`test/__class_filter_byte_identity__/`) were written from these rows by main's code at 4c1a33411, before the
 flag existed. **To regenerate:** the reads above with `limit=50000`, gzipped JSON keyed as named here.
