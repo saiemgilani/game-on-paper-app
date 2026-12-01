@@ -341,7 +341,10 @@ export function formatCoachValue(value: number | null | undefined, format: Coach
  * Wins and losses from a win rate and its games, only when they are exact:
  * rate x games must be a whole number to within float error. Null otherwise
  * (no games, a missing rate, or a rate that is not wins / games), so a record
- * is never rounded into existence. Losses are games not won.
+ * is never rounded into existence. Losses are games not won: the builder
+ * (sportsdataverse.football.tendencies) writes `wins_<ctx>` and `games_<ctx>`
+ * but no ties count, and an NFL tie is a win for nobody, so a tie sits in the
+ * losses column; the board's caption says so.
  */
 export function winLossRecord(rate: number | null, games: number | null): [number, number] | null {
     if (rate === null || games === null || !Number.isInteger(games) || games <= 0 || rate < 0 || rate > 1) return null;

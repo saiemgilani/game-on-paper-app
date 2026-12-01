@@ -65,6 +65,8 @@ describe('situations board (coach-situations)', () => {
             // the caption names the default sort's floor
             expect(html).toContain('So are coaches with fewer than 15 one-score games, the situation the board is sorted by.');
             expect(html).toContain('A situation shows the record (wins–losses) and the share won; losses are games not won.');
+            // a college game cannot end tied, so the CFB caption does not mention ties
+            expect(html).not.toContain('a tie counts');
             expect(feed.calls[0][1].columns).toEqual(expect.arrayContaining(['games_vs_ranked', 'win_rate_one_score_game', 'games_one_score_game', 'games_opener', 'games_after_bye']));
             // rank 1 is the best one-score record among coaches with 15+ one-score games and the plays floor
             const eligible = sx.cfb_coach_careers.filter((r) => (numericValue(r, 'plays') ?? 0) >= 1500 && (numericValue(r, 'games_one_score_game') ?? 0) >= 15);
@@ -120,7 +122,8 @@ describe('situations board (coach-situations)', () => {
             expect(html).toContain('data-sort="win_rate_opener"');
             expect(html).toContain('or fewer than 5 openers: shown, not ranked');
             expect(html).toContain('So are coaches with fewer than 5 openers, the situation the board is sorted by.');
-            expect(html).toContain('losses are games not won.');
+            // the tables carry no ties: an NFL tie is a game not won, and the caption says where it went
+            expect(html).toContain('losses are games not won, so a tie counts in the losses column.');
             const callahan = html.split('<tr').find((r) => r.includes('<strong>Bill Callahan</strong>'))!;
             expect(callahan).toMatch(/class="coach-partial( coach-more)?"/);
             // no opener: his Openers record is a dash, never "0–0" or 0.0%

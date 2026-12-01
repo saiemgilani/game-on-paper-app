@@ -192,6 +192,24 @@ describe('situations board', () => {
         }
     });
 
+    test('the tables carry no ties, so an NFL tie is in the losses column (W–L, never W–L–T)', () => {
+        // the builder writes wins_<ctx> and games_<ctx> only; a ties_<ctx> column would make W–L–T possible
+        for (const [t, rows] of Object.entries(sx)) {
+            expect(Object.keys(rows[0]).filter((k) => /(^|_)ties?(_|$)/.test(k)), t).toEqual([]);
+        }
+        // win, tie, loss in three one-score games: the rate is wins / games, the tie a loss
+        const one = board.columns.find((c) => c.key === 'win_rate_one_score_game')!;
+        expect(winLossRecord(1 / 3, 3)).toEqual([1, 2]);
+        expect(formatCoachRecord({ games_one_score_game: 3, win_rate_one_score_game: 1 / 3 }, one)).toBe('1–2 · 33.3%');
+        // the NFL 2024 one-score rows: losses are games minus wins, whatever ended tied
+        for (const r of sx.nfl_coach_tendencies_2024) {
+            const games = numericValue(r, 'games_one_score_game');
+            if (!games) continue;
+            const wins = numericValue(r, 'wins_one_score_game')!;
+            expect(formatCoachRecord(r, one), String(r.coach)).toMatch(new RegExp(`^${wins}–${games - wins} · `));
+        }
+    });
+
     test('a record cell reads "W–L · rate", keeps the sample when inexact, a dash with no game', () => {
         const one = board.columns.find((c) => c.key === 'win_rate_one_score_game')!;
         expect(formatCoachRecord({ games_one_score_game: 9, win_rate_one_score_game: 8 / 9 }, one)).toBe('8–1 · 88.9%');
