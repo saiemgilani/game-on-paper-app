@@ -62,7 +62,7 @@ export function qaProbe() {
   for (const el of document.querySelectorAll('a[href], button, [role=button]')) {
     if (!visible(el)) continue;
     const name = (el.innerText || '').trim() || el.getAttribute('aria-label') || el.getAttribute('title') || el.querySelector('img[alt]:not([alt=""])');
-    if (!name && !el.getAttribute('aria-labelledby')) unnamed.push(sel(el));
+    if (!name && !el.getAttribute('aria-labelledby')) unnamed.push(`${sel(el)} ${(el.outerHTML || '').replace(/\s+/g, ' ').slice(0, 140)}`);
   }
   for (const el of document.querySelectorAll('select, input:not([type=hidden]), textarea')) {
     if (!visible(el)) continue;
