@@ -36,7 +36,7 @@ const site = (s: LedgerRow['site']) => (s === 'home' ? 'vs' : s === 'away' ? 'at
             <details>
                 <summary class="text-small">Every game</summary>
                 <div class="table-responsive">
-                    <p class="text-muted text-small mb-1">Raw net: the team's own net EPA/play that game, on the plays the fit uses. Schedule: what the opponent's fitted offense and defense add to it. Schedule share: that schedule part as this game's share of the season value; the column adds up to the schedule figure above, give or take a thousandth of rounding.</p>
+                    <p class="text-muted text-small mb-1">Raw net: the team's own net EPA/play that game, on the plays the fit uses. Schedule: what the opponent's fitted offense and defense add to it. Schedule share: that schedule part as this game's share of the season value; the column adds up to the schedule figure above, to within rounding.</p>
                     <table class="table table-sm text-small mb-0" id="schedule-effect-games" aria-label="Every game's schedule effect">
                         <thead>
                             <tr>

@@ -355,7 +355,7 @@ export const FLAGS: Record<string, FeatureState> = {
     'nfl-wp-naive-lens': 'on',
     // B2/B3 on the college football team-season page: a Schedule Effect panel from the producer's adjusted-EPA ledger
     // (team_adjustment_ledger): the season Adj EPA/Play split into the team's raw net and what its schedule adds, the three
-    // games that move it most, every game's line (raw, schedule, adjusted, how far the game moved the season value), and the
+    // games that move it most, every game's line (raw, schedule, adjusted, and its schedule share of the season value), and the
     // weights beside the number. Off: no read, and the page is today's.
     'cfb-schedule-effect': 'on',
     // The college football team-season page's Adjusted Breakdowns table, from the producer's adjusted_breakdowns release
