@@ -482,6 +482,12 @@ export const FLAGS: Record<string, FeatureState> = {
     // it. Off: neither parameter is read, and the boards and their reads are today's (the page cache keeps `tier`
     // in its key either way: utils/cacheKey.ts is one list for every route).
     'leaderboard-conference-filter': 'on',
+    // TFD-1 weekly leaders, CFB only (resources/weeklyLeaders.ts): a Week select on /year/N/players[/category] whose
+    // ?week=N board ranks that regular-season week's player games (per-game adv_passing / adv_rushing / adv_receiving,
+    // FBS vs FBS, a stat line per row), and a Top performances list under the CFB scoreboard and week pages: the week's
+    // five best player games by total EPA (the scoreboard's latest week with rows). Off: ?week= is never read, the
+    // boards and the scoreboard are today's byte for byte, and no weekly read is made (test/weeklyLeaders.render.test.ts).
+    'weekly-leaders': 'preview',
     // The team profile as a history hub (/team/<id> and the /nfl twin): Best Seasons, Head Coaches and,
     // CFB only, Conference History tables under Seasons. Only this path reads the team's
     // coach_tendencies rows; the other two pivot the team_summaries rows the page already reads.

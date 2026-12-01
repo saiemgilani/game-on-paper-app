@@ -9,9 +9,12 @@ import PlayerLeaderboardTable from "./PlayerLeaderboardTable.astro";
 import PhoneFold from "./PhoneFold.astro";
 import { toTitleCase } from "../../utils/misc";
 import PlayerMetricDropdown from "../dropdowns/PlayerMetricDropdown.svelte";
+import WeekSelect from "../dropdowns/WeekSelect.svelte";
 import { PLAYER_LEADERBOARD_COPY, datasetJsonLd } from "../../utils/seo";
 import { PLAYER_STAT_MINIMUMS, playerBoardSort } from "../../utils/players";
 import { isFeatureEnabled } from "../../utils/features";
+import WeeklyLeaderboardTable from "./WeeklyLeaderboardTable.astro";
+import { retrieveWeek, retrieveWeeks, weekBoard, weekMetric, WEEKLY_CATEGORIES, WEEKLY_METRICS, WEEKLY_MINIMUMS, type WeekRow, type WeeklyCategory } from "../../resources/weeklyLeaders";
 
 interface Props {
     season: number
@@ -25,9 +28,17 @@ const cfg = LEAGUES[league];
 const AVAILABLE_SEASONS = cfg.seasons;
 category = category || "passing";
 metric = metric || "EPAplay";
+// TFD-1 ('weekly-leaders', college only): ?week=N, one of the season's weeks with rows, is that week's board
+const weeklyOn = league === 'cfb' && isFeatureEnabled('weekly-leaders', Astro.locals) && (WEEKLY_CATEGORIES as readonly string[]).includes(category);
+const weeks = weeklyOn ? await retrieveWeeks(season) : [];
+// an absent or empty ?week is the season board (Number(null) and Number('') are 0, a real week in some seasons)
+const askedWeek = Number(Astro.url.searchParams.get('week') || NaN);
+const week = weeks.includes(askedWeek) ? askedWeek : undefined;
+const weekCategory = category as WeeklyCategory;
+if (week !== undefined) metric = weekMetric(weekCategory, metric);
 // A stamped render reads its rows here, pinned to the stamp; any read that cannot confirm
 // that stamp clears the pin and the render shows none (the rows still render).
-const pin = sdvPin(await sdvIngestStamp(league, category));
+const pin = week === undefined ? sdvPin(await sdvIngestStamp(league, category)) : undefined;
 const { sortBy, ranked } = playerBoardSort(category, metric);
 // ACC-2026-0092: the conference and Power / Group filter, college only. A filtered board reads the
 // filter's own rows (utils/conferenceFilter.ts filterQueries), so its top 150 is the conference's,
@@ -36,7 +47,12 @@ const filterOn = league === 'cfb' && isFeatureEnabled('leaderboard-conference-fi
 const conferences = filterOn ? await retrieveSeasonConferences(season, league) : [];
 const filter: BoardFilter = filterOn ? parseBoardFilter(Astro.url.searchParams, conferences) : {};
 let rows: SDVPlayerSummary[] | undefined;
-if (isFiltered(filter)) {
+let weekRows: WeekRow[] = [];
+if (week !== undefined) {
+    // a failed read renders the board's "No qualifying players" line, never an error page
+    const read = await retrieveWeek(season, week, [weekCategory]).catch(() => ({} as Partial<Record<WeeklyCategory, WeekRow[]>>));
+    weekRows = weekBoard(read[weekCategory] ?? [], weekCategory, metric, filter, season);
+} else if (isFiltered(filter)) {
     const reads = await Promise.all(filterQueries(filter, season).map((q) => retrievePlayerSummaries(season, category as SummaryType, null, sortBy, ranked, 150, season, league, pin, q)));
     rows = mergeBoard(reads, keepRow(filter, season), sortBy, ranked, 150, (p) => `${p.player_id}-${p.team_id}`);
 } else {
@@ -72,30 +88,33 @@ const breadcrumbs: PageBreadcrumb[] = [
 
 
 // the same minimums the player page's "does not qualify" caption quotes
-const statMinimum = (PLAYER_STAT_MINIMUMS[category] ?? "")
+const statMinimum = (week !== undefined ? WEEKLY_MINIMUMS[weekCategory].label : PLAYER_STAT_MINIMUMS[category] ?? "")
     + " (adapted from <a href='https://www.pro-football-reference.com/about/minimums.htm'>Pro Football Reference</a>)."
 
 ---
 
-<GenericPage title={pageTitle} subtitle={`${categoryTitle} during the ${season} season`} description={copy.description(season, league)} slug={pageUrl} breadcrumbs={breadcrumbs} jsonLd={[dataset]}>
+<GenericPage title={pageTitle} subtitle={week !== undefined ? `${categoryTitle} in week ${week} of the ${season} season` : `${categoryTitle} during the ${season} season`} description={copy.description(season, league)} slug={pageUrl} breadcrumbs={breadcrumbs} jsonLd={[dataset]}>
     <div class="container">
         <div class="row mb-3">
             <div class="col-lg-6 col-xs-12 mb-xs-3">
-                <h1 class="h3">{copy.h1(season, league)}</h1>
+                <h1 class="h3">{copy.h1(season, league)}{week !== undefined && `, Week ${week}`}</h1>
                 <p class="m-0 text-muted"><strong>Available Seasons:</strong> {AVAILABLE_SEASONS[0]} to {AVAILABLE_SEASONS[AVAILABLE_SEASONS.length - 1]}{league === 'cfb' && " - Data shown is from FBS vs FBS games only."}{league === 'nfl' && " - Regular season games only."}</p>
                 <PhoneFold>
                 <p class="m-0 mb-2 text-muted text-small">Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>, may differ from ESPN due to data availability/quality. Note: other than for Adj EPA/Play, metrics are <strong>not</strong> adjusted for quality of opponent or garbage time. To qualify, <Fragment set:html={statMinimum} /></p>
                 {
                     (category == "receiving" && league == "cfb") && (<p class="m-0 mb-2 text-muted text-small"><strong>Note: </strong> ESPN does not consistently mark targeted receivers for incomplete passes, which affects Catch %, EPA/target and Yards/Target averages.</p>)
                 }
-                <p class="m-0 mb-2 text-muted text-small">Adj EPA/Play methodology adapted from <a href="https://makennnahack.github.io/makenna-hack.github.io/publications/opp_adj_rank_project/">this article</a> by <a href="https://twitter.com/makennnahack">Makenna Hack</a> and <a href="https://blog.collegefootballdata.com/opponent-adjusted-stats-ridge-regression/">this article</a> from <a href="https://twitter.com/jbuddavis">Bud Davis</a>, accounting for home-field advantage, quality of opponent, and garbage time.{league === 'cfb' && " Only considers FBS vs FBS games -- as a result, adj EPA/Play and normal EPA/Play numbers may differ significantly until all teams have played multiple FBS vs FBS games."}</p>
+                {week === undefined && <p class="m-0 mb-2 text-muted text-small">Adj EPA/Play methodology adapted from <a href="https://makennnahack.github.io/makenna-hack.github.io/publications/opp_adj_rank_project/">this article</a> by <a href="https://twitter.com/makennnahack">Makenna Hack</a> and <a href="https://blog.collegefootballdata.com/opponent-adjusted-stats-ridge-regression/">this article</a> from <a href="https://twitter.com/jbuddavis">Bud Davis</a>, accounting for home-field advantage, quality of opponent, and garbage time.{league === 'cfb' && " Only considers FBS vs FBS games -- as a result, adj EPA/Play and normal EPA/Play numbers may differ significantly until all teams have played multiple FBS vs FBS games."}</p>}
                 </PhoneFold>
                 <FreshnessStamp stamp={stamp} />
             </div>
             <div class="ms-auto col-lg-6 col-xs-12">
-                <PlayerMetricDropdown client:idle season={season} category={category} metric={metric} league={league} {...(isFeatureEnabled('all-time-leaderboards', Astro.locals) ? { allTime: true } : {})} {...(dropdownFilter ? { filter: dropdownFilter } : {})} />
+                <PlayerMetricDropdown client:idle season={season} category={category} metric={metric} league={league} {...(isFeatureEnabled('all-time-leaderboards', Astro.locals) ? { allTime: true } : {})} {...(dropdownFilter ? { filter: dropdownFilter } : {})} {...(week !== undefined ? { weekly: { week, metrics: WEEKLY_METRICS[weekCategory] } } : {})} />
+                {weeks.length > 0 && <WeekSelect client:idle season={season} category={category} metric={metric} weeks={weeks} week={week ?? null} {...(dropdownFilter ? { filter: { conference: dropdownFilter.conference, tier: dropdownFilter.tier } } : {})} />}
             </div>
         </div>
     </div>
-    <PlayerLeaderboardTable season={season} category={category} metric={metric} rows={rows} {...(filterName ? { filterName } : {})} />
+    {week !== undefined
+        ? <WeeklyLeaderboardTable season={season} week={week} category={weekCategory} metric={metric} rows={weekRows} {...(filterName ? { filterName } : {})} />
+        : <PlayerLeaderboardTable season={season} category={category} metric={metric} rows={rows} {...(filterName ? { filterName } : {})} />}
 </GenericPage>

@@ -1,0 +1,73 @@
+---
+/**
+ * A CFB player board's week mode ('weekly-leaders', resources/weeklyLeaders.ts): the season board's table shape
+ * (Rk, Player, Team, then the metric columns, the sorted one copied after Player on phones) with the game and its
+ * stat line in place of Games. Cells are shaded by rank among the rows shown, the season board's fallback ramp.
+ */
+import { roundNumber, generateColorRampValue } from '../../utils/misc';
+import { espnLogoLeague, leaguePath } from '../../utils/league';
+import { WEEKLY_METRICS, type WeekRow, type WeeklyCategory } from '../../resources/weeklyLeaders';
+import DarkModeLogos from '../DarkModeLogos.astro';
+import PlayerLink from '../player/PlayerLink.astro';
+import "bootstrap-icons/font/bootstrap-icons.css";
+
+interface Props {
+    season: number;
+    week: number;
+    category: WeeklyCategory;
+    metric: string;
+    rows: WeekRow[];
+    /** a filtered board's conference or Power / Group label */
+    filterName?: string;
+}
+const { season, week, category, metric, rows, filterName } = Astro.props;
+const columns = WEEKLY_METRICS[category];
+const PHONE_ONLY = "d-md-none";
+const DESKTOP_ONLY = "d-none d-md-table-cell";
+
+// each column's values best first, so a cell's shade is its rank among the rows shown
+const ranked = Object.fromEntries(Object.keys(columns).map((k) => [k, rows.map((r) => r.stats[k]).toSorted((a, b) => b - a)]));
+function cell(r: WeekRow, k: string, visibility = ""): string {
+    const c = columns[k];
+    const value = r.stats[k] * (c.percent ? 100 : 1);
+    const shade = generateColorRampValue(ranked[k].indexOf(r.stats[k]) + 1, rows.length, true);
+    return `<td class="text-center ${shade ?? ""}${visibility ? ` ${visibility}` : ""}" colspan="1">${roundNumber(value, 2, c.fixed)}${c.percent ? "%" : ""}</td>`;
+}
+const lp = (path: string) => leaguePath('cfb', path);
+---
+<DarkModeLogos teamIds={rows.map((r) => r.team_id)} />
+<div class="container">
+    <div class="row mb-3">
+        <div class="col-12">
+            <div class="table-responsive">
+                <table class="table table-sm table-responsive" data-week={week}>
+                    <thead>
+                        <th class="text-right" colspan="1">Rk</th>
+                        <th class="text-left" colspan="1">Player</th>
+                        <th class={`text-center ${PHONE_ONLY}`} colspan="1">{columns[metric].title} <i class="bi bi-arrow-down"></i></th>
+                        <th class="text-left" colspan="1">Team</th>
+                        <th class="text-left" colspan="1">Game</th>
+                        <th class="text-left" colspan="1">Line</th>
+                        {Object.entries(columns).map(([k, v]) => (
+                            <th class={`text-center${k == metric ? ` ${DESKTOP_ONLY}` : ""}`} colspan="1">{v.title} <i class="bi bi-arrow-down" hidden={metric != k}></i></th>
+                        ))}
+                    </thead>
+                    <tbody>
+                        {rows.map((r, i) => (
+                            <tr>
+                                <td class="text-right" colspan="1">{i + 1}</td>
+                                <td class="text-left" colspan="1"><PlayerLink id={r.player_id} season={season}><strong>{r.name}</strong></PlayerLink></td>
+                                <Fragment set:html={cell(r, metric, PHONE_ONLY)} />
+                                <td class="text-left" colspan="1"><a href={lp(`/year/${season}/team/${r.team_id}`)}><img class={`img-fluid team-logo-${r.team_id} me-2`} width="20px" src={`https://a.espncdn.com/i/teamlogos/${espnLogoLeague('cfb')}/500/${r.team_id}.png`} alt={`ESPN team id ${r.team_id} ${r.team}`} title={r.team}/><span>{r.team}</span></a></td>
+                                <td class="text-left text-nowrap" colspan="1"><a href={lp(`/game/${r.game_id}`)}>{r.home ? "vs" : "at"} {r.opponent}</a></td>
+                                <td class="text-left text-nowrap" colspan="1">{r.line}</td>
+                                {Object.keys(columns).map((k) => <Fragment set:html={cell(r, k, k == metric ? DESKTOP_ONLY : "")} />)}
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+            {rows.length === 0 && (<p class="text-muted">No qualifying players in week {week}{filterName ? ` in ${filterName}` : ""}.</p>)}
+        </div>
+    </div>
+</div>
