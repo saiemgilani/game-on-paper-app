@@ -498,6 +498,12 @@ export const FLAGS: Record<string, FeatureState> = {
     // prerendered /glossary/ shows only once this is 'on' (resources/glossary.ts). The NFL, all-time and ?week= boards
     // never get them. Off: the boards, their reads and /glossary/ are today's.
     'leaderboard-consistency': 'preview',
+    // ACC-2026-0118 stat leaders by class: a class select (All / Freshmen / Sophomores / Juniors / Seniors) and
+    // ?class=fr|so|jr|sr on the college player boards: the MBB / WBB leaderboards' Impact, WAR and POE boards and the CFB
+    // season player boards (utils/classFilter.ts). The class is ESPN's season-roster listing (four classes, no redshirt or
+    // fifth year); a filtered board reads its whole pool and keeps that class, players with no listed class left out. The
+    // NFL, NBA, WNBA, all-time and ?week= boards never get it. Off: the parameter is not read and every board is today's.
+    'leaderboard-class-filter': 'preview',
     // TFD-1 weekly leaders, CFB only (resources/weeklyLeaders.ts): a Week select on /year/N/players[/category] whose
     // ?week=N board ranks that regular-season week's player games (per-game adv_passing / adv_rushing / adv_receiving,
     // FBS vs FBS, a stat line per row), and a Top performances list under the CFB scoreboard and week pages: the week's
