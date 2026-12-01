@@ -6,7 +6,8 @@
  *
  * `through_week` W INCLUDES week W's games: measured 2026-12-01 on the 2026 rows, `games` equals the team's completed
  * FBS-vs-FBS games in weeks <= W on every one of the 1,749 rows. So each point is the rating after that week's games,
- * and the axis says "After week". The last point is the season value the page's TeamCard shows (same number, same rank).
+ * and the axis says "After week". On 2026-12-01 the last point matched the season Net Adj EPA/Play and rank the page's
+ * TeamCard reads from team_summaries (Alabama, Georgia, Ohio State); the two are separate tables, so that is a check, not a rule.
  */
 import { formatRank, generateMarginalString } from './misc';
 
@@ -25,17 +26,18 @@ export interface RatingWeek {
 /** The columns `retrieveTeamRatingsWeekly` asks for. */
 export const RATING_WEEK_COLUMNS = ['through_week', 'games', 'adj_net', 'adj_off_epa', 'adj_def_epa', 'net_rank', 'off_rank', 'def_rank'];
 
-export const TRAJ_W = 480;
-export const TRAJ_H = 260;
-export const TRAJ_FONT = 13;
+// 420 wide so the 14-unit labels still read at ~11px in a phone's ~340px panel
+export const TRAJ_W = 420;
+export const TRAJ_H = 250;
+export const TRAJ_FONT = 14;
 // plot box: left for the y labels, top for the rank labels over the highest point, bottom for the x labels and title
-const L = 44, R = 12, T = 22, B = 40;
+const L = 46, R = 12, T = 22, B = 42;
 
 export interface TrajPoint extends RatingWeek { adj_net: number; px: number; py: number }
 export interface Trajectory {
     points: TrajPoint[];
-    /** the polyline's `points` attribute; one point draws no line */
-    line: string;
+    /** one polyline `points` attribute per run of consecutive weeks: a missing week breaks the line; a lone week draws none */
+    runs: string[];
     xTicks: { v: number; p: number }[];
     yTicks: { v: number; p: number }[];
     /** the zero line's y, when 0 is inside the y range */
@@ -48,15 +50,20 @@ export interface Trajectory {
     low: TrajPoint;
     /** the best (lowest) national rank, the first week it was reached; null when no week has a rank */
     best: TrajPoint | null;
+    /** label every Nth week's rank (the last always): 2 once a week is under 30 units wide, so "#104"s do not collide */
+    rankEvery: number;
 }
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
 
-/** A step of 1, 2, 2.5 or 5 times a power of ten giving at most ~5 intervals over `span`. */
+/**
+ * A step of 1, 2 or 5 times a power of ten (never under 0.05) giving at most ~5 intervals over `span`. No 2.5: its
+ * ticks (0.125, 0.175) would print to two decimals as values they are not.
+ */
 function niceStep(span: number): number {
     const raw = span / 4;
     const mag = 10 ** Math.floor(Math.log10(raw));
-    return [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw)!;
+    return Math.max(0.05, [1, 2, 5, 10].map((m) => m * mag).find((s) => s >= raw)!);
 }
 
 /**
@@ -65,20 +72,24 @@ function niceStep(span: number): number {
  * after week 1 starts to the right and its missing weeks read as missing.
  */
 export function ratingTrajectory(rows: RatingWeek[]): Trajectory | null {
-    const rated = rows
+    // one row per week (a repeated week keeps its last row), in week order
+    const byWeek = new Map(rows
         .filter((r): r is RatingWeek & { adj_net: number } => r.adj_net != null && Number.isFinite(r.adj_net) && Number.isFinite(r.through_week))
-        .toSorted((a, b) => a.through_week - b.through_week);
+        .map((r) => [r.through_week, r]));
+    const rated = [...byWeek.values()].toSorted((a, b) => a.through_week - b.through_week);
     if (rated.length === 0) return null;
     const x0 = Math.min(1, rated[0].through_week);
     const x1 = Math.max(rated.at(-1)!.through_week, x0 + 1);
-    let lo = Math.min(...rated.map((r) => r.adj_net));
-    let hi = Math.max(...rated.map((r) => r.adj_net));
-    if (hi - lo < 0.1) { const mid = (hi + lo) / 2; lo = mid - 0.05; hi = mid + 0.05; }
-    const step = niceStep(hi - lo);
-    // round to the step's grid without float drift (0.30000000000000004)
+    const lo = Math.min(...rated.map((r) => r.adj_net));
+    const hi = Math.max(...rated.map((r) => r.adj_net));
+    // a narrow season still gets a step of at least 0.05, so its wiggles are not blown up into cliffs
+    const step = niceStep(Math.max(hi - lo, 0.1));
+    // round to the step's grid without float drift (0.3 / 0.1 = 2.9999999999999996 would floor a band too low)
     const snap = (v: number) => Number(v.toFixed(6));
-    const y0 = snap(Math.floor(lo / step) * step);
-    const y1 = snap(Math.ceil(hi / step) * step);
+    let y0 = snap(Math.floor(snap(lo / step)) * step);
+    let y1 = snap(Math.ceil(snap(hi / step)) * step);
+    // a perfectly flat season on a tick: one band either side, the line across the middle
+    if (y1 === y0) { y0 = snap(y0 - step); y1 = snap(y1 + step); }
     const plotRight = TRAJ_W - R;
     const plotBottom = TRAJ_H - B;
     const px = (w: number) => r1(L + ((w - x0) / (x1 - x0)) * (plotRight - L));
@@ -91,9 +102,14 @@ export function ratingTrajectory(rows: RatingWeek[]): Trajectory | null {
     const every = weeks.length > 16 ? 2 : 1;
     const xTicks = weeks.filter((w, i) => i % every === 0 || w === x1).map((v) => ({ v, p: px(v) }));
     const ranked = points.filter((p) => p.net_rank != null);
+    const runs: TrajPoint[][] = [];
+    for (const p of points) {
+        const run = runs.at(-1);
+        if (run && p.through_week === run.at(-1)!.through_week + 1) run.push(p); else runs.push([p]);
+    }
     return {
         points,
-        line: points.map((p) => `${p.px},${p.py}`).join(' '),
+        runs: runs.filter((r) => r.length > 1).map((r) => r.map((p) => `${p.px},${p.py}`).join(' ')),
         xTicks,
         yTicks,
         zero: y0 < 0 && y1 > 0 ? py(0) : null,
@@ -105,11 +121,14 @@ export function ratingTrajectory(rows: RatingWeek[]): Trajectory | null {
         high: points.reduce((a, b) => (b.adj_net > a.adj_net ? b : a)),
         low: points.reduce((a, b) => (b.adj_net < a.adj_net ? b : a)),
         best: ranked.length ? ranked.reduce((a, b) => (b.net_rank! < a.net_rank! ? b : a)) : null,
+        rankEvery: (plotRight - L) / (x1 - x0) < 30 ? 2 : 1,
     };
 }
 
 export const fmtNet = (v: number | null | undefined) => generateMarginalString(v, 2, 2);
-export const fmtRank = (rank: number | null | undefined) => (rank == null ? '' : `#${formatRank(rank)}`);
+export const fmtRank = (rank: number | null | undefined) => (rank == null ? '—' : `#${formatRank(rank)}`);
+/** a table cell: a missing value is a dash, as a missing rank is */
+export const fmtCell = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? '—' : fmtNet(v));
 const withRank = (p: TrajPoint) => (p.net_rank == null ? fmtNet(p.adj_net) : `${fmtNet(p.adj_net)} (${fmtRank(p.net_rank)})`);
 
 /** The point's tooltip: "After week 5: +0.37 Net Adj EPA/Play, #14 nationally, 5 FBS games". */

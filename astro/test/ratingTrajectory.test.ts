@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
-import { pointTitle, ratingTrajectory, trajectorySummary, type RatingWeek } from '../src/utils/ratingTrajectory';
+import { fmtNet, pointTitle, ratingTrajectory, trajectorySummary, type RatingWeek } from '../src/utils/ratingTrajectory';
 
 // 'cfb-rating-trajectory' (CFBE-4) on real 2026 ratings_weekly rows from the Data API (fixtures/README.md:
 // ratings-weekly-cfb-2026.json): Alabama 333, Georgia 61 (first rated after week 2), Ohio State 194 and Northwestern 77
@@ -61,6 +61,37 @@ describe('ratingTrajectory on real weekly ratings', () => {
         expect(mixed.best).toBeNull();
         expect(trajectorySummary('X', mixed)).not.toContain('best rank');
     });
+
+    test('every y tick prints as its own value (two decimals), with no empty band below or above the data', () => {
+        const seasons = [rowsOf(333), rowsOf(61), rowsOf(194), rowsOf(77),
+            rowsOf(333).map((r, i) => ({ ...r, adj_net: 0.15 + (i % 2) * 0.09 })), // a 0.09-wide season (the 2.5-step case)
+            rowsOf(333).map((r, i) => ({ ...r, adj_net: -0.3 + i * 0.01 })), // lo exactly on a step (0.3 / 0.1 drift)
+            rowsOf(333).map((r, i) => ({ ...r, adj_net: -0.02 - (i % 3) * 0.03 }))];
+        for (const rows of seasons) {
+            const t = ratingTrajectory(rows)!;
+            for (const y of t.yTicks) expect(Number(fmtNet(y.v))).toBe(y.v);
+            const vals = t.points.map((p) => p.adj_net);
+            const step = t.yTicks[1].v - t.yTicks[0].v;
+            expect(Math.min(...vals) - t.yTicks[0].v).toBeLessThan(step);
+            expect(t.yTicks.at(-1)!.v - Math.max(...vals)).toBeLessThan(step);
+        }
+    });
+
+    test('a missing week breaks the line; a repeated week is drawn once', () => {
+        const gap = ratingTrajectory(rowsOf(333).filter((r) => r.through_week !== 7))!;
+        expect(gap.runs).toHaveLength(2);
+        expect(gap.runs.map((r) => r.split(' ').length)).toEqual([6, 6]);
+        expect(ratingTrajectory(rowsOf(333))!.runs).toHaveLength(1);
+        const dup = ratingTrajectory([...rowsOf(333), { ...rowsOf(333)[12], adj_net: 0.3 }])!;
+        expect(dup.points).toHaveLength(13);
+        expect(dup.last.adj_net).toBe(0.3);
+    });
+
+    test('rank labels thin to every other week once weeks get narrow (a long postseason run)', () => {
+        expect(ratingTrajectory(rowsOf(333))!.rankEvery).toBe(1);
+        const long = Array.from({ length: 17 }, (_, i) => ({ ...rowsOf(333)[0], through_week: i + 1 }));
+        expect(ratingTrajectory(long)!.rankEvery).toBe(2);
+    });
 });
 
 const reads: unknown[][] = [];
@@ -95,11 +126,13 @@ describe('the RatingTrajectory panel', () => {
         return container.renderToString(Panel, { props: { team: 'Alabama', rows } });
     };
 
-    test('an SVG with a title and the summary as its description, a dot per week, rank labels behind a switch, every week in a table', async () => {
+    test('an SVG named by its title and described by the visible summary, a dot per week, rank labels behind a switch, every week in a table', async () => {
         const html = await render(rowsOf(333));
         expect(html).toContain('id="rating-trajectory"');
-        expect(html).toMatch(/<svg viewBox="0 0 480 260" role="img" aria-labelledby="rating-trajectory-title rating-trajectory-desc"/);
-        expect(html).toContain("<desc id=\"rating-trajectory-desc\">Alabama&#39;s Net Adj EPA/Play is +0.33 (#11) after week 13");
+        expect(html).toMatch(/<svg viewBox="0 0 420 250" role="img" aria-labelledby="rating-trajectory-title" aria-describedby="rating-trajectory-summary"/);
+        expect(html).toContain('<p class="mb-2" id="rating-trajectory-summary">Alabama&#39;s Net Adj EPA/Play is +0.33 (#11) after week 13');
+        expect(html).not.toContain('<desc');
+        expect([...html.matchAll(/<th scope="col"[^>]*>([^<]*)<\/th>/g)].map((m) => m[1])).toEqual(['After week', 'Games', 'Net', 'Net rank', 'Off', 'Off rank', 'Def', 'Def rank']);
         expect(html.match(/<circle /g)).toHaveLength(13);
         expect(html.match(/class="rank-label"/g)).toHaveLength(13);
         expect(html).toContain('id="rating-trajectory-rank"');
@@ -111,10 +144,11 @@ describe('the RatingTrajectory panel', () => {
         expect(cells[12]).toEqual(['13', '11', '+0.33', '#11', '+0.17', '#13', '-0.16', '#16']);
     });
 
-    test('one rated week: a dot and no line; no rated week: nothing', async () => {
-        const one = await render([rowsOf(77)[0]]);
+    test('one rated week: a dot and no line; a missing value is a dash; no rated week: nothing', async () => {
+        const one = await render([{ ...rowsOf(77)[0], adj_off_epa: null, off_rank: null }]);
         expect(one.match(/<circle /g)).toHaveLength(1);
         expect(one).not.toContain('<polyline');
+        expect(one).toMatch(/<td class="text-end numeral">—<\/td>\s*<td class="text-end numeral">—<\/td>/);
         expect(await render([])).not.toContain('rating-trajectory');
     });
 });
@@ -131,7 +165,7 @@ describe('the team-season page', () => {
         return page.renderToString(Page, { params: { year: '2026', id: '333' }, request: new Request('https://gameonpaper.com/year/2026/team/333'), locals: locals as App.Locals });
     };
 
-    test('a preview viewer gets the panel above the schedule panels; a public viewer gets none and makes no read', async () => {
+    test('a preview viewer gets the panel, after the Profile radar; a public viewer gets none and makes no read', async () => {
         reads.length = 0;
         answer = () => rowsOf(333);
         const on = await render({ preview: true });
