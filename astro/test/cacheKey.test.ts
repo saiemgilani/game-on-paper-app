@@ -19,7 +19,8 @@ describe('keyedRequest', () => {
         expect(keyed('/game/401856682?flags=bball-poe:on&view=public&source=shield&preview_key=k')).toBe('/game/401856682?flags=bball-poe%3Aon&preview_key=k&source=shield&view=public');
     });
     test("leaves Astro's endpoints, /admin, /pro and non-GET requests as sent", () => {
-        for (const u of ['/_server-islands/X?e=1&p=2&z=3', '/admin/api/purge-game?ids=1&z=1', '/pro/portal?metric=rapm&z=1', '/preview/pro/portal?pos=QB&metric=rapm'])
+        for (const u of ['/_server-islands/X?e=1&p=2&z=3', '/admin/api/purge-game?ids=1&z=1', '/pro/portal?metric=rapm&z=1', '/preview/pro/portal?pos=QB&metric=rapm',
+            '/plus/fourth-downs?call=go&verdict=disagree&z=1', '/preview/plus/fourth-downs?zone=rz'])
             expect(keyed(u)).toBe(u);
         expect(keyed('/api/search?z=1', { method: 'POST', body: 'x' })).toBe('/api/search?z=1');
         expect(keyed('/nba')).toBe('/nba');
@@ -38,7 +39,8 @@ describe('CACHE_KEY_PARAMS covers every parameter src/ reads', () => {
     const files: string[] = [];
     const walk = (d: string) => readdirSync(d).forEach((f) => { const p = join(d, f); statSync(p).isDirectory() ? walk(p) : /\.(ts|astro|svelte)$/.test(f) && files.push(p); });
     walk(src);
-    const scanned = files.filter((f) => !/\/pages\/(admin|pro)\//.test(f.replaceAll('\\', '/')));
+    // /plus is unkeyed (UNKEYED) and never cached like /pro; utils/fourthDownHistory.ts is read only by /plus/fourth-downs
+    const scanned = files.filter((f) => !/\/pages\/(admin|pro|plus)\/|\/utils\/fourthDownHistory\.ts$/.test(f.replaceAll('\\', '/')));
     const names = new Map<string, string>();
     const read = /\b(?:searchParams|sp|q|query|params)\.(?:get|has|getAll)\(\s*['"]([\w-]+)['"]/g;
     const constant = /export const \w+_PARAM = ['"]([\w-]+)['"]/g;

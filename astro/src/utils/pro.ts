@@ -11,6 +11,7 @@
 import { hmacHex } from './preview';
 import { timingSafeEqual } from './adminSession';
 import { cleanTextForTeam, formatPercent, roundNumber } from './misc';
+import { toCsv } from './csv';
 
 export const PRO_COOKIE = 'gop_pro';
 export const PRO_COOKIE_TTL_S = 30 * 24 * 60 * 60;
@@ -32,6 +33,16 @@ export type ProAddon = typeof PRO_ADDONS[number];
 
 /** `pro:ent:<lowercased email>` in the SESSION KV. `team` is a Program license's school. */
 export interface ProEntitlement { tier: ProTier; expires: string; team?: string; addons?: ProAddon[] }
+
+/**
+ * Game on Paper Plus ('gop-plus'), the consumer tier, shares the Pro entitlement row and its sign-in.
+ * Every Pro tier includes Plus; `plus` alone opens nothing under /pro (activeEntitlement drops it).
+ */
+export const PLUS_TIER = 'plus';
+export const ENTITLEMENT_TIERS = [...PRO_TIERS, PLUS_TIER] as const;
+export type EntitlementTier = typeof ENTITLEMENT_TIERS[number];
+/** A stored row of any tier, Plus included: what the Plus gate and the admin form read and write. */
+export interface StoredEntitlement { tier: EntitlementTier; expires: string; team?: string; addons?: ProAddon[] }
 
 /**
  * What a /pro path needs beyond a live entitlement (gop-pro spec v2 §3): the Portal Board
@@ -97,11 +108,26 @@ export function isEmail(email: string): boolean {
     return email.length <= 254 && /^[^\s@;,]+@[^\s@;,]+\.[^\s@;,]+$/.test(email);
 }
 
-/** The entitlement if it is well formed and unexpired at `now`, else null. */
+/** The Pro entitlement if it is well formed and unexpired at `now`, else null. A Plus-only row is no Pro entitlement. */
 export function activeEntitlement(raw: unknown, now = Date.now()): ProEntitlement | null {
+    const e = activeStoredEntitlement(raw, now);
+    return e && isProTier(e.tier) ? { ...e, tier: e.tier } : null;
+}
+
+export function isProTier(t: unknown): t is ProTier {
+    return typeof t === 'string' && (PRO_TIERS as readonly string[]).includes(t);
+}
+
+/** Plus is open to any live entitlement: a Plus row, or any Pro tier (Pro includes Plus). */
+export function hasPlus(e: StoredEntitlement | null | undefined): boolean {
+    return !!e && (ENTITLEMENT_TIERS as readonly string[]).includes(e.tier);
+}
+
+/** A stored row of any known tier (Plus included) if it is well formed and unexpired at `now`, else null. */
+export function activeStoredEntitlement(raw: unknown, now = Date.now()): StoredEntitlement | null {
     if (!raw || typeof raw !== 'object') return null;
-    const e = raw as ProEntitlement;
-    if (!(PRO_TIERS as readonly string[]).includes(e.tier)) return null;
+    const e = raw as StoredEntitlement;
+    if (!(ENTITLEMENT_TIERS as readonly string[]).includes(e.tier)) return null;
     const exp = Date.parse(e.expires);
     if (!Number.isFinite(exp) || exp <= now) return null;
     // unknown add-on names are dropped, never trusted
@@ -380,14 +406,6 @@ export function compareMetricRows(docs: CompareProfile[]): { key: string; label:
     return [...order].map(([key, label]) => ({ key, label, cells: docs.map((d) => d.metrics?.find((m) => m.key === key) ?? null) }));
 }
 
-const csvCell = (v: unknown): string => {
-    if (v === null || v === undefined || (typeof v === 'number' && !Number.isFinite(v))) return '';
-    // a text cell a spreadsheet would run as a formula (= + - @, or a leading tab or CR, OWASP's
-    // list) gets a leading quote; numbers keep their sign
-    const s = typeof v === 'string' && /^(\s*[=+\-@]|[\t\r])/.test(v) ? `'${v}` : String(v);
-    return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-};
-
 /**
  * One CSV row per player: identity, each efficiency metric with its sample, 80% percentile
  * band and change, and the valuation. Derived figures only: no PFF grade or count leaves in
@@ -411,5 +429,5 @@ export function compareCsv(docs: CompareProfile[]): string {
             ...(valued ? [v?.unit, v?.production_usd_pace, v?.projected_usd, v?.projected_usd_lo, v?.projected_usd_hi,
                 v?.projection?.pct, v?.projection?.lo, v?.projection?.hi, v?.p_start_next, v?.age] : [])];
     });
-    return [head, ...rows].map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+    return toCsv([head, ...rows]);
 }

@@ -101,7 +101,8 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
         const config = getGameCacheConfig(espnGame.gamepackageJSON.header.competitions[0].date, espnGame.gamepackageJSON.header.competitions[0].status)
         if (!game && !ESPN_INVALID_GAME_STATUS_NAMES.includes(espnGame.gamepackageJSON.header.competitions[0].status.type.name)) {
             const comp0 = espnGame.gamepackageJSON.header.competitions[0];
-            game = await retrieveProcessedGame(id, config.maxAge || 30, league, source, pinned, notFoundTtl(comp0), isSettledFinal(comp0));
+            const read = processorRead(comp0);
+            game = await retrieveProcessedGame(id, read.ttl, league, source, pinned, read.notFoundTtl, read.settled);
         }
 
         // 'final-score-first' (preview): the chip's lookup runs here, before the cache policy,
@@ -167,6 +168,29 @@ export function notFoundTtl(comp: GameComp): number {
 }
 
 type GameComp = { date?: string; status?: { type?: { completed?: boolean } } };
+
+/** The processor call the game page makes for a game ESPN's header describes: its cache TTL, its 404 TTL, and whether
+ * it is a settled final (read from the kept copy). One place, so another reader of the same game asks the same way. */
+export function processorRead(comp: any): { ttl: number; notFoundTtl: number; settled: boolean } {
+    return { ttl: getGameCacheConfig(comp.date, comp.status).maxAge || 30, notFoundTtl: notFoundTtl(comp), settled: isSettledFinal(comp) };
+}
+
+/**
+ * A game's processed payload asked for the way the game page asks (Plus's CSV export): ESPN's header (through the same
+ * regression guard) sets the processor call. Null where the page would not process the game: an invalid status
+ * (postponed, abandoned; ESPN_INVALID_GAME_STATUS_NAMES) or no header with 'source-switch' off (the page's no-header
+ * fallback exists only behind that flag). A scheduled game is processed, as the page does: ESPN's status can lag a
+ * game that already has plays. `source` is the game's pin,
+ * if any (utils/sourceOverride.ts gameSource), with the page's fall-back-on-retired behaviour.
+ */
+export async function retrieveProcessedGameAsPage(id: string, league: League, source: string | undefined, sourceSwitch: boolean): Promise<ProcessedGame | null> {
+    const comp0 = (await retrieveGamePageGuarded(id, league)).page?.gamepackageJSON?.header?.competitions?.[0];
+    if (!comp0) return sourceSwitch ? retrieveProcessedGame(id, 30, league, source, true) : null;
+    const status = comp0.status?.type?.name ?? '';
+    if (ESPN_INVALID_GAME_STATUS_NAMES.includes(status)) return null;
+    const read = processorRead(comp0);
+    return retrieveProcessedGame(id, read.ttl, league, source, true, read.notFoundTtl, read.settled);
+}
 
 /** A final that kicked off two days ago or more. Its processed payload is kept for good (resources/python.ts retrieveProcessedGame). */
 export function isSettledFinal(comp: GameComp): boolean {

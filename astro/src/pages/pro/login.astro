@@ -9,8 +9,12 @@
 import GenericPage from '../../layouts/GenericPage.astro';
 import ProNav from '../../components/pro/ProNav.astro';
 import { isEmail, normalizeEmail } from '../../utils/pro';
-import { claimLoginSend, createLoginToken, readEntitlement, sendEmail } from '../../resources/pro';
+import { claimLoginSend, createLoginToken, readEntitlement, readStoredEntitlement, sendEmail } from '../../resources/pro';
+import { isFeatureEnabled } from '../../utils/features';
 
+// 'gop-plus': a Plus subscriber signs in here too, so the link goes to any live row, Plus included.
+// Off: only a Pro entitlement gets a link, as before.
+const plusOn = isFeatureEnabled('gop-plus', Astro.locals);
 let state: 'form' | 'sent' | 'invalid' = Astro.url.searchParams.get('err') ? 'invalid' : 'form';
 if (Astro.request.method === 'POST') {
     let email = '';
@@ -18,7 +22,8 @@ if (Astro.request.method === 'POST') {
     if (!isEmail(email)) {
         state = 'invalid';
     } else {
-        if (await readEntitlement(email) && await claimLoginSend(email)) {
+        const entitled = plusOn ? await readStoredEntitlement(email) : await readEntitlement(email);
+        if (entitled && await claimLoginSend(email)) {
             const link = new URL(`/pro/auth?t=${await createLoginToken(email)}`, Astro.url.origin).href;
             await sendEmail({
                 to: email,
@@ -38,7 +43,7 @@ if (Astro.request.method === 'POST') {
             <div class="col-lg-6 col-12">
                 <h1 class="fs-3">Sign in</h1>
                 {state === 'sent'
-                    ? <p id="pro-login-sent">If that address has a Game on Paper Pro subscription, a sign-in link is on its way. It works once, for 15 minutes.</p>
+                    ? <p id="pro-login-sent">If that address has a Game on Paper {plusOn ? 'Pro or Plus' : 'Pro'} subscription, a sign-in link is on its way. It works once, for 15 minutes.</p>
                     : (
                     <form method="post" action="/pro/login" id="pro-login-form">
                         <label class="form-label" for="pro-email">Email</label>
