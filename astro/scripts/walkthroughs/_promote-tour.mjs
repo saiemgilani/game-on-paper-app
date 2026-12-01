@@ -8,6 +8,7 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { appliedScheme } from '../lib/browser.mjs';
+import { qaProbe } from './_qa-probe.mjs';
 
 const OUT = process.env.OUT ?? 'img/walkthrough';
 
@@ -30,6 +31,8 @@ export const tour = (name, stops) => async (page, base) => {
     } catch (e) {
       log.stops.push({ label, ok: false, url: page.url().replace(base, ''), from, to: at(), error: String(e.message).split('\n')[0].slice(0, 300) });
     }
+    // overflow / clipped text / small targets / unnamed controls on the page as the stop left it (_qa-probe.mjs)
+    try { log.stops.at(-1).qa = await page.evaluate(qaProbe); } catch (e) { log.stops.at(-1).qa = { error: String(e.message).slice(0, 200) }; }
     try {
       await page.screenshot({ path: join(OUT, `qa-${name}-${label}-${tag}.jpg`), type: 'jpeg', quality: 80, fullPage: true });
     } catch { /* a shot is evidence, not the flow */ }
