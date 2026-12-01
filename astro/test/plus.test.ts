@@ -380,4 +380,21 @@ describe('pages', () => {
         expect(await render('../src/pages/plus/fourth-downs.astro', '/plus/fourth-downs?season=2025&team=999', { preview: true, plus })).toContain('Pick a team');
         expect(await render('../src/pages/plus/fourth-downs.astro', '/plus/fourth-downs?season=2024&team=333', { preview: true, plus })).toContain('could not be loaded');
     }, 60_000);
+
+    test('the game header: the Download CSV line for a processed football game; off, none', async () => {
+        const game = await retrieveProcessedGame(GAME_ID, 30, 'cfb');
+        const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
+        const { default: Header } = await import('../src/components/game/GameHeader.astro');
+        const html = (locals: Record<string, unknown>) => container.renderToString(Header, { props: { game }, locals: { league: 'cfb', ...locals } as any });
+        const on = await html({ preview: true });
+        expect(on).toContain(`href="/plus/export/cfb/${GAME_ID}/plays.csv"`);
+        expect(on).toContain(`href="/plus/export/cfb/${GAME_ID}/box.csv"`);
+        expect(on).not.toContain('fan@example.com');  // the line is the same for every viewer
+        // the line is the same for a subscriber and anyone else: the cached page cannot depend on the viewer
+        const line = (h: string) => h.split('id="plus-export"')[1].split('</p>')[0];
+        expect(line(await html({ preview: true, plus: { email: 'fan@example.com', ...plusRow() } }))).toBe(line(on));
+        const off = await html({});
+        expect(off).not.toContain('/plus/export/');
+        expect(off).not.toContain('id="plus-export"');
+    }, 60_000);
 });
