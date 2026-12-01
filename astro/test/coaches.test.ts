@@ -10,6 +10,7 @@ import {
     coachBoardSlugs,
     coachGamesFloor,
     coachMetricColumns,
+    coachRankedCount,
     coachSourceColumns,
     formatCoachCell,
     formatCoachRecord,
@@ -485,6 +486,45 @@ describe('coach loaders', () => {
             .toEqual({ season: 2024, board: 'fourth-downs', metric: 'fourth_agreement_rate' });
         expect(prepareCoachBoard(fakeAstro('/year/2024/coaches/pace?sort=nope', { year: '2024', board: 'pace' }), 'cfb'))
             .toEqual({ season: 2024, board: 'pace', metric: 'sec_per_play' });
+    });
+
+    test('?season_view=current is the current season Situations board\'s opt-out: kept and noindex there, ignored elsewhere', () => {
+        const withResponse = (p: string, params: Record<string, string>) => ({ ...fakeAstro(p, params), response: { headers: new Headers() } });
+        const y = `${CURRENT_YEAR}`;
+        const cur = withResponse(`/year/${y}/coaches/situations?season_view=current`, { year: y, board: 'situations' });
+        if (METRIC_YEAR == CURRENT_YEAR) {
+            expect(prepareCoachBoard(cur, 'cfb')).toEqual({ season: CURRENT_YEAR, board: 'situations', metric: 'win_rate_one_score_game', seasonView: 'current' });
+            expect(cur.response.headers.get('X-Robots-Tag')).toBe('noindex');
+            // the bare board is indexable, and no other value opts out
+            const bare = withResponse(`/nfl/year/${y}/coaches/situations?season_view=all`, { year: y, board: 'situations' });
+            expect(prepareCoachBoard(bare, 'nfl')).toEqual({ season: CURRENT_YEAR, board: 'situations', metric: 'win_rate_one_score_game' });
+            expect(bare.response.headers.get('X-Robots-Tag')).toBeNull();
+            // a board without the fallback ignores it
+            const pace = withResponse(`/year/${y}/coaches/pace?season_view=current`, { year: y, board: 'pace' });
+            expect(prepareCoachBoard(pace, 'cfb')).toEqual({ season: CURRENT_YEAR, board: 'pace', metric: 'sec_per_play' });
+            expect(pace.response.headers.get('X-Robots-Tag')).toBeNull();
+        }
+        // a past season ignores it
+        const past = withResponse('/year/2024/coaches/situations?season_view=current&sort=win_rate_opener', { year: '2024', board: 'situations' });
+        expect(prepareCoachBoard(past, 'cfb')).toEqual({ season: 2024, board: 'situations', metric: 'win_rate_opener' });
+        expect(past.response.headers.get('X-Robots-Tag')).toBeNull();
+        // only the Situations board carries the fallback
+        expect(Object.values(COACH_BOARDS).filter((b) => b.previousSeasonEarly).map((b) => b.slug)).toEqual(['situations']);
+    });
+
+    test('coachRankedCount counts the rows the table ranks: the plays floor and the sorted column\'s games floor', () => {
+        const def = COACH_BOARDS.situations;
+        const rows: CoachRow[] = [
+            { plays: 400, games_one_score_game: 3, games_opener: 1, win_rate_one_score_game: 0.5 },
+            { plays: 400, games_one_score_game: 2, games_opener: 1, win_rate_one_score_game: 0.5 },
+            { plays: 299, games_one_score_game: 5, games_opener: 1, win_rate_one_score_game: 0.4 },
+        ];
+        expect(coachRankedCount(rows, def, 'win_rate_one_score_game', 'cfb')).toBe(1);
+        expect(coachRankedCount(rows, def, 'win_rate_opener', 'nfl')).toBe(2);
+        // a column the league does not carry ranks no one
+        expect(coachRankedCount(rows, def, 'win_rate_vs_ranked', 'nfl')).toBe(0);
+        // a board with no games floor counts the plays floor alone
+        expect(coachRankedCount(rows, COACH_BOARDS.pace, 'sec_per_play', 'cfb')).toBe(2);
     });
 
     test('careers board: no season, same board and sort checks', () => {

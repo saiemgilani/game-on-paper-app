@@ -57,6 +57,11 @@ export interface CoachBoard {
     pageSize?: number;
     /** the coach column sticks to the left edge when the table scrolls sideways (phones) */
     stickyCoach?: boolean;
+    /**
+     * the current season's board shows the previous season while fewer than
+     * COACH_EARLY_SEASON_MIN_RANKED coaches clear its floors (`?season_view=current` opts out)
+     */
+    previousSeasonEarly?: boolean;
 }
 
 export type CoachRow = Record<string, string | number | null | undefined>;
@@ -173,6 +178,8 @@ export const COACH_BOARDS: Record<string, CoachBoard> = {
         hidePlays: true,
         pageSize: 50,
         stickyCoach: true,
+        // three one-score games is about a month of football, so September's board ranks a handful
+        previousSeasonEarly: true,
         columns: [
             situation('after_bye', 'After Bye', 'games after a bye', 'regular-season games played at least 12 days after the team\'s previous game'),
             situation('opener', 'Openers', 'openers', 'season openers (the team\'s first regular-season game)'),
@@ -405,6 +412,32 @@ export function splitByMinPlays<T extends CoachRow>(rows: T[], minPlays: number,
     const ok = (r: T) => (numericValue(r, 'plays') ?? 0) >= minPlays && (!minGames || (numericValue(r, minGames.key) ?? 0) >= minGames.min);
     for (const r of rows) (ok(r) ? qualified : partial).push(r);
     return { qualified, partial };
+}
+
+/**
+ * The fewest ranked coaches a current-season board with `previousSeasonEarly`
+ * shows before it falls back to the previous season. Ten is the smallest list
+ * that still reads as a leaderboard (a top ten) rather than a few names over a
+ * long unranked tail, and the rank shading is a ramp over the ranked rows, so
+ * under ten it paints two or three coaches as the extremes. It is a fixed
+ * count, not a share: about a third of the NFL's 32 coaches and under a tenth
+ * of FBS, so both boards return to their own season once a top ten exists,
+ * well before most coaches have reached the floors.
+ */
+export const COACH_EARLY_SEASON_MIN_RANKED = 10;
+
+/** The opt-out query value: `?season_view=current` renders the sparse current season. */
+export const COACH_SEASON_VIEW_CURRENT = 'current';
+
+/**
+ * How many of a season board's rows get a rank under `sortKey`: the plays
+ * floor and the sorted column's games floor, exactly as the table splits them.
+ */
+export function coachRankedCount(rows: CoachRow[], board: CoachBoard, sortKey: string, league: League): number {
+    const column = coachBoardColumns(board, league).find((c) => c.key === sortKey);
+    if (!column) return 0;
+    const floor = coachGamesFloor(board, column, false);
+    return splitByMinPlays(rows, COACH_MIN_PLAYS.season, floor && { key: floor.key, min: floor.min }).qualified.length;
 }
 
 /** "2019-2024 (6)" for a career row; a single season is just the year. */

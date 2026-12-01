@@ -13,9 +13,11 @@ interface Props {
     metric: string
     /** the board's rows, fetched by the page (coach_tendencies or coach_careers) */
     rows: CoachRow[]
+    /** the early-season opt-out, kept on the column-header sort links */
+    seasonView?: string
 }
 
-const { season, board, metric, rows } = Astro.props;
+const { season, board, metric, rows, seasonView } = Astro.props;
 const league = Astro.locals.league ?? 'cfb';
 const careers = season === undefined;
 const def = { ...COACH_BOARDS[board], columns: coachBoardColumns(COACH_BOARDS[board], league) };
@@ -44,7 +46,7 @@ const shade = (row: CoachRow, key: string) => {
     const col = columnRank.get(key);
     return generateColorRampValue(col?.ranks.get(row) ?? null, col?.n ?? qualified.length, true) ?? '';
 };
-const hrefFor = (key: string) => `?sort=${key}`;
+const hrefFor = (key: string) => (seasonView ? `?sort=${key}&season_view=${seasonView}` : `?sort=${key}`);
 const arrow = sortColumn.lowerIsBetter ? 'up' : 'down';
 const teamHref = (row: CoachRow) => leaguePath(league, `/year/${row.season}/team/${row.pos_team_id}`);
 const logoSrc = (row: CoachRow) => `https://a.espncdn.com/i/teamlogos/${espnLogoLeague(league)}/500/${row.pos_team_id}.png`;

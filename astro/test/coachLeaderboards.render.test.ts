@@ -16,11 +16,11 @@ const fx = JSON.parse(readFileSync(new URL('./fixtures/nfl-coaches-2024.json', i
 };
 
 // per-test control of what the mocked client returns
-const feed = { season: fx.coach_tendencies as CoachRow[], careers: fx.coach_careers as CoachRow[], fbs: [] as CoachRow[], calls: [] as any[] };
+const feed = { season: fx.coach_tendencies as CoachRow[], careers: fx.coach_careers as CoachRow[], fbs: [] as CoachRow[], calls: [] as any[], bySeason: {} as Record<number, CoachRow[]> };
 
 vi.mock('../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../src/resources/sdv')>()),
-    retrieveCoachTendencies: async (req: any) => { feed.calls.push(['coach_tendencies', req]); return feed.season; },
+    retrieveCoachTendencies: async (req: any) => { feed.calls.push(['coach_tendencies', req]); return feed.bySeason[req.season] ?? feed.season; },
     retrieveCoachCareers: async (req: any) => { feed.calls.push(['coach_careers', req]); return feed.careers; },
     retrieveTeamTendencies: async () => fx.team_tendencies,
     retrieveTeamSummaries: async (req: any) => { feed.calls.push(['team_summaries', req]); return feed.fbs; },
@@ -472,5 +472,96 @@ describe('nfl page files render the shared component as NFL', () => {
         expect(html).toContain('2024 College Football Head Coach Pace');
         expect(html).toContain('href="/year/2024/team/12"');
         expect(html).not.toContain('href="/nfl/');
+    }, 60_000);
+});
+
+describe('the current season Situations board early in the year', () => {
+    const PREV = CURRENT_YEAR - 1;
+    // an early-season table: every coach under the 300-play floor but `n` of them
+    const sparse = (rows: CoachRow[], n: number) => rows.map((r, i) => (i < n
+        ? { ...r, season: CURRENT_YEAR, plays: 320, games_one_score_game: 3, wins_one_score_game: 2, win_rate_one_score_game: 2 / 3 }
+        : { ...r, season: CURRENT_YEAR, plays: 180 }));
+    async function withSeasons<T>(bySeason: Record<number, CoachRow[]>, body: () => Promise<T>): Promise<T> {
+        feed.bySeason = bySeason;
+        feed.calls = [];
+        try {
+            return await body();
+        } finally {
+            feed.bySeason = {};
+        }
+    }
+    const canonical = (html: string) => html.match(/<link rel="canonical" href="([^"]+)">/)?.[1];
+    const seasonsAsked = () => feed.calls.filter((c) => c[0] === 'coach_tendencies').map((c) => c[1].season);
+
+    test(`under ten ranked coaches the board shows last season, says so, links to the sparse one and canonicalises to last season`, async () => {
+        const html = await withSeasons({ [CURRENT_YEAR]: sparse(sx.cfb_coach_tendencies_2025, 4), [PREV]: sx.cfb_coach_tendencies_2025 }, () => renderBoard('cfb', 'situations', { season: CURRENT_YEAR }));
+        expect(seasonsAsked()).toEqual([CURRENT_YEAR, PREV]);
+        expect(html).toContain(`Early in ${CURRENT_YEAR}, only 4 coaches have the 300 plays and 3 one-score games a rank needs, so this shows ${PREV}.`);
+        expect(html).toContain(`<a href="/year/${CURRENT_YEAR}/coaches/situations?season_view=current">See ${CURRENT_YEAR} so far →</a>`);
+        expect(canonical(html)).toBe(`https://gameonpaper.com/year/${PREV}/coaches/situations`);
+        expect(html).toContain(`${PREV} CFB Head Coaches: Situations`);
+        expect(html).toMatch(new RegExp(`<option value="/year/${PREV}/coaches/situations" selected`));
+        // last season's table: its top one-score record leads
+        const eligible = sx.cfb_coach_tendencies_2025.filter((r) => (numericValue(r, 'plays') ?? 0) >= 300 && (numericValue(r, 'games_one_score_game') ?? 0) >= 3);
+        expect(html.split('<tr').slice(2)[0]).toContain(`<strong>${byTop(eligible, 'win_rate_one_score_game').coach}</strong>`);
+        // the column-header sort links stay on the bare board (they fall back too)
+        expect(html).toContain('href="?sort=win_rate_opener"');
+    }, 60_000);
+
+    test('a non-default sort keeps its column on the opt-out link and names that column\'s floor; the /nfl twin links under /nfl', async () => {
+        const html = await withSeasons({ [CURRENT_YEAR]: sparse(sx.nfl_coach_tendencies_2024, 1), [PREV]: sx.nfl_coach_tendencies_2024 }, () => renderBoard('nfl', 'situations', { season: CURRENT_YEAR, metric: 'win_rate_opener' }));
+        // one coach over the plays floor; every 2024 row has its opener, which meets the one-game floor
+        expect(html).toContain(`Early in ${CURRENT_YEAR}, only 1 coach has the 300 plays and any openers a rank needs, so this shows ${PREV}.`);
+        expect(html).toContain(`href="/nfl/year/${CURRENT_YEAR}/coaches/situations?sort=win_rate_opener&amp;season_view=current"`);
+        expect(canonical(html)).toBe(`https://gameonpaper.com/nfl/year/${PREV}/coaches/situations`);
+    }, 60_000);
+
+    test('with ten ranked coaches the current season stands, and last season is never fetched', async () => {
+        const html = await withSeasons({ [CURRENT_YEAR]: sparse(sx.cfb_coach_tendencies_2025, 10), [PREV]: sx.cfb_coach_tendencies_2025 }, () => renderBoard('cfb', 'situations', { season: CURRENT_YEAR }));
+        expect(seasonsAsked()).toEqual([CURRENT_YEAR]);
+        expect(html).not.toContain('coach-early-season');
+        expect(canonical(html)).toBe(`https://gameonpaper.com/year/${CURRENT_YEAR}/coaches/situations`);
+        expect(html).toContain(`${CURRENT_YEAR} CFB Head Coaches: Situations`);
+    }, 60_000);
+
+    test('?season_view=current renders the sparse season, keeps the opt-out on the sort links, and is noindex', async () => {
+        const html = await withSeasons({ [CURRENT_YEAR]: sparse(sx.cfb_coach_tendencies_2025, 4), [PREV]: sx.cfb_coach_tendencies_2025 }, async () => {
+            const { default: Page } = await import('../src/pages/year/[year]/coaches/[board].astro');
+            const res = await container.renderToResponse(Page, {
+                params: { year: `${CURRENT_YEAR}`, board: 'situations' },
+                request: new Request(`https://gameonpaper.com/year/${CURRENT_YEAR}/coaches/situations?season_view=current`),
+                locals: { preview: true },
+            });
+            expect(res.headers.get('X-Robots-Tag')).toBe('noindex');
+            return res.text();
+        });
+        expect(seasonsAsked()).toEqual([CURRENT_YEAR]);
+        expect(html).not.toContain('coach-early-season');
+        expect(html).toContain(`${CURRENT_YEAR} CFB Head Coaches: Situations`);
+        expect(html).toContain('href="?sort=win_rate_opener&amp;season_view=current"');
+        // four ranked, the rest under the divider
+        const [above] = html.split('coach-partial-divider');
+        expect((above.match(/<td class="text-right" colspan="1">\d+<\/td>/g) ?? []).length).toBe(4);
+    }, 60_000);
+
+    test('other boards, past seasons and the careers board never fall back', async () => {
+        const bySeason = { [CURRENT_YEAR]: sparse(sx.cfb_coach_tendencies_2025, 2), [PREV]: sx.cfb_coach_tendencies_2025, [PREV - 1]: sparse(sx.cfb_coach_tendencies_2025, 2) };
+        for (const board of ['pace', 'efficiency', 'fourth-downs']) {
+            const html = await withSeasons(bySeason, () => renderBoard('cfb', board, { season: CURRENT_YEAR }));
+            expect(seasonsAsked(), board).toEqual([CURRENT_YEAR]);
+            expect(html, board).not.toContain('coach-early-season');
+        }
+        const past = await withSeasons(bySeason, () => renderBoard('cfb', 'situations', { season: PREV - 1 }));
+        expect(seasonsAsked()).toEqual([PREV - 1]);
+        expect(past).not.toContain('coach-early-season');
+        const saved = feed.careers;
+        feed.careers = sx.cfb_coach_careers;
+        try {
+            const careers = await withSeasons(bySeason, () => renderBoard('cfb', 'situations'));
+            expect(careers).not.toContain('coach-early-season');
+            expect(canonical(careers)).toBe('https://gameonpaper.com/coaches/situations');
+        } finally {
+            feed.careers = saved;
+        }
     }, 60_000);
 });
