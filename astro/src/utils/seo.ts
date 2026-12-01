@@ -328,6 +328,13 @@ export const LEADERBOARD_COPY: Record<string, LeaderboardCopy> = {
         description: (s, l) => `Every ${poolNoun(l)} team in ${s} by the share of its own fumbles it recovered, the share of opponent fumbles it recovered, and its opponents' field-goal percentage.`,
         intro: 'Who recovers a loose ball and whether the other kicker misses are close to coin flips over a season. Teams far from the middle here have been lucky or unlucky in ways that tend not to persist.',
     },
+    // college only, behind 'cfb-drive-efficiency'
+    'drive-efficiency': {
+        h1: (s, l) => `${s} ${sportTitle(l)} Drive Efficiency Rankings`,
+        title: (s, l) => `${s} ${sportTitle(l)} Drive Efficiency: Points per Drive, Adjusted EPA per Drive | Game on Paper`,
+        description: (s, l) => `Every ${poolNoun(l)} team in ${s} by points per drive for and against, opponent-adjusted EPA per drive, drives per game and the strength of the offenses and defenses it faced.`,
+        intro: 'Points per drive counts what each possession produced. Adjusted EPA per drive values every drive by the expected points it added and corrects for opponent and home field, and the strength-faced columns show how hard the schedule was on each side of the ball.',
+    },
 };
 
 /** The shared team-leaderboard categories every league has; per-league extras live in utils/league.ts. */

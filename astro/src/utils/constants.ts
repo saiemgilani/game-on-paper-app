@@ -857,6 +857,19 @@ export const SDV_TEAM_METRIC_CATEGORIES: Record<string, Record<string, string>> 
         "luck_fumble_rec_pct_def": "Opp Fumbles Recovered",
         "luck_opp_fg_pct_def": "Opp FG%",
     },
+    // CFBE-1g, college only, behind 'cfb-drive-efficiency' (routes/leaderboards.ts flaggedTeamCategories): the fei_*
+    // columns are cfb.ratings', the rest team_summaries' (resources/sdv.ts retrieveDriveEfficiency)
+    "drive-efficiency": {
+        "fei_net": "Net Adj EPA/Drive",
+        "fei_off": "Off Adj EPA/Drive",
+        "fei_def": "Def Adj EPA/Drive",
+        "pts_per_drive_margin": "Net Pts/Drive",
+        "pts_per_drive_off": "Off Pts/Drive",
+        "pts_per_drive_def": "Def Pts/Drive",
+        "drivesgame_off": "Drives/Game",
+        "def_strength_faced": "Opp Defenses Faced",
+        "off_strength_faced": "Opp Offenses Faced",
+    },
     "differential": {
         "net_adj_epa": "Adj EPA/Play",
         "EPAplay_margin": "EPA/Play",
@@ -922,6 +935,17 @@ export const SDV_TEAM_METRIC_FORMATTING_VALUES: Record<string, Record<string, nu
         "luck_fumble_rec_pct_def": [ 100, 2, 1 ],
         "luck_opp_fg_pct_def": [ 100, 2, 1 ],
     },
+    "drive-efficiency": {
+        "fei_net": [ 1, 2, 2 ],
+        "fei_off": [ 1, 2, 2 ],
+        "fei_def": [ 1, 2, 2 ],
+        "pts_per_drive_margin": [ 1, 2, 2 ],
+        "pts_per_drive_off": [ 1, 2, 2 ],
+        "pts_per_drive_def": [ 1, 2, 2 ],
+        "drivesgame_off": [ 1, 1, 1 ],
+        "def_strength_faced": [ 1, 3, 3 ],
+        "off_strength_faced": [ 1, 3, 3 ],
+    },
     "differential": {
         "net_adj_epa": [ 1, 2, 2 ],
         "EPAplay_margin": [ 1, 2, 2 ],
@@ -974,6 +998,10 @@ export const METRIC_GLOSSARY_TERMS: [RegExp, string][] = [
     [/^havoc(_|$)/, "Havoc Rate"],
     [/^explosive/, "Explosive play / Explosiveness"],
     [/^TEPA$/, "Expected points added (EPA)"],
+    // the 'cfb-drive-efficiency' board's columns; their entries are flag-tagged in static/glossary.json
+    [/^fei_/, "Adjusted EPA/Drive"],
+    [/^pts_per_drive_/, "Points per drive"],
+    [/_strength_faced$/, "Strength faced"],
 ];
 
 export const SDV_TEAM_METRIC_HOVER_TEXT: Record<string, Record<string, string>> = {
@@ -991,6 +1019,14 @@ export const SDV_TEAM_METRIC_HOVER_TEXT: Record<string, Record<string, string>> 
     },
     "luck": {
         "luck_opp_fg_pct_def": "Opponents' field-goal percentage against this team. Lower is luckier; ranked with the lowest first.",
+    },
+    "drive-efficiency": {
+        "fei_net": "Opponent-adjusted EPA per drive, offense minus defense: each drive's summed EPA (special-teams snaps included) fit through a ridge regression on opponent and home field.",
+        "fei_off": "Opponent-adjusted EPA per offensive drive.",
+        "fei_def": "Opponent-adjusted EPA per drive allowed. Lower is better; ranked with the lowest first.",
+        "pts_per_drive_def": "Points allowed per opponent drive. Lower is better; ranked with the lowest first.",
+        "def_strength_faced": "How good the defenses this offense played were: their average opponent-adjusted EPA/play allowed. Lower is tougher; ranked toughest first.",
+        "off_strength_faced": "How good the offenses this defense played were: their average opponent-adjusted EPA/play. Higher is tougher; ranked toughest first.",
     },
     "differential": {
         "net_adj_epa": METHOD_NOTES.adjusted,
@@ -1133,6 +1169,8 @@ export const SDV_PLAYER_METRIC_FORMATTING_VALUES: Record<string, Record<string, 
 export const SDV_TEAM_STYLE_COLUMNS: string[] = [
     "pass_rate_off", "xpass_rate_off", "pass_oe_off", "neutral_pass_rate_off", "neutral_xpass_rate_off", "neutral_pass_oe_off",
     "fourth_decisions_off", "fourth_go_rate_off", "fourth_go_expected_off",
+    // a schedule is neither good nor bad play, and pace is style
+    "drivesgame_off", "def_strength_faced", "off_strength_faced",
 ];
 
 export const SDV_PLAYER_PERCENT_COLUMNS: string[] = [

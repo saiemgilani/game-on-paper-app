@@ -1,0 +1,60 @@
+/**
+ * CFBE-1g: with 'cfb-drive-efficiency' off (the public viewer while it is 'preview'), the pages the flag touches
+ * render byte for byte what they did before it existed. The snapshots under
+ * __snapshots__/drive-efficiency-flag-off/ were cut by THIS file run on origin/main 2ab8b4622 (before the flag),
+ * and this tree must reproduce them exactly. Only the random astro-island uid and the checkout's own path are
+ * normalised. A later, intentional change to one of these pages refreshes them with `vitest -u`.
+ */
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { loadRenderers } from 'astro:container';
+import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
+import { fileURLToPath } from 'node:url';
+import { beforeAll, describe, expect, test, vi } from 'vitest';
+import { loadJson } from './helpers/tables';
+
+const cfb = loadJson('cfb-summaries-2024.json');
+
+vi.mock('../src/utils/telemetry', async (orig) => ({
+    ...(await orig<typeof import('../src/utils/telemetry')>()),
+    wrappedFetch: async () => new Response('{"data":[]}', { status: 200 }),
+}));
+vi.mock('../src/resources/sdv', async (orig) => ({
+    ...(await orig<typeof import('../src/resources/sdv')>()),
+    retrievePercentiles: async () => [],
+    retrieveTeamSummaries: async () => cfb.team_summaries,
+    sdvIngestStamp: async () => undefined,
+}));
+
+let container: AstroContainer;
+beforeAll(async () => {
+    container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
+});
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url)).replace(/\\/g, '/').replace(/\/$/, '');
+const normalise = (html: string) => html
+    .replace(/\buid="[^"]*"/g, 'uid=""')
+    .replaceAll(ROOT, '<root>')
+    .replaceAll(encodeURI(ROOT), '<root>');
+
+const BOARDS = ['differential', 'offensive', 'defensive'];
+
+describe('flag off: the pages it touches are unchanged', () => {
+    for (const category of BOARDS) {
+        test(`/year/2024/teams/${category}`, async () => {
+            const { default: Page } = await import('../src/components/leaderboards/TeamLeaderboardPage.astro');
+            const metric = { differential: 'net_adj_epa', offensive: 'adj_off_epa', defensive: 'adj_def_epa' }[category];
+            const html = await container.renderToString(Page, {
+                props: { season: 2024, category, metric },
+                request: new Request(`https://gameonpaper.com/year/2024/teams/${category}`),
+                locals: { league: 'cfb' } as any,
+            });
+            await expect(normalise(html)).toMatchFileSnapshot(`./__snapshots__/drive-efficiency-flag-off/teams-${category}.html`);
+        }, 30_000);
+    }
+
+    test('/glossary', async () => {
+        const { default: Page } = await import('../src/pages/glossary.astro');
+        const html = await container.renderToString(Page, { request: new Request('https://gameonpaper.com/glossary/'), locals: { league: 'cfb' } as any });
+        await expect(normalise(html)).toMatchFileSnapshot('./__snapshots__/drive-efficiency-flag-off/glossary.html');
+    }, 30_000);
+});

@@ -9,6 +9,7 @@ import type { AstroGlobal } from 'astro';
 import { CURRENT_YEAR, METRIC_YEAR } from '../utils/constants';
 import { leaguePath, teamCategoriesFor, type League } from '../utils/league';
 import { modifyMetricForCategory } from '../utils/misc';
+import { isFeatureEnabled } from '../utils/features';
 import { PLAYER_LEADERBOARD_CATEGORIES } from '../utils/seo';
 import { COACH_BOARDS, COACH_SEASON_VIEW_CURRENT, DEFAULT_COACH_BOARD, coachBoardSlugs, resolveCoachSort } from '../utils/coaches';
 
@@ -40,6 +41,13 @@ export function prepareLeaderboard(Astro: AstroGlobal, league: League, kind: 'te
     return { season };
 }
 
+// CFBE-1g: a team category behind a preview flag. It stays out of teamCategoriesFor, which also decides every
+// team_summaries select (resources/sdv.ts teamSummaryColumns), so a viewer without the flag gets today's reads.
+export const DRIVE_EFFICIENCY = 'drive-efficiency';
+export function flaggedTeamCategories(league: League, locals: AstroGlobal['locals']): string[] {
+    return league === 'cfb' && isFeatureEnabled('cfb-drive-efficiency', locals) ? [DRIVE_EFFICIENCY] : [];
+}
+
 // An unknown category (/teams/offense, /teams/bogus) rendered as HTTP 200 with a
 // 0-byte body -- indexable as a thin page and a crawl-budget sink. Measured
 // 2026-08-29. A route that has nothing is a 404. The team category list is per
@@ -47,7 +55,7 @@ export function prepareLeaderboard(Astro: AstroGlobal, league: League, kind: 'te
 export function prepareTeamCategory(Astro: AstroGlobal, league: League): LeaderboardPrep {
     Astro.locals.league = league;
     const { category } = Astro.params;
-    if (!category || !teamCategoriesFor(league).includes(category)) {
+    if (!category || !teamCategoriesFor(league).concat(flaggedTeamCategories(league, Astro.locals)).includes(category)) {
         return { notFound: true };
     }
     const season = seasonOf(Astro);

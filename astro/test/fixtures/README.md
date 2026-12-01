@@ -2104,6 +2104,14 @@ dispersion columns (`dispersion_games`, `EPAplay_sd`, `EPAplay_p10`, `EPAplay_p9
 written from these rows by main's code at 2ab8b4622, before the flag existed. **To regenerate:** read each parquet,
 keep `TEPA_rank` not null, sort by it, take 12; the test names Mensah, Gutierrez, Smith and Sellers, so keep them.
 
+## `cfb-drive-efficiency.json.gz`
+Real rows for the `cfb-drive-efficiency` board's render test (CFBE-1g), from the Data API on 2026-12-01, nothing
+edited, keyed by season (`2025`, `2026`). `team_summaries` is every FBS team's row with exactly the board's
+team_summaries select (`select=pos_team,team_id,season,conference,division,fbs_class,pts_per_drive_margin,`
+`pts_per_drive_off,pts_per_drive_def,drivesgame_off,def_strength_faced,off_strength_faced` plus each one's `_rank`,
+`limit=150`); `ratings` is every row of `cfb.ratings` with `select=team_id,fei_off,fei_def,fei_net` plus their
+`_rank`s. 136 teams in 2025, 138 in 2026; every team is in both tables.
+
 ## `class-filter-boards.json.gz`
 Real rows for the class filter's tests (ACC-2026-0118), from the Data API on 2026-12-01, nothing edited.
 `mbbRosters2027` / `mbbRosters2026`: every `mbb/rosters` row of West Virginia (277) and Missouri (142) in that season
