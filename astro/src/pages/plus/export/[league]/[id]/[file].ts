@@ -20,7 +20,8 @@ export const GET: APIRoute = async ({ params, locals }) => {
         return new Response('Not found', { status: 404, headers });
     }
     const email = locals.plus.email;
-    const claim = await claimExport(email);
+    const claimedAt = new Date();
+    const claim = await claimExport(email, claimedAt);
     if (claim === 'over') {
         return new Response(`Download limit reached for today (${PLUS_EXPORTS_PER_DAY} files). It resets at midnight UTC.`, { status: 429, headers });
     }
@@ -33,11 +34,11 @@ export const GET: APIRoute = async ({ params, locals }) => {
         game = await retrieveProcessedGameAsPage(id, league, await gameSource(league, id, sourceSwitch, null), sourceSwitch);
     } catch (e) {
         console.error(`plus export ${league}/${id}/${file}: ${e}`);
-        await refundExport(email);
+        await refundExport(email, claimedAt);
         return new Response('That game could not be processed. Try again in a minute.', { status: 503, headers });
     }
     if (!game?.plays?.length) {
-        await refundExport(email);
+        await refundExport(email, claimedAt);
         return new Response('No play-by-play for that game yet.', { status: 404, headers });
     }
     const csv = file === 'plays.csv' ? playsCsv(game, id) : boxCsv(game, id);

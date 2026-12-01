@@ -2,19 +2,28 @@
 // under their own prefix, keyed by the signed-in address (lowercased by normalizeEmail before it is
 // signed into the cookie), so no two viewers share a key and no Pro key is reachable from here:
 //
-//   plus:teams:<email>   {cfb: ["<ESPN team id>", ...], nfl: [...], set: ["cfb", ...]}  (`set`: leagues ever saved)
+//   plus:teams:<email>:<league>   ["<ESPN team id>", ...]   one key per league, so a save of one league never writes
+//                                                          another's (KV reads can lag writes by up to 60 s elsewhere)
 //
 // The daily export counter lives in R2 (PRO_BUCKET quota/plus/<sha256(email)>.json), not KV: it needs an atomic
 // increment (claimExport). Anonymous viewers keep the saved list in localStorage only; nothing here sees them.
 
 import { env } from 'cloudflare:workers';
-import { mergeSavedTeams, parseSavedState, type SavedState, type SavedTeams } from '../utils/plus';
+import { parseSavedTeams, SAVED_TEAM_LEAGUES, type SavedState, type SavedTeamLeague, type SavedTeams } from '../utils/plus';
 
 const kv = (): KVNamespace => (env as any).SESSION;
-const teamsKey = (email: string) => `plus:teams:${email}`;
+const teamsKey = (email: string, league: SavedTeamLeague) => `plus:teams:${email}:${league}`;
 
+/** The stored lists, and the leagues ever saved (a key exists: an empty list there is a cleared list). */
 export async function readSavedState(email: string): Promise<SavedState> {
-    return parseSavedState(email ? await kv().get(teamsKey(email), 'json') : null);
+    const teams = {} as SavedTeams;
+    const set: SavedTeamLeague[] = [];
+    for (const lg of SAVED_TEAM_LEAGUES) {
+        const raw = email ? await kv().get(teamsKey(email, lg), 'json') : null;
+        teams[lg] = parseSavedTeams({ [lg]: raw })[lg];
+        if (raw !== null) set.push(lg);
+    }
+    return { teams, set };
 }
 
 export async function readSavedTeams(email: string): Promise<SavedTeams> {
@@ -22,14 +31,24 @@ export async function readSavedTeams(email: string): Promise<SavedTeams> {
 }
 
 /**
- * Writes the leagues present in `patch` (each cleaned) over the stored lists and returns the result: callers echo
- * what was stored, never what was sent. A league not in the patch keeps its stored list, so one device saving its
- * college list never overwrites an NFL list another device saved since.
+ * Writes only the leagues present in `patch` (each cleaned), each to its own key, and returns the stored state:
+ * callers echo what was stored, never what was sent. One device saving its college list never writes the NFL key,
+ * so a stale read of it can't put an old NFL list back.
  */
 export async function writeSavedTeams(email: string, patch: unknown): Promise<SavedState> {
-    const next = mergeSavedTeams(await readSavedState(email), patch);
-    await kv().put(teamsKey(email), JSON.stringify({ ...next.teams, set: next.set }));
-    return next;
+    const src = patch && typeof patch === 'object' ? patch as Record<string, unknown> : {};
+    const cleaned = parseSavedTeams(src);
+    const written = new Set<SavedTeamLeague>();
+    for (const lg of SAVED_TEAM_LEAGUES) {
+        if (!Object.hasOwn(src, lg)) continue;
+        await kv().put(teamsKey(email, lg), JSON.stringify(cleaned[lg]));
+        written.add(lg);
+    }
+    const state = await readSavedState(email);
+    // a key just written may not read back at once elsewhere: what this call wrote is what it reports for those leagues
+    for (const lg of written) state.teams[lg] = cleaned[lg];
+    state.set = SAVED_TEAM_LEAGUES.filter((l) => written.has(l) || state.set.includes(l));
+    return state;
 }
 
 /** CSV exports per subscriber per UTC day. Each one can cost a full processor run, so a subscription is not a way to
@@ -74,8 +93,13 @@ export async function claimExport(email: string, now = new Date()): Promise<Expo
     return 'busy';
 }
 
-/** Give a slot back when no file came of it (no plays, a processor failure). Best effort: a lost race keeps the slot. */
-export async function refundExport(email: string, now = new Date()): Promise<void> {
+/**
+ * Give a slot back when no file came of it (no plays, a processor failure). `claimedAt` is when the slot was taken: a
+ * request that crossed midnight UTC refunds nothing, since the counter is a new day's by then. Best effort: a lost
+ * race keeps the slot.
+ */
+export async function refundExport(email: string, claimedAt: Date): Promise<void> {
+    const now = claimedAt;
     const b = bucket();
     if (!b) return;
     const day = now.toISOString().slice(0, 10);

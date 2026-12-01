@@ -17,6 +17,7 @@ vi.mock('astro:env/server', () => ({
 vi.mock('astro:middleware', () => ({ defineMiddleware: (fn: unknown) => fn }));
 vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV')).memEnv }));
 const GAME_ID = '401729745';
+const EMPTY_ID = '401000001';
 const FOURTH_DOWN_FIXTURE = vi.hoisted(() => [
     { game_id: 401, week: 1, seasonType: 2, game_play_number: 50, period: 2, 'clock.displayValue': '1:10', 'start.distance': 3, 'start.yardsToEndzone': 38,
       'start.pos_score_diff': 0, def_pos_team_id: 99, 'start.def_pos_team.name': 'Opponent U', text: 'Punt for 38 yards', fourth_down_recommendation: 'go',
@@ -47,6 +48,11 @@ vi.mock('../src/resources/python', async (orig) => {
 vi.mock('../src/utils/telemetry', async (orig) => ({
     ...(await orig<typeof import('../src/utils/telemetry')>()),
     wrappedFetch: async (url: string) => {
+        // EMPTY_ID: the same game processed with no plays yet (a real export path that yields no file)
+        if (String(url).includes(`/cfb/${EMPTY_ID}/process`)) {
+            const empty = { ...JSON.parse(PAYLOAD), plays: [], scoringPlays: [] };
+            return new Response(JSON.stringify(empty), { status: 200, headers: { 'content-type': 'application/json' } });
+        }
         if (!String(url).includes(`/cfb/${GAME_ID}/process`)) throw new Error(`unexpected fetch in test: ${url}`);
         return new Response(PAYLOAD, { status: 200, headers: { 'content-type': 'application/json' } });
     },
@@ -59,7 +65,7 @@ import { mintPreviewCookie, PREVIEW_COOKIE } from '../src/utils/preview';
 import { activeEntitlement, activeStoredEntitlement, hasPlus, mintProCookie, PRO_COOKIE } from '../src/utils/pro';
 import { csvCell, toCsv } from '../src/utils/csv';
 import { BOX_CSV_COLUMNS, boxCsv, parseSavedTeams, PLAYS_CSV_COLUMNS, playsCsv, plusPlans, SAVED_TEAMS_MAX, signInLanding } from '../src/utils/plus';
-import { claimExport, exportQuotaKey, PLUS_EXPORTS_PER_DAY, readSavedState, readSavedTeams, writeSavedTeams } from '../src/resources/plus';
+import { claimExport, exportQuotaKey, PLUS_EXPORTS_PER_DAY, readSavedState, readSavedTeams, refundExport, writeSavedTeams } from '../src/resources/plus';
 import { processorRead } from '../src/routes/game';
 import { retrieveProcessedGame } from '../src/resources/python';
 import { applyFilters, parseFilters, toDecision, totals, type FourthDownRow } from '../src/utils/fourthDownHistory';
@@ -315,15 +321,23 @@ describe('CSV', () => {
         expect(await claimExport('heavy@example.com', new Date('2026-11-29T00:00:01Z'))).toBe('ok');
         expect(await claimExport('other@example.com', day)).toBe('ok');
         const quota = async (email: string) => (await (await PRO_BUCKET.get(await exportQuotaKey(email)))?.json())?.n ?? 0;
-        // a game with no plays (a real export path: a scheduled game) never reaches the processor and gives its slot back
+        // a game the processor returns with no plays (a real export path, the processor runs) gives its slot back
         await PRO_BUCKET.delete(await exportQuotaKey('fan@example.com'));
         espn.comp = { date: new Date(Date.now() + DAY).toISOString(), status: { type: { completed: false, name: 'STATUS_SCHEDULED' } } };
         procCalls.length = 0;
+        let empty: Response;
         try {
-            expect((await call({ league: 'cfb', id: GAME_ID, file: 'plays.csv' })).status).toBe(404);
+            empty = await call({ league: 'cfb', id: EMPTY_ID, file: 'plays.csv' });
         } finally { espn.comp = FINAL_COMP; }
-        expect(procCalls).toEqual([]);
+        expect([404, 503]).toContain(empty.status);
+        expect(procCalls).toHaveLength(1);  // a scheduled game is processed, as on the page (ESPN's status can lag)
         expect(await quota('fan@example.com')).toBe(0);
+        // a slot claimed before midnight UTC is not refunded from the next day's counter
+        await PRO_BUCKET.put(await exportQuotaKey('night@example.com'), JSON.stringify({ day: '2026-11-29', n: 1 }));
+        await refundExport('night@example.com', new Date('2026-11-28T23:59:59Z'));
+        expect(await quota('night@example.com')).toBe(1);
+        await refundExport('night@example.com', new Date('2026-11-29T08:00:00Z'));
+        expect(await quota('night@example.com')).toBe(0);
         // a built file keeps its slot
         espn.comp = { date: new Date(Date.now() - DAY).toISOString(), status: { type: { completed: true, name: 'STATUS_FINAL' } } };
         try { expect((await call({ league: 'cfb', id: GAME_ID, file: 'plays.csv' })).status).toBe(200); } finally { espn.comp = FINAL_COMP; }
@@ -333,7 +347,7 @@ describe('CSV', () => {
         const capped: Response = await call({ league: 'cfb', id: GAME_ID, file: 'plays.csv' });
         expect(capped.status).toBe(429);
         expect(capped.headers.get('Cache-Control')).toBe('no-store');
-    });
+        }, 60_000);  // a hundred claims and several processed games: slow under a full parallel run
 });
 
 describe('saved teams', () => {
@@ -348,7 +362,14 @@ describe('saved teams', () => {
         await writeSavedTeams('b@example.com', { cfb: ['2'] });
         expect((await readSavedTeams('a@example.com')).cfb).toEqual(['1']);
         expect((await readSavedTeams('b@example.com')).cfb).toEqual(['2']);
-        expect([...SESSION.m.keys()].filter((k) => k.startsWith('plus:teams:')).sort()).toEqual(['plus:teams:a@example.com', 'plus:teams:b@example.com']);
+        expect([...SESSION.m.keys()].filter((k) => k.startsWith('plus:teams:')).sort()).toEqual(['plus:teams:a@example.com:cfb', 'plus:teams:b@example.com:cfb']);
+        // one key per league: saving the NFL list never writes the college key (a stale read of it can't come back)
+        await writeSavedTeams('a@example.com', { nfl: ['12'] });
+        expect(SESSION.m.get('plus:teams:a@example.com:cfb')!.v).toBe('["1"]');
+        const cfbKey = SESSION.m.get('plus:teams:a@example.com:cfb');
+        await writeSavedTeams('a@example.com', { nfl: ['13'] });
+        expect(SESSION.m.get('plus:teams:a@example.com:cfb')).toBe(cfbKey);  // untouched object: never re-put
+        expect(await readSavedState('a@example.com')).toEqual({ teams: { cfb: ['1'], nfl: ['13'] }, set: ['cfb', 'nfl'] });
         expect(await readSavedTeams('')).toEqual({ cfb: [], nfl: [] });
     });
 
@@ -365,6 +386,10 @@ describe('saved teams', () => {
         expect((await (await put(JSON.stringify({ cfb: ['57'] }), json)).json()).teams).toEqual({ cfb: ['57'], nfl: ['12'] });
         expect((await (await put(JSON.stringify({ cfb: ['333'] }), json)).json()).teams).toEqual({ cfb: ['333'], nfl: ['12'] });
         expect((await put('{}', { ...json, 'content-length': '999999' })).status).toBe(413);
+        // no content-length (a stream): the read stops at the cap
+        const stream = new ReadableStream({ start(c) { for (let i = 0; i < 10; i++) c.enqueue(new TextEncoder().encode('x'.repeat(1000))); c.close(); } });
+        const streamed: Response = await (PUT as any)({ request: new Request('https://gameonpaper.com/plus/api/teams', { method: 'PUT', body: stream, headers: json, duplex: 'half' } as any), locals: { plus } });
+        expect(streamed.status).toBe(413);
         expect((await (await (GET as any)({ locals: { plus } })).json()).teams).toEqual({ cfb: ['333'], nfl: ['12'] });
         expect((await put('{}', { ...json, origin: 'https://evil.example' })).status).toBe(403);
         expect((await put('{}', { 'content-type': 'application/json' })).status).toBe(403);
@@ -409,7 +434,9 @@ describe('the fourth-down history', () => {
         expect(f('call=punt&rec=go')).toHaveLength(1);
         expect(f('call=<script>&zone=x')).toHaveLength(3);
         expect(f('sort=cost').map((r) => r.wpCost)).toEqual([10.000000000000002, 5.000000000000004, 0].map((v) => expect.closeTo(v, 6)));
-        expect(totals(rows)).toMatchObject({ decisions: 3, agreed: 1 });
+        expect(totals(rows)).toMatchObject({ decisions: 3, agreed: 1, unknown: 0 });
+        const noWp = toDecision({ ...base, fourth_down_recommendation: 'go', punt: true, punt_wp: null } as FourthDownRow)!;
+        expect(totals([noWp])).toMatchObject({ decisions: 1, agreed: 0, wpLeft: 0, unknown: 1 });
         expect(totals(rows).wpLeft).toBeCloseTo(15, 6);
     });
 });
@@ -454,6 +481,17 @@ describe('pages', () => {
         expect(signInLanding('analyst', true, true)).toBe('/pro');     // Pro, 'pro' on
         expect(signInLanding('analyst', false, true)).toBe('/plus');   // Pro, 'pro' off: /pro is the 404
     });
+
+    test("the admin form posts with the page's ?flags= override, so the API offers what the form offered", async () => {
+        const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
+        const { default: Admin } = await import('../src/pages/admin/index.astro');
+        const html = await container.renderToString(Admin, { request: new Request('https://gameonpaper.com/admin?flags=gop-plus:on'), locals: { adminAuthed: true, flagOverrides: { 'gop-plus': true } } as any });
+        expect(html).toContain('action="/admin/api/pro-entitlement?flags=gop-plus%3Aon"');
+        expect(html).toContain('<option value="plus">plus</option>');
+        const plain = await container.renderToString(Admin, { request: new Request('https://gameonpaper.com/admin'), locals: { adminAuthed: true } as any });
+        expect(plain).toContain('action="/admin/api/pro-entitlement"');
+        expect(plain).not.toContain('<option value="plus">');
+    }, 60_000);
 
     test('the admin form stores a Plus row as tier and expiry only', async () => {
         const { POST } = await import('../src/pages/admin/api/pro-entitlement.ts');
@@ -507,6 +545,8 @@ describe('pages', () => {
         const sorted = await render('../src/pages/plus/fourth-downs.astro', '/plus/fourth-downs?season=2025&team=333&verdict=agree', { preview: true, plus });
         expect(sorted).toContain('1 decision, all agreed with the bot.');
         expect(sorted).not.toContain('left 0.0 points');
+        // the team select never blocks a season change (no `required` on it)
+        expect(blank).not.toMatch(/id="fd-team" name="team" required/);
         // an unknown team is no read, and a failed read says so
         expect(await render('../src/pages/plus/fourth-downs.astro', '/plus/fourth-downs?season=2025&team=999', { preview: true, plus })).toContain('Pick a team');
         expect(await render('../src/pages/plus/fourth-downs.astro', '/plus/fourth-downs?season=2024&team=333', { preview: true, plus })).toContain('could not be loaded');

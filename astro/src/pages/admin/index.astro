@@ -10,6 +10,9 @@ import { isFeatureEnabled } from "../../utils/features";
 const proStatus = Astro.url.searchParams.get("pro");
 // 'gop-plus': the form can grant the Plus tier (same row, utils/pro.ts PLUS_TIER); off, the Pro tiers only
 const tiers = isFeatureEnabled("gop-plus", Astro.locals) ? ENTITLEMENT_TIERS : PRO_TIERS;
+// an admin's ?flags= override (utils/adminView.ts) rides along, so the API sees the same flag state as this form
+const flagsParam = Astro.url.searchParams.get("flags");
+const entitlementAction = flagsParam ? `/admin/api/pro-entitlement?flags=${encodeURIComponent(flagsParam)}` : "/admin/api/pro-entitlement";
 
 const title = `Admin | Game on Paper`;
 const subtitle = "Operational dashboards for Game on Paper";
@@ -61,7 +64,7 @@ const subtitle = "Operational dashboards for Game on Paper";
     </div>
     {/* Game on Paper Pro entitlements, entered by hand after payment (pages/admin/api/pro-entitlement.ts) */}
     <div class="card mb-2" id="pro-entitlements"><h6 class="admin-label mt-0">Pro entitlements</h6>
-      <form method="post" action="/admin/api/pro-entitlement" class="d-flex flex-wrap gap-2 align-items-center">
+      <form method="post" action={entitlementAction} class="d-flex flex-wrap gap-2 align-items-center">
         <input class="form-control form-control-sm w-auto" name="email" type="email" placeholder="email" size="28" required />
         <select class="form-select form-select-sm w-auto" name="tier">
           {tiers.map((t) => <option value={t}>{t}</option>)}

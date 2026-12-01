@@ -151,7 +151,8 @@ export function applyFilters(rows: readonly FourthDownDecisionRow[], f: FourthDo
         : out.sort(sortChronological);
 }
 
-export interface FourthDownTotals { decisions: number; agreed: number; wpLeft: number }
+/** `unknown`: disagreements whose WP cost can't be read (an option's WP missing); `wpLeft` is a floor when it is above 0. */
+export interface FourthDownTotals { decisions: number; agreed: number; wpLeft: number; unknown: number }
 
 /** The Decision Summary's three numbers over a list: decisions, agreements, and WP points left on the disagreements. */
 export function totals(rows: readonly FourthDownDecisionRow[]): FourthDownTotals {
@@ -159,5 +160,6 @@ export function totals(rows: readonly FourthDownDecisionRow[]): FourthDownTotals
         decisions: t.decisions + 1,
         agreed: t.agreed + (r.agreed ? 1 : 0),
         wpLeft: t.wpLeft + (r.wpCost ?? 0),
-    }), { decisions: 0, agreed: 0, wpLeft: 0 });
+        unknown: t.unknown + (r.wpCost === null ? 1 : 0),
+    }), { decisions: 0, agreed: 0, wpLeft: 0, unknown: 0 });
 }

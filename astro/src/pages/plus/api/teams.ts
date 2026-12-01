@@ -12,6 +12,25 @@ export const prerender = false;
 const NO_STORE = { 'Cache-Control': 'no-store' };
 const MAX_BODY = 4096;
 
+/** The body as text, or null once it passes `max` bytes (the read stops there). */
+async function readCapped(request: Request, max: number): Promise<string | null> {
+    const reader = request.body?.getReader();
+    if (!reader) return '';
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        size += value.byteLength;
+        if (size > max) { await reader.cancel().catch(() => {}); return null; }
+        chunks.push(value);
+    }
+    const all = new Uint8Array(size);
+    let at = 0;
+    for (const c of chunks) { all.set(c, at); at += c.byteLength; }
+    return new TextDecoder().decode(all);
+}
+
 export const GET: APIRoute = async ({ locals }) => {
     if (!locals.plus) return Response.json({ ok: false, error: 'plus required' }, { status: 401, headers: NO_STORE });
     const state = await readSavedState(locals.plus.email);
@@ -26,13 +45,13 @@ export const PUT: APIRoute = async ({ request, locals }) => {
     if (!(request.headers.get('content-type') ?? '').toLowerCase().startsWith('application/json')) {
         return Response.json({ ok: false, error: 'send JSON' }, { status: 415, headers: NO_STORE });
     }
-    // refuse a declared-large body before reading it; a body without a content-length (chunked) is read whole and
-    // then refused if it is too large, which the Worker's own request-size limit bounds
+    // refuse a declared-large body before reading it, and stop reading any body at MAX_BODY bytes (a chunked one
+    // declares no length)
     if (Number(request.headers.get('content-length') ?? 0) > MAX_BODY) {
         return Response.json({ ok: false, error: 'too large' }, { status: 413, headers: NO_STORE });
     }
-    const text = await request.text();
-    if (text.length > MAX_BODY) return Response.json({ ok: false, error: 'too large' }, { status: 413, headers: NO_STORE });
+    const text = await readCapped(request, MAX_BODY);
+    if (text === null) return Response.json({ ok: false, error: 'too large' }, { status: 413, headers: NO_STORE });
     let body: unknown;
     try { body = JSON.parse(text); } catch {
         return Response.json({ ok: false, error: 'not JSON' }, { status: 400, headers: NO_STORE });

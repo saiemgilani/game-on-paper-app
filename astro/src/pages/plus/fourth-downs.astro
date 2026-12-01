@@ -70,7 +70,7 @@ const selects: [string, string, Record<string, string>, string | undefined][] = 
             </div>
             <div>
                 <label class="form-label text-small mb-0" for="fd-team">Team</label>
-                <select class="form-select form-select-sm" id="fd-team" name="team" required>
+                <select class="form-select form-select-sm" id="fd-team" name="team">
                     <option value="" selected={!team}>Pick a team</option>
                     {teams.map((t) => <option value={String(t.pos_team_id)} selected={team === t}>{t.pos_team}</option>)}
                 </select>
@@ -106,7 +106,7 @@ const selects: [string, string, Record<string, string>, string | undefined][] = 
                     ? 'No graded fourth downs match.'
                     : sum.agreed === sum.decisions
                     ? `${sum.decisions} ${sum.decisions === 1 ? 'decision' : 'decisions'}, all agreed with the bot.`
-                    : `${sum.decisions} ${sum.decisions === 1 ? 'decision' : 'decisions'}: ${sum.agreed} agreed with the bot (${roundNumber(sum.agreed / sum.decisions * 100, 1, 0)}%), and the rest left ${roundNumber(sum.wpLeft, 1, 1)} points of win probability on the field.`}
+                    : `${sum.decisions} ${sum.decisions === 1 ? 'decision' : 'decisions'}: ${sum.agreed} agreed with the bot (${roundNumber(sum.agreed / sum.decisions * 100, 1, 0)}%), and the rest left ${sum.unknown ? 'at least ' : ''}${roundNumber(sum.wpLeft, 1, 1)} points of win probability on the field${sum.unknown ? ` (${sum.unknown} of those calls have no WP figure)` : ''}.`}
             </p>
         )}
         {rows && rows.length > 0 && (

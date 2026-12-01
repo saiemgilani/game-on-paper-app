@@ -97,26 +97,6 @@ export function parseSavedTeams(raw: unknown): SavedTeams {
 /** The stored lists plus the leagues ever saved: an empty list in `set` is a cleared list, not a missing one. */
 export interface SavedState { teams: SavedTeams; set: SavedTeamLeague[] }
 
-export function parseSavedState(raw: unknown): SavedState {
-    const src = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {};
-    const set = (Array.isArray(src.set) ? src.set : []).filter((l): l is SavedTeamLeague => (SAVED_TEAM_LEAGUES as readonly unknown[]).includes(l));
-    return { teams: parseSavedTeams(raw), set: [...new Set(set)] };
-}
-
-/** The leagues present in `patch` (each cleaned) over `current`; the rest keep their lists. */
-export function mergeSavedTeams(current: SavedState, patch: unknown): SavedState {
-    const src = patch && typeof patch === 'object' ? patch as Record<string, unknown> : {};
-    const cleaned = parseSavedTeams(src);
-    const teams = { ...current.teams };
-    const set = new Set(current.set);
-    for (const lg of SAVED_TEAM_LEAGUES) {
-        if (!Object.hasOwn(src, lg)) continue;
-        teams[lg] = cleaned[lg];
-        set.add(lg);
-    }
-    return { teams, set: SAVED_TEAM_LEAGUES.filter((l) => set.has(l)) };
-}
-
 /** Where a sign-in lands: /plus for a Plus-only row, and for anyone while 'pro' is off (its pages are the 404). */
 export function signInLanding(tier: string | undefined, proOn: boolean, plusOn: boolean): '/pro' | '/plus' {
     if (!plusOn) return '/pro';

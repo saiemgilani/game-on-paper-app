@@ -178,15 +178,16 @@ export function processorRead(comp: any): { ttl: number; notFoundTtl: number; se
 /**
  * A game's processed payload asked for the way the game page asks (Plus's CSV export): ESPN's header (through the same
  * regression guard) sets the processor call. Null where the page would not process the game: an invalid status
- * (postponed, abandoned; ESPN_INVALID_GAME_STATUS_NAMES), a game not yet started (no plays to export), or no header
- * with 'source-switch' off (the page's no-header fallback exists only behind that flag). `source` is the game's pin,
+ * (postponed, abandoned; ESPN_INVALID_GAME_STATUS_NAMES) or no header with 'source-switch' off (the page's no-header
+ * fallback exists only behind that flag). A scheduled game is processed, as the page does: ESPN's status can lag a
+ * game that already has plays. `source` is the game's pin,
  * if any (utils/sourceOverride.ts gameSource), with the page's fall-back-on-retired behaviour.
  */
 export async function retrieveProcessedGameAsPage(id: string, league: League, source: string | undefined, sourceSwitch: boolean): Promise<ProcessedGame | null> {
     const comp0 = (await retrieveGamePageGuarded(id, league)).page?.gamepackageJSON?.header?.competitions?.[0];
     if (!comp0) return sourceSwitch ? retrieveProcessedGame(id, 30, league, source, true) : null;
     const status = comp0.status?.type?.name ?? '';
-    if (ESPN_INVALID_GAME_STATUS_NAMES.includes(status) || status === 'STATUS_SCHEDULED') return null;
+    if (ESPN_INVALID_GAME_STATUS_NAMES.includes(status)) return null;
     const read = processorRead(comp0);
     return retrieveProcessedGame(id, read.ttl, league, source, true, read.notFoundTtl, read.settled);
 }

@@ -5,7 +5,7 @@
  * browser that opened /plus signed in.
  */
 import { beforeEach, describe, expect, test } from 'vitest';
-import { applyMyTeams, cleanIds, initMyTeams, listKey, parseTeamList, PLUS_HINT_KEY, syncedKey, viewKey } from '../src/utils/myTeams';
+import { applyMyTeams, cleanIds, initMyTeams, listKey, parseTeamList, pendingKey, PLUS_HINT_KEY, syncedKey, viewKey } from '../src/utils/myTeams';
 
 const page = () => {
     document.body.innerHTML = `
@@ -132,5 +132,60 @@ describe('the Plus sync', () => {
     test('the team list attribute: id:abbr pairs, encoded, malformed parts dropped', () => {
         expect(parseTeamList('68:TTU,2641:UTAH,x:BAD,:NOID,12:%E0%A4%A,57:uga')).toEqual([['68', 'TTU'], ['2641', 'UTAH'], ['57', 'uga']]);
         expect(parseTeamList(undefined)).toEqual([]);
+    });
+
+    test('a save the account never confirmed (offline, a 503) wins over the account on the next load', async () => {
+        localStorage.setItem(PLUS_HINT_KEY, '1');
+        localStorage.setItem(listKey('cfb'), JSON.stringify(['2']));
+        localStorage.setItem(pendingKey('cfb'), '1');
+        const puts: unknown[] = [];
+        initMyTeams(document, () => localStorage, async (_u, init) => {
+            if (init?.method === 'PUT') { puts.push(JSON.parse(String(init.body))); return Response.json({ ok: true, teams: { cfb: ['2'], nfl: [] }, set: ['cfb'] }); }
+            return Response.json({ ok: true, teams: { cfb: ['1'], nfl: [] }, set: ['cfb'] });
+        });
+        await flush(); await flush(); await flush();
+        expect(JSON.parse(localStorage.getItem(listKey('cfb'))!)).toEqual(['2']);
+        expect(puts).toEqual([{ cfb: ['2'] }]);
+        expect(localStorage.getItem(pendingKey('cfb'))).toBeNull();  // confirmed now
+    });
+
+    test('a slow account read that started before a save never undoes it', async () => {
+        localStorage.setItem(PLUS_HINT_KEY, '1');
+        document.body.insertAdjacentHTML('beforeend', `<dialog id="my-teams-sheet"><div data-my-teams-grid></div></dialog>`);
+        const sheet = document.getElementById('my-teams-sheet') as HTMLDialogElement;
+        (sheet as any).showModal = () => {};
+        let releaseGet!: () => void;
+        const gate = new Promise<void>((r) => { releaseGet = r; });
+        const puts: unknown[] = [];
+        initMyTeams(document, () => localStorage, async (_u, init) => {
+            if (init?.method === 'PUT') { puts.push(JSON.parse(String(init.body))); return Response.json({ ok: true, teams: { cfb: ['2'], nfl: [] }, set: ['cfb'] }); }
+            await gate;  // the GET is slow
+            return Response.json({ ok: true, teams: { cfb: ['1'], nfl: [] }, set: ['cfb'] });
+        });
+        (document.querySelector('[data-my-teams-edit]') as HTMLButtonElement).click();
+        (sheet.querySelector('[data-my-team][value="2"]') as HTMLInputElement).checked = true;
+        sheet.returnValue = 'save';
+        sheet.dispatchEvent(new Event('close'));
+        await flush();
+        releaseGet();
+        await flush(); await flush(); await flush();
+        expect(JSON.parse(localStorage.getItem(listKey('cfb'))!)).toEqual(['2']);
+    });
+
+    test('reopening after a Save and dismissing (Escape) saves nothing', async () => {
+        document.body.insertAdjacentHTML('beforeend', `<dialog id="my-teams-sheet"><div data-my-teams-grid></div></dialog>`);
+        const sheet = document.getElementById('my-teams-sheet') as HTMLDialogElement;
+        (sheet as any).showModal = () => {};
+        initMyTeams(document, () => localStorage, async () => Response.json({}));
+        const edit = document.querySelector('[data-my-teams-edit]') as HTMLButtonElement;
+        edit.click();
+        (sheet.querySelector('[data-my-team][value="1"]') as HTMLInputElement).checked = true;
+        sheet.returnValue = 'save';
+        sheet.dispatchEvent(new Event('close'));
+        expect(JSON.parse(localStorage.getItem(listKey('cfb'))!)).toEqual(['1']);
+        edit.click();  // reopen: returnValue is reset
+        (sheet.querySelector('[data-my-team][value="2"]') as HTMLInputElement).checked = true;
+        sheet.dispatchEvent(new Event('close'));  // Escape: no new returnValue
+        expect(JSON.parse(localStorage.getItem(listKey('cfb'))!)).toEqual(['1']);
     });
 });

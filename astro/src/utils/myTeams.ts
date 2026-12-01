@@ -11,6 +11,8 @@ const TEAMS_API = '/plus/api/teams';
 const MAX = 40;
 /** When this browser last read the account's list for a league; reads are at most every SYNC_EVERY_MS. */
 export const syncedKey = (league: string) => `gop:myteams:synced:${league}`;
+/** A save this browser made that the account has not confirmed yet (a failed PUT, offline): it wins over the account. */
+export const pendingKey = (league: string) => `gop:myteams:pending:${league}`;
 export const SYNC_EVERY_MS = 5 * 60_000;
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
@@ -153,6 +155,9 @@ export function initMyTeams(doc: Document, getStore: () => Store | null, fetchFn
         return true;
     };
 
+    let edits = 0;  // saves made on this page; a read that started before one is stale
+    const pending = () => { try { return store?.getItem(pendingKey(league)) === '1'; } catch { return false; } };
+
     const push = async () => {
         if (!hinted()) return;
         try {
@@ -163,8 +168,8 @@ export function initMyTeams(doc: Document, getStore: () => Store | null, fetchFn
                 body: JSON.stringify({ [league]: [...mine] }),
             });
             if (res.status === 401) { remote = null; write(store, PLUS_HINT_KEY, null); return; }
-            if (res.ok) remote = await stateOf(res);
-        } catch { /* offline: the local list stands and the next save retries */ }
+            if (res.ok) { remote = await stateOf(res); write(store, pendingKey(league), null); }
+        } catch { /* offline: the local list stands, still pending, and the next load pushes it */ }
     };
 
     const sync = async () => {
@@ -174,8 +179,12 @@ export function initMyTeams(doc: Document, getStore: () => Store | null, fetchFn
         try { last = Number(store?.getItem(syncedKey(league)) ?? 0); } catch { /* no storage: no hint either */ }
         if (Date.now() - last < SYNC_EVERY_MS) return;
         try {
+            const before = edits;
             if (!(await fetchRemote()) || !remote) return;
-            if (remote.set.includes(league)) {
+            if (pending() || edits !== before) {
+                // this browser saved since the account last confirmed (a failed or in-flight PUT): its list wins
+                await push();
+            } else if (remote.set.includes(league)) {
                 // the account's list wins once this league was ever saved, an empty one included, so a removal or a
                 // clear on another device sticks
                 mine = new Set(cleanIds(remote.teams[league]));
@@ -198,6 +207,8 @@ export function initMyTeams(doc: Document, getStore: () => Store | null, fetchFn
         edit?.addEventListener('click', () => {
             buildTeamGrid(doc, root, sheet);
             sheet.querySelectorAll<HTMLInputElement>('[data-my-team]').forEach((c) => { c.checked = mine.has(c.value); });
+            // a dismissal (Escape) keeps the last returnValue, so a reopen after a Save would save again on Escape
+            sheet.returnValue = '';
             sheet.showModal();
         });
         sheet.addEventListener('close', () => {
@@ -207,6 +218,8 @@ export function initMyTeams(doc: Document, getStore: () => Store | null, fetchFn
             // teams not on this page keep their star; the page's teams take the checkboxes
             mine = new Set(cleanIds([...[...mine].filter((id) => !onPage.has(id)), ...boxes.filter((c) => c.checked).map((c) => c.value)]));
             write(store, listKey(league), JSON.stringify([...mine]));
+            edits++;
+            if (hinted()) write(store, pendingKey(league), '1');
             if (mine.size && view === 'all') { view = 'mine'; write(store, viewKey(league), view); }
             render();
             void push();
