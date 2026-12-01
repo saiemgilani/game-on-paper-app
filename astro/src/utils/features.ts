@@ -37,10 +37,10 @@ export const FLAGS: Record<string, FeatureState> = {
     // G12: the scoreboard's spice border gets words -- a text cue on the card
     // (and the compact row, which has no border), an accessible name on the
     // bordered card, and a legend that reads the same SPICE_LABEL map.
-    'spice-cues': 'preview',
+    'spice-cues': 'on',
     // #140: the football scoreboard card names each team by its location
     // (Missouri, Texas A&M) from md up; phones keep the abbreviation.
-    'scoreboard-full-names': 'preview',
+    'scoreboard-full-names': 'on',
     // The whole NFL surface (pages/nfl/**, the header's league switch, the
     // sitemap's /nfl URLs). Gated once in middleware: a viewer without the
     // preview cookie gets the site's 404 for any /nfl path. Promote to 'on'
@@ -481,7 +481,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // each row's conference in that season, Notre Dame counted Power, the Power 5 before 2024. The NFL boards never get
     // it. Off: neither parameter is read, and the boards and their reads are today's (the page cache keeps `tier`
     // in its key either way: utils/cacheKey.ts is one list for every route).
-    'leaderboard-conference-filter': 'preview',
+    'leaderboard-conference-filter': 'on',
     // The team profile as a history hub (/team/<id> and the /nfl twin): Best Seasons, Head Coaches and,
     // CFB only, Conference History tables under Seasons. Only this path reads the team's
     // coach_tendencies rows; the other two pivot the team_summaries rows the page already reads.
@@ -587,7 +587,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // total / pass / rush yards, C/ATT, 3rd and 4th down, penalties, turnovers, possession) read from
     // ESPN's box (utils/officialBox.ts officialTeamBox), full game only. Off: the panel is unchanged.
     // The player lines' ESPN counts are a fix and are not behind this flag.
-    'official-team-box': 'preview',
+    'official-team-box': 'on',
     // G16: the game page's Team Stats panel gets an All / Non-garbage toggle beside "Show only" (full game, college games
     // with garbage time: the processor's advBoxScoreNonGarbage, sportsdataverse-py's flag_garbage_time margins), and its
     // Overall box gets Power Success Rate and Def Run Stop Rate rows. Off: the island's props and the panel are today's.
@@ -603,7 +603,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // G19: that panel leaves out the near-ties, the fourth downs where the bot's pick was less than 1 point of WP
     // ahead of the next-best option (utils/fourthDown.ts NEAR_TIE_WP_POINTS), and counts them in a muted "Within 1%"
     // column, with a caption sentence saying so. Off: the panel counts every decision, as today.
-    'decision-near-ties': 'preview',
+    'decision-near-ties': 'on',
     // Game on Paper Plus, the consumer tier (utils/plus.ts, resources/plus.ts): /plus/** (the subscriber page, the
     // game page's CSV exports, the saved-teams API and the fourth-down decision history), the Plus card on /pricing,
     // the game header's "Download CSV" line, and "My teams" on the CFB and NFL scoreboards (localStorage, synced to KV

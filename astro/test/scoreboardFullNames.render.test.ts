@@ -38,7 +38,7 @@ async function grid(locals: Record<string, unknown>) {
 
 describe('scoreboard full names', () => {
     test('flag on: the location from md up, the abbreviation below, both with the winner/loser styling', async () => {
-        const html = await grid({ preview: true });
+        const html = await grid({}) /* the public viewer */;
         expect(html).toContain('<span class="d-none d-md-inline team-row-name-long" title="Missouri"><strong>Missouri</strong></span><span class="d-md-none"><strong>MIZ</strong></span>');
         expect(html).toContain('<span class="d-none d-md-inline" title="Texas A&amp;M"><span style="opacity: 0.5;">Texas A&amp;M</span></span><span class="d-md-none"><span style="opacity: 0.5;">TA&M</span></span>');
         // routed through cleanLocation, so the meme team keeps its lowercase
@@ -46,7 +46,7 @@ describe('scoreboard full names', () => {
     });
 
     test('flag on: a competitor with no location keeps its abbreviation alone', async () => {
-        const html = await grid({ preview: true });
+        const html = await grid({}) /* the public viewer */;
         expect(html).toContain('<span style="opacity: 0.5;">TBD</span>');
         expect([...html.matchAll(/class="d-none d-md-inline(?: team-row-name-long(?: team-row-name-x{1,2}long)?)?"/g)]).toHaveLength(3);
     });
@@ -63,7 +63,8 @@ describe('scoreboard full names', () => {
     });
 
     test('flag off: abbreviations only, no responsive name spans', async () => {
-        const html = await grid({});
+        // 'scoreboard-full-names' is public ('on'): off is the admin override
+        const html = await grid({ flagOverrides: { 'scoreboard-full-names': false } });
         expect(html).not.toContain('d-md-inline');
         expect(html).not.toContain('Missouri');
         expect(html).toContain('<strong>MIZ</strong>');
@@ -175,8 +176,8 @@ describe('scoreboard full names: equal-height cards, buttons on one line', () =>
     });
 
     test('CFB, flag off (and NFL, no full names): the card as it was', async () => {
-        // 'gop-plus' off in both: the public CFB render, and the NFL one with that flag overridden off
-        for (const [path, locals] of [['cfb/scoreboard-2026-w13.json', {}], ['nfl/scoreboard-20261129.json', { preview: true, league: 'nfl', flagOverrides: { 'gop-plus': false } }]] as const) {
+        // flag off: the public CFB render with full names overridden off; NFL (no full names) with 'gop-plus' overridden off
+        for (const [path, locals] of [['cfb/scoreboard-2026-w13.json', { flagOverrides: { 'scoreboard-full-names': false } }], ['nfl/scoreboard-20261129.json', { preview: true, league: 'nfl', flagOverrides: { 'gop-plus': false } }]] as const) {
             const all = cards(await fixtureGrid(path, locals));
             expect(all.length, path).toBeGreaterThan(0);
             for (const card of all) {

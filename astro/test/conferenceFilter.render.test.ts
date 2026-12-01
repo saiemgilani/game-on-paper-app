@@ -42,7 +42,7 @@ beforeAll(async () => {
 });
 beforeEach(() => { reads.length = 0; });
 
-async function players(season: number, query = '', locals: any = { league: 'cfb', preview: true }) {
+async function players(season: number, query = '', locals: any = { league: 'cfb' } /* the public viewer: the flag is 'on' */) {
     const { default: Page } = await import('../src/components/leaderboards/PlayerLeaderboardPage.astro');
     const prefix = locals.league === 'nfl' ? '/nfl' : '';
     return container.renderToString(Page, {
@@ -51,7 +51,7 @@ async function players(season: number, query = '', locals: any = { league: 'cfb'
         locals,
     });
 }
-async function teams(season: number, query = '', locals: any = { league: 'cfb', preview: true }) {
+async function teams(season: number, query = '', locals: any = { league: 'cfb' } /* the public viewer: the flag is 'on' */) {
     const { default: Page } = await import('../src/components/leaderboards/TeamLeaderboardPage.astro');
     return container.renderToString(Page, {
         props: { season, category: 'differential', metric: 'net_adj_epa' },
@@ -84,7 +84,7 @@ describe('player leaderboard, filter on', () => {
         expect(reads).toEqual([{ conference: 'Pac-12' }]);
         expect(html).toMatch(/<option value="conference:pac-12" selected[^>]*>Pac-12<\/option>/);
         // visible, not hover-only: a phone has no tooltip, and the column keeps the all-FBS rank (gaps when filtered)
-        expect(html).toContain('<abbr title="Rank among all FBS teams, kept when the board is filtered">FBS Rk</abbr>');
+        expect(html).toContain('<abbr title="Rank among all FBS players, kept when the board is filtered">FBS Rk</abbr>');
     }, 60_000);
     test('2010 Group of 5 reads the Big East beside fbs_class G5; Power 5 reads conference by conference, Notre Dame by id', async () => {
         expect(passers(await players(2010, '?tier=g5'))).toEqual(['Geno Smith', 'Kellen Moore']);
@@ -162,11 +162,12 @@ describe('team leaderboard, filter on', () => {
 const FILTER_SELECT = 'aria-label="Conference or Power / Group"';
 describe('filter off', () => {
     test('without the flag, ?tier= is never read and no select renders', async () => {
-        const html = await players(2024, '?tier=g6', { league: 'cfb' });
+        // the flag is public ('on'), so off is the admin override
+        const html = await players(2024, '?tier=g6', { league: 'cfb', flagOverrides: { 'leaderboard-conference-filter': false } });
         expect(passers(html)).toHaveLength(8);
         expect(html).not.toContain(FILTER_SELECT);
         expect(reads).toEqual([undefined]);
-        const t = await teams(2024, '?conference=pac-12', { league: 'cfb' });
+        const t = await teams(2024, '?conference=pac-12', { league: 'cfb', flagOverrides: { 'leaderboard-conference-filter': false } });
         expect(teamIds(t, 2024).length).toBeGreaterThan(100);
         expect(t).not.toContain(FILTER_SELECT);
     }, 60_000);

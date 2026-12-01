@@ -1,5 +1,5 @@
 /**
- * G19 ('decision-near-ties', preview): the Fourth Down Decisions panel leaves out a decision when the bot's pick was
+ * G19 ('decision-near-ties', on): the Fourth Down Decisions panel leaves out a decision when the bot's pick was
  * less than NEAR_TIE_WP_POINTS of win probability ahead of the next-best option, and counts it under "Within 1%".
  *
  * Expected rows were read off the fixtures' play rows by hand (pick WP minus the best other option's, in points):
@@ -155,7 +155,7 @@ describe('fourthDownSummary with the near-tie threshold', () => {
 });
 
 describe('the game page panel', () => {
-    test('flag off (public): the panel is unchanged', async () => {
+    test('flag off (admin override; the flag is public): the panel as it was', async () => {
         const panel = panelOf(await render('cfb', cfb, false))!;
         const t = parseTable(panel);
         expect(t.headers).toEqual(['Team', 'Decisions', 'Agreed', 'WP Lost']);

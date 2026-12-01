@@ -1,6 +1,6 @@
 // Open a final game, check the section nav offers the Fourth Down Decisions panel, scroll to it (one row per team),
 // then hide and show it. The nav link sits off-screen in the phone's sideways scroller, so the flow scrolls instead.
-// The evidence build forces every 'preview' flag on, so the clean URL renders the panel.
+// 'decision-summary' and 'decision-near-ties' are both on, so the clean URL renders the panel with its near-tie column.
 export default async (page, base) => {
   await page.goto(base + '/game/401729745', { waitUntil: 'networkidle', timeout: 90_000 });
   const nav = page.locator('a[href="#decision-summary-panel"]');

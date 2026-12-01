@@ -79,9 +79,10 @@ describe('the game page panel', () => {
         const panel = html.slice(html.indexOf('id="decision-summary-panel"'));
         expect(panel.length).toBeLessThan(html.length);
         const t = parseTable(panel);
-        expect(t.headers).toEqual(['Team', 'Decisions', 'Agreed', 'WP Lost']);
+        // 'decision-near-ties' is public too: near-ties leave the three counts for the muted Within 1% column
+        expect(t.headers).toEqual(['Team', 'Decisions', 'Agreed', 'WP Lost', 'Within 1%']);
         const body = t.rows.slice(1);
-        expect(body).toEqual([['ACU', '7', '4', '5.0%'], ['NDSU', '8', '4', '4.3%']]);
+        expect(body).toEqual([['ACU', '5', '3', '5.0%', '2'], ['NDSU', '4', '2', '3.8%', '4']]);
         expect(t.rowHtml[1]).toContain(`team-logo-${ACU}`);
         expect(html).toContain('href="#decision-summary-panel"');
     });

@@ -105,7 +105,7 @@ if (category == "passing") {
             <div class="table-responsive">
                 <table class="table table-sm table-responsive">
                     <thead>
-                        <th class="text-right" colspan="1">{filterName && isMetricRanked ? <abbr title="Rank among all FBS teams, kept when the board is filtered">FBS Rk</abbr> : "Rk"}</th>
+                        <th class="text-right" colspan="1">{filterName && isMetricRanked ? <abbr title="Rank among all FBS players, kept when the board is filtered">FBS Rk</abbr> : "Rk"}</th>
                         <th class="text-left" colspan="1">Player</th>
                         {phoneSorted && (<th class={`text-center ${PHONE_ONLY}`} colspan="1">{columns[metric].title}{help && <Fragment set:html={metricHelpButton(metric)} />} <i class="bi bi-arrow-down"></i></th>)}
                         {allTime && (<th class="text-center" colspan="1">Season</th>)}

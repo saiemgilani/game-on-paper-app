@@ -270,7 +270,7 @@ describe('spice cues', () => {
     const legend = (html: string) => [...html.slice(html.indexOf('Game border color guide')).matchAll(/<li><strong>(\w+)<\/strong> - ([^<]+)<\/li>/g)].map((m) => `${m[1]} - ${m[2]}`);
 
     test('flag on: the spiced card names its border, the plain card does not', async () => {
-        const html = await page({ preview: true });
+        const html = await page({}) /* the public viewer */;
         const grid = html.slice(html.indexOf('class="row mb-3'));
         // (preview also turns on 'scoreboard-full-names', whose equal-height card adds flex-grow-1)
         expect(grid).toMatch(/class="row border rounded m-2 mb-4 spice-level-ranked-upset flex-grow-1" role="group" aria-label="Upset watch"/);
@@ -285,7 +285,7 @@ describe('spice cues', () => {
     });
 
     test('flag on: the compact row carries the words on its note line, and only the spiced row', async () => {
-        const html = await page({ preview: true });
+        const html = await page({}) /* the public viewer */;
         const rows = html.slice(html.indexOf('game-compact-list'), html.indexOf('class="row mb-3'));
         // both rows must be there, or slicing at a missing one (-1) would
         // "find" no cue and pass vacuously
@@ -339,7 +339,7 @@ describe('spice cues', () => {
 
     test('flag on: the legend reads SPICE_LABEL, in border order', async () => {
         const { SPICE_LABEL } = await import('../src/utils/misc');
-        expect(legend(await page({ preview: true }))).toEqual([
+        expect(legend(await page({}) /* the public viewer */)).toEqual([
             'Gray - normal',
             `Green - ${SPICE_LABEL['close-late']}`,
             `Yellow - ${SPICE_LABEL['ranked-upset']}`,
@@ -349,7 +349,8 @@ describe('spice cues', () => {
     });
 
     test('flag off: no cue anywhere; the legend reads Upset watch', async () => {
-        for (const html of [await page({}), await page({ preview: true, flagOverrides: { 'spice-cues': false } })]) {
+        // 'spice-cues' is public ('on'): off is the admin override, for a public and a preview viewer
+        for (const html of [await page({ flagOverrides: { 'spice-cues': false } }), await page({ preview: true, flagOverrides: { 'spice-cues': false } })]) {
             expect(html).toContain('spice-level-ranked-upset'); // the border itself is public
             expect(html).not.toContain('aria-label="Upset watch"');
             expect(html).not.toContain('>Upset watch</span>');
@@ -410,7 +411,7 @@ describe('spice cues on a live real-ESPN scoreboard', () => {
     });
 
     test('flag on: each live card has a pill in its border colour; the Final has none', async () => {
-        const html = await page({ preview: true });
+        const html = await page({}) /* the public viewer */;
         const grid = html.slice(html.indexOf('class="row mb-3'));
         const card = (id: string) => {
             const at = grid.indexOf(`/game/${id}`);
@@ -426,7 +427,7 @@ describe('spice cues on a live real-ESPN scoreboard', () => {
     });
 
     test('flag on: the phone rows carry the same pills (no border there, so the fill is the cue)', async () => {
-        const html = await page({ preview: true });
+        const html = await page({}) /* the public viewer */;
         const rows = html.slice(html.indexOf('game-compact-list'), html.indexOf('class="row mb-3'));
         const row = (id: string) => {
             const at = rows.indexOf(`/game/${id}`);
@@ -439,7 +440,7 @@ describe('spice cues on a live real-ESPN scoreboard', () => {
     });
 
     test('flag off: the live cards keep their borders and show no pill', async () => {
-        const html = await page({});
+        const html = await page({ flagOverrides: { 'spice-cues': false } });
         expect(html).toContain('spice-level-close-late');
         expect(html).toContain('spice-level-ranked-close-late');
         expect(html).not.toContain('spice-cue');

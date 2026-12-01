@@ -55,7 +55,8 @@ describe('scoreboard card link', () => {
     test('flag on (public viewer): the Stats link stretches over a position-relative card, the broadcast button sits above it', async () => {
         const html = await grid({}); // the public viewer: the flag is on
         const final = card(html, '401');
-        expect(final).toContain('<div class="col p-3 position-relative">');
+        // with 'scoreboard-full-names' public the CFB card is also a flex column (equal heights)
+        expect(final).toContain('<div class="col p-3 position-relative d-flex flex-column">');
         expect(final).toMatch(/<a class="btn btn-sm btn-outline-primary stretched-link" role="button" href="\/game\/401">Stats<\/a>/);
         expect(final).toMatch(/<div class="text-right game-thumb-over">\s*<a class="btn btn-sm btn-outline-secondary" role="button" target="_blank"/);
         // one link per card: the overlay is the Stats link's own ::after

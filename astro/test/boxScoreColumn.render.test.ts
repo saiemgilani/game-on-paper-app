@@ -1,5 +1,5 @@
 /**
- * G20: Team Stats' Box Score ('official-team-box', preview) heads column 2, beside the Binion box ("Overall"), so
+ * G20: Team Stats' Box Score ('official-team-box', on) heads column 2, beside the Binion box ("Overall"), so
  * Expected Points stays directly under the Binion box in column 1. Real processed games through the whole page:
  * CFB 401729745 (ACU at NDSU, 2024) and NFL 401772944 (LV at DEN, 2025 wk 10), both finals.
  *

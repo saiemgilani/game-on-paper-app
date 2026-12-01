@@ -1,4 +1,4 @@
-// ACC-2026-0092 ('leaderboard-conference-filter', preview; the evidence build forces it on): on the 2024 passing
+// ACC-2026-0092 ('leaderboard-conference-filter', on): on the 2024 passing
 // board pick Pac-12 in the one Conference or Power / Group select (Washington State and Oregon State only), then
 // Group of 6 in the same select (the conference clears), then switch the metric and check the filter is kept. Last,
 // the 2024 team board filtered to Power 4.
