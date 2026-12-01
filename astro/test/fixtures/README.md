@@ -2118,3 +2118,18 @@ edited, keyed by season (`2009`, `2023`, `2025`, `2026`). `team_summaries` is ev
 (`select=pos_team,team_id,season,conference,division,fbs_class,paper_index_span,luck_wins,luck_z,deserved_wins,`
 `paper_index_games_n,luck_wins_rank,luck_z_rank`, `limit=150`). The columns are cfbfastR-cfb-data #138's. 136 teams in
 2025 (span `holdout`), 138 in 2026 (span `out_of_span`), 133 in 2023 (span `train`, in-sample; added 22:10Z), 120 in 2009 (span `out_of_span`, never fit or tested; added 22:50Z).
+
+## `class-filter-boards.json.gz`
+Real rows for the class filter's tests (ACC-2026-0118), from the Data API on 2026-12-01, nothing edited.
+`mbbRosters2027` / `mbbRosters2026`: every `mbb/rosters` row of West Virginia (277) and Missouri (142) in that season
+(`select=athlete_id,full_name,team_id,experience_years,experience_display_value`; `athlete_id` and `experience_years`
+are text, as served). `mbbPoe2027`: their `mbb/shot_quality_season?level=player&attempts__gte=40` rows (full rows;
+`person_id` is a number), Miles Sadler and Jason Crowe Jr. among them. `mbbImpact2026`: their `mbb/ncaa_rapm`
+`estimand=league&off_poss__gte=100` rows (stats.ncaa.org `player_id`). `mbbCrosswalk2026`: the 2026
+`mbb/ncaa_player_crosswalk` rows whose `espn_athlete_id` is on those two rosters. `cfbRosters2026`: every `cfb/rosters`
+row of Alabama (333), Oregon (2483), Ohio State (194) and Vanderbilt (238) in 2026
+(`select=athlete_id,first_name,last_name,team_id,experience_years,experience_abbreviation,experience_display_value`;
+`experience_years` a double). `cfbPassing2026`: those teams' full `cfb/passing` 2026 rows (freshmen Luke Fahey and Jared
+Curtis among them). **Used by:** `test/classFilter.test.ts` and `test/classFilter.byteIdentity.test.ts`, whose flag-off
+snapshots (`test/__class_filter_byte_identity__/`) were written from these rows by main's code at 4c1a33411, before the
+flag existed. **To regenerate:** the reads above with `limit=50000`, gzipped JSON keyed as named here.
