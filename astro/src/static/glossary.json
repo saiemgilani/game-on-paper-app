@@ -215,7 +215,7 @@
         },
         {
             "term": "Strength faced",
-            "definition": "How good a team's opponents were, by side of the ball, from the same opponent-adjusted ratings as Adjusted EPA/Play: the average rating of the offenses its defense played (higher is tougher) and of the defenses its offense played (lower, fewer points allowed, is tougher). Ranked toughest first.",
+            "definition": "How good a team's opponents were, by side of the ball, from the same opponent-adjusted ratings as Adjusted EPA/Play: the average opponent-adjusted EPA/play of the offenses its defense played (higher is tougher) and the average opponent-adjusted EPA/play allowed by the defenses its offense played (lower is tougher). Ranked toughest first.",
             "source": "",
             "flag": "cfb-drive-efficiency"
         }

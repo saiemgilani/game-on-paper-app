@@ -121,6 +121,18 @@ describe('flag gating', () => {
         expect(prepareTeamCategory(astro({ flagOverrides: { 'cfb-drive-efficiency': true } }), 'nfl')).toEqual({ notFound: true });
     });
 
+    test("the new glossary patterns match no column outside the drive board, so no flag-off board gains a help button", async () => {
+        const { SDV_PLAYER_METRIC_CATEGORIES } = await import('../src/utils/constants');
+        const added = METRIC_GLOSSARY_TERMS.filter(([, n]) => ['Adjusted EPA/Drive', 'Points per drive', 'Strength faced'].includes(n)).map(([re]) => re);
+        expect(added).toHaveLength(3);
+        const others = [
+            ...Object.entries(SDV_TEAM_METRIC_CATEGORIES).filter(([c]) => c !== CATEGORY).flatMap(([, cols]) => Object.keys(cols)),
+            ...Object.values(SDV_PLAYER_METRIC_CATEGORIES).flatMap((cols) => Object.keys(cols)),
+        ];
+        expect(others.length).toBeGreaterThan(50);
+        expect(others.filter((k) => added.some((re) => re.test(k)))).toEqual([]);
+    });
+
     test('the glossary keeps the flagged terms out while the flag is not on; the help popovers have them', () => {
         const terms = (g: ReturnType<typeof generateGlossaryItems>) => [...g.values()].flat().map((t) => t.term);
         const flagged = ['Adjusted EPA/Drive', 'Points per drive', 'Strength faced'];
