@@ -1,0 +1,61 @@
+import { fileURLToPath } from 'node:url';
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { beforeAll, describe, expect, test, vi } from 'vitest';
+
+// 'cfb-rating-trajectory' off: the team-season page is byte for byte main's and makes no ratings_weekly read.
+// The snapshots under __rating_trajectory_byte_identity__/ were written by main's code (4c1a33411), before this change.
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
+
+const reads: unknown[][] = [];
+vi.mock('../src/utils/telemetry', async (orig) => ({
+    ...(await orig<typeof import('../src/utils/telemetry')>()),
+    wrappedFetch: async () => new Response('{"data":[]}', { status: 200 }),
+}));
+vi.mock('../src/resources/sdv', async (orig) => ({
+    ...(await orig<typeof import('../src/resources/sdv')>()),
+    retrieveTeamSummaries: async () => [],
+    retrieveTeamSeasonInformation: async () => ({ team: null, events: [] }),
+    retrievePlayerSummaries: async () => [],
+    retrieveTeamOpponentSplits: async () => null,
+    retrieveSeasonOpponentSplits: async () => null,
+    retrieveTeamTendencies: async () => [],
+    retrieveTeamAdjustmentLedger: async () => [],
+    retrieveTeamPassPlays: async () => ({ off: [], def: [] }),
+    retrieveTeamAdjustedBreakdowns: async () => [],
+    retrieveTeamSpecialTeamsPhase: async () => [],
+    retrieveTeamRatingsWeekly: async (...a: unknown[]) => { reads.push(a); return []; },
+}));
+vi.mock('../src/resources/espn', async (orig) => ({
+    ...(await orig<typeof import('../src/resources/espn')>()),
+    retrieveTeamInformation: async (id: string) => ({ id, location: 'Alabama', name: 'Crimson Tide', abbreviation: 'ALA', color: '9e1b32', alternateColor: 'ffffff' }),
+}));
+
+const ROOT = fileURLToPath(new URL('../../', import.meta.url)).replaceAll('\\', '/').replace(/\/$/, '');
+const normalize = (html: string) => html.replaceAll(ROOT, '<astro-root>').replace(/ uid="[^"]*"/g, ' uid=""').replace(/data-astro-cid-[a-z0-9]+/g, 'data-astro-cid-x');
+
+describe('flag off: the team-season page is byte for byte main\'s', () => {
+    let page: AstroContainer;
+    beforeAll(async () => {
+        const { loadRenderers } = await import('astro:container');
+        const { getContainerRenderer } = await import('@astrojs/svelte/container-renderer');
+        page = await AstroContainer.create({ renderers: await loadRenderers([getContainerRenderer()]) });
+    });
+    const cases: [string, string, string, App.Locals][] = [
+        // a public viewer: every 'preview' flag off
+        ['cfb-public', '../src/pages/year/[year]/team/[id].astro', 'https://gameonpaper.com/year/2026/team/333', {} as unknown as App.Locals],
+        // a preview viewer with only this flag overridden off: every other preview panel on
+        ['cfb-preview-flag-off', '../src/pages/year/[year]/team/[id].astro', 'https://gameonpaper.com/year/2026/team/333', { preview: true, flagOverrides: { 'cfb-rating-trajectory': false } } as unknown as App.Locals],
+        // the NFL twin, flag on: college only, so nothing changes
+        ['nfl-preview', '../src/pages/nfl/year/[year]/team/[id].astro', 'https://gameonpaper.com/nfl/year/2026/team/22', { preview: true } as unknown as App.Locals],
+    ];
+    for (const [name, path, url, locals] of cases) {
+        test(name, async () => {
+            reads.length = 0;
+            const { default: Page } = await import(/* @vite-ignore */ path);
+            const html = await page.renderToString(Page, { params: { year: '2026', id: url.split('/').at(-1)! }, request: new Request(url), locals });
+            expect(reads).toEqual([]);
+            expect(html).toContain('advanced stats');
+            await expect(normalize(html)).toMatchFileSnapshot(`./__rating_trajectory_byte_identity__/${name}.html`);
+        });
+    }
+});

@@ -2111,6 +2111,24 @@ team_summaries select (`select=pos_team,team_id,season,conference,division,fbs_c
 `pts_per_drive_off,pts_per_drive_def,drivesgame_off,def_strength_faced,off_strength_faced` plus each one's `_rank`,
 `limit=150`); `ratings` is every row of `cfb.ratings` with `select=team_id,fei_off,fei_def,fei_net` plus their
 `_rank`s. 136 teams in 2025, 138 in 2026; every team is in both tables.
+## `ratings-weekly-cfb-2026.json`
+Real `ratings_weekly` rows (every column) for four 2026 team-seasons: Alabama (333), Georgia (61, first rated after
+week 2), Ohio State (194) and Northwestern (77, first rated after week 3), 49 rows.
+
+**Provenance (2026-12-01):** `GET https://data.sportsdataverse.org/v1/cfb/ratings_weekly?season=2026` (the producer's
+`cfb_ratings_weekly` release as ingested 2026-12-01), filtered to those four teams and sorted by team and
+`through_week`. No hand edits.
+
+**Used by:** `test/ratingTrajectory.test.ts` ('cfb-rating-trajectory'). Its expected numbers were read off this file
+in Python, apart from the code under test.
+
+
+## `cfb-deserved-wins.json.gz`
+Real rows for the `cfb-deserved-wins` board's render test (CFBE-5g), from the Data API on 2026-12-01 (22:07Z), nothing
+edited, keyed by season (`2009`, `2023`, `2025`, `2026`). `team_summaries` is every FBS team's row with exactly the board's select
+(`select=pos_team,team_id,season,conference,division,fbs_class,paper_index_span,luck_wins,luck_z,deserved_wins,`
+`paper_index_games_n,luck_wins_rank,luck_z_rank`, `limit=150`). The columns are cfbfastR-cfb-data #138's. 136 teams in
+2025 (span `holdout`), 138 in 2026 (span `out_of_span`), 133 in 2023 (span `train`, in-sample; added 22:10Z), 120 in 2009 (span `out_of_span`, never fit or tested; added 22:50Z).
 
 ## `cfb-defense-vs-position.json.gz`
 Real rows for the `cfb-defense-vs-position` board's render test (TFD-2g), from the Data API on 2026-12-01

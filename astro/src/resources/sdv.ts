@@ -1,6 +1,6 @@
 import { getSecret } from "astro:env/server";
 import { URLSearchParams } from "node:url";
-import { ALL_TIME_MIN_SAMPLE, CURRENT_YEAR, MIN_PERCENTILE_WEEK, SDV_PLAYER_METRIC_CATEGORIES, SDV_RADAR_COLUMNS, SDV_TEAM_CARD_COLUMNS, SDV_TEAM_METRIC_CATEGORIES, TEAM_SEASON_PCTILES } from "../utils/constants";
+import { ALL_TIME_MIN_SAMPLE, CURRENT_YEAR, MIN_PERCENTILE_WEEK, SDV_PLAYER_METRIC_CATEGORIES, SDV_RADAR_COLUMNS, SDV_TEAM_CARD_COLUMNS, SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_UNRANKED_COLUMNS, TEAM_SEASON_PCTILES } from "../utils/constants";
 import type { ESPNGameHeader } from "./espn";
 import { env } from "cloudflare:workers";
 import { calculateNormCdf, cleanUpParams, safeCachePut } from "../utils/misc";
@@ -17,6 +17,7 @@ import { PASS_PLAY_COLUMNS, type PassPlay } from '../utils/passDirection';
 import { FOURTH_DOWN_COLUMNS, type FourthDownRow } from '../utils/fourthDownHistory';
 import { BREAKDOWN_COLUMNS, type BreakdownRow } from '../utils/adjustedBreakdowns';
 import { SPECIAL_TEAMS_COLUMNS, type SpecialTeamsRow } from '../utils/specialTeamsPhase';
+import { RATING_WEEK_COLUMNS, type RatingWeek } from '../utils/ratingTrajectory';
 import { conferenceOptions, type ConferenceOption } from '../utils/conferenceFilter';
 
 const SDV_MAX_LOOKBACK_YEAR = 2004;
@@ -419,6 +420,8 @@ export interface SDVTeamSummary {
     adj_off_epa_rank?: number
     adj_def_epa_rank?: number
     net_adj_epa_rank?: number
+    /** CFBE-5g (cfbfastR-cfb-data #138): whether this season's games were in the Paper Index fit */
+    paper_index_span?: 'train' | 'holdout' | 'out_of_span' | null
 }
 
 export interface SDVSeasonPercentile {
@@ -1100,6 +1103,25 @@ export async function retrieveDefenseVsPosition(season: number, pin?: SdvPin): P
     return pivotDefenseVsPosition(content?.data ?? []);
 }
 
+/**
+ * CFBE-5g, the 'cfb-deserved-wins' board: cfb.team_summaries' Paper Index roll-up as published (cfbfastR-cfb-data
+ * #138) -- deserved_wins, luck_wins (wins minus deserved), luck_z, the producer ranks of the two luck columns, the
+ * games counted and the season's fit span (train / holdout / out_of_span). The two unranked columns select no
+ * `_rank` (retrieveTeamSummaries would ask for one, and an unknown column is a 400). Nothing is computed here.
+ */
+export async function retrieveDeservedWins(season: number, pin?: SdvPin): Promise<SDVTeamSummary[]> {
+    const columns = Object.keys(SDV_TEAM_METRIC_CATEGORIES['deserved-wins']);
+    const select = ['pos_team', 'team_id', 'season', 'conference', 'division', 'fbs_class', 'paper_index_span', ...columns,
+        ...columns.filter((c) => !SDV_TEAM_UNRANKED_COLUMNS.includes(c)).map((c) => `${c}_rank`)].join(',');
+    try {
+        const content: SDVAPIResponse<SDVTeamSummary> = await requestSDV('team_summaries', new URLSearchParams({ season: String(season), select, limit: '150' }), undefined, 60 * 60 * 24 * 3, true, leagueSource('cfb'), false, undefined, pin);
+        return content?.data ?? [];
+    } catch (err) {
+        console.error(`ERROR while loading deserved wins from SDV: ${err}`);
+        return [];
+    }
+}
+
 /** `filters`: extra equality filters on the table (`{ conference: 'SEC' }`, the conference filter's reads; utils/conferenceFilter.ts). */
 export async function retrievePlayerSummaries(season: number, category: SummaryType, team_id?: string | number | null, sortBy?: string, ascending: boolean = false, limit: number = 150, maxLookback = SDV_MAX_LOOKBACK_YEAR, league: League = 'cfb', pin?: SdvPin, filters?: Record<string, string>): Promise<SDVPlayerSummary[]> {
     if (!LEAGUES[league].sdvEnabled) return [];
@@ -1655,6 +1677,26 @@ export async function retrieveTeamSpecialTeamsPhase(season: number, teamId: stri
         return content.data;
     } catch (e) {
         console.error(`ERROR while loading special_teams_phase (${season} ${teamId}): ${e}`);
+        return null;
+    }
+}
+
+/**
+ * 'cfb-rating-trajectory': one team-season's weekly ratings (the producer's `cfb_ratings_weekly`, table
+ * `ratings_weekly`), one row per `through_week`, the chart's columns only: `[]` for a team-season with no rows, null on
+ * any failure or a non-array body (the page drops the chart either way). College only. The cache key carries the
+ * table's ingest stamp, so a re-ingest is read fresh.
+ */
+export const TEAM_RATINGS_WEEKLY_TIMEOUT_MS = 8000;
+export async function retrieveTeamRatingsWeekly(season: number, teamId: string | number, league: League = 'cfb'): Promise<RatingWeek[] | null> {
+    if (league !== 'cfb' || !LEAGUES[league].sdvEnabled) return null;
+    try {
+        const query = new URLSearchParams({ season: String(season), team_id: String(teamId), select: RATING_WEEK_COLUMNS.join(',') });
+        const content = await requestSDV('ratings_weekly', query, undefined, 60 * 60 * 24, true, leagueSource(league), true, TEAM_RATINGS_WEEKLY_TIMEOUT_MS);
+        if (!Array.isArray(content?.data)) throw new Error(`no data array for team_id=${teamId}`);
+        return content.data;
+    } catch (e) {
+        console.error(`ERROR while loading ratings_weekly (${season} ${teamId}): ${e}`);
         return null;
     }
 }

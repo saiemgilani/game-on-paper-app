@@ -6,7 +6,7 @@
  * components.
  */
 import type { AstroGlobal } from 'astro';
-import { CURRENT_YEAR, DVP_FIRST_SEASON, METRIC_YEAR } from '../utils/constants';
+import { CURRENT_YEAR, DVP_FIRST_SEASON, METRIC_YEAR, SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_UNRANKED_COLUMNS } from '../utils/constants';
 import { leaguePath, teamCategoriesFor, type League } from '../utils/league';
 import { modifyMetricForCategory } from '../utils/misc';
 import { isFeatureEnabled } from '../utils/features';
@@ -47,9 +47,10 @@ export function prepareLeaderboard(Astro: AstroGlobal, league: League, kind: 'te
 // CFBE-1g: a team category behind a preview flag. It stays out of teamCategoriesFor, which also decides every
 // team_summaries select (resources/sdv.ts teamSummaryColumns), so a viewer without the flag gets today's reads.
 export const DRIVE_EFFICIENCY = 'drive-efficiency';
+export const DESERVED_WINS = 'deserved-wins'; // CFBE-5g
 // TFD-2g: the defense-vs-position board, its rows read from cfb.defense_vs_position
 export const DEFENSE_VS_POSITION = 'position-defense';
-const FLAGGED_TEAM_CATEGORIES: [string, string][] = [[DRIVE_EFFICIENCY, 'cfb-drive-efficiency'], [DEFENSE_VS_POSITION, 'cfb-defense-vs-position']];
+const FLAGGED_TEAM_CATEGORIES: [string, string][] = [[DRIVE_EFFICIENCY, 'cfb-drive-efficiency'], [DESERVED_WINS, 'cfb-deserved-wins'], [DEFENSE_VS_POSITION, 'cfb-defense-vs-position']];
 export function flaggedTeamCategories(league: League, locals: AstroGlobal['locals']): string[] {
     return league === 'cfb' ? FLAGGED_TEAM_CATEGORIES.filter(([, flag]) => isFeatureEnabled(flag, locals)).map(([c]) => c) : [];
 }
@@ -71,7 +72,11 @@ export function prepareTeamCategory(Astro: AstroGlobal, league: League): Leaderb
     if (season === CURRENT_YEAR && METRIC_YEAR != CURRENT_YEAR) {
         return { redirect: leaguePath(league, `/year/${METRIC_YEAR}/teams/${category}`) };
     }
-    const metric = Astro.url.searchParams.get("sort") || modifyMetricForCategory(category, "net_adj_epa");
+    // a column of THIS category without a producer rank is shown but never the sort: ?sort=deserved_wins on the
+    // deserved-wins board falls back to the default (other boards keep whatever ?sort= did before)
+    const sort = Astro.url.searchParams.get("sort");
+    const unranked = !!sort && SDV_TEAM_UNRANKED_COLUMNS.includes(sort) && Object.hasOwn(SDV_TEAM_METRIC_CATEGORIES[category] ?? {}, sort);
+    const metric = sort && !unranked ? sort : modifyMetricForCategory(category, "net_adj_epa");
     return { season, category, metric };
 }
 

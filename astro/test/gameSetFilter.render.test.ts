@@ -29,6 +29,7 @@ vi.mock('../src/resources/sdv', async (orig) => ({
     retrieveTeamAdjustmentLedger: async () => [], // cfb-schedule-effect: no ledger rows
     retrieveTeamAdjustedBreakdowns: async () => [], // cfb-adjusted-breakdowns: no breakdowns row
     retrieveTeamSpecialTeamsPhase: async () => [], // cfb-special-teams-phase: no special-teams row
+    retrieveTeamRatingsWeekly: async () => [], // cfb-rating-trajectory: no weekly rows
     retrieveTeamPassPlays: async () => ({ off: [], def: [] }), // team-pass-direction: no pass attempts
     retrieveTeamTendencies: async () => [],
     // the season read (columns given) is the membership; the page's own read is the TeamCard's

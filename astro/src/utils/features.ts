@@ -374,6 +374,10 @@ export const FLAGS: Record<string, FeatureState> = {
     // pass_depth / pass_direction / air_yards (utils/passDirection.ts). ESPN's text carries them from 2025 Week 9 on,
     // so the panel says how many attempts it charts and an earlier season reads nothing. Off: no read, and the page is today's.
     'team-pass-direction': 'on',
+    // CFBE-4: the college football team-season page's Rating Trajectory panel, the team's Net Adj EPA/Play after each week
+    // from the producer's ratings_weekly release (utils/ratingTrajectory.ts), its national rank on a toggle, and every
+    // week in a table. Server-rendered SVG, no script. Off: no read, and the page is today's.
+    'cfb-rating-trajectory': 'preview',
     // The head-coach boards for both leagues: /year/N/coaches/*, /coaches/* and
     // their /nfl twins, the header's Head Coaches section and the sitemap's
     // coach URLs. Gated in middleware exactly like 'nfl' (utils/coaches.ts
@@ -666,6 +670,13 @@ export const FLAGS: Record<string, FeatureState> = {
     // plus its glossary term (static/glossary.json, tagged with this flag). Off: the category select has no such
     // option, the URL is the site's 404, and the glossary is today's.
     'cfb-defense-vs-position': 'preview',
+    // CFBE-5g: a "Deserved Wins" category on the college team board (/year/<y>/teams/deserved-wins): each team's
+    // deserved wins (the season sum of its per-game Deserved Win %), its wins over deserved ("luck") and the luck
+    // z-score, read as published from cfb.team_summaries (cfbfastR-cfb-data #138; routes/leaderboards.ts,
+    // resources/sdv.ts retrieveDeservedWins), with the season's fit span (in-sample / holdout / out of sample) shown
+    // on the board, plus their glossary terms (static/glossary.json entries tagged with this flag). Off: no such
+    // option, the URL is the site's 404, and the glossary is today's. Going 'on' waits on the M-LUCK model review.
+    'cfb-deserved-wins': 'preview',
 };
 
 /** The flags an admin can flip per request -- what the admin tools list. */

@@ -1,5 +1,5 @@
 <script>
-    import { DVP_FIRST_SEASON, SDV_TEAM_METRIC_CATEGORIES } from "../../utils/constants";
+    import { DVP_FIRST_SEASON, SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_UNRANKED_COLUMNS } from "../../utils/constants";
     import { toTitleCase, modifyMetricForCategory } from "../../utils/misc";
     import { LEAGUES, leaguePath, teamCategoriesFor } from "../../utils/league";
     import { filterChoice, filterChoiceSearch, filterSearch } from "../../utils/conferenceFilter";
@@ -53,6 +53,8 @@
             continue;
         }
         for (const [key, title] of Object.entries(metrics)) {
+            // shown on the board, but with no producer rank it is never the sort (CFBE-5g)
+            if (SDV_TEAM_UNRANKED_COLUMNS.includes(key)) continue;
             let subcat = "other"
             if (key.includes("_pass")) {
                 subcat = "passing"
