@@ -2111,3 +2111,13 @@ team_summaries select (`select=pos_team,team_id,season,conference,division,fbs_c
 `pts_per_drive_off,pts_per_drive_def,drivesgame_off,def_strength_faced,off_strength_faced` plus each one's `_rank`,
 `limit=150`); `ratings` is every row of `cfb.ratings` with `select=team_id,fei_off,fei_def,fei_net` plus their
 `_rank`s. 136 teams in 2025, 138 in 2026; every team is in both tables.
+## `ratings-weekly-cfb-2026.json`
+Real `ratings_weekly` rows (every column) for four 2026 team-seasons: Alabama (333), Georgia (61, first rated after
+week 2), Ohio State (194) and Northwestern (77, first rated after week 3), 49 rows.
+
+**Provenance (2026-12-01):** `GET https://data.sportsdataverse.org/v1/cfb/ratings_weekly?season=2026` (the producer's
+`cfb_ratings_weekly` release as ingested 2026-12-01), filtered to those four teams and sorted by team and
+`through_week`. No hand edits.
+
+**Used by:** `test/ratingTrajectory.test.ts` ('cfb-rating-trajectory'). Its expected numbers were read off this file
+in Python, apart from the code under test.

@@ -6,7 +6,7 @@
 import type { AstroGlobal } from 'astro';
 import { retrieveTeamInformation, type ESPNTeam } from '../resources/espn';
 import {
-    SummaryType, retrievePlayerSummaries, retrieveSeasonOpponentSplits, retrieveTeamAdjustedBreakdowns, retrieveTeamAdjustmentLedger, retrieveTeamOpponentSplits, retrieveTeamPassPlays, retrieveTeamSummaries, retrieveTeamSeasonInformation, retrieveTeamSpecialTeamsPhase, retrieveTeamTendencies, teamSummaryColumns,
+    SummaryType, retrievePlayerSummaries, retrieveSeasonOpponentSplits, retrieveTeamAdjustedBreakdowns, retrieveTeamAdjustmentLedger, retrieveTeamOpponentSplits, retrieveTeamPassPlays, retrieveTeamSummaries, retrieveTeamSeasonInformation, retrieveTeamSpecialTeamsPhase, retrieveTeamRatingsWeekly, retrieveTeamTendencies, teamSummaryColumns,
     type SDVPassingSummary, type SDVReceivingSummary, type SDVRushingSummary, type SDVTeamSeasonInformation, type SDVTeamSummary, type SDVTeamTendency,
 } from '../resources/sdv';
 import { isFeatureEnabled } from '../utils/features';
@@ -19,6 +19,7 @@ import type { LedgerRow } from '../utils/scheduleEffect';
 import { PASS_DIRECTION_FIRST_SEASON, type PassPlay } from '../utils/passDirection';
 import { BREAKDOWNS_FIRST_SEASON, type BreakdownRow } from '../utils/adjustedBreakdowns';
 import { SPECIAL_TEAMS_FIRST_SEASON, type SpecialTeamsRow } from '../utils/specialTeamsPhase';
+import type { RatingWeek } from '../utils/ratingTrajectory';
 
 export interface SeasonTeamData {
     league: League;
@@ -47,6 +48,8 @@ export interface SeasonTeamData {
     breakdowns?: BreakdownRow[] | null;
     /** 'cfb-special-teams-phase' only: the team-season's special-teams row ([] when the season does not rate the team); null with the flag off (no read), before 2014 or when the read failed */
     specialTeams?: SpecialTeamsRow[] | null;
+    /** 'cfb-rating-trajectory' only: the team-season's ratings_weekly rows ([] when the season has none for the team); null with the flag off (no read) or when the read failed */
+    ratingWeeks?: RatingWeek[] | null;
 }
 
 export type SeasonTeamResult = { notFound: true } | SeasonTeamData;
@@ -96,6 +99,9 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     // the same for the special-teams row (the release starts in 2014, the first season its constants were fitted on)
     const specialTeamsOn = league === 'cfb' && Number(year) >= SPECIAL_TEAMS_FIRST_SEASON && isFeatureEnabled('cfb-special-teams-phase', Astro.locals);
     const specialTeamsRead = specialTeamsOn ? retrieveTeamSpecialTeamsPhase(Number(year), id, league) : undefined;
+    // the same for the weekly ratings (college only; a season the release does not cover answers [] and draws nothing)
+    const ratingWeeksOn = league === 'cfb' && isFeatureEnabled('cfb-rating-trajectory', Astro.locals);
+    const ratingWeeksRead = ratingWeeksOn ? retrieveTeamRatingsWeekly(Number(year), id, league) : undefined;
     const passers = (await retrievePlayerSummaries(Number(year), SummaryType.PASSING, Number(id), "plays", false, 10, Number(year), league)) as SDVPassingSummary[];
     const rushers = (await retrievePlayerSummaries(Number(year), SummaryType.RUSHING, Number(id), "plays", false, 20, Number(year), league)) as SDVRushingSummary[];
     const receivers = (await retrievePlayerSummaries(Number(year), SummaryType.RECEIVING, Number(id), "plays", false, 25, Number(year), league)) as SDVReceivingSummary[];
@@ -119,6 +125,12 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     const specialTeams = specialTeamsRead ? await specialTeamsRead : null;
     // a failed read drops the table: keep that render out of the cache, as the ledger read does
     if (specialTeamsOn && specialTeams == null) {
+        try { Astro.cache?.set(false); } catch { /* absent under the Container API */ }
+        try { Astro.response?.headers?.set('Cache-Control', 'no-store'); } catch { /* as above */ }
+    }
+    const ratingWeeks = ratingWeeksRead ? await ratingWeeksRead : null;
+    // a failed read drops the chart: keep that render out of the cache, as the ledger read does
+    if (ratingWeeksOn && ratingWeeks == null) {
         try { Astro.cache?.set(false); } catch { /* absent under the Container API */ }
         try { Astro.response?.headers?.set('Cache-Control', 'no-store'); } catch { /* as above */ }
     }
@@ -150,5 +162,5 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
         try { Astro.cache?.set(false); } catch { /* as above */ }
         try { Astro.response?.headers?.set('Cache-Control', 'no-store'); } catch { /* as above */ }
     }
-    return { league, year, id, team, teamSeason, teamSummaries, passers, rushers, receivers, opponentSplits, teamTendency, seasonTendencies, neighborLists, gameSet, ledger, passPlays, breakdowns, specialTeams };
+    return { league, year, id, team, teamSeason, teamSummaries, passers, rushers, receivers, opponentSplits, teamTendency, seasonTendencies, neighborLists, gameSet, ledger, passPlays, breakdowns, specialTeams, ratingWeeks };
 }
