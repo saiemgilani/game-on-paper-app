@@ -33,7 +33,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // #139: the whole desktop scoreboard card opens the game (its Stats/Preview
     // link stretched over the card, as the compact row is one link); the
     // broadcast button stays clickable above it.
-    'scoreboard-card-link': 'preview',
+    'scoreboard-card-link': 'on',
     // G12: the scoreboard's spice border gets words -- a text cue on the card
     // (and the compact row, which has no border), an accessible name on the
     // bordered card, and a legend that reads the same SPICE_LABEL map.
