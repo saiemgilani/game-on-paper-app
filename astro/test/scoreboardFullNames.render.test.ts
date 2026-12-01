@@ -175,15 +175,29 @@ describe('scoreboard full names: equal-height cards, buttons on one line', () =>
     });
 
     test('CFB, flag off (and NFL, no full names): the card as it was', async () => {
-        for (const [path, locals] of [['cfb/scoreboard-2026-w13.json', {}], ['nfl/scoreboard-20261129.json', { preview: true, league: 'nfl' }]] as const) {
+        // 'gop-plus' off in both: the public CFB render, and the NFL one with that flag overridden off
+        for (const [path, locals] of [['cfb/scoreboard-2026-w13.json', {}], ['nfl/scoreboard-20261129.json', { preview: true, league: 'nfl', flagOverrides: { 'gop-plus': false } }]] as const) {
             const all = cards(await fixtureGrid(path, locals));
             expect(all.length, path).toBeGreaterThan(0);
             for (const card of all) {
-                expect(card).toMatch(/^<div class="col-xl-3 col-lg-6"(?: data-team-ids="[\d,]+")?>/);
+                expect(card).toMatch(/^<div class="col-xl-3 col-lg-6">/);
                 expect(card).not.toMatch(/flex-grow-1|mt-auto/);
                 expect(card).toMatch(/<div class="col p-3(?: position-relative)?">/);
             }
         }
+    });
+
+    test("'gop-plus' off: the public scoreboard has no My teams bar and no team-id attributes anywhere", async () => {
+        const { default: SchedulePage } = await import('../src/components/schedule/SchedulePage.astro');
+        const html = await container.renderToString(SchedulePage, {
+            props: { season: 2026, week: 13, isScoreboard: true, games: espnEvents('cfb/scoreboard-2026-w13.json') },
+            request: new Request('https://gameonpaper.com/'),
+            locals: {} as any,
+        });
+        expect(html).toContain('class="row mb-3');  // the grid did render
+        expect(html).not.toContain('id="my-teams"');
+        expect(html).not.toContain('my-teams-sheet');
+        expect(html).not.toContain('data-team-ids');
     });
 
     test('phones: the compact rows carry none of the equal-height classes', async () => {

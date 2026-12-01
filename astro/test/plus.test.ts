@@ -32,6 +32,8 @@ vi.mock('../src/resources/sdv', async (orig) => ({
     retrieveTeamFourthDowns: async (season: number, team: string) => (season === 2025 && team === '333' ? FOURTH_DOWN_FIXTURE : null),
 }));
 // the export asks the way the game page asks (routes/game.ts retrieveProcessedGameAsPage): ESPN's header, then the processor
+// a recent final by default (the game page processes it); tests swap in other states and put this back
+const FINAL_COMP = vi.hoisted(() => ({ date: new Date(Date.now() - 3_600_000).toISOString(), status: { type: { completed: true, name: 'STATUS_FINAL' } } }));
 const espn = vi.hoisted(() => ({ comp: null as any }));
 vi.mock('../src/resources/espn', async (orig) => ({
     ...(await orig<typeof import('../src/resources/espn')>()),
@@ -50,14 +52,14 @@ vi.mock('../src/utils/telemetry', async (orig) => ({
     },
 }));
 
-import { SESSION } from './helpers/memKV';
+import { PRO_BUCKET, SESSION } from './helpers/memKV';
 import { onRequest } from '../src/middleware';
 import { FLAGS } from '../src/utils/features';
 import { mintPreviewCookie, PREVIEW_COOKIE } from '../src/utils/preview';
 import { activeEntitlement, activeStoredEntitlement, hasPlus, mintProCookie, PRO_COOKIE } from '../src/utils/pro';
 import { csvCell, toCsv } from '../src/utils/csv';
 import { BOX_CSV_COLUMNS, boxCsv, parseSavedTeams, PLAYS_CSV_COLUMNS, playsCsv, plusPlans, SAVED_TEAMS_MAX, signInLanding } from '../src/utils/plus';
-import { countExport, exportAllowed, PLUS_EXPORTS_PER_DAY, readSavedState, readSavedTeams, writeSavedTeams } from '../src/resources/plus';
+import { claimExport, exportQuotaKey, PLUS_EXPORTS_PER_DAY, readSavedState, readSavedTeams, writeSavedTeams } from '../src/resources/plus';
 import { processorRead } from '../src/routes/game';
 import { retrieveProcessedGame } from '../src/resources/python';
 import { applyFilters, parseFilters, toDecision, totals, type FourthDownRow } from '../src/utils/fourthDownHistory';
@@ -68,7 +70,10 @@ const plusRow = () => ({ tier: 'plus', expires: soon() });
 const proRow = () => ({ tier: 'analyst', expires: soon() });
 
 beforeEach(async () => {
+    espn.comp = FINAL_COMP;
     SESSION.m.clear();
+    PRO_BUCKET.m.clear();
+    PRO_BUCKET.lag = 0;
     await SESSION.put('pro:ent:fan@example.com', JSON.stringify(plusRow()));
     await SESSION.put('pro:ent:coach@example.edu', JSON.stringify(proRow()));
     await SESSION.put('pro:ent:lapsed@example.com', JSON.stringify({ tier: 'plus', expires: new Date(Date.now() - DAY).toISOString() }));
@@ -237,6 +242,43 @@ describe('CSV', () => {
         expect(lines.every((l) => l.split(',')[0] === GAME_ID || l === lines[0])).toBe(true);
     });
 
+    test('the cap holds against a burst: parallel claims never take more slots than are left', async () => {
+        const day = new Date('2026-11-28T12:00:00Z');
+        await PRO_BUCKET.put(await exportQuotaKey('burst@example.com'), JSON.stringify({ day: '2026-11-28', n: PLUS_EXPORTS_PER_DAY - 3 }));
+        PRO_BUCKET.lag = 5;  // every caller reads before any writes: the race a real bucket allows
+        try {
+            const results = await Promise.all(Array.from({ length: 12 }, () => claimExport('burst@example.com', day)));
+            expect(results.filter((r) => r === 'ok').length).toBeLessThanOrEqual(3);
+            expect(results.every((r) => r === 'ok' || r === 'over' || r === 'busy')).toBe(true);
+        } finally { PRO_BUCKET.lag = 0; }
+        expect((await (await PRO_BUCKET.get(await exportQuotaKey('burst@example.com')))!.json()).n).toBeLessThanOrEqual(PLUS_EXPORTS_PER_DAY);
+    });
+
+    test('a counter that cannot be taken is a retryable 429, never a file for free', async () => {
+        const { GET } = await import('../src/pages/plus/export/[league]/[id]/[file].ts');
+        const put = PRO_BUCKET.put.bind(PRO_BUCKET);
+        (PRO_BUCKET as any).put = async () => null;  // every conditional put loses
+        procCalls.length = 0;
+        try {
+            const res: Response = await (GET as any)({ params: { league: 'cfb', id: GAME_ID, file: 'plays.csv' }, locals: { plus: { email: 'fan@example.com', ...plusRow() } } });
+            expect(res.status).toBe(429);
+            expect(res.headers.get('Retry-After')).toBe('5');
+        } finally { (PRO_BUCKET as any).put = put; }
+        expect(procCalls).toEqual([]);
+    });
+
+    test("a postponed or abandoned game is not processed, as on the game page", async () => {
+        const { GET } = await import('../src/pages/plus/export/[league]/[id]/[file].ts');
+        for (const name of ['STATUS_POSTPONED', 'STATUS_ABANDONED']) {
+            espn.comp = { date: new Date(Date.now() - DAY).toISOString(), status: { type: { completed: false, name } } };
+            procCalls.length = 0;
+            try {
+                expect((await (GET as any)({ params: { league: 'cfb', id: GAME_ID, file: 'plays.csv' }, locals: { plus: { email: 'fan@example.com', ...plusRow() } } })).status, name).toBe(404);
+            } finally { espn.comp = FINAL_COMP; }
+            expect(procCalls, name).toEqual([]);
+        }
+    });
+
     test("the export asks the processor the game page's way: its TTLs and the settled-final copy", async () => {
         const { GET } = await import('../src/pages/plus/export/[league]/[id]/[file].ts');
         const plus = { email: 'fan@example.com', ...plusRow() };
@@ -245,7 +287,7 @@ describe('CSV', () => {
         procCalls.length = 0;
         try {
             expect((await (GET as any)({ params: { league: 'cfb', id: GAME_ID, file: 'plays.csv' }, locals: { plus } })).status).toBe(200);
-        } finally { espn.comp = null; }
+        } finally { espn.comp = FINAL_COMP; }
         const read = processorRead(old);
         expect(read).toMatchObject({ notFoundTtl: 600, settled: true });
         expect(procCalls[0]).toEqual([GAME_ID, read.ttl, 'cfb', undefined, true, 600, true]);
@@ -266,24 +308,28 @@ describe('CSV', () => {
             expect((await call(params)).status, JSON.stringify(params)).toBe(404);
         }
         expect((await call({ league: 'cfb', id: GAME_ID, file: 'plays.csv' }, null)).status).toBe(403);
-        // a daily cap per subscriber, counted before the processor runs; another address has its own
+        // a daily cap per subscriber, taken atomically (R2 conditional put) before the processor runs
         const day = new Date('2026-11-28T12:00:00Z');
-        for (let i = 0; i < PLUS_EXPORTS_PER_DAY; i++) { expect(await exportAllowed('heavy@example.com', day)).toBe(true); await countExport('heavy@example.com', day); }
-        expect(await exportAllowed('heavy@example.com', day)).toBe(false);
-        expect(await exportAllowed('heavy@example.com', new Date('2026-11-29T00:00:01Z'))).toBe(true);
-        expect(await exportAllowed('other@example.com', day)).toBe(true);
-        // only a built file is counted: a game that is not there costs nothing
-        const today = `plus:dl:fan@example.com:${new Date().toISOString().slice(0, 10)}`;
-        await SESSION.delete(today);
-        expect((await call({ league: 'cfb', id: GAME_ID, file: 'secret.csv' })).status).toBe(404);
-        expect(await SESSION.get(today)).toBeNull();
-        expect((await call({ league: 'cfb', id: GAME_ID, file: 'plays.csv' })).status).toBe(200);
-        expect(await SESSION.get(today)).toBe('1');
-        // KV refusing the count (one write per key per second) never fails a built file
-        const put = SESSION.put.bind(SESSION);
-        (SESSION as any).put = async (k: string, ...r: any[]) => { if (k.startsWith('plus:dl:')) throw new Error('429 Too Many Requests'); return (put as any)(k, ...r); };
-        try { expect((await call({ league: 'cfb', id: GAME_ID, file: 'box.csv' })).status).toBe(200); } finally { (SESSION as any).put = put; }
-        await SESSION.put(`plus:dl:fan@example.com:${new Date().toISOString().slice(0, 10)}`, String(PLUS_EXPORTS_PER_DAY));
+        for (let i = 0; i < PLUS_EXPORTS_PER_DAY; i++) expect(await claimExport('heavy@example.com', day)).toBe('ok');
+        expect(await claimExport('heavy@example.com', day)).toBe('over');
+        expect(await claimExport('heavy@example.com', new Date('2026-11-29T00:00:01Z'))).toBe('ok');
+        expect(await claimExport('other@example.com', day)).toBe('ok');
+        const quota = async (email: string) => (await (await PRO_BUCKET.get(await exportQuotaKey(email)))?.json())?.n ?? 0;
+        // a game with no plays (a real export path: a scheduled game) never reaches the processor and gives its slot back
+        await PRO_BUCKET.delete(await exportQuotaKey('fan@example.com'));
+        espn.comp = { date: new Date(Date.now() + DAY).toISOString(), status: { type: { completed: false, name: 'STATUS_SCHEDULED' } } };
+        procCalls.length = 0;
+        try {
+            expect((await call({ league: 'cfb', id: GAME_ID, file: 'plays.csv' })).status).toBe(404);
+        } finally { espn.comp = FINAL_COMP; }
+        expect(procCalls).toEqual([]);
+        expect(await quota('fan@example.com')).toBe(0);
+        // a built file keeps its slot
+        espn.comp = { date: new Date(Date.now() - DAY).toISOString(), status: { type: { completed: true, name: 'STATUS_FINAL' } } };
+        try { expect((await call({ league: 'cfb', id: GAME_ID, file: 'plays.csv' })).status).toBe(200); } finally { espn.comp = FINAL_COMP; }
+        expect(await quota('fan@example.com')).toBe(1);
+        // over the cap: 429, nothing processed
+        await PRO_BUCKET.put(await exportQuotaKey('fan@example.com'), JSON.stringify({ day: new Date().toISOString().slice(0, 10), n: PLUS_EXPORTS_PER_DAY }));
         const capped: Response = await call({ league: 'cfb', id: GAME_ID, file: 'plays.csv' });
         expect(capped.status).toBe(429);
         expect(capped.headers.get('Cache-Control')).toBe('no-store');
@@ -424,6 +470,7 @@ describe('pages', () => {
         const html = await container.renderToString(Bar, { props: { league: 'cfb', teams: [{ id: '1', abbr: 'A&M' }] } });
         const open = html.match(/<div id="my-teams"[^>]*>/)![0];
         expect(open).toContain('style="visibility: hidden"');
+        expect(html).not.toContain('<!--');  // no developer comment ships in the scoreboard's HTML
         expect(open).not.toMatch(/class=/);
         expect(open).not.toMatch(/ hidden[ >]/);  // not display:none: showing it would shift the games below
         expect(open).toContain('data-teams="1:A%26M"');

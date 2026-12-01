@@ -26,7 +26,8 @@ export const PUT: APIRoute = async ({ request, locals }) => {
     if (!(request.headers.get('content-type') ?? '').toLowerCase().startsWith('application/json')) {
         return Response.json({ ok: false, error: 'send JSON' }, { status: 415, headers: NO_STORE });
     }
-    // refuse a declared-large body before reading it; the read is capped again below for a chunked one
+    // refuse a declared-large body before reading it; a body without a content-length (chunked) is read whole and
+    // then refused if it is too large, which the Worker's own request-size limit bounds
     if (Number(request.headers.get('content-length') ?? 0) > MAX_BODY) {
         return Response.json({ ok: false, error: 'too large' }, { status: 413, headers: NO_STORE });
     }

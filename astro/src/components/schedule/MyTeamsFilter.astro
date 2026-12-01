@@ -18,8 +18,8 @@ const { league, teams } = Astro.props;
 // (utils/myTeams.ts buildTeamGrid), so the scoreboard's HTML and DOM stay close to today's
 const teamList = teams.map((t) => `${encodeURIComponent(t.id)}:${encodeURIComponent(t.abbr)}`).join(',');
 ---
-<!-- Kept in the layout but invisible until the script runs (visibility, not display), so showing it never shifts the
-     games below it (CLS). It is a plain wrapper: no display utility to fight. -->
+{/* Kept in the layout but invisible until the script runs (visibility, not display), so showing it never shifts the
+    games below it (CLS). It is a plain wrapper: no display utility to fight. */}
 <div id="my-teams" data-league={league} data-logo-league={espnLogoLeague(league)} data-teams={teamList} style="visibility: hidden">
 <div class="d-flex align-items-center flex-wrap gap-1 mb-2">
     <button type="button" class="btn btn-sm btn-outline-secondary active" data-my-teams-view="all" aria-pressed="true">All games</button>

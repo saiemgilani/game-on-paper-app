@@ -2,8 +2,8 @@
 // filters live in the existing SESSION KV under a `pro:` prefix; the reports gop-pro
 // renders live in the private `gop-pro` R2 bucket (binding PRO_BUCKET) and are only
 // ever read here, server side, after the entitlement check (gop-pro docs/contract.md).
-// The site writes only two small object families to the bucket, both outside `pro/`:
-// the download counter and spent-magic-link markers.
+// The site writes only three small object families to the bucket, all outside `pro/`:
+// the download counter, spent-magic-link markers, and Plus's export counter (resources/plus.ts).
 //
 //   pro:ent:<email>      {tier, expires, team?}       written from /admin (tier `plus` = Plus only)
 //   plus:teams:<email>   {cfb: [id...], nfl: [id...]} a Plus viewer's saved teams (resources/plus.ts)
@@ -12,6 +12,7 @@
 //   pro:filters:<email>  {pos?, metric?, min?}        what the portal digest matches
 //   R2 quota/dl/<sha256(email)>.json  {day, n, month, pdf}   claimDownload's counter
 //   R2 auth/tok/<sha256(token)>.json  {n: sha256(nonce), at}  a spent magic link (swept daily)
+//   R2 quota/plus/<sha256(email)>.json  {day, n}             Plus's daily CSV exports (claimExport)
 //
 // Outside a deployed Worker (astro dev, vitest) a missing R2 object falls back to the
 // synthetic fixtures under test/fixtures/pro/, so nothing local depends on the real
