@@ -20,7 +20,7 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { CURRENT_YEAR } from '../src/utils/constants';
-import { boxScorePercentile } from '../src/utils/binionBox';
+import { binionBoxCells, boxScorePercentile, POWER_SUCCESS_MIN_ATTEMPTS } from '../src/utils/binionBox';
 import { locals, parseTable } from './helpers/tables';
 
 // A ladder per season: 99 rows, `pctile` 0.01-0.99. Red-zone success has the
@@ -243,4 +243,32 @@ describe('A7: the previous season ranks the first weeks of a season still being 
         const html = await container.renderToString(Page, { props: { id: GAME_ID, game }, request: new Request(`https://gameonpaper.com/game/${GAME_ID}`), locals: locals('cfb') });
         expect(seasonsAsked()).toEqual(['2025']);
     }, 60_000);
+});
+
+describe("the 'non-garbage-stats' run rows (cfbfastR-cfb-data #178 ladders)", () => {
+    const withRun = ladder(2025).map((r) => ({ ...r, run_stopped: r.pctile, power_success: r.pctile }));
+    const text = (html: string) => [...html.matchAll(/<td[^>]*>(.*?)<\/td>/g)].map((m) => m[1].replace(/<[^>]+>/g, '').trim());
+    const box = (a: Record<string, number>, b: Record<string, number>) => ({ team: [{ pos_team: 1, ...a }, { pos_team: 2, ...b }] });
+
+    test('Def Run Stop Rate ranks the opponent offense on run_stopped, under the defense', () => {
+        // team 1's offense was stopped on 30% of runs: that is team 2's defense, shown first
+        const html = binionBoxCells(box({ rushing_stopped_rate: 0.3 }, { rushing_stopped_rate: 0.5 }), 'rushing_stopped', withRun as any);
+        expect(text(html)).toEqual(['50% 50th %ile', '30% 30th %ile']);
+    });
+
+    test(`Power Success Rate is ranked only off ${POWER_SUCCESS_MIN_ATTEMPTS}+ power attempts`, () => {
+        const html = binionBoxCells(
+            box({ rushing_power_success_rate: 0.5, rushing_power: 2 }, { rushing_power_success_rate: 1, rushing_power: 1 }),
+            'rushing_power_success', withRun as any,
+        );
+        // one attempt: 100% can only mean 1-for-1, so the value prints unranked and unshaded
+        expect(text(html)).toEqual(['50% 50th %ile', '100%']);
+    });
+
+    test('a ladder without the run columns (older, or NFL) leaves both rows unranked, as before', () => {
+        for (const [key, team] of [['rushing_stopped', { rushing_stopped_rate: 0.3 }], ['rushing_power_success', { rushing_power_success_rate: 0.5, rushing_power: 4 }]] as const) {
+            const html = binionBoxCells(box(team, team), key, ladder(2025) as any);
+            expect(html).not.toContain('%ile');
+        }
+    });
 });

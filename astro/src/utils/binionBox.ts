@@ -13,9 +13,17 @@ export const BOX_PERCENTILE_KEYS: Record<string, string> = {
     "yards_per_pass": "yardsdropback",
     "yards_per_play": "yardsplay",
     "rushing_stuff": "play_stuffed",
+    // the 'non-garbage-stats' run rows; ladders without these columns (published
+    // before cfbfastR-cfb-data #178, and NFL's) leave the rows unranked, as before
+    "rushing_stopped": "run_stopped",
+    "rushing_power_success": "power_success",
     "EPA_success_rate_third": "third_down_success",
     "EPA_success_rate_rz": "red_zone_success",
 };
+
+/** A power success rate is ranked only off this many power attempts, the producer's
+ *  POWER_SUCCESS_MIN_ATTEMPTS: with 0-1 the rate can only be 0% or 100%. */
+export const POWER_SUCCESS_MIN_ATTEMPTS = 2;
 
 export interface BoxScorePercentile {
     pctl: number | null
@@ -78,7 +86,8 @@ export function binionBoxCells(box: Record<string, any[]>, item: string, percent
         const [value, rate] = boxValue(team, key);
         const format = (x: number | null) => (rate ? formatPercent(x, 0) : formatNumber(x, 2));
         if (value === null) return `<td class="numeral" style="text-align: center;">—</td>`;
-        const pct = boxScorePercentile(percentiles, key, value);
+        const thin = key == "rushing_power_success" && (numberOrNull(team?.rushing_power) ?? 0) < POWER_SUCCESS_MIN_ATTEMPTS;
+        const pct = boxScorePercentile(thin ? [] : percentiles, key, value);
         if (pct.pctl === null) return `<td class="numeral" style="text-align: center;">${format(value)}</td>`;
         const ramp = generateColorRampValue(pct.pctl, 100);
         return `<td class="numeral${ramp ? ` ${ramp}` : ''}" style="text-align: center;" title="Worst: ${format(pct.min)}\nMedian: ${format(pct.mid)}\nBest: ${format(pct.max)}">${format(value)} <small class="align-self-center" style="opacity: 50%">${getNumberWithOrdinal(pct.pctl)} %ile</small></td>`;
