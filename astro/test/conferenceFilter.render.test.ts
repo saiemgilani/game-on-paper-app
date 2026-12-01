@@ -82,7 +82,7 @@ describe('player leaderboard, filter on', () => {
         const html = await players(2024, '?conference=pac-12');
         expect(passers(html)).toEqual(['Gevani McCoy', 'John Mateer']);
         expect(reads).toEqual([{ conference: 'Pac-12' }]);
-        expect(html).toMatch(/<option value="pac-12" selected[^>]*>Pac-12<\/option>/);
+        expect(html).toMatch(/<option value="conference:pac-12" selected[^>]*>Pac-12<\/option>/);
         // visible, not hover-only: a phone has no tooltip, and the column keeps the all-FBS rank (gaps when filtered)
         expect(html).toContain('<abbr title="Rank among all FBS teams, kept when the board is filtered">FBS Rk</abbr>');
     }, 60_000);
@@ -102,8 +102,23 @@ describe('player leaderboard, filter on', () => {
     test('an unknown conference is ignored: the national board, with the selects at All', async () => {
         const html = await players(2024, '?conference=big-east');
         expect(passers(html)).toHaveLength(8);
-        expect(html).toMatch(/<option value="" selected[^>]*>All Conferences<\/option>/);
+        expect(html).toMatch(/<option value="" selected[^>]*>All FBS<\/option>/);
         expect(html).not.toContain('FBS rank');
+    }, 60_000);
+    // design review 2026-12-01 §16: the Conference and Power / Group selects could contradict each other
+    test('one filter select: All FBS, the Power / Group pair, then each conference, one option selected', async () => {
+        for (const [query, picked] of [['?tier=p4', 'tier:p4'], ['?conference=sec&tier=g6', 'conference:sec'], ['', '']]) {
+            const html = await players(2024, query);
+            const selects = [...html.matchAll(/<select[^>]*aria-label="([^"]+)"[^>]*>([\s\S]*?)<\/select>/g)].filter((m) => !['Season', 'Category', 'Metric'].includes(m[1]));
+            expect(selects.map((m) => m[1])).toEqual(['Conference or Power / Group']);
+            const body = selects[0][2];
+            expect([...body.matchAll(/<option value="([^"]*)"/g)].map((m) => m[1]).slice(0, 3)).toEqual(['', 'tier:p4', 'tier:g6']);
+            expect([...body.matchAll(/<optgroup label="([^"]+)"/g)].map((m) => m[1])).toEqual(['Power / Group', 'Conference']);
+            expect(body).toMatch(/<option value="tier:p4"[^>]*>Power 4<\/option>/);
+            expect(body).toMatch(/<option value="tier:g6"[^>]*>Group of 6<\/option>/);
+            expect(body).toContain('<option value="conference:sec"');
+            expect([...body.matchAll(/<option value="([^"]*)" selected/g)].map((m) => m[1])).toEqual([picked]);
+        }
     }, 60_000);
 });
 
@@ -126,21 +141,38 @@ describe('team leaderboard, filter on', () => {
         const pac = row(await teams(2024, '?conference=pac-12'));
         expect(pac.replace(/\s+/g, ' ')).toBe(all.replace(/\s+/g, ' '));
     }, 60_000);
+    // design review 2026-12-01 §5 / §16: on a phone the sorted metric was columns away from Team
+    test('phones: the sorted metric (Net Adj EPA/Play) is the cell right after Team, twin of the desktop column', async () => {
+        const html = await teams(2024);
+        const row = html.split('<tr').find((r) => r.includes('/year/2024/team/265"'))!;
+        const cells = [...row.matchAll(/<td class="([^"]*)" colspan="1">([\s\S]*?)<\/td>/g)].map((m) => ({ cls: m[1].trim(), text: m[2].replace(/<[^>]+>/g, '').trim() }));
+        expect(cells[1].text).toContain('Washington State');
+        expect(cells[2].cls).toMatch(/\bd-md-none\b/);
+        const twin = cells.filter((c) => /\bd-none d-md-table-cell\b/.test(c.cls));
+        expect(twin).toHaveLength(1);
+        expect(twin[0].text).toBe(cells[2].text);
+        expect(twin[0].cls.replace('d-none d-md-table-cell', '').trim()).toBe(cells[2].cls.replace('d-md-none', '').trim());
+        const head = html.slice(html.indexOf('<thead>'), html.indexOf('</thead>'));
+        expect(head).toMatch(/>Team<\/th>\s*<th class="text-center d-md-none"/);
+        // the board's intro folds behind a disclosure on phones
+        expect(html).toContain('<details class="leaderboard-intro" open data-phone-fold>');
+    }, 60_000);
 });
 
+const FILTER_SELECT = 'aria-label="Conference or Power / Group"';
 describe('filter off', () => {
     test('without the flag, ?tier= is never read and no select renders', async () => {
         const html = await players(2024, '?tier=g6', { league: 'cfb' });
         expect(passers(html)).toHaveLength(8);
-        expect(html).not.toContain('All Conferences');
+        expect(html).not.toContain(FILTER_SELECT);
         expect(reads).toEqual([undefined]);
         const t = await teams(2024, '?conference=pac-12', { league: 'cfb' });
         expect(teamIds(t, 2024).length).toBeGreaterThan(100);
-        expect(t).not.toContain('All Conferences');
+        expect(t).not.toContain(FILTER_SELECT);
     }, 60_000);
     test('the NFL boards never get it, flag or not', async () => {
         const html = await players(2024, '?tier=g6', { league: 'nfl', preview: true });
-        expect(html).not.toContain('All Conferences');
+        expect(html).not.toContain(FILTER_SELECT);
         expect(reads.every((r) => r === undefined)).toBe(true);
     }, 60_000);
 });
