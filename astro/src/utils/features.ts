@@ -604,6 +604,13 @@ export const FLAGS: Record<string, FeatureState> = {
     // ahead of the next-best option (utils/fourthDown.ts NEAR_TIE_WP_POINTS), and counts them in a muted "Within 1%"
     // column, with a caption sentence saying so. Off: the panel counts every decision, as today.
     'decision-near-ties': 'preview',
+    // The model prediction tracker: /predictions and /nfl/predictions, the pregame page's projection (Net Adj EPA/play
+    // margin and win probability, GameEssentials) for every scheduled game, recorded before kickoff by a 30-minute cron
+    // snapshot (resources/predictions.ts, worker.ts) and scored once final: accuracy, Brier score, margin error and a
+    // calibration chart by season and week. The snapshot runs while this is 'preview' too, so the page has data when it
+    // is promoted; it writes only KV keys under pred:v1:. Nothing is backfilled, so tracking starts from the deploy.
+    // Off: the snapshot does not run and both pages are the site's 404.
+    'prediction-tracker': 'preview',
     // The team's "Send feedback" button (components/FeedbackButton.astro, in the Footer every page shell renders) and
     // its endpoint, POST /admin/api/feedback, which posts each report to the #gop-inbox Discord forum
     // (utils/feedback.ts). Admin-only on top of the flag: the button renders only for a request the middleware

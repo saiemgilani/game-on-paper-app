@@ -1,0 +1,216 @@
+/**
+ * The model prediction tracker ('prediction-tracker', preview). The site's pregame projection (the pregame page's
+ * GameEssentials number: Net Adj EPA/play margin and its win probability) is recorded BEFORE kickoff by a cron
+ * snapshot and scored once the game is final. Nothing is ever recorded for a game that has started: no backfill from
+ * after-the-fact data. In-memory KV with metadata; the scoreboard and team summaries are stubbed; no network.
+ */
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { loadRenderers } from 'astro:container';
+import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
+
+vi.mock('astro:env/server', () => ({
+    getSecret: (k: string) => ({ ADMIN_PASS: 'test-secret' } as Record<string, string>)[k],
+}));
+vi.mock('astro:middleware', () => ({ defineMiddleware: (fn: unknown) => fn }));
+vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV')).memEnv }));
+const board = vi.hoisted(() => ({ events: [] as any[], summaries: new Map<number, any[]>(), summaryCalls: 0 }));
+vi.mock('../src/resources/espn', async (orig) => ({
+    ...(await orig<typeof import('../src/resources/espn')>()),
+    getCurrentScoreboard: async () => board.events,
+}));
+vi.mock('../src/resources/sdv', async (orig) => ({
+    ...(await orig<typeof import('../src/resources/sdv')>()),
+    retrieveTeamSummaries: async ({ season }: { season: number }) => { board.summaryCalls++; return board.summaries.get(season) ?? []; },
+}));
+
+import { SESSION } from './helpers/memKV';
+import { onRequest } from '../src/middleware';
+import { FLAGS } from '../src/utils/features';
+import { mintPreviewCookie, PREVIEW_COOKIE } from '../src/utils/preview';
+import { calculatePredictedPointMargin, calculatePredictedWinProb } from '../src/resources/sdv';
+import {
+    buildPrediction, isLeakFree, predictionKey, scorePredictions, shouldSnapshot, summaryYearFor, type PredictionRecord,
+} from '../src/utils/predictions';
+import { listPredictions, runPredictionSnapshot } from '../src/resources/predictions';
+
+const HOUR = 3_600_000;
+const NOW = Date.parse('2026-11-28T15:00:00Z');
+
+/** A scoreboard event as ESPN's cdn scoreboard ships it (the fields the snapshot reads). */
+function event(id: string, opts: { home: string; away: string; date: string; state: 'pre' | 'in' | 'post'; hs?: number; as?: number; neutral?: boolean; week?: number }) {
+    const status = { type: { state: opts.state, completed: opts.state === 'post', name: opts.state === 'pre' ? 'STATUS_SCHEDULED' : opts.state === 'in' ? 'STATUS_IN_PROGRESS' : 'STATUS_FINAL', detail: '' } };
+    return {
+        id, date: opts.date, season: { year: 2026, type: 2, slug: 'regular-season' }, week: { number: opts.week ?? 14 }, status,
+        competitions: [{
+            id, date: opts.date, neutralSite: opts.neutral ?? false, status,
+            competitors: [
+                { id: opts.home, homeAway: 'home', score: String(opts.hs ?? 0), team: { id: opts.home, abbreviation: `H${opts.home}`, location: `Home ${opts.home}` } },
+                { id: opts.away, homeAway: 'away', score: String(opts.as ?? 0), team: { id: opts.away, abbreviation: `A${opts.away}`, location: `Away ${opts.away}` } },
+            ],
+        }],
+    };
+}
+
+const rec = (o: Partial<PredictionRecord> & { pHome: number; hs?: number; as?: number }): PredictionRecord => ({
+    v: 1, league: 'cfb', season: 2026, seasonType: 2, week: 10, gameId: String(Math.random()).slice(2, 10),
+    kickoff: '2026-11-01T18:00:00Z', home: { id: '1', abbr: 'H' }, away: { id: '2', abbr: 'A' }, neutral: false,
+    margin: 0, basis: 2026, at: Date.parse('2026-11-01T12:00:00Z'),
+    ...(o.hs !== undefined ? { final: { home: o.hs, away: o.as ?? 0, at: Date.parse('2026-11-01T22:00:00Z') } } : {}),
+    ...o,
+});
+
+beforeEach(() => {
+    SESSION.m.clear();
+    board.events = [];
+    board.summaries = new Map([[2026, [{ team_id: 10, net_adj_epa: 0.20 }, { team_id: 20, net_adj_epa: 0.05 }, { team_id: 30, net_adj_epa: -0.1 }, { team_id: 40, net_adj_epa: 0.0 }]]]);
+    board.summaryCalls = 0;
+});
+afterEach(() => { FLAGS['prediction-tracker'] = 'preview'; });
+
+describe('the snapshot (pure)', () => {
+    test('a scheduled game gets the pregame page projection: home margin, its win probability, the summary season', () => {
+        const e = event('101', { home: '10', away: '20', date: '2026-11-28T20:00:00Z', state: 'pre' });
+        const r = buildPrediction(e as any, 'cfb', new Map([['10', 0.20], ['20', 0.05]]), NOW)!;
+        const margin = calculatePredictedPointMargin(0.05, 0.20, false, 'cfb')!;
+        expect(r.margin).toBeCloseTo(margin, 9);
+        expect(r.pHome).toBeCloseTo(calculatePredictedWinProb(margin, 'cfb')!, 9);
+        expect(r).toMatchObject({ gameId: '101', league: 'cfb', season: 2026, week: 14, neutral: false, basis: summaryYearFor(2026), at: NOW });
+        expect(r.home).toEqual({ id: '10', abbr: 'H10' });
+        // neutral site: no home edge
+        const n = buildPrediction(event('102', { home: '10', away: '20', date: '2026-11-28T20:00:00Z', state: 'pre', neutral: true }) as any, 'cfb', new Map([['10', 0.20], ['20', 0.05]]), NOW)!;
+        expect(n.margin).toBeCloseTo(calculatePredictedPointMargin(0.05, 0.20, true, 'cfb')!, 9);
+    });
+
+    test('nothing for a game that has started or is final, or whose kickoff has passed, or with a team the page has no number for', () => {
+        const nums = new Map([['10', 0.2], ['20', 0.05]]);
+        expect(buildPrediction(event('1', { home: '10', away: '20', date: '2026-11-28T14:00:00Z', state: 'in' }) as any, 'cfb', nums, NOW)).toBeNull();
+        expect(buildPrediction(event('2', { home: '10', away: '20', date: '2026-11-28T14:00:00Z', state: 'post' }) as any, 'cfb', nums, NOW)).toBeNull();
+        expect(buildPrediction(event('3', { home: '10', away: '20', date: '2026-11-28T14:59:00Z', state: 'pre' }) as any, 'cfb', nums, NOW)).toBeNull();
+        expect(buildPrediction(event('4', { home: '10', away: '99', date: '2026-11-28T20:00:00Z', state: 'pre' }) as any, 'cfb', nums, NOW)).toBeNull();
+    });
+
+    test('keys sort by league and season, and the cron runs every 30 minutes only while the flag is not off', () => {
+        expect(predictionKey('cfb', 2026, '101')).toBe('pred:v1:cfb:2026:101');
+        expect([0, 30, 60].map((m) => shouldSnapshot(m, 'preview'))).toEqual([true, true, true]);
+        expect([1, 15, 29].map((m) => shouldSnapshot(m, 'preview'))).toEqual([false, false, false]);
+        expect(shouldSnapshot(0, 'on')).toBe(true);
+        expect(shouldSnapshot(0, 'off')).toBe(false);
+    });
+});
+
+describe('the snapshot job', () => {
+    test('records scheduled games, never started or final ones, and settles a recorded game once it is final', async () => {
+        board.events = [
+            event('201', { home: '10', away: '20', date: '2026-11-28T20:00:00Z', state: 'pre' }),
+            event('202', { home: '30', away: '40', date: '2026-11-28T14:00:00Z', state: 'in' }),
+            event('203', { home: '10', away: '30', date: '2026-11-27T20:00:00Z', state: 'post', hs: 31, as: 10 }),
+        ];
+        expect(await runPredictionSnapshot('cfb', NOW)).toEqual({ recorded: 1, settled: 0 });
+        expect([...SESSION.m.keys()]).toEqual(['pred:v1:cfb:2026:201']);  // no backfill for 202 or 203
+
+        // the same run again: nothing changed, nothing written
+        const before = SESSION.m.get('pred:v1:cfb:2026:201');
+        expect(await runPredictionSnapshot('cfb', NOW + 30 * 60_000)).toEqual({ recorded: 0, settled: 0 });
+        expect(SESSION.m.get('pred:v1:cfb:2026:201')).toBe(before);
+
+        // after the game: final scores are attached; the projection is untouched
+        board.events = [event('201', { home: '10', away: '20', date: '2026-11-28T20:00:00Z', state: 'post', hs: 24, as: 27 })];
+        expect(await runPredictionSnapshot('cfb', NOW + 9 * HOUR)).toEqual({ recorded: 0, settled: 1 });
+        const [r] = await listPredictions('cfb', 2026);
+        expect(r.final).toMatchObject({ home: 24, away: 27 });
+        expect(r.at).toBe(NOW);
+        expect(isLeakFree(r)).toBe(true);
+        expect(await runPredictionSnapshot('cfb', NOW + 10 * HOUR)).toEqual({ recorded: 0, settled: 0 });
+    });
+
+    test('a new projection before kickoff replaces the old one; no summaries read when nothing is scheduled', async () => {
+        board.events = [event('301', { home: '10', away: '20', date: '2026-11-28T20:00:00Z', state: 'pre' })];
+        await runPredictionSnapshot('cfb', NOW);
+        board.summaries.set(2026, [{ team_id: 10, net_adj_epa: 0.30 }, { team_id: 20, net_adj_epa: 0.05 }]);
+        expect(await runPredictionSnapshot('cfb', NOW + HOUR)).toEqual({ recorded: 1, settled: 0 });
+        expect((await listPredictions('cfb', 2026))[0].at).toBe(NOW + HOUR);
+        board.events = [event('302', { home: '10', away: '20', date: '2026-11-27T20:00:00Z', state: 'post', hs: 1, as: 0 })];
+        board.summaryCalls = 0;
+        await runPredictionSnapshot('cfb', NOW);
+        expect(board.summaryCalls).toBe(0);
+    });
+});
+
+describe('scoring', () => {
+    test('accuracy, Brier, margin error and calibration over final, leak-free records only', () => {
+        const rows = [
+            rec({ pHome: 0.8, margin: 10, hs: 30, as: 20 }),   // favourite (home) won
+            rec({ pHome: 0.3, margin: -6, hs: 24, as: 17 }),   // favourite (away) lost
+            rec({ pHome: 0.55, margin: 1, hs: 20, as: 20 }),   // a tie: in Brier at 0.5, out of accuracy
+            rec({ pHome: 0.9, margin: 20 }),                   // not final yet
+            rec({ pHome: 0.9, margin: 20, hs: 0, as: 50, at: Date.parse('2026-11-01T18:00:00Z') }),  // snapped at kickoff: excluded
+        ];
+        const s = scorePredictions(rows);
+        expect(s.scored).toBe(3);
+        expect(s.pending).toBe(1);
+        expect(s.excluded).toBe(1);
+        expect(s.decided).toBe(2);
+        expect(s.correct).toBe(1);
+        expect(s.brier).toBeCloseTo(((0.8 - 1) ** 2 + (0.3 - 1) ** 2 + (0.55 - 0.5) ** 2) / 3, 9);
+        expect(s.marginMae).toBeCloseTo((0 + 13 + 1) / 3, 9);
+        const bins = Object.fromEntries(s.calibration.map((b) => [b.label, b]));
+        expect(bins['70-80%']).toMatchObject({ n: 1, observed: 0 });  // the away favourite at 0.3 (70%) lost
+        expect(bins['80-90%']).toMatchObject({ n: 1, observed: 1 });  // a bin's lower edge is in it: 0.8 is 80-90%
+        expect(bins['50-60%']).toMatchObject({ n: 0 });  // the tie has no favourite outcome
+        expect(s.byWeek).toEqual([expect.objectContaining({ week: 10, seasonType: 2, scored: 3, correct: 1 })]);
+    });
+
+    test('an empty season scores nothing and divides by nothing', () => {
+        const s = scorePredictions([]);
+        expect(s).toMatchObject({ scored: 0, correct: 0, brier: null, marginMae: null, accuracy: null });
+    });
+});
+
+describe('the page', () => {
+    async function run(path: string, preview = false) {
+        const cookies = preview ? `${PREVIEW_COOKIE}=${await mintPreviewCookie('test-secret')}` : '';
+        const ctx: any = {
+            request: new Request(`https://gameonpaper.com${path}`, { headers: cookies ? { cookie: cookies } : {} }),
+            locals: {}, cache: { set: () => {} },
+            redirect: (l: string, status = 302) => new Response(null, { status, headers: { Location: l } }),
+        };
+        let rewrittenTo: string | undefined = 'never-called';
+        await (onRequest as any)(ctx, async (to?: string) => { rewrittenTo = to; return new Response('ok'); });
+        return rewrittenTo;
+    }
+    const render = async (file: string, url: string, locals: Record<string, unknown> = { preview: true, league: 'cfb' }) => {
+        const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
+        const { default: Page } = await import(/* @vite-ignore */ file);
+        return container.renderToString(Page, { request: new Request(`https://gameonpaper.com${url}`), locals: locals as any });
+    };
+
+    test("flag off: /predictions and /nfl/predictions are the site's 404", async () => {
+        expect(await run('/predictions')).toBe('/404');
+        expect(await run('/nfl/predictions', true)).toBeUndefined();
+        expect(await run('/predictions', true)).toBeUndefined();
+        FLAGS['prediction-tracker'] = 'off';
+        expect(await run('/predictions', true)).toBe('/404');
+    });
+
+    test('scored games: the totals, the calibration table and chart, the games; no betting language anywhere', async () => {
+        board.events = [event('401', { home: '10', away: '20', date: '2026-11-28T20:00:00Z', state: 'pre' })];
+        await runPredictionSnapshot('cfb', NOW);
+        board.events = [event('401', { home: '10', away: '20', date: '2026-11-28T20:00:00Z', state: 'post', hs: 35, as: 14 })];
+        await runPredictionSnapshot('cfb', NOW + 9 * HOUR);
+        const html = await render('../src/pages/predictions.astro', '/predictions?season=2026');
+        expect(html).toContain('id="prediction-summary"');
+        expect(html).toContain('id="prediction-calibration"');
+        expect(html).toContain('<svg');
+        expect(html).toContain('href="/game/401"');
+        expect(html).toMatch(/Brier/);
+        expect(html).toContain('recorded before kickoff');
+        const text = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<[^>]+>/g, ' ');
+        expect(text).not.toMatch(/\b(bet|bets|betting|odds|spread|cover|covers|wager|sportsbook|lock|ATS|moneyline|parlay|pick'?em|picks?)\b/i);
+    }, 60_000);
+
+    test('no records: says tracking starts from the first scheduled game after the page went live', async () => {
+        const html = await render('../src/pages/predictions.astro', '/predictions?season=2026');
+        expect(html).toContain('No games scored yet');
+    }, 60_000);
+});
