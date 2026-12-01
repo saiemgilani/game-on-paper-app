@@ -121,9 +121,9 @@ describe('scoreboard full names: CFB only, no mid-word breaks (#533)', () => {
     test('CFB, flag on: no class that breaks a word anywhere; the name truncates with an ellipsis instead', async () => {
         const html = await fixtureGrid('cfb/scoreboard-2026-w13.json', { preview: true });
         expect(html).not.toContain('text-break');
-        expect([...html.matchAll(/<span class="align-self-center h4 mb-0 d-flex align-items-end team-row-shrink"><span class="team-row-name(?: team-row-name-long)?">/g)]).toHaveLength(6);
-        // a word past nine letters steps the size down (International); a short one (Oregon) does not
-        expect(html).toMatch(/<span class="team-row-name team-row-name-long"><span class="d-none d-md-inline" title="Florida International">/);
+        expect([...html.matchAll(/<span class="align-self-center h4 mb-0 d-flex align-items-end team-row-shrink"><span class="team-row-name(?: team-row-name-long(?: team-row-name-x{1,2}long)?)?">/g)]).toHaveLength(6);
+        // the longest word sets the step: International (13) is the smallest; a short one (Oregon) stays full size
+        expect(html).toMatch(/<span class="team-row-name team-row-name-long team-row-name-xxlong"><span class="d-none d-md-inline" title="Florida International">/);
         expect(html).toMatch(/<span class="team-row-name"><span class="d-none d-md-inline" title="Oregon">/);
         expect([...html.matchAll(/class="d-flex me-auto team-row-shrink"/g)]).toHaveLength(6);
         expect([...html.matchAll(/class="d-flex flex-column me-3 align-self-center team-row-shrink"/g)]).toHaveLength(6);
@@ -136,6 +136,8 @@ describe('scoreboard full names: CFB only, no mid-word breaks (#533)', () => {
         expect(rule('.team-row-name')).toMatch(/word-break:\s*normal/);
         expect(rule('.team-row-shrink')).toMatch(/min-width:\s*0/);
         expect(rule('.team-row-name-long')).toMatch(/font-size:\s*0\.8em/);
+        expect(css).toMatch(/\.team-row-name-long\.team-row-name-xlong\s*\{\s*font-size:\s*0\.68em/);
+        expect(css).toMatch(/\.team-row-name-long\.team-row-name-xxlong\s*\{\s*font-size:\s*0\.6em/);
     });
 
     test('CFB, flag on: the possession dot sits outside the clipped name, so an ellipsis never hides it', async () => {
@@ -146,7 +148,7 @@ describe('scoreboard full names: CFB only, no mid-word breaks (#533)', () => {
             props: { espnComp: wash, espnStatus, hasBall: true, isRedZone, winner: false, completed: false, spacer: '', fullName },
             locals: {} as any,
         });
-        expect(await row(true, false)).toContain('<span class="align-self-center h4 mb-0 d-flex align-items-end team-row-shrink"><span class="team-row-name team-row-name-long"><span class="d-none d-md-inline" title="Washington"><span>Washington</span></span><span class="d-md-none"><span>WASH</span></span></span><span class="ms-1 text-primary">&#8226;</span></span>');
+        expect(await row(true, false)).toContain('<span class="align-self-center h4 mb-0 d-flex align-items-end team-row-shrink"><span class="team-row-name team-row-name-long team-row-name-xlong"><span class="d-none d-md-inline" title="Washington"><span>Washington</span></span><span class="d-md-none"><span>WASH</span></span></span><span class="ms-1 text-primary">&#8226;</span></span>');
         expect(await row(true, true)).toContain('</span></span><span class="ms-1 text-danger">&#8226;</span></span>');
         // flag off: the row as it was before #140
         expect(await row(false, false)).toContain('<span class="align-self-center h4 mb-0"><span>WASH</span> <span class="ms-1 text-primary">&#8226;</span></span>');
