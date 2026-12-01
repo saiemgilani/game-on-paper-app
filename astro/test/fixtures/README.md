@@ -2103,3 +2103,18 @@ dispersion columns (`dispersion_games`, `EPAplay_sd`, `EPAplay_p10`, `EPAplay_p9
 ('leaderboard-consistency'), whose flag-off byte-identity snapshots (`test/__consistency_byte_identity__/`) were
 written from these rows by main's code at 2ab8b4622, before the flag existed. **To regenerate:** read each parquet,
 keep `TEPA_rank` not null, sort by it, take 12; the test names Mensah, Gutierrez, Smith and Sellers, so keep them.
+
+## `class-filter-boards.json.gz`
+Real rows for the class filter's tests (ACC-2026-0118), from the Data API on 2026-12-01, nothing edited.
+`mbbRosters2027` / `mbbRosters2026`: every `mbb/rosters` row of West Virginia (277) and Missouri (142) in that season
+(`select=athlete_id,full_name,team_id,experience_years,experience_display_value`; `athlete_id` and `experience_years`
+are text, as served). `mbbPoe2027`: their `mbb/shot_quality_season?level=player&attempts__gte=40` rows (full rows;
+`person_id` is a number), Miles Sadler and Jason Crowe Jr. among them. `mbbImpact2026`: their `mbb/ncaa_rapm`
+`estimand=league&off_poss__gte=100` rows (stats.ncaa.org `player_id`). `mbbCrosswalk2026`: the 2026
+`mbb/ncaa_player_crosswalk` rows whose `espn_athlete_id` is on those two rosters. `cfbRosters2026`: every `cfb/rosters`
+row of Alabama (333), Oregon (2483), Ohio State (194) and Vanderbilt (238) in 2026
+(`select=athlete_id,first_name,last_name,team_id,experience_years,experience_abbreviation,experience_display_value`;
+`experience_years` a double). `cfbPassing2026`: those teams' full `cfb/passing` 2026 rows (freshmen Luke Fahey and Jared
+Curtis among them). **Used by:** `test/classFilter.test.ts` and `test/classFilter.byteIdentity.test.ts`, whose flag-off
+snapshots (`test/__class_filter_byte_identity__/`) were written from these rows by main's code at 18da7e15e, before the
+flag existed. **To regenerate:** the reads above with `limit=50000`, gzipped JSON keyed as named here.

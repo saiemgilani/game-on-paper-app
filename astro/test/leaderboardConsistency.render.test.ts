@@ -47,7 +47,7 @@ async function render(category: string, metric: string, locals: Record<string, u
     });
 }
 
-const OFF = { 'leaderboard-consistency': false };
+const OFF = { 'leaderboard-consistency': false, 'leaderboard-class-filter': false };
 const ON = { 'leaderboard-consistency': true };
 
 describe('flag off: the boards are byte for byte main\'s', () => {

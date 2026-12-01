@@ -6,7 +6,9 @@
  * components/routes/BasketballLeaderboardsRoute.astro.
  */
 import type { AstroGlobal } from 'astro';
-import { BOARD_CAP, retrieveBoard, type BoardRow } from '../../resources/leaderboards';
+import { BOARD_CAP, CLASS_CAP, retrieveBoard, type BoardRow } from '../../resources/leaderboards';
+import { retrieveClassIds } from '../../resources/playerClass';
+import { inClass, parseClass, type PlayerClass } from '../../utils/classFilter';
 import { boardsFor, boardSpec, hasPercentiles, isQualified, parseControls, sortRows, type Board, type BoardSpec, type Controls } from '../../utils/leaderboards';
 import { isFeatureEnabled } from '../../utils/features';
 import type { BasketballLeague } from '../../utils/league';
@@ -22,7 +24,7 @@ export interface LeaderboardsParams {
     spec: BoardSpec;
     /** the rows shown, in order; null when the read failed */
     rows: BoardRow[] | null;
-    /** rows read, before the qualified filter */
+    /** rows read, before the class and qualified filters */
     read: number;
     /** the read hit BOARD_CAP: the caption says the board is the most-used rows */
     capped: boolean;
@@ -32,7 +34,16 @@ export interface LeaderboardsParams {
     boards: Board[];
     /** Season vs Current: the current_impact rows' date (null: none this season); undefined on the other views */
     asOf?: string | null;
+    /** ACC-2026-0118 ('leaderboard-class-filter', college player boards): the class select is offered; absent when off */
+    classOffered?: true;
+    /** the class the board is filtered to */
+    playerClass?: PlayerClass;
+    /** the rows a class board read (CLASS_CAP); absent on every other board, whose read is BOARD_CAP */
+    cap?: number;
 }
+
+/** The college player boards a class filter applies to, and the column holding the id its roster read returns. */
+export const CLASS_ID_COL: Partial<Record<string, string>> = { impact: 'player_id', value: 'player_id', poe: 'person_id' };
 
 export async function prepareLeaderboards(Astro: AstroGlobal, league: BasketballLeague): Promise<LeaderboardsParams> {
     Astro.locals.league = league;
@@ -41,11 +52,23 @@ export async function prepareLeaderboards(Astro: AstroGlobal, league: Basketball
     // the board, group and unit settle the read; the view needs the rows, so it is resolved again after
     const war = isFeatureEnabled('bball-war-boards', Astro.locals);
     const asked = parseControls(sp, league, () => true, war);
+    // ACC-2026-0118: college only; the Impact board is keyed by stats.ncaa.org ids, the WAR and POE boards by ESPN's
+    const classOffered = (league === 'mbb' || league === 'wbb') && CLASS_ID_COL[asked.board] !== undefined && isFeatureEnabled('leaderboard-class-filter', Astro.locals);
+    const playerClass = classOffered ? parseClass(sp) : undefined;
+    const cap = playerClass ? CLASS_CAP : BOARD_CAP;
     let rows: BoardRow[] | null = null;
     let names = new Map<string, string>();
     let asOf: string | null | undefined;
+    // the rows the board read, before a class filter: its "no rows yet" line and the cap
+    let readN = 0;
     try {
-        ({ rows, names, asOf } = await retrieveBoard(league, season, asked.board, asked.group, asked.unit, asked.impact));
+        const [read, ids] = await Promise.all([
+            retrieveBoard(league, season, asked.board, asked.group, asked.unit, asked.impact, cap),
+            playerClass ? retrieveClassIds(league, season, playerClass, asked.board === 'impact') : undefined,
+        ]);
+        ({ rows, names, asOf } = read);
+        readN = rows.length;
+        if (ids) rows = rows.filter(inClass(ids, CLASS_ID_COL[asked.board]!));
     } catch (e: any) {
         console.error(`ERROR while loading the ${league} ${asked.board} board for ${season}: ${e}, ${e?.stack}`);
     }
@@ -60,11 +83,13 @@ export async function prepareLeaderboards(Astro: AstroGlobal, league: Basketball
     return {
         league, season, seasons, current, controls, spec,
         rows: rows ? sortRows(kept, sortCol, controls.basis, controls.view) : null,
-        read: all.length,
-        capped: controls.board !== 'teams' && all.length >= BOARD_CAP,
+        read: readN,
+        capped: controls.board !== 'teams' && readN >= cap,
         pctAvailable: hasPercentiles(all, spec, controls.basis),
         names,
         boards: boardsFor(war),
         ...(asOf !== undefined ? { asOf } : {}),
+        ...(classOffered ? { classOffered: true as const } : {}),
+        ...(playerClass ? { playerClass, cap } : {}),
     };
 }

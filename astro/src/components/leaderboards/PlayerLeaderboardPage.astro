@@ -1,7 +1,9 @@
 ---
 import FreshnessStamp from "../FreshnessStamp.astro";
 import { retrievePlayerSummaries, retrieveSeasonConferences, sdvIngestStamp, sdvPin, type SDVPlayerSummary, type SummaryType } from "../../resources/sdv";
-import { filterQueries, isFiltered, keepRow, mergeBoard, parseBoardFilter, tierLabel, type BoardFilter } from "../../utils/conferenceFilter";
+import { filterQueries, filterSearch, isFiltered, keepRow, mergeBoard, parseBoardFilter, tierLabel, type BoardFilter } from "../../utils/conferenceFilter";
+import { CLASSES, CLASS_LABEL, CLASS_NOUN, classNote, inClass, parseClass } from "../../utils/classFilter";
+import { retrieveClassIds } from "../../resources/playerClass";
 import { freshnessStamp } from "../../utils/freshness";
 import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
 import { LEAGUES, leaguePath } from "../../utils/league";
@@ -48,19 +50,39 @@ const { sortBy, ranked, filters: qualifiers } = playerBoardSort(category, metric
 const filterOn = league === 'cfb' && isFeatureEnabled('leaderboard-conference-filter', Astro.locals);
 const conferences = filterOn ? await retrieveSeasonConferences(season, league) : [];
 const filter: BoardFilter = filterOn ? parseBoardFilter(Astro.url.searchParams, conferences) : {};
+// ACC-2026-0118 ('leaderboard-class-filter'): ?class=fr|so|jr|sr, college season boards only. A class board reads the
+// whole qualified pool (CLASS_READ) of the filter's reads and keeps that class's ESPN athlete ids, so its top 150 is the
+// class's, not the national top 150 cut down.
+const classOn = league === 'cfb' && week === undefined && isFeatureEnabled('leaderboard-class-filter', Astro.locals);
+const playerClass = classOn ? parseClass(Astro.url.searchParams) : undefined;
+const CLASS_READ = 5000;
 let rows: SDVPlayerSummary[] | undefined;
 let weekRows: WeekRow[] = [];
 if (week !== undefined) {
     // a failed read renders the board's "No qualifying players" line, never an error page
     const read = await retrieveWeek(season, week, [weekCategory]).catch(() => ({} as Partial<Record<WeeklyCategory, WeekRow[]>>));
     weekRows = weekBoard(read[weekCategory] ?? [], weekCategory, metric, filter, season);
+} else if (playerClass) {
+    // a failed roster read is an empty class, as a failed summary read is an empty board on this page
+    const [ids, ...reads] = await Promise.all([
+        retrieveClassIds(league, season, playerClass).catch(() => new Set<string>()),
+        ...(isFiltered(filter) ? filterQueries(filter, season) : [{}]).map((q) => retrievePlayerSummaries(season, category as SummaryType, null, sortBy, ranked, CLASS_READ, season, league, pin, { ...q, ...qualifiers })),
+    ]);
+    const keep = keepRow(filter, season);
+    const isClass = inClass(ids, "player_id");
+    rows = mergeBoard(reads, (p) => keep(p) && isClass(p as unknown as Record<string, unknown>), sortBy, ranked, 150, (p) => `${p.player_id}-${p.team_id}`);
 } else if (isFiltered(filter)) {
     const reads = await Promise.all(filterQueries(filter, season).map((q) => retrievePlayerSummaries(season, category as SummaryType, null, sortBy, ranked, 150, season, league, pin, { ...q, ...qualifiers })));
     rows = mergeBoard(reads, keepRow(filter, season), sortBy, ranked, 150, (p) => `${p.player_id}-${p.team_id}`);
 } else {
     rows = pin ? await retrievePlayerSummaries(season, category as SummaryType, null, sortBy, ranked, 150, season, league, pin, qualifiers) : undefined;
 }
-const filterName = filter.conference?.name ?? (filter.tier ? tierLabel(filter.tier, season) : undefined);
+const placeName = filter.conference?.name ?? (filter.tier ? tierLabel(filter.tier, season) : undefined);
+// a class board's label reads "No qualifying players in the SEC freshman class."
+const filterName = playerClass ? `the ${placeName ? `${placeName} ` : ""}${CLASS_NOUN[playerClass]} class` : placeName;
+// the Class select's links: this board with the season's filter kept (the Svelte dropdowns keep ?class= on their own)
+const classUrl = (c: string) => leaguePath(league, `/year/${season}/players/${category}?sort=${metric}${filterSearch(filter.conference?.slug, filter.tier)}${c ? `&class=${c}` : ""}`);
+const CLASS_NAV = "window.location.href = (location.pathname.startsWith('/preview/') ? '/preview' : '') + this.value";
 const dropdownFilter = filterOn ? {
     conferences,
     conference: filter.conference?.slug ?? '',
@@ -108,10 +130,23 @@ const statMinimum = (week !== undefined ? WEEKLY_MINIMUMS[weekCategory].label : 
                 }
                 {week === undefined && <p class="m-0 mb-2 text-muted text-small">Adj EPA/Play methodology adapted from <a href="https://makennnahack.github.io/makenna-hack.github.io/publications/opp_adj_rank_project/">this article</a> by <a href="https://twitter.com/makennnahack">Makenna Hack</a> and <a href="https://blog.collegefootballdata.com/opponent-adjusted-stats-ridge-regression/">this article</a> from <a href="https://twitter.com/jbuddavis">Bud Davis</a>, accounting for home-field advantage, quality of opponent, and garbage time.{league === 'cfb' && " Only considers FBS vs FBS games -- as a result, adj EPA/Play and normal EPA/Play numbers may differ significantly until all teams have played multiple FBS vs FBS games."}</p>}
                 </PhoneFold>
+                {playerClass && <p class="m-0 mb-2 text-muted text-small" id="lb-class-note">{classNote(playerClass)}</p>}
                 <FreshnessStamp stamp={stamp} />
             </div>
             <div class="ms-auto col-lg-6 col-xs-12">
-                <PlayerMetricDropdown client:idle season={season} category={category} metric={metric} league={league} {...(isFeatureEnabled('all-time-leaderboards', Astro.locals) ? { allTime: true } : {})} {...(dropdownFilter ? { filter: dropdownFilter } : {})} {...(week !== undefined ? { weekly: { week, metrics: WEEKLY_METRICS[weekCategory] } } : {})} {...(consistency ? { consistency: true } : {})} />
+                <PlayerMetricDropdown client:idle season={season} category={category} metric={metric} league={league} {...(isFeatureEnabled('all-time-leaderboards', Astro.locals) ? { allTime: true } : {})} {...(dropdownFilter ? { filter: dropdownFilter } : {})} {...(week !== undefined ? { weekly: { week, metrics: WEEKLY_METRICS[weekCategory] } } : {})} {...(consistency ? { consistency: true } : {})} {...(playerClass ? { classSearch: `&class=${playerClass}` } : {})} />
+                {classOn && (
+                    <form class="mb-0 mb-sm-3 d-flex justify-content-xs-start justify-content-md-end">
+                        <div class="row">
+                            <div class="col-auto mb-3 mb-sm-0">
+                                <select id="lb-class" class="form-select form-select-md" aria-label="Class" onchange={CLASS_NAV}>
+                                    <option value={classUrl("")} selected={!playerClass}>All classes</option>
+                                    {CLASSES.map((c) => (<option value={classUrl(c)} selected={c === playerClass}>{CLASS_LABEL[c]}</option>))}
+                                </select>
+                            </div>
+                        </div>
+                    </form>
+                )}
                 {weeks.length > 0 && <WeekSelect client:idle season={season} category={category} metric={metric} weeks={weeks} week={week ?? null} {...(dropdownFilter ? { filter: { conference: dropdownFilter.conference, tier: dropdownFilter.tier } } : {})} />}
             </div>
         </div>
