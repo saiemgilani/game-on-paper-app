@@ -58,15 +58,19 @@ export function qaProbe() {
     const r = el.getBoundingClientRect();
     if (r.width < 24 || r.height < 24) targets.push(`${sel(el)} ${Math.round(r.width)}x${Math.round(r.height)} "${text(el)}"`);
   }
+  const idsText = (el) => (el.getAttribute('aria-labelledby') || '').split(/\s+/).filter(Boolean)
+    .map((id) => document.getElementById(id)?.textContent?.trim() ?? '').join(' ').trim();
   const unnamed = [];
   for (const el of document.querySelectorAll('a[href], button, [role=button]')) {
     if (!visible(el)) continue;
     const name = (el.innerText || '').trim() || el.getAttribute('aria-label') || el.getAttribute('title') || el.querySelector('img[alt]:not([alt=""])');
-    if (!name && !el.getAttribute('aria-labelledby')) unnamed.push(`${sel(el)} ${(el.outerHTML || '').replace(/\s+/g, ' ').slice(0, 140)}`);
+    // aria-labelledby names it only when the ids it lists exist and carry text (a broken reference is unnamed)
+    const byIds = idsText(el);
+    if (!name && !byIds) unnamed.push(`${sel(el)} ${(el.outerHTML || '').replace(/\s+/g, ' ').slice(0, 140)}`);
   }
   for (const el of document.querySelectorAll('select, input:not([type=hidden]), textarea')) {
     if (!visible(el)) continue;
-    const labelled = el.labels?.length || el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || el.getAttribute('title');
+    const labelled = [...(el.labels ?? [])].some((l) => l.textContent.trim()) || el.getAttribute('aria-label') || idsText(el) || el.getAttribute('title');
     if (!labelled) unnamed.push(`${sel(el)} (form control)`);
   }
   for (const img of document.querySelectorAll('img')) if (visible(img) && !img.hasAttribute('alt')) unnamed.push(`${sel(img)} (img, no alt) ${img.getAttribute('src')?.slice(-40) ?? ''}`);

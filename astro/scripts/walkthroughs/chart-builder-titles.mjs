@@ -12,7 +12,7 @@ export default async (page, base) => {
     if ((await menu.count()) !== 1) throw new Error(`expected one ${axis}-axis menu (#builder-${axis}), found ${await menu.count()}`);
     const picked = await menu.evaluate((s) => ({ value: s.value, text: s.options[s.selectedIndex]?.text ?? '' }));
     if (picked.value !== key) throw new Error(`${axis}-axis menu selected ${picked.value}, want ${key}`);
-    if (!/Points\/(Scoring )?Opp/.test(picked.text) || picked.text.includes('pts_per_opp')) {
+    if (!/Points\/Scoring Opportunity/.test(picked.text) || picked.text.includes('pts_per_opp')) {
       throw new Error(`${axis}-axis menu shows "${picked.text}", not the Points/Scoring Opportunity title`);
     }
     await menu.scrollIntoViewIfNeeded();
