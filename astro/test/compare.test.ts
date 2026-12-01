@@ -1,6 +1,18 @@
 import { describe, expect, test } from 'vitest';
-import { cardLines, cardSeason, compareCategories, compareHref, MAX_COMPARE, parseCompareIds } from '../src/utils/compare';
+import { cardLines, cardSeason, compareCategories, compareHref, MAX_COMPARE, parseCompareIds, shortPosition } from '../src/utils/compare';
 import type { SeasonRow } from '../src/utils/players';
+
+describe('shortPosition', () => {
+    test('college spelled-out positions shorten for a phone; abbreviations and unknowns pass through', () => {
+        expect(shortPosition('Quarterback')).toBe('QB');
+        expect(shortPosition('Running Back')).toBe('RB');
+        expect(shortPosition('wide receiver')).toBe('WR');
+        expect(shortPosition('QB')).toBe('QB');
+        expect(shortPosition('Long Snapper')).toBe('Long Snapper');
+        expect(shortPosition(null)).toBeNull();
+        expect(shortPosition('')).toBeNull();
+    });
+});
 
 describe('parseCompareIds', () => {
     test('dedupes, trims and keeps at most four ESPN ids', () => {

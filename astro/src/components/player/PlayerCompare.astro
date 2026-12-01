@@ -1,12 +1,15 @@
 ---
 /**
- * Player compare, both leagues, behind 'player-compare': up to four player cards side by
- * side, the players and the season in the URL (`utils/compare.ts`). Built from the player
- * page's parts: the card is `team/TeamPlayerCard.astro`'s (centred headshot in
- * `img-circle-bg`, name, subtitle), the season picker is the player page's `<select>` of
- * URLs, and each metric cell is `PlayerSeasonTable.astro`'s: the leaderboards' columns and
- * formatting, shaded by his position percentile (every qualifier's where there is none, which
- * the card states) with the leaderboard rank, among every qualifier, faded beside it.
+ * Player compare, both leagues, behind 'player-compare': up to four players in ONE table, the
+ * players and the season in the URL (`utils/compare.ts`). Each player is a column whose header
+ * is his card (`team/TeamPlayerCard.astro`'s centred headshot in `img-circle-bg`, name,
+ * subtitle); each metric is a row, its label column sticky so a phone scrolls the players
+ * under it and every value of a metric sits on one line (the #540 design review: cards repeated
+ * every label and split the players over two card-heights). Each metric cell is
+ * `PlayerSeasonTable.astro`'s: the leaderboards' columns and formatting, shaded by his position
+ * percentile (every qualifier's where there is none, which his column states) with the
+ * leaderboard rank, among every qualifier, faded beside it. The best of those ranks in a row is
+ * bold and marked: ranks share one pool across positions, where percentiles do not.
  *
  * Remove is a link to the same URL without that id. Add is the header search's
  * `/api/search` with its player hits turned into links to the URL with that id added.
@@ -17,7 +20,7 @@ import type { CompareEntry } from '../../routes/compare';
 import { LEAGUES, espnLogoLeague, leaguePath } from '../../utils/league';
 import { cleanTextForTeam, formatRank, generateColorRampValue, numberOrNull, ordinal } from '../../utils/misc';
 import { categoryColumns, formatPlayerMetric, percentileOf, playerPath, type SeasonRow } from '../../utils/players';
-import { cardLines, cardSeason, compareCategories, compareHref, MAX_COMPARE } from '../../utils/compare';
+import { cardLines, cardSeason, compareCategories, compareHref, MAX_COMPARE, shortPosition } from '../../utils/compare';
 import { CURRENT_YEAR } from '../../utils/constants';
 import { teamAbbr } from '../../utils/teams';
 
@@ -52,10 +55,10 @@ const cards = entries.map((e) => {
         ...((): { line: string; lineSm: string } => {
             const team = cleanTextForTeam(realTeam, teamId);
             const abbr = teamId ? cleanTextForTeam(teamAbbr(league, teamId, realTeam), teamId) : '';
-            const head = [e.player.position, e.player.jersey ? `#${e.player.jersey}` : null];
+            const jersey = e.player.jersey ? `#${e.player.jersey}` : null;
             return {
-                line: [...head, team].filter(Boolean).join(' / '),
-                lineSm: [...head, abbr || team].filter(Boolean).join(' / '),
+                line: [e.player.position, jersey, team].filter(Boolean).join(' / '),
+                lineSm: [shortPosition(e.player.position), jersey, abbr || team].filter(Boolean).join(' / '),
             };
         })(),
         // his page 404s a season he has no rows for, so the name links to his career then
@@ -85,6 +88,17 @@ const posPctTitle = (row: SeasonRow, k: string): string | undefined => {
     return `${ordinal(Math.round(Math.min(Math.max(pos, 0), 100)))} percentile among ${row.position_group ? `${row.position_group}s` : 'his position'}`;
 };
 const rankOf = (row: SeasonRow, k: string): number | null => numberOrNull(row[`${k}_rank`]);
+/** The best (lowest) leaderboard rank in a metric's row, when two or more players have one; ties share it. */
+const bestRank = (cat: (typeof categories)[number], k: string): number | null => {
+    const ranks = loaded.map((c) => { const row = c.lines[cat]; return row ? rankOf(row, k) : null; }).filter((r): r is number => r !== null);
+    return ranks.length >= 2 ? Math.min(...ranks) : null;
+};
+/** "2021-2023" (or "2023") for a player's seasons, said when the season shown is not one of them. */
+const seasonSpan = (years: number[]): string => {
+    if (years.length === 0) return '';
+    const lo = Math.min(...years), hi = Math.max(...years);
+    return lo === hi ? String(lo) : `${lo}\u2013${hi}`;
+};
 
 const pageUrl = compareHref(league, ids, season);
 const names = loaded.map((c) => c.player.name).filter(Boolean).join(' vs. ');
@@ -124,67 +138,82 @@ const addTemplate = compareHref(league, [...ids, '__ID__'], season);
 
         {cards.length === 0 && <p class="text-muted" id="player-compare-empty">Search for a player to start a comparison.</p>}
 
-        <div class="row" id="player-compare-cards">
-            {cards.map((c) => (
-            <div class="col-6 col-lg-3 mb-3" data-compare-card={c.id}>
-                <div class="card border rounded h-100">
-                    <div class="card-body p-2 p-md-3">
-                        {'unavailable' in c ? (
+        {cards.length > 0 && (
+        <div class="table-responsive mb-3" tabindex="0" role="region" aria-label="Player comparison table">
+            <table class="table table-sm mb-0 compare-table" id="player-compare-cards">
+                <thead>
+                    <tr>
+                        <th scope="col" class="compare-label"><span class="visually-hidden">Metric</span></th>
+                        {cards.map((c) => (
+                        <th scope="col" class="compare-player text-center align-top fw-normal" data-compare-card={c.id}>
+                            {'unavailable' in c ? (
+                                <Fragment>
+                                    <p class="text-muted text-small">This player is unavailable right now.</p>
+                                    <a class="btn btn-sm btn-outline-secondary" href={compareHref(league, ids.filter((x) => x !== c.id), season)} data-compare-remove>Remove</a>
+                                </Fragment>
+                            ) : (
                             <Fragment>
-                                <p class="text-muted text-small">This player is unavailable right now.</p>
-                                <a class="btn btn-sm btn-outline-secondary" href={compareHref(league, ids.filter((x) => x !== c.id), season)}>Remove</a>
+                                <img class="img img-fluid img-circle-bg mb-2 compare-headshot" width="72px" src={c.headshot} alt={c.name} />
+                                <h2 class="h6 mb-1"><a href={c.href}>{c.name}</a></h2>
+                                <p class="mb-0 text-muted text-small d-flex align-items-center justify-content-center flex-wrap gap-1">
+                                    {c.teamId && <img class={`img-fluid team-logo-${c.teamId}`} width="20px"
+                                        src={`https://a.espncdn.com/i/teamlogos/${espnLogoLeague(league)}/500/${c.teamId}.png`}
+                                        alt={`${c.realTeam} logo`} />}
+                                    <span class="d-md-none">{c.lineSm}</span>
+                                    <span class="d-none d-md-inline">{c.line}</span>
+                                </p>
+                                {c.shown !== null && Object.keys(c.lines).length === 0 && c.player.seasons.length > 0 && !c.player.seasons.includes(c.shown) ? (
+                                    <p class="mb-2 text-muted text-small" data-compare-no-season>No {c.shown} season (played {seasonSpan(c.player.seasons)})</p>
+                                ) : (
+                                    <p class="mb-2 text-muted text-small">{c.shown ?? 'No seasons'}</p>
+                                )}
+                                <a class="btn btn-sm btn-outline-secondary" href={c.remove} data-compare-remove>Remove</a>
+                                {cardShadedByAll(c.lines) && (
+                                    <p class="mt-2 mb-0 text-muted text-small" data-compare-shading-all>Shaded among all qualified players: this season has no position-group percentile.</p>
+                                )}
                             </Fragment>
-                        ) : (
-                        <Fragment>
-                        <div class="text-center">
-                            <img class="img img-fluid img-circle-bg mb-2" width="96px" src={c.headshot} alt={c.name} />
-                            <h2 class="h5 mb-1"><a href={c.href}>{c.name}</a></h2>
-                            <p class="mb-0 text-muted d-flex align-items-center justify-content-center flex-wrap gap-1">
-                                {c.teamId && <img class={`img-fluid team-logo-${c.teamId}`} width="20px"
-                                    src={`https://a.espncdn.com/i/teamlogos/${espnLogoLeague(league)}/500/${c.teamId}.png`}
-                                    alt={`${c.realTeam} logo`} />}
-                                <span class="d-md-none">{c.lineSm}</span>
-                                <span class="d-none d-md-inline">{c.line}</span>
-                            </p>
-                            <p class="mb-2 text-muted text-small">{c.shown ?? 'No seasons'}</p>
-                            <a class="btn btn-sm btn-outline-secondary" href={c.remove} data-compare-remove>Remove</a>
-                        </div>
-                        {categories.map((cat) => (
-                            <div class="table-responsive mt-3" data-compare-category={cat}>
-                                <h3 class="h6">{TITLES[cat]}</h3>
-                                <table class="table table-sm mb-0">
-                                    <tbody>
-                                        {categoryColumns(cat).map(([k, label]) => {
-                                            const row = c.lines[cat];
-                                            return (
-                                            <tr>
-                                                <td class="text-left" colspan="1">{label}</td>
-                                                <td class:list={["text-center", "numeral", row ? generateColorRampValue(percentileOf(row, k, true), 100) : null]} colspan="1" title={row ? posPctTitle(row, k) : undefined}>
-                                                    {formatPlayerMetric(cat, k, row?.[k])}
-                                                    {row && rankOf(row, k) !== null && (
-                                                        <span class="align-self-center text-small" style="opacity: 50%"> #{formatRank(rankOf(row, k))}</span>
-                                                    )}
-                                                </td>
-                                            </tr>
-                                            );
-                                        })}
-                                    </tbody>
-                                </table>
-                            </div>
+                            )}
+                        </th>
                         ))}
-                        {cardShadedByAll(c.lines) && (
-                            <p class="mt-2 mb-0 text-muted text-small" data-compare-shading-all>Shaded among all qualified players: this season has no position-group percentile.</p>
-                        )}
-                        </Fragment>
-                        )}
-                    </div>
-                </div>
-            </div>
-            ))}
+                    </tr>
+                </thead>
+                {categories.map((cat) => (
+                <tbody data-compare-category={cat}>
+                    <tr class="compare-section">
+                        <th scope="rowgroup" class="compare-label text-left pt-3">{TITLES[cat]}</th>
+                        <td colspan={cards.length}></td>
+                    </tr>
+                    {categoryColumns(cat).map(([k, label]) => {
+                        const best = bestRank(cat, k);
+                        return (
+                        <tr>
+                            <th scope="row" class="compare-label text-left fw-normal">{label}</th>
+                            {cards.map((c) => {
+                                if ('unavailable' in c) return <td class="text-center text-nowrap numeral" data-compare-player={c.id}>—</td>;
+                                const row = c.lines[cat];
+                                const rank = row ? rankOf(row, k) : null;
+                                const isBest = best !== null && rank === best;
+                                return (
+                                <td class:list={["text-center", "text-nowrap", "numeral", row ? generateColorRampValue(percentileOf(row, k, true), 100) : null, isBest ? "fw-bold" : null]} data-compare-player={c.id} data-compare-best={isBest ? 'true' : undefined} title={row ? posPctTitle(row, k) : undefined}>
+                                    {formatPlayerMetric(cat, k, row?.[k])}
+                                    {rank !== null && (
+                                        <span class="align-self-center text-small" style="opacity: 50%"> #{formatRank(rank)}</span>
+                                    )}
+                                    {isBest && <span class="compare-best" title="Best leaderboard rank in this comparison"> ▲<span class="visually-hidden"> best in this comparison</span></span>}
+                                </td>
+                                );
+                            })}
+                        </tr>
+                        );
+                    })}
+                </tbody>
+                ))}
+            </table>
         </div>
+        )}
 
         <p class="text-muted text-small" id="player-compare-provenance">
-            Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>. The faded #n beside a value is the player's rank on that season's leaderboard, among all qualified players at every position. Shading is his percentile among his position group, or among all qualified players where a card says so.
+            Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>. The faded #n beside a value is the player's rank on that season's leaderboard, among all qualified players at every position; the best of those ranks in a row is bold and marked ▲. Shading is his percentile among his position group, or among all qualified players where a card says so.
         </p>
     </div>
 </GenericPage>
@@ -266,6 +295,16 @@ const addTemplate = compareHref(league, [...ids, '__ID__'], season);
 </script>
 
 <style>
+/* the label column stays put while a phone scrolls the players sideways; opaque so values pass under it */
+.compare-label { position: sticky; left: 0; z-index: 1; background-color: #fff; min-width: 7.5rem; }
+.compare-player { min-width: 8.5rem; }
+.compare-section th, .compare-section td { border-bottom-width: 2px; }
+.compare-best { font-size: 0.75em; }
+@media (max-width: 575.98px) {
+    .compare-headshot { width: 48px; }
+    .compare-player { min-width: 6.5rem; }
+    .compare-label { min-width: 6rem; }
+}
 .img-circle-bg {
     background: rgba(0, 0, 0, 0.1);
     -webkit-clip-path: circle(closest-side);
@@ -273,6 +312,7 @@ const addTemplate = compareHref(league, [...ids, '__ID__'], season);
 }
 
 @media (prefers-color-scheme: dark) {
+    .compare-label { background-color: rgb(24, 26, 27); }
     .img-circle-bg {
         background: rgba(255, 255, 255, 0.1) !important;
     }

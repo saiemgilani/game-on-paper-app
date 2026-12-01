@@ -20,6 +20,7 @@ const otherRows = cfb.seasons.data.filter((r: any) => r.season === 2024 && r.cat
         ...r,
         ...Object.fromEntries(Object.keys(r).filter((k) => k.endsWith('_pct') && !k.endsWith('_pos_pct')).map((k) => [k.replace(/_pct$/, '_pos_pct'), r[k]])),
         player_id: '5000001', EPAplay_pct: null, EPAplay_pos_pct: null, success_pos_pct: 95, success_pct: 5,
+        success_rank: 16, EPAplay_rank: null,
     }));
 
 // every nullable identity field null but the team name, and no season rows
@@ -61,11 +62,13 @@ async function prep(path: string, locals: Record<string, unknown> = { preview: t
     const astro: any = { locals, url: new URL(`https://gameonpaper.com${path}`), response: { headers: new Headers() }, cache: { set: () => {} } };
     return prepareCompare(astro, 'cfb');
 }
-/** One card's HTML. */
-const card = (page: string, id: string) => page.split(`data-compare-card="${id}"`)[1]?.split('data-compare-card=')[0] ?? '';
-/** A card's metric cells for a category, each [class, text]. */
-const metricCells = (c: string, cat: string) => [...(c.split(`data-compare-category="${cat}"`)[1] ?? '').split('</table>')[0]
-    .matchAll(/<td class="([^"]*numeral[^"]*)"[^>]*>([\s\S]*?)<\/td>/g)].map((m) => [m[1], m[2].replace(/<[^>]*>/g, '').trim()]);
+/** One player's column header (his card) in the compare table. */
+const card = (page: string, id: string) => page.split(`data-compare-card="${id}"`)[1]?.split('</th>')[0] ?? '';
+/** One player's metric cells for a category, in row order, each [class, text]. */
+const metricCells = (page: string, id: string, cat: string) => [...(page.split(`data-compare-category="${cat}"`)[1] ?? '').split('</tbody>')[0]
+    .matchAll(new RegExp(`<td class="([^"]*numeral[^"]*)"[^>]*data-compare-player="${id}"[^>]*>([\\s\\S]*?)<\\/td>`, 'g'))].map((m) => [m[1], m[2].replace(/<[^>]*>/g, '').trim()]);
+/** A category's tbody. */
+const section = (page: string, cat: string) => (page.split(`data-compare-category="${cat}"`)[1] ?? '').split('</tbody>')[0];
 
 describe('the player-compare flag', () => {
     test('flag off (override), the page is the site\'s 404 and the player page has no Compare button', async () => {
@@ -100,11 +103,11 @@ describe('CFB compare page', () => {
         expect(a).toContain('team-logo-183');
         expect(b).toContain('Second Passer');
         // McCord ran too, so both cards list rushing; the second has dashes there
-        expect(metricCells(a, 'rushing').length).toBe(categoryColumns('rushing').length);
-        expect(metricCells(b, 'rushing').every(([, t]) => t === '—')).toBe(true);
+        expect(metricCells(page, '4433971', 'rushing').length).toBe(categoryColumns('rushing').length);
+        expect(metricCells(page, '5000001', 'rushing').every(([, t]) => t === '—')).toBe(true);
         // each metric cell is the season table's: the leaderboard format, shaded by his position percentile
         const line = cfb.seasons.data.find((r: any) => r.season === 2024 && r.category === 'passing');
-        const cells = metricCells(a, 'passing');
+        const cells = metricCells(page, '4433971', 'passing');
         categoryColumns('passing').forEach(([k], i) => {
             const shade = generateColorRampValue(percentileOf(line, k, true), 100);
             expect(cells[i][1].startsWith(formatPlayerMetric('passing', k, line[k])), k).toBe(true);
@@ -112,14 +115,59 @@ describe('CFB compare page', () => {
         });
         // a null percentile is an unshaded cell
         const epa = categoryColumns('passing').findIndex(([k]) => k === 'EPAplay');
-        expect(metricCells(b, 'passing')[epa][0]).not.toMatch(/hulk-bg-level/);
+        expect(metricCells(page, '5000001', 'passing')[epa][0]).not.toMatch(/hulk-bg-level/);
         // the shade is his position percentile, not the overall one
         const sr = categoryColumns('passing').findIndex(([k]) => k === 'success');
-        expect(metricCells(b, 'passing')[sr][0]).toContain(generateColorRampValue(95, 100)!);
-        expect(metricCells(b, 'passing')[sr][0]).not.toContain(generateColorRampValue(5, 100)!);
+        expect(metricCells(page, '5000001', 'passing')[sr][0]).toContain(generateColorRampValue(95, 100)!);
+        expect(metricCells(page, '5000001', 'passing')[sr][0]).not.toContain(generateColorRampValue(5, 100)!);
         // a phone gets the team abbreviation, md and up the name
         expect(a).toMatch(/<span class="d-md-none"[^>]*>QB \/ #6 \/ SYR<\/span>/);
         expect(a).toMatch(/<span class="d-none d-md-inline"[^>]*>QB \/ #6 \/ Syracuse<\/span>/);
+    });
+    test('one table: a player per column, each metric one row with its label once and a cell per player', async () => {
+        const page = await html('cfb', '?ids=4433971,5000001&season=2024');
+        expect(page.match(/id="player-compare-cards"/g)).toHaveLength(1);
+        expect(page.match(/<table/g)).toHaveLength(1);
+        // a value, its #rank and its mark never wrap apart in a narrow phone column (CodeRabbit on #546)
+        for (const id of ['4433971', '5000001']) expect(metricCells(page, id, 'passing').every(([c]) => c.includes('text-nowrap')), id).toBe(true);
+        for (const cat of ['passing', 'rushing']) {
+            const rows = section(page, cat).split('<tr').slice(1).filter((r) => r.includes('scope="row"'));
+            expect(rows.length, cat).toBe(categoryColumns(cat).length);
+            rows.forEach((r, i) => {
+                expect(r, `${cat} ${i}`).toContain(`>${categoryColumns(cat)[i][1]}</th>`);
+                expect(r.match(/data-compare-player="/g), `${cat} ${i}`).toHaveLength(2);
+            });
+        }
+    });
+    test('the best leaderboard rank in a row is bold and marked; a tie marks both; one ranked player marks nobody', async () => {
+        const page = await html('cfb', '?ids=4433971,5000001&season=2024');
+        const sr = categoryColumns('passing').findIndex(([k]) => k === 'success');
+        const a = metricCells(page, '4433971', 'passing');
+        const b = metricCells(page, '5000001', 'passing');
+        // Pass SR%: #6 beats #16
+        expect(a[sr][0]).toContain('fw-bold');
+        expect(a[sr][1]).toContain('▲');
+        expect(b[sr][0]).not.toContain('fw-bold');
+        expect(b[sr][1]).not.toContain('▲');
+        // Sack-Adj Yds: both #1, a tie, both marked
+        const yd = categoryColumns('passing').findIndex(([k]) => k === 'sack_adj_yards');
+        expect(a[yd][0]).toContain('fw-bold');
+        expect(b[yd][0]).toContain('fw-bold');
+        // EPA/DB: only McCord is ranked (the second passer has no rank), so nobody is marked
+        const epa = categoryColumns('passing').findIndex(([k]) => k === 'EPAplay');
+        expect(a[epa][0]).not.toContain('fw-bold');
+        expect(a[epa][1]).not.toContain('▲');
+        // rushing: only McCord has a line, so no row there is marked
+        expect(section(page, 'rushing')).not.toContain('data-compare-best');
+        // the caption says what the mark means
+        expect(page.split('id="player-compare-provenance"')[1].split('</p>')[0]).toContain('the best of those ranks in a row is bold and marked');
+    });
+    test('a season the player has no line in says so, with the seasons he has', async () => {
+        const page = await html('cfb', '?ids=4433971,5000001&season=2023');
+        expect(card(page, '5000001')).toMatch(/data-compare-no-season[^>]*>No 2023 season \(played 2024\)</);
+        // McCord played 2023: his header is the season, no note
+        expect(card(page, '4433971')).not.toContain('data-compare-no-season');
+        expect(card(page, '4433971')).toContain('>2023<');
     });
     test('the caption says what the number and the shading each mean; a card shaded among all players says so', async () => {
         const page = await html('cfb', '?ids=4433971,5000001&season=2024');
@@ -132,7 +180,7 @@ describe('CFB compare page', () => {
         expect(a).toContain('data-compare-shading-all');
         expect(a).toContain('Shaded among all qualified players');
         // and a cell's hover names the pool it read
-        expect(a).toContain('percentile among all qualified players"');
+        expect(section(page, 'passing')).toMatch(/data-compare-player="4433971"[^>]*title="[^"]*percentile among all qualified players"/);
         // every shaded cell of the second card read a position percentile: no note
         expect(card(page, '5000001')).not.toContain('data-compare-shading-all');
     });
@@ -200,6 +248,6 @@ describe('NFL compare page', () => {
         expect(a).toContain('Davante Adams');
         expect(a).toContain('team-logo-20');
         expect(a).toContain('href="/nfl/players/16800?season=2024"');
-        expect(metricCells(a, 'receiving').length).toBe(categoryColumns('receiving').length);
+        expect(metricCells(page, '16800', 'receiving').length).toBe(categoryColumns('receiving').length);
     });
 });
