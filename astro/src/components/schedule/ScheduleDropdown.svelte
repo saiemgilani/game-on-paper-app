@@ -57,7 +57,7 @@
 <form class="form-picker mb-3">
     <div class="row">
         <div class="col-lg-auto mb-3">
-            <select class="form-select form-select-lg" onchange={onChangeSeason}>
+            <select class="form-select form-select-lg" aria-label="Season" onchange={onChangeSeason}>
 				<option value="-1" disabled>Choose Season...</option>
 				{#each cfg.seasons as s}
 					<option value={s} selected={(selectedSeason.value == s)}>{s}</option>
@@ -65,7 +65,7 @@
             </select>
         </div>
         <div class="col-lg-auto mb-3">
-        <select class="form-select form-select-lg" id="weekSelect" onchange={(e) => selectedWeek.value = e.target.value}>
+        <select class="form-select form-select-lg" id="weekSelect" aria-label="Week" onchange={(e) => selectedWeek.value = e.target.value}>
             <option value="-1;-1">Choose Week...</option>
 			{#each selectedSeasonWeeks.value as w}
 				<option value={`${w.type};${w.value}`} selected={selectedWeek.value == `${w.type};${w.value}`}>{`${w.label} (${w.detail})`}</option>
@@ -75,7 +75,7 @@
 
 		{#if cfg.defaultGroup !== null}
         <div class="col-lg-auto mb-3">
-            <select class="form-select form-select-lg" onchange={(e) => selectedGroup.value = e.target.value}>
+            <select class="form-select form-select-lg" aria-label="Division" onchange={(e) => selectedGroup.value = e.target.value}>
 				{#each groupList as g}
 					<option value={g.id} selected={selectedGroup.value == g.id}>{g.name}</option>
 				{/each}

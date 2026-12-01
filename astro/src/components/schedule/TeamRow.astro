@@ -58,7 +58,7 @@ const shrink = teamLocation ? "team-row-shrink" : null;
 ---
 <div class={`m-0 d-flex ${spacer}`}>
     <div class={cx("d-flex me-auto", shrink)}>
-        <img class=`float-start align-self-center me-2 team-logo-${comp.id}` width="30" height="30" loading="lazy" decoding="async" src={logoSrc} />
+        <img class=`float-start align-self-center me-2 team-logo-${comp.id}` alt="" width="30" height="30" loading="lazy" decoding="async" src={logoSrc} />
         <div class={cx("d-flex flex-column me-3 align-self-center", shrink)}>
             <div class="d-flex align-items-center">
                 <span class=`small text-muted ${(rank != 99) ? "me-1" : ""}`>{(rank != 99) ? ("#" + rank) : ""}</span>
