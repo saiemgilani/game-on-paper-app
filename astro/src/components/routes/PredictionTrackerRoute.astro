@@ -10,7 +10,7 @@ import DarkModeLogos from '../DarkModeLogos.astro';
 import { listPredictions } from '../../resources/predictions';
 import { leaguePath, LEAGUES, teamLogoUrl } from '../../utils/league';
 import { roundNumber } from '../../utils/misc';
-import { isLeakFree, scorePredictions, trackedSeasons, type PredictionLeague, type PredictionRecord } from '../../utils/predictions';
+import { isLeakFree, projectedWinner, scorePredictions, trackedSeasons, type PredictionLeague, type PredictionRecord } from '../../utils/predictions';
 
 interface Props { league: PredictionLeague }
 const { league } = Astro.props;
@@ -39,8 +39,9 @@ const result = (r: PredictionRecord) => {
     if (!isLeakFree(r)) return 'Not scored';
     const diff = r.final.home - r.final.away;
     if (diff === 0) return 'Tie';
-    if (r.pHome === 0.5) return 'Even';
-    return (r.pHome > 0.5) === (diff > 0) ? 'Yes' : 'No';
+    const pick = projectedWinner(r);
+    if (pick === null) return 'Even';
+    return (pick === 'home') === (diff > 0) ? 'Yes' : 'No';
 };
 
 // the calibration chart: projected chance (x) against how often that favourite won (y), dots sized by games

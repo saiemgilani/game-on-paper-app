@@ -129,6 +129,15 @@ export function finalScore(e: ESPNScheduleEvent): { home: number; away: number }
     return Number.isFinite(hs) && Number.isFinite(as) ? { home: hs, away: as } : null;
 }
 
+/**
+ * Who the projection picked, from the margin's sign: 'home', 'away', or null for an exactly even margin. Never from
+ * `pHome`: calculateNormCdf(0) (utils/misc.ts) is an approximation that reads 0.4999998, not 0.5, so an even margin
+ * would look like an away pick.
+ */
+export function projectedWinner(r: Pick<PredictionRecord, 'margin'>): 'home' | 'away' | null {
+    return r.margin > 0 ? 'home' : r.margin < 0 ? 'away' : null;
+}
+
 /** The guard every score passes: recorded strictly before the scheduled start. */
 export function isLeakFree(r: PredictionRecord): boolean {
     const k = Date.parse(r.kickoff);
@@ -178,7 +187,8 @@ export function scorePredictions(records: readonly PredictionRecord[]): Predicti
         brierSum += b;
         maeSum += Math.abs(r.margin - diff);
         // an exactly even projection names no winner: like a tie, it is in the Brier score and out of the rest
-        const favHome = r.pHome > 0.5 ? true : r.pHome < 0.5 ? false : null;
+        const pick = projectedWinner(r);
+        const favHome = pick === null ? null : pick === 'home';
         const won = diff === 0 || favHome === null ? null : (favHome ? diff > 0 : diff < 0);
         if (won !== null) {
             decided++;

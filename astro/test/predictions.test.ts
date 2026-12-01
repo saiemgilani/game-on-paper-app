@@ -242,6 +242,23 @@ describe('scoring', () => {
         expect(s.byWeek).toEqual([expect.objectContaining({ week: 10, seasonType: 2, scored: 3, correct: 1 })]);
     });
 
+    test('equal ratings at a neutral site: no projected winner, though the win-probability approximation reads 0.4999998', async () => {
+        const e = event('801', { home: '10', away: '20', date: '2026-11-28T20:00:00Z', state: 'pre', neutral: true });
+        const r = buildPrediction(e as any, 'cfb', new Map([['10', 0.1], ['20', 0.1]]), NOW)!;
+        expect(r.margin).toBe(0);
+        expect(r.pHome).not.toBe(0.5);  // calculateNormCdf(0) is not exactly a half
+        const s = scorePredictions([{ ...r, final: { home: 21, away: 14, at: NOW + 9 * HOUR } }]);
+        expect(s).toMatchObject({ scored: 1, decided: 0, correct: 0, accuracy: null });
+        expect(s.calibration.every((b) => b.n === 0)).toBe(true);
+        await SESSION.put(predictionKey('cfb', 2026, '801'), '{}', { metadata: { ...r, final: { home: 21, away: 14, at: NOW + 9 * HOUR } } } as any);
+        const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
+        const { default: Page } = await import('../src/pages/predictions.astro');
+        const html = await container.renderToString(Page, { request: new Request('https://gameonpaper.com/predictions?season=2026'), locals: { preview: true, league: 'cfb' } as any });
+        const row = html.split('href="/game/801"')[1].split('</tr>')[0];
+        expect(row).toContain('Even');
+        expect(row).toContain('H10 by 0.0');
+    }, 60_000);
+
     test('an exactly even projection names no winner: in the Brier score, out of accuracy and calibration', () => {
         const s = scorePredictions([rec({ pHome: 0.5, margin: 0, hs: 21, as: 14 })]);
         expect(s).toMatchObject({ scored: 1, decided: 0, correct: 0, accuracy: null });
@@ -309,7 +326,8 @@ describe('the page', () => {
         let lists = 0;
         (SESSION as any).list = async (o: any) => { lists++; return list(o); };
         try {
-            for (const q of ['?season=1999', '?season=abc', '?season=2026.5']) {
+            // any spelling but the canonical one is its own cache key, so it redirects too
+            for (const q of ['?season=1999', '?season=abc', '?season=2026.5', '?season=02026', '?season=2026.0', '?season=%202026', '?season=0x7EA', '?season=2026&season=2026', '?season=', '?season=+2026']) {
                 const res = await container.renderToResponse(Page, { request: new Request(`https://gameonpaper.com/predictions${q}`), locals: { preview: true, league: 'cfb' } as any });
                 expect(res.status, q).toBe(301);
                 expect(res.headers.get('Location'), q).toBe('/predictions');
