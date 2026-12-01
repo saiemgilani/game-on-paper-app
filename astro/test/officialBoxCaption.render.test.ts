@@ -33,7 +33,7 @@ const caption = async (league: 'cfb' | 'nfl', key: string) => {
 describe('the official Box Score caption', () => {
     test('CFB: says ESPN counts sacks as rushes', async () => {
         const [c] = await caption('cfb', 'cfb_401856889');
-        expect(c).toMatch(/^From ESPN's box score, which counts sacks as rushes\.( \*Counted from the play-by-play\.)?$/);
+        expect(c).toMatch(/^From ESPN's box score, which counts sacks as rushes\.( \*Counted from the play-by-play, where a sack is a dropback, not a rush\.)?$/);
     });
     test('NFL: no sack clause (its box keeps sacks out of rushing)', async () => {
         const [c] = await caption('nfl', 'nfl_401873054');

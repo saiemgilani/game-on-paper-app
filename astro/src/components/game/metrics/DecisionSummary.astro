@@ -56,6 +56,6 @@ const allNearTies = withinLabel != null && rows.length > 0 && rows.every((r) => 
                 ))}
             </tbody>
         </table>
-        {allNearTies && <p class="text-muted text-small mb-0" id="decision-summary-all-near-ties">Every fourth down came with the game's outcome all but settled: no option was {nearTieWpPoints}% WP better than the next, so none counts as a decision.</p>}
+        {allNearTies && <p class="text-muted text-small mb-0" id="decision-summary-all-near-ties">Every fourth down was a near-tie: no option was {nearTieWpPoints}% WP better than the next, so none counts as a decision.</p>}
     </div>
 </Panel>

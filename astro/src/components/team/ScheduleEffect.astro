@@ -36,7 +36,7 @@ const site = (s: LedgerRow['site']) => (s === 'home' ? 'vs' : s === 'away' ? 'at
             <details>
                 <summary class="text-small">Every game</summary>
                 <div class="table-responsive">
-                    <p class="text-muted text-small mb-1">Raw net: the team's own net EPA/play that game, on the plays the fit uses. Schedule: what the opponent's fitted offense and defense add to it. Schedule share: that schedule part as this game's share of the season value; the column adds up to the schedule figure above.</p>
+                    <p class="text-muted text-small mb-1">Raw net: the team's own net EPA/play that game, on the plays the fit uses. Schedule: what the opponent's fitted offense and defense add to it. Schedule share: that schedule part as this game's share of the season value; the column adds up to the schedule figure above, give or take a thousandth of rounding.</p>
                     <table class="table table-sm text-small mb-0" id="schedule-effect-games" aria-label="Every game's schedule effect">
                         <thead>
                             <tr>
@@ -44,7 +44,7 @@ const site = (s: LedgerRow['site']) => (s === 'home' ? 'vs' : s === 'away' ? 'at
                                 <th scope="col" class="text-end" title="The team's own net EPA/play that game, on the plays the fit uses">Raw net</th>
                                 <th scope="col" class="text-end" title="What the opponent's fitted offense and defense add to that game">Schedule</th>
                                 <th scope="col" class="text-end">Adjusted</th>
-                                <th scope="col" class="text-end" title="This game's schedule part as its share of the season value (the column adds up to the schedule figure)">Schedule share</th>
+                                <th scope="col" class="text-end" title="This game's schedule part as its share of the season value (the column adds up to the schedule figure, to within rounding)">Schedule share</th>
                             </tr>
                         </thead>
                         <tbody>
