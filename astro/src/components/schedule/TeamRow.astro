@@ -56,7 +56,7 @@ const teamLocation = fullName ? cleanLocation(comp.team) : "";
 const LONG_WORD = 9;
 const longName = teamLocation.split(/\s+/).some((w) => w.length > LONG_WORD);
 const teamLabel = teamLocation
-    ? `<span class="team-row-name${longName ? ' team-row-name-long' : ''}"><span class="d-none d-md-inline" title="${escapeHtml(teamLocation)}">${formatScore(escapeHtml(teamLocation), winner, completed)}</span><span class="d-md-none">${abbr}</span></span>`
+    ? `<span class="team-row-name"><span class="d-none d-md-inline${longName ? ' team-row-name-long' : ''}" title="${escapeHtml(teamLocation)}">${formatScore(escapeHtml(teamLocation), winner, completed)}</span><span class="d-md-none">${abbr}</span></span>`
     : abbr;
 const shrink = teamLocation ? "team-row-shrink" : null;
 ---

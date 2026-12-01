@@ -279,7 +279,8 @@ h1, h2, h3, h4, h5, h6 {
     word-break: normal;
 }
 /* a word longer than nine letters (TeamRow LONG_WORD) steps down a size, so
-   Northwestern or Massachusetts fits the four-up card whole, not "Northwe..." */
+   Northwestern or Massachusetts fits the four-up card whole, not "Northwe...".
+   It sits on the md-up location span only: a phone's abbreviation keeps its size. */
 .team-row-name-long {
     font-size: 0.8em;
 }
