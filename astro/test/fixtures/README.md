@@ -2041,3 +2041,14 @@ finals: 401866475 (Bowling Green 13, Massachusetts 16), 401858541 (Oregon 27, Wa
 401871082 (Florida International 28, Sam Houston 16). **Used by:** `test/scoreboardFullNames.render.test.ts` (#533).
 **To regenerate:** the requests above, keeping the same event ids; the trim is the `trimScoreboardEvents` map in
 `src/nba/scoreboard.ts` applied to the kept events.
+
+## `game-401873094-nfl.json.gz`
+A real NFL `ProcessedGame`: the body the Python API serves for `GET /nfl/401873094/process` (Carolina Panthers 38 at
+Tampa Bay Buccaneers 20, 2026 REG week 12, Final; 179 plays). ~4.0 MB raw, ~300 KB gzipped. The game whose Fourth
+Down Decisions panel prompted G19: of its 14 graded fourth downs, 8 of the 11 the panel counts had the bot's pick
+within 1 point of WP of the next-best option.
+
+**Provenance (2026-11-30):** the Flask app in `python/` through its test client (`app.app.test_client()`, telemetry
+off) against ESPN's live summary, on sdv-py `2443d9ffd`. No hand edits.
+
+**Used by:** `test/fourthDownNearTies.render.test.ts` ('decision-near-ties').

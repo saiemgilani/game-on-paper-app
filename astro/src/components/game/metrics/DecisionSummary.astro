@@ -1,7 +1,8 @@
 ---
 /**
  * The game's fourth-down decisions per team ('decision-summary'): the per-play Fourth Down Bot cards
- * (plays/DecisionCard.astro) summed by utils/fourthDown.ts fourthDownSummary.
+ * (plays/DecisionCard.astro) summed by utils/fourthDown.ts fourthDownSummary. With 'decision-near-ties' the rows leave
+ * out the near-ties and a muted column counts them.
  */
 import type { ESPNTeam } from '../../../resources/espn';
 import Panel from '../../../layouts/panel/GenericPanel.astro';
@@ -15,20 +16,24 @@ interface Props {
     /** away, then home: the way the linescore reads */
     teams: ESPNTeam[]
     season: number
+    /** the threshold the rows were built with ('decision-near-ties'); unset, the panel is the one without it */
+    nearTieWpPoints?: number
 }
 
-const { rows, teams, season } = Astro.props;
+const { rows, teams, season, nearTieWpPoints } = Astro.props;
+const withinLabel = nearTieWpPoints != null ? `Within ${nearTieWpPoints}%` : null;
 ---
 <Panel id="decision-summary" title="Fourth Down Decisions" show={true}>
     <div class="table-responsive" slot="panel-body">
         <table class="table table-sm" style="width: auto;">
-            <caption class="text-muted text-small">Decisions count the snap that stands: a run or pass the defense's penalty made a first down is a go; kneels, penalties on punts and field goals, and snaps a penalty wiped out are left out. WP Lost: the bot's win probability for its pick minus the team's choice, summed over the disagreements.</caption>
+            <caption class="text-muted text-small">Decisions count the snap that stands: a run or pass the defense's penalty made a first down is a go; kneels, penalties on punts and field goals, and snaps a penalty wiped out are left out. WP Lost: the bot's win probability for its pick minus the team's choice, summed over the disagreements.{withinLabel && ` Decisions where the options were within ${nearTieWpPoints}% WP are left out and counted under ${withinLabel}.`}</caption>
             <thead>
                 <tr>
                     <th class="box-heading">Team</th>
                     <th class="text-center">Decisions</th>
                     <th class="text-center">Agreed</th>
                     <th class="text-center">WP Lost</th>
+                    {withinLabel && <th class="text-center text-muted">{withinLabel}</th>}
                 </tr>
             </thead>
             <tbody>
@@ -43,6 +48,7 @@ const { rows, teams, season } = Astro.props;
                         <td class="numeral text-center">{r.decisions}</td>
                         <td class="numeral text-center">{r.agreed}</td>
                         <td class="numeral text-center">{roundNumber(r.wpLost * 100, 1, 1)}%</td>
+                        {withinLabel && <td class="numeral text-center text-muted">{r.nearTies}</td>}
                     </tr>
                 ))}
             </tbody>

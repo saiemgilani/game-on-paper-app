@@ -37,7 +37,7 @@ import GameHeader from './GameHeader.astro';
 import { LEAGUES, leaguePath, leagueSource, type League } from '../../utils/league';
 import SituationalSection from './metrics/SituationalSection.svelte';
 import DecisionSummary from './metrics/DecisionSummary.astro';
-import { fourthDownSummary } from '../../utils/fourthDown';
+import { NEAR_TIE_WP_POINTS, fourthDownSummary } from '../../utils/fourthDown';
 import { withoutUsageSections } from '../../utils/usage';
 import { officialTeamBox } from '../../utils/officialBox';
 import { wpExportTitle, type WpExportMeta } from '../../utils/chartExport';
@@ -174,8 +174,11 @@ const storyOn = isFeatureEnabled('game-story', Astro.locals) && gameStatus.type.
 const apiStory = storyOn && !game.provenance ? await retrieveGameStory(leagueSource(league), String(id)).catch((e) => { console.error(`ERROR while loading the ${league} game story for ${id}: ${e}`); return null; }) : null;
 const storyPanel = storyOn ? (storyView(apiStory, true) ?? storyView(game.gameStory, true)) : null;
 const storyAbbr = storyPanel ? { [String(homeTeam.id)]: cleanAbbreviation(homeTeam), [String(awayTeam.id)]: cleanAbbreviation(awayTeam) } : {};
-const decisionRows = isFeatureEnabled('decision-summary', Astro.locals) ? fourthDownSummary(game.plays, [awayTeam.id, homeTeam.id]) : [];
-const decisionSummary = decisionRows.some((r) => r.decisions > 0);
+// 'decision-near-ties' (preview): decisions within NEAR_TIE_WP_POINTS of WP are counted apart; a game of only those
+// still gets the panel, so none is hidden
+const nearTieWpPoints = isFeatureEnabled('decision-near-ties', Astro.locals) ? NEAR_TIE_WP_POINTS : undefined;
+const decisionRows = isFeatureEnabled('decision-summary', Astro.locals) ? fourthDownSummary(game.plays, [awayTeam.id, homeTeam.id], { nearTieWpPoints }) : [];
+const decisionSummary = decisionRows.some((r) => r.decisions > 0 || r.nearTies > 0);
 const lastPlay: any = game.plays.at(-1);
 const gameState = game.header.competitions[0].status?.type?.state;
 const latestSubtitle = latestDriveSubtitle(game.drives, lastPlay, gameState);
@@ -376,7 +379,7 @@ const wpLenses = wpLensFlag && isFeatureEnabled(wpLensFlag, Astro.locals)
             {decisionSummary && (
                 <div class="row mb-3">
                     <div class="col-md-12 ms-sm-auto col-lg-12 px-md-4">
-                        <DecisionSummary rows={decisionRows} teams={[awayTeam, homeTeam]} season={game.season.year} />
+                        <DecisionSummary rows={decisionRows} teams={[awayTeam, homeTeam]} season={game.season.year} nearTieWpPoints={nearTieWpPoints} />
                     </div>
                 </div>
             )}

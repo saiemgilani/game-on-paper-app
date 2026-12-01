@@ -64,11 +64,11 @@ describe('fourthDownSummary', () => {
     });
 
     test('a team with no graded fourth down is a zero row, and an unknown team is no row', () => {
-        expect(fourthDownSummary([], [ACU])).toEqual([{ teamId: ACU, decisions: 0, agreed: 0, wpLost: 0 }]);
+        expect(fourthDownSummary([], [ACU])).toEqual([{ teamId: ACU, decisions: 0, agreed: 0, wpLost: 0, nearTies: 0 }]);
         const other = game.plays.map((p: any) => ({ ...p, start: { ...p.start, pos_team: { id: 1 } } }));
         expect(fourthDownSummary(other, [ACU, NDSU])).toEqual([
-            { teamId: ACU, decisions: 0, agreed: 0, wpLost: 0 },
-            { teamId: NDSU, decisions: 0, agreed: 0, wpLost: 0 },
+            { teamId: ACU, decisions: 0, agreed: 0, wpLost: 0, nearTies: 0 },
+            { teamId: NDSU, decisions: 0, agreed: 0, wpLost: 0, nearTies: 0 },
         ]);
     });
 });
