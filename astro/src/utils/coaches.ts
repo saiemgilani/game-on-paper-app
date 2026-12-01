@@ -274,15 +274,21 @@ export function numericValue(row: CoachRow, key: string): number | null {
     return Number.isFinite(n) ? n : null;
 }
 
+/** toFixed without the sign of a value that rounds to zero: -0.004 reads "0.00", never "-0.00" (as misc.ts roundNumber). */
+function fixed(value: number, digits: number): string {
+    const out = value.toFixed(digits);
+    return /^-0(\.0*)?$/.test(out) ? out.slice(1) : out;
+}
+
 /** "—" for a missing value (pace columns when there is no clock), else the column's format. */
 export function formatCoachValue(value: number | null | undefined, format: CoachColumnFormat): string {
     if (value === null || value === undefined || !Number.isFinite(value)) return '—';
     switch (format) {
-        case 'pct': return `${(value * 100).toFixed(1)}%`;
-        case 'pct_format': return `${value.toFixed(1)}%`;
-        case 'num1': return value.toFixed(1);
-        case 'num2': return value.toFixed(2);
-        case 'int': return String(Math.round(value));
+        case 'pct': return `${fixed(value * 100, 1)}%`;
+        case 'pct_format': return `${fixed(value, 1)}%`;
+        case 'num1': return fixed(value, 1);
+        case 'num2': return fixed(value, 2);
+        case 'int': return String(Math.round(value) || 0);
     }
 }
 

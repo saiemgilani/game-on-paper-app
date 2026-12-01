@@ -297,6 +297,17 @@ describe('formatting', () => {
         expect(formatCoachValue(NaN, 'num2')).toBe('—');
     });
 
+    test('a value that rounds to zero carries no minus sign (/coaches/situations showed "-0.00")', () => {
+        expect(formatCoachValue(-0.004, 'num2')).toBe('0.00');
+        expect(formatCoachValue(-0.04, 'num1')).toBe('0.0');
+        expect(formatCoachValue(-0.0004, 'pct')).toBe('0.0%');
+        expect(formatCoachValue(-0.04, 'pct_format')).toBe('0.0%');
+        expect(formatCoachValue(-0.4, 'int')).toBe('0');
+        // a value that does not round to zero keeps its sign
+        expect(formatCoachValue(-0.006, 'num2')).toBe('-0.01');
+        expect(formatCoachValue(-0.06, 'num1')).toBe('-0.1');
+    });
+
     test('numericValue reads numbers, numeric strings, and treats blanks/NA as null', () => {
         expect(numericValue({ x: 1.5 }, 'x')).toBe(1.5);
         expect(numericValue({ x: '1.5' }, 'x')).toBe(1.5);
