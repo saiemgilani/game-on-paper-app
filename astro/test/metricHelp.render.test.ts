@@ -103,3 +103,49 @@ describe('metric help on the player leaderboard', () => {
         expect(await renderPassing({ flagOverrides: { 'metric-help': false } })).not.toContain('popover');
     }, 60_000);
 });
+
+// 'metric-help-above' (preview): the "?" moves onto its own centred line above the title. Bootstrap bottom-aligns
+// header cells, so with the "?" first every title in the row sits on one baseline, help or not.
+describe('metric help above the title (flag metric-help-above)', () => {
+    const ABOVE = { flagOverrides: { 'metric-help-above': true } };
+    const heads = (html: string) => html.match(/<th[^>]*>[^]*?<\/th>/g)!;
+    // the button opens the cell, is a real focusable <button> (Enter/Space open its popover natively) with a name
+    const LEADING = /^<th[^>]*><button type="button" class="btn btn-link p-0 d-block mx-auto metric-help-btn" popovertarget="help-[a-z0-9-]+" aria-label="What is [^"]+\?"><i class="bi bi-question-circle" aria-hidden="true"><\/i><\/button>(?:<abbr |[^<\s])/;
+
+    test('team board: every "?" opens its header cell, before the title; the same buttons as today', async () => {
+        const html = await renderTeams(ABOVE);
+        const withHelp = heads(html).filter((h) => h.includes('popovertarget'));
+        for (const h of withHelp) expect(h).toMatch(LEADING);
+        // the same set of buttons the public render has (incl. the phone-only copy of the sorted column), just moved
+        expect(count(html, 'popovertarget=')).toBe(count(await renderTeams({}), 'popovertarget='));
+        expect(withHelp.length).toBeGreaterThan(0);
+        expect(html).toMatch(/<button[^>]*popovertarget="help-successful-play-success-rate"[^>]*>[^]*?<\/button>SR% <i/);
+        expect(html).toContain(`</button><abbr title="${ADJ_TITLE}">Adj EPA/Play</abbr> <i`);
+        // no "?" is left after a title, and a title without help is untouched
+        expect(html).not.toContain('align-baseline metric-help-btn');
+        expect(html.match(/<th[^>]*>Yards\/Play[^]*?<\/th>/)![0]).not.toContain('popovertarget');
+        expect(count(html, ' popover ')).toBe(4);
+    }, 60_000);
+
+    test('player board: the same placement', async () => {
+        const html = await renderPassing(ABOVE);
+        const withHelp = heads(html).filter((h) => h.includes('popovertarget'));
+        for (const h of withHelp) expect(h).toMatch(LEADING);
+        expect(count(html, 'popovertarget=')).toBe(count(await renderPassing({}), 'popovertarget='));
+        expect(html).toMatch(/<button[^>]*popovertarget="help-epa-per-play-epa-play"[^>]*>[^]*?<\/button>EPA\/DB <i/);
+        expect(html).not.toContain('align-baseline metric-help-btn');
+        expect(html.match(/<th[^>]*>Dropbacks[^]*?<\/th>/)![0]).not.toContain('popovertarget');
+    }, 60_000);
+
+    test('it moves help, never adds it: metric-help off or the NFL twin still render none', async () => {
+        expect(await renderTeams({ flagOverrides: { 'metric-help': false, 'metric-help-above': true } })).not.toContain('popover');
+        expect(await renderPassing({ flagOverrides: { 'metric-help': false, 'metric-help-above': true } })).not.toContain('popover');
+        expect(await renderTeams(ABOVE, 'nfl')).not.toContain('popover');
+    }, 60_000);
+
+    test('public (preview flag, no cookie): the "?" stays after the title', async () => {
+        const html = await renderTeams({});
+        expect(html).not.toContain('d-block mx-auto metric-help-btn');
+        expect(html).toContain(`<abbr title="${ADJ_TITLE}">Adj EPA/Play</abbr> <button`);
+    }, 60_000);
+});

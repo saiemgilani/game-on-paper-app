@@ -52,6 +52,7 @@ const allTimeRk = allTime ? allTimeRanks(content.map((p) => parseFloat(retrieveV
 const columns = allTime ? allTimeMetrics(category, Astro.locals.league) : SDV_PLAYER_METRIC_CATEGORIES[category];
 // the glossary is the college one (FBS-only copy, links to the cfb boards), so the NFL twin gets no help yet
 const help = isFeatureEnabled('metric-help', Astro.locals) && Astro.locals.league !== 'nfl';
+const helpAbove = help && isFeatureEnabled('metric-help-above', Astro.locals);
 
 // Phones (below md): the sorted metric is the 9th column, off-screen at 390 px, so a copy of it sits
 // right after Player there and the original hides; md and up see the table unchanged. Both cells come
@@ -107,13 +108,13 @@ if (category == "passing") {
                     <thead>
                         <th class="text-right" colspan="1">{filterName && isMetricRanked ? <abbr title="Rank among all FBS players, kept when the board is filtered">FBS Rk</abbr> : "Rk"}</th>
                         <th class="text-left" colspan="1">Player</th>
-                        {phoneSorted && (<th class={`text-center ${PHONE_ONLY}`} colspan="1">{columns[metric].title}{help && <Fragment set:html={metricHelpButton(metric)} />} <i class="bi bi-arrow-down"></i></th>)}
+                        {phoneSorted && (<th class={`text-center ${PHONE_ONLY}`} colspan="1">{helpAbove && <Fragment set:html={metricHelpButton(metric, true)} />}{columns[metric].title}{help && !helpAbove && <Fragment set:html={metricHelpButton(metric)} />} <i class="bi bi-arrow-down"></i></th>)}
                         {allTime && (<th class="text-center" colspan="1">Season</th>)}
                         <th class="text-left" colspan="1">Team</th>
                         <th class="text-center" colspan="1">Games</th>
                         {
                             Object.entries(columns).map(([k, v]) => (
-                                <th class={`text-center${phoneSorted && k == metric ? ` ${DESKTOP_ONLY}` : ""}`} colspan="1">{v.title}{help && <Fragment set:html={metricHelpButton(k)} />} <i class="bi bi-arrow-down" hidden={metric != k}></i></th>
+                                <th class={`text-center${phoneSorted && k == metric ? ` ${DESKTOP_ONLY}` : ""}`} colspan="1">{helpAbove && <Fragment set:html={metricHelpButton(k, true)} />}{v.title}{help && !helpAbove && <Fragment set:html={metricHelpButton(k)} />} <i class="bi bi-arrow-down" hidden={metric != k}></i></th>
                             ))
                         }
                     </thead>

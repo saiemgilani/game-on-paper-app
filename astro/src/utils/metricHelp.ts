@@ -22,11 +22,16 @@ export function metricHelp(key: string): MetricHelp | null {
 
 const attr = (s: string) => s.replaceAll('&', '&amp;').replaceAll('"', '&quot;');
 
-/** The " ?" (leading space included) beside a column title; '' when the metric has no glossary entry. */
-export function metricHelpButton(key: string): string {
+/**
+ * The " ?" (leading space included) beside a column title; '' when the metric has no glossary entry.
+ * `above` (flag 'metric-help-above'): the "?" on its own centred line, rendered BEFORE the title, so
+ * every title in a bottom-aligned header row sits on one baseline whether or not it has help.
+ */
+export function metricHelpButton(key: string, above = false): string {
     const h = metricHelp(key);
     if (!h) return '';
-    return ` <button type="button" class="btn btn-link p-0 align-baseline metric-help-btn" popovertarget="help-${h.slug}" aria-label="${attr(`What is ${h.term}?`)}"><i class="bi bi-question-circle" aria-hidden="true"></i></button>`;
+    const place = above ? 'd-block mx-auto' : 'align-baseline';
+    return `${above ? '' : ' '}<button type="button" class="btn btn-link p-0 ${place} metric-help-btn" popovertarget="help-${h.slug}" aria-label="${attr(`What is ${h.term}?`)}"><i class="bi bi-question-circle" aria-hidden="true"></i></button>`;
 }
 
 // the glossary copy links to its own sections as href='#glossary-section-X'; off the glossary page they need the path

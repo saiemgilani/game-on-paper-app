@@ -24,6 +24,7 @@ const { season, category, metric, rows, filter, filterName } = Astro.props;
 const columns = SDV_TEAM_METRIC_CATEGORIES[category];
 // the glossary is the college one (FBS-only copy, links to the cfb boards), so the NFL twin gets no help yet
 const help = isFeatureEnabled('metric-help', Astro.locals) && Astro.locals.league !== 'nfl';
+const helpAbove = help && isFeatureEnabled('metric-help-above', Astro.locals);
 const arrowDirection = (shouldInvertSortForMetric(category, metric)) ? "up" : "down"
 
 let content: SDVTeamSummary[] = rows ?? await retrieveTeamSummaries({ season, category, maxLookback: season, league: Astro.locals.league });
@@ -73,7 +74,7 @@ function generateMetricHead(key: string, title: string, visibility = ""): string
         title = `<abbr title="${abbr}">${title}</abbr>`
     }
     return `
-        <th class="text-center${visibility ? ` ${visibility}` : ''}" colspan="1">${title}${help ? metricHelpButton(key) : ''} <i class="bi bi-arrow-${arrowDirection}" ${(key != metric ? 'hidden' : '')}></i></th>
+        <th class="text-center${visibility ? ` ${visibility}` : ''}" colspan="1">${helpAbove ? metricHelpButton(key, true) : ''}${title}${help && !helpAbove ? metricHelpButton(key) : ''} <i class="bi bi-arrow-${arrowDirection}" ${(key != metric ? 'hidden' : '')}></i></th>
     `
 }
 
