@@ -2041,3 +2041,21 @@ finals: 401866475 (Bowling Green 13, Massachusetts 16), 401858541 (Oregon 27, Wa
 401871082 (Florida International 28, Sam Houston 16). **Used by:** `test/scoreboardFullNames.render.test.ts` (#533).
 **To regenerate:** the requests above, keeping the same event ids; the trim is the `trimScoreboardEvents` map in
 `src/nba/scoreboard.ts` applied to the kept events.
+
+## `cfb-team-conferences.json.gz`
+Every FBS team-season the producer publishes, 2004-2026 (2,907 rows): `cfb.team_summaries` from the Data API,
+`select=season,team_id,pos_team,conference,fbs_class&limit=500` once per season, captured 2026-11-30, stored as
+`{ columns, rows }` arrays and nothing else edited. `conference` is the team's conference in that season (2023
+Oregon is Pac-12, 2024 Oregon is Big Ten, 2026 Boise State is Pac-12). **Used by:** `test/conferenceFilter.test.ts`
+(the Power / Group rule against every team-season, and the Data API reads behind each tier) and
+`test/conferenceFilter.render.test.ts` (each season's conference list). **To regenerate:** the same reads.
+
+## `cfb-conference-boards.json.gz`
+Real rows for the conference filter's render test, from the Data API on 2026-11-30, nothing edited: `passing` is the
+best-ranked passer (`order=EPAplay_rank&limit=1`, full row) of each of Georgia (61), Boise State (68), Notre Dame
+(87), Washington State (265), Oregon State (204), UCLA (26), Oregon (2483) and Washington (264) in 2024; Oregon,
+Washington, Washington State, Georgia, Notre Dame and Liberty (2335) in 2023; and West Virginia (277, Big East),
+Boise State, Auburn (2) and Notre Dame in 2010. `team_summaries` is every FBS team's 2023 and 2024 row with the
+differential board's columns (`select=pos_team,team_id,season,conference,division,fbs_class,net_adj_epa,EPAplay_margin,`
+`yardsplay_margin,success_margin` and their `_rank`s). **Used by:** `test/conferenceFilter.render.test.ts`.
+**To regenerate:** the same reads; keep the teams, since the test names their passers.

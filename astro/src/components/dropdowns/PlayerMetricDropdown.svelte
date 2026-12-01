@@ -2,13 +2,25 @@
     import { toTitleCase } from "../../utils/misc";
     import { SDV_PLAYER_METRIC_CATEGORIES, allTimeMetrics } from "../../utils/constants";
     import { LEAGUES, leaguePath } from "../../utils/league";
+    import { filterSearch } from "../../utils/conferenceFilter";
 
     // `league` is passed by the SSR page (Astro.locals.league); cfb default
     // keeps every existing caller unchanged. `allTime` offers the all-time board
     // (the 'all-time-leaderboards' flag, read by the page); a null season is that board.
-    const { season, category, metric, league = 'cfb', allTime = false } = $props()
+    // `filter` (ACC-2026-0092, the 'leaderboard-conference-filter' flag, college only) adds the
+    // conference and Power / Group selects: { conferences, conference, tier, tierLabels }.
+    const { season, category, metric, league = 'cfb', allTime = false, filter = null } = $props()
     const seasons = LEAGUES[league].seasons;
     const ALL_TIME = 'all-time';
+
+    // picking a conference clears the tier and the other way round
+    function onChangeConference(e) {
+        window.location = leaguePath(league, `/year/${season}/players/${category}?sort=${metric}${filterSearch(e.target.value, '')}`);
+    }
+
+    function onChangeTier(e) {
+        window.location = leaguePath(league, `/year/${season}/players/${category}?sort=${metric}${filterSearch('', e.target.value)}`);
+    }
 
     function onChangeSeason(e) {
         onChangeValue(e.target.value, category, metric)
@@ -23,7 +35,9 @@
     }
 
     function onChangeValue(s, c, m) {
-		window.location = leaguePath(league, (s === ALL_TIME || s === null) ? `/all-time/players/${c}?sort=${m}` : `/year/${s}/players/${c}?sort=${m}`);
+		// the all-time board has no filter, so it drops one; a season board keeps it
+		const keep = filter ? filterSearch(filter.conference, filter.tier) : '';
+		window.location = leaguePath(league, (s === ALL_TIME || s === null) ? `/all-time/players/${c}?sort=${m}` : `/year/${s}/players/${c}?sort=${m}${keep}`);
     }
 
 </script>
@@ -64,3 +78,24 @@
         </div>
     </div>
 </form>
+{#if filter}
+<form class="mb-0 mb-sm-3 d-flex justify-content-xs-start justify-content-md-end">
+    <div class="row">
+        <div class="col-auto mb-3 mb-sm-0">
+            <select class="form-select form-select-md" aria-label="Conference" onchange={onChangeConference}>
+                <option value="" selected={!filter.conference}>All Conferences</option>
+                {#each filter.conferences as o}
+                    <option value={o.slug} selected={filter.conference == o.slug}>{o.name}</option>
+                {/each}
+            </select>
+        </div>
+        <div class="col-auto mb-3 mb-sm-0">
+            <select class="form-select form-select-md" aria-label="Power or Group of conferences" onchange={onChangeTier}>
+                <option value="" selected={!filter.tier}>All FBS</option>
+                <option value="p4" selected={filter.tier == 'p4'}>{filter.tierLabels.p4}</option>
+                <option value="g6" selected={filter.tier == 'g6'}>{filter.tierLabels.g6}</option>
+            </select>
+        </div>
+    </div>
+</form>
+{/if}

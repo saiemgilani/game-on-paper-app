@@ -1,0 +1,135 @@
+/**
+ * The CFB season leaderboards' conference and Power / Group filter (ACC-2026-0092, behind
+ * 'leaderboard-conference-filter'): `?conference=<slug>` and `?tier=p4|g6` on /year/N/players[/category]
+ * and /year/N/teams[/category]. College only; the NFL boards never read either parameter.
+ *
+ * Season-correct by construction: every producer row (team_summaries, passing, rushing, receiving)
+ * carries its team's conference IN THAT SEASON, so 2023 Oregon is Pac-12 and 2024 Oregon is Big Ten
+ * without a lookup. The conference list a season offers comes from that season's rows too.
+ *
+ * Power / Group (owner's decision, 2026-11-30):
+ * - from 2024: Power 4 is the ACC, Big Ten, Big 12 and SEC plus Notre Dame; Group of 6 is every other
+ *   FBS team, including the 2024-25 two-team Pac-12, the rebuilt Pac-12 from 2026 and other independents.
+ * - before 2024: the Power 5 (those four plus the Pac-12, the Pac-10 before 2011) plus Notre Dame.
+ *   The Big East (to 2012) is not one of the five, so it is Group of 5 here, though the producer's
+ *   fbs_class calls it P5 (the only team-seasons where the two disagree; test/conferenceFilter.test.ts).
+ */
+
+export type Tier = 'p4' | 'g6';
+export const TIERS: readonly Tier[] = ['p4', 'g6'];
+
+/** The first season of the Power 4 (the Pac-12's 2024 departures). */
+export const POWER_FOUR_FROM = 2024;
+export const NOTRE_DAME_ID = 87;
+const POWER_FOUR = ['ACC', 'Big Ten', 'Big 12', 'SEC'];
+/** the fifth Power conference before 2024, under both of its names */
+const PAC = ['Pac-12', 'Pac-10'];
+/** the producer's fbs_class counts the Big East (last season 2012) as P5; the rule here does not */
+const BIG_EAST = 'Big East';
+const BIG_EAST_LAST_SEASON = 2012;
+
+type ConferenceRow = { team_id?: string | number | null; conference?: string | null };
+
+/** A row's Power / Group tier in `season`, from its own season's conference. */
+export function tierOf(row: ConferenceRow, season: number): Tier {
+    if (Number(row.team_id) === NOTRE_DAME_ID) return 'p4';
+    const conference = row.conference ?? '';
+    if (POWER_FOUR.includes(conference)) return 'p4';
+    if (season < POWER_FOUR_FROM && PAC.includes(conference)) return 'p4';
+    return 'g6';
+}
+
+export function tierLabel(tier: Tier, season: number): string {
+    const four = season >= POWER_FOUR_FROM;
+    return tier === 'p4' ? (four ? 'Power 4' : 'Power 5') : (four ? 'Group of 6' : 'Group of 5');
+}
+
+export interface ConferenceOption {
+    /** the URL value: the name, lowercased, with every run of other characters a dash */
+    slug: string;
+    /** the producer's name, which is what a row carries and what the Data API filters on */
+    name: string;
+}
+
+export const conferenceSlug = (name: string): string => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+/** The conferences a season's rows played in, by name. */
+export function conferenceOptions(rows: readonly ConferenceRow[]): ConferenceOption[] {
+    const names = [...new Set(rows.map((r) => r.conference).filter((c): c is string => typeof c === 'string' && c.length > 0))];
+    return names.sort((a, b) => a.localeCompare(b)).map((name) => ({ slug: conferenceSlug(name), name }));
+}
+
+export interface BoardFilter {
+    conference?: ConferenceOption;
+    tier?: Tier;
+}
+
+/**
+ * The filter a request asks for. `conference` must be one of the season's own conferences
+ * (`options`), so a slug from another season (`big-east` on a 2024 board) is ignored rather than
+ * rendering an empty board; `tier` takes p4 / g6 and the pre-2024 spellings p5 / g5.
+ */
+export function parseBoardFilter(params: URLSearchParams, options: readonly ConferenceOption[]): BoardFilter {
+    const filter: BoardFilter = {};
+    const asked = (params.get('conference') ?? '').toLowerCase();
+    const conference = asked ? options.find((o) => o.slug === asked) : undefined;
+    if (conference) filter.conference = conference;
+    const tier = (params.get('tier') ?? '').toLowerCase();
+    if (tier === 'p4' || tier === 'p5') filter.tier = 'p4';
+    else if (tier === 'g6' || tier === 'g5') filter.tier = 'g6';
+    return filter;
+}
+
+export const isFiltered = (f: BoardFilter): boolean => f.conference !== undefined || f.tier !== undefined;
+
+/** Does a row of `season` belong on the filtered board. Both parts must hold when both are set. */
+export function keepRow(f: BoardFilter, season: number): (row: ConferenceRow) => boolean {
+    return (row) => (!f.conference || row.conference === f.conference.name) && (!f.tier || tierOf(row, season) === f.tier);
+}
+
+/**
+ * The Data API reads (each an extra equality filter on the season table) whose rows, together, hold
+ * every row `keepRow` keeps, so the board's top N is the filter's top N rather than a cut of the
+ * national top N. A tier reads the producer's fbs_class, which agrees with `tierOf` everywhere except
+ * the Big East: a Power read drops it afterwards (keepRow), and a Group read adds it.
+ */
+export function filterQueries(f: BoardFilter, season: number): Record<string, string>[] {
+    if (f.conference) return [{ conference: f.conference.name }];
+    if (!f.tier) return [];
+    const four = season >= POWER_FOUR_FROM;
+    if (f.tier === 'p4') return [{ fbs_class: four ? 'P4' : 'P5' }];
+    return [{ fbs_class: four ? 'G6' : 'G5' }, ...(season <= BIG_EAST_LAST_SEASON ? [{ conference: BIG_EAST }] : [])];
+}
+
+/**
+ * One board from several reads: rows deduped by `key`, kept by `keep`, ordered by `sortBy`
+ * (ascending or not, nulls last, as the Data API orders) and cut at `limit`.
+ */
+export function mergeBoard<T>(lists: readonly T[][], keep: (row: T) => boolean, sortBy: string, ascending: boolean, limit: number, key: (row: T) => string): T[] {
+    const seen = new Set<string>();
+    const rows: T[] = [];
+    for (const row of lists.flat()) {
+        const k = key(row);
+        if (seen.has(k) || !keep(row)) continue;
+        seen.add(k);
+        rows.push(row);
+    }
+    const num = (row: T) => {
+        const v = (row as Record<string, unknown>)[sortBy];
+        const n = v === null || v === undefined || v === '' ? NaN : Number(v);
+        return Number.isFinite(n) ? n : null;
+    };
+    return rows.toSorted((a, b) => {
+        const x = num(a), y = num(b);
+        if (x === null || y === null) return x === null ? (y === null ? 0 : 1) : -1;
+        return ascending ? x - y : y - x;
+    }).slice(0, limit);
+}
+
+/**
+ * A filter as query parameters to append to a board URL (`&conference=sec`), by slug and tier: the
+ * dropdowns keep it across season, category and metric switches.
+ */
+export function filterSearch(conference?: string | null, tier?: string | null): string {
+    return (conference ? `&conference=${encodeURIComponent(conference)}` : '') + (tier ? `&tier=${encodeURIComponent(tier)}` : '');
+}

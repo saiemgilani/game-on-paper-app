@@ -7,6 +7,7 @@ import DarkModeLogos from '../DarkModeLogos.astro';
 import { isFeatureEnabled } from '../../utils/features';
 import { metricHelpButton, metricHelpPopovers } from '../../utils/metricHelp';
 import { METHOD_NOTES, adjustedNote } from '../../utils/methodNotes';
+import { isFiltered, keepRow, type BoardFilter } from '../../utils/conferenceFilter';
 import "bootstrap-icons/font/bootstrap-icons.css";
 
 interface Props {
@@ -14,9 +15,12 @@ interface Props {
     category: string
     metric: string
     rows?: SDVTeamSummary[] // a stamped page reads its rows itself (pinned to its stamp)
+    /** ACC-2026-0092: the conference or Power / Group filter and its label. Rk and shading stay the FBS ones. */
+    filter?: BoardFilter
+    filterName?: string
 }
 
-const { season, category, metric, rows } = Astro.props;
+const { season, category, metric, rows, filter, filterName } = Astro.props;
 const columns = SDV_TEAM_METRIC_CATEGORIES[category];
 // the glossary is the college one (FBS-only copy, links to the cfb boards), so the NFL twin gets no help yet
 const help = isFeatureEnabled('metric-help', Astro.locals) && Astro.locals.league !== 'nfl';
@@ -31,6 +35,11 @@ content = content.filter(p => {
     }
     return nonNullRank && nonNullValue
 })
+// the shading ramps a team's FBS rank over every ranked team, so a filtered board keeps the full count
+const rankPool = content.length;
+if (filter && isFiltered(filter)) {
+    content = content.filter(keepRow(filter, season));
+}
 
 content = content.toSorted((a, b) => {
     const aVal = retrieveValue(a, metric)
@@ -67,7 +76,7 @@ function generateMetricCell(team: any, category: string, m: string): string {
     let valString = category == "differential" ? generateMarginalString(value, power10, fixed) : roundNumber(value, power10, fixed);
     valString += ((SDV_TEAM_PERCENT_COLUMNS.includes(m)) ? "%" : "");
     return `
-    <td class="text-center ${SDV_TEAM_STYLE_COLUMNS.includes(m) ? '' : generateColorRampValue(parseFloat(rank), content.length, true)}" colspan="1">${valString}</td>
+    <td class="text-center ${SDV_TEAM_STYLE_COLUMNS.includes(m) ? '' : generateColorRampValue(parseFloat(rank), rankPool, true)}" colspan="1">${valString}</td>
     `
 }
 
@@ -100,7 +109,7 @@ const allTeamIds = content.map((c) => c.team_id);
             <div class="table-responsive">
                 <table class="table table-sm table-responsive">
                     <thead>
-                        <th class="text-right" colspan="1">Rk</th>
+                        <th class="text-right" colspan="1">{filterName ? <abbr title="FBS rank">Rk</abbr> : "Rk"}</th>
                         <th class="text-left" colspan="1">Team</th>
                         <Fragment set:html={Object.entries(columns).map(([k, v]) => generateMetricHead(k, v)).join("")} />
                     </thead>
@@ -111,6 +120,7 @@ const allTeamIds = content.map((c) => c.team_id);
                     </tbody>
                 </table>
             </div>
+            {filterName && content.length === 0 && (<p class="text-muted">No ranked teams in {filterName}.</p>)}
             {help && <Fragment set:html={metricHelpPopovers(Object.keys(columns))} />}
         </div>
     </div>

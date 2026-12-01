@@ -17,6 +17,8 @@ export const CACHE_KEY_PARAMS: ReadonlySet<string> = new Set([
     'season', 'team', 'player', 'conference', 'group', 'date', 'view', 'poll',
     // sortable tables and leaderboards (utils/leaderboards.ts parseControls, routes/basketball/*)
     'sort', 'dir', 'mode', 'board', 'basis', 'unit', 'impact', 'qualified', 'min', 'lsort', 'ldir',
+    // the CFB season leaderboards' Power / Group filter (utils/conferenceFilter.ts; `conference` is above)
+    'tier',
     // basketball team and player splits
     'situation', 'games', 'onoff', 'wowy', 'side', 'tiers', 'trend',
     // the football team-season page's Passing Direction side select (components/team/PassDirectionTable.astro)
