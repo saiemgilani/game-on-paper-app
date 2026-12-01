@@ -1,0 +1,217 @@
+---
+/**
+ * The model prediction tracker ('prediction-tracker'), /predictions (college football). Reads the
+ * season's records (resources/predictions.ts, written before kickoff by the cron snapshot) and scores the final ones
+ * (utils/predictions.ts scorePredictions): accuracy, Brier score, margin error, a calibration chart and table, and
+ * every game. Gated in middleware; cached ten minutes once public.
+ */
+import GenericPage from '../../layouts/GenericPage.astro';
+import DarkModeLogos from '../DarkModeLogos.astro';
+import { listPredictions } from '../../resources/predictions';
+import { leaguePath, LEAGUES, teamLogoUrl } from '../../utils/league';
+import { roundNumber } from '../../utils/misc';
+import { isLeakFree, projectedWinner, scorePredictions, trackedSeasons, type PredictionLeague, type PredictionRecord } from '../../utils/predictions';
+
+interface Props { league: PredictionLeague }
+const { league } = Astro.props;
+
+const seasons = trackedSeasons();
+const seasonParam = Number(Astro.url.searchParams.get('season'));
+const season = seasons.includes(seasonParam) ? seasonParam : seasons[0];
+
+const records = await listPredictions(league, season);
+const score = scorePredictions(records);
+const first = records.reduce<number | null>((m, r) => (m === null || r.at < m ? r.at : m), null);
+const firstLabel = first === null ? null : new Date(first).toISOString().slice(0, 10);
+const games = [...records].sort((a, b) => Date.parse(b.kickoff) - Date.parse(a.kickoff));
+const teamIds = [...new Set(records.flatMap((r) => [r.home.id, r.away.id]))];
+const pct = (v: number | null) => (v === null ? '' : `${roundNumber(v * 100, 1, 1)}%`);
+const weekLabel = (seasonType: number, week: number | null) => (seasonType === 3 ? (week != null ? `Post ${week}` : 'Post') : week != null ? `Week ${week}` : '');
+// named as the pregame page names it (GameEssentials: the home team at a margin of 0). Scoring differs on purpose: an
+// exactly even projection called no winner, so it is left out of accuracy and calibration ("Even" below)
+const favorite = (r: PredictionRecord) => (r.margin >= 0
+    ? { abbr: r.home.abbr, by: r.margin, p: r.pHome }
+    : { abbr: r.away.abbr, by: -r.margin, p: 1 - r.pHome });
+const now = Date.now();
+const result = (r: PredictionRecord) => {
+    // a game ESPN never finished (cancelled, or postponed and not yet rescheduled) is no result, not forever pending
+    if (!r.final) return now - Date.parse(r.kickoff) > 2 * 86_400_000 ? 'No result' : 'Pending';
+    if (!isLeakFree(r)) return 'Not scored';
+    const diff = r.final.home - r.final.away;
+    if (diff === 0) return 'Tie';
+    const pick = projectedWinner(r);
+    if (pick === null) return 'Even';
+    return (pick === 'home') === (diff > 0) ? 'Yes' : 'No';
+};
+
+// the calibration chart: projected chance (x) against how often that favourite won (y), dots sized by games
+const W = 280, PAD = 40;
+const sx = (p: number) => PAD + ((p - 0.5) / 0.5) * (W - 2 * PAD);
+const sy = (p: number) => W - PAD - p * (W - 2 * PAD);
+const bins = score.calibration.filter((b) => b.n > 0);
+const maxN = Math.max(1, ...bins.map((b) => b.n));
+
+if (Astro.locals.preview !== true) Astro.cache.set({ maxAge: 600, swr: 1200 });
+const leagueName = LEAGUES[league].name;
+---
+<GenericPage title={`Prediction Tracker | ${leagueName} | Game on Paper`} subtitle={`How the pregame projections did, ${season}`} slug={leaguePath(league, '/predictions')}
+    heading="Prediction tracker"
+    breadcrumbs={[{ title: leagueName, url: leaguePath(league, '/'), active: false }, { title: 'Prediction tracker', active: true }]}>
+    <div class="container mb-4" id="prediction-tracker">
+        <div class="d-flex align-items-end flex-wrap gap-2 mb-2">
+            <h1 class="fs-3 mb-0 me-auto">Prediction tracker</h1>
+            <form method="get" action={leaguePath(league, '/predictions')} class="d-flex align-items-end gap-2 mb-0">
+                <div>
+                    <label class="form-label text-small mb-0" for="pt-season">Season</label>
+                    <select class="form-select form-select-sm" id="pt-season" name="season">
+                        {seasons.map((s) => <option value={s} selected={s === season}>{s}</option>)}
+                    </select>
+                </div>
+                <button class="btn btn-sm btn-outline-secondary" type="submit">View</button>
+            </form>
+        </div>
+        <p>
+            The pregame page projects every game from the two teams' Net Adj EPA/play. This page keeps that projection,
+            recorded before kickoff, and scores it once the game is final.
+            {firstLabel ? ` Tracking began ${firstLabel}; earlier games are not included.` : ''}
+        </p>
+
+        {score.scored === 0
+            ? <p id="prediction-empty">No games scored yet. Projections are recorded before kickoff from the day this page went live, so the first scores appear after that week's games end.</p>
+            : (
+            <Fragment>
+            <div class="table-responsive">
+                <table class="table table-sm" id="prediction-summary">
+                    <thead>
+                        <tr>
+                            <th class="text-center">Games scored</th>
+                            <th class="text-center">Projected winner won</th>
+                            <th class="text-center">Brier score</th>
+                            <th class="text-center">Margin error</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="text-center numeral">{score.scored}</td>
+                            <td class="text-center numeral">{score.correct} of {score.decided} ({pct(score.accuracy)})</td>
+                            <td class="text-center numeral">{roundNumber(score.brier, 3, 3)}</td>
+                            <td class="text-center numeral">{roundNumber(score.marginMae, 1, 1)} pts</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            {score.excluded > 0 && <p class="text-muted text-small" id="prediction-excluded">{score.excluded} {score.excluded === 1 ? 'game recorded at or after its start is' : 'games recorded at or after their start are'} left out.</p>}
+            <p class="text-muted text-small">Brier score is the mean squared error of the home team's projected chance (a tie counts as half); lower is better, and saying 50% every game scores 0.250. Margin error is the mean absolute miss on the final margin.</p>
+
+            <h2 class="fs-4 mt-4" id="prediction-calibration">Calibration</h2>
+            <p class="text-muted text-small">How often the projected winner won, by how sure the projection was. A well-calibrated projection sits on the diagonal.</p>
+            <div class="row">
+                <div class="col-md-5 col-12 mb-3">
+                    <svg viewBox={`0 0 ${W} ${W}`} width="100%" style="max-width: 320px;" role="img" aria-label="Calibration: projected chance against how often the projected winner won">
+                        <line x1={sx(0.5)} y1={sy(0.5)} x2={sx(1)} y2={sy(1)} stroke="currentColor" stroke-opacity="0.4" stroke-dasharray="4 4" />
+                        <line x1={PAD} y1={W - PAD} x2={W - PAD} y2={W - PAD} stroke="currentColor" stroke-opacity="0.6" />
+                        <line x1={PAD} y1={PAD} x2={PAD} y2={W - PAD} stroke="currentColor" stroke-opacity="0.6" />
+                        {[0.5, 0.75, 1].map((t) => <text x={sx(t)} y={W - PAD + 14} font-size="10" text-anchor="middle" fill="currentColor">{Math.round(t * 100)}%</text>)}
+                        {[0, 0.5, 1].map((t) => <text x={PAD - 4} y={sy(t) + 3} font-size="10" text-anchor="end" fill="currentColor">{Math.round(t * 100)}%</text>)}
+                        <text x={W / 2} y={W - 4} font-size="10" text-anchor="middle" fill="currentColor">Projected chance</text>
+                        <text x="8" y={W / 2} font-size="10" text-anchor="middle" fill="currentColor" transform={`rotate(-90 8 ${W / 2})`}>Won</text>
+                        {bins.map((b) => (
+                            <circle class="text-primary" cx={sx(b.predicted!)} cy={sy(b.observed!)} r={3 + 7 * Math.sqrt(b.n / maxN)} fill="currentColor" fill-opacity="0.7">
+                                <title>{`${b.label}: ${b.n} games, projected ${pct(b.predicted)}, won ${pct(b.observed)}`}</title>
+                            </circle>
+                        ))}
+                    </svg>
+                </div>
+                <div class="col-md-7 col-12">
+                    <div class="table-responsive">
+                        <table class="table table-sm" id="prediction-calibration-table">
+                            <thead>
+                                <tr>
+                                    <th class="text-left">Projected chance</th>
+                                    <th class="text-center">Games</th>
+                                    <th class="text-center">Projected</th>
+                                    <th class="text-center">Won</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {score.calibration.map((b) => (
+                                    <tr>
+                                        <td class="text-left">{b.label}</td>
+                                        <td class="text-center numeral">{b.n}</td>
+                                        <td class="text-center numeral">{pct(b.predicted)}</td>
+                                        <td class="text-center numeral">{pct(b.observed)}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <h2 class="fs-4 mt-4">By week</h2>
+            <div class="table-responsive">
+                <table class="table table-sm" id="prediction-weeks">
+                    <thead>
+                        <tr>
+                            <th class="text-left">Week</th>
+                            <th class="text-center">Games</th>
+                            <th class="text-center">Projected winner won</th>
+                            <th class="text-center">Brier score</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {score.byWeek.map((w) => (
+                            <tr>
+                                <td class="text-left">{weekLabel(w.seasonType, w.week)}</td>
+                                <td class="text-center numeral">{w.scored}</td>
+                                <td class="text-center numeral">{w.correct} of {w.decided}</td>
+                                <td class="text-center numeral">{roundNumber(w.brier, 3, 3)}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+            </Fragment>
+            )}
+
+        {games.length > 0 && (
+            <Fragment>
+            <h2 class="fs-4 mt-4">Games</h2>
+            <div class="table-responsive">
+                <table class="table table-sm" id="prediction-games">
+                    <thead>
+                        <tr>
+                            <th class="text-left">Game</th>
+                            <th class="text-center">Week</th>
+                            <th class="text-center">Projection</th>
+                            <th class="text-center">Final</th>
+                            <th class="text-center">Projected winner won</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {games.map((r) => {
+                            const f = favorite(r);
+                            return (
+                                <tr>
+                                    <td class="text-left text-nowrap">
+                                        <a href={leaguePath(league, `/game/${r.gameId}`)}>
+                                            <img class={`team-logo-${r.away.id}`} width="20" height="20" loading="lazy" src={teamLogoUrl(league, r.away.id, false)} alt="" /> {r.away.abbr}
+                                            {r.neutral ? ' vs ' : ' at '}
+                                            <img class={`team-logo-${r.home.id}`} width="20" height="20" loading="lazy" src={teamLogoUrl(league, r.home.id, false)} alt="" /> {r.home.abbr}
+                                        </a>
+                                    </td>
+                                    <td class="text-center">{weekLabel(r.seasonType, r.week)}</td>
+                                    <td class="text-center text-nowrap numeral">{f.abbr} by {roundNumber(f.by, 1, 1)} ({pct(f.p)})</td>
+                                    <td class="text-center text-nowrap numeral">{r.final ? `${r.away.abbr} ${r.final.away}, ${r.home.abbr} ${r.final.home}` : ''}</td>
+                                    <td class="text-center">{result(r)}</td>
+                                </tr>
+                            );
+                        })}
+                    </tbody>
+                </table>
+            </div>
+            </Fragment>
+        )}
+    </div>
+    <DarkModeLogos teamIds={teamIds} />
+</GenericPage>

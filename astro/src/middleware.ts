@@ -18,6 +18,7 @@ import { LEAGUES, PREFIXED_LEAGUES } from './utils/league';
 import { isCoachBoardPath } from './utils/coaches';
 import { isAllTimePath, isPlayerPath } from './utils/players';
 import { isStatSearchPath } from './utils/statSearch';
+import { isPredictionTrackerPath } from './utils/predictions';
 
 const GAME_ID_RE = /\/game\/(\d+)/;
 
@@ -193,6 +194,10 @@ export const onRequest = defineMiddleware(async (context, next) => {
   }
   // The stat-threshold search (/search/seasons and the /nfl twin): same gate.
   if (isStatSearchPath(effectivePath) && !isFeatureEnabled('stat-search', context.locals)) {
+    previewRewrite = '/404';
+  }
+  // The model prediction tracker (/predictions, college football): same gate.
+  if (isPredictionTrackerPath(effectivePath) && !isFeatureEnabled('prediction-tracker', context.locals)) {
     previewRewrite = '/404';
   }
   // Game on Paper Pro: /pro/** and /pricing are one more 'preview' namespace. Past
