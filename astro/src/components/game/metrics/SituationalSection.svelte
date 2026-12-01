@@ -45,8 +45,29 @@ function onChangeSpan(e: Event) {
     </div>
     {/if}
 </div>
+{#snippet officialBox()}
+    {#if officialTeam && selectedSpan == "all" && !showingNonGarbage}
+    <TeamMetricsTable
+        title="Box Score"
+        league={league}
+        teamKey='pos_team'
+        teamIds={teamIds}
+        season={season}
+        columns={OFFICIAL_TEAM_ROWS.map(([k]) => `official.${k}`)}
+        box={{ official: officialTeam }}
+        useSuffix={false}
+        decimalPoints={0}
+        caption={officialTeam.some((r: any) => OFFICIAL_TEAM_ROWS.some(([k]) => r[k]?.pbp)) ? "From ESPN's box score. *Counted from the play-by-play." : "From ESPN's box score."}
+    />
+    {:else if officialTeam}
+    <!-- ESPN publishes no quarter, half or non-garbage box: say so rather than let the table vanish -->
+    <p class="text-muted text-small official-box-note">Box Score: full game only (ESPN's box has no quarter, half or non-garbage split).</p>
+    {/if}
+{/snippet}
 <div class="row">
     <div class="col-md-4 ms-sm-auto col-lg-4">
+        <!-- a phone stacks the columns, so the familiar Box Score leads there (#540 review); from md up it heads column 2 -->
+        <div class="d-md-none">{@render officialBox()}</div>
         <BinionBoxScore season={season} advancedBoxScore={selectedBoxScore} percentiles={percentiles} league={league} span={showingNonGarbage ? "non-garbage" : selectedSpan} runRows={runRows} />
         <TeamMetricsTable
             title="Expected Points"
@@ -145,21 +166,8 @@ function onChangeSpan(e: Event) {
         />
     </div>
     <div class="col-md-4 ms-sm-auto col-lg-4">
-        <!-- top of column 2: beside the Binion box, which keeps Expected Points directly under it (G20) -->
-        {#if officialTeam && selectedSpan == "all" && !showingNonGarbage}
-        <TeamMetricsTable
-            title="Box Score"
-            league={league}
-            teamKey='pos_team'
-            teamIds={teamIds}
-            season={season}
-            columns={OFFICIAL_TEAM_ROWS.map(([k]) => `official.${k}`)}
-            box={{ official: officialTeam }}
-            useSuffix={false}
-            decimalPoints={0}
-            caption={officialTeam.some((r: any) => OFFICIAL_TEAM_ROWS.some(([k]) => r[k]?.pbp)) ? "From ESPN's box score. *Counted from the play-by-play." : "From ESPN's box score."}
-        />
-        {/if}
+        <!-- top of column 2 from md up: beside the Binion box, which keeps Expected Points directly under it (G20) -->
+        <div class="d-none d-md-block">{@render officialBox()}</div>
         <TeamMetricsTable
             title="Explosiveness"
             league={league}

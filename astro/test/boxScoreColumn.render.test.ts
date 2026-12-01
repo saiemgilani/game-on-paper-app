@@ -3,8 +3,8 @@
  * Expected Points stays directly under the Binion box in column 1. Real processed games through the whole page:
  * CFB 401729745 (ACU at NDSU, 2024) and NFL 401772944 (LV at DEN, 2025 wk 10), both finals.
  *
- * On a phone the three columns stack, so the order reads column 1 (Overall, Expected Points, Production, Rushing,
- * Special Teams), then Box Score at the head of column 2.
+ * On a phone the three columns stack, so a phone copy of the Box Score leads column 1 (#540 design review: it sat
+ * about 2,100px down, under all of column 1) and the md-up copy is hidden there.
  */
 import { gunzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
@@ -78,8 +78,16 @@ const PUBLIC = [
 ];
 
 describe.each(Object.keys(GAMES) as Lg[])('%s game page, Team Stats columns', (lg) => {
-    test('the Box Score heads column 2, and Expected Points follows the Binion box in column 1', async () => {
-        expect(columns(await render(lg, true))).toEqual([PUBLIC[0], ['Box Score', ...PUBLIC[1]], PUBLIC[2]]);
+    test('the Box Score heads column 2 from md up and leads column 1 on a phone; Expected Points still follows the Binion box', async () => {
+        const html = await render(lg, true);
+        expect(columns(html)).toEqual([['Box Score', ...PUBLIC[0]], ['Box Score', ...PUBLIC[1]], PUBLIC[2]]);
+        // one copy per breakpoint: the phone's ahead of the Binion box, the md-up one at the head of column 2
+        const island = html.slice(html.indexOf('id="span-stats"'));
+        const phone = island.indexOf('<div class="d-md-none">'), wide = island.indexOf('<div class="d-none d-md-block">');
+        expect(phone).toBeGreaterThan(-1);
+        expect(wide).toBeGreaterThan(phone);
+        expect(island.slice(phone, island.indexOf('Overall', phone))).toContain('Box Score');
+        expect(island.slice(wide, wide + 4000)).toContain('Box Score');
     }, 60_000);
 
     test('with the flag off the columns are the public layout, with no Box Score', async () => {
