@@ -184,7 +184,10 @@ describe('glossary: the entries are in the source, and the prerendered page show
             expect(page).not.toContain(t);
             expect(help).toContain(t);
         }
-        expect(help.filter((t) => !TERMS.includes(t))).toEqual(page);
+        // every entry held back by a flag that is not 'on' (these and any other preview surface's) is the only difference
+        const held = [...generateGlossaryItems(true).values()].flat().filter((e) => e.flag && FLAGS[e.flag] !== 'on').map((e) => e.term);
+        expect(TERMS.every((t) => held.includes(t))).toBe(true);
+        expect(help.filter((t) => !held.includes(t))).toEqual(page);
     });
 
     test('each entry names its percentile, threshold and minimum games', () => {
