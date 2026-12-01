@@ -349,7 +349,8 @@ describe('spice cues', () => {
     });
 
     test('flag off: no cue anywhere; the legend reads Upset watch', async () => {
-        for (const html of [await page({}), await page({ preview: true, flagOverrides: { 'spice-cues': false } })]) {
+        // 'spice-cues' is public ('on'): off is the admin override, for a public and a preview viewer
+        for (const html of [await page({ flagOverrides: { 'spice-cues': false } }), await page({ preview: true, flagOverrides: { 'spice-cues': false } })]) {
             expect(html).toContain('spice-level-ranked-upset'); // the border itself is public
             expect(html).not.toContain('aria-label="Upset watch"');
             expect(html).not.toContain('>Upset watch</span>');
@@ -439,7 +440,7 @@ describe('spice cues on a live real-ESPN scoreboard', () => {
     });
 
     test('flag off: the live cards keep their borders and show no pill', async () => {
-        const html = await page({});
+        const html = await page({ flagOverrides: { 'spice-cues': false } });
         expect(html).toContain('spice-level-close-late');
         expect(html).toContain('spice-level-ranked-close-late');
         expect(html).not.toContain('spice-cue');
