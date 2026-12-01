@@ -133,21 +133,30 @@ const SHEET_CSS = `#my-teams-sheet { border: 0; background: transparent; color: 
     #my-teams-sheet .btn-close { min-width: 44px; min-height: 44px; }
 }`;
 
-/** Fixed markup only (no page or user text): the team list goes in later through textContent. */
-const SHEET_HTML = `<form class="modal-content" method="dialog">
-<div class="modal-header">
-<h2 class="modal-title fs-5" id="my-teams-title">My teams</h2>
-<button type="submit" class="btn-close" aria-label="Close" value="cancel"></button>
-</div>
-<div class="modal-body">
-<p class="text-small text-muted">Star the teams to follow. Teams not playing on this page stay starred.</p>
-<div class="my-teams-grid" data-my-teams-grid></div>
-</div>
-<div class="modal-footer">
-<button type="submit" class="btn btn-sm btn-outline-secondary" value="cancel">Cancel</button>
-<button type="submit" class="btn btn-sm btn-outline-primary" value="save">Save</button>
-</div>
-</form>`;
+/** An element from fixed attributes and children; text goes in as text nodes, never parsed as markup. */
+function el(doc: Document, tag: string, attrs: Record<string, string>, ...children: (Node | string)[]): HTMLElement {
+    const e = doc.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+    // `as any`: the Workers types' Element.append (HTMLRewriter's) shadows the DOM one under astro check
+    (e as any).append(...children);
+    return e;
+}
+
+/** The sheet's fixed contents: the team list goes in later (buildTeamGrid). */
+function sheetForm(doc: Document): HTMLElement {
+    const submit = (cls: string, value: string, text: string, attrs: Record<string, string> = {}) =>
+        el(doc, 'button', { type: 'submit', class: cls, value, ...attrs }, text);
+    return el(doc, 'form', { class: 'modal-content', method: 'dialog' },
+        el(doc, 'div', { class: 'modal-header' },
+            el(doc, 'h2', { class: 'modal-title fs-5', id: 'my-teams-title' }, 'My teams'),
+            submit('btn-close', 'cancel', '', { 'aria-label': 'Close' })),
+        el(doc, 'div', { class: 'modal-body' },
+            el(doc, 'p', { class: 'text-small text-muted' }, 'Star the teams to follow. Teams not playing on this page stay starred.'),
+            el(doc, 'div', { class: 'my-teams-grid', 'data-my-teams-grid': '' })),
+        el(doc, 'div', { class: 'modal-footer' },
+            submit('btn btn-sm btn-outline-secondary', 'cancel', 'Cancel'),
+            submit('btn btn-sm btn-outline-primary', 'save', 'Save')));
+}
 
 /**
  * The team-picker <dialog>, built after the bar with its styles (once; an existing one is reused). Null in a
@@ -161,7 +170,7 @@ export function mountSheet(doc: Document, root: HTMLElement): HTMLDialogElement 
     sheet.id = 'my-teams-sheet';
     sheet.className = 'p-0';
     sheet.setAttribute('aria-labelledby', 'my-teams-title');
-    sheet.innerHTML = SHEET_HTML;
+    (sheet as any).append(sheetForm(doc));
     const style = doc.createElement('style');
     style.textContent = SHEET_CSS;
     doc.head.appendChild(style);

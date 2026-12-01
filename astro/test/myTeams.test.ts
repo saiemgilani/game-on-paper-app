@@ -101,6 +101,12 @@ describe('the filter', () => {
         expect(sheet.previousElementSibling).toBe(byId('my-teams'));
         expect(byId('my-teams').querySelector('[data-my-teams-edit]')!.getAttribute('aria-controls')).toBe('my-teams-sheet');
         expect(sheet.querySelector('button[value="save"]')).not.toBeNull();
+        // the sheet's markup, built element by element: a labelled modal form whose buttons close it with a value
+        expect(document.getElementById(sheet.getAttribute('aria-labelledby')!)!.textContent).toBe('My teams');
+        expect(sheet.querySelector('form')!.getAttribute('method')).toBe('dialog');
+        expect([...sheet.querySelectorAll('button[type="submit"]')].map((b) => [b.getAttribute('value'), b.textContent, b.getAttribute('aria-label')]))
+            .toEqual([['cancel', '', 'Close'], ['cancel', 'Cancel', null], ['save', 'Save', null]]);
+        expect(sheet.querySelector('.modal-body [data-my-teams-grid]')).not.toBeNull();
         expect(sheet.querySelectorAll('[data-my-team]')).toHaveLength(0);
         expect(document.head.querySelectorAll('style')).toHaveLength(1);
         expect(document.head.textContent).toContain('#my-teams-sheet .my-teams-grid');
