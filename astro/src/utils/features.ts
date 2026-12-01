@@ -357,7 +357,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // (team_adjustment_ledger): the season Adj EPA/Play split into the team's raw net and what its schedule adds, the three
     // games that move it most, every game's line (raw, schedule, adjusted, how far the game moved the season value), and the
     // weights beside the number. Off: no read, and the page is today's.
-    'cfb-schedule-effect': 'preview',
+    'cfb-schedule-effect': 'on',
     // The college football team-season page's Adjusted Breakdowns table, from the producer's adjusted_breakdowns release
     // (sdv-py cfb_adjusted_breakdowns): EPA/play and success rate by play type, down, half and quarter for offense and
     // defense, shrunk toward the national average by sample size, each marked Adjusted (opponent-adjusted) or Raw (where
