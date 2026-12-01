@@ -338,9 +338,9 @@ export const LEADERBOARD_COPY: Record<string, LeaderboardCopy> = {
     // college only, behind 'cfb-deserved-wins'
     'deserved-wins': {
         h1: (s, l) => `${s} ${sportTitle(l)} Deserved Wins and Luck Rankings`,
-        title: (s, l) => `${s} ${sportTitle(l)} Deserved Wins: Wins vs What Each Team's Play Earned | Game on Paper`,
-        description: (s, l) => `Every ${poolNoun(l)} team in ${s} by how many more or fewer games it won than its play in each game deserved, a model estimate from the Deserved Win % of every game it played.`,
-        intro: "Deserved wins add up a model's read of who played better in each game. A team that won more often than that is on the lucky side; one that won less, the unlucky side.",
+        title: (s, l) => `${s} ${sportTitle(l)} Deserved Wins (Model Estimate) and Luck | Game on Paper`,
+        description: (s, l) => `Every ${poolNoun(l)} team in ${s} by how many more or fewer games it won than a model estimates its play in each game deserved, from the Deserved Win % of every game it played.`,
+        intro: "Deserved wins add up a model's read of who played better in each game. A team that won more often than the model expects is on the lucky side; one that won less, the unlucky side.",
     },
 };
 

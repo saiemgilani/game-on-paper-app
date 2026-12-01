@@ -152,7 +152,7 @@
         },
         {
             "term": "Luck (wins over deserved)",
-            "definition": "Actual wins minus deserved wins over the same games. Positive means a team won more often than its play earned (close wins, late bounces, a missed kick) and negative means less often. The luck z-score divides that gap by how far a team's wins could swing by chance alone if every game were decided at its Deserved Win % (the square root of the sum of p &times; (1 &minus; p) over its games), so +2 wins over 13 games and +2 over 6 read differently; beyond &plusmn;2 is uncommon over a full season. Below about 8 games the z-score is not on a normal scale. Both rest on the Deserved Win % model, so a real edge its eight margins miss (a reliable kicker, say) shows up here as luck. Ranked luckiest first.",
+            "definition": "Actual wins minus deserved wins over the same games. Positive means a team won more often than the model says its play earned, which can reflect close wins, late bounces or a missed kick; negative means less often. The luck z-score divides that gap by how far a team's wins could swing by chance alone if every game were decided at its Deserved Win % (the square root of the sum of p &times; (1 &minus; p) over its games), so +2 wins over 13 games and +2 over 6 read differently; if the model's percentages are right, beyond &plusmn;2 should be uncommon over a full season. Below about 8 games the z-score is not on a normal scale. Both rest on the Deserved Win % model, so a real edge its eight margins miss (a reliable kicker, say) shows up here as luck. Ranked luckiest first.",
             "source": "",
             "flag": "cfb-deserved-wins"
         }

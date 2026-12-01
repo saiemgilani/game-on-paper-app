@@ -4,7 +4,7 @@
  * THIS file run on the tree before the flag (origin/main 997c03a0f, the base this PR was cut
  * from), and this tree must reproduce them exactly: the three shared team boards, the NFL Net and Luck boards (their
  * header line is shared), the drive-efficiency board with its own flag on, and /glossary. Only the random
- * astro-island uid and the checkout's own path are normalised. A later, intentional change to one of these pages
+ * astro-island uid and the checkout's own path are normalized. A later, intentional change to one of these pages
  * refreshes them with `vitest -u`.
  */
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
@@ -33,7 +33,7 @@ beforeAll(async () => {
 });
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url)).replace(/\\/g, '/').replace(/\/$/, '');
-const normalise = (html: string) => html
+const normalize = (html: string) => html
     .replace(/\buid="[^"]*"/g, 'uid=""')
     .replaceAll(ROOT, '<root>')
     .replaceAll(encodeURI(ROOT), '<root>');
@@ -56,13 +56,13 @@ describe('flag off: the pages it touches are unchanged', () => {
                 request: new Request(`https://gameonpaper.com${league === 'nfl' ? '/nfl' : ''}/year/2024/teams/${category}`),
                 locals,
             });
-            await expect(normalise(html)).toMatchFileSnapshot(`./__snapshots__/deserved-wins-flag-off/${league}-teams-${category}.html`);
+            await expect(normalize(html)).toMatchFileSnapshot(`./__snapshots__/deserved-wins-flag-off/${league}-teams-${category}.html`);
         }, 30_000);
     }
 
     test('/glossary', async () => {
         const { default: Page } = await import('../src/pages/glossary.astro');
         const html = await container.renderToString(Page, { request: new Request('https://gameonpaper.com/glossary/'), locals: { league: 'cfb' } as any });
-        await expect(normalise(html)).toMatchFileSnapshot('./__snapshots__/deserved-wins-flag-off/glossary.html');
+        await expect(normalize(html)).toMatchFileSnapshot('./__snapshots__/deserved-wins-flag-off/glossary.html');
     }, 30_000);
 });

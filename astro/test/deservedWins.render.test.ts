@@ -20,6 +20,14 @@ const fx = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/cfb-deserved-w
 const CATEGORY = 'deserved-wins';
 const KEYS = Object.keys(SDV_TEAM_METRIC_CATEGORIES[CATEGORY]);
 const RANKED = KEYS.filter((k) => !SDV_TEAM_UNRANKED_COLUMNS.includes(k));
+// CONSTRUCTED edge cases, served under season numbers no real season has (never mistaken for real rows): no real
+// full season has a team under 8 games, so 2101 is the 2026 rows with one team's games set to 5 (an early-season
+// board); 2102 is an empty read (a failed or missing season); 2103 is the 2026 rows with no span value.
+const CONSTRUCTED: Record<string, { team_summaries: any[] }> = {
+    2101: { team_summaries: fx[2026].team_summaries.map((r: any, i: number) => (i === 0 ? { ...r, paper_index_games_n: 5 } : r)) },
+    2102: { team_summaries: [] },
+    2103: { team_summaries: fx[2026].team_summaries.map((r: any) => ({ ...r, paper_index_span: null })) },
+};
 
 const reads: string[] = [];
 vi.mock('../src/utils/telemetry', async (orig) => ({
@@ -27,7 +35,7 @@ vi.mock('../src/utils/telemetry', async (orig) => ({
     wrappedFetch: async (url: string) => {
         reads.push(String(url));
         const u = new URL(String(url));
-        const data = u.pathname.endsWith('/team_summaries') ? fx[u.searchParams.get('season') ?? '']?.team_summaries ?? [] : [];
+        const data = u.pathname.endsWith('/team_summaries') ? (fx[u.searchParams.get('season') ?? ''] ?? CONSTRUCTED[u.searchParams.get('season') ?? ''])?.team_summaries ?? [] : [];
         return new Response(JSON.stringify({ data, count: data.length }), { status: 200 });
     },
 }));
@@ -64,7 +72,7 @@ function bodyRows(html: string, season: number): { cells: string[]; row: any }[]
     });
 }
 
-for (const season of [2023, 2025, 2026]) {
+for (const season of [2009, 2023, 2025, 2026]) {
     describe(`${season} deserved-wins board`, () => {
         test('every team renders, and every cell is its payload column', async () => {
             const html = await board(season, 'luck_wins');
@@ -96,14 +104,32 @@ for (const season of [2023, 2025, 2026]) {
 }
 
 describe('the season fit span is printed as the producer labels it, with the model-estimate framing', () => {
-    for (const [season, label] of [[2023, 'In-sample season'], [2025, 'Holdout season'], [2026, 'Out-of-sample season']] as const) {
+    for (const [season, label] of [[2009, 'Untested season'], [2023, 'In-sample season'], [2025, 'Holdout season'], [2026, 'Untested season']] as const) {
         test(`${season}: ${label}`, async () => {
             const html = await board(season, 'luck_wins');
             expect(html).toContain(`<strong>Deserved wins are a model estimate. ${label}:</strong>`);
-            for (const other of ['In-sample season', 'Holdout season', 'Out-of-sample season'].filter((l) => l !== label)) expect(html).not.toContain(other);
+            for (const other of ['In-sample season', 'Holdout season', 'Untested season'].filter((l) => l !== label)) expect(html).not.toContain(other);
             expect(html).not.toContain('Data shown is from FBS vs FBS games only.');
+            expect(html).not.toContain('fewer than 8 games');
         }, 60_000);
     }
+
+    test('the model-estimate line stays when the read is empty or the span is missing, with no span label (constructed)', async () => {
+        for (const season of [2102, 2103]) {
+            const html = await board(season, 'luck_wins');
+            expect(html, String(season)).toContain('<strong>Deserved wins are a model estimate.</strong>');
+            for (const l of ['In-sample season', 'Holdout season', 'Untested season']) expect(html, String(season)).not.toContain(l);
+        }
+    }, 60_000);
+
+    test('a team under 8 games adds the z-score caveat (constructed)', async () => {
+        expect(await board(2101, 'luck_wins')).toContain('Some teams have played fewer than 8 games here; their luck z-scores are not on a normal scale yet.');
+    }, 60_000);
+
+    test('no luck column is shaded on the good/bad ramp', async () => {
+        const { rowHtml } = parseTable(desktopView(await board(2025, 'luck_wins')));
+        expect(rowHtml.join('')).not.toMatch(/hulk-bg-level-/);
+    }, 60_000);
 });
 
 // Hand numbers from the published release (sportsdataverse-data espn_cfb_team_summaries, cfb_team_summaries_<y>.parquet,
@@ -164,6 +190,9 @@ describe('flag gating and sorting', () => {
         expect(prepareTeamCategory(astro(on, '?sort=luck_z'), 'cfb')).toEqual({ season: 2025, category: CATEGORY, metric: 'luck_z' });
         for (const k of SDV_TEAM_UNRANKED_COLUMNS) expect(prepareTeamCategory(astro(on, `?sort=${k}`), 'cfb')).toEqual({ season: 2025, category: CATEGORY, metric: 'luck_wins' });
         expect(prepareTeamCategory(astro(on), 'nfl')).toEqual({ notFound: true });
+        // the fallback is this board's alone: another board keeps whatever ?sort= it is given, as before
+        const net = { params: { year: '2025', category: 'differential' }, url: new URL('https://gameonpaper.com/year/2025/teams/differential?sort=deserved_wins'), locals: {} } as any;
+        expect(prepareTeamCategory(net, 'cfb')).toEqual({ season: 2025, category: 'differential', metric: 'deserved_wins' });
     });
 
     test('the new glossary patterns match no column outside this board, so no flag-off board gains a help button', async () => {
