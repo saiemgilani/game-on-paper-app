@@ -432,7 +432,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // last refreshed (its table's /v1/meta stamp, the one that stamps and keys the surface
     // itself; utils/freshness.ts STATUS_SURFACES), plus one "Live from ESPN" row. The page is
     // SSR for this (5 min edge cache); off, its HTML is unchanged and it reads nothing.
-    'data-status': 'preview',
+    'data-status': 'on',
 
     // Game link previews: og:image becomes the API's 1200x630 card for the
     // game's state (utils/shareTags.ts), ?spoilers=off previews without the
