@@ -2,10 +2,10 @@
  * Rush rows over the plays that carry EPA.
  *
  * The processor's rusher box (sportsdataverse `create_box_score`, re-run per window by
- * python/span_box.py) counts every rush-flagged play in Car / Yds / YPC (`yds_rushed.mean()`),
- * but EPA / EPA_per_Play / SR are means and sums that skip a null EPA. Plays with no EPA
- * therefore inflate the carries and set Yards/play over a different play count than
- * EPA/play: a college sack the parser files as a QB rush (game 401858540, Bryce Underwood:
+ * python/span_box.py) counts every rush-flagged play in Car / Yds / YPC (`yds_rushed.mean()`).
+ * A sack the college parser files as a QB carry, or a kneel, is one of those plays though it is
+ * not a scrimmage rush, so a row can carry plays the advanced box's convention would not count
+ * (and the rows' rates can disagree): a college sack filed as a QB rush (game 401858540, Bryce Underwood:
  * Game 1.71 = 12 yds / 7 car next to EPA/play 0.09 = 0.37 / 4; 2nd quarter "2 car,
  * -16 yds, EPA 0.00, EPA/play -") or an NFL kneel (401671789, Patrick Mahomes).
  *
@@ -15,6 +15,10 @@
  * carry is dropped (on the Game window ESPN's line for that player still renders, from
  * utils/officialBox.ts, exactly as for any player the play-by-play has no line for).
  *
+ * Which plays: decided by the play's type (sack flags, a non-scrimmage play, a kneel), never by a
+ * missing EPA alone. sdv-py zero-fills a null EPA before it aggregates (football/box.py
+ * fill_missing), so a designed run with no EPA is a real carry at EPA 0 and stays.
+ *
  * A row is changed only when the result agrees with the processor's own EPA/play
  * (EPA / carries rounds to it, or no carry is left and EPA/play is null); otherwise the
  * plays do not explain the row and it is returned as it came.
@@ -22,9 +26,13 @@
 
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
-/** A play the rusher box counts as a carry but that carries no EPA. */
+/**
+ * A play the rusher box counts as a carry that is not a scrimmage rush: a sack the parser files as a QB carry, or a
+ * kneel (a non-scrimmage play). Decided by the play's type, never by a missing EPA alone: a designed run whose EPA
+ * is missing for a data reason is still a carry (#540 follow-up review).
+ */
 export const isNoEpaRush = (p: any): boolean =>
-    p?.sack === true || p?.sack_vec === true || p?.scrimmage_play === false || num(p?.EPA) == null;
+    p?.sack === true || p?.sack_vec === true || p?.scrimmage_play === false || /kneel/i.test(String(p?.play_type ?? ''));
 
 export function rushOverEpaPlays<T extends Record<string, any>>(rows: T[], plays: any[]): T[] {
     const out: T[] = [];
