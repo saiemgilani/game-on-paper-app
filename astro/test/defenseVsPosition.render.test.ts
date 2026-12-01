@@ -11,7 +11,8 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_METRIC_FORMATTING_VALUES, METRIC_GLOSSARY_TERMS } from '../src/utils/constants';
-import { roundNumber } from '../src/utils/misc';
+import { formatRank, roundNumber } from '../src/utils/misc';
+import { pivotDefenseVsPosition } from '../src/resources/sdv';
 import { generateGlossaryItems } from '../src/resources/glossary';
 import { metricHelp } from '../src/utils/metricHelp';
 import { parseTable } from './helpers/tables';
@@ -33,10 +34,11 @@ vi.mock('../src/utils/telemetry', async (orig) => ({
         return new Response(JSON.stringify({ data, count: data.length }), { status: 200 });
     },
 }));
+const stampTables: string[] = [];
 vi.mock('../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../src/resources/sdv')>()),
     retrievePercentiles: async () => [],
-    sdvIngestStamp: async () => undefined,
+    sdvIngestStamp: async (_league: string, table: string) => { stampTables.push(table); return undefined; },
 }));
 
 let container: AstroContainer;
@@ -84,6 +86,7 @@ for (const season of [2025, 2026]) {
                 KEYS.forEach((k, i) => {
                     const [mult, p10, fixed] = SDV_TEAM_METRIC_FORMATTING_VALUES[CATEGORY][k];
                     const src = cell(season, id, k);
+                    expect(src?.value, `${k} / ${cells[1]}`).toBeDefined();
                     expect(src?.value, `${k} / ${cells[1]}`).not.toBeNull();
                     const want = roundNumber(src!.value * mult, p10, fixed) + (k.includes('success_rate') ? '%' : '');
                     expect(cells[2 + i], `${k} / ${cells[1]}`).toBe(want);
@@ -102,14 +105,68 @@ for (const season of [2025, 2026]) {
                     expect(pcts[i], `${key} row ${i}`).toBeLessThanOrEqual(pcts[i - 1]);
                     expect(values[i], `${key} row ${i}`).toBeGreaterThanOrEqual(values[i - 1]);
                 }
-                // the Rk column: 1 at the top, and a row's rank is one more than the defenses with a higher _pct
-                const ranks = parseTable(desktopView(await board(season, key))).rows.filter((c) => c.length === KEYS.length + 2).map((c) => Number(c[0]));
-                expect(ranks[0]).toBe(1);
-                ranks.forEach((r, i) => expect(r, `${key} row ${i}`).toBe(1 + pcts.filter((p) => p > pcts[i]).length));
+                // the Rk column: one more than the defenses with a higher _pct, ties at their average rank (T-)
+                const ranks = parseTable(desktopView(await board(season, key))).rows.filter((c) => c.length === KEYS.length + 2).map((c) => c[0].trim());
+                ranks.forEach((r, i) => expect(r, `${key} row ${i}`).toBe(formatRank(1 + pcts.filter((p) => p > pcts[i]).length + (pcts.filter((p) => p === pcts[i]).length - 1) / 2)));
+                expect(ranks[0]).toMatch(/^(T-)?1$/);
             }, 60_000);
         }
     });
 }
+
+// a partial season: one defense that never faced a TE, one under 3 games against RBs, two tied on QB EPA, and a
+// season whose every _pct is still null (the first weeks: nobody has 3 games against any group yet)
+const row = (team_id: number, position_group: string, v: number, pct: number | null) => ({
+    team_id, pos_team: `Team ${team_id}`, conference: 'SEC', position_group,
+    epa_per_play_allowed: v, epa_per_play_allowed_pct: pct, success_rate_allowed: 0.4, success_rate_allowed_pct: pct,
+    rush_yards_per_carry_allowed: position_group === 'RB' ? 4 : null, rush_yards_per_carry_allowed_pct: position_group === 'RB' ? pct : null,
+    yards_per_target_allowed: ['WR', 'TE'].includes(position_group) ? 7 : null, yards_per_target_allowed_pct: ['WR', 'TE'].includes(position_group) ? pct : null,
+});
+const PARTIAL = [
+    ...['QB', 'RB', 'WR', 'TE'].map((g) => row(1, g, 0.1, 80)),
+    ...['QB', 'RB', 'WR'].map((g) => row(2, g, 0.1, 80)), // no TE row
+    row(3, 'QB', 0.3, 10), row(3, 'RB', 0.0, null), row(3, 'WR', 0.2, 50), row(3, 'TE', 0.2, 50),
+];
+
+describe('pivot and partial seasons', () => {
+    test('pivot: a missing group has no value or rank, a null _pct no rank, ties their average rank', () => {
+        const byId = new Map(pivotDefenseVsPosition(PARTIAL).map((t: any) => [t.team_id, t]));
+        expect(byId.size).toBe(3);
+        expect(byId.get(2)!.te_epa_per_play_allowed).toBeUndefined();
+        expect(byId.get(2)!.te_epa_per_play_allowed_rank).toBeUndefined();
+        expect(byId.get(3)!.rb_epa_per_play_allowed).toBe(0.0);
+        expect(byId.get(3)!.rb_epa_per_play_allowed_rank).toBeUndefined();
+        expect([1, 2, 3].map((id) => (byId.get(id) as any).qb_epa_per_play_allowed_rank)).toEqual([1.5, 1.5, 3]);
+        expect(formatRank(1.5)).toBe('T-1');
+        expect((byId.get(3) as any).rb_rush_yards_per_carry_allowed_rank).toBeUndefined();
+        expect((byId.get(1) as any).rb_rush_yards_per_carry_allowed_rank).toBe(1.5);
+    });
+
+    test('render: "-" for a group never faced, and a defense under 3 games leaves only that column\'s sort', async () => {
+        fx[2030] = PARTIAL;
+        try {
+            const byQb = bodyRows(await board(2030, 'qb_epa_per_play_allowed'));
+            expect(byQb.map((b) => b.id)).toEqual([1, 2, 3]);
+            const te = 2 + KEYS.indexOf('te_epa_per_play_allowed');
+            expect(byQb.find((b) => b.id === 2)!.cells[te]).toBe('-');
+            expect(byQb.flatMap((b) => b.cells).join('|')).not.toMatch(/NaN/);
+            expect((await board(2030, 'qb_epa_per_play_allowed'))).not.toMatch(/class="[^"]*\bnull\b[^"]*"[^>]*>-</);
+            // sorted by RB EPA, team 3 (2 games against RBs) is left out; team 2 (no TE row) by TE EPA likewise
+            expect(bodyRows(await board(2030, 'rb_epa_per_play_allowed')).map((b) => b.id)).toEqual([1, 2]);
+            expect(bodyRows(await board(2030, 'te_epa_per_play_allowed')).map((b) => b.id)).toEqual([1, 3]);
+        } finally { delete fx[2030]; }
+    }, 60_000);
+
+    test('render: a season with no qualifier yet says so instead of an empty table', async () => {
+        fx[2031] = PARTIAL.map((r) => ({ ...r, epa_per_play_allowed_pct: null, success_rate_allowed_pct: null, rush_yards_per_carry_allowed_pct: null, yards_per_target_allowed_pct: null }));
+        try {
+            const html = await board(2031, 'qb_epa_per_play_allowed');
+            expect(bodyRows(html)).toEqual([]);
+            expect(html).toContain('No defense has faced this position group in 3 games yet this season.');
+            expect(await board(2026, 'qb_epa_per_play_allowed')).not.toContain('No defense has faced');
+        } finally { delete fx[2031]; }
+    }, 60_000);
+});
 
 describe('the read', () => {
     test('one request to cfb.defense_vs_position, FBS rows only, the board\'s columns only', async () => {
@@ -140,8 +197,28 @@ describe('flag gating', () => {
             locals,
         });
         expect(await render(ON)).toContain(`value="${CATEGORY}"`);
+        reads.length = 0;
+        stampTables.length = 0;
         expect(await render({ league: 'cfb' })).not.toContain(CATEGORY);
+        expect(stampTables).toContain('team_summaries');
+        // flag off: no read of the table, and the page's stamp stays team_summaries'
+        expect(reads.filter((u) => u.includes('defense_vs_position'))).toEqual([]);
+        expect(stampTables).not.toContain('defense_vs_position');
         expect(await render({ league: 'nfl', flagOverrides: { [FLAG]: true } })).not.toContain(CATEGORY);
+    }, 60_000);
+
+    test('the board\'s season select starts at 2014; the other boards keep every season', async () => {
+        const seasonsIn = (html: string) => [...html.match(/aria-label="Season"[\s\S]*?<\/select>/)![0].matchAll(/<option value="(\d+)"/g)].map((m) => Number(m[1]));
+        const own = seasonsIn(await board(2026, 'qb_epa_per_play_allowed'));
+        expect(own[0] === 2014 || own[own.length - 1] === 2014).toBe(true);
+        expect(own.every((s) => s >= 2014)).toBe(true);
+        const { default: Page } = await import('../src/components/leaderboards/TeamLeaderboardPage.astro');
+        const net = seasonsIn(await container.renderToString(Page, {
+            props: { season: 2025, category: 'differential', metric: 'net_adj_epa' },
+            request: new Request('https://gameonpaper.com/year/2025/teams/differential'),
+            locals: ON,
+        }));
+        expect(Math.min(...net)).toBeLessThan(2014);
     }, 60_000);
 
     test('the route is a 404 with the flag off, before 2014 and for the NFL, and resolves with it on', async () => {

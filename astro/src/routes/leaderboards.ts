@@ -6,7 +6,7 @@
  * components.
  */
 import type { AstroGlobal } from 'astro';
-import { CURRENT_YEAR, METRIC_YEAR } from '../utils/constants';
+import { CURRENT_YEAR, DVP_FIRST_SEASON, METRIC_YEAR } from '../utils/constants';
 import { leaguePath, teamCategoriesFor, type League } from '../utils/league';
 import { modifyMetricForCategory } from '../utils/misc';
 import { isFeatureEnabled } from '../utils/features';
@@ -46,8 +46,6 @@ export function prepareLeaderboard(Astro: AstroGlobal, league: League, kind: 'te
 export const DRIVE_EFFICIENCY = 'drive-efficiency';
 // TFD-2g: the defense-vs-position board, its rows read from cfb.defense_vs_position
 export const DEFENSE_VS_POSITION = 'position-defense';
-// the producer's floor: CFB rosters carry usable positions from 2014 (cfb-data defense_vs_position)
-export const DVP_FIRST_SEASON = 2014;
 const FLAGGED_TEAM_CATEGORIES: [string, string][] = [[DRIVE_EFFICIENCY, 'cfb-drive-efficiency'], [DEFENSE_VS_POSITION, 'cfb-defense-vs-position']];
 export function flaggedTeamCategories(league: League, locals: AstroGlobal['locals']): string[] {
     return league === 'cfb' ? FLAGGED_TEAM_CATEGORIES.filter(([, flag]) => isFeatureEnabled(flag, locals)).map(([c]) => c) : [];

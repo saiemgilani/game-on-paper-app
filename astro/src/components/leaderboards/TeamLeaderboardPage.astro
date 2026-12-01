@@ -1,7 +1,8 @@
 ---
 import FreshnessStamp from "../FreshnessStamp.astro";
 import { retrieveDefenseVsPosition, retrieveDriveEfficiency, retrieveTeamSummaries, sdvIngestStamp, sdvPin } from "../../resources/sdv";
-import { DEFENSE_VS_POSITION, DRIVE_EFFICIENCY, DVP_FIRST_SEASON, flaggedTeamCategories } from "../../routes/leaderboards";
+import { DEFENSE_VS_POSITION, DRIVE_EFFICIENCY, flaggedTeamCategories } from "../../routes/leaderboards";
+import { DVP_FIRST_SEASON } from "../../utils/constants";
 import { freshnessStamp } from "../../utils/freshness";
 import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
 import { LEAGUES, leaguePath } from "../../utils/league";

@@ -86,6 +86,8 @@ function generateMetricHead(key: string, title: string, visibility = ""): string
 function generateMetricCell(team: any, category: string, m: string, visibility = ""): string {
     const [multiplier, power10, fixed] = SDV_TEAM_METRIC_FORMATTING_VALUES[category][m] || [1, 2, 2];
     const rank = retrieveValue(team, m + '_rank');
+    // TFD-2g: a position group the defense never faced has no value
+    if (category == "position-defense" && retrieveValue(team, m) == null) return `<td class="text-center${visibility ? ` ${visibility}` : ''}" colspan="1">-</td>`;
     const value = parseFloat(retrieveValue(team, m)) * multiplier;
     let valString = category == "differential" ? generateMarginalString(value, power10, fixed) : roundNumber(value, power10, fixed);
     valString += ((SDV_TEAM_PERCENT_COLUMNS.includes(m)) ? "%" : "");
@@ -137,6 +139,7 @@ const allTeamIds = content.map((c) => c.team_id);
                 </table>
             </div>
             {filterName && content.length === 0 && (<p class="text-muted">No ranked teams in {filterName}.</p>)}
+            {!filterName && category === "position-defense" && content.length === 0 && (<p class="text-muted">No defense has faced this position group in 3 games yet this season.</p>)}
             {help && <Fragment set:html={metricHelpPopovers(Object.keys(columns))} />}
         </div>
     </div>

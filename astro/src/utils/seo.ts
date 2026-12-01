@@ -337,8 +337,8 @@ export const LEADERBOARD_COPY: Record<string, LeaderboardCopy> = {
     },
     // college only, behind 'cfb-defense-vs-position'
     'position-defense': {
-        h1: (s, l) => `${s} ${sportTitle(l)} Defense vs Position Rankings`,
-        title: (s, l) => `${s} ${sportTitle(l)} Defense vs Position: EPA Allowed to QBs, RBs, WRs and TEs | Game on Paper`,
+        h1: (s, l) => `${s} ${sportTitle(l)} Position Defense Rankings`,
+        title: (s, l) => `${s} ${sportTitle(l)} Position Defense: EPA Allowed to QBs, RBs, WRs and TEs | Game on Paper`,
         description: (s, l) => `Every ${poolNoun(l)} defense in ${s} by what opposing quarterbacks, running backs, wide receivers and tight ends produced against it: EPA per play, success rate and yards per carry or target allowed.`,
         intro: 'A defense can be stout against the run and leak to tight ends. Each column is one position group, so a team\'s row shows where opponents found room and where they did not.',
     },

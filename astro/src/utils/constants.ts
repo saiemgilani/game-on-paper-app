@@ -830,6 +830,9 @@ export const SDV_TEAM_SUMMARY_AVAILABLE_COLUMNS = [
 // each is breaks[100 * p] of sdv-db's team_summaries/percentiles row
 export const TEAM_SEASON_PCTILES = [0.01, 0.25, 0.5, 0.75, 0.99];
 
+// TFD-2g: the defense-vs-position producer's floor (CFB rosters carry usable positions from 2014, cfb-data #137)
+export const DVP_FIRST_SEASON = 2014;
+
 export const SDV_TEAM_METRIC_CATEGORIES: Record<string, Record<string, string>> = {
     // NFL-only categories (rbsdm.com parity) -- columns the nfl-data producer
     // adds to team_summaries; the college grid never has them (utils/league.ts
@@ -870,7 +873,8 @@ export const SDV_TEAM_METRIC_CATEGORIES: Record<string, Record<string, string>> 
         "def_strength_faced": "Opp Defenses Faced",
         "off_strength_faced": "Opp Offenses Faced",
     },
-    // TFD-2g, college only, behind 'cfb-defense-vs-position' (routes/leaderboards.ts flaggedTeamCategories): what each
+    // TFD-2g, college only, behind 'cfb-defense-vs-position' (routes/leaderboards.ts flaggedTeamCategories; first season
+    // DVP_FIRST_SEASON): what each
     // defense allowed to the position group in the key, cfb.defense_vs_position pivoted per defense
     // (resources/sdv.ts retrieveDefenseVsPosition)
     "position-defense": {

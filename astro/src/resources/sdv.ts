@@ -1062,8 +1062,11 @@ export async function retrieveDriveEfficiency(season: number, pin?: SdvPin): Pro
  * TFD-2g, the 'cfb-defense-vs-position' board: cfb.defense_vs_position's FBS rows (one per defense and position group
  * it faced, QB / RB / WR / TE) become one row per defense, its columns `<group>_<metric>` (`wr_epa_per_play_allowed`).
  * Every value and percentile is the producer's. A column's `_rank` is only the order of the producer's `_pct` for it
- * (higher is the better defense, among FBS defenses with 3+ games; ties share a rank), so the board sorts and shades
- * as the producer ranks. A cell with no percentile (under 3 games) has no rank, and the board leaves it out.
+ * (higher is the better defense, among FBS defenses with 3+ games), ties taking their average rank as the producers'
+ * `_rank` columns do (T-), so the board sorts and shades as the producer ranks. A cell with no percentile (under 3
+ * games against that group) has no rank: sorted by that column the board leaves the defense out, as every board
+ * leaves out an unranked team; under any other sort the cell shows unshaded. A group the defense never faced has no
+ * value, and its cell shows "-".
  */
 export const DVP_METRICS = ['epa_per_play_allowed', 'success_rate_allowed', 'rush_yards_per_carry_allowed', 'yards_per_target_allowed'];
 export function pivotDefenseVsPosition(rows: Record<string, any>[]): SDVTeamSummary[] {
@@ -1085,7 +1088,7 @@ export function pivotDefenseVsPosition(rows: Record<string, any>[]): SDVTeamSumm
         const pcts = teams.map((t) => t[`${key}_pct`]).filter((p): p is number => typeof p === 'number');
         for (const t of teams) {
             const p = t[`${key}_pct`];
-            if (typeof p === 'number') t[`${key}_rank`] = 1 + pcts.filter((q) => q > p).length;
+            if (typeof p === 'number') t[`${key}_rank`] = 1 + pcts.filter((q) => q > p).length + (pcts.filter((q) => q === p).length - 1) / 2;
         }
     }
     return teams as SDVTeamSummary[];
