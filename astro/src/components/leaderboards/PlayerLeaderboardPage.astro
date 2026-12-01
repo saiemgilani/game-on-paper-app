@@ -31,7 +31,8 @@ metric = metric || "EPAplay";
 // TFD-1 ('weekly-leaders', college only): ?week=N, one of the season's weeks with rows, is that week's board
 const weeklyOn = league === 'cfb' && isFeatureEnabled('weekly-leaders', Astro.locals) && (WEEKLY_CATEGORIES as readonly string[]).includes(category);
 const weeks = weeklyOn ? await retrieveWeeks(season) : [];
-const askedWeek = Number(Astro.url.searchParams.get('week'));
+// an absent or empty ?week is the season board (Number(null) and Number('') are 0, a real week in some seasons)
+const askedWeek = Number(Astro.url.searchParams.get('week') || NaN);
 const week = weeks.includes(askedWeek) ? askedWeek : undefined;
 const weekCategory = category as WeeklyCategory;
 if (week !== undefined) metric = weekMetric(weekCategory, metric);

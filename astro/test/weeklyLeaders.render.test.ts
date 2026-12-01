@@ -85,6 +85,14 @@ describe('the week rows, from the real week 13 reads', () => {
         expect(mensah).toMatchObject({ player_id: 5121169, team_id: 2390, team: 'Miami', home: true, opponent: 'BC', conference: 'ACC', game_id: 401858311, volume: 41, line: '29/40, 431 yds, 5 TD' });
         expect(mensah.stats).toMatchObject({ dropbacks: 41, TEPA: 28.93, EPAplay: 0.71 });
     });
+    test('a name the team carries twice in the season table gets no id; it keeps the team conference', async () => {
+        const { buildWeekRows } = await import('../src/resources/weeklyLeaders');
+        const rows = buildWeekRows('receiving', fx.schedule, fx.adv_receiving, fx.receiving);
+        const williams = rows.find((r) => r.name === 'Marcel Williams' && r.team_id === 2006)!;
+        expect(fx.receiving.filter((s: any) => s.team_id === 2006 && s.receiver_player_name === 'Marcel Williams')).toHaveLength(2);
+        expect(williams.player_id).toBeNull();
+        expect(williams.conference).toBe(fx.receiving.find((s: any) => s.team_id === 2006).conference);
+    });
     test('a board: the minimum, the sort, and the conference filter', async () => {
         const { buildWeekRows, weekBoard } = await import('../src/resources/weeklyLeaders');
         const rows = buildWeekRows('passing', fx.schedule, fx.adv_passing, fx.passing);
@@ -123,9 +131,10 @@ describe("'weekly-leaders' on", () => {
         expect(rows[0]).toContain('href="/players/5194626?season=2026"'); // Gagliano
         expect(rows[0]).toContain('<td class="text-left text-nowrap" colspan="1">16/18, ');
         expect(html).toContain('min. 14 dropbacks in the game');
-        expect(html).toContain('WeekSelect');
-        expect(html).toMatch(/<option value="13" selected="">Week 13<\/option>/);
-        expect(html).toContain('&quot;weekly&quot;'); // the metric dropdown gets the week metrics
+        expect(html).toMatch(/<select class="form-select form-select-md" aria-label="Week">[\s\S]*?<option value="13" selected="">Week 13<\/option>/);
+        // the Metric select lists the week's metrics: EPA/Play here, where the season board says EPA/DB
+        expect(html).toMatch(/<option value="EPAplay" selected="">EPA\/Play<\/option>/);
+        expect(html).not.toContain('>Sack-Adj Yds</option>');
         // the week's reads only: no season summary read (that is retrievePlayerSummaries, not a table read here)
         expect(new Set(reads)).toEqual(new Set(['adv_passing', 'schedule', 'passing']));
     }, 60_000);
@@ -133,7 +142,29 @@ describe("'weekly-leaders' on", () => {
         const html = await board('?week=20', ON);
         expect(html).not.toContain('data-week=');
         expect(html).toMatch(/<option value="" selected="">Season<\/option>/);
-        expect(html).not.toContain('&quot;weekly&quot;');
+        expect(html).toContain('>Sack-Adj Yds</option>');
+    }, 60_000);
+    test('no ?week, or an empty one, is the season board', async () => {
+        for (const search of ['', '?week=', '?week=0']) {
+            const html = await board(search, ON);
+            expect(html, search).not.toContain('data-week=');
+            expect(html, search).toMatch(/<option value="" selected="">Season<\/option>/);
+        }
+    }, 60_000);
+    test('a season sort the week has no column for falls back to total EPA', async () => {
+        const rows = bodyRows(await board('?week=13', ON, 'passing', 'sack_adj_yards'));
+        expect(rows[0]).toContain('<strong>Darian Mensah</strong>'); // 28.93, the week's top passing EPA
+    }, 60_000);
+    test('the rushing and receiving week boards', async () => {
+        const rushing = await board('?week=13', ON, 'rushing', 'TEPA');
+        expect(bodyRows(rushing)).toHaveLength(150); // 294 with 7+ carries, the board's 150
+        expect(bodyRows(rushing)[0]).toContain('<strong>Yasin Willis</strong>');
+        expect(rushing).toContain('>Carries <i');
+        const receiving = await board('?week=13', ON, 'receiving', 'TEPA');
+        expect(bodyRows(receiving)).toHaveLength(150); // 825 with 2+ targets, the board's 150
+        expect(bodyRows(receiving)[0]).toContain('<strong>Derrick Eley</strong>');
+        expect(receiving).toContain('8 rec, ');
+        for (const t of ['Targets', 'Catches', 'EPA/Tgt']) expect(receiving).toContain(`>${t} <i`);
     }, 60_000);
     test('the scoreboard lists the week 13 top five, linked to the players and games', async () => {
         const html = await scoreboard(ON);

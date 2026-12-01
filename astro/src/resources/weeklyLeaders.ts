@@ -5,7 +5,8 @@
  * The rows are the Data API's per-game `adv_passing` / `adv_rushing` / `adv_receiving` (one row per player-game,
  * with the producer's EPA, EPA/play and success rate). They name the player but carry no id, so each joins the
  * season table's row for the same team and name, which gives the player id and the team's conference that season;
- * a row the season table does not hold keeps no link and no conference. FBS vs FBS games only, as the season boards:
+ * a row the season table does not hold (or holds for two players of the team) keeps no link, and takes its conference
+ * from the team's other rows. FBS vs FBS games only, as the season boards:
  * the week's regular-season schedule decides (the postseason restarts its week numbers, so it is left out).
  *
  * College only: the NFL's per-game rows carry ESPN full names while its season tables carry nflverse short names
@@ -101,8 +102,16 @@ function statsOf(category: WeeklyCategory, r: Row): { volume: number; stats: Rec
 export function buildWeekRows(category: WeeklyCategory, schedule: readonly Row[], adv: readonly Row[], season: readonly Row[]): WeekRow[] {
     const games = new Map(schedule.filter((g) => g.fbs_game === true).map((g) => [Number(g.game_id), g]));
     const name = NAME[category];
-    const ids = new Map<string, Row>();
-    for (const s of season) ids.set(`${s.team_id}|${s[name]}`, s);
+    // (team, name) -> the season row; a name the team carries twice (two players, or one player's two rows) is
+    // ambiguous and gets no id rather than a guess
+    const ids = new Map<string, Row | null>();
+    // the team's conference that season, from any of its rows, so an unlinked row still filters by conference
+    const conferences = new Map<number, string>();
+    for (const s of season) {
+        if (s.conference) conferences.set(Number(s.team_id), s.conference);
+        const k = `${Number(s.team_id)}|${s[name]}`;
+        ids.set(k, ids.has(k) && ids.get(k)?.player_id !== s.player_id ? null : s);
+    }
     const out: WeekRow[] = [];
     for (const r of adv) {
         const g = games.get(Number(r.game_id));
@@ -113,7 +122,7 @@ export function buildWeekRows(category: WeeklyCategory, schedule: readonly Row[]
         out.push({
             category, name: r[name], team_id, game_id: Number(r.game_id), home,
             player_id: s?.player_id ?? null,
-            conference: s?.conference ?? null,
+            conference: conferences.get(team_id) ?? null,
             team: home ? g.home_team : g.away_team,
             opponent: home ? g.away_abbreviation : g.home_abbreviation,
             ...statsOf(category, r),
