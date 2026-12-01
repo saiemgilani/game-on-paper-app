@@ -93,23 +93,23 @@ describe('the page files', () => {
 });
 
 describe('the season board', () => {
-    test('offers the All-Time option only behind the flag', async () => {
+    test('offers the All-Time option to the public viewer; the flag-off override drops it', async () => {
         const { default: Page } = await import('../src/components/leaderboards/PlayerLeaderboardPage.astro');
-        const at = (preview: boolean) => container.renderToString(Page, {
+        const at = (on: boolean) => container.renderToString(Page, {
             props: { season: 2025, category: 'passing', metric: 'TEPA' },
             request: new Request('https://gameonpaper.com/year/2025/players/passing'),
-            locals: { league: 'cfb', preview } as App.Locals,
+            locals: (on ? { league: 'cfb' } : { league: 'cfb', flagOverrides: { 'all-time-leaderboards': false } }) as App.Locals,
         });
         expect(await at(false)).not.toContain('value="all-time"');
         expect(await at(true)).toMatch(/<option value="all-time"[^>]*>All-Time<\/option>/);
         expect(await at(true)).not.toMatch(/<option value="all-time" selected/);
     }, 60_000);
-    test('flag off, the island props carry no allTime key (the public page stays byte-identical)', async () => {
+    test('flag off (override), the island props carry no allTime key (the page stays byte-identical to the pre-flag one)', async () => {
         const { default: Page } = await import('../src/components/leaderboards/PlayerLeaderboardPage.astro');
         const html = await container.renderToString(Page, {
             props: { season: 2025, category: 'passing', metric: 'TEPA' },
             request: new Request('https://gameonpaper.com/year/2025/players/passing'),
-            locals: { league: 'cfb', preview: false } as App.Locals,
+            locals: { league: 'cfb', flagOverrides: { 'all-time-leaderboards': false } } as App.Locals,
         });
         expect(html).toContain('<astro-island');
         expect(html).not.toContain('allTime');

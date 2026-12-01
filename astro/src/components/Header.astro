@@ -54,7 +54,7 @@ const switchHref = (lg: League) => carryAdminParams(leaguePath(lg, "/"), Astro.u
                             <li><a class="dropdown-item" href={lp(`/year/${METRIC_YEAR}/players/passing`)}>Passing</a></li>
                             <li><a class="dropdown-item" href={lp(`/year/${METRIC_YEAR}/players/rushing`)}>Rushing</a></li>
                             <li><a class="dropdown-item" href={lp(`/year/${METRIC_YEAR}/players/receiving`)}>Receiving</a></li>
-                            {/* behind the 'all-time-leaderboards' flag: middleware 404s the boards for everyone else */}
+                            {/* behind the 'all-time-leaderboards' flag (on): an admin ?flags=all-time-leaderboards:off drops the entry, and middleware 404s the boards */}
                             {isFeatureEnabled("all-time-leaderboards", Astro.locals) && (
                                 <li><a class="dropdown-item" href={lp("/all-time/players/passing")}>All-Time</a></li>
                             )}
