@@ -22,7 +22,8 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { onRequest } from '../src/middleware';
-import { mintPreviewCookie, PREVIEW_COOKIE } from '../src/utils/preview';
+import { PREVIEW_COOKIE } from '../src/utils/preview';
+import { ADMIN_COOKIE, mintAdminCookie } from '../src/utils/adminSession';
 import { FLAGS } from '../src/utils/features';
 import { isStatSearchPath, parseStatFilters, statSearchQuery, STAT_FILTERS } from '../src/utils/statSearch';
 import { retrievePlayerSeasonsWide } from '../src/resources/sdv';
@@ -119,10 +120,10 @@ describe('loadStatSearch', () => {
 });
 
 describe('the stat-search flag', () => {
-    async function run(path: string, cookie: string | null) {
+    async function run(path: string, cookie: string | null, cookieName: string = PREVIEW_COOKIE) {
         let rewrittenTo: string | undefined = 'never-called';
         const ctx: any = {
-            request: new Request(`https://gameonpaper.com${path}`, { headers: cookie ? { cookie: `${PREVIEW_COOKIE}=${cookie}` } : {} }),
+            request: new Request(`https://gameonpaper.com${path}`, { headers: cookie ? { cookie: `${cookieName}=${cookie}` } : {} }),
             locals: {},
             cache: { set: () => {} },
             redirect: (l: string, status = 302) => new Response(null, { status, headers: { Location: l } }),
@@ -131,25 +132,29 @@ describe('the stat-search flag', () => {
         return rewrittenTo;
     }
 
-    test('is a preview flag', () => { expect(FLAGS['stat-search']).toBe('preview'); });
+    test('is on', () => { expect(FLAGS['stat-search']).toBe('on'); });
 
     test('isStatSearchPath matches both leagues, segment-exact', () => {
         for (const p of ['/search/seasons', '/search/seasons/', '/nfl/search/seasons']) expect(isStatSearchPath(p), p).toBe(true);
         for (const p of ['/search', '/search/seasonsx', '/nba/search/seasons', '/players/123', '/']) expect(isStatSearchPath(p), p).toBe(false);
     });
 
-    test('off: the page is the 404; preview cookie: it renders', async () => {
-        expect(await run('/search/seasons?pass_yards=3000', null)).toBe('/404');
-        const cookie = await mintPreviewCookie('test-secret');
-        expect(await run('/search/seasons?pass_yards=3000', cookie)).not.toBe('/404');
+    test('on: the public page renders; flag off (admin override): the 404', async () => {
+        expect(await run('/search/seasons?pass_yards=3000', null)).not.toBe('/404');
+        expect(await run('/nfl/search/seasons?pass_yards=3000', null)).not.toBe('/404');
+        const admin = await mintAdminCookie('test-secret');
+        expect(await run('/search/seasons?pass_yards=3000&flags=stat-search:off', admin, ADMIN_COOKIE)).toBe('/404');
+        expect(await run('/nfl/search/seasons?pass_yards=3000&flags=stat-search:off', admin, ADMIN_COOKIE)).toBe('/404');
     });
 
-    test('the Tools entry renders only behind the flag', async () => {
+    test('the Tools entry renders for the public viewer; flag off (override), none', async () => {
         const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
-        const at = (preview: boolean, lg: 'cfb' | 'nfl') => container.renderToString(Header, {
-            request: new Request(`https://gameonpaper.com${lg === 'nfl' ? '/nfl' : ''}/`), locals: { league: lg, preview } as any,
+        const at = (on: boolean, lg: 'cfb' | 'nfl') => container.renderToString(Header, {
+            request: new Request(`https://gameonpaper.com${lg === 'nfl' ? '/nfl' : ''}/`),
+            locals: (on ? { league: lg } : { league: lg, flagOverrides: { 'stat-search': false } }) as any,
         });
         expect(await at(false, 'cfb')).not.toContain('/search/seasons');
+        expect(await at(false, 'nfl')).not.toContain('/search/seasons');
         expect(await at(true, 'cfb')).toContain('href="/search/seasons"');
         expect(await at(true, 'nfl')).toContain('href="/nfl/search/seasons"');
     }, 60_000);

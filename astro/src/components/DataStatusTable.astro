@@ -3,11 +3,14 @@
 // markup, so its time-zone script ships only when the table renders: with the flag off the
 // page's HTML is unchanged. No colour ramp: a time is not good or bad.
 import type { FreshnessStamp } from "../utils/freshness";
-interface Props { rows: { label: string; live: boolean; stamp: FreshnessStamp | null }[] }
-const { rows } = Astro.props;
+// `season`: the season the stamps are for. Each stamp is its table's /v1/meta ingest, and only
+// the current season's rows change on an ingest, so the caption names it rather than leave a
+// reader guessing whether "last updated" means this season or an old one.
+interface Props { rows: { label: string; live: boolean; stamp: FreshnessStamp | null }[]; season: number }
+const { rows, season } = Astro.props;
 ---
 <table class="table table-sm table-responsive">
-    <caption class="text-small text-muted">When each surface last refreshed from SportsDataverse.</caption>
+    <caption class="text-small text-muted">When each surface's {season} season data last refreshed from SportsDataverse; the live row reads ESPN directly.</caption>
     <thead>
         <tr>
             <th scope="col" class="text-left">Surface</th>

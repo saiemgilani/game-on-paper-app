@@ -45,7 +45,8 @@ export interface ScheduleEffect {
     oneSided: number;
     offPlays: number;
     defPlays: number;
-    /** the three games whose schedule part moved the value most, largest first */
+    /** the three games with the largest schedule part (|schedule_contribution|), largest first: the same number the
+     *  table's "Schedule share" column shows, so the list is that column's top three, not a second measure */
     drivers: LedgerGame[];
     /** every game, in schedule order */
     rows: LedgerGame[];
@@ -91,10 +92,20 @@ export function scheduleEffect(rows: readonly LedgerRow[] | null | undefined, ev
 const signed = (v: number, digits = 3) => `${Number(v.toFixed(digits)) >= 0 ? '+' : '−'}${Math.abs(v).toFixed(digits)}`;
 export const fmtEpa = (v: number | null | undefined, digits = 3): string => (v == null || !Number.isFinite(v) ? '—' : signed(v, digits));
 
-/** "LSU's schedule adds +0.123 EPA/play: raw +0.016, adjusted +0.139." */
+/**
+ * The schedule figure as shown: the shown adjusted minus the shown raw (each to 3 dp), so the three printed numbers
+ * add up. Rounding the exact schedule part on its own can miss by 0.001 (raw +0.268, adjusted +0.361, schedule 0.0922
+ * printed as 0.092), which reads as an arithmetic error on the page.
+ */
+export function shownSchedule(e: Pick<ScheduleEffect, 'raw' | 'adjusted'>): number {
+    return Number((Number(e.adjusted.toFixed(3)) - Number(e.raw.toFixed(3))).toFixed(3));
+}
+
+/** "LSU's schedule adds 0.123 EPA/play: raw +0.016, adjusted +0.139." */
 export function effectSentence(team: string, e: ScheduleEffect): string {
-    const verb = e.schedule >= 0 ? 'adds' : 'takes away';
-    return `${team}'s schedule ${verb} ${Math.abs(e.schedule).toFixed(3)} EPA/play: raw ${fmtEpa(e.raw)}, adjusted ${fmtEpa(e.adjusted)}.`;
+    const schedule = shownSchedule(e);
+    const verb = schedule >= 0 ? 'adds' : 'takes away';
+    return `${team}'s schedule ${verb} ${Math.abs(schedule).toFixed(3)} EPA/play: raw ${fmtEpa(e.raw)}, adjusted ${fmtEpa(e.adjusted)}.`;
 }
 
 /** B3: the weights beside the number. */

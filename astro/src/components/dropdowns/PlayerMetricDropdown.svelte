@@ -44,7 +44,7 @@
 <form class="mb-0 mb-sm-3 d-flex justify-content-xs-start justify-content-md-end">
     <div class="row flex-lg-nowrap">
         <div class="col-lg-auto mb-3">
-            <select class="form-select form-select-md" onchange={onChangeSeason}>
+            <select class="form-select form-select-md" aria-label="Season" onchange={onChangeSeason}>
 				<option value="-1" disabled>Choose Season...</option>
 				{#if allTime}
 					<option value={ALL_TIME} selected={season == null}>All-Time</option>
@@ -55,7 +55,7 @@
             </select>
         </div>
         <div class="col-auto mb-3 mb-sm-0">
-            <select class="form-select form-select-md" onchange={onChangeCategory}>
+            <select class="form-select form-select-md" aria-label="Category" onchange={onChangeCategory}>
                 <option value="-1" disabled>Choose Category...</option>
                 {#each Object.keys(SDV_PLAYER_METRIC_CATEGORIES) as s}
 					<option value={s} selected={(category == s)}>{toTitleCase(s)}</option>
@@ -63,7 +63,7 @@
             </select>
         </div>
         <div class="col-auto mb-3 mb-sm-0">
-            <select class="form-select form-select-md" onchange={onChangeMetric}>
+            <select class="form-select form-select-md" aria-label="Metric" onchange={onChangeMetric}>
                 <option value="-1" disabled>Choose Metric...</option>
                 {#each Object.entries(SDV_PLAYER_METRIC_CATEGORIES) as [c, metrics]}
 					{#if category == c}

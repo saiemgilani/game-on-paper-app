@@ -1,6 +1,6 @@
 // Open Texas A&M's team profile, scroll through Best Seasons, Head Coaches and Conference
-// History, then collapse/expand Head Coaches. The evidence build forces every
-// 'preview' flag on (lighthouse-compare.mjs), so the clean URL renders the 'team-hub' panels.
+// History, then collapse/expand Head Coaches. The 'team-hub' flag is 'on', so the clean URL
+// renders the panels for everyone.
 export default async (page, base) => {
   await page.goto(base + '/team/245', { waitUntil: 'networkidle', timeout: 90_000 });
   for (const id of ['best-seasons', 'head-coaches', 'conference-history']) {

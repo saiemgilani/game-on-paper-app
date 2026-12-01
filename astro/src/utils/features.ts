@@ -29,11 +29,11 @@ export const FLAGS: Record<string, FeatureState> = {
     'game-page-v2': 'on',
     // Mobile scoreboard: one-line rows (GameCompactRow) instead of cards under
     // 768px. Desktop keeps the card grid either way.
-    'scoreboard-compact': 'preview',
+    'scoreboard-compact': 'on',
     // #139: the whole desktop scoreboard card opens the game (its Stats/Preview
     // link stretched over the card, as the compact row is one link); the
     // broadcast button stays clickable above it.
-    'scoreboard-card-link': 'preview',
+    'scoreboard-card-link': 'on',
     // G12: the scoreboard's spice border gets words -- a text cue on the card
     // (and the compact row, which has no border), an accessible name on the
     // bordered card, and a legend that reads the same SPICE_LABEL map.
@@ -355,9 +355,9 @@ export const FLAGS: Record<string, FeatureState> = {
     'nfl-wp-naive-lens': 'on',
     // B2/B3 on the college football team-season page: a Schedule Effect panel from the producer's adjusted-EPA ledger
     // (team_adjustment_ledger): the season Adj EPA/Play split into the team's raw net and what its schedule adds, the three
-    // games that move it most, every game's line (raw, schedule, adjusted, how far the game moved the season value), and the
+    // games that move it most, every game's line (raw, schedule, adjusted, and its schedule share of the season value), and the
     // weights beside the number. Off: no read, and the page is today's.
-    'cfb-schedule-effect': 'preview',
+    'cfb-schedule-effect': 'on',
     // The college football team-season page's Adjusted Breakdowns table, from the producer's adjusted_breakdowns release
     // (sdv-py cfb_adjusted_breakdowns): EPA/play and success rate by play type, down, half and quarter for offense and
     // defense, shrunk toward the national average by sample size, each marked Adjusted (opponent-adjusted) or Raw (where
@@ -368,7 +368,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // (sdv-py cfb_special_teams_phase): EPA per kick for punting, kickoffs, punt returns and kick returns, shrunk toward
     // the national average by sample size, with a per-game value, their total and field goals over expected. Kick returns
     // are marked noisier (the one phase shrinking did not make more reliable on 2014-2023). Off: no read, and the page is today's.
-    'cfb-special-teams-phase': 'preview',
+    'cfb-special-teams-phase': 'on',
     // The college football team-season page's Passing Direction panel: the team's pass attempts (offense) and its
     // opponents' (defense) by depth (short / deep) and direction (left / middle / right), from the pbp table's
     // pass_depth / pass_direction / air_yards (utils/passDirection.ts). ESPN's text carries them from 2025 Week 9 on,
@@ -432,7 +432,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // last refreshed (its table's /v1/meta stamp, the one that stamps and keys the surface
     // itself; utils/freshness.ts STATUS_SURFACES), plus one "Live from ESPN" row. The page is
     // SSR for this (5 min edge cache); off, its HTML is unchanged and it reads nothing.
-    'data-status': 'preview',
+    'data-status': 'on',
 
     // Game link previews: og:image becomes the API's 1200x630 card for the
     // game's state (utils/shareTags.ts), ?spoilers=off previews without the
@@ -440,7 +440,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // a Share button beside Watch. Read in both game-page twins, PreGamePage and
     // GameHeader. Off: every head is exactly today's and ?spoilers=off is ignored.
     // The card endpoint itself is not gated (routes/shareCard.ts).
-    'share-card': 'preview',
+    'share-card': 'on',
     // Nearby-rank lists on the team-season and player pages: for each key
     // metric, the teams or players ranked within five places, the page's own
     // row marked. Promote once both leagues' lists have been reviewed.
@@ -475,7 +475,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // the top qualified player-seasons across every season the table has. Gated in
     // middleware like 'coaches' (routes/allTime.ts isAllTimePath); the header entry, the
     // season dropdown's All-Time option and the sitemap block read the same flag.
-    'all-time-leaderboards': 'preview',
+    'all-time-leaderboards': 'on',
     // ACC-2026-0092: a conference select and an All / Power 4 / Group of 6 select on the CFB season leaderboards
     // (/year/N/players[/category], /year/N/teams[/category]), read from ?conference=<slug>&tier=p4|g6 (utils/conferenceFilter.ts):
     // each row's conference in that season, Notre Dame counted Power, the Power 5 before 2024. The NFL boards never get
@@ -485,12 +485,12 @@ export const FLAGS: Record<string, FeatureState> = {
     // The team profile as a history hub (/team/<id> and the /nfl twin): Best Seasons, Head Coaches and,
     // CFB only, Conference History tables under Seasons. Only this path reads the team's
     // coach_tendencies rows; the other two pivot the team_summaries rows the page already reads.
-    'team-hub': 'preview',
+    'team-hub': 'on',
     // The metric registry (roadmap F13; resources/metricRegistry.ts, generated from sdv-py) on the chart builder
     // (/charts/builder and the /nfl twin): axis and select titles take the registry's label first (Rushes/Drive,
     // Off Pass Rate, ...) and start_position flips as lower-is-better, as the producer ranks it. Off: today's
     // titles and flips, byte for byte (test/metricTitles.test.ts holds them to a fixture cut from main).
-    'metric-registry': 'preview',
+    'metric-registry': 'on',
     // The Team Stats panel on the season team page (/year/N/team/<id> and the /nfl twin): the team's
     // EPA/Play, Success Rate and points over a subset of its games (?games=conf|nofcs|home|away|wins|
     // losses|last4), ranked against the same subset of every FBS (NFL) team's games, or the conference's
@@ -501,11 +501,11 @@ export const FLAGS: Record<string, FeatureState> = {
     // twins, inside the 'coaches' gate): games and win rate after a bye, in openers, in one-score
     // games and (CFB) vs ranked, from coach_tendencies / coach_careers. Off: the board select does
     // not list it, its routes 404 and the sitemap leaves it out (utils/coaches.ts coachBoardSlugs).
-    'coach-situations': 'preview',
+    'coach-situations': 'on',
     // Stat-threshold search (S15): /search/seasons and the /nfl twin, player-seasons at or above every
     // threshold from sdv-db's player_seasons_wide. Gated in middleware (utils/statSearch.ts isStatSearchPath);
     // the header's Tools entry reads the same flag. Not in the sitemap.
-    'stat-search': 'preview',
+    'stat-search': 'on',
     // IF-6: on a final game, GameHeader shows "First <W>-<L> final (<span>)" when no earlier
     // completed game in the Data API schedule table ended with that score (CFB: FBS vs FBS
     // since 2001; NFL: since 1999). utils/finalScore.ts. Off: no read, the header is unchanged.
@@ -513,7 +513,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // G9: each team's player section on the v2 game page gets the Team Stats "Show only"
     // select (Game, quarters, halves, OT when played), each window pre-rendered from
     // advBoxScoreSpans (game/metrics/TeamPlayerStats.astro). Off: the section is unchanged.
-    'player-quarter-filter': 'preview',
+    'player-quarter-filter': 'on',
     // Method notes (IF-3): every advanced panel says its population in one voice (utils/methodNotes.ts). The
     // season team page's player tables and Profile panel carry the season note; the game page's Team Stats title
     // carries the game note as a hover. Off: today's hand-typed subtitles.
@@ -521,7 +521,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // Player compare: /players/compare?ids=a,b&season=N and the /nfl twin, up to four player cards
     // side by side, plus the Compare button on the player page's header card. Off: the page is
     // the site's 404 and the player page has no button.
-    'player-compare': 'preview',
+    'player-compare': 'on',
     // Metric help on tap (N6): a "?" button beside a leaderboard column header opens that metric's glossary
     // definition in a native popover (utils/metricHelp.ts), linked to its /glossary/ anchor. Works on touch,
     // where the <abbr title> hover never shows. Off: the headers are exactly today's.

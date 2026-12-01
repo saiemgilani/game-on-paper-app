@@ -87,6 +87,23 @@ def test_final_card(processed):
     assert "gameonpaper.com" in drawn
 
 
+@pytest.mark.parametrize(
+    "share, side, pct",
+    [(0.997, "home", 99), (0.003, "away", 99), (0.995, "home", 99), (0.625, "home", 63),
+     (0.375, "away", 62), (0.5, "home", 50)],
+)
+def test_final_card_clamps_deserved_win_like_the_page(processed, share, side, pct):
+    """The card's Deserved Win % is the page's (PaperIndex.astro clampPct): the home
+    share rounded half-up and held to 1..99, so a blowout reads 99% on both, not 100%."""
+    game = copy.deepcopy(processed("cfb"))
+    game["paperIndex"] = {"homeShare": share}
+    abbr = share_card._side(game["header"]["competitions"][0], side)["abbr"]
+    _, drawn = _render(game, "final", "full")
+    assert [s for s in drawn if s.startswith("Deserved Win %: ")] == [
+        f"Deserved Win %: {abbr} {pct}%"
+    ]
+
+
 @pytest.mark.parametrize("league", ["cfb", "nfl"])
 def test_live_card_says_when_it_was_drawn(processed, league):
     game = _live(processed(league), 110)

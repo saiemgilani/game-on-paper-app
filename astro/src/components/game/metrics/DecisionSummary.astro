@@ -22,6 +22,9 @@ interface Props {
 
 const { rows, teams, season, nearTieWpPoints } = Astro.props;
 const withinLabel = nearTieWpPoints != null ? `Within ${nearTieWpPoints}%` : null;
+// with the near-ties left out a row can have no decision at all (a decided game: every option within the line);
+// a 0 there reads as "agreed with nothing", so those cells are a dash and a sentence says why
+const allNearTies = withinLabel != null && rows.length > 0 && rows.every((r) => r.decisions === 0) && rows.some((r) => r.nearTies > 0);
 ---
 <Panel id="decision-summary" title="Fourth Down Decisions" show={true}>
     <div class="table-responsive" slot="panel-body">
@@ -46,12 +49,13 @@ const withinLabel = nearTieWpPoints != null ? `Within ${nearTieWpPoints}%` : nul
                             <span class="ms-1">{cleanAbbreviation(teams[i])}</span>
                         </td>
                         <td class="numeral text-center">{r.decisions}</td>
-                        <td class="numeral text-center">{r.agreed}</td>
-                        <td class="numeral text-center">{roundNumber(r.wpLost * 100, 1, 1)}%</td>
+                        <td class="numeral text-center">{withinLabel && r.decisions === 0 ? '—' : r.agreed}</td>
+                        <td class="numeral text-center">{withinLabel && r.decisions === 0 ? '—' : `${roundNumber(r.wpLost * 100, 1, 1)}%`}</td>
                         {withinLabel && <td class="numeral text-center text-muted">{r.nearTies}</td>}
                     </tr>
                 ))}
             </tbody>
         </table>
+        {allNearTies && <p class="text-muted text-small mb-0" id="decision-summary-all-near-ties">Every fourth down was a near-tie: no option was {nearTieWpPoints}% WP better than the next, so none counts as a decision.</p>}
     </div>
 </Panel>

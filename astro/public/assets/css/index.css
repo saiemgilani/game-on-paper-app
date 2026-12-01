@@ -241,7 +241,8 @@ h1, h2, h3, h4, h5, h6 {
     background: var(--bs-primary);
 }
 .game-banner .gb-ball-rz { background: var(--bs-danger); }
-.game-banner .gb-rank { font-size: clamp(0.62rem, 2.7vw, 0.75rem); font-weight: 400; }
+/* floor at 11px: the #540 QA probe read 10.5px at 390px wide, below a legible minimum */
+.game-banner .gb-rank { font-size: clamp(0.6875rem, 2.8vw, 0.75rem); font-weight: 400; }
 .game-banner .gb-abbr {
     font-size: clamp(0.8rem, 3.5vw, 1rem);
     white-space: nowrap;
@@ -276,4 +277,10 @@ h1, h2, h3, h4, h5, h6 {
     text-overflow: ellipsis;
     overflow-wrap: normal;
     word-break: normal;
+}
+/* a word longer than nine letters (TeamRow LONG_WORD) steps down a size, so
+   Northwestern or Massachusetts fits the four-up card whole, not "Northwe...".
+   It sits on the md-up location span only: a phone's abbreviation keeps its size. */
+.team-row-name-long {
+    font-size: 0.8em;
 }

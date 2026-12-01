@@ -18,19 +18,34 @@ export type SeasonSpan = {
 export type CoachEra = SeasonSpan & { coach: string; games: number };
 export type ConferenceSpan = SeasonSpan & { conference: string };
 
+/** Defensive EPA is allowed, so lower is better (the `_def` test chartBuilder's lowerIsBetter also starts from). */
+const defensiveLowerIsBetter = (metric: string): boolean => metric.includes('_def');
+
 /**
- * Per metric, the season with the best (lowest) `<metric>_rank`; ties go to the most
+ * Per metric, the season with the best (lowest) `<metric>_rank`: best relative to that season's
+ * teams, not the largest value across eras (a #2 season can carry a bigger number than a #1).
+ * Ties go to the better value, so of two #1 seasons the stronger one is shown, then to the most
  * recent season. A metric no row ranks is left out.
  */
-export function bestSeasons<T extends { season: number }>(rows: T[], metrics: string[]): { metric: string; row: T }[] {
+export function bestSeasons<T extends { season: number }>(
+    rows: T[], metrics: string[], lowerIsBetter: (metric: string) => boolean = defensiveLowerIsBetter,
+): { metric: string; row: T }[] {
     const out: { metric: string; row: T }[] = [];
     for (const metric of metrics) {
+        const sign = lowerIsBetter(metric) ? -1 : 1;
+        // a missing value never wins a tie
+        const score = (row: T) => {
+            const v = numericValue(row as unknown as CoachRow, metric);
+            return v === null ? -Infinity : sign * v;
+        };
         let best: T | null = null;
         let bestRank = Infinity;
         for (const row of rows) {
             const rank = numericValue(row as unknown as CoachRow, `${metric}_rank`);
             if (rank === null) continue;
-            if (rank < bestRank || (rank === bestRank && row.season > best!.season)) {
+            const better = rank < bestRank || (rank === bestRank
+                && (score(row) > score(best!) || (score(row) === score(best!) && row.season > best!.season)));
+            if (better) {
                 best = row;
                 bestRank = rank;
             }
@@ -69,6 +84,23 @@ export function coachEras(rows: CoachRow[]): CoachEra[] {
         }
     }
     return eras.toSorted((a, b) => a.first_season - b.first_season || a.last_season - b.last_season);
+}
+
+/**
+ * Seasons the team played inside the span the coach rows cover but with no coach row, oldest
+ * first. CFB credits a coach with a season only when he led 80% of its games, so a mid-season
+ * change (Ohio State 2018, Texas A&M 2023) leaves the season without a row; the Head Coaches
+ * caption names them, as the coaches board names such teams, rather than drop them silently.
+ * Seasons outside the coach rows' span are not the coach data's to explain and are left out.
+ */
+export function seasonsWithoutCoach(summaries: { season: number }[], coachRows: CoachRow[]): number[] {
+    const coached = new Set(coachRows.map((r) => numericValue(r, 'season')).filter((s): s is number => s !== null));
+    if (coached.size === 0) return [];
+    const first = Math.min(...coached);
+    const last = Math.max(...coached);
+    return [...new Set(summaries.map((r) => r.season))]
+        .filter((s) => s >= first && s <= last && !coached.has(s))
+        .toSorted((a, b) => a - b);
 }
 
 /** Runs of one conference, oldest first; each realignment starts a new run. */

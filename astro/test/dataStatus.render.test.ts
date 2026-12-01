@@ -3,6 +3,7 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { STATUS_SURFACES } from '../src/utils/freshness';
+import { CURRENT_YEAR } from '../src/utils/constants';
 
 // N4: the public data-status table in /data-sources' Freshness section, behind 'data-status'.
 // Each row stamps from its table's /v1/meta time (the N3 stamp); a key meta lacks reads "Unknown".
@@ -36,9 +37,9 @@ const rows = (html: string) => [...html.matchAll(/<tr[^>]*>\s*<td[^>]*>([^<]+)<\
 const H2 = ['Sources', 'Freshness', 'Known limitations'];
 const h2s = (html: string) => [...html.matchAll(/<h2 class="fs-4 mt-4"[^>]*>([^<]+)<\/h2>/g)].map((m) => m[1]);
 
-describe('data-status table (flag on)', () => {
+describe('data-status table (flag on: the public viewer)', () => {
     test('one row per surface: a stamped table shows its UTC time, a missing key "Unknown", ESPN "Live from ESPN"', async () => {
-        const { html, cacheControl } = await render({ preview: true });
+        const { html, cacheControl } = await render({});
         expect(html.match(/<table/g)).toHaveLength(1);
         // a table with real stamps takes the 5-minute edge cache; only an all-Unknown one opts out
         expect(cacheControl).not.toBe('no-store');
@@ -53,11 +54,13 @@ describe('data-status table (flag on)', () => {
         // the times are rewritten into the viewer's zone by the table's own script
         expect(html).toMatch(/<script type="module" src="[^"]*DataStatusTable\.astro\?astro&type=script/);
         expect(h2s(html)).toEqual(H2);
+        // the caption names the season the stamps are for (the current one: only its rows change on an ingest)
+        expect(html).toMatch(new RegExp(`<caption[^>]*>When each surface(?:'|&#39;|&#x27;)s ${CURRENT_YEAR} season data last refreshed from SportsDataverse; the live row reads ESPN directly\\.</caption>`));
     }, 60_000);
 
     test('meta down: every stamped row "Unknown", the page still renders, and it is not edge-cached', async () => {
         h.datasets = {};
-        const { html, cacheControl } = await render({ preview: true });
+        const { html, cacheControl } = await render({});
         const cells = rows(html).map(([, c]) => c);
         expect(cells).toEqual(STATUS_SURFACES.map((s) => (s.table ? 'Unknown' : 'Live from ESPN')));
         expect(html).not.toContain('data-freshness');
@@ -66,9 +69,9 @@ describe('data-status table (flag on)', () => {
     }, 60_000);
 });
 
-describe('flag off (public)', () => {
+describe('flag off (override)', () => {
     test('no table, no meta read, no script: the same three sections as the prerendered page', async () => {
-        const { html, cacheControl } = await render({});
+        const { html, cacheControl } = await render({ flagOverrides: { 'data-status': false } });
         expect(html).not.toContain('<table');
         expect(html).not.toContain('DataStatusTable');
         expect(h.asked).toEqual([]);

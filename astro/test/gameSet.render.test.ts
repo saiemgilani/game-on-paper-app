@@ -119,7 +119,9 @@ describe.each([
         expect(panel).toContain(`Season average: ${formatMetricValue(avg, 'num2')}`);
         // the chart's data as a table for screen readers: one row per game, the canvas hidden from them
         expect(panel).toMatch(/<canvas[^>]*aria-hidden="true"/);
-        const table = panel.split('<table class="visually-hidden">')[1]?.split('</table>')[0].replace(/<!--[\s\S]*?-->/g, '');
+        // the class sits on a wrapper div (a visually-hidden <table> still widens a phone page: tables size to content)
+        expect(panel).not.toContain('<table class="visually-hidden">');
+        const table = panel.split(/<div class="visually-hidden">\s*<table>/)[1]?.split('</table>')[0].replace(/<!--[\s\S]*?-->/g, '');
         expect(table, 'table').toBeTruthy();
         expect(table).toContain(`<caption>Off EPA/Play by game. Season average: ${formatMetricValue(avg, 'num2')}</caption>`);
         const bars = opponentBars(splitsOf(league), eventsOf(league), 'epa_per_play');

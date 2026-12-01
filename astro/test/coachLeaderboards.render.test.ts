@@ -31,7 +31,7 @@ beforeAll(async () => {
     container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
 });
 
-async function renderBoard(league: 'cfb' | 'nfl', board: string, opts: { season?: number; metric?: string; preview?: boolean } = {}) {
+async function renderBoard(league: 'cfb' | 'nfl', board: string, opts: { season?: number; metric?: string; preview?: boolean; flagOverrides?: Record<string, boolean> } = {}) {
     const { default: Page } = await import('../src/components/leaderboards/CoachLeaderboardPage.astro');
     const prefix = league === 'nfl' ? '/nfl' : '';
     const path = opts.season === undefined ? `${prefix}/coaches/${board}` : `${prefix}/year/${opts.season}/coaches/${board}`;
@@ -40,7 +40,7 @@ async function renderBoard(league: 'cfb' | 'nfl', board: string, opts: { season?
         request: new Request(`https://gameonpaper.com${path}`),
         // the boards are behind the 'coaches' flag, so the only viewer who reaches
         // one holds the preview cookie -- render as that viewer (header entry included)
-        locals: { league, preview: opts.preview ?? true },
+        locals: { league, preview: opts.preview ?? true, ...(opts.flagOverrides ? { flagOverrides: opts.flagOverrides } : {}) },
     });
 }
 
@@ -137,8 +137,8 @@ describe('situations board (coach-situations)', () => {
         }
     }, 60_000);
 
-    test('coach-situations off: the board select does not list it, other boards unchanged', async () => {
-        const html = await renderBoard('nfl', 'tendencies', { season: 2024, preview: false });
+    test('coach-situations off (override): the board select does not list it, other boards unchanged', async () => {
+        const html = await renderBoard('nfl', 'tendencies', { season: 2024, preview: false, flagOverrides: { 'coach-situations': false } });
         expect(html).not.toContain('Situations');
         expect(html).not.toContain('/coaches/situations');
         expect(html).toContain('value="/nfl/year/2024/coaches/defense"');

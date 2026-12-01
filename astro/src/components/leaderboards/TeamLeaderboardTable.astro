@@ -109,7 +109,7 @@ const allTeamIds = content.map((c) => c.team_id);
             <div class="table-responsive">
                 <table class="table table-sm table-responsive">
                     <thead>
-                        <th class="text-right" colspan="1">{filterName ? <abbr title="FBS rank">Rk</abbr> : "Rk"}</th>
+                        <th class="text-right" colspan="1">{filterName ? <abbr title="Rank among all FBS teams, kept when the board is filtered">FBS Rk</abbr> : "Rk"}</th>
                         <th class="text-left" colspan="1">Team</th>
                         <Fragment set:html={Object.entries(columns).map(([k, v]) => generateMetricHead(k, v)).join("")} />
                     </thead>

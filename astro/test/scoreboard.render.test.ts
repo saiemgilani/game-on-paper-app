@@ -4,8 +4,8 @@ import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/containe
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, test } from 'vitest';
 
-// The compact scoreboard rows ('scoreboard-compact' flag) must render for a
-// previewing admin and stay entirely absent from the public page.
+// The compact scoreboard rows ('scoreboard-compact' flag, now 'on') render for
+// every viewer and stay entirely absent when the flag is overridden off.
 
 function competitor(id: string, abbr: string, score: string, rank = 99) {
     return {
@@ -100,8 +100,8 @@ async function render(locals: Record<string, unknown>) {
     });
 }
 
-describe('the compact scoreboard rows are preview-gated', () => {
-    test('preview renders banner rows under a kickoff-time header, card grid demoted to md+', async () => {
+describe('the compact scoreboard rows are flag-gated (on for everyone)', () => {
+    test('flag on: banner rows under a kickoff-time header, card grid demoted to md+', async () => {
         const html = await render({ preview: true });
         expect(html).toContain('game-compact-list');
         const rows = [...html.matchAll(/class="game-banner[" ]/g)];
@@ -164,8 +164,12 @@ describe('the compact scoreboard rows are preview-gated', () => {
         expect(html).toMatch(/class="row mb-3 d-none d-md-flex"/);
     });
 
-    test('the public page has no trace of the compact variant', async () => {
-        const html = await render({});
+    test('the public viewer gets the compact rows; flag off (override), no trace of the compact variant', async () => {
+        const pub = await render({});
+        expect(pub).toContain('game-compact-list');
+        expect([...pub.matchAll(/class="game-banner[" ]/g)]).toHaveLength(4);
+        expect(pub).toMatch(/class="row mb-3 d-none d-md-flex"/);
+        const html = await render({ flagOverrides: { 'scoreboard-compact': false } });
         expect(html).not.toContain('game-compact');
         expect(html).not.toContain('game-banner');
         expect(html).not.toContain('d-none d-md-flex');
