@@ -1,6 +1,7 @@
 ---
 import FreshnessStamp from "../FreshnessStamp.astro";
-import { retrieveTeamSummaries, sdvIngestStamp, sdvPin } from "../../resources/sdv";
+import { retrieveDriveEfficiency, retrieveTeamSummaries, sdvIngestStamp, sdvPin } from "../../resources/sdv";
+import { DRIVE_EFFICIENCY, flaggedTeamCategories } from "../../routes/leaderboards";
 import { freshnessStamp } from "../../utils/freshness";
 import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
 import { LEAGUES, leaguePath } from "../../utils/league";
@@ -30,7 +31,11 @@ const pin = sdvPin(await sdvIngestStamp(league, 'team_summaries'));
 // ACC-2026-0092: the conference and Power / Group filter, college only. The board already reads every
 // FBS team, each with its conference in this season, so the filter and its options come from the rows.
 const filterOn = league === 'cfb' && isFeatureEnabled('leaderboard-conference-filter', Astro.locals);
-const rows = pin || filterOn ? await retrieveTeamSummaries({ season, category, maxLookback: season, league, ...(pin ? { pin } : {}) }) : undefined;
+// CFBE-1g: the flagged categories this viewer may pick; the drive board joins cfb.ratings, so it reads its own rows
+const flagged = flaggedTeamCategories(league, Astro.locals);
+const driveBoard = category === DRIVE_EFFICIENCY && flagged.includes(category);
+const rows = driveBoard ? await retrieveDriveEfficiency(season, pin ?? undefined)
+    : pin || filterOn ? await retrieveTeamSummaries({ season, category, maxLookback: season, league, ...(pin ? { pin } : {}) }) : undefined;
 const stamp = pin?.held ? freshnessStamp(pin.version) : null;
 const conferences = filterOn ? conferenceOptions(rows ?? []) : [];
 const filter: BoardFilter = filterOn ? parseBoardFilter(Astro.url.searchParams, conferences) : {};
@@ -55,7 +60,7 @@ const dataset = datasetJsonLd({
     url: pageUrl,
     season,
     league,
-    variables: ["adjusted EPA per play", "EPA per play", "success rate", "explosiveness", "havoc rate"],
+    variables: driveBoard ? ["points per drive", "adjusted EPA per drive", "drives per game", "opponent strength faced"] : ["adjusted EPA per play", "EPA per play", "success rate", "explosiveness", "havoc rate"],
 });
 
 const breadcrumbs: PageBreadcrumb[] = [
@@ -73,13 +78,13 @@ const breadcrumbs: PageBreadcrumb[] = [
                 <h3>{season} {categoryTitle} Team Rankings</h3>
                 <p class="m-0 text-muted"><strong>Available Seasons:</strong> {AVAILABLE_SEASONS[0]} to {AVAILABLE_SEASONS[AVAILABLE_SEASONS.length - 1]}{league === 'cfb' && " - Data shown is from FBS vs FBS games only."}{league === 'nfl' && " - Regular season games only."}</p>
                 <PhoneFold>
-                <p class="m-0 mb-2 text-muted text-small">Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>, may differ from ESPN due to data availability/quality. Note: other than for Adj EPA/Play, metrics are <strong>not</strong> adjusted for quality of opponent or garbage time.</p>
+                <p class="m-0 mb-2 text-muted text-small">Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>, may differ from ESPN due to data availability/quality. Note: other than for Adj EPA/{driveBoard ? "Drive" : "Play"}, metrics are <strong>not</strong> adjusted for quality of opponent or garbage time.</p>
                 <p class="m-0 mb-2 text-muted text-small">Adj EPA/Play methodology adapted from <a href="https://makennnahack.github.io/makenna-hack.github.io/publications/opp_adj_rank_project/">this article</a> by <a href="https://twitter.com/makennnahack">Makenna Hack</a> and <a href="https://blog.collegefootballdata.com/opponent-adjusted-stats-ridge-regression/">this article</a> from <a href="https://twitter.com/jbuddavis">Bud Davis</a>, accounting for home-field advantage, quality of opponent, and garbage time.{league === 'cfb' && " Only considers FBS vs FBS games -- as a result, adj EPA/Play and normal EPA/Play numbers may differ significantly until all teams have played multiple FBS vs FBS games."}</p>
                 </PhoneFold>
                 <FreshnessStamp stamp={stamp} />
             </div>
             <div class="ms-auto col-lg-6 col-xs-12">
-                <TeamMetricDropdown client:idle season={season} category={category} metric={metric} onChangeValue={null} league={league} {...(dropdownFilter ? { filter: dropdownFilter } : {})} />
+                <TeamMetricDropdown client:idle season={season} category={category} metric={metric} onChangeValue={null} league={league} {...(dropdownFilter ? { filter: dropdownFilter } : {})} {...(flagged.length ? { flaggedCategories: flagged } : {})} />
             </div>
         </div>
     </div>

@@ -9,6 +9,12 @@
             "term": "Adjusted EPA/Play",
             "definition": "(AKA: Adj EPA/Play) EPA per play corrected for who a team played. Game on Paper fits every offense and defense together, with a home-field term, on FBS vs FBS games only; a team's adjusted number is its EPA/play in each game minus the fitted strength of that opponent, averaged over its games. Each team's strength is pulled toward the league average, harder the fewer plays it has, so small early-season samples count for less. <a href='#glossary-section-G'>Garbage-time</a> snaps are left out of both the fit and each team's own EPA/play. Because a schedule full of weak defenses inflates raw EPA/play, the adjusted figure is the better single measure of quality, and it is the default sort on every team leaderboard. Methodology adapted from <a href='https://makennnahack.github.io/makenna-hack.github.io/publications/opp_adj_rank_project/'>this article</a> by <a href='https://twitter.com/makennnahack'>Makenna Hack</a> and <a href='https://blog.collegefootballdata.com/opponent-adjusted-stats-ridge-regression/'>this article</a> from <a href='https://twitter.com/jbuddavis'>Bud Davis</a>. Rankings: <a href='/year/{season}/teams/differential'>net</a>, <a href='/year/{season}/teams/offensive'>offense</a>, <a href='/year/{season}/teams/defensive'>defense</a>.",
             "source": "https://makennnahack.github.io/makenna-hack.github.io/publications/opp_adj_rank_project/"
+        },
+        {
+            "term": "Adjusted EPA/Drive",
+            "definition": "(AKA: Drive Rating) Each drive is valued by the expected points added on every snap of it, special teams included, and a ridge regression then corrects those drive values for the opponent and home field, as <a href='#glossary-section-A'>Adjusted EPA/Play</a> does per snap. Higher is better for an offense; for a defense, lower (fewer points added against it) is better. Net is offense minus defense.",
+            "source": "",
+            "flag": "cfb-drive-efficiency"
         }
     ],
     "D": [
@@ -141,6 +147,12 @@
             "term": "Passing down",
             "definition": "(From FootballStudyHall.com) Second-and-8 or more, third-and-5 or more, or fourth-and-5 or more. These are downs in which passing is easily the most likely option for gaining the necessary yardage, and defenses hold the upper hand. Offenses typically throw about two-thirds of the time on passing downs.",
             "source": "https://www.footballstudyhall.com/2018/2/2/16963820/college-football-advanced-stats-glossary"
+        },
+        {
+            "term": "Points per drive",
+            "definition": "Points scored per offensive drive, or allowed per opponent drive on defense, in FBS vs FBS games. Net is offense minus defense. Unlike EPA it counts only what the scoreboard shows, so a long drive that ends in a missed field goal is worth the same zero as a three-and-out.",
+            "source": "",
+            "flag": "cfb-drive-efficiency"
         }
     ],
     "R": [
@@ -200,6 +212,12 @@
             "term": "Scoring Opportunity Touches",
             "definition": "A player's touches (rushes plus receptions) on snaps taken inside the opponent's 40-yard line (a scoring opportunity), and inside the 20 (the red zone), with the touchdowns among them in parentheses; targets are counted separately. Efficiencies per trip (touchdown rate, points per trip) are on the team splits.",
             "source": "https://github.com/sportsdataverse/sportsdataverse-py/blob/main/sportsdataverse/football/usage_box.py"
+        },
+        {
+            "term": "Strength faced",
+            "definition": "How good a team's opponents were, by side of the ball, from the same opponent-adjusted ratings as Adjusted EPA/Play: the average rating of the offenses its defense played (higher is tougher) and of the defenses its offense played (lower, fewer points allowed, is tougher). Ranked toughest first.",
+            "source": "",
+            "flag": "cfb-drive-efficiency"
         }
     ],
     "T": [

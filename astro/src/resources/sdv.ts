@@ -1035,6 +1035,29 @@ export async function retrieveTeamSummaries({ season, week, fbs_class, category,
     }
 }
 
+/**
+ * CFBE-1g, the 'cfb-drive-efficiency' board: the category's team_summaries columns (points per drive, drives per
+ * game, strength faced, each with its producer `_rank`) joined on team_id to cfb.ratings' opponent-adjusted drive
+ * rating (`fei_*` and their ranks). Both tables are the season's FBS population, so the join is inner: a team
+ * missing from either has no drive rating to show. Nothing is computed here; every value and rank is the API's.
+ */
+export const DRIVE_RATING_COLUMNS = ['fei_off', 'fei_def', 'fei_net'];
+export async function retrieveDriveEfficiency(season: number, pin?: SdvPin): Promise<SDVTeamSummary[]> {
+    const columns = Object.keys(SDV_TEAM_METRIC_CATEGORIES['drive-efficiency']).filter((c) => !DRIVE_RATING_COLUMNS.includes(c));
+    const select = ['team_id', ...DRIVE_RATING_COLUMNS, ...DRIVE_RATING_COLUMNS.map((c) => `${c}_rank`)].join(',');
+    const [summaries, ratings] = await Promise.all([
+        retrieveTeamSummaries({ season, columns, maxLookback: season, league: 'cfb', ...(pin ? { pin } : {}) }),
+        requestSDV('ratings', new URLSearchParams({ season: String(season), select, limit: '150' }), undefined, 60 * 60 * 24 * 3, true, leagueSource('cfb'))
+            .then((c: SDVAPIResponse<Record<string, unknown>>) => c?.data ?? [])
+            .catch((err: unknown) => { console.error(`ERROR while loading ratings from SDV: ${err}`); return []; }),
+    ]);
+    const byTeam = new Map(ratings.map((r) => [String(r.team_id), r]));
+    return summaries.flatMap((s) => {
+        const r = byTeam.get(String(s.team_id));
+        return r ? [{ ...s, ...r, team_id: s.team_id }] : [];
+    });
+}
+
 /** `filters`: extra equality filters on the table (`{ conference: 'SEC' }`, the conference filter's reads; utils/conferenceFilter.ts). */
 export async function retrievePlayerSummaries(season: number, category: SummaryType, team_id?: string | number | null, sortBy?: string, ascending: boolean = false, limit: number = 150, maxLookback = SDV_MAX_LOOKBACK_YEAR, league: League = 'cfb', pin?: SdvPin, filters?: Record<string, string>): Promise<SDVPlayerSummary[]> {
     if (!LEAGUES[league].sdvEnabled) return [];

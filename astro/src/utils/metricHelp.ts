@@ -8,8 +8,9 @@ import { termSlugs } from './seo';
 
 export interface MetricHelp { slug: string; term: string; definition: string; href: string }
 
-// resolved over the whole glossary exactly as pages/glossary.astro resolves its ids, so the anchor lands
-const TERMS = [...generateGlossaryItems().values()].flat();
+// resolved over the whole glossary exactly as pages/glossary.astro resolves its ids, so the anchor lands; the
+// flag-tagged entries are in too (a flagged board's columns), and termSlugs gives every other term the same id
+const TERMS = [...generateGlossaryItems(true).values()].flat();
 const SLUGS = termSlugs(TERMS);
 
 export function metricHelp(key: string): MetricHelp | null {

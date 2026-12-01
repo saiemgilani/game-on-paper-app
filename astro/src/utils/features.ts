@@ -625,6 +625,13 @@ export const FLAGS: Record<string, FeatureState> = {
     // authenticated with the gop_admin cookie, and that render is never cached (withPreviewCacheGuard), so no public
     // page carries it whatever this says. 'on' still means admins only. Off: no button, and the endpoint answers 404.
     'feedback-inbox': 'on',
+    // CFBE-1g: a "Drive Efficiency" category on the college team board (/year/<y>/teams/drive-efficiency): points per
+    // drive (off / def / net), drives per game, the opponent-adjusted drive rating (cfb.ratings fei_*) and the
+    // opponent strength each side faced, all from the Data API (routes/leaderboards.ts, resources/sdv.ts
+    // retrieveDriveEfficiency), plus their glossary terms (static/glossary.json entries tagged with this flag, which
+    // the prerendered /glossary keeps out until this is 'on'). Off: the category select has no such option, the URL
+    // is the site's 404, and the glossary is today's.
+    'cfb-drive-efficiency': 'preview',
 };
 
 /** The flags an admin can flip per request -- what the admin tools list. */

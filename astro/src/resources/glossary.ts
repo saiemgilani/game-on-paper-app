@@ -26,18 +26,24 @@ export interface GlossaryEntry {
 	definition: string;
 	source: string;
 }
+// an entry may carry `flag`: it describes a surface behind that feature flag, so the prerendered glossary leaves it
+// out until the flag is 'on' (CFBE-1g's drive-efficiency terms)
+type RawEntry = GlossaryEntry & { flag?: string };
 type Glossary = Map<string, GlossaryEntry[]>;
 const ALPHABET = ["A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z"];
 
-export function generateGlossaryItems(): Glossary {
+/** `withFlagged`: keep the flag-tagged entries whatever their flag says -- for the metric-help popovers, which only
+ *  render on a flagged board for a viewer who has that flag on. The /glossary page never passes it. */
+export function generateGlossaryItems(withFlagged = false): Glossary {
     let glossary: Glossary = new Map<string, GlossaryEntry[]>();
+    const shown = (r: RawEntry) => !r.flag || withFlagged || FLAGS[r.flag] === 'on';
     try {
         console.info(`Loading glossary...`)
         ALPHABET.forEach(letter => {
             // basketball terms join once the NBA pages are public; until then the prerendered glossary is football's alone
             const basketball = FLAGS['nba'] === 'on' ? ((basketballRaw as Record<string, GlossaryEntry[]>)[letter] ?? []) : [];
-            const football = (glossaryRaw as Record<string, GlossaryEntry[]>)[letter];
-            let records = football || basketball.length ? [...(football ?? []), ...basketball] : undefined;
+            const football = ((glossaryRaw as Record<string, RawEntry[]>)[letter])?.filter(shown).map(({ flag: _flag, ...r }) => r);
+            let records = football?.length || basketball.length ? [...(football ?? []), ...basketball] : undefined;
             if (records) {
                 // Leaderboard links in the copy are written as /year/{season}/... so
                 // the JSON never goes stale; resolve to the latest finished season here.
