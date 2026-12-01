@@ -178,6 +178,23 @@ describe('the snapshot job: what bots and outages can do to it', () => {
         expect((await listPredictions('cfb', 2026))[0].final).toMatchObject({ home: 1, away: 0 });
     });
 
+    test('a completed but cancelled, forfeited, abandoned or postponed game is never settled, whatever its placeholder score', async () => {
+        board.events = [event('606', { home: '10', away: '20', date: '2026-11-28T20:00:00Z', state: 'pre' })];
+        await runPredictionSnapshot('cfb', () => NOW);
+        for (const name of ['STATUS_CANCELED', 'STATUS_FORFEIT', 'STATUS_ABANDONED', 'STATUS_POSTPONED']) {
+            const off = event('606', { home: '10', away: '20', date: '2026-11-28T20:00:00Z', state: 'post', hs: 0, as: 0 });
+            off.status.type.name = name;  // completed: true, as ESPN sometimes marks them
+            board.events = [off];
+            expect(await runPredictionSnapshot('cfb', () => NOW + 9 * HOUR), name).toEqual({ recorded: 0, settled: 0 });
+        }
+        expect((await listPredictions('cfb', 2026))[0].final).toBeUndefined();
+        // an overtime final is STATUS_FINAL too, and settles
+        const ot = event('606', { home: '10', away: '20', date: '2026-11-28T20:00:00Z', state: 'post', hs: 31, as: 28 });
+        (ot.status.type as any).detail = 'Final/OT';
+        board.events = [ot];
+        expect(await runPredictionSnapshot('cfb', () => NOW + 9 * HOUR)).toEqual({ recorded: 0, settled: 1 });
+    });
+
     test('a completed game with a missing score is not final; a null rating is no rating', async () => {
         board.events = [event('603', { home: '10', away: '20', date: '2026-11-28T20:00:00Z', state: 'pre' })];
         await runPredictionSnapshot('cfb', () => NOW);
@@ -277,9 +294,41 @@ describe('the page', () => {
         expect(html).toContain('recorded before kickoff');
         // a recorded game ESPN never finished reads "No result" once it is two days past its start, not "Pending"
         await SESSION.put('pred:v1:cfb:2026:499', '{}', { metadata: { ...rec({ pHome: 0.6, gameId: '499', kickoff: '2026-01-01T18:00:00Z', at: Date.parse('2026-01-01T12:00:00Z') }) } } as any);
-        expect(await render('../src/pages/predictions.astro', '/predictions?season=2026')).toContain('No result');
-        const text = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<[^>]+>/g, ' ');
-        expect(text).not.toMatch(/\b(bet|bets|betting|odds|spread|cover|covers|wager|sportsbook|lock|ATS|moneyline|parlay|pick'?em|picks?)\b/i);
+        const noResult = await render('../src/pages/predictions.astro', '/predictions?season=2026');
+        expect(noResult).toContain('No result');
+        for (const page of [html, noResult]) {
+            const text = page.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<[^>]+>/g, ' ');
+            expect(text).not.toMatch(/\b(bet|bets|betting|odds|spread|cover|covers|wager|sportsbook|lock|ATS|moneyline|parlay|pick'?em|picks?)\b/i);
+        }
+    }, 60_000);
+
+    test('a season the tracker does not list redirects to the canonical page (no KV read, no cache miss per junk value)', async () => {
+        const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
+        const { default: Page } = await import('../src/pages/predictions.astro');
+        const list = SESSION.list.bind(SESSION);
+        let lists = 0;
+        (SESSION as any).list = async (o: any) => { lists++; return list(o); };
+        try {
+            for (const q of ['?season=1999', '?season=abc', '?season=2026.5']) {
+                const res = await container.renderToResponse(Page, { request: new Request(`https://gameonpaper.com/predictions${q}`), locals: { preview: true, league: 'cfb' } as any });
+                expect(res.status, q).toBe(301);
+                expect(res.headers.get('Location'), q).toBe('/predictions');
+            }
+            expect(lists).toBe(0);
+            const ok = await container.renderToResponse(Page, { request: new Request('https://gameonpaper.com/predictions?season=2026'), locals: { preview: true, league: 'cfb' } as any });
+            expect(ok.status).toBe(200);
+        } finally { (SESSION as any).list = list; }
+    }, 60_000);
+
+    test('an excluded record is counted on the page; an even projection reads like the pregame page (home named)', async () => {
+        await SESSION.put('pred:v1:cfb:2026:701', '{}', { metadata: rec({ pHome: 0.7, margin: 8, gameId: '701', hs: 1, as: 0, at: Date.parse('2026-11-01T18:00:00Z') }) } as any);
+        await SESSION.put('pred:v1:cfb:2026:702', '{}', { metadata: rec({ pHome: 0.5, margin: 0, gameId: '702', hs: 10, as: 7 }) } as any);
+        const html = await render('../src/pages/predictions.astro', '/predictions?season=2026');
+        expect(html).toContain('id="prediction-excluded"');
+        expect(html).toContain('1 game recorded at or after its start is left out');
+        const row = html.split('href="/game/702"')[1].split('</tr>')[0];
+        expect(row).toContain('H by 0.0 (50.0%)');
+        expect(row).toContain('Even');
     }, 60_000);
 
     test('no records: says tracking starts from the first scheduled game after the page went live', async () => {

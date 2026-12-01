@@ -8,17 +8,14 @@
 import GenericPage from '../../layouts/GenericPage.astro';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import { listPredictions } from '../../resources/predictions';
-import { CURRENT_YEAR } from '../../utils/constants';
 import { leaguePath, LEAGUES, teamLogoUrl } from '../../utils/league';
 import { roundNumber } from '../../utils/misc';
-import { isLeakFree, scorePredictions, type PredictionLeague, type PredictionRecord } from '../../utils/predictions';
+import { isLeakFree, scorePredictions, trackedSeasons, type PredictionLeague, type PredictionRecord } from '../../utils/predictions';
 
 interface Props { league: PredictionLeague }
 const { league } = Astro.props;
 
-/** The first season with records: the tracker starts from its deploy, never earlier. */
-const FIRST_TRACKED_SEASON = 2026;
-const seasons = Array.from({ length: Math.max(1, CURRENT_YEAR - FIRST_TRACKED_SEASON + 1) }, (_, i) => CURRENT_YEAR - i);
+const seasons = trackedSeasons();
 const seasonParam = Number(Astro.url.searchParams.get('season'));
 const season = seasons.includes(seasonParam) ? seasonParam : seasons[0];
 
@@ -30,7 +27,9 @@ const games = [...records].sort((a, b) => Date.parse(b.kickoff) - Date.parse(a.k
 const teamIds = [...new Set(records.flatMap((r) => [r.home.id, r.away.id]))];
 const pct = (v: number | null) => (v === null ? '' : `${roundNumber(v * 100, 1, 1)}%`);
 const weekLabel = (seasonType: number, week: number | null) => (seasonType === 3 ? (week != null ? `Post ${week}` : 'Post') : week != null ? `Week ${week}` : '');
-const favorite = (r: PredictionRecord) => (r.pHome === 0.5 ? null : r.pHome > 0.5
+// named as the pregame page names it (GameEssentials: the home team at a margin of 0). Scoring differs on purpose: an
+// exactly even projection called no winner, so it is left out of accuracy and calibration ("Even" below)
+const favorite = (r: PredictionRecord) => (r.margin >= 0
     ? { abbr: r.home.abbr, by: r.margin, p: r.pHome }
     : { abbr: r.away.abbr, by: -r.margin, p: 1 - r.pHome });
 const now = Date.now();
@@ -51,7 +50,7 @@ const sy = (p: number) => W - PAD - p * (W - 2 * PAD);
 const bins = score.calibration.filter((b) => b.n > 0);
 const maxN = Math.max(1, ...bins.map((b) => b.n));
 
-if (Astro.locals.preview !== true) Astro.cache.set({ maxAge: 600, swr: 1200, tags: [`predictions-${league}`] });
+if (Astro.locals.preview !== true) Astro.cache.set({ maxAge: 600, swr: 1200 });
 const leagueName = LEAGUES[league].name;
 ---
 <GenericPage title={`Prediction Tracker | ${leagueName} | Game on Paper`} subtitle={`How the pregame projections did, ${season}`} slug={leaguePath(league, '/predictions')}
@@ -100,6 +99,7 @@ const leagueName = LEAGUES[league].name;
                     </tbody>
                 </table>
             </div>
+            {score.excluded > 0 && <p class="text-muted text-small" id="prediction-excluded">{score.excluded} {score.excluded === 1 ? 'game recorded at or after its start is' : 'games recorded at or after their start are'} left out.</p>}
             <p class="text-muted text-small">Brier score is the mean squared error of the home team's projected chance (a tie counts as half); lower is better, and saying 50% every game scores 0.250. Margin error is the mean absolute miss on the final margin.</p>
 
             <h2 class="fs-4 mt-4" id="prediction-calibration">Calibration</h2>
@@ -200,7 +200,7 @@ const leagueName = LEAGUES[league].name;
                                         </a>
                                     </td>
                                     <td class="text-center">{weekLabel(r.seasonType, r.week)}</td>
-                                    <td class="text-center text-nowrap numeral">{f ? `${f.abbr} by ${roundNumber(f.by, 1, 1)} (${pct(f.p)})` : 'Even (50.0%)'}</td>
+                                    <td class="text-center text-nowrap numeral">{f.abbr} by {roundNumber(f.by, 1, 1)} ({pct(f.p)})</td>
                                     <td class="text-center text-nowrap numeral">{r.final ? `${r.away.abbr} ${r.final.away}, ${r.home.abbr} ${r.final.home}` : ''}</td>
                                     <td class="text-center">{result(r)}</td>
                                 </tr>

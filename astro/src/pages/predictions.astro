@@ -1,7 +1,11 @@
 ---
 // The model prediction tracker ('prediction-tracker', gated in middleware). Cached inside the route.
 import PredictionTrackerRoute from '../components/routes/PredictionTrackerRoute.astro';
+import { trackedSeasons } from '../utils/predictions';
 
 Astro.locals.league = 'cfb';
+// a season the tracker does not list is one canonical page, not a cache miss and a KV list() per junk value
+const season = Astro.url.searchParams.get('season');
+if (season !== null && !trackedSeasons().includes(Number(season))) return Astro.redirect('/predictions', 301);
 ---
 <PredictionTrackerRoute league={'cfb'} />

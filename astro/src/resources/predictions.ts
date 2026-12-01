@@ -16,6 +16,8 @@ import {
 } from '../utils/predictions';
 
 const kv = (): KVNamespace => (env as any).SESSION;
+/** retrieveTeamSummaries' page size (`limit`) for a whole season. */
+const TEAM_SUMMARIES_PAGE = 150;
 
 /** Every record of a league-season, read from key metadata (paged). */
 export async function listPredictions(league: PredictionLeague, season: number): Promise<PredictionRecord[]> {
@@ -37,6 +39,11 @@ async function put(r: PredictionRecord): Promise<void> {
  * value is no number (the page shows no projection then), never a 0. */
 async function netAdjEpaBySeason(league: PredictionLeague, season: number): Promise<Map<string, number>> {
     const rows = await retrieveTeamSummaries({ season, league, maxLookback: season, columns: ['net_adj_epa'] });
+    // the bulk read is one 150-row page (resources/sdv.ts retrieveTeamSummaries); a full page may be cut short, and a
+    // team past it would get no projection without a word
+    if ((rows?.length ?? 0) >= TEAM_SUMMARIES_PAGE) {
+        console.warn(`prediction snapshot ${league} ${season}: team_summaries returned ${rows.length} rows, the page limit; teams past it get no projection`);
+    }
     const m = new Map<string, number>();
     for (const r of rows ?? []) {
         const raw = (r as any).net_adj_epa;

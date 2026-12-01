@@ -41,6 +41,13 @@ export interface PredictionRecord {
     final?: { home: number; away: number; at: number }
 }
 
+/** The first season with records: the tracker starts from its deploy, never earlier. */
+export const FIRST_TRACKED_SEASON = 2026;
+/** The seasons the page offers, newest first. */
+export function trackedSeasons(): number[] {
+    return Array.from({ length: Math.max(1, CURRENT_YEAR - FIRST_TRACKED_SEASON + 1) }, (_, i) => CURRENT_YEAR - i);
+}
+
 /** The tracker's page: /predictions (college football). */
 export function isPredictionTrackerPath(path: string): boolean {
     return path.replace(/\/$/, '') === '/predictions';
@@ -102,10 +109,19 @@ export function sameProjection(a: PredictionRecord, b: PredictionRecord): boolea
     return JSON.stringify(x) === JSON.stringify(y);
 }
 
-/** The final score of a completed scoreboard event, or null. */
+/** A game that was not played out: ESPN can mark one `completed` with a placeholder score (0-0, 1-0). */
+const NOT_PLAYED = /CANCEL|FORFEIT|ABANDON|POSTPONE|SUSPEND/;
+
+/**
+ * The final score of a game that was played to the end, or null. Only a `STATUS_FINAL*` status name counts (an
+ * overtime final is STATUS_FINAL too); a cancelled, forfeited, abandoned, postponed or suspended game is never
+ * settled, whatever `completed` and the score say (resources/espn.ts ESPN_INVALID_GAME_STATUS_NAMES,
+ * basketball/hub.ts NOT_NEXT).
+ */
 export function finalScore(e: ESPNScheduleEvent): { home: number; away: number } | null {
     const status: any = e.competitions?.[0]?.status ?? e.status;
-    if (status?.type?.completed !== true) return null;
+    const name = String(status?.type?.name ?? '');
+    if (status?.type?.completed !== true || !/^STATUS_FINAL/.test(name) || NOT_PLAYED.test(name)) return null;
     const { home, away } = sides(e);
     // a missing score is no final, never a 0 (Number(null) and Number('') are 0)
     const num = (v: unknown) => (v === null || v === undefined || String(v).trim() === '' ? NaN : Number(v));
