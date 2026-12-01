@@ -2123,6 +2123,13 @@ week 2), Ohio State (194) and Northwestern (77, first rated after week 3), 49 ro
 in Python, apart from the code under test.
 
 
+## `cfb-deserved-wins.json.gz`
+Real rows for the `cfb-deserved-wins` board's render test (CFBE-5g), from the Data API on 2026-12-01 (22:07Z), nothing
+edited, keyed by season (`2009`, `2023`, `2025`, `2026`). `team_summaries` is every FBS team's row with exactly the board's select
+(`select=pos_team,team_id,season,conference,division,fbs_class,paper_index_span,luck_wins,luck_z,deserved_wins,`
+`paper_index_games_n,luck_wins_rank,luck_z_rank`, `limit=150`). The columns are cfbfastR-cfb-data #138's. 136 teams in
+2025 (span `holdout`), 138 in 2026 (span `out_of_span`), 133 in 2023 (span `train`, in-sample; added 22:10Z), 120 in 2009 (span `out_of_span`, never fit or tested; added 22:50Z).
+
 ## `class-filter-boards.json.gz`
 Real rows for the class filter's tests (ACC-2026-0118), from the Data API on 2026-12-01, nothing edited.
 `mbbRosters2027` / `mbbRosters2026`: every `mbb/rosters` row of West Virginia (277) and Missouri (142) in that season
