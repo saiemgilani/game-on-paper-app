@@ -89,8 +89,8 @@ describe('the snapshot (pure)', () => {
         expect(r).toMatchObject({ gameId: '101', league: 'cfb', season: 2026, week: 14, neutral: false, basis: summaryYearFor(2026), at: NOW });
         expect(r.home).toEqual({ id: '10', abbr: 'H10' });
         // the record rides in KV key metadata, which holds at most 1024 bytes, with its final score attached later
-        const worst = { ...r, home: { id: '99999999', abbr: 'ABCDEF' }, away: { id: '99999999', abbr: 'ABCDEF' }, final: { home: 100, away: 100, at: NOW } };
-        expect(JSON.stringify(worst).length).toBeLessThan(600);
+        const worst = { ...r, home: { id: '99999999', abbr: 'ABCDEF' }, away: { id: '99999999', abbr: 'ABCDEF' }, recordedKickoff: r.kickoff, final: { home: 100, away: 100, at: NOW } };
+        expect(JSON.stringify(worst).length).toBeLessThan(700);
         // neutral site: no home edge
         const n = buildPrediction(event('102', { home: '10', away: '20', date: '2026-11-28T20:00:00Z', state: 'pre', neutral: true }) as any, 'cfb', new Map([['10', 0.20], ['20', 0.05]]), NOW)!;
         expect(n.margin).toBeCloseTo(calculatePredictedPointMargin(0.05, 0.20, true, 'cfb')!, 9);
