@@ -77,6 +77,9 @@ describe('the snapshot (pure)', () => {
         expect(r.pHome).toBeCloseTo(calculatePredictedWinProb(margin, 'cfb')!, 9);
         expect(r).toMatchObject({ gameId: '101', league: 'cfb', season: 2026, week: 14, neutral: false, basis: summaryYearFor(2026), at: NOW });
         expect(r.home).toEqual({ id: '10', abbr: 'H10' });
+        // the record rides in KV key metadata, which holds at most 1024 bytes, with its final score attached later
+        const worst = { ...r, home: { id: '99999999', abbr: 'ABCDEF' }, away: { id: '99999999', abbr: 'ABCDEF' }, final: { home: 100, away: 100, at: NOW } };
+        expect(JSON.stringify(worst).length).toBeLessThan(600);
         // neutral site: no home edge
         const n = buildPrediction(event('102', { home: '10', away: '20', date: '2026-11-28T20:00:00Z', state: 'pre', neutral: true }) as any, 'cfb', new Map([['10', 0.20], ['20', 0.05]]), NOW)!;
         expect(n.margin).toBeCloseTo(calculatePredictedPointMargin(0.05, 0.20, true, 'cfb')!, 9);
@@ -205,6 +208,9 @@ describe('the page', () => {
         expect(html).toContain('href="/game/401"');
         expect(html).toMatch(/Brier/);
         expect(html).toContain('recorded before kickoff');
+        // a recorded game ESPN never finished reads "No result" once it is two days past its start, not "Pending"
+        await SESSION.put('pred:v1:cfb:2026:499', '{}', { metadata: { ...rec({ pHome: 0.6, gameId: '499', kickoff: '2026-01-01T18:00:00Z', at: Date.parse('2026-01-01T12:00:00Z') }) } } as any);
+        expect(await render('../src/pages/predictions.astro', '/predictions?season=2026')).toContain('No result');
         const text = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<[^>]+>/g, ' ');
         expect(text).not.toMatch(/\b(bet|bets|betting|odds|spread|cover|covers|wager|sportsbook|lock|ATS|moneyline|parlay|pick'?em|picks?)\b/i);
     }, 60_000);

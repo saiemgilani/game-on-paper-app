@@ -33,8 +33,10 @@ const weekLabel = (seasonType: number, week: number | null) => (seasonType === 3
 const favorite = (r: PredictionRecord) => (r.pHome >= 0.5
     ? { abbr: r.home.abbr, by: r.margin, p: r.pHome }
     : { abbr: r.away.abbr, by: -r.margin, p: 1 - r.pHome });
+const now = Date.now();
 const result = (r: PredictionRecord) => {
-    if (!r.final) return 'Pending';
+    // a game ESPN never finished (cancelled, or postponed and not yet rescheduled) is no result, not forever pending
+    if (!r.final) return now - Date.parse(r.kickoff) > 2 * 86_400_000 ? 'No result' : 'Pending';
     if (!isLeakFree(r)) return 'Not scored';
     const diff = r.final.home - r.final.away;
     if (diff === 0) return 'Tie';
