@@ -8,8 +8,9 @@ import {
   PREVIEW_COOKIE, PREVIEW_LINK_PARAM, PREVIEW_PATH_PREFIX, keepPreviewSurface, previewSetCookie,
   readCookie, verifyPreviewCookie, verifyPreviewLink,
 } from './utils/preview';
-import { PRO_COOKIE, isOpenProPath, isProPath, proAllows, verifyProCookie } from './utils/pro';
-import { readEntitlement } from './resources/pro';
+import { PRO_COOKIE, hasPlus, isOpenProPath, isProPath, proAllows, verifyProCookie } from './utils/pro';
+import { readEntitlement, readStoredEntitlement } from './resources/pro';
+import { isPlusApiPath, isPlusPath, isSharedSignInPath } from './utils/plus';
 import { ADMIN_COOKIE, verifyAdminCookie } from './utils/adminSession';
 import { applyAdminView } from './utils/adminView';
 import { legacyCfbTarget, staleRedirectTarget } from './utils/legacyCfb';
@@ -207,7 +208,11 @@ export const onRequest = defineMiddleware(async (context, next) => {
   // pays a KV read). No entitlement: pages go to /pricing, files get a bare 403 --
   // never a redirect that could hint at the object behind it.
   const proPath = isProPath(effectivePath);
-  if ((proPath || effectivePath === '/pricing') && !isFeatureEnabled('pro', context.locals)) {
+  // 'gop-plus' shares Pro's sign-in and /pricing, so it opens those (and only those) even while 'pro' is off.
+  // Flag off: plusShared is false and the gate is exactly the 'pro' one.
+  const plusOn = isFeatureEnabled('gop-plus', context.locals);
+  const plusShared = plusOn && (effectivePath === '/pricing' || isSharedSignInPath(effectivePath));
+  if ((proPath || effectivePath === '/pricing') && !isFeatureEnabled('pro', context.locals) && !plusShared) {
     previewRewrite = '/404';
   } else if (proPath) {
     const email = await verifyProCookie(
@@ -222,6 +227,26 @@ export const onRequest = defineMiddleware(async (context, next) => {
         return new Response('Forbidden', { status: 403, headers });
       }
       return new Response(null, { status: 302, headers: { ...headers, Location: keepPreviewSurface('/pricing', url.pathname) } });
+    }
+  }
+  // Game on Paper Plus: /plus/** is its own 'preview' namespace. Past the flag, every /plus path needs a live
+  // entitlement of any tier (Pro includes Plus), read from the same signed gop_pro cookie and KV row, and only on
+  // /plus paths. None: the API answers 401, a page or a download goes to the Plus card on /pricing.
+  if (isPlusPath(effectivePath)) {
+    if (!plusOn) {
+      previewRewrite = '/404';
+    } else {
+      const email = await verifyProCookie(
+        readCookie(context.request.headers.get('cookie'), PRO_COOKIE), getSecret('PRO_COOKIE_SECRET'));
+      const ent = email ? await readStoredEntitlement(email) : null;
+      context.locals.plus = ent && email && hasPlus(ent) ? { ...ent, email } : null;
+      if (!context.locals.plus) {
+        const headers = { 'Cache-Control': 'no-store' };
+        if (isPlusApiPath(effectivePath)) {
+          return Response.json({ ok: false, error: 'plus required' }, { status: 401, headers });
+        }
+        return new Response(null, { status: 302, headers: { ...headers, Location: keepPreviewSurface('/pricing#plus', url.pathname) } });
+      }
     }
   }
 
@@ -353,9 +378,9 @@ export function withPreviewCacheGuard(context: any, response: Response): Respons
   // its flag state overridden per request (?view=live renders the public page
   // while locals.preview is false), so the preview test alone no longer covers
   // it. Same reason as the others: a cached copy would reach the wrong viewer.
-  // Pro pages are per subscriber, and a HIT would skip the entitlement check.
+  // Pro and Plus pages are per subscriber, and a HIT would skip the entitlement check.
   if (context.locals?.preview === true || context.locals?.adminAuthed === true
-      || isAdmin || carriesPreviewKey || isPreviewPath || isProPath(url.pathname)) {
+      || isAdmin || carriesPreviewKey || isPreviewPath || isProPath(url.pathname) || isPlusPath(url.pathname)) {
     try { context.cache?.set(false); } catch { /* cache provider absent in dev */ }
     response.headers.set('Cache-Control', 'no-store');
     if (isPreviewPath) response.headers.set('X-Robots-Tag', 'noindex');

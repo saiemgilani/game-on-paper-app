@@ -1,0 +1,30 @@
+/**
+ * The Header's Prediction Tracker link ('prediction-tracker'): it carries an admin's ?view= / ?flags= override, as the
+ * league switch does (utils/adminView.ts carryAdminParams), so an admin who turned the flag on only in the query string
+ * lands on the page, not on the 404 the middleware serves without the override.
+ */
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { loadRenderers } from 'astro:container';
+import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
+import { describe, expect, test } from 'vitest';
+
+async function header(search: string, locals: Record<string, unknown>) {
+    const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
+    const { default: Header } = await import('../src/components/Header.astro');
+    return container.renderToString(Header, { request: new Request(`https://gameonpaper.com/${search}`), locals: { league: 'cfb', ...locals } as any });
+}
+const link = (html: string) => html.match(/<a href="([^"]*)" class="dropdown-item" id="nav-prediction-tracker">/)?.[1];
+
+describe('the Prediction Tracker link', () => {
+    test("keeps an admin's ?flags= and ?view= override", async () => {
+        const flags = await header('?flags=prediction-tracker:on', { adminAuthed: true, flagOverrides: { 'prediction-tracker': true } });
+        expect(link(flags)).toBe('/predictions?flags=prediction-tracker%3Aon');
+        const view = await header('?view=preview', { adminAuthed: true, preview: true });
+        expect(link(view)).toBe('/predictions?view=preview');
+    }, 60_000);
+
+    test('a preview-cookie viewer gets the bare link; flag off, no link', async () => {
+        expect(link(await header('', { preview: true }))).toBe('/predictions');
+        expect(await header('', {})).not.toContain('nav-prediction-tracker');
+    }, 60_000);
+});

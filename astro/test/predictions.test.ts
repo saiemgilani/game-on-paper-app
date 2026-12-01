@@ -57,6 +57,12 @@ function event(id: string, opts: { home: string; away: string; date: string; sta
     };
 }
 
+const render = async (file: string, url: string, locals: Record<string, unknown> = { preview: true, league: 'cfb' }) => {
+    const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
+    const { default: Page } = await import(/* @vite-ignore */ file);
+    return container.renderToString(Page, { request: new Request(`https://gameonpaper.com${url}`), locals: locals as any });
+};
+
 const rec = (o: Partial<PredictionRecord> & { pHome: number; hs?: number; as?: number }): PredictionRecord => ({
     v: 1, league: 'cfb', season: 2026, seasonType: 2, week: 10, gameId: String(Math.random()).slice(2, 10),
     kickoff: '2026-11-01T18:00:00Z', home: { id: '1', abbr: 'H' }, away: { id: '2', abbr: 'A' }, neutral: false,
@@ -83,8 +89,8 @@ describe('the snapshot (pure)', () => {
         expect(r).toMatchObject({ gameId: '101', league: 'cfb', season: 2026, week: 14, neutral: false, basis: summaryYearFor(2026), at: NOW });
         expect(r.home).toEqual({ id: '10', abbr: 'H10' });
         // the record rides in KV key metadata, which holds at most 1024 bytes, with its final score attached later
-        const worst = { ...r, home: { id: '99999999', abbr: 'ABCDEF' }, away: { id: '99999999', abbr: 'ABCDEF' }, final: { home: 100, away: 100, at: NOW } };
-        expect(JSON.stringify(worst).length).toBeLessThan(600);
+        const worst = { ...r, home: { id: '99999999', abbr: 'ABCDEF' }, away: { id: '99999999', abbr: 'ABCDEF' }, recordedKickoff: r.kickoff, final: { home: 100, away: 100, at: NOW } };
+        expect(JSON.stringify(worst).length).toBeLessThan(700);
         // neutral site: no home edge
         const n = buildPrediction(event('102', { home: '10', away: '20', date: '2026-11-28T20:00:00Z', state: 'pre', neutral: true }) as any, 'cfb', new Map([['10', 0.20], ['20', 0.05]]), NOW)!;
         expect(n.margin).toBeCloseTo(calculatePredictedPointMargin(0.05, 0.20, true, 'cfb')!, 9);
@@ -154,6 +160,23 @@ describe('the snapshot job', () => {
 });
 
 describe('the snapshot job: what bots and outages can do to it', () => {
+    test('a final whose real kickoff was before the snapshot (a stale scoreboard time) is settled as excluded, never scored', async () => {
+        // the cached scoreboard says 20:00, so a 15:00 snapshot looks pregame; the game really started at 14:00
+        board.events = [event('901', { home: '10', away: '20', date: '2026-11-28T20:00:00Z', state: 'pre' })];
+        expect(await runPredictionSnapshot('cfb', () => NOW)).toEqual({ recorded: 1, settled: 0 });
+        board.events = [event('901', { home: '10', away: '20', date: '2026-11-28T14:00:00Z', state: 'post', hs: 30, as: 3 })];
+        expect(await runPredictionSnapshot('cfb', () => NOW + 9 * HOUR)).toEqual({ recorded: 0, settled: 1 });
+        const [r] = await listPredictions('cfb', 2026);
+        expect(r.kickoff).toBe('2026-11-28T14:00:00.000Z');  // the final event's start is the one that counts
+        expect(r.final).toMatchObject({ home: 30, away: 3 });
+        expect(isLeakFree(r)).toBe(false);
+        expect(scorePredictions([r])).toMatchObject({ scored: 0, excluded: 1 });
+        // and the page says so even with nothing scored
+        const html = await render('../src/pages/predictions.astro', '/predictions?season=2026');
+        expect(html).toContain('No games scored yet');
+        expect(html).toContain('id="prediction-excluded"');
+    }, 60_000);
+
     test('a kickoff that passes while the run is reading is no projection', async () => {
         // built at +1 s, checked again at +2 s, kickoff in between
         board.events = [event('601', { home: '10', away: '20', date: '2026-11-28T15:00:01.500Z', state: 'pre' })];

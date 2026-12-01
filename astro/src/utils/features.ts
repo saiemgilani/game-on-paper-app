@@ -604,6 +604,13 @@ export const FLAGS: Record<string, FeatureState> = {
     // ahead of the next-best option (utils/fourthDown.ts NEAR_TIE_WP_POINTS), and counts them in a muted "Within 1%"
     // column, with a caption sentence saying so. Off: the panel counts every decision, as today.
     'decision-near-ties': 'on',
+    // Game on Paper Plus, the consumer tier (utils/plus.ts, resources/plus.ts): /plus/** (the subscriber page, the
+    // game page's CSV exports, the saved-teams API and the fourth-down decision history), the Plus card on /pricing,
+    // the game header's "Download CSV" line, and "My teams" on the CFB and NFL scoreboards (localStorage, synced to KV
+    // for a subscriber). A `plus` entitlement row is written from /admin like Pro's and signs in through /pro/login;
+    // every Pro tier includes Plus, and a Plus row opens nothing under /pro. Gated in middleware like 'pro': off,
+    // /plus/** is the site's 404, the admin form has no `plus` tier and every page is today's.
+    'gop-plus': 'preview',
     // The model prediction tracker: /predictions (college football; the NFL pregame page has no projection to track), the
     // pregame page's projection (Net Adj EPA/play margin and win probability, GameEssentials) for every scheduled game,
     // recorded before kickoff by a 30-minute cron

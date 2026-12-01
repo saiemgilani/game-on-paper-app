@@ -14,6 +14,7 @@ import { statSearchQuery } from '../utils/statSearch';
 import { earliestFinals, FIRST_FINAL_SPAN, type FinalScoreRow } from '../utils/finalScore';
 import { LEDGER_COLUMNS, type LedgerRow } from '../utils/scheduleEffect';
 import { PASS_PLAY_COLUMNS, type PassPlay } from '../utils/passDirection';
+import { FOURTH_DOWN_COLUMNS, type FourthDownRow } from '../utils/fourthDownHistory';
 import { BREAKDOWN_COLUMNS, type BreakdownRow } from '../utils/adjustedBreakdowns';
 import { SPECIAL_TEAMS_COLUMNS, type SpecialTeamsRow } from '../utils/specialTeamsPhase';
 import { conferenceOptions, type ConferenceOption } from '../utils/conferenceFilter';
@@ -1602,6 +1603,33 @@ export async function retrieveTeamPassPlays(season: number, teamId: string | num
         return { off, def };
     } catch (e) {
         console.error(`ERROR while loading pass plays (${season} ${teamId}): ${e}`);
+        return null;
+    }
+}
+
+export const TEAM_FOURTH_DOWNS_TIMEOUT_MS = 8000;
+// a team-season is ~60-120 graded fourth downs (penalty replays included); a full page means the read was cut short
+export const TEAM_FOURTH_DOWNS_LIMIT = 1000;
+
+/**
+ * 'gop-plus': one team-season's graded fourth downs on offense from the pbp table (start.down 4 with a
+ * fourth_down_recommendation, the plays the game page's Fourth Down Bot card grades), carrying only
+ * `FOURTH_DOWN_COLUMNS`. College only: the NFL pbp table does not carry the bot's columns. Null on any failure, a
+ * timeout or a truncated page included, so the page says so rather than list part of a season.
+ */
+export async function retrieveTeamFourthDowns(season: number, teamId: string | number, league: League = 'cfb'): Promise<FourthDownRow[] | null> {
+    if (league !== 'cfb' || !LEAGUES[league].sdvEnabled) return null;
+    const query = new URLSearchParams({
+        season: String(season), pos_team_id: String(teamId), 'start.down': '4', fourth_down_recommendation__isnull: 'false',
+        select: FOURTH_DOWN_COLUMNS.join(','), limit: String(TEAM_FOURTH_DOWNS_LIMIT),
+    });
+    try {
+        const content = await requestSDV('pbp', query, undefined, 60 * 60 * 24, true, leagueSource(league), true, TEAM_FOURTH_DOWNS_TIMEOUT_MS);
+        if (!Array.isArray(content?.data)) throw new Error(`no data array for team_id=${teamId}`);
+        if (content.next || content.data.length >= TEAM_FOURTH_DOWNS_LIMIT) throw new Error(`more rows than one ${TEAM_FOURTH_DOWNS_LIMIT}-row page for team_id=${teamId}`);
+        return content.data;
+    } catch (e) {
+        console.error(`ERROR while loading fourth downs (${season} ${teamId}): ${e}`);
         return null;
     }
 }
