@@ -6,18 +6,26 @@ import { generateGlossaryItems } from '../resources/glossary';
 import { METRIC_GLOSSARY_TERMS } from './constants';
 import { termSlugs } from './seo';
 
-export interface MetricHelp { slug: string; term: string; definition: string; href: string }
+/** `href` is null for an entry the glossary page does not carry yet (a preview flag holds it back). */
+export interface MetricHelp { slug: string; term: string; definition: string; href: string | null }
 
 // resolved over the whole glossary exactly as pages/glossary.astro resolves its ids, so the anchor lands
 const TERMS = [...generateGlossaryItems().values()].flat();
 const SLUGS = termSlugs(TERMS);
+// the entries a preview flag keeps off that page: their help still shows, since a flagged column (and so its
+// help) renders only where its flag is on, but with no link until the page carries the entry
+const FLAGGED = [...generateGlossaryItems(true).values()].flat().filter((t) => !TERMS.some((p) => p.term === t.term));
+const FLAGGED_SLUGS = termSlugs([...TERMS, ...FLAGGED]);
 
 export function metricHelp(key: string): MetricHelp | null {
     const name = METRIC_GLOSSARY_TERMS.find(([re]) => re.test(key))?.[1];
-    const entry = name ? TERMS.find((t) => t.term === name) : undefined;
+    if (!name) return null;
+    const entry = TERMS.find((t) => t.term === name);
     const slug = entry && SLUGS.get(entry);
-    if (!entry || !slug) return null;
-    return { slug, term: entry.term, definition: entry.definition, href: `/glossary/#${slug}` };
+    if (entry && slug) return { slug, term: entry.term, definition: entry.definition, href: `/glossary/#${slug}` };
+    const held = FLAGGED.find((t) => t.term === name);
+    const heldSlug = held && FLAGGED_SLUGS.get(held);
+    return held && heldSlug ? { slug: heldSlug, term: held.term, definition: held.definition, href: null } : null;
 }
 
 const attr = (s: string) => s.replaceAll('&', '&amp;').replaceAll('"', '&quot;');
@@ -40,6 +48,6 @@ export function metricHelpPopovers(keys: string[]): string {
         if (h && !seen.has(h.slug)) seen.set(h.slug, h);
     }
     return [...seen.values()].map((h) =>
-        `<div id="help-${h.slug}" popover class="metric-help border rounded p-2 small bg-body text-body"><a href="${h.href}"><strong>${h.term}</strong></a><div>${offPage(h.definition)}</div></div>`,
+        `<div id="help-${h.slug}" popover class="metric-help border rounded p-2 small bg-body text-body">${h.href ? `<a href="${h.href}"><strong>${h.term}</strong></a>` : `<strong>${h.term}</strong>`}<div>${offPage(h.definition)}</div></div>`,
     ).join('');
 }
