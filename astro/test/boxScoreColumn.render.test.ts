@@ -58,28 +58,31 @@ const render = async (lg: Lg, officialBox: boolean) => {
     });
 };
 
-/** each Team Stats column's table headings (the first header cell of each table), in page order */
+/** each Team Stats column's table headings (each table's first header cell, '' for none), in page order */
 const columns = (html: string): string[][] => {
-    const island = html.slice(html.indexOf('id="span-stats"'), html.indexOf('id="player-stats"'));
-    return island.split('class="col-md-4').slice(1).map((col) =>
-        [...col.matchAll(/<table[\s\S]*?<th\b[^>]*>([\s\S]*?)<\/th>/g)].map((m) => m[1].replace(/<[^>]+>/g, '').trim()));
+    const start = html.indexOf('id="span-stats"');
+    // the island's own markup only: the 4th Downs panel follows it
+    const end = html.indexOf('</astro-island>', start);
+    expect(start).toBeGreaterThan(-1);
+    expect(end).toBeGreaterThan(start);
+    return html.slice(start, end).split('class="col-md-4').slice(1).map((col) =>
+        [...col.matchAll(/<table\b[\s\S]*?<\/table>/g)].map((t) =>
+            (t[0].match(/<th\b[^>]*>([\s\S]*?)<\/th>/)?.[1] ?? '').replace(/<[^>]+>/g, '').trim()));
 };
+
+// the public (flag-off) layout, which this change must leave exactly as it was
+const PUBLIC = [
+    ['Overall', 'Expected Points', 'Production', 'Rushing', 'Special Teams'],
+    ['Explosiveness', 'Success', 'Early Downs', 'Late Downs', 'Middle 8'],
+    ['Drives', 'Defensive', 'Turnovers'],
+];
 
 describe.each(Object.keys(GAMES) as Lg[])('%s game page, Team Stats columns', (lg) => {
     test('the Box Score heads column 2, and Expected Points follows the Binion box in column 1', async () => {
-        const cols = columns(await render(lg, true));
-        expect(cols).toHaveLength(3);
-        expect(cols[0].slice(0, 2)).toEqual(['Overall', 'Expected Points']);
-        expect(cols[0]).not.toContain('Box Score');
-        expect(cols[1][0]).toBe('Box Score');
-        expect(cols[1][1]).toBe('Explosiveness');
-        expect(cols.flat().filter((h) => h === 'Box Score')).toHaveLength(1);
+        expect(columns(await render(lg, true))).toEqual([PUBLIC[0], ['Box Score', ...PUBLIC[1]], PUBLIC[2]]);
     }, 60_000);
 
-    test('with the flag off there is no Box Score and column 2 opens on Explosiveness', async () => {
-        const cols = columns(await render(lg, false));
-        expect(cols.flat()).not.toContain('Box Score');
-        expect(cols[0].slice(0, 2)).toEqual(['Overall', 'Expected Points']);
-        expect(cols[1][0]).toBe('Explosiveness');
+    test('with the flag off the columns are the public layout, with no Box Score', async () => {
+        expect(columns(await render(lg, false))).toEqual(PUBLIC);
     }, 60_000);
 });
