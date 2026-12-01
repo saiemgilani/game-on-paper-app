@@ -1,5 +1,5 @@
 /**
- * G19 ('decision-near-ties', preview): the Fourth Down Decisions panel leaves out a decision when the bot's pick was
+ * G19 ('decision-near-ties', on): the Fourth Down Decisions panel leaves out a decision when the bot's pick was
  * less than NEAR_TIE_WP_POINTS of win probability ahead of the next-best option, and counts it under "Within 1%".
  *
  * Expected rows were read off the fixtures' play rows by hand (pick WP minus the best other option's, in points):
