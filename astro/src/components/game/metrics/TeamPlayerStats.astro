@@ -12,9 +12,13 @@
  * Without `spans` it renders exactly what the page rendered before the flag.
  * The full-game window takes its counting stats from ESPN's box
  * (utils/officialBox.ts); ESPN publishes no quarter or half box.
+ * Every window's rush rows leave out the plays with no EPA (sacks filed as
+ * carries, kneels; utils/rushRows.ts), so a sack-only row does not render and
+ * Yards/play is over the same plays as EPA/play.
  */
 import type { ProcessedBoxScore } from '../../../resources/python';
 import { parseSpan } from '../../../utils/span';
+import { rushOverEpaPlays } from '../../../utils/rushRows';
 import PlayerBoxScore from './PlayerBoxScore.astro';
 import UsageBoxScore from './UsageBoxScore.astro';
 import PassingChart from './PassingChart.astro';
@@ -48,7 +52,7 @@ const rowsOf = (b: Partial<ProcessedBoxScore>, k: keyof ProcessedBoxScore, key =
 <div class="row" data-player-span={spans ? w.key : undefined} hidden={w.key !== 'all'}>
     <PlayerBoxScore
         pass={rowsOf(w.box, 'pass')}
-        rush={rowsOf(w.box, 'rush')}
+        rush={rushOverEpaPlays(rowsOf(w.box, 'rush'), w.plays)}
         receiver={rowsOf(w.box, 'receiver')}
         kickers={rowsOf(w.box, 'st_kickers')}
         punters={rowsOf(w.box, 'st_punters')}
