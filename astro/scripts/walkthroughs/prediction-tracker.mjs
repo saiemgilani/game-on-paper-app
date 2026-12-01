@@ -1,5 +1,5 @@
 // The model prediction tracker ('prediction-tracker', preview): open the college page, pick the season with the form,
-// then scroll the totals, the calibration chart, the weeks and the games; then the NFL twin.
+// then scroll the totals, the calibration chart, the weeks and the games.
 export default async (page, base) => {
   await page.goto(base + '/predictions', { waitUntil: 'networkidle', timeout: 90_000 });
   await page.waitForSelector('#prediction-tracker');
@@ -11,6 +11,4 @@ export default async (page, base) => {
     const el = page.locator(`#${id}`);
     if (await el.count()) { await el.scrollIntoViewIfNeeded(); await page.waitForTimeout(800); }
   }
-  await page.goto(base + '/nfl/predictions', { waitUntil: 'networkidle', timeout: 90_000 });
-  await page.waitForTimeout(2000);
 };

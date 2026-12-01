@@ -68,7 +68,7 @@ export default {
         }
 
         // The model prediction tracker's snapshot ('prediction-tracker', utils/predictions.ts): every 30 minutes while the
-        // flag is not 'off', each league's scheduled games get the pregame projection before kickoff and finals get scored.
+        // flag is not 'off', college football's scheduled games get the pregame projection before kickoff and finals get scored.
         if (shouldSnapshot(scheduledMinute, FLAGS['prediction-tracker'])) {
             for (const league of PREDICTION_LEAGUES) {
                 // the clock it checks kickoff against is the wall clock when it runs, never the (earlier) scheduled minute:

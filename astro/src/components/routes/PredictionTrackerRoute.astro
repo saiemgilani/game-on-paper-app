@@ -1,6 +1,6 @@
 ---
 /**
- * The model prediction tracker ('prediction-tracker'), shared by /predictions and /nfl/predictions. Reads the
+ * The model prediction tracker ('prediction-tracker'), /predictions (college football). Reads the
  * season's records (resources/predictions.ts, written before kickoff by the cron snapshot) and scores the final ones
  * (utils/predictions.ts scorePredictions): accuracy, Brier score, margin error, a calibration chart and table, and
  * every game. Gated in middleware; cached ten minutes once public.
@@ -30,7 +30,7 @@ const games = [...records].sort((a, b) => Date.parse(b.kickoff) - Date.parse(a.k
 const teamIds = [...new Set(records.flatMap((r) => [r.home.id, r.away.id]))];
 const pct = (v: number | null) => (v === null ? '' : `${roundNumber(v * 100, 1, 1)}%`);
 const weekLabel = (seasonType: number, week: number | null) => (seasonType === 3 ? (week != null ? `Post ${week}` : 'Post') : week != null ? `Week ${week}` : '');
-const favorite = (r: PredictionRecord) => (r.pHome >= 0.5
+const favorite = (r: PredictionRecord) => (r.pHome === 0.5 ? null : r.pHome > 0.5
     ? { abbr: r.home.abbr, by: r.margin, p: r.pHome }
     : { abbr: r.away.abbr, by: -r.margin, p: 1 - r.pHome });
 const now = Date.now();
@@ -40,7 +40,8 @@ const result = (r: PredictionRecord) => {
     if (!isLeakFree(r)) return 'Not scored';
     const diff = r.final.home - r.final.away;
     if (diff === 0) return 'Tie';
-    return (r.pHome >= 0.5) === (diff > 0) ? 'Yes' : 'No';
+    if (r.pHome === 0.5) return 'Even';
+    return (r.pHome > 0.5) === (diff > 0) ? 'Yes' : 'No';
 };
 
 // the calibration chart: projected chance (x) against how often that favourite won (y), dots sized by games
@@ -199,7 +200,7 @@ const leagueName = LEAGUES[league].name;
                                         </a>
                                     </td>
                                     <td class="text-center">{weekLabel(r.seasonType, r.week)}</td>
-                                    <td class="text-center text-nowrap">{f.abbr} by {roundNumber(f.by, 1, 1)} ({pct(f.p)})</td>
+                                    <td class="text-center text-nowrap numeral">{f ? `${f.abbr} by ${roundNumber(f.by, 1, 1)} (${pct(f.p)})` : 'Even (50.0%)'}</td>
                                     <td class="text-center text-nowrap numeral">{r.final ? `${r.away.abbr} ${r.final.away}, ${r.home.abbr} ${r.final.home}` : ''}</td>
                                     <td class="text-center">{result(r)}</td>
                                 </tr>

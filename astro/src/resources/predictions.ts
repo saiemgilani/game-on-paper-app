@@ -33,12 +33,14 @@ async function put(r: PredictionRecord): Promise<void> {
     await kv().put(predictionKey(r.league, r.season, r.gameId), JSON.stringify(r), { metadata: r });
 }
 
-/** team id -> net_adj_epa for one summary season, the column the pregame page's projection reads. */
+/** team id -> net_adj_epa for one summary season, the column the pregame page's projection reads. A null or empty
+ * value is no number (the page shows no projection then), never a 0. */
 async function netAdjEpaBySeason(league: PredictionLeague, season: number): Promise<Map<string, number>> {
     const rows = await retrieveTeamSummaries({ season, league, maxLookback: season, columns: ['net_adj_epa'] });
     const m = new Map<string, number>();
     for (const r of rows ?? []) {
-        const v = Number((r as any).net_adj_epa);
+        const raw = (r as any).net_adj_epa;
+        const v = raw === null || raw === undefined || raw === '' ? NaN : Number(raw);
         if (r.team_id != null && Number.isFinite(v)) m.set(String(r.team_id), v);
     }
     return m;
@@ -46,11 +48,11 @@ async function netAdjEpaBySeason(league: PredictionLeague, season: number): Prom
 
 /**
  * One pass over the league's scoreboard; returns how many projections it recorded and how many games it settled.
- * `now` is the wall clock (worker.ts passes nothing): it is both the record's `at` and what a kickoff must still be
- * ahead of. The scoreboard may be a cached or last-good copy, so a game's ESPN state alone is never trusted: its
- * scheduled start must also be in the future.
+ * `clock` is the wall clock (worker.ts passes nothing), read when each projection is built (its `at`) and again just
+ * before it is written: a kickoff that passed while the run was reading is no projection. The scoreboard may be a
+ * cached or last-good copy, so a game's ESPN state alone is never trusted: its scheduled start must be ahead too.
  */
-export async function runPredictionSnapshot(league: PredictionLeague, now = Date.now()): Promise<{ recorded: number; settled: number }> {
+export async function runPredictionSnapshot(league: PredictionLeague, clock: () => number = Date.now): Promise<{ recorded: number; settled: number }> {
     const events = await getCurrentScoreboard(true, false, league);
     const seasons = [...new Set(events.map((e) => Number(e.season?.year)).filter(Number.isInteger))];
     const existing = new Map<string, PredictionRecord>();
@@ -64,7 +66,7 @@ export async function runPredictionSnapshot(league: PredictionLeague, now = Date
         if (final) {
             // settle only a projection recorded before kickoff; a game with no record stays unrecorded
             if (prior && !prior.final && isLeakFree(prior)) {
-                await put({ ...prior, final: { ...final, at: now } });
+                await put({ ...prior, final: { ...final, at: clock() } });
                 settled++;
             }
             continue;
@@ -74,8 +76,12 @@ export async function runPredictionSnapshot(league: PredictionLeague, now = Date
         if (!Number.isInteger(season) || status?.type?.state !== 'pre') continue;
         const basis = summaryYearFor(season);
         if (!numbers.has(basis)) numbers.set(basis, await netAdjEpaBySeason(league, basis));
-        const next = buildPrediction(e, league, numbers.get(basis)!, now);
-        if (!next || (prior && sameProjection(prior, next))) continue;
+        const next = buildPrediction(e, league, numbers.get(basis)!, clock());
+        if (!next || (prior && (prior.final || sameProjection(prior, next)))) continue;
+        if (clock() >= Date.parse(next.kickoff)) continue;
+        // a run that overlapped this one may have settled the game since the list was read: never replace a final
+        const fresh = (await kv().getWithMetadata(predictionKey(league, next.season, next.gameId))).metadata as PredictionRecord | null;
+        if (fresh?.final) continue;
         await put(next);
         recorded++;
     }

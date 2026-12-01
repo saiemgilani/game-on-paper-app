@@ -1,5 +1,6 @@
 /**
- * The model prediction tracker ('prediction-tracker'): the pure half. The site's pregame projection is the pregame
+ * The model prediction tracker ('prediction-tracker'): the pure half. College football only: the NFL pregame page shows
+ * no projection (SDV_RATINGS_PREDICTION_CONFIG has no NFL constants), so there is nothing of the site's to track there. The site's pregame projection is the pregame
  * page's GameEssentials number: the Net Adj EPA/play margin (resources/sdv.ts calculatePredictedPointMargin, home
  * minus away, home edge unless neutral) and its win probability (calculatePredictedWinProb). It is computed at render
  * and was never stored, so the tracker records it itself: a cron snapshot (resources/predictions.ts) writes each
@@ -12,7 +13,7 @@ import { CURRENT_YEAR, METRIC_YEAR } from './constants';
 import type { FeatureState } from './features';
 import { cleanAbbreviation } from './misc';
 
-export const PREDICTION_LEAGUES = ['cfb', 'nfl'] as const;
+export const PREDICTION_LEAGUES = ['cfb'] as const;
 export type PredictionLeague = typeof PREDICTION_LEAGUES[number];
 /** Every 30 minutes: a game's projection is kept fresh up to kickoff and its final is picked up within half an hour. */
 export const SNAPSHOT_EVERY_MIN = 30;
@@ -40,9 +41,9 @@ export interface PredictionRecord {
     final?: { home: number; away: number; at: number }
 }
 
-/** The tracker's pages: /predictions (college) and /nfl/predictions. */
+/** The tracker's page: /predictions (college football). */
 export function isPredictionTrackerPath(path: string): boolean {
-    return ['/predictions', '/nfl/predictions'].includes(path.replace(/\/$/, ''));
+    return path.replace(/\/$/, '') === '/predictions';
 }
 
 /** `pred:v1:<league>:<season>:<game id>` in the SESSION KV, the record in the key's metadata (one list reads a season). */
@@ -94,9 +95,11 @@ export function buildPrediction(e: ESPNScheduleEvent, league: PredictionLeague, 
     };
 }
 
-/** Same projection, same schedule: re-recording it would only move `at`. */
+/** Same projection and same game details (teams, schedule, week, basis): re-recording it would only move `at`. */
 export function sameProjection(a: PredictionRecord, b: PredictionRecord): boolean {
-    return a.kickoff === b.kickoff && a.neutral === b.neutral && Math.abs(a.margin - b.margin) < 1e-9 && Math.abs(a.pHome - b.pHome) < 1e-9;
+    const { at: _a, final: _af, ...x } = a;
+    const { at: _b, final: _bf, ...y } = b;
+    return JSON.stringify(x) === JSON.stringify(y);
 }
 
 /** The final score of a completed scoreboard event, or null. */
@@ -104,7 +107,9 @@ export function finalScore(e: ESPNScheduleEvent): { home: number; away: number }
     const status: any = e.competitions?.[0]?.status ?? e.status;
     if (status?.type?.completed !== true) return null;
     const { home, away } = sides(e);
-    const hs = Number(home?.score), as = Number(away?.score);
+    // a missing score is no final, never a 0 (Number(null) and Number('') are 0)
+    const num = (v: unknown) => (v === null || v === undefined || String(v).trim() === '' ? NaN : Number(v));
+    const hs = num(home?.score), as = num(away?.score);
     return Number.isFinite(hs) && Number.isFinite(as) ? { home: hs, away: as } : null;
 }
 
@@ -125,7 +130,7 @@ export interface PredictionScore {
     pending: number
     /** final but recorded at or after kickoff (never happens by construction; counted, never scored) */
     excluded: number
-    /** scored games that were not ties */
+    /** scored games that were not ties and had a projected winner (not exactly 50%) */
     decided: number
     /** decided games the projected winner won */
     correct: number
@@ -156,8 +161,9 @@ export function scorePredictions(records: readonly PredictionRecord[]): Predicti
         const b = (r.pHome - y) ** 2;
         brierSum += b;
         maeSum += Math.abs(r.margin - diff);
-        const favHome = r.pHome >= 0.5;
-        const won = diff === 0 ? null : (favHome ? diff > 0 : diff < 0);
+        // an exactly even projection names no winner: like a tie, it is in the Brier score and out of the rest
+        const favHome = r.pHome > 0.5 ? true : r.pHome < 0.5 ? false : null;
+        const won = diff === 0 || favHome === null ? null : (favHome ? diff > 0 : diff < 0);
         if (won !== null) {
             decided++;
             if (won) correct++;

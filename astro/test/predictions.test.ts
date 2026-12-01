@@ -1,5 +1,5 @@
 /**
- * The model prediction tracker ('prediction-tracker', preview). The site's pregame projection (the pregame page's
+ * The model prediction tracker ('prediction-tracker', preview; college football: the NFL pregame page has no projection). The site's pregame projection (the pregame page's
  * GameEssentials number: Net Adj EPA/play margin and its win probability) is recorded BEFORE kickoff by a cron
  * snapshot and scored once the game is final. Nothing is ever recorded for a game that has started: no backfill from
  * after-the-fact data. In-memory KV with metadata; the scoreboard and team summaries are stubbed; no network.
@@ -18,6 +18,11 @@ const board = vi.hoisted(() => ({ events: [] as any[], summaries: new Map<number
 vi.mock('../src/resources/espn', async (orig) => ({
     ...(await orig<typeof import('../src/resources/espn')>()),
     getCurrentScoreboard: async () => board.events,
+}));
+// the network guard fails any non-local read; this makes an unmocked SDV read fail loudly here too (CLAUDE.md)
+vi.mock('../src/utils/telemetry', async (orig) => ({
+    ...(await orig<typeof import('../src/utils/telemetry')>()),
+    wrappedFetch: async (url: string) => { throw new Error(`unexpected fetch in test: ${url}`); },
 }));
 vi.mock('../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../src/resources/sdv')>()),
@@ -109,40 +114,90 @@ describe('the snapshot job', () => {
             event('202', { home: '30', away: '40', date: '2026-11-28T14:00:00Z', state: 'in' }),
             event('203', { home: '10', away: '30', date: '2026-11-27T20:00:00Z', state: 'post', hs: 31, as: 10 }),
         ];
-        expect(await runPredictionSnapshot('cfb', NOW)).toEqual({ recorded: 1, settled: 0 });
+        expect(await runPredictionSnapshot('cfb', () => NOW)).toEqual({ recorded: 1, settled: 0 });
         expect([...SESSION.m.keys()]).toEqual(['pred:v1:cfb:2026:201']);  // no backfill for 202 or 203
 
         // the same run again: nothing changed, nothing written
         const before = SESSION.m.get('pred:v1:cfb:2026:201');
-        expect(await runPredictionSnapshot('cfb', NOW + 30 * 60_000)).toEqual({ recorded: 0, settled: 0 });
+        expect(await runPredictionSnapshot('cfb', () => NOW + 30 * 60_000)).toEqual({ recorded: 0, settled: 0 });
         expect(SESSION.m.get('pred:v1:cfb:2026:201')).toBe(before);
 
         // after the game: final scores are attached; the projection is untouched
         board.events = [event('201', { home: '10', away: '20', date: '2026-11-28T20:00:00Z', state: 'post', hs: 24, as: 27 })];
-        expect(await runPredictionSnapshot('cfb', NOW + 9 * HOUR)).toEqual({ recorded: 0, settled: 1 });
+        expect(await runPredictionSnapshot('cfb', () => NOW + 9 * HOUR)).toEqual({ recorded: 0, settled: 1 });
         const [r] = await listPredictions('cfb', 2026);
         expect(r.final).toMatchObject({ home: 24, away: 27 });
         expect(r.at).toBe(NOW);
         expect(isLeakFree(r)).toBe(true);
-        expect(await runPredictionSnapshot('cfb', NOW + 10 * HOUR)).toEqual({ recorded: 0, settled: 0 });
+        expect(await runPredictionSnapshot('cfb', () => NOW + 10 * HOUR)).toEqual({ recorded: 0, settled: 0 });
     });
 
     test('a stale scoreboard that still says pre after the scheduled start records nothing', async () => {
         board.events = [event('501', { home: '10', away: '20', date: '2026-11-28T14:30:00Z', state: 'pre' })];
-        expect(await runPredictionSnapshot('cfb', NOW)).toEqual({ recorded: 0, settled: 0 });
+        expect(await runPredictionSnapshot('cfb', () => NOW)).toEqual({ recorded: 0, settled: 0 });
         expect(SESSION.m.size).toBe(0);
     });
 
     test('a new projection before kickoff replaces the old one; no summaries read when nothing is scheduled', async () => {
         board.events = [event('301', { home: '10', away: '20', date: '2026-11-28T20:00:00Z', state: 'pre' })];
-        await runPredictionSnapshot('cfb', NOW);
+        await runPredictionSnapshot('cfb', () => NOW);
         board.summaries.set(2026, [{ team_id: 10, net_adj_epa: 0.30 }, { team_id: 20, net_adj_epa: 0.05 }]);
-        expect(await runPredictionSnapshot('cfb', NOW + HOUR)).toEqual({ recorded: 1, settled: 0 });
-        expect((await listPredictions('cfb', 2026))[0].at).toBe(NOW + HOUR);
+        expect(await runPredictionSnapshot('cfb', () => NOW + HOUR)).toEqual({ recorded: 1, settled: 0 });
+        const [moved] = await listPredictions('cfb', 2026);
+        expect(moved.at).toBe(NOW + HOUR);
+        expect(moved.margin).toBeCloseTo(calculatePredictedPointMargin(0.05, 0.30, false, 'cfb')!, 9);
         board.events = [event('302', { home: '10', away: '20', date: '2026-11-27T20:00:00Z', state: 'post', hs: 1, as: 0 })];
         board.summaryCalls = 0;
-        await runPredictionSnapshot('cfb', NOW);
+        await runPredictionSnapshot('cfb', () => NOW);
         expect(board.summaryCalls).toBe(0);
+    });
+});
+
+describe('the snapshot job: what bots and outages can do to it', () => {
+    test('a kickoff that passes while the run is reading is no projection', async () => {
+        // built at +1 s, checked again at +2 s, kickoff in between
+        board.events = [event('601', { home: '10', away: '20', date: '2026-11-28T15:00:01.500Z', state: 'pre' })];
+        let t = NOW;
+        expect(await runPredictionSnapshot('cfb', () => (t += 1000))).toEqual({ recorded: 0, settled: 0 });
+        expect(SESSION.m.size).toBe(0);
+    });
+
+    test('a record settled since the list was read is never replaced by a pending one', async () => {
+        board.events = [event('602', { home: '10', away: '20', date: '2026-11-28T20:00:00Z', state: 'pre' })];
+        await runPredictionSnapshot('cfb', () => NOW);
+        const key = 'pred:v1:cfb:2026:602';
+        const settled = { ...(await listPredictions('cfb', 2026))[0], final: { home: 1, away: 0, at: NOW } };
+        // the list this run reads still has the pending copy; the key itself is settled (an overlapping run)
+        const list = SESSION.list.bind(SESSION);
+        (SESSION as any).list = async (o: any) => ({ ...(await list(o)), keys: (await list(o)).keys.map((k: any) => ({ ...k, metadata: { ...k.metadata, final: undefined, margin: 99 } })) });
+        await SESSION.put(key, '{}', { metadata: settled } as any);
+        board.summaries.set(2026, [{ team_id: 10, net_adj_epa: 0.4 }, { team_id: 20, net_adj_epa: 0.05 }]);
+        try {
+            expect(await runPredictionSnapshot('cfb', () => NOW + HOUR)).toEqual({ recorded: 0, settled: 0 });
+        } finally { (SESSION as any).list = list; }
+        expect((await listPredictions('cfb', 2026))[0].final).toMatchObject({ home: 1, away: 0 });
+    });
+
+    test('a completed game with a missing score is not final; a null rating is no rating', async () => {
+        board.events = [event('603', { home: '10', away: '20', date: '2026-11-28T20:00:00Z', state: 'pre' })];
+        await runPredictionSnapshot('cfb', () => NOW);
+        const done = event('603', { home: '10', away: '20', date: '2026-11-28T20:00:00Z', state: 'post' });
+        done.competitions[0].competitors[0].score = null as any;
+        board.events = [done];
+        expect(await runPredictionSnapshot('cfb', () => NOW + 9 * HOUR)).toEqual({ recorded: 0, settled: 0 });
+        SESSION.m.clear();
+        board.summaries.set(2026, [{ team_id: 10, net_adj_epa: null }, { team_id: 20, net_adj_epa: 0.05 }]);
+        board.events = [event('604', { home: '10', away: '20', date: '2026-11-28T20:00:00Z', state: 'pre' })];
+        expect(await runPredictionSnapshot('cfb', () => NOW)).toEqual({ recorded: 0, settled: 0 });
+    });
+
+    test('a schedule correction with the same numbers (another opponent, week or basis) is written again', async () => {
+        board.summaries.set(2026, [{ team_id: 10, net_adj_epa: 0.2 }, { team_id: 20, net_adj_epa: 0.05 }, { team_id: 21, net_adj_epa: 0.05 }]);
+        board.events = [event('605', { home: '10', away: '20', date: '2026-11-28T20:00:00Z', state: 'pre' })];
+        await runPredictionSnapshot('cfb', () => NOW);
+        board.events = [event('605', { home: '10', away: '21', date: '2026-11-28T20:00:00Z', state: 'pre', week: 15 })];
+        expect(await runPredictionSnapshot('cfb', () => NOW + HOUR)).toEqual({ recorded: 1, settled: 0 });
+        expect((await listPredictions('cfb', 2026))[0]).toMatchObject({ away: { id: '21' }, week: 15 });
     });
 });
 
@@ -170,6 +225,13 @@ describe('scoring', () => {
         expect(s.byWeek).toEqual([expect.objectContaining({ week: 10, seasonType: 2, scored: 3, correct: 1 })]);
     });
 
+    test('an exactly even projection names no winner: in the Brier score, out of accuracy and calibration', () => {
+        const s = scorePredictions([rec({ pHome: 0.5, margin: 0, hs: 21, as: 14 })]);
+        expect(s).toMatchObject({ scored: 1, decided: 0, correct: 0, accuracy: null });
+        expect(s.brier).toBeCloseTo(0.25, 9);
+        expect(s.calibration.every((b) => b.n === 0)).toBe(true);
+    });
+
     test('an empty season scores nothing and divides by nothing', () => {
         const s = scorePredictions([]);
         expect(s).toMatchObject({ scored: 0, correct: 0, brier: null, marginMae: null, accuracy: null });
@@ -194,9 +256,8 @@ describe('the page', () => {
         return container.renderToString(Page, { request: new Request(`https://gameonpaper.com${url}`), locals: locals as any });
     };
 
-    test("flag off: /predictions and /nfl/predictions are the site's 404", async () => {
+    test("flag off: /predictions is the site's 404", async () => {
         expect(await run('/predictions')).toBe('/404');
-        expect(await run('/nfl/predictions', true)).toBeUndefined();
         expect(await run('/predictions', true)).toBeUndefined();
         FLAGS['prediction-tracker'] = 'off';
         expect(await run('/predictions', true)).toBe('/404');
@@ -204,9 +265,9 @@ describe('the page', () => {
 
     test('scored games: the totals, the calibration table and chart, the games; no betting language anywhere', async () => {
         board.events = [event('401', { home: '10', away: '20', date: '2026-11-28T20:00:00Z', state: 'pre' })];
-        await runPredictionSnapshot('cfb', NOW);
+        await runPredictionSnapshot('cfb', () => NOW);
         board.events = [event('401', { home: '10', away: '20', date: '2026-11-28T20:00:00Z', state: 'post', hs: 35, as: 14 })];
-        await runPredictionSnapshot('cfb', NOW + 9 * HOUR);
+        await runPredictionSnapshot('cfb', () => NOW + 9 * HOUR);
         const html = await render('../src/pages/predictions.astro', '/predictions?season=2026');
         expect(html).toContain('id="prediction-summary"');
         expect(html).toContain('id="prediction-calibration"');

@@ -196,7 +196,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   if (isStatSearchPath(effectivePath) && !isFeatureEnabled('stat-search', context.locals)) {
     previewRewrite = '/404';
   }
-  // The model prediction tracker (/predictions and the /nfl twin): same gate.
+  // The model prediction tracker (/predictions, college football): same gate.
   if (isPredictionTrackerPath(effectivePath) && !isFeatureEnabled('prediction-tracker', context.locals)) {
     previewRewrite = '/404';
   }
