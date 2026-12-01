@@ -29,7 +29,7 @@ export const FLAGS: Record<string, FeatureState> = {
     'game-page-v2': 'on',
     // Mobile scoreboard: one-line rows (GameCompactRow) instead of cards under
     // 768px. Desktop keeps the card grid either way.
-    'scoreboard-compact': 'preview',
+    'scoreboard-compact': 'on',
     // #139: the whole desktop scoreboard card opens the game (its Stats/Preview
     // link stretched over the card, as the compact row is one link); the
     // broadcast button stays clickable above it.
