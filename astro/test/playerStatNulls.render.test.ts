@@ -164,6 +164,14 @@ describe('the team-season page, 2024 Oregon: the Receiving players panel and the
         expect(line).not.toContain('EPA/Play');
         expect(line).toMatch(new RegExp(`^\\d+ \\w+, ${t.yards} yds, ${t.passing_td} TD$`));
     });
+
+    test('the leader line\'s "Cat" is his catches (comp), not his targets (plays)', async () => {
+        const html = await teamPage(2024, '2483');
+        const t = fx.team_2483[0];
+        expect([t.comp, t.plays]).toEqual([70, 76]);
+        const line = /<h5[^>]*>Tez Johnson<\/h5>\s*<p class="mx-2"[^>]*>([^<]*)<\/p>/.exec(html)?.[1];
+        expect(line).toBe(`${t.comp} Cat, ${t.yards} yds, ${t.passing_td} TD`);
+    });
 });
 
 describe('the team-season page, 2026 Ohio State (every rate published): the player panels are byte for byte main\'s', () => {
@@ -193,6 +201,19 @@ describe('Players to Watch (the game page), 2024 Oregon', () => {
         const line = /Receiving:<\/span>\s*<strong>[^<]*<\/strong>\s*<span class="text-muted d-block">([^<]*)<\/span>/.exec(html)?.[1];
         expect(line).toBeDefined();
         expect(line).not.toMatch(/EPA\/play|NaN/);
+    });
+
+    test('the receiver\'s "rec" is his catches (comp), not his targets (plays)', async () => {
+        const { default: Card } = await import('../src/components/game/PlayersToWatch.astro');
+        const team = { id: '2483', abbreviation: 'ORE', location: 'Oregon', displayName: 'Oregon Ducks' };
+        const html = await container.renderToString(Card, {
+            props: { homeTeam: team, awayTeam: { ...team, id: '0', abbreviation: 'X' }, metricYear: 2024 },
+            locals: { league: 'cfb' } as any,
+        });
+        const m = /Receiving:<\/span>\s*<strong>([^<]*)<\/strong>\s*<span class="text-muted d-block">([^<]*)<\/span>/.exec(html)!;
+        const r = fx.team_2483.find((x: any) => x.receiver_player_name === m[1]);
+        expect(r.comp).not.toBe(r.plays);
+        expect(m[2]).toBe(`${r.comp} rec, ${r.yards} yds`);
     });
 });
 

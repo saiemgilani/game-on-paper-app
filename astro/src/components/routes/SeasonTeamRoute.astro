@@ -11,7 +11,7 @@ import GenericPage from "../../layouts/GenericPage.astro";
 import GenericPanel from "../../layouts/panel/GenericPanel.astro";
 import type { SDVPassingSummary, SDVReceivingSummary, SDVRushingSummary } from "../../resources/sdv";
 import type { SeasonTeamData } from "../../routes/seasonTeam";
-import { cleanLocation, formatStat, statLine } from "../../utils/misc";
+import { cleanLocation, formatStat, numberOrNull, statLine } from "../../utils/misc";
 import TeamCard from "../../components/team/TeamCard.astro";
 import FiveFactorsTable from "../../components/team/FiveFactorsTable.astro";
 import TeamSplitsTable from "../../components/team/TeamSplitsTable.astro";
@@ -53,6 +53,7 @@ const leadingReceiver: SDVReceivingSummary | null = (receivers.length == 0) ? nu
 
 // a leader line leaves out a rate the producer did not publish (some seasons' receiving rows carry no EPA/play)
 const epaPlay = (v: unknown) => formatStat(v, 2, 2, 1, " EPA/Play");
+// a receiver's "Cat" is his catches (comp); `plays` is his targets, so a row without comp says "Tgt"
 const leaders = [
     leadingPasser == null ? null : {
         playerId: leadingPasser.player_id,
@@ -70,7 +71,7 @@ const leaders = [
         playerId: leadingReceiver.player_id,
         name: leadingReceiver.receiver_player_name,
         title: "Receiving",
-        subtitle: statLine(epaPlay(leadingReceiver.EPAplay), `${leadingReceiver.plays} Cat`, `${leadingReceiver.yards} yd${ (Math.abs(leadingReceiver.yards) == 1) ? "" : "s"}`, `${leadingReceiver.passing_td} TD`)
+        subtitle: statLine(epaPlay(leadingReceiver.EPAplay), numberOrNull(leadingReceiver.comp) !== null ? `${leadingReceiver.comp} Cat` : `${leadingReceiver.plays} Tgt`, `${leadingReceiver.yards} yd${ (Math.abs(leadingReceiver.yards) == 1) ? "" : "s"}`, `${leadingReceiver.passing_td} TD`)
     }
 ].filter(d => !!d);
 

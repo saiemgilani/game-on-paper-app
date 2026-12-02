@@ -8,7 +8,7 @@ import {
     type SDVReceivingSummary,
     type SDVRushingSummary,
 } from '../../resources/sdv';
-import { cleanAbbreviation, formatStat, statLine } from '../../utils/misc';
+import { cleanAbbreviation, formatStat, numberOrNull, statLine } from '../../utils/misc';
 import { watchLeader } from '../../utils/players';
 
 import { espnLogoLeague, leaguePath } from '../../utils/league';
@@ -64,7 +64,7 @@ async function watchRows(teamId: string | number): Promise<WatchRow[]> {
         c && {
             title: "Receiving",
             name: c.receiver_player_name,
-            subtitle: statLine(formatStat(c.EPAplay, 2, 2, 1, " EPA/play"), `${c.plays} rec`, yds(c.yards)),
+            subtitle: statLine(formatStat(c.EPAplay, 2, 2, 1, " EPA/play"), numberOrNull(c.comp) !== null ? `${c.comp} rec` : `${c.plays} tgt`, yds(c.yards)),
         },
     ].filter((x): x is WatchRow => !!x);
 }
