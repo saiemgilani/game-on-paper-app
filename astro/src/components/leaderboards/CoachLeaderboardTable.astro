@@ -152,7 +152,9 @@ function formatTeamStrings(teams?: string | number | null): string {
                                     </Fragment>
                                 ) : (
                                     <Fragment>
-                                        <td class="text-left" colspan="1">
+                                        {/* text-nowrap: the board scrolls sideways on a phone, and a wrapping school name re-flowed by a line
+                                            (21px) when Chivo loaded and the columns widened ~5px; on one line the row keeps its height */}
+                                        <td class="text-left text-nowrap" colspan="1">
                                             <a href={teamHref(row)}><img class={`img-fluid team-logo-${row.pos_team_id} me-2`} width="20px" src={logoSrc(row)} alt={`ESPN team id ${row.pos_team_id} ${cleanField(row, "pos_team")}`} title={cleanField(row, "pos_team")} />{cleanField(row, "pos_team")}</a>
                                         </td>
                                         <td class="text-center" colspan="1">{row.games}</td>
@@ -180,7 +182,9 @@ function formatTeamStrings(teams?: string | number | null): string {
                                     </Fragment>
                                 ) : (
                                     <Fragment>
-                                        <td class="text-left" colspan="1">
+                                        {/* text-nowrap: the board scrolls sideways on a phone, and a wrapping school name re-flowed by a line
+                                            (21px) when Chivo loaded and the columns widened ~5px; on one line the row keeps its height */}
+                                        <td class="text-left text-nowrap" colspan="1">
                                             <a href={teamHref(row)}><img class={`img-fluid team-logo-${row.pos_team_id} me-2`} width="20px" src={logoSrc(row)} alt={`ESPN team id ${row.pos_team_id} ${cleanField(row, "pos_team")}`} title={cleanField(row, "pos_team")} />{cleanField(row, "pos_team")}</a>
                                         </td>
                                         <td class="text-center" colspan="1">{row.games}</td>

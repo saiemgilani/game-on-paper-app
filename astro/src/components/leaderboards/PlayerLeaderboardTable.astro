@@ -131,14 +131,16 @@ if (category == "passing") {
                         }
                     </thead>
                     <tbody>
+                        {/* name and school cells are text-nowrap like the rest of the row: the table scrolls sideways on a phone, and a
+                           name or school that wrapped re-flowed by a line (21px) when Chivo loaded and the columns widened */}
                         {
                             content.map((p, i) => (
                                 <tr>
                                     <td class={`text-right${allTime ? " numeral" : ""}`} colspan="1">{allTime ? allTimeRk[i] : isMetricRanked ? formatRank(parseFloat(retrieveValue(p, metric + `_rank`))) : (i + 1)}</td>
-                                    <td class="text-left" colspan="1"><PlayerLink id={p.player_id} season={allTime ? p.season : season}><strong>{cleanField(p, nameField)}</strong></PlayerLink></td>
+                                    <td class="text-left text-nowrap" colspan="1"><PlayerLink id={p.player_id} season={allTime ? p.season : season}><strong>{cleanField(p, nameField)}</strong></PlayerLink></td>
                                     {phoneSorted && <Fragment set:html={generateMetricCell(p, category, metric, PHONE_ONLY)} />}
                                     {allTime && (<td class="text-center numeral" colspan="1">{p.season}</td>)}
-                                    <td class="text-left" colspan="1"><a href={leaguePath(Astro.locals.league, `/year/${allTime ? p.season : season}/team/${p.team_id}`)}><img class={`img-fluid team-logo-${p.team_id} me-2`} width="20px" src={`https://a.espncdn.com/i/teamlogos/${espnLogoLeague(Astro.locals.league)}/500/${p.team_id}.png`} alt={`ESPN team id ${p.team_id} ${cleanField(p, nameField)}`} title={p.pos_team}/><span>{cleanField(p, "pos_team")}</span></a></td>
+                                    <td class="text-left text-nowrap" colspan="1"><a href={leaguePath(Astro.locals.league, `/year/${allTime ? p.season : season}/team/${p.team_id}`)}><img class={`img-fluid team-logo-${p.team_id} me-2`} width="20px" src={`https://a.espncdn.com/i/teamlogos/${espnLogoLeague(Astro.locals.league)}/500/${p.team_id}.png`} alt={`ESPN team id ${p.team_id} ${cleanField(p, nameField)}`} title={p.pos_team}/><span>{cleanField(p, "pos_team")}</span></a></td>
                                     <Fragment set:html={generateMetricCell(p, category, "games")} />
                                     <Fragment set:html={generateMetricRow(p)} />
                                 </tr>

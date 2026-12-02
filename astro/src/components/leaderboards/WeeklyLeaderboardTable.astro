@@ -53,12 +53,14 @@ const lp = (path: string) => leaguePath('cfb', path);
                         ))}
                     </thead>
                     <tbody>
+                        {/* name and school cells are text-nowrap like the opponent and line: the table scrolls sideways on a phone,
+                           and a name or school that wrapped re-flowed by a line (21px) when Chivo loaded and the columns widened */}
                         {rows.map((r, i) => (
                             <tr>
                                 <td class="text-right" colspan="1">{i + 1}</td>
-                                <td class="text-left" colspan="1"><PlayerLink id={r.player_id} season={season}><strong>{r.name}</strong></PlayerLink></td>
+                                <td class="text-left text-nowrap" colspan="1"><PlayerLink id={r.player_id} season={season}><strong>{r.name}</strong></PlayerLink></td>
                                 <Fragment set:html={cell(r, metric, PHONE_ONLY)} />
-                                <td class="text-left" colspan="1"><a href={lp(`/year/${season}/team/${r.team_id}`)}><img class={`img-fluid team-logo-${r.team_id} me-2`} width="20px" src={`https://a.espncdn.com/i/teamlogos/${espnLogoLeague('cfb')}/500/${r.team_id}.png`} alt={`ESPN team id ${r.team_id} ${r.team}`} title={r.team}/><span>{r.team}</span></a></td>
+                                <td class="text-left text-nowrap" colspan="1"><a href={lp(`/year/${season}/team/${r.team_id}`)}><img class={`img-fluid team-logo-${r.team_id} me-2`} width="20px" src={`https://a.espncdn.com/i/teamlogos/${espnLogoLeague('cfb')}/500/${r.team_id}.png`} alt={`ESPN team id ${r.team_id} ${r.team}`} title={r.team}/><span>{r.team}</span></a></td>
                                 <td class="text-left text-nowrap" colspan="1"><a href={lp(`/game/${r.game_id}`)}>{r.home ? "vs" : "at"} {r.opponent}</a></td>
                                 <td class="text-left text-nowrap" colspan="1">{r.line}</td>
                                 {Object.keys(columns).map((k) => <Fragment set:html={cell(r, k, k == metric ? DESKTOP_ONLY : "")} />)}

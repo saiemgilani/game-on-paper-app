@@ -96,6 +96,28 @@ describe('team board team cell', () => {
     });
 });
 
+describe('coaches board school cell', () => {
+    test('a season row\'s school (logo + name) stays on one line, qualified and partial rows alike', () => {
+        const table = readFileSync(new URL('../src/components/leaderboards/CoachLeaderboardTable.astro', import.meta.url), 'utf8');
+        const cells = [...table.matchAll(/<td class="([^"]*)" colspan="1">\s*<a href=\{teamHref\(row\)\}><img class=\{`img-fluid team-logo-/g)].map((m) => m[1]);
+        expect(cells).toEqual(['text-left text-nowrap', 'text-left text-nowrap']);
+    });
+});
+
+describe('player and week board name and school cells', () => {
+    const src = (f: string) => readFileSync(new URL(`../src/components/leaderboards/${f}`, import.meta.url), 'utf8');
+    test('the season player board: name and school stay on one line', () => {
+        const t = src('PlayerLeaderboardTable.astro');
+        expect(t).toMatch(/<td class="text-left text-nowrap" colspan="1"><PlayerLink id=\{p\.player_id\}/);
+        expect(t).toMatch(/<td class="text-left text-nowrap" colspan="1"><a href=\{leaguePath\(Astro\.locals\.league, `\/year\/\$\{allTime \? p\.season : season\}\/team\//);
+    });
+    test('the week board: name and school stay on one line', () => {
+        const t = src('WeeklyLeaderboardTable.astro');
+        expect(t).toContain('<td class="text-left text-nowrap" colspan="1"><PlayerLink id={r.player_id} season={season}>');
+        expect(t).toMatch(/<td class="text-left text-nowrap" colspan="1"><a href=\{lp\(`\/year\/\$\{season\}\/team\//);
+    });
+});
+
 describe('player board title', () => {
     test('the title carries board-title, and base.css gives it two lines on xs', () => {
         const page = readFileSync(new URL('../src/components/leaderboards/PlayerLeaderboardPage.astro', import.meta.url), 'utf8');

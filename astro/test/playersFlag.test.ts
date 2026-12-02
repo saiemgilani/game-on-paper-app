@@ -125,9 +125,10 @@ describe('the links are gated with the pages', () => {
         // no player page link (/players/<id>); the metric-help popovers ('metric-help', on) link the /year/N/players/<category>
         // leaderboards, which share the segment
         expect(off).not.toMatch(/\/players\/\d/);
-        // exactly the markup the cell had before PlayerLink wrapped it
+        // exactly the markup the cell had before PlayerLink wrapped it (text-nowrap since the phone-CLS fix: the name
+        // stays on one line when Chivo loads)
         const name = fx.passing[0].passer_player_name;
-        expect(off).toContain(`<td class="text-left" colspan="1"><strong>${name}</strong></td>`);
+        expect(off).toContain(`<td class="text-left text-nowrap" colspan="1"><strong>${name}</strong></td>`);
     }, 60_000);
 
     test('leaderboard: the preview viewer gets a link on the id the row carries', async () => {
