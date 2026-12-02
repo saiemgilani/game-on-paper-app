@@ -1,5 +1,5 @@
 /**
- * CFBE-6: with 'cfb-conference-ladder' off (the public viewer while it is 'preview'), what the flag touches renders
+ * CFBE-6: with 'cfb-conference-ladder' off (overridden off, since the flag is public), what the flag touches renders
  * byte for byte what it did before the flag existed. The snapshots under __snapshots__/conference-ladder-flag-off/
  * were cut by THIS file run on the tree before the flag (origin/main 6d1dd4153, the base this PR was cut from), and
  * this tree must reproduce them exactly: the header of both football leagues (the one shared file the flag adds a
@@ -34,13 +34,24 @@ const normalize = (html: string) => html
 // the sitemap is ~800 KB: its digest and length stand in for it
 const digest = (s: string) => `${createHash('sha256').update(s).digest('hex')} ${s.length}\n`;
 
+// 'cfb-conference-ladder' and 'cfb-conference-hub' are public, so the public render turns them off by override (the
+// snapshots predate both). The sitemap reads FLAGS (no per-request override), so its render sets both back to 'preview'.
+const CONFERENCES_OFF = { 'cfb-conference-ladder': false, 'cfb-conference-hub': false };
+async function withConferenceFlagsPreview<T>(fn: () => Promise<T>): Promise<T> {
+    const { FLAGS } = await import('../src/utils/features');
+    const was = [FLAGS['cfb-conference-ladder'], FLAGS['cfb-conference-hub']];
+    FLAGS['cfb-conference-ladder'] = 'preview';
+    FLAGS['cfb-conference-hub'] = 'preview';
+    try { return await fn(); } finally { [FLAGS['cfb-conference-ladder'], FLAGS['cfb-conference-hub']] = was; }
+}
+
 describe('flag off: what it touches is unchanged', () => {
     for (const league of ['cfb', 'nfl']) {
         test(`${league} header`, async () => {
             const { default: Header } = await import('../src/components/Header.astro');
             const html = await container.renderToString(Header, {
                 request: new Request(`https://gameonpaper.com${league === 'nfl' ? '/nfl' : ''}/teams`),
-                locals: { league } as any,
+                locals: { league, flagOverrides: CONFERENCES_OFF } as any,
             });
             await expect(normalize(html)).toMatchFileSnapshot(`./__snapshots__/conference-ladder-flag-off/${league}-header.html`);
         }, 30_000);
@@ -48,7 +59,7 @@ describe('flag off: what it touches is unchanged', () => {
 
     test('/sitemap.xml', async () => {
         const { GET } = await import('../src/pages/sitemap.xml');
-        const body = await (await (GET as any)({ request: new Request('https://gameonpaper.com/sitemap.xml') })).text();
+        const body = await withConferenceFlagsPreview(async () => (await (GET as any)({ request: new Request('https://gameonpaper.com/sitemap.xml') })).text());
         await expect(digest(body)).toMatchFileSnapshot('./__snapshots__/conference-ladder-flag-off/sitemap.sha256');
     }, 30_000);
 });
