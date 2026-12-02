@@ -1,0 +1,149 @@
+/**
+ * 'disagreed-results' (roadmap TFD-7) rendered: the CFB week page's "Where the numbers disagreed" section, from the
+ * real 2026 week 13 FBS scoreboard and the Data API's cfb.paper_index_games rows for that week (fixtures/README.md,
+ * cfb-disagreed-2026-w13.json.gz). Off, the week page is the pre-flag page byte for byte (snapshots written by this
+ * file run on origin/main before the flag existed) and no Paper Index read is made.
+ */
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { gunzipSync } from 'node:zlib';
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { loadRenderers } from 'astro:container';
+import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
+import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+
+const fx = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/cfb-disagreed-2026-w13.json.gz', import.meta.url))).toString());
+const events = fx.scoreboard.content.sbData.events;
+
+const reads: { table: string; query: Record<string, string> }[] = [];
+/** a read that throws, as a strict read does on an outage */
+let failing = false;
+/** rows served in place of the fixture's (a constructed case) */
+let served: unknown[] | null = null;
+function answer(table: string, query: Record<string, string>): unknown[] {
+    reads.push({ table, query });
+    if (table !== 'paper_index_games') return [];
+    if (failing) throw new Error('paper_index_games is down');
+    return served ?? (query.week === '13' && query.season_type === '2' ? fx.paper_index_games : []);
+}
+vi.mock('../src/resources/sdv', async (orig) => ({
+    ...(await orig<typeof import('../src/resources/sdv')>()),
+    sdvIngestStamp: async () => undefined,
+    retrieveRows: async (_lg: string, table: string, query: Record<string, string>) => answer(table, query),
+    retrieveRowsFrom: async (_src: unknown, table: string, query: Record<string, string>) => answer(table, query),
+}));
+
+const ROOT = fileURLToPath(new URL('../', import.meta.url)).replaceAll('\\', '/').replace(/\/$/, '');
+// the LocalDate island prints kickoffs in the host's time zone (ET here, UTC on CI), so those are host bytes too
+const normalize = (html: string) => html.replaceAll(ROOT, '<astro-root>').replace(/ uid="[^"]*"/g, ' uid=""').replace(/data-astro-cid-[a-z0-9]+/g, 'data-astro-cid-x')
+    .replace(/\d{1,2}\/\d{1,2}\/\d{4}, \d{1,2}:\d{2} [AP]M/g, '<local-date>');
+
+let container: AstroContainer;
+beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
+beforeEach(() => { reads.length = 0; failing = false; served = null; });
+
+async function weekPage(locals: Record<string, unknown>, opts: { isScoreboard?: boolean; week?: number; seasontype?: number } = {}) {
+    const { default: SchedulePage } = await import('../src/components/schedule/SchedulePage.astro');
+    const { isScoreboard = false, week = 13, seasontype = 2 } = opts;
+    return container.renderToString(SchedulePage, {
+        props: { season: 2026, week, seasontype, isScoreboard, games: structuredClone(events) },
+        request: new Request(`https://gameonpaper.com/year/2026/type/${seasontype}/week/${week}`),
+        locals: { league: 'cfb', ...locals } as App.Locals,
+    });
+}
+/** the other preview features on the week page stay off, so each is its own test's */
+const OTHERS = { 'weekly-leaders': false, 'scoreboard-compact': false, 'gop-plus': false, 'spice-cues': false };
+/** a public viewer, and a preview viewer with every flag on this page overridden off */
+const OFF = { public: {}, 'preview-off': { preview: true, flagOverrides: { ...OTHERS, 'disagreed-results': false } } };
+const ON = { flagOverrides: { ...OTHERS, 'disagreed-results': true } };
+
+const section = (html: string) => html.match(/<section aria-labelledby="disagreed-results-heading"[\s\S]*?<\/section>/)?.[0] ?? '';
+const items = (html: string) => [...section(html).matchAll(/<li[^>]*data-disagreed-game="(\d+)"[^>]*>([\s\S]*?)<\/li>/g)]
+    .map(([, id, body]) => ({ id, text: body.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim() }));
+
+describe("'disagreed-results' off: today's week page, byte for byte, and no Paper Index read", () => {
+    test('the 2026 week 13 page', async () => {
+        for (const [who, locals] of Object.entries(OFF)) {
+            await expect(normalize(await weekPage(locals))).toMatchFileSnapshot(`./__disagreed_byte_identity__/week-2026-2-13.${who}.html`);
+            expect(reads).toEqual([]);
+        }
+    }, 60_000);
+});
+
+describe("'disagreed-results' on, from the real week 13 rows", () => {
+    test('one read of the week, by season, week and season type', async () => {
+        await weekPage(ON);
+        expect(reads).toHaveLength(1);
+        expect(reads[0].table).toBe('paper_index_games');
+        expect(reads[0].query).toMatchObject({ season: '2026', week: '13', season_type: '2' });
+    }, 60_000);
+
+    test("every final on the page whose loser had the higher share, and nothing else, widest gap first", async () => {
+        const got = items(await weekPage(ON));
+        // the selection, re-derived here from the fixture rows and the page's scores, not from the code under test
+        const onPage = new Set(events.map((e: any) => e.id));
+        const expected = fx.paper_index_games
+            .filter((r: any) => onPage.has(String(r.game_id)) && r.won === false && r.paper_share > 0.5)
+            .sort((a: any, b: any) => b.paper_share - a.paper_share)
+            .map((r: any) => String(r.game_id));
+        expect(expected).toHaveLength(9);
+        expect(got.map((g) => g.id)).toEqual(expected);
+        // and every one is a final the page itself shows the row's team losing
+        for (const id of expected) {
+            const e = events.find((x: any) => x.id === id);
+            const r = fx.paper_index_games.find((x: any) => String(x.game_id) === id && x.won === false);
+            const c = e.competitions[0].competitors;
+            const mine = c.find((x: any) => Number(x.id) === r.team_id), theirs = c.find((x: any) => Number(x.id) !== r.team_id);
+            expect(e.status.type.completed, id).toBe(true);
+            expect(Number(mine.score), id).toBeLessThan(Number(theirs.score));
+        }
+    }, 60_000);
+
+    // Hand-checked against the published release (sportsdataverse-data cfb_paper_index_games_2026.parquet, which equals
+    // the Data API on all 154 week 13 rows): Tulsa 0.919288 at UTSA, a 22-28 loss; Oregon 0.889359 v Washington, 27-33;
+    // Louisville 0.753335 at Kentucky, 21-24.
+    test.each([
+        ['401862840', 'UTSA 28, Tulsa 22 Deserved Win %: TLSA 92%, UTSA 8%'],
+        ['401858541', 'Washington 33, Oregon 27 Deserved Win %: ORE 89%, WASH 11%'],
+        ['401856761', 'Kentucky 24, Louisville 21 Deserved Win %: LOU 75%, UK 25%'],
+    ])('spot-check %s', async (id, text) => {
+        const html = await weekPage(ON);
+        expect(items(html).find((g) => g.id === id)?.text).toBe(text);
+        expect(section(html)).toContain(`href="/game/${id}"`);
+    }, 60_000);
+
+    test('the copy is a model observation, and an out-of-span season carries no in-sample line', async () => {
+        const s = section(await weekPage(ON));
+        expect(s).toContain('Where the numbers disagreed');
+        expect(s).toContain("It is not the chance either team had to win, and a game here was not decided wrongly");
+        expect(s).not.toContain('in-sample');
+    }, 60_000);
+
+    test('a season the model was fit on reads as in-sample (constructed: the week 13 rows labelled train)', async () => {
+        served = fx.paper_index_games.map((r: any) => ({ ...r, paper_index_span: 'train' }));
+        expect(section(await weekPage(ON))).toContain('The model was fit on 2026&#39;s games, so these are in-sample.');
+    }, 60_000);
+
+    test('a failed read is no section and the page still renders', async () => {
+        failing = true;
+        const html = await weekPage(ON);
+        expect(section(html)).toBe('');
+        expect(html).toContain('Game border color guide');
+    }, 60_000);
+
+    test('a week with no rows is no section', async () => {
+        expect(section(await weekPage(ON, { week: 12 }))).toBe('');
+    }, 60_000);
+
+    test('never on the scoreboard, and never for the NFL', async () => {
+        expect(section(await weekPage(ON, { isScoreboard: true }))).toBe('');
+        const { default: SchedulePage } = await import('../src/components/schedule/SchedulePage.astro');
+        const nfl = await container.renderToString(SchedulePage, {
+            props: { season: 2026, week: 13, seasontype: 2, isScoreboard: false, games: structuredClone(events) },
+            request: new Request('https://gameonpaper.com/nfl/year/2026/type/2/week/13'),
+            locals: { league: 'nfl', ...ON } as App.Locals,
+        });
+        expect(section(nfl)).toBe('');
+        expect(reads).toEqual([]);
+    }, 60_000);
+});

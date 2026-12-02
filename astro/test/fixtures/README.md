@@ -2159,3 +2159,15 @@ row of Alabama (333), Oregon (2483), Ohio State (194) and Vanderbilt (238) in 20
 Curtis among them). **Used by:** `test/classFilter.test.ts` and `test/classFilter.byteIdentity.test.ts`, whose flag-off
 snapshots (`test/__class_filter_byte_identity__/`) were written from these rows by main's code at 4c1a33411, before the
 flag existed. **To regenerate:** the reads above with `limit=50000`, gzipped JSON keyed as named here.
+
+## `cfb-disagreed-2026-w13.json.gz`
+Real inputs for the 'disagreed-results' week-page section (TFD-7), captured 2026-12-02T02:27Z, nothing edited but
+`trimScoreboardEvents`'s drops. `scoreboard` is the ESPN cdn FBS scoreboard for 2026 regular-season week 13 with the
+requestESPN Safari User-Agent (`https://cdn.espn.com/core/college-football/scoreboard?group=80&limit=1000&xhr=1&week=13&seasontype=2&year=2026`;
+69 events, all final), trimmed to `{ content: { sbData: { season, week, events } } }` with event `links`, competition
+`highlights|headlines|geoBroadcasts` and competitor `statistics|linescores` dropped. `paper_index_games` is the Data
+API's `cfb.paper_index_games?season=2026&week=13&season_type=2&select=game_id,team_id,won,paper_share,opp_share,paper_index_span&limit=1000`
+(154 rows, 77 games; every one of the 69 page games is among them, and the rows equal the published
+`cfb_paper_index_games_2026.parquet` release asset on all 154).
+
+**Used by:** `test/disagreedResults.render.test.ts`.
