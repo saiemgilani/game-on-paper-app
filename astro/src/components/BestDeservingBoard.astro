@@ -52,7 +52,8 @@ const byId = new Map(teams.map((tm) => [tm.team_id, tm]));
 // every row either list can show (the lists only toggle them), in board order
 const outCandidates = z.map((p) => p.team_id).filter((id) => labelled.has(id) && !field.has(id));
 const aboveOut = outCandidates.filter((id) => inIds.has(id));
-const asOf = new Date(`${board.as_of}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'America/New_York' });
+const day = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'America/New_York' });
+const games = board.through ? `Games through ${day(board.through)}.` : `Games before ${day(board.as_of)}.`;
 const sign = (v: number) => `${v > 0 ? '+' : ''}${roundNumber(v, 2, 2)}`;
 const pointTitle = (id: string) => {
     const tm = byId.get(id)!;
@@ -66,7 +67,7 @@ const view = { lo, hi, L, T, S };
 <h2 class="fs-5 mt-4">Best and Most Deserving</h2>
 <p class="small text-muted">
     Best: points per game against an average FBS team on a neutral field. Most Deserving: wins minus the wins the {BOARD_SIZE}th-best FBS team
-    would expect against the same schedule. Games before {asOf}. The line keeps the {BOARD_SIZE} teams with the highest blend of the two; the slider
+    would expect against the same schedule. {games} The line keeps the {BOARD_SIZE} teams with the highest blend of the two; the slider
     sets the weight on Most Deserving, from upright (Best only) to flat (Most Deserving only). Ringed: {fieldName}.
 </p>
 <div class="row g-4" id="best-deserving" data-z={JSON.stringify(zData)} data-view={JSON.stringify(view)} data-field={JSON.stringify(fieldIds)} data-field-name={fieldName}>

@@ -1,4 +1,4 @@
-{"season": 2026, "as_of": "2026-11-30", "teams": [
+{"season": 2026, "as_of": "2026-11-30", "through": "2026-11-28", "teams": [
   {"team_id": "254", "best": 21.61, "deserving": 3.01, "record": [12, 0]},
   {"team_id": "251", "best": 22.29, "deserving": 2.4, "record": [10, 2]},
   {"team_id": "61", "best": 29.0, "deserving": 2.25, "record": [11, 1]},
