@@ -81,7 +81,9 @@ def espn_game(game_id: int) -> tuple[pl.DataFrame, dict] | None:
     comp = res["header"]["competitions"][0]
     if not comp["status"]["type"]["completed"]:
         return None
-    score = {f"{c['homeAway']}_points": int(c["score"]) for c in comp["competitors"]}
+    # by team id, not ESPN's home/away: a neutral-site title game can be re-designated after the schedule asset was
+    # cut (the 2026 Big Ten game: "Indiana at UCLA" in the asset, "UCLA at Indiana" on ESPN)
+    score = {str(c["team"]["id"]): int(c["score"]) for c in comp["competitors"]}
     return pl.from_dicts(res["plays"], infer_schema_length=None), score
 
 
@@ -99,10 +101,17 @@ def fill(
             not_final.append(gid)
             continue
         plays, score = got
+        row = todo.filter(pl.col("game_id") == gid).row(0, named=True)
+        home, away = str(row["home_id"]), str(row["away_id"])
+        assert {home, away} == set(score), (
+            f"game {gid}: ESPN teams {sorted(score)} != schedule {home} / {away}"
+        )
         frames.append(plays)
-        scores.append({"game_id": gid, **score})
+        scores.append(
+            {"game_id": gid, "home_points": score[home], "away_points": score[away]}
+        )
         print(
-            f"  filled {gid}: {len(plays)} plays, {score['away_points']}-{score['home_points']} (away-home)"
+            f"  filled {gid}: {row['away_team']} {score[away]} @ {row['home_team']} {score[home]}, {len(plays)} plays"
         )
     if scores:
         new = pl.DataFrame(scores).cast(
