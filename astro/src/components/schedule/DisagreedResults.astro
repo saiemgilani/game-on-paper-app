@@ -1,7 +1,7 @@
 ---
 /**
- * TFD-7 ('disagreed-results', CFB week pages only): the page's finals in which the team with the higher Deserved
- * Win % lost (resources/disagreedResults.ts). Rendered on the server with the page, so it moves nothing after load;
+ * TFD-7 ('disagreed-results', CFB week pages only): the page's finals in which a team with a Deserved Win % of at least
+ * 60% lost (resources/disagreedResults.ts MIN_LOSER_SHARE). Rendered on the server with the page, so it moves nothing after load;
  * a failed or slow read, like a week without such a final, is no section.
  */
 import type { ESPNScheduleEvent } from '../../resources/espn';
@@ -24,7 +24,7 @@ const span = paperIndexSpanNote(rows.find((r) => r.paper_index_span)?.paper_inde
 {list.length > 0 && (
     <section aria-labelledby="disagreed-results-heading" id="disagreed-results" class="mb-3">
         <h2 id="disagreed-results-heading" class="h4">Where the numbers disagreed</h2>
-        <p class="text-muted small mb-2">Finals on this page the model has scored in which the team with the higher Deserved Win % lost, widest gap first. Deserved Win % is a model's read of how each team played, from eight margins in the play-by-play (success rate, explosive plays, explosiveness, scoring chances, points per chance, field position, havoc and turnovers), the two teams' adding up to 100%: how often teams that won those margins by that much went on to win. The result stands; the model's read of the play differs. These are the published season numbers; the game page computes its own read live, and the two can differ.{span && ` ${span[0]}: ${span[1]}`}</p>
+        <p class="text-muted small mb-2">Finals on this page the model has scored in which a team with a Deserved Win % of at least 60% lost, widest gap first (below that, the model's tested record is too uneven to call a result a disagreement). Deserved Win % is a model's read of how each team played, from eight margins in the play-by-play (success rate, explosive plays, explosiveness, scoring chances, points per chance, field position, havoc and turnovers), the two teams' adding up to 100%: how often teams that won those margins by that much went on to win. The result stands; the model's read of the play differs. The model has no home-field term, so home teams beat their Deserved Win % slightly more often than it says, and a home-heavy schedule reads a little lucky. These are the published season numbers; the game page computes its own read live, and the two can differ.{` ${span[0]}: ${span[1]}`}</p>
         <ul class="mb-0">
             {list.map((g) => (
                 <li class="mb-1" data-disagreed-game={g.game_id}>
