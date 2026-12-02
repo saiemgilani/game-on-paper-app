@@ -8,11 +8,14 @@ import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/containe
 import { beforeAll, describe, expect, test } from 'vitest';
 import { loadGzJson } from './helpers/tables';
 import { liveAt } from './helpers/liveGame';
-import { ballSpot } from '../src/utils/ballSpot';
+import { ballSpot, latestSpotPlay } from '../src/utils/ballSpot';
 
 const nfl = loadGzJson('usage-nfl-401872922.json.gz'); // home JAX 30, away CLE 5
 const cfb = loadGzJson('usage-cfb-400869270.json.gz'); // home OKST 197, away CMU 2117
 const NFL = { home: 30, away: 5 }, CFB = { home: 197, away: 2117 };
+// the spot fields of every play of CAR at TB, 2026-11-30 (fixtures/README.md)
+const mnf = JSON.parse(readFileSync(new URL('./fixtures/spot-plays-nfl-401873094.json', import.meta.url), 'utf8'));
+const MNF = { home: String(mnf.competitors.find((c: any) => c.homeAway === 'home').team.id), away: String(mnf.competitors.find((c: any) => c.homeAway === 'away').team.id) };
 
 describe('ballSpot', () => {
     test('home ball in the opponent half: x from the away goal, attacking left', () => {
@@ -38,8 +41,8 @@ describe('ballSpot', () => {
         // and the home side's: yardLine is the home ball's distance from its own goal
         expect(ballSpot({ end: { down: 1, yardLine: 80, pos_team: { id: 30 } } }, 30, 5)).toMatchObject({ x: 20, toGo: 20, redZone: true });
     });
-    test(`every play of both games: the spot is where ESPN's own "at <team> <n>" text puts it`, () => {
-        for (const [game, ids, abbr] of [[nfl, NFL, { home: 'JAX', away: 'CLE' }], [cfb, CFB, { home: 'OKST', away: 'CMU' }]] as const) {
+    test(`every play of three games: the spot is where ESPN's own "at <team> <n>" text puts it`, () => {
+        for (const [game, ids, abbr] of [[nfl, NFL, { home: 'JAX', away: 'CLE' }], [cfb, CFB, { home: 'OKST', away: 'CMU' }], [mnf, MNF, { home: 'TB', away: 'CAR' }]] as const) {
             let checked = 0;
             for (const p of game.plays) {
                 const spot = ballSpot(p, ids.home, ids.away);
@@ -50,8 +53,28 @@ describe('ballSpot', () => {
                 expect(spot.x, `${p.id}: ${p.end.downDistanceText}`).toBe(expected);
                 checked++;
             }
-            expect(checked).toBeGreaterThan(130); // 139 NFL, 164 CFB: every scrimmage-down play
+            expect(checked).toBeGreaterThan(130); // 139 JAX-CLE, 164 CMU-OKST, 165 CAR-TB: every scrimmage-down play with ESPN text
         }
+    });
+    test('a timeout is never the spot: an NFL "Official Timeout" can carry the home team whoever has the ball', () => {
+        // CAR at TB, 2026-11-30 (fixtures/README.md): every timeout followed by a snap
+        const P = mnf.plays as any[];
+        let checked = 0, flipped = 0;
+        P.forEach((p, i) => {
+            if (!/timeout/i.test(p.type.text ?? '')) return;
+            const next = P.slice(i + 1).find((q) => !/timeout/i.test(q.type.text ?? ''));
+            if (!next || !(next.start.down >= 1)) return;
+            const offense = String(next.start.pos_team.id) === MNF.home ? 'home' : 'away';
+            const spot = ballSpot(latestSpotPlay(P.slice(0, i + 1)), MNF.home, MNF.away);
+            if (spot) expect(spot.offense, `after play ${p.id}`).toBe(offense);
+            const timeoutItself = ballSpot(p, MNF.home, MNF.away);
+            if (timeoutItself && timeoutItself.offense !== offense) flipped++;
+            checked++;
+        });
+        expect(checked).toBe(18);
+        // reading the timeout itself would have flipped the strip twice in this game
+        expect(flipped).toBe(2);
+        expect(latestSpotPlay([])).toBeUndefined();
     });
     test('no scrimmage down, no spot: after a touchdown, pregame, a foreign team, no play', () => {
         expect(cfb.plays[178].end.down).toBe(-1); // the passing TD

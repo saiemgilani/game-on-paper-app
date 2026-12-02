@@ -14,6 +14,17 @@ export type BallSpot = {
     downDistance: string | null
 }
 
+type SpotPlay = { type?: { text?: string } | null, end?: PlayEnd | null }
+
+/**
+ * The play whose end state is the spot: the latest one that is not a timeout. ESPN's NFL "Official Timeout" plays
+ * carry the home team as pos_team whoever has the ball (13 of 35 disagree with the next snap's offense across two
+ * real games), and a timeout is often the latest play during a live game.
+ */
+export function latestSpotPlay<P extends SpotPlay>(plays: readonly P[] | null | undefined): P | undefined {
+    return plays?.findLast((p) => !/timeout/i.test(p?.type?.text ?? ''));
+}
+
 type PlayEnd = { down?: unknown, yardLine?: unknown, downDistanceText?: unknown, pos_team?: { id?: unknown } | null, team?: { id?: unknown } | null }
 
 /** The live spot, or null whenever it is not a scrimmage down (pregame, after a score, a kickoff in the air) or the ids don't match. */
