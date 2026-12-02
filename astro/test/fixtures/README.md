@@ -2170,4 +2170,4 @@ API's `cfb.paper_index_games?season=2026&week=13&season_type=2&select=game_id,te
 (154 rows, 77 games; every one of the 69 page games is among them, and the rows equal the published
 `cfb_paper_index_games_2026.parquet` release asset on all 154).
 
-**Used by:** `test/disagreedResults.render.test.ts`.
+**Used by:** `test/disagreedResults.render.test.ts`, whose flag-off snapshots (`test/__disagreed_byte_identity__/`) were written by that file run on `origin/main` af0b1854a, before the flag existed.

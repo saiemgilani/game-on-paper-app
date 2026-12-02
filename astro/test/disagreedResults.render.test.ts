@@ -2,7 +2,7 @@
  * 'disagreed-results' (roadmap TFD-7) rendered: the CFB week page's "Where the numbers disagreed" section, from the
  * real 2026 week 13 FBS scoreboard and the Data API's cfb.paper_index_games rows for that week (fixtures/README.md,
  * cfb-disagreed-2026-w13.json.gz). Off, the week page is the pre-flag page byte for byte (snapshots written by this
- * file run on origin/main before the flag existed) and no Paper Index read is made.
+ * file run on origin/main af0b1854a, before the flag existed) and no Paper Index read is made.
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -42,11 +42,11 @@ let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
 beforeEach(() => { reads.length = 0; failing = false; served = null; });
 
-async function weekPage(locals: Record<string, unknown>, opts: { isScoreboard?: boolean; week?: number; seasontype?: number } = {}) {
+async function weekPage(locals: Record<string, unknown>, opts: { isScoreboard?: boolean; week?: number; seasontype?: number; games?: any[] } = {}) {
     const { default: SchedulePage } = await import('../src/components/schedule/SchedulePage.astro');
-    const { isScoreboard = false, week = 13, seasontype = 2 } = opts;
+    const { isScoreboard = false, week = 13, seasontype = 2, games = events } = opts;
     return container.renderToString(SchedulePage, {
-        props: { season: 2026, week, seasontype, isScoreboard, games: structuredClone(events) },
+        props: { season: 2026, week, seasontype, isScoreboard, games: structuredClone(games) },
         request: new Request(`https://gameonpaper.com/year/2026/type/${seasontype}/week/${week}`),
         locals: { league: 'cfb', ...locals } as App.Locals,
     });
@@ -112,27 +112,75 @@ describe("'disagreed-results' on, from the real week 13 rows", () => {
         expect(section(html)).toContain(`href="/game/${id}"`);
     }, 60_000);
 
-    test('the copy is a model observation, and an out-of-span season carries no in-sample line', async () => {
+    test('the copy is a model observation, with the season labelled as the producer labels it (2026: untested)', async () => {
         const s = section(await weekPage(ON));
         expect(s).toContain('Where the numbers disagreed');
-        expect(s).toContain("It is not the chance either team had to win, and a game here was not decided wrongly");
-        expect(s).not.toContain('in-sample');
+        expect(s).toContain("Deserved Win % is a model's read of how each team played");
+        expect(s).toContain("The result stands; the model's read of the play differs.");
+        expect(s).toContain('the game page computes its own read live, and the two can differ.');
+        expect(s).toContain('Untested season: The Deserved Win % model was neither fit nor tested on 2026&#39;s games');
+        expect(s).not.toContain('In-sample season');
     }, 60_000);
 
-    test('a season the model was fit on reads as in-sample (constructed: the week 13 rows labelled train)', async () => {
-        served = fx.paper_index_games.map((r: any) => ({ ...r, paper_index_span: 'train' }));
-        expect(section(await weekPage(ON))).toContain('The model was fit on 2026&#39;s games, so these are in-sample.');
+    test.each([
+        ['train', 'In-sample season: The Deserved Win % model was fit on 2026&#39;s games, so it has already seen these results.'],
+        ['holdout', 'Holdout season: The Deserved Win % model was not fit on 2026&#39;s games; it was tested on them.'],
+    ])('a %s season (constructed: the week 13 rows relabelled)', async (span, text) => {
+        served = fx.paper_index_games.map((r: any) => ({ ...r, paper_index_span: span }));
+        expect(section(await weekPage(ON))).toContain(text);
     }, 60_000);
 
     test('a failed read is no section and the page still renders', async () => {
         failing = true;
         const html = await weekPage(ON);
         expect(section(html)).toBe('');
-        expect(html).toContain('Game border color guide');
+        expect(html).toContain("Game border color guide");
     }, 60_000);
 
     test('a week with no rows is no section', async () => {
         expect(section(await weekPage(ON, { week: 12 }))).toBe('');
+    }, 60_000);
+
+    test('a postseason page reads season type 3', async () => {
+        await weekPage(ON, { seasontype: 3, week: 1 });
+        expect(reads[0].query).toMatchObject({ season: '2026', week: '1', season_type: '3' });
+    }, 60_000);
+
+    // CONSTRUCTED edge cases on the Tulsa at UTSA final (401862840: Tulsa 0.919 and lost 22-28), each one a guard
+    // that, removed, would let a wrong row through
+    const TULSA = '401862840';
+    const tulsaRows = () => fx.paper_index_games.filter((r: any) => String(r.game_id) === TULSA);
+    const withGame = (edit: (e: any) => void) => events.map((e: any) => {
+        if (e.id !== TULSA) return e;
+        const c = structuredClone(e); edit(c); return c;
+    });
+    const listed = async (games = events) => items(await weekPage(ON, { games })).map((g) => g.id);
+
+    test('string ids in the rows still match the page', async () => {
+        served = tulsaRows().map((r: any) => ({ ...r, game_id: String(r.game_id), team_id: String(r.team_id) }));
+        expect(await listed()).toEqual([TULSA]);
+    }, 60_000);
+
+    test('a final the page shows the other way round (the row loser won on the page) is no row', async () => {
+        served = tulsaRows();
+        expect(await listed(withGame((e) => { for (const c of e.competitions[0].competitors) c.score = c.homeAway === 'home' ? '20' : '22'; }))).toEqual([]);
+        expect(await listed(withGame((e) => { for (const c of e.competitions[0].competitors) c.winner = c.homeAway === 'away'; }))).toEqual([]);
+    }, 60_000);
+
+    test('a game not yet final, or a final with a missing score, is no row', async () => {
+        served = tulsaRows();
+        expect(await listed(withGame((e) => { e.status.type.completed = false; }))).toEqual([]);
+        expect(await listed(withGame((e) => { for (const c of e.competitions[0].competitors) delete c.score; }))).toEqual([]);
+    }, 60_000);
+
+    test('a row for a game the page does not show is no row', async () => {
+        served = [...tulsaRows(), { game_id: 999999999, team_id: 1, won: false, paper_share: 0.9, opp_share: 0.1, paper_index_span: 'out_of_span' }];
+        expect(await listed()).toEqual([TULSA]);
+    }, 60_000);
+
+    test('a loser just over one half prints one decimal, never a 50-50 tie', async () => {
+        served = tulsaRows().map((r: any) => ({ ...r, paper_share: r.won ? 0.496 : 0.504, opp_share: r.won ? 0.504 : 0.496 }));
+        expect(items(await weekPage(ON))).toEqual([{ id: TULSA, text: 'UTSA 28, Tulsa 22 Deserved Win %: TLSA 50.4%, UTSA 49.6%' }]);
     }, 60_000);
 
     test('never on the scoreboard, and never for the NFL', async () => {

@@ -2,11 +2,12 @@
 /**
  * TFD-7 ('disagreed-results', CFB week pages only): the page's finals in which the team with the higher Deserved
  * Win % lost (resources/disagreedResults.ts). Rendered on the server with the page, so it moves nothing after load;
- * a failed read is no section, never a list that reads as "no disagreements".
+ * a failed or slow read, like a week without such a final, is no section.
  */
 import type { ESPNScheduleEvent } from '../../resources/espn';
 import { disagreedGames, retrievePaperIndexWeek } from '../../resources/disagreedResults';
 import { leaguePath } from '../../utils/league';
+import { paperIndexSpanNote } from '../../utils/paperIndexSpan';
 
 interface Props {
     season: number;
@@ -15,27 +16,22 @@ interface Props {
     games: ESPNScheduleEvent[];
 }
 const { season, seasontype, week, games } = Astro.props;
-const rows = await retrievePaperIndexWeek(season, seasontype, week).catch(() => null);
-const list = rows ? disagreedGames(games, rows) : [];
-// the producer's label for the season (one value per season): a season the model was fit on reads as in-sample
-const inSample = rows?.some((r) => r.paper_index_span === 'train') ?? false;
-// as the game page's Deserved Win % meter: whole percents, clamped to 1-99, the two adding to 100
-const pct = (share: number) => Math.min(99, Math.max(1, Math.round(share * 100)));
+const rows = await retrievePaperIndexWeek(season, seasontype, week).catch(() => []);
+const list = disagreedGames(games, rows);
+// the producer's label for the season (one value per season), worded as the deserved-wins board words it
+const span = paperIndexSpanNote(rows.find((r) => r.paper_index_span)?.paper_index_span, season);
 ---
 {list.length > 0 && (
     <section aria-labelledby="disagreed-results-heading" id="disagreed-results" class="mb-3">
         <h2 id="disagreed-results-heading" class="h4">Where the numbers disagreed</h2>
-        <p class="text-muted small mb-2">Finals on this page in which the team with the higher Deserved Win % lost, widest gap first. Deserved Win % is a model's read of how each team played, from eight margins in the play-by-play (success rate, explosive plays, explosiveness, scoring chances, points per chance, field position, havoc and turnovers); the two add up to 100%. It is not the chance either team had to win, and a game here was not decided wrongly: the scoreboard and the model's read of the play simply differ.{inSample && ` The model was fit on ${season}'s games, so these are in-sample.`}</p>
+        <p class="text-muted small mb-2">Finals on this page the model has scored in which the team with the higher Deserved Win % lost, widest gap first. Deserved Win % is a model's read of how each team played, from eight margins in the play-by-play (success rate, explosive plays, explosiveness, scoring chances, points per chance, field position, havoc and turnovers), the two teams' adding up to 100%: how often teams that won those margins by that much went on to win. The result stands; the model's read of the play differs. These are the published season numbers; the game page computes its own read live, and the two can differ.{span && ` ${span[0]}: ${span[1]}`}</p>
         <ul class="mb-0">
-            {list.map((g) => {
-                const lp = pct(g.loser.share);
-                return (
-                    <li class="mb-1" data-disagreed-game={g.game_id}>
-                        <a href={leaguePath('cfb', `/game/${g.game_id}`)}>{g.winner.name} {g.winner.score}, {g.loser.name} {g.loser.score}</a>{' '}
-                        <span class="text-muted">Deserved Win %: {g.loser.abbreviation} {lp}%, {g.winner.abbreviation} {100 - lp}%</span>
-                    </li>
-                );
-            })}
+            {list.map((g) => (
+                <li class="mb-1" data-disagreed-game={g.game_id}>
+                    <a href={leaguePath('cfb', `/game/${g.game_id}`)}>{g.winner.name} {g.winner.score}, {g.loser.name} {g.loser.score}</a>{' '}
+                    <span class="text-muted">Deserved Win %: {g.loser.abbreviation} {g.loser.pct}%, {g.winner.abbreviation} {g.winner.pct}%</span>
+                </li>
+            ))}
         </ul>
     </section>
 )}
