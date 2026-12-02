@@ -57,7 +57,7 @@ const count = (html: string, s: string) => html.split(s).length - 1;
 const AFTER = { flagOverrides: { 'metric-help-above': false } };
 
 describe('metric help on the team leaderboard', () => {
-    test('public (the flag is on): the SR% header opens the Success Rate popover, one popover per term', async () => {
+    test('public, the "?" after the title (metric-help-above overridden off): the SR% header opens the Success Rate popover, one popover per term', async () => {
         // 'metric-help-above' is public, so this render of the "?" after the title turns it off by override
         const html = await renderTeams(AFTER);
         const sr = html.match(/<th[^>]*>SR%[^]*?<\/th>/)![0];
@@ -94,7 +94,7 @@ describe('metric help on the team leaderboard', () => {
 });
 
 describe('metric help on the player leaderboard', () => {
-    test('public (the flag is on): EPA/DB and Pass SR% get help, Dropbacks does not', async () => {
+    test('public, the "?" after the title (metric-help-above overridden off): EPA/DB and Pass SR% get help, Dropbacks does not', async () => {
         // 'metric-help-above' is public, so this render of the "?" after the title turns it off by override
         const html = await renderPassing(AFTER);
         expect(html.match(/<th[^>]*>EPA\/DB[^]*?<\/th>/)![0]).toContain('popovertarget="help-epa-per-play-epa-play"');

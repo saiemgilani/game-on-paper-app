@@ -64,7 +64,7 @@ const title = (html: string) => html.match(/<div[^>]*id="game-set-panel"[\s\S]*?
 const cells = (html: string) => [...html.match(/<tr data-games="[^"]*">([\s\S]*?)<\/tr>/)![1].matchAll(/<td[^>]*>\s*([^<]*?)\s*(?:<span|<\/td>)/g)].map((m) => m[1]);
 
 describe('flag off', () => {
-    test('no panel, no season read, and ?games= is never read', async () => {
+    test('no panel, no season read (cfb-projected-schedule, which reads the same splits, overridden off too), and ?games= is never read', async () => {
         const html = await render('cfb', '333', false, '?games=conf');
         expect(html).not.toContain('game-set-panel');
         expect(feed.calls).toEqual([]);
