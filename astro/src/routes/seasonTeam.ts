@@ -20,6 +20,7 @@ import { PASS_DIRECTION_FIRST_SEASON, type PassPlay } from '../utils/passDirecti
 import { BREAKDOWNS_FIRST_SEASON, type BreakdownRow } from '../utils/adjustedBreakdowns';
 import { SPECIAL_TEAMS_FIRST_SEASON, type SpecialTeamsRow } from '../utils/specialTeamsPhase';
 import type { RatingWeek } from '../utils/ratingTrajectory';
+import { projectedSchedule, ratingsByTeam, scoringAverages, type ProjectedSchedule } from '../utils/projectedSchedule';
 
 export interface SeasonTeamData {
     league: League;
@@ -50,6 +51,8 @@ export interface SeasonTeamData {
     specialTeams?: SpecialTeamsRow[] | null;
     /** 'cfb-rating-trajectory' only: the team-season's ratings_weekly rows ([] when the season has none for the team); null with the flag off (no read) or when the read failed */
     ratingWeeks?: RatingWeek[] | null;
+    /** 'cfb-projected-schedule' only: the Schedule panel's rows; null with the flag off (no read) or for a team with no rating this season */
+    projSchedule?: ProjectedSchedule | null;
 }
 
 export type SeasonTeamResult = { notFound: true } | SeasonTeamData;
@@ -107,7 +110,9 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     const receivers = (await retrievePlayerSummaries(Number(year), SummaryType.RECEIVING, Number(id), "plays", false, 25, Number(year), league)) as SDVReceivingSummary[];
     // started here and awaited below, beside the season summaries it is ranked with
     const gameSetOn = isFeatureEnabled('game-set-filter', Astro.locals);
-    const seasonSplits = gameSetOn ? retrieveSeasonOpponentSplits(Number(year), league) : undefined;
+    // the Schedule panel's scoring averages read the same season splits (one URL, one KV entry when both flags are on)
+    const projScheduleOn = league === 'cfb' && isFeatureEnabled('cfb-projected-schedule', Astro.locals);
+    const seasonSplits = gameSetOn || projScheduleOn ? retrieveSeasonOpponentSplits(Number(year), league) : undefined;
     const opponentSplits = isFeatureEnabled('vs-opponent', Astro.locals) ? await retrieveTeamOpponentSplits(Number(year), id, league) : null;
     const ledgerOn = league === 'cfb' && isFeatureEnabled('cfb-schedule-effect', Astro.locals);
     const ledger = ledgerOn ? await retrieveTeamAdjustmentLedger(Number(year), id, league) : null;
@@ -148,12 +153,13 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     // The game-set panel reads the same URL for its team -> conference map, so one
     // read (one KV entry) serves both when both flags are on.
     const rankNeighbors = isFeatureEnabled('rank-neighbors', Astro.locals);
-    const neighborRows = rankNeighbors || gameSetOn
+    // The Schedule panel's ratings and ranks are the same read's net_adj_epa columns.
+    const neighborRows = rankNeighbors || gameSetOn || projScheduleOn
         ? await retrieveTeamSummaries({ season: Number(year), columns: TEAM_NEIGHBOR_METRICS, league })
         : [];
     const neighborLists = teamNeighborLists(rankNeighbors ? neighborRows : [], id, league, Number(year));
     const splits = await seasonSplits;
-    const gameSet = splits ? gameSetTable(splits, seasonTeams(neighborRows), id, gameSetOf(Astro.url.searchParams.get('games'), league), league) : null;
+    const gameSet = gameSetOn && splits ? gameSetTable(splits, seasonTeams(neighborRows), id, gameSetOf(Astro.url.searchParams.get('games'), league), league) : null;
     // A failed season read drops the panel, and a failed membership read (no
     // season has zero teams) drops its ranks; never let Workers Caching keep that
     // render (a header-less 200 is held ~2 h), as routes/player.ts does.
@@ -162,5 +168,13 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
         try { Astro.cache?.set(false); } catch { /* as above */ }
         try { Astro.response?.headers?.set('Cache-Control', 'no-store'); } catch { /* as above */ }
     }
-    return { league, year, id, team, teamSeason, teamSummaries, passers, rushers, receivers, opponentSplits, teamTendency, seasonTendencies, neighborLists, gameSet, ledger, passPlays, breakdowns, specialTeams, ratingWeeks };
+    // retrieveTeamSummaries falls back to the season before on a failed read: never project with last season's ratings
+    const projRatings = projScheduleOn ? ratingsByTeam(neighborRows.filter((r) => Number(r.season) === Number(year))) : null;
+    const projSchedule = projRatings ? projectedSchedule(teamSeason?.events ?? [], id, projRatings, splits ? scoringAverages(splits) : null, Date.now()) : null;
+    // a failed season read drops the ratings (no panel) or the projected scores: keep that render out of the cache too
+    if (projRatings && (!splits || projRatings.size === 0)) {
+        try { Astro.cache?.set(false); } catch { /* absent under the Container API */ }
+        try { Astro.response?.headers?.set('Cache-Control', 'no-store'); } catch { /* as above */ }
+    }
+    return { league, year, id, team, teamSeason, teamSummaries, passers, rushers, receivers, opponentSplits, teamTendency, seasonTendencies, neighborLists, gameSet, ledger, passPlays, breakdowns, specialTeams, ratingWeeks, projSchedule };
 }
