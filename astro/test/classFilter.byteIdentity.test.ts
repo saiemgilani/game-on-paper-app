@@ -83,7 +83,8 @@ describe("flag off: the boards are byte for byte main's, ?class=fr included", ()
     });
     for (const metric of ['EPAplay', 'dropbacks']) {
         test(`CFB 2026 passing ?sort=${metric}, anonymous viewer`, async () => {
-            await expect(normalize(await cfb(metric, `?sort=${metric}&class=fr`, {}))).toMatchFileSnapshot(`./__class_filter_byte_identity__/cfb-2026-passing-${metric}.html`);
+            // 'metric-help-above' is public, so the public render turns it off by override (it moves every header's "?")
+            await expect(normalize(await cfb(metric, `?sort=${metric}&class=fr`, { flagOverrides: { 'metric-help-above': false } }))).toMatchFileSnapshot(`./__class_filter_byte_identity__/cfb-2026-passing-${metric}.html`);
         });
         test(`CFB 2026 passing ?sort=${metric}, preview viewer with the flag overridden off`, async () => {
             await expect(normalize(await cfb(metric, `?sort=${metric}&class=fr`, { preview: true, flagOverrides: { 'leaderboard-class-filter': false } }))).toMatchFileSnapshot(`./__class_filter_byte_identity__/preview-cfb-2026-passing-${metric}.html`);

@@ -38,11 +38,15 @@ const normalize = (html: string) => html
     .replaceAll(ROOT, '<root>')
     .replaceAll(encodeURI(ROOT), '<root>');
 
+// 'cfb-drive-efficiency', 'cfb-defense-vs-position' and 'metric-help-above' are public, so the college renders turn them off by
+// override (the drive board keeps its own flag on): the category select and every header's "?" are as they were before them.
+// The drive board's three help popovers now link to their /glossary entries (the glossary reads FLAGS), refreshed for that alone.
+const PUBLIC_OFF = { 'cfb-drive-efficiency': false, 'cfb-defense-vs-position': false, 'metric-help-above': false };
 const BOARDS: [string, string, string, any][] = [
-    ['cfb', 'differential', 'net_adj_epa', { league: 'cfb' }],
-    ['cfb', 'offensive', 'adj_off_epa', { league: 'cfb' }],
-    ['cfb', 'defensive', 'adj_def_epa', { league: 'cfb' }],
-    ['cfb', 'drive-efficiency', 'fei_net', { league: 'cfb', flagOverrides: { 'cfb-drive-efficiency': true } }],
+    ['cfb', 'differential', 'net_adj_epa', { league: 'cfb', flagOverrides: PUBLIC_OFF }],
+    ['cfb', 'offensive', 'adj_off_epa', { league: 'cfb', flagOverrides: PUBLIC_OFF }],
+    ['cfb', 'defensive', 'adj_def_epa', { league: 'cfb', flagOverrides: PUBLIC_OFF }],
+    ['cfb', 'drive-efficiency', 'fei_net', { league: 'cfb', flagOverrides: { ...PUBLIC_OFF, 'cfb-drive-efficiency': true } }],
     ['nfl', 'differential', 'net_adj_epa', { league: 'nfl' }],
     ['nfl', 'luck', 'luck_fumble_rec_pct_off', { league: 'nfl' }],
 ];
@@ -60,6 +64,8 @@ describe('flag off: the pages it touches are unchanged', () => {
         }, 30_000);
     }
 
+    // the prerendered glossary reads FLAGS (no per-request override): with 'cfb-drive-efficiency' and 'cfb-defense-vs-position'
+    // public it carries their four entries, so this snapshot was refreshed for those alone
     test('/glossary', async () => {
         const { default: Page } = await import('../src/pages/glossary.astro');
         const html = await container.renderToString(Page, { request: new Request('https://gameonpaper.com/glossary/'), locals: { league: 'cfb' } as any });

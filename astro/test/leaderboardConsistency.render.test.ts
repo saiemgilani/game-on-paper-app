@@ -55,9 +55,10 @@ describe('flag off: the boards are byte for byte main\'s', () => {
     // the snapshots were written by main's code (2ab8b4622), before this change
     const cases: [string, string][] = [['passing', 'TEPA'], ['rushing', 'TEPA'], ['receiving', 'TEPA'], ['rushing', 'EPAplay_p10'], ['rushing', 'boom_rate']];
     for (const [category, metric] of cases) {
-        // the flag is public ('on'), so the anonymous viewer turns it off by override
+        // the flag is public ('on'), so the anonymous viewer turns it off by override; 'metric-help-above' is public too, and
+        // moves every header's "?", so the public render turns it off by override as well
         test(`anonymous, flag overridden off: ${category} ?sort=${metric}`, async () => {
-            const html = await render(category, metric, { flagOverrides: { 'leaderboard-consistency': false, 'weekly-leaders': false } });
+            const html = await render(category, metric, { flagOverrides: { 'leaderboard-consistency': false, 'weekly-leaders': false, 'metric-help-above': false } });
             await expect(normalize(html)).toMatchFileSnapshot(`./__consistency_byte_identity__/${category}-${metric}.html`);
         });
         test(`preview viewer, flag overridden off: ${category} ?sort=${metric}`, async () => {
