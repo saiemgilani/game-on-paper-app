@@ -382,7 +382,7 @@ export const playerWeekCopy = (category: string, w: number): Omit<LeaderboardCop
     return {
         h1: (s) => `${s} ${c} Leaders, Week ${w}`,
         title: (s, l) => `${s} ${sportTitle(l)} ${c} Leaders, Week ${w} | Game on Paper`,
-        description: (s, l) => `The best ${poolNoun(l)} ${category} games of week ${w} of the ${s} season, each with its stat line, sortable by total EPA, EPA per play and success rate.`,
+        description: (s, l) => `The best ${poolNoun(l)} ${category} games of week ${w} of the ${s} season, each with its stat line, total EPA, EPA per play and success rate.`,
     };
 };
 
