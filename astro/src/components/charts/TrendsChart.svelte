@@ -249,7 +249,7 @@ function generateTeamChartConfig(title: string, color: string | null, teams: SDV
                     let sizeWidth = chart.ctx.canvas.clientWidth;
                     let sizeHeight = chart.ctx.canvas.clientHeight;
 
-                    /* credit */
+                    /* the trend-line note (adjusted metrics) */
                     if (metric.includes("_adj_") || metric.startsWith("adj_")) {
                         chart.ctx.save()
                         chart.ctx.textAlign = "right"
