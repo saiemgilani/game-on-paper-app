@@ -1,10 +1,12 @@
-import { describe, expect, test, vi } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { memEnv, memKV, PRO_BUCKET } from './helpers/memKV';
 
 // #335: an id purges its basketball pages too, not just /game and /nfl/game.
 const ESPN_API_CACHE = memKV();
-vi.mock('cloudflare:workers', () => ({ env: new Proxy(memEnv, { get: (t, k) => (k === 'ESPN_API_CACHE' ? ESPN_API_CACHE : t[k as string]) }) }));
-import { POST, TAG_PRESETS } from '../src/pages/admin/api/purge-game';
+// Workers Caching's purge: unset (dev and the tests above, which observe cache.invalidate) unless a test sets it
+const workersCache = vi.hoisted(() => ({ purge: undefined as undefined | ((o: { tags: string[] }) => Promise<unknown>) }));
+vi.mock('cloudflare:workers', () => ({ env: new Proxy(memEnv, { get: (t, k) => (k === 'ESPN_API_CACHE' ? ESPN_API_CACHE : t[k as string]) }), cache: workersCache }));
+import { GET, POST, TAG_PRESETS } from '../src/pages/admin/api/purge-game';
 import { PAGE_CACHE_TAG } from '../src/utils/pageCacheTag';
 import { settledKey } from '../src/resources/python';
 import type { League } from '../src/utils/league';
@@ -100,6 +102,66 @@ describe('purge-game ?tags=league-flip', () => {
             expect(res.status, name).toBe(400);
             expect(invalidated).toEqual([]);
         }
+    });
+});
+
+describe('purge-game refuses a request another site started', () => {
+    // the admin cookie is SameSite=Lax: a link elsewhere would carry it on a top-level GET
+    const call = async (method: 'GET' | 'POST', fetchSite?: string) => {
+        const invalidated: unknown[] = [];
+        const headers = fetchSite ? { 'sec-fetch-site': fetchSite } : undefined;
+        const url = 'https://gameonpaper.com/admin/api/purge-game?tags=league-flip';
+        const res: Response = await ((method === 'GET' ? GET : POST) as any)({
+            url: new URL(url), request: new Request(url, { method, headers }),
+            locals: { adminAuthed: true, adminActor: 'saiem' },
+            cache: { invalidate: async (o: any) => { invalidated.push(o); }, set: () => {} },
+        });
+        return { res, invalidated };
+    };
+
+    test.each(['GET', 'POST'] as const)('%s with Sec-Fetch-Site: cross-site is a 403 that purges nothing', async (method) => {
+        const { res, invalidated } = await call(method, 'cross-site');
+        expect(res.status).toBe(403);
+        expect(invalidated).toEqual([]);
+    });
+
+    test.each([['the admin panel (same-origin)', 'same-origin'], ['the address bar (none)', 'none'], ['curl (no header)', undefined]])('%s still purges', async (_label, site) => {
+        const { res, invalidated } = await call('GET', site);
+        expect(res.status).toBe(200);
+        expect(invalidated).toHaveLength(1);
+    });
+});
+
+// Workers Caching's purge resolves { success: false, errors } rather than rejecting, and Astro's Cloudflare provider
+// drops that result: on Workers the endpoint calls the purge itself, so a failure is reported, not read as done.
+describe('purge-game on Workers: a failed purge is an error', () => {
+    const calls: Array<{ tags: string[] }> = [];
+    const answer = (r: unknown) => { calls.length = 0; workersCache.purge = async (o) => { calls.push(o); return r; }; };
+    afterEach(() => { workersCache.purge = undefined; });
+
+    test('a successful tag purge goes to Workers Caching, with the preset expanded', async () => {
+        answer({ success: true, errors: [] });
+        const { res, invalidated } = await purge('tags=league-flip');
+        expect(res.status).toBe(200);
+        expect((await res.json()).ok).toBe(true);
+        expect(calls).toEqual([{ tags: [...TAG_PRESETS['league-flip']] }]);
+        expect(invalidated).toEqual([]);
+    });
+
+    test('a purge that resolves success: false marks every tag an error and ok false', async () => {
+        answer({ success: false, errors: [{ code: 1101, message: 'rate limited' }] });
+        const body = await (await purge('tags=league-flip')).res.json();
+        expect(body.ok).toBe(false);
+        for (const t of TAG_PRESETS['league-flip']) expect(body.results[`tag:${t}`]).toMatch(/^error: purge failed: .*rate limited/);
+    });
+
+    test("an id's paths purge as the provider's astro-path tags, and a failure marks the id", async () => {
+        answer({ success: true });
+        await purge(`ids=${ID}`);
+        expect(calls).toContainEqual({ tags: [`astro-path:/game/${ID}`] });
+        expect(calls).toContainEqual({ tags: [`astro-path:/wbb/game/${ID}/card.png`] });
+        answer({ success: false, errors: [] });
+        expect((await (await purge(`ids=${ID}`)).res.json()).results[ID]).toMatch(/^error: purge failed/);
     });
 });
 

@@ -1,4 +1,6 @@
 import type { APIRoute } from 'astro';
+import { collectInvalidationTags } from 'astro/cache/provider-utils';
+import * as workers from 'cloudflare:workers';
 import { env } from 'cloudflare:workers';
 import { auditAdmin } from '../../../utils/telemetry';
 import { settledKey } from '../../../resources/python';
@@ -62,10 +64,41 @@ export const TAG_PRESETS: Record<string, readonly string[]> = {
         ...BASKETBALL_LEAGUES, 'sitemap'],
 };
 
+/** Workers Caching's purge, when this runs on Workers (dev and tests have none). */
+function workersPurge(): ((o: { tags: string[] }) => Promise<{ success?: boolean; errors?: unknown[] } | undefined>) | undefined {
+    try {
+        const c = (workers as any).cache;
+        return typeof c?.purge === 'function' ? (o) => c.purge(o) : undefined;
+    } catch {
+        return undefined; // a module mock without a `cache` export
+    }
+}
+
+/**
+ * cache.invalidate, but a failed purge is an error. Workers Caching's purge resolves `{ success: false, errors }`
+ * instead of rejecting (worker.ts checks it for the cron), and Astro's Cloudflare provider awaits it and drops the
+ * result, so through cache.invalidate a failed purge reads as done. Same tags as the provider: the given tags, and
+ * `astro-path:<path>` for a path. Outside Workers it is cache.invalidate.
+ */
+async function invalidate(context: Parameters<APIRoute>[0], options: { tags?: string[]; path?: string }): Promise<void> {
+    const purge = workersPurge();
+    if (!purge) return context.cache.invalidate(options);
+    const tags = collectInvalidationTags(options);
+    if (tags.length === 0) return;
+    const res = await purge({ tags });
+    if (res && res.success === false) throw new Error(`purge failed: ${JSON.stringify(res.errors ?? [])}`);
+}
+
 export const GET: APIRoute = async (context) => purge(context);
 export const POST: APIRoute = async (context) => purge(context);
 
 async function purge(context: Parameters<APIRoute>[0]): Promise<Response> {
+    // A request another site started (a link or an image pointing here) never purges: the admin cookie is
+    // SameSite=Lax, so a top-level GET from anywhere carries it, and one click would drop every cached page.
+    // Browsers send Sec-Fetch-Site; the purge workflow's curl sends none and authenticates with basic auth.
+    if (context.request.headers.get('sec-fetch-site') === 'cross-site') {
+        return Response.json({ ok: false, error: 'cross-site request refused' }, { status: 403, headers: { 'Cache-Control': 'no-store' } });
+    }
     const q = context.url.searchParams;
     let ids = (q.get('ids') ?? '').split(',');
     let tags = (q.get('tags') ?? '').split(',');
@@ -87,7 +120,7 @@ async function purge(context: Parameters<APIRoute>[0]): Promise<Response> {
     const results: Record<string, string> = {};
     if (tags.length) {
         try {
-            await context.cache.invalidate({ tags });
+            await invalidate(context, { tags });
             for (const t of tags) results[`tag:${t}`] = 'purged';
         } catch (e: any) {
             for (const t of tags) results[`tag:${t}`] = `error: ${e?.message ?? e}`;
@@ -100,10 +133,10 @@ async function purge(context: Parameters<APIRoute>[0]): Promise<Response> {
         const steps = GAME_LEAGUES.flatMap((lg) => {
             const page = leaguePath(lg, `/game/${id}`);
             return [
-                () => context.cache.invalidate({ path: page }),
+                () => invalidate(context, { path: page }),
                 // and its share card, which caches for up to a year once final: a re-purge
                 // after a source pin changes (utils/sourceOverride.ts) has to reach it too
-                () => context.cache.invalidate({ path: `${page}/card.png` }),
+                () => invalidate(context, { path: `${page}/card.png` }),
                 // A forced refresh also resets the regression guard's high-water mark
                 // (resources/espn.ts, gamestate:<league:>id): a stale or inflated mark makes
                 // every honest payload "regress", which renders the page uncached on every request.
