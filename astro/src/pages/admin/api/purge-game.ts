@@ -3,6 +3,7 @@ import { env } from 'cloudflare:workers';
 import { auditAdmin } from '../../../utils/telemetry';
 import { settledKey } from '../../../resources/python';
 import { BASKETBALL_LEAGUES, PREFIXED_LEAGUES, leaguePath, type League } from '../../../utils/league';
+import { PAGE_CACHE_TAG } from '../../../utils/pageCacheTag';
 
 /** every league with game pages: an id is purged under each, since the caller need not say which */
 const GAME_LEAGUES: readonly League[] = ['cfb', ...PREFIXED_LEAGUES];
@@ -15,6 +16,8 @@ export const prerender = false;
 // basic auth.
 //   ?tags=game-completed          every final game page (after a parser fix)
 //   ?ids=401856766,401864570      specific games (also resets their regression mark)
+//   ?tags=league-flip             every cached page's Header, after a league flag or a Header flag goes
+//                                 public (TAG_PRESETS below)
 // Both may be combined. The API-layer response cache is keyed on PROCESSOR_VERSION,
 // so a deploy that changes python/ or sportsdataverse-py main already invalidates it;
 // this only has to clear the rendered pages, and an id's settled-final copy in R2.
@@ -38,7 +41,26 @@ const KNOWN_TAGS = new Set(['game-completed', 'game-in-progress', 'game-schedule
     // every basketball page of one league (routes/basketball/cache.ts, game.ts, scoreboard.ts tag each with its slug)
     ...BASKETBALL_LEAGUES,
     // /sitemap-index.xml and the player sitemaps, after a flag promotion changes what they list
-    'sitemap']);
+    'sitemap',
+    // /about (pages/about.astro, 1 day + 1 day stale)
+    'about',
+    // every cached HTML page (middleware.ts withPageCacheTag), so one purge reaches every cached Header
+    PAGE_CACHE_TAG]);
+
+/**
+ * Named sets of tags, expanded before the tags are checked. `league-flip`: after a league's flag (or any flag that
+ * changes the Header) goes public, every cached page still shows the Header it was rendered with, and a final game
+ * page keeps it for a year. PAGE_CACHE_TAG reaches every page cached from the deploy that added it on; the page tags
+ * after it reach the copies cached before that, which carry no PAGE_CACHE_TAG; 'sitemap' lists the league's pages
+ * once its flag is on. Not 'share-card': a card is an image, with no Header.
+ */
+export const TAG_PRESETS: Record<string, readonly string[]> = {
+    'league-flip': [PAGE_CACHE_TAG,
+        'game-completed', 'game-in-progress', 'game-scheduled-today', 'game-scheduled-future', 'scoreboard', 'matchup',
+        'week-complete', 'week-in-progress', 'week-scheduled-current-week', 'week-scheduled-current-season', 'chart',
+        'player', 'season', 'team', 'teams-index', 'charts', 'leaderboards', 'playoff', 'about',
+        ...BASKETBALL_LEAGUES, 'sitemap'],
+};
 
 export const GET: APIRoute = async (context) => purge(context);
 export const POST: APIRoute = async (context) => purge(context);
@@ -55,9 +77,10 @@ async function purge(context: Parameters<APIRoute>[0]): Promise<Response> {
         } catch { /* no body */ }
     }
     ids = [...new Set(ids.map((s) => s.trim()).filter((s) => /^\d{6,12}$/.test(s)))];
+    tags = tags.flatMap((s) => TAG_PRESETS[s.trim()] ?? [s]);
     const badTags = tags.map((s) => s.trim()).filter((s) => s && !KNOWN_TAGS.has(s));
     tags = [...new Set(tags.map((s) => s.trim()).filter((s) => KNOWN_TAGS.has(s)))];
-    if (badTags.length) return Response.json({ ok: false, error: `unknown tags: ${badTags.join(',')}`, known: [...KNOWN_TAGS] }, { status: 400 });
+    if (badTags.length) return Response.json({ ok: false, error: `unknown tags: ${badTags.join(',')}`, known: [...KNOWN_TAGS], presets: Object.keys(TAG_PRESETS) }, { status: 400 });
     if (ids.length === 0 && tags.length === 0) return Response.json({ ok: false, error: 'give ?ids= and/or ?tags=' }, { status: 400 });
 
     const results: Record<string, string> = {};

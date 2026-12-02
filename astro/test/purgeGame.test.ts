@@ -4,7 +4,8 @@ import { memEnv, memKV, PRO_BUCKET } from './helpers/memKV';
 // #335: an id purges its basketball pages too, not just /game and /nfl/game.
 const ESPN_API_CACHE = memKV();
 vi.mock('cloudflare:workers', () => ({ env: new Proxy(memEnv, { get: (t, k) => (k === 'ESPN_API_CACHE' ? ESPN_API_CACHE : t[k as string]) }) }));
-import { POST } from '../src/pages/admin/api/purge-game';
+import { POST, TAG_PRESETS } from '../src/pages/admin/api/purge-game';
+import { PAGE_CACHE_TAG } from '../src/utils/pageCacheTag';
 import { settledKey } from '../src/resources/python';
 import type { League } from '../src/utils/league';
 
@@ -57,6 +58,41 @@ test('the basketball league tags are purgeable (every basketball page carries it
     const { res, invalidated } = await purge('tags=nba,wnba,mbb,wbb');
     expect(res.status).toBe(200);
     expect(invalidated).toEqual([{ tags: ['nba', 'wnba', 'mbb', 'wbb'] }]);
+});
+
+describe('purge-game ?tags=league-flip', () => {
+    test('purges every cached page (the html tag), the pages cached before that tag existed, and the sitemaps', async () => {
+        const { res, invalidated } = await purge('tags=league-flip');
+        expect(res.status).toBe(200);
+        expect(invalidated).toEqual([{ tags: [...TAG_PRESETS['league-flip']] }]);
+        const tags = TAG_PRESETS['league-flip'];
+        expect(tags[0]).toBe(PAGE_CACHE_TAG);
+        // the year-long final game pages, and every basketball league's pages, are the copies that outlive a flip longest
+        for (const t of ['game-completed', 'week-complete', 'season', 'team', 'nba', 'wnba', 'mbb', 'wbb', 'sitemap']) expect(tags).toContain(t);
+        // a share card is an image, with no Header: purging it would only re-draw every card
+        expect(tags).not.toContain('share-card');
+        const body = await res.json();
+        expect(Object.keys(body.results)).toEqual(tags.map((t) => `tag:${t}`));
+    });
+
+    test('every tag in a preset is one the endpoint accepts on its own', async () => {
+        for (const [name, tags] of Object.entries(TAG_PRESETS)) {
+            const { res } = await purge(`tags=${tags.join(',')}`);
+            expect(res.status, name).toBe(200);
+        }
+    });
+
+    test('a preset combines with other tags, without repeats', async () => {
+        const { invalidated } = await purge('tags=share-card,league-flip,html');
+        expect(invalidated).toEqual([{ tags: ['share-card', ...TAG_PRESETS['league-flip']] }]);
+    });
+
+    test('an unknown tag still fails the whole request, and the answer names the presets', async () => {
+        const { res, invalidated } = await purge('tags=league-flip,leauge-flip');
+        expect(res.status).toBe(400);
+        expect(invalidated).toEqual([]);
+        expect((await res.json()).presets).toEqual(['league-flip']);
+    });
 });
 
 test('/playoff is purgeable after a Best x Most Deserving data refresh (pages/playoff.astro tags it)', async () => {
