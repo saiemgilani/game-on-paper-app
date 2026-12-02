@@ -72,13 +72,12 @@ export function projectedScore(margin: number, us: ScoringAvg | undefined, them:
 }
 
 /**
- * The panel's rows, or null when the team has no rating this season (not FBS, or no summaries yet) or the schedule is
- * half there (no home or no away game: one of its two reads failed). `now` is epoch ms.
+ * The panel's rows, or null when the team has no rating this season (not FBS, or no summaries yet). `now` is epoch ms.
+ * (A failed schedule read never gets here: retrieveTeamGames throws and the page is not found.)
  */
 export function projectedSchedule(events: readonly SDVGame[], teamId: string, ratings: ReadonlyMap<string, ProjRating>, scoring: ReadonlyMap<string, ScoringAvg> | null, now: number): ProjectedSchedule | null {
     const us = ratings.get(teamId);
     if (!us) return null;
-    if (!events.some((g) => String(g.home_id) === teamId) || !events.some((g) => String(g.away_id) === teamId)) return null;
     const out: ProjectedSchedule = { finals: [], remaining: [], wins: 0, losses: 0, ties: 0, expectedWins: 0, projected: 0, unprojected: 0, notPlayed: 0 };
     for (const g of [...events].sort((a, b) => Date.parse(a.start_date) - Date.parse(b.start_date))) {
         const home = String(g.home_id) === teamId;
@@ -117,5 +116,7 @@ export function scheduleSummary(team: string, s: ProjectedSchedule): string {
     const left = `${team} is ${recordOf(s)} with ${games(s.remaining.length)} to play.`;
     const unrated = s.unprojected ? ` ${games(s.unprojected)} against an unrated opponent ${s.unprojected === 1 ? 'has' : 'have'} no projection and ${s.unprojected === 1 ? 'is' : 'are'} not counted.` : '';
     if (!s.projected) return `${left}${unrated}`;
-    return `${left} Expected wins in ${s.unprojected ? 'the projected ones' : 'them'}: ${s.expectedWins.toFixed(2)}, the sum of the win probabilities, for a projected ${(s.wins + s.expectedWins).toFixed(1)} wins.${unrated}`;
+    // with an unrated game left, the total is said to leave it out: it is not a season projection then
+    const total = `${(s.wins + s.expectedWins).toFixed(1)} wins${s.unprojected ? ` before the unrated ${s.unprojected === 1 ? 'game' : 'games'}` : ''}`;
+    return `${left} Expected wins in ${s.unprojected ? 'the projected ones' : 'them'}: ${s.expectedWins.toFixed(2)}, the sum of the win probabilities, for a projected ${total}.${unrated}`;
 }

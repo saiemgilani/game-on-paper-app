@@ -13,11 +13,9 @@ const game = (o: Record<string, unknown>) => ({
     home_conference: 'SEC', home_division: 'fbs', away_conference: 'SEC', away_division: 'fbs', home_post_win_prob: '', away_post_win_prob: '', ...o,
 });
 const EVENTS = [
-    game({ game_id: 401, week: 1, start_date: '2026-09-05T19:00:00.000Z', completed: true, neutral_site: false, home_id: 61, home_team: 'Georgia', home_points: 35, away_id: 2, away_team: 'Auburn', away_points: 17 }),
+    game({ game_id: 401, week: 1, start_date: '2026-09-05T19:00:00.000Z', completed: true, neutral_site: false, home_id: 2, home_team: 'Auburn', home_points: 17, away_id: 61, away_team: 'Georgia', away_points: 35 }),
     game({ game_id: 402, week: 14, start_date: '2099-12-05T21:00:00.000Z', completed: false, neutral_site: true, home_id: 61, home_team: 'Georgia', home_points: null, away_id: 251, away_team: 'Texas', away_points: null }),
 ];
-// the snapshot cases render EVENTS (as main did); the flag-on case swaps in a schedule with an away game too
-let events: unknown[] = EVENTS;
 const row = (team_id: number, net: number, rank: number) => ({ pos_team: '', team_id, season: 2026, conference: 'SEC', division: 'fbs', fbs_class: 'fbs', net_adj_epa: net, net_adj_epa_rank: rank });
 vi.mock('../src/utils/telemetry', async (orig) => ({
     ...(await orig<typeof import('../src/utils/telemetry')>()),
@@ -29,7 +27,7 @@ vi.mock('../src/resources/sdv', async (orig) => ({
         if (req.team_id) return [row(61, 0.2, 3)];
         return [row(61, 0.2, 3), row(2, 0.05, 40), row(251, 0.15, 8)];
     },
-    retrieveTeamSeasonInformation: async () => ({ team: null, events, record: '1-0', confRecord: '1-0' }),
+    retrieveTeamSeasonInformation: async () => ({ team: null, events: EVENTS, record: '1-0', confRecord: '1-0' }),
     retrievePlayerSummaries: async () => [],
     retrieveTeamOpponentSplits: async () => null,
     retrieveSeasonOpponentSplits: async (...a: unknown[]) => {
@@ -82,11 +80,10 @@ describe('flag off: the team-season page is byte for byte main\'s', () => {
             await expect(normalize(html)).toMatchFileSnapshot(`./__projected_schedule_byte_identity__/${name}.html`);
         });
     }
-    // and on: the panel draws from the same mocks, finals first, rows linking to the game pages
+    // and on: the panel draws from the SAME mocks the snapshots render (so a flag that leaked on would change them), finals
+    // first, rows linking to the game pages
     test('cfb-preview-flag-on', async () => {
         splitReads.length = 0;
-        // a whole schedule has a home and an away game (half of one is a failed read: no panel)
-        events = [{ ...EVENTS[0], home_id: 2, home_team: 'Auburn', home_points: 17, away_id: 61, away_team: 'Georgia', away_points: 35 }, EVENTS[1]];
         const { default: Page } = await import('../src/pages/year/[year]/team/[id].astro');
         const html = await page.renderToString(Page, { params: { year: '2026', id: '61' }, request: new Request('https://gameonpaper.com/year/2026/team/61'), locals: { preview: true } as unknown as App.Locals });
         expect(splitReads).toHaveLength(1);
@@ -98,6 +95,5 @@ describe('flag off: the team-season page is byte for byte main\'s', () => {
         // Texas's rating and rank; no projected score, since the splits have no Texas row
         expect(panel).toMatch(/\+0\.15 <span[^>]*>#8<\/span>/);
         expect(panel).toMatch(/>\+2\.0<\/td><td[^>]*>55%<\/td><td[^>]*>—<\/td>/);
-        events = EVENTS;
     });
 });

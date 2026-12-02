@@ -2174,4 +2174,5 @@ rows for those teams and every opponent they play; 495 and 435 rows).
 (the splits filtered to the teams involved). No hand edits.
 
 **Used by:** `test/projectedSchedule.test.ts` ('cfb-projected-schedule'). Its Σp values were computed in Python from
-this file (math.erf normal CDF), apart from the code under test.
+this file (math.erf normal CDF), apart from the code under test: `python test/fixtures/projected-schedule-golden.py
+test/fixtures/projected-schedule-cfb.json` prints them.

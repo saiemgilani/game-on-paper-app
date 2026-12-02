@@ -24,7 +24,7 @@ const pct = (p: number) => (p > 0.995 ? '>99%' : p < 0.005 ? '<1%' : `${roundNum
 ---
 
 <GenericPanel id="projected-schedule" title="Schedule" show={true}>
-    <p slot="panel-subtitle" class="text-muted text-small m-0">Finals, then every game still to play with our projection, the pregame page's: the margin is {roundNumber(c.net_points_scale, 2, 1)} points per point of difference in the two teams' season-to-date Net Adj EPA/Play, plus {roundNumber(c.hfa_points, 2, 1)} to the home team off a neutral site, and the win % treats that margin as the middle of a normal spread of outcomes with a standard deviation of {roundNumber(c.margin_sd, 2, 1)} points. The projected score splits the two teams' average total to date (each side's points per game averaged with the other side's points allowed per game) around the margin. Expected wins is the sum of the win probabilities, not a count of the games the team is favored in. Net Adj EPA/Play: {METHOD_NOTES.adjusted}</p>
+    <p slot="panel-subtitle" class="text-muted text-small m-0">Finals, then every game still to play with our projection, by the pregame page's formula on this season's ratings: the margin is {roundNumber(c.net_points_scale, 2, 1)} points per point of difference in the two teams' season-to-date Net Adj EPA/Play, plus {roundNumber(c.hfa_points, 2, 1)} to the home team off a neutral site, and the win % treats that margin as the middle of a normal spread of outcomes with a standard deviation of {roundNumber(c.margin_sd, 2, 1)} points. The projected score splits the two teams' average total to date (each side's points per game averaged with the other side's points allowed per game) around the margin. Expected wins is the sum of the win probabilities, not a count of the games the team is favored in. Net Adj EPA/Play: {METHOD_NOTES.adjusted}</p>
     <div slot="panel-body">
         <p class="mb-2" id="projected-schedule-summary">{scheduleSummary(team, s)}</p>
         {s.finals.length > 0 && (
@@ -60,7 +60,7 @@ const pct = (p: number) => (p > 0.995 ? '>99%' : p < 0.005 ? '<1%' : `${roundNum
                             <tr>
                                 <td class="numeral">{wk(r)}</td>
                                 <td><a href={gameHref(r.gameId)}>{site(r.site)} {r.opponent}</a>{r.site === 'neutral' && <span class="text-muted"> (N)</span>}</td>
-                                <td class="text-end numeral">{r.opp ? <Fragment>{generateMarginalString(r.opp.net, 2, 2)}{' '}<span class="text-small" style="opacity: 50%">#{formatRank(r.opp.rank)}</span></Fragment> : '—'}</td>
+                                <td class="text-end numeral">{r.opp ? <Fragment>{generateMarginalString(r.opp.net, 2, 2)}{r.opp.rank != null && <Fragment>{' '}<span class="text-small" style="opacity: 50%">#{formatRank(r.opp.rank)}</span></Fragment>}</Fragment> : '—'}</td>
                                 <td class="text-end numeral">{r.margin == null ? '—' : generateMarginalString(r.margin, 2, 1)}</td>
                                 <td class="text-end numeral">{r.p == null ? '—' : pct(r.p)}</td>
                                 <td class="text-end numeral">{r.score ? `${roundNumber(r.score.team, 1, 1)}-${roundNumber(r.score.opp, 1, 1)}` : '—'}</td>

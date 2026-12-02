@@ -75,9 +75,21 @@ describe('the rows', () => {
         const live = s26.events['61'].map((g) => (g.completed ? g : { ...g, start_date: new Date(Date.parse('2026-12-01T12:00:00Z') - STALE_AFTER_MS + 60_000).toISOString() }));
         expect(projectedSchedule(live, '61', ratings, null, Date.parse('2026-12-01T12:00:00Z'))!.remaining).toHaveLength(1);
     });
-    test('no panel for an unrated team or half a schedule', () => {
+    test('no panel for an unrated team', () => {
         expect(projectedSchedule(s26.events['61'], '61', new Map(), null, 0)).toBeNull();
-        expect(projectedSchedule(s26.events['61'].filter((g) => String(g.home_id) === '61'), '61', ratings, null, 0)).toBeNull();
+    });
+    test('home edge, by hand: home 0.20 vs away 0.10 off a neutral site', () => {
+        // 40.3653 x 0.10 + 2.7625 = 6.79903 for the home team, -6.79903 for the away team; Phi(6.79903 / 17.1504) = 0.65411
+        const g = { game_id: 1, week: 9, season_type: 'regular', start_date: '2026-12-05T20:00:00.000Z', completed: false, neutral_site: false, home_id: 10, home_team: 'Home U', away_id: 20, away_team: 'Away U' } as unknown as SDVGame;
+        const r = new Map([['10', { net: 0.2, rank: 5 }], ['20', { net: 0.1, rank: 30 }]]);
+        const now = Date.parse('2026-12-01T00:00:00Z');
+        const home = projectedSchedule([g], '10', r, null, now)!.remaining[0];
+        const away = projectedSchedule([g], '20', r, null, now)!.remaining[0];
+        expect([home.site, away.site]).toEqual(['vs', 'at']);
+        expect(home.margin).toBeCloseTo(6.79903, 5);
+        expect(away.margin).toBeCloseTo(-6.79903, 5);
+        expect(home.p).toBeCloseTo(0.65411, 4);
+        expect(away.p).toBeCloseTo(1 - 0.65411, 4);
     });
     test('projected score splits the average total around the margin', () => {
         // total = (30 + 20) / 2 + (24 + 18) / 2 = 46; margin 6 -> 26-20
@@ -99,5 +111,8 @@ describe('scheduleSummary', () => {
         expect(scheduleSummary('Georgia', { ...done })).toBe(`Georgia finished ${recordOf(done)}.`);
         const fcs = s26.events['61'].map((g) => (g.completed ? g : { ...g, away_id: 999999 }));
         expect(scheduleSummary('Georgia', projectedSchedule(fcs, '61', ratings, null, Date.parse('2026-12-01T12:00:00Z'))!)).toBe('Georgia is 11-1 with 1 game to play. 1 game against an unrated opponent has no projection and is not counted.');
+        // with both kinds left, the total says it leaves the unrated game out
+        const both = projectedSchedule([...s26.events['61'], { ...s26.events['61'].find((g) => !g.completed)!, game_id: 1, away_id: 999999 }], '61', ratings, null, Date.parse('2026-12-01T12:00:00Z'))!;
+        expect(scheduleSummary('Georgia', both)).toBe('Georgia is 11-1 with 2 games to play. Expected wins in the projected ones: 0.68, the sum of the win probabilities, for a projected 11.7 wins before the unrated game. 1 game against an unrated opponent has no projection and is not counted.');
     });
 });
