@@ -166,6 +166,8 @@ describe('pivot and partial seasons', () => {
             expect(await board(2026, 'qb_epa_per_play_allowed')).not.toContain('No defense has faced');
             // an empty or failed read is not "nobody qualifies yet": the note needs rows to speak about
             expect(await board(2032, 'qb_epa_per_play_allowed')).not.toContain('No defense has faced');
+            // nor is a ?sort= that is not a column (every row drops, but defenses do qualify)
+            expect(await board(2026, 'not_a_column')).not.toContain('No defense has faced');
         } finally { delete fx[2031]; }
     }, 60_000);
 });
