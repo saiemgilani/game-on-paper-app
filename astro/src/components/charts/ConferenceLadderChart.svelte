@@ -2,7 +2,7 @@
     import Chart from 'chart.js/auto';
     import { chartGridColor } from '../../resources/chart';
     import { TIERS, type Tier } from '../../utils/conferenceFilter';
-    import { LADDER_COLORS, LADDER_METRICS, LADDER_METRIC_KEYS, LADDER_POINT_STYLES, MIN_RANKED_TEAMS, PRESET_LABELS, PRESET_NOUNS, ladder, type ConferenceSeason, type LadderMetric } from '../../utils/conferenceLadder';
+    import { LADDER_COLORS, LADDER_METRICS, LADDER_METRIC_KEYS, LADDER_POINT_STYLES, MIN_RANKED_TEAMS, PRESET_LABELS, PRESET_NOUNS, ladder, ladderCell, type ConferenceSeason, type LadderMetric } from '../../utils/conferenceLadder';
     import { ordinal, roundNumber } from '../../utils/misc';
 
     const { stats }: { stats: ConferenceSeason[] } = $props();
@@ -77,6 +77,12 @@
                                 const p = lines[item.datasetIndex].points[item.dataIndex];
                                 return p ? `${lines[item.datasetIndex].conference}: ${ordinal(p.rank)} of ${p.of}, ${fmt(p.value)} (${p.teams} teams)` : '';
                             },
+                            // a conference under the size bar has no point to hover, so the season's tooltip names it
+                            afterBody: (items) => {
+                                const i = items[0]?.dataIndex;
+                                if (i === undefined) return [];
+                                return lines.filter((l) => l.notRanked[i] !== null).map((l) => `${l.conference}: not ranked (${l.notRanked[i]} FBS ${l.notRanked[i] === 1 ? 'team' : 'teams'}, fewer than ${MIN_RANKED_TEAMS})`);
+                            },
                         },
                     },
                 },
@@ -107,7 +113,7 @@
     <summary class="text-muted text-small">Every season</summary>
     <div class="table-responsive">
         <table class="table table-sm text-center mt-2">
-            <caption class="text-small">Rank among the season's {PRESET_NOUNS[tier]} conferences by {label}, of how many there were. Not ranked: fewer than {MIN_RANKED_TEAMS} FBS teams that season.</caption>
+            <caption class="text-small">Rank among the season's {PRESET_NOUNS[tier]} conferences by {label}, of how many there were. Not ranked: an average on fewer than {MIN_RANKED_TEAMS} FBS teams that season.</caption>
             <thead>
                 <tr>
                     <th scope="col">Season</th>
@@ -121,7 +127,7 @@
                 <tr>
                     <th scope="row" class="numeral">{season}</th>
                     {#each board.lines as l (l.conference)}
-                    <td class="numeral text-nowrap">{l.points[i] ? `${l.points[i]!.rank} of ${l.points[i]!.of}` : l.notRanked[i] !== null ? 'not ranked' : '-'}</td>
+                    <td class="numeral text-nowrap">{ladderCell(l, i)}</td>
                     {/each}
                 </tr>
                 {/each}

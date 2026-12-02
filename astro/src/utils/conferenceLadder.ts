@@ -80,18 +80,28 @@ export interface ConferenceSeason {
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
 /**
- * The fewest FBS teams a conference needs in a season to be ranked, on the ladder and on the hub alike (both rank
- * through ladder() below). A conference with fewer is shown as not ranked that season, and its peers are ranked among
- * themselves. Picked from the data (team_summaries 2004-2026, FBS rows): every conference-season has 7 to 18 FBS teams
- * except the Pac-12's 2 in 2024 and 2025, and the smallest real conferences had 7 (the Big East in 2004, the Western
- * Athletic in 2012). Seven is the largest bar that keeps every one of them, so it leaves out the two-team Pac-12 and
- * any later stub of up to six. It counts members, not rated teams; on 2004-2026 every conference-season with seven
- * members also has seven with a rating, so the two agree.
+ * The fewest FBS teams a conference's average must rest on for it to be ranked that season, on the ladder and on the
+ * hub alike (both rank through ladder() below). A conference under the bar keeps its average but is shown as not
+ * ranked, and its peers are ranked among themselves.
+ *
+ * Picked from the data (team_summaries 2004-2026, FBS rows): every conference-season has 7 to 18 FBS teams except the
+ * Pac-12's 2 in 2024 and 2025, and the smallest of the rest had 7 (the Big East in 2004, the Western Athletic in
+ * 2012). Any bar from 3 to 7 separates them; 7 is a choice, the largest that keeps every other conference-season of
+ * 2004-2026, so it also bars any later stub of up to six. The cost is no margin: a conference that falls to six after
+ * realignment goes unranked (the ladder test that pins "only the Pac-12 of 2024 and 2025 fall under it" fails on a
+ * capture that has one, so the bar gets a second look then).
+ *
+ * The count is per metric: the teams with a value, the sample the average is over (`counts`), not the members, so a
+ * nine-member conference with three rated teams early in a season is not ranked on three. On 2004-2026 the two agree
+ * at seven (every conference-season has at least seven rated teams but the Pac-12's two). A conference with no rated
+ * team has no average at all and is a plain gap, as before.
  */
 export const MIN_RANKED_TEAMS = 7;
-export const isRanked = (s: Pick<ConferenceSeason, 'teams'>): boolean => s.teams >= MIN_RANKED_TEAMS;
+export const isRanked = (s: Pick<ConferenceSeason, 'counts'>, metric: LadderMetric): boolean => s.counts[metric] >= MIN_RANKED_TEAMS;
+/** An average on too few teams to rank: shown as "not ranked" (a conference with no average is a plain gap). */
+export const isNotRanked = (s: Pick<ConferenceSeason, 'counts'>, metric: LadderMetric): boolean => s.counts[metric] > 0 && !isRanked(s, metric);
 /** The rule in a sentence, for each page's method caption. */
-export const MIN_RANKED_RULE = `A conference with fewer than ${MIN_RANKED_TEAMS} FBS teams in a season is not ranked that season.`;
+export const MIN_RANKED_RULE = `A conference whose average rests on fewer than ${MIN_RANKED_TEAMS} FBS teams in a season is not ranked that season.`;
 
 export function conferenceSeasons(rows: readonly LadderTeamRow[]): ConferenceSeason[] {
     const groups = new Map<string, { season: number; raw: string; rows: LadderTeamRow[] }>();
@@ -117,10 +127,17 @@ export function conferenceSeasons(rows: readonly LadderTeamRow[]): ConferenceSea
 /** `teams`: the teams the average is over (those with a value for the metric) */
 export interface LadderPoint { rank: number; of: number; value: number; teams: number }
 /**
- * `notRanked`: per season, the conference's FBS team count when it was in the preset but too small to rank
- * (isRanked), else null; its point that season is null.
+ * `notRanked`: per season, the count of teams the conference's average rests on when it was in the preset but too
+ * small to rank (isNotRanked), else null; its point that season is null.
  */
 export interface LadderLine { conference: string; slot: number; points: (LadderPoint | null)[]; notRanked: (number | null)[] }
+
+/** A line's cell in the ladder's "Every season" table: its rank of how many, "not ranked", or "-" for a gap. */
+export function ladderCell(line: Pick<LadderLine, 'points' | 'notRanked'>, i: number): string {
+    const p = line.points[i];
+    if (p) return `${p.rank} of ${p.of}`;
+    return line.notRanked[i] !== null ? 'not ranked' : '-';
+}
 
 function slotOf(conference: string, tier: Tier): number {
     const at = ORDER[tier].indexOf(conference);
@@ -130,8 +147,8 @@ function slotOf(conference: string, tier: Tier): number {
 
 /**
  * The preset's lines: per season, each of its conferences ranked 1 (best) to `of` among the preset's conferences
- * that season with a value and at least MIN_RANKED_TEAMS teams; a tie shares the better rank. A season a conference
- * is not in the preset is a gap; a season it is in the preset but too small is a gap marked in `notRanked`.
+ * that season whose average rests on at least MIN_RANKED_TEAMS teams; a tie shares the better rank. A season a
+ * conference is not in the preset is a gap; a season it is in the preset but too small is a gap marked in `notRanked`.
  */
 export function ladder(stats: readonly ConferenceSeason[], metric: LadderMetric, tier: Tier): { seasons: number[]; lines: LadderLine[] } {
     const seasons = [...new Set(stats.map((s) => s.season))].sort((a, b) => a - b);
@@ -143,8 +160,8 @@ export function ladder(stats: readonly ConferenceSeason[], metric: LadderMetric,
     };
     seasons.forEach((season, i) => {
         const inPreset = stats.filter((s) => s.season === season && s.tier === tier);
-        for (const s of inPreset) if (!isRanked(s)) line(s.conference).notRanked[i] = s.teams;
-        const peers = inPreset.filter((s) => isRanked(s) && finite(s.values[metric]));
+        for (const s of inPreset) if (isNotRanked(s, metric)) line(s.conference).notRanked[i] = s.counts[metric];
+        const peers = inPreset.filter((s) => isRanked(s, metric) && finite(s.values[metric]));
         for (const s of peers) {
             const v = s.values[metric]!;
             const rank = 1 + peers.filter((p) => (lower ? p.values[metric]! < v : p.values[metric]! > v)).length;

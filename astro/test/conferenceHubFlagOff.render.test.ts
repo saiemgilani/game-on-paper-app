@@ -4,7 +4,9 @@
  * THIS file run on the conference ladder's tree before the hub (PR #563's head 37c86444c), and this tree must reproduce
  * them exactly: both football headers, the sitemap (as its sha256 and length) and the conference ladder with its own
  * flag on (no row of hub links while the hub is off). Only the random astro-island uid and the checkout's path are
- * normalized. A later, intentional change to one of these refreshes them with `vitest -u`.
+ * normalized. A later, intentional change to one of these refreshes them with `vitest -u`. Refreshed since:
+ * conferences.html (the ladder page, its flag on) by #576, the minimum-size rule's caption sentences; the headers and
+ * the sitemap, what a public viewer sees, are still the originals.
  */
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
