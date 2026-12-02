@@ -495,3 +495,45 @@ export function playerDescription(p: PlayerPageSpec): string {
     }
     return `${p.name}'s ${p.season} ${sportNoun(p.league)} season${where}: EPA per play, success rate, percentile ranks, a full game log, and situational splits from Game on Paper.`;
 }
+
+// ---------------------------------------------------------------- indexing
+
+/**
+ * Keep a response out of search results: `X-Robots-Tag: noindex`, a header, so it needs no layout
+ * prop, reaches every page a route renders (the 404 it may become included) and is cached with it.
+ * Links on the page are still followed. A noindexed URL must not be listed in a sitemap.
+ */
+export function setNoindex(Astro: { response: { headers: Headers } }): void {
+    Astro.response.headers.set('X-Robots-Tag', 'noindex');
+}
+
+/**
+ * The first college football season whose game pages are indexed (owner's call, 2026-12-02): the
+ * 2004-2009 games are an archive, and every crawl of an uncached one costs a full model run (robots.txt's
+ * note). robots.txt cannot Disallow them -- /game/<id> carries no season -- so the game route sends
+ * noindex instead. NFL games are not covered.
+ */
+export const CFB_INDEXED_GAMES_FROM = 2010;
+
+/**
+ * A basketball player season page on fewer field-goal attempts than this is thin: a hex chart of a few
+ * shots and splits with nothing in them. It is noindex, and the player sitemap leaves it out, both from
+ * the same `shot_season_players` rows (seasonFga), so no sitemap URL is ever a noindex page.
+ */
+export const THIN_PLAYER_FGA = 10;
+
+/** Each player's season field-goal attempts from `shot_season_players` rows: a traded player's teams summed. */
+export function seasonFga(rows: { person_id: number | string | null; attempts: number | null }[]): Map<string, number> {
+    const out = new Map<string, number>();
+    for (const r of rows) {
+        if (r.person_id === null || r.person_id === undefined) continue;
+        const id = String(r.person_id);
+        out.set(id, (out.get(id) ?? 0) + (Number(r.attempts) || 0));
+    }
+    return out;
+}
+
+/** Whether a football game page (`/game/<id>`) of `season` is an unindexed archive page. */
+export function isArchiveGame(league: League, season: number | null | undefined): boolean {
+    return league === 'cfb' && typeof season === 'number' && season < CFB_INDEXED_GAMES_FROM;
+}

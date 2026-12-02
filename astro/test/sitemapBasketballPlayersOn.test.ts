@@ -52,8 +52,10 @@ describe('basketball player sitemaps with the league flags on', () => {
     test('a current-season file lists each player once at his bare canonical URL', async () => {
         const season = current('nba');
         seasonRows.mockResolvedValueOnce([
-            { person_id: 2544, season }, { person_id: 1629029, season }, { person_id: 1629029, season }, // traded: two rows
-            { person_id: null, season }, { person_id: 'x1', season },
+            { person_id: 2544, season, attempts: 400 }, { person_id: 1629029, season, attempts: 6 }, { person_id: 1629029, season, attempts: 5 }, // traded: two rows, 11 FGA
+            { person_id: null, season, attempts: 50 }, { person_id: 'x1', season, attempts: 50 },
+            // a thin season (fewer than THIN_PLAYER_FGA attempts) is a noindex page, so never listed
+            { person_id: 1630000, season, attempts: 9 }, { person_id: 1630001, season, attempts: null },
         ]);
         const res = await file(`nba-${season}-1`);
         expect(res.status).toBe(200);
@@ -67,10 +69,10 @@ describe('basketball player sitemaps with the league flags on', () => {
     });
 
     test('a past season lists ?season= URLs, frozen at the day that season was over', async () => {
-        seasonRows.mockResolvedValueOnce([{ person_id: 4433134, season: 2023 }]);
+        seasonRows.mockResolvedValueOnce([{ person_id: 4433134, season: 2023, attempts: 120 }]);
         const xml = await (await file('mbb-2023-1')).text();
         expect(xml).toContain('<loc>https://gameonpaper.com/mbb/players/4433134?season=2023</loc><lastmod>2023-04-30</lastmod><changefreq>yearly</changefreq>');
-        seasonRows.mockResolvedValueOnce([{ person_id: 1628932, season: 2015 }]);
+        seasonRows.mockResolvedValueOnce([{ person_id: 1628932, season: 2015, attempts: 80 }]);
         expect(await (await file('wnba-2015-1')).text()).toContain('<loc>https://gameonpaper.com/wnba/players/1628932?season=2015</loc><lastmod>2015-11-01</lastmod>');
     });
 

@@ -172,6 +172,12 @@ describe('the page-side step', () => {
         const { set: clean } = await prep('nba', `?ids=${MPJ},${CLOWNEY}&season=2026`);
         expect(clean).toHaveBeenLastCalledWith(expect.objectContaining({ maxAge: 3600, tags: ['nba'] }));
     });
+    test('every compare URL is noindex, as the team comparison: no ?ids= permutation is a page of its own', async () => {
+        for (const league of LEAGUES) {
+            const { astro } = await prep(league, '');
+            expect(astro.response.headers.get('X-Robots-Tag'), league).toBe('noindex');
+        }
+    });
     test('a zero-padded id is the same player: one card, canonical spelling', async () => {
         const { r } = await prep('nba', `?ids=0${MPJ},${MPJ}&season=2026`);
         expect('entries' in r && r.entries.map((e) => e.id)).toEqual([String(MPJ)]);

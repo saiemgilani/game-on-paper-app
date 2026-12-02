@@ -92,3 +92,20 @@ describe('/nba/players/[id]', () => {
         expect(html).not.toContain('id="nba-games-panel"');
     });
 });
+
+describe('/nba/players/[id] thin seasons', () => {
+    // utils/seo THIN_PLAYER_FGA: under 10 field-goal attempts the page is noindex (and the player sitemap leaves it out)
+    const robots = async (id: number) => {
+        const { default: Page } = await import('../../src/pages/nba/players/[id].astro');
+        const res = await container.renderToResponse(Page, { params: { id: String(id) }, request: new Request(`https://gameonpaper.com/nba/players/${id}`), locals: { preview: true } as App.Locals });
+        expect(res.status).toBe(200);
+        return res.headers.get('X-Robots-Tag');
+    };
+    test('9 attempts is noindex; 12 is indexed; a full season is indexed', async () => {
+        expect(players.find((p: any) => p.person_id === 1642849).attempts).toBe(9);
+        expect(players.find((p: any) => p.person_id === 1630604).attempts).toBe(12);
+        expect(await robots(1642849)).toBe('noindex');
+        expect(await robots(1630604)).toBeNull();
+        expect(await robots(PID)).toBeNull();
+    });
+});
