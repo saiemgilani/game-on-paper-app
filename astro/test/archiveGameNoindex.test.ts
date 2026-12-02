@@ -2,10 +2,10 @@ import { describe, expect, test, vi } from 'vitest';
 
 // 2004-2009 college football game pages are noindex (utils/seo isArchiveGame), set by the game route
 // on any render of one. robots.txt cannot Disallow them: /game/<id> carries no season.
-const espn = vi.hoisted(() => ({ year: 2008, status: 'STATUS_POSTPONED', completed: false }));
+const espn = vi.hoisted(() => ({ year: 2008, status: 'STATUS_POSTPONED', completed: false, missing: false }));
 vi.mock('../src/resources/espn', async (orig) => ({
     ...(await orig<typeof import('../src/resources/espn')>()),
-    retrieveGamePageGuarded: async (id: string) => ({
+    retrieveGamePageGuarded: async (id: string) => espn.missing ? { page: null, regressed: false, reason: null } : ({
         page: { gameId: Number(id), gamepackageJSON: { header: { id, season: { year: espn.year, type: 2 }, competitions: [{ date: `${espn.year}-09-06T16:00Z`, status: { type: { name: espn.status, completed: espn.completed } }, competitors: [] }] } } },
         regressed: false, reason: null,
     }),
@@ -57,5 +57,13 @@ describe('archive football game pages', () => {
         expect(r.status).toBe(503);
         expect(r.robots).toBe('noindex');
         expect((await robots('cfb', 2012, true)).robots).toBeNull();
+    });
+
+    test('no ESPN page at all: the error render has no season and no game, so it is noindex in any league', async () => {
+        espn.missing = true;
+        try {
+            expect((await robots('cfb', 2007)).robots).toBe('noindex');
+            expect((await robots('nfl', 2024)).robots).toBe('noindex');
+        } finally { espn.missing = false; }
     });
 });

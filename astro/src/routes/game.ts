@@ -148,6 +148,9 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
             Astro.response.status = 503;
             Astro.response.headers.set("Retry-After", "60");
         }
+        // no ESPN page (nor the processor's header): the error render has no game and no season, so nothing to index --
+        // and an archive game's season cannot be read below, so it is covered here
+        if (!espnGame) setNoindex(Astro);
     }
 
     // 2004-2009 college games stay out of search (utils/seo isArchiveGame): any render of one, pregame and errors included
