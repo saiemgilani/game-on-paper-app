@@ -14,13 +14,17 @@ export default tour('game', [
   ['player-quarter-filter', playerQuarterFilter],
   ['share-card', shareCard],
   ['decision-near-ties', decisionSummary],
-  // held (stays 'preview'), shown for the annotated walkthrough: the evidence build renders every preview flag
-  ['held-game-story', async (page, base) => {
+  // promoted by feat/promote-five-flags (phone CLS fixed in #553)
+  ['game-story', async (page, base) => {
     await visit('/game/401858540', { scrolls: 0 })(page, base);
     const story = page.locator('#game-story');
     if ((await story.count()) < 1) throw new Error('no #game-story panel');
     await story.first().scrollIntoViewIfNeeded();
     await page.waitForTimeout(3000);
   }],
-  ['held-final-score-first', visit('/nfl/game/401772902', { scrolls: 0, settle: 3500 })],
+  // 2026 Boise State 64, Colorado State 38: the first 64-38 FBS vs FBS final since 2001
+  ['final-score-first', async (page, base) => {
+    await visit('/game/401860911', { scrolls: 0, settle: 3500 })(page, base);
+    if ((await page.getByText('First 64-38 final', { exact: false }).count()) < 1) throw new Error('no first-final badge');
+  }],
 ]);
