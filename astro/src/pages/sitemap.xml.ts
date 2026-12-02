@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { retrieveAllTeams } from '../utils/teams';
-import { AVAILABLE_SEASONS, CURRENT_YEAR, DVP_FIRST_SEASON, METRIC_YEAR } from '../utils/constants';
+import { AVAILABLE_SEASONS, CFB_FLAGGED_TEAM_CATEGORIES, CURRENT_YEAR, METRIC_YEAR, teamCategoryFirstSeason } from '../utils/constants';
 import { BASKETBALL_LEAGUES, LEAGUES, leaguePath, teamCategoriesFor } from '../utils/league';
 import { LEADERBOARD_CATEGORIES, PLAYER_LEADERBOARD_CATEGORIES } from '../utils/seo';
 import { FLAGS } from '../utils/features';
@@ -103,9 +103,11 @@ function buildEntries(): SitemapEntry[] {
             // play"; until now only the bare /teams and /players hubs were listed.
             // SSR routes, so no trailing slash (the slash rule above is for prerendered ones).
             for (const c of LEADERBOARD_CATEGORIES) out.push({ loc: `/year/${year}/teams/${c}`, lastmod, changefreq: freq, priority: '0.6' });
-            // the flagged college team boards, once public: Drive Efficiency every season, Position Defense from 2014 (its route's floor)
-            if (FLAGS['cfb-drive-efficiency'] === 'on') out.push({ loc: `/year/${year}/teams/drive-efficiency`, lastmod, changefreq: freq, priority: '0.6' });
-            if (FLAGS['cfb-defense-vs-position'] === 'on' && year >= DVP_FIRST_SEASON) out.push({ loc: `/year/${year}/teams/position-defense`, lastmod, changefreq: freq, priority: '0.6' });
+            // the flagged college team boards once public (the route's own table and first-season floor)
+            for (const [c, flag] of CFB_FLAGGED_TEAM_CATEGORIES) {
+                const first = teamCategoryFirstSeason(c);
+                if (FLAGS[flag] === 'on' && (first === undefined || year >= first)) out.push({ loc: `/year/${year}/teams/${c}`, lastmod, changefreq: freq, priority: '0.6' });
+            }
             for (const c of PLAYER_LEADERBOARD_CATEGORIES) out.push({ loc: `/year/${year}/players/${c}`, lastmod, changefreq: freq, priority: '0.6' });
             // Head-coach boards (pace, run/pass, ...): one per season, like the team
             // categories.

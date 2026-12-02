@@ -1,40 +1,49 @@
 import { describe, expect, test } from 'vitest';
 import { GET } from '../src/pages/sitemap.xml';
-import { AVAILABLE_SEASONS, DVP_FIRST_SEASON } from '../src/utils/constants';
+import { AVAILABLE_SEASONS, CFB_FLAGGED_TEAM_CATEGORIES, teamCategoryFirstSeason } from '../src/utils/constants';
 import { FLAGS } from '../src/utils/features';
 
-// 'cfb-drive-efficiency' and 'cfb-defense-vs-position' are public (#579): the sitemap lists their college team boards
-// like the three original categories, Drive Efficiency every season and Position Defense from its route's 2014 floor.
+// The flagged college team boards (Drive Efficiency, Deserved Wins, Position Defense) are listed in the sitemap exactly
+// while their flag is 'on', from their first season (Position Defense: 2014, where its route starts), and never for the
+// NFL. The expectations follow FLAGS, so rolling a flag back does not fail this file.
 const sitemap = async () => (await ((GET as any)({} as any) as Response).text()) as string;
 const loc = (path: string) => `<loc>https://gameonpaper.com${path}</loc>`;
 
-describe('the college team boards in the sitemap', () => {
-    test('both flags are public', () => {
-        expect([FLAGS['cfb-drive-efficiency'], FLAGS['cfb-defense-vs-position']]).toEqual(['on', 'on']);
+async function withFlags<T>(values: Record<string, string>, fn: () => Promise<T>): Promise<T> {
+    const was = Object.fromEntries(Object.keys(values).map((k) => [k, (FLAGS as any)[k]]));
+    Object.assign(FLAGS, values);
+    try { return await fn(); } finally { Object.assign(FLAGS, was); }
+}
+
+function expectBoards(xml: string) {
+    const seasons = AVAILABLE_SEASONS.filter((y) => xml.includes(loc(`/year/${y}/teams/offensive`)));
+    expect(seasons.length).toBeGreaterThan(10);
+    for (const [c, flag] of CFB_FLAGGED_TEAM_CATEGORIES) {
+        const first = teamCategoryFirstSeason(c) ?? -Infinity;
+        for (const y of seasons) {
+            const listed = xml.includes(loc(`/year/${y}/teams/${c}`));
+            expect(listed, `${c} ${y}`).toBe(FLAGS[flag as keyof typeof FLAGS] === 'on' && y >= first);
+        }
+    }
+    expect(xml).not.toMatch(/\/nfl\/year\/\d+\/teams\/(drive-efficiency|deserved-wins|position-defense)/);
+}
+
+describe('the flagged college team boards in the sitemap', () => {
+    test('as the flags stand: each public board in every listed season from its first, none otherwise', async () => {
+        expectBoards(await sitemap());
     });
 
-    test('Drive Efficiency in every listed season, Position Defense from 2014, never before', async () => {
-        const xml = await sitemap();
-        const listed = AVAILABLE_SEASONS.filter((y) => xml.includes(loc(`/year/${y}/teams/offensive`)));
-        expect(listed.length).toBeGreaterThan(10);
-        for (const y of listed) {
-            expect(xml, String(y)).toContain(loc(`/year/${y}/teams/drive-efficiency`));
-            if (y >= DVP_FIRST_SEASON) expect(xml, String(y)).toContain(loc(`/year/${y}/teams/position-defense`));
-            else expect(xml, String(y)).not.toContain(loc(`/year/${y}/teams/position-defense`));
-        }
-        expect(xml).not.toContain('/nfl/year/2025/teams/drive-efficiency');
+    test('all three on: Position Defense only from 2014', async () => {
+        const on = Object.fromEntries(CFB_FLAGGED_TEAM_CATEGORIES.map(([, f]) => [f, 'on']));
+        const xml = await withFlags(on, async () => { const x = await sitemap(); expectBoards(x); return x; });
+        expect(xml).toContain(loc('/year/2014/teams/position-defense'));
+        expect(xml).not.toContain(loc('/year/2013/teams/position-defense'));
+        expect(xml).toContain(loc('/year/2004/teams/drive-efficiency'));
     });
 
-    test('with the flags off, neither board is listed', async () => {
-        const was = [FLAGS['cfb-drive-efficiency'], FLAGS['cfb-defense-vs-position']];
-        FLAGS['cfb-drive-efficiency'] = 'preview';
-        FLAGS['cfb-defense-vs-position'] = 'preview';
-        try {
-            const xml = await sitemap();
-            expect(xml).not.toContain('/teams/drive-efficiency');
-            expect(xml).not.toContain('/teams/position-defense');
-        } finally {
-            [FLAGS['cfb-drive-efficiency'], FLAGS['cfb-defense-vs-position']] = was;
-        }
+    test('all three off: none listed', async () => {
+        const off = Object.fromEntries(CFB_FLAGGED_TEAM_CATEGORIES.map(([, f]) => [f, 'preview']));
+        const xml = await withFlags(off, sitemap);
+        for (const [c] of CFB_FLAGGED_TEAM_CATEGORIES) expect(xml).not.toContain(`/teams/${c}</loc>`);
     });
 });

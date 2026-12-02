@@ -833,6 +833,14 @@ export const TEAM_SEASON_PCTILES = [0.01, 0.25, 0.5, 0.75, 0.99];
 // TFD-2g: the defense-vs-position producer's floor (CFB rosters carry usable positions from 2014, cfb-data #137)
 export const DVP_FIRST_SEASON = 2014;
 
+// The college team boards behind their own flags, [category slug, flag]: the route (routes/leaderboards.ts) and the
+// sitemap both read this, so a board's promotion is one flag flip for both
+export const CFB_FLAGGED_TEAM_CATEGORIES: readonly (readonly [string, string])[] = [
+    ['drive-efficiency', 'cfb-drive-efficiency'], ['deserved-wins', 'cfb-deserved-wins'], ['position-defense', 'cfb-defense-vs-position'],
+];
+/** A flagged team board's first season, when its producer starts later than the site's seasons (the route 404s before it). */
+export const teamCategoryFirstSeason = (category: string): number | undefined => (category === 'position-defense' ? DVP_FIRST_SEASON : undefined);
+
 export const SDV_TEAM_METRIC_CATEGORIES: Record<string, Record<string, string>> = {
     // NFL-only categories (rbsdm.com parity) -- columns the nfl-data producer
     // adds to team_summaries; the college grid never has them (utils/league.ts
