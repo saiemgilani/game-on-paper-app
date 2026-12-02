@@ -375,14 +375,14 @@ export const PLAYER_LEADERBOARD_COPY: Record<string, Omit<LeaderboardCopy, 'intr
 
 export const PLAYER_LEADERBOARD_CATEGORIES = Object.keys(PLAYER_LEADERBOARD_COPY);
 
-/** Copy for a college week board (?week=N, 'weekly-leaders'). Its default sort is total EPA, not the season board's
- * EPA per play, and it can be sorted by any week metric, so the heading names no metric. */
+/** Copy for a college week board (?week=N, 'weekly-leaders'). It follows ?sort= across every week metric (the Week
+ * select carries the board's sort; the scoreboard's link sorts by total EPA), so none of its copy names a metric. */
 export const playerWeekCopy = (category: string, w: number): Omit<LeaderboardCopy, 'intro'> => {
     const c = category.charAt(0).toUpperCase() + category.slice(1);
     return {
         h1: (s) => `${s} ${c} Leaders, Week ${w}`,
         title: (s, l) => `${s} ${sportTitle(l)} ${c} Leaders, Week ${w} | Game on Paper`,
-        description: (s, l) => `The best ${poolNoun(l)} ${category} games of week ${w} of the ${s} season, ranked by total EPA, with each game's stat line, EPA per play and success rate.`,
+        description: (s, l) => `The best ${poolNoun(l)} ${category} games of week ${w} of the ${s} season, each with its stat line, sortable by total EPA, EPA per play and success rate.`,
     };
 };
 

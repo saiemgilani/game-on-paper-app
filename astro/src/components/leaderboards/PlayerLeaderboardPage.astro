@@ -95,7 +95,7 @@ const dropdownFilter = filterOn ? {
 const stamp = pin?.held ? freshnessStamp(pin.version) : null;
 
 const categoryTitle = toTitleCase(category);
-// a week board has its own copy: the season copy says "EPA per Play Leaders", and a week board sorts by EPA
+// a week board has its own copy, naming no metric (it follows ?sort= across every week metric); the season copy says "EPA per Play Leaders"
 const copy = week !== undefined ? playerWeekCopy(category, week) : PLAYER_LEADERBOARD_COPY[category] ?? PLAYER_LEADERBOARD_COPY.passing;
 const pageTitle = copy.title(season, league);
 const pageUrl = leaguePath(league, `/year/${season}/players/${category}`);
