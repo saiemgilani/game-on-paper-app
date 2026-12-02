@@ -468,7 +468,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // ranked rows) on two of the category's columns, as team-colour dots or team logos (no headshots, by decision), with
     // position and minimum-volume filters (?pos=, ?min=, ?mode=logos) kept in the URL. Off: ?entity= is never read and
     // the builder, its props and its one team_summaries read are today's.
-    'chart-builder-players': 'preview',
+    'chart-builder-players': 'on',
     // The Record panel on the season team page (/year/N/team/<id> and the /nfl
     // twin): the team's record split by home/away/neutral, conference (division
     // in the NFL), one-score games, vs FBS and vs ranked. It pivots the schedule
