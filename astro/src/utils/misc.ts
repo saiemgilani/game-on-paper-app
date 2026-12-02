@@ -185,6 +185,17 @@ export function roundNumber(value: string | number | undefined | null, power10: 
 }
 
 /**
+ * A player stat as the tables print it (times `multiplier`, `roundNumber`, then `suffix`), or '' when the producer
+ * has no value: null, "NA" or anything else that reads as NaN or Infinity. A table cell holding it is blank, as the
+ * consistency columns' cells are, never "NaN", "NaN%" or a 0 the producer never published. A finite value prints
+ * exactly as `roundNumber(parseFloat(value) * multiplier, …)` did.
+ */
+export function formatStat(value: unknown, power10: number, fixed: number, multiplier = 1, suffix = ''): string {
+    const v = (typeof value === 'number' ? value : parseFloat(String(value))) * multiplier;
+    return Number.isFinite(v) ? roundNumber(v, power10, fixed) + suffix : '';
+}
+
+/**
  * Text that is safe inside an HTML attribute or a text node. For the handful of
  * places that build markup as a string (the admin dashboard's tables) rather
  * than letting Astro escape it.

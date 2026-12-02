@@ -1,6 +1,6 @@
 ---
 import type { SDVRushingSummary } from '../../../resources/sdv';
-import { roundNumber } from '../../../utils/misc';
+import { formatStat } from '../../../utils/misc';
 import TeamPlayerTable from './TeamPlayerTable.astro';
 
 interface Props {
@@ -32,10 +32,10 @@ const { players } = Astro.props;
                 <td class="numeral" style="text-align: center;">{ p.yards }</td>
                 <td class="numeral" style="text-align: center;">{ p.rushing_td }</td>
                 <td class="numeral" style="text-align: center;">{ p.fumbles }</td>
-                <td class="numeral" style="text-align: center;">{ roundNumber(parseFloat(p.yardsplay || 0), 2, 2) }</td>
-                <td class="numeral" style="text-align: center;">{ roundNumber(parseFloat(p.EPAplay), 2, 2) }</td>
-                <td class="numeral" style="text-align: center;">{ roundNumber(parseFloat(p.TEPA), 2, 2) }</td>
-                <td class="numeral" style="text-align: center;">{ roundNumber(parseFloat(p.success) * 100, 2, 0) }%</td>
+                <td class="numeral" style="text-align: center;">{ formatStat(p.yardsplay, 2, 2) }</td>
+                <td class="numeral" style="text-align: center;">{ formatStat(p.EPAplay, 2, 2) }</td>
+                <td class="numeral" style="text-align: center;">{ formatStat(p.TEPA, 2, 2) }</td>
+                <td class="numeral" style="text-align: center;">{ formatStat(p.success, 2, 0, 100, "%") }</td>
                 </tr>
             ))
         }

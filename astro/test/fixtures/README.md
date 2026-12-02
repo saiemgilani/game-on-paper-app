@@ -223,6 +223,21 @@ The college twin of `nfl-summaries-2025.json`.
 board from these rows and reconciles each season row against the parts it is
 summed from.
 
+## `cfb-receiving-2024-nulls.json`
+Real 2024 rows from the SDV Data API's `cfb` `receiving` table, as it returns
+them, captured 2026-12-02; no hand edits. `board`: the first 5 rows of
+`/v1/cfb/receiving?season=2024&order=-TEPA&limit=150` (the season board's read,
+Tetairoa McMillan first). `team_2483`: all 16 rows of
+`/v1/cfb/receiving?season=2024&team_id=2483&limit=500` (Oregon), sorted by
+`plays` as the team page sorts them. The producer publishes these qualified
+receivers with `EPAplay`, `success`, `catchpct` and `yardsplay` null on purpose:
+cfbfastR-cfb-data blanks the per-target rates for any season where more than 30%
+of incompletions name no receiver at ESPN (2004-2011 and 2021-2024), keeping the
+counts. The site used to print them as `NaN` / `NaN%` (or a 0).
+
+**Used by:** `test/playerStatNulls.render.test.ts`, which renders the receiving
+board and the team-season page from them.
+
 ## `coach-situations.json`
 Real rows from the live Data API, captured 2026-11-02: head-coach (`role=HC`) `coach_tendencies` for CFB 2025
 (125) and NFL 2024 (32), and `coach_careers` for CFB (447) and NFL (165), each trimmed by `select` to the key

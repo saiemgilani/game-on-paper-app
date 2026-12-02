@@ -11,7 +11,7 @@ import GenericPage from "../../layouts/GenericPage.astro";
 import GenericPanel from "../../layouts/panel/GenericPanel.astro";
 import type { SDVPassingSummary, SDVReceivingSummary, SDVRushingSummary } from "../../resources/sdv";
 import type { SeasonTeamData } from "../../routes/seasonTeam";
-import { cleanLocation, roundNumber } from "../../utils/misc";
+import { cleanLocation, formatStat } from "../../utils/misc";
 import TeamCard from "../../components/team/TeamCard.astro";
 import FiveFactorsTable from "../../components/team/FiveFactorsTable.astro";
 import TeamSplitsTable from "../../components/team/TeamSplitsTable.astro";
@@ -51,24 +51,28 @@ const leadingPasser: SDVPassingSummary | null = (passers.length == 0) ? null : (
 const leadingRusher: SDVRushingSummary | null = (rushers.length == 0) ? null : (rushers.toSorted((a, b) => b.plays - a.plays)[0] as SDVRushingSummary);
 const leadingReceiver: SDVReceivingSummary | null = (receivers.length == 0) ? null :  (receivers.toSorted((a, b) => b.plays - a.plays)[0] as SDVReceivingSummary);
 
+// a leader line leaves out a rate the producer did not publish (some seasons' receiving rows carry no EPA/play),
+// rather than printing it as 0.00 or NaN
+const statLine = (...parts: string[]) => parts.filter((s) => s !== "").join(", ");
+const epaPlay = (v: unknown) => { const s = formatStat(v, 2, 2); return s && `${s} EPA/Play`; };
 const leaders = [
-    leadingPasser == null ? null : { 
-        playerId: leadingPasser.player_id, 
-        name: leadingPasser.passer_player_name, 
-        title: "Passing", 
-        subtitle: `${roundNumber(leadingPasser.EPAplay, 2, 2)} EPA/Play, ${roundNumber(100 * leadingPasser.comppct, 2, 1)}% Comp, ${leadingPasser.yards} yd${ (Math.abs(leadingPasser.yards) == 1) ? "" : "s"}, ${leadingPasser.passing_td} TD`
+    leadingPasser == null ? null : {
+        playerId: leadingPasser.player_id,
+        name: leadingPasser.passer_player_name,
+        title: "Passing",
+        subtitle: statLine(epaPlay(leadingPasser.EPAplay), formatStat(leadingPasser.comppct, 2, 1, 100, "% Comp"), `${leadingPasser.yards} yd${ (Math.abs(leadingPasser.yards) == 1) ? "" : "s"}`, `${leadingPasser.passing_td} TD`)
     },
-    leadingRusher == null ? null : { 
-        playerId: leadingRusher.player_id, 
-        name: leadingRusher.rusher_player_name, 
-        title: "Rushing", 
-        subtitle: `${roundNumber(leadingRusher.EPAplay, 2, 2)} EPA/Play, ${leadingRusher.plays} Car, ${leadingRusher.yards} yd${ (Math.abs(leadingRusher.yards) == 1) ? "" : "s"}, ${leadingRusher.rushing_td} TD`
+    leadingRusher == null ? null : {
+        playerId: leadingRusher.player_id,
+        name: leadingRusher.rusher_player_name,
+        title: "Rushing",
+        subtitle: statLine(epaPlay(leadingRusher.EPAplay), `${leadingRusher.plays} Car`, `${leadingRusher.yards} yd${ (Math.abs(leadingRusher.yards) == 1) ? "" : "s"}`, `${leadingRusher.rushing_td} TD`)
     },
-    leadingReceiver == null ? null : { 
-        playerId: leadingReceiver.player_id, 
-        name: leadingReceiver.receiver_player_name, 
-        title: "Receiving", 
-        subtitle: `${roundNumber(leadingReceiver.EPAplay, 2, 2)} EPA/Play, ${leadingReceiver.plays} Cat, ${leadingReceiver.yards} yd${ (Math.abs(leadingReceiver.yards) == 1) ? "" : "s"}, ${leadingReceiver.passing_td} TD`
+    leadingReceiver == null ? null : {
+        playerId: leadingReceiver.player_id,
+        name: leadingReceiver.receiver_player_name,
+        title: "Receiving",
+        subtitle: statLine(epaPlay(leadingReceiver.EPAplay), `${leadingReceiver.plays} Cat`, `${leadingReceiver.yards} yd${ (Math.abs(leadingReceiver.yards) == 1) ? "" : "s"}`, `${leadingReceiver.passing_td} TD`)
     }
 ].filter(d => !!d);
 

@@ -1,9 +1,9 @@
 ---
-import { roundNumber, cleanField, retrieveValue, generateColorRampValue, isTeamFavorite, STANDARD_THEME_COLOR, formatRank } from '../../utils/misc';
+import { formatStat, cleanField, retrieveValue, generateColorRampValue, isTeamFavorite, STANDARD_THEME_COLOR, formatRank } from '../../utils/misc';
 import { espnLogoLeague, leaguePath } from '../../utils/league';
 import { retrievePlayerSummaries, type SDVPlayerSummary, SummaryType }  from '../../resources/sdv';
 import { playerBoardSort } from '../../utils/players';
-import { allTimeMetrics, playerMetricsFor, SDV_PLAYER_CONSISTENCY_METRICS, SDV_PLAYER_METRIC_FORMATTING_VALUES, SDV_PLAYER_PERCENT_COLUMNS, SESSION_FAVORITES_DEFAULT } from '../../utils/constants';
+import { allTimeMetrics, playerMetricsFor, SDV_PLAYER_METRIC_FORMATTING_VALUES, SDV_PLAYER_PERCENT_COLUMNS, SESSION_FAVORITES_DEFAULT } from '../../utils/constants';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import { isFeatureEnabled } from '../../utils/features';
 import { HELP_ABOVE, metricHelpButton, metricHelpPopovers } from '../../utils/metricHelp';
@@ -66,14 +66,14 @@ const PHONE_ONLY = "d-md-none";
 const DESKTOP_ONLY = "d-none d-md-table-cell";
 
 function generateMetricCell(player: any, c: string, m: string, visibility = ""): string {
-    // a consistency column is null under 3 games (early in a season, every row): blank, as its glossary entry says.
-    // ponytail: scoped to those keys so the existing columns' cells stay byte for byte today's
-    if (Object.hasOwn(SDV_PLAYER_CONSISTENCY_METRICS, m) && (retrieveValue(player, m) == null || retrieveValue(player, m) == "NA")) {
+    const [multiplier, power10, fixed] = SDV_PLAYER_METRIC_FORMATTING_VALUES[c][m] || [1, 2, 2];
+    const valString = formatStat(retrieveValue(player, m), power10, fixed, multiplier, SDV_PLAYER_PERCENT_COLUMNS.includes(m) ? "%" : "");
+    // a value the producer did not publish is a blank, unshaded cell, never NaN: a consistency column is null under 3
+    // games (early in a season, every row), as its glossary entry says, and some seasons' receiving rows carry no
+    // EPA/play, success, catch rate or yards/play
+    if (valString === "") {
         return `<td class="text-center${visibility ? ` ${visibility}` : ""}" colspan="1"></td>`;
     }
-    const [multiplier, power10, fixed] = SDV_PLAYER_METRIC_FORMATTING_VALUES[c][m] || [1, 2, 2];
-    const value = parseFloat(retrieveValue(player, m)) * multiplier;
-    const valString = roundNumber(value, power10, fixed) + ((SDV_PLAYER_PERCENT_COLUMNS.includes(m)) ? "%" : "")
     // shaded by the producer's percentile among EVERY qualifier, not by rank over
     // the <= 150 rows shown: with 744 receiving qualifiers, rank 145 is the 80th
     // percentile but read as the bottom of the page (audit D5)
