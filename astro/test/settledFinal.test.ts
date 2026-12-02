@@ -73,6 +73,32 @@ describe('settled finals in R2', () => {
     });
 });
 
+describe('after a re-key (CACHE_GENERATION bump)', () => {
+    const gz = async (o: unknown) => new Response(new Blob([JSON.stringify(o)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
+    test('a final that no longer processes renders from the previous generation, which is not carried forward', async () => {
+        const { retrieveProcessedGame } = await import('../src/resources/python');
+        const old = { ...payload, plays: [{ id: 7, winProbability: {} }] };
+        bucket.set('processed/g1/cfb/252810255.json.gz', { body: await gz(old), meta: {} });
+        payload.plays = [];  // today's processor gives no plays for it
+        const got = await retrieveProcessedGame('252810255', 60, 'cfb', undefined, false, 600, true);
+        expect(got.plays[0].id).toBe(7);
+        expect(processorCalls).toHaveLength(1);
+        expect(bucket.has('processed/g2/cfb/252810255.json.gz')).toBe(false);
+    });
+    test('without a previous copy the error stands', async () => {
+        const { retrieveProcessedGame } = await import('../src/resources/python');
+        payload.plays = [];
+        await expect(retrieveProcessedGame('252810256', 60, 'cfb', undefined, false, 600, true)).rejects.toThrow('no PBP');
+        expect(reads).toEqual(['processed/g2/cfb/252810256.json.gz', 'processed/g1/cfb/252810256.json.gz']);
+    });
+    test('a game that is not settled never reads an old generation', async () => {
+        const { retrieveProcessedGame } = await import('../src/resources/python');
+        payload.plays = [];
+        await expect(retrieveProcessedGame('401520157', 60, 'cfb')).rejects.toThrow('no PBP');
+        expect(reads).toEqual([]);
+    });
+});
+
 describe('isSettledFinal', () => {
     test('completed and kicked off two days ago or more', async () => {
         const { isSettledFinal } = await import('../src/routes/game');

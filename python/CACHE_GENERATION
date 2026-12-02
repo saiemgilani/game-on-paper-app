@@ -1,5 +1,6 @@
 # Bump the number to re-key every cached processed game, e.g. after ESPN corrects
 # finished games: the API-layer cache keys on the python/ tree (deploy.yml, Processor version).
-# 2 (2026-12-02): finals settled before the 2026-12-01 retrained CFB models (sportsdataverse-py #1448/#1449)
-# kept the old EPA / WP / Deserved Win %, unlike the republished season data.
+# 2 (2026-12-02): settled-final copies kept in R2 before the 2026-12-01 retrained CFB models
+# (sportsdataverse-py #1448/#1449; NFL #1443/#1450 too) kept the old EPA / WP / Deserved Win %, unlike the
+# republished season data. A final that cannot be processed again renders from its g1 copy (python.ts).
 2
