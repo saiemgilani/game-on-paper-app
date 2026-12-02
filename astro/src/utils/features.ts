@@ -381,6 +381,11 @@ export const FLAGS: Record<string, FeatureState> = {
     // from the producer's ratings_weekly release (utils/ratingTrajectory.ts), its national rank on a toggle, and every
     // week in a table. Server-rendered SVG, no script. Off: no read, and the page is today's.
     'cfb-rating-trajectory': 'preview',
+    // CFBE-3: the college football team-season page's Schedule panel (utils/projectedSchedule.ts): finals, then every game
+    // still to play with the pregame page's projected margin and win %, a projected score, the opponent's Net Adj EPA/Play
+    // and rank, and expected wins = the sum of the win probabilities. Reads the season-wide team_summaries rank-neighbors
+    // already makes and the season's team_opponent_splits (the game-set panel's read). Off: no new read, and the page is today's.
+    'cfb-projected-schedule': 'preview',
     // The head-coach boards for both leagues: /year/N/coaches/*, /coaches/* and
     // their /nfl twins, the header's Head Coaches section and the sitemap's
     // coach URLs. Gated in middleware exactly like 'nfl' (utils/coaches.ts
@@ -542,6 +547,10 @@ export const FLAGS: Record<string, FeatureState> = {
     // completed game in the Data API schedule table ended with that score (CFB: FBS vs FBS
     // since 2001; NFL: since 1999). utils/finalScore.ts. Off: no read, the header is unchanged.
     'final-score-first': 'on',
+    // TFD-15: a live game's header gets a field strip under the score: both end zones, the ball's spot, the
+    // direction of play, the down and distance, and a red-zone chip (components/game/BallSpotStrip.astro, spot from
+    // utils/ballSpot.ts). Off, or no scrimmage down to show: nothing rendered, the header is unchanged.
+    'ball-spot-strip': 'preview',
     // G9: each team's player section on the v2 game page gets the Team Stats "Show only"
     // select (Game, quarters, halves, OT when played), each window pre-rendered from
     // advBoxScoreSpans (game/metrics/TeamPlayerStats.astro). Off: the section is unchanged.

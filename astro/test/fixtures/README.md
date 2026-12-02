@@ -2119,6 +2119,19 @@ team_summaries select (`select=pos_team,team_id,season,conference,division,fbs_c
 `pts_per_drive_off,pts_per_drive_def,drivesgame_off,def_strength_faced,off_strength_faced` plus each one's `_rank`,
 `limit=150`); `ratings` is every row of `cfb.ratings` with `select=team_id,fei_off,fei_def,fei_net` plus their
 `_rank`s. 136 teams in 2025, 138 in 2026; every team is in both tables.
+## `spot-plays-nfl-401873094.json`
+The spot fields of every play (179) of CAR at TB, 2026-11-30 (Monday night, final): each play's `id`, `period`,
+`type.text`, `text`, and `start`/`end` reduced to `down`, `yardLine`, `downDistanceText`, `pos_team.id`, `team.id`;
+plus both competitors' id, abbreviation and home/away.
+
+**Provenance (2026-12-01):** this repo's processor, `GET /nfl/401873094/process` (Flask test client, `python/` at
+6d1dd4153), reduced to those fields with a one-off `node -e`. No other edits.
+
+**Used by:** `test/ballSpot.test.ts` ('ball-spot-strip'): the spot against ESPN's down-and-distance text on every
+play, and the timeouts. Two of this game's "Official Timeout" plays carry the home team as `pos_team` while CAR
+has the ball, which is why the strip skips timeouts.
+
+
 ## `ratings-weekly-cfb-2026.json`
 Real `ratings_weekly` rows (every column) for four 2026 team-seasons: Alabama (333), Georgia (61, first rated after
 week 2), Ohio State (194) and Northwestern (77, first rated after week 3), 49 rows.
@@ -2159,3 +2172,20 @@ row of Alabama (333), Oregon (2483), Ohio State (194) and Vanderbilt (238) in 20
 Curtis among them). **Used by:** `test/classFilter.test.ts` and `test/classFilter.byteIdentity.test.ts`, whose flag-off
 snapshots (`test/__class_filter_byte_identity__/`) were written from these rows by main's code at 4c1a33411, before the
 flag existed. **To regenerate:** the reads above with `limit=50000`, gzipped JSON keyed as named here.
+
+## `projected-schedule-cfb.json`
+Real rows for the Schedule panel's golden test (CFBE-3), keyed by season. `2026`: Georgia (61), Indiana (84) and Navy
+(2426), each 11-12 finals and one game to play on 2026-12-01. `2025`: Ohio State (194), Alabama (333) and Texas Tech
+(2641), every game final; the test replays them as of 2025-10-13. Per season: `events` (each team's `schedule` rows,
+home and away reads, as `retrieveTeamSchedule` makes them), `summaries` (every FBS team's `team_id`, `fbs_class`,
+`net_adj_epa`, `net_adj_epa_rank`; 136 teams in 2025, 138 in 2026) and `splits` (the season's `team_opponent_splits`
+rows for those teams and every opponent they play; 495 and 435 rows).
+
+**Provenance (2026-12-01, ~20:36 ET):** `GET https://data.sportsdataverse.org/v1/cfb/schedule?season=&home_id=|away_id=`,
+`team_summaries?season=&select=team_id,fbs_class,net_adj_epa,net_adj_epa_rank&limit=150` and
+`team_opponent_splits?season=&select=game_id,team_id,opponent_id,season_type,week,points_for,points_against&limit=5000`
+(the splits filtered to the teams involved). No hand edits.
+
+**Used by:** `test/projectedSchedule.test.ts` ('cfb-projected-schedule'). Its Σp values were computed in Python from
+this file (math.erf normal CDF), apart from the code under test: `python test/fixtures/projected-schedule-golden.py
+test/fixtures/projected-schedule-cfb.json` prints them.
