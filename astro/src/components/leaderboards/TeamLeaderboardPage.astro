@@ -1,7 +1,8 @@
 ---
 import FreshnessStamp from "../FreshnessStamp.astro";
-import { retrieveDeservedWins, retrieveDriveEfficiency, retrieveTeamSummaries, sdvIngestStamp, sdvPin } from "../../resources/sdv";
-import { DESERVED_WINS, DRIVE_EFFICIENCY, flaggedTeamCategories } from "../../routes/leaderboards";
+import { retrieveDefenseVsPosition, retrieveDeservedWins, retrieveDriveEfficiency, retrieveTeamSummaries, sdvIngestStamp, sdvPin } from "../../resources/sdv";
+import { DEFENSE_VS_POSITION, DESERVED_WINS, DRIVE_EFFICIENCY, flaggedTeamCategories } from "../../routes/leaderboards";
+import { DVP_FIRST_SEASON } from "../../utils/constants";
 import { freshnessStamp } from "../../utils/freshness";
 import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
 import { LEAGUES, leaguePath } from "../../utils/league";
@@ -27,16 +28,19 @@ category = category || "differential";
 metric = metric || "net_adj_epa";
 // A stamped render reads its rows here, pinned to the stamp; any read that cannot confirm
 // that stamp clears the pin and the render shows none (the rows still render).
-const pin = sdvPin(await sdvIngestStamp(league, 'team_summaries'));
-// ACC-2026-0092: the conference and Power / Group filter, college only. The board already reads every
-// FBS team, each with its conference in this season, so the filter and its options come from the rows.
-const filterOn = league === 'cfb' && isFeatureEnabled('leaderboard-conference-filter', Astro.locals);
 // CFBE-1g: the flagged categories this viewer may pick; the drive board joins cfb.ratings, so it reads its own rows
 const flagged = flaggedTeamCategories(league, Astro.locals);
 const driveBoard = category === DRIVE_EFFICIENCY && flagged.includes(category);
 // CFBE-5g: the deserved-wins board reads its own columns (two of them have no producer rank)
 const luckBoard = category === DESERVED_WINS && flagged.includes(category);
-const rows = driveBoard ? await retrieveDriveEfficiency(season, pin ?? undefined)
+// TFD-2g: the defense-vs-position board reads cfb.defense_vs_position, and its stamp is that table's
+const dvpBoard = category === DEFENSE_VS_POSITION && flagged.includes(category);
+const pin = sdvPin(await sdvIngestStamp(league, dvpBoard ? 'defense_vs_position' : 'team_summaries'));
+// ACC-2026-0092: the conference and Power / Group filter, college only. The board already reads every
+// FBS team, each with its conference in this season, so the filter and its options come from the rows.
+const filterOn = league === 'cfb' && isFeatureEnabled('leaderboard-conference-filter', Astro.locals);
+const rows = dvpBoard ? await retrieveDefenseVsPosition(season, pin ?? undefined)
+    : driveBoard ? await retrieveDriveEfficiency(season, pin ?? undefined)
     : luckBoard ? await retrieveDeservedWins(season, pin ?? undefined)
     : pin || filterOn ? await retrieveTeamSummaries({ season, category, maxLookback: season, league, ...(pin ? { pin } : {}) }) : undefined;
 // The review gate (M-LUCK) asks that a season inside the model's training window read as in-sample. The span is the
@@ -75,7 +79,8 @@ const dataset = datasetJsonLd({
     url: pageUrl,
     season,
     league,
-    variables: driveBoard ? ["points per drive", "adjusted EPA per drive", "drives per game", "opponent strength faced"]
+    variables: dvpBoard ? ["EPA per play allowed", "success rate allowed", "yards per carry allowed", "yards per target allowed"]
+        : driveBoard ? ["points per drive", "adjusted EPA per drive", "drives per game", "opponent strength faced"]
         : luckBoard ? ["deserved wins", "wins over deserved", "luck z-score", "games counted"]
         : ["adjusted EPA per play", "EPA per play", "success rate", "explosiveness", "havoc rate"],
 });
@@ -92,16 +97,25 @@ const breadcrumbs: PageBreadcrumb[] = [
     <div class="container">
         <div class="row mb-3">
             <div class="col-lg-6 col-xs-12 mb-xs-3">
-                <h3>{season} {categoryTitle} Team Rankings</h3>
+                {/* TFD-2g: "<season> Position Defense Team Rankings" fits one line of a phone in the fallback font and wraps
+                    once Chivo loads (a 28px shift of everything below); the short title is one line in both down to 300px */}
+                {dvpBoard ? <h3>{season} {categoryTitle}</h3> : <h3>{season} {categoryTitle} Team Rankings</h3>}
+                {dvpBoard ? (
+                <p class="m-0 text-muted"><strong>Available Seasons:</strong> {DVP_FIRST_SEASON} to {AVAILABLE_SEASONS[AVAILABLE_SEASONS.length - 1]} - Regular season and postseason games, against FBS and FCS opponents alike.</p>
+                ) : (
                 <p class="m-0 text-muted"><strong>Available Seasons:</strong> {AVAILABLE_SEASONS[0]} to {AVAILABLE_SEASONS[AVAILABLE_SEASONS.length - 1]}{league === 'cfb' && !luckBoard && " - Data shown is from FBS vs FBS games only."}{luckBoard && " - Every game the model scores counts, FCS opponents and the postseason included."}{league === 'nfl' && " - Regular season games only."}</p>
+                )}
                 {luckBoard && <p class="m-0 text-muted text-small"><strong>Deserved wins are a model estimate.{spanNote && ` ${spanNote[0]}:`}</strong>{spanNote && ` ${spanNote[1]}`}{fewGames && " Some teams have played fewer than 8 games here; their luck z-scores are not on a normal scale yet."}</p>}
                 <PhoneFold>
-                {luckBoard ? (
+                {dvpBoard ? (
+                <p class="m-0 mb-2 text-muted text-small">Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>, may differ from ESPN due to data availability/quality. Note: these metrics are <strong>not</strong> adjusted for quality of opponent or garbage time.</p>
+                <p class="m-0 mb-2 text-muted text-small">Each play counts for the position group of the player it went to, from the season's roster: every dropback (passes and sacks) and QB run is the QB's, a carry is the rusher's group's and a pass the receiver's, so a completion to a tight end counts once for QB and once for TE. RB includes fullbacks. A pass counts for a WR or TE only when the play names its receiver, and ESPN names none on most incompletions and every interception, so WR and TE numbers run higher than QB numbers: compare a column across defenses, not columns with each other. Rk and shading rank the FBS defenses that faced the group in at least 3 games, least allowed first.</p>
+                ) : luckBoard ? (
                 <p class="m-0 mb-2 text-muted text-small">Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>, may differ from ESPN due to data availability/quality.</p>
                 ) : (
                 <p class="m-0 mb-2 text-muted text-small">Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>, may differ from ESPN due to data availability/quality. Note: other than for Adj EPA/{driveBoard ? "Drive" : "Play"}, metrics are <strong>not</strong> adjusted for quality of opponent or garbage time.</p>
                 )}
-                {luckBoard ? (
+                {dvpBoard ? null : luckBoard ? (
                 <p class="m-0 mb-2 text-muted text-small">Deserved wins are a model's estimate of what a team's play earned, not its record. Game on Paper's Deserved Win % gives each team a share of every game from eight margins in that game's play-by-play (success rate, explosive-play rate, explosiveness, scoring-chance conversion, points per scoring chance, starting field position, havoc and turnovers), and a season's deserved wins add up those shares. Wins Over Deserved is actual wins minus deserved wins over the same games, and the luck z-score divides it by how far the team's wins could swing by chance if every game went at its Deserved Win %. A positive number does not make a win unearned; it says the record ran ahead of the play.</p>
                 ) : driveBoard ? (
                 <p class="m-0 mb-2 text-muted text-small">Adj EPA/Drive sums the EPA of every snap of a drive, special teams included, and fits those drive values through a ridge regression on opponent and home field, FBS vs FBS games only; it is not filtered for garbage time. The two strength-faced columns average the opponent-adjusted EPA/play ratings of the defenses and offenses a team played.</p>

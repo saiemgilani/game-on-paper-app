@@ -994,6 +994,8 @@ export function shouldInvertSortForMetric(category: string, metric: string, want
     // the 'cfb-drive-efficiency' board follows the producers' ranks: less allowed leads, and so do the
     // stingiest defenses faced (the lowest def_strength_faced is the toughest schedule, rank 1)
     if (category == "drive-efficiency") return ["fei_def", "pts_per_drive_def", "def_strength_faced"].includes(metric);
+    // every 'cfb-defense-vs-position' column is what a defense allowed, so the least allowed leads
+    if (category == "position-defense") return true;
     // the stat with its side and _pass/_rush split taken off: havoc_def_pass -> havoc, def
     const [, stat, side] = metric.match(/^(.*?)(?:_(off|def)(?:_pass|_rush)?)?$/)!;
     const exception = (s: string) => wantsLow.includes(stat) && (side === undefined || side === s);
