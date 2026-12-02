@@ -509,7 +509,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // FBS vs FBS, a stat line per row), and a Top performances list under the CFB scoreboard and week pages: the week's
     // five best player games by total EPA (the scoreboard's latest week with rows). Off: ?week= is never read, the
     // boards and the scoreboard are today's byte for byte, and no weekly read is made (test/weeklyLeaders.render.test.ts).
-    'weekly-leaders': 'preview',
+    'weekly-leaders': 'on',
     // The team profile as a history hub (/team/<id> and the /nfl twin): Best Seasons, Head Coaches and,
     // CFB only, Conference History tables under Seasons. Only this path reads the team's
     // coach_tendencies rows; the other two pivot the team_summaries rows the page already reads.
