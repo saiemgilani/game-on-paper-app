@@ -1227,8 +1227,26 @@ export async function retrieveProcessedGame(gameId: string | number, cacheTTL: n
             console.warn(`settled-final ${key} unusable, processing again: ${e}`);
         }
     }
-    const content = await requestProcess(gameId, cacheTTL, league, source, fallbackOnRetired, notFoundTtl);
-    const pbp = shapeProcessedGame(parsePlays(gameId, content));
+    let content: string;
+    let pbp: ProcessedGame;
+    try {
+        content = await requestProcess(gameId, cacheTTL, league, source, fallbackOnRetired, notFoundTtl);
+        pbp = shapeProcessedGame(parsePlays(gameId, content));
+    } catch (e) {
+        // A re-key (a CACHE_GENERATION bump) must not cost a page its last good copy: a final ESPN no longer serves,
+        // or that no longer processes, renders from the previous generation's copy. It is served, never carried
+        // forward, so the next render asks the processor again.
+        const previous = key ? previousSettledKey(league, gameId) : null;
+        const old = previous ? await readSettled(previous) : null;
+        if (old !== null) {
+            try {
+                const fallback = shapeProcessedGame(parsePlays(gameId, old));
+                console.warn(`settled-final ${key} could not be processed again, serving ${previous}: ${e}`);
+                return fallback;
+            } catch { /* the old copy is no better: the original error stands */ }
+        }
+        throw e;
+    }
     // kept only once it has rendered: a payload this cannot shape must not be kept for good
     if (key) await writeSettled(key, content);
     return pbp;
@@ -1615,6 +1633,11 @@ async function requestProcess(gameId: string | number, cacheTTL: number, league:
  */
 export const CACHE_GENERATION = cacheGenerationFile.split('\n').map((l) => l.trim()).find((l) => l && !l.startsWith('#')) ?? '0';
 export const settledKey = (league: League, gameId: string | number) => `processed/g${CACHE_GENERATION}/${league}/${gameId}.json.gz`;
+/** the generation before this one, a fallback only (retrieveProcessedGame); none below 1 */
+export const previousSettledKey = (league: League, gameId: string | number) => {
+    const n = Number(CACHE_GENERATION);
+    return Number.isInteger(n) && n > 1 ? `processed/g${n - 1}/${league}/${gameId}.json.gz` : null;
+};
 
 // R2 is a shortcut, never a dependency: a read or write slower than this is abandoned (a read
 // falls through to the processor), so a stalled binding cannot hold a page render.

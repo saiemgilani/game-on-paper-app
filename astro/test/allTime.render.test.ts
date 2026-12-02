@@ -40,6 +40,9 @@ describe('all-time passing, cfb', () => {
         expect(html).toContain(`<title>All-Time College Football Passing Leaders, 2004 to ${METRIC_YEAR} | Game on Paper</title>`);
         expect(html).toContain(`<strong>Seasons covered:</strong> 2004 to ${METRIC_YEAR}`);
         expect(html).toContain('All-Time Passing Leaders');
+        // the qualifying note states our minimums, with no outside-site credit
+        expect(html).toContain('To qualify, min. 14 dropbacks per team-game.');
+        expect(html).not.toContain('pro-football-reference');
     }, 60_000);
 
     test('each row links the player and team in its own season, with a Season column and the all-time position', async () => {

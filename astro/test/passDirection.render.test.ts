@@ -178,8 +178,9 @@ describe('the team-season page', () => {
     });
 });
 
+// 'cfb-projected-schedule' is public, and its season read (stubbed empty here) keeps a render out of the cache, so it is turned off by override
 const fakeAstro = (flag: boolean, year = '2026') => ({
-    params: { year, id: '333' }, locals: { flagOverrides: { 'team-pass-direction': flag } } as any,
+    params: { year, id: '333' }, locals: { flagOverrides: { 'team-pass-direction': flag, 'cfb-projected-schedule': false } } as any,
     url: new URL(`https://gameonpaper.com/year/${year}/team/333`), cache: { set: () => {} },
 }) as any;
 

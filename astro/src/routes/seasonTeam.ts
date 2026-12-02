@@ -20,7 +20,7 @@ import { PASS_DIRECTION_FIRST_SEASON, type PassPlay } from '../utils/passDirecti
 import { BREAKDOWNS_FIRST_SEASON, type BreakdownRow } from '../utils/adjustedBreakdowns';
 import { SPECIAL_TEAMS_FIRST_SEASON, type SpecialTeamsRow } from '../utils/specialTeamsPhase';
 import type { RatingWeek } from '../utils/ratingTrajectory';
-import { projectedSchedule, ratingsByTeam, scoringAverages, type ProjectedSchedule } from '../utils/projectedSchedule';
+import { PROJ_RETRY_TTL_S, projectedSchedule, projectionTtl, ratingsByTeam, scoringAverages, type ProjectedSchedule } from '../utils/projectedSchedule';
 
 export interface SeasonTeamData {
     league: League;
@@ -171,10 +171,17 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     // retrieveTeamSummaries falls back to the season before on a failed read: never project with last season's ratings
     const projRatings = projScheduleOn ? ratingsByTeam(neighborRows.filter((r) => Number(r.season) === Number(year))) : null;
     const projSchedule = projRatings ? projectedSchedule(teamSeason?.events ?? [], id, projRatings, splits ? scoringAverages(splits) : null, Date.now()) : null;
-    // a failed season read drops the ratings (no panel) or the projected scores: keep that render out of the cache too
-    if (projRatings && (!splits || projRatings.size === 0)) {
-        try { Astro.cache?.set(false); } catch { /* absent under the Container API */ }
-        try { Astro.response?.headers?.set('Cache-Control', 'no-store'); } catch { /* as above */ }
+    // The page's own route cache is 3 days ('season'). A game-set failure above already made it no-store; leave that alone.
+    const alreadyNoStore = gameSetOn && (!splits || neighborRows.length === 0);
+    if (projRatings && !alreadyNoStore) {
+        if (!splits || projRatings.size === 0) {
+            // a failed read, or a season with no ratings yet (the preseason), drops the panel or its projected scores: cache
+            // that render for an hour, not the 3 days, and not no-store (every team page would go to the Worker until ratings exist)
+            try { Astro.cache?.set({ maxAge: PROJ_RETRY_TTL_S, tags: ['season'] }); } catch { /* absent under the Container API */ }
+        } else if (projSchedule && projSchedule.remaining.length > 0) {
+            // a projection must not outlive its game: cache until a few hours after the next kickoff (never past the 3 days)
+            try { Astro.cache?.set({ maxAge: projectionTtl(projSchedule.remaining, Date.now()), tags: ['season'] }); } catch { /* as above */ }
+        }
     }
     return { league, year, id, team, teamSeason, teamSummaries, passers, rushers, receivers, opponentSplits, teamTendency, seasonTendencies, neighborLists, gameSet, ledger, passPlays, breakdowns, specialTeams, ratingWeeks, projSchedule };
 }

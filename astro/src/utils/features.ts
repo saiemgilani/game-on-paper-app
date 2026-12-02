@@ -377,12 +377,12 @@ export const FLAGS: Record<string, FeatureState> = {
     // CFBE-4: the college football team-season page's Rating Trajectory panel, the team's Net Adj EPA/Play after each week
     // from the producer's ratings_weekly release (utils/ratingTrajectory.ts), its national rank on a toggle, and every
     // week in a table. Server-rendered SVG, no script. Off: no read, and the page is today's.
-    'cfb-rating-trajectory': 'preview',
+    'cfb-rating-trajectory': 'on',
     // CFBE-3: the college football team-season page's Schedule panel (utils/projectedSchedule.ts): finals, then every game
     // still to play with the pregame page's projected margin and win %, a projected score, the opponent's Net Adj EPA/Play
     // and rank, and expected wins = the sum of the win probabilities. Reads the season-wide team_summaries rank-neighbors
     // already makes and the season's team_opponent_splits (the game-set panel's read). Off: no new read, and the page is today's.
-    'cfb-projected-schedule': 'preview',
+    'cfb-projected-schedule': 'on',
     // The head-coach boards for both leagues: /year/N/coaches/*, /coaches/* and
     // their /nfl twins, the header's Head Coaches section and the sitemap's
     // coach URLs. Gated in middleware exactly like 'nfl' (utils/coaches.ts
@@ -572,7 +572,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // Metric help above the title: the leaderboard "?" moves to its own centred line above the column
     // title (both team and player boards), so the titles share one baseline in the bottom-aligned header.
     // Off: the "?" sits after the title, as today.
-    'metric-help-above': 'preview',
+    'metric-help-above': 'on',
     // Game on Paper Pro: /pro/** (the paid player profiles, portal board and their
     // files), /pricing, the "Pro profile" link on the free player page and the
     // header's Pro entry. Gated in middleware like 'nfl': without the preview cookie
@@ -678,13 +678,13 @@ export const FLAGS: Record<string, FeatureState> = {
     // retrieveDriveEfficiency), plus their glossary terms (static/glossary.json entries tagged with this flag, which
     // the prerendered /glossary keeps out until this is 'on'). Off: the category select has no such option, the URL
     // is the site's 404, and the glossary is today's.
-    'cfb-drive-efficiency': 'preview',
+    'cfb-drive-efficiency': 'on',
     // TFD-2g: a "Position Defense" category on the college team board (/year/<y>/teams/position-defense): what each
     // FBS defense allowed to opposing QBs, RBs, WRs and TEs (EPA/play, success rate, yards per carry / target), from
     // the Data API's cfb.defense_vs_position (routes/leaderboards.ts, resources/sdv.ts retrieveDefenseVsPosition),
     // plus its glossary term (static/glossary.json, tagged with this flag). Off: the category select has no such
     // option, the URL is the site's 404, and the glossary is today's.
-    'cfb-defense-vs-position': 'preview',
+    'cfb-defense-vs-position': 'on',
     // CFBE-5g: a "Deserved Wins" category on the college team board (/year/<y>/teams/deserved-wins): each team's
     // deserved wins (the season sum of its per-game Deserved Win %), its wins over deserved ("luck") and the luck
     // z-score, read as published from cfb.team_summaries (cfbfastR-cfb-data #138; routes/leaderboards.ts,
@@ -702,12 +702,12 @@ export const FLAGS: Record<string, FeatureState> = {
     // conferences, season by season since 2004, by the average of its FBS teams' opponent-adjusted EPA/play, as a
     // Chart.js island (utils/conferenceLadder.ts, components/charts/ConferenceLadderChart.svelte), plus its entry in
     // the header's Leaderboards menu. Off: the URL is the site's 404 (middleware) and the menu is today's.
-    'cfb-conference-ladder': 'preview',
+    'cfb-conference-ladder': 'on',
     // TFD-4: the conference hub (/conference/<slug>, college only): one conference's averages and ladder ranks for a
     // season, every season it played, its member schools, its best defenses and a second conference beside it, from
     // the ladder's one team_summaries read (utils/conferenceHub.ts, components/conferences/ConferenceHubPage.astro), plus
     // a row of links to it under the ladder and its sitemap entries. Off: the URL is the site's 404 and the ladder links nowhere.
-    'cfb-conference-hub': 'preview',
+    'cfb-conference-hub': 'on',
     // A "Best and Most Deserving" board on /playoff (components/BestDeservingBoard.astro): each FBS team's points rating
     // against its wins above the bubble (sportsdataverse-py cfb_resume, snapshot in static/cfb_best_deserving.json from
     // scripts/update_best_deserving.py), a cut line keeping the top 12 by a weighted blend (a slider sets the weight on

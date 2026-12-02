@@ -197,7 +197,7 @@ describe('the read', () => {
 });
 
 describe('flag gating', () => {
-    test('the category select offers the board only with the flag on, and only for the college', async () => {
+    test('the category select offers the board only with the flag on (public, so an anonymous viewer gets it), and only for the college', async () => {
         const { default: Page } = await import('../src/components/leaderboards/TeamLeaderboardPage.astro');
         const render = (locals: any) => container.renderToString(Page, {
             props: { season: 2025, category: 'differential', metric: 'net_adj_epa' },
@@ -205,9 +205,10 @@ describe('flag gating', () => {
             locals,
         });
         expect(await render(ON)).toContain(`value="${CATEGORY}"`);
+        expect(await render({ league: 'cfb' })).toContain(`value="${CATEGORY}"`);
         reads.length = 0;
         stampTables.length = 0;
-        expect(await render({ league: 'cfb' })).not.toContain(CATEGORY);
+        expect(await render({ league: 'cfb', flagOverrides: { [FLAG]: false } })).not.toContain(CATEGORY);
         expect(stampTables).toContain('team_summaries');
         // flag off: no read of the table, and the page's stamp stays team_summaries'
         expect(reads.filter((u) => u.includes('defense_vs_position'))).toEqual([]);
@@ -229,10 +230,11 @@ describe('flag gating', () => {
         expect(Math.min(...net)).toBeLessThan(2014);
     }, 60_000);
 
-    test('the route is a 404 with the flag off, before 2014 and for the NFL, and resolves with it on', async () => {
+    test('the route is a 404 with the flag off, before 2014 and for the NFL, and resolves with it on (public, so for an anonymous viewer too)', async () => {
         const { prepareTeamCategory } = await import('../src/routes/leaderboards');
         const astro = (year: string, locals: any) => ({ params: { year, category: CATEGORY }, url: new URL(`https://gameonpaper.com/year/${year}/teams/${CATEGORY}`), locals }) as any;
-        expect(prepareTeamCategory(astro('2025', {}), 'cfb')).toEqual({ notFound: true });
+        expect(prepareTeamCategory(astro('2025', {}), 'cfb')).toEqual({ season: 2025, category: CATEGORY, metric: 'qb_epa_per_play_allowed' });
+        expect(prepareTeamCategory(astro('2025', { flagOverrides: { [FLAG]: false } }), 'cfb')).toEqual({ notFound: true });
         expect(prepareTeamCategory(astro('2025', { flagOverrides: { [FLAG]: true } }), 'cfb')).toEqual({ season: 2025, category: CATEGORY, metric: 'qb_epa_per_play_allowed' });
         expect(prepareTeamCategory(astro('2014', { flagOverrides: { [FLAG]: true } }), 'cfb')).toEqual({ season: 2014, category: CATEGORY, metric: 'qb_epa_per_play_allowed' });
         expect(prepareTeamCategory(astro('2013', { flagOverrides: { [FLAG]: true } }), 'cfb')).toEqual({ notFound: true });
@@ -251,12 +253,12 @@ describe('flag gating', () => {
         expect(others.filter((k) => added.some((re) => re.test(k)))).toEqual([]);
     });
 
-    test('the glossary keeps the term out while the flag is not on; every column\'s help popover has it', () => {
+    test('the flag is public: the glossary carries the term; every column\'s help popover has it and links to it', () => {
         const terms = (g: ReturnType<typeof generateGlossaryItems>) => [...g.values()].flat().map((t) => t.term);
-        expect(terms(generateGlossaryItems())).not.toContain('Defense vs position');
+        expect(terms(generateGlossaryItems())).toContain('Defense vs position');
         expect(terms(generateGlossaryItems(true))).toContain('Defense vs position');
         for (const k of KEYS) expect(metricHelp(k)?.term, k).toBe('Defense vs position');
-        // until the flag is 'on' the prerendered /glossary has no such anchor, so the popover carries no link to it
-        for (const k of KEYS) expect(metricHelp(k)?.href, k).toBeNull();
+        // the flag is 'on', so the prerendered /glossary has the anchor and the popover links to it
+        for (const k of KEYS) expect(metricHelp(k)?.href, k).toMatch(/^\/glossary\/#/);
     });
 });

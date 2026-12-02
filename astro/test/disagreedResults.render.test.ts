@@ -54,8 +54,9 @@ async function weekPage(locals: Record<string, unknown>, opts: { isScoreboard?: 
 /** the other preview features on the week page stay off, so each is its own test's */
 const OTHERS = { 'weekly-leaders': false, 'scoreboard-compact': false, 'gop-plus': false, 'spice-cues': false };
 /** a public viewer, and a preview viewer with every flag on this page overridden off */
-// 'weekly-leaders' is public ('on'), so the public render turns it off by override, as the preview one does
-const OFF = { public: { flagOverrides: { 'weekly-leaders': false } }, 'preview-off': { preview: true, flagOverrides: { ...OTHERS, 'disagreed-results': false } } };
+// 'weekly-leaders' is public ('on'), so the public render turns it off by override, as the preview one does; so is
+// 'cfb-conference-ladder' (the college header's Conferences entry), off in both
+const OFF = { public: { flagOverrides: { 'weekly-leaders': false, 'cfb-conference-ladder': false } }, 'preview-off': { preview: true, flagOverrides: { ...OTHERS, 'disagreed-results': false, 'cfb-conference-ladder': false } } };
 const ON = { flagOverrides: { ...OTHERS, 'disagreed-results': true } };
 
 const section = (html: string) => html.match(/<section aria-labelledby="disagreed-results-heading"[\s\S]*?<\/section>/)?.[0] ?? '';

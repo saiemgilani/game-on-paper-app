@@ -273,26 +273,28 @@ async function run(path: string, cookie: string | null) {
 }
 
 describe("the 'cfb-conference-ladder' flag", () => {
-    test('is preview', () => { expect(FLAGS['cfb-conference-ladder']).toBe('preview'); });
+    test('is public', () => { expect(FLAGS['cfb-conference-ladder']).toBe('on'); });
 
     test('the path, segment-exact', () => {
         for (const p of ['/conferences', '/conferences/']) expect(isConferenceLadderPath(p), p).toBe(true);
         for (const p of ['/', '/conference', '/conferencesx', '/nfl/conferences', '/teams']) expect(isConferenceLadderPath(p), p).toBe(false);
     });
 
-    test('a public viewer gets the 404; flag on (admin override), the page', async () => {
+    test('a public viewer gets the page; flag off (admin override), the 404', async () => {
         const admin = await mintAdminCookie('test-secret');
-        expect(await run('/conferences', null)).toBe('/404');
+        expect(await run('/conferences', null)).toBeUndefined();
+        expect(await run('/conferences?flags=cfb-conference-ladder:off', admin)).toBe('/404');
         expect(await run('/conferences?flags=cfb-conference-ladder:on', admin)).toBeUndefined();
         expect(await run('/teams', null)).toBeUndefined();
     });
 
-    test('a college header entry when on; none for the NFL or when off', async () => {
+    test('a college header entry when on (public, so for an anonymous viewer); none for the NFL or when off', async () => {
         const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
         const render = (locals: object) => container.renderToString(Header, { locals: locals as App.Locals });
         const on = { flagOverrides: { 'cfb-conference-ladder': true } };
         expect(await render({ league: 'cfb', ...on })).toContain('<a class="dropdown-item" href="/conferences" id="nav-conference-ladder">Conferences</a>');
         expect(await render({ league: 'nfl', ...on })).not.toContain('/conferences');
-        expect(await render({ league: 'cfb' })).not.toContain('/conferences');
+        expect(await render({ league: 'cfb' })).toContain('<a class="dropdown-item" href="/conferences" id="nav-conference-ladder">Conferences</a>');
+        expect(await render({ league: 'cfb', flagOverrides: { 'cfb-conference-ladder': false } })).not.toContain('/conferences');
     });
 });

@@ -38,11 +38,16 @@ const normalize = (html: string) => html
     .replaceAll(ROOT, '<root>')
     .replaceAll(encodeURI(ROOT), '<root>');
 
+// 'cfb-drive-efficiency', 'cfb-defense-vs-position' and 'metric-help-above' are public, so the college renders turn them off by
+// override (the drive board keeps its own flag on): the category select and every header's "?" are as they were before them.
+// The drive board's three help popovers now link to their /glossary entries (the glossary reads FLAGS), refreshed for that alone.
+// 'cfb-conference-ladder' is public and adds a Conferences entry to the college header: off here and on /glossary too
+const PUBLIC_OFF = { 'cfb-drive-efficiency': false, 'cfb-defense-vs-position': false, 'metric-help-above': false, 'cfb-conference-ladder': false };
 const BOARDS: [string, string, string, any][] = [
-    ['cfb', 'differential', 'net_adj_epa', { league: 'cfb' }],
-    ['cfb', 'offensive', 'adj_off_epa', { league: 'cfb' }],
-    ['cfb', 'defensive', 'adj_def_epa', { league: 'cfb' }],
-    ['cfb', 'drive-efficiency', 'fei_net', { league: 'cfb', flagOverrides: { 'cfb-drive-efficiency': true } }],
+    ['cfb', 'differential', 'net_adj_epa', { league: 'cfb', flagOverrides: PUBLIC_OFF }],
+    ['cfb', 'offensive', 'adj_off_epa', { league: 'cfb', flagOverrides: PUBLIC_OFF }],
+    ['cfb', 'defensive', 'adj_def_epa', { league: 'cfb', flagOverrides: PUBLIC_OFF }],
+    ['cfb', 'drive-efficiency', 'fei_net', { league: 'cfb', flagOverrides: { ...PUBLIC_OFF, 'cfb-drive-efficiency': true } }],
     ['nfl', 'differential', 'net_adj_epa', { league: 'nfl' }],
     ['nfl', 'luck', 'luck_fumble_rec_pct_off', { league: 'nfl' }],
 ];
@@ -62,7 +67,13 @@ describe('flag off: the pages it touches are unchanged', () => {
 
     test('/glossary', async () => {
         const { default: Page } = await import('../src/pages/glossary.astro');
-        const html = await container.renderToString(Page, { request: new Request('https://gameonpaper.com/glossary/'), locals: { league: 'cfb' } as any });
+        // the prerendered glossary reads FLAGS, not per-request overrides: set the promoted glossary flags back to
+        // 'preview' for this render, so it is the flag-off glossary (the on state is in their own render tests)
+        const { FLAGS } = await import('../src/utils/features');
+        const was = [FLAGS['cfb-drive-efficiency'], FLAGS['cfb-defense-vs-position']];
+        FLAGS['cfb-drive-efficiency'] = 'preview';
+        FLAGS['cfb-defense-vs-position'] = 'preview';
+        const html = await (async () => { try { return await container.renderToString(Page, { request: new Request('https://gameonpaper.com/glossary/'), locals: { league: 'cfb', flagOverrides: { 'cfb-conference-ladder': false } } as any }); } finally { [FLAGS['cfb-drive-efficiency'], FLAGS['cfb-defense-vs-position']] = was; } })();
         await expect(normalize(html)).toMatchFileSnapshot('./__snapshots__/deserved-wins-flag-off/glossary.html');
     }, 30_000);
 });

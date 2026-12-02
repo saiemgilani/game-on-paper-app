@@ -217,7 +217,8 @@ describe('the page', () => {
     }, 30_000);
 
     test("the form keeps an admin's overrides, and the ladder link waits for the ladder's flag", async () => {
-        const html = await render(ConferenceHubPage, { conference: 'SEC', view: view('SEC', 2025), stamp: null }, 'https://gameonpaper.com/conference/sec?flags=cfb-conference-hub:on');
+        // 'cfb-conference-ladder' is public, so the ladder-off render turns it off by override
+        const html = await render(ConferenceHubPage, { conference: 'SEC', view: view('SEC', 2025), stamp: null }, 'https://gameonpaper.com/conference/sec?flags=cfb-conference-hub:on', { 'cfb-conference-hub': true, 'cfb-conference-ladder': false });
         expect(html).toContain('<input type="hidden" name="flags" value="cfb-conference-hub:on">');
         expect(html).toContain('action="/conference/sec"');
         expect(html).not.toContain('href="/conferences"');
@@ -232,7 +233,8 @@ describe('the page', () => {
         expect(links).toHaveLength(12);
         expect(links.slice(0, 2)).toEqual(['ACC', 'American Athletic']);
         expect(links.slice(-2)).toEqual(['Big East', 'Western Athletic']);
-        const off = await render(ConferenceLadderPage, { stats, stamp: null }, 'https://gameonpaper.com/conferences', {});
+        // 'cfb-conference-hub' is public, so the hub-off render turns it off by override
+        const off = await render(ConferenceLadderPage, { stats, stamp: null }, 'https://gameonpaper.com/conferences', { 'cfb-conference-hub': false });
         expect(off).not.toContain('/conference/');
     }, 30_000);
 });
@@ -249,25 +251,27 @@ async function run(path: string, cookie: string | null) {
 }
 
 describe("the 'cfb-conference-hub' flag", () => {
-    test('is preview', () => { expect(FLAGS['cfb-conference-hub']).toBe('preview'); });
+    test('is public', () => { expect(FLAGS['cfb-conference-hub']).toBe('on'); });
 
-    test('a public viewer gets the 404; flag on (admin override), the page', async () => {
+    test('a public viewer gets the page; flag off (admin override), the 404', async () => {
         const admin = await mintAdminCookie('test-secret');
-        expect(await run('/conference/sec', null)).toBe('/404');
+        expect(await run('/conference/sec', null)).toBeUndefined();
+        expect(await run('/conference/sec?flags=cfb-conference-hub:off', admin)).toBe('/404');
         expect(await run('/conference/sec?flags=cfb-conference-hub:on', admin)).toBeUndefined();
         // the ladder keeps its own gate
         expect(await run('/conferences?flags=cfb-conference-ladder:on', admin)).toBeUndefined();
     });
 
-    test('the sitemap lists every hub once the flag is on, and none before', async () => {
+    test('the sitemap lists every hub now the flag is on (public), and none while it is not', async () => {
         const body = async () => (await (await (sitemap as any)({ request: new Request('https://gameonpaper.com/sitemap.xml') })).text()) as string;
-        expect(await body()).not.toContain('/conference/');
+        const xml = await body();
+        expect(xml.match(/<loc>[^<]*\/conference\/[^<]*<\/loc>/g)).toHaveLength(12);
+        expect(xml).toContain('/conference/big-east</loc>');
+        // the sitemap reads FLAGS (no per-request override), so the flag-off state is the flag set back to 'preview'
         const was = FLAGS['cfb-conference-hub'];
-        FLAGS['cfb-conference-hub'] = 'on';
+        FLAGS['cfb-conference-hub'] = 'preview';
         try {
-            const xml = await body();
-            expect(xml.match(/<loc>[^<]*\/conference\/[^<]*<\/loc>/g)).toHaveLength(12);
-            expect(xml).toContain('/conference/big-east</loc>');
+            expect(await body()).not.toContain('/conference/');
         } finally {
             FLAGS['cfb-conference-hub'] = was;
         }
