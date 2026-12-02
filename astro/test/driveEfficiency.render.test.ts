@@ -100,6 +100,10 @@ for (const season of [2025, 2026]) {
     });
 }
 
+test('the h3 is the short title (the long one wraps once the heading font loads: phone CLS)', async () => {
+    expect((await board(2026, 'fei_net')).match(/<h3[^>]*>([^<]*)<\/h3>/)![1]).toBe('2026 Drive Efficiency');
+}, 60_000);
+
 describe('flag gating', () => {
     test('the category select offers Drive Efficiency only with the flag on', async () => {
         const { default: Page } = await import('../src/components/leaderboards/TeamLeaderboardPage.astro');
