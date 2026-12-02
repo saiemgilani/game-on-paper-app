@@ -49,7 +49,7 @@ const breadcrumbs: PageBreadcrumb[] = [
 ];
 
 const statMinimum = (PLAYER_STAT_MINIMUMS[category] ?? "")
-    + " (adapted from <a href='https://www.pro-football-reference.com/about/minimums.htm'>Pro Football Reference</a>)."
+    + "."
 // a rate metric's board also needs a season's worth of plays (Nov 17 decision on #361)
 const floor = SDV_PLAYER_METRIC_CATEGORIES[category][metric]?.rate ? ALL_TIME_MIN_SAMPLE[category] : undefined;
 ---
