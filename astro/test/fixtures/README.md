@@ -2171,3 +2171,20 @@ API's `cfb.paper_index_games?season=2026&week=13&season_type=2&select=game_id,te
 `cfb_paper_index_games_2026.parquet` release asset on all 154).
 
 **Used by:** `test/disagreedResults.render.test.ts`, whose flag-off snapshots (`test/__disagreed_byte_identity__/`) were written by that file run on `origin/main` af0b1854a, before the flag existed.
+
+## `projected-schedule-cfb.json`
+Real rows for the Schedule panel's golden test (CFBE-3), keyed by season. `2026`: Georgia (61), Indiana (84) and Navy
+(2426), each 11-12 finals and one game to play on 2026-12-01. `2025`: Ohio State (194), Alabama (333) and Texas Tech
+(2641), every game final; the test replays them as of 2025-10-13. Per season: `events` (each team's `schedule` rows,
+home and away reads, as `retrieveTeamSchedule` makes them), `summaries` (every FBS team's `team_id`, `fbs_class`,
+`net_adj_epa`, `net_adj_epa_rank`; 136 teams in 2025, 138 in 2026) and `splits` (the season's `team_opponent_splits`
+rows for those teams and every opponent they play; 495 and 435 rows).
+
+**Provenance (2026-12-01, ~20:36 ET):** `GET https://data.sportsdataverse.org/v1/cfb/schedule?season=&home_id=|away_id=`,
+`team_summaries?season=&select=team_id,fbs_class,net_adj_epa,net_adj_epa_rank&limit=150` and
+`team_opponent_splits?season=&select=game_id,team_id,opponent_id,season_type,week,points_for,points_against&limit=5000`
+(the splits filtered to the teams involved). No hand edits.
+
+**Used by:** `test/projectedSchedule.test.ts` ('cfb-projected-schedule'). Its Σp values were computed in Python from
+this file (math.erf normal CDF), apart from the code under test: `python test/fixtures/projected-schedule-golden.py
+test/fixtures/projected-schedule-cfb.json` prints them.
