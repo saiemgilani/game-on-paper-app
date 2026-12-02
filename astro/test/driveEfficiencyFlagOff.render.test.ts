@@ -1,9 +1,11 @@
 /**
- * CFBE-1g: with 'cfb-drive-efficiency' off (the public viewer while it is 'preview'), the pages the flag touches
+ * CFBE-1g: with 'cfb-drive-efficiency' overridden off (it is 'on' now), the pages the flag touches
  * render byte for byte what they did before it existed. The snapshots under
  * __snapshots__/drive-efficiency-flag-off/ were cut by THIS file run on origin/main 2ab8b4622 (before the flag),
  * and this tree must reproduce them exactly. Only the random astro-island uid and the checkout's own path are
  * normalised. A later, intentional change to one of these pages refreshes them with `vitest -u`.
+ * /glossary is no longer here: it prerenders from FLAGS at build time, so with the flag 'on' it carries the entries
+ * (asserted in the flag's own render test) and there is no flag-off glossary left to hold byte for byte.
  */
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
@@ -46,15 +48,9 @@ describe('flag off: the pages it touches are unchanged', () => {
             const html = await container.renderToString(Page, {
                 props: { season: 2024, category, metric },
                 request: new Request(`https://gameonpaper.com/year/2024/teams/${category}`),
-                locals: { league: 'cfb' } as any,
+                locals: { league: 'cfb', flagOverrides: { 'cfb-drive-efficiency': false, 'cfb-deserved-wins': false, 'metric-help-above': false } } as any,
             });
             await expect(normalise(html)).toMatchFileSnapshot(`./__snapshots__/drive-efficiency-flag-off/teams-${category}.html`);
         }, 30_000);
     }
-
-    test('/glossary', async () => {
-        const { default: Page } = await import('../src/pages/glossary.astro');
-        const html = await container.renderToString(Page, { request: new Request('https://gameonpaper.com/glossary/'), locals: { league: 'cfb' } as any });
-        await expect(normalise(html)).toMatchFileSnapshot('./__snapshots__/drive-efficiency-flag-off/glossary.html');
-    }, 30_000);
 });

@@ -22,6 +22,7 @@ vi.mock('../src/resources/sdv', async (orig) => ({
     retrieveTeamAdjustmentLedger: async () => [],
     retrieveTeamPassPlays: async () => ({ off: [], def: [] }),
     retrieveTeamAdjustedBreakdowns: async () => [],
+    retrieveTeamRatingsWeekly: async () => [], // cfb-rating-trajectory: no weekly rows
     retrieveTeamSpecialTeamsPhase: async (...a: unknown[]) => { reads.push(a); return answer(); },
 }));
 vi.mock('../src/resources/espn', async (orig) => ({
@@ -29,7 +30,7 @@ vi.mock('../src/resources/espn', async (orig) => ({
     retrieveTeamInformation: async (id: string) => ({ id, location: 'Indiana', name: 'Hoosiers', abbreviation: 'IU', color: '990000', alternateColor: 'ffffff' }),
 }));
 const fakeAstro = (flag: boolean, year = '2025') => ({
-    params: { year, id: '84' }, locals: { flagOverrides: { 'cfb-special-teams-phase': flag } } as any,
+    params: { year, id: '84' }, locals: { flagOverrides: { 'cfb-special-teams-phase': flag, 'game-set-filter': false } } as any,
     url: new URL(`https://gameonpaper.com/year/${year}/team/84`), cache: { set: () => {} },
 }) as any;
 

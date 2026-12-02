@@ -377,7 +377,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // CFBE-4: the college football team-season page's Rating Trajectory panel, the team's Net Adj EPA/Play after each week
     // from the producer's ratings_weekly release (utils/ratingTrajectory.ts), its national rank on a toggle, and every
     // week in a table. Server-rendered SVG, no script. Off: no read, and the page is today's.
-    'cfb-rating-trajectory': 'preview',
+    'cfb-rating-trajectory': 'on',
     // The head-coach boards for both leagues: /year/N/coaches/*, /coaches/* and
     // their /nfl twins, the header's Head Coaches section and the sitemap's
     // coach URLs. Gated in middleware exactly like 'nfl' (utils/coaches.ts
@@ -468,7 +468,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // ranked rows) on two of the category's columns, as team-colour dots or team logos (no headshots, by decision), with
     // position and minimum-volume filters (?pos=, ?min=, ?mode=logos) kept in the URL. Off: ?entity= is never read and
     // the builder, its props and its one team_summaries read are today's.
-    'chart-builder-players': 'preview',
+    'chart-builder-players': 'on',
     // The Record panel on the season team page (/year/N/team/<id> and the /nfl
     // twin): the team's record split by home/away/neutral, conference (division
     // in the NFL), one-score games, vs FBS and vs ranked. It pivots the schedule
@@ -497,19 +497,19 @@ export const FLAGS: Record<string, FeatureState> = {
     // utils/constants.ts SDV_PLAYER_CONSISTENCY_METRICS), in the metric dropdown too, with glossary entries that the
     // prerendered /glossary/ shows only once this is 'on' (resources/glossary.ts). The NFL, all-time and ?week= boards
     // never get them. Off: the boards, their reads and /glossary/ are today's.
-    'leaderboard-consistency': 'preview',
+    'leaderboard-consistency': 'on',
     // ACC-2026-0118 stat leaders by class: a class select (All / Freshmen / Sophomores / Juniors / Seniors) and
     // ?class=fr|so|jr|sr on the college player boards: the MBB / WBB leaderboards' Impact, WAR and POE boards and the CFB
     // season player boards (utils/classFilter.ts). The class is ESPN's season-roster listing (four classes, no redshirt or
     // fifth year); a filtered board reads its whole pool and keeps that class, players with no listed class left out. The
     // NFL, NBA, WNBA, all-time and ?week= boards never get it. Off: the parameter is not read and every board is today's.
-    'leaderboard-class-filter': 'preview',
+    'leaderboard-class-filter': 'on',
     // TFD-1 weekly leaders, CFB only (resources/weeklyLeaders.ts): a Week select on /year/N/players[/category] whose
     // ?week=N board ranks that regular-season week's player games (per-game adv_passing / adv_rushing / adv_receiving,
     // FBS vs FBS, a stat line per row), and a Top performances list under the CFB scoreboard and week pages: the week's
     // five best player games by total EPA (the scoreboard's latest week with rows). Off: ?week= is never read, the
     // boards and the scoreboard are today's byte for byte, and no weekly read is made (test/weeklyLeaders.render.test.ts).
-    'weekly-leaders': 'preview',
+    'weekly-leaders': 'on',
     // The team profile as a history hub (/team/<id> and the /nfl twin): Best Seasons, Head Coaches and,
     // CFB only, Conference History tables under Seasons. Only this path reads the team's
     // coach_tendencies rows; the other two pivot the team_summaries rows the page already reads.
@@ -524,7 +524,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // losses|last4), ranked against the same subset of every FBS (NFL) team's games, or the conference's
     // for conference games. Only this path makes the season-wide team_opponent_splits read; off, the
     // page and its requests are unchanged and ?games= is never read.
-    'game-set-filter': 'preview',
+    'game-set-filter': 'on',
     // The Situations head-coach board (/coaches/situations, /year/N/coaches/situations and the /nfl
     // twins, inside the 'coaches' gate): games and win rate after a bye, in openers, in one-score
     // games and (CFB) vs ranked, from coach_tendencies / coach_careers. Off: the board select does
@@ -557,7 +557,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // Metric help above the title: the leaderboard "?" moves to its own centred line above the column
     // title (both team and player boards), so the titles share one baseline in the bottom-aligned header.
     // Off: the "?" sits after the title, as today.
-    'metric-help-above': 'preview',
+    'metric-help-above': 'on',
     // Game on Paper Pro: /pro/** (the paid player profiles, portal board and their
     // files), /pricing, the "Pro profile" link on the free player page and the
     // header's Pro entry. Gated in middleware like 'nfl': without the preview cookie
@@ -663,14 +663,14 @@ export const FLAGS: Record<string, FeatureState> = {
     // retrieveDriveEfficiency), plus their glossary terms (static/glossary.json entries tagged with this flag, which
     // the prerendered /glossary keeps out until this is 'on'). Off: the category select has no such option, the URL
     // is the site's 404, and the glossary is today's.
-    'cfb-drive-efficiency': 'preview',
+    'cfb-drive-efficiency': 'on',
     // CFBE-5g: a "Deserved Wins" category on the college team board (/year/<y>/teams/deserved-wins): each team's
     // deserved wins (the season sum of its per-game Deserved Win %), its wins over deserved ("luck") and the luck
     // z-score, read as published from cfb.team_summaries (cfbfastR-cfb-data #138; routes/leaderboards.ts,
     // resources/sdv.ts retrieveDeservedWins), with the season's fit span (in-sample / holdout / out of sample) shown
     // on the board, plus their glossary terms (static/glossary.json entries tagged with this flag). Off: no such
-    // option, the URL is the site's 404, and the glossary is today's. Going 'on' waits on the M-LUCK model review.
-    'cfb-deserved-wins': 'preview',
+    // option, the URL is the site's 404, and the glossary is today's.
+    'cfb-deserved-wins': 'on',
 };
 
 /** The flags an admin can flip per request -- what the admin tools list. */

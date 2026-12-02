@@ -80,8 +80,8 @@ describe("flag off: the boards are byte for byte main's, ?class=fr included", ()
         await expect(normalize(await mbb('?season=2026&class=fr'))).toMatchFileSnapshot('./__class_filter_byte_identity__/mbb-2026-impact.html');
     });
     for (const metric of ['EPAplay', 'dropbacks']) {
-        test(`CFB 2026 passing ?sort=${metric}, anonymous viewer`, async () => {
-            await expect(normalize(await cfb(metric, `?sort=${metric}&class=fr`, {}))).toMatchFileSnapshot(`./__class_filter_byte_identity__/cfb-2026-passing-${metric}.html`);
+        test(`CFB 2026 passing ?sort=${metric}, public viewer with the flag overridden off`, async () => {
+            await expect(normalize(await cfb(metric, `?sort=${metric}&class=fr`, { flagOverrides: { 'leaderboard-class-filter': false, 'leaderboard-consistency': false, 'weekly-leaders': false, 'metric-help-above': false } }))).toMatchFileSnapshot(`./__class_filter_byte_identity__/cfb-2026-passing-${metric}.html`);
         });
         test(`CFB 2026 passing ?sort=${metric}, preview viewer with the flag overridden off`, async () => {
             await expect(normalize(await cfb(metric, `?sort=${metric}&class=fr`, { preview: true, flagOverrides: { 'leaderboard-class-filter': false } }))).toMatchFileSnapshot(`./__class_filter_byte_identity__/preview-cfb-2026-passing-${metric}.html`);

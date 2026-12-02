@@ -55,7 +55,8 @@ async function render(league: 'cfb' | 'nfl', id: string, preview: boolean, query
     return container.renderToString(Page, {
         params: { year: '2025', id },
         request: new Request(`https://gameonpaper.com${league === 'nfl' ? '/nfl' : ''}/year/2025/team/${id}${query}`),
-        locals: (preview ? { preview: true } : {}) as App.Locals,
+        // the flag is 'on', so "off" is the admin override
+        locals: (preview ? { preview: true } : { flagOverrides: { 'game-set-filter': false } }) as App.Locals,
     });
 }
 

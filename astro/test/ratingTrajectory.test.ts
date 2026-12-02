@@ -179,7 +179,7 @@ describe('the team-season page', () => {
         return page.renderToString(Page, { params: { year: '2026', id: '333' }, request: new Request('https://gameonpaper.com/year/2026/team/333'), locals: locals as App.Locals });
     };
 
-    test('a preview viewer gets the panel, after the Profile radar; a public viewer gets none and makes no read', async () => {
+    test('a viewer gets the panel, after the Profile radar; with the flag overridden off, none and no read', async () => {
         reads.length = 0;
         answer = () => rowsOf(333);
         const on = await render({ preview: true });
@@ -187,7 +187,7 @@ describe('the team-season page', () => {
         expect(on).toContain('id="rating-trajectory"');
         expect(on.indexOf('id="rating-trajectory"')).toBeGreaterThan(on.indexOf('id="radar"'));
         reads.length = 0;
-        const off = await render({});
+        const off = await render({ flagOverrides: { 'cfb-rating-trajectory': false } });
         expect(reads).toEqual([]);
         expect(off).not.toContain('rating-trajectory');
     });
@@ -205,7 +205,7 @@ describe('the team-season page', () => {
 });
 
 const fakeAstro = (flag: boolean) => ({
-    params: { year: '2026', id: '333' }, locals: { flagOverrides: { 'cfb-rating-trajectory': flag } } as any,
+    params: { year: '2026', id: '333' }, locals: { flagOverrides: { 'cfb-rating-trajectory': flag, 'game-set-filter': false } } as any,
     url: new URL('https://gameonpaper.com/year/2026/team/333'), cache: { set: () => {} },
 }) as any;
 

@@ -63,8 +63,9 @@ async function scoreboard(locals: Record<string, unknown>, week = 13) {
     });
 }
 /** a public viewer, and a preview viewer with the flag overridden off (the Header's league switch differs between them) */
-// 'leaderboard-consistency' (TFD-5g) is another preview feature on the same board: off here, it is its own test's
-const OFF = { public: {}, 'preview-off': { preview: true, flagOverrides: { 'weekly-leaders': false, 'leaderboard-consistency': false, 'leaderboard-class-filter': false } } };
+// 'leaderboard-consistency' (TFD-5g) is another feature on the same board: off here, it is its own test's. The public
+// case overrides off every flag main had in preview on these pages (they are 'on' now), so it stays main's render.
+const OFF = { public: { flagOverrides: { 'weekly-leaders': false, 'leaderboard-consistency': false, 'leaderboard-class-filter': false, 'metric-help-above': false } }, 'preview-off': { preview: true, flagOverrides: { 'weekly-leaders': false, 'leaderboard-consistency': false, 'leaderboard-class-filter': false } } };
 
 describe("'weekly-leaders' off: today's pages, byte for byte, and no weekly read", () => {
     test('the passing board, even asked for ?week=13', async () => {

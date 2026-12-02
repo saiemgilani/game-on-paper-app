@@ -55,8 +55,9 @@ async function renderPassing(locals: Record<string, unknown>, league: League = '
 const count = (html: string, s: string) => html.split(s).length - 1;
 
 describe('metric help on the team leaderboard', () => {
-    test('public (the flag is on): the SR% header opens the Success Rate popover, one popover per term', async () => {
-        const html = await renderTeams({});
+    // 'metric-help-above' is 'on' too; with it overridden off, the "?" sits after the title as this panel was built
+    test('metric-help on, metric-help-above off: the SR% header opens the Success Rate popover, one popover per term', async () => {
+        const html = await renderTeams({ flagOverrides: { 'metric-help-above': false } });
         const sr = html.match(/<th[^>]*>SR%[^]*?<\/th>/)![0];
         expect(sr).toContain('popovertarget="help-successful-play-success-rate"');
         expect(count(html, 'id="help-successful-play-success-rate" popover')).toBe(1);
@@ -91,8 +92,8 @@ describe('metric help on the team leaderboard', () => {
 });
 
 describe('metric help on the player leaderboard', () => {
-    test('public (the flag is on): EPA/DB and Pass SR% get help, Dropbacks does not', async () => {
-        const html = await renderPassing({});
+    test('metric-help on, metric-help-above off: EPA/DB and Pass SR% get help, Dropbacks does not', async () => {
+        const html = await renderPassing({ flagOverrides: { 'metric-help-above': false } });
         expect(html.match(/<th[^>]*>EPA\/DB[^]*?<\/th>/)![0]).toContain('popovertarget="help-epa-per-play-epa-play"');
         expect(html.match(/<th[^>]*>Pass SR%[^]*?<\/th>/)![0]).toContain('popovertarget="help-successful-play-success-rate"');
         expect(html.match(/<th[^>]*>Dropbacks[^]*?<\/th>/)![0]).not.toContain('popovertarget');
@@ -116,13 +117,13 @@ describe('metric help above the title (flag metric-help-above)', () => {
     const ABOVE_CELL = /^<th[^>]*><span class="metric-help-above d-inline-flex flex-column-reverse align-items-center"><span>(?!<button)[^]+? <i class="bi bi-arrow-[a-z]+"[^>]*><\/i><\/span><button type="button" class="btn btn-link p-0 metric-help-btn" popovertarget="help-[a-z0-9-]+" aria-label="What is [^"]+\?"><i class="bi bi-question-circle" aria-hidden="true"><\/i><\/button><\/span><\/th>$/;
 
     for (const [board, render] of [['team', renderTeams], ['player', renderPassing]] as const) {
-        test(`${board} board: every "?" sits above its title, same columns and popovers as the public render`, async () => {
+        test(`${board} board: every "?" sits above its title, same columns and popovers as with the flag off`, async () => {
             const html = await render(ABOVE);
             const withHelp = heads(html).filter((h) => h.includes('popovertarget'));
             expect(withHelp.length).toBeGreaterThan(0);
             for (const h of withHelp) expect(h.trim()).toMatch(ABOVE_CELL);
             // moved, not added or re-targeted: the same (column, popover) pairs as today, incl. the phone-only sorted copy
-            expect(pairs(html)).toEqual(pairs(await render({})));
+            expect(pairs(html)).toEqual(pairs(await render({ flagOverrides: { 'metric-help-above': false } })));
             // no "?" is left after a title, and a cell without help has no wrapper
             expect(html).not.toContain('align-baseline metric-help-btn');
             for (const h of heads(html).filter((x) => !x.includes('popovertarget'))) expect(h).not.toContain('metric-help-above');
@@ -146,10 +147,10 @@ describe('metric help above the title (flag metric-help-above)', () => {
         }
     }, 60_000);
 
-    test('the gate: a preview viewer gets it, a public one keeps the "?" after the title', async () => {
-        expect(await renderTeams({ preview: true })).toContain(`<span><abbr title="${ADJ_TITLE}">Adj EPA/Play</abbr> <i`);
-        const pub = await renderTeams({});
-        expect(pub).not.toContain('metric-help-above');
-        expect(pub).toContain(`<abbr title="${ADJ_TITLE}">Adj EPA/Play</abbr> <button`);
+    test("the gate: the flag is 'on', so a public viewer gets it; overridden off, the \"?\" stays after the title", async () => {
+        expect(await renderTeams({})).toContain(`<span><abbr title="${ADJ_TITLE}">Adj EPA/Play</abbr> <i`);
+        const off = await renderTeams({ flagOverrides: { 'metric-help-above': false } });
+        expect(off).not.toContain('metric-help-above');
+        expect(off).toContain(`<abbr title="${ADJ_TITLE}">Adj EPA/Play</abbr> <button`);
     }, 60_000);
 });

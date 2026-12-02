@@ -41,8 +41,8 @@ describe('flag off: the team-season page is byte for byte main\'s', () => {
         page = await AstroContainer.create({ renderers: await loadRenderers([getContainerRenderer()]) });
     });
     const cases: [string, string, string, App.Locals][] = [
-        // a public viewer: every 'preview' flag off
-        ['cfb-public', '../src/pages/year/[year]/team/[id].astro', 'https://gameonpaper.com/year/2026/team/333', {} as unknown as App.Locals],
+        // a public viewer with this flag overridden off (it is 'on' now)
+        ['cfb-public', '../src/pages/year/[year]/team/[id].astro', 'https://gameonpaper.com/year/2026/team/333', { flagOverrides: { 'cfb-rating-trajectory': false } } as unknown as App.Locals],
         // a preview viewer with only this flag overridden off: every other preview panel on
         ['cfb-preview-flag-off', '../src/pages/year/[year]/team/[id].astro', 'https://gameonpaper.com/year/2026/team/333', { preview: true, flagOverrides: { 'cfb-rating-trajectory': false } } as unknown as App.Locals],
         // the NFL twin, flag on: college only, so nothing changes

@@ -109,14 +109,14 @@ describe('flag gating', () => {
             locals,
         });
         expect(await render(ON)).toContain('value="drive-efficiency"');
-        expect(await render({ league: 'cfb' })).not.toContain('drive-efficiency');
+        expect(await render({ league: 'cfb', flagOverrides: { 'cfb-drive-efficiency': false } })).not.toContain('drive-efficiency');
         expect(await render({ league: 'nfl', flagOverrides: { 'cfb-drive-efficiency': true } })).not.toContain('drive-efficiency');
     }, 60_000);
 
     test('the route is a 404 with the flag off and resolves with it on', async () => {
         const { prepareTeamCategory } = await import('../src/routes/leaderboards');
         const astro = (locals: any) => ({ params: { year: '2025', category: CATEGORY }, url: new URL(`https://gameonpaper.com/year/2025/teams/${CATEGORY}`), locals }) as any;
-        expect(prepareTeamCategory(astro({}), 'cfb')).toEqual({ notFound: true });
+        expect(prepareTeamCategory(astro({ flagOverrides: { 'cfb-drive-efficiency': false } }), 'cfb')).toEqual({ notFound: true });
         expect(prepareTeamCategory(astro({ flagOverrides: { 'cfb-drive-efficiency': true } }), 'cfb')).toEqual({ season: 2025, category: CATEGORY, metric: 'fei_net' });
         expect(prepareTeamCategory(astro({ flagOverrides: { 'cfb-drive-efficiency': true } }), 'nfl')).toEqual({ notFound: true });
     });
@@ -133,15 +133,15 @@ describe('flag gating', () => {
         expect(others.filter((k) => added.some((re) => re.test(k)))).toEqual([]);
     });
 
-    test('the glossary keeps the flagged terms out while the flag is not on; the help popovers have them', () => {
+    test("the flag is 'on': the glossary carries the flagged terms and the help popovers link to them", () => {
         const terms = (g: ReturnType<typeof generateGlossaryItems>) => [...g.values()].flat().map((t) => t.term);
         const flagged = ['Adjusted EPA/Drive', 'Points per drive', 'Strength faced'];
-        for (const t of flagged) expect(terms(generateGlossaryItems())).not.toContain(t);
+        for (const t of flagged) expect(terms(generateGlossaryItems())).toContain(t);
         for (const t of flagged) expect(terms(generateGlossaryItems(true))).toContain(t);
         for (const t of flagged) expect(METRIC_GLOSSARY_TERMS.some(([, name]) => name === t)).toBe(true);
         for (const k of KEYS.filter((k) => k !== 'drivesgame_off')) expect(metricHelp(k), k).not.toBeNull();
-        // until the flag is 'on' the prerendered /glossary has no such anchor, so the popover carries no link to it
-        for (const k of KEYS.filter((k) => k !== 'drivesgame_off')) expect(metricHelp(k)?.href, k).toBeNull();
+        // the prerendered /glossary carries the anchor now, so the popover links to it
+        for (const k of KEYS.filter((k) => k !== 'drivesgame_off')) expect(metricHelp(k)?.href, k).toMatch(/^\/glossary\/#/);
         expect(metricHelp('success_off')?.href).toMatch(/^\/glossary\/#/);
     });
 });

@@ -91,6 +91,7 @@ vi.mock('../src/resources/sdv', async (orig) => ({
     retrieveTeamAdjustmentLedger: async () => [],
     retrieveTeamAdjustedBreakdowns: async () => [],
     retrieveTeamSpecialTeamsPhase: async () => [], // cfb-special-teams-phase: no special-teams row
+    retrieveTeamRatingsWeekly: async () => [], // cfb-rating-trajectory: no weekly rows
     retrieveTeamPassPlays: async (...a: unknown[]) => { passReads.push(a); return passAnswer; },
 }));
 vi.mock('../src/resources/espn', async (orig) => ({
@@ -179,7 +180,7 @@ describe('the team-season page', () => {
 });
 
 const fakeAstro = (flag: boolean, year = '2026') => ({
-    params: { year, id: '333' }, locals: { flagOverrides: { 'team-pass-direction': flag } } as any,
+    params: { year, id: '333' }, locals: { flagOverrides: { 'team-pass-direction': flag, 'game-set-filter': false } } as any,
     url: new URL(`https://gameonpaper.com/year/${year}/team/333`), cache: { set: () => {} },
 }) as any;
 

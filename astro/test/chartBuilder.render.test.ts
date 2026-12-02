@@ -116,7 +116,8 @@ describe('chart-builder-v2 on: the public builder is what main renders', () => {
         // the header's Season/X/Y selects and Generate, and part 1's rail, are gone
         expect(html).not.toContain('Generate');
         expect(html).not.toContain('metric-rail');
-        expect([...bar.matchAll(/<select id="(builder-\w+)"/g)].map((m) => m[1])).toEqual(['builder-season', 'builder-x', 'builder-y']);
+        // 'chart-builder-players' is on, so the bar opens with the Teams / Players select
+        expect([...bar.matchAll(/<select id="(builder-\w+)"/g)].map((m) => m[1])).toEqual(['builder-entity', 'builder-season', 'builder-x', 'builder-y']);
         for (const id of ['builder-x', 'builder-y']) {
             const select = bar.slice(bar.indexOf(`<select id="${id}"`), bar.indexOf('</select>', bar.indexOf(`<select id="${id}"`)));
             expect([...select.matchAll(/<optgroup label="([^"]+)"/g)].map((m) => m[1])).toEqual(metricRail().map((f) => f.family));
@@ -154,7 +155,7 @@ describe("'metric-registry' (F13): the island gets it only when the flag admits 
     test('flag off (override): the island props are exactly what main passes (no registry key)', async () => {
         const props = island(await render('cfb', Q, OFF));
         expect(props).not.toHaveProperty('registry');
-        expect(Object.keys(props).sort()).toEqual(['league', 'points', 'season', 'v2', 'highlight', 'mode', 'x', 'y'].sort());
+        expect(Object.keys(props).sort()).toEqual(['league', 'points', 'players', 'season', 'v2', 'highlight', 'mode', 'x', 'y'].sort());
     });
 
     test('flag on (public viewer): registry reaches the island, and the island renders the registry titles', async () => {
@@ -170,13 +171,14 @@ describe("'metric-registry' (F13): the island gets it only when the flag admits 
     });
 });
 
-describe("'chart-builder-players' off (every public viewer): the builder is today's, whatever the URL says", () => {
+describe("'chart-builder-players' off (override): the builder is today's, whatever the URL says", () => {
     const PLAYER_Q = 'entity=player&category=receiving&pos=WR&min=40&mode=logos';
+    const OFF = { flagOverrides: { 'chart-builder-players': false } } as any;
     test.each(['cfb', 'nfl'] as const)('%s: ?entity=player renders the same page, props and single team read as without it', async (league) => {
-        const plain = await render(league, QUERY[league]);
+        const plain = await render(league, QUERY[league], OFF);
         expect(feed.calls).toEqual([REQUEST[league]]);
         feed.calls = [];
-        const asked = await render(league, `${QUERY[league]}&${PLAYER_Q}`);
+        const asked = await render(league, `${QUERY[league]}&${PLAYER_Q}`, OFF);
         expect(normalise(asked)).toBe(normalise(plain));
         expect(feed.calls).toEqual([REQUEST[league]]);
         expect(feed.ranked).toEqual([]);
@@ -186,7 +188,7 @@ describe("'chart-builder-players' off (every public viewer): the builder is toda
     });
 
     test('the island renders no Teams / Players select and no player controls', async () => {
-        const html = await islandMarkup('cfb', `${QUERY.cfb}&${PLAYER_Q}`);
+        const html = await islandMarkup('cfb', `${QUERY.cfb}&${PLAYER_Q}`, OFF);
         for (const id of ['builder-entity', 'builder-category', 'builder-pos', 'builder-min', 'builder-marks', 'player-count']) expect(html).not.toContain(`id="${id}"`);
     });
 });
