@@ -1,6 +1,7 @@
 import { gunzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
+import { transformSync } from 'esbuild';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
@@ -130,8 +131,8 @@ describe('game-phone-layout', () => {
             expect(wrap.getAttribute('data-tab')).toBe('box');
             expect(wrap.getAttribute('data-team')).toBe('away');
             // the wrapper holds Team Stats, the decision summary and the player sections, in today's order
-            expect([...wrap.querySelectorAll(':scope > .row')].map((r) => r.id || r.querySelector('[id$="-panel"]')?.id))
-                .toEqual(expect.arrayContaining(['team-stats-panel', 'player-stats']));
+            const rows = [...wrap.querySelectorAll(':scope > .row')].map((r) => r.id || r.querySelector('[id$="-panel"]')?.id);
+            expect(rows.filter((id) => id !== 'fourth-down-panel' && id !== 'decision-summary-panel')).toEqual(['team-stats-panel', 'player-stats']);
             // the visible additions are all hidden from md up
             for (const el of wrap.querySelectorAll('.gp-bar, .gp-tabs, .gp-teams')) expect(el.classList.contains('d-md-none'), el.className).toBe(true);
             // every style rule is inside a phone-width media query (the noscript one too)
@@ -148,7 +149,9 @@ describe('game-phone-layout', () => {
                 expect(opts('#gp-span')).toEqual(opts('#span-stats'));
                 expect(doc.querySelector('#gp-span option[selected]')?.getAttribute('value')).toBe('all');
                 // and the player windows' lists (player-quarter-filter is on)
-                expect(opts('[data-player-span-bar] select').slice(0, opts('#gp-span').length)).toEqual(opts('#gp-span'));
+                const playerSelects = [...doc.querySelectorAll('[data-player-span-bar] select')];
+                expect(playerSelects).toHaveLength(2);
+                for (const sel of playerSelects) expect([...sel.querySelectorAll('option')].map((o) => `${o.getAttribute('value')}:${o.textContent}`)).toEqual(opts('#gp-span'));
             } else {
                 expect(doc.querySelector('#gp-span')).toBeNull();
             }
@@ -170,4 +173,69 @@ describe('game-phone-layout', () => {
             expect(html).toMatch(PHONE_SCRIPT);
         });
     }
+
+    // the block's own script, run against the server render (no island: the event it sends is what Team Stats follows)
+    const BLOCK_SCRIPT = (() => {
+        const src = readFileSync(new URL('../src/components/game/GamePhoneBlock.astro', import.meta.url), 'utf8');
+        return transformSync(src.slice(src.lastIndexOf('<script>') + 8, src.lastIndexOf('</script>')), { loader: 'ts' }).code;
+    })();
+    async function run(k: Case) {
+        const dom = new JSDOM(await render(k, true), { runScripts: 'outside-only', pretendToBeVisual: true });
+        const w = dom.window as any;
+        const media: { matches: boolean, listeners: (() => void)[] } = { matches: true, listeners: [] };
+        w.matchMedia = () => ({ get matches() { return media.matches; }, addEventListener: (_: string, f: () => void) => media.listeners.push(f) });
+        w.scrollTo = () => {};
+        const spans: string[] = [];
+        w.document.addEventListener('gop:span', (e: any) => spans.push(e.detail));
+        w.eval(BLOCK_SCRIPT);
+        const doc = w.document as Document;
+        return { w, doc, root: doc.querySelector('[data-gp-phone]') as HTMLElement, media, spans };
+    }
+
+    test('[cfb] the script: tabs, team toggle, the bar driving Team Stats and both player windows, and a rotation', async () => {
+        const { w, doc, root, media, spans } = await run('cfb');
+        const pressed = (sel: string) => [...root.querySelectorAll(sel)].filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.textContent);
+        // every tab has its hiding rule, so a typo in a key or a selector shows here
+        const css = root.querySelector(':scope > style')!.textContent!;
+        for (const b of root.querySelectorAll<HTMLElement>('[data-gp-tab]')) {
+            const k = b.dataset.gpTab;
+            expect(css).toContain(`.gp-phone[data-tab="${k}"] [data-ptab]:not([data-ptab="${k}"])`);
+        }
+        root.querySelector<HTMLElement>('[data-gp-tab="advanced"]')!.click();
+        expect(root.dataset.tab).toBe('advanced');
+        expect(pressed('[data-gp-tab]')).toEqual(['Advanced']);
+        root.querySelector<HTMLElement>('[data-gp-tab="st"]')!.click();
+        expect(root.dataset.tab).toBe('st');
+
+        // picking the home team shows it and opens its section (one tap)
+        expect(doc.querySelector('#home-stats-panel')!.classList.contains('show')).toBe(false);
+        root.querySelector<HTMLElement>('[data-gp-team="home"]')!.click();
+        expect(root.dataset.team).toBe('home');
+        expect(pressed('[data-gp-team]')).toHaveLength(1);
+        expect(doc.querySelector('#home-stats-panel')!.classList.contains('show')).toBe(true);
+
+        // the bar: Team Stats gets the event (and window.gopSpan for an island not hydrated yet), both teams' windows flip
+        const bar = doc.querySelector('#gp-span') as unknown as HTMLSelectElement;
+        const span = [...bar.options].map((o) => o.value).find((v) => v !== 'all')!;
+        bar.value = span;
+        bar.dispatchEvent(new w.Event('change', { bubbles: true }));
+        expect(spans).toEqual([span]);
+        expect(w.gopSpan).toBe(span);
+        const shown = () => [...doc.querySelectorAll<HTMLElement>('[data-player-span]')].filter((x) => !x.hidden).map((x) => x.dataset.playerSpan);
+        expect(shown()).toEqual([span, span]);
+        expect([...doc.querySelectorAll('[data-player-span-bar] select')].map((s) => (s as unknown as HTMLSelectElement).value)).toEqual([span, span]);
+
+        // from 768px up the page's own selects rule; back at phone width the bar takes Team Stats' span for everything
+        media.matches = false;
+        for (const f of media.listeners) f();
+        expect(spans).toHaveLength(1);
+        const teamStats = doc.querySelector('#span-stats') as unknown as HTMLSelectElement;
+        const other = [...teamStats.options].map((o) => o.value).find((v) => v !== 'all' && v !== span)!;
+        teamStats.value = other;
+        media.matches = true;
+        for (const f of media.listeners) f();
+        expect(bar.value).toBe(other);
+        expect(spans.at(-1)).toBe(other);
+        expect(shown()).toEqual([other, other]);
+    });
 });

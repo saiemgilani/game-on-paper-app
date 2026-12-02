@@ -401,7 +401,7 @@ const wpNoSpreadNote = wpPlays.length > 0 && !wpPlays[wpPlays.length - 1].gameSp
                     </div>
                 )
             }
-            <GamePhoneLayout on={phoneLayout} spans={phoneSpans}>
+            <GamePhoneLayout on={phoneLayout} spans={phoneSpans} players={playerSpans !== null}>
             <div class="row mb-3">
                 <div class="col-md-12 ms-sm-auto col-lg-12 px-md-4">
                     <Panel id="team-stats" title="Team Stats" show={true} hint={isFeatureEnabled('method-notes', Astro.locals) ? METHOD_NOTES.game : undefined}>

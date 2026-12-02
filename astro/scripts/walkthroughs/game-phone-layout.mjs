@@ -1,6 +1,7 @@
 // 'game-phone-layout' on a final game page. On a phone (390px): Team Stats opens on the Box Score tab, the tabs
 // switch tables, the one sticky "Show only" bar drives Team Stats (the Overall box drops its percentiles on a half,
-// so the hydrated island followed the bar) and both player windows, and the team toggle shows one team at a time.
+// so the hydrated island followed the bar) and both player windows, and the team toggle shows one team at a time,
+// opening its section.
 // On desktop none of it shows: every Team Stats table and both team sections are on the page, as before.
 // The evidence build forces every 'preview' flag on, so the clean URL renders the flag-on page.
 export default async (page, base) => {
@@ -73,6 +74,7 @@ export default async (page, base) => {
   await teams.locator('[data-gp-team="home"]').click();
   await page.waitForTimeout(800);
   if ((await awayCol.isVisible()) || !(await homeCol.isVisible())) fail('the toggle did not switch to the home team');
-  await page.locator('#player-stats a[href="#home-stats-panel"]').click();
+  // picking a team opens its section: one tap, not the toggle and then [show/hide]
+  await page.locator('#home-stats-panel.show').waitFor({ state: 'attached', timeout: 5000 });
   await page.waitForTimeout(2000);
 };

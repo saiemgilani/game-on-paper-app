@@ -6,8 +6,10 @@
 interface Props {
     /** the span select's options after "Game" */
     spans: { key: string, label: string }[],
+    /** whether the player sections have span windows ('player-quarter-filter'), so the bar drives them too */
+    players: boolean,
 }
-const { spans } = Astro.props;
+const { spans, players } = Astro.props;
 const bar = spans.length > 0;
 ---
 <div class:list={["gp-phone", bar && "gp-has-bar"]} data-gp-phone data-tab="box" data-team="away">
@@ -18,8 +20,15 @@ const bar = spans.length > 0;
             .gp-phone .gp-bar, .gp-phone .gp-tabs, .gp-phone .gp-teams { position: sticky; background: var(--gp-bg); box-shadow: 0 0 0 100vmax var(--gp-bg); clip-path: inset(0 -100vmax); }
             .gp-phone .gp-bar { top: var(--gp-nav-h, 0px); z-index: 1019; }
             .gp-phone .gp-tabs, .gp-phone .gp-teams { top: calc(var(--gp-nav-h, 0px) + var(--gp-bar-h, 0px)); z-index: 1018; }
-            /* the bar replaces the Team Stats and player "Show only" selects (the All / Non-garbage toggle stays) */
+            /* 44px tap targets, as the site's other phone controls (base.css "Mobile QA") */
+            .gp-phone .gp-tabs .btn, .gp-phone .gp-teams .btn, .gp-phone #gp-span { min-height: 44px; }
+            .gp-phone .gp-tabs .btn, .gp-phone .gp-teams .btn { display: inline-flex; align-items: center; justify-content: center; }
+            /* a jump to a section in here lands below the stuck bar, not under it (html's scroll-padding covers the nav) */
+            .gp-has-bar [id] { scroll-margin-top: var(--gp-bar-h, 0px); }
+            /* the bar replaces the Team Stats and player "Show only" selects (the All / Non-garbage toggle stays; the
+               row goes when that toggle is absent too) */
             .gp-has-bar label[for="span-stats"], .gp-has-bar #span-stats, .gp-has-bar [data-player-span-bar] { display: none !important; }
+            .gp-has-bar #team-stats div:has(> #span-stats):not(:has([role="group"])) { display: none; }
             .gp-phone[data-tab="box"] [data-ptab]:not([data-ptab="box"]),
             .gp-phone[data-tab="advanced"] [data-ptab]:not([data-ptab="advanced"]),
             .gp-phone[data-tab="drives"] [data-ptab]:not([data-ptab="drives"]),
@@ -35,14 +44,14 @@ const bar = spans.length > 0;
         /* without the script nothing can switch: show every table and both teams, as the page was */
         @media (max-width: 767.98px) {
             .gp-phone .gp-bar, .gp-phone .gp-tabs, .gp-phone .gp-teams { display: none !important; }
-            .gp-phone [data-ptab], .gp-phone #player-stats > div { display: block !important; }
-            .gp-has-bar label[for="span-stats"], .gp-has-bar #span-stats, .gp-has-bar [data-player-span-bar] { display: flex !important; }
+            .gp-phone [data-ptab], .gp-phone #player-stats > div:not(.gp-teams) { display: block !important; }
+            .gp-has-bar label[for="span-stats"], .gp-has-bar #span-stats, .gp-has-bar [data-player-span-bar], .gp-has-bar #team-stats div:has(> #span-stats) { display: flex !important; }
         }
     </style></noscript>
     {bar && (
-        <div class="gp-bar d-md-none d-flex gap-2 align-items-center py-2 mb-2 border-bottom">
+        <div class="gp-bar d-md-none d-flex gap-2 align-items-center py-1 mb-2 border-bottom">
             <label class="text-small text-muted" for="gp-span">Show only</label>
-            <select id="gp-span" aria-label="Show only this period of team and player stats" class="form-select form-select-sm w-auto">
+            <select id="gp-span" autocomplete="off" aria-label={players ? 'Show only this period of team and player stats' : 'Show only this period of team stats'} class="form-select form-select-sm w-auto">
                 <option value="all" selected>Game</option>
                 {spans.map((s) => <option value={s.key}>{s.label}</option>)}
             </select>
@@ -55,13 +64,18 @@ const bar = spans.length > 0;
     // one block per page; delegated, so it needs nothing from the islands inside it
     for (const root of document.querySelectorAll<HTMLElement>('[data-gp-phone]')) {
         const nav = document.querySelector<HTMLElement>('.game-nav-sticky');
-        const bar = root.querySelector<HTMLElement>('.gp-bar');
-        // the stuck bars sit under the stuck section nav; measured, not guessed (it wraps on a narrow phone)
+        const stickyBar = root.querySelector<HTMLElement>('.gp-bar');
+        // the stuck strips sit under the stuck section nav and bar; measured, not guessed (they wrap on a narrow phone
+        // or with a larger text size)
         const measure = () => {
             root.style.setProperty('--gp-nav-h', `${nav && getComputedStyle(nav).position === 'sticky' ? nav.offsetHeight : 0}px`);
-            root.style.setProperty('--gp-bar-h', `${bar?.offsetHeight ?? 0}px`);
+            root.style.setProperty('--gp-bar-h', `${stickyBar?.offsetHeight ?? 0}px`);
         };
         measure();
+        if (typeof ResizeObserver === 'function') {
+            const ro = new ResizeObserver(measure);
+            for (const el of [nav, stickyBar]) if (el) ro.observe(el);
+        }
         addEventListener('resize', measure);
 
         const press = (attr: 'gpTab' | 'gpTeam', value: string) => {
@@ -80,6 +94,17 @@ const bar = spans.length > 0;
             const top = anchor.getBoundingClientRect().top;
             if (top < stuckAt) scrollTo({ top: scrollY + top - stuckAt });
         };
+        // the chosen team's section opens: picking a team is asking to read it (one tap, not toggle + [show/hide])
+        const openTeam = (side: string) => {
+            const panel = root.querySelector<HTMLElement>(`#${side}-stats-panel`);
+            if (!panel || panel.classList.contains('show')) return;
+            const bs = (window as any).bootstrap;
+            if (bs?.Collapse) bs.Collapse.getOrCreateInstance(panel, { toggle: false }).show();
+            else {
+                panel.classList.add('show');
+                root.querySelector(`a[href="#${side}-stats-panel"]`)?.setAttribute('aria-expanded', 'true');
+            }
+        };
         root.addEventListener('click', (e) => {
             const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-gp-tab], [data-gp-team]');
             if (!btn || !root.contains(btn)) return;
@@ -90,20 +115,31 @@ const bar = spans.length > 0;
             } else if (btn.dataset.gpTeam) {
                 root.dataset.team = btn.dataset.gpTeam;
                 press('gpTeam', btn.dataset.gpTeam);
+                openTeam(btn.dataset.gpTeam);
             }
             if (strip) backToTop(strip);
         });
 
-        // (a cast, not querySelector<HTMLSelectElement>: its overloaded remove() fails the generic's Element bound)
         const select = root.querySelector('#gp-span') as HTMLSelectElement | null;
-        select?.addEventListener('change', () => {
-            const span = select.value;
-            // Team Stats (SituationalSection.svelte) follows the event; a pick made before it hydrated is read from here
+        if (!select) continue;
+        // one span for everything the bar covers: Team Stats (SituationalSection.svelte follows the event; a pick made
+        // before it hydrated is read from window.gopSpan), the server-rendered player windows, and their (hidden) selects
+        const apply = (span: string) => {
+            select.value = span;
             (window as any).gopSpan = span;
             document.dispatchEvent(new CustomEvent('gop:span', { detail: span }));
-            // the player windows are server-rendered: flip them here, and keep their (hidden) selects in step
             for (const w of root.querySelectorAll<HTMLElement>('[data-player-span]')) w.hidden = w.dataset.playerSpan !== span;
-            for (const bar of root.querySelectorAll('[data-player-span-bar]')) { const s = bar.querySelector('select'); if (s) s.value = span; }
+            for (const b of root.querySelectorAll('[data-player-span-bar]')) { const s = b.querySelector('select'); if (s) s.value = span; }
+        };
+        select.addEventListener('change', () => apply(select.value));
+        // From 768px up the page keeps its own three selects, which can disagree. Coming (back) to phone width -- a
+        // rotation -- the bar is the only control showing, so it takes Team Stats' span and everything follows it.
+        const phone = matchMedia('(max-width: 767.98px)');
+        phone.addEventListener('change', () => {
+            if (!phone.matches) return;
+            const teamStats = root.querySelector('#span-stats') as HTMLSelectElement | null;
+            const span = teamStats && [...select.options].some((o) => o.value === teamStats.value) ? teamStats.value : 'all';
+            apply(span);
         });
     }
 </script>

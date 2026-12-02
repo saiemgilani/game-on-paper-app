@@ -11,7 +11,7 @@ const TABS = [
     ['st', 'Special Teams'],
 ] as const;
 ---
-<div class="gp-tabs d-md-none py-2 mb-1">
+<div class="gp-tabs d-md-none py-1 mb-1">
     <div class="btn-group btn-group-sm w-100" role="group" aria-label="Team Stats view">
         {TABS.map(([key, label], i) => (
             <button type="button" class:list={["btn btn-outline-secondary", i === 0 && "active"]} aria-pressed={i === 0 ? 'true' : 'false'} data-gp-tab={key}>{label}</button>
