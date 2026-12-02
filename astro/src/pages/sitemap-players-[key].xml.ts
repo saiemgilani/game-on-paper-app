@@ -1,7 +1,9 @@
 import type { APIRoute } from 'astro';
+import { retrieveSeasonPlayerRows } from '../resources/nbaShots';
 import { retrievePlayerSitemapIds } from '../resources/sdv';
+import { isBasketball, type BasketballLeague } from '../utils/league';
 import {
-    careerPlayerEntries, pageSlice, parsePlayerSitemapKey, seasonPlayerEntries, urlsetXml,
+    basketballSeasonPlayerEntries, careerPlayerEntries, pageSlice, parsePlayerSitemapKey, seasonPlayerEntries, urlsetXml,
 } from '../utils/sitemap';
 
 /**
@@ -14,6 +16,10 @@ import {
  * player's bare `/players/<id>` once. A season file reads that season only; the
  * career files read the league whole, the same few KV-cached reads the index makes. Same cache rules as the index: a day in
  * Workers Caching, and a failed read is an uncached 503.
+ *
+ * A basketball file (`<league>-<season>-1`) is the season's `shot_season_players` ids -- the
+ * rows the player page itself 404s without -- read through the same KV-cached call as the
+ * league's players index, so the two share one read.
  */
 export const prerender = false;
 
@@ -25,10 +31,34 @@ function uncached(status: number, text: string): Response {
     });
 }
 
+const xml = (body: string, cacheControl = 'public, max-age=3600') => new Response(body, {
+    headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': cacheControl },
+});
+
+async function basketballFile(context: Parameters<APIRoute>[0], league: BasketballLeague, season: number, noCache: () => void): Promise<Response> {
+    let ids: string[];
+    try {
+        const rows = await retrieveSeasonPlayerRows(season, league);
+        // a traded player has a row per team; the page's own id rule (routes/basketball/player.ts)
+        ids = [...new Set(rows.map((r) => String(r.person_id)))].filter((id) => /^\d{1,10}$/.test(id)).sort((a, b) => Number(a) - Number(b));
+    } catch (e) {
+        console.error(`player sitemap ${context.params.key}: player ids unavailable: ${e}`);
+        noCache();
+        return uncached(503, 'Sitemap temporarily unavailable.');
+    }
+    // the index lists every listed season, so a season not ingested yet is an empty urlset, not a 404; never held,
+    // here or downstream, so the file fills in the hour its season is ingested
+    const body = urlsetXml(basketballSeasonPlayerEntries(league, season, ids));
+    if (ids.length === 0) { noCache(); return xml(body, 'no-store'); }
+    try { (context as any).cache?.set(CACHE); } catch { /* cache provider absent in dev */ }
+    return xml(body);
+}
+
 export const GET: APIRoute = async (context) => {
     const noCache = () => { try { (context as any).cache?.set(false); } catch { /* cache provider absent in dev */ } };
     const key = parsePlayerSitemapKey(context.params.key);
     if (!key) { noCache(); return uncached(404, 'Not found'); }
+    if (isBasketball(key.league) && key.season !== 'career') return basketballFile(context, key.league, key.season, noCache);
 
     let ids: Map<number, string[]>;
     try {
@@ -46,7 +76,5 @@ export const GET: APIRoute = async (context) => {
     if (!page) { noCache(); return uncached(404, 'Not found'); }
 
     try { (context as any).cache?.set(CACHE); } catch { /* cache provider absent in dev */ }
-    return new Response(urlsetXml(page), {
-        headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' },
-    });
+    return xml(urlsetXml(page));
 };

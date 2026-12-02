@@ -3,10 +3,12 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 // The player sitemaps: /sitemap-index.xml lists /sitemap.xml plus one
 // /sitemap-players-<league>-<season|career>-<page>.xml per PLAYER_SITEMAP_PAGE_SIZE
 // URLs. 'nfl' is forced on here so the /nfl twin is covered while the flag is
-// still 'preview'; playerSitemapFlags.test.ts pins the real flag state.
+// still 'preview'; playerSitemapFlags.test.ts pins the real flag state. The basketball
+// leagues are held at 'preview' so this file stays football's whatever their real flags
+// (sitemapBasketballPlayersOn.test.ts covers them on).
 vi.mock('../src/utils/features', async (orig) => {
     const real = await orig<typeof import('../src/utils/features')>();
-    return { ...real, FLAGS: { ...real.FLAGS, nfl: 'on', 'player-pages': 'on' } };
+    return { ...real, FLAGS: { ...real.FLAGS, nfl: 'on', 'player-pages': 'on', nba: 'preview', wnba: 'preview', mbb: 'preview', wbb: 'preview' } };
 });
 
 let ids: Record<string, Map<number, string[]>> = {};

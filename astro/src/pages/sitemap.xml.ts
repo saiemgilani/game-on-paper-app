@@ -80,8 +80,9 @@ function buildEntries(): SitemapEntry[] {
     }
 
     // Each basketball league's fixed pages (its landing plus the Header's pages) and team pages, once its flag is
-    // public: a gated route answers 404 and a sitemap must never list one. Player pages are not listed: this file
-    // makes no network calls, and the player ids are only in the API (see the player-pages note).
+    // public: a gated route answers 404 and a sitemap must never list one. Player pages are not listed here: this file
+    // makes no network calls, and the player ids are only in the API. /sitemap-index.xml lists them in per-season
+    // player sitemaps under the same flag (utils/sitemap.ts basketballPlayerSitemapFiles).
     for (const lg of BASKETBALL_LEAGUES) {
         if (FLAGS[lg] !== 'on') continue;
         const cfg = BASKETBALL[lg];
