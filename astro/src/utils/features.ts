@@ -497,7 +497,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // utils/constants.ts SDV_PLAYER_CONSISTENCY_METRICS), in the metric dropdown too, with glossary entries that the
     // prerendered /glossary/ shows only once this is 'on' (resources/glossary.ts). The NFL, all-time and ?week= boards
     // never get them. Off: the boards, their reads and /glossary/ are today's.
-    'leaderboard-consistency': 'preview',
+    'leaderboard-consistency': 'on',
     // ACC-2026-0118 stat leaders by class: a class select (All / Freshmen / Sophomores / Juniors / Seniors) and
     // ?class=fr|so|jr|sr on the college player boards: the MBB / WBB leaderboards' Impact, WAR and POE boards and the CFB
     // season player boards (utils/classFilter.ts). The class is ESPN's season-roster listing (four classes, no redshirt or

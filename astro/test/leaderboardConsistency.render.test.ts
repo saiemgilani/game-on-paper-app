@@ -54,8 +54,9 @@ describe('flag off: the boards are byte for byte main\'s', () => {
     // the snapshots were written by main's code (2ab8b4622), before this change
     const cases: [string, string][] = [['passing', 'TEPA'], ['rushing', 'TEPA'], ['receiving', 'TEPA'], ['rushing', 'EPAplay_p10'], ['rushing', 'boom_rate']];
     for (const [category, metric] of cases) {
-        test(`anonymous ${category} ?sort=${metric}`, async () => {
-            const html = await render(category, metric, {});
+        // the flag is public ('on'), so the anonymous viewer turns it off by override
+        test(`anonymous, flag overridden off: ${category} ?sort=${metric}`, async () => {
+            const html = await render(category, metric, { flagOverrides: { 'leaderboard-consistency': false } });
             await expect(normalize(html)).toMatchFileSnapshot(`./__consistency_byte_identity__/${category}-${metric}.html`);
         });
         test(`preview viewer, flag overridden off: ${category} ?sort=${metric}`, async () => {
@@ -79,8 +80,8 @@ const TITLES = ['Game σ', 'Floor', 'Ceiling', 'Boom %', 'Bust %'];
 const TERMS = ['Game-to-game spread (σ)', 'Floor (EPA/play)', 'Ceiling (EPA/play)', 'Boom rate', 'Bust rate'];
 
 describe('flag on: the five columns on the 2026 boards, as the release publishes them', () => {
-    test('the flag ships preview', () => {
-        expect(FLAGS['leaderboard-consistency']).toBe('preview');
+    test('the flag is public', () => {
+        expect(FLAGS['leaderboard-consistency']).toBe('on');
     });
 
     // the release's own numbers (fixtures/cfb-player-consistency-2026.json), at the board's 2-decimal / 1-decimal-% format
@@ -102,8 +103,10 @@ describe('flag on: the five columns on the 2026 boards, as the release publishes
         });
     }
 
-    test('an anonymous viewer and a preview viewer with the flag overridden off get none of it', async () => {
-        for (const locals of [{}, { preview: true, flagOverrides: OFF }]) {
+    test('an anonymous viewer gets all five; a viewer with the flag overridden off gets none of it', async () => {
+        const anonymous = await render('rushing', 'TEPA', {});
+        for (const t of TITLES) expect(anonymous).toContain(`>${t}`);
+        for (const locals of [{ flagOverrides: { 'leaderboard-consistency': false } }, { preview: true, flagOverrides: OFF }]) {
             const html = await render('rushing', 'TEPA', locals);
             for (const t of TITLES) expect(html).not.toContain(`>${t}`);
         }
@@ -150,10 +153,10 @@ describe('flag on: the five columns on the 2026 boards, as the release publishes
         const html = await render('rushing', 'TEPA', { preview: true });
         for (const t of TERMS) expect(html).toContain(`aria-label="What is ${t}?"`);
         expect(html).toContain('position 1 + 0.1 × (games − 1)');
-        // /glossary/ prerenders without them while the flag is preview, so their help links nowhere yet (no dead anchor);
-        // the category's own entries keep theirs
+        // the flag is public, so /glossary/ prerenders them and each help links to its own entry there, as the category's do
+        const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         for (const t of TERMS) {
-            expect(html).toContain(`popover class="metric-help border rounded p-2 small bg-body text-body"><strong>${t}</strong>`);
+            expect(html).toMatch(new RegExp(`popover class="metric-help border rounded p-2 small bg-body text-body"><a href="/glossary/#[^"]+"><strong>${esc(t)}</strong></a>`));
         }
         expect(html).toMatch(/<a href="\/glossary\/#[^"]+"><strong>Expected points added \(EPA\)<\/strong><\/a>/);
     });
@@ -177,16 +180,16 @@ describe('flag on: the five columns on the 2026 boards, as the release publishes
 });
 
 describe('glossary: the entries are in the source, and the prerendered page shows them only once the flag is on', () => {
-    test('left out of /glossary/ while preview; there for metric help; every other entry unchanged', () => {
+    test('on /glossary/ now that the flag is on, and for metric help; the held entries are the only difference', () => {
         const page = [...generateGlossaryItems().values()].flat().map((e) => e.term);
         const help = [...generateGlossaryItems(true).values()].flat().map((e) => e.term);
         for (const t of TERMS) {
-            expect(page).not.toContain(t);
+            expect(page).toContain(t);
             expect(help).toContain(t);
         }
-        // every entry held back by a flag that is not 'on' (these and any other preview surface's) is the only difference
+        // every entry held back by a flag that is not 'on' (any other preview surface's) is the only difference
         const held = [...generateGlossaryItems(true).values()].flat().filter((e) => e.flag && FLAGS[e.flag] !== 'on').map((e) => e.term);
-        expect(TERMS.every((t) => held.includes(t))).toBe(true);
+        expect(TERMS.some((t) => held.includes(t))).toBe(false);
         expect(help.filter((t) => !held.includes(t))).toEqual(page);
     });
 
