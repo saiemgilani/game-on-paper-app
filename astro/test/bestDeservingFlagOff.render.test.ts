@@ -5,6 +5,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { FetchState } from 'astro/fetch';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import type { PlayoffProjection } from '../src/resources/playoff';
+import { cutAt, standardize, type Board, type ZTeam } from '../src/utils/bestDeserving';
 
 // 'cfb-best-deserving' off: the playoff page is byte for byte main's. The snapshots under
 // __best_deserving_byte_identity__/ were written by main's code (94515788e), before this change.
@@ -83,13 +84,36 @@ describe("flag off: the playoff page is byte for byte main's", () => {
         const fbs = new Set(p.teams.map((t) => t.team_id));
         const dots = (boardHtml.match(/<circle data-id=/g) ?? []).length;
         expect(dots).toBeGreaterThanOrEqual(30);
-        expect(dots).toBeLessThan(snapshotTeams().filter((id) => fbs.has(id)).length);
+        expect(dots).toBeLessThan(fbs.size);
         expect((boardHtml.match(/r="8"/g) ?? []).length).toBe(p.committee!.field.length);
-        expect(boardHtml).toContain("Ringed teams are the committee's field.".replace("'", '&#39;'));
+        expect(boardHtml).toContain("Ringed: the committee's field.".replace("'", '&#39;'));
         expect(boardHtml).toContain('id="best-deserving-weight"');
         expect(boardHtml).toContain('id="best-deserving-cut"');
+
+        // The browser cuts over the shipped teams only: at every slider step that must be the server's full cut.
+        const attr = (name: string) => JSON.parse(boardHtml.match(new RegExp(`${name}="([^"]*)"`))![1].replaceAll('&quot;', '"'));
+        const shipped: ZTeam[] = attr('data-z');
+        const board = JSON.parse(readFileSync(new URL('../src/static/cfb_best_deserving.json', import.meta.url), 'utf8')) as Board;
+        const { z } = standardize(board.teams.filter((t) => fbs.has(t.team_id)));
+        expect(shipped.length).toBe(dots);
+        for (let k = 0; k <= 20; k++) {
+            const [a, b] = [cutAt(shipped, k / 20), cutAt(z, k / 20)];
+            expect(a.inIds).toEqual(b.inIds);
+            expect(a.t).toBeCloseTo(b.t, 3);
+        }
+        // the lists: every candidate row is rendered, the ones off the 50% cut hidden; the field's rows are its own
+        const field = new Set(p.committee!.field.map((s) => s.team_id));
+        const { inIds } = cutAt(z, 0.5);
+        const rowsOf = (list: string) => [...boardHtml.split(`data-list="${list}"`)[1].split('</tbody>')[0]
+            .matchAll(/<tr data-id="([^"]+)"( hidden)?/g)].map((m) => ({ id: m[1], shown: !m[2] }));
+        const fieldRows = rowsOf('field-below');
+        expect(fieldRows.map((r) => r.id)).toEqual([...field]);
+        for (const r of fieldRows) expect(r.shown).toBe(!inIds.has(r.id));
+        for (const r of rowsOf('above-out')) {
+            expect(field.has(r.id)).toBe(false);
+            expect(r.shown).toBe(inIds.has(r.id));
+        }
+        expect(boardHtml).toContain('autocomplete="off"');
+        expect(boardHtml).toContain('aria-live="polite"');
     });
 });
-
-const snapshotTeams = (): string[] =>
-    JSON.parse(readFileSync(new URL('../src/static/cfb_best_deserving.json', import.meta.url), 'utf8')).teams.map((t: { team_id: string }) => t.team_id);

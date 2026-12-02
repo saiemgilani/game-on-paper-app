@@ -12,9 +12,10 @@ For each FBS team, from sportsdataverse-py's `cfb_resume` over every game comple
 - deserving: `wins_above_bubble`, wins minus the expected wins of the season's 12th-best FBS team on the same schedule.
 Plus the record over the same games. Needs sportsdataverse-py with #1452 (the bubble priced with the games-played slope).
 
-Run from the repo root:  uv run scripts/update_best_deserving.py [--season 2026] [--as-of 2026-12-06]
-The default as-of is the day after the season's last completed game. Re-run after the conference title games and
-before selection day, then commit the file.
+Run from the repo root:  uv run scripts/update_best_deserving.py [--season 2026] [--as-of YYYY-MM-DD]
+Days are UTC calendar days of `start_date`, the cutoff `cfb_ratings` uses: a 7:30 pm ET kickoff on Dec 5 is Dec 6.
+The default as-of, the day after the last completed game's UTC day, takes every completed game. Re-run after the
+conference title games and before selection day, then commit the file.
 """
 
 import argparse
@@ -49,11 +50,14 @@ def main() -> None:
     done = sch.filter(
         pl.col("home_points").is_not_null() & pl.col("away_points").is_not_null()
     )
+    if done.height == 0:
+        raise SystemExit(f"no completed {args.season} games yet")
     as_of = args.as_of or done["day"].max() + datetime.timedelta(days=1)
     done = done.filter(pl.col("day") < as_of)
 
-    res = cfb_resume(args.season, as_of_date=as_of).drop_nulls(
-        ["capped_margin_net_fbs", "wins_above_bubble"]
+    res = cfb_resume(args.season, as_of_date=as_of).filter(
+        pl.col("capped_margin_net_fbs").is_finite()
+        & pl.col("wins_above_bubble").is_finite()
     )
     sides = [
         done.select(
@@ -70,12 +74,16 @@ def main() -> None:
     teams = res.join(rec, on="team_id", how="left").sort(
         "wins_above_bubble", descending=True
     )
+    # every rated team played: a null record is an id mismatch, not 0-0
+    assert teams["wins"].null_count() == 0, teams.filter(pl.col("wins").is_null())[
+        "team_id"
+    ].to_list()
     rows = [
         {
             "team_id": r["team_id"],
             "best": round(r["capped_margin_net_fbs"], 2),
             "deserving": round(r["wins_above_bubble"], 2),
-            "record": [int(r["wins"] or 0), int(r["losses"] or 0)],
+            "record": [int(r["wins"]), int(r["losses"])],
         }
         for r in teams.iter_rows(named=True)
     ]
