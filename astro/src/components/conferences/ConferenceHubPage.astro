@@ -11,7 +11,7 @@ import { fbsTeams, hubPath, hubSeasons, members, topDefenses, type HubSeason } f
 import { conferenceSlug } from "../../utils/conferenceFilter";
 import { isFeatureEnabled } from "../../utils/features";
 import { keepPreviewSurface } from "../../utils/preview";
-import { CONFERENCE_LINES, LADDER_METRICS, LADDER_METRIC_KEYS, type ConferenceSeason, type LadderMetric, type LadderTeamRow } from "../../utils/conferenceLadder";
+import { CONFERENCE_LINES, isNotRanked, LADDER_METRICS, LADDER_METRIC_KEYS, MIN_RANKED_RULE, MIN_RANKED_TEAMS, type ConferenceSeason, type LadderMetric, type LadderTeamRow } from "../../utils/conferenceLadder";
 import { cleanField, formatRank, generateColorRampValue, generateMarginalString, ordinal } from "../../utils/misc";
 
 interface Props {
@@ -44,7 +44,11 @@ const adminKeep = ['view', 'flags'].flatMap((k) => { const v = Astro.url.searchP
 const teamIds = [...new Set([...teams, ...otherTeams].map((r) => String(r.team_id)))];
 
 const value = (v: number | null | undefined) => generateMarginalString(v, 2, 2);
-const place = (h: HubSeason, m: LadderMetric) => (h.ranks[m] ? `${ordinal(h.ranks[m]!.rank)} of ${h.ranks[m]!.of}` : '');
+// a season under the size bar (utils/conferenceLadder.ts MIN_RANKED_TEAMS) says so rather than showing a blank
+const place = (h: HubSeason, m: LadderMetric) => (h.ranks[m] ? `${ordinal(h.ranks[m]!.rank)} of ${h.ranks[m]!.of}` : isNotRanked(h, m) ? 'not ranked' : '');
+// the metrics the season's averages are too thin to rank on, and the fewest teams any of them rests on
+const thin = current ? LADDER_METRIC_KEYS.filter((m) => isNotRanked(current, m)) : [];
+const thinTeams = current && thin.length ? Math.min(...thin.map((m) => current.counts[m])) : null;
 const shade = (row: LadderTeamRow, m: LadderMetric) => generateColorRampValue(row[`${m}_rank`], scale, true) ?? '';
 const teamHref = (row: LadderTeamRow) => `/year/${row.season}/team/${row.team_id}`;
 // sized by ESPN's combiner, as the scoreboard rows do (GameCompactRow): 20px at 2x. Up to 40 full 500px PNGs made the
@@ -52,7 +56,7 @@ const teamHref = (row: LadderTeamRow) => `/year/${row.season}/team/${row.team_id
 const logo = (row: LadderTeamRow) => `https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500/${row.team_id}.png&h=40&w=40`;
 
 const title = season !== null ? `${conference} ${season}` : conference;
-const description = `${conference}${season !== null ? ` in ${season}` : ''}: its teams' opponent-adjusted EPA/play, its rank among the season's Power or Group conferences, member schools and top defenses.`;
+const description = `${conference}${season !== null ? ` in ${season}` : ''}: its teams' opponent-adjusted EPA/play, ${thin.length === LADDER_METRIC_KEYS.length ? 'too few teams that season to rank among' : 'its rank among'} the season's Power or Group conferences, member schools and top defenses.`;
 const breadcrumbs: PageBreadcrumb[] = [
     ladderOn ? { title: "Conferences", url: "/conferences", active: false } : { title: "Conferences", active: false },
     { title: conference, url: hubPath(conference), active: true },
@@ -66,7 +70,7 @@ const breadcrumbs: PageBreadcrumb[] = [
             <div class="col-lg-6 col-12 mb-3 mb-lg-0">
                 <h1 class="h3">{conference}</h1>
                 {current && <p class="m-0 text-muted"><strong>Season:</strong> {season}, a {current.tierName} conference. Data shown is from FBS vs FBS games only.</p>}
-                <p class="m-0 mb-2 text-muted text-small">Conference values are the plain average of its FBS teams' opponent-adjusted EPA/play; its rank is among the season's {current?.tierName ?? 'Power or Group'} conferences{ladderOn ? <Fragment>, as on the <a href="/conferences">conference ladder</a></Fragment> : ''}. Team ranks are national.</p>
+                <p class="m-0 mb-2 text-muted text-small">Conference values are the plain average of its FBS teams' opponent-adjusted EPA/play; its rank is among the season's {current?.tierName ?? 'Power or Group'} conferences{ladderOn ? <Fragment>, as on the <a href="/conferences">conference ladder</a></Fragment> : ''}. {MIN_RANKED_RULE} Team ranks are national.</p>
                 <FreshnessStamp stamp={stamp} />
             </div>
             {view && (
@@ -108,6 +112,7 @@ const breadcrumbs: PageBreadcrumb[] = [
                             </tr>
                         </tbody>
                     </table>
+                    {thinTeams !== null && <p class="m-0 text-muted text-small" id="conference-hub-not-ranked">Not ranked in {season}: its {thin.length === 1 ? 'average rests' : 'averages rest'} on {thinTeams} FBS {thinTeams === 1 ? 'team' : 'teams'}, fewer than the {MIN_RANKED_TEAMS} a conference needs to be ranked.</p>}
                 </div>
 
                 <h2 class="h5">Members</h2>

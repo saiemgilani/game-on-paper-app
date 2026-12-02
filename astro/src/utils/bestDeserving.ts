@@ -18,6 +18,8 @@ export interface Board {
     season: number
     /** games before this day count */
     as_of: string
+    /** the Eastern day of the last game counted (older snapshots lack it) */
+    through?: string
     teams: BoardTeam[]
 }
 

@@ -58,3 +58,9 @@ test('the basketball league tags are purgeable (every basketball page carries it
     expect(res.status).toBe(200);
     expect(invalidated).toEqual([{ tags: ['nba', 'wnba', 'mbb', 'wbb'] }]);
 });
+
+test('/playoff is purgeable after a Best x Most Deserving data refresh (pages/playoff.astro tags it)', async () => {
+    const { res, invalidated } = await purge('tags=playoff');
+    expect(res.status).toBe(200);
+    expect(invalidated).toEqual([{ tags: ['playoff'] }]);
+});
