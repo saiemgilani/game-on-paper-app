@@ -59,32 +59,54 @@ def _fbs_game() -> pl.Expr:
 def stale_games(
     sch: pl.DataFrame, pbp: pl.DataFrame, as_of: datetime.date
 ) -> pl.DataFrame:
-    """FBS games that started before `as_of` but the releases miss: unscored in the schedule, or with no plays."""
+    """FBS games that started before `as_of` but the releases miss: not final in the schedule (no score, or caught
+    mid-game: `completed` false), no plays, or plays that stop before the fourth quarter (a mid-game pbp copy)."""
     started = sch.filter(_fbs_game() & (_day() < as_of))
-    have = pbp.select(pl.col("game_id").cast(pl.Utf8)).unique()
-    no_plays = started.with_columns(gid=pl.col("game_id").cast(pl.Utf8)).join(
-        have, left_on="gid", right_on="game_id", how="anti"
+    last_q = pbp.group_by(pl.col("game_id").cast(pl.Utf8)).agg(q=pl.col("period").max())
+    s = started.with_columns(gid=pl.col("game_id").cast(pl.Utf8)).join(
+        last_q, left_on="gid", right_on="game_id", how="left"
     )
-    unscored = started.filter(
-        pl.col("home_points").is_null() | pl.col("away_points").is_null()
-    )
-    return pl.concat([unscored, no_plays.drop("gid")], how="diagonal_relaxed").unique(
-        "game_id", keep="first"
-    )
+    return s.filter(
+        pl.col("home_points").is_null()
+        | pl.col("away_points").is_null()
+        | (pl.col("completed") != True)  # noqa: E712
+        | pl.col("q").is_null()
+        | (pl.col("q") < 4)
+    ).drop("gid", "q")
 
 
-def espn_game(game_id: int) -> tuple[pl.DataFrame, dict] | None:
-    """One game from ESPN through sportsdataverse-py: its processed plays and final score, or None if not final."""
-    p = CFBPlayProcess(gameId=int(game_id))
-    p.espn_cfb_pbp()
-    res = p.run_processing_pipeline()
+_VOID = {"STATUS_CANCELED", "STATUS_POSTPONED", "STATUS_FORFEIT", "STATUS_SUSPENDED"}
+
+
+def espn_game(game_id: int) -> dict:
+    """One game from ESPN through sportsdataverse-py (one retry on a network error): `state` final / pending / void;
+    a final game also carries its processed `plays`, its `score` by team id and ESPN's `home` team id."""
+    for attempt in (1, 2):
+        try:
+            p = CFBPlayProcess(gameId=int(game_id))
+            p.espn_cfb_pbp()
+            res = p.run_processing_pipeline()
+            break
+        except Exception as e:  # noqa: BLE001 - one retry, then the operator re-runs (the script is idempotent)
+            if attempt == 2:
+                raise
+            print(f"  retrying {game_id} after {type(e).__name__}: {e}")
     comp = res["header"]["competitions"][0]
-    if not comp["status"]["type"]["completed"]:
-        return None
-    # by team id, not ESPN's home/away: a neutral-site title game can be re-designated after the schedule asset was
-    # cut (the 2026 Big Ten game: "Indiana at UCLA" in the asset, "UCLA at Indiana" on ESPN)
-    score = {str(c["team"]["id"]): int(c["score"]) for c in comp["competitors"]}
-    return pl.from_dicts(res["plays"], infer_schema_length=None), score
+    status = comp["status"]["type"]
+    if status.get("name") in _VOID:
+        return {"state": "void", "why": status.get("description", status.get("name"))}
+    if not status["completed"]:
+        return {"state": "pending"}
+    # by team id, not ESPN's home/away: a title game can be re-designated after the schedule asset was cut (the 2026
+    # Big Ten game: "Indiana at UCLA" in the asset, "UCLA at Indiana" on ESPN)
+    return {
+        "state": "final",
+        "plays": pl.from_dicts(res["plays"], infer_schema_length=None),
+        "score": {str(c["team"]["id"]): int(c["score"]) for c in comp["competitors"]},
+        "home": next(
+            str(c["team"]["id"]) for c in comp["competitors"] if c["homeAway"] == "home"
+        ),
+    }
 
 
 def fill(
@@ -94,41 +116,53 @@ def fill(
     pbp = cfb_ratings._alias_released_pbp(
         pbp
     )  # canonical names on both sides of the concat
-    frames, scores, not_final = [pbp], [], []
+    frames, rows, not_final, void = [pbp], [], [], []
     for gid in todo["game_id"].to_list():
         got = espn_game(gid)
-        if got is None:
+        row = todo.filter(pl.col("game_id") == gid).row(0, named=True)
+        if got["state"] == "void":  # cancelled / postponed: not a game to wait for
+            print(
+                f"  skipped {gid}: {row['away_team']} @ {row['home_team']} is {got['why']}"
+            )
+            void.append(gid)
+            continue
+        if got["state"] == "pending":
             not_final.append(gid)
             continue
-        plays, score = got
-        row = todo.filter(pl.col("game_id") == gid).row(0, named=True)
+        score, home = got["score"], str(row["home_id"])
+        if {home, str(row["away_id"])} != set(score):
+            print(
+                f"  cannot fill {gid}: ESPN teams {sorted(score)} != schedule {home} / {row['away_id']}"
+            )
+            not_final.append(gid)
+            continue
+        # ESPN's home/away wins: its plays carry its home team, and the resume must agree on who was at home
+        if got["home"] != home:
+            pairs = [
+                (c, "away_" + c[5:])
+                for c in todo.columns
+                if c.startswith("home_") and "away_" + c[5:] in todo.columns
+            ]
+            row = {**row, **{a: row[b] for h, w in pairs for a, b in ((h, w), (w, h))}}
+            print(
+                f"  {gid}: ESPN has {row['home_team']} at home; the schedule row follows"
+            )
         home, away = str(row["home_id"]), str(row["away_id"])
-        assert {home, away} == set(score), (
-            f"game {gid}: ESPN teams {sorted(score)} != schedule {home} / {away}"
-        )
-        frames.append(plays)
-        scores.append(
-            {"game_id": gid, "home_points": score[home], "away_points": score[away]}
-        )
+        row.update(home_points=score[home], away_points=score[away], completed=True)
+        frames.append(got["plays"])
+        rows.append(row)
         print(
-            f"  filled {gid}: {row['away_team']} {score[away]} @ {row['home_team']} {score[home]}, {len(plays)} plays"
+            f"  filled {gid}: {row['away_team']} {score[away]} @ {row['home_team']} {score[home]}, {len(got['plays'])} plays"
         )
-    if scores:
-        new = pl.DataFrame(scores).cast(
-            {
-                "game_id": sch.schema["game_id"],
-                "home_points": sch.schema["home_points"],
-                "away_points": sch.schema["away_points"],
-            }
-        )
-        assert new.schema["game_id"] == sch.schema["game_id"]
-        sch = sch.update(new.with_columns(completed=pl.lit(True)), on="game_id")
+    if rows:
+        new = pl.DataFrame(rows, schema=todo.schema)
+        sch = sch.update(new, on="game_id")
         # a partial release copy of a filled game (say, caught mid-game) gives way to ESPN's final
-        filled = [str(s["game_id"]) for s in scores]
+        filled = [str(r["game_id"]) for r in rows]
         frames[0] = frames[0].filter(~pl.col("game_id").cast(pl.Utf8).is_in(filled))
     frames[1:] = [conform(f, frames[0]) for f in frames[1:]]
     pbp = pl.concat(frames, how="diagonal_relaxed")
-    return sch, pbp, not_final
+    return sch, pbp, not_final, void
 
 
 def conform(espn: pl.DataFrame, base: pl.DataFrame) -> pl.DataFrame:
@@ -205,8 +239,10 @@ def build(
     todo = stale_games(sch, pbp, as_of)
     if todo.height and espn_fill:
         print(f"filling {todo.height} game(s) from ESPN")
-        sch, pbp, not_final = fill(sch, pbp, todo)
+        sch, pbp, not_final, void = fill(sch, pbp, todo)
         todo = todo.filter(pl.col("game_id").is_in(not_final))
+    else:
+        void = []
     if todo.height and not allow_stale:
         names = (
             todo.select(
@@ -237,6 +273,7 @@ def build(
     done = sch.filter(
         pl.col("home_points").is_not_null()
         & pl.col("away_points").is_not_null()
+        & (pl.col("completed") == True)  # noqa: E712
         & (_day() < as_of)
     )
     done = done.with_columns(
@@ -271,6 +308,8 @@ def build(
         "season": season,
         "as_of": as_of.isoformat(),
         "through": through.isoformat(),
+        # games left out: cancelled / postponed (void), or still missing under --allow-stale
+        **({"skipped": [str(g) for g in [*void, *todo["game_id"].to_list()]]} if void or todo.height else {}),
         "teams": [
             {
                 "team_id": r["team_id"],
