@@ -104,10 +104,12 @@ function generateMetricRow(team: any): string {
         rankStr = `<abbr title='This team may not have played ${why} yet. This value and their rank will be updated when they do.'>${rankStr}</abbr>`;
     }
 
+    // The team cell (logo + abbreviation) is text-nowrap: on a phone the columns re-balance when Chivo loads, the team
+    // column narrows by ~2px, and a wide abbreviation (JAX, PHI, NYJ...) dropped under its logo, growing the row 21px.
     return `
     <tr>
         <td class="text-right" colspan="1">${rankStr}</td>
-        <td class="text-left" colspan="1">
+        <td class="text-left text-nowrap" colspan="1">
             <a href="${leaguePath(Astro.locals.league, `/year/${season}/team/${team.team_id}`)}"><img class="img-fluid team-logo-${team.team_id} me-2" width="20px" src="https://a.espncdn.com/i/teamlogos/${espnLogoLeague(Astro.locals.league)}/500/${team.team_id}.png" alt="ESPN team id ${team.team_id} ${cleanField(team, "pos_team")}" title="${cleanField(team, "pos_team")}"/><span class="visually-hidden">${cleanField(team, "pos_team")}</span><strong>${cleanField(team, "pos_team")}</strong></a>
         </td>
         ${phoneSorted ? generateMetricCell(team, category, metric, PHONE_ONLY) : ''}

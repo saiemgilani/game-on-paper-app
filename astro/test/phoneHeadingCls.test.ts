@@ -88,6 +88,14 @@ describe('Chivo preload', () => {
     });
 });
 
+describe('team board team cell', () => {
+    test('logo and abbreviation stay on one line (the column narrows ~2px when Chivo loads)', () => {
+        const table = readFileSync(new URL('../src/components/leaderboards/TeamLeaderboardTable.astro', import.meta.url), 'utf8');
+        const cell = table.match(/<td class="([^"]*)" colspan="1">\s*<a href="\$\{leaguePath\(Astro\.locals\.league, `\/year\/\$\{season\}\/team\/\$\{team\.team_id\}`\)\}"><img class="img-fluid team-logo-/);
+        expect(cell?.[1]).toBe('text-left text-nowrap');
+    });
+});
+
 describe('player board title', () => {
     test('the title carries board-title, and base.css gives it two lines on xs', () => {
         const page = readFileSync(new URL('../src/components/leaderboards/PlayerLeaderboardPage.astro', import.meta.url), 'utf8');
