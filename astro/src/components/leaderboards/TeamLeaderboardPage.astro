@@ -97,9 +97,10 @@ const breadcrumbs: PageBreadcrumb[] = [
     <div class="container">
         <div class="row mb-3">
             <div class="col-lg-6 col-xs-12 mb-xs-3">
-                {/* TFD-2g: "<season> Position Defense Team Rankings" fits one line of a phone in the fallback font and wraps
-                    once Chivo loads (a 28px shift of everything below); the short title is one line in both down to 300px */}
-                {dvpBoard ? <h3>{season} {categoryTitle}</h3> : <h3>{season} {categoryTitle} Team Rankings</h3>}
+                {/* TFD-2g / CFBE-1g: "<season> Position Defense Team Rankings" and "<season> Drive Efficiency Team Rankings"
+                    wrap differently on a phone before and after Chivo loads (a 28px shift of everything below, phone CLS
+                    ~0.048 in their evidence runs); the short title is one line in both fonts */}
+                {dvpBoard || driveBoard ? <h3>{season} {categoryTitle}</h3> : <h3>{season} {categoryTitle} Team Rankings</h3>}
                 {dvpBoard ? (
                 <p class="m-0 text-muted"><strong>Available Seasons:</strong> {DVP_FIRST_SEASON} to {AVAILABLE_SEASONS[AVAILABLE_SEASONS.length - 1]} - Regular season and postseason games, against FBS and FCS opponents alike.</p>
                 ) : (
