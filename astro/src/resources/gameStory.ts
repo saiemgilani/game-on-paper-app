@@ -1,5 +1,5 @@
 /**
- * 'game-story' (on): one final's game story from the Data API, sdv-db's nightly `{league}.game_story_*` tables
+ * 'game-story' (preview): one final's game story from the Data API, sdv-db's nightly `{league}.game_story_*` tables
  * (sdv-db `game_story`, sdv-py's cfb_game_story / nfl_game_story / nba_game_story over the ingested plays), so the
  * page reads the story instead of the processor computing it per request. Null when the tables do not hold the game
  * (not built yet, or the tables not deployed: their 404); the page then shows the processor's story. Every other

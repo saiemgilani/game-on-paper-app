@@ -23,7 +23,7 @@ vi.mock('../src/resources/sdv', async (orig) => ({
     retrieveRowsFrom: (...a: unknown[]) => sdv.from(...a),
 }));
 const g = vi.hoisted(() => ({ sched: vi.fn(), rows: vi.fn(), proc: vi.fn(), espn: vi.fn(), sit: vi.fn() }));
-// 'game-story' (on) reads sdv-db's tables for a final: none for these games, never a read
+// 'game-story' (preview) reads sdv-db's tables for a final: none for these games, never a read
 vi.mock('../src/resources/gameStory', () => ({ retrieveGameStory: async () => null }));
 vi.mock('../src/resources/nbaGames', () => ({ retrieveNbaSchedule: (...a: unknown[]) => g.sched(...a), retrieveNbaGameRows: (...a: unknown[]) => g.rows(...a), retrieveNbaProcessedGame: (...a: unknown[]) => g.proc(...a) }));
 vi.mock('../src/resources/espn', async (orig) => ({ ...(await orig<typeof import('../src/resources/espn')>()), retrieveGamePageGuarded: (...a: unknown[]) => g.espn(...a) }));

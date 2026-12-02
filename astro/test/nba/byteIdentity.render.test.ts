@@ -50,7 +50,7 @@ const lite = (s: any) => ({ game_id: s.game_id, x_legacy: s.x_legacy, y_legacy: 
 const state: { players: () => any[] } = { players: apiSeasonPlayerRows };
 
 // BB-G51's Shot profile reads the Data API with 'bball-shot-profile' on (preview): never from a test
-// 'game-story' (on) reads sdv-db's tables for a final: none for these games, never a read
+// 'game-story' (preview) reads sdv-db's tables for a final: none for these games, never a read
 vi.mock('../../src/resources/gameStory', () => ({ retrieveGameStory: async () => null }));
 vi.mock('../../src/resources/shotZones', async (orig) => ({ ...(await orig<typeof import('../../src/resources/shotZones')>()), retrievePlayerShotZones: async () => [], retrieveTeamPlayerShotZones: async () => [], retrieveTeamShotZones: async () => ({ zones: null, rates: [] }), retrieveSeasonFt: async () => null }));
 vi.mock('../../src/resources/nbaShots', async (orig) => ({

@@ -14,8 +14,9 @@ export default tour('game', [
   ['player-quarter-filter', playerQuarterFilter],
   ['share-card', shareCard],
   ['decision-near-ties', decisionSummary],
-  // promoted by #567 (phone CLS fixed in #553)
-  ['game-story', async (page, base) => {
+  // held (stays 'preview' until the producer's biggest swing skips the opening plays), shown for the annotated walkthrough:
+  // the evidence build renders every preview flag
+  ['held-game-story', async (page, base) => {
     await visit('/game/401858540', { scrolls: 0 })(page, base);
     const story = page.locator('#game-story');
     if ((await story.count()) < 1) throw new Error('no #game-story panel');

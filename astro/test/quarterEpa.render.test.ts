@@ -15,7 +15,7 @@ import { EPA_MARGIN_TOLERANCE, quarterEpa } from '../src/utils/quarterEpa';
 
 const GAME_ID = 401729745;
 const apiPayload = gunzipSync(readFileSync(new URL('./fixtures/game-401729745.json.gz', import.meta.url))).toString();
-// 'game-story' (on) reads sdv-db's tables for a final: none for these games, never a read
+// 'game-story' (preview) reads sdv-db's tables for a final: none for these games, never a read
 vi.mock('../src/resources/gameStory', () => ({ retrieveGameStory: async () => null }));
 vi.mock('../src/utils/telemetry', async (orig) => ({
     ...(await orig<typeof import('../src/utils/telemetry')>()),

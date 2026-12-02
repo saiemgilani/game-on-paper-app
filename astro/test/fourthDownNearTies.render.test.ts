@@ -26,7 +26,7 @@ const PAYLOADS: Record<string, string> = {
     [`/cfb/${CFB_ID}/process`]: payload('game-401729745.json.gz'),
     [`/nfl/${NFL_ID}/process`]: payload('game-401873094-nfl.json.gz'),
 };
-// 'game-story' (on) reads sdv-db's tables for a final: none for these games, never a read
+// 'game-story' (preview) reads sdv-db's tables for a final: none for these games, never a read
 vi.mock('../src/resources/gameStory', () => ({ retrieveGameStory: async () => null }));
 vi.mock('../src/utils/telemetry', async (orig) => ({
     ...(await orig<typeof import('../src/utils/telemetry')>()),
