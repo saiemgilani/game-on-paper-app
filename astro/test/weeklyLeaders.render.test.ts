@@ -133,7 +133,12 @@ describe("'weekly-leaders' on", () => {
     const bodyRows = (html: string) => html.split('<tr>').slice(1).filter((r) => r.startsWith('<td class="text-right"'));
     test('?week=13: the week board, its Week select and week metrics, no season read', async () => {
         const html = await board('?week=13&sort=EPAplay', ON, 'passing', 'EPAplay');
-        expect(html).toContain('2026 Passing EPA per Play Leaders, Week 13</h1>');
+        // the week board's own copy names no metric (it follows ?sort=, EPA/play here); the season copy says EPA per Play
+        expect(html).toContain('<h1 class="h3">2026 Passing Leaders, Week 13</h1>');
+        expect(html).toContain('<title>2026 College Football Passing Leaders, Week 13 | Game on Paper</title>');
+        expect(html).toContain('content="The best FBS passing games of week 13 of the 2026 season, each with its stat line, total EPA, EPA per play and success rate."');
+        expect(html).not.toContain('EPA per Play Leaders');
+        expect(html).not.toContain('ranked by EPA per play');
         expect(html).toContain('data-week="13"');
         // TFD-5g's season-board consistency columns (on, here too) never reach a week board or its dropdown
         for (const t of ['Game σ', 'Floor', 'Ceiling', 'Boom %', 'Bust %']) expect(html).not.toContain(`>${t}<`);
@@ -151,13 +156,14 @@ describe("'weekly-leaders' on", () => {
     }, 60_000);
     test('the flag is public: an anonymous viewer gets the week board and the Top performances strip', async () => {
         const html = await board('?week=13&sort=EPAplay', {}, 'passing', 'EPAplay');
-        expect(html).toContain('2026 Passing EPA per Play Leaders, Week 13</h1>');
+        expect(html).toContain('<h1 class="h3">2026 Passing Leaders, Week 13</h1>');
         expect(bodyRows(html)).toHaveLength(133);
         expect(await scoreboard({})).toContain('Top performances, week 13');
     }, 60_000);
     test('a week the season has no rows for is the season board, with the Week select on Season', async () => {
         const html = await board('?week=20', ON);
         expect(html).not.toContain('data-week=');
+        expect(html).toContain('<h1 class="h3">2026 Passing EPA per Play Leaders</h1>'); // the season board keeps its copy
         expect(html).toMatch(/<option value="" selected="">Season<\/option>/);
         expect(html).toContain('>Sack-Adj Yds</option>');
     }, 60_000);
