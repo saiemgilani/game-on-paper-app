@@ -100,6 +100,23 @@ for (const season of [2025, 2026]) {
     });
 }
 
+// the producer has no strength faced for a few 2004-05 teams (Eastern Michigan, Middle Tennessee, Nevada, Louisiana and
+// Army in 2004): a null cell is "-", as on the position-defense board, never parseFloat's NaN
+test('a null strength faced is "-", not NaN', async () => {
+    const row = fx[2026].team_summaries[0];
+    const was = [row.def_strength_faced, row.off_strength_faced];
+    row.def_strength_faced = null;
+    row.off_strength_faced = null;
+    try {
+        const html = await board(2026, 'fei_net');
+        expect(html).not.toContain('NaN');
+        const { cells } = bodyRows(html, 2026).find((b) => b.row?.team_id === row.team_id)!;
+        expect([cells[2 + KEYS.indexOf('def_strength_faced')], cells[2 + KEYS.indexOf('off_strength_faced')]]).toEqual(['-', '-']);
+    } finally {
+        [row.def_strength_faced, row.off_strength_faced] = was;
+    }
+}, 60_000);
+
 test('the h3 is the short title (the long one wraps once the heading font loads: phone CLS)', async () => {
     expect((await board(2026, 'fei_net')).match(/<h3[^>]*>([^<]*)<\/h3>/)![1]).toBe('2026 Drive Efficiency');
 }, 60_000);
