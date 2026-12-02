@@ -275,3 +275,12 @@ tr:has(+ .stat-line-row) > td { border-bottom-width: 0; }
    shape. Logos that state a height (the scoreboard, the bracket, the basketball routes' tables) already
    reserve it and are left alone. */
 img[class*="team-logo-"]:not([height]) { aspect-ratio: auto 1 / 1; }
+
+/* Player board titles ("2026 Passing EPA per Play Leaders") sit right at a phone column's width: at 412px the
+   passing title measured 388px in a 388px column, one line in the fallback font and two in Chivo, so the swap
+   pushed the season line, the dropdowns and the table down a heading line (27.9px). On xs the title keeps two
+   lines' room (Bootstrap's headings are line-height 1.2), whichever font it is drawn in and however it wraps.
+   The season titles take two lines there in Chivo already; a one-line week title keeps the room below it. */
+@media (max-width: 575.98px) {
+  .board-title { min-height: calc(2 * 1.2em); }
+}

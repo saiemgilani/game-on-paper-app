@@ -301,7 +301,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const key = getSecret('GOP_INGEST_KEY') ?? '';
   const enabled = (getSecret('TELEMETRY_ENABLED') ?? '1') !== '0' && !!key;
   if (!enabled || url.pathname.startsWith('/api/client-log')) {
-    return withPreviewCacheGuard(context, await gopStorage.run(collector, () => next(previewRewrite as any)));
+    return withFontPreload(withPreviewCacheGuard(context, await gopStorage.run(collector, () => next(previewRewrite as any))));
   }
 
   const t0 = Date.now();
@@ -319,8 +319,29 @@ export const onRequest = defineMiddleware(async (context, next) => {
     throw err;
   }
   emit(context, collector, url, response, response.status, t0, key);
-  return withPreviewCacheGuard(context, response);
+  return withFontPreload(withPreviewCacheGuard(context, response));
 });
+
+// Chivo (headings and tables) arrives after first paint on a phone unless it is fetched alongside the
+// stylesheets; text laid out before it lands re-wraps when it does, and a heading or row on the edge of
+// a line moves everything below it (phone CLS 0.02-0.15 on the boards). A preload sent as a Link header
+// (which Cloudflare can also send early, as 103 Early Hints) starts both faces with the HTML and leaves
+// every page's markup as it was. crossorigin: fonts are fetched in CORS mode, so the preload must be too
+// or the browser fetches each face twice.
+export const FONT_PRELOAD_LINK = [
+  '</assets/fonts/chivo/Chivo-Regular.ttf>; rel=preload; as=font; type="font/ttf"; crossorigin',
+  '</assets/fonts/chivo/Chivo-Bold.ttf>; rel=preload; as=font; type="font/ttf"; crossorigin',
+].join(', ');
+
+export function withFontPreload(response: Response): Response {
+  if (!(response.headers.get('content-type') ?? '').startsWith('text/html')) return response;
+  try {
+    response.headers.append('Link', FONT_PRELOAD_LINK);
+  } catch {
+    /* an immutable response (a redirect, a passthrough fetch) keeps its headers */
+  }
+  return response;
+}
 
 function emit(context: any, c: GopCollector, url: URL, res: Response | null, status: number, t0: number, key: string) {
   try {

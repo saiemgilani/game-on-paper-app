@@ -1,0 +1,99 @@
+/**
+ * Phone CLS from late-arriving Chivo (the heading and table font). Three parts, each pinned here:
+ *  1. a "Chivo Fallback" face (local Arial, scaled to Chivo's measured width and metrics) sits second in every
+ *     Chivo stack, so text laid out before Chivo lands wraps where Chivo will;
+ *  2. the middleware sends a Link preload for both Chivo faces with every HTML response, so the font is fetched
+ *     with the page instead of after the stylesheet (the markup stays byte for byte as it was);
+ *  3. a player board's title, which sits right at a phone column's width, keeps two lines' room on xs.
+ * The CLS itself is browser layout, measured on the PR (throttled phone, logos held): vitest pins the parts.
+ */
+import { readFileSync } from 'node:fs';
+import { describe, expect, test, vi } from 'vitest';
+
+// the middleware has two return paths, one with this Worker's telemetry off and one with it on
+const secrets = vi.hoisted(() => ({}) as Record<string, string | undefined>); // vi.mock factories run before module code
+vi.mock('astro:env/server', () => ({ getSecret: (k: string) => secrets[k] }));
+vi.mock('astro:middleware', () => ({ defineMiddleware: (fn: unknown) => fn }));
+vi.mock('cloudflare:workers', () => ({ env: {} }));
+
+import { FONT_PRELOAD_LINK, onRequest, withFontPreload } from '../src/middleware';
+
+const css = (file: string) => readFileSync(new URL(`../public/assets/css/${file}`, import.meta.url), 'utf8').replace(/\/\*[^]*?\*\//g, '');
+
+/** Every @font-face block for `family`, as { descriptor -> value }. */
+function faces(text: string, family: string) {
+    return [...text.matchAll(/@font-face\s*\{([^}]*)\}/g)]
+        .map((m) => Object.fromEntries([...m[1].matchAll(/([\w-]+)\s*:\s*([^;]+);/g)].map((d) => [d[1], d[2].trim()])))
+        .filter((f) => f['font-family']?.replace(/['"]/g, '') === family);
+}
+
+describe('Chivo Fallback', () => {
+    for (const file of ['nav-header.css', 'index.css']) {
+        test(`${file}: two weight-matched faces, sized to Chivo, on local Arial`, () => {
+            const f = faces(css(file), 'Chivo Fallback');
+            expect(f.map((x) => x['font-weight'])).toEqual(['400', '700']);
+            expect(f[0]).toMatchObject({ 'src': 'local("Arial"), local("ArialMT")', 'size-adjust': '103.02%', 'ascent-override': '91.24%', 'descent-override': '24.27%', 'line-gap-override': '0%' });
+            expect(f[1]).toMatchObject({ 'src': 'local("Arial Bold"), local("Arial-BoldMT")', 'size-adjust': '98.84%', 'ascent-override': '95.11%', 'descent-override': '25.29%', 'line-gap-override': '0%' });
+        });
+
+        test(`${file}: every stack that names Chivo has the fallback right after it`, () => {
+            const rules = css(file).replace(/@font-face\s*\{[^}]*\}/g, ''); // a face names its own family, not a stack
+            const stacks = [...rules.matchAll(/font-family:\s*([^;]+);/g)].map((m) => m[1].trim())
+                .filter((s) => /^["']Chivo["']\s*,/.test(s) || s === '"Chivo"');
+            expect(stacks.length).toBeGreaterThan(0);
+            for (const s of stacks) expect(s, s).toMatch(/^"Chivo", "Chivo Fallback"/);
+        });
+    }
+});
+
+describe('Chivo preload', () => {
+    const ctx = (path: string): any => ({
+        request: new Request(`https://gameonpaper.com${path}`),
+        locals: {},
+        cache: { set: () => {} },
+        redirect: (l: string, status = 302) => new Response(null, { status, headers: { Location: l } }),
+    });
+
+    test.each([['off', undefined], ['on', 'test-ingest-key']])('an HTML page carries a Link preload for both faces (Worker telemetry %s)', async (_label, key) => {
+        secrets.GOP_INGEST_KEY = key;
+        vi.stubGlobal('fetch', async () => new Response('{}')); // the telemetry path posts its rows; nothing leaves the test
+        try {
+            const res: Response = await (onRequest as any)(ctx('/year/2026/players/passing'),
+                async () => new Response('<html></html>', { headers: { 'content-type': 'text/html; charset=utf-8' } }));
+            expect(res.headers.get('Link')).toBe(FONT_PRELOAD_LINK);
+        } finally {
+            secrets.GOP_INGEST_KEY = undefined;
+            vi.unstubAllGlobals();
+        }
+    });
+
+    test('the preload names both faces, CORS mode, as fonts', () => {
+        for (const face of ['Chivo-Regular', 'Chivo-Bold']) {
+            expect(FONT_PRELOAD_LINK).toContain(`</assets/fonts/chivo/${face}.ttf>; rel=preload; as=font; type="font/ttf"; crossorigin`);
+        }
+    });
+
+    test('the preloaded URLs are the ones the @font-face rules fetch (else the font downloads twice)', () => {
+        const urls = [...FONT_PRELOAD_LINK.matchAll(/<([^>]+)>/g)].map((m) => m[1]);
+        for (const file of ['base.css', 'nav-header.css']) {
+            const srcs = faces(css(file), 'Chivo').map((f) => f.src.match(/url\('?\.\.(\/fonts\/[^')]+)'?\)/)?.[1]);
+            expect(srcs.map((s) => `/assets${s}`), file).toEqual(urls);
+        }
+    });
+
+    test('JSON, images and immutable responses are left alone', async () => {
+        expect(withFontPreload(new Response('{}', { headers: { 'content-type': 'application/json' } })).headers.get('Link')).toBeNull();
+        const redirect = Response.redirect('https://gameonpaper.com/', 302);
+        expect(() => withFontPreload(redirect)).not.toThrow();
+    });
+});
+
+describe('player board title', () => {
+    test('the title carries board-title, and base.css gives it two lines on xs', () => {
+        const page = readFileSync(new URL('../src/components/leaderboards/PlayerLeaderboardPage.astro', import.meta.url), 'utf8');
+        expect(page).toContain('<h1 class="h3 board-title">{copy.h1(season, league)}</h1>');
+        const base = css('base.css');
+        const xs = base.match(/@media \(max-width: 575\.98px\) \{\s*\.board-title \{([^}]*)\}\s*\}/);
+        expect(xs?.[1].trim()).toBe('min-height: calc(2 * 1.2em);');
+    });
+});
