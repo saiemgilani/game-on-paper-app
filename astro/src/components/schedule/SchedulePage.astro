@@ -157,13 +157,15 @@ const etFmt = (d: string, opts: Intl.DateTimeFormatOptions) => {
 type CompactSlot = { key: string; day: string; time: string; tbd: boolean; games: ESPNScheduleEvent[] };
 const compactSlots: CompactSlot[] = [];
 let compactMultiDate = false;
-// a sorted list across more than one day names each kickoff's day in its row (GameCompactRow withDay)
-let sortedMultiDay = false;
+// a sorted list is out of kickoff order and has no dated headers, so every scheduled row names its day
+// (GameCompactRow `day`): the weekday, or the weekday and date once the kickoffs span more than six days
+let sortedDay: 'weekday' | 'date' | undefined;
 if (compactRows && slateSort !== 'live') {
     // a sorted slate keeps its order on phones too: one list, no kickoff headers
     compactSlots.push({ key: 'sorted', day: '', time: '', tbd: true, games });
-    sortedMultiDay = new Set(games.filter((g) => (g.competitions?.[0] as any)?.timeValid !== false)
-        .map((g) => etFmt(g.date, { weekday: 'short', month: 'numeric', day: 'numeric' }))).size > 1;
+    const kickoffs = games.filter((g) => g.status?.type?.name?.includes('STATUS_SCHEDULED') && (g.competitions?.[0] as any)?.timeValid !== false)
+        .map((g) => Date.parse(g.date)).filter(Number.isFinite);
+    if (kickoffs.length) sortedDay = Math.max(...kickoffs) - Math.min(...kickoffs) > 6 * 86_400_000 ? 'date' : 'weekday';
 } else if (compactRows) {
     for (const g of [...games].sort((a, b) => Date.parse(a.date) - Date.parse(b.date))) {
         // no announced kickoff: the date is a placeholder midnight, so a time
@@ -251,7 +253,7 @@ if (compactRows && slateSort !== 'live') {
                                     data-gb-utc={slot.tbd ? undefined : slot.games[0].date}
                                     data-gb-fmt={compactMultiDate && !slot.tbd ? 'datetime' : undefined}>
                                     {compactMultiDate ? `${slot.day} - ${slot.time}` : slot.time}</h6>}
-                                {slot.games.map((g) => <GameCompactRow game={g} withDay={slot.key === 'sorted' && sortedMultiDay} />)}
+                                {slot.games.map((g) => <GameCompactRow game={g} day={slot.key === 'sorted' ? sortedDay : undefined} />)}
                             </Fragment>
                         ))}
                         {/* One pass over every ET label -- kickoff headers and
@@ -275,14 +277,17 @@ if (compactRows && slateSort !== 'live') {
                                 } catch { /* ET server-rendered fallback stands */ }
                             })();
                         </script>
-                        {/* the sorted list's day lines, rewritten to the viewer's day like the times above them; only a
-                            sorted list across days carries them, so every other page is unchanged */}
-                        {sortedMultiDay && <script is:inline>
+                        {/* the sorted list's day lines, rewritten to the viewer's day like the times beside them; only a
+                            sorted list carries them, so every other page is unchanged */}
+                        {sortedDay && <script is:inline>
                             (() => {
                                 try {
                                     document.querySelectorAll('[data-gb-day]').forEach((el) => {
                                         const d = new Date(el.getAttribute('data-gb-day'));
-                                        if (!isNaN(d.getTime())) el.textContent = new Intl.DateTimeFormat(undefined, { weekday: 'short' }).format(d);
+                                        if (isNaN(d.getTime())) return;
+                                        const opts = el.getAttribute('data-gb-fmt') === 'date'
+                                            ? { weekday: 'short', month: 'numeric', day: 'numeric' } : { weekday: 'short' };
+                                        el.textContent = new Intl.DateTimeFormat(undefined, opts).format(d).replace(',', '');
                                     });
                                 } catch { /* ET server-rendered fallback stands */ }
                             })();
