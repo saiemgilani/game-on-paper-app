@@ -33,6 +33,8 @@ const KNOWN_TAGS = new Set(['game-completed', 'game-in-progress', 'game-schedule
     'charts', 'leaderboards',
     // every share card (routes/shareCard.ts caches each under it)
     'share-card',
+    // /playoff (pages/playoff.astro, 1 h + 1 h stale): after a Best x Most Deserving data refresh lands
+    'playoff',
     // every basketball page of one league (routes/basketball/cache.ts, game.ts, scoreboard.ts tag each with its slug)
     ...BASKETBALL_LEAGUES,
     // /sitemap-index.xml and the player sitemaps, after a flag promotion changes what they list

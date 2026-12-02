@@ -15,6 +15,9 @@ describe('the committed snapshot', () => {
             expect(Number.isFinite(t.best) && Number.isFinite(t.deserving)).toBe(true);
         }
         expect(board.as_of).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        // the last game counted (Eastern day) falls before the as-of cutoff
+        expect(board.through).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        expect(board.through! < board.as_of).toBe(true);
     });
 });
 
