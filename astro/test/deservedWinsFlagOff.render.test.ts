@@ -41,7 +41,8 @@ const normalize = (html: string) => html
 // 'cfb-drive-efficiency', 'cfb-defense-vs-position' and 'metric-help-above' are public, so the college renders turn them off by
 // override (the drive board keeps its own flag on): the category select and every header's "?" are as they were before them.
 // The drive board's three help popovers now link to their /glossary entries (the glossary reads FLAGS), refreshed for that alone.
-const PUBLIC_OFF = { 'cfb-drive-efficiency': false, 'cfb-defense-vs-position': false, 'metric-help-above': false };
+// 'cfb-conference-ladder' is public and adds a Conferences entry to the college header: off here and on /glossary too
+const PUBLIC_OFF = { 'cfb-drive-efficiency': false, 'cfb-defense-vs-position': false, 'metric-help-above': false, 'cfb-conference-ladder': false };
 const BOARDS: [string, string, string, any][] = [
     ['cfb', 'differential', 'net_adj_epa', { league: 'cfb', flagOverrides: PUBLIC_OFF }],
     ['cfb', 'offensive', 'adj_off_epa', { league: 'cfb', flagOverrides: PUBLIC_OFF }],
@@ -68,7 +69,7 @@ describe('flag off: the pages it touches are unchanged', () => {
     // public it carries their four entries, so this snapshot was refreshed for those alone
     test('/glossary', async () => {
         const { default: Page } = await import('../src/pages/glossary.astro');
-        const html = await container.renderToString(Page, { request: new Request('https://gameonpaper.com/glossary/'), locals: { league: 'cfb' } as any });
+        const html = await container.renderToString(Page, { request: new Request('https://gameonpaper.com/glossary/'), locals: { league: 'cfb', flagOverrides: { 'cfb-conference-ladder': false } } as any });
         await expect(normalize(html)).toMatchFileSnapshot('./__snapshots__/deserved-wins-flag-off/glossary.html');
     }, 30_000);
 });
