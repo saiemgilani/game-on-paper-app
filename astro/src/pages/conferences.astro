@@ -1,0 +1,18 @@
+---
+// The conference ladder ('cfb-conference-ladder', gated in middleware). The read and the cache policy run here, while
+// the response headers are open: the all-time boards' policy, and a failed read is never cached (routes/allTime.ts).
+import ConferenceLadderPage from '../components/conferences/ConferenceLadderPage.astro';
+import { retrieveConferenceLadderRows, sdvIngestStamp, sdvPin } from '../resources/sdv';
+import { ALL_TIME_CACHE } from '../routes/allTime';
+import { conferenceSeasons } from '../utils/conferenceLadder';
+import { freshnessStamp } from '../utils/freshness';
+
+Astro.locals.league = 'cfb';
+const pin = sdvPin(await sdvIngestStamp('cfb', 'team_summaries'));
+const rows = await retrieveConferenceLadderRows(pin);
+try { (Astro as any).cache?.set(rows === null ? false : ALL_TIME_CACHE); } catch { /* cache provider absent in dev */ }
+if (rows === null) {
+    try { Astro.response?.headers?.set('Cache-Control', 'no-store'); } catch { /* as above */ }
+}
+---
+<ConferenceLadderPage stats={rows === null ? null : conferenceSeasons(rows)} stamp={pin?.held ? freshnessStamp(pin.version) : null} />

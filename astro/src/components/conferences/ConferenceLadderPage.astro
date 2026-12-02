@@ -1,0 +1,49 @@
+---
+/**
+ * CFBE-6, the conference ladder (/conferences, 'cfb-conference-ladder'): the season-by-season rank of each Power or
+ * Group conference among its peers (utils/conferenceLadder.ts), drawn by ConferenceLadderChart.svelte.
+ */
+import FreshnessStamp from "../FreshnessStamp.astro";
+import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
+import ConferenceLadderChart from "../charts/ConferenceLadderChart.svelte";
+import type { freshnessStamp } from "../../utils/freshness";
+import type { ConferenceSeason } from "../../utils/conferenceLadder";
+import { datasetJsonLd } from "../../utils/seo";
+
+interface Props {
+    /** null: the read failed, and the page says the ladder is unavailable */
+    stats: ConferenceSeason[] | null
+    stamp: ReturnType<typeof freshnessStamp> | null
+}
+
+const { stats, stamp } = Astro.props;
+const seasons = (stats ?? []).map((s) => s.season);
+const first = seasons.length ? Math.min(...seasons) : null;
+const last = seasons.length ? Math.max(...seasons) : null;
+const description = "Every FBS conference's rank among the Power or Group conferences, season by season, by its teams' average opponent-adjusted EPA/play.";
+const dataset = datasetJsonLd({
+    name: "College Football Conference Ladder",
+    description,
+    url: "/conferences",
+    ...(first !== null ? { season: `${first}/${last}` } : {}),
+    league: 'cfb',
+    variables: ["Net Adj EPA/Play", "Off Adj EPA/Play", "Def Adj EPA/Play"],
+});
+const breadcrumbs: PageBreadcrumb[] = [{ title: "Conferences", url: "/conferences", active: true }];
+---
+
+<GenericPage title="Conference Ladder" subtitle={first !== null ? `Conference ranks, ${first} to ${last}` : "Conference ranks"} description={description} slug="/conferences" breadcrumbs={breadcrumbs} jsonLd={[dataset]}>
+    <div class="container">
+        <div class="row mb-3">
+            <div class="col-12">
+                <h1 class="h3">Conference Ladder</h1>
+                {first !== null && <p class="m-0 text-muted"><strong>Seasons covered:</strong> {first} to {last}. Data shown is from FBS vs FBS games only.</p>}
+                <p class="m-0 mb-2 text-muted text-small">Each conference's rank among the Power or the Group conferences of its season, by the average of its FBS teams' opponent-adjusted EPA/play. Before 2024 the Power preset has five conferences (the Pac-12 too, the Pac-10 before 2011) and the Group preset every other one, the Big East (to 2012) included. The Pac-12 had two teams in 2024 and 2025. Independents belong to no conference; Notre Dame's 2020 season counts in the ACC, where it played.</p>
+                <FreshnessStamp stamp={stamp} />
+            </div>
+        </div>
+        {stats === null || stats.length === 0
+            ? <p class="m-0 mb-3 text-muted text-small" id="conference-ladder-unavailable">The conference ladder is unavailable right now. Try again in a few minutes.</p>
+            : <div class="mb-3"><ConferenceLadderChart client:idle stats={stats} /></div>}
+    </div>
+</GenericPage>
