@@ -203,6 +203,25 @@ describe('slate-sorts on, the CFB scoreboard', () => {
         expect(html).toContain('Game quality, 0-100, from current ratings');
         expect(ratingsCalls).toEqual([['cfb', 2026]]);
     });
+    test('a sorted phone list across two days keeps each kickoff\'s day, since it has no kickoff headers', async () => {
+        const phone = (html: string) => html.slice(html.indexOf(PHONE), html.indexOf('</div>', html.indexOf(PHONE)));
+        const days = (html: string) => [...phone(html).matchAll(/<span class="d-block" data-gb-day="([^"]+)">(\w+)<\/span>/g)];
+        const sorted = await scoreboard('cfb', CFB, '/?sort=margin', true);
+        // the championship slate runs Friday 12/4 to Saturday 12/5: every row says which (ET on the server)
+        const found = days(sorted);
+        expect(found).toHaveLength(CFB.length);
+        expect(new Set(found.map((m) => m[2]))).toEqual(new Set(['Fri', 'Sat']));
+        for (const [, iso, day] of found) {
+            expect(day).toBe(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short' }).format(new Date(iso)));
+        }
+        // the viewer-time pass rewrites those days too
+        expect(phone(sorted)).toContain('[data-gb-day]');
+        // live first keeps its dated kickoff headers and plain rows
+        expect(days(await scoreboard('cfb', CFB, '/', true))).toEqual([]);
+        // one day only: the time alone is unambiguous
+        const saturday = CFB.filter((g: any) => new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short' }).format(new Date(g.date)) === 'Sat');
+        expect(days(await scoreboard('cfb', saturday, '/?sort=margin', true))).toEqual([]);
+    });
     test('?sort=margin', async () => {
         expect(order(await scoreboard('cfb', CFB, '/?sort=margin', true), GRID)).toEqual(MARGIN_ORDER);
     });
