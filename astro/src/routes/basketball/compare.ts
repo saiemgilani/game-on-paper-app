@@ -20,6 +20,7 @@ import type { PlayerImpactRow } from '../../resources/playerImpact';
 import { retrievePlayerWar, type PlayerWarRow } from '../../resources/playerWar';
 import { parseCompareIds } from '../../utils/compare';
 import { isFeatureEnabled } from '../../utils/features';
+import { setNoindex } from '../../utils/seo';
 import type { BasketballLeague } from '../../utils/league';
 import { playerCache, setCache, uncacheable } from './cache';
 import { readDecorative, readPlayerImpact } from './player';
@@ -62,6 +63,8 @@ export async function prepareBasketballCompare(Astro: AstroGlobal, league: Baske
     }
     const resolved = resolveBasketballSeason(Astro, league);
     const { seasons, current } = resolved;
+    // as the team comparison (teamCompare.ts): a query over the player pages, not a page of its own, so no ?ids= permutation is indexed
+    setNoindex(Astro);
     const season = Astro.url.searchParams.has('season') ? resolved.season : null;
     // the season tables key on numbers: `01629008` is 1629008, so canonical spellings, deduped (one card per player)
     const ids = [...new Set(parseCompareIds(Astro.url.searchParams.getAll('ids').join(',')).map((id) => String(Number(id))))];

@@ -75,6 +75,11 @@ async function page(file: string, url: string, params: Record<string, string> = 
     const { default: Page } = await import(/* @vite-ignore */ `../../src/pages/mbb/${file}`);
     return container.renderToString(Page, { params, request: new Request(`https://gameonpaper.com${url}`), locals: { preview: true, flagOverrides: { 'bball-hub': false } } as App.Locals });
 }
+/** The same render as a Response, for its headers. */
+async function pageResponse(file: string, url: string, params: Record<string, string> = {}) {
+    const { default: Page } = await import(/* @vite-ignore */ `../../src/pages/mbb/${file}`);
+    return container.renderToResponse(Page, { params, request: new Request(`https://gameonpaper.com${url}`), locals: { preview: true, flagOverrides: { 'bball-hub': false } } as App.Locals });
+}
 const noScripts = (h: string) => h.replace(/<script[\s\S]*?<\/script>/g, '');
 const plain = (h: string) => noScripts(h).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 /** What every MBB dashboard page must be: one h1, the season label, the college source and scope, no NBA leftovers, no PIE. */
@@ -151,6 +156,12 @@ describe('the MBB dashboard pages', () => {
         const team = ldOfType(html, 'SportsTeam');
         expect(team).toMatchObject({ '@id': `https://gameonpaper.com/mbb/team/${m.team_id}#team`, url: `https://gameonpaper.com/mbb/team/${m.team_id}?season=2019`, memberOf: { name: 'NCAA' } });
         expect('subjectOf' in team).toBe(false);
+        // the one-line note is thin: noindex until the season's shots land; a team with shots is indexed
+        const res = await pageResponse('team/[id].astro', `/mbb/team/${m.team_id}?season=2019`, { id: String(m.team_id) });
+        expect(res.headers.get('X-Robots-Tag')).toBe('noindex');
+        const tex = await pageResponse('team/[id].astro', `/mbb/team/${TEX}?season=2019`, { id: String(TEX) });
+        expect(tex.status).toBe(200);
+        expect(tex.headers.get('X-Robots-Tag')).toBeNull();
     });
     test('/mbb/players: choose a team; /mbb/players?team=<Texas>: the Texas list', async () => {
         const choose = await page('players.astro', '/mbb/players?season=2026');

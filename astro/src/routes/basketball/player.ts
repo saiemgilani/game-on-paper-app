@@ -29,6 +29,7 @@ import { retrieveNcaaPlayerId, retrievePlayerShotZones, retrieveSeasonFt, retrie
 import { retrievePlayerGameLog, type PlayerLogReads } from '../../resources/bballGameLogs';
 import { bbGameSetOf, type BbGameSet } from '../../utils/bballGameSet';
 import { isFeatureEnabled } from '../../utils/features';
+import { isThinPlayerSeason, seasonFga, setNoindex } from '../../utils/seo';
 import { impactShown } from '../../utils/playerImpact';
 import { collegePlayerRows } from '../../utils/shotProfile';
 import type { BasketballLeague } from '../../utils/league';
@@ -138,6 +139,8 @@ export async function prepareBasketballPlayer(Astro: AstroGlobal, league: Basket
         uncacheable(Astro);
         return { notFound: true };
     }
+    // a past season of a handful of shots is a thin page: noindex, and the player sitemap leaves it out (same rows, same rule)
+    if (isThinPlayerSeason(seasonFga(rows).get(String(personId)) ?? 0, season, resolved.current)) setNoindex(Astro);
     const shots = shotsFromRows(shotsR.value);
     const context = leagueContextFromRows(contextR.value);
     const court = courtFor(league, season);

@@ -2,6 +2,8 @@ import type { APIRoute } from 'astro';
 import { retrieveSeasonPlayerRows } from '../resources/nbaShots';
 import { retrievePlayerSitemapIds } from '../resources/sdv';
 import { isBasketball, type BasketballLeague } from '../utils/league';
+import { listedSeasons } from '../basketball/config';
+import { isThinPlayerSeason, seasonFga } from '../utils/seo';
 import {
     basketballSeasonPlayerEntries, careerPlayerEntries, pageSlice, parsePlayerSitemapKey, seasonPlayerEntries, urlsetXml,
 } from '../utils/sitemap';
@@ -39,8 +41,10 @@ async function basketballFile(context: Parameters<APIRoute>[0], league: Basketba
     let ids: string[];
     try {
         const rows = await retrieveSeasonPlayerRows(season, league);
-        // a traded player has a row per team; the page's own id rule (routes/basketball/player.ts)
-        ids = [...new Set(rows.map((r) => String(r.person_id)))].filter((id) => /^\d{1,10}$/.test(id)).sort((a, b) => Number(a) - Number(b));
+        // a traded player has a row per team (summed); the page's own id rule (routes/basketball/player.ts); and no thin
+        // past season, which the page marks noindex (utils/seo isThinPlayerSeason): a sitemap never lists a noindex URL
+        const current = listedSeasons(league).at(-1)!;
+        ids = [...seasonFga(rows)].filter(([id, fga]) => /^\d{1,10}$/.test(id) && !isThinPlayerSeason(fga, season, current)).map(([id]) => id).sort((a, b) => Number(a) - Number(b));
     } catch (e) {
         console.error(`player sitemap ${context.params.key}: player ids unavailable: ${e}`);
         noCache();
