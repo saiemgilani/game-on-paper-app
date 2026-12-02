@@ -19,13 +19,13 @@ export function parseSlateSort(value: string | null | undefined): SlateSort {
 }
 
 export type SlateMetrics = {
-    /** Pregame projected home margin (points), from both teams' net adjusted EPA. */
+    /** Projected home margin (points), from both teams' current net adjusted EPA (for a game already played, ratings that include it). */
     margin: number | null
-    /** Pregame projected home win probability, 0-1. */
+    /** Projected home win probability, 0-1, from the same ratings. */
     pHome: number | null
-    /** Home win probability now: ESPN's live number for a game in progress, else the pregame projection; null once final. */
+    /** Home win probability now: ESPN's live number for a game in progress, else the projection; null once final. */
     pHomeNow: number | null
-    /** Pregame game quality, 0-100 (qualityIndex). */
+    /** Game quality, 0-100 (qualityIndex), from the same ratings. */
     quality: number | null
 }
 
@@ -35,7 +35,7 @@ const sides = (e: ESPNScheduleEvent) => {
 };
 
 /**
- * Pregame game quality, 0-100: how good both teams are and how even the game is, together.
+ * Game quality, 0-100: how good both teams are and how even the game is, together.
  * strength = the mean of the two teams' percentile ranks of net adjusted EPA in the season's pool (0 = the worst rated
  * team, 1 = the best); closeness = 1 - |2p - 1| for the projected home win probability p (1 at a toss-up, 0 at a lock).
  * quality = 100 * sqrt(strength * closeness): the geometric mean, so a lopsided game between two good teams and an even
@@ -44,7 +44,8 @@ const sides = (e: ESPNScheduleEvent) => {
 export function qualityIndex(homeRating: number | undefined, awayRating: number | undefined, pHome: number | null, pool: readonly number[]): number | null {
     if (homeRating == null || awayRating == null || pHome == null || !Number.isFinite(pHome) || pool.length < 2) return null;
     const pct = (v: number) => pool.filter((x) => x < v).length / (pool.length - 1);
-    const strength = Math.min(1, (pct(homeRating) + pct(awayRating)) / 2);
+    // a rating from outside the pool (it never is on the page) would still land in 0-1: below the worst is 0, above the best 1
+    const strength = (pct(homeRating) + pct(awayRating)) / 2;
     const closeness = 1 - Math.abs(2 * pHome - 1);
     return Math.round(100 * Math.sqrt(strength * closeness));
 }
@@ -58,9 +59,11 @@ export function slateMetrics(e: ESPNScheduleEvent, ratings: ReadonlyMap<string, 
     const pHome = calculatePredictedWinProb(margin, league);
     const status: any = comp?.status ?? e.status;
     const state = status?.type?.state;
-    const live = Number(comp?.situation?.lastPlay?.probability?.homeWinPercentage);
+    // ESPN's live number, the one the scoreboard card already shows (GameSituation.astro); a missing or null one is no number
+    const raw = comp?.situation?.lastPlay?.probability?.homeWinPercentage;
+    const live = typeof raw === 'number' && raw >= 0 && raw <= 1 ? raw : null;
     const pHomeNow = status?.type?.completed === true || state === 'post' ? null
-        : state === 'in' ? (Number.isFinite(live) ? live : pHome)
+        : state === 'in' ? (live ?? pHome)
         : pHome;
     const pool = [...ratings.values()];
     return { margin, pHome, pHomeNow, quality: qualityIndex(h, a, pHome, pool) };
@@ -92,7 +95,8 @@ export function redZoneNow(games: readonly ESPNScheduleEvent[]): RedZoneGame[] {
     for (const e of games) {
         const comp = e.competitions?.[0];
         const status: any = comp?.status ?? e.status;
-        if (status?.type?.state !== 'in' || comp?.situation?.isRedZone !== true) continue;
+        // halftime is 'in' too, and can keep the flag from the half's last play
+        if (status?.type?.state !== 'in' || status?.type?.name === 'STATUS_HALFTIME' || comp?.situation?.isRedZone !== true) continue;
         const ballId = String(comp.situation.lastPlay?.end?.team?.id ?? '');
         const team = comp.competitors?.find((c) => String(c.id) === ballId)?.team;
         if (!team) continue;

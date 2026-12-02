@@ -10,7 +10,8 @@ import { Settings } from 'luxon';
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { liveSlate } from './helpers/liveSlate';
 import { parseSlateSort, qualityIndex, redZoneNow, slateMetrics, sortSlate, type SlateMetrics } from '../src/utils/slateSort';
-import { calculatePredictedPointMargin } from '../src/resources/sdv';
+import { calculatePredictedPointMargin, calculatePredictedWinProb } from '../src/resources/sdv';
+import { cleanAbbreviation } from '../src/utils/misc';
 
 const { RATINGS, ratingsCalls } = vi.hoisted(() => {
     const { readFileSync: read } = require('node:fs') as typeof import('node:fs');
@@ -67,6 +68,19 @@ describe('qualityIndex', () => {
         expect(qualityIndex(4, 3, Number.NaN, pool)).toBeNull();
         expect(qualityIndex(4, 4, 0.5, [4])).toBeNull();
     });
+    test('WAKE vs MIA (neutral) by hand: percentile ranks off a sorted pool, the win probability off the margin', () => {
+        const g = CFB.find((e) => e.id === '401858318');
+        const comp = g.competitions[0];
+        const id = (ha: string) => String(comp.competitors.find((c: any) => c.homeAway === ha).id);
+        const sorted = [...RATINGS.values()].sort((x, y) => x - y);
+        const rank = (v: number) => sorted.findIndex((x) => x >= v) / (sorted.length - 1);
+        const h = RATINGS.get(id('home'))!, a = RATINGS.get(id('away'))!;
+        expect(comp.neutralSite).toBe(true);
+        const p = calculatePredictedWinProb(40.3653 * (h - a), 'cfb')!; // neutral: no home field
+        const expected = Math.round(100 * Math.sqrt(((rank(h) + rank(a)) / 2) * (1 - Math.abs(2 * p - 1))));
+        expect(slateMetrics(g, RATINGS, 'cfb').quality).toBe(expected);
+        expect(expected).toBe(87);
+    });
     test('on the real slate: 0-100 integers, and the projection the matchup page shows', () => {
         for (const g of CFB) {
             const m = slateMetrics(g, RATINGS, 'cfb');
@@ -106,6 +120,14 @@ describe('sortSlate', () => {
         expect(order[0]).toBe('401869535');
         expect(order.at(-1)).toBe('401869532');
     });
+    test(`a live game without ESPN's number (missing or null) uses the projection, never a 0% home team`, () => {
+        const [live] = liveSlate(CFB.filter((g) => g.id === '401869535'), { '401869535': { homeWp: 0.51, ball: 'home', text: '1st & 10 at LIB 30', redZone: false } });
+        const pregame = slateMetrics(CFB.find((g) => g.id === '401869535'), RATINGS, 'cfb').pHome;
+        live.competitions[0].situation.lastPlay.probability.homeWinPercentage = null;
+        expect(slateMetrics(live, RATINGS, 'cfb').pHomeNow).toBe(pregame);
+        delete live.competitions[0].situation.lastPlay.probability;
+        expect(slateMetrics(live, RATINGS, 'cfb').pHomeNow).toBe(pregame);
+    });
     test('an unrated team goes last, in the incoming order; equal keys keep the incoming order', () => {
         const unrated = new Map(RATINGS);
         const tex = CFB.find((g) => g.id === '401869545').competitions[0].competitors[0].id;
@@ -124,13 +146,17 @@ describe('redZoneNow', () => {
             '401869545': { homeWp: 0.62, ball: 'away', text: '2nd & 6 at UGA 12', redZone: true },
             '401869533': { homeWp: 0.48, ball: 'home', text: '1st & 10 at TTU 35', redZone: false },
         });
-        const away = slate.find((g) => g.id === '401869545').competitions[0].competitors.find((c: any) => c.homeAway === 'away').team.abbreviation;
+        const away = cleanAbbreviation(slate.find((g) => g.id === '401869545').competitions[0].competitors.find((c: any) => c.homeAway === 'away').team);
         expect(redZoneNow(slate)).toEqual([{ id: '401869545', offense: away, text: '2nd & 6 at UGA 12' }]);
         expect(redZoneNow(CFB)).toEqual([]);
         // a final that still carries a red-zone situation is not "now"
         const stale = structuredClone(slate);
         stale.find((g: any) => g.id === '401869545').competitions[0].status.type.state = 'post';
         expect(redZoneNow(stale)).toEqual([]);
+        // halftime is state 'in' too, and can keep the flag from the half's last play
+        const half = structuredClone(slate);
+        half.find((g: any) => g.id === '401869545').competitions[0].status.type.name = 'STATUS_HALFTIME';
+        expect(redZoneNow(half)).toEqual([]);
     });
 });
 
@@ -161,7 +187,7 @@ const PHONE = 'game-compact-list', GRID = '<div class="row mb-3 d-none d-md-flex
 describe('slate-sorts on, the CFB scoreboard', () => {
     test('default: the live-first order, the sort row with "Live first" active, no ratings read', async () => {
         const html = await scoreboard('cfb', CFB, '/', true);
-        expect(html).toContain('id="slate-sort"');
+        expect(html).toContain('<nav class="mb-3" id="slate-sort" aria-label="Sort games">');
         expect(html).toMatch(/<a href="\/" class="btn btn-sm btn-outline-secondary active" aria-current="true"[^>]*>Live first<\/a>/);
         expect(html).toContain('href="/?sort=quality"');
         expect(order(html, GRID)).toEqual(LIVE_ORDER);
@@ -174,7 +200,7 @@ describe('slate-sorts on, the CFB scoreboard', () => {
         expect(order(html, PHONE)).toEqual(QUALITY_ORDER);
         expect(html.slice(html.indexOf(PHONE))).not.toContain('class="gb-slot');
         expect(html).toMatch(/aria-current="true"[^>]*>Game quality<\/a>/);
-        expect(html).toContain('Pregame game quality, 0-100');
+        expect(html).toContain('Game quality, 0-100, from current ratings');
         expect(ratingsCalls).toEqual([['cfb', 2026]]);
     });
     test('?sort=margin', async () => {
@@ -193,11 +219,27 @@ describe('slate-sorts on, the CFB scoreboard', () => {
         // TTU-UTAH live at 48% is the closest game on the board
         expect(order(html, GRID)[0]).toBe('401869533');
     });
-    test('the ratings read fails: the live-first order, the page still renders', async () => {
+    test('the ratings read fails: the live-first order, labelled as such, and never cached', async () => {
         ratingsFail = true;
-        const html = await scoreboard('cfb', CFB, '/?sort=quality', true);
+        const { default: SchedulePage } = await import('../src/components/schedule/SchedulePage.astro');
+        const res = await container.renderToResponse(SchedulePage, {
+            props: { season: 2026, week: 15, seasontype: 2, isScoreboard: true, games: structuredClone(CFB) },
+            request: new Request('https://gameonpaper.com/?sort=quality'),
+            locals: { league: 'cfb', flagOverrides: { 'slate-sorts': true } } as any,
+        });
+        const html = await res.text();
         expect(order(html, GRID)).toEqual(LIVE_ORDER);
-        expect(html).toContain('id="slate-sort"');
+        expect(html).toMatch(/aria-current="true"[^>]*>Live first<\/a>/);
+        expect(html).not.toContain('Game quality, 0-100');
+        expect(html).toContain('Team ratings are unavailable right now');
+        expect(res.headers.get('Cache-Control')).toBe('no-store');
+    });
+    test(`the sort links keep an admin's ?flags= / ?view=, so the row survives a click`, async () => {
+        const html = await scoreboard('cfb', CFB, '/?flags=slate-sorts:on&view=preview&sort=margin', true);
+        expect(html).toContain('href="/?sort=quality&amp;view=preview&amp;flags=slate-sorts%3Aon"');
+        expect(html).toContain('href="/?view=preview&amp;flags=slate-sorts%3Aon"');
+        // and a plain page's links stay plain
+        expect(await scoreboard('cfb', CFB, '/', true)).toContain('href="/?sort=margin"');
     });
     test('an unknown ?sort= is the default', async () => {
         const html = await scoreboard('cfb', CFB, '/?sort=spread', true);

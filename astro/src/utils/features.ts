@@ -511,7 +511,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // boards and the scoreboard are today's byte for byte, and no weekly read is made (test/weeklyLeaders.render.test.ts).
     'weekly-leaders': 'preview',
     // TFD-3: the CFB scoreboard gets a sort row (live first, the default; closest projected margin; closest win %,
-    // live for games in progress; a pregame game-quality index) and a "red zone now" row of the games in progress with
+    // live for games in progress; a game-quality index, from current ratings) and a "red zone now" row of the games in progress with
     // the ball inside the 20 (utils/slateSort.ts, components/schedule/SchedulePage.astro). CFB only until the NFL has a
     // projection fit. Off: `?sort=` is never read and the scoreboard is unchanged.
     'slate-sorts': 'preview',

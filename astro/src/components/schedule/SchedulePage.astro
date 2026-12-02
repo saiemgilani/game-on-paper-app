@@ -13,7 +13,8 @@ import TopPerformances from "./TopPerformances.astro";
 import Header from "../Header.astro"
 import Scripts from "../Scripts.astro"
 import { jsonLdScript, websiteJsonLd } from "../../utils/seo"
-import { LEAGUES } from "../../utils/league"
+import { LEAGUES, leaguePath } from "../../utils/league"
+import { carryAdminParams } from "../../utils/adminView"
 import { SLATE_SORTS, parseSlateSort, redZoneNow, slateMetrics, sortSlate } from "../../utils/slateSort"
 import { netAdjEpaBySeason } from "../../resources/predictions"
 import { summaryYearFor } from "../../utils/predictions"
@@ -116,18 +117,28 @@ const SPICE_LEGEND: [string, SpiceLevel][] = [
 // behind three of the four sorts has no NFL fit yet (resources/sdv.ts SDV_RATINGS_PREDICTION_CONFIG). Off, `?sort=` is
 // never read and the page is unchanged.
 const slateOn = isScoreboard === true && league === 'cfb' && isFeatureEnabled('slate-sorts', Astro.locals);
-const slateSort = slateOn ? parseSlateSort(Astro.url.searchParams.get('sort')) : 'live';
+let slateSort = slateOn ? parseSlateSort(Astro.url.searchParams.get('sort')) : 'live';
+// the ratings read failed: the live-first order, said as such, and never cached (a cached copy would keep the
+// failure for the scoreboard's whole cache window)
+let slateUnavailable = false;
 if (slateSort !== 'live') {
     const year = summaryYearFor(Number(games[0]?.season?.year ?? season));
-    // no ratings (a Data API failure): every game lacks the number and the slate keeps its live-first order
-    const ratings = await netAdjEpaBySeason('cfb', year).catch((e) => { console.error(`slate-sorts: ratings ${year}: ${e}`); return new Map<string, number>(); });
-    games = sortSlate(games, slateSort, new Map(games.map((g) => [String(g.id), slateMetrics(g, ratings, league)])));
+    const ratings = await netAdjEpaBySeason('cfb', year).catch((e) => { console.error(`slate-sorts: ratings ${year}: ${e}`); return null; });
+    if (ratings && ratings.size > 0) {
+        games = sortSlate(games, slateSort, new Map(games.map((g) => [String(g.id), slateMetrics(g, ratings, league)])));
+    } else {
+        slateSort = 'live';
+        slateUnavailable = true;
+        Astro.cache?.set(false); // undefined only outside the Workers runtime (the test container)
+        Astro.response.headers.set("Cache-Control", "no-store");
+    }
 }
-const slatePath = Astro.originPathname ?? Astro.url.pathname;
+// on this page's own path, keeping an admin's ?view= / ?flags= so the row is still there after a click
+const slateHref = (key: string) => carryAdminParams(`${Astro.originPathname ?? Astro.url.pathname}${key === 'live' ? '' : `?sort=${key}`}`, Astro.url.search);
 const SLATE_NOTES: Record<string, string> = {
-    margin: "Pregame projection from each team's net adjusted EPA, home field included; closest first.",
-    wp: "Games in progress by ESPN's live win probability, the rest by the pregame projection, closest to 50% first; finals last.",
-    quality: "Pregame game quality, 0-100: how highly both teams rate this season and how even the projection is; best first.",
+    margin: "Projected margin from each team's current net adjusted EPA, home field where it applies; closest first.",
+    wp: "Games in progress by ESPN's live win probability, the rest by the projection from current ratings, closest to 50% first; finals last.",
+    quality: "Game quality, 0-100, from current ratings: how highly both teams rate this season and how even the projection is; best first.",
 };
 const redZone = slateOn ? redZoneNow(games) : [];
 const etFmt = (d: string, opts: Intl.DateTimeFormatOptions) => {
@@ -206,20 +217,21 @@ if (compactRows && slateSort !== 'live') {
             <ScheduleDropdown client:idle season={season} week={week} seasontype={seasontype} group={group} league={league} />
             {myTeamsLeague && showMyTeams && <MyTeamsFilter league={myTeamsLeague} />}
             {slateOn && (
-                <div class="mb-3" id="slate-sort">
+                <nav class="mb-3" id="slate-sort" aria-label="Sort games">
                     <div class="d-flex align-items-center flex-wrap gap-1">
-                        <span class="text-small text-muted me-1">Sort:</span>
+                        <span class="text-small text-muted me-1" aria-hidden="true">Sort:</span>
                         {SLATE_SORTS.map(([key, label]) => (
-                            <a href={key === 'live' ? slatePath : `${slatePath}?sort=${key}`} class:list={['btn btn-sm btn-outline-secondary', { active: key === slateSort }]} aria-current={key === slateSort ? 'true' : undefined}>{label}</a>
+                            <a href={slateHref(key)} class:list={['btn btn-sm btn-outline-secondary', { active: key === slateSort }]} aria-current={key === slateSort ? 'true' : undefined}>{label}</a>
                         ))}
                     </div>
                     {SLATE_NOTES[slateSort] && <p class="text-small text-muted m-0 mt-1">{SLATE_NOTES[slateSort]}</p>}
-                </div>
+                    {slateUnavailable && <p class="text-small text-muted m-0 mt-1">Team ratings are unavailable right now, so this is the live-first order.</p>}
+                </nav>
             )}
             {redZone.length > 0 && (
                 <div class="d-flex align-items-center flex-wrap gap-1 mb-3" id="red-zone-now">
                     <span class="text-small text-muted me-1">Red zone now:</span>
-                    {redZone.map((r) => <a class="badge bg-danger text-decoration-none" href={`/game/${r.id}`}>{r.offense}{r.text && ` - ${r.text}`}</a>)}
+                    {redZone.map((r) => <a class="badge bg-danger text-decoration-none" href={leaguePath(league, `/game/${r.id}`)}>{r.offense}{r.text && ` - ${r.text}`}</a>)}
                 </div>
             )}
             {

@@ -1,7 +1,8 @@
 // TFD-3: with 'slate-sorts' off (its default for the public), the CFB and NFL scoreboards render byte for byte as
 // main's, with a `?sort=` on the URL or not (the parameter is never read). The snapshots in __slate_sort_byte_identity__/
-// were written by main's code (6d1dd4153), before the flag existed, from the real slates below (fixtures/README.md);
-// this file imports nothing from src/ that the change added, so it runs unchanged on both.
+// were written by main's code (af0b1854a, this branch's base), before the flag existed, from the real slates below
+// (fixtures/README.md); this file imports nothing from src/ that the change added, so with its test helper
+// (helpers/liveSlate.ts) it runs unchanged on both.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
