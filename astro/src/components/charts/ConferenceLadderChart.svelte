@@ -2,7 +2,7 @@
     import Chart from 'chart.js/auto';
     import { chartGridColor } from '../../resources/chart';
     import { TIERS, type Tier } from '../../utils/conferenceFilter';
-    import { LADDER_COLORS, LADDER_METRICS, LADDER_METRIC_KEYS, LADDER_POINT_STYLES, PRESET_LABELS, ladder, type ConferenceSeason, type LadderMetric } from '../../utils/conferenceLadder';
+    import { LADDER_COLORS, LADDER_METRICS, LADDER_METRIC_KEYS, LADDER_POINT_STYLES, PRESET_LABELS, PRESET_NOUNS, ladder, type ConferenceSeason, type LadderMetric } from '../../utils/conferenceLadder';
     import { ordinal, roundNumber } from '../../utils/misc';
 
     const { stats }: { stats: ConferenceSeason[] } = $props();
@@ -87,7 +87,7 @@
 </script>
 
 <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
-    <div class="d-flex flex-wrap gap-2" role="group" aria-label="Conferences">
+    <div class="d-flex flex-wrap gap-2" role="group" aria-label="Conference group">
         {#each TIERS as t (t)}
         <button type="button" class="btn btn-sm btn-outline-secondary" class:active={tier === t} aria-pressed={tier === t} onclick={() => (tier = t)}>{PRESET_LABELS[t]}</button>
         {/each}
@@ -107,7 +107,7 @@
     <summary class="text-muted text-small">Every season</summary>
     <div class="table-responsive">
         <table class="table table-sm text-center mt-2">
-            <caption class="text-small">{PRESET_LABELS[tier]} rank by {label}: 1 is the best of that season's conferences.</caption>
+            <caption class="text-small">Rank among the season's {PRESET_NOUNS[tier]} conferences by {label}, of how many there were.</caption>
             <thead>
                 <tr>
                     <th scope="col">Season</th>
@@ -117,11 +117,11 @@
                 </tr>
             </thead>
             <tbody>
-                {#each board.seasons.map((s, i) => [s, i] as const).toReversed() as [season, i] (season)}
+                {#each board.seasons.map((s, i) => [s, i] as const).slice().reverse() as [season, i] (season)}
                 <tr>
                     <th scope="row" class="numeral">{season}</th>
                     {#each board.lines as l (l.conference)}
-                    <td class="numeral">{l.points[i]?.rank ?? '-'}</td>
+                    <td class="numeral text-nowrap">{l.points[i] ? `${l.points[i]!.rank} of ${l.points[i]!.of}` : '-'}</td>
                     {/each}
                 </tr>
                 {/each}

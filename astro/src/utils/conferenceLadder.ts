@@ -3,7 +3,8 @@
  * season by season, by the plain average of its FBS teams' opponent-adjusted EPA/play. "Peers" is the preset: the
  * Power conferences or the Group conferences of that season, by the boards' own rule (utils/conferenceFilter.ts
  * tierOf): Power 4 from 2024, Power 5 (with the Pac-12, the Pac-10 before 2011) before it; the Big East (to 2012) is
- * a Group conference. Independents, Notre Dame included, are no conference and draw no line.
+ * a Group conference. Independents are no conference and draw no line; a team counts where its season's row puts it
+ * (Notre Dame's 2020, played as an ACC member, is an ACC team-season).
  *
  * Every value is an average of the producer's own team_summaries values (cfb.team_summaries net_adj_epa,
  * adj_off_epa, adj_def_epa), each team counted once; nothing is re-fitted here.
@@ -56,13 +57,14 @@ export interface LadderTeamRow {
     adj_def_epa?: number | null
 }
 
-/** One conference in one season: its FBS teams and each metric's plain average over the teams that have one. */
+/** One conference in one season: its FBS teams, and each metric's plain average over (and count of) the teams that have one. */
 export interface ConferenceSeason {
     season: number
     conference: string
     tier: Tier
     teams: number
     values: Record<LadderMetric, number | null>
+    counts: Record<LadderMetric, number>
 }
 
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -78,14 +80,17 @@ export function conferenceSeasons(rows: readonly LadderTeamRow[]): ConferenceSea
     }
     return [...groups.values()].map(({ season, raw, rows: members }) => {
         const values = {} as Record<LadderMetric, number | null>;
+        const counts = {} as Record<LadderMetric, number>;
         for (const m of LADDER_METRIC_KEYS) {
             const vs = members.map((r) => r[m]).filter(finite);
             values[m] = vs.length ? vs.reduce((a, b) => a + b, 0) / vs.length : null;
+            counts[m] = vs.length;
         }
-        return { season, conference: conferenceLine(raw), tier: tierOf({ conference: raw }, season), teams: members.length, values };
+        return { season, conference: conferenceLine(raw), tier: tierOf({ conference: raw }, season), teams: members.length, values, counts };
     }).sort((a, b) => a.season - b.season || a.conference.localeCompare(b.conference));
 }
 
+/** `teams`: the teams the average is over (those with a value for the metric) */
 export interface LadderPoint { rank: number; of: number; value: number; teams: number }
 export interface LadderLine { conference: string; slot: number; points: (LadderPoint | null)[] }
 
@@ -109,15 +114,17 @@ export function ladder(stats: readonly ConferenceSeason[], metric: LadderMetric,
             const v = s.values[metric]!;
             const rank = 1 + peers.filter((p) => (lower ? p.values[metric]! < v : p.values[metric]! > v)).length;
             if (!byConference.has(s.conference)) byConference.set(s.conference, seasons.map(() => null));
-            byConference.get(s.conference)![i] = { rank, of: peers.length, value: v, teams: s.teams };
+            byConference.get(s.conference)![i] = { rank, of: peers.length, value: v, teams: s.counts[metric] };
         }
     });
     const lines = [...byConference.entries()].map(([conference, points]) => ({ conference, slot: slotOf(conference, tier), points }));
     return { seasons, lines: lines.sort((a, b) => a.slot - b.slot || a.conference.localeCompare(b.conference)) };
 }
 
-/** The preset buttons' names (the page says the pre-2024 seasons are the Power 5 / Group of 5). */
+/** The preset buttons' names; the page says how the presets ran before 2024. */
 export const PRESET_LABELS: Record<Tier, string> = { p4: 'Power 4', g6: 'Group of 6' };
+/** A preset in a sentence, any era: "the Power conferences". */
+export const PRESET_NOUNS: Record<Tier, string> = { p4: 'Power', g6: 'Group' };
 
 /** The conference ladder's page: /conferences (college football). */
 export function isConferenceLadderPath(path: string): boolean {

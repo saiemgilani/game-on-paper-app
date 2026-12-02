@@ -1194,13 +1194,18 @@ export async function retrieveSeasonConferences(season: number, league: League =
 /**
  * CFBE-6, the conference ladder: every FBS team-season since LADDER_FIRST_SEASON with its conference IN THAT SEASON
  * and the three opponent-adjusted EPA/play ratings, in one read of team_summaries with no season filter (about 2,900
- * rows in 2026). `null` when the read failed, so the page says so instead of drawing an empty ladder.
+ * rows in 2026). `null` when the read failed or came back empty, so the page says so instead of drawing an empty ladder;
+ * an empty answer is held a minute, not three days, so one bad moment of the API does not stick.
  */
+export const LADDER_READ_LIMIT = 5000;
 export async function retrieveConferenceLadderRows(pin?: SdvPin): Promise<LadderTeamRow[] | null> {
-    const query = new URLSearchParams({ season__gte: String(LADDER_FIRST_SEASON), select: 'season,team_id,conference,net_adj_epa,adj_off_epa,adj_def_epa', limit: '5000' });
+    const query = new URLSearchParams({ season__gte: String(LADDER_FIRST_SEASON), division: 'fbs', select: 'season,team_id,conference,net_adj_epa,adj_off_epa,adj_def_epa', order: 'season', limit: String(LADDER_READ_LIMIT) });
     try {
-        const content = await requestSDV('team_summaries', query, undefined, 60 * 60 * 24 * 3, true, leagueSource('cfb'), true, ALL_TIME_TIMEOUT_MS, pin);
-        return Array.isArray(content?.data) ? content.data : null;
+        const ttl = (c: { data?: unknown[] }) => (c?.data?.length ? 60 * 60 * 24 * 3 : 60);
+        const content = await requestSDV('team_summaries', query, undefined, ttl, true, leagueSource('cfb'), true, ALL_TIME_TIMEOUT_MS, pin);
+        const rows: LadderTeamRow[] | null = Array.isArray(content?.data) && content.data.length > 0 ? content.data : null;
+        if (rows && rows.length >= LADDER_READ_LIMIT) console.warn(`the conference ladder read hit its ${LADDER_READ_LIMIT}-row limit: raise LADDER_READ_LIMIT`);
+        return rows;
     } catch (err) {
         console.error(`ERROR while loading the conference ladder from SDV: ${err}`);
         return null;

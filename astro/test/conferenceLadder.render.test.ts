@@ -92,8 +92,20 @@ describe('the ladder', () => {
         }
     });
 
+    test("a team counts where its season's row puts it: Notre Dame's 2020 is an ACC team-season", () => {
+        const acc = stats.find((s) => s.season === 2020 && s.conference === 'ACC')!;
+        expect(acc.teams).toBe(15);
+        expect(fixture.data.some((r: any) => r.season === 2020 && r.team_id === 87 && r.conference === 'ACC')).toBe(true);
+    });
+
+    test("a point's team count is the teams with a value, not every member (2004 has null ratings)", () => {
+        const sb = stats.find((s) => s.season === 2004 && s.conference === 'Sun Belt')!;
+        expect(sb).toMatchObject({ teams: 9, counts: { net_adj_epa: 7 } });
+        expect(ranks(2004, 'net_adj_epa', 'g6')['Sun Belt'].teams).toBe(7);
+    });
+
     test('a tie shares the better rank', () => {
-        const tied: ConferenceSeason[] = ['A', 'B', 'C'].map((c, i) => ({ season: 2030, conference: c, tier: 'g6', teams: 10, values: { net_adj_epa: i === 2 ? 0 : 0.1, adj_off_epa: null, adj_def_epa: null } }));
+        const tied: ConferenceSeason[] = ['A', 'B', 'C'].map((c, i) => ({ season: 2030, conference: c, tier: 'g6', teams: 10, values: { net_adj_epa: i === 2 ? 0 : 0.1, adj_off_epa: null, adj_def_epa: null }, counts: { net_adj_epa: 10, adj_off_epa: 0, adj_def_epa: 0 } }));
         const { lines } = ladder(tied, 'net_adj_epa', 'g6');
         expect(lines.map((l) => l.points[0]?.rank)).toEqual([1, 1, 3]);
         expect(ladder(tied, 'adj_off_epa', 'g6').lines).toEqual([]);
@@ -109,12 +121,19 @@ describe('the read', () => {
         expect(u.pathname).toMatch(/\/team_summaries$/);
         expect(u.searchParams.has('season')).toBe(false);
         expect(u.searchParams.get('season__gte')).toBe('2004');
+        expect(u.searchParams.get('division')).toBe('fbs');
+        expect(u.searchParams.get('order')).toBe('season');
         expect(u.searchParams.get('select')).toBe('season,team_id,conference,net_adj_epa,adj_off_epa,adj_def_epa');
         expect(Number(u.searchParams.get('limit'))).toBeGreaterThan(2907);
     });
 
     test('a failed read is null, not an empty ladder', async () => {
         respond = () => new Response('nope', { status: 500 });
+        expect(await retrieveConferenceLadderRows()).toBeNull();
+    });
+
+    test('so is an empty answer', async () => {
+        respond = () => new Response('{"data":[]}', { status: 200 });
         expect(await retrieveConferenceLadderRows()).toBeNull();
     });
 });
@@ -137,8 +156,10 @@ describe('the page', () => {
         const t = parseTable(html);
         const body = t.rows.slice(1);
         expect(t.headers).toEqual(['Season', 'ACC', 'Big 12', 'Big Ten', 'SEC', 'Pac-12']);
-        expect(body[0]).toEqual(['2026', ...['ACC', 'Big 12', 'Big Ten', 'SEC'].map((c) => String(ranks(2026, 'net_adj_epa', 'p4')[c].rank)), '-']);
-        expect(body[1]).toEqual(['2025', '4', '3', '2', '1', '-']);
+        // independent Python over the capture: 2026 SEC .2014, Big Ten .1367, Big 12 .1165, ACC .0330
+        expect(body[0]).toEqual(['2026', '4 of 4', '3 of 4', '2 of 4', '1 of 4', '-']);
+        expect(body[1]).toEqual(['2025', '4 of 4', '3 of 4', '2 of 4', '1 of 4', '-']);
+        expect(body.find((r) => r[0] === '2008')).toEqual(['2008', '4 of 5', '1 of 5', '3 of 5', '2 of 5', '5 of 5']);
         expect(body.at(-1)![0]).toBe('2004');
         expect(body).toHaveLength(23);
     }, 30_000);
@@ -152,7 +173,15 @@ describe('the page', () => {
     test('the route reads once and draws the ladder from it', async () => {
         const html = await render(ConferencesRoute);
         expect(seen.filter((u) => u.includes('/team_summaries'))).toHaveLength(1);
-        expect(parseTable(html).rows[2]).toEqual(['2025', '4', '3', '2', '1', '-']);
+        expect(parseTable(html).rows[2]).toEqual(['2025', '4 of 4', '3 of 4', '2 of 4', '1 of 4', '-']);
+    }, 30_000);
+
+    test('the route, when the read fails: the unavailable note, never cached', async () => {
+        respond = () => new Response('nope', { status: 500 });
+        const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
+        const res = await container.renderToResponse(ConferencesRoute, { request: new Request('https://gameonpaper.com/conferences'), locals: { league: 'cfb' } as any });
+        expect(res.headers.get('Cache-Control')).toBe('no-store');
+        expect(await res.text()).toContain('id="conference-ladder-unavailable"');
     }, 30_000);
 });
 
