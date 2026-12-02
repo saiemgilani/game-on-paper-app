@@ -1,5 +1,5 @@
 /**
- * TFD-4: with 'cfb-conference-hub' off (the public viewer while it is 'preview'), what the flag touches renders byte
+ * TFD-4: with 'cfb-conference-hub' off (overridden off, since the flag is public), what the flag touches renders byte
  * for byte what it did before the flag existed. The snapshots under __snapshots__/conference-hub-flag-off/ were cut by
  * THIS file run on the conference ladder's tree before the hub (PR #563's head 37c86444c), and this tree must reproduce
  * them exactly: both football headers, the sitemap (as its sha256 and length) and the conference ladder with its own
@@ -36,13 +36,24 @@ const normalize = (html: string) => html
     .replaceAll(encodeURI(ROOT), '<root>');
 const digest = (s: string) => `${createHash('sha256').update(s).digest('hex')} ${s.length}\n`;
 
+// 'cfb-conference-ladder' and 'cfb-conference-hub' are public, so the public render turns them off by override (the
+// snapshots predate both). The sitemap reads FLAGS (no per-request override), so its render sets both back to 'preview'.
+const CONFERENCES_OFF = { 'cfb-conference-ladder': false, 'cfb-conference-hub': false };
+async function withConferenceFlagsPreview<T>(fn: () => Promise<T>): Promise<T> {
+    const { FLAGS } = await import('../src/utils/features');
+    const was = [FLAGS['cfb-conference-ladder'], FLAGS['cfb-conference-hub']];
+    FLAGS['cfb-conference-ladder'] = 'preview';
+    FLAGS['cfb-conference-hub'] = 'preview';
+    try { return await fn(); } finally { [FLAGS['cfb-conference-ladder'], FLAGS['cfb-conference-hub']] = was; }
+}
+
 describe('flag off: what it touches is unchanged', () => {
     for (const league of ['cfb', 'nfl']) {
         test(`${league} header`, async () => {
             const { default: Header } = await import('../src/components/Header.astro');
             const html = await container.renderToString(Header, {
                 request: new Request(`https://gameonpaper.com${league === 'nfl' ? '/nfl' : ''}/teams`),
-                locals: { league } as any,
+                locals: { league, flagOverrides: CONFERENCES_OFF } as any,
             });
             await expect(normalize(html)).toMatchFileSnapshot(`./__snapshots__/conference-hub-flag-off/${league}-header.html`);
         }, 30_000);
@@ -50,7 +61,7 @@ describe('flag off: what it touches is unchanged', () => {
 
     test('/sitemap.xml', async () => {
         const { GET } = await import('../src/pages/sitemap.xml');
-        const body = await (await (GET as any)({ request: new Request('https://gameonpaper.com/sitemap.xml') })).text();
+        const body = await withConferenceFlagsPreview(async () => (await (GET as any)({ request: new Request('https://gameonpaper.com/sitemap.xml') })).text());
         await expect(digest(body)).toMatchFileSnapshot('./__snapshots__/conference-hub-flag-off/sitemap.sha256');
     }, 30_000);
 
@@ -61,7 +72,8 @@ describe('flag off: what it touches is unchanged', () => {
         const html = await container.renderToString(Page, {
             props: { stats, stamp: null },
             request: new Request('https://gameonpaper.com/conferences'),
-            locals: { league: 'cfb', flagOverrides: { 'cfb-conference-ladder': true } } as any,
+            // 'cfb-conference-hub' is public, so it is turned off by override here (no row of hub links)
+            locals: { league: 'cfb', flagOverrides: { 'cfb-conference-ladder': true, 'cfb-conference-hub': false } } as any,
         });
         await expect(normalize(html)).toMatchFileSnapshot('./__snapshots__/conference-hub-flag-off/conferences.html');
     }, 30_000);

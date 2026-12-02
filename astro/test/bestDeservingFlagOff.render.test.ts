@@ -51,10 +51,11 @@ describe("flag off: the playoff page is byte for byte main's", () => {
         page = await AstroContainer.create({ renderers: await loadRenderers([getContainerRenderer()]) });
     });
     const cases: [string, App.Locals][] = [
-        // a public viewer: every 'preview' flag off
-        ['public', {} as unknown as App.Locals],
-        // a preview viewer with only this flag overridden off: every other preview flag on
-        ['preview-flag-off', { preview: true, flagOverrides: { 'cfb-best-deserving': false } } as unknown as App.Locals],
+        // a public viewer: every 'preview' flag off. 'cfb-conference-ladder' is public and adds a Conferences entry to the
+        // college header, so main's page turns it off by override
+        ['public', { flagOverrides: { 'cfb-conference-ladder': false } } as unknown as App.Locals],
+        // a preview viewer with only this flag overridden off: every other preview flag on (the ladder off, as above)
+        ['preview-flag-off', { preview: true, flagOverrides: { 'cfb-best-deserving': false, 'cfb-conference-ladder': false } } as unknown as App.Locals],
     ];
     for (const [name, locals] of cases) {
         test(name, async () => {

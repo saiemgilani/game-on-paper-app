@@ -55,7 +55,8 @@ async function render(league: 'cfb' | 'nfl', id: string, preview: boolean, query
     return container.renderToString(Page, {
         params: { year: '2025', id },
         request: new Request(`https://gameonpaper.com${league === 'nfl' ? '/nfl' : ''}/year/2025/team/${id}${query}`),
-        locals: (preview ? { preview: true } : {}) as App.Locals,
+        // 'cfb-projected-schedule' is public and reads the same season splits, so the public render turns it off by override
+        locals: (preview ? { preview: true } : { flagOverrides: { 'cfb-projected-schedule': false } }) as App.Locals,
     });
 }
 
@@ -63,7 +64,7 @@ const title = (html: string) => html.match(/<div[^>]*id="game-set-panel"[\s\S]*?
 const cells = (html: string) => [...html.match(/<tr data-games="[^"]*">([\s\S]*?)<\/tr>/)![1].matchAll(/<td[^>]*>\s*([^<]*?)\s*(?:<span|<\/td>)/g)].map((m) => m[1]);
 
 describe('flag off', () => {
-    test('no panel, no season read, and ?games= is never read', async () => {
+    test('no panel, no season read (cfb-projected-schedule, which reads the same splits, overridden off too), and ?games= is never read', async () => {
         const html = await render('cfb', '333', false, '?games=conf');
         expect(html).not.toContain('game-set-panel');
         expect(feed.calls).toEqual([]);

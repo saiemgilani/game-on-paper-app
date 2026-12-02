@@ -86,8 +86,9 @@ function generateMetricHead(key: string, title: string, visibility = ""): string
 function generateMetricCell(team: any, category: string, m: string, visibility = ""): string {
     const [multiplier, power10, fixed] = SDV_TEAM_METRIC_FORMATTING_VALUES[category][m] || [1, 2, 2];
     const rank = retrieveValue(team, m + '_rank');
-    // TFD-2g: a position group the defense never faced has no value
-    if (category == "position-defense" && retrieveValue(team, m) == null) return `<td class="text-center${visibility ? ` ${visibility}` : ''}" colspan="1">-</td>`;
+    // TFD-2g: a position group the defense never faced has no value. CFBE-1g: the producer has no strength faced for a few
+    // 2004-05 teams (null, which parseFloat would print as NaN)
+    if ((category == "position-defense" || category == "drive-efficiency") && retrieveValue(team, m) == null) return `<td class="text-center${visibility ? ` ${visibility}` : ''}" colspan="1">-</td>`;
     const value = parseFloat(retrieveValue(team, m)) * multiplier;
     let valString = category == "differential" ? generateMarginalString(value, power10, fixed) : roundNumber(value, power10, fixed);
     valString += ((SDV_TEAM_PERCENT_COLUMNS.includes(m)) ? "%" : "");

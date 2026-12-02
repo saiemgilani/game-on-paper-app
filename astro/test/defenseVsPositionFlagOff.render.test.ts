@@ -1,5 +1,5 @@
 /**
- * TFD-2g: with 'cfb-defense-vs-position' off (the public viewer while it is 'preview'), the pages the flag touches
+ * TFD-2g: with 'cfb-defense-vs-position' off (overridden off, since the flag is public), the pages the flag touches
  * render byte for byte what they did before it existed. The snapshots under
  * __snapshots__/defense-vs-position-flag-off/ were cut by THIS file run on the tree before the flag (PR #550's head,
  * 79744b7f4, every preview flag off; origin/main 997c03a0f's src reproduces them unchanged), and this tree must
@@ -39,6 +39,10 @@ const normalise = (html: string) => html
     .replaceAll(encodeURI(ROOT), '<root>');
 
 const BOARDS: Record<string, string> = { differential: 'net_adj_epa', offensive: 'adj_off_epa', defensive: 'adj_def_epa' };
+// 'cfb-drive-efficiency', 'cfb-defense-vs-position' and 'metric-help-above' are public, so the public render turns them off by
+// override: the boards' category select and every header's "?" are as they were before them. 'cfb-conference-ladder' is public
+// and adds a Conferences entry to the college header, so it is off here and on /glossary too
+const PUBLIC_OFF = { league: 'cfb', flagOverrides: { 'cfb-drive-efficiency': false, 'cfb-defense-vs-position': false, 'metric-help-above': false, 'cfb-conference-ladder': false } } as any;
 
 describe('flag off: the pages it touches are unchanged', () => {
     for (const [category, metric] of Object.entries(BOARDS)) {
@@ -47,7 +51,7 @@ describe('flag off: the pages it touches are unchanged', () => {
             const html = await container.renderToString(Page, {
                 props: { season: 2024, category, metric },
                 request: new Request(`https://gameonpaper.com/year/2024/teams/${category}`),
-                locals: { league: 'cfb' } as any,
+                locals: PUBLIC_OFF,
             });
             await expect(normalise(html)).toMatchFileSnapshot(`./__snapshots__/defense-vs-position-flag-off/teams-${category}.html`);
         }, 30_000);
@@ -55,7 +59,13 @@ describe('flag off: the pages it touches are unchanged', () => {
 
     test('/glossary', async () => {
         const { default: Page } = await import('../src/pages/glossary.astro');
-        const html = await container.renderToString(Page, { request: new Request('https://gameonpaper.com/glossary/'), locals: { league: 'cfb' } as any });
+        // the prerendered glossary reads FLAGS, not per-request overrides: set the promoted glossary flags back to
+        // 'preview' for this render, so it is the flag-off glossary (the on state is in their own render tests)
+        const { FLAGS } = await import('../src/utils/features');
+        const was = [FLAGS['cfb-drive-efficiency'], FLAGS['cfb-defense-vs-position']];
+        FLAGS['cfb-drive-efficiency'] = 'preview';
+        FLAGS['cfb-defense-vs-position'] = 'preview';
+        const html = await (async () => { try { return await container.renderToString(Page, { request: new Request('https://gameonpaper.com/glossary/'), locals: { league: 'cfb', flagOverrides: { 'cfb-conference-ladder': false } } as any }); } finally { [FLAGS['cfb-drive-efficiency'], FLAGS['cfb-defense-vs-position']] = was; } })();
         await expect(normalise(html)).toMatchFileSnapshot('./__snapshots__/defense-vs-position-flag-off/glossary.html');
     }, 30_000);
 });
