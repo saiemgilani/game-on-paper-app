@@ -7,6 +7,8 @@ import { ALL_TIME_CACHE } from '../../routes/allTime';
 import { conferenceFromSlug, parseHubRequest } from '../../utils/conferenceHub';
 import { conferenceSeasons } from '../../utils/conferenceLadder';
 import { freshnessStamp } from '../../utils/freshness';
+import { carryAdminParams } from '../../utils/adminView';
+import { keepPreviewSurface } from '../../utils/preview';
 
 Astro.locals.league = 'cfb';
 // an unknown slug costs no read
@@ -16,7 +18,8 @@ const rows = await retrieveConferenceLadderRows(pin);
 const stats = rows === null ? null : conferenceSeasons(rows);
 const req = stats === null ? null : parseHubRequest(Astro.params.slug, Astro.url.searchParams, stats);
 if (req && 'notFound' in req) return Astro.rewrite('/404');
-if (req && 'redirect' in req) return Astro.redirect(req.redirect, 301);
+// kept on the /preview surface and with an admin's overrides, so a redirect never lands a viewer on the public 404
+if (req && 'redirect' in req) return Astro.redirect(keepPreviewSurface(carryAdminParams(req.redirect, Astro.url.search), Astro.originPathname ?? Astro.url.pathname), 302);
 try { (Astro as any).cache?.set(rows === null ? false : ALL_TIME_CACHE); } catch { /* cache provider absent in dev */ }
 if (rows === null) {
     try { Astro.response?.headers?.set('Cache-Control', 'no-store'); } catch { /* as above */ }

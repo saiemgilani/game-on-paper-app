@@ -3,7 +3,7 @@
  * for byte what it did before the flag existed. The snapshots under __snapshots__/conference-hub-flag-off/ were cut by
  * THIS file run on the conference ladder's tree before the hub (PR #563's head 37c86444c), and this tree must reproduce
  * them exactly: both football headers, the sitemap (as its sha256 and length) and the conference ladder with its own
- * flag on (its table links nowhere while the hub is off). Only the random astro-island uid and the checkout's path are
+ * flag on (no row of hub links while the hub is off). Only the random astro-island uid and the checkout's path are
  * normalized. A later, intentional change to one of these refreshes them with `vitest -u`.
  */
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';

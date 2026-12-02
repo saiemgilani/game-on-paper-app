@@ -54,8 +54,11 @@ describe('the URL contract', () => {
         expect(parseHubRequest('western-athletic', q('season=2004'), stats)).toMatchObject({ season: 2004 });
     });
 
-    test('a second conference that played that season', () => {
+    test("a second conference that played that season; an empty one is none; other keys are not the hub's", () => {
         expect(parseHubRequest('sec', q('season=2025&vs=big-ten'), stats)).toMatchObject({ season: 2025, vs: 'Big Ten' });
+        expect(parseHubRequest('sec', q('season=2025&vs='), stats)).toMatchObject({ season: 2025, vs: null });
+        // an admin's overrides pass through (the cache key already drops unlisted keys: utils/cacheKey.ts)
+        expect(parseHubRequest('sec', q('flags=cfb-conference-hub:on&season=2025&view=preview'), stats)).toMatchObject({ season: 2025 });
     });
 
     test('anything else redirects to the canonical URL', () => {
@@ -66,8 +69,9 @@ describe('the URL contract', () => {
         expect(r('big-east', 'season=2013')).toEqual({ redirect: '/conference/big-east' });
         expect(r('sec', 'season=2025&vs=big-east')).toEqual({ redirect: '/conference/sec?season=2025' });
         expect(r('sec', 'season=2025&vs=sec')).toEqual({ redirect: '/conference/sec?season=2025' });
-        expect(r('sec', 'season=2025&vs=')).toEqual({ redirect: '/conference/sec?season=2025' });
-        expect(r('sec', 'season=2025&vs=big-ten&utm=x')).toEqual({ redirect: '/conference/sec?season=2025&vs=big-ten' });
+        expect(r('sec', 'season=2025&vs=Big-Ten')).toEqual({ redirect: '/conference/sec?season=2025&vs=big-ten' });
+        expect(r('sec', 'season=2025&vs=big-ten&vs=acc')).toEqual({ redirect: '/conference/sec?season=2025' });
+        expect(r('sec', 'season=1999&vs=big-ten')).toEqual({ redirect: '/conference/sec' });
         expect(r('SEC', '')).toEqual({ redirect: '/conference/sec' });
         expect(r('nope', '')).toEqual({ notFound: true });
     });
@@ -150,7 +154,7 @@ describe('the page', () => {
         expect(html).not.toContain('conference-hub-controls');
     }, 30_000);
 
-    test('the route: one read, and a non-canonical URL is a 301', async () => {
+    test('the route: one read, and a non-canonical URL is a 302 that keeps the preview surface and admin overrides', async () => {
         const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
         const go = (u: string) => container.renderToResponse(HubRoute, { params: { slug: 'sec' }, request: new Request(u), locals: { league: 'cfb' } as any });
         const ok = await go('https://gameonpaper.com/conference/sec?season=2025');
@@ -158,8 +162,33 @@ describe('the page', () => {
         expect(seen.filter((u) => u.includes('/team_summaries'))).toHaveLength(1);
         expect(parseTable(tableWithHeading(await ok.text(), 'Teams')!).rows[1][0]).toBe('16');
         const moved = await go('https://gameonpaper.com/conference/sec?season=1999');
-        expect(moved.status).toBe(301);
+        expect(moved.status).toBe(302);
         expect(moved.headers.get('Location')).toBe('/conference/sec');
+        const admin = await go('https://gameonpaper.com/conference/sec?flags=cfb-conference-hub:on&season=1999');
+        expect(admin.headers.get('Location')).toBe('/conference/sec?flags=cfb-conference-hub%3Aon');
+        const preview = await go('https://gameonpaper.com/preview/conference/sec?season=1999');
+        expect(preview.headers.get('Location')).toBe('/preview/conference/sec');
+    }, 30_000);
+
+    test('the route: an unknown slug costs no read; a failed read is never cached', async () => {
+        const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
+        const go = (u: string, slug: string) => container.renderToResponse(HubRoute, { params: { slug }, request: new Request(u), locals: { league: 'cfb' } as any });
+        await go('https://gameonpaper.com/conference/nope', 'nope').catch(() => undefined);
+        expect(seen.filter((u) => u.includes('/team_summaries'))).toHaveLength(0);
+        respond = () => new Response('nope', { status: 500 });
+        const down = await go('https://gameonpaper.com/conference/sec', 'sec');
+        expect(down.headers.get('Cache-Control')).toBe('no-store');
+        expect(await down.text()).toContain('id="conference-hub-unavailable"');
+    }, 30_000);
+
+    test("the form keeps an admin's overrides, and the ladder link waits for the ladder's flag", async () => {
+        const html = await render(ConferenceHubPage, { conference: 'SEC', view: view('SEC', 2025), stamp: null }, 'https://gameonpaper.com/conference/sec?flags=cfb-conference-hub:on');
+        expect(html).toContain('<input type="hidden" name="flags" value="cfb-conference-hub:on">');
+        expect(html).toContain('action="/conference/sec"');
+        expect(html).not.toContain('href="/conferences"');
+        const both = await render(ConferenceHubPage, { conference: 'SEC', view: view('SEC', 2025), stamp: null }, undefined, { 'cfb-conference-hub': true, 'cfb-conference-ladder': true });
+        expect(both).toContain('href="/conferences"');
+        expect(both).not.toContain('type="hidden"');
     }, 30_000);
 
     test('the ladder links each conference to its hub only while the hub is on', async () => {

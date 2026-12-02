@@ -9,7 +9,9 @@ import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astr
 import type { freshnessStamp } from "../../utils/freshness";
 import { fbsTeams, hubPath, hubSeasons, members, topDefenses, type HubSeason } from "../../utils/conferenceHub";
 import { conferenceSlug } from "../../utils/conferenceFilter";
-import { LADDER_METRICS, LADDER_METRIC_KEYS, type ConferenceSeason, type LadderMetric, type LadderTeamRow } from "../../utils/conferenceLadder";
+import { isFeatureEnabled } from "../../utils/features";
+import { keepPreviewSurface } from "../../utils/preview";
+import { CONFERENCE_LINES, LADDER_METRICS, LADDER_METRIC_KEYS, type ConferenceSeason, type LadderMetric, type LadderTeamRow } from "../../utils/conferenceLadder";
 import { cleanField, formatRank, generateColorRampValue, generateMarginalString, ordinal } from "../../utils/misc";
 
 interface Props {
@@ -29,7 +31,16 @@ const defenses = topDefenses(teams);
 const vs = view?.vs ?? null;
 const other = vs && view ? hubSeasons(view.stats, vs).find((h) => h.season === season) ?? null : null;
 const otherTeams = vs && view && season !== null ? members(view.rows, vs, season) : [];
-const choices = view ? view.stats.filter((s) => s.season === season && s.conference !== conference).map((s) => s.conference).sort((a, b) => a.localeCompare(b)) : [];
+// only conferences with a hub of their own (CONFERENCE_LINES), so no option leads to a 404
+const choices = view ? view.stats.filter((s) => s.season === season && s.conference !== conference && CONFERENCE_LINES.includes(s.conference)).map((s) => s.conference).sort((a, b) => a.localeCompare(b)) : [];
+// the best Net among members that have one (members() puts a null last, but a season of nulls would name one)
+const best = (list: LadderTeamRow[]) => list.find((r) => typeof r.net_adj_epa === 'number');
+const topTeam = best(teams);
+// the ladder is its own flag: no link into its 404 while it is off
+const ladderOn = isFeatureEnabled('cfb-conference-ladder', Astro.locals);
+// the form stays on the /preview surface and keeps an admin's per-request overrides
+const action = keepPreviewSurface(hubPath(conference), Astro.originPathname ?? Astro.url.pathname);
+const adminKeep = ['view', 'flags'].flatMap((k) => { const v = Astro.url.searchParams.get(k); return v ? [[k, v] as const] : []; });
 const teamIds = [...new Set([...teams, ...otherTeams].map((r) => String(r.team_id)))];
 
 const value = (v: number | null | undefined) => generateMarginalString(v, 2, 2);
@@ -39,9 +50,9 @@ const teamHref = (row: LadderTeamRow) => `/year/${row.season}/team/${row.team_id
 const logo = (row: LadderTeamRow) => `https://a.espncdn.com/i/teamlogos/ncaa/500/${row.team_id}.png`;
 
 const title = season !== null ? `${conference} ${season}` : conference;
-const description = `${conference}${season !== null ? ` in ${season}` : ''}: its teams' opponent-adjusted EPA/play, its rank among the season's conferences, member schools and top defenses.`;
+const description = `${conference}${season !== null ? ` in ${season}` : ''}: its teams' opponent-adjusted EPA/play, its rank among the season's Power or Group conferences, member schools and top defenses.`;
 const breadcrumbs: PageBreadcrumb[] = [
-    { title: "Conferences", url: "/conferences", active: false },
+    ladderOn ? { title: "Conferences", url: "/conferences", active: false } : { title: "Conferences", active: false },
     { title: conference, url: hubPath(conference), active: true },
 ];
 ---
@@ -53,12 +64,12 @@ const breadcrumbs: PageBreadcrumb[] = [
             <div class="col-lg-6 col-12 mb-3 mb-lg-0">
                 <h1 class="h3">{conference}</h1>
                 {current && <p class="m-0 text-muted"><strong>Season:</strong> {season}, a {current.tierName} conference. Data shown is from FBS vs FBS games only.</p>}
-                <p class="m-0 mb-2 text-muted text-small">Conference values are the plain average of its FBS teams' opponent-adjusted EPA/play; its rank is among the season's {current?.tierName ?? 'Power or Group'} conferences, as on the <a href="/conferences">conference ladder</a>. Team ranks are national.</p>
+                <p class="m-0 mb-2 text-muted text-small">Conference values are the plain average of its FBS teams' opponent-adjusted EPA/play; its rank is among the season's {current?.tierName ?? 'Power or Group'} conferences{ladderOn ? <Fragment>, as on the <a href="/conferences">conference ladder</a></Fragment> : ''}. Team ranks are national.</p>
                 <FreshnessStamp stamp={stamp} />
             </div>
             {view && (
                 <div class="ms-auto col-lg-6 col-12">
-                    <form method="get" action={hubPath(conference)} class="d-flex flex-wrap gap-2 align-items-center justify-content-lg-end" id="conference-hub-controls">
+                    <form method="get" action={action} class="d-flex flex-wrap gap-2 align-items-center justify-content-lg-end" id="conference-hub-controls">
                         <select name="season" aria-label="Season" class="form-select form-select-sm" style="width:auto">
                             {view.seasons.map((s) => <option value={s} selected={s === season}>{s}</option>)}
                         </select>
@@ -66,6 +77,7 @@ const breadcrumbs: PageBreadcrumb[] = [
                             <option value="" selected={vs === null}>Compare with...</option>
                             {choices.map((c) => <option value={conferenceSlug(c)} selected={c === vs}>{c}</option>)}
                         </select>
+                        {adminKeep.map(([k, v]) => <input type="hidden" name={k} value={v} />)}
                         <button type="submit" class="btn btn-sm btn-outline-secondary">Show</button>
                     </form>
                 </div>
@@ -90,7 +102,7 @@ const breadcrumbs: PageBreadcrumb[] = [
                             <tr>
                                 <td class="numeral text-center">{current.teams}</td>
                                 {LADDER_METRIC_KEYS.map((m) => <td class="numeral text-center text-nowrap">{value(current.values[m])} <span class="text-small text-muted">{place(current, m)}</span></td>)}
-                                <td class="text-left text-nowrap">{teams[0] && <a href={teamHref(teams[0])}><img class={`img-fluid team-logo-${teams[0].team_id} me-2`} width="20" height="20" src={logo(teams[0])} alt="" />{cleanField(teams[0], "pos_team")}</a>}</td>
+                                <td class="text-left text-nowrap">{topTeam && <a href={teamHref(topTeam)}><img class={`img-fluid team-logo-${topTeam.team_id} me-2`} width="20" height="20" src={logo(topTeam)} alt="" />{cleanField(topTeam, "pos_team")}</a>}</td>
                             </tr>
                         </tbody>
                     </table>
@@ -162,7 +174,7 @@ const breadcrumbs: PageBreadcrumb[] = [
                                 ))}
                                 <tr>
                                     <th class="text-left" scope="row">Best Team</th>
-                                    {[teams, otherTeams].map((list) => <td class="text-center text-nowrap">{list[0] && <a href={teamHref(list[0])}>{cleanField(list[0], "pos_team")}</a>}</td>)}
+                                    {[teams, otherTeams].map((list) => { const t = best(list); return <td class="text-center text-nowrap">{t && <a href={teamHref(t)}>{cleanField(t, "pos_team")}</a>}</td>; })}
                                 </tr>
                                 <tr>
                                     <th class="text-left" scope="row">Best Defense</th>

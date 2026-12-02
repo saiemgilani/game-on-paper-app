@@ -65,30 +65,30 @@ export type HubRequest =
     | { conference: string; season: number; vs: string | null; seasons: number[] };
 
 /**
- * The hub's URL contract. An unknown slug is the 404. `season` is a season the conference played (default: its
- * latest), `vs` another conference that played that season; anything else, or a non-canonical spelling, redirects
- * to the canonical URL (as /predictions does: the cache key keeps the raw query, so one spelling per page).
+ * The hub's URL contract, for `season` and `vs` only (the cache key keeps only listed parameters, in name order:
+ * utils/cacheKey.ts; an admin's `flags` / `view` pass through untouched). An unknown slug is the 404. `season` is a
+ * season the conference played (default: its latest), `vs` another conference that played that season (empty: none).
+ * A season it did not play, a `vs` that cannot be compared, a repeated or non-canonical value, or a slug in the wrong
+ * case redirects to the canonical URL, keeping what was valid (as /predictions does: one spelling per page). The
+ * page sends it as a 302: whether a season exists depends on the data, and a 301 would outlive the next season.
  */
 export function parseHubRequest(slug: string | undefined, params: URLSearchParams, stats: readonly ConferenceSeason[]): HubRequest {
     const conference = conferenceFromSlug(slug);
     if (!conference) return { notFound: true };
     const seasons = stats.filter((s) => s.conference === conference).map((s) => s.season).sort((a, b) => b - a);
     if (seasons.length === 0) return { notFound: true };
-    const base = hubPath(conference);
-    const known = new Set(['season', 'vs']);
     const asked = params.getAll('season');
     const season = asked.length === 0 ? seasons[0] : Number(asked[0]);
     const seasonOk = asked.length === 0 || (asked.length === 1 && String(season) === asked[0] && seasons.includes(season));
-    const vsAsked = params.getAll('vs');
+    const vsAsked = params.getAll('vs').filter((v) => v !== '');
     const vs = vsAsked.length === 1 ? conferenceFromSlug(vsAsked[0]) : undefined;
-    const vsOk = vsAsked.length === 0 || (vs !== undefined && vs !== conference && conferenceSlug(vs) === vsAsked[0]
-        && stats.some((s) => s.conference === vs && s.season === season));
-    const clean = [...params.keys()].every((k) => known.has(k)) && slug === conferenceSlug(conference);
-    if (!seasonOk || !vsOk || !clean) {
+    const comparable = vs !== undefined && vs !== conference && stats.some((s) => s.conference === vs && s.season === season);
+    const vsOk = vsAsked.length === 0 || (comparable && conferenceSlug(vs!) === vsAsked[0]);
+    if (!seasonOk || !vsOk || slug !== conferenceSlug(conference)) {
         const q = new URLSearchParams();
         if (seasonOk && asked.length === 1) q.set('season', asked[0]);
-        if (seasonOk && vsOk && vs) q.set('vs', conferenceSlug(vs));
-        return { redirect: q.size ? `${base}?${q}` : base };
+        if (seasonOk && comparable) q.set('vs', conferenceSlug(vs!));
+        return { redirect: q.size ? `${hubPath(conference)}?${q}` : hubPath(conference) };
     }
     return { conference, season, vs: vs ?? null, seasons };
 }

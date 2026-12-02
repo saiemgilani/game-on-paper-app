@@ -11,6 +11,7 @@ import type { ConferenceSeason } from "../../utils/conferenceLadder";
 import { datasetJsonLd } from "../../utils/seo";
 import { isFeatureEnabled } from "../../utils/features";
 import { hubPath } from "../../utils/conferenceHub";
+import { CONFERENCE_LINES } from "../../utils/conferenceLadder";
 
 interface Props {
     /** null: the read failed, and the page says the ladder is unavailable */
@@ -21,7 +22,7 @@ interface Props {
 const { stats, stamp } = Astro.props;
 // a link to each conference's hub while 'cfb-conference-hub' is on: today's conferences A-Z, then the defunct ones by
 // their last season (the island stays as it is, so the page is byte for byte the same while the hub is off)
-const hubs = isFeatureEnabled('cfb-conference-hub', Astro.locals) && stats ? [...new Set(stats.toSorted((a, b) => b.season - a.season || a.conference.localeCompare(b.conference)).map((s) => s.conference))] : [];
+const hubs = isFeatureEnabled('cfb-conference-hub', Astro.locals) && stats ? [...new Set(stats.toSorted((a, b) => b.season - a.season || a.conference.localeCompare(b.conference)).map((s) => s.conference))].filter((c) => CONFERENCE_LINES.includes(c)) : [];
 const seasons = (stats ?? []).map((s) => s.season);
 const first = seasons.length ? Math.min(...seasons) : null;
 const last = seasons.length ? Math.max(...seasons) : null;

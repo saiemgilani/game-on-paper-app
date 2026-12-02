@@ -685,7 +685,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // TFD-4: the conference hub (/conference/<slug>, college only): one conference's averages and ladder ranks for a
     // season, every season it played, its member schools, its best defenses and a second conference beside it, from
     // the ladder's one team_summaries read (utils/conferenceHub.ts, components/conferences/ConferenceHubPage.astro), plus
-    // the ladder table's links to it and its sitemap entries. Off: the URL is the site's 404 and the ladder links nowhere.
+    // a row of links to it under the ladder and its sitemap entries. Off: the URL is the site's 404 and the ladder links nowhere.
     'cfb-conference-hub': 'preview',
 };
 
