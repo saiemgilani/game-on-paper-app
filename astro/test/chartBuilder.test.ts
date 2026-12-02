@@ -77,6 +77,8 @@ describe('chart builder helpers', () => {
         expect(inverted).toEqual(['tendencies/series_conv_def', 'luck/luck_opp_fg_pct_def',
             // CFBE-1g: the drive board's lower-first columns (the lowest def_strength_faced is the toughest schedule)
             ...['fei_def', 'pts_per_drive_def', 'def_strength_faced'].map((m) => `drive-efficiency/${m}`),
+            // TFD-2g: every defense-vs-position column is what a defense allowed
+            ...Object.keys(SDV_TEAM_METRIC_CATEGORIES['position-defense']).map((m) => `position-defense/${m}`),
             'offensive/havoc_off',
             ...['adj_def_epa', 'EPAplay_def', 'yardsplay_def', 'success_def', 'EPAplay_def_pass', 'yardsplay_def_pass', 'success_def_pass',
                 'EPAplay_def_rush', 'yardsplay_def_rush', 'success_def_rush'].map((m) => `defensive/${m}`)]);

@@ -830,6 +830,9 @@ export const SDV_TEAM_SUMMARY_AVAILABLE_COLUMNS = [
 // each is breaks[100 * p] of sdv-db's team_summaries/percentiles row
 export const TEAM_SEASON_PCTILES = [0.01, 0.25, 0.5, 0.75, 0.99];
 
+// TFD-2g: the defense-vs-position producer's floor (CFB rosters carry usable positions from 2014, cfb-data #137)
+export const DVP_FIRST_SEASON = 2014;
+
 export const SDV_TEAM_METRIC_CATEGORIES: Record<string, Record<string, string>> = {
     // NFL-only categories (rbsdm.com parity) -- columns the nfl-data producer
     // adds to team_summaries; the college grid never has them (utils/league.ts
@@ -869,6 +872,23 @@ export const SDV_TEAM_METRIC_CATEGORIES: Record<string, Record<string, string>> 
         "drivesgame_off": "Drives/Game",
         "def_strength_faced": "Opp Defenses Faced",
         "off_strength_faced": "Opp Offenses Faced",
+    },
+    // TFD-2g, college only, behind 'cfb-defense-vs-position' (routes/leaderboards.ts flaggedTeamCategories; first season
+    // DVP_FIRST_SEASON): what each
+    // defense allowed to the position group in the key, cfb.defense_vs_position pivoted per defense
+    // (resources/sdv.ts retrieveDefenseVsPosition)
+    "position-defense": {
+        "qb_epa_per_play_allowed": "QB EPA/Play",
+        "rb_epa_per_play_allowed": "RB EPA/Play",
+        "wr_epa_per_play_allowed": "WR EPA/Play",
+        "te_epa_per_play_allowed": "TE EPA/Play",
+        "qb_success_rate_allowed": "QB SR%",
+        "rb_success_rate_allowed": "RB SR%",
+        "wr_success_rate_allowed": "WR SR%",
+        "te_success_rate_allowed": "TE SR%",
+        "rb_rush_yards_per_carry_allowed": "RB Yards/Carry",
+        "wr_yards_per_target_allowed": "WR Yards/Target",
+        "te_yards_per_target_allowed": "TE Yards/Target",
     },
     // CFBE-5g, college only, behind 'cfb-deserved-wins' (routes/leaderboards.ts flaggedTeamCategories): published
     // cfb.team_summaries columns (cfbfastR-cfb-data #138), read by resources/sdv.ts retrieveDeservedWins. Only the
@@ -955,6 +975,19 @@ export const SDV_TEAM_METRIC_FORMATTING_VALUES: Record<string, Record<string, nu
         "def_strength_faced": [ 1, 3, 3 ],
         "off_strength_faced": [ 1, 3, 3 ],
     },
+    "position-defense": {
+        "qb_epa_per_play_allowed": [ 1, 2, 2 ],
+        "rb_epa_per_play_allowed": [ 1, 2, 2 ],
+        "wr_epa_per_play_allowed": [ 1, 2, 2 ],
+        "te_epa_per_play_allowed": [ 1, 2, 2 ],
+        "qb_success_rate_allowed": [ 100, 2, 1 ],
+        "rb_success_rate_allowed": [ 100, 2, 1 ],
+        "wr_success_rate_allowed": [ 100, 2, 1 ],
+        "te_success_rate_allowed": [ 100, 2, 1 ],
+        "rb_rush_yards_per_carry_allowed": [ 1, 2, 2 ],
+        "wr_yards_per_target_allowed": [ 1, 2, 2 ],
+        "te_yards_per_target_allowed": [ 1, 2, 2 ],
+    },
     // Wins Over Deserved and Deserved Wins at the same precision (no wins column is published, so none is printed)
     "deserved-wins": {
         "luck_wins": [ 1, 1, 1 ],
@@ -1018,6 +1051,8 @@ export const METRIC_GLOSSARY_TERMS: [RegExp, string][] = [
     [/^fei_/, "Adjusted EPA/Drive"],
     [/^pts_per_drive_/, "Points per drive"],
     [/_strength_faced$/, "Strength faced"],
+    // the 'cfb-defense-vs-position' board's columns; its entry is flag-tagged in static/glossary.json
+    [/^(qb|rb|wr|te)_.*_allowed$/, "Defense vs position"],
     // the 'cfb-deserved-wins' board's columns; exact names, so the turnover-luck columns never match
     [/^deserved_wins$/, "Deserved wins"],
     [/^luck_(wins|z)$/, "Luck (wins over deserved)"],
@@ -1046,6 +1081,15 @@ export const SDV_TEAM_METRIC_HOVER_TEXT: Record<string, Record<string, string>> 
         "pts_per_drive_def": "Points allowed per opponent drive. Lower is better; ranked with the lowest first.",
         "def_strength_faced": "How good the defenses this offense played were: their average opponent-adjusted EPA/play allowed. Lower is tougher; ranked toughest first.",
         "off_strength_faced": "How good the offenses this defense played were: their average opponent-adjusted EPA/play. Higher is tougher; ranked toughest first.",
+    },
+    "position-defense": {
+        "qb_epa_per_play_allowed": "Opposing QBs' EPA per play against this defense: every dropback (passes and sacks) plus QB runs, scrambles included. Lower is better; ranked with the lowest first.",
+        "rb_epa_per_play_allowed": "Opposing RBs' EPA per play against this defense: their carries plus the passes thrown to them. Lower is better; ranked with the lowest first.",
+        "wr_epa_per_play_allowed": "Opposing WRs' EPA per play against this defense: the passes thrown to them (targets naming a receiver) plus their carries. Most incompletions and every interception name no receiver, so this runs above QB EPA/play; compare it across defenses. Lower is better; ranked with the lowest first.",
+        "te_epa_per_play_allowed": "Opposing TEs' EPA per play against this defense: the passes thrown to them (targets naming a receiver) plus their carries. Most incompletions and every interception name no receiver, so this runs above QB EPA/play; compare it across defenses. Lower is better; ranked with the lowest first.",
+        "rb_rush_yards_per_carry_allowed": "Rushing yards per carry by opposing RBs. Lower is better; ranked with the lowest first.",
+        "wr_yards_per_target_allowed": "Receiving yards per target to opposing WRs, on targets naming a receiver (an incompletion counts 0). ESPN names no receiver on most incompletions and every interception, so this runs higher than yards per pass. Lower is better; ranked with the lowest first.",
+        "te_yards_per_target_allowed": "Receiving yards per target to opposing TEs, on targets naming a receiver (an incompletion counts 0). ESPN names no receiver on most incompletions and every interception, so this runs higher than yards per pass. Lower is better; ranked with the lowest first.",
     },
     "deserved-wins": {
         "luck_wins": "Actual wins minus deserved wins over the same games. Positive: won more than the model says its play earned (lucky); negative: fewer (unlucky). Ranked luckiest first.",
@@ -1217,6 +1261,7 @@ export const SDV_TEAM_PERCENT_COLUMNS: string[] = [
     // National Trends' game-ladder keys for the split rates (Akshay on #329: shown as 0.45, not 45%); the other ladder
     // rate keys (success, havoc, explosive, ...) were already here. No team_summaries column has these names.
     "pass_success", "rush_success", "pass_explosive", "rush_explosive",
+    "qb_success_rate_allowed", "rb_success_rate_allowed", "wr_success_rate_allowed", "te_success_rate_allowed",
     "pass_rate_off", "xpass_rate_off", "neutral_pass_rate_off", "neutral_xpass_rate_off",
     "fourth_go_rate_off", "fourth_go_expected_off", "fourth_go_over_expected_off", "fourth_go_when_recommended_off",
     "luck_fumble_rec_pct_off", "luck_fumble_rec_pct_def", "luck_opp_fg_pct_def",

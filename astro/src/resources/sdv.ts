@@ -1062,6 +1062,48 @@ export async function retrieveDriveEfficiency(season: number, pin?: SdvPin): Pro
 }
 
 /**
+ * TFD-2g, the 'cfb-defense-vs-position' board: cfb.defense_vs_position's FBS rows (one per defense and position group
+ * it faced, QB / RB / WR / TE) become one row per defense, its columns `<group>_<metric>` (`wr_epa_per_play_allowed`).
+ * Every value and percentile is the producer's. A column's `_rank` is only the order of the producer's `_pct` for it
+ * (higher is the better defense, among FBS defenses with 3+ games), ties taking their average rank as the producers'
+ * `_rank` columns do (T-), so the board sorts and shades as the producer ranks. A cell with no percentile (under 3
+ * games against that group) has no rank: sorted by that column the board leaves the defense out, as every board
+ * leaves out an unranked team; under any other sort the cell shows unshaded. A group the defense never faced has no
+ * value, and its cell shows "-".
+ */
+export const DVP_METRICS = ['epa_per_play_allowed', 'success_rate_allowed', 'rush_yards_per_carry_allowed', 'yards_per_target_allowed'];
+export function pivotDefenseVsPosition(rows: Record<string, any>[]): SDVTeamSummary[] {
+    const byTeam = new Map<string, Record<string, any>>();
+    for (const r of rows) {
+        const id = String(r.team_id);
+        if (!byTeam.has(id)) byTeam.set(id, { team_id: r.team_id, pos_team: r.pos_team, conference: r.conference });
+        const team = byTeam.get(id)!;
+        const group = String(r.position_group).toLowerCase();
+        for (const m of DVP_METRICS) {
+            if (r[m] == null) continue;
+            team[`${group}_${m}`] = r[m];
+            team[`${group}_${m}_pct`] = r[`${m}_pct`];
+        }
+    }
+    const teams = [...byTeam.values()];
+    // ponytail: O(teams^2) per column, ~140 FBS teams x 11 columns
+    for (const key of Object.keys(SDV_TEAM_METRIC_CATEGORIES['position-defense'])) {
+        const pcts = teams.map((t) => t[`${key}_pct`]).filter((p): p is number => typeof p === 'number');
+        for (const t of teams) {
+            const p = t[`${key}_pct`];
+            if (typeof p === 'number') t[`${key}_rank`] = 1 + pcts.filter((q) => q > p).length + (pcts.filter((q) => q === p).length - 1) / 2;
+        }
+    }
+    return teams as SDVTeamSummary[];
+}
+export async function retrieveDefenseVsPosition(season: number, pin?: SdvPin): Promise<SDVTeamSummary[]> {
+    const select = ['team_id', 'pos_team', 'conference', 'position_group', ...DVP_METRICS, ...DVP_METRICS.map((m) => `${m}_pct`)].join(',');
+    const query = new URLSearchParams({ season: String(season), division: 'fbs', select, limit: '1000' });
+    const content: SDVAPIResponse<Record<string, any>> = await requestSDV('defense_vs_position', query, undefined, 60 * 60 * 24 * 3, true, leagueSource('cfb'), false, undefined, pin);
+    return pivotDefenseVsPosition(content?.data ?? []);
+}
+
+/**
  * CFBE-5g, the 'cfb-deserved-wins' board: cfb.team_summaries' Paper Index roll-up as published (cfbfastR-cfb-data
  * #138) -- deserved_wins, luck_wins (wins minus deserved), luck_z, the producer ranks of the two luck columns, the
  * games counted and the season's fit span (train / holdout / out_of_span). The two unranked columns select no

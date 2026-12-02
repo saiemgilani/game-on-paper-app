@@ -2138,6 +2138,13 @@ edited, keyed by season (`2009`, `2023`, `2025`, `2026`). `team_summaries` is ev
 `paper_index_games_n,luck_wins_rank,luck_z_rank`, `limit=150`). The columns are cfbfastR-cfb-data #138's. 136 teams in
 2025 (span `holdout`), 138 in 2026 (span `out_of_span`), 133 in 2023 (span `train`, in-sample; added 22:10Z), 120 in 2009 (span `out_of_span`, never fit or tested; added 22:50Z).
 
+## `cfb-defense-vs-position.json.gz`
+Real rows for the `cfb-defense-vs-position` board's render test (TFD-2g), from the Data API on 2026-12-01
+(`cfb.defense_vs_position` ingested 2026-12-01T20:56Z), nothing edited, keyed by season (`2025`, `2026`): every FBS
+row with exactly the board's read (`division=fbs`, `select=team_id,pos_team,conference,position_group,`
+`epa_per_play_allowed,success_rate_allowed,rush_yards_per_carry_allowed,yards_per_target_allowed` plus each one's
+`_pct`, `limit=1000`). One row per defense and position group faced: 544 rows (136 defenses) in 2025, 552 (138) in 2026.
+
 ## `class-filter-boards.json.gz`
 Real rows for the class filter's tests (ACC-2026-0118), from the Data API on 2026-12-01, nothing edited.
 `mbbRosters2027` / `mbbRosters2026`: every `mbb/rosters` row of West Virginia (277) and Missouri (142) in that season
