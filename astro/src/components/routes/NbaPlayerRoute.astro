@@ -19,10 +19,11 @@ import { playerView } from '../../utils/shotProfile';
 import BbPlayerGameLog from '../nba/BbPlayerGameLog.astro';
 import PlayerGameSet from '../nba/PlayerGameSet.astro';
 import { fmtDec, fmtInt, fmtPct } from '../../nba/format';
-import { playerHref, teamHref } from '../../nba/links';
+import { playerHref, teamHref, teamHrefFromEspn } from '../../nba/links';
 import { placeholderNote } from '../../nba/data/placeholder';
 import type { NbaPlayerParams } from '../../routes/nba/player';
-import { basketball, islandLeagueProps, seasonLabelFor } from '../../basketball/config';
+import { basketball, hasTeamPages, islandLeagueProps, seasonLabelFor } from '../../basketball/config';
+import { basketballPlayerJsonLd } from '../../basketball/jsonLd';
 import { dashboardScope, isNcaaDashboards, NCAA_USAGE_NOTE } from '../../basketball/dashboards';
 import { LEAGUES, leaguePath } from '../../utils/league';
 import { playerGameSet } from '../../utils/bballGameSet';
@@ -47,6 +48,13 @@ const title = `${player.player_name}, ${label} shooting | Game on Paper`;
 const description = `${player.player_name} (${teams.join(', ')}) ${label}: ${fmtInt(line.makes)}/${fmtInt(line.attempts)} FG, ${fmtPct(line.fgPct)} FG%, ${fmtPct(line.efgPct)} eFG%. Hex shot chart, shooting signature and distance and side splits against the league.`;
 const breadcrumbs: PageBreadcrumb[] = [{ title: name, url: lp('/'), active: false }, { title: 'Players', url: `${lp('/players')}${q}`, active: false }, { title: player.player_name, active: true }];
 const subject = `${player.player_name} ${label}`;
+const canonical = playerHref(player.person_id, q, league);
+// his primary team's page this season, or none: team_id 0 is no team, a league may have no team pages yet, and a college
+// season's non-member has no page (D48: a 404, so it is never linked; college team_id is the ESPN id teamHrefFromEspn takes)
+const teamPath = player.team_id === 0 || !hasTeamPages(league) ? null
+    : cfg.currentMembers ? teamHrefFromEspn({ id: player.team_id }, league, season) : teamHref(player.team_id, q, league);
+const ldTeam = player.team_id === 0 ? null : { id: player.team_id, name: cfg.teams.inSeason(player.team_id, season)?.name ?? player.team_tricode, path: teamPath };
+const jsonLd = basketballPlayerJsonLd({ league, personId: player.person_id, path: canonical, name: player.player_name, season, seasonLabel: label, description, image: headshot, team: ldTeam });
 // 'bball-share-card' (preview), G-R5: the season card as og:image and a Share button; off, the head and the page are today's
 const shareCard = isFeatureEnabled('bball-share-card', Astro.locals);
 const shareImage = shareCard ? statShareImage('players', league, player.person_id, season, player.player_name) : undefined;
@@ -57,7 +65,7 @@ const startSet = gameSet && explorer.games ? playerGameSet(explorer.games, gameS
 const initial = startSet && startSet.set !== 'all' ? { initial: startSet.gameIds } : {};
 const sections = [...(impact !== undefined || currentImpact !== undefined ? [['#impact', 'Impact']] : []), ...(war !== undefined && impact === undefined ? [['#value', 'Value']] : []), ...(zones !== undefined ? [['#shot-profile', 'Shot profile']] : []), ...(career !== undefined ? [['#career', 'Career']] : []), ...(playTypes !== undefined ? [['#play-types', 'Play types'], ['#defense', 'Defense']] : []), ...(onOff !== undefined ? [['#on-off', 'On/Off']] : []), ['#ranks', 'League ranks'], ...(situations ? [['#situations', 'Situations']] : []), ...(explorer.games ? [['#nba-games-panel', 'Games']] : []), ['#charts', 'Shot charts'], ...(explorer.games ? [['#nba-rolling-panel', 'Rolling shooting'], ['#nba-versus-panel', 'Versus each opponent']] : [])];
 ---
-<GenericPage title={title} subtitle={description} slug={lp(`/players/${player.person_id}`)} breadcrumbs={breadcrumbs} description={description} canonicalPath={playerHref(player.person_id, q, league)} image={shareImage}>
+<GenericPage title={title} subtitle={description} slug={lp(`/players/${player.person_id}`)} breadcrumbs={breadcrumbs} description={description} canonicalPath={canonical} image={shareImage} jsonLd={[jsonLd]}>
   <div class="container">
     <div class="row mb-3 align-items-start">
       <div class="col-auto"><NbaHeadshot src={headshot} name={player.player_name} size={140} /></div>
@@ -68,7 +76,7 @@ const sections = [...(impact !== undefined || currentImpact !== undefined ? [['#
         {stats && (<>{cfg.hidePie ? (<p class="small text-muted numeral mb-2">{fmtInt(stats.gp)} GP &middot; {fmtDec(stats.min)} MIN &middot; {fmtPct(stats.usg_pct)} USG% &middot; {fmtPct(stats.ts_pct)} TS%</p>) : (<p class="small text-muted numeral mb-2">{fmtInt(stats.gp)} GP &middot; {fmtDec(stats.min)} MIN &middot; {fmtPct(stats.usg_pct)} USG% &middot; {fmtPct(stats.ts_pct)} TS% &middot; {fmtPct(stats.pie)} PIE</p>)}{usageNote && (<p class="small text-muted mb-2">{usageNote}</p>)}</>)}{coverage && (<p class="small text-muted mb-2" id="nba-coverage">{coverage}</p>)}{playStyles !== undefined && <PlayStyleChips chips={playStyles} />}
         <div class="d-flex flex-wrap align-items-center gap-3">
           <NbaSeasonSelect seasons={options} season={season} current={current} basePath={lp(`/players/${player.person_id}`)} />
-          <a href={teamHref(player.team_id, q, league)}>{player.team_tricode} team page &rarr;</a>{isFeatureEnabled('bball-compare', Astro.locals) && (<a class="btn btn-sm btn-outline-secondary" id="player-compare-link" href={compareHref(league, [String(player.person_id)], season === current ? null : season)}>Compare</a>)}{shareCard && (<ShareButton client:load label url={`https://gameonpaper.com${playerHref(player.person_id, q, league)}`} />)}
+          {teamPath && (<a href={teamPath}>{player.team_tricode} team page &rarr;</a>)}{isFeatureEnabled('bball-compare', Astro.locals) && (<a class="btn btn-sm btn-outline-secondary" id="player-compare-link" href={compareHref(league, [String(player.person_id)], season === current ? null : season)}>Compare</a>)}{shareCard && (<ShareButton client:load label url={`https://gameonpaper.com${playerHref(player.person_id, q, league)}`} />)}
         </div>
       </div>
     </div>
