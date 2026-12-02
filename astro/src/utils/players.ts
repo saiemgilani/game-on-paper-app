@@ -20,7 +20,7 @@
 import { SDV_PLAYER_METRIC_CATEGORIES, SDV_PLAYER_METRIC_FORMATTING_VALUES, SDV_PLAYER_PERCENT_COLUMNS, playerMetricsFor } from './constants';
 import { isFeatureEnabled } from './features';
 import { leaguePath, type League } from './league';
-import { numberOrNull, roundNumber } from './misc';
+import { formatStat, numberOrNull } from './misc';
 import { madeOf, num, pct } from './usage';
 import type { SDVPlayerSplit } from '../resources/sdv';
 
@@ -280,7 +280,10 @@ export function rollUpSeasons(rows: SeasonRow[]): Record<string, number | string
     // a CFB passer's EPA/play is per DROPBACK; every other category is per play
     const epaDenom = rows[0].category === 'passing' ? n(out.dropbacks) : plays;
     const rate = (num: number, den: number) => (den > 0 ? num / den : null);
-    const set = (k: string, v: number | null) => { if (v !== null) out[k] = v; };
+    // a rate any rolled-up season leaves unpublished stays unset (the line prints "—"): the producer withholds the
+    // receiving rates for seasons where ESPN names no receiver on most incompletions, and rebuilding one from that
+    // season's counts would publish the rate it judged unsound (a null success would also count as 0)
+    const set = (k: string, v: number | null) => { if (v !== null && rows.every((r) => numberOrNull(r[k]) !== null)) out[k] = v; };
     set('EPAplay', rate(n(out.TEPA), epaDenom));
     set('yardsdropback', rate(n(out.sack_adj_yards), n(out.dropbacks)));
     set('yardsplay', rate(n(out.yards), plays));
@@ -319,13 +322,12 @@ export function percentileOf(row: Record<string, unknown>, metric: string, withi
 /**
  * One metric cell, formatted exactly as the season leaderboards format it
  * (`SDV_PLAYER_METRIC_FORMATTING_VALUES`: multiplier, power10, fixed) so the
- * same number reads identically on both surfaces.
+ * same number reads identically on both surfaces. A value the producer did not
+ * publish is `blank`: "—" on the player page, an empty cell on the boards.
  */
-export function formatPlayerMetric(category: string, key: string, value: unknown): string {
-    const v = numberOrNull(value);
-    if (v === null) return '—';
+export function formatPlayerMetric(category: string, key: string, value: unknown, blank = '—'): string {
     const [multiplier, power10, fixed] = SDV_PLAYER_METRIC_FORMATTING_VALUES[category]?.[key] ?? [1, 2, 2];
-    return roundNumber(v * multiplier, power10, fixed) + (SDV_PLAYER_PERCENT_COLUMNS.includes(key) ? '%' : '');
+    return formatStat(value, power10, fixed, multiplier, SDV_PLAYER_PERCENT_COLUMNS.includes(key) ? '%' : '') || blank;
 }
 
 /**

@@ -2,8 +2,8 @@
 import { formatStat, cleanField, retrieveValue, generateColorRampValue, isTeamFavorite, STANDARD_THEME_COLOR, formatRank } from '../../utils/misc';
 import { espnLogoLeague, leaguePath } from '../../utils/league';
 import { retrievePlayerSummaries, type SDVPlayerSummary, SummaryType }  from '../../resources/sdv';
-import { playerBoardSort } from '../../utils/players';
-import { allTimeMetrics, playerMetricsFor, SDV_PLAYER_METRIC_FORMATTING_VALUES, SDV_PLAYER_PERCENT_COLUMNS, SESSION_FAVORITES_DEFAULT } from '../../utils/constants';
+import { formatPlayerMetric, playerBoardSort } from '../../utils/players';
+import { allTimeMetrics, playerMetricsFor, SESSION_FAVORITES_DEFAULT } from '../../utils/constants';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import { isFeatureEnabled } from '../../utils/features';
 import { HELP_ABOVE, metricHelpButton, metricHelpPopovers } from '../../utils/metricHelp';
@@ -32,9 +32,9 @@ const filterName = props.allTime ? undefined : props.filterName;
 const consistency = props.allTime ? false : props.consistency === true;
 const { sortBy, ranked: isMetricRanked, filters: qualifiers } = playerBoardSort(category, metric, consistency);
 
-let content: SDVPlayerSummary[] = props.allTime ? props.rows
+const read: SDVPlayerSummary[] = props.allTime ? props.rows
     : props.rows ?? await retrievePlayerSummaries(props.season, category as SummaryType, null, sortBy, isMetricRanked, 150, props.season, Astro.locals.league, undefined, qualifiers);
-content = content.filter((p: any) => {
+let content = read.filter((p: any) => {
     const nonNullValue = retrieveValue(p, metric) != null && retrieveValue(p, metric) != "NA"
     const nonNullRank = retrieveValue(p, `${metric}_rank`) != null && retrieveValue(p, `${metric}_rank`) != "NA"
     if (isMetricRanked) { 
@@ -43,6 +43,10 @@ content = content.filter((p: any) => {
         return nonNullValue
     }
 })
+
+// every row read has no value for the sorted metric (a rate the producer withholds for the whole season, or a
+// consistency column under 3 games), so the board would be an empty table: it says why instead
+const unpublished = content.length === 0 && read.length > 0 && read.every((p: any) => formatStat(retrieveValue(p, metric), 2, 2) === "");
 
 content = content.toSorted((a, b) => {
     const compVal = parseFloat(retrieveValue(a, metric)) - parseFloat(retrieveValue(b, metric))
@@ -66,8 +70,7 @@ const PHONE_ONLY = "d-md-none";
 const DESKTOP_ONLY = "d-none d-md-table-cell";
 
 function generateMetricCell(player: any, c: string, m: string, visibility = ""): string {
-    const [multiplier, power10, fixed] = SDV_PLAYER_METRIC_FORMATTING_VALUES[c][m] || [1, 2, 2];
-    const valString = formatStat(retrieveValue(player, m), power10, fixed, multiplier, SDV_PLAYER_PERCENT_COLUMNS.includes(m) ? "%" : "");
+    const valString = formatPlayerMetric(c, m, retrieveValue(player, m), "");
     // a value the producer did not publish is a blank, unshaded cell, never NaN: a consistency column is null under 3
     // games (early in a season, every row), as its glossary entry says, and some seasons' receiving rows carry no
     // EPA/play, success, catch rate or yards/play
@@ -147,7 +150,8 @@ if (category == "passing") {
                     </tbody>
                 </table>
             </div>
-            {filterName && content.length === 0 && (<p class="text-muted">No qualifying players in {filterName}.</p>)}
+            {unpublished && (<p class="text-muted" id="lb-metric-unpublished">No {season ? `${season} ` : ""}player has a published {columns[metric]?.title ?? metric}, so this board is empty. Sort by another column.</p>)}
+            {!unpublished && filterName && content.length === 0 && (<p class="text-muted">No qualifying players in {filterName}.</p>)}
             {help && <Fragment set:html={metricHelpPopovers(Object.keys(columns))} />}
         </div>
     </div>

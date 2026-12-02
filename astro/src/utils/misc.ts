@@ -187,12 +187,19 @@ export function roundNumber(value: string | number | undefined | null, power10: 
 /**
  * A player stat as the tables print it (times `multiplier`, `roundNumber`, then `suffix`), or '' when the producer
  * has no value: null, "NA" or anything else that reads as NaN or Infinity. A table cell holding it is blank, as the
- * consistency columns' cells are, never "NaN", "NaN%" or a 0 the producer never published. A finite value prints
- * exactly as `roundNumber(parseFloat(value) * multiplier, …)` did.
+ * consistency columns' cells are, never "NaN", "NaN%" or a 0 the producer never published. A value is read by
+ * `numberOrNull` (the whole string or nothing), so a malformed "12abc" is blank too, not 12.
  */
 export function formatStat(value: unknown, power10: number, fixed: number, multiplier = 1, suffix = ''): string {
-    const v = (typeof value === 'number' ? value : parseFloat(String(value))) * multiplier;
-    return Number.isFinite(v) ? roundNumber(v, power10, fixed) + suffix : '';
+    const v = numberOrNull(value);
+    const scaled = v === null ? NaN : v * multiplier;
+    return Number.isFinite(scaled) ? roundNumber(scaled, power10, fixed) + suffix : '';
+}
+
+/** A leader line ("0.42 EPA/play, 70 rec, 819 yds"): its parts joined by ", ", a part that is '' (a rate the
+ *  producer did not publish, from `formatStat`) left out rather than printed as 0.00 or NaN. */
+export function statLine(...parts: string[]): string {
+    return parts.filter((s) => s !== '').join(', ');
 }
 
 /**

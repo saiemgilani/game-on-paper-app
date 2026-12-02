@@ -11,7 +11,7 @@ import GenericPage from "../../layouts/GenericPage.astro";
 import GenericPanel from "../../layouts/panel/GenericPanel.astro";
 import type { SDVPassingSummary, SDVReceivingSummary, SDVRushingSummary } from "../../resources/sdv";
 import type { SeasonTeamData } from "../../routes/seasonTeam";
-import { cleanLocation, formatStat } from "../../utils/misc";
+import { cleanLocation, formatStat, statLine } from "../../utils/misc";
 import TeamCard from "../../components/team/TeamCard.astro";
 import FiveFactorsTable from "../../components/team/FiveFactorsTable.astro";
 import TeamSplitsTable from "../../components/team/TeamSplitsTable.astro";
@@ -51,10 +51,8 @@ const leadingPasser: SDVPassingSummary | null = (passers.length == 0) ? null : (
 const leadingRusher: SDVRushingSummary | null = (rushers.length == 0) ? null : (rushers.toSorted((a, b) => b.plays - a.plays)[0] as SDVRushingSummary);
 const leadingReceiver: SDVReceivingSummary | null = (receivers.length == 0) ? null :  (receivers.toSorted((a, b) => b.plays - a.plays)[0] as SDVReceivingSummary);
 
-// a leader line leaves out a rate the producer did not publish (some seasons' receiving rows carry no EPA/play),
-// rather than printing it as 0.00 or NaN
-const statLine = (...parts: string[]) => parts.filter((s) => s !== "").join(", ");
-const epaPlay = (v: unknown) => { const s = formatStat(v, 2, 2); return s && `${s} EPA/Play`; };
+// a leader line leaves out a rate the producer did not publish (some seasons' receiving rows carry no EPA/play)
+const epaPlay = (v: unknown) => formatStat(v, 2, 2, 1, " EPA/Play");
 const leaders = [
     leadingPasser == null ? null : {
         playerId: leadingPasser.player_id,
