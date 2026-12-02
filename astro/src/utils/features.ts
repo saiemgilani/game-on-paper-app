@@ -382,7 +382,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // still to play with the pregame page's projected margin and win %, a projected score, the opponent's Net Adj EPA/Play
     // and rank, and expected wins = the sum of the win probabilities. Reads the season-wide team_summaries rank-neighbors
     // already makes and the season's team_opponent_splits (the game-set panel's read). Off: no new read, and the page is today's.
-    'cfb-projected-schedule': 'preview',
+    'cfb-projected-schedule': 'on',
     // The head-coach boards for both leagues: /year/N/coaches/*, /coaches/* and
     // their /nfl twins, the header's Head Coaches section and the sitemap's
     // coach URLs. Gated in middleware exactly like 'nfl' (utils/coaches.ts
