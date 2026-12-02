@@ -112,18 +112,18 @@ export const FLAGS: Record<string, FeatureState> = {
     // The Best Games board (BB-G29): /<league>/best-games and its Header entry, inside each league's flag. sdv-db's
     // `{lg}.game_excitement` by season, day range and team. Its own flag, so promoting the game pages' GEI line does not
     // ship the board. Off: the board is the site's 404 and the Header is today's.
-    'bball-best-games': 'preview',
+    'bball-best-games': 'on',
     // College bracketology (BB-G22): /mbb/bracketology and /wbb/bracketology and their Header entry, inside each league's
     // flag. sdv-db's daily college snapshots (season_sims, bracketology, team_resume): the projected field on the CFP
     // page's bracket component, the bubble, conference standings with projections and the team sheets. Off: the pages
     // are the site's 404 and the Header is today's.
-    'bball-bracketology': 'preview',
+    'bball-bracketology': 'on',
     // Pro standings and playoff picture (BB-G23): /nba/standings and /wnba/standings and their Header entry, inside each
     // league's flag. sdv-db's daily pro season snapshots (season_sims, season_standings, lottery_odds): the official
     // standings with playoff / play-in / lottery odds, the seed distribution (with each team's top-6 / playoff change
     // since the Monday snapshot), the NBA's divisions, the first round on the
     // CFP page's bracket component and the draft lottery. Off: the pages are the site's 404 and the Header is today's.
-    'bball-playoff-picture': 'preview',
+    'bball-playoff-picture': 'on',
     // The team season block (BB-G5) on /<league>/team/[id], inside each league's flag: the record, the season rates with
     // ranks, the all / home / away / close / clutch splits and the schedule with each game's four factors (sdv-db's
     // team_season_rates, team_strength and game_team_rates); college adds adjusted efficiency margin and tempo. Off: no
@@ -146,7 +146,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // Points over expected (BB-G15) inside each league's flag: a table in the game page's Four factors panel (each team), a
     // section on /<league>/team/[id] (the team and its shooters) and a line on /<league>/players/[id], from sdv-db's
     // shot_quality_game / shot_quality_season (BB-D9). Off: no read and the three pages are today's, byte for byte.
-    'bball-poe': 'preview',
+    'bball-poe': 'on',
     // The player page's Impact panel (BB-G6) inside each league's flag: RAPM, adjusted RAPM, SPM, BPM, BOBAN and WAR with
     // their possessions from sdv-db's player_impact (NBA/WNBA). Off: no read and the player page is today's, byte for byte.
     // player_impact's <m>_rank / <m>_pct have shipped (#408, landed in #470): nba 2026 and 2027 and wnba 2026 each carry 16
@@ -162,29 +162,29 @@ export const FLAGS: Record<string, FeatureState> = {
     // (BB-D20): offense and defense on /nba/players/[id], one box-based style on the college player pages, defense with its
     // runner-up on /nba/team/[id]. No WNBA table and no team offense archetype. Off: no read and both pages are today's, byte
     // for byte.
-    'bball-play-styles': 'preview',
+    'bball-play-styles': 'on',
     // WAR, VORP and EPV added (BB-G27) inside each league's flag: the player page's Value block, WAR always with its 90%
     // interval, from sdv-db's player_war (BB-D26) and, from 2021-22, epv_player_seasons (sdv-db #223); it closes the
     // Impact panel (a section of its own with 'bball-impact' off), whose own WAR then reads "Impact WAR". Off: no read and the player page is today's, byte for byte.
-    'bball-war': 'preview',
+    'bball-war': 'on',
     // Basketball player compare (BB-G13) inside each league's flag: /<league>/players/compare?ids=a,b&season=N, football's
     // compare page ('player-compare', #359) with up to four cards of the Impact, Value and shooting rows the player page
     // reads, plus the Compare button on /<league>/players/[id]. Off: the page is the site's 404 and the player page is
     // today's, byte for byte.
-    'bball-compare': 'preview',
+    'bball-compare': 'on',
     // The NBA player page's Play types and Defense panels (BB-G19), from 2015-16: his Synergy play types at both ends with
     // stats.nba.com's frequency, PPP and percentile (sdv-db nba_stats.synergy), his hustle line (hustle_player) and, from
     // 2017-18, his matchups by position and the players he guarded most (matchups_rollup, matchups). Off: no read and the
     // player page is today's, byte for byte.
-    'bball-play-types': 'preview',
+    'bball-play-types': 'on',
     // The player page's Career panel (BB-G54) inside each league's flag: one row per season of sdv-db's player_war (rating,
     // WAR, VORP; all four leagues) and, for the NBA/WNBA, player_impact's RAPM and BPM. A click on a ranked number opens its
     // producer rank, cohort, percentile and sample; the foot row is his percentile by season. Off: no read, today's page.
-    'bball-career': 'preview',
+    'bball-career': 'on',
     // The player and team pages' Shot profile (BB-G51) inside each league's flag: rim / mid-range / corner 3 / above-the-break
     // 3 attempts, share, FG% and assisted share with the producer's ranks, from sdv-db's player_shot_zones / team_shot_zones
     // (BB-D35), the team's allowed side, and where the points come from. Off: no read, today's pages byte for byte.
-    'bball-shot-profile': 'preview',
+    'bball-shot-profile': 'on',
     // Season impact and Current impact (BB-G56) as two rows of the NBA player page's Impact table, inside 'nba': the
     // season's prior-informed RAPM (player_impact's reml_rapm, BB-D38) beside his expected impact as of the season's latest
     // weekly date (current_impact, BB-D39), each with its prior in the hover and Current impact's date in the table caption.
@@ -197,19 +197,19 @@ export const FLAGS: Record<string, FeatureState> = {
     // BB-G60: /<league>/teams/compare?ids=&season=, two to four teams' season blocks side by side (the player compare
     // page's layout): each team's team_season_rates all split and team_strength rows, the team page's reads, with the
     // producer's ranks and percentiles. Off: the route is the site's 404.
-    'bball-team-compare': 'preview',
+    'bball-team-compare': 'on',
     // BB-G59: /<league>/series (a season's playoff series by round) and /<league>/series/<id> (one series: the game strip
     // with the series score after each game, both teams' totals, each player's per-game line and his shift from the regular
     // season), NBA and WNBA, read from sdv-db's playoff_series_games / _teams / _players (sdv-py BB-D43). Off: both routes
     // are the site's 404. MBB / WBB: /<league>/tournaments (a season's tournaments, each with its teams' runs) and
     // /<league>/tournaments/<run_id> (one team's run in the NCAA tournament, a conference tournament, the NIT ...), from
     // tournament_run_games / _teams / _players.
-    'bball-series': 'preview',
+    'bball-series': 'on',
     // BB-G57: /<league>/games/find?unit=&pts=&reb=&...&from=&to=&type=&ha=&res=, the game finder: every player (or team) game
     // with at least the given stats over a season range, home / away, result and season type, the "how many N+ games" table
     // and the game rows linking to their game pages, all from one read of sdv-db's /v1/<league>/game_finder (BB-D41: the
     // totals and counts are the route's). Off: the route is the site's 404.
-    'bball-game-finder': 'preview',
+    'bball-game-finder': 'on',
     // BB-G58: four-factor point accounting, inside 'bball-team-season' (the season block's factor-points table) and
     // 'bball-lineups' (a Four-factor points basis): the net rating per 100 split into eFG, turnover, rebounding and
     // free-throw points against the league average, for offense and defense, read from sdv-db's team_season_rates and
@@ -220,7 +220,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // player on each of his teams; sdv-py BB-G61; college ?tiers=d1|conference) beside the league's
     // median players per team in each tier (roster_tier_shape). No tier, no rung; a season with no ladder yet has no section.
     // Off: no read, no section.
-    'bball-depth-ladder': 'preview',
+    'bball-depth-ladder': 'on',
     // BB-G14: the game-set filter (?games=all|home|away|close|clutch|conference|playoffs|wins|losses|last5|last10|last20) on
     // /<league>/team/[id], inside 'bball-team-season' (All / Home / Away / Close / Clutch are that block's producer split
     // rows; Wins / Losses / last N / college Conference games sum the team's team_game_possessions rows, read
@@ -232,7 +232,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // epv_player_games; college reaches the last two through ncaa_player_crosswalk). /<league>/team/[id], inside
     // 'bball-team-season': each game's four factors and ratings plus game_flow. Cells shaded against the season, a consistency line, and under
     // 'bball-game-set' the chosen set's games. Off: no read and both pages unchanged.
-    'bball-game-logs': 'preview',
+    'bball-game-logs': 'on',
     // BB-G53: schedule context and rotation on /<league>/team/[id], inside 'bball-team-season'. The schedule gains each game's
     // rest (back-to-back, third in four nights), road-trip position, opponent strength (team_strength) and closing line with
     // the ATS result (game_lines, where lines exist), plus the ATS and back-to-back records; a Rotation section adds a minutes
@@ -587,7 +587,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // The team page's lineup shot chart (BB-G52) on /<league>/team/[id], inside each league's flag: the team's offense or
     // defense season shots with up to five of its players on or off the floor, by square or zone against the league (sdv-db's
     // shot_lineups, filtered in the route). Off: no read and the team page is today's, byte for byte.
-    'bball-lineup-shotchart': 'preview',
+    'bball-lineup-shotchart': 'on',
     // /for/agents: a guided tour of the free player and team pages with talking points for a player's
     // representatives (the TBA call). Links follow ?player=&season=&team=. No reads, no header link.
     'agent-demo': 'preview',
@@ -596,25 +596,25 @@ export const FLAGS: Record<string, FeatureState> = {
     // snapshots (cup_standings, cup_sims): the six groups in the Cup's tiebreak order, the wild-card race, the knockout
     // on the CFP page's bracket component and the odds to advance and win. Off: the page is the site's 404, and the
     // standings page and the Header have no link.
-    'bball-nba-cup': 'preview',
+    'bball-nba-cup': 'on',
     // Rolling leaders' improvers and decliners (BB-G11): a "Most declined" board beside "Most improved" on /<league>/leaders
     // (nba, wnba, mbb, wbb), the same change (window eFG% minus the season eFG%) ranked from the largest drop, and the
     // change's definition on the page. Off: the boards, the island's props and the page are today's.
-    'bball-rolling-movers': 'preview',
+    'bball-rolling-movers': 'on',
     // Nearby ranks on the basketball team pages (BB-G12, football's 'rank-neighbors'), inside each league's flag: for each
     // of twelve measures, the teams ranked within five places, the page's own row marked, by team_strength's ranks (all four
     // leagues). Player lists wait for a producer-ranked player table with a minimum. Off: no read, the page is today's.
-    'bball-rank-neighbors': 'preview',
+    'bball-rank-neighbors': 'on',
     // Head-coach boards (BB-G9): /nba/coaches and /wnba/coaches and their Header entry, inside each league's flag.
     // Football's coach boards on sdv-db's coach_seasons / coach_careers: Career or a season, Ratings or Four Factors,
     // the producer's ranks and percentiles, with the partial-coverage notice. College waits on an NCAA coach release.
     // Off: the pages are the site's 404 and the Header is today's.
-    'bball-coaches': 'preview',
+    'bball-coaches': 'on',
     // League shot charts (BB-G16): /<league>/shots for the NBA, WNBA, MBB and WBB, every team's square chart as small
     // multiples, coloured against sdv-db's exact league squares (shot_league_context kind='square', #191). College shows one
     // conference at a time. Linked from /<league>/teams (no Header entry). Off: the page is the site's 404 and the teams
     // index has no link.
-    'bball-league-shots': 'preview',
+    'bball-league-shots': 'on',
     // The basketball leaderboards (BB-G8): /<league>/leaderboards inside each league's flag, with the Impact, Teams and
     // Lineups boards; basis, qualified and Values/Percentiles selects; the NBA Impact board's Season vs Current view adds
     // current_impact (BB-D39). sdv-db's player_impact / ncaa_rapm, team_season_rates,
@@ -629,7 +629,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // view adds player_impact's RAPM and SPM families (O- and D-RAPM, never the offset o_adj_rapm / d_adj_rapm) to the shooting
     // axes and opens on O-RAPM against D-RAPM with the median crosshair; `?view=teams` plots team_strength's ratings
     // and four factors. Off: no read and the scatter page is today's, byte for byte. College is unchanged either way.
-    'bball-impact-scatter': 'preview',
+    'bball-impact-scatter': 'on',
     // The football game page's Team Stats panel gets a traditional "Box Score" table (first downs,
     // total / pass / rush yards, C/ATT, 3rd and 4th down, penalties, turnovers, possession) read from
     // ESPN's box (utils/officialBox.ts officialTeamBox), full game only. Off: the panel is unchanged.
