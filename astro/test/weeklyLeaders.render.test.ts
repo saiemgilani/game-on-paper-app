@@ -144,7 +144,7 @@ describe("'weekly-leaders' on", () => {
         expect(rows).toHaveLength(133);
         expect(rows[0]).toContain('href="/players/5194626?season=2026"'); // Gagliano
         expect(rows[0]).toContain('<td class="text-left text-nowrap" colspan="1">16/18, ');
-        expect(html).toContain('min. 14 dropbacks in the game');
+        expect(html).toContain('To qualify, min. 14 dropbacks in the game.</p>'); // our minimums, with no outside-site credit
         expect(html).toMatch(/<select class="form-select form-select-md" aria-label="Week">[\s\S]*?<option value="13" selected="">Week 13<\/option>/);
         // the Metric select lists the week's metrics: EPA/Play here, where the season board says EPA/DB
         expect(html).toMatch(/<option value="EPAplay" selected="">EPA\/Play<\/option>/);
