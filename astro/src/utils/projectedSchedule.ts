@@ -16,6 +16,25 @@ import { calculatePredictedPointMargin, calculatePredictedWinProb, type SDVGame,
 /** A game still unplayed this long after its start is not "to play": the schedule table keeps cancelled games unfinished. */
 export const STALE_AFTER_MS = 24 * 60 * 60 * 1000;
 
+/** The team-season page's route cache (astro.config.mjs '/year/[...slug]'), the most a projection may be cached for. */
+export const SEASON_PAGE_TTL_S = 3 * 24 * 60 * 60;
+/** A render whose season read failed or held no ratings yet (the preseason) is retried after an hour. */
+export const PROJ_RETRY_TTL_S = 60 * 60;
+/** A game is final in the schedule table a few hours after kickoff; a projected game's page is re-rendered by then. */
+const AFTER_KICKOFF_MS = 4 * 60 * 60 * 1000;
+const MIN_TTL_S = 15 * 60;
+
+/**
+ * How long a page showing these projected games may be cached: until a few hours after the next kickoff, so a played
+ * game does not keep its projection for the route's 3 days. A kickoff already past (a game in progress or awaiting its
+ * final) re-renders every 15 minutes.
+ */
+export function projectionTtl(remaining: readonly { start: string }[], now: number): number {
+    const next = Math.min(...remaining.map((g) => Date.parse(g.start)).filter(Number.isFinite));
+    if (!Number.isFinite(next)) return SEASON_PAGE_TTL_S;
+    return Math.max(MIN_TTL_S, Math.min(SEASON_PAGE_TTL_S, Math.floor((next + AFTER_KICKOFF_MS - now) / 1000)));
+}
+
 export type Site = 'vs' | 'at' | 'neutral';
 export interface ProjRating { net: number; rank: number | null }
 export interface ScoringAvg { pf: number; pa: number; games: number }
