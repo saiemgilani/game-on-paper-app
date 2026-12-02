@@ -29,12 +29,17 @@ const SCHEDULE_SELECT = 'game_id,fbs_game,home_id,away_id,home_team,away_team,ho
  * quarterback's sacks no longer count toward his 7.
  */
 export const WEEKLY_MINIMUMS: Record<WeeklyCategory, { min: number; label: string }> = {
-    passing: { min: 14, label: 'min. 14 dropbacks in the game' },
-    rushing: { min: 7, label: 'min. 7 carries in the game. Carries, EPA/Rush and Rush SR% count designed runs; Yards and the stat line follow the box score, where a sack is the passer\'s carry' },
+    passing: { min: 14, label: 'min. 14 dropbacks in the game. Dropbacks are attempts plus sacks and EPA/DB is EPA over them; in a few games the plays behind EPA and Pass SR% differ from that count by one or two' },
+    rushing: { min: 7, label: 'min. 7 carries in the game. Carries, EPA/Rush and Rush SR% count designed runs; the stat line follows the box score, where a sack and its yards are the passer\'s carry' },
     receiving: { min: 2, label: 'min. 2 targets in the game' },
 };
 
-/** The week mode's columns, keyed as the season boards key the same measure, so ?sort= carries across. */
+/**
+ * The week mode's columns, keyed as the season boards key the same measure, so ?sort= carries across. The rushing
+ * board has no Yards column: adv_rushing's Yds is the box score's, sack losses in, and the producer publishes no sack
+ * yards to take them out, so beside designed-run carries it would rank (and read per carry) wrongly. The stat line
+ * keeps the box-score yards, and ?sort=yards on a rushing week falls back to total EPA (weekMetric).
+ */
 export const WEEKLY_METRICS: Record<WeeklyCategory, Record<string, { title: string; percent?: boolean; fixed: number }>> = {
     passing: {
         dropbacks: { title: 'Dropbacks', fixed: 0 },
@@ -45,7 +50,6 @@ export const WEEKLY_METRICS: Record<WeeklyCategory, Record<string, { title: stri
     },
     rushing: {
         plays: { title: 'Carries', fixed: 0 },
-        yards: { title: 'Yards', fixed: 0 },
         TEPA: { title: 'EPA', fixed: 2 },
         EPAplay: { title: 'EPA/Rush', fixed: 2 },
         success: { title: 'Rush SR%', percent: true, fixed: 1 },
@@ -91,7 +95,11 @@ const ADV: Record<WeeklyCategory, string> = {
 const n = (v: unknown): number => (Number.isFinite(Number(v)) ? Number(v) : 0);
 const td = (k: number, label = 'TD') => (k > 0 ? `, ${k} ${label}` : '');
 
-/** (game, team, passer) -> the sacks adv_passing charges him (Sck): the carries a rusher row's Car holds that are not runs */
+/**
+ * (game, team, passer) -> the sacks adv_passing charges him (Sck): the carries a rusher row's Car holds that are not
+ * runs. Keyed on the name because the adv rows carry no player id: two teammates sharing a name in one game would
+ * share a key (none do in 2026), the same limit the season-row join has.
+ */
 const playerGame = (game: unknown, team: unknown, name: unknown) => `${Number(game)}|${Number(team)}|${name}`;
 function sacksOf(passing: readonly Row[]): Map<string, number> {
     return new Map(passing.map((r) => [playerGame(r.game_id, r.pos_team_id, r.passer_player_name), n(r.Sck)]));
@@ -115,16 +123,18 @@ function statsOf(category: WeeklyCategory, r: Row, sacks: number): { volume: num
     }
     if (category === 'rushing') {
         const runs = Math.max(0, n(r.Car) - sacks);
-        return { volume: runs, stats: { plays: runs, ...common, EPAplay: per(runs) }, line: `${n(r.Car)} car, ${n(r.Yds)} yds${td(n(r.Rush_TD))}` };
+        const { yards: _boxYards, ...rates } = common; // no Yards column: see WEEKLY_METRICS
+        return { volume: runs, stats: { plays: runs, ...rates, EPAplay: per(runs) }, line: `${n(r.Car)} car, ${n(r.Yds)} yds${td(n(r.Rush_TD))}` };
     }
     return { volume: n(r.Tar), stats: { targets: n(r.Tar), comp: n(r.Rec), ...common, EPAplay: per(n(r.Tar)) }, line: `${n(r.Rec)} rec, ${n(r.Yds)} yds${td(n(r.Rec_TD))}` };
 }
 
 /**
  * One category's player-games of the week, in FBS vs FBS regular-season games, each joined to its season row.
- * Rushing also takes the week's adv_passing rows, for the sacks its carries hold (statsOf).
+ * `passing` is the week's adv_passing rows: rushing needs them for the sacks its carries hold (statsOf), and the
+ * other categories ignore them.
  */
-export function buildWeekRows(category: WeeklyCategory, schedule: readonly Row[], adv: readonly Row[], season: readonly Row[], passing: readonly Row[] = []): WeekRow[] {
+export function buildWeekRows(category: WeeklyCategory, schedule: readonly Row[], adv: readonly Row[], season: readonly Row[], passing: readonly Row[]): WeekRow[] {
     const sacks = category === 'rushing' ? sacksOf(passing) : new Map<string, number>();
     const games = new Map(schedule.filter((g) => g.fbs_game === true).map((g) => [Number(g.game_id), g]));
     const name = NAME[category];
