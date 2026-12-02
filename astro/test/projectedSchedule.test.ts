@@ -104,7 +104,7 @@ describe('scheduleSummary', () => {
     const ratings = ratingsByTeam(s26.summaries);
     test('games to play: Σp and the projected total', () => {
         const s = projectedSchedule(s26.events['61'], '61', ratings, null, Date.parse('2026-12-01T12:00:00Z'))!;
-        expect(scheduleSummary('Georgia', s)).toBe('Georgia is 11-1 with 1 game to play. Expected wins in them: 0.68, the sum of the win probabilities, for a projected 11.7 wins.');
+        expect(scheduleSummary('Georgia', s)).toBe('Georgia is 11-1 with 1 game to play. Expected wins in the 1 game with a projection: 0.68, the sum of the win probabilities, for a projected 11.7 wins.');
     });
     test('a finished season, and an unrated opponent', () => {
         const done = projectedSchedule(s26.events['61'], '61', ratings, null, Date.parse('2027-02-01T00:00:00Z'))!;
@@ -113,6 +113,6 @@ describe('scheduleSummary', () => {
         expect(scheduleSummary('Georgia', projectedSchedule(fcs, '61', ratings, null, Date.parse('2026-12-01T12:00:00Z'))!)).toBe('Georgia is 11-1 with 1 game to play. 1 game against an unrated opponent has no projection and is not counted.');
         // with both kinds left, the total says it leaves the unrated game out
         const both = projectedSchedule([...s26.events['61'], { ...s26.events['61'].find((g) => !g.completed)!, game_id: 1, away_id: 999999 }], '61', ratings, null, Date.parse('2026-12-01T12:00:00Z'))!;
-        expect(scheduleSummary('Georgia', both)).toBe('Georgia is 11-1 with 2 games to play. Expected wins in the projected ones: 0.68, the sum of the win probabilities, for a projected 11.7 wins before the unrated game. 1 game against an unrated opponent has no projection and is not counted.');
+        expect(scheduleSummary('Georgia', both)).toBe('Georgia is 11-1 with 2 games to play. Expected wins in the 1 game with a projection: 0.68, the sum of the win probabilities, for a projected 11.7 wins before the unrated game. 1 game against an unrated opponent has no projection and is not counted.');
     });
 });

@@ -91,9 +91,11 @@ describe('flag off: the team-season page is byte for byte main\'s', () => {
         expect(panel.indexOf('href="/game/401"')).toBeGreaterThan(-1);
         expect(panel.indexOf('href="/game/402"')).toBeGreaterThan(panel.indexOf('href="/game/401"'));
         // neutral site: 40.3653 x (0.20 - 0.15) = 2.0 points, Phi(2.0 / 17.15) = 0.55 (the mock team's location renders lower-case, as on main)
-        expect(panel).toContain('georgia is 1-0 with 1 game to play. Expected wins in them: 0.55, the sum of the win probabilities, for a projected 1.5 wins.');
+        expect(panel).toContain('georgia is 1-0 with 1 game to play. Expected wins in the 1 game with a projection: 0.55, the sum of the win probabilities, for a projected 1.5 wins.');
         // Texas's rating and rank; no projected score, since the splits have no Texas row
         expect(panel).toMatch(/\+0\.15 <span[^>]*>#8<\/span>/);
         expect(panel).toMatch(/>\+2\.0<\/td><td[^>]*>55%<\/td><td[^>]*>—<\/td>/);
+        // the caption is the panel's subtitle, above the body that carries the id
+        expect(html).toContain('4.0 points for every 0.10 of difference');
     });
 });

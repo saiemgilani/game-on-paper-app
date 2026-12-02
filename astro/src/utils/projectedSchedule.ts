@@ -118,5 +118,5 @@ export function scheduleSummary(team: string, s: ProjectedSchedule): string {
     if (!s.projected) return `${left}${unrated}`;
     // with an unrated game left, the total is said to leave it out: it is not a season projection then
     const total = `${(s.wins + s.expectedWins).toFixed(1)} wins${s.unprojected ? ` before the unrated ${s.unprojected === 1 ? 'game' : 'games'}` : ''}`;
-    return `${left} Expected wins in ${s.unprojected ? 'the projected ones' : 'them'}: ${s.expectedWins.toFixed(2)}, the sum of the win probabilities, for a projected ${total}.${unrated}`;
+    return `${left} Expected wins in the ${games(s.projected)} with a projection: ${s.expectedWins.toFixed(2)}, the sum of the win probabilities, for a projected ${total}.${unrated}`;
 }
