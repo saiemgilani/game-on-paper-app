@@ -30,8 +30,8 @@ const SCHEDULE_SELECT = 'game_id,fbs_game,home_id,away_id,home_team,away_team,ho
  * quarterback's sacks no longer count toward his 7.
  */
 export const WEEKLY_MINIMUMS: Record<WeeklyCategory, { min: number; label: string }> = {
-    passing: { min: 14, label: 'min. 14 dropbacks in the game. Dropbacks are attempts plus sacks and EPA/DB is EPA over them; in a few games the plays behind EPA and Pass SR% differ from that count by one or two' },
-    rushing: { min: 7, label: 'min. 7 carries in the game. Carries, EPA/Rush and Rush SR% count designed runs; the stat line follows the box score, where a sack and its yards are the passer\'s carry' },
+    passing: { min: 14, label: 'min. 14 dropbacks (attempts plus sacks) in the game; in a few games EPA and Pass SR% cover one or two other plays' },
+    rushing: { min: 7, label: 'min. 7 designed runs in the game (the stat line, like the box score, also counts sacks)' },
     receiving: { min: 2, label: 'min. 2 targets in the game' },
 };
 

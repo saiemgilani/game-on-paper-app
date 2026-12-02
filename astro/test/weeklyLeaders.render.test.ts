@@ -177,7 +177,7 @@ describe("'weekly-leaders' on", () => {
         expect(rows[0]).toContain('href="/players/5194626?season=2026"'); // Gagliano
         expect(rows[0]).toContain('<td class="text-left text-nowrap" colspan="1">16/18, ');
         // our minimums, with no outside-site credit, and what EPA/DB and Pass SR% are over
-        expect(html).toContain('To qualify, min. 14 dropbacks in the game. Dropbacks are attempts plus sacks and EPA/DB is EPA over them; in a few games the plays behind EPA and Pass SR% differ from that count by one or two.</p>');
+        expect(html).toContain('To qualify, min. 14 dropbacks (attempts plus sacks) in the game; in a few games EPA and Pass SR% cover one or two other plays.</p>');
         expect(html).toMatch(/<select class="form-select form-select-md" aria-label="Week">[\s\S]*?<option value="13" selected="">Week 13<\/option>/);
         // the Metric select lists the week's metrics: EPA/DB, per dropback, as the season board's
         expect(html).toMatch(/<option value="EPAplay" selected="">EPA\/DB<\/option>/);
@@ -214,7 +214,7 @@ describe("'weekly-leaders' on", () => {
         expect(bodyRows(rushing)).toHaveLength(150); // 268 with 7+ carries (designed runs), the board's 150
         expect(bodyRows(rushing)[0]).toContain('<strong>Yasin Willis</strong>');
         expect(rushing).toContain('>Carries <i');
-        expect(rushing).toContain("To qualify, min. 7 carries in the game. Carries, EPA/Rush and Rush SR% count designed runs; the stat line follows the box score, where a sack and its yards are the passer's carry.</p>");
+        expect(rushing).toContain("To qualify, min. 7 designed runs in the game (the stat line, like the box score, also counts sacks).</p>");
         const receiving = await board('?week=13', ON, 'receiving', 'TEPA');
         expect(bodyRows(receiving)).toHaveLength(150); // 825 with 2+ targets, the board's 150
         expect(bodyRows(receiving)[0]).toContain('<strong>Derrick Eley</strong>');
