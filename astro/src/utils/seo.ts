@@ -382,7 +382,8 @@ export const playerWeekCopy = (category: string, w: number): Omit<LeaderboardCop
     return {
         h1: (s) => `${s} ${c} Leaders, Week ${w}`,
         title: (s, l) => `${s} ${sportTitle(l)} ${c} Leaders, Week ${w} | Game on Paper`,
-        description: (s, l) => `The best ${poolNoun(l)} ${category} games of week ${w} of the ${s} season, each with its stat line, total EPA, EPA per play and success rate.`,
+        // the per-play column's own unit (weeklyLeaders WEEKLY_METRICS: EPA/DB, EPA/Rush, EPA/Tgt)
+        description: (s, l) => `The best ${poolNoun(l)} ${category} games of week ${w} of the ${s} season, each with its stat line, total EPA, EPA per ${({ passing: 'dropback', rushing: 'carry', receiving: 'target' } as Record<string, string>)[category] ?? 'play'} and success rate.`,
     };
 };
 

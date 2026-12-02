@@ -13,7 +13,8 @@
  * College only: the NFL's per-game rows carry ESPN full names while its season tables carry nflverse short names
  * keyed on gsis ids, so the same join links almost nothing there.
  */
-import { retrieveRows } from './sdv';
+import { retrieveRows, retrieveRowsFrom } from './sdv';
+import { leagueSource } from '../utils/league';
 import { keepRow, isFiltered, type BoardFilter } from '../utils/conferenceFilter';
 
 export type WeeklyCategory = 'passing' | 'rushing' | 'receiving';
@@ -220,23 +221,36 @@ export async function retrieveWeeks(season: number): Promise<number[]> {
     return Array.from({ length: b - a + 1 }, (_, i) => a + i);
 }
 
+/** How long a rushing-only board waits for the passers' sacks before showing box-score carries (as retrieveFirstFinal's reads). */
+export const SACKS_TIMEOUT_MS = 3000;
+
+/** A week's rows by category; `sacksUnavailable` when a rushing board's carries had to stay the box score's (sacks in). */
+export type WeekRead = Partial<Record<WeeklyCategory, WeekRow[]>> & { sacksUnavailable?: true };
+
 /**
  * The categories' week rows, the schedule read once. Strict: any failed read throws, since a failed read and an empty
  * table both answer [] otherwise, and a top-performances total summed over the categories that did load would be wrong.
- * Callers render no board or strip on a throw.
+ * Callers render no board or strip on a throw. The one exception is a rushing-only board's read of the passers' sacks,
+ * which only refines the carries: bounded by SACKS_TIMEOUT_MS, and on a failure or timeout the board keeps the box
+ * score's carries and says so through `sacksUnavailable` (the caller marks that render uncacheable, so the next retries).
  */
-export async function retrieveWeek(season: number, week: number, categories: readonly WeeklyCategory[] = WEEKLY_CATEGORIES): Promise<Partial<Record<WeeklyCategory, WeekRow[]>>> {
+export async function retrieveWeek(season: number, week: number, categories: readonly WeeklyCategory[] = WEEKLY_CATEGORIES): Promise<WeekRead> {
     const s = String(season), w = String(week);
     // a rushing board without the passing one still needs the passers' sacks (buildWeekRows)
     const sacksRead = categories.includes('rushing') && !categories.includes('passing');
     const [schedule, sackRows, ...reads] = await Promise.all([
         retrieveRows<Row>('cfb', 'schedule', { season: s, week: w, season_type: 'regular', select: SCHEDULE_SELECT, limit: '1000' }, TTL, true),
-        sacksRead ? retrieveRows<Row>('cfb', 'adv_passing', { season: s, week: w, select: 'game_id,pos_team_id,passer_player_name,Sck', limit: '5000' }, TTL, true) : Promise.resolve([] as Row[]),
+        sacksRead
+            ? retrieveRowsFrom<Row>(leagueSource('cfb'), 'adv_passing', { season: s, week: w, select: 'game_id,pos_team_id,passer_player_name,Sck', limit: '5000' }, TTL, true, SACKS_TIMEOUT_MS)
+                .catch((e) => { console.error(`weekly-leaders: ${season} week ${week} sacks: ${e}`); return null; })
+            : Promise.resolve([] as Row[]),
         ...categories.flatMap((c) => [
             retrieveRows<Row>('cfb', `adv_${c}`, { season: s, week: w, select: `game_id,pos_team_id,${NAME[c]},${ADV[c]}`, limit: '5000' }, TTL, true),
             retrieveRows<Row>('cfb', c, { season: s, select: `player_id,${NAME[c]},team_id,conference`, limit: '10000' }, TTL, true),
         ]),
     ]);
-    const passing = sacksRead ? sackRows : reads[2 * categories.indexOf('passing')] ?? [];
-    return Object.fromEntries(categories.map((c, i) => [c, buildWeekRows(c, schedule, reads[2 * i], reads[2 * i + 1], passing)]));
+    const passing = sacksRead ? sackRows ?? [] : reads[2 * categories.indexOf('passing')] ?? [];
+    const out: WeekRead = Object.fromEntries(categories.map((c, i) => [c, buildWeekRows(c, schedule, reads[2 * i], reads[2 * i + 1], passing)]));
+    if (sacksRead && sackRows === null) out.sacksUnavailable = true;
+    return out;
 }

@@ -19,11 +19,13 @@ const games = JSON.parse(readFileSync(new URL('./fixtures/cfb/scoreboard-2026-w1
 
 /** Every table read, by table name; each answers what the fixture holds for it (the week's reads are week 13's). */
 const reads: string[] = [];
-/** a table whose read throws, as a strict read does on an outage */
-let failing: string | null = null;
+/** a table whose read throws, as a strict read does on an outage (or a test of one read of it) */
+let failing: string | ((table: string, query: Record<string, string>) => boolean) | null = null;
+/** each retrieveRowsFrom read's timeout, by table and select */
+const timeouts: Record<string, number | undefined> = {};
 function answer(table: string, query: Record<string, string>): unknown[] {
     reads.push(table);
-    if (table === failing) throw new Error(`${table} is down`);
+    if (typeof failing === 'function' ? failing(table, query) : table === failing) throw new Error(`${table} is down`);
     if (table === 'adv_passing' && query.select === 'week') return query.order === 'week' ? fx.weeks.first : fx.weeks.last;
     if (table === 'schedule' || table.startsWith('adv_')) return query.week === '13' ? fx[table] : [];
     return fx[table] ?? [];
@@ -34,7 +36,10 @@ vi.mock('../src/resources/sdv', async (orig) => ({
     retrievePlayerSummaries: async () => seasonRows,
     retrieveSeasonConferences: async () => conferenceOptions(fx.passing),
     retrieveRows: async (_lg: string, table: string, query: Record<string, string>) => answer(table, query),
-    retrieveRowsFrom: async (_src: unknown, table: string, query: Record<string, string>) => answer(table, query),
+    retrieveRowsFrom: async (_src: unknown, table: string, query: Record<string, string>, _ttl: unknown, _strict?: boolean, timeoutMs?: number) => {
+        timeouts[`${table}:${query.select}`] = timeoutMs;
+        return answer(table, query);
+    },
 }));
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url)).replaceAll('\\', '/').replace(/\/$/, '');
@@ -156,7 +161,12 @@ describe("'weekly-leaders' on", () => {
         // the week board's own copy names no metric (it follows ?sort=, EPA/play here); the season copy says EPA per Play
         expect(html).toContain('<h1 class="h3">2026 Passing Leaders, Week 13</h1>');
         expect(html).toContain('<title>2026 College Football Passing Leaders, Week 13 | Game on Paper</title>');
-        expect(html).toContain('content="The best FBS passing games of week 13 of the 2026 season, each with its stat line, total EPA, EPA per play and success rate."');
+        expect(html).toContain('content="The best FBS passing games of week 13 of the 2026 season, each with its stat line, total EPA, EPA per dropback and success rate."');
+        // the structured data's measures are the week board's own columns: EPA/DB, not the season board's EPA per play
+        const ld = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+        const dataset = ld.flatMap((j) => j['@graph'] ?? [j]).find((j) => j['@type'] === 'Dataset');
+        expect(dataset.variableMeasured.map((v: { name: string }) => v.name)).toEqual(['Dropbacks', 'Yards', 'EPA', 'EPA/DB', 'Pass SR%']);
+        expect(dataset.description).toContain('EPA per dropback');
         expect(html).not.toContain('EPA per Play Leaders');
         expect(html).not.toContain('ranked by EPA per play');
         expect(html).toContain('data-week="13"');
@@ -240,6 +250,27 @@ describe("'weekly-leaders' on", () => {
         // the box score's carries, sacks in, would have qualified 294
         expect(weekBoard(buildWeekRows('rushing', fx.schedule, fx.adv_rushing, fx.rushing, []), 'rushing', 'TEPA', {}, 2026, Infinity)).toHaveLength(294);
     });
+    test("a failed sacks read keeps the rushing board, on box-score carries, and the render is never cached", async () => {
+        const { default: Page } = await import('../src/components/leaderboards/PlayerLeaderboardPage.astro');
+        const render = () => container.renderToResponse(Page, {
+            props: { season: 2026, category: 'rushing', metric: 'TEPA' },
+            request: new Request('https://gameonpaper.com/year/2026/players/rushing?week=13&conference=big-12'),
+            locals: { league: 'cfb', ...ON } as App.Locals,
+        });
+        // the read is bounded: a stall is a timeout, so a failure, like this one
+        const ok = await render();
+        expect(timeouts['adv_passing:game_id,pos_team_id,passer_player_name,Sck']).toBe(3000);
+        expect(ok.headers.get('Cache-Control')).not.toBe('no-store');
+        failing = (table, query) => table === 'adv_passing' && query.select.includes('Sck');
+        const res = await render();
+        expect(res.status).toBe(200);
+        expect(res.headers.get('Cache-Control')).toBe('no-store');
+        const html = await res.text();
+        const row = bodyRows(html).find((r) => r.includes('<strong>Devon Dampier</strong>'))!;
+        const cells = [...row.matchAll(/<td class="text-center[^"]*" colspan="1">([^<]*)<\/td>/g)].slice(1).map((m) => m[1]);
+        expect(cells.slice(0, 3)).toEqual(['8', '-5.90', '-0.74']); // the box score's 8 carries, his sack in
+        expect(html).toContain("This week's sacks could not be read, so these carries are the box score's, sacks included.</p>");
+    }, 60_000);
     test("the rushing page reads the week's passers for their sacks: Dampier's 8 box-score carries are 7 runs", async () => {
         const html = await board('?week=13&conference=big-12', ON, 'rushing', 'TEPA');
         expect(new Set(reads)).toEqual(new Set(['schedule', 'adv_passing', 'adv_rushing', 'rushing']));
