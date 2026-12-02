@@ -111,8 +111,11 @@ def espn_game(game_id: int) -> dict:
 
 def fill(
     sch: pl.DataFrame, pbp: pl.DataFrame, todo: pl.DataFrame
-) -> tuple[pl.DataFrame, pl.DataFrame, list]:
-    """Add each final game in `todo` from ESPN: its plays to `pbp`, its score to `sch`. Returns the games not final."""
+) -> tuple[pl.DataFrame, pl.DataFrame, list, list]:
+    """Add each final game in `todo` from ESPN: its plays to `pbp`, its score (and ESPN's home/away) to `sch`.
+
+    Returns `(sch, pbp, not_final, void)`: the games ESPN has not finished or that do not match the schedule's teams,
+    and the cancelled / postponed ones."""
     pbp = cfb_ratings._alias_released_pbp(
         pbp
     )  # canonical names on both sides of the concat
@@ -309,7 +312,11 @@ def build(
         "as_of": as_of.isoformat(),
         "through": through.isoformat(),
         # games left out: cancelled / postponed (void), or still missing under --allow-stale
-        **({"skipped": [str(g) for g in [*void, *todo["game_id"].to_list()]]} if void or todo.height else {}),
+        **(
+            {"skipped": [str(g) for g in [*void, *todo["game_id"].to_list()]]}
+            if void or todo.height
+            else {}
+        ),
         "teams": [
             {
                 "team_id": r["team_id"],
