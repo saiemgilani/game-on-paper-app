@@ -125,6 +125,7 @@ describe('the page', () => {
         expect(team.rows[1][1]).toBe('+0.37 #8');
         expect(team.rowHtml[1]).toContain('href="/year/2025/team/245"');
         expect(team.rowHtml[1]).toMatch(/width="20" height="20"/);
+        expect(team.rowHtml[1]).toContain("combiner/i?img=/i/teamlogos/ncaa/500/245.png&amp;h=40&amp;w=40");
         // team 61's name renders lowercase through cleanField, the site's deliberate easter egg (design-conventions §8)
         const def = parseTable(tableWithHeading(html, 'Rk')!);
         expect(def.rows.slice(1).map((r) => [r[1], r[2]])).toEqual([['Oklahoma', '-0.28 #4'], ['georgia', '-0.19 #10'], ['Missouri', '-0.18 #12'], ['Texas A&M', '-0.17 #13'], ['Texas', '-0.17 #15']]);

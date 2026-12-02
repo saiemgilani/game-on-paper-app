@@ -47,7 +47,9 @@ const value = (v: number | null | undefined) => generateMarginalString(v, 2, 2);
 const place = (h: HubSeason, m: LadderMetric) => (h.ranks[m] ? `${ordinal(h.ranks[m]!.rank)} of ${h.ranks[m]!.of}` : '');
 const shade = (row: LadderTeamRow, m: LadderMetric) => generateColorRampValue(row[`${m}_rank`], scale, true) ?? '';
 const teamHref = (row: LadderTeamRow) => `/year/${row.season}/team/${row.team_id}`;
-const logo = (row: LadderTeamRow) => `https://a.espncdn.com/i/teamlogos/ncaa/500/${row.team_id}.png`;
+// sized by ESPN's combiner, as the scoreboard rows do (GameCompactRow): 20px at 2x. Up to 40 full 500px PNGs made the
+// phone's LCP 9 s on the first evidence run. DarkModeLogos' CSS still swaps in the dark and override logos.
+const logo = (row: LadderTeamRow) => `https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500/${row.team_id}.png&h=40&w=40`;
 
 const title = season !== null ? `${conference} ${season}` : conference;
 const description = `${conference}${season !== null ? ` in ${season}` : ''}: its teams' opponent-adjusted EPA/play, its rank among the season's Power or Group conferences, member schools and top defenses.`;
@@ -120,7 +122,7 @@ const breadcrumbs: PageBreadcrumb[] = [
                         <tbody>
                             {teams.map((r) => (
                                 <tr>
-                                    <td class="text-left text-nowrap"><a href={teamHref(r)}><img class={`img-fluid team-logo-${r.team_id} me-2`} width="20" height="20" src={logo(r)} alt="" />{cleanField(r, "pos_team")}</a></td>
+                                    <td class="text-left"><a href={teamHref(r)}><img class={`img-fluid team-logo-${r.team_id} me-2`} width="20" height="20" src={logo(r)} alt="" />{cleanField(r, "pos_team")}</a></td>
                                     {LADDER_METRIC_KEYS.map((m) => <td class={`numeral text-center text-nowrap ${shade(r, m)}`}>{value(r[m])} <span class="text-small" style="opacity: 50%">#{formatRank(r[`${m}_rank`])}</span></td>)}
                                 </tr>
                             ))}
@@ -142,7 +144,7 @@ const breadcrumbs: PageBreadcrumb[] = [
                             {defenses.map((r, i) => (
                                 <tr>
                                     <td class="numeral text-center">{i + 1}</td>
-                                    <td class="text-left text-nowrap"><a href={teamHref(r)}><img class={`img-fluid team-logo-${r.team_id} me-2`} width="20" height="20" src={logo(r)} alt="" />{cleanField(r, "pos_team")}</a></td>
+                                    <td class="text-left"><a href={teamHref(r)}><img class={`img-fluid team-logo-${r.team_id} me-2`} width="20" height="20" src={logo(r)} alt="" />{cleanField(r, "pos_team")}</a></td>
                                     <td class={`numeral text-center text-nowrap ${shade(r, 'adj_def_epa')}`}>{value(r.adj_def_epa)} <span class="text-small" style="opacity: 50%">#{formatRank(r.adj_def_epa_rank)}</span></td>
                                 </tr>
                             ))}
