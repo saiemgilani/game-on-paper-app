@@ -55,7 +55,7 @@ export default async (page, base) => {
   await caption.waitFor({ state: 'attached', timeout: 5000 });
 
   for (const [tab, label] of [['advanced', 'Advanced'], ['drives', 'Drives'], ['st', 'Special Teams'], ['box', 'Box Score']]) {
-    await tabs.getByRole('button', { name: label }).click();
+    await tabs.getByRole('tab', { name: label }).click();
     await shows(tab, label);
     await page.waitForTimeout(1200);
     if (tab === 'advanced') {

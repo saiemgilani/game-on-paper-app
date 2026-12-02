@@ -78,13 +78,56 @@ const bar = spans.length > 0;
         }
         addEventListener('resize', measure);
 
+        const phone = matchMedia('(max-width: 767.98px)');
+        // The tabs are ARIA tabs (aria-selected, one tab stop, arrow keys); the team toggle is a pair of toggle buttons
+        // (aria-pressed): it filters a section rather than switching panels.
         const press = (attr: 'gpTab' | 'gpTeam', value: string) => {
             for (const b of root.querySelectorAll<HTMLElement>(`[data-${attr === 'gpTab' ? 'gp-tab' : 'gp-team'}]`)) {
                 const on = b.dataset[attr] === value;
                 b.classList.toggle('active', on);
-                b.setAttribute('aria-pressed', String(on));
+                if (attr === 'gpTab') {
+                    b.setAttribute('aria-selected', String(on));
+                    b.tabIndex = on ? 0 : -1;
+                } else b.setAttribute('aria-pressed', String(on));
             }
         };
+        // every tab's tables share the Team Stats panel body, so that is the tabpanel -- at phone width only, since
+        // from 768px up the strip is hidden and every table shows; set here, so the server HTML is untouched
+        const tabpanel = root.querySelector<HTMLElement>('#team-stats');
+        const syncPanel = () => {
+            if (!tabpanel || !root.querySelector('[data-gp-tab]')) return;
+            if (phone.matches) {
+                tabpanel.setAttribute('role', 'tabpanel');
+                tabpanel.setAttribute('aria-labelledby', `gp-tab-${root.dataset.tab}`);
+            } else {
+                tabpanel.removeAttribute('role');
+                tabpanel.removeAttribute('aria-labelledby');
+            }
+        };
+        syncPanel();
+        phone.addEventListener('change', syncPanel);
+        const selectTab = (tab: string) => {
+            root.dataset.tab = tab;
+            press('gpTab', tab);
+            syncPanel();
+        };
+        const KEYS: Record<string, (at: number, n: number) => number> = {
+            ArrowRight: (at) => at + 1,
+            ArrowLeft: (at) => at - 1,
+            Home: () => 0,
+            End: (_, n) => n - 1,
+        };
+        root.querySelector('.gp-tabs')?.addEventListener('keydown', (e) => {
+            const ev = e as KeyboardEvent;
+            const move = KEYS[ev.key];
+            if (!move) return;
+            const tabs = [...root.querySelectorAll<HTMLElement>('[data-gp-tab]')];
+            const at = tabs.findIndex((t) => t.dataset.gpTab === root.dataset.tab);
+            ev.preventDefault();
+            const next = tabs[(move(at, tabs.length) + tabs.length) % tabs.length];
+            selectTab(next.dataset.gpTab!);
+            next.focus();
+        });
         // a switch made with the strip stuck (scrolled into the section) lands back at the section's top, not
         // somewhere inside the new, differently sized content
         const backToTop = (strip: HTMLElement) => {
@@ -110,8 +153,7 @@ const bar = spans.length > 0;
             if (!btn || !root.contains(btn)) return;
             const strip = btn.closest<HTMLElement>('.gp-tabs, .gp-teams');
             if (btn.dataset.gpTab) {
-                root.dataset.tab = btn.dataset.gpTab;
-                press('gpTab', btn.dataset.gpTab);
+                selectTab(btn.dataset.gpTab);
             } else if (btn.dataset.gpTeam) {
                 root.dataset.team = btn.dataset.gpTeam;
                 press('gpTeam', btn.dataset.gpTeam);
@@ -134,7 +176,6 @@ const bar = spans.length > 0;
         select.addEventListener('change', () => apply(select.value));
         // From 768px up the page keeps its own three selects, which can disagree. Coming (back) to phone width -- a
         // rotation -- the bar is the only control showing, so it takes Team Stats' span and everything follows it.
-        const phone = matchMedia('(max-width: 767.98px)');
         phone.addEventListener('change', () => {
             if (!phone.matches) return;
             const teamStats = root.querySelector('#span-stats') as HTMLSelectElement | null;

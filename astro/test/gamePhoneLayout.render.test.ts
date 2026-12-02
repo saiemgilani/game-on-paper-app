@@ -158,7 +158,12 @@ describe('game-phone-layout', () => {
             // tabs: Box Score first and pressed; every tab names tables, every tagged table names a tab
             const tabs = [...wrap.querySelectorAll('[data-gp-tab]')];
             expect(tabs.map((b) => b.textContent)).toEqual(['Box Score', 'Advanced', 'Drives', 'Special Teams']);
-            expect(tabs.map((b) => b.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false', 'false']);
+            // ARIA tabs: one tab stop, the first selected, all naming the Team Stats body they switch
+            expect(wrap.querySelector('.gp-tabs [role="tablist"]')).not.toBeNull();
+            expect(tabs.map((b) => [b.getAttribute('role'), b.getAttribute('aria-selected'), b.getAttribute('tabindex'), b.getAttribute('aria-controls')]))
+                .toEqual(tabs.map((_, i) => ['tab', String(i === 0), i === 0 ? '0' : '-1', 'team-stats']));
+            // the server leaves the tabpanel role to the script (phone-only: desktop shows every table)
+            expect(doc.querySelector('#team-stats')!.hasAttribute('role')).toBe(false);
             const tagged = new Set([...wrap.querySelectorAll('[data-ptab]')].map((t) => t.getAttribute('data-ptab')));
             expect([...tagged].sort()).toEqual(tabs.map((b) => b.getAttribute('data-gp-tab')).sort());
             // every Team Stats table is in a tab
@@ -194,7 +199,10 @@ describe('game-phone-layout', () => {
 
     test('[cfb] the script: tabs, team toggle, the bar driving Team Stats and both player windows, and a rotation', async () => {
         const { w, doc, root, media, spans } = await run('cfb');
-        const pressed = (sel: string) => [...root.querySelectorAll(sel)].filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.textContent);
+        const pressed = (sel: string, attr = 'aria-pressed') => [...root.querySelectorAll(sel)].filter((b) => b.getAttribute(attr) === 'true').map((b) => b.textContent);
+        const panel = doc.querySelector('#team-stats')!;
+        // at phone width the Team Stats body is the tabpanel, labelled by the selected tab
+        expect([panel.getAttribute('role'), panel.getAttribute('aria-labelledby')]).toEqual(['tabpanel', 'gp-tab-box']);
         // every tab has its hiding rule, so a typo in a key or a selector shows here
         const css = root.querySelector(':scope > style')!.textContent!;
         for (const b of root.querySelectorAll<HTMLElement>('[data-gp-tab]')) {
@@ -203,7 +211,22 @@ describe('game-phone-layout', () => {
         }
         root.querySelector<HTMLElement>('[data-gp-tab="advanced"]')!.click();
         expect(root.dataset.tab).toBe('advanced');
-        expect(pressed('[data-gp-tab]')).toEqual(['Advanced']);
+        expect(pressed('[data-gp-tab]', 'aria-selected')).toEqual(['Advanced']);
+        expect([...root.querySelectorAll('[data-gp-tab]')].map((b) => b.getAttribute('tabindex'))).toEqual(['-1', '0', '-1', '-1']);
+        expect(panel.getAttribute('aria-labelledby')).toBe('gp-tab-advanced');
+        // arrow keys move along the tabs (wrapping), Home / End to the ends, and focus follows
+        const key = (k: string) => root.querySelector('.gp-tabs')!.dispatchEvent(new w.KeyboardEvent('keydown', { key: k, bubbles: true }));
+        key('ArrowRight');
+        expect(root.dataset.tab).toBe('drives');
+        expect(doc.activeElement?.getAttribute('data-gp-tab')).toBe('drives');
+        key('End');
+        expect(root.dataset.tab).toBe('st');
+        key('ArrowRight');
+        expect(root.dataset.tab).toBe('box');
+        key('ArrowLeft');
+        expect(root.dataset.tab).toBe('st');
+        key('Home');
+        expect(root.dataset.tab).toBe('box');
         root.querySelector<HTMLElement>('[data-gp-tab="st"]')!.click();
         expect(root.dataset.tab).toBe('st');
 
@@ -229,12 +252,14 @@ describe('game-phone-layout', () => {
         media.matches = false;
         for (const f of media.listeners) f();
         expect(spans).toHaveLength(1);
+        expect(panel.hasAttribute('role')).toBe(false);
         const teamStats = doc.querySelector('#span-stats') as unknown as HTMLSelectElement;
         const other = [...teamStats.options].map((o) => o.value).find((v) => v !== 'all' && v !== span)!;
         teamStats.value = other;
         media.matches = true;
         for (const f of media.listeners) f();
         expect(bar.value).toBe(other);
+        expect(panel.getAttribute('role')).toBe('tabpanel');
         expect(spans.at(-1)).toBe(other);
         expect(shown()).toEqual([other, other]);
     });
