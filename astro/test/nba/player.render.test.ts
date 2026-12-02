@@ -23,6 +23,7 @@ vi.mock('../../src/resources/playerCareer', () => ({ retrievePlayerWarCareer: as
 vi.mock('../../src/resources/currentImpact', async (orig) => ({ ...(await orig<typeof import('../../src/resources/currentImpact')>()), retrieveCurrentImpact: async () => [] }));
 import { readFileSync } from 'node:fs';
 import { text } from '../helpers/tables';
+import { canonicalOf, ldOfType } from '../helpers/jsonLd';
 
 const read = (name: string) => JSON.parse(readFileSync(new URL(`../fixtures/nba/${name}.json`, import.meta.url)).toString());
 const players = read('season_players');
@@ -90,5 +91,36 @@ describe('/nba/players/[id]', () => {
         expect(html).toContain('Game-by-game views are unavailable');
         expect(html).toContain('id="nba-hex-panel"');
         expect(html).not.toContain('id="nba-games-panel"');
+    });
+});
+
+describe('/nba/players/[id] structured data', () => {
+    test('a Person on his team, at the canonical URL, subject of the season Dataset', async () => {
+        const html = await render(String(PID), '?season=2025');
+        const canonical = canonicalOf(html)!;
+        expect(canonical).toBe(`https://gameonpaper.com/nba/players/${PID}?season=2025`);
+        const person = ldOfType(html, 'Person');
+        expect(person.name).toBe(me.player_name);
+        // the entity is the player across seasons; url is this season's page
+        expect(person['@id']).toBe(`https://gameonpaper.com/nba/players/${PID}#person`);
+        expect(person.url).toBe(canonical);
+        expect(person.memberOf).toMatchObject({ '@type': 'SportsTeam', sport: 'Basketball', memberOf: { '@type': 'SportsOrganization', name: 'NBA' } });
+        expect(person.memberOf.name).toBeTruthy();
+        expect(person.memberOf.url).toBe(`https://gameonpaper.com/nba/team/${me.team_id}?season=2025`);
+        expect(person.memberOf['@id']).toBe(`https://gameonpaper.com/nba/team/${me.team_id}#team`);
+        expect(person.subjectOf.temporalCoverage).toBe('2024/2025');
+        expect(person.subjectOf).toMatchObject({ '@type': 'Dataset', url: canonical, isAccessibleForFree: true });
+        expect(person.subjectOf.name).toBe(`${me.player_name} 2024-25 shooting`);
+        // Google's Dataset needs a description of at least 50 characters
+        expect(person.subjectOf.description.length).toBeGreaterThanOrEqual(50);
+        // the breadcrumb trail stays beside it
+        expect(ldOfType(html, 'BreadcrumbList').itemListElement.length).toBe(2); // the league and its index; the page itself is the active crumb
+    });
+    test("the current season's page: url and canonical are the bare URL", async () => {
+        const html = await render(String(PID));
+        const canonical = canonicalOf(html)!;
+        expect(canonical).toBe(`https://gameonpaper.com/nba/players/${PID}`);
+        expect(ldOfType(html, 'Person').url).toBe(canonical);
+        expect(ldOfType(html, 'Person').subjectOf.url).toBe(canonical);
     });
 });
