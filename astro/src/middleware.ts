@@ -325,9 +325,11 @@ export const onRequest = defineMiddleware(async (context, next) => {
 // Chivo (headings and tables) arrives after first paint on a phone unless it is fetched alongside the
 // stylesheets; text laid out before it lands re-wraps when it does, and a heading or row on the edge of
 // a line moves everything below it (phone CLS 0.02-0.15 on the boards). A preload sent as a Link header
-// (which Cloudflare can also send early, as 103 Early Hints) starts both faces with the HTML and leaves
-// every page's markup as it was. crossorigin: fonts are fetched in CORS mode, so the preload must be too
-// or the browser fetches each face twice.
+// starts both faces with the HTML and leaves every page's markup as it was. It rides on what this Worker
+// renders: prerendered pages (the glossary, the changelog) never pass through here, and a page already in
+// Workers Caching gets it once that copy expires or is purged. crossorigin: fonts are fetched in CORS mode,
+// so the preload must be too or the browser fetches each face twice. Bold is preloaded too: every board's
+// table headers and names are set in it.
 export const FONT_PRELOAD_LINK = [
   '</assets/fonts/chivo/Chivo-Regular.ttf>; rel=preload; as=font; type="font/ttf"; crossorigin',
   '</assets/fonts/chivo/Chivo-Bold.ttf>; rel=preload; as=font; type="font/ttf"; crossorigin',

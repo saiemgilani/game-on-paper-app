@@ -104,8 +104,10 @@ function generateMetricRow(team: any): string {
         rankStr = `<abbr title='This team may not have played ${why} yet. This value and their rank will be updated when they do.'>${rankStr}</abbr>`;
     }
 
-    // The team cell (logo + abbreviation) is text-nowrap: on a phone the columns re-balance when Chivo loads, the team
-    // column narrows by ~2px, and a wide abbreviation (JAX, PHI, NYJ...) dropped under its logo, growing the row 21px.
+    // The team cell (logo + pos_team: an abbreviation on NFL, the school's name on CFB) is text-nowrap: on a phone the
+    // columns re-balance when Chivo loads, and a cell on the edge (JAX, PHI, NYJ; a two-word school) re-wrapped, moving the
+    // row 21px. On one line the row keeps its height; on CFB the Team column widens (98 -> 177px at 320px) and the table,
+    // which already scrolls inside .table-responsive, scrolls a little further, with the sorted metric's copy still beside it.
     return `
     <tr>
         <td class="text-right" colspan="1">${rankStr}</td>

@@ -29,11 +29,23 @@ function faces(text: string, family: string) {
 
 describe('Chivo Fallback', () => {
     for (const file of ['nav-header.css', 'index.css']) {
-        test(`${file}: two weight-matched faces, sized to Chivo, on local Arial`, () => {
+        test(`${file}: per weight, a words face and a numbers face, sized to Chivo, on local Arial or Liberation Sans`, () => {
             const f = faces(css(file), 'Chivo Fallback');
-            expect(f.map((x) => x['font-weight'])).toEqual(['400', '700']);
-            expect(f[0]).toMatchObject({ 'src': 'local("Arial"), local("ArialMT")', 'size-adjust': '103.02%', 'ascent-override': '91.24%', 'descent-override': '24.27%', 'line-gap-override': '0%' });
-            expect(f[1]).toMatchObject({ 'src': 'local("Arial Bold"), local("Arial-BoldMT")', 'size-adjust': '98.84%', 'ascent-override': '95.11%', 'descent-override': '25.29%', 'line-gap-override': '0%' });
+            const REG = 'local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans")';
+            const BOLD = 'local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold")';
+            const NUM = 'U+0025, U+002B-003A, U+2212'; // % + , - . / 0-9 : and the minus sign
+            // Chivo : Arial width, measured in Chrome over the text eight boards set in Chivo (see the CSS comment)
+            expect(f.map((x) => [x['font-weight'], x['unicode-range'] ?? 'all', x.src, x['size-adjust']])).toEqual([
+                ['400', 'all', REG, '103.54%'], ['400', NUM, REG, '105.79%'],
+                ['700', 'all', BOLD, '100.43%'], ['700', NUM, BOLD, '111.90%'],
+            ]);
+            // every face keeps Chivo's own line box (0.94 / 0.25 em): the overrides undo its size-adjust
+            for (const x of f) {
+                const scale = parseFloat(x['size-adjust']) / 100;
+                expect(parseFloat(x['ascent-override']) * scale, JSON.stringify(x)).toBeCloseTo(94, 1);
+                expect(parseFloat(x['descent-override']) * scale, JSON.stringify(x)).toBeCloseTo(25, 1);
+                expect(x['line-gap-override']).toBe('0%');
+            }
         });
 
         test(`${file}: every stack that names Chivo has the fallback right after it`, () => {
@@ -75,10 +87,15 @@ describe('Chivo preload', () => {
 
     test('the preloaded URLs are the ones the @font-face rules fetch (else the font downloads twice)', () => {
         const urls = [...FONT_PRELOAD_LINK.matchAll(/<([^>]+)>/g)].map((m) => m[1]);
-        for (const file of ['base.css', 'nav-header.css']) {
+        for (const file of ['base.css', 'nav-header.css', 'index.css']) {
             const srcs = faces(css(file), 'Chivo').map((f) => f.src.match(/url\('?\.\.(\/fonts\/[^')]+)'?\)/)?.[1]);
             expect(srcs.map((s) => `/assets${s}`), file).toEqual(urls);
         }
+    });
+
+    test('a Link header the page already set is kept, and the preload is added to it', () => {
+        const res = withFontPreload(new Response('<html></html>', { headers: { 'content-type': 'text/html', Link: '</x.css>; rel=preload; as=style' } }));
+        expect(res.headers.get('Link')).toBe(`</x.css>; rel=preload; as=style, ${FONT_PRELOAD_LINK}`);
     });
 
     test('JSON, images and immutable responses are left alone', async () => {
@@ -89,7 +106,7 @@ describe('Chivo preload', () => {
 });
 
 describe('team board team cell', () => {
-    test('logo and abbreviation stay on one line (the column narrows ~2px when Chivo loads)', () => {
+    test('logo and team name (NFL abbreviation, CFB school) stay on one line (the column narrowed ~2px when Chivo loaded)', () => {
         const table = readFileSync(new URL('../src/components/leaderboards/TeamLeaderboardTable.astro', import.meta.url), 'utf8');
         const cell = table.match(/<td class="([^"]*)" colspan="1">\s*<a href="\$\{leaguePath\(Astro\.locals\.league, `\/year\/\$\{season\}\/team\/\$\{team\.team_id\}`\)\}"><img class="img-fluid team-logo-/);
         expect(cell?.[1]).toBe('text-left text-nowrap');

@@ -17,29 +17,53 @@
   font-weight: 500;
 }
 
-/* "Chivo Fallback": the local Arial, scaled to take Chivo's room, so text laid out before Chivo arrives
-   (font-display auto lays it out in the fallback, invisible, for up to 3s) wraps where Chivo will, and the
-   swap moves nothing (phone CLS: headings and header cells re-wrapped by a line, 21-28px, when Chivo loaded).
-   Measured in Chrome over the site's heading and header words: Chivo 400 runs 3.02% wider than Arial and
-   Chivo 700 1.16% narrower; the ascent and descent overrides are Chivo's own (0.94 / 0.25 em) over that scale.
-   Arial is local on Windows, macOS and iOS; Linux maps it to the metric-identical Liberation Sans. */
+/* "Chivo Fallback": the local Arial (or its metric twin Liberation Sans), scaled to take Chivo's room, so text laid
+   out before Chivo arrives (font-display auto lays it out in the fallback, invisible, for up to 3s) wraps where Chivo
+   will and the swap moves nothing (phone CLS: titles, header cells and table rows re-wrapped by a line, 21-28px, when
+   Chivo loaded). Numbers and words scale differently, so each weight is two faces split by unicode-range: digits and
+   number punctuation, and everything else. Measured in Chrome as Chivo : Arial width over the ~58,500 characters eight
+   boards set in Chivo: 400 numbers 1.0579 (74% of the regular text), 400 words 1.0354, 700 numbers 1.1190, 700 words
+   1.0043. The ascent and descent overrides are Chivo's own (0.94 / 0.25 em) over each scale. Android has no Arial, so
+   there the stack falls through to Fira Mono and serif as before; the Chivo preload is what covers it. */
 @font-face {
   font-family: "Chivo Fallback";
-  src: local("Arial"), local("ArialMT");
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans");
   font-weight: 400;
-  size-adjust: 103.02%;
-  ascent-override: 91.24%;
-  descent-override: 24.27%;
+  size-adjust: 103.54%;
+  ascent-override: 90.79%;
+  descent-override: 24.15%;
   line-gap-override: 0%;
 }
 
 @font-face {
   font-family: "Chivo Fallback";
-  src: local("Arial Bold"), local("Arial-BoldMT");
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans");
+  font-weight: 400;
+  unicode-range: U+0025, U+002B-003A, U+2212;
+  size-adjust: 105.79%;
+  ascent-override: 88.86%;
+  descent-override: 23.63%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Chivo Fallback";
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold");
   font-weight: 700;
-  size-adjust: 98.84%;
-  ascent-override: 95.11%;
-  descent-override: 25.29%;
+  size-adjust: 100.43%;
+  ascent-override: 93.60%;
+  descent-override: 24.89%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Chivo Fallback";
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold");
+  font-weight: 700;
+  unicode-range: U+0025, U+002B-003A, U+2212;
+  size-adjust: 111.90%;
+  ascent-override: 84.00%;
+  descent-override: 22.34%;
   line-gap-override: 0%;
 }
 
