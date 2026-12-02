@@ -1,0 +1,93 @@
+// TFD-15 'ball-spot-strip': the spot read from real plays (JAX at CLE 2026, CMU at OKST 2016; fixtures/README.md),
+// and the strip the header renders with the flag on.
+import { readFileSync } from 'node:fs';
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { loadRenderers } from 'astro:container';
+import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
+import { beforeAll, describe, expect, test } from 'vitest';
+import { loadGzJson } from './helpers/tables';
+import { liveAt } from './helpers/liveGame';
+import { ballSpot } from '../src/utils/ballSpot';
+
+const nfl = loadGzJson('usage-nfl-401872922.json.gz'); // home JAX 30, away CLE 5
+const cfb = loadGzJson('usage-cfb-400869270.json.gz'); // home OKST 197, away CMU 2117
+const NFL = { home: 30, away: 5 }, CFB = { home: 197, away: 2117 };
+
+describe('ballSpot', () => {
+    test('home ball in the opponent half: x from the away goal, attacking left', () => {
+        // "2nd & 6 at CLE 44", JAX ball
+        expect(ballSpot(nfl.plays[10], NFL.home, NFL.away)).toEqual({ x: 44, offense: 'home', toGo: 44, redZone: false, downDistance: '2nd & 6 at CLE 44' });
+    });
+    test('away ball in its own half: attacking right', () => {
+        // "2nd & 8 at CMU 15", CMU ball
+        expect(ballSpot(cfb.plays[10], CFB.home, CFB.away)).toEqual({ x: 15, offense: 'away', toGo: 85, redZone: false, downDistance: '2nd & 8 at CMU 15' });
+    });
+    test('reads yardLine, not the 99 sentinel yardsToEndzone carries on some plays', () => {
+        // "4th & 25 at CLE 46": yardsToEndzone 99, yardLine 54
+        expect(nfl.plays[85].end.yardsToEndzone).toBe(99);
+        expect(ballSpot(nfl.plays[85], NFL.home, NFL.away)).toMatchObject({ x: 46, offense: 'away', toGo: 54 });
+    });
+    test('inside the 20 is the red zone, at the 20 included', () => {
+        expect(ballSpot(nfl.plays[31], NFL.home, NFL.away)?.redZone).toBe(true);
+        expect(ballSpot(cfb.plays[51], CFB.home, CFB.away)?.redZone).toBe(true);
+        // the away ball's yardLine is its distance to the home goal it attacks
+        const at = (toGo: number) => ballSpot({ end: { down: 1, yardLine: toGo, pos_team: { id: 5 } } }, 30, 5)?.redZone;
+        expect([at(20), at(21)]).toEqual([true, false]);
+        // and the home side's: yardLine is the home ball's distance from its own goal
+        expect(ballSpot({ end: { down: 1, yardLine: 80, pos_team: { id: 30 } } }, 30, 5)).toMatchObject({ x: 20, toGo: 20, redZone: true });
+    });
+    test('no scrimmage down, no spot: after a touchdown, pregame, a foreign team, no play', () => {
+        expect(cfb.plays[178].end.down).toBe(-1); // the passing TD
+        expect(ballSpot(cfb.plays[178], CFB.home, CFB.away)).toBeNull();
+        expect(ballSpot(nfl.plays[10], 1, 2)).toBeNull();
+        expect(ballSpot(nfl.plays[10], 30, 30)).toBeNull();
+        expect(ballSpot(undefined, 30, 5)).toBeNull();
+        expect(ballSpot({ end: { down: 1, yardLine: 0, pos_team: { id: 5 } } }, 30, 5)).toBeNull();
+        expect(ballSpot({ end: { down: 1, yardLine: Number.NaN, pos_team: { id: 5 } } }, 30, 5)).toBeNull();
+    });
+});
+
+let container: AstroContainer;
+beforeAll(async () => {
+    container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
+});
+const normalize = (html: string) => html.replace(/uid="[^"]*"/g, 'uid=""');
+async function header(league: 'cfb' | 'nfl', game: any, on: boolean) {
+    const { default: GameHeader } = await import('../src/components/game/GameHeader.astro');
+    return normalize(await container.renderToString(GameHeader, { props: { game }, locals: { league, flagOverrides: { 'ball-spot-strip': on } } as any }));
+}
+const strips = (html: string) => html.split('id="ball-spot"').length - 1;
+
+describe('ball-spot-strip on', () => {
+    test('[nfl] red zone: one strip, the ball where play 31 ends, red, facing the attacked goal', async () => {
+        const spot = ballSpot(nfl.plays[31], NFL.home, NFL.away)!;
+        const html = await header('nfl', liveAt(nfl, 31), true);
+        expect(strips(html)).toBe(1); // once, under both the desktop and phone headers
+        expect(html).toContain(`style="left:${spot.x}%"`);
+        expect(html).toContain('ball-spot-ball ball-spot-rz');
+        expect(html).toContain('>Red zone</span>');
+        expect(html).toContain(spot.offense === 'away' ? 'bi-caret-right-fill' : 'bi-caret-left-fill');
+        expect(html).toContain(`aria-label="${spot.offense === 'away' ? 'CLE' : 'JAX'} ball, ${spot.downDistance!.replace('&', '&amp;')}`);
+        expect(html).not.toContain('[object Object]');
+    });
+    test('[cfb] between the 20s: no red-zone chip, the away team attacks right', async () => {
+        const html = await header('cfb', liveAt(cfb, 10), true);
+        expect(strips(html)).toBe(1);
+        expect(html).toContain('style="left:15%"');
+        expect(html).toContain('bi-caret-right-fill');
+        expect(html).toContain('CMU ball <i class="bi-arrow-right"></i>');
+        expect(html).toContain('2nd &amp; 8 at CMU 15');
+        expect(html).not.toContain('Red zone');
+        // the end zones in each theme, as the page's game colours pick them
+        expect(html).toMatch(/--ez-away:#[0-9a-f]{6};--ez-home:#[0-9a-f]{6};--ez-away-dark:#[0-9a-f]{6};--ez-home-dark:#[0-9a-f]{6}/);
+    });
+    test('a final game renders main\'s header even with the flag on', async () => {
+        for (const [league, game] of [['cfb', cfb], ['nfl', nfl]] as const) {
+            const snap = readFileSync(new URL(`./__ball_spot_byte_identity__/${league}-final.html`, import.meta.url), 'utf8');
+            expect(await header(league, game, true)).toBe(snap);
+        }
+    });
+    test('live, but after a touchdown (no scrimmage down): no strip', async () => {
+        expect(strips(await header('cfb', liveAt(cfb, 178), true))).toBe(0);
+    });
+});

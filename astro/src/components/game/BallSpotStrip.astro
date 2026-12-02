@@ -1,0 +1,56 @@
+---
+// 'ball-spot-strip' (preview, TFD-15): the live ball spot under the game header. GameHeader renders this only
+// for an in-progress game whose last play ends on a scrimmage down (utils/ballSpot.ts), so a page without it
+// carries none of its markup or CSS. Away end zone on the left, as the header names the away team first.
+import type { BallSpot } from '../../utils/ballSpot';
+import { cleanAbbreviation, pickGameColors } from '../../utils/misc';
+
+interface Props {
+    spot: BallSpot
+    homeTeam: { abbreviation?: string, color?: string, alternateColor?: string }
+    awayTeam: { abbreviation?: string, color?: string, alternateColor?: string }
+}
+const { spot, homeTeam, awayTeam } = Astro.props;
+const abbr = { home: cleanAbbreviation(homeTeam), away: cleanAbbreviation(awayTeam) };
+const defense = spot.offense === 'home' ? 'away' : 'home';
+const colors = pickGameColors(homeTeam, awayTeam);
+const zones = `--ez-away:${colors.light.away};--ez-home:${colors.light.home};--ez-away-dark:${colors.dark.away};--ez-home-dark:${colors.dark.home}`;
+const right = spot.offense === 'away';
+const label = `${abbr[spot.offense]} ball${spot.downDistance ? `, ${spot.downDistance}` : ''}, ${spot.toGo} yards from the ${abbr[defense]} goal line${spot.redZone ? ', in the red zone' : ''}`;
+---
+<div class="ball-spot mx-auto mt-2" id="ball-spot" style={zones}>
+    <div class="d-flex align-items-center gap-2" role="img" aria-label={label}>
+        <span class="text-small">{abbr.away}</span>
+        <span class="ball-spot-field flex-grow-1">
+            <span class="ball-spot-ez ball-spot-ez-away"></span>
+            <span class="ball-spot-grass">
+                <span class:list={["ball-spot-ball", { "ball-spot-rz": spot.redZone }]} style={`left:${spot.x}%`}><i class={right ? "bi-caret-right-fill" : "bi-caret-left-fill"}></i></span>
+            </span>
+            <span class="ball-spot-ez ball-spot-ez-home"></span>
+        </span>
+        <span class="text-small">{abbr.home}</span>
+    </div>
+    <p class="text-small m-0 mt-1 d-flex flex-wrap justify-content-center align-items-center gap-1">
+        <span class="badge bg-secondary">{right ? <Fragment>{abbr.away} ball <i class="bi-arrow-right"></i></Fragment> : <Fragment><i class="bi-arrow-left"></i> {abbr.home} ball</Fragment>}</span>
+        {spot.downDistance && <span>{spot.downDistance}</span>}
+        {spot.redZone && <span class="badge bg-danger">Red zone</span>}
+    </p>
+    {/* inline and inside the strip, so a page without it (flag off, or no live spot) carries no new CSS */}
+    <style is:inline>
+        .ball-spot { max-width: 24rem; }
+        .ball-spot-field { display: flex; height: 1.25rem; border: 1px solid var(--bs-gray); border-radius: 0.25rem; overflow: hidden; }
+        .ball-spot-ez { width: 9%; }
+        .ball-spot-ez-away { background: var(--ez-away); }
+        .ball-spot-ez-home { background: var(--ez-home); }
+        .ball-spot-grass { position: relative; flex: 1; }
+        /* a line every 10 yards, the 50 included */
+        .ball-spot-grass::before { content: ""; position: absolute; inset: 0; opacity: 0.35;
+            background: repeating-linear-gradient(to right, transparent 0 calc(10% - 1px), var(--bs-gray) calc(10% - 1px) 10%); }
+        .ball-spot-ball { position: absolute; top: 50%; transform: translate(-50%, -50%); line-height: 1; color: var(--bs-primary); }
+        .ball-spot-rz { color: var(--bs-danger); }
+        @media (prefers-color-scheme: dark) {
+            .ball-spot-ez-away { background: var(--ez-away-dark); }
+            .ball-spot-ez-home { background: var(--ez-home-dark); }
+        }
+    </style>
+</div>
