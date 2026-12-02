@@ -120,8 +120,9 @@ const view = { lo, hi, L, T, S };
         const { lo, hi, L, T, S } = JSON.parse(root.dataset.view!);
         const field = new Set<string>(JSON.parse(root.dataset.field!));
         const fieldName = root.dataset.fieldName!;
-        const px = (x: number) => String(L + ((x - lo) / (hi - lo)) * S);
-        const py = (y: number) => String(T + ((hi - y) / (hi - lo)) * S);
+        const r1 = (v: number) => String(Math.round(v * 10) / 10); // as the server draws
+        const px = (x: number) => r1(L + ((x - lo) / (hi - lo)) * S);
+        const py = (y: number) => r1(T + ((hi - y) / (hi - lo)) * S);
         const dots = [...root.querySelectorAll<SVGCircleElement>('circle[data-id]')];
         const line = document.getElementById('best-deserving-cut');
         const input = document.getElementById('best-deserving-weight') as HTMLInputElement;
