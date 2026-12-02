@@ -596,7 +596,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // snapshots (cup_standings, cup_sims): the six groups in the Cup's tiebreak order, the wild-card race, the knockout
     // on the CFP page's bracket component and the odds to advance and win. Off: the page is the site's 404, and the
     // standings page and the Header have no link.
-    'bball-nba-cup': 'on',
+    'bball-nba-cup': 'preview',
     // Rolling leaders' improvers and decliners (BB-G11): a "Most declined" board beside "Most improved" on /<league>/leaders
     // (nba, wnba, mbb, wbb), the same change (window eFG% minus the season eFG%) ranked from the largest drop, and the
     // change's definition on the page. Off: the boards, the island's props and the page are today's.
