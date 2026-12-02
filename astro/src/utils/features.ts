@@ -515,6 +515,11 @@ export const FLAGS: Record<string, FeatureState> = {
     // five best player games by total EPA (the scoreboard's latest week with rows). Off: ?week= is never read, the
     // boards and the scoreboard are today's byte for byte, and no weekly read is made (test/weeklyLeaders.render.test.ts).
     'weekly-leaders': 'preview',
+    // TFD-3: the CFB scoreboard gets a sort row (live first, the default; closest projected margin; closest win %,
+    // live for games in progress; a game-quality index, from current ratings) and a "red zone now" row of the games in progress with
+    // the ball inside the 20 (utils/slateSort.ts, components/schedule/SchedulePage.astro). CFB only until the NFL has a
+    // projection fit. Off: `?sort=` is never read and the scoreboard is unchanged.
+    'slate-sorts': 'preview',
     // The team profile as a history hub (/team/<id> and the /nfl twin): Best Seasons, Head Coaches and,
     // CFB only, Conference History tables under Seasons. Only this path reads the team's
     // coach_tendencies rows; the other two pivot the team_summaries rows the page already reads.
@@ -543,6 +548,10 @@ export const FLAGS: Record<string, FeatureState> = {
     // completed game in the Data API schedule table ended with that score (CFB: FBS vs FBS
     // since 2001; NFL: since 1999). utils/finalScore.ts. Off: no read, the header is unchanged.
     'final-score-first': 'preview',
+    // TFD-15: a live game's header gets a field strip under the score: both end zones, the ball's spot, the
+    // direction of play, the down and distance, and a red-zone chip (components/game/BallSpotStrip.astro, spot from
+    // utils/ballSpot.ts). Off, or no scrimmage down to show: nothing rendered, the header is unchanged.
+    'ball-spot-strip': 'preview',
     // G9: each team's player section on the v2 game page gets the Team Stats "Show only"
     // select (Game, quarters, halves, OT when played), each window pre-rendered from
     // advBoxScoreSpans (game/metrics/TeamPlayerStats.astro). Off: the section is unchanged.
@@ -687,6 +696,12 @@ export const FLAGS: Record<string, FeatureState> = {
     // Chart.js island (utils/conferenceLadder.ts, components/charts/ConferenceLadderChart.svelte), plus its entry in
     // the header's Leaderboards menu. Off: the URL is the site's 404 (middleware) and the menu is today's.
     'cfb-conference-ladder': 'preview',
+    // A "Best and Most Deserving" board on /playoff (components/BestDeservingBoard.astro): each FBS team's points rating
+    // against its wins above the bubble (sportsdataverse-py cfb_resume, snapshot in static/cfb_best_deserving.json from
+    // scripts/update_best_deserving.py), a cut line keeping the top 12 by a weighted blend (a slider sets the weight on
+    // Most Deserving), and the committee's field ringed. Off: the playoff page is byte for byte today's
+    // (test/bestDeservingFlagOff.render.test.ts).
+    'cfb-best-deserving': 'preview',
     // The football game page on phones (#540 review, follow-up 4): under 768px, one sticky "Show only" bar drives Team
     // Stats and both teams' player sections, Team Stats becomes a Box Score · Advanced · Drives · Special Teams tab set
     // (Box Score first), and an away/home toggle shows one team's player section at a time

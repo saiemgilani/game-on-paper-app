@@ -13,7 +13,11 @@ import TopPerformances from "./TopPerformances.astro";
 import Header from "../Header.astro"
 import Scripts from "../Scripts.astro"
 import { jsonLdScript, websiteJsonLd } from "../../utils/seo"
-import { LEAGUES } from "../../utils/league"
+import { LEAGUES, leaguePath } from "../../utils/league"
+import { carryAdminParams } from "../../utils/adminView"
+import { SLATE_SORTS, parseSlateSort, redZoneNow, slateMetrics, sortSlate } from "../../utils/slateSort"
+import { netAdjEpaBySeason } from "../../resources/predictions"
+import { summaryYearFor } from "../../utils/predictions"
 import "bootstrap-icons/font/bootstrap-icons.css";
 
 interface Props {
@@ -109,6 +113,34 @@ const topPerformances = league === 'cfb' && isFeatureEnabled('weekly-leaders', A
 const SPICE_LEGEND: [string, SpiceLevel][] = [
     ['Green', SpiceLevel.SERRANO], ['Yellow', SpiceLevel.CAYENNE], ['Orange', SpiceLevel.GHOST], ['Red', SpiceLevel.REAPER],
 ];
+// TFD-3 'slate-sorts' (preview): the CFB scoreboard's sort row and its "red zone now" row. CFB only: the projection
+// behind three of the four sorts has no NFL fit yet (resources/sdv.ts SDV_RATINGS_PREDICTION_CONFIG). Off, `?sort=` is
+// never read and the page is unchanged.
+const slateOn = isScoreboard === true && league === 'cfb' && isFeatureEnabled('slate-sorts', Astro.locals);
+let slateSort = slateOn ? parseSlateSort(Astro.url.searchParams.get('sort')) : 'live';
+// the ratings read failed: the live-first order, said as such, and never cached (a cached copy would keep the
+// failure for the scoreboard's whole cache window)
+let slateUnavailable = false;
+if (slateSort !== 'live') {
+    const year = summaryYearFor(Number(games[0]?.season?.year ?? season));
+    const ratings = await netAdjEpaBySeason('cfb', year).catch((e) => { console.error(`slate-sorts: ratings ${year}: ${e}`); return null; });
+    if (ratings && ratings.size > 0) {
+        games = sortSlate(games, slateSort, new Map(games.map((g) => [String(g.id), slateMetrics(g, ratings, league)])));
+    } else {
+        slateSort = 'live';
+        slateUnavailable = true;
+        Astro.cache?.set(false); // undefined only outside the Workers runtime (the test container)
+        Astro.response.headers.set("Cache-Control", "no-store");
+    }
+}
+// on this page's own path, keeping an admin's ?view= / ?flags= so the row is still there after a click
+const slateHref = (key: string) => carryAdminParams(`${Astro.originPathname ?? Astro.url.pathname}${key === 'live' ? '' : `?sort=${key}`}`, Astro.url.search);
+const SLATE_NOTES: Record<string, string> = {
+    margin: "Projected margin from each team's current net adjusted EPA, home field where it applies; closest first.",
+    wp: "Games in progress by ESPN's live win probability, the rest by the projection from current ratings, closest to 50% first; finals last.",
+    quality: "Game quality, 0-100, from current ratings: how highly both teams rate this season and how even the projection is; best first.",
+};
+const redZone = slateOn ? redZoneNow(games) : [];
 const etFmt = (d: string, opts: Intl.DateTimeFormatOptions) => {
     try {
         return new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', ...opts }).format(new Date(d));
@@ -121,7 +153,10 @@ const etFmt = (d: string, opts: Intl.DateTimeFormatOptions) => {
 type CompactSlot = { key: string; day: string; time: string; tbd: boolean; games: ESPNScheduleEvent[] };
 const compactSlots: CompactSlot[] = [];
 let compactMultiDate = false;
-if (compactRows) {
+if (compactRows && slateSort !== 'live') {
+    // a sorted slate keeps its order on phones too: one list, no kickoff headers
+    compactSlots.push({ key: 'sorted', day: '', time: '', tbd: true, games });
+} else if (compactRows) {
     for (const g of [...games].sort((a, b) => Date.parse(a.date) - Date.parse(b.date))) {
         // no announced kickoff: the date is a placeholder midnight, so a time
         // label (and client-side localization) would be a lie
@@ -181,15 +216,33 @@ if (compactRows) {
             <h1 class="visually-hidden">{title || titleText}</h1>
             <ScheduleDropdown client:idle season={season} week={week} seasontype={seasontype} group={group} league={league} />
             {myTeamsLeague && showMyTeams && <MyTeamsFilter league={myTeamsLeague} />}
+            {slateOn && (
+                <nav class="mb-3" id="slate-sort" aria-label="Sort games">
+                    <div class="d-flex align-items-center flex-wrap gap-1">
+                        <span class="text-small text-muted me-1" aria-hidden="true">Sort:</span>
+                        {SLATE_SORTS.map(([key, label]) => (
+                            <a href={slateHref(key)} class:list={['btn btn-sm btn-outline-secondary', { active: key === slateSort }]} aria-current={key === slateSort ? 'true' : undefined}>{label}</a>
+                        ))}
+                    </div>
+                    {SLATE_NOTES[slateSort] && <p class="text-small text-muted m-0 mt-1">{SLATE_NOTES[slateSort]}</p>}
+                    {slateUnavailable && <p class="text-small text-muted m-0 mt-1">Team ratings are unavailable right now, so this is the live-first order.</p>}
+                </nav>
+            )}
+            {redZone.length > 0 && (
+                <div class="d-flex align-items-center flex-wrap gap-1 mb-3" id="red-zone-now">
+                    <span class="text-small text-muted me-1">Red zone now:</span>
+                    {redZone.map((r) => <a class="badge bg-danger text-decoration-none" href={leaguePath(league, `/game/${r.id}`)}>{r.offense}{r.text && ` - ${r.text}`}</a>)}
+                </div>
+            )}
             {
                 (compactRows && games.length > 0) && (
                     <div class="game-compact-list d-md-none mb-3">
                         {compactSlots.map((slot) => (
                             <Fragment>
-                                <h6 class="gb-slot small text-muted mt-3 mb-1 ms-1"
+                                {slot.key !== 'sorted' && <h6 class="gb-slot small text-muted mt-3 mb-1 ms-1"
                                     data-gb-utc={slot.tbd ? undefined : slot.games[0].date}
                                     data-gb-fmt={compactMultiDate && !slot.tbd ? 'datetime' : undefined}>
-                                    {compactMultiDate ? `${slot.day} - ${slot.time}` : slot.time}</h6>
+                                    {compactMultiDate ? `${slot.day} - ${slot.time}` : slot.time}</h6>}
                                 {slot.games.map((g) => <GameCompactRow game={g} />)}
                             </Fragment>
                         ))}
