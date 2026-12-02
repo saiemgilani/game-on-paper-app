@@ -682,6 +682,11 @@ export const FLAGS: Record<string, FeatureState> = {
     // Chart.js island (utils/conferenceLadder.ts, components/charts/ConferenceLadderChart.svelte), plus its entry in
     // the header's Leaderboards menu. Off: the URL is the site's 404 (middleware) and the menu is today's.
     'cfb-conference-ladder': 'preview',
+    // A "Best and Most Deserving" board on /playoff (components/BestDeservingBoard.astro): each FBS team's points rating
+    // against its wins above the bubble (sportsdataverse-py cfb_resume, snapshot in static/cfb_best_deserving.json from
+    // scripts/update_best_deserving.py), a cut line whose slope is the weight on Most Deserving (a slider), and the
+    // committee's field ringed. Off: the playoff page is byte for byte today's (test/bestDeservingFlagOff.render.test.ts).
+    'cfb-best-deserving': 'preview',
 };
 
 /** The flags an admin can flip per request -- what the admin tools list. */

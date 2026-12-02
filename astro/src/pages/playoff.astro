@@ -2,6 +2,9 @@
 import GenericPage from '../layouts/GenericPage.astro';
 import DarkModeLogos from '../components/DarkModeLogos.astro';
 import PlayoffBracket from '../components/PlayoffBracket.astro';
+import BestDeservingBoard from '../components/BestDeservingBoard.astro';
+import bestDeserving from '../static/cfb_best_deserving.json' with { type: 'json' };
+import type { Board } from '../utils/bestDeserving';
 import { retrievePlayoffProjection } from '../resources/playoff';
 import { buildBracket, oddsShade, pct } from '../utils/playoff';
 import { isFeatureEnabled } from '../utils/features';
@@ -59,6 +62,9 @@ const contenders = (projection?.teams ?? []).filter((t) => t.playoff > CONTENDER
 const belowFloor = (projection?.teams.length ?? 0) - contenders.length;
 const teamIds = (projection?.teams ?? []).map((t) => t.team_id);
 const record = (r: [number, number]) => `${r[0]}-${r[1]}`;
+// 'cfb-best-deserving': the Best x Most Deserving board, ringing the committee's field (the projection's before it ranks)
+const board = bestDeserving as Board;
+const showBoard = isFeatureEnabled('cfb-best-deserving', Astro.locals) && board.season === CURRENT_YEAR;
 
 const title = `${CURRENT_YEAR} College Football Playoff Projection`;
 const subtitle = "The projected 12-team bracket, with each team's chances to win out, win its conference and make the playoff.";
@@ -137,6 +143,11 @@ const subtitle = "The projected 12-team bracket, with each team's chances to win
                 </div>
                 </>
                 ))}
+                {showBoard && (
+                    <BestDeservingBoard board={board} names={names} abbrs={abbrs}
+                        fieldIds={(committee?.field ?? projection.field).map((s) => s.team_id)}
+                        fieldName={committee ? "the committee's field" : 'the projected field'} />
+                )}
 
                 <h2 class="fs-5 mt-4">Contenders</h2>
                 <div class="table-responsive">
