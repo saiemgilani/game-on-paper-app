@@ -56,6 +56,9 @@ describe('Chivo Fallback', () => {
                     for (const x of f) expect(x.src, JSON.stringify(x)).toBe(weight === '400' ? REG : BOLD);
                     // one default face (lowercase and every glyph without its own), and no code point in two faces
                     expect(f.filter((x) => !x['unicode-range'])).toHaveLength(1);
+                    // and it is declared first: the last-declared face covering a glyph wins, so a default face after
+                    // the class faces would take every glyph back
+                    expect(f[0]['unicode-range'], 'the default face is declared first').toBeUndefined();
                     const owner = new Map<number, string>();
                     for (const x of f.filter((x) => x['unicode-range'])) for (const cp of codePoints(x['unicode-range'])) {
                         expect(owner.has(cp), `U+${cp.toString(16)} is in two faces`).toBe(false);
@@ -86,10 +89,18 @@ describe('Chivo Fallback', () => {
             for (const s of stacks) expect(s, s).toMatch(/^"Chivo", "Chivo Fallback", "Chivo Fallback Roboto"/);
         });
     }
+    // the block scripts/chivo-fallback-faces.mjs --write replaces: its comment through its end marker
+    const raw = (file: string) => readFileSync(new URL(`../public/assets/css/${file}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+    const block = (file: string) => raw(file).match(/\/\* "Chivo Fallback": the local Arial[^]*?\/\* end of the generated "Chivo Fallback" faces \*\//)![0];
     test('nav-header.css and index.css carry the same generated faces', () => {
-        const block = (file: string) => readFileSync(new URL(`../public/assets/css/${file}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n')
-            .match(/\/\* "Chivo Fallback": the local Arial[^]*?(?=\.blog-header \{)/)![0];
         expect(block('index.css')).toBe(block('nav-header.css'));
+    });
+    test('the generated block holds only comments and @font-face rules, so regenerating it drops no other rule', () => {
+        for (const file of ['nav-header.css', 'index.css']) {
+            expect(block(file).replace(/\/\*[^]*?\*\//g, '').replace(/@font-face\s*\{[^}]*\}/g, '').trim(), file).toBe('');
+        }
+        // the scoreboard's date form sat between the faces and .blog-header in index.css (a regeneration once ate it)
+        expect(raw('index.css')).toMatch(/\.form-picker \{\s*width: 100%;\s*max-width: 900px;\s*padding: 15px;\s*margin: auto;\s*\}/);
     });
 });
 

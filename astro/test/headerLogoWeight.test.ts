@@ -16,12 +16,12 @@ describe('header logo weight', () => {
         expect(svg).toMatch(/^<svg [^>]*width="687" height="878" viewBox="0 0 687 878">/);
         expect(svg).toContain('<image width="687" height="878" xlink:href="data:image/png;base64,');
     });
-    test('the embedded image is at least 3x the largest size it is drawn at (25px tall, 35px wide)', () => {
+    test('the embedded image is at least 3x the largest size it is drawn at (35px wide, so 44.7px tall)', () => {
         const png = Buffer.from(svg.match(/base64,([A-Za-z0-9+/=]+)"/)![1], 'base64');
         expect(png.subarray(1, 4).toString()).toBe('PNG');
         const [w, h] = [png.readUInt32BE(16), png.readUInt32BE(20)];
         expect(w).toBeGreaterThanOrEqual(35 * 3);
-        expect(h).toBeGreaterThanOrEqual(25 * 3);
+        expect(h).toBeGreaterThanOrEqual(Math.ceil((35 * 878) / 687) * 3);
         expect(Math.abs(w / h - 687 / 878)).toBeLessThan(0.01);
     });
 });

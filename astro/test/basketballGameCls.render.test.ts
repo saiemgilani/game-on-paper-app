@@ -56,10 +56,19 @@ describe('basketball game page: reserved boxes for client-only islands', () => {
         prep.mockResolvedValueOnce({ game: game() });
         expect(line(wpIsland(await render({ 'bball-gei': false })))).toBe('Download Chart');
     });
-    test('a live game: the current-WP placeholder instead of the GEI', async () => {
+    test("a live game: the chart's current WP (the last play's, labelled with the side that leads) instead of the GEI", async () => {
         const g = game();
         prep.mockResolvedValueOnce({ game: { ...g, status: { ...g.status, completed: false, name: 'STATUS_IN_PROGRESS' } } });
-        const island = wpIsland(await render());
-        expect(line(island)).toMatch(/^Current: [A-Z]{2,4} 00\.0% \| Download Chart$/);
+        const last = g.plays.filter((p) => p.homeWinProb != null).at(-1)!.homeWinProb!;
+        const lead = last >= 0.5 ? g.home.team.abbreviation : g.away.team.abbreviation;
+        expect(line(wpIsland(await render()))).toBe(`Current: ${lead} ${(Math.round(Math.max(last, 1 - last) * 1000) / 10).toFixed(1)}% | Download Chart`);
+    });
+    test("the fallback's words are the chart's: WinProbabilityChart.svelte still writes each piece the fallback copies", () => {
+        const svelte = readFileSync(new URL('../src/components/charts/WinProbabilityChart.svelte', import.meta.url), 'utf8');
+        for (const words of ['>Game Excitement Index:</a> <span class="px-1">{ roundNumber(geiVal, 2, 2) }</span>', '| Lead changes: {geiExtras.leadChanges} |',
+            '>Biggest WP swing:</span> {geiExtras.maxSwingPts == null ? \'—\' : `${roundNumber(geiExtras.maxSwingPts, 0, 0)}%`}',
+            'Current: {currentHomeWp >= 0.5 ? cleanAbbreviation(homeTeam) : cleanAbbreviation(awayTeam)}', '>Download Chart</a>']) {
+            expect(svelte, words).toContain(words);
+        }
     });
 });

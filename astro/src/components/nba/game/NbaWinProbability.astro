@@ -39,6 +39,9 @@ const overlay = withLenses ? { moments: moments(charted, game.regulation, game.p
 const wpLive = !game.status.completed && /STATUS_(IN_PROGRESS|END_PERIOD|HALFTIME)/.test(game.status.name ?? '') && plays.length > 0;
 const wpGei = gei != null && !wpLive ? roundNumber(gei, 2, 2) : null; // in the chart's px-1 span, which widens the line by 8px
 const wpSwing = ex?.maxSwingPts == null ? '—' : `${roundNumber(ex.maxSwingPts, 0, 0)}%`;
+// live: the chart's "Current:" is the last play's WP, labelled with the side that leads
+const lastWp = plays.at(-1)?.winProbability.before ?? 0.5;
+const wpCurrent = `${lastWp >= 0.5 ? home : away} ${((Math.round(Math.max(lastWp, 1 - lastWp) * 1000) / 1000) * 100).toFixed(1)}%`;
 ---
 <div id="wp-section" class="mb-3">
     {plays.length > 1
@@ -48,7 +51,7 @@ const wpSwing = ex?.maxSwingPts == null ? '—' : `${roundNumber(ex.maxSwingPts,
                 lines (on a phone the GEI line takes two), the lens row, then Chart.js's 2:1 canvas */}
             <div slot="fallback" class="row" aria-hidden="true">
                 <div>
-                    <p class="text-small invisible">{wpGei != null && <>Game Excitement Index: <span class="px-1">{wpGei}</span> | Lead changes: {ex!.leadChanges} | Biggest WP swing: {wpSwing} | </>}{wpLive && `Current: ${home} 00.0% | `}Download Chart</p>
+                    <p class="text-small invisible">{wpGei != null && <>Game Excitement Index: <span class="px-1">{wpGei}</span> | Lead changes: {ex!.leadChanges} | Biggest WP swing: {wpSwing} | </>}{wpLive && `Current: ${wpCurrent} | `}Download Chart</p>
                     {lenses && <div class="btn-group btn-group-sm mb-2 flex-wrap invisible">{lenses.map((l) => <span class="btn btn-outline-secondary">{l.label}</span>)}</div>}
                 </div>
                 <div class="w-100"><div style="aspect-ratio: 2 / 1"></div></div>
