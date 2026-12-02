@@ -133,7 +133,7 @@ describe("'weekly-leaders' on", () => {
         const html = await board('?week=13&sort=EPAplay', ON, 'passing', 'EPAplay');
         expect(html).toContain('2026 Passing EPA per Play Leaders, Week 13</h1>');
         expect(html).toContain('data-week="13"');
-        // TFD-5g's season-board consistency columns (preview, so on here) never reach a week board or its dropdown
+        // TFD-5g's season-board consistency columns (on, here too) never reach a week board or its dropdown
         for (const t of ['Game σ', 'Floor', 'Ceiling', 'Boom %', 'Bust %']) expect(html).not.toContain(`>${t}<`);
         const rows = bodyRows(html);
         expect(rows).toHaveLength(133);
@@ -146,6 +146,12 @@ describe("'weekly-leaders' on", () => {
         expect(html).not.toContain('>Sack-Adj Yds</option>');
         // the week's reads only: no season summary read (that is retrievePlayerSummaries, not a table read here)
         expect(new Set(reads)).toEqual(new Set(['adv_passing', 'schedule', 'passing']));
+    }, 60_000);
+    test('the flag is public: an anonymous viewer gets the week board and the Top performances strip', async () => {
+        const html = await board('?week=13&sort=EPAplay', {}, 'passing', 'EPAplay');
+        expect(html).toContain('2026 Passing EPA per Play Leaders, Week 13</h1>');
+        expect(bodyRows(html)).toHaveLength(133);
+        expect(await scoreboard({})).toContain('Top performances, week 13');
     }, 60_000);
     test('a week the season has no rows for is the season board, with the Week select on Season', async () => {
         const html = await board('?week=20', ON);

@@ -19,7 +19,7 @@ const GAMES = {
 } as const;
 type Lg = keyof typeof GAMES;
 
-// 'game-story' (preview) reads sdv-db's tables for a final: none for these games, never a read
+// 'game-story' (on) reads sdv-db's tables for a final: none for these games, never a read
 vi.mock('../src/resources/gameStory', () => ({ retrieveGameStory: async () => null }));
 vi.mock('../src/utils/telemetry', async (orig) => ({
     ...(await orig<typeof import('../src/utils/telemetry')>()),

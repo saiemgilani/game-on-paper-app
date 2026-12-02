@@ -51,7 +51,7 @@ const backLabel = backToWeek ? `Back to Week ${espnHeader.week}` : 'Back to Scor
 const share = isFeatureEnabled('share-card', Astro.locals);
 const shareUrl = new URL(leaguePath(league, `/game/${espnHeader?.id ?? espnComp.id}`), "https://gameonpaper.com").href;
 const shareProps = { url: shareUrl, spoilerFreeUrl: `${shareUrl}?spoilers=off` };
-// 'final-score-first' (preview): the chip's label, looked up by the game route (routes/game.ts)
+// 'final-score-first' (on): the chip's label, looked up by the game route (routes/game.ts)
 // before it picks the cache policy. Unset (flag off, not final, pregame): nothing rendered.
 const firstFinal = Astro.locals.firstFinal ?? null;
 // LocalDate is client:only (it shows the viewer's time zone), so its fallback is the same line formatted on the server,

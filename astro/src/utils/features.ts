@@ -56,6 +56,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // Promotion checklist: after the flip deploys, cached football pages keep the old Header (no NBA
     // entry) for up to 6 h + 6 h stale -- purge, or confirm the deploy clears the cache. Before the
     // flip, `?view=live&flags=nba:on` previews the Header entry (isFeaturePublic honours the override).
+    // 'game-story' is already 'on', so a flip of 'nba' (or 'wnba' / 'mbb' / 'wbb') also ships that league's game story.
     'nba': 'preview',
     // The whole WNBA surface (pages/wnba/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its
     // Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off,
@@ -96,6 +97,8 @@ export const FLAGS: Record<string, FeatureState> = {
     // the Data API (resources/gameStory.ts) where they hold the game, else the processor's (python/game_story.py; a Data
     // API-served basketball page without a row has none). The winner's three largest edges in points, the biggest
     // win-probability swing, each side's largest run and top performer. Off: no panel and no story read.
+    // Public for CFB and NFL. The basketball game pages have no story flag of their own: promoting 'nba', 'wnba', 'mbb'
+    // or 'wbb' ships the story there too, so check that league's story rows before its flip.
     'game-story': 'on',
     // Basketball game link previews (nba/wnba/mbb/wbb, so inside each league's flag), as 'share-card' is for football:
     // a live or final game page's og:image is its 1200x630 card (`/<league>/game/<id>/card.png`, routes/basketball/
@@ -461,7 +464,8 @@ export const FLAGS: Record<string, FeatureState> = {
     // reads team_opponent_splits; every other viewer's requests are unchanged.
     'vs-opponent': 'on',
     // Chart Builder v2 on /charts/builder (both leagues): one control bar (Season, X, Y, Random axes,
-    // Plot) above the chart, and a median crosshair with quadrant labels. Off: today's builder.
+    // Plot; 'chart-builder-players' puts a Teams / Players select first) above the chart, and a median crosshair with
+    // quadrant labels. Off: today's builder.
     'chart-builder-v2': 'on',
     // Player mode on the v2 builder (roadmap S4.2; /charts/builder and the /nfl twin): a Teams / Players select in the
     // control bar; ?entity=player&category=passing|rushing|receiving plots the season's qualified players (the producer's

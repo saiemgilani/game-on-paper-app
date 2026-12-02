@@ -14,7 +14,7 @@ export default tour('game', [
   ['player-quarter-filter', playerQuarterFilter],
   ['share-card', shareCard],
   ['decision-near-ties', decisionSummary],
-  // promoted by feat/promote-five-flags (phone CLS fixed in #553)
+  // promoted by #567 (phone CLS fixed in #553)
   ['game-story', async (page, base) => {
     await visit('/game/401858540', { scrolls: 0 })(page, base);
     const story = page.locator('#game-story');

@@ -40,7 +40,7 @@ vi.mock('../src/resources/sdv', async (orig) => ({
 }));
 // the route tests swap the game read; everything else uses the real one (through the mocked reads above)
 const flowFn = vi.hoisted(() => ({ fn: null as null | ((...a: unknown[]) => unknown) }));
-// 'game-story' (preview) reads sdv-db's tables for a final: none for these games unless a test swaps the read in
+// 'game-story' (on) reads sdv-db's tables for a final: none for these games unless a test swaps the read in
 const storyFn = vi.hoisted(() => ({ fn: null as null | ((...a: unknown[]) => unknown) }));
 vi.mock('../src/resources/gameStory', () => ({ retrieveGameStory: async (...a: unknown[]) => (storyFn.fn ? storyFn.fn(...a) : null) }));
 vi.mock('../src/resources/gameFlow', async (orig) => {

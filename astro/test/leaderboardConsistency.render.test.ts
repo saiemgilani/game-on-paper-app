@@ -47,7 +47,8 @@ async function render(category: string, metric: string, locals: Record<string, u
     });
 }
 
-const OFF = { 'leaderboard-consistency': false, 'leaderboard-class-filter': false };
+// weekly-leaders (on) is off too: these renders are main's boards before either, not boards whose week read came back empty
+const OFF = { 'leaderboard-consistency': false, 'leaderboard-class-filter': false, 'weekly-leaders': false };
 const ON = { 'leaderboard-consistency': true };
 
 describe('flag off: the boards are byte for byte main\'s', () => {
@@ -56,7 +57,7 @@ describe('flag off: the boards are byte for byte main\'s', () => {
     for (const [category, metric] of cases) {
         // the flag is public ('on'), so the anonymous viewer turns it off by override
         test(`anonymous, flag overridden off: ${category} ?sort=${metric}`, async () => {
-            const html = await render(category, metric, { flagOverrides: { 'leaderboard-consistency': false } });
+            const html = await render(category, metric, { flagOverrides: { 'leaderboard-consistency': false, 'weekly-leaders': false } });
             await expect(normalize(html)).toMatchFileSnapshot(`./__consistency_byte_identity__/${category}-${metric}.html`);
         });
         test(`preview viewer, flag overridden off: ${category} ?sort=${metric}`, async () => {
