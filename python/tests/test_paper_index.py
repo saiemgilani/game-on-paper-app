@@ -254,7 +254,9 @@ def test_shipped_weights_match_fixture(league):
 #: tests/fixtures/paper_index/, and its tests/test_paper_index.py ORACLE_SHA256 pins the same values.
 #: The season tables (cfb-data / nfl-data deserved wins and luck, the Data API) are built with that
 #: port, so a refit here must be ported there and republished: when this fails, update sdv-py's
-#: WEIGHTS and fixture copies, move both pins together, then bump the producers' sdv-py pin.
+#: WEIGHTS and fixture copies, move both pins together, then bump the producers' sdv-py pin. A tripwire,
+#: not a lock: editing only this pin silences it (sdv-py's WEIGHTS-vs-fixture test then catches a
+#: half-done port). Any fit run trips it, even one with unchanged weights, since provenance.fitted_at moves.
 ORACLE_SHA256 = {
     "cfb": "f43e18a4af93c40aa28987a55411cedaa19bdc7f80aca626e202d38567108f5e",
     "nfl": "a13bb9528754d8dac7e8a6698571a8d761fce1548c842c3e899fb93006035c57",
@@ -266,7 +268,9 @@ def test_fixture_is_the_ported_copy(league):
     """A refit rewrites the fixture; this fails until sportsdataverse-py carries the same one (see ORACLE_SHA256)."""
     canonical = json.dumps(FIXTURES[league], sort_keys=True, separators=(",", ":")).encode()
     assert hashlib.sha256(canonical).hexdigest() == ORACLE_SHA256[league], (
-        f"{league} oracle changed: port the refit to sportsdataverse-py (WEIGHTS, fixture copies, ORACLE_SHA256)"
+        f"{league} oracle changed (a refit, or any fit_paper_index.py run: fitted_at moves). Port it to "
+        "sportsdataverse-py: WEIGHTS, the fixture copies and its ORACLE_SHA256; move this pin with it; "
+        "then bump the cfb-data / nfl-data sdv-py pin and republish."
     )
 
 
