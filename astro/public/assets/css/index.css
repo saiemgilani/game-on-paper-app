@@ -20,11 +20,12 @@
 /* "Chivo Fallback": the local Arial (or its metric twin Liberation Sans), scaled to take Chivo's room, so text laid
    out before Chivo arrives (font-display auto lays it out in the fallback, invisible, for up to 3s) wraps where Chivo
    will and the swap moves nothing (phone CLS: titles, header cells and table rows re-wrapped by a line, 21-28px, when
-   Chivo loaded). Numbers and words scale differently, so each weight is two faces split by unicode-range: digits and
-   number punctuation, and everything else. Measured in Chrome as Chivo : Arial width over the ~58,500 characters eight
-   boards set in Chivo: 400 numbers 1.0579 (74% of the regular text), 400 words 1.0354, 700 numbers 1.1190, 700 words
-   1.0043. The ascent and descent overrides are Chivo's own (0.94 / 0.25 em) over each scale. Android has no Arial, so
-   there the stack falls through to Fira Mono and serif as before; the Chivo preload is what covers it. */
+   Chivo loaded). Numbers and words scale differently, so regular is two faces split by unicode-range: digits and
+   number punctuation, and everything else. Bold is one face: the boards set no digits in bold (its only "number"
+   characters are label punctuation, EPA/Play, SR%). Measured in Chrome as Chivo : Arial width over the ~58,500
+   characters eight boards set in Chivo: 400 numbers 1.0579 (74% of the regular text), 400 words 1.0354, 700 1.0054.
+   The ascent and descent overrides are Chivo's own (0.94 / 0.25 em) over each scale. Android has no Arial;
+   "Chivo Fallback Roboto" below covers it. */
 @font-face {
   font-family: "Chivo Fallback";
   src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans");
@@ -50,20 +51,44 @@
   font-family: "Chivo Fallback";
   src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold");
   font-weight: 700;
-  size-adjust: 100.43%;
-  ascent-override: 93.60%;
-  descent-override: 24.89%;
+  size-adjust: 100.54%;
+  ascent-override: 93.50%;
+  descent-override: 24.87%;
+  line-gap-override: 0%;
+}
+
+/* "Chivo Fallback Roboto": the same fallback for Android, which ships Roboto and no Arial. Next in each stack, so it is
+   used only where neither Arial nor Liberation Sans is installed. Chivo : Roboto width over the same characters:
+   400 numbers 1.0740, 400 words 1.0526, 700 1.0687 (measured against Google's Roboto Regular and Bold);
+   the overrides again hold Chivo's 0.94 / 0.25 em line box. */
+@font-face {
+  font-family: "Chivo Fallback Roboto";
+  src: local("Roboto"), local("Roboto-Regular");
+  font-weight: 400;
+  size-adjust: 105.26%;
+  ascent-override: 89.30%;
+  descent-override: 23.75%;
   line-gap-override: 0%;
 }
 
 @font-face {
-  font-family: "Chivo Fallback";
-  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold");
-  font-weight: 700;
+  font-family: "Chivo Fallback Roboto";
+  src: local("Roboto"), local("Roboto-Regular");
+  font-weight: 400;
   unicode-range: U+0025, U+002B-003A, U+2212;
-  size-adjust: 111.90%;
-  ascent-override: 84.00%;
-  descent-override: 22.34%;
+  size-adjust: 107.40%;
+  ascent-override: 87.52%;
+  descent-override: 23.28%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Chivo Fallback Roboto";
+  src: local("Roboto Bold"), local("Roboto-Bold");
+  font-weight: 700;
+  size-adjust: 106.87%;
+  ascent-override: 87.96%;
+  descent-override: 23.39%;
   line-gap-override: 0%;
 }
 
@@ -83,7 +108,7 @@
 }
 
 .blog-header-logo {
-  font-family: "Chivo", "Chivo Fallback", "Fira Mono", serif/*rtl:Amiri, Georgia, "Times New Roman", serif*/;
+  font-family: "Chivo", "Chivo Fallback", "Chivo Fallback Roboto", "Fira Mono", serif/*rtl:Amiri, Georgia, "Times New Roman", serif*/;
   font-size: 2.25rem;
 }
 
@@ -91,10 +116,10 @@
   text-decoration: none;
 }
 .row {
-  font-family: "Chivo", "Chivo Fallback", "Fira Mono", serif/*rtl:Amiri, Georgia, "Times New Roman", serif*/;
+  font-family: "Chivo", "Chivo Fallback", "Chivo Fallback Roboto", "Fira Mono", serif/*rtl:Amiri, Georgia, "Times New Roman", serif*/;
 }
 h1, h2, h3, h4, h5, h6 {
-  font-family: "Chivo", "Chivo Fallback", "Fira Mono", serif/*rtl:Amiri, Georgia, "Times New Roman", serif*/;
+  font-family: "Chivo", "Chivo Fallback", "Chivo Fallback Roboto", "Fira Mono", serif/*rtl:Amiri, Georgia, "Times New Roman", serif*/;
 }
 
 .rounded, .btn, .badge, .form-select, .form-control {
@@ -263,7 +288,7 @@ h1, h2, h3, h4, h5, h6 {
    interior, and the Chivo opt-in
    (the list is not a .row, which is where the site applies the stack). */
 .game-compact-list {
-    font-family: "Chivo", "Chivo Fallback", "Fira Mono", serif;
+    font-family: "Chivo", "Chivo Fallback", "Chivo Fallback Roboto", "Fira Mono", serif;
 }
 .gb-slot {
     margin: 14px 2px 6px;

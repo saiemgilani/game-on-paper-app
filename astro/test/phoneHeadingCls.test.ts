@@ -29,31 +29,35 @@ function faces(text: string, family: string) {
 
 describe('Chivo Fallback', () => {
     for (const file of ['nav-header.css', 'index.css']) {
-        test(`${file}: per weight, a words face and a numbers face, sized to Chivo, on local Arial or Liberation Sans`, () => {
-            const f = faces(css(file), 'Chivo Fallback');
-            const REG = 'local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans")';
-            const BOLD = 'local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold")';
-            const NUM = 'U+0025, U+002B-003A, U+2212'; // % + , - . / 0-9 : and the minus sign
-            // Chivo : Arial width, measured in Chrome over the text eight boards set in Chivo (see the CSS comment)
-            expect(f.map((x) => [x['font-weight'], x['unicode-range'] ?? 'all', x.src, x['size-adjust']])).toEqual([
-                ['400', 'all', REG, '103.54%'], ['400', NUM, REG, '105.79%'],
-                ['700', 'all', BOLD, '100.43%'], ['700', NUM, BOLD, '111.90%'],
-            ]);
-            // every face keeps Chivo's own line box (0.94 / 0.25 em): the overrides undo its size-adjust
-            for (const x of f) {
-                const scale = parseFloat(x['size-adjust']) / 100;
-                expect(parseFloat(x['ascent-override']) * scale, JSON.stringify(x)).toBeCloseTo(94, 1);
-                expect(parseFloat(x['descent-override']) * scale, JSON.stringify(x)).toBeCloseTo(25, 1);
-                expect(x['line-gap-override']).toBe('0%');
-            }
-        });
+        const NUM = 'U+0025, U+002B-003A, U+2212'; // % + , - . / 0-9 : and the minus sign
+        // Chivo : fallback width, measured in Chrome over the text eight boards set in Chivo (see the CSS comment).
+        // Regular splits numbers from words; bold is one face (the boards set no digits in bold).
+        for (const [family, REG, BOLD, sizes] of [
+            ['Chivo Fallback', 'local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans")',
+                'local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold")', ['103.54%', '105.79%', '100.54%']],
+            ['Chivo Fallback Roboto', 'local("Roboto"), local("Roboto-Regular")', 'local("Roboto Bold"), local("Roboto-Bold")', ['105.26%', '107.40%', '106.87%']],
+        ] as const) {
+            test(`${file}: "${family}": regular words, regular numbers and bold faces, sized to Chivo`, () => {
+                const f = faces(css(file), family);
+                expect(f.map((x) => [x['font-weight'], x['unicode-range'] ?? 'all', x.src, x['size-adjust']])).toEqual([
+                    ['400', 'all', REG, sizes[0]], ['400', NUM, REG, sizes[1]], ['700', 'all', BOLD, sizes[2]],
+                ]);
+                // every face keeps Chivo's own line box (0.94 / 0.25 em): the overrides undo its size-adjust
+                for (const x of f) {
+                    const scale = parseFloat(x['size-adjust']) / 100;
+                    expect(parseFloat(x['ascent-override']) * scale, JSON.stringify(x)).toBeCloseTo(94, 1);
+                    expect(parseFloat(x['descent-override']) * scale, JSON.stringify(x)).toBeCloseTo(25, 1);
+                    expect(x['line-gap-override']).toBe('0%');
+                }
+            });
+        }
 
-        test(`${file}: every stack that names Chivo has the fallback right after it`, () => {
+        test(`${file}: every stack that names Chivo has both fallbacks right after it (Arial first, then Android's Roboto)`, () => {
             const rules = css(file).replace(/@font-face\s*\{[^}]*\}/g, ''); // a face names its own family, not a stack
             const stacks = [...rules.matchAll(/font-family:\s*([^;]+);/g)].map((m) => m[1].trim())
                 .filter((s) => /^["']Chivo["']\s*,/.test(s) || s === '"Chivo"');
             expect(stacks.length).toBeGreaterThan(0);
-            for (const s of stacks) expect(s, s).toMatch(/^"Chivo", "Chivo Fallback"/);
+            for (const s of stacks) expect(s, s).toMatch(/^"Chivo", "Chivo Fallback", "Chivo Fallback Roboto"/);
         });
     }
 });
