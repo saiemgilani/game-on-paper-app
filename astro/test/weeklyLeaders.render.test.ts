@@ -64,7 +64,7 @@ async function scoreboard(locals: Record<string, unknown>, week = 13) {
 }
 /** a public viewer, and a preview viewer with the flag overridden off (the Header's league switch differs between them) */
 // 'leaderboard-consistency' (TFD-5g) is another preview feature on the same board: off here, it is its own test's
-const OFF = { public: {}, 'preview-off': { preview: true, flagOverrides: { 'weekly-leaders': false, 'leaderboard-consistency': false, 'leaderboard-class-filter': false } } };
+const OFF = { public: {}, 'preview-off': { preview: true, flagOverrides: { 'weekly-leaders': false, 'leaderboard-consistency': false, 'leaderboard-class-filter': false, 'slate-sorts': false } } };
 
 describe("'weekly-leaders' off: today's pages, byte for byte, and no weekly read", () => {
     test('the passing board, even asked for ?week=13', async () => {
