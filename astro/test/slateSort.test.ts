@@ -251,7 +251,7 @@ describe('slate-sorts on, the CFB scoreboard', () => {
 describe('slate-sorts on, the NFL scoreboard', () => {
     test('nothing changes: main\'s page byte for byte, ?sort= unread (no NFL projection fit yet)', async () => {
         const nfl = gz('scoreboard-nfl-2026-w13.json.gz');
-        const snap = readFileSync(new URL('./__slate_sort_byte_identity__/nfl.html', import.meta.url), 'utf8');
+        const snap = readFileSync(new URL('./__slate_sort_byte_identity__/nfl.html', import.meta.url), 'utf8').replace(/\r\n/g, '\n'); // a Windows checkout may carry CRLF
         expect(await scoreboard('nfl', nfl, '/nfl?sort=margin', true)).toBe(snap);
         expect(ratingsCalls).toEqual([]);
     });
