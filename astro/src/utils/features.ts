@@ -684,7 +684,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // the Data API's cfb.defense_vs_position (routes/leaderboards.ts, resources/sdv.ts retrieveDefenseVsPosition),
     // plus its glossary term (static/glossary.json, tagged with this flag). Off: the category select has no such
     // option, the URL is the site's 404, and the glossary is today's.
-    'cfb-defense-vs-position': 'preview',
+    'cfb-defense-vs-position': 'on',
     // CFBE-5g: a "Deserved Wins" category on the college team board (/year/<y>/teams/deserved-wins): each team's
     // deserved wins (the season sum of its per-game Deserved Win %), its wins over deserved ("luck") and the luck
     // z-score, read as published from cfb.team_summaries (cfbfastR-cfb-data #138; routes/leaderboards.ts,
