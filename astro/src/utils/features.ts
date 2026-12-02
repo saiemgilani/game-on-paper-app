@@ -683,6 +683,11 @@ export const FLAGS: Record<string, FeatureState> = {
     // model observation, labelled in-sample for a season the model was fit on. Off: no read and today's page. Going
     // 'on' waits on the M-LUCK model review.
     'disagreed-results': 'preview',
+    // CFBE-6: the conference ladder (/conferences, college only): each conference's rank among the Power or the Group
+    // conferences, season by season since 2004, by the average of its FBS teams' opponent-adjusted EPA/play, as a
+    // Chart.js island (utils/conferenceLadder.ts, components/charts/ConferenceLadderChart.svelte), plus its entry in
+    // the header's Leaderboards menu. Off: the URL is the site's 404 (middleware) and the menu is today's.
+    'cfb-conference-ladder': 'preview',
 };
 
 /** The flags an admin can flip per request -- what the admin tools list. */

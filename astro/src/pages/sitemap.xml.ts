@@ -46,6 +46,7 @@ function buildEntries(): SitemapEntry[] {
         { loc: '/data-sources/', lastmod: today, changefreq: 'monthly', priority: '0.4' },
         // server-rendered, so no trailing slash; listed once the page is public
         ...(FLAGS['about-page'] === 'on' ? [{ loc: '/about', lastmod: today, changefreq: 'monthly', priority: '0.4' }] : []),
+        ...(FLAGS['cfb-conference-ladder'] === 'on' ? [{ loc: '/conferences', lastmod: today, changefreq: 'weekly', priority: '0.5' }] : []),
         { loc: '/charts/trends', lastmod: today, changefreq: 'weekly', priority: '0.5' },
         { loc: '/charts/builder', lastmod: today, changefreq: 'weekly', priority: '0.5' },
         { loc: '/changelog/', lastmod: today, changefreq: 'weekly', priority: '0.3' },
