@@ -31,6 +31,7 @@ import { teamHref, withParams } from '../../nba/links';
 import { placeholderNote } from '../../nba/data/placeholder';
 import type { NbaTeamParams } from '../../routes/nba/team';
 import { basketball, seasonLabelFor } from '../../basketball/config';
+import { basketballTeamJsonLd } from '../../basketball/jsonLd';
 import { dashboardScope, isNcaaDashboards, NCAA_USAGE_NOTE } from '../../basketball/dashboards';
 import { LEAGUES, leaguePath } from '../../utils/league';
 
@@ -50,6 +51,8 @@ const emptyNote = `No ${cfg.statsSourceLabel} shots are linked to ${team.name} i
 const description = empty ? emptyNote : `${team.name} ${label} shooting: ${fmtPct(line.fgPct)} FG%, ${fmtPct(line.efgPct)} eFG% on ${fmtInt(line.attempts)} attempts, charted against the league, with the roster's shooting splits.`;
 const breadcrumbs: PageBreadcrumb[] = [{ title: name, url: lp('/'), active: false }, { title: 'Teams', url: `${lp('/teams')}${q}`, active: false }, { title: team.tricode, active: true }];
 const basePath = lp(`/team/${team.team_id}`);
+const canonical = teamHref(team.team_id, q, league);
+const jsonLd = basketballTeamJsonLd({ league, path: canonical, name: team.name, seasonLabel: label, description, empty });
 const params = { season: String(season) };
 const defaults = { season: String(current) };
 // BB-G15 ('bball-poe'): the section shows for a failed read (it says so) or a season with a team row
@@ -60,7 +63,7 @@ const shareCard = isFeatureEnabled('bball-share-card', Astro.locals);
 const fiveSplit = isFeatureEnabled('bball-team-trend', Astro.locals);
 const shareImage = shareCard ? statShareImage('team', league, team.team_id, season, team.name) : undefined;
 ---
-<GenericPage title={title} subtitle={description} slug={basePath} breadcrumbs={breadcrumbs} description={description} canonicalPath={teamHref(team.team_id, q, league)} image={shareImage}>
+<GenericPage title={title} subtitle={description} slug={basePath} breadcrumbs={breadcrumbs} description={description} canonicalPath={canonical} image={shareImage} jsonLd={[jsonLd]}>
   <link href="/assets/css/sticky-table.css" rel="stylesheet">
   <div class="container">
     <div class="row mb-3 align-items-start">

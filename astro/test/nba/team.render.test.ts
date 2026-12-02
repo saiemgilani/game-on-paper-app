@@ -11,6 +11,7 @@ vi.mock('../../src/resources/shotQuality', () => ({ retrieveGameShotQuality: asy
 // BB-G17's play-style chips read the Data API with 'bball-play-styles' on (preview): never from a test (no row: no chip)
 vi.mock('../../src/resources/playStyles', async (orig) => ({ ...(await orig<typeof import('../../src/resources/playStyles')>()), retrievePlayerPlayStyle: async () => [], retrieveTeamPlayStyle: async () => [] }));
 import { parseTable, text } from '../helpers/tables';
+import { canonicalOf, ldOfType } from '../helpers/jsonLd';
 import { apiSeasonPlayerRows } from './rows';
 
 const read = (name: string) => JSON.parse(readFileSync(new URL(`../fixtures/nba/${name}.json`, import.meta.url)).toString());
@@ -135,5 +136,19 @@ describe('/nba/team/[id]', () => {
         const { default: Page } = await import('../../src/pages/nba/team/[id].astro');
         const flagOff = await container.renderToString(Page, { params: { id: String(NETS_TEAM_ID) }, request: new Request(`https://gameonpaper.com/nba/team/${NETS_TEAM_ID}?season=2026`), locals: { preview: true, flagOverrides: { 'bball-lineup-shotchart': false } } as App.Locals });
         expect(flagOff).not.toContain('lineup-shots');
+    });
+});
+
+describe('/nba/team/[id] structured data', () => {
+    test('a SportsTeam in the NBA, at the canonical URL, subject of the season Dataset', async () => {
+        const html = await render(String(NETS_TEAM_ID), '?season=2025');
+        const canonical = canonicalOf(html)!;
+        expect(canonical).toBe(`https://gameonpaper.com/nba/team/${NETS_TEAM_ID}?season=2025`);
+        const team = ldOfType(html, 'SportsTeam');
+        expect(team).toMatchObject({ '@id': canonical, url: canonical, name: 'Brooklyn Nets', sport: 'Basketball', memberOf: { '@type': 'SportsOrganization', name: 'NBA' } });
+        expect(team.subjectOf).toMatchObject({ '@type': 'Dataset', name: 'Brooklyn Nets 2024-25 shooting', url: canonical });
+        expect(team.subjectOf.description.length).toBeGreaterThanOrEqual(50);
+        expect(team.subjectOf.variableMeasured.length).toBeGreaterThan(0);
+        expect(ldOfType(html, 'BreadcrumbList').itemListElement.length).toBe(2); // the league and its index; the page itself is the active crumb
     });
 });

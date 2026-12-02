@@ -58,7 +58,7 @@ export function basketballSpice(g: SpiceInput): SpiceLevel {
     return SpiceLevel.BELL;
 }
 
-const ORGANIZER: Record<BasketballLeague, string> = { nba: 'NBA', wnba: 'WNBA', mbb: 'NCAA', wbb: 'NCAA' };
+export const ORGANIZER: Record<BasketballLeague, string> = { nba: 'NBA', wnba: 'WNBA', mbb: 'NCAA', wbb: 'NCAA' };
 
 export interface BasketballEventSpec {
     league: BasketballLeague;

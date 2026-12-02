@@ -22,7 +22,8 @@ import { fmtDec, fmtInt, fmtPct } from '../../nba/format';
 import { playerHref, teamHref } from '../../nba/links';
 import { placeholderNote } from '../../nba/data/placeholder';
 import type { NbaPlayerParams } from '../../routes/nba/player';
-import { basketball, islandLeagueProps, seasonLabelFor } from '../../basketball/config';
+import { basketball, hasTeamPages, islandLeagueProps, seasonLabelFor } from '../../basketball/config';
+import { basketballPlayerJsonLd } from '../../basketball/jsonLd';
 import { dashboardScope, isNcaaDashboards, NCAA_USAGE_NOTE } from '../../basketball/dashboards';
 import { LEAGUES, leaguePath } from '../../utils/league';
 import { playerGameSet } from '../../utils/bballGameSet';
@@ -47,6 +48,10 @@ const title = `${player.player_name}, ${label} shooting | Game on Paper`;
 const description = `${player.player_name} (${teams.join(', ')}) ${label}: ${fmtInt(line.makes)}/${fmtInt(line.attempts)} FG, ${fmtPct(line.fgPct)} FG%, ${fmtPct(line.efgPct)} eFG%. Hex shot chart, shooting signature and distance and side splits against the league.`;
 const breadcrumbs: PageBreadcrumb[] = [{ title: name, url: lp('/'), active: false }, { title: 'Players', url: `${lp('/players')}${q}`, active: false }, { title: player.player_name, active: true }];
 const subject = `${player.player_name} ${label}`;
+const canonical = playerHref(player.person_id, q, league);
+// his primary team this season (team_id 0 is no team): its name for the season, its page where the league has team pages
+const ldTeam = player.team_id === 0 ? null : { name: cfg.teams.inSeason(player.team_id, season)?.name ?? player.team_tricode, path: hasTeamPages(league) ? teamHref(player.team_id, q, league) : null };
+const jsonLd = basketballPlayerJsonLd({ league, path: canonical, name: player.player_name, seasonLabel: label, description, image: headshot, team: ldTeam });
 // 'bball-share-card' (preview), G-R5: the season card as og:image and a Share button; off, the head and the page are today's
 const shareCard = isFeatureEnabled('bball-share-card', Astro.locals);
 const shareImage = shareCard ? statShareImage('players', league, player.person_id, season, player.player_name) : undefined;
@@ -57,7 +62,7 @@ const startSet = gameSet && explorer.games ? playerGameSet(explorer.games, gameS
 const initial = startSet && startSet.set !== 'all' ? { initial: startSet.gameIds } : {};
 const sections = [...(impact !== undefined || currentImpact !== undefined ? [['#impact', 'Impact']] : []), ...(war !== undefined && impact === undefined ? [['#value', 'Value']] : []), ...(zones !== undefined ? [['#shot-profile', 'Shot profile']] : []), ...(career !== undefined ? [['#career', 'Career']] : []), ...(playTypes !== undefined ? [['#play-types', 'Play types'], ['#defense', 'Defense']] : []), ...(onOff !== undefined ? [['#on-off', 'On/Off']] : []), ['#ranks', 'League ranks'], ...(situations ? [['#situations', 'Situations']] : []), ...(explorer.games ? [['#nba-games-panel', 'Games']] : []), ['#charts', 'Shot charts'], ...(explorer.games ? [['#nba-rolling-panel', 'Rolling shooting'], ['#nba-versus-panel', 'Versus each opponent']] : [])];
 ---
-<GenericPage title={title} subtitle={description} slug={lp(`/players/${player.person_id}`)} breadcrumbs={breadcrumbs} description={description} canonicalPath={playerHref(player.person_id, q, league)} image={shareImage}>
+<GenericPage title={title} subtitle={description} slug={lp(`/players/${player.person_id}`)} breadcrumbs={breadcrumbs} description={description} canonicalPath={canonical} image={shareImage} jsonLd={[jsonLd]}>
   <div class="container">
     <div class="row mb-3 align-items-start">
       <div class="col-auto"><NbaHeadshot src={headshot} name={player.player_name} size={140} /></div>
