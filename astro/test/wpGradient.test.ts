@@ -3,10 +3,10 @@
 // Boise State at Colorado State, 2026 (fixtures/README.md: wp-plays-cfb-401860911.json), the page that logged
 // "addColorStop ... non-finite" in production. Its market-aware lens never puts CSU above 50%; its score-only lens does.
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import Chart from 'chart.js/auto';
-import { LineController } from 'chart.js';
-import { GradientFillLineController, zeroLineOffset } from '../src/resources/chart';
+import { BasicPlatform, LineController } from 'chart.js';
+import { GradientFillLineController, wpGradientColors, zeroLineOffset } from '../src/resources/chart';
 
 GradientFillLineController.id = 'GradientFillLineController';
 GradientFillLineController.defaults = LineController.defaults;
@@ -62,17 +62,25 @@ function fakeCanvas(width: number, height: number) {
     return canvas;
 }
 
-// WinProbabilityChart's dataset and y axis (home colour above the 50% line, away below), without the DOM-only plugins
-function wpChart(width: number, height: number, data: number[]) {
+// WinProbabilityChart's dataset and y axis (home colour above the 50% line, away below), without the DOM-only plugins. The
+// colour carrier is the component's own (wpGradientColors); the rest is copied from generateChart() in
+// WinProbabilityChart.svelte, which builds it inline beside DOM reads (theme, logos, viewport). Drift risk: if the component
+// changes the WP dataset's fill/scale options (suggestedMin/Max, a second y axis), change them here too.
+// `animation` on runs Chart.js's reset() of a new controller, the path the page threw through (new Chart -> update -> reset).
+// Without a DOM Chart.js picks BasicPlatform, whose updateConfig forces animation off, so an animated chart gets a platform
+// that keeps it (its frames run synchronously here, since there is no requestAnimationFrame).
+class AnimatedPlatform extends BasicPlatform { updateConfig() {} }
+function wpChart(width: number, height: number, data: number[], animation: false | { duration: number } = false) {
     return new Chart(fakeCanvas(width, height), {
         type: 'GradientFillLineController' as any,
+        ...(animation ? { platform: AnimatedPlatform } : {}),
         data: {
             labels: data.map((_, i) => i),
-            datasets: [{ fill: true, tension: 0, pointRadius: 0, borderWidth: 3, data, hoverBackgroundColor: JSON.stringify(AWAY), hoverBorderColor: JSON.stringify(HOME) } as any],
+            datasets: [{ fill: true, tension: 0, pointRadius: 0, borderWidth: 3, data, ...wpGradientColors(HOME, AWAY) } as any],
         },
         options: {
             responsive: false,
-            animation: false,
+            animation,
             scales: { y: { suggestedMax: 1.0, suggestedMin: -1.0, ticks: { stepSize: 0.5 } }, x: { title: { display: true, text: 'Play Number' } } },
             plugins: { legend: { display: false } },
         },
@@ -113,7 +121,45 @@ describe('WP chart team-colour gradient (401860911)', () => {
         // 36x18: the size Chrome threw at -- the x axis takes the whole height, so the y scale's top, bottom and 50% pixel coincide
         let chart!: Chart;
         expect(() => { chart = wpChart(36, 18, modelLens); }).not.toThrow();
+        expect(chart.scales.y.bottom - chart.scales.y.top).toBe(0);
+        // nothing is drawn yet: a plain team colour, not the Colors plugin's default blue
+        expect(parse((chart.data.datasets[0] as any).backgroundColor)).toEqual(rgba(AWAY, 0.5));
         chart.resize(600, 300);
+        expectSplitAtFifty(chart);
+        chart.destroy();
+    });
+
+    it('survives the reset() path with animation on (new Chart -> update -> reset -> _update), at no plot area and with one', () => {
+        const modes: string[] = [];
+        const original = GradientFillLineController.prototype.update;
+        const spy = vi.spyOn(GradientFillLineController.prototype, 'update').mockImplementation(function (this: GradientFillLineController, mode) {
+            modes.push(mode);
+            return original.call(this, mode);
+        });
+        vi.stubGlobal('window', {}); // the animator schedules frames with requestAnimFrame.call(window, ...)
+        try {
+            let chart!: Chart;
+            expect(() => { chart = wpChart(36, 18, modelLens, { duration: 1 }); }).not.toThrow();
+            expect(modes).toContain('reset');
+            chart.resize(600, 300);
+            expectSplitAtFifty(chart);
+            chart.destroy();
+        } finally {
+            spy.mockRestore();
+            vi.unstubAllGlobals();
+        }
+    });
+
+    it('builds when every point sits on 50% (an all-zero series, which put the data top, bottom and 50% pixel on one row)', () => {
+        let chart!: Chart;
+        expect(() => { chart = wpChart(800, 400, modelLens.map(() => 0)); }).not.toThrow();
+        expectSplitAtFifty(chart);
+        chart.destroy();
+    });
+
+    it('builds with a NaN in the series (the old max/min pixels went NaN)', () => {
+        let chart!: Chart;
+        expect(() => { chart = wpChart(800, 400, modelLens.map((v, i) => (i === 10 ? NaN : v))); }).not.toThrow();
         expectSplitAtFifty(chart);
         chart.destroy();
     });

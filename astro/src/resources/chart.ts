@@ -44,14 +44,22 @@ type Rgb = { r: number, g: number, b: number };
  * one row, and that 0/0 is the non-finite offset `addColorStop` rejects.
  */
 export function zeroLineOffset(top: number, zero: number, bottom: number): number | null {
-    const span = bottom - top;
-    if (!(span > 0) || !Number.isFinite(zero)) return null;
-    return Math.min(Math.max((zero - top) / span, 0), 1);
+    if (!Number.isFinite(top) || !Number.isFinite(bottom) || !Number.isFinite(zero) || !(bottom - top > 0)) return null;
+    const offset = (zero - top) / (bottom - top);
+    return Number.isFinite(offset) ? Math.min(Math.max(offset, 0), 1) : null;
 }
 
-// each WP dataset's team colours, read once from the JSON strings WinProbabilityChart puts in hoverBorderColor (home) and
-// hoverBackgroundColor (away), which the gradients then replace
+/**
+ * The WP dataset's team colours for GradientFillLineController: JSON strings in hoverBorderColor (home) and
+ * hoverBackgroundColor (away), which the gradients then replace. WinProbabilityChart and the tests both build them here.
+ */
+export function wpGradientColors(home: Rgb, away: Rgb) {
+    return { hoverBackgroundColor: JSON.stringify(away), hoverBorderColor: JSON.stringify(home) };
+}
+
+// each WP dataset's team colours, read once from wpGradientColors' strings
 const teamColors = new WeakMap<object, { home: Rgb, away: Rgb }>();
+const rgba = (c: Rgb, alpha: string) => `rgba(${c.r},${c.g},${c.b}, ${alpha})`;
 
 // The WP line and its fill in the home colour above the 50% line and the away colour below it. The gradient is rebuilt
 // on every update from the y scale's current layout: a resize moves the 50% pixel, and a lens switch can put a side
@@ -64,23 +72,30 @@ export class GradientFillLineController extends LineController {
             colors = { home: JSON.parse(dataset.hoverBorderColor), away: JSON.parse(dataset.hoverBackgroundColor as string) };
             teamColors.set(dataset, colors);
         }
-        const yScale = this.chart.scales.y;
+        const yScale = this._cachedMeta.vScale;
         const ctx = this.chart.ctx;
-        const offset = colors && yScale && ctx ? zeroLineOffset(yScale.top, yScale.getPixelForValue(0), yScale.bottom) : null;
-        if (colors && offset != null) {
+        if (colors && yScale && ctx) {
             const { home, away } = colors;
-            const fill = ctx.createLinearGradient(0, yScale.top, 0, yScale.bottom);
-            const stroke = ctx.createLinearGradient(0, yScale.top, 0, yScale.bottom);
-            for (const [gradient, alpha] of [[fill, '0.5'], [stroke, '1.0']] as const) {
-                gradient.addColorStop(0, `rgba(${home.r},${home.g},${home.b}, ${alpha})`);
-                gradient.addColorStop(offset, `rgba(${home.r},${home.g},${home.b}, ${alpha})`);
-                gradient.addColorStop(offset, `rgba(${away.r},${away.g},${away.b}, ${alpha})`);
-                gradient.addColorStop(1, `rgba(${away.r},${away.g},${away.b}, ${alpha})`);
+            const offset = zeroLineOffset(yScale.top, yScale.getPixelForValue(0), yScale.bottom);
+            if (offset != null) {
+                const fill = ctx.createLinearGradient(0, yScale.top, 0, yScale.bottom);
+                const stroke = ctx.createLinearGradient(0, yScale.top, 0, yScale.bottom);
+                for (const [gradient, alpha] of [[fill, '0.5'], [stroke, '1.0']] as const) {
+                    gradient.addColorStop(0, rgba(home, alpha));
+                    gradient.addColorStop(offset, rgba(home, alpha));
+                    gradient.addColorStop(offset, rgba(away, alpha));
+                    gradient.addColorStop(1, rgba(away, alpha));
+                }
+                dataset.backgroundColor = fill;
+                dataset.borderColor = stroke;
+                dataset.hoverBackgroundColor = stroke;
+                dataset.hoverBorderColor = stroke;
+            } else {
+                // no plot area (nothing is drawn): a plain team colour rather than the Colors plugin's default blue, until
+                // the next update with a plot area builds the gradient
+                dataset.backgroundColor = rgba(away, '0.5');
+                dataset.borderColor = rgba(away, '1.0');
             }
-            dataset.backgroundColor = fill;
-            dataset.borderColor = stroke;
-            dataset.hoverBackgroundColor = stroke;
-            dataset.hoverBorderColor = stroke;
         }
         return super.update(mode)
     }

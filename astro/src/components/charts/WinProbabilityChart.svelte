@@ -4,7 +4,7 @@ import { leagueFromLocation, retryLightLogoOnce, teamLogoUrl } from '../../utils
 import {LineController} from "chart.js";
 import { cleanAbbreviation, roundNumber, getNumberWithOrdinal, translateValue, getCurrentViewport, adjustTeamColorsForContrast, hexToRgb, waitForElement } from '../../utils/misc';
 import { SPECIAL_IMAGES, SPECIAL_IMAGES_DARK } from '../../utils/constants'
-import { GradientFillLineController, chartGridLines } from '../../resources/chart'
+import { GradientFillLineController, chartGridLines, wpGradientColors } from '../../resources/chart'
 import { wpMarkerGate, wpMarkerTitle } from '../../basketball/periods';
 import { exportTime, wpExportFooter } from '../../utils/chartExport'
 import { momentText, stretchText } from '../../utils/wpLenses'
@@ -340,8 +340,8 @@ async function generateChart() {
         borderWidth: 3,
         label: null,
         data: homeTeamWP,
-        hoverBackgroundColor: JSON.stringify(awayTeamColor),
-        hoverBorderColor: JSON.stringify(homeTeamColor),
+        // the team colours GradientFillLineController splits at 50% (test/wpGradient.test.ts builds the same dataset)
+        ...wpGradientColors(homeTeamColor, awayTeamColor),
         // with BB-G45's margin axis there are two y scales: pin the WP line to its own
         ...(margins ? { yAxisID: 'y' } : {}),
     };
