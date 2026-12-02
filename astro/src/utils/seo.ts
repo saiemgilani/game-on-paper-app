@@ -518,21 +518,39 @@ export function setNoindex(Astro: { response: { headers: Headers } }): void {
 export const CFB_INDEXED_GAMES_FROM = 2010;
 
 /**
- * A basketball player season page on fewer field-goal attempts than this is thin: a hex chart of a few
+ * A basketball player's past season on fewer field-goal attempts than this is thin: a hex chart of a few
  * shots and splits with nothing in them. It is noindex, and the player sitemap leaves it out, both from
- * the same `shot_season_players` rows (seasonFga), so no sitemap URL is ever a noindex page.
+ * the same `shot_season_players` rows (seasonFga, isThinPlayerSeason), so no player sitemap URL is a
+ * noindex page. (The team sitemap is another matter: /sitemap.xml lists a college member's bare team page,
+ * which is noindex while its season has no shots linked.)
  */
 export const THIN_PLAYER_FGA = 10;
 
-/** Each player's season field-goal attempts from `shot_season_players` rows: a traded player's teams summed. */
-export function seasonFga(rows: { person_id: number | string | null; attempts: number | null }[]): Map<string, number> {
-    const out = new Map<string, number>();
+/**
+ * Each player's season field-goal attempts from `shot_season_players` rows: the larger of his charted shots
+ * (`attempts`, a traded player's teams summed) and his box-score attempts (`fga_total`), so a season whose
+ * games were mostly uncharted (college 2019: hundreds of rotation players under 10 charted shots) is not
+ * thin for it.
+ */
+export function seasonFga(rows: { person_id: number | string | null; attempts: number | null; fga_total?: number | null }[]): Map<string, number> {
+    const charted = new Map<string, number>();
+    const box = new Map<string, number>();
     for (const r of rows) {
         if (r.person_id === null || r.person_id === undefined) continue;
         const id = String(r.person_id);
-        out.set(id, (out.get(id) ?? 0) + (Number(r.attempts) || 0));
+        charted.set(id, (charted.get(id) ?? 0) + (Number(r.attempts) || 0));
+        box.set(id, Math.max(box.get(id) ?? 0, Number(r.fga_total) || 0));
     }
-    return out;
+    return new Map([...charted].map(([id, n]) => [id, Math.max(n, box.get(id) ?? 0)]));
+}
+
+/**
+ * Whether a player's season page is thin: noindex, and out of the player sitemap. Past seasons only: the
+ * current season's page is the player's bare URL, every player starts a season under the line, and a
+ * noindex there would drop his main page from search for weeks.
+ */
+export function isThinPlayerSeason(fga: number, season: number, current: number): boolean {
+    return season !== current && fga < THIN_PLAYER_FGA;
 }
 
 /** Whether a football game page (`/game/<id>`) of `season` is an unindexed archive page. */

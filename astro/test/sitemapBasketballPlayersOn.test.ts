@@ -54,15 +54,15 @@ describe('basketball player sitemaps with the league flags on', () => {
         seasonRows.mockResolvedValueOnce([
             { person_id: 2544, season, attempts: 400 }, { person_id: 1629029, season, attempts: 6 }, { person_id: 1629029, season, attempts: 5 }, // traded: two rows, 11 FGA
             { person_id: null, season, attempts: 50 }, { person_id: 'x1', season, attempts: 50 },
-            // a thin season (fewer than THIN_PLAYER_FGA attempts) is a noindex page, so never listed
-            { person_id: 1630000, season, attempts: 9 }, { person_id: 1630001, season, attempts: null },
+            // the current season is never thin (its bare URL is the player's main page): a 2-shot start is listed
+            { person_id: 1630000, season, attempts: 2 },
         ]);
         const res = await file(`nba-${season}-1`);
         expect(res.status).toBe(200);
         expect(res.headers.get('Content-Type')).toContain('application/xml');
         const xml = await res.text();
         const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-        expect(locs).toEqual(['https://gameonpaper.com/nba/players/2544', 'https://gameonpaper.com/nba/players/1629029']);
+        expect(locs).toEqual(['https://gameonpaper.com/nba/players/2544', 'https://gameonpaper.com/nba/players/1629029', 'https://gameonpaper.com/nba/players/1630000']);
         expect(seasonRows).toHaveBeenLastCalledWith(season, 'nba');
         // held for a day in Workers Caching, as football's files are
         expect(cacheSets).toEqual([expect.objectContaining({ maxAge: 86400, tags: ['sitemap'] })]);
@@ -76,6 +76,18 @@ describe('basketball player sitemaps with the league flags on', () => {
         expect(await (await file('wnba-2015-1')).text()).toContain('<loc>https://gameonpaper.com/wnba/players/1628932?season=2015</loc><lastmod>2015-11-01</lastmod>');
     });
 
+    test('a past season leaves out a thin season (the page is noindex), at exactly the page\'s line', async () => {
+        seasonRows.mockResolvedValueOnce([
+            { person_id: 10, season: 2024, attempts: 10 }, // exactly THIN_PLAYER_FGA: listed (and indexed)
+            { person_id: 9, season: 2024, attempts: 9 }, // one under: left out
+            { person_id: 11, season: 2024, attempts: 6 }, { person_id: 11, season: 2024, attempts: 5 }, // traded, 11 charted
+            { person_id: 8, season: 2024, attempts: null }, // nothing charted, no box line: left out
+            // college 2019-style: 3 charted shots but 262 box-score FGA is a full season, listed
+            { person_id: 262, season: 2024, attempts: 3, fga_total: 262 },
+        ]);
+        const xml = await (await file('nba-2024-1')).text();
+        expect([...xml.matchAll(/players\/(\d+)\?season=2024/g)].map((m) => m[1])).toEqual(['10', '11', '262']);
+    });
     test('an empty listed season is an empty urlset (the index lists it), a failed read an uncached 503', async () => {
         seasonRows.mockResolvedValueOnce([]);
         const empty = await file(`wbb-${current('wbb')}-1`);
