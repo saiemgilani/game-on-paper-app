@@ -115,9 +115,12 @@ const breadcrumbs: PageBreadcrumb[] = [
     <div class="container mb-3">
         <GenericPanel id="radar" title="Profile" show={true}>
             <p slot="panel-subtitle" class="text-muted text-small m-0">Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>{league === 'cfb' && <Fragment> and <a href="https://collegefootballdata.com">collegefootballdata.com</a></Fragment>}. Based on <a href="https://twitter.com/ESPN_BillC">Bill Connelly</a>'s team profile radars (<a href="https://www.sbnation.com/college-football/2018/7/16/17532360/georgia-tech-football-2018-preview-schedule-roster">example</a>).{isFeatureEnabled('method-notes', Astro.locals) && seasonNote(league) && ` ${seasonNote(league)}`}</p>
-            <TeamRadarChart slot="panel-body" client:only team={team} teamData={teamData} showSeasonPicker={false} league={league}>
-                <FallbackSpinner slot="fallback" />
-            </TeamRadarChart>
+            {/* client:only: the server sends only the spinner, so the slot holds the radar's final height (<style> below) */}
+            <div slot="panel-body" class="season-radar-cq"><div class="season-radar-slot">
+                <TeamRadarChart client:only team={team} teamData={teamData} showSeasonPicker={false} league={league}>
+                    <FallbackSpinner slot="fallback" />
+                </TeamRadarChart>
+            </div></div>
         </GenericPanel>
     </div>
     {/* ratingWeeks is read only with 'cfb-rating-trajectory' on; a team-season with no rated week has no panel (and no empty wrapper) */}
@@ -209,5 +212,18 @@ const breadcrumbs: PageBreadcrumb[] = [
         </div>
         </GenericPanel>
     </div> -->
-    
+
 </GenericPage>
+
+<style is:global>
+    /* Team-season CLS: TeamRadarChart is client:only, so the server sent only a spinner where two square canvases land,
+       and every panel below jumped when it mounted (phone CLS 0.12-0.13 on /year/2026/team/84). The canvases are
+       width: 100% of a col-12 (stacked) / col-lg-6 (side by side) inside the radar's .container, which is always the
+       panel body's full width here, so each is the panel body less the 24px column gutter (measured 327 at 351, 444 at 936).
+       The island renders nothing else in the panel body (no season picker on this page; its intro is the panel subtitle). */
+    .season-radar-cq { container-type: inline-size; }
+    .season-radar-slot { display: flow-root; min-height: calc(2 * (100cqi - 24px)); }
+    @media (min-width: 992px) {
+        .season-radar-slot { min-height: calc(50cqi - 24px); }
+    }
+</style>
