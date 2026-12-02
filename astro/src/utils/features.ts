@@ -56,7 +56,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // Promotion checklist: after the flip deploys, cached football pages keep the old Header (no NBA
     // entry) for up to 6 h + 6 h stale -- purge, or confirm the deploy clears the cache. Before the
     // flip, `?view=live&flags=nba:on` previews the Header entry (isFeaturePublic honours the override).
-    'nba': 'preview',
+    'nba': 'on',
     // The whole WNBA surface (pages/wnba/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its
     // Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off,
     // in a one-line commit as for 'nba': the sitemap then lists /wnba, the Header's pages and the team pages.
@@ -596,7 +596,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // snapshots (cup_standings, cup_sims): the six groups in the Cup's tiebreak order, the wild-card race, the knockout
     // on the CFP page's bracket component and the odds to advance and win. Off: the page is the site's 404, and the
     // standings page and the Header have no link.
-    'bball-nba-cup': 'preview',
+    'bball-nba-cup': 'on',
     // Rolling leaders' improvers and decliners (BB-G11): a "Most declined" board beside "Most improved" on /<league>/leaders
     // (nba, wnba, mbb, wbb), the same change (window eFG% minus the season eFG%) ranked from the largest drop, and the
     // change's definition on the page. Off: the boards, the island's props and the page are today's.

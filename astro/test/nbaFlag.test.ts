@@ -27,13 +27,13 @@ async function run(path: string, cookie: string | null) {
 const NBA_PATHS = ['/nba', '/nba/', '/nba/players/1629008', '/nba/players/1629008?season=2024', '/nba/team/1610612751', '/nba/scoreboard', '/nba/scoreboard?date=2025-04-15', '/nba/game/401766458'];
 
 describe('the nba flag', () => {
-    test('is a preview feature until promoted', () => {
-        expect(FLAGS['nba']).toBe('preview');
-        expect(isFeatureEnabled('nba', {})).toBe(false);
+    test('is public', () => {
+        expect(FLAGS['nba']).toBe('on');
+        expect(isFeatureEnabled('nba', {})).toBe(true);
         expect(isFeatureEnabled('nba', { preview: true })).toBe(true);
     });
-    test('a public viewer gets the 404 for every /nba route, and only those', async () => {
-        for (const p of NBA_PATHS) expect((await run(p, null)).rewrittenTo, p).toBe('/404');
+    test('a public viewer reaches every /nba route', async () => {
+        for (const p of NBA_PATHS) expect((await run(p, null)).rewrittenTo, p).not.toBe('/404');
         for (const p of ['/', '/teams', '/nbax', '/game/401752746']) expect((await run(p, null)).rewrittenTo, p).not.toBe('/404');
     });
     test('a preview viewer reaches the routes', async () => {

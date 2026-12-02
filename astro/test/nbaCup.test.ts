@@ -299,8 +299,8 @@ describe("the 'bball-nba-cup' flag", () => {
         expect(await header('2026-11-15T12:00:00Z', 'nba', { 'bball-nba-cup': false })).not.toContain('/nba/cup"');
         expect(await header('2026-11-15T12:00:00Z', 'wnba')).not.toContain('/cup"');
     });
-    test('ships as preview', () => {
-        expect(FLAGS['bball-nba-cup']).toBe('preview');
+    test('is public', () => {
+        expect(FLAGS['bball-nba-cup']).toBe('on');
     });
     test('/nba/standings links the Cup only with the flag, and the WNBA never', async () => {
         const data = { league: 'nba', seasons: [2027], current: 2027, view: 'standings', pick: { snapshot: null, season: 2027, fallback: false }, data: null } as const;

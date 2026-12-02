@@ -68,13 +68,6 @@ describe('basketballEventJsonLd', () => {
 });
 
 describe('the glossary', () => {
-    test('basketball terms stay out while the NBA pages are in preview', async () => {
-        vi.resetModules();
-        const { generateGlossaryItems } = await import('../../src/resources/glossary');
-        const terms = [...generateGlossaryItems().values()].flat().map((t) => t.term);
-        expect(terms.some((t) => t.includes('basketball'))).toBe(false);
-        expect(terms).toContain('Expected points added (EPA)');
-    });
     test('and join, in order, once they are public', async () => {
         vi.resetModules();
         vi.doMock('../../src/utils/features', async (orig) => {
