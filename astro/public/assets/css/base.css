@@ -265,3 +265,13 @@ tr:has(+ .stat-line-row) > td { border-bottom-width: 0; }
   /* above the title (flag 'metric-help-above'): don't reach down over the title */
   .metric-help-above .metric-help-btn::after { bottom: 0; }
 }
+
+/* Team logos reserve their box before the image arrives (phone CLS). Every team logo that states a width but
+   no height -- the boards, standings, rankings, search, player and team pages, and the game pages' play,
+   drive and box-score rows -- has a 0px-tall box until the PNG loads, since img-fluid's height:auto has no
+   ratio to go on: each row is drawn short (a 20px logo's row measured 23px, then 28px once it loads) and
+   grows, pushing everything below it down. ESPN's team logos are square, so 1 / 1 is the box they land in;
+   `auto` hands the ratio back to the image once it has loaded, so a non-square logo still draws at its own
+   shape. Logos that state a height (the scoreboard, the bracket, the basketball routes' tables) already
+   reserve it and are left alone. */
+img[class*="team-logo-"]:not([height]) { aspect-ratio: auto 1 / 1; }
