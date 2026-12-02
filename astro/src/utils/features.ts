@@ -378,6 +378,11 @@ export const FLAGS: Record<string, FeatureState> = {
     // from the producer's ratings_weekly release (utils/ratingTrajectory.ts), its national rank on a toggle, and every
     // week in a table. Server-rendered SVG, no script. Off: no read, and the page is today's.
     'cfb-rating-trajectory': 'preview',
+    // CFBE-3: the college football team-season page's Schedule panel (utils/projectedSchedule.ts): finals, then every game
+    // still to play with the pregame page's projected margin and win %, a projected score, the opponent's Net Adj EPA/Play
+    // and rank, and expected wins = the sum of the win probabilities. Reads the season-wide team_summaries rank-neighbors
+    // already makes and the season's team_opponent_splits (the game-set panel's read). Off: no new read, and the page is today's.
+    'cfb-projected-schedule': 'preview',
     // The head-coach boards for both leagues: /year/N/coaches/*, /coaches/* and
     // their /nfl twins, the header's Head Coaches section and the sitemap's
     // coach URLs. Gated in middleware exactly like 'nfl' (utils/coaches.ts
@@ -677,6 +682,11 @@ export const FLAGS: Record<string, FeatureState> = {
     // on the board, plus their glossary terms (static/glossary.json entries tagged with this flag). Off: no such
     // option, the URL is the site's 404, and the glossary is today's. Going 'on' waits on the M-LUCK model review.
     'cfb-deserved-wins': 'preview',
+    // CFBE-6: the conference ladder (/conferences, college only): each conference's rank among the Power or the Group
+    // conferences, season by season since 2004, by the average of its FBS teams' opponent-adjusted EPA/play, as a
+    // Chart.js island (utils/conferenceLadder.ts, components/charts/ConferenceLadderChart.svelte), plus its entry in
+    // the header's Leaderboards menu. Off: the URL is the site's 404 (middleware) and the menu is today's.
+    'cfb-conference-ladder': 'preview',
     // The football game page on phones (#540 review, follow-up 4): under 768px, one sticky "Show only" bar drives Team
     // Stats and both teams' player sections, Team Stats becomes a Box Score · Advanced · Drives · Special Teams tab set
     // (Box Score first), and an away/home toggle shows one team's player section at a time
