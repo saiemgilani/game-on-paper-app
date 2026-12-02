@@ -1,7 +1,9 @@
 // ACC-2026-0118: with 'leaderboard-class-filter' off, the boards a class filter touches render byte for byte as main's,
 // ?class=fr included (the parameter is never read). The snapshots in __class_filter_byte_identity__/ were written by
 // main's code (4c1a33411), before the flag existed, from the same real rows (fixtures/README.md, class-filter-boards);
-// this file imports nothing the change added, so it runs unchanged on both.
+// this file imports nothing the change added, so it runs unchanged on both. The CFB board snapshots were rewritten by
+// #567, when 'leaderboard-consistency' went public: the diff is its five columns, menu entries and glossary help. The
+// board's 'weekly-leaders' Week select is absent here only because this file's fetch mock returns no week rows.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';

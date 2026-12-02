@@ -466,14 +466,15 @@ export const FLAGS: Record<string, FeatureState> = {
     // reads team_opponent_splits; every other viewer's requests are unchanged.
     'vs-opponent': 'on',
     // Chart Builder v2 on /charts/builder (both leagues): one control bar (Season, X, Y, Random axes,
-    // Plot) above the chart, and a median crosshair with quadrant labels. Off: today's builder.
+    // Plot; 'chart-builder-players' puts a Teams / Players select first) above the chart, and a median crosshair with
+    // quadrant labels. Off: today's builder.
     'chart-builder-v2': 'on',
     // Player mode on the v2 builder (roadmap S4.2; /charts/builder and the /nfl twin): a Teams / Players select in the
     // control bar; ?entity=player&category=passing|rushing|receiving plots the season's qualified players (the producer's
     // ranked rows) on two of the category's columns, as team-colour dots or team logos (no headshots, by decision), with
     // position and minimum-volume filters (?pos=, ?min=, ?mode=logos) kept in the URL. Off: ?entity= is never read and
     // the builder, its props and its one team_summaries read are today's.
-    'chart-builder-players': 'preview',
+    'chart-builder-players': 'on',
     // The Record panel on the season team page (/year/N/team/<id> and the /nfl
     // twin): the team's record split by home/away/neutral, conference (division
     // in the NFL), one-score games, vs FBS and vs ranked. It pivots the schedule
@@ -502,7 +503,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // utils/constants.ts SDV_PLAYER_CONSISTENCY_METRICS), in the metric dropdown too, with glossary entries that the
     // prerendered /glossary/ shows only once this is 'on' (resources/glossary.ts). The NFL, all-time and ?week= boards
     // never get them. Off: the boards, their reads and /glossary/ are today's.
-    'leaderboard-consistency': 'preview',
+    'leaderboard-consistency': 'on',
     // ACC-2026-0118 stat leaders by class: a class select (All / Freshmen / Sophomores / Juniors / Seniors) and
     // ?class=fr|so|jr|sr on the college player boards: the MBB / WBB leaderboards' Impact, WAR and POE boards and the CFB
     // season player boards (utils/classFilter.ts). The class is ESPN's season-roster listing (four classes, no redshirt or
@@ -514,7 +515,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // FBS vs FBS, a stat line per row), and a Top performances list under the CFB scoreboard and week pages: the week's
     // five best player games by total EPA (the scoreboard's latest week with rows). Off: ?week= is never read, the
     // boards and the scoreboard are today's byte for byte, and no weekly read is made (test/weeklyLeaders.render.test.ts).
-    'weekly-leaders': 'preview',
+    'weekly-leaders': 'on',
     // TFD-3: the CFB scoreboard gets a sort row (live first, the default; closest projected margin; closest win %,
     // live for games in progress; a game-quality index, from current ratings) and a "red zone now" row of the games in progress with
     // the ball inside the 20 (utils/slateSort.ts, components/schedule/SchedulePage.astro). CFB only until the NFL has a
@@ -547,7 +548,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // IF-6: on a final game, GameHeader shows "First <W>-<L> final (<span>)" when no earlier
     // completed game in the Data API schedule table ended with that score (CFB: FBS vs FBS
     // since 2001; NFL: since 1999). utils/finalScore.ts. Off: no read, the header is unchanged.
-    'final-score-first': 'preview',
+    'final-score-first': 'on',
     // TFD-15: a live game's header gets a field strip under the score: both end zones, the ball's spot, the
     // direction of play, the down and distance, and a red-zone chip (components/game/BallSpotStrip.astro, spot from
     // utils/ballSpot.ts). Off, or no scrimmage down to show: nothing rendered, the header is unchanged.

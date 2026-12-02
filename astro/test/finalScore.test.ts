@@ -174,11 +174,13 @@ describe('game route + GameHeader chip', () => {
             expect(off.cached).toBe(true);
             expect(strip(on.html)).toBe(strip(off.html));
         });
-        test(`[${league}] a failed lookup: no chip, and the render is NOT cached`, async () => {
-            // a game that may really be first must not be cached chipless for the final-game TTL
+        test(`[${league}] a failed lookup: no chip, and the render caches for 5 minutes, not the year`, async () => {
+            // a game that may really be first must not be cached chipless for the final-game TTL, but a Data API
+            // outage must not leave every final uncached either (each view would go to the processor)
             const r = await run(league, true, () => 500);
             expect(chips(r.html)).toEqual([]);
-            expect(r.cached).toBe(false);
+            expect(r.cached).toBe(true);
+            expect(r.cache.maxAge).toBe(5 * 60);
         });
         test(`[${league}] a game that just ended and is not in the table yet caches for an hour, not the year`, async () => {
             const fresh = await run(league, true, () => [], new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString());

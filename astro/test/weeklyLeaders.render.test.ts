@@ -63,8 +63,9 @@ async function scoreboard(locals: Record<string, unknown>, week = 13) {
     });
 }
 /** a public viewer, and a preview viewer with the flag overridden off (the Header's league switch differs between them) */
-// 'leaderboard-consistency' (TFD-5g) is another preview feature on the same board: off here, it is its own test's
-const OFF = { public: {}, 'preview-off': { preview: true, flagOverrides: { 'weekly-leaders': false, 'leaderboard-consistency': false, 'leaderboard-class-filter': false, 'slate-sorts': false } } };
+// 'leaderboard-consistency' (TFD-5g) is another feature on the same board: off here, it is its own test's. Both are public
+// ('on'), so the anonymous viewer turns them off by override too.
+const OFF = { public: { flagOverrides: { 'weekly-leaders': false, 'leaderboard-consistency': false } }, 'preview-off': { preview: true, flagOverrides: { 'weekly-leaders': false, 'leaderboard-consistency': false, 'leaderboard-class-filter': false, 'slate-sorts': false } } };
 
 describe("'weekly-leaders' off: today's pages, byte for byte, and no weekly read", () => {
     test('the passing board, even asked for ?week=13', async () => {
@@ -132,7 +133,7 @@ describe("'weekly-leaders' on", () => {
         const html = await board('?week=13&sort=EPAplay', ON, 'passing', 'EPAplay');
         expect(html).toContain('2026 Passing EPA per Play Leaders, Week 13</h1>');
         expect(html).toContain('data-week="13"');
-        // TFD-5g's season-board consistency columns (preview, so on here) never reach a week board or its dropdown
+        // TFD-5g's season-board consistency columns (on, here too) never reach a week board or its dropdown
         for (const t of ['Game σ', 'Floor', 'Ceiling', 'Boom %', 'Bust %']) expect(html).not.toContain(`>${t}<`);
         const rows = bodyRows(html);
         expect(rows).toHaveLength(133);
@@ -145,6 +146,12 @@ describe("'weekly-leaders' on", () => {
         expect(html).not.toContain('>Sack-Adj Yds</option>');
         // the week's reads only: no season summary read (that is retrievePlayerSummaries, not a table read here)
         expect(new Set(reads)).toEqual(new Set(['adv_passing', 'schedule', 'passing']));
+    }, 60_000);
+    test('the flag is public: an anonymous viewer gets the week board and the Top performances strip', async () => {
+        const html = await board('?week=13&sort=EPAplay', {}, 'passing', 'EPAplay');
+        expect(html).toContain('2026 Passing EPA per Play Leaders, Week 13</h1>');
+        expect(bodyRows(html)).toHaveLength(133);
+        expect(await scoreboard({})).toContain('Top performances, week 13');
     }, 60_000);
     test('a week the season has no rows for is the season board, with the Week select on Season', async () => {
         const html = await board('?week=20', ON);

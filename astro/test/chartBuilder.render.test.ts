@@ -108,7 +108,7 @@ describe('chart-builder-v2 on: the public builder is what main renders', () => {
         expect(feed.calls).toEqual([REQUEST[league]]);
     });
 
-    test.each(['cfb', 'nfl'] as const)('%s: one control bar above the chart: Season, X, Y (grouped), Random, Plot', async (league) => {
+    test.each(['cfb', 'nfl'] as const)('%s: one control bar above the chart: Teams / Players, Season, X, Y (grouped), Random, Plot', async (league) => {
         const html = await islandMarkup(league, `${QUERY[league]}&hl=SEC&mode=dots`);
         const [, x, y] = QUERY[league].match(/x=(\w+)&y=(\w+)/)!;
         const bar = html.slice(html.indexOf('<form class="row" id="builder-controls"'), html.indexOf('id="chart_container"'));
@@ -116,7 +116,7 @@ describe('chart-builder-v2 on: the public builder is what main renders', () => {
         // the header's Season/X/Y selects and Generate, and part 1's rail, are gone
         expect(html).not.toContain('Generate');
         expect(html).not.toContain('metric-rail');
-        expect([...bar.matchAll(/<select id="(builder-\w+)"/g)].map((m) => m[1])).toEqual(['builder-season', 'builder-x', 'builder-y']);
+        expect([...bar.matchAll(/<select id="(builder-\w+)"/g)].map((m) => m[1])).toEqual(['builder-entity', 'builder-season', 'builder-x', 'builder-y']);
         for (const id of ['builder-x', 'builder-y']) {
             const select = bar.slice(bar.indexOf(`<select id="${id}"`), bar.indexOf('</select>', bar.indexOf(`<select id="${id}"`)));
             expect([...select.matchAll(/<optgroup label="([^"]+)"/g)].map((m) => m[1])).toEqual(metricRail().map((f) => f.family));
@@ -148,13 +148,25 @@ describe('chart-builder-v2 on: the public builder is what main renders', () => {
     });
 });
 
+// Phone CLS 0.36 on /charts/builder (team and player mode alike): the builder is client:only, so the server sent only a
+// spinner, the footer sat in the first viewport, and the mounted builder pushed it off. The fallback now holds a viewport.
+describe('the builder island reserves a viewport before it mounts', () => {
+    test.each(['cfb', 'nfl'] as const)('%s: the server-sent fallback is a min-height: 100vh box around the spinner', async (league) => {
+        const html = await render(league, QUERY[league]);
+        const start = html.search(/<astro-island\b[^>]*\/ChartBuilder\.svelte"/);
+        const body = html.slice(start, html.indexOf('</astro-island>', start));
+        expect(body).toMatch(/<div[^>]*style="min-height: 100vh"[^>]*>\s*<div class="d-flex justify-content-center mb-5">\s*<div class="spinner-border/);
+    });
+});
+
 describe("'metric-registry' (F13): the island gets it only when the flag admits the viewer", () => {
     const Q = 'season=2026&x=plays_off_rush&y=start_position_off';
     const OFF = { flagOverrides: { 'metric-registry': false } } as any;
     test('flag off (override): the island props are exactly what main passes (no registry key)', async () => {
         const props = island(await render('cfb', Q, OFF));
         expect(props).not.toHaveProperty('registry');
-        expect(Object.keys(props).sort()).toEqual(['league', 'points', 'season', 'v2', 'highlight', 'mode', 'x', 'y'].sort());
+        // 'chart-builder-players' is public, so the island also gets its Teams / Players switch (players)
+        expect(Object.keys(props).sort()).toEqual(['league', 'players', 'points', 'season', 'v2', 'highlight', 'mode', 'x', 'y'].sort());
     });
 
     test('flag on (public viewer): registry reaches the island, and the island renders the registry titles', async () => {
@@ -170,13 +182,14 @@ describe("'metric-registry' (F13): the island gets it only when the flag admits 
     });
 });
 
-describe("'chart-builder-players' off (every public viewer): the builder is today's, whatever the URL says", () => {
+describe("'chart-builder-players' off (override): the builder is the team builder, whatever the URL says", () => {
     const PLAYER_Q = 'entity=player&category=receiving&pos=WR&min=40&mode=logos';
+    const OFF = { flagOverrides: { 'chart-builder-players': false } } as any;
     test.each(['cfb', 'nfl'] as const)('%s: ?entity=player renders the same page, props and single team read as without it', async (league) => {
-        const plain = await render(league, QUERY[league]);
+        const plain = await render(league, QUERY[league], OFF);
         expect(feed.calls).toEqual([REQUEST[league]]);
         feed.calls = [];
-        const asked = await render(league, `${QUERY[league]}&${PLAYER_Q}`);
+        const asked = await render(league, `${QUERY[league]}&${PLAYER_Q}`, OFF);
         expect(normalise(asked)).toBe(normalise(plain));
         expect(feed.calls).toEqual([REQUEST[league]]);
         expect(feed.ranked).toEqual([]);
@@ -186,7 +199,7 @@ describe("'chart-builder-players' off (every public viewer): the builder is toda
     });
 
     test('the island renders no Teams / Players select and no player controls', async () => {
-        const html = await islandMarkup('cfb', `${QUERY.cfb}&${PLAYER_Q}`);
+        const html = await islandMarkup('cfb', `${QUERY.cfb}&${PLAYER_Q}`, OFF);
         for (const id of ['builder-entity', 'builder-category', 'builder-pos', 'builder-min', 'builder-marks', 'player-count']) expect(html).not.toContain(`id="${id}"`);
     });
 });
