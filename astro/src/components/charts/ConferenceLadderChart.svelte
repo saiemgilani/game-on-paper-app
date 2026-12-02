@@ -2,7 +2,7 @@
     import Chart from 'chart.js/auto';
     import { chartGridColor } from '../../resources/chart';
     import { TIERS, type Tier } from '../../utils/conferenceFilter';
-    import { LADDER_COLORS, LADDER_METRICS, LADDER_METRIC_KEYS, LADDER_POINT_STYLES, PRESET_LABELS, PRESET_NOUNS, ladder, type ConferenceSeason, type LadderMetric } from '../../utils/conferenceLadder';
+    import { LADDER_COLORS, LADDER_METRICS, LADDER_METRIC_KEYS, LADDER_POINT_STYLES, MIN_RANKED_TEAMS, PRESET_LABELS, PRESET_NOUNS, ladder, type ConferenceSeason, type LadderMetric } from '../../utils/conferenceLadder';
     import { ordinal, roundNumber } from '../../utils/misc';
 
     const { stats }: { stats: ConferenceSeason[] } = $props();
@@ -107,7 +107,7 @@
     <summary class="text-muted text-small">Every season</summary>
     <div class="table-responsive">
         <table class="table table-sm text-center mt-2">
-            <caption class="text-small">Rank among the season's {PRESET_NOUNS[tier]} conferences by {label}, of how many there were.</caption>
+            <caption class="text-small">Rank among the season's {PRESET_NOUNS[tier]} conferences by {label}, of how many there were. Not ranked: fewer than {MIN_RANKED_TEAMS} FBS teams that season.</caption>
             <thead>
                 <tr>
                     <th scope="col">Season</th>
@@ -121,7 +121,7 @@
                 <tr>
                     <th scope="row" class="numeral">{season}</th>
                     {#each board.lines as l (l.conference)}
-                    <td class="numeral text-nowrap">{l.points[i] ? `${l.points[i]!.rank} of ${l.points[i]!.of}` : '-'}</td>
+                    <td class="numeral text-nowrap">{l.points[i] ? `${l.points[i]!.rank} of ${l.points[i]!.of}` : l.notRanked[i] !== null ? 'not ranked' : '-'}</td>
                     {/each}
                 </tr>
                 {/each}

@@ -141,6 +141,36 @@ describe('the page', () => {
         expect(html).toContain('<option value="big-ten" selected>Big Ten</option>');
     }, 30_000);
 
+    // the size rule (utils/conferenceLadder.ts MIN_RANKED_TEAMS), from the ladder's one ranking: the two-team Pac-12 of
+    // 2024 and 2025 keeps its averages but has no rank, and says why; expected ranks from an independent Python pass
+    test('the two-team Pac-12 of 2025: averages, "not ranked" and why; ranked again in 2026', async () => {
+        const pac = hubSeasons(stats, 'Pac-12');
+        for (const season of [2024, 2025]) {
+            const h = pac.find((x) => x.season === season)!;
+            expect(h).toMatchObject({ teams: 2, tierName: 'Group of 6' });
+            expect(Object.values(h.ranks), String(season)).toEqual([null, null, null]);
+        }
+        expect(pac.find((x) => x.season === 2026)!.ranks.net_adj_epa).toMatchObject({ rank: 1, of: 6 });
+        expect(hubSeasons(stats, 'Mountain West').find((x) => x.season === 2025)!.ranks.net_adj_epa).toMatchObject({ rank: 2, of: 5 });
+
+        const html = await render(ConferenceHubPage, { conference: 'Pac-12', view: view('Pac-12', 2025, 'Mountain West'), stamp: null }, 'https://gameonpaper.com/conference/pac-12');
+        expect(text(html)).toContain('A conference with fewer than 7 FBS teams in a season is not ranked that season.');
+        const kpi = parseTable(tableWithHeading(html, 'Teams')!);
+        expect(kpi.rows[1].slice(0, 4)).toEqual(['2', '-0.07 not ranked', '-0.10 not ranked', '-0.03 not ranked']);
+        expect(text(html)).toContain('Not ranked in 2025: 2 FBS teams, fewer than the 7 a conference needs to be ranked.');
+        const cmp = parseTable(tableWithHeading(html, '2025')!);
+        expect(cmp.rows.find((r) => r[0] === 'Net Adj EPA/Play')).toEqual(['Net Adj EPA/Play', '-0.07 not ranked', '-0.09 2nd of 5']);
+        const seasons = parseTable(tableWithHeading(html, 'Season')!);
+        expect(seasons.rows.find((r) => r[0] === '2025')![3]).toBe('-0.07 not ranked');
+        expect(seasons.rows.find((r) => r[0] === '2026')![3]).toBe('-0.04 1st of 6');
+        expect(seasons.rows.find((r) => r[0] === '2023')![3]).toMatch(/ of 5$/);
+
+        // a ranked season carries no note
+        const sec = await render(ConferenceHubPage, { conference: 'SEC', view: view('SEC', 2025), stamp: null });
+        expect(sec).not.toContain('id="conference-hub-not-ranked"');
+        expect(sec).not.toContain('not ranked</span>');
+    }, 30_000);
+
     test('no second conference: the prompt, not a table; a Group conference across tiers says so', async () => {
         const html = await render(ConferenceHubPage, { conference: 'SEC', view: view('SEC', 2025), stamp: null });
         expect(html).toContain('id="conference-hub-compare-empty"');
