@@ -10,6 +10,7 @@ import { SPICE_LABEL, SpiceLevel } from "../../utils/misc";
 import ScheduleDropdown from "./ScheduleDropdown.svelte";
 import MyTeamsFilter from "./MyTeamsFilter.astro";
 import TopPerformances from "./TopPerformances.astro";
+import DisagreedResults from "./DisagreedResults.astro";
 import Header from "../Header.astro"
 import Scripts from "../Scripts.astro"
 import { jsonLdScript, websiteJsonLd } from "../../utils/seo"
@@ -110,6 +111,9 @@ const showMyTeams = !!myTeamsLeague && games.some((g) => g.competitions[0].compe
 const spiceCues = isFeatureEnabled('spice-cues', Astro.locals);
 // TFD-1: the week's top player games under the CFB board, regular season only (the postseason restarts its weeks)
 const topPerformances = league === 'cfb' && isFeatureEnabled('weekly-leaders', Astro.locals) && seasontype === 2 && !!week;
+// TFD-7: the week's finals the Deserved Win % disagreed with, CFB week pages only: the scoreboard is the live week, whose
+// finals the producer scores only in its daily run, so it would rarely list anything
+const disagreed = league === 'cfb' && !isScoreboard && isFeatureEnabled('disagreed-results', Astro.locals) && !!seasontype && !!week;
 const SPICE_LEGEND: [string, SpiceLevel][] = [
     ['Green', SpiceLevel.SERRANO], ['Yellow', SpiceLevel.CAYENNE], ['Orange', SpiceLevel.GHOST], ['Red', SpiceLevel.REAPER],
 ];
@@ -279,6 +283,7 @@ if (compactRows && slateSort !== 'live') {
                 }
             </div>
             {topPerformances && <TopPerformances season={season} week={week!} isScoreboard={isScoreboard} />}
+            {disagreed && <DisagreedResults season={season} seasontype={seasontype!} week={week!} games={games} />}
             <div class="row mb-3" hidden={!hasActiveGames}>
                 <div class="col-12">
                     <p class="text-small text-muted">
