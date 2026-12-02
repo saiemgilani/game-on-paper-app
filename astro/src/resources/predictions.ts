@@ -37,7 +37,7 @@ async function put(r: PredictionRecord): Promise<void> {
 
 /** team id -> net_adj_epa for one summary season, the column the pregame page's projection reads. A null or empty
  * value is no number (the page shows no projection then), never a 0. */
-async function netAdjEpaBySeason(league: PredictionLeague, season: number): Promise<Map<string, number>> {
+export async function netAdjEpaBySeason(league: PredictionLeague, season: number): Promise<Map<string, number>> {
     const rows = await retrieveTeamSummaries({ season, league, maxLookback: season, columns: ['net_adj_epa'] });
     // the bulk read is one 150-row page (resources/sdv.ts retrieveTeamSummaries); a full page may be cut short, and a
     // team past it would get no projection without a word
