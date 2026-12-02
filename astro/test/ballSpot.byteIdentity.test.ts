@@ -6,7 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
-import { beforeAll, describe, expect, test } from 'vitest';
+import { Settings } from 'luxon';
+import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { loadGzJson } from './helpers/tables';
 import { liveAt } from './helpers/liveGame';
 
@@ -15,9 +16,13 @@ import { liveAt } from './helpers/liveGame';
 const FIXTURES = { cfb: 'usage-cfb-400869270.json.gz', nfl: 'usage-nfl-401872922.json.gz' } as const;
 
 let container: AstroContainer;
+const zone = Settings.defaultZone;
 beforeAll(async () => {
+    // a final header carries its kickoff formatted on the server, in the process's zone: pinned, as the snapshots were
+    Settings.defaultZone = 'America/New_York';
     container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
 });
+afterAll(() => { Settings.defaultZone = zone; });
 // the checkout's absolute path (island component-urls), island uids and scoped-style ids vary by machine and render
 const ROOT = fileURLToPath(new URL('../', import.meta.url)).replaceAll('\\', '/').replace(/\/$/, '');
 const normalize = (html: string) => html.replaceAll(ROOT, '<astro-root>').replace(/ uid="[^"]*"/g, ' uid=""').replace(/data-astro-cid-[a-z0-9]+/g, 'data-astro-cid-x');
