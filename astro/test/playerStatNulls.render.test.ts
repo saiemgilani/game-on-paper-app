@@ -282,6 +282,8 @@ describe('formatStat and formatPlayerMetric: one rule for a value', () => {
             expect(formatStat(v, 2, 0, 100, '%'), String(v)).toBe('');
             expect(formatPlayerMetric('receiving', 'EPAplay', v), String(v)).toBe('—');
         }
+        // finite, but roundNumber's x * 10 ** power10 overflows: blank, not "Infinity"
+        expect([formatStat(1e308, 2, 2), formatStat(1e307, 2, 0, 100, '%'), formatPlayerMetric('receiving', 'TEPA', 1e308)]).toEqual(['', '', '—']);
         expect(formatStat(0, 2, 0, 100, '%')).toBe('0%');
         expect(formatStat(' 0.5 ', 2, 0, 100, '%')).toBe('50%');
     });

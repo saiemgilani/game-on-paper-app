@@ -27,7 +27,7 @@ const { players } = Astro.props;
 
     <Fragment slot="rows">
         {
-            players.map((p: any) => (
+            players.map((p) => (
                 <tr>
                 <td style="text-align: left;">{ p.receiver_player_name }</td>
                 <td class="numeral" style="text-align: center;">{ p.comp }</td>
