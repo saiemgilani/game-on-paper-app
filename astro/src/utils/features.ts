@@ -693,7 +693,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // option, the URL is the site's 404, and the glossary is today's. Going 'on' waits on the M-LUCK model review.
     'cfb-deserved-wins': 'preview',
     // TFD-7: "Where the numbers disagreed" under a CFB week page's board (/year/<y>/type/<t>/week/<w>): the page's
-    // finals in which the team with the higher Deserved Win % lost, from the Data API's per-game cfb.paper_index_games
+    // finals in which a team with a Deserved Win % of at least 60% lost, from the Data API's per-game cfb.paper_index_games
     // (cfbfastR-cfb-data stage 67; resources/disagreedResults.ts, components/schedule/DisagreedResults.astro). A
     // model observation, labelled in-sample for a season the model was fit on. Off: no read and today's page. Going
     // 'on' waits on the M-LUCK model review.

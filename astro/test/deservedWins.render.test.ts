@@ -104,21 +104,25 @@ for (const season of [2009, 2023, 2025, 2026]) {
 }
 
 describe('the season fit span is printed as the producer labels it, with the model-estimate framing', () => {
-    for (const [season, label] of [[2009, 'Untested season'], [2023, 'In-sample season'], [2025, 'Holdout season'], [2026, 'Untested season']] as const) {
+    for (const [season, label] of [[2009, 'Outside the fit window'], [2023, 'In-sample season'], [2025, 'Holdout season'], [2026, 'Outside the fit window']] as const) {
         test(`${season}: ${label}`, async () => {
             const html = await board(season, 'luck_wins');
             expect(html).toContain(`<strong>Deserved wins are a model estimate. ${label}:</strong>`);
-            for (const other of ['In-sample season', 'Holdout season', 'Untested season'].filter((l) => l !== label)) expect(html).not.toContain(other);
+            for (const other of ['In-sample season', 'Holdout season', 'Outside the fit window', 'Fit window not published'].filter((l) => l !== label)) expect(html).not.toContain(other);
             expect(html).not.toContain('Data shown is from FBS vs FBS games only.');
+            expect(html).toContain('The model has no home-field term, so home teams beat their Deserved Win % slightly more often than it says');
             expect(html).not.toContain('fewer than 8 games');
         }, 60_000);
     }
 
-    test('the model-estimate line stays when the read is empty or the span is missing, with no span label (constructed)', async () => {
-        for (const season of [2102, 2103]) {
-            const html = await board(season, 'luck_wins');
-            expect(html, String(season)).toContain('<strong>Deserved wins are a model estimate.</strong>');
-            for (const l of ['In-sample season', 'Holdout season', 'Untested season']) expect(html, String(season)).not.toContain(l);
+    test('the model-estimate line stays when the read is empty (no label) or the span is missing (says so) (constructed)', async () => {
+        const empty = await board(2102, 'luck_wins');
+        expect(empty).toContain('<strong>Deserved wins are a model estimate.</strong>');
+        expect(empty).not.toContain('Fit window');
+        const noSpan = await board(2103, 'luck_wins');
+        expect(noSpan).toContain('<strong>Deserved wins are a model estimate. Fit window not published:</strong>');
+        for (const html of [empty, noSpan]) {
+            for (const l of ['In-sample season', 'Holdout season', 'Outside the fit window']) expect(html).not.toContain(l);
         }
     }, 60_000);
 

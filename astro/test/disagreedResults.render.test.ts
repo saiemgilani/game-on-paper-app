@@ -84,7 +84,7 @@ describe("'disagreed-results' on, from the real week 13 rows", () => {
         // the selection, re-derived here from the fixture rows and the page's scores, not from the code under test
         const onPage = new Set(events.map((e: any) => e.id));
         const expected = fx.paper_index_games
-            .filter((r: any) => onPage.has(String(r.game_id)) && r.won === false && r.paper_share > 0.5)
+            .filter((r: any) => onPage.has(String(r.game_id)) && r.won === false && r.paper_share >= 0.6)
             .sort((a: any, b: any) => b.paper_share - a.paper_share)
             .map((r: any) => String(r.game_id));
         expect(expected).toHaveLength(9);
@@ -119,7 +119,9 @@ describe("'disagreed-results' on, from the real week 13 rows", () => {
         expect(s).toContain("Deserved Win % is a model's read of how each team played");
         expect(s).toContain("The result stands; the model's read of the play differs.");
         expect(s).toContain('the game page computes its own read live, and the two can differ.');
-        expect(s).toContain('Untested season: The Deserved Win % model was neither fit nor tested on 2026&#39;s games');
+        expect(s).toContain('Outside the fit window: The Deserved Win % model was neither fit nor tested on 2026&#39;s games');
+        expect(s).toContain('read these numbers with extra caution');
+        expect(s).toContain('The model has no home-field term');
         expect(s).not.toContain('In-sample season');
     }, 60_000);
 
@@ -179,9 +181,10 @@ describe("'disagreed-results' on, from the real week 13 rows", () => {
         expect(await listed()).toEqual([TULSA]);
     }, 60_000);
 
-    test('a loser just over one half prints one decimal, never a 50-50 tie', async () => {
-        served = tulsaRows().map((r: any) => ({ ...r, paper_share: r.won ? 0.496 : 0.504, opp_share: r.won ? 0.504 : 0.496 }));
-        expect(items(await weekPage(ON))).toEqual([{ id: TULSA, text: 'UTSA 28, Tulsa 22 Deserved Win %: TLSA 50.4%, UTSA 49.6%' }]);
+    // M-LUCK review B2: below 0.60 the fit's own calibration error is as large as the gap, so it is no disagreement
+    test.each([[0.52, false], [0.599, false], [0.6, true]])('a loser at %s is listed: %s', async (share, shown) => {
+        served = tulsaRows().map((r: any) => ({ ...r, paper_share: r.won ? 1 - share : share, opp_share: r.won ? share : 1 - share }));
+        expect(items(await weekPage(ON))).toEqual(shown ? [{ id: TULSA, text: 'UTSA 28, Tulsa 22 Deserved Win %: TLSA 60%, UTSA 40%' }] : []);
     }, 60_000);
 
     test('never on the scoreboard, and never for the NFL', async () => {
@@ -195,4 +198,18 @@ describe("'disagreed-results' on, from the real week 13 rows", () => {
         expect(section(nfl)).toBe('');
         expect(reads).toEqual([]);
     }, 60_000);
+});
+
+describe('M-LUCK review guarantees', () => {
+    test('the threshold can never print a 50-50 loser, and the copy names the threshold in force', async () => {
+        const { MIN_LOSER_SHARE } = await import('../src/resources/disagreedResults');
+        expect(MIN_LOSER_SHARE).toBeGreaterThanOrEqual(0.505);
+        expect(section(await weekPage(ON))).toContain(`a team with a Deserved Win % of at least ${Math.round(MIN_LOSER_SHARE * 100)}% lost`);
+    }, 60_000);
+
+    test('a span value the site does not know is named, not called unpublished', async () => {
+        const { paperIndexSpanNote } = await import('../src/utils/paperIndexSpan');
+        expect(paperIndexSpanNote('refit', 2027)).toEqual(['Fit window', 'The data labels 2027 "refit", a fit window this page does not describe yet.']);
+        for (const missing of [null, undefined, '']) expect(paperIndexSpanNote(missing, 2027)[0]).toBe('Fit window not published');
+    });
 });
