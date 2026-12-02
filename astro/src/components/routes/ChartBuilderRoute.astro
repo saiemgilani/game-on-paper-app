@@ -43,6 +43,8 @@ const pool = league === 'nfl' ? 'NFL' : 'FBS';
 <GenericPage title={title} subtitle={`${season}: ${subtitleTitle(metricX)} vs ${subtitleTitle(metricY)}`} description={`Plot any two ${season} ${sport} advanced stats against each other: EPA per play, success rate, explosiveness, havoc and win probability for every ${pool} team.`} slug={leaguePath(league, "/charts/builder")} breadcrumbs={breadcrumbs}>
     <DarkModeLogos teamIds={player ? logoIds : points.map(t => t.team_id)} />
     <ChartBuilder client:only season={season} x={metricX} y={metricY} points={points} league={league} {...v2Props} {...registryProps} {...playerProps}>
-        <FallbackSpinner slot="fallback" />
+        <!-- The builder is client:only, so the server sends only this. At a viewport tall it keeps the footer below
+             the fold until the builder (controls, chart and its table, always taller) replaces it: phone CLS was 0.36. -->
+        <div slot="fallback" style="min-height: 100vh"><FallbackSpinner /></div>
     </ChartBuilder>
 </GenericPage>
