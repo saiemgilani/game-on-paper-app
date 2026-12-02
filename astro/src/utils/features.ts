@@ -377,7 +377,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // CFBE-4: the college football team-season page's Rating Trajectory panel, the team's Net Adj EPA/Play after each week
     // from the producer's ratings_weekly release (utils/ratingTrajectory.ts), its national rank on a toggle, and every
     // week in a table. Server-rendered SVG, no script. Off: no read, and the page is today's.
-    'cfb-rating-trajectory': 'preview',
+    'cfb-rating-trajectory': 'on',
     // CFBE-3: the college football team-season page's Schedule panel (utils/projectedSchedule.ts): finals, then every game
     // still to play with the pregame page's projected margin and win %, a projected score, the opponent's Net Adj EPA/Play
     // and rank, and expected wins = the sum of the win probabilities. Reads the season-wide team_summaries rank-neighbors

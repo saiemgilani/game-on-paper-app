@@ -3,7 +3,8 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 
 // 'cfb-rating-trajectory' off: the team-season page is byte for byte main's and makes no ratings_weekly read.
-// The snapshots under __rating_trajectory_byte_identity__/ were written by main's code (4c1a33411), before this change.
+// The snapshots under __rating_trajectory_byte_identity__/ were written by main's code (4c1a33411), before this change, and
+// refreshed only for the Profile radar's CLS slot (SeasonTeamRoute.astro's season-radar-cq / season-radar-slot wrapper).
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const reads: unknown[][] = [];
@@ -41,8 +42,9 @@ describe('flag off: the team-season page is byte for byte main\'s', () => {
         page = await AstroContainer.create({ renderers: await loadRenderers([getContainerRenderer()]) });
     });
     const cases: [string, string, string, App.Locals][] = [
-        // a public viewer: every 'preview' flag off
-        ['cfb-public', '../src/pages/year/[year]/team/[id].astro', 'https://gameonpaper.com/year/2026/team/333', {} as unknown as App.Locals],
+        // a public viewer: every 'preview' flag off. 'cfb-rating-trajectory' and 'cfb-projected-schedule' are public, so the
+        // public render turns them off by override (main's page had neither panel)
+        ['cfb-public', '../src/pages/year/[year]/team/[id].astro', 'https://gameonpaper.com/year/2026/team/333', { flagOverrides: { 'cfb-rating-trajectory': false, 'cfb-projected-schedule': false } } as unknown as App.Locals],
         // a preview viewer with only this flag overridden off: every other preview panel on
         ['cfb-preview-flag-off', '../src/pages/year/[year]/team/[id].astro', 'https://gameonpaper.com/year/2026/team/333', { preview: true, flagOverrides: { 'cfb-rating-trajectory': false } } as unknown as App.Locals],
         // the NFL twin, flag on: college only, so nothing changes
