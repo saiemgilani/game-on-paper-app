@@ -1,6 +1,6 @@
 ---
 import type { SDVPassingSummary } from '../../../resources/sdv';
-import { roundNumber } from '../../../utils/misc';
+import { formatStat, roundNumber } from '../../../utils/misc';
 import TeamPlayerTable from './TeamPlayerTable.astro';
 
 interface Props {
@@ -38,10 +38,10 @@ const { players } = Astro.props;
                     <td class="numeral" style="text-align: center;">{ p.pass_int }</td>
                     <td class="numeral" style="text-align: center;">{ p.sacked }</td>
                     {/* <td class="numeral" style="text-align: center;">{ roundNumber(parseFloat(p.statistics.detmer || 0), 2, 2) }</td> */}
-                    <td class="numeral" style="text-align: center;">{ roundNumber(parseFloat(p.yardsdropback || 0), 2, 2) }</td>
-                    <td class="numeral" style="text-align: center;">{ roundNumber(parseFloat(p.EPAplay), 2, 2) }</td>
-                    <td class="numeral" style="text-align: center;">{ roundNumber(parseFloat(p.TEPA), 2, 2) }</td>
-                    <td class="numeral" style="text-align: center;">{ roundNumber(parseFloat(p.success) * 100, 2, 0) }%</td>
+                    <td class="numeral" style="text-align: center;">{ formatStat(p.yardsdropback, 2, 2) }</td>
+                    <td class="numeral" style="text-align: center;">{ formatStat(p.EPAplay, 2, 2) }</td>
+                    <td class="numeral" style="text-align: center;">{ formatStat(p.TEPA, 2, 2) }</td>
+                    <td class="numeral" style="text-align: center;">{ formatStat(p.success, 2, 0, 100, "%") }</td>
                     </tr>
                 )
             })

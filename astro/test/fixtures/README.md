@@ -223,6 +223,36 @@ The college twin of `nfl-summaries-2025.json`.
 board from these rows and reconciles each season row against the parts it is
 summed from.
 
+## `cfb-receiving-2024-nulls.json`
+Real 2024 rows from the SDV Data API's `cfb` `receiving` table, as it returns
+them, captured 2026-12-02; no hand edits. `board`: the first 5 rows of
+`/v1/cfb/receiving?season=2024&order=-TEPA&limit=150` (the season board's read,
+Tetairoa McMillan first). `team_2483`: all 16 rows of
+`/v1/cfb/receiving?season=2024&team_id=2483&limit=500` (Oregon), sorted by
+`plays` as the team page sorts them. The producer publishes these qualified
+receivers with `EPAplay`, `success`, `catchpct` and `yardsplay` null on purpose:
+cfbfastR-cfb-data blanks the per-target rates for any season where more than 30%
+of incompletions name no receiver at ESPN (2004-2011 and 2021-2024), keeping the
+counts. The site used to print them as `NaN` / `NaN%` (or a 0).
+`player_4685472_seasons`: the whole body of `/v1/cfb/players/4685472/seasons`
+(McMillan: three receiving seasons, 2022-2024, every rate withheld), for the
+player page's career roll-up.
+
+**Used by:** `test/playerStatNulls.render.test.ts`, which renders the receiving
+board, the team-season page, Players to Watch and the player page's season table
+from them.
+
+## `cfb-team-players-2026-194.json`
+Real 2026 rows from the SDV Data API, captured 2026-12-02; no hand edits: every
+`passing`, `rushing` and `receiving` row of
+`/v1/cfb/<category>?season=2026&team_id=194&limit=500` (Ohio State; 3, 11 and 19
+rows), a season with every rate published.
+
+**Used by:** `test/playerStatNulls.render.test.ts`: the team-season page's player
+panels from these rows are byte for byte main's
+(`test/__player_stat_nulls__/`), and the new formatter prints each published
+value exactly as the old expressions did.
+
 ## `coach-situations.json`
 Real rows from the live Data API, captured 2026-11-02: head-coach (`role=HC`) `coach_tendencies` for CFB 2025
 (125) and NFL 2024 (32), and `coach_careers` for CFB (447) and NFL (165), each trimmed by `select` to the key

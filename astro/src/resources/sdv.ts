@@ -541,6 +541,8 @@ export interface SDVRushingSummary {
 }
 
 export interface SDVReceivingSummary {
+    // the per-target rates are null for every receiver in a season where most incompletions name no receiver at ESPN
+    // (cfbfastR-cfb-data blanks them; the counts are kept): format them with formatStat, never as a number
     team_id: string
     pos_team: string
     division: string
@@ -553,15 +555,15 @@ export interface SDVReceivingSummary {
     team_games: number
     playsgame: number
     TEPA: number
-    EPAplay: number
+    EPAplay: number | null
     EPAgame: number
     yards: number
-    yardsplay: number
+    yardsplay: number | null
     yardsgame: number
-    success: number
+    success: number | null
     comp: number
     targets: number
-    catchpct: number
+    catchpct: number | null
     passing_td: number
     fumbles: number
     TEPA_rank: number
