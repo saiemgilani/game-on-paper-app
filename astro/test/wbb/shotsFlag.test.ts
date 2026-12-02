@@ -24,9 +24,9 @@ const PAGES = ['/wbb', '/wbb/players', '/wbb/players?team=2579', '/wbb/players/5
     '/wbb/team/2579', '/wbb/team/2579?season=2022', '/wbb/team/2837', '/wbb/scatter', '/wbb/leaders', '/wbb/leaders?season=2019'];
 
 describe('the WBB shooting pages behind the wbb flag', () => {
-    test('still a preview feature', () => expect(FLAGS['wbb']).toBe('preview'));
-    test('a public viewer gets the 404 on every shooting page', async () => {
-        for (const p of PAGES) expect(await run(p, null), p).toBe('/404');
+    test('public', () => expect(FLAGS['wbb']).toBe('on'));
+    test('a public viewer reaches every shooting page', async () => {
+        for (const p of PAGES) expect(await run(p, null), p).not.toBe('/404');
     });
     test('a preview viewer reaches them', async () => {
         const cookie = await mintPreviewCookie('test-secret');

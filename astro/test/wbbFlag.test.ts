@@ -22,13 +22,13 @@ async function run(path: string, cookie: string | null) {
 const WBB_PATHS = ['/wbb', '/wbb/', '/wbb/scoreboard', '/wbb/scoreboard?date=2026-02-07&group=all', '/wbb/game/401805076'];
 
 describe('the wbb flag', () => {
-    test('is a preview feature until promoted', () => {
-        expect(FLAGS['wbb']).toBe('preview');
-        expect(isFeatureEnabled('wbb', {})).toBe(false);
+    test('is public', () => {
+        expect(FLAGS['wbb']).toBe('on');
+        expect(isFeatureEnabled('wbb', {})).toBe(true);
         expect(isFeatureEnabled('wbb', { preview: true })).toBe(true);
     });
-    test('a public viewer gets the 404 for every /wbb route, and only those', async () => {
-        for (const p of WBB_PATHS) expect(await run(p, null), p).toBe('/404');
+    test('a public viewer reaches every /wbb route', async () => {
+        for (const p of WBB_PATHS) expect(await run(p, null), p).not.toBe('/404');
         for (const p of ['/', '/teams', '/wbbx', '/game/401752746']) expect(await run(p, null), p).not.toBe('/404');
     });
     test('a preview viewer reaches the routes', async () => {

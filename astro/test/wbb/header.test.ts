@@ -17,9 +17,9 @@ describe('the WBB Header', () => {
         expect(html).toContain('title="Switch league"');
         for (const href of ['href="/"', 'href="/nfl"', 'href="/nba"', 'href="/wnba"', 'href="/mbb"']) expect(html).toContain(href);
     });
-    test("a public football viewer's Header does not offer WBB while it is in preview", async () => {
+    test("a public football viewer's Header offers WBB now that it is public", async () => {
         const html = await container.renderToString(Header, { locals: { league: 'cfb' } as App.Locals });
-        expect(html).not.toContain('href="/wbb"');
+        expect(html).toContain('href="/wbb"');
     });
     test('a football viewer in preview mode is offered WBB (BB-G31)', async () => {
         const html = await container.renderToString(Header, { locals: { league: 'cfb', preview: true } as App.Locals });

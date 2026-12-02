@@ -56,19 +56,19 @@ export const FLAGS: Record<string, FeatureState> = {
     // Promotion checklist: after the flip deploys, cached football pages keep the old Header (no NBA
     // entry) for up to 6 h + 6 h stale -- purge, or confirm the deploy clears the cache. Before the
     // flip, `?view=live&flags=nba:on` previews the Header entry (isFeaturePublic honours the override).
-    'nba': 'preview',
+    'nba': 'on',
     // The whole WNBA surface (pages/wnba/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its
     // Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off,
     // in a one-line commit as for 'nba': the sitemap then lists /wnba, the Header's pages and the team pages.
-    'wnba': 'preview',
+    'wnba': 'on',
     // Men's college basketball (pages/mbb/**: the teams-index landing, the scoreboard, game pages and the shooting pages;
     // its Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs
     // off, in a one-line commit: the sitemap then lists /mbb, the Header's pages and the 365 member team pages.
-    'mbb': 'preview',
+    'mbb': 'on',
     // Women's college basketball (pages/wbb/**: the teams-index landing, the scoreboard, game pages and the shooting pages;
     // its Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs
     // off, in a one-line commit: the sitemap then lists /wbb, the Header's pages and the season's 363 team pages (D38).
-    'wbb': 'preview',
+    'wbb': 'on',
     // BB-G47's league hub at /nba, /wnba, /mbb and /wbb: today's games (the scoreboard's own read and cards, live first, then
     // upcoming, then final) with the market line and win probability from `{league}.game_lines` (BB-D33) where it has the
     // game, and an index of the league's pages. Off: the landing is today's (the NBA's featured team, the others' teams

@@ -23,13 +23,13 @@ async function run(path: string, cookie: string | null) {
 const WNBA_PATHS = ['/wnba', '/wnba/', '/wnba/scoreboard', '/wnba/scoreboard?date=2025-08-01', '/wnba/game/401736287', '/wnba/game/250603003'];
 
 describe('the wnba flag', () => {
-    test('is a preview feature until promoted', () => {
-        expect(FLAGS['wnba']).toBe('preview');
-        expect(isFeatureEnabled('wnba', {})).toBe(false);
+    test('is public', () => {
+        expect(FLAGS['wnba']).toBe('on');
+        expect(isFeatureEnabled('wnba', {})).toBe(true);
         expect(isFeatureEnabled('wnba', { preview: true })).toBe(true);
     });
-    test('a public viewer gets the 404 for every /wnba route, and only those', async () => {
-        for (const p of WNBA_PATHS) expect(await run(p, null), p).toBe('/404');
+    test('a public viewer reaches every /wnba route', async () => {
+        for (const p of WNBA_PATHS) expect(await run(p, null), p).not.toBe('/404');
         for (const p of ['/', '/teams', '/wnbax', '/game/401752746']) expect(await run(p, null), p).not.toBe('/404');
     });
     test('a preview viewer reaches the routes', async () => {
