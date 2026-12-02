@@ -24,9 +24,12 @@ import { isFeatureEnabled } from "../../utils/features";
 
 interface Props {
   game: ESPNScheduleEvent;
+  /** A scheduled kickoff also names its day: set only by a sorted list ('slate-sorts'), which has no dated kickoff
+   * headers and is not in kickoff order. 'weekday' is "Sat"; 'date' ("Sat 12/19") is for a list spanning over a week. */
+  day?: 'weekday' | 'date';
 }
 
-const { game } = Astro.props;
+const { game, day } = Astro.props;
 const comp = game.competitions[0];
 const homeComp = comp.competitors[0];
 const awayComp = comp.competitors[1];
@@ -48,6 +51,12 @@ const statusLabel = scheduled
   ? (timeTBD ? "TBD" : (status.type.shortDetail ?? "").split(" - ").pop())
   : status.type.shortDetail;
 const gameNote = comp.notes?.length ? comp.notes[0].headline : null;
+// the day line over the kickoff time: ET on the server, the viewer's day after the list's [data-gb-day] pass (which
+// uses the same two formats). A TBD kickoff's date is a placeholder, so it keeps its plain "TBD".
+const dayOpts: Intl.DateTimeFormatOptions = day === 'date' ? { weekday: 'short', month: 'numeric', day: 'numeric' } : { weekday: 'short' };
+const dayLabel = day && scheduled && !timeTBD
+  ? new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', ...dayOpts }).format(new Date(game.date)).replace(',', '')
+  : null;
 const isChamp = !!gameNote && (isChampionshipEvent(gameNote) || gameNote.includes("Championship"));
 // A TBD placeholder competitor has no real team id; ESPN's default shield
 // stands in so the row never shows a broken image.
@@ -85,7 +94,11 @@ const home = side(homeComp, homeScore, awayScore);
     <span class:list={["gb-abbr", { "fw-bold": away.won, "opacity-50": away.lost }]}>{away.rank != 99 && <span class="gb-rank text-muted">#{away.rank}</span>} {away.abbr}{away.hasBall && <span class:list={["gb-ball ms-1", { "gb-ball-rz": isRedZone }]}><span class="visually-hidden">{away.abbr} has the ball</span></span>}</span>
   </span>
   <span class:list={["gb-pts", { "fw-bold": away.won, "opacity-50": away.lost }]}>{scheduled ? "" : awayScore}</span>
-  <span class="gb-mid text-muted text-center text-nowrap" data-gb-utc={scheduled && !timeTBD ? game.date : undefined}>{statusLabel}</span>
+  {dayLabel ? (
+    <span class="gb-mid text-muted text-center text-nowrap"><span class="d-block" data-gb-day={game.date} data-gb-fmt={day}>{dayLabel}</span>{" "}<span data-gb-utc={game.date}>{statusLabel}</span></span>
+  ) : (
+    <span class="gb-mid text-muted text-center text-nowrap" data-gb-utc={scheduled && !timeTBD ? game.date : undefined}>{statusLabel}</span>
+  )}
   <span class:list={["gb-pts", { "fw-bold": home.won, "opacity-50": home.lost }]}>{scheduled ? "" : homeScore}</span>
   <span class="gb-side gb-side-home">
     <span class:list={["gb-abbr", { "fw-bold": home.won, "opacity-50": home.lost }]}>{home.hasBall && <span class:list={["gb-ball me-1", { "gb-ball-rz": isRedZone }]}><span class="visually-hidden">{home.abbr} has the ball</span></span>}{home.rank != 99 && <><span class="gb-rank text-muted">#{home.rank}</span>{" "}</>}{home.abbr}</span>

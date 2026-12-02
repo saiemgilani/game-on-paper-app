@@ -203,6 +203,52 @@ describe('slate-sorts on, the CFB scoreboard', () => {
         expect(html).toContain('Game quality, 0-100, from current ratings');
         expect(ratingsCalls).toEqual([['cfb', 2026]]);
     });
+    test('a sorted phone list names each scheduled kickoff\'s day, since it has no kickoff headers', async () => {
+        const phone = (html: string) => html.slice(html.indexOf(PHONE), html.indexOf('</div>', html.indexOf(PHONE)));
+        // the day line, then a space, then the time span the viewer-time pass still localizes
+        const days = (html: string) => [...phone(html).matchAll(/<span class="d-block" data-gb-day="([^"]+)" data-gb-fmt="(weekday|date)">([^<]+)<\/span> <span data-gb-utc="([^"]+)">/g)];
+        const et = (iso: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', ...o }).format(new Date(iso)).replace(',', '');
+        // the championship slate runs Friday 12/4 to Saturday 12/5: every row says which (ET on the server)
+        const sorted = await scoreboard('cfb', CFB, '/?sort=margin', true);
+        const found = days(sorted);
+        expect(found).toHaveLength(CFB.length);
+        expect(new Set(found.map((m) => m[3]))).toEqual(new Set(['Fri', 'Sat']));
+        for (const [, iso, fmt, day, utc] of found) {
+            expect(fmt).toBe('weekday');
+            expect(day).toBe(et(iso, { weekday: 'short' }));
+            expect(utc).toBe(iso);
+        }
+        // the viewer-time pass rewrites those days too: run it on stand-in elements and it writes the viewer's day in
+        // each element's own format (and leaves a bad date alone)
+        const pass = /<script>([^<]*\[data-gb-day\][^<]*)<\/script>/.exec(phone(sorted))?.[1];
+        expect(pass).toBeTruthy();
+        const el = (iso: string, fmt: string) => ({ textContent: 'ET', getAttribute: (a: string) => (a === 'data-gb-day' ? iso : fmt) });
+        const els = [el('2026-12-05T01:00Z', 'weekday'), el('2026-12-20T01:00Z', 'date'), el('nope', 'weekday')];
+        new Function('document', pass!)({ querySelectorAll: () => els });
+        expect(els.map((e) => e.textContent)).toEqual([
+            new Intl.DateTimeFormat(undefined, { weekday: 'short' }).format(new Date('2026-12-05T01:00Z')),
+            new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'numeric', day: 'numeric' }).format(new Date('2026-12-20T01:00Z')).replace(',', ''),
+            'ET',
+        ]);
+        // a game under way shows its clock, no day
+        const live = liveSlate(CFB, { '401869545': { homeWp: 0.62, ball: 'away', text: '2nd & 6 at UGA 12', redZone: true } });
+        const liveDays = days(await scoreboard('cfb', live, '/?sort=margin', true));
+        expect(liveDays).toHaveLength(CFB.length - 1);
+        expect(liveDays.map((m) => m[1])).not.toContain(CFB.find((g: any) => g.id === '401869545').date);
+        // one day only still names it: the list is out of kickoff order, and the viewer's day may differ from ET's
+        const saturday = CFB.filter((g: any) => et(g.date, { weekday: 'short' }) === 'Sat');
+        expect(days(await scoreboard('cfb', saturday, '/?sort=margin', true)).map((m) => m[3])).toEqual(saturday.map(() => 'Sat'));
+        // kickoffs more than six days apart (bowl season) add the date, so two Saturdays differ
+        const spread = structuredClone(CFB);
+        spread[0].date = new Date(Date.parse(spread[0].date) + 14 * 86_400_000).toISOString();
+        const wide = days(await scoreboard('cfb', spread, '/?sort=margin', true));
+        expect(wide.every((m) => m[2] === 'date')).toBe(true);
+        expect(wide.map((m) => m[3])).toContain(et(spread[0].date, { weekday: 'short', month: 'numeric', day: 'numeric' }));
+        // live first keeps its dated kickoff headers and plain rows, and no day pass
+        const plain = await scoreboard('cfb', CFB, '/', true);
+        expect(days(plain)).toEqual([]);
+        expect(plain).not.toContain('data-gb-day');
+    });
     test('?sort=margin', async () => {
         expect(order(await scoreboard('cfb', CFB, '/?sort=margin', true), GRID)).toEqual(MARGIN_ORDER);
     });
