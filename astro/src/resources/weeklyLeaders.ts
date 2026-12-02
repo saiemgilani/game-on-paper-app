@@ -3,7 +3,8 @@
  * week mode of the player boards (`?week=N` on /year/N/players[/category]) and the scoreboard's Top performances.
  *
  * The rows are the Data API's per-game `adv_passing` / `adv_rushing` / `adv_receiving` (one row per player-game,
- * with the producer's EPA, EPA/play and success rate). They name the player but carry no id, so each joins the
+ * with the producer's EPA and success rate; EPA per play is computed here over the count shown, see statsOf).
+ * They name the player but carry no id, so each joins the
  * season table's row for the same team and name, which gives the player id and the team's conference that season;
  * a row the season table does not hold (or holds for two players of the team) keeps no link, and takes its conference
  * from the team's other rows. FBS vs FBS games only, as the season boards:
@@ -22,10 +23,14 @@ export const WEEKLY_CATEGORIES: readonly WeeklyCategory[] = ['passing', 'rushing
 const TTL = 60 * 60 * 6;
 const SCHEDULE_SELECT = 'game_id,fbs_game,home_id,away_id,home_team,away_team,home_abbreviation,away_abbreviation';
 
-/** The season boards' per-team-game minimums (utils/players.ts PLAYER_STAT_MINIMUMS), for one game: rounded up. */
+/**
+ * The season boards' per-team-game minimums (utils/players.ts PLAYER_STAT_MINIMUMS), for one game: rounded up. Each
+ * counts the board's own volume column: a rusher's carries are designed runs, as the season board's are, so a
+ * quarterback's sacks no longer count toward his 7.
+ */
 export const WEEKLY_MINIMUMS: Record<WeeklyCategory, { min: number; label: string }> = {
     passing: { min: 14, label: 'min. 14 dropbacks in the game' },
-    rushing: { min: 7, label: 'min. 7 carries in the game' },
+    rushing: { min: 7, label: 'min. 7 carries in the game. Carries, EPA/Rush and Rush SR% count designed runs; Yards and the stat line follow the box score, where a sack is the passer\'s carry' },
     receiving: { min: 2, label: 'min. 2 targets in the game' },
 };
 
@@ -35,7 +40,7 @@ export const WEEKLY_METRICS: Record<WeeklyCategory, Record<string, { title: stri
         dropbacks: { title: 'Dropbacks', fixed: 0 },
         yards: { title: 'Yards', fixed: 0 },
         TEPA: { title: 'EPA', fixed: 2 },
-        EPAplay: { title: 'EPA/Play', fixed: 2 },
+        EPAplay: { title: 'EPA/DB', fixed: 2 },
         success: { title: 'Pass SR%', percent: true, fixed: 1 },
     },
     rushing: {
@@ -86,20 +91,41 @@ const ADV: Record<WeeklyCategory, string> = {
 const n = (v: unknown): number => (Number.isFinite(Number(v)) ? Number(v) : 0);
 const td = (k: number, label = 'TD') => (k > 0 ? `, ${k} ${label}` : '');
 
-function statsOf(category: WeeklyCategory, r: Row): { volume: number; stats: Record<string, number>; line: string } {
-    const common = { yards: n(r.Yds), TEPA: n(r.EPA), EPAplay: n(r.EPA_per_Play), success: n(r.SR) };
-    if (category === 'passing') {
-        const dropbacks = n(r.Att) + n(r.Sck);
-        return { volume: dropbacks, stats: { dropbacks, ...common }, line: `${n(r.Comp)}/${n(r.Att)}, ${n(r.Yds)} yds${td(n(r.Pass_TD))}${td(n(r.Int), 'INT')}` };
-    }
-    if (category === 'rushing') {
-        return { volume: n(r.Car), stats: { plays: n(r.Car), ...common }, line: `${n(r.Car)} car, ${n(r.Yds)} yds${td(n(r.Rush_TD))}` };
-    }
-    return { volume: n(r.Tar), stats: { targets: n(r.Tar), comp: n(r.Rec), ...common }, line: `${n(r.Rec)} rec, ${n(r.Yds)} yds${td(n(r.Rec_TD))}` };
+/** (game, team, passer) -> the sacks adv_passing charges him (Sck): the carries a rusher row's Car holds that are not runs */
+const playerGame = (game: unknown, team: unknown, name: unknown) => `${Number(game)}|${Number(team)}|${name}`;
+function sacksOf(passing: readonly Row[]): Map<string, number> {
+    return new Map(passing.map((r) => [playerGame(r.game_id, r.pos_team_id, r.passer_player_name), n(r.Sck)]));
 }
 
-/** One category's player-games of the week, in FBS vs FBS regular-season games, each joined to its season row. */
-export function buildWeekRows(category: WeeklyCategory, schedule: readonly Row[], adv: readonly Row[], season: readonly Row[]): WeekRow[] {
+/**
+ * A player-game's volume, columns and stat line. The per-play column is EPA over the count the row shows, computed
+ * here: the producer's EPA_per_Play (and SR) is a mean over its own plays, a count it does not publish, which is not
+ * always the one shown. A passer's Att + Sck counts twice a play ESPN files as a Sack whose text is an incompletion
+ * (Devon Dampier, week 13: 23 dropbacks, EPA/play over 22), and a rusher's Car follows the box score, where a sack is
+ * the passer's carry (and its yards his) while EPA, EPA_per_Play and SR are over designed runs only. So: per dropback
+ * (Att + Sck, the season board's EPA/DB), per designed run (Car less the passer's sacks: the season board's carries),
+ * per target. SR stays the producer's: it publishes no success count to put over another denominator.
+ */
+function statsOf(category: WeeklyCategory, r: Row, sacks: number): { volume: number; stats: Record<string, number>; line: string } {
+    const common = { yards: n(r.Yds), TEPA: n(r.EPA), success: n(r.SR) };
+    const per = (count: number) => (count > 0 ? n(r.EPA) / count : 0);
+    if (category === 'passing') {
+        const dropbacks = n(r.Att) + n(r.Sck);
+        return { volume: dropbacks, stats: { dropbacks, ...common, EPAplay: per(dropbacks) }, line: `${n(r.Comp)}/${n(r.Att)}, ${n(r.Yds)} yds${td(n(r.Pass_TD))}${td(n(r.Int), 'INT')}` };
+    }
+    if (category === 'rushing') {
+        const runs = Math.max(0, n(r.Car) - sacks);
+        return { volume: runs, stats: { plays: runs, ...common, EPAplay: per(runs) }, line: `${n(r.Car)} car, ${n(r.Yds)} yds${td(n(r.Rush_TD))}` };
+    }
+    return { volume: n(r.Tar), stats: { targets: n(r.Tar), comp: n(r.Rec), ...common, EPAplay: per(n(r.Tar)) }, line: `${n(r.Rec)} rec, ${n(r.Yds)} yds${td(n(r.Rec_TD))}` };
+}
+
+/**
+ * One category's player-games of the week, in FBS vs FBS regular-season games, each joined to its season row.
+ * Rushing also takes the week's adv_passing rows, for the sacks its carries hold (statsOf).
+ */
+export function buildWeekRows(category: WeeklyCategory, schedule: readonly Row[], adv: readonly Row[], season: readonly Row[], passing: readonly Row[] = []): WeekRow[] {
+    const sacks = category === 'rushing' ? sacksOf(passing) : new Map<string, number>();
     const games = new Map(schedule.filter((g) => g.fbs_game === true).map((g) => [Number(g.game_id), g]));
     const name = NAME[category];
     // (team, name) -> the season row; a name the team carries twice (two players, or one player's two rows) is
@@ -125,7 +151,7 @@ export function buildWeekRows(category: WeeklyCategory, schedule: readonly Row[]
             conference: conferences.get(team_id) ?? null,
             team: home ? g.home_team : g.away_team,
             opponent: home ? g.away_abbreviation : g.home_abbreviation,
-            ...statsOf(category, r),
+            ...statsOf(category, r, sacks.get(playerGame(r.game_id, team_id, r[name])) ?? 0),
         });
     }
     return out;
@@ -191,12 +217,16 @@ export async function retrieveWeeks(season: number): Promise<number[]> {
  */
 export async function retrieveWeek(season: number, week: number, categories: readonly WeeklyCategory[] = WEEKLY_CATEGORIES): Promise<Partial<Record<WeeklyCategory, WeekRow[]>>> {
     const s = String(season), w = String(week);
-    const [schedule, ...reads] = await Promise.all([
+    // a rushing board without the passing one still needs the passers' sacks (buildWeekRows)
+    const sacksRead = categories.includes('rushing') && !categories.includes('passing');
+    const [schedule, sackRows, ...reads] = await Promise.all([
         retrieveRows<Row>('cfb', 'schedule', { season: s, week: w, season_type: 'regular', select: SCHEDULE_SELECT, limit: '1000' }, TTL, true),
+        sacksRead ? retrieveRows<Row>('cfb', 'adv_passing', { season: s, week: w, select: 'game_id,pos_team_id,passer_player_name,Sck', limit: '5000' }, TTL, true) : Promise.resolve([] as Row[]),
         ...categories.flatMap((c) => [
             retrieveRows<Row>('cfb', `adv_${c}`, { season: s, week: w, select: `game_id,pos_team_id,${NAME[c]},${ADV[c]}`, limit: '5000' }, TTL, true),
             retrieveRows<Row>('cfb', c, { season: s, select: `player_id,${NAME[c]},team_id,conference`, limit: '10000' }, TTL, true),
         ]),
     ]);
-    return Object.fromEntries(categories.map((c, i) => [c, buildWeekRows(c, schedule, reads[2 * i], reads[2 * i + 1])]));
+    const passing = sacksRead ? sackRows : reads[2 * categories.indexOf('passing')] ?? [];
+    return Object.fromEntries(categories.map((c, i) => [c, buildWeekRows(c, schedule, reads[2 * i], reads[2 * i + 1], passing)]));
 }
