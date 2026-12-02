@@ -1,6 +1,6 @@
 /**
- * "Where the numbers disagreed" (roadmap TFD-7, behind 'disagreed-results'): a CFB week's finals in which the team
- * with the higher Deserved Win % lost.
+ * "Where the numbers disagreed" (roadmap TFD-7, behind 'disagreed-results'): a CFB week's finals in which a team with
+ * a Deserved Win % of at least MIN_LOSER_SHARE lost.
  *
  * The rows are the Data API's `cfb.paper_index_games` (cfbfastR-cfb-data stage 67): one row per team per scored game,
  * with the producer's `paper_share` (the team's Deserved Win %, the two teams' adding up to 1), `won` and the season's
@@ -18,10 +18,13 @@ import { leagueSource } from '../utils/league';
 
 const TTL = 60 * 60 * 6;
 /**
- * The smallest losing share listed (M-LUCK review B2). The fit's holdout calibration (game-on-paper-app
- * python/tests/fixtures/paper_index_oracle.json, provenance.calibration, P(home won) over 1,894 games) is off by 10-15
- * points in its near-even bins (predicted 0.45 -> observed 0.60, n=40; 0.54 -> 0.64, n=45) and within about 4 from 0.6
- * up (0.65 -> 0.69, 0.75 -> 0.78). Below 0.60 a "disagreement" is within the model's own error, so it is not listed.
+ * The smallest losing share listed (M-LUCK review B2): a deliberately conservative, symmetric cut. The fit's holdout
+ * calibration (python/tests/fixtures/paper_index_oracle.json, provenance.calibration: P(home won) binned by the home
+ * share, 1,894 games) misses most in its near-even bins, and one-sidedly: home teams win more than predicted (0.45 ->
+ * 0.60, n=40; 0.54 -> 0.64, n=45; about 1.5-1.9 standard errors each). So an away loser at 0.50-0.59 is often no
+ * disagreement at all, while a home loser there is a bigger surprise than the model says; with bins this small, the
+ * site lists neither rather than a one-sided rule. From the 0.6-0.7 bin on, the misses are smaller (within about 3-6
+ * points). Must stay at or above 0.505, or a printed loser could round to 50-50 (a test pins this).
  */
 export const MIN_LOSER_SHARE = 0.6;
 /** the read sits in the week page's render: a slow API costs the section, never the page */
@@ -62,7 +65,7 @@ const finite = (c: ESPNCompetitor) => c.score !== undefined && c.score !== null 
 const side = (c: ESPNCompetitor, pct: string): DisagreedSide =>
     ({ name: c.team.shortDisplayName || c.team.displayName, abbreviation: c.team.abbreviation, score: String(c.score), pct });
 
-/** The page's completed games whose loser had the higher Deserved Win %, the widest gap first. */
+/** The page's completed games whose loser had a Deserved Win % of at least MIN_LOSER_SHARE, the widest gap first. */
 export function disagreedGames(events: readonly ESPNScheduleEvent[], rows: readonly PaperIndexGameRow[]): DisagreedGame[] {
     const losers = new Map<string, PaperIndexGameRow>();
     for (const r of rows) if (r.won === false && r.paper_share >= MIN_LOSER_SHARE) losers.set(String(r.game_id), r);

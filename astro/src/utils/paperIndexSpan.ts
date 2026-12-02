@@ -14,6 +14,7 @@ export function paperIndexSpanNote(span: string | null | undefined, season: numb
         case 'train': return ["In-sample season", `The Deserved Win % model was fit on ${season}'s games, so it has already seen these results.`];
         case 'holdout': return ["Holdout season", `The Deserved Win % model was not fit on ${season}'s games; it was tested on them. The expected-points model behind three of its eight inputs was trained on them, though.`];
         case 'out_of_span': return ["Outside the fit window", `The Deserved Win % model was neither fit nor tested on ${season}'s games. Outside its window its accuracy varies, and on several seasons before 2016 it falls short of the bar the fit was held to, so read these numbers with extra caution.`];
-        default: return ["Fit window not published", `The data does not say whether the Deserved Win % model was fit on ${season}'s games.`];
+        case null: case undefined: case '': return ["Fit window not published", `The data does not say whether the Deserved Win % model was fit on ${season}'s games.`];
+        default: return ["Fit window", `The data labels ${season} "${span}", a fit window this page does not describe yet.`];
     }
 }

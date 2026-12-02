@@ -45,7 +45,8 @@ const rows = dvpBoard ? await retrieveDefenseVsPosition(season, pin ?? undefined
     : luckBoard ? await retrieveDeservedWins(season, pin ?? undefined)
     : pin || filterOn ? await retrieveTeamSummaries({ season, category, maxLookback: season, league, ...(pin ? { pin } : {}) }) : undefined;
 // the season's fit span as the producer labels it (utils/paperIndexSpan.ts, shared with the week pages' TFD-7 section)
-const spanNote = luckBoard ? paperIndexSpanNote(rows?.find((r) => r.paper_index_span)?.paper_index_span, season) : undefined;
+// no rows read is no label: a failed read says nothing about the season
+const spanNote = luckBoard && rows?.length ? paperIndexSpanNote(rows.find((r) => r.paper_index_span)?.paper_index_span, season) : undefined;
 // luck_z is not on a normal scale below about 8 games (cfbfastR-cfb-data #138): say so when any team is under it
 const fewGames = luckBoard && (rows ?? []).some((r: any) => r.paper_index_games_n != null && r.paper_index_games_n < 8);
 const stamp = pin?.held ? freshnessStamp(pin.version) : null;

@@ -199,3 +199,17 @@ describe("'disagreed-results' on, from the real week 13 rows", () => {
         expect(reads).toEqual([]);
     }, 60_000);
 });
+
+describe('M-LUCK review guarantees', () => {
+    test('the threshold can never print a 50-50 loser, and the copy names the threshold in force', async () => {
+        const { MIN_LOSER_SHARE } = await import('../src/resources/disagreedResults');
+        expect(MIN_LOSER_SHARE).toBeGreaterThanOrEqual(0.505);
+        expect(section(await weekPage(ON))).toContain(`a team with a Deserved Win % of at least ${Math.round(MIN_LOSER_SHARE * 100)}% lost`);
+    }, 60_000);
+
+    test('a span value the site does not know is named, not called unpublished', async () => {
+        const { paperIndexSpanNote } = await import('../src/utils/paperIndexSpan');
+        expect(paperIndexSpanNote('refit', 2027)).toEqual(['Fit window', 'The data labels 2027 "refit", a fit window this page does not describe yet.']);
+        for (const missing of [null, undefined, '']) expect(paperIndexSpanNote(missing, 2027)[0]).toBe('Fit window not published');
+    });
+});
