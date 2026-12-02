@@ -23,7 +23,7 @@ vi.mock('astro:middleware', () => ({ defineMiddleware: (fn: unknown) => fn }));
 import { onRequest } from '../src/middleware';
 import { ADMIN_COOKIE, mintAdminCookie } from '../src/utils/adminSession';
 import { FLAGS } from '../src/utils/features';
-import { conferenceSeasons, isConferenceLadderPath, ladder, LADDER_COLORS, type ConferenceSeason } from '../src/utils/conferenceLadder';
+import { conferenceSeasons, isConferenceLadderPath, isRanked, ladder, ladderCell, LADDER_COLORS, LADDER_METRIC_KEYS, MIN_RANKED_TEAMS, type ConferenceSeason } from '../src/utils/conferenceLadder';
 import { retrieveConferenceLadderRows } from '../src/resources/sdv';
 import Header from '../src/components/Header.astro';
 import ConferenceLadderPage from '../src/components/conferences/ConferenceLadderPage.astro';
@@ -74,13 +74,86 @@ describe('the ladder', () => {
         expect(r['Big 12'].rank).toBe(5);
     });
 
-    test('from 2024 the two-team Pac-12 is a Group conference, and its line breaks between presets', () => {
-        const g = ranks(2024, 'adj_off_epa', 'g6');
-        expect(g['Pac-12']).toMatchObject({ rank: 1, of: 6, teams: 2 });
+    test('from 2024 the Pac-12 is a Group conference, and its line breaks between presets', () => {
         const power = ladder(stats, 'net_adj_epa', 'p4');
         const pac = power.lines.find((l) => l.conference === 'Pac-12')!;
         expect(pac.points[power.seasons.indexOf(2023)]).not.toBeNull();
         expect(pac.points[power.seasons.indexOf(2024)]).toBeNull();
+        // a season outside the preset is a plain gap, not "not ranked"
+        expect(pac.notRanked[power.seasons.indexOf(2024)]).toBeNull();
+    });
+
+    // the minimum-size rule (MIN_RANKED_TEAMS). Expected ranks were worked out outside this module (a Python pass over
+    // the same capture ranking the Group conferences with seven or more rated teams by their plain average; the PR's
+    // first review reproduced them in a separate Node pass), not read back from ladder().
+    test('min size: the bar is seven, and on this capture only the two-team Pac-12 falls under it', () => {
+        expect(MIN_RANKED_TEAMS).toBe(7);
+        const rest = stats.filter((s) => !(s.conference === 'Pac-12' && (s.season === 2024 || s.season === 2025)));
+        expect(Math.min(...rest.map((s) => s.teams))).toBe(MIN_RANKED_TEAMS);
+        expect(rest.filter((s) => s.teams === MIN_RANKED_TEAMS).map((s) => `${s.season} ${s.conference}`).sort()).toEqual(['2004 Big East', '2012 Western Athletic']);
+        // the bar counts rated teams per metric; every conference-season but the Pac-12's two has at least seven
+        // (a new capture with a three-to-six-team conference fails here: the bar of seven then needs a second look)
+        for (const m of LADDER_METRIC_KEYS) {
+            expect(stats.filter((s) => !isRanked(s, m)).map((s) => `${s.season} ${s.conference} ${s.counts[m]}`), m).toEqual(['2024 Pac-12 2', '2025 Pac-12 2']);
+        }
+    });
+
+    test('min size: the two-team Pac-12 of 2024 and 2025 is not ranked on any metric, and is marked so', () => {
+        for (const metric of LADDER_METRIC_KEYS) {
+            const b = ladder(stats, metric, 'g6');
+            const pac = b.lines.find((l) => l.conference === 'Pac-12')!;
+            for (const season of [2024, 2025]) {
+                const i = b.seasons.indexOf(season);
+                expect(pac.points[i], `${metric} ${season}`).toBeNull();
+                expect(pac.notRanked[i], `${metric} ${season}`).toBe(2);
+                expect(b.lines.filter((l) => l.points[i]).every((l) => l.points[i]!.of === 5), `${metric} ${season}`).toBe(true);
+            }
+            // back to eight teams in 2026: ranked again
+            expect(pac.points[b.seasons.indexOf(2026)], metric).not.toBeNull();
+            expect(pac.notRanked[b.seasons.indexOf(2026)], metric).toBeNull();
+        }
+    });
+
+    test("min size: the ladder table's Group of 6 Pac-12 column reads 'not ranked' for 2024 and 2025", () => {
+        const b = ladder(stats, 'net_adj_epa', 'g6');
+        const pac = b.lines.find((l) => l.conference === 'Pac-12')!;
+        const cell = (season: number) => ladderCell(pac, b.seasons.indexOf(season));
+        expect([2023, 2024, 2025, 2026].map(cell)).toEqual(['-', 'not ranked', 'not ranked', '1 of 6']);
+        const mw = b.lines.find((l) => l.conference === 'Mountain West')!;
+        expect(ladderCell(mw, b.seasons.indexOf(2025))).toBe('2 of 5');
+    });
+
+    test('min size: its peers rank among themselves: 2024 Group offense was led by the two-team Pac-12, now by the Mountain West', () => {
+        const order = (season: number, metric: Parameters<typeof ladder>[1]) =>
+            Object.entries(ranks(season, metric, 'g6')).sort((a, b) => a[1].rank - b[1].rank).map(([c, p]) => `${p.rank} ${c}`);
+        expect(order(2024, 'adj_off_epa')).toEqual(['1 Mountain West', '2 Sun Belt', '3 American Athletic', '4 Mid-American', '5 Conference USA']);
+        expect(order(2025, 'net_adj_epa')).toEqual(['1 American Athletic', '2 Mountain West', '3 Sun Belt', '4 Conference USA', '5 Mid-American']);
+        expect(order(2026, 'net_adj_epa')).toEqual(['1 Pac-12', '2 American Athletic', '3 Sun Belt', '4 Mountain West', '5 Conference USA', '6 Mid-American']);
+    });
+
+    test('min size: a normal conference is untouched: the Mountain West every season, the seven-team Big East of 2004', () => {
+        const mw = stats.filter((s) => s.conference === 'Mountain West');
+        expect(mw).toHaveLength(23);
+        expect(mw.every((s) => LADDER_METRIC_KEYS.every((m) => isRanked(s, m)))).toBe(true);
+        const b = ladder(stats, 'net_adj_epa', 'g6');
+        const line = b.lines.find((l) => l.conference === 'Mountain West')!;
+        expect(line.notRanked.every((n) => n === null)).toBe(true);
+        expect(line.points.every((p) => p !== null)).toBe(true);
+        expect(ranks(2004, 'net_adj_epa', 'g6')['Big East']).toMatchObject({ teams: 7 });
+    });
+
+    test('min size: a synthetic six-team conference sits out; at seven it ranks', () => {
+        const conf = (c: string, teams: number, v: number): ConferenceSeason => ({ season: 2030, conference: c, tier: 'g6', teams, values: { net_adj_epa: v, adj_off_epa: v, adj_def_epa: v }, counts: { net_adj_epa: teams, adj_off_epa: teams, adj_def_epa: teams } });
+        const six = ladder([conf('A', 10, 0), conf('B', 6, 1)], 'net_adj_epa', 'g6');
+        expect(six.lines.map((l) => [l.conference, l.points[0]?.rank ?? null, l.notRanked[0]])).toEqual([['A', 1, null], ['B', null, 6]]);
+        const seven = ladder([conf('A', 10, 0), conf('B', 7, 1)], 'net_adj_epa', 'g6');
+        expect(seven.lines.map((l) => [l.conference, l.points[0]?.rank ?? null, l.notRanked[0]])).toEqual([['A', 2, null], ['B', 1, null]]);
+        // the sample is the rated teams: nine members with three ratings is not ranked on three; none rated is a gap
+        const early = { ...conf('B', 9, 1), counts: { net_adj_epa: 3, adj_off_epa: 0, adj_def_epa: 9 } };
+        const thin = (m: Parameters<typeof ladder>[1]) => ladder([conf('A', 10, 0), early], m, 'g6').lines.map((l) => [l.conference, l.points[0]?.rank ?? null, l.notRanked[0]]);
+        expect(thin('net_adj_epa')).toEqual([['A', 1, null], ['B', null, 3]]);
+        expect(thin('adj_off_epa')).toEqual([['A', 1, null]]);
+        expect(thin('adj_def_epa')).toEqual([['A', 1, null], ['B', 2, null]]);
     });
 
     test('colour follows the conference: the Pac-12 keeps its slot in both presets, and no preset repeats a slot', () => {
@@ -162,6 +235,9 @@ describe('the page', () => {
         expect(body.find((r) => r[0] === '2008')).toEqual(['2008', '4 of 5', '1 of 5', '3 of 5', '2 of 5', '5 of 5']);
         expect(body.at(-1)![0]).toBe('2004');
         expect(body).toHaveLength(23);
+        // the size rule, in the method caption and the table's caption
+        expect(text(html)).toContain('A conference whose average rests on fewer than 7 FBS teams in a season is not ranked that season. From 2004 to 2026 only the Pac-12 of 2024 and 2025, with two teams, falls under that bar and is not ranked those seasons; the next smallest conferences had 7 (the Big East in 2004, the Western Athletic in 2012).');
+        expect(text(html)).toContain('Not ranked: an average on fewer than 7 FBS teams that season.');
     }, 30_000);
 
     test('a failed read says the ladder is unavailable', async () => {
