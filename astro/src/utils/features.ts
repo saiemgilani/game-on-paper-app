@@ -682,6 +682,11 @@ export const FLAGS: Record<string, FeatureState> = {
     // Chart.js island (utils/conferenceLadder.ts, components/charts/ConferenceLadderChart.svelte), plus its entry in
     // the header's Leaderboards menu. Off: the URL is the site's 404 (middleware) and the menu is today's.
     'cfb-conference-ladder': 'preview',
+    // TFD-4: the conference hub (/conference/<slug>, college only): one conference's averages and ladder ranks for a
+    // season, every season it played, its member schools, its best defenses and a second conference beside it, from
+    // the ladder's one team_summaries read (utils/conferenceHub.ts, components/conferences/ConferenceHubPage.astro), plus
+    // the ladder table's links to it and its sitemap entries. Off: the URL is the site's 404 and the ladder links nowhere.
+    'cfb-conference-hub': 'preview',
 };
 
 /** The flags an admin can flip per request -- what the admin tools list. */

@@ -21,6 +21,7 @@ import { isAllTimePath, isPlayerPath } from './utils/players';
 import { isStatSearchPath } from './utils/statSearch';
 import { isPredictionTrackerPath } from './utils/predictions';
 import { isConferenceLadderPath } from './utils/conferenceLadder';
+import { isConferenceHubPath } from './utils/conferenceHub';
 
 const GAME_ID_RE = /\/game\/(\d+)/;
 
@@ -204,6 +205,10 @@ export const onRequest = defineMiddleware(async (context, next) => {
   }
   // The conference ladder (/conferences, college football): same gate.
   if (isConferenceLadderPath(effectivePath) && !isFeatureEnabled('cfb-conference-ladder', context.locals)) {
+    previewRewrite = '/404';
+  }
+  // The conference hub (/conference/<slug>): same gate.
+  if (isConferenceHubPath(effectivePath) && !isFeatureEnabled('cfb-conference-hub', context.locals)) {
     previewRewrite = '/404';
   }
   // Game on Paper Pro: /pro/** and /pricing are one more 'preview' namespace. Past

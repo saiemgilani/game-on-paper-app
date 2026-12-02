@@ -9,6 +9,8 @@ import ConferenceLadderChart from "../charts/ConferenceLadderChart.svelte";
 import type { freshnessStamp } from "../../utils/freshness";
 import type { ConferenceSeason } from "../../utils/conferenceLadder";
 import { datasetJsonLd } from "../../utils/seo";
+import { isFeatureEnabled } from "../../utils/features";
+import { hubPath } from "../../utils/conferenceHub";
 
 interface Props {
     /** null: the read failed, and the page says the ladder is unavailable */
@@ -17,6 +19,9 @@ interface Props {
 }
 
 const { stats, stamp } = Astro.props;
+// a link to each conference's hub while 'cfb-conference-hub' is on: today's conferences A-Z, then the defunct ones by
+// their last season (the island stays as it is, so the page is byte for byte the same while the hub is off)
+const hubs = isFeatureEnabled('cfb-conference-hub', Astro.locals) && stats ? [...new Set(stats.toSorted((a, b) => b.season - a.season || a.conference.localeCompare(b.conference)).map((s) => s.conference))] : [];
 const seasons = (stats ?? []).map((s) => s.season);
 const first = seasons.length ? Math.min(...seasons) : null;
 const last = seasons.length ? Math.max(...seasons) : null;
@@ -45,5 +50,11 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: "Conferences", url: "/conference
         {stats === null || stats.length === 0
             ? <p class="m-0 mb-3 text-muted text-small" id="conference-ladder-unavailable">The conference ladder is unavailable right now. Try again in a few minutes.</p>
             : <div class="mb-3"><ConferenceLadderChart client:idle stats={stats} /></div>}
+        {hubs.length > 0 && (
+            <div class="d-flex flex-wrap gap-2 align-items-center mb-3 text-small" id="conference-hub-links">
+                <span class="text-muted">Conference pages:</span>
+                {hubs.map((c) => <a href={hubPath(c)}>{c}</a>)}
+            </div>
+        )}
     </div>
 </GenericPage>

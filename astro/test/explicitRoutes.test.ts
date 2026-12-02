@@ -51,8 +51,8 @@ describe('explicit /nfl pages', () => {
         // publishes them per division and /nfl/standings renders them. Game on
         // Paper Pro (pro/**) and the agents tour (for/**) are college football only.
         // The prediction tracker too: the NFL pregame page has no projection to track. So is the conference ladder
-        // (the Power / Group split it ranks within is a college one).
-        const cfbOnly = /^(rankings\.|playoff\.|predictions\.|conferences\.|pro\/|for\/)/;
+        // (the Power / Group split it ranks within is a college one), and so are the conference hubs it links to.
+        const cfbOnly = /^(rankings\.|playoff\.|predictions\.|conferences\.|conference\/|pro\/|for\/)/;
         const cfb = walk(PAGES).filter((p) => !leagueless.test(p) && !cfbOnly.test(p)).sort();
         const nfl = walk(join(PAGES, 'nfl')).sort();
         expect(nfl).toEqual(cfb);
