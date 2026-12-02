@@ -36,74 +36,65 @@ export interface ValueDistribution {
     max: number | null
 }
 
+type Rgb = { r: number, g: number, b: number };
+
+/**
+ * Where the 50% line (value 0) falls on a gradient running from the y scale's top pixel to its bottom pixel, as an offset
+ * in [0, 1]. Null while the scale has no height: a canvas too small for a plot area puts top, bottom and the 50% pixel on
+ * one row, and that 0/0 is the non-finite offset `addColorStop` rejects.
+ */
+export function zeroLineOffset(top: number, zero: number, bottom: number): number | null {
+    if (!Number.isFinite(top) || !Number.isFinite(bottom) || !Number.isFinite(zero) || !(bottom - top > 0)) return null;
+    const offset = (zero - top) / (bottom - top);
+    return Number.isFinite(offset) ? Math.min(Math.max(offset, 0), 1) : null;
+}
+
+/**
+ * The WP dataset's team colours for GradientFillLineController: JSON strings in hoverBorderColor (home) and
+ * hoverBackgroundColor (away), which the gradients then replace. WinProbabilityChart and the tests both build them here.
+ */
+export function wpGradientColors(home: Rgb, away: Rgb) {
+    return { hoverBackgroundColor: JSON.stringify(away), hoverBorderColor: JSON.stringify(home) };
+}
+
+// each WP dataset's team colours, read once from wpGradientColors' strings
+const teamColors = new WeakMap<object, { home: Rgb, away: Rgb }>();
+const rgba = (c: Rgb, alpha: string) => `rgba(${c.r},${c.g},${c.b}, ${alpha})`;
+
+// The WP line and its fill in the home colour above the 50% line and the away colour below it. The gradient is rebuilt
+// on every update from the y scale's current layout: a resize moves the 50% pixel, and a lens switch can put a side
+// above 50% that the first series never reached.
 export class GradientFillLineController extends LineController {
     update(mode: UpdateMode): void {
-        for (const dataset of this.chart.data.datasets) {
-            // get the min and max values
-            const min = Math.min.apply(null, dataset.data as number[]);
-            const max = Math.max.apply(null, dataset.data as number[]);
-            const yScale = this.chart.scales.y
-            if (!yScale) {
-                console.error("no y scale")
-                return
-            }
-
-            // figure out the pixels for these and the value 0
-            const top = yScale.getPixelForValue(max);
-            const zero = yScale.getPixelForValue(0);
-            const bottom = yScale.getPixelForValue(min);
-
-            // build a gradient that switches color at the 0 point
-            const ctx = this.chart.ctx;
-            if (!ctx) {
-                console.error("no chart context")
-                return
-            }
-
-            if (typeof(dataset.hoverBorderColor) == "string" && dataset.hoverBorderColor.includes("\"r\":")) {
-                // get the home away colors from the backgroundColor function
-                console.log("setting gradient")
-                console.log(dataset.hoverBorderColor)
-                console.log(dataset.hoverBackgroundColor)
-
-                const homeTeamColor = JSON.parse((dataset.hoverBorderColor as string));
-                const awayTeamColor = JSON.parse((dataset.hoverBackgroundColor as string));
-
-                ctx.save()
-                const gradientFill = ctx.createLinearGradient(0, top, 0, bottom);
-                const gradientStroke = ctx.createLinearGradient(0, top, 0, bottom);
-                let ratio = Math.min((zero - top) / (bottom - top), 1);
-                if (ratio < 0) {
-                    ratio = 0;
-                    gradientFill.addColorStop(1, `rgba(${awayTeamColor.r},${awayTeamColor.g},${awayTeamColor.b}, 0.5)`);
-
-                    gradientStroke.addColorStop(1, `rgba(${awayTeamColor.r},${awayTeamColor.g},${awayTeamColor.b}, 1.0)`);
-                } else if (ratio == 1) {
-                    gradientFill.addColorStop(1, `rgba(${homeTeamColor.r},${homeTeamColor.g},${homeTeamColor.b}, 0.5)`);
-
-                    gradientStroke.addColorStop(1, `rgba(${homeTeamColor.r},${homeTeamColor.g},${homeTeamColor.b}, 1.0)`);
-                } else {
-                    gradientFill.addColorStop(0, `rgba(${homeTeamColor.r},${homeTeamColor.g},${homeTeamColor.b}, 0.5)`);
-                    gradientFill.addColorStop(ratio, `rgba(${homeTeamColor.r},${homeTeamColor.g},${homeTeamColor.b}, 0.5)`);
-                    gradientFill.addColorStop(ratio, `rgba(${awayTeamColor.r},${awayTeamColor.g},${awayTeamColor.b}, 0.5)`);
-                    gradientFill.addColorStop(1, `rgba(${awayTeamColor.r},${awayTeamColor.g},${awayTeamColor.b}, 0.5)`);
-
-                    gradientStroke.addColorStop(0, `rgba(${homeTeamColor.r},${homeTeamColor.g},${homeTeamColor.b}, 1.0)`);
-                    gradientStroke.addColorStop(ratio, `rgba(${homeTeamColor.r},${homeTeamColor.g},${homeTeamColor.b}, 1.0)`);
-                    gradientStroke.addColorStop(ratio, `rgba(${awayTeamColor.r},${awayTeamColor.g},${awayTeamColor.b}, 1.0)`);
-                    gradientStroke.addColorStop(1, `rgba(${awayTeamColor.r},${awayTeamColor.g},${awayTeamColor.b}, 1.0)`);
+        const dataset = this.getDataset();
+        let colors = teamColors.get(dataset);
+        if (!colors && typeof dataset.hoverBorderColor == "string" && dataset.hoverBorderColor.includes("\"r\":")) {
+            colors = { home: JSON.parse(dataset.hoverBorderColor), away: JSON.parse(dataset.hoverBackgroundColor as string) };
+            teamColors.set(dataset, colors);
+        }
+        const yScale = this._cachedMeta.vScale;
+        const ctx = this.chart.ctx;
+        if (colors && yScale && ctx) {
+            const { home, away } = colors;
+            const offset = zeroLineOffset(yScale.top, yScale.getPixelForValue(0), yScale.bottom);
+            if (offset != null) {
+                const fill = ctx.createLinearGradient(0, yScale.top, 0, yScale.bottom);
+                const stroke = ctx.createLinearGradient(0, yScale.top, 0, yScale.bottom);
+                for (const [gradient, alpha] of [[fill, '0.5'], [stroke, '1.0']] as const) {
+                    gradient.addColorStop(0, rgba(home, alpha));
+                    gradient.addColorStop(offset, rgba(home, alpha));
+                    gradient.addColorStop(offset, rgba(away, alpha));
+                    gradient.addColorStop(1, rgba(away, alpha));
                 }
-
-                dataset.backgroundColor = gradientFill;
-                dataset.borderColor = gradientStroke;
-                dataset.hoverBackgroundColor = gradientStroke;
-                dataset.hoverBorderColor = gradientStroke;
-
-                ctx.restore();
+                dataset.backgroundColor = fill;
+                dataset.borderColor = stroke;
+                dataset.hoverBackgroundColor = stroke;
+                dataset.hoverBorderColor = stroke;
             } else {
-                console.log("no gradient")
-                console.log(dataset.hoverBorderColor)
-                console.log(dataset.hoverBackgroundColor)
+                // no plot area (nothing is drawn): a plain team colour rather than the Colors plugin's default blue, until
+                // the next update with a plot area builds the gradient
+                dataset.backgroundColor = rgba(away, '0.5');
+                dataset.borderColor = rgba(away, '1.0');
             }
         }
         return super.update(mode)

@@ -2249,3 +2249,16 @@ rows for those teams and every opponent they play; 495 and 435 rows).
 **Used by:** `test/projectedSchedule.test.ts` ('cfb-projected-schedule'). Its Σp values were computed in Python from
 this file (math.erf normal CDF), apart from the code under test: `python test/fixtures/projected-schedule-golden.py
 test/fixtures/projected-schedule-cfb.json` prints them.
+
+## `wp-plays-cfb-401860911.json`
+The Win Probability chart's input for Boise State at Colorado State (2026 week 10, Final 64-38): the 125 charted
+(scrimmage) plays with only the fields the chart and its lenses read (`period`, `pos_team`, `winProbability.before`,
+`home_wp_before_naive`), plus each side's id, abbreviation, score and winner. On the market-aware lens CSU never
+reaches 50% (max 16.1%); on the score-only lens it does (max 63.1%).
+
+**Provenance (2026-12-02):** `GET /cfb/401860911/process` from the Flask app in `python/` (local `uv run python
+app.py`, sportsdataverse `edd09187` per `uv.lock`) against ESPN's live summary, then filtered to `scrimmage_play == true`
+and those fields. No hand edits.
+
+**Used by:** `test/wpGradient.test.ts` (the chart's team-colour gradient through a canvas with no plot area, a resize
+and a lens switch).
