@@ -17,6 +17,32 @@
   font-weight: 500;
 }
 
+/* "Chivo Fallback": the local Arial, scaled to take Chivo's room, so text laid out before Chivo arrives
+   (font-display auto lays it out in the fallback, invisible, for up to 3s) wraps where Chivo will, and the
+   swap moves nothing (phone CLS: headings and header cells re-wrapped by a line, 21-28px, when Chivo loaded).
+   Measured in Chrome over the site's heading and header words: Chivo 400 runs 3.02% wider than Arial and
+   Chivo 700 1.16% narrower; the ascent and descent overrides are Chivo's own (0.94 / 0.25 em) over that scale.
+   Arial is local on Windows, macOS and iOS; Linux maps it to the metric-identical Liberation Sans. */
+@font-face {
+  font-family: "Chivo Fallback";
+  src: local("Arial"), local("ArialMT");
+  font-weight: 400;
+  size-adjust: 103.02%;
+  ascent-override: 91.24%;
+  descent-override: 24.27%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Chivo Fallback";
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  font-weight: 700;
+  size-adjust: 98.84%;
+  ascent-override: 95.11%;
+  descent-override: 25.29%;
+  line-gap-override: 0%;
+}
+
 .form-picker {
   width: 100%;
   max-width: 900px;
@@ -33,7 +59,7 @@
 }
 
 .blog-header-logo {
-  font-family: "Chivo", "Fira Mono", serif/*rtl:Amiri, Georgia, "Times New Roman", serif*/;
+  font-family: "Chivo", "Chivo Fallback", "Fira Mono", serif/*rtl:Amiri, Georgia, "Times New Roman", serif*/;
   font-size: 2.25rem;
 }
 
@@ -41,10 +67,10 @@
   text-decoration: none;
 }
 .row {
-  font-family: "Chivo", "Fira Mono", serif/*rtl:Amiri, Georgia, "Times New Roman", serif*/;
+  font-family: "Chivo", "Chivo Fallback", "Fira Mono", serif/*rtl:Amiri, Georgia, "Times New Roman", serif*/;
 }
 h1, h2, h3, h4, h5, h6 {
-  font-family: "Chivo", "Fira Mono", serif/*rtl:Amiri, Georgia, "Times New Roman", serif*/;
+  font-family: "Chivo", "Chivo Fallback", "Fira Mono", serif/*rtl:Amiri, Georgia, "Times New Roman", serif*/;
 }
 
 .rounded, .btn, .badge, .form-select, .form-control {
@@ -213,7 +239,7 @@ h1, h2, h3, h4, h5, h6 {
    interior, and the Chivo opt-in
    (the list is not a .row, which is where the site applies the stack). */
 .game-compact-list {
-    font-family: "Chivo", "Fira Mono", serif;
+    font-family: "Chivo", "Chivo Fallback", "Fira Mono", serif;
 }
 .gb-slot {
     margin: 14px 2px 6px;
