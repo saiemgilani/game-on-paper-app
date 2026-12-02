@@ -21,12 +21,14 @@ import Page from '../src/pages/nba/game/[id].astro';
 import { fromProcessor } from '../src/resources/nbaGame';
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
-const game = () => fromProcessor(JSON.parse(readFileSync(new URL('./fixtures/nba/game_401766458_processor.json', import.meta.url)).toString()), 'nba');
+// sdv-py's game_excitement as the processor sends it for TOR @ HOU, 401910072 (the PR's evidence run); this fixture predates it
+const EXCITEMENT = { gei: 6.417660645484646, leadChanges: 13, maxSwingPts: 11.864173412322998, completed: true };
+const game = (excitement: object | null = EXCITEMENT) => ({ ...fromProcessor(JSON.parse(readFileSync(new URL('./fixtures/nba/game_401766458_processor.json', import.meta.url)).toString()), 'nba'), ...(excitement ? { excitement } : {}) });
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
-const render = () => container.renderToString(Page, {
+const render = (flagOverrides: Record<string, boolean> = { 'bball-gei': true }) => container.renderToString(Page, {
     request: new Request('https://gameonpaper.com/nba/game/401766458'), params: { id: '401766458' },
-    locals: { preview: true, league: 'nba', flagOverrides: {} } as unknown as App.Locals,
+    locals: { preview: true, league: 'nba', flagOverrides } as unknown as App.Locals,
 });
 // the markup between the WP island's opening tag and its close: what a phone lays out before the chart mounts
 const wpIsland = (html: string) => {
@@ -34,11 +36,30 @@ const wpIsland = (html: string) => {
     return at < 0 ? '' : html.slice(at, html.indexOf('</astro-island>', at));
 };
 
+// the island's props, as Astro serializes them ([0, value] pairs)
+const prop = (island: string, key: string) => island.match(new RegExp(`&quot;${key}&quot;:\\[0,([^\\]]+)\\]`))?.[1];
+const line = (island: string) => island.match(/<p class="text-small invisible">([^]*?)<\/p>/)?.[1].replace(/<!--[^]*?-->/g, '');
+
 describe('basketball game page: reserved boxes for client-only islands', () => {
-    test('the win-probability chart holds a text line and a 2:1 canvas box before it mounts', async () => {
+    test("the win-probability chart's fallback is its own markup: the text line in its words, then a 2:1 canvas box", async () => {
         prep.mockResolvedValueOnce({ game: game() });
         const island = wpIsland(await render());
         expect(island).toContain('client="only"');
-        expect(island).toMatch(/<p class="text-small">&nbsp;<\/p><div style="aspect-ratio: 2 \/ 1"><\/div>/);
+        // the chart's .row: its text line (invisible), then the canvas's 2:1 box in a w-100 column
+        expect(island).toMatch(/<div class="row" aria-hidden="true"><div><p class="text-small invisible">[^]*?<\/p><\/div><div class="w-100"><div style="aspect-ratio: 2 \/ 1"><\/div><\/div><\/div>/);
+        // on a phone the GEI line wraps to two lines: the fallback repeats it word for word, from the island's own props
+        const gei = Number(prop(island, 'gei')), leads = prop(island, 'leadChanges'), swing = Number(prop(island, 'maxSwingPts'));
+        expect(Number.isFinite(gei) && leads != null && Number.isFinite(swing), 'a final with the processor GEI').toBe(true);
+        expect(line(island)).toBe(`Game Excitement Index: <span class="px-1">${gei.toFixed(2)}</span> | Lead changes: ${leads} | Biggest WP swing: ${Math.round(swing)}% | Download Chart`);
+    });
+    test("'bball-gei' off: the line is the download link alone", async () => {
+        prep.mockResolvedValueOnce({ game: game() });
+        expect(line(wpIsland(await render({ 'bball-gei': false })))).toBe('Download Chart');
+    });
+    test('a live game: the current-WP placeholder instead of the GEI', async () => {
+        const g = game();
+        prep.mockResolvedValueOnce({ game: { ...g, status: { ...g.status, completed: false, name: 'STATUS_IN_PROGRESS' } } });
+        const island = wpIsland(await render());
+        expect(line(island)).toMatch(/^Current: [A-Z]{2,4} 00\.0% \| Download Chart$/);
     });
 });
