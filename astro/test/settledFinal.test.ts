@@ -25,10 +25,10 @@ beforeEach(() => { processorCalls.length = 0; reads.length = 0; bucket.clear(); 
 describe('settled finals in R2', () => {
     test('the first render processes and keeps the payload gzipped; the second reads it back', async () => {
         const { retrieveProcessedGame, CACHE_GENERATION } = await import('../src/resources/python');
-        expect(CACHE_GENERATION).toBe('1');  // python/CACHE_GENERATION, comment lines skipped
+        expect(CACHE_GENERATION).toBe('2');  // python/CACHE_GENERATION, comment lines skipped
         await retrieveProcessedGame('252810251', 60, 'cfb', undefined, false, 600, true);
         expect(processorCalls).toHaveLength(1);
-        const key = 'processed/g1/cfb/252810251.json.gz';
+        const key = 'processed/g2/cfb/252810251.json.gz';
         expect([...bucket.keys()]).toEqual([key]);
         const stored = await new Response(new Blob([bucket.get(key)!.body]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
         expect(stored.plays[0].id).toBe(1);
@@ -63,13 +63,39 @@ describe('settled finals in R2', () => {
     });
     test('an unusable stored copy is processed again and replaced', async () => {
         const { retrieveProcessedGame } = await import('../src/resources/python');
-        const key = 'processed/g1/cfb/252810254.json.gz';
+        const key = 'processed/g2/cfb/252810254.json.gz';
         const junk = await new Response(new Blob(['not json']).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
         bucket.set(key, { body: junk, meta: {} });
         const got = await retrieveProcessedGame('252810254', 60, 'cfb', undefined, false, 600, true);
         expect(got.plays[0].id).toBe(1);
         expect(processorCalls).toHaveLength(1);
         expect(bucket.get(key)!.meta).toEqual({ processor: 'processor-test' });
+    });
+});
+
+describe('after a re-key (CACHE_GENERATION bump)', () => {
+    const gz = async (o: unknown) => new Response(new Blob([JSON.stringify(o)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
+    test('a final that no longer processes renders from the previous generation, which is not carried forward', async () => {
+        const { retrieveProcessedGame } = await import('../src/resources/python');
+        const old = { ...payload, plays: [{ id: 7, winProbability: {} }] };
+        bucket.set('processed/g1/cfb/252810255.json.gz', { body: await gz(old), meta: {} });
+        payload.plays = [];  // today's processor gives no plays for it
+        const got = await retrieveProcessedGame('252810255', 60, 'cfb', undefined, false, 600, true);
+        expect(got.plays[0].id).toBe(7);
+        expect(processorCalls).toHaveLength(1);
+        expect(bucket.has('processed/g2/cfb/252810255.json.gz')).toBe(false);
+    });
+    test('without a previous copy the error stands', async () => {
+        const { retrieveProcessedGame } = await import('../src/resources/python');
+        payload.plays = [];
+        await expect(retrieveProcessedGame('252810256', 60, 'cfb', undefined, false, 600, true)).rejects.toThrow('no PBP');
+        expect(reads).toEqual(['processed/g2/cfb/252810256.json.gz', 'processed/g1/cfb/252810256.json.gz']);
+    });
+    test('a game that is not settled never reads an old generation', async () => {
+        const { retrieveProcessedGame } = await import('../src/resources/python');
+        payload.plays = [];
+        await expect(retrieveProcessedGame('401520157', 60, 'cfb')).rejects.toThrow('no PBP');
+        expect(reads).toEqual([]);
     });
 });
 
