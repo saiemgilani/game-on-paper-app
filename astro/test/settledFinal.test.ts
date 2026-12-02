@@ -25,10 +25,10 @@ beforeEach(() => { processorCalls.length = 0; reads.length = 0; bucket.clear(); 
 describe('settled finals in R2', () => {
     test('the first render processes and keeps the payload gzipped; the second reads it back', async () => {
         const { retrieveProcessedGame, CACHE_GENERATION } = await import('../src/resources/python');
-        expect(CACHE_GENERATION).toBe('1');  // python/CACHE_GENERATION, comment lines skipped
+        expect(CACHE_GENERATION).toBe('2');  // python/CACHE_GENERATION, comment lines skipped
         await retrieveProcessedGame('252810251', 60, 'cfb', undefined, false, 600, true);
         expect(processorCalls).toHaveLength(1);
-        const key = 'processed/g1/cfb/252810251.json.gz';
+        const key = 'processed/g2/cfb/252810251.json.gz';
         expect([...bucket.keys()]).toEqual([key]);
         const stored = await new Response(new Blob([bucket.get(key)!.body]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
         expect(stored.plays[0].id).toBe(1);
@@ -63,7 +63,7 @@ describe('settled finals in R2', () => {
     });
     test('an unusable stored copy is processed again and replaced', async () => {
         const { retrieveProcessedGame } = await import('../src/resources/python');
-        const key = 'processed/g1/cfb/252810254.json.gz';
+        const key = 'processed/g2/cfb/252810254.json.gz';
         const junk = await new Response(new Blob(['not json']).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
         bucket.set(key, { body: junk, meta: {} });
         const got = await retrieveProcessedGame('252810254', 60, 'cfb', undefined, false, 600, true);
