@@ -12,9 +12,10 @@ vi.mock('../../src/utils/telemetry', async (orig) => ({ ...(await orig<typeof im
 const read = (name: string) => JSON.parse(readFileSync(new URL(`../fixtures/nba/${name}.json`, import.meta.url)).toString());
 const api = () => read('game_401766458_api');
 const procJson = () => read('game_401766458_processor');
+// The cache assertions below pin the core render's decisions; 'game-story' (on) adds its own read on a final, so it is off here.
 function fakeAstro(id: string) {
     const cache: unknown[] = []; const headers = new Headers();
-    return { astro: { params: { id }, url: new URL(`https://gameonpaper.com/nba/game/${id}`), locals: {} as any, cache: { set: (v: unknown) => cache.push(v) }, response: { headers } } as any, cache, headers };
+    return { astro: { params: { id }, url: new URL(`https://gameonpaper.com/nba/game/${id}`), locals: { flagOverrides: { 'game-story': false } } as any, cache: { set: (v: unknown) => cache.push(v) }, response: { headers } } as any, cache, headers };
 }
 const espnPage = (name: string, completed: boolean, regressed = false) => ({ page: { gameId: 401766458, gamepackageJSON: { header: { competitions: [{ date: '2025-04-15T23:30Z', status: { type: { name, completed } }, competitors: [] }] } } }, regressed, reason: 'older' });
 
