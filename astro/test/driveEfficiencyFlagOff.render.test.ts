@@ -1,5 +1,5 @@
 /**
- * CFBE-1g: with 'cfb-drive-efficiency' off (the public viewer while it is 'preview'), the pages the flag touches
+ * CFBE-1g: with 'cfb-drive-efficiency' off (overridden off, since the flag is public), the pages the flag touches
  * render byte for byte what they did before it existed. The snapshots under
  * __snapshots__/drive-efficiency-flag-off/ were cut by THIS file run on origin/main 2ab8b4622 (before the flag),
  * and this tree must reproduce them exactly. Only the random astro-island uid and the checkout's own path are
@@ -37,6 +37,9 @@ const normalise = (html: string) => html
     .replaceAll(encodeURI(ROOT), '<root>');
 
 const BOARDS = ['differential', 'offensive', 'defensive'];
+// 'cfb-drive-efficiency', 'cfb-defense-vs-position' and 'metric-help-above' are public, so the public render turns them off by
+// override: the boards' category select and every header's "?" are as they were before them
+const PUBLIC_OFF = { league: 'cfb', flagOverrides: { 'cfb-drive-efficiency': false, 'cfb-defense-vs-position': false, 'metric-help-above': false } } as any;
 
 describe('flag off: the pages it touches are unchanged', () => {
     for (const category of BOARDS) {
@@ -46,12 +49,14 @@ describe('flag off: the pages it touches are unchanged', () => {
             const html = await container.renderToString(Page, {
                 props: { season: 2024, category, metric },
                 request: new Request(`https://gameonpaper.com/year/2024/teams/${category}`),
-                locals: { league: 'cfb' } as any,
+                locals: PUBLIC_OFF,
             });
             await expect(normalise(html)).toMatchFileSnapshot(`./__snapshots__/drive-efficiency-flag-off/teams-${category}.html`);
         }, 30_000);
     }
 
+    // the prerendered glossary reads FLAGS (no per-request override): with 'cfb-drive-efficiency' and 'cfb-defense-vs-position'
+    // public it carries their four entries, so this snapshot was refreshed for those alone
     test('/glossary', async () => {
         const { default: Page } = await import('../src/pages/glossary.astro');
         const html = await container.renderToString(Page, { request: new Request('https://gameonpaper.com/glossary/'), locals: { league: 'cfb' } as any });
