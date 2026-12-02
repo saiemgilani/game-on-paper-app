@@ -2,6 +2,7 @@
 import FreshnessStamp from "../FreshnessStamp.astro";
 import { retrieveDefenseVsPosition, retrieveDeservedWins, retrieveDriveEfficiency, retrieveTeamSummaries, sdvIngestStamp, sdvPin } from "../../resources/sdv";
 import { DEFENSE_VS_POSITION, DESERVED_WINS, DRIVE_EFFICIENCY, flaggedTeamCategories } from "../../routes/leaderboards";
+import { paperIndexSpanNote } from "../../utils/paperIndexSpan";
 import { DVP_FIRST_SEASON } from "../../utils/constants";
 import { freshnessStamp } from "../../utils/freshness";
 import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
@@ -43,16 +44,8 @@ const rows = dvpBoard ? await retrieveDefenseVsPosition(season, pin ?? undefined
     : driveBoard ? await retrieveDriveEfficiency(season, pin ?? undefined)
     : luckBoard ? await retrieveDeservedWins(season, pin ?? undefined)
     : pin || filterOn ? await retrieveTeamSummaries({ season, category, maxLookback: season, league, ...(pin ? { pin } : {}) }) : undefined;
-// The review gate (M-LUCK) asks that a season inside the model's training window read as in-sample. The span is the
-// producer's (paper_index_span, one value per season), never inferred here; its meanings are cfbfastR-cfb-data's
-// models/REGISTRY.md (out_of_span: neither fit nor evaluated). No note claims one span reads better than another.
-const SPAN_NOTES: Record<string, [string, string]> = {
-    train: ["In-sample season", `The Deserved Win % model was fit on ${season}'s games, so it has already seen these results.`],
-    holdout: ["Holdout season", `The Deserved Win % model was not fit on ${season}'s games; it was tested on them. The expected-points model behind three of its eight inputs was trained on them, though.`],
-    out_of_span: ["Untested season", `The Deserved Win % model was neither fit nor tested on ${season}'s games, so how well it reads them is unmeasured.`],
-};
-const span = luckBoard ? rows?.find((r) => r.paper_index_span)?.paper_index_span : undefined;
-const spanNote = span && Object.hasOwn(SPAN_NOTES, span) ? SPAN_NOTES[span] : undefined;
+// the season's fit span as the producer labels it (utils/paperIndexSpan.ts, shared with the week pages' TFD-7 section)
+const spanNote = luckBoard ? paperIndexSpanNote(rows?.find((r) => r.paper_index_span)?.paper_index_span, season) : undefined;
 // luck_z is not on a normal scale below about 8 games (cfbfastR-cfb-data #138): say so when any team is under it
 const fewGames = luckBoard && (rows ?? []).some((r: any) => r.paper_index_games_n != null && r.paper_index_games_n < 8);
 const stamp = pin?.held ? freshnessStamp(pin.version) : null;

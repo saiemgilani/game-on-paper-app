@@ -516,6 +516,11 @@ export const FLAGS: Record<string, FeatureState> = {
     // five best player games by total EPA (the scoreboard's latest week with rows). Off: ?week= is never read, the
     // boards and the scoreboard are today's byte for byte, and no weekly read is made (test/weeklyLeaders.render.test.ts).
     'weekly-leaders': 'on',
+    // TFD-3: the CFB scoreboard gets a sort row (live first, the default; closest projected margin; closest win %,
+    // live for games in progress; a game-quality index, from current ratings) and a "red zone now" row of the games in progress with
+    // the ball inside the 20 (utils/slateSort.ts, components/schedule/SchedulePage.astro). CFB only until the NFL has a
+    // projection fit. Off: `?sort=` is never read and the scoreboard is unchanged.
+    'slate-sorts': 'preview',
     // The team profile as a history hub (/team/<id> and the /nfl twin): Best Seasons, Head Coaches and,
     // CFB only, Conference History tables under Seasons. Only this path reads the team's
     // coach_tendencies rows; the other two pivot the team_summaries rows the page already reads.
@@ -687,11 +692,23 @@ export const FLAGS: Record<string, FeatureState> = {
     // on the board, plus their glossary terms (static/glossary.json entries tagged with this flag). Off: no such
     // option, the URL is the site's 404, and the glossary is today's. Going 'on' waits on the M-LUCK model review.
     'cfb-deserved-wins': 'preview',
+    // TFD-7: "Where the numbers disagreed" under a CFB week page's board (/year/<y>/type/<t>/week/<w>): the page's
+    // finals in which the team with the higher Deserved Win % lost, from the Data API's per-game cfb.paper_index_games
+    // (cfbfastR-cfb-data stage 67; resources/disagreedResults.ts, components/schedule/DisagreedResults.astro). A
+    // model observation, labelled in-sample for a season the model was fit on. Off: no read and today's page. Going
+    // 'on' waits on the M-LUCK model review.
+    'disagreed-results': 'preview',
     // CFBE-6: the conference ladder (/conferences, college only): each conference's rank among the Power or the Group
     // conferences, season by season since 2004, by the average of its FBS teams' opponent-adjusted EPA/play, as a
     // Chart.js island (utils/conferenceLadder.ts, components/charts/ConferenceLadderChart.svelte), plus its entry in
     // the header's Leaderboards menu. Off: the URL is the site's 404 (middleware) and the menu is today's.
     'cfb-conference-ladder': 'preview',
+    // A "Best and Most Deserving" board on /playoff (components/BestDeservingBoard.astro): each FBS team's points rating
+    // against its wins above the bubble (sportsdataverse-py cfb_resume, snapshot in static/cfb_best_deserving.json from
+    // scripts/update_best_deserving.py), a cut line keeping the top 12 by a weighted blend (a slider sets the weight on
+    // Most Deserving), and the committee's field ringed. Off: the playoff page is byte for byte today's
+    // (test/bestDeservingFlagOff.render.test.ts).
+    'cfb-best-deserving': 'preview',
 };
 
 /** The flags an admin can flip per request -- what the admin tools list. */

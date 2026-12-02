@@ -2119,6 +2119,24 @@ team_summaries select (`select=pos_team,team_id,season,conference,division,fbs_c
 `pts_per_drive_off,pts_per_drive_def,drivesgame_off,def_strength_faced,off_strength_faced` plus each one's `_rank`,
 `limit=150`); `ratings` is every row of `cfb.ratings` with `select=team_id,fei_off,fei_def,fei_net` plus their
 `_rank`s. 136 teams in 2025, 138 in 2026; every team is in both tables.
+## `scoreboard-cfb-2026-ccg.json.gz`, `scoreboard-nfl-2026-w13.json.gz`
+The live CFB and NFL scoreboards as the site reads them: `content.sbData.events` of
+`GET https://cdn.espn.com/core/college-football/scoreboard?group=80&limit=1000&xhr=1` (10 events, championship week
+2026, all scheduled) and `GET https://cdn.espn.com/core/nfl/scoreboard?xhr=1` (16 events, 2026 week 13, all final),
+both fetched 2026-12-01 (evening ET). No edits. `test/helpers/liveSlate.ts` puts chosen CFB games in progress for a
+test (ESPN's in-progress status and a situation block); the events themselves are as ESPN served them.
+
+**Used by:** `test/slateSort.test.ts` and `test/slateSort.byteIdentity.test.ts` ('slate-sorts').
+
+## `team-net-adj-epa-cfb-2026.json`
+Every 2026 CFB team's `net_adj_epa` (138 rows: `team_id`, `pos_team`, `season`, `net_adj_epa`), the column the
+pregame projection reads.
+
+**Provenance (2026-12-01):** `GET https://data.sportsdataverse.org/v1/cfb/team_summaries?season=2026&select=pos_team,team_id,season,net_adj_epa&limit=150`,
+the rows as returned. No hand edits.
+
+**Used by:** `test/slateSort.test.ts` ('slate-sorts'): the projections, quality index and sort orders it pins were
+computed from this file and the CFB scoreboard above.
 ## `spot-plays-nfl-401873094.json`
 The spot fields of every play (179) of CAR at TB, 2026-11-30 (Monday night, final): each play's `id`, `period`,
 `type.text`, `text`, and `start`/`end` reduced to `down`, `yardLine`, `downDistanceText`, `pos_team.id`, `team.id`;
@@ -2172,6 +2190,18 @@ row of Alabama (333), Oregon (2483), Ohio State (194) and Vanderbilt (238) in 20
 Curtis among them). **Used by:** `test/classFilter.test.ts` and `test/classFilter.byteIdentity.test.ts`, whose flag-off
 snapshots (`test/__class_filter_byte_identity__/`) were written from these rows by main's code at 4c1a33411, before the
 flag existed. **To regenerate:** the reads above with `limit=50000`, gzipped JSON keyed as named here.
+
+## `cfb-disagreed-2026-w13.json.gz`
+Real inputs for the 'disagreed-results' week-page section (TFD-7), captured 2026-12-02T02:27Z, nothing edited but
+`trimScoreboardEvents`'s drops. `scoreboard` is the ESPN cdn FBS scoreboard for 2026 regular-season week 13 with the
+requestESPN Safari User-Agent (`https://cdn.espn.com/core/college-football/scoreboard?group=80&limit=1000&xhr=1&week=13&seasontype=2&year=2026`;
+69 events, all final), trimmed to `{ content: { sbData: { season, week, events } } }` with event `links`, competition
+`highlights|headlines|geoBroadcasts` and competitor `statistics|linescores` dropped. `paper_index_games` is the Data
+API's `cfb.paper_index_games?season=2026&week=13&season_type=2&select=game_id,team_id,won,paper_share,opp_share,paper_index_span&limit=1000`
+(154 rows, 77 games; every one of the 69 page games is among them, and the rows equal the published
+`cfb_paper_index_games_2026.parquet` release asset on all 154).
+
+**Used by:** `test/disagreedResults.render.test.ts`, whose flag-off snapshots (`test/__disagreed_byte_identity__/`) were written by that file run on `origin/main` af0b1854a, before the flag existed.
 
 ## `projected-schedule-cfb.json`
 Real rows for the Schedule panel's golden test (CFBE-3), keyed by season. `2026`: Georgia (61), Indiana (84) and Navy
