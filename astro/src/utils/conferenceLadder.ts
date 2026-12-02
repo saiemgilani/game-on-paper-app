@@ -22,6 +22,9 @@ export const LADDER_METRICS: Record<LadderMetric, { label: string; lowerIsBetter
 };
 export const LADDER_METRIC_KEYS = Object.keys(LADDER_METRICS) as LadderMetric[];
 
+/** The one team_summaries read both pages share (one cache entry): the ladder's ratings plus the hub's names and ranks. */
+export const LADDER_SELECT = ['season', 'team_id', 'pos_team', 'conference', ...Object.keys(LADDER_METRICS), ...Object.keys(LADDER_METRICS).map((m) => `${m}_rank`)].join(',');
+
 export const INDEPENDENTS = 'FBS Independents';
 /** The Pac-10 renamed itself the Pac-12 in 2011: one conference, one line. */
 export const conferenceLine = (name: string): string => (name === 'Pac-10' ? 'Pac-12' : name);
@@ -48,10 +51,17 @@ export const LADDER_COLORS = {
 };
 export const LADDER_POINT_STYLES = ['circle', 'triangle', 'rect', 'rectRot', 'star', 'crossRot', 'rectRounded', 'cross'] as const;
 
+/** Every conference a line is drawn for, 2004-2026: the hub's (/conference/<slug>) conferences. */
+export const CONFERENCE_LINES: readonly string[] = [...new Set([...ORDER.p4, ...ORDER.g6])];
+
 export interface LadderTeamRow {
     season: number
     team_id?: number | string | null
+    pos_team?: string | null
     conference?: string | null
+    net_adj_epa_rank?: number | null
+    adj_off_epa_rank?: number | null
+    adj_def_epa_rank?: number | null
     net_adj_epa?: number | null
     adj_off_epa?: number | null
     adj_def_epa?: number | null

@@ -123,7 +123,7 @@ describe('the read', () => {
         expect(u.searchParams.get('season__gte')).toBe('2004');
         expect(u.searchParams.get('division')).toBe('fbs');
         expect(u.searchParams.get('order')).toBe('season');
-        expect(u.searchParams.get('select')).toBe('season,team_id,conference,net_adj_epa,adj_off_epa,adj_def_epa');
+        expect(u.searchParams.get('select')).toBe('season,team_id,pos_team,conference,net_adj_epa,adj_off_epa,adj_def_epa,net_adj_epa_rank,adj_off_epa_rank,adj_def_epa_rank');
         expect(Number(u.searchParams.get('limit'))).toBeGreaterThan(2907);
     });
 

@@ -19,7 +19,7 @@ import { BREAKDOWN_COLUMNS, type BreakdownRow } from '../utils/adjustedBreakdown
 import { SPECIAL_TEAMS_COLUMNS, type SpecialTeamsRow } from '../utils/specialTeamsPhase';
 import { RATING_WEEK_COLUMNS, type RatingWeek } from '../utils/ratingTrajectory';
 import { conferenceOptions, type ConferenceOption } from '../utils/conferenceFilter';
-import { LADDER_FIRST_SEASON, type LadderTeamRow } from '../utils/conferenceLadder';
+import { LADDER_FIRST_SEASON, LADDER_SELECT, type LadderTeamRow } from '../utils/conferenceLadder';
 
 const SDV_MAX_LOOKBACK_YEAR = 2004;
 
@@ -1192,14 +1192,15 @@ export async function retrieveSeasonConferences(season: number, league: League =
 }
 
 /**
- * CFBE-6, the conference ladder: every FBS team-season since LADDER_FIRST_SEASON with its conference IN THAT SEASON
- * and the three opponent-adjusted EPA/play ratings, in one read of team_summaries with no season filter (about 2,900
- * rows in 2026). `null` when the read failed or came back empty, so the page says so instead of drawing an empty ladder;
- * an empty answer is held a minute, not three days, so one bad moment of the API does not stick.
+ * CFBE-6, the conference ladder (and TFD-4, the conference hub): every FBS team-season since LADDER_FIRST_SEASON with
+ * its name, its conference IN THAT SEASON and the three opponent-adjusted EPA/play ratings with their national ranks
+ * (LADDER_SELECT), in one read of team_summaries with no season filter (about 2,900 rows in 2026). `null` when the read
+ * failed or came back empty, so the page says so instead of drawing an empty ladder; an empty answer is held a minute,
+ * not three days, so one bad moment of the API does not stick.
  */
 export const LADDER_READ_LIMIT = 5000;
 export async function retrieveConferenceLadderRows(pin?: SdvPin): Promise<LadderTeamRow[] | null> {
-    const query = new URLSearchParams({ season__gte: String(LADDER_FIRST_SEASON), division: 'fbs', select: 'season,team_id,conference,net_adj_epa,adj_off_epa,adj_def_epa', order: 'season', limit: String(LADDER_READ_LIMIT) });
+    const query = new URLSearchParams({ season__gte: String(LADDER_FIRST_SEASON), division: 'fbs', select: LADDER_SELECT, order: 'season', limit: String(LADDER_READ_LIMIT) });
     try {
         const ttl = (c: { data?: unknown[] }) => (c?.data?.length ? 60 * 60 * 24 * 3 : 60);
         const content = await requestSDV('team_summaries', query, undefined, ttl, true, leagueSource('cfb'), true, ALL_TIME_TIMEOUT_MS, pin);

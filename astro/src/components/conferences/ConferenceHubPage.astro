@@ -1,0 +1,218 @@
+---
+/**
+ * TFD-4, the conference hub (/conference/<slug>, 'cfb-conference-hub'): a season at a glance, member schools, top
+ * defenses, a second conference beside it, and every season the conference played (utils/conferenceHub.ts).
+ */
+import DarkModeLogos from "../DarkModeLogos.astro";
+import FreshnessStamp from "../FreshnessStamp.astro";
+import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
+import type { freshnessStamp } from "../../utils/freshness";
+import { fbsTeams, hubPath, hubSeasons, members, topDefenses, type HubSeason } from "../../utils/conferenceHub";
+import { conferenceSlug } from "../../utils/conferenceFilter";
+import { isFeatureEnabled } from "../../utils/features";
+import { keepPreviewSurface } from "../../utils/preview";
+import { CONFERENCE_LINES, LADDER_METRICS, LADDER_METRIC_KEYS, type ConferenceSeason, type LadderMetric, type LadderTeamRow } from "../../utils/conferenceLadder";
+import { cleanField, formatRank, generateColorRampValue, generateMarginalString, ordinal } from "../../utils/misc";
+
+interface Props {
+    conference: string
+    /** null: the read failed, and the page says the hub is unavailable */
+    view: { rows: LadderTeamRow[]; stats: ConferenceSeason[]; season: number; vs: string | null; seasons: number[] } | null
+    stamp: ReturnType<typeof freshnessStamp> | null
+}
+
+const { conference, view, stamp } = Astro.props;
+const season = view?.season ?? null;
+const history: HubSeason[] = view ? hubSeasons(view.stats, conference) : [];
+const current = history.find((h) => h.season === season) ?? null;
+const teams = view && season !== null ? members(view.rows, conference, season) : [];
+const scale = view && season !== null ? fbsTeams(view.rows, season) : 0;
+const defenses = topDefenses(teams);
+const vs = view?.vs ?? null;
+const other = vs && view ? hubSeasons(view.stats, vs).find((h) => h.season === season) ?? null : null;
+const otherTeams = vs && view && season !== null ? members(view.rows, vs, season) : [];
+// only conferences with a hub of their own (CONFERENCE_LINES), so no option leads to a 404
+const choices = view ? view.stats.filter((s) => s.season === season && s.conference !== conference && CONFERENCE_LINES.includes(s.conference)).map((s) => s.conference).sort((a, b) => a.localeCompare(b)) : [];
+// the best Net among members that have one (members() puts a null last, but a season of nulls would name one)
+const best = (list: LadderTeamRow[]) => list.find((r) => typeof r.net_adj_epa === 'number');
+const topTeam = best(teams);
+// the ladder is its own flag: no link into its 404 while it is off
+const ladderOn = isFeatureEnabled('cfb-conference-ladder', Astro.locals);
+// the form stays on the /preview surface and keeps an admin's per-request overrides
+const action = keepPreviewSurface(hubPath(conference), Astro.originPathname ?? Astro.url.pathname);
+const adminKeep = ['view', 'flags'].flatMap((k) => { const v = Astro.url.searchParams.get(k); return v ? [[k, v] as const] : []; });
+const teamIds = [...new Set([...teams, ...otherTeams].map((r) => String(r.team_id)))];
+
+const value = (v: number | null | undefined) => generateMarginalString(v, 2, 2);
+const place = (h: HubSeason, m: LadderMetric) => (h.ranks[m] ? `${ordinal(h.ranks[m]!.rank)} of ${h.ranks[m]!.of}` : '');
+const shade = (row: LadderTeamRow, m: LadderMetric) => generateColorRampValue(row[`${m}_rank`], scale, true) ?? '';
+const teamHref = (row: LadderTeamRow) => `/year/${row.season}/team/${row.team_id}`;
+// sized by ESPN's combiner, as the scoreboard rows do (GameCompactRow): 20px at 2x. Up to 40 full 500px PNGs made the
+// phone's LCP 9 s on the first evidence run. DarkModeLogos' CSS still swaps in the dark and override logos.
+const logo = (row: LadderTeamRow) => `https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500/${row.team_id}.png&h=40&w=40`;
+
+const title = season !== null ? `${conference} ${season}` : conference;
+const description = `${conference}${season !== null ? ` in ${season}` : ''}: its teams' opponent-adjusted EPA/play, its rank among the season's Power or Group conferences, member schools and top defenses.`;
+const breadcrumbs: PageBreadcrumb[] = [
+    ladderOn ? { title: "Conferences", url: "/conferences", active: false } : { title: "Conferences", active: false },
+    { title: conference, url: hubPath(conference), active: true },
+];
+---
+
+<GenericPage title={title} subtitle={`${conference} conference hub`} description={description} slug={hubPath(conference)} breadcrumbs={breadcrumbs}>
+    <DarkModeLogos teamIds={teamIds} />
+    <div class="container">
+        <div class="row mb-3">
+            <div class="col-lg-6 col-12 mb-3 mb-lg-0">
+                <h1 class="h3">{conference}</h1>
+                {current && <p class="m-0 text-muted"><strong>Season:</strong> {season}, a {current.tierName} conference. Data shown is from FBS vs FBS games only.</p>}
+                <p class="m-0 mb-2 text-muted text-small">Conference values are the plain average of its FBS teams' opponent-adjusted EPA/play; its rank is among the season's {current?.tierName ?? 'Power or Group'} conferences{ladderOn ? <Fragment>, as on the <a href="/conferences">conference ladder</a></Fragment> : ''}. Team ranks are national.</p>
+                <FreshnessStamp stamp={stamp} />
+            </div>
+            {view && (
+                <div class="ms-auto col-lg-6 col-12">
+                    <form method="get" action={action} class="d-flex flex-wrap gap-2 align-items-center justify-content-lg-end" id="conference-hub-controls">
+                        <select name="season" aria-label="Season" class="form-select form-select-sm" style="width:auto">
+                            {view.seasons.map((s) => <option value={s} selected={s === season}>{s}</option>)}
+                        </select>
+                        <select name="vs" aria-label="Compare with" class="form-select form-select-sm" style="width:auto">
+                            <option value="" selected={vs === null}>Compare with...</option>
+                            {choices.map((c) => <option value={conferenceSlug(c)} selected={c === vs}>{c}</option>)}
+                        </select>
+                        {adminKeep.map(([k, v]) => <input type="hidden" name={k} value={v} />)}
+                        <button type="submit" class="btn btn-sm btn-outline-secondary">Show</button>
+                    </form>
+                </div>
+            )}
+        </div>
+
+        {!view || !current
+            ? <p class="m-0 mb-3 text-muted text-small" id="conference-hub-unavailable">This conference hub is unavailable right now. Try again in a few minutes.</p>
+            : (
+            <Fragment>
+                <h2 class="h5">{season} at a Glance</h2>
+                <div class="table-responsive mb-3" id="conference-hub-kpis">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th class="text-center">Teams</th>
+                                {LADDER_METRIC_KEYS.map((m) => <th class="text-center">{LADDER_METRICS[m].label}</th>)}
+                                <th class="text-left">Best Team</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="numeral text-center">{current.teams}</td>
+                                {LADDER_METRIC_KEYS.map((m) => <td class="numeral text-center text-nowrap">{value(current.values[m])} <span class="text-small text-muted">{place(current, m)}</span></td>)}
+                                <td class="text-left text-nowrap">{topTeam && <a href={teamHref(topTeam)}><img class={`img-fluid team-logo-${topTeam.team_id} me-2`} width="20" height="20" src={logo(topTeam)} alt="" />{cleanField(topTeam, "pos_team")}</a>}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h2 class="h5">Members</h2>
+                <div class="table-responsive mb-3" id="conference-hub-members">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th class="text-left">Team</th>
+                                {LADDER_METRIC_KEYS.map((m) => <th class="text-center">{LADDER_METRICS[m].label}</th>)}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {teams.map((r) => (
+                                <tr>
+                                    <td class="text-left"><a href={teamHref(r)}><img class={`img-fluid team-logo-${r.team_id} me-2`} width="20" height="20" src={logo(r)} alt="" />{cleanField(r, "pos_team")}</a></td>
+                                    {LADDER_METRIC_KEYS.map((m) => <td class={`numeral text-center text-nowrap ${shade(r, m)}`}>{value(r[m])} <span class="text-small" style="opacity: 50%">#{formatRank(r[`${m}_rank`])}</span></td>)}
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+
+                <h2 class="h5">Top Defenses</h2>
+                <div class="table-responsive mb-3" id="conference-hub-defenses">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th class="text-center">Rk</th>
+                                <th class="text-left">Team</th>
+                                <th class="text-center">{LADDER_METRICS.adj_def_epa.label}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {defenses.map((r, i) => (
+                                <tr>
+                                    <td class="numeral text-center">{i + 1}</td>
+                                    <td class="text-left"><a href={teamHref(r)}><img class={`img-fluid team-logo-${r.team_id} me-2`} width="20" height="20" src={logo(r)} alt="" />{cleanField(r, "pos_team")}</a></td>
+                                    <td class={`numeral text-center text-nowrap ${shade(r, 'adj_def_epa')}`}>{value(r.adj_def_epa)} <span class="text-small" style="opacity: 50%">#{formatRank(r.adj_def_epa_rank)}</span></td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+
+                <h2 class="h5">Compare</h2>
+                {other
+                    ? (
+                    <div class="table-responsive mb-3" id="conference-hub-compare">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th class="text-left">{season}</th>
+                                    <th class="text-center">{conference}</th>
+                                    <th class="text-center"><a href={hubPath(other.conference) + `?season=${season}`}>{other.conference}</a></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><th class="text-left" scope="row">Tier</th><td class="text-center">{current.tierName}</td><td class="text-center">{other.tierName}</td></tr>
+                                <tr><th class="text-left" scope="row">Teams</th><td class="numeral text-center">{current.teams}</td><td class="numeral text-center">{other.teams}</td></tr>
+                                {LADDER_METRIC_KEYS.map((m) => (
+                                    <tr>
+                                        <th class="text-left" scope="row">{LADDER_METRICS[m].label}</th>
+                                        <td class="numeral text-center text-nowrap">{value(current.values[m])} <span class="text-small text-muted">{place(current, m)}</span></td>
+                                        <td class="numeral text-center text-nowrap">{value(other.values[m])} <span class="text-small text-muted">{place(other, m)}</span></td>
+                                    </tr>
+                                ))}
+                                <tr>
+                                    <th class="text-left" scope="row">Best Team</th>
+                                    {[teams, otherTeams].map((list) => { const t = best(list); return <td class="text-center text-nowrap">{t && <a href={teamHref(t)}>{cleanField(t, "pos_team")}</a>}</td>; })}
+                                </tr>
+                                <tr>
+                                    <th class="text-left" scope="row">Best Defense</th>
+                                    {[teams, otherTeams].map((list) => { const d = topDefenses(list, 1)[0]; return <td class="text-center text-nowrap">{d && <a href={teamHref(d)}>{cleanField(d, "pos_team")}</a>}</td>; })}
+                                </tr>
+                            </tbody>
+                        </table>
+                        {current.tier !== other.tier && <p class="m-0 text-muted text-small">Each rank is among its own tier's conferences.</p>}
+                    </div>
+                    )
+                    : <p class="m-0 mb-3 text-muted text-small" id="conference-hub-compare-empty">Pick a second conference above to set its {season} beside this one.</p>}
+
+                <h2 class="h5">By Season</h2>
+                <div class="table-responsive mb-3" id="conference-hub-seasons">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th class="text-center">Season</th>
+                                <th class="text-left">Tier</th>
+                                <th class="text-center">Teams</th>
+                                {LADDER_METRIC_KEYS.map((m) => <th class="text-center">{LADDER_METRICS[m].label}</th>)}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {history.map((h) => (
+                                <tr>
+                                    <td class="numeral text-center"><a href={`${hubPath(conference)}?season=${h.season}`}>{h.season}</a></td>
+                                    <td class="text-left text-nowrap">{h.tierName}</td>
+                                    <td class="numeral text-center">{h.teams}</td>
+                                    {LADDER_METRIC_KEYS.map((m) => <td class="numeral text-center text-nowrap">{value(h.values[m])} <span class="text-small text-muted">{place(h, m)}</span></td>)}
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            </Fragment>
+            )}
+    </div>
+</GenericPage>

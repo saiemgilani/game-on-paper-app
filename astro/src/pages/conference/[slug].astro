@@ -1,0 +1,31 @@
+---
+// The conference hub ('cfb-conference-hub', gated in middleware). The read and the cache policy run here, while the
+// response headers are open: the ladder's read and policy (pages/conferences.astro), a failed read never cached.
+import ConferenceHubPage from '../../components/conferences/ConferenceHubPage.astro';
+import { retrieveConferenceLadderRows, sdvIngestStamp, sdvPin } from '../../resources/sdv';
+import { ALL_TIME_CACHE } from '../../routes/allTime';
+import { conferenceFromSlug, parseHubRequest } from '../../utils/conferenceHub';
+import { conferenceSeasons } from '../../utils/conferenceLadder';
+import { freshnessStamp } from '../../utils/freshness';
+import { carryAdminParams } from '../../utils/adminView';
+import { keepPreviewSurface } from '../../utils/preview';
+
+Astro.locals.league = 'cfb';
+// an unknown slug costs no read
+if (!conferenceFromSlug(Astro.params.slug)) return Astro.rewrite('/404');
+const pin = sdvPin(await sdvIngestStamp('cfb', 'team_summaries'));
+const rows = await retrieveConferenceLadderRows(pin);
+const stats = rows === null ? null : conferenceSeasons(rows);
+const req = stats === null ? null : parseHubRequest(Astro.params.slug, Astro.url.searchParams, stats);
+if (req && 'notFound' in req) return Astro.rewrite('/404');
+// kept on the /preview surface and with an admin's overrides, so a redirect never lands a viewer on the public 404
+if (req && 'redirect' in req) return Astro.redirect(keepPreviewSurface(carryAdminParams(req.redirect, Astro.url.search), Astro.originPathname ?? Astro.url.pathname), 302);
+try { (Astro as any).cache?.set(rows === null ? false : ALL_TIME_CACHE); } catch { /* cache provider absent in dev */ }
+if (rows === null) {
+    try { Astro.response?.headers?.set('Cache-Control', 'no-store'); } catch { /* as above */ }
+}
+---
+<ConferenceHubPage
+    conference={conferenceFromSlug(Astro.params.slug)!}
+    view={req && !('notFound' in req) && !('redirect' in req) ? { rows: rows!, stats: stats!, ...req } : null}
+    stamp={pin?.held ? freshnessStamp(pin.version) : null} />

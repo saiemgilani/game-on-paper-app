@@ -7,6 +7,8 @@ import { FLAGS } from '../utils/features';
 import { BASKETBALL, hasTeamPages } from '../basketball/config';
 import { COACH_BOARD_SLUGS } from '../utils/coaches';
 import { seasonLastmod, urlsetXml, type SitemapEntry } from '../utils/sitemap';
+import { CONFERENCE_LINES } from '../utils/conferenceLadder';
+import { hubPath } from '../utils/conferenceHub';
 
 // Prerendered: this is built once at deploy time from local data (teams.json +
 // the season list) and costs nothing to serve. Deliberately makes no network
@@ -47,6 +49,8 @@ function buildEntries(): SitemapEntry[] {
         // server-rendered, so no trailing slash; listed once the page is public
         ...(FLAGS['about-page'] === 'on' ? [{ loc: '/about', lastmod: today, changefreq: 'monthly', priority: '0.4' }] : []),
         ...(FLAGS['cfb-conference-ladder'] === 'on' ? [{ loc: '/conferences', lastmod: today, changefreq: 'weekly', priority: '0.5' }] : []),
+        // server-rendered hubs, one per conference the ladder draws (defunct ones included), once the flag is public
+        ...(FLAGS['cfb-conference-hub'] === 'on' ? CONFERENCE_LINES.map((c) => ({ loc: hubPath(c), lastmod: today, changefreq: 'weekly', priority: '0.5' })) : []),
         { loc: '/charts/trends', lastmod: today, changefreq: 'weekly', priority: '0.5' },
         { loc: '/charts/builder', lastmod: today, changefreq: 'weekly', priority: '0.5' },
         { loc: '/changelog/', lastmod: today, changefreq: 'weekly', priority: '0.3' },
