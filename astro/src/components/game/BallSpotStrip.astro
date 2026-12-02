@@ -16,7 +16,7 @@ const defense = spot.offense === 'home' ? 'away' : 'home';
 const colors = pickGameColors(homeTeam, awayTeam);
 const zones = `--ez-away:${colors.light.away};--ez-home:${colors.light.home};--ez-away-dark:${colors.dark.away};--ez-home-dark:${colors.dark.home}`;
 const right = spot.offense === 'away';
-const label = `${abbr[spot.offense]} ball${spot.downDistance ? `, ${spot.downDistance}` : ''}, ${spot.toGo} yards from the ${abbr[defense]} goal line${spot.redZone ? ', in the red zone' : ''}`;
+const label = `${abbr[spot.offense]} ball${spot.downDistance ? `, ${spot.downDistance}` : ''}, ${spot.toGo} ${spot.toGo === 1 ? 'yard' : 'yards'} from the ${abbr[defense]} goal line${spot.redZone ? ', in the red zone' : ''}`;
 ---
 <div class="ball-spot mx-auto mt-2" id="ball-spot" style={zones}>
     <div class="d-flex align-items-center gap-2" role="img" aria-label={label}>
@@ -30,7 +30,8 @@ const label = `${abbr[spot.offense]} ball${spot.downDistance ? `, ${spot.downDis
         </span>
         <span class="text-small">{abbr.home}</span>
     </div>
-    <p class="text-small m-0 mt-1 d-flex flex-wrap justify-content-center align-items-center gap-1">
+    {/* the label above already reads all of this to a screen reader */}
+    <p aria-hidden="true" class="text-small m-0 mt-1 d-flex flex-wrap justify-content-center align-items-center gap-1">
         <span class="badge bg-secondary">{right ? <Fragment>{abbr.away} ball <i class="bi-arrow-right"></i></Fragment> : <Fragment><i class="bi-arrow-left"></i> {abbr.home} ball</Fragment>}</span>
         {spot.downDistance && <span>{spot.downDistance}</span>}
         {spot.redZone && <span class="badge bg-danger">Red zone</span>}

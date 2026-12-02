@@ -2,6 +2,7 @@
 // main's, live or final. The snapshots in __ball_spot_byte_identity__/ were written by main's code (6d1dd4153),
 // before the flag existed, from the real /process payloads below (fixtures/README.md); this file imports nothing
 // the change added under src/, so it runs unchanged on both.
+import { fileURLToPath } from 'node:url';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
@@ -17,8 +18,9 @@ let container: AstroContainer;
 beforeAll(async () => {
     container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
 });
-// Astro gives every island a random uid; nothing else varies between renders
-const normalize = (html: string) => html.replace(/uid="[^"]*"/g, 'uid=""');
+// the checkout's absolute path (island component-urls), island uids and scoped-style ids vary by machine and render
+const ROOT = fileURLToPath(new URL('../', import.meta.url)).replaceAll('\\', '/').replace(/\/$/, '');
+const normalize = (html: string) => html.replaceAll(ROOT, '<astro-root>').replace(/ uid="[^"]*"/g, ' uid=""').replace(/data-astro-cid-[a-z0-9]+/g, 'data-astro-cid-x');
 
 async function header(league: 'cfb' | 'nfl', game: any, locals: Record<string, unknown> = {}) {
     const { default: GameHeader } = await import('../src/components/game/GameHeader.astro');

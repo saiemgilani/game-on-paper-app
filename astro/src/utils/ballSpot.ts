@@ -1,7 +1,7 @@
 // TFD-15: where the ball is, from the last processed play's end state (the next snap's spot).
 // `end.yardLine` is yards from the HOME goal line; it agrees with ESPN's down-and-distance text on every
 // play of the two real fixtures, where `end.yardsToEndzone` carries a 99 sentinel on some (a kneel, a
-// 4th-down incompletion) and the pre-2025 touchback on an NFL kickoff. So the spot is read from yardLine.
+// 3rd-down incompletion that leaves 4th & 25) and the pre-2025 touchback on an NFL kickoff. So the spot is read from yardLine.
 
 export type BallSpot = {
     /** Yards from the AWAY goal line, 1-99: the strip draws the away end zone on the left, as the header names the away team first. */
