@@ -16,7 +16,7 @@ import { PLAYER_LEADERBOARD_COPY, datasetJsonLd, playerWeekCopy } from "../../ut
 import { PLAYER_STAT_MINIMUMS, playerBoardSort } from "../../utils/players";
 import { isFeatureEnabled } from "../../utils/features";
 import WeeklyLeaderboardTable from "./WeeklyLeaderboardTable.astro";
-import { retrieveWeek, retrieveWeeks, weekBoard, weekMetric, WEEKLY_CATEGORIES, WEEKLY_METRICS, WEEKLY_MINIMUMS, type WeekRow, type WeeklyCategory } from "../../resources/weeklyLeaders";
+import { retrieveWeek, retrieveWeeks, weekBoard, weekMetric, WEEKLY_CATEGORIES, WEEKLY_METRICS, WEEKLY_MINIMUMS, type WeekRead, type WeekRow, type WeeklyCategory } from "../../resources/weeklyLeaders";
 
 interface Props {
     season: number
@@ -63,10 +63,18 @@ const CLASS_READ = 5000;
 const classProblem = !playerClass ? undefined : classRead!.ids === null ? "unavailable" : classRead!.ids.size === 0 ? "missing" : undefined;
 let rows: SDVPlayerSummary[] | undefined;
 let weekRows: WeekRow[] = [];
+let sacksUnavailable = false;
 if (week !== undefined) {
     // a failed read renders the board's "No qualifying players" line, never an error page
-    const read = await retrieveWeek(season, week, [weekCategory]).catch(() => ({} as Partial<Record<WeeklyCategory, WeekRow[]>>));
+    const read = await retrieveWeek(season, week, [weekCategory]).catch(() => ({} as WeekRead));
     weekRows = weekBoard(read[weekCategory] ?? [], weekCategory, metric, filter, season);
+    // the passers' sacks did not come back: the carries are the box score's, said so below, and never cached, so the
+    // next request reads them again
+    sacksUnavailable = read.sacksUnavailable === true;
+    if (sacksUnavailable) {
+        Astro.cache?.set(false); // undefined only outside the Workers runtime (the test container)
+        Astro.response.headers.set("Cache-Control", "no-store");
+    }
 } else if (playerClass && classProblem) {
     // nothing to read: the board says why below
 } else if (playerClass) {
@@ -105,7 +113,8 @@ const dataset = datasetJsonLd({
     url: pageUrl,
     season,
     league,
-    variables: ["EPA per play", "total EPA", "success rate", "explosiveness"],
+    // a week board's are its own columns (EPA/DB on passing, EPA/Rush, EPA/Tgt), not the season board's measures
+    variables: week !== undefined ? Object.values(WEEKLY_METRICS[weekCategory]).map((c) => c.title) : ["EPA per play", "total EPA", "success rate", "explosiveness"],
 });
 
 const breadcrumbs: PageBreadcrumb[] = [
@@ -118,6 +127,7 @@ const breadcrumbs: PageBreadcrumb[] = [
 // the same minimums the player page's "does not qualify" caption quotes
 const statMinimum = (week !== undefined ? WEEKLY_MINIMUMS[weekCategory].label : PLAYER_STAT_MINIMUMS[category] ?? "")
     + "."
+    + (sacksUnavailable ? " This week's sacks could not be read, so these carries are the box score's, sacks included." : "")
 
 ---
 

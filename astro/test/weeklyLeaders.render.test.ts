@@ -19,11 +19,13 @@ const games = JSON.parse(readFileSync(new URL('./fixtures/cfb/scoreboard-2026-w1
 
 /** Every table read, by table name; each answers what the fixture holds for it (the week's reads are week 13's). */
 const reads: string[] = [];
-/** a table whose read throws, as a strict read does on an outage */
-let failing: string | null = null;
+/** a table whose read throws, as a strict read does on an outage (or a test of one read of it) */
+let failing: string | ((table: string, query: Record<string, string>) => boolean) | null = null;
+/** each retrieveRowsFrom read's timeout, by table and select */
+const timeouts: Record<string, number | undefined> = {};
 function answer(table: string, query: Record<string, string>): unknown[] {
     reads.push(table);
-    if (table === failing) throw new Error(`${table} is down`);
+    if (typeof failing === 'function' ? failing(table, query) : table === failing) throw new Error(`${table} is down`);
     if (table === 'adv_passing' && query.select === 'week') return query.order === 'week' ? fx.weeks.first : fx.weeks.last;
     if (table === 'schedule' || table.startsWith('adv_')) return query.week === '13' ? fx[table] : [];
     return fx[table] ?? [];
@@ -34,7 +36,10 @@ vi.mock('../src/resources/sdv', async (orig) => ({
     retrievePlayerSummaries: async () => seasonRows,
     retrieveSeasonConferences: async () => conferenceOptions(fx.passing),
     retrieveRows: async (_lg: string, table: string, query: Record<string, string>) => answer(table, query),
-    retrieveRowsFrom: async (_src: unknown, table: string, query: Record<string, string>) => answer(table, query),
+    retrieveRowsFrom: async (_src: unknown, table: string, query: Record<string, string>, _ttl: unknown, _strict?: boolean, timeoutMs?: number) => {
+        timeouts[`${table}:${query.select}`] = timeoutMs;
+        return answer(table, query);
+    },
 }));
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url)).replaceAll('\\', '/').replace(/\/$/, '');
@@ -87,16 +92,36 @@ describe("'weekly-leaders' off: today's pages, byte for byte, and no weekly read
 describe('the week rows, from the real week 13 reads', () => {
     test('FBS vs FBS games only, each row joined to its season row for the id, conference and stat line', async () => {
         const { buildWeekRows } = await import('../src/resources/weeklyLeaders');
-        const rows = buildWeekRows('passing', fx.schedule, fx.adv_passing, fx.passing);
+        const rows = buildWeekRows('passing', fx.schedule, fx.adv_passing, fx.passing, fx.adv_passing);
         expect(rows).toHaveLength(214); // of the week's 239 passer-games; Weber State's (an FCS game) among the dropped
         expect(rows.some((r) => r.name === 'Nate Dahle')).toBe(false);
         const mensah = rows.find((r) => r.name === 'Darian Mensah')!;
         expect(mensah).toMatchObject({ player_id: 5121169, team_id: 2390, team: 'Miami', home: true, opponent: 'BC', conference: 'ACC', game_id: 401858311, volume: 41, line: '29/40, 431 yds, 5 TD' });
-        expect(mensah.stats).toMatchObject({ dropbacks: 41, TEPA: 28.93, EPAplay: 0.71 });
+        expect(mensah.stats).toMatchObject({ dropbacks: 41, TEPA: 28.93 });
+        expect(mensah.stats.EPAplay.toFixed(2)).toBe('0.71'); // 28.93 / 41, per dropback
+    });
+    test("EPA/play is EPA over the count the row shows, where the producer's play count differs", async () => {
+        const { buildWeekRows } = await import('../src/resources/weeklyLeaders');
+        const dampier = (rows: { name: string; team_id: number }[]) => rows.find((r) => r.name === 'Devon Dampier' && r.team_id === 254) as any;
+        // a play ESPN files as a Sack whose text is an incompletion is both an attempt and a sack: 22 + 1 dropbacks
+        // over the producer's 22 plays (EPA_per_Play 1.23 = 27.10 / 22)
+        const advPass = fx.adv_passing.find((r: any) => r.passer_player_name === 'Devon Dampier');
+        expect(advPass).toMatchObject({ Att: 22, Sck: 1, EPA: 27.1, EPA_per_Play: 1.23 });
+        const pass = dampier(buildWeekRows('passing', fx.schedule, fx.adv_passing, fx.passing, fx.adv_passing));
+        expect(pass.stats.dropbacks).toBe(23);
+        expect(pass.stats.EPAplay.toFixed(2)).toBe('1.18');
+        // the box score's 8 carries hold his sack; EPA (-5.9) and EPA_per_Play (-0.84) are over his 7 designed runs
+        const advRush = fx.adv_rushing.find((r: any) => r.rusher_player_name === 'Devon Dampier');
+        expect(advRush).toMatchObject({ Car: 8, EPA: -5.9, EPA_per_Play: -0.84 });
+        const rush = dampier(buildWeekRows('rushing', fx.schedule, fx.adv_rushing, fx.rushing, fx.adv_passing));
+        expect(rush).toMatchObject({ volume: 7, stats: { plays: 7 }, line: '8 car, 44 yds' });
+        expect(rush.stats.EPAplay.toFixed(2)).toBe('-0.84');
+        // the sacks come only from the passers' rows: given none, a rusher's carries are the box score's
+        expect(dampier(buildWeekRows('rushing', fx.schedule, fx.adv_rushing, fx.rushing, [])).volume).toBe(8);
     });
     test('a name the team carries twice in the season table gets no id; it keeps the team conference', async () => {
         const { buildWeekRows } = await import('../src/resources/weeklyLeaders');
-        const rows = buildWeekRows('receiving', fx.schedule, fx.adv_receiving, fx.receiving);
+        const rows = buildWeekRows('receiving', fx.schedule, fx.adv_receiving, fx.receiving, fx.adv_passing);
         const williams = rows.find((r) => r.name === 'Marcel Williams' && r.team_id === 2006)!;
         expect(fx.receiving.filter((s: any) => s.team_id === 2006 && s.receiver_player_name === 'Marcel Williams')).toHaveLength(2);
         expect(williams.player_id).toBeNull();
@@ -104,7 +129,7 @@ describe('the week rows, from the real week 13 reads', () => {
     });
     test('a board: the minimum, the sort, and the conference filter', async () => {
         const { buildWeekRows, weekBoard } = await import('../src/resources/weeklyLeaders');
-        const rows = buildWeekRows('passing', fx.schedule, fx.adv_passing, fx.passing);
+        const rows = buildWeekRows('passing', fx.schedule, fx.adv_passing, fx.passing, fx.adv_passing);
         const board = weekBoard(rows, 'passing', 'EPAplay', {}, 2026);
         expect(board).toHaveLength(133); // the 133 with 14+ dropbacks
         expect(board.slice(0, 3).map((r) => r.name)).toEqual(['Roman Gagliano', 'Devon Dampier', 'Conner Harrell']);
@@ -136,7 +161,12 @@ describe("'weekly-leaders' on", () => {
         // the week board's own copy names no metric (it follows ?sort=, EPA/play here); the season copy says EPA per Play
         expect(html).toContain('<h1 class="h3 board-title">2026 Passing Leaders, Week 13</h1>');
         expect(html).toContain('<title>2026 College Football Passing Leaders, Week 13 | Game on Paper</title>');
-        expect(html).toContain('content="The best FBS passing games of week 13 of the 2026 season, each with its stat line, total EPA, EPA per play and success rate."');
+        expect(html).toContain('content="The best FBS passing games of week 13 of the 2026 season, each with its stat line, total EPA, EPA per dropback and success rate."');
+        // the structured data's measures are the week board's own columns: EPA/DB, not the season board's EPA per play
+        const ld = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+        const dataset = ld.flatMap((j) => j['@graph'] ?? [j]).find((j) => j['@type'] === 'Dataset');
+        expect(dataset.variableMeasured.map((v: { name: string }) => v.name)).toEqual(['Dropbacks', 'Yards', 'EPA', 'EPA/DB', 'Pass SR%']);
+        expect(dataset.description).toContain('EPA per dropback');
         expect(html).not.toContain('EPA per Play Leaders');
         expect(html).not.toContain('ranked by EPA per play');
         expect(html).toContain('data-week="13"');
@@ -146,10 +176,11 @@ describe("'weekly-leaders' on", () => {
         expect(rows).toHaveLength(133);
         expect(rows[0]).toContain('href="/players/5194626?season=2026"'); // Gagliano
         expect(rows[0]).toContain('<td class="text-left text-nowrap" colspan="1">16/18, ');
-        expect(html).toContain('To qualify, min. 14 dropbacks in the game.</p>'); // our minimums, with no outside-site credit
+        // our minimums, with no outside-site credit, and what EPA/DB and Pass SR% are over
+        expect(html).toContain('To qualify, min. 14 dropbacks (attempts plus sacks) in the game; in a few games EPA and Pass SR% cover one or two other plays.</p>');
         expect(html).toMatch(/<select class="form-select form-select-md" aria-label="Week">[\s\S]*?<option value="13" selected="">Week 13<\/option>/);
-        // the Metric select lists the week's metrics: EPA/Play here, where the season board says EPA/DB
-        expect(html).toMatch(/<option value="EPAplay" selected="">EPA\/Play<\/option>/);
+        // the Metric select lists the week's metrics: EPA/DB, per dropback, as the season board's
+        expect(html).toMatch(/<option value="EPAplay" selected="">EPA\/DB<\/option>/);
         expect(html).not.toContain('>Sack-Adj Yds</option>');
         // the week's reads only: no season summary read (that is retrievePlayerSummaries, not a table read here)
         expect(new Set(reads)).toEqual(new Set(['adv_passing', 'schedule', 'passing']));
@@ -180,14 +211,77 @@ describe("'weekly-leaders' on", () => {
     }, 60_000);
     test('the rushing and receiving week boards', async () => {
         const rushing = await board('?week=13', ON, 'rushing', 'TEPA');
-        expect(bodyRows(rushing)).toHaveLength(150); // 294 with 7+ carries, the board's 150
+        expect(bodyRows(rushing)).toHaveLength(150); // 268 with 7+ carries (designed runs), the board's 150
         expect(bodyRows(rushing)[0]).toContain('<strong>Yasin Willis</strong>');
         expect(rushing).toContain('>Carries <i');
+        expect(rushing).toContain("To qualify, min. 7 designed runs in the game (the stat line, like the box score, also counts sacks).</p>");
         const receiving = await board('?week=13', ON, 'receiving', 'TEPA');
         expect(bodyRows(receiving)).toHaveLength(150); // 825 with 2+ targets, the board's 150
         expect(bodyRows(receiving)[0]).toContain('<strong>Derrick Eley</strong>');
         expect(receiving).toContain('8 rec, ');
         for (const t of ['Targets', 'Catches', 'EPA/Tgt']) expect(receiving).toContain(`>${t} <i`);
+    }, 60_000);
+    test('every row of each real week 13 board: the shown EPA over the shown count is the shown EPA/play, to rounding', async () => {
+        const { WEEKLY_METRICS } = await import('../src/resources/weeklyLeaders');
+        const columns = { passing: ['dropbacks', 'Dropbacks', 'EPA/DB'], rushing: ['plays', 'Carries', 'EPA/Rush'], receiving: ['targets', 'Targets', 'EPA/Tgt'] };
+        for (const [category, [countKey, countTitle, rateTitle]] of Object.entries(columns)) {
+            const html = await board('?week=13', ON, category, 'TEPA');
+            const keys = Object.keys(WEEKLY_METRICS[category as keyof typeof WEEKLY_METRICS]);
+            const rows = bodyRows(html);
+            expect(rows.length, category).toBeGreaterThan(100);
+            for (const row of rows) {
+                // the desktop cells, in column order (the first text-center cell is the phone copy of the sorted one)
+                const cells = [...row.matchAll(/<td class="text-center[^"]*" colspan="1">([^<]*)<\/td>/g)].slice(1).map((m) => Number(m[1].replace(/[,%]/g, '')));
+                expect(cells, category).toHaveLength(keys.length);
+                const [count, epa, rate] = [cells[keys.indexOf(countKey)], cells[keys.indexOf('TEPA')], cells[keys.indexOf('EPAplay')]];
+                const name = row.match(/<strong>([^<]+)<\/strong>/)?.[1];
+                // both shown to 2 places: the quotient may move by half a hundredth of the EPA over the count
+                expect(Math.abs(epa / count - rate), `${category} ${name}: ${epa} / ${count} vs ${rate}`).toBeLessThanOrEqual(0.005 + 0.005 / count + 1e-9);
+            }
+            for (const t of [countTitle, rateTitle]) expect(html, category).toContain(`>${t} <i`);
+        }
+    }, 120_000);
+    test('the qualifier counts the volume column: a quarterback\'s sacks are not carries toward the 7', async () => {
+        const { buildWeekRows, weekBoard } = await import('../src/resources/weeklyLeaders');
+        const rows = buildWeekRows('rushing', fx.schedule, fx.adv_rushing, fx.rushing, fx.adv_passing);
+        const all = weekBoard(rows, 'rushing', 'TEPA', {}, 2026, Infinity);
+        expect(all).toHaveLength(268);
+        expect(all.every((r) => r.volume >= 7 && r.stats.plays === r.volume)).toBe(true);
+        // the box score's carries, sacks in, would have qualified 294
+        expect(weekBoard(buildWeekRows('rushing', fx.schedule, fx.adv_rushing, fx.rushing, []), 'rushing', 'TEPA', {}, 2026, Infinity)).toHaveLength(294);
+    });
+    test("a failed sacks read keeps the rushing board, on box-score carries, and the render is never cached", async () => {
+        const { default: Page } = await import('../src/components/leaderboards/PlayerLeaderboardPage.astro');
+        const render = () => container.renderToResponse(Page, {
+            props: { season: 2026, category: 'rushing', metric: 'TEPA' },
+            request: new Request('https://gameonpaper.com/year/2026/players/rushing?week=13&conference=big-12'),
+            locals: { league: 'cfb', ...ON } as App.Locals,
+        });
+        // the read is bounded: a stall is a timeout, so a failure, like this one
+        const ok = await render();
+        expect(timeouts['adv_passing:game_id,pos_team_id,passer_player_name,Sck']).toBe(3000);
+        expect(ok.headers.get('Cache-Control')).not.toBe('no-store');
+        failing = (table, query) => table === 'adv_passing' && query.select.includes('Sck');
+        const res = await render();
+        expect(res.status).toBe(200);
+        expect(res.headers.get('Cache-Control')).toBe('no-store');
+        const html = await res.text();
+        const row = bodyRows(html).find((r) => r.includes('<strong>Devon Dampier</strong>'))!;
+        const cells = [...row.matchAll(/<td class="text-center[^"]*" colspan="1">([^<]*)<\/td>/g)].slice(1).map((m) => m[1]);
+        expect(cells.slice(0, 3)).toEqual(['8', '-5.90', '-0.74']); // the box score's 8 carries, his sack in
+        expect(html).toContain("This week's sacks could not be read, so these carries are the box score's, sacks included.</p>");
+    }, 60_000);
+    test("the rushing page reads the week's passers for their sacks: Dampier's 8 box-score carries are 7 runs", async () => {
+        const html = await board('?week=13&conference=big-12', ON, 'rushing', 'TEPA');
+        expect(new Set(reads)).toEqual(new Set(['schedule', 'adv_passing', 'adv_rushing', 'rushing']));
+        const row = bodyRows(html).find((r) => r.includes('<strong>Devon Dampier</strong>'))!;
+        expect(row).toBeDefined();
+        expect(row).toContain('>8 car, 44 yds</td>'); // the stat line keeps the box score
+        // the desktop cells in column order (the first is the phone copy of the sorted one): Carries, EPA, EPA/Rush, Rush SR%
+        const cells = [...row.matchAll(/<td class="text-center[^"]*" colspan="1">([^<]*)<\/td>/g)].slice(1).map((m) => m[1]);
+        expect(cells.slice(0, 3)).toEqual(['7', '-5.90', '-0.84']);
+        // no Yards column on the rushing week board: the box score's yards hold sack losses the carries no longer do
+        expect(html).not.toContain('>Yards <i');
     }, 60_000);
     test('the scoreboard lists the week 13 top five, linked to the players and games', async () => {
         const html = await scoreboard(ON);
