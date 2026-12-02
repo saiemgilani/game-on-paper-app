@@ -677,6 +677,12 @@ export const FLAGS: Record<string, FeatureState> = {
     // on the board, plus their glossary terms (static/glossary.json entries tagged with this flag). Off: no such
     // option, the URL is the site's 404, and the glossary is today's. Going 'on' waits on the M-LUCK model review.
     'cfb-deserved-wins': 'preview',
+    // The football game page on phones (#540 review, follow-up 4): under 768px, one sticky "Show only" bar drives Team
+    // Stats and both teams' player sections, Team Stats becomes a Box Score · Advanced · Drives · Special Teams tab set
+    // (Box Score first), and an away/home toggle shows one team's player section at a time
+    // (components/game/GamePhoneLayout.astro, SituationalSection.svelte `phoneTabs`). Everything it adds is phone-only:
+    // from 768px up the page looks as it does today. Off: the page is byte-for-byte today's.
+    'game-phone-layout': 'preview',
 };
 
 /** The flags an admin can flip per request -- what the admin tools list. */

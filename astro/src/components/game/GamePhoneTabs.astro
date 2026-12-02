@@ -1,0 +1,20 @@
+---
+/**
+ * 'game-phone-layout': the Team Stats tab strip on phones (GamePhoneLayout.astro). Each button names a `data-ptab`
+ * value SituationalSection.svelte puts on its tables; GamePhoneBlock.astro's script and CSS do the switching.
+ * Box Score first: the most familiar table leads (#540 review).
+ */
+const TABS = [
+    ['box', 'Box Score'],
+    ['advanced', 'Advanced'],
+    ['drives', 'Drives'],
+    ['st', 'Special Teams'],
+] as const;
+---
+<div class="gp-tabs d-md-none py-2 mb-1">
+    <div class="btn-group btn-group-sm w-100" role="group" aria-label="Team Stats view">
+        {TABS.map(([key, label], i) => (
+            <button type="button" class:list={["btn btn-outline-secondary", i === 0 && "active"]} aria-pressed={i === 0 ? 'true' : 'false'} data-gp-tab={key}>{label}</button>
+        ))}
+    </div>
+</div>
