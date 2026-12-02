@@ -6,7 +6,7 @@
  * components.
  */
 import type { AstroGlobal } from 'astro';
-import { CURRENT_YEAR, DVP_FIRST_SEASON, METRIC_YEAR, SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_UNRANKED_COLUMNS } from '../utils/constants';
+import { CFB_FLAGGED_TEAM_CATEGORIES, CURRENT_YEAR, METRIC_YEAR, SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_UNRANKED_COLUMNS, teamCategoryFirstSeason } from '../utils/constants';
 import { leaguePath, teamCategoriesFor, type League } from '../utils/league';
 import { modifyMetricForCategory } from '../utils/misc';
 import { isFeatureEnabled } from '../utils/features';
@@ -50,9 +50,8 @@ export const DRIVE_EFFICIENCY = 'drive-efficiency';
 export const DESERVED_WINS = 'deserved-wins'; // CFBE-5g
 // TFD-2g: the defense-vs-position board, its rows read from cfb.defense_vs_position
 export const DEFENSE_VS_POSITION = 'position-defense';
-const FLAGGED_TEAM_CATEGORIES: [string, string][] = [[DRIVE_EFFICIENCY, 'cfb-drive-efficiency'], [DESERVED_WINS, 'cfb-deserved-wins'], [DEFENSE_VS_POSITION, 'cfb-defense-vs-position']];
 export function flaggedTeamCategories(league: League, locals: AstroGlobal['locals']): string[] {
-    return league === 'cfb' ? FLAGGED_TEAM_CATEGORIES.filter(([, flag]) => isFeatureEnabled(flag, locals)).map(([c]) => c) : [];
+    return league === 'cfb' ? CFB_FLAGGED_TEAM_CATEGORIES.filter(([, flag]) => isFeatureEnabled(flag, locals)).map(([c]) => c) : [];
 }
 
 // An unknown category (/teams/offense, /teams/bogus) rendered as HTTP 200 with a
@@ -68,7 +67,8 @@ export function prepareTeamCategory(Astro: AstroGlobal, league: League): Leaderb
     const season = seasonOf(Astro);
     if (season === null) return { notFound: true };
     // before the producer's floor the board would be empty
-    if (category === DEFENSE_VS_POSITION && season < DVP_FIRST_SEASON) return { notFound: true };
+    const first = teamCategoryFirstSeason(category);
+    if (first !== undefined && season < first) return { notFound: true };
     if (season === CURRENT_YEAR && METRIC_YEAR != CURRENT_YEAR) {
         return { redirect: leaguePath(league, `/year/${METRIC_YEAR}/teams/${category}`) };
     }
