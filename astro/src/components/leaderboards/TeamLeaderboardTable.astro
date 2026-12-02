@@ -105,10 +105,14 @@ function generateMetricRow(team: any): string {
         rankStr = `<abbr title='This team may not have played ${why} yet. This value and their rank will be updated when they do.'>${rankStr}</abbr>`;
     }
 
+    // The team cell (logo + pos_team: an abbreviation on NFL, the school's name on CFB) is text-nowrap: on a phone the
+    // columns re-balance when Chivo loads, and a cell on the edge (JAX, PHI, NYJ; a two-word school) re-wrapped, moving the
+    // row 21px. On one line the row keeps its height; on CFB the Team column widens (98 -> 177px at 320px) and the table,
+    // which already scrolls inside .table-responsive, scrolls a little further, with the sorted metric's copy still beside it.
     return `
     <tr>
         <td class="text-right" colspan="1">${rankStr}</td>
-        <td class="text-left" colspan="1">
+        <td class="text-left text-nowrap" colspan="1">
             <a href="${leaguePath(Astro.locals.league, `/year/${season}/team/${team.team_id}`)}"><img class="img-fluid team-logo-${team.team_id} me-2" width="20px" src="https://a.espncdn.com/i/teamlogos/${espnLogoLeague(Astro.locals.league)}/500/${team.team_id}.png" alt="ESPN team id ${team.team_id} ${cleanField(team, "pos_team")}" title="${cleanField(team, "pos_team")}"/><span class="visually-hidden">${cleanField(team, "pos_team")}</span><strong>${cleanField(team, "pos_team")}</strong></a>
         </td>
         ${phoneSorted ? generateMetricCell(team, category, metric, PHONE_ONLY) : ''}
