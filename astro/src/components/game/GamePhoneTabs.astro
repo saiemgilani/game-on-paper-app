@@ -1,0 +1,22 @@
+---
+/**
+ * 'game-phone-layout': the Team Stats tab strip on phones (GamePhoneLayout.astro). Each tab names a `data-ptab`
+ * value SituationalSection.svelte puts on its tables; GamePhoneBlock.astro's script and CSS do the switching.
+ * Box Score first: the most familiar table leads (#540 review).
+ * ARIA tabs: the tables of every tab share one container, the Team Stats panel body (`#team-stats`), which the
+ * script makes the tabpanel at phone width only (from 768px up every table shows and this strip is hidden).
+ */
+const TABS = [
+    ['box', 'Box Score'],
+    ['advanced', 'Advanced'],
+    ['drives', 'Drives'],
+    ['st', 'Special Teams'],
+] as const;
+---
+<div class="gp-tabs d-md-none py-1 mb-1">
+    <div class="btn-group btn-group-sm w-100" role="tablist" aria-label="Team Stats view">
+        {TABS.map(([key, label], i) => (
+            <button type="button" role="tab" id={`gp-tab-${key}`} aria-controls="team-stats" aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1} class:list={["btn btn-outline-secondary", i === 0 && "active"]} data-gp-tab={key}>{label}</button>
+        ))}
+    </div>
+</div>

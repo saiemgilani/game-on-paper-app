@@ -41,6 +41,10 @@ import { withoutUsageSections } from '../../utils/usage';
 import { officialTeamBox } from '../../utils/officialBox';
 import { wpExportTitle, type WpExportMeta } from '../../utils/chartExport';
 import { footballWpLenses } from '../../utils/wpLenses';
+import GamePhoneLayout from './GamePhoneLayout.astro';
+import GamePhoneTabs from './GamePhoneTabs.astro';
+import GamePhoneTeams from './GamePhoneTeams.astro';
+import { parseSpan } from '../../utils/span';
 
 interface Props {
    id: string | number
@@ -178,6 +182,12 @@ const storyAbbr = storyPanel ? { [String(homeTeam.id)]: cleanAbbreviation(homeTe
 const nearTieWpPoints = isFeatureEnabled('decision-near-ties', Astro.locals) ? NEAR_TIE_WP_POINTS : undefined;
 const decisionRows = isFeatureEnabled('decision-summary', Astro.locals) ? fourthDownSummary(game.plays, [awayTeam.id, homeTeam.id], { nearTieWpPoints }) : [];
 const decisionSummary = decisionRows.some((r) => r.decisions > 0 || r.nearTies > 0);
+// 'game-phone-layout' (preview): Team Stats as tabs, one sticky span bar and an away/home player toggle on phones
+// (GamePhoneLayout.astro). Off, none of it renders and the island's props carry no extra key.
+const phoneLayout = isFeatureEnabled('game-phone-layout', Astro.locals);
+// the bar's options are the Team Stats select's (SituationalSection.svelte): the payload's key order, known spans only
+const phoneSpans = phoneLayout ? Object.keys(game.advBoxScoreSpans ?? {}).map(parseSpan).filter((s) => !!s).map((s) => ({ key: s!.key, label: s!.label })) : [];
+const phoneProps = phoneLayout ? { phoneTabs: true } : {};
 const lastPlay: any = game.plays.at(-1);
 const gameState = game.header.competitions[0].status?.type?.state;
 const latestSubtitle = latestDriveSubtitle(game.drives, lastPlay, gameState);
@@ -391,10 +401,12 @@ const wpNoSpreadNote = wpPlays.length > 0 && !wpPlays[wpPlays.length - 1].gameSp
                     </div>
                 )
             }
+            <GamePhoneLayout on={phoneLayout} spans={phoneSpans} players={playerSpans !== null}>
             <div class="row mb-3">
                 <div class="col-md-12 ms-sm-auto col-lg-12 px-md-4">
                     <Panel id="team-stats" title="Team Stats" show={true} hint={isFeatureEnabled('method-notes', Astro.locals) ? METHOD_NOTES.game : undefined}>
-                        <SituationalSection client:load slot="panel-body" season={game.season.year} advBoxScoreSpans={withoutUsageSections(game.advBoxScoreSpans)} league={league} percentiles={percentiles} teamIds={[game.teamInfo.away.id, game.teamInfo.home.id]} officialTeam={officialTeam} {...nonGarbageProps}>
+                        {phoneLayout && <GamePhoneTabs slot="panel-body" />}
+                        <SituationalSection client:load slot="panel-body" season={game.season.year} advBoxScoreSpans={withoutUsageSections(game.advBoxScoreSpans)} league={league} percentiles={percentiles} teamIds={[game.teamInfo.away.id, game.teamInfo.home.id]} officialTeam={officialTeam} {...nonGarbageProps} {...phoneProps}>
                         </SituationalSection>
                     </Panel>
                 </div>
@@ -407,6 +419,7 @@ const wpNoSpreadNote = wpPlays.length > 0 && !wpPlays[wpPlays.length - 1].gameSp
                 </div>
             )}
             <div id="player-stats" class="row mb-3">
+                {phoneLayout && <GamePhoneTeams away={awayTeam} home={homeTeam} />}
                 <div class="col-lg-6 ms-sm-auto px-md-4">
                     <TeamPanel id="away-stats-panel" season={game.season.year} team={awayTeam} show={false}>
                         <TeamPlayerStats slot="panel-body" box={game.advBoxScore} plays={game.plays} teamId={parseInt(awayTeam.id)} season={game.season?.year} spans={playerSpans} league={league} />
@@ -418,6 +431,7 @@ const wpNoSpreadNote = wpPlays.length > 0 && !wpPlays[wpPlays.length - 1].gameSp
                     </TeamPanel>
                 </div>
             </div>
+            </GamePhoneLayout>
             <div class="row mb-3">
                 <div class="col-lg-6 ms-sm-auto px-md-4">
                     <Panel id="big-plays" title="Big Plays" show={false}>

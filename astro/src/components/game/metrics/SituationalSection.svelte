@@ -17,7 +17,10 @@ const EMPTY_PROCESSED_BOX_SCORE = {
 
 // officialTeam: utils/officialBox.ts officialTeamBox rows (the 'official-team-box' flag), full game only
 // nonGarbage: the full-game box without garbage time and runRows: the Overall box's run rows (both 'non-garbage-stats')
-const { season, advBoxScoreSpans, league, percentiles, teamIds, officialTeam = null, nonGarbage = null, runRows = false } = $props();
+// phoneTabs: 'game-phone-layout' (components/game/GamePhoneLayout.astro) -- each table names its phone tab and the
+// page's sticky "Show only" bar drives the span; omitted, the markup is unchanged
+const { season, advBoxScoreSpans, league, percentiles, teamIds, officialTeam = null, nonGarbage = null, runRows = false, phoneTabs = false } = $props();
+const tab = (t: string) => (phoneTabs ? t : undefined);
 const availableSpans = Object.keys(advBoxScoreSpans).map(parseSpan).filter(p => !!p)
 let selectedSpan = $state("all");
 // the toggle is the full game's only: a window shows every play in it
@@ -33,6 +36,19 @@ const espnCaption = $derived(league === 'cfb' ? "From ESPN's box score, which co
 function onChangeSpan(e: Event) {
     selectedSpan = (e.target as HTMLSelectElement).value
 }
+
+// the phone bar (GamePhoneLayout.astro) owns the span on phones: it announces each pick, and one made before this
+// island hydrated is on window.gopSpan
+$effect(() => {
+    if (!phoneTabs) return;
+    const follow = (span: unknown) => {
+        if (typeof span === 'string' && (span === 'all' || advBoxScoreSpans[span])) selectedSpan = span;
+    };
+    follow((window as any).gopSpan);
+    const onSpan = (e: Event) => follow((e as CustomEvent).detail);
+    document.addEventListener('gop:span', onSpan);
+    return () => document.removeEventListener('gop:span', onSpan);
+});
 
 </script>
 <div class="d-flex flex-wrap gap-2 align-items-center mb-2 mt-1">
@@ -54,6 +70,7 @@ function onChangeSpan(e: Event) {
     {#if officialTeam && selectedSpan == "all" && !showingNonGarbage}
     <TeamMetricsTable
         title="Box Score"
+        phoneTab={tab("box")}
         league={league}
         teamKey='pos_team'
         teamIds={teamIds}
@@ -72,10 +89,11 @@ function onChangeSpan(e: Event) {
 <div class="row">
     <div class="col-md-4 ms-sm-auto col-lg-4">
         <!-- a phone stacks the columns, so the familiar Box Score leads there (#540 review); from md up it heads column 2 -->
-        <div class="d-md-none">{@render officialBox()}</div>
-        <BinionBoxScore season={season} advancedBoxScore={selectedBoxScore} percentiles={percentiles} league={league} span={showingNonGarbage ? "non-garbage" : selectedSpan} runRows={runRows} />
+        <div class="d-md-none" data-ptab={tab("box")}>{@render officialBox()}</div>
+        <BinionBoxScore phoneTab={tab("box")} season={season} advancedBoxScore={selectedBoxScore} percentiles={percentiles} league={league} span={showingNonGarbage ? "non-garbage" : selectedSpan} runRows={runRows} />
         <TeamMetricsTable
             title="Expected Points"
+            phoneTab={tab("advanced")}
             league={league}
             teamKey='pos_team'
             teamIds={teamIds}
@@ -96,6 +114,7 @@ function onChangeSpan(e: Event) {
         />
         <TeamMetricsTable 
             title="Production"
+            phoneTab={tab("advanced")}
             league={league}
             teamKey='pos_team'
             teamIds={teamIds}
@@ -125,6 +144,7 @@ function onChangeSpan(e: Event) {
         />
         <TeamMetricsTable 
             title="Rushing"
+            phoneTab={tab("advanced")}
             league={league}
             teamKey='pos_team'
             teamIds={teamIds}
@@ -150,6 +170,7 @@ function onChangeSpan(e: Event) {
         />
         <TeamMetricsTable 
             title="Special Teams"
+            phoneTab={tab("st")}
             league={league}
             teamKey='pos_team'
             teamIds={teamIds}
@@ -175,6 +196,7 @@ function onChangeSpan(e: Event) {
         <div class="d-none d-md-block">{@render officialBox()}</div>
         <TeamMetricsTable
             title="Explosiveness"
+            phoneTab={tab("advanced")}
             league={league}
             teamKey='pos_team'
             teamIds={teamIds}
@@ -200,6 +222,7 @@ function onChangeSpan(e: Event) {
         />
         <TeamMetricsTable 
             title="Success"
+            phoneTab={tab("advanced")}
             league={league}
             teamKey='pos_team'
             teamIds={teamIds}
@@ -224,6 +247,7 @@ function onChangeSpan(e: Event) {
         />
         <TeamMetricsTable 
             title="Early Downs"
+            phoneTab={tab("advanced")}
             league={league}
             teamKey='pos_team'
             teamIds={teamIds}
@@ -248,6 +272,7 @@ function onChangeSpan(e: Event) {
         />
         <TeamMetricsTable 
             title="Late Downs"
+            phoneTab={tab("advanced")}
             league={league}
             teamKey='pos_team'
             teamIds={teamIds}
@@ -277,6 +302,7 @@ function onChangeSpan(e: Event) {
         />
         <TeamMetricsTable 
             title="Middle 8"
+            phoneTab={tab("advanced")}
             league={league}
             teamKey='pos_team'
             teamIds={teamIds}
@@ -302,6 +328,7 @@ function onChangeSpan(e: Event) {
     <div class="col-md-4 ms-sm-auto col-lg-4">
         <TeamMetricsTable 
             title="Drives"
+            phoneTab={tab("drives")}
             league={league}
             teamKey='pos_team'
             teamIds={teamIds}
@@ -348,6 +375,7 @@ function onChangeSpan(e: Event) {
         />
         <TeamMetricsTable 
             title="Defensive"
+            phoneTab={tab("advanced")}
             league={league}
             teamKey='def_pos_team'
             teamIds={teamIds}
@@ -376,6 +404,7 @@ function onChangeSpan(e: Event) {
         />
         <TeamMetricsTable 
             title="Turnovers"
+            phoneTab={tab("drives")}
             league={league}
             teamKey='pos_team'
             teamIds={teamIds}

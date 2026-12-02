@@ -713,6 +713,12 @@ export const FLAGS: Record<string, FeatureState> = {
     // Most Deserving), and the committee's field ringed. Off: the playoff page is byte for byte today's
     // (test/bestDeservingFlagOff.render.test.ts).
     'cfb-best-deserving': 'preview',
+    // The football game page on phones (#540 review, follow-up 4): under 768px, one sticky "Show only" bar drives Team
+    // Stats and both teams' player sections, Team Stats becomes a Box Score · Advanced · Drives · Special Teams tab set
+    // (Box Score first), and an away/home toggle shows one team's player section at a time
+    // (components/game/GamePhoneLayout.astro, SituationalSection.svelte `phoneTabs`). Everything it adds is phone-only:
+    // from 768px up the page looks as it does today. Off: the page is byte-for-byte today's.
+    'game-phone-layout': 'preview',
 };
 
 /** The flags an admin can flip per request -- what the admin tools list. */

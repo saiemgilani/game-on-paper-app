@@ -18,8 +18,10 @@ interface Props {
     caption?: string
     /** The game's two teams, away first. A window where one team has not had the ball has no rows for it, so the header cannot come from the box alone. */
     teamIds?: (string | number)[]
+    /** 'game-phone-layout': the phone Team Stats tab this table belongs to; omitted, the markup is unchanged */
+    phoneTab?: string
 }
-const { title, league, teamKey, season, columns, box, useSuffix, decimalPoints, caption, teamIds }: Props = $props();
+const { title, league, teamKey, season, columns, box, useSuffix, decimalPoints, caption, teamIds, phoneTab }: Props = $props();
 
 const keys: string[] = teamIds?.length ? teamIds.map(String) : box ? (box as any)[Object.keys(box || {})[0]].map((group: any) => String(group[teamKey])) : [];
 const groups = [...new Set(keys || [])];
@@ -232,7 +234,7 @@ function getMetricTitle(rowKey: string): string {
 }
 </script>
 
-<div class="table-responsive">
+<div class="table-responsive" data-ptab={phoneTab}>
     <table class="table table-sm table-responsive">
         {#if caption}
             <caption class="text-muted text-small">{caption}</caption>

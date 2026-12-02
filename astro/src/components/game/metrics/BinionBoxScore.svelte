@@ -15,9 +15,11 @@ interface Props {
     span?: string
     /** 'non-garbage-stats': add the Power Success Rate and Def Run Stop Rate rows */
     runRows?: boolean
+    /** 'game-phone-layout': the phone Team Stats tab this table belongs to; omitted, the markup is unchanged */
+    phoneTab?: string
 }
 
-const {season, advancedBoxScore, percentiles, league = 'cfb', span = 'all', runRows = false}: Props = $props();
+const {season, advancedBoxScore, percentiles, league = 'cfb', span = 'all', runRows = false, phoneTab}: Props = $props();
 // the ladder is single full games: a quarter or half shows its values unranked
 const ladder = $derived(span === 'all' ? percentiles : []);
 // the population the percentiles describe: "FBS vs FBS" for college, "NFL" for the pros
@@ -58,7 +60,7 @@ const columns = $derived([
 const percentileSeason = $derived(ladder.length == 0 ? season : ladder[0].season);
 </script>
 
-<div class="table-responsive">
+<div class="table-responsive" data-ptab={phoneTab}>
     <table class="table table-sm table-responsive">
         <caption class="text-muted small">Concept from Robert Binion (<a href="https://twitter.com/robert_binion">@robert_binion</a>). Data from GameOnPaper.com by Akshay Easwaran (<a href="https://bsky.app/profile/akeaswaran.me">@akeaswaran.me</a>) and Saiem Gilani (<a href="https://bsky.app/profile/saiemgilani.bsky.social">@saiemgilani</a>) with kneel downs removed.
         {#if ladder.length > 0}

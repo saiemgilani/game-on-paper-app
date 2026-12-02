@@ -1,0 +1,32 @@
+---
+/**
+ * 'game-phone-layout' (preview): the football game page's Team Stats, Decision Summary and player sections on
+ * phones (#540 review, follow-up 4). With `on` false this renders its children and nothing else, so the page is
+ * byte-for-byte what it was.
+ *
+ * With `on`, the children are wrapped in one `[data-gp-phone]` block that, under 768px only, gets:
+ * - a sticky "Show only" bar (the game's spans, the Team Stats select's list) that drives Team Stats
+ *   (SituationalSection.svelte follows its `gop:span` event) and both teams' player windows
+ *   (TeamPlayerStats.astro's `[data-player-span]`), in place of those three selects (from 768px up they stay, and
+ *   coming back to phone width the bar takes Team Stats' span); it stays stuck over the Fourth Down Decisions
+ *   panel between them, which it does not filter;
+ * - Team Stats as tabs (GamePhoneTabs.astro): each table carries `data-ptab`, and the block's `data-tab` hides the
+ *   others;
+ * - an away/home toggle (GamePhoneTeams.astro): the block's `data-team` hides the other team's player section, and
+ *   picking a team opens its section.
+ * Everything added is either `d-md-none` or styled under `max-width: 767.98px`, so from 768px up the page looks as
+ * it does today. The server renders the first tab (Box Score), the away team and the full game, which is what the
+ * script starts from, so nothing moves when it runs (phone CLS).
+ */
+import GamePhoneBlock from './GamePhoneBlock.astro';
+
+interface Props {
+    on: boolean,
+    /** the span select's options after "Game": the Team Stats select's list (utils/span.ts parseSpan) */
+    spans?: { key: string, label: string }[],
+    /** the player sections have span windows ('player-quarter-filter'), which the bar then drives */
+    players?: boolean,
+}
+const { on, spans = [], players = false } = Astro.props;
+---
+{on ? <GamePhoneBlock spans={spans} players={players}><slot /></GamePhoneBlock> : <slot />}

@@ -1,0 +1,22 @@
+---
+/**
+ * 'game-phone-layout': the away/home toggle over the player sections on phones (GamePhoneLayout.astro): one team's
+ * section shows at a time, away first, as the page orders them. GamePhoneBlock.astro's script and CSS do the switching.
+ */
+import type { ESPNTeam } from '../../resources/espn';
+import { cleanLocation } from '../../utils/misc';
+
+interface Props {
+    away: ESPNTeam,
+    home: ESPNTeam,
+}
+const { away, home } = Astro.props;
+const sides = [['away', away], ['home', home]] as const;
+---
+<div class="gp-teams col-12 d-md-none py-1 mb-1">
+    <div class="btn-group btn-group-sm w-100" role="group" aria-label="Show player stats for">
+        {sides.map(([side, team], i) => (
+            <button type="button" class:list={["btn btn-outline-secondary", i === 0 && "active"]} aria-pressed={i === 0 ? 'true' : 'false'} data-gp-team={side}>{cleanLocation(team)}</button>
+        ))}
+    </div>
+</div>
