@@ -2119,6 +2119,26 @@ team_summaries select (`select=pos_team,team_id,season,conference,division,fbs_c
 `pts_per_drive_off,pts_per_drive_def,drivesgame_off,def_strength_faced,off_strength_faced` plus each one's `_rank`,
 `limit=150`); `ratings` is every row of `cfb.ratings` with `select=team_id,fei_off,fei_def,fei_net` plus their
 `_rank`s. 136 teams in 2025, 138 in 2026; every team is in both tables.
+## `scoreboard-cfb-2026-ccg.json.gz`, `scoreboard-nfl-2026-w13.json.gz`
+The live CFB and NFL scoreboards as the site reads them: `content.sbData.events` of
+`GET https://cdn.espn.com/core/college-football/scoreboard?group=80&limit=1000&xhr=1` (10 events, championship week
+2026, all scheduled) and `GET https://cdn.espn.com/core/nfl/scoreboard?xhr=1` (16 events, 2026 week 13, all final),
+both fetched 2026-12-01 (evening ET). No edits. `test/helpers/liveSlate.ts` puts chosen CFB games in progress for a
+test (ESPN's in-progress status and a situation block); the events themselves are as ESPN served them.
+
+**Used by:** `test/slateSort.test.ts` and `test/slateSort.byteIdentity.test.ts` ('slate-sorts').
+
+## `team-net-adj-epa-cfb-2026.json`
+Every 2026 CFB team's `net_adj_epa` (138 rows: `team_id`, `pos_team`, `season`, `net_adj_epa`), the column the
+pregame projection reads.
+
+**Provenance (2026-12-01):** `GET https://data.sportsdataverse.org/v1/cfb/team_summaries?season=2026&select=pos_team,team_id,season,net_adj_epa&limit=150`,
+the rows as returned. No hand edits.
+
+**Used by:** `test/slateSort.test.ts` ('slate-sorts'): the projections, quality index and sort orders it pins were
+computed from this file and the CFB scoreboard above.
+
+
 ## `ratings-weekly-cfb-2026.json`
 Real `ratings_weekly` rows (every column) for four 2026 team-seasons: Alabama (333), Georgia (61, first rated after
 week 2), Ohio State (194) and Northwestern (77, first rated after week 3), 49 rows.

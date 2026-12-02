@@ -510,6 +510,11 @@ export const FLAGS: Record<string, FeatureState> = {
     // five best player games by total EPA (the scoreboard's latest week with rows). Off: ?week= is never read, the
     // boards and the scoreboard are today's byte for byte, and no weekly read is made (test/weeklyLeaders.render.test.ts).
     'weekly-leaders': 'preview',
+    // TFD-3: the CFB scoreboard gets a sort row (live first, the default; closest projected margin; closest win %,
+    // live for games in progress; a pregame game-quality index) and a "red zone now" row of the games in progress with
+    // the ball inside the 20 (utils/slateSort.ts, components/schedule/SchedulePage.astro). CFB only until the NFL has a
+    // projection fit. Off: `?sort=` is never read and the scoreboard is unchanged.
+    'slate-sorts': 'preview',
     // The team profile as a history hub (/team/<id> and the /nfl twin): Best Seasons, Head Coaches and,
     // CFB only, Conference History tables under Seasons. Only this path reads the team's
     // coach_tendencies rows; the other two pivot the team_summaries rows the page already reads.
