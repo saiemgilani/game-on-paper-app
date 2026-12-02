@@ -52,7 +52,7 @@ const description = empty ? emptyNote : `${team.name} ${label} shooting: ${fmtPc
 const breadcrumbs: PageBreadcrumb[] = [{ title: name, url: lp('/'), active: false }, { title: 'Teams', url: `${lp('/teams')}${q}`, active: false }, { title: team.tricode, active: true }];
 const basePath = lp(`/team/${team.team_id}`);
 const canonical = teamHref(team.team_id, q, league);
-const jsonLd = basketballTeamJsonLd({ league, path: canonical, name: team.name, seasonLabel: label, description, empty });
+const jsonLd = basketballTeamJsonLd({ league, teamId: team.team_id, path: canonical, name: team.name, season, seasonLabel: label, description, empty });
 const params = { season: String(season) };
 const defaults = { season: String(current) };
 // BB-G15 ('bball-poe'): the section shows for a failed read (it says so) or a season with a team row

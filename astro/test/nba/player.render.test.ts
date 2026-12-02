@@ -101,16 +101,26 @@ describe('/nba/players/[id] structured data', () => {
         expect(canonical).toBe(`https://gameonpaper.com/nba/players/${PID}?season=2025`);
         const person = ldOfType(html, 'Person');
         expect(person.name).toBe(me.player_name);
-        expect(person['@id']).toBe(canonical);
+        // the entity is the player across seasons; url is this season's page
+        expect(person['@id']).toBe(`https://gameonpaper.com/nba/players/${PID}#person`);
         expect(person.url).toBe(canonical);
         expect(person.memberOf).toMatchObject({ '@type': 'SportsTeam', sport: 'Basketball', memberOf: { '@type': 'SportsOrganization', name: 'NBA' } });
         expect(person.memberOf.name).toBeTruthy();
         expect(person.memberOf.url).toBe(`https://gameonpaper.com/nba/team/${me.team_id}?season=2025`);
+        expect(person.memberOf['@id']).toBe(`https://gameonpaper.com/nba/team/${me.team_id}#team`);
+        expect(person.subjectOf.temporalCoverage).toBe('2024/2025');
         expect(person.subjectOf).toMatchObject({ '@type': 'Dataset', url: canonical, isAccessibleForFree: true });
         expect(person.subjectOf.name).toBe(`${me.player_name} 2024-25 shooting`);
         // Google's Dataset needs a description of at least 50 characters
         expect(person.subjectOf.description.length).toBeGreaterThanOrEqual(50);
         // the breadcrumb trail stays beside it
         expect(ldOfType(html, 'BreadcrumbList').itemListElement.length).toBe(2); // the league and its index; the page itself is the active crumb
+    });
+    test("the current season's page: url and canonical are the bare URL", async () => {
+        const html = await render(String(PID));
+        const canonical = canonicalOf(html)!;
+        expect(canonical).toBe(`https://gameonpaper.com/nba/players/${PID}`);
+        expect(ldOfType(html, 'Person').url).toBe(canonical);
+        expect(ldOfType(html, 'Person').subjectOf.url).toBe(canonical);
     });
 });

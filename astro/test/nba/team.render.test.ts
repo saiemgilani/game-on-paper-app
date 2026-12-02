@@ -145,8 +145,8 @@ describe('/nba/team/[id] structured data', () => {
         const canonical = canonicalOf(html)!;
         expect(canonical).toBe(`https://gameonpaper.com/nba/team/${NETS_TEAM_ID}?season=2025`);
         const team = ldOfType(html, 'SportsTeam');
-        expect(team).toMatchObject({ '@id': canonical, url: canonical, name: 'Brooklyn Nets', sport: 'Basketball', memberOf: { '@type': 'SportsOrganization', name: 'NBA' } });
-        expect(team.subjectOf).toMatchObject({ '@type': 'Dataset', name: 'Brooklyn Nets 2024-25 shooting', url: canonical });
+        expect(team).toMatchObject({ '@id': `https://gameonpaper.com/nba/team/${NETS_TEAM_ID}#team`, url: canonical, name: 'Brooklyn Nets', sport: 'Basketball', memberOf: { '@type': 'SportsOrganization', name: 'NBA' } });
+        expect(team.subjectOf).toMatchObject({ '@type': 'Dataset', name: 'Brooklyn Nets 2024-25 shooting', url: canonical, temporalCoverage: '2024/2025' });
         expect(team.subjectOf.description.length).toBeGreaterThanOrEqual(50);
         expect(team.subjectOf.variableMeasured.length).toBeGreaterThan(0);
         expect(ldOfType(html, 'BreadcrumbList').itemListElement.length).toBe(2); // the league and its index; the page itself is the active crumb

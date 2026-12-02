@@ -280,7 +280,9 @@ export function jsonLdScript(objs: (object | null)[]): string {
     const live = objs.filter((o): o is object => !!o);
     if (live.length === 0) return '';
     const body = live.length === 1 ? live[0] : live;
-    return JSON.stringify(body).replace(/<\//g, '<\\/');
+    // every "<" escaped, not just "</": a "<!--" in a name would otherwise put the script element in its escaped
+    // state, and its real </script> would no longer close it (the rest of the page swallowed)
+    return JSON.stringify(body).replace(/</g, '\\u003c');
 }
 
 /** "College Football" / "NFL" and "FBS" / "NFL" -- the copy below is written once for both leagues. */
