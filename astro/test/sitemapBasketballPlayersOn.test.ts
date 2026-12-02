@@ -24,9 +24,12 @@ import { GET as indexGET } from '../src/pages/sitemap-index.xml';
 import { GET as playersGET } from '../src/pages/sitemap-players-[key].xml';
 import { listedSeasons } from '../src/basketball/config';
 import { BASKETBALL_LEAGUES } from '../src/utils/league';
-import { basketballSeasonLastmod } from '../src/utils/sitemap';
+import { basketballPlayerSitemapFiles, basketballSeasonLastmod } from '../src/utils/sitemap';
 
-const file = async (key: string) => (await (playersGET as any)({ params: { key } })) as Response;
+// a stand-in Workers Caching provider, so a test sees what each response asked of it
+let cacheSets: unknown[] = [];
+const cache = { set: (c: unknown) => { cacheSets.push(c); } };
+const file = async (key: string) => { cacheSets = []; return (await (playersGET as any)({ params: { key }, cache })) as Response; };
 const current = (lg: (typeof BASKETBALL_LEAGUES)[number]) => listedSeasons(lg).at(-1)!;
 
 describe('basketball player sitemaps with the league flags on', () => {
@@ -59,6 +62,8 @@ describe('basketball player sitemaps with the league flags on', () => {
         const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
         expect(locs).toEqual(['https://gameonpaper.com/nba/players/2544', 'https://gameonpaper.com/nba/players/1629029']);
         expect(seasonRows).toHaveBeenLastCalledWith(season, 'nba');
+        // held for a day in Workers Caching, as football's files are
+        expect(cacheSets).toEqual([expect.objectContaining({ maxAge: 86400, tags: ['sitemap'] })]);
     });
 
     test('a past season lists ?season= URLs, frozen at the day that season was over', async () => {
@@ -74,15 +79,19 @@ describe('basketball player sitemaps with the league flags on', () => {
         const empty = await file(`wbb-${current('wbb')}-1`);
         expect(empty.status).toBe(200);
         expect((await empty.text()).match(/<url>/g)).toBeNull();
+        expect(cacheSets).toEqual([false]);
+        expect(empty.headers.get('Cache-Control')).toBe('no-store');
         seasonRows.mockRejectedValueOnce(new Error('boom'));
         const failed = await file('wbb-2024-1');
         expect(failed.status).toBe(503);
         expect(failed.headers.get('Cache-Control')).toBe('no-store');
+        expect(cacheSets).toEqual([false]);
     });
 
     test('keys the index never writes are 404s', async () => {
         for (const key of ['nba-career-1', 'nba-2024-2', 'nba-2024-01', 'mbb-2018-1', 'nba-1996-1', `wnba-${current('wnba') + 1}-1`, 'nhl-2024-1']) {
             expect((await file(key)).status, key).toBe(404);
+            expect(cacheSets, key).toEqual([false]);
         }
     });
 
@@ -92,5 +101,19 @@ describe('basketball player sitemaps with the league flags on', () => {
         expect(basketballSeasonLastmod('wnba', 2026, '2026-12-02')).toBe('2026-11-01');
         expect(basketballSeasonLastmod('wnba', 2026, '2026-08-15')).toBe('2026-08-15');
         expect(basketballSeasonLastmod('mbb', 2027, '2027-05-02')).toBe('2027-04-30');
+        // the bubble and the season after it ran late
+        expect(basketballSeasonLastmod('nba', 2020, '2026-12-02')).toBe('2020-10-15');
+        expect(basketballSeasonLastmod('nba', 2021, '2026-12-02')).toBe('2021-07-25');
+    });
+
+    test("the season before the current one keeps today's date in the index: its URLs changed at the season bump", () => {
+        for (const lg of BASKETBALL_LEAGUES) {
+            const files = basketballPlayerSitemapFiles(lg, '2026-12-02');
+            const prev = current(lg) - 1;
+            expect(files.find((f) => f.loc.endsWith(`-${prev}-1.xml`))?.lastmod, lg).toBe('2026-12-02');
+            const older = files.find((f) => f.loc.endsWith(`-${prev - 1}-1.xml`))!;
+            expect(older.lastmod, lg).toBe(basketballSeasonLastmod(lg, prev - 1, '2026-12-02'));
+            expect(older.lastmod < '2026-12-02', lg).toBe(true);
+        }
     });
 });

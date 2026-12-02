@@ -159,16 +159,18 @@ export function playerSitemapFiles(league: League, idsBySeason: Map<number, stri
 
 /**
  * When a basketball season (named by its END year) is over: the NBA Finals end in June, the
- * WNBA Finals in October, the NCAA tournaments in April. A date safely after each.
+ * WNBA Finals in October, the NCAA tournaments in April. A date safely after each, and the
+ * seasons that ran late: the NBA's 2019-20 bubble (Finals to 2020-10-11) and 2020-21 (to 2021-07-20).
  */
 const BASKETBALL_SEASON_OVER: Record<BasketballLeague, string> = { nba: '07-01', wnba: '11-01', mbb: '04-30', wbb: '04-30' };
+const BASKETBALL_SEASON_OVER_LATE: Partial<Record<BasketballLeague, Record<number, string>>> = { nba: { 2020: '2020-10-15', 2021: '2021-07-25' } };
 
 /**
  * A basketball season's `lastmod`: today while it is being played, then frozen at the day it is
  * over, so a finished season -- the current one too, through its off-season -- stops being re-fetched.
  */
 export function basketballSeasonLastmod(league: BasketballLeague, season: number, today = new Date().toISOString().slice(0, 10)): string {
-    const over = `${season}-${BASKETBALL_SEASON_OVER[league]}`;
+    const over = BASKETBALL_SEASON_OVER_LATE[league]?.[season] ?? `${season}-${BASKETBALL_SEASON_OVER[league]}`;
     return over < today ? over : today;
 }
 
@@ -193,9 +195,18 @@ export function basketballSeasonPlayerEntries(league: BasketballLeague, season: 
  * Listed without reading a single id, so the index's Data API budget stays football's alone (see
  * SITEMAP_FETCH_BUDGET). One file holds a whole season: its read (`shot_season_players`) fails loud at
  * the Data API's 50,000-row cap, the protocol's per-file URL cap, and a college season is ~5k rows.
+ *
+ * The file's own `lastmod` follows its season's, with one exception: the season just before the
+ * current one. Its file was rewritten when the league moved on (every bare URL became `?season=`, the
+ * day LAST_KNOWN_SEASON was bumped, months after that season was over), and the repo records no date
+ * for that bump, so the file keeps today's date: a crawler that read it before the bump refetches it.
+ * One file per league is re-read; every older one stays frozen.
  */
-export function basketballPlayerSitemapFiles(league: BasketballLeague): { loc: string; lastmod: string }[] {
-    return [...listedSeasons(league)].reverse().map((season) => ({
-        loc: playerSitemapPath({ league, season, page: 1 }), lastmod: basketballSeasonLastmod(league, season),
+export function basketballPlayerSitemapFiles(league: BasketballLeague, today = new Date().toISOString().slice(0, 10)): { loc: string; lastmod: string }[] {
+    const seasons = listedSeasons(league);
+    const current = seasons[seasons.length - 1];
+    return [...seasons].reverse().map((season) => ({
+        loc: playerSitemapPath({ league, season, page: 1 }),
+        lastmod: season === current - 1 ? today : basketballSeasonLastmod(league, season, today),
     }));
 }

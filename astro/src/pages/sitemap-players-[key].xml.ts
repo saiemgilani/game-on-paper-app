@@ -31,8 +31,8 @@ function uncached(status: number, text: string): Response {
     });
 }
 
-const xml = (body: string) => new Response(body, {
-    headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' },
+const xml = (body: string, cacheControl = 'public, max-age=3600') => new Response(body, {
+    headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': cacheControl },
 });
 
 async function basketballFile(context: Parameters<APIRoute>[0], league: BasketballLeague, season: number, noCache: () => void): Promise<Response> {
@@ -46,10 +46,12 @@ async function basketballFile(context: Parameters<APIRoute>[0], league: Basketba
         noCache();
         return uncached(503, 'Sitemap temporarily unavailable.');
     }
-    // the index lists every listed season, so a season not ingested yet is an empty urlset, not a 404; never held
-    if (ids.length === 0) noCache();
-    else { try { (context as any).cache?.set(CACHE); } catch { /* cache provider absent in dev */ } }
-    return xml(urlsetXml(basketballSeasonPlayerEntries(league, season, ids)));
+    // the index lists every listed season, so a season not ingested yet is an empty urlset, not a 404; never held,
+    // here or downstream, so the file fills in the hour its season is ingested
+    const body = urlsetXml(basketballSeasonPlayerEntries(league, season, ids));
+    if (ids.length === 0) { noCache(); return xml(body, 'no-store'); }
+    try { (context as any).cache?.set(CACHE); } catch { /* cache provider absent in dev */ }
+    return xml(body);
 }
 
 export const GET: APIRoute = async (context) => {
