@@ -427,9 +427,7 @@ describe('the card route', () => {
             const { loadGameRoute } = await import('../src/routes/game');
             await loadGameRoute({
                 params: { id: String(GAME_ID) }, url: new URL(`https://gameonpaper.com/game/${GAME_ID}`),
-                // 'final-score-first' (on) reads the schedule table first, and a failed read leaves the page uncached and
-                // unwarmed by design; the card keep is what is measured here, so it is off
-                locals: { flagOverrides: { 'share-card': on, 'final-score-first': false }, cfContext: { waitUntil } },
+                locals: { flagOverrides: { 'share-card': on }, cfContext: { waitUntil } },
                 cache: { set: vi.fn() }, response: { headers: new Headers() },
             } as any, 'cfb');
             await Promise.all(waitUntil.mock.calls.map(([p]) => p));

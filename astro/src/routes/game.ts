@@ -105,9 +105,10 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
             game = await retrieveProcessedGame(id, read.ttl, league, source, pinned, read.notFoundTtl, read.settled);
         }
 
-        // 'final-score-first' (preview): the chip's lookup runs here, before the cache policy,
-        // so a FAILED lookup keeps this render out of the cache. Cached, a game that really is
-        // first would stay chipless for the whole final-game TTL. GameHeader reads the label.
+        // 'final-score-first': the chip's lookup runs here, before the cache policy, so a FAILED
+        // lookup caches this render for 5 minutes only. Cached for the final-game TTL, a game that
+        // really is first would stay chipless; not cached at all, a Data API outage would send every
+        // final to the processor on every view. GameHeader reads the label.
         let firstFinalFailed = false;
         let firstFinalPending = false;
         const comp = espnGame.gamepackageJSON.header.competitions[0] as any;
@@ -123,15 +124,15 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
             }
         }
 
-        if (guarded.regressed || headerFallback || firstFinalFailed) {
+        if (guarded.regressed || headerFallback) {
             // Astro.cache.set(false) emits NO header, and Workers Caching treats a
             // header-less 200 as cacheable for a heuristic two hours -- longer than any
             // live TTL here. Opting out has to be explicit.
             Astro.cache.set(false);
             Astro.response.headers.set("Cache-Control", "no-store");
         } else {
-            Astro.cache.set(firstFinalPending ? { ...config, maxAge: 60 * 60 } : config);
-            // 'share-card' (preview): keep this game's played card in KV, drawn from the game
+            Astro.cache.set(firstFinalFailed ? { ...config, maxAge: 5 * 60 } : firstFinalPending ? { ...config, maxAge: 60 * 60 } : config);
+            // 'share-card': keep this game's played card in KV, drawn from the game
             // just processed, after the page is sent (routes/shareCard.ts)
             if (game && isFeatureEnabled('share-card', Astro.locals)) {
                 (Astro.locals as any).cfContext?.waitUntil?.(warmShareCards(id, league, espnGame.gamepackageJSON.header, game, source));
