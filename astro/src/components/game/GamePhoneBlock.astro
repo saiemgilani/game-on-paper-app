@@ -94,7 +94,8 @@ const bar = spans.length > 0;
             if (strip) backToTop(strip);
         });
 
-        const select = root.querySelector<HTMLSelectElement>('#gp-span');
+        // (a cast, not querySelector<HTMLSelectElement>: its overloaded remove() fails the generic's Element bound)
+        const select = root.querySelector('#gp-span') as HTMLSelectElement | null;
         select?.addEventListener('change', () => {
             const span = select.value;
             // Team Stats (SituationalSection.svelte) follows the event; a pick made before it hydrated is read from here
@@ -102,7 +103,7 @@ const bar = spans.length > 0;
             document.dispatchEvent(new CustomEvent('gop:span', { detail: span }));
             // the player windows are server-rendered: flip them here, and keep their (hidden) selects in step
             for (const w of root.querySelectorAll<HTMLElement>('[data-player-span]')) w.hidden = w.dataset.playerSpan !== span;
-            for (const s of root.querySelectorAll<HTMLSelectElement>('[data-player-span-bar] select')) s.value = span;
+            for (const bar of root.querySelectorAll('[data-player-span-bar]')) { const s = bar.querySelector('select'); if (s) s.value = span; }
         });
     }
 </script>
