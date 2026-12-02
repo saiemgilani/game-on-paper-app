@@ -186,7 +186,9 @@ behaviour ships `'preview'`, and promotion to `'on'` is its own reviewed
 one-line commit.
 
 After the deploy that turns on a league's flag (or any flag that changes the
-Header), run the `purge-game-cache` workflow with `tags=league-flip`. Every
+Header) has fully rolled out, run the `purge-game-cache` workflow with
+`tags=league-flip` (a request the old version serves after the purge would cache
+the old Header again). Every
 cached page keeps the Header it was rendered with until it expires (a final
 game page caches for a year), so without the purge the new league is missing
 from the league switch on most pages. The preset purges every cached HTML page

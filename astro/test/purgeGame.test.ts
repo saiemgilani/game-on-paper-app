@@ -93,6 +93,14 @@ describe('purge-game ?tags=league-flip', () => {
         expect(invalidated).toEqual([]);
         expect((await res.json()).presets).toEqual(['league-flip']);
     });
+
+    test('an inherited name is an unknown tag, not a preset (a 400, not a 500)', async () => {
+        for (const name of ['toString', 'constructor', '__proto__', 'hasOwnProperty']) {
+            const { res, invalidated } = await purge(`tags=${name}`);
+            expect(res.status, name).toBe(400);
+            expect(invalidated).toEqual([]);
+        }
+    });
 });
 
 test('/playoff is purgeable after a Best x Most Deserving data refresh (pages/playoff.astro tags it)', async () => {

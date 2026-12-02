@@ -325,10 +325,13 @@ export const onRequest = defineMiddleware(async (context, next) => {
 
 /**
  * Tag a cacheable HTML response with PAGE_CACHE_TAG (utils/pageCacheTag.ts), so one purge reaches every cached
- * Header. Only one the page already made cacheable (a maxAge from its
- * own cache.set or a route rule): a tag on its own makes Astro emit cache headers, which would cache a page that
- * chose not to be. Runs after withPreviewCacheGuard, whose set(false) clears the options, so a preview or admin
- * render stays uncached. Astro applies the cache headers after the middleware returns, so the tag lands with them.
+ * Header. Only one the page already made cacheable (a maxAge from its own cache.set or a route rule): a tag on its
+ * own makes Astro emit cache headers, which would cache a page that chose not to be. Runs after
+ * withPreviewCacheGuard, whose set(false) clears the options, so a preview or admin render stays uncached. Astro
+ * applies the cache headers after the middleware returns, so the tag lands with them.
+ * Rendering streams, so this sees a cache.set made in the page's frontmatter, an endpoint or a route rule, but
+ * not one a child component makes after awaiting I/O: that set lands after the headers are built, and the page is
+ * not cached at all (StandingsRoute, PredictionTrackerRoute). An untagged page of that kind holds no stale Header.
  */
 export function withPageCacheTag(context: any, response: Response): Response {
   if (!(response.headers.get('content-type') ?? '').startsWith('text/html')) return response;

@@ -42,8 +42,8 @@ const KNOWN_TAGS = new Set(['game-completed', 'game-in-progress', 'game-schedule
     ...BASKETBALL_LEAGUES,
     // /sitemap-index.xml and the player sitemaps, after a flag promotion changes what they list
     'sitemap',
-    // /about (pages/about.astro, 1 day + 1 day stale)
-    'about',
+    // /about (pages/about.astro, 1 day + 1 day stale), /rankings (1 h + 2 h stale), /data-sources (5 min)
+    'about', 'rankings', 'data-sources',
     // every cached HTML page (middleware.ts withPageCacheTag), so one purge reaches every cached Header
     PAGE_CACHE_TAG]);
 
@@ -58,7 +58,7 @@ export const TAG_PRESETS: Record<string, readonly string[]> = {
     'league-flip': [PAGE_CACHE_TAG,
         'game-completed', 'game-in-progress', 'game-scheduled-today', 'game-scheduled-future', 'scoreboard', 'matchup',
         'week-complete', 'week-in-progress', 'week-scheduled-current-week', 'week-scheduled-current-season', 'chart',
-        'player', 'season', 'team', 'teams-index', 'charts', 'leaderboards', 'playoff', 'about',
+        'player', 'season', 'team', 'teams-index', 'charts', 'leaderboards', 'playoff', 'about', 'rankings', 'data-sources',
         ...BASKETBALL_LEAGUES, 'sitemap'],
 };
 
@@ -77,7 +77,8 @@ async function purge(context: Parameters<APIRoute>[0]): Promise<Response> {
         } catch { /* no body */ }
     }
     ids = [...new Set(ids.map((s) => s.trim()).filter((s) => /^\d{6,12}$/.test(s)))];
-    tags = tags.flatMap((s) => TAG_PRESETS[s.trim()] ?? [s]);
+    // own keys only: an inherited name (toString, __proto__) is an unknown tag, a 400, not a preset
+    tags = tags.flatMap((s) => (Object.hasOwn(TAG_PRESETS, s.trim()) ? TAG_PRESETS[s.trim()] : [s]));
     const badTags = tags.map((s) => s.trim()).filter((s) => s && !KNOWN_TAGS.has(s));
     tags = [...new Set(tags.map((s) => s.trim()).filter((s) => KNOWN_TAGS.has(s)))];
     if (badTags.length) return Response.json({ ok: false, error: `unknown tags: ${badTags.join(',')}`, known: [...KNOWN_TAGS], presets: Object.keys(TAG_PRESETS) }, { status: 400 });
