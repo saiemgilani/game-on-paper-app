@@ -1,0 +1,85 @@
+---
+import type { GlossarySport } from '../../resources/glossary';
+
+interface Props {
+    /** the sports the page carries terms for: a chip each, only when there are two */
+    sports: readonly GlossarySport[];
+}
+
+const { sports } = Astro.props;
+const LABEL: Record<GlossarySport, string> = { football: 'Football', basketball: 'Basketball' };
+---
+
+{/* Shown by the script below: without it, every term is on the page and nothing here would work */}
+<div class="d-flex flex-wrap align-items-center gap-2 my-3" id="glossary-filter" hidden>
+    <label class="visually-hidden" for="glossary-search">Search the glossary</label>
+    <input type="search" id="glossary-search" class="form-control" style="max-width: 22rem;" placeholder="Search terms and definitions" autocomplete="off" />
+    {sports.length > 1 && (
+        <div class="btn-group btn-group-sm" role="group" aria-label="Show the terms for">
+            <button type="button" class="btn btn-outline-primary active" data-glossary-sport="" aria-pressed="true">All</button>
+            {sports.map((s) => (<button type="button" class="btn btn-outline-primary" data-glossary-sport={s} aria-pressed="false">{LABEL[s]}</button>))}
+        </div>
+    )}
+    <span class="text-muted small" id="glossary-count" aria-live="polite"></span>
+</div>
+<p class="text-muted" id="glossary-none" hidden>No terms match. Clear the search{sports.length > 1 ? ' or pick All' : ''} to see every term.</p>
+
+{/* Search over each term's name and definition, and (with two sports) a sport filter. `#sport=basketball` in the
+    address (the Header's link from a basketball page) opens the page filtered to that sport; a term's own anchor
+    (#expected-points-added-epa) leaves the page unfiltered so the link lands. Inline, so a test can run it on the
+    rendered page; it waits for the document, since the terms come after it. Comments stay out of the script: it ships
+    in the page. */}
+<script is:inline>
+    const glossaryFilter = () => {
+        const box = document.getElementById('glossary-filter');
+        const input = document.getElementById('glossary-search');
+        if (!box || !input) return;
+        const chips = [...box.querySelectorAll('[data-glossary-sport]')];
+        const entries = [...document.querySelectorAll('.glossary-entry')];
+        const sections = [...document.querySelectorAll('.glossary-section')];
+        const letters = [...document.querySelectorAll('[data-glossary-letter]')];
+        const count = document.getElementById('glossary-count');
+        const none = document.getElementById('glossary-none');
+        const text = new Map(entries.map((e) => [e, (e.textContent || '').toLowerCase()]));
+        const fromHash = () => {
+            const m = /^#sport=([a-z]+)$/.exec(location.hash);
+            return m && chips.some((c) => c.dataset.glossarySport === m[1]) ? m[1] : '';
+        };
+        let sport = fromHash();
+        const apply = () => {
+            const q = input.value.trim().toLowerCase();
+            let shown = 0;
+            for (const e of entries) {
+                const ok = (!sport || (e.dataset.sports || '').split(' ').includes(sport)) && (!q || text.get(e).includes(q));
+                e.hidden = !ok;
+                if (ok) shown++;
+            }
+            const empty = new Set();
+            for (const s of sections) {
+                s.hidden = !s.querySelector('.glossary-entry:not([hidden])');
+                if (s.hidden) empty.add(s.dataset.letter || '');
+            }
+            for (const l of letters) l.hidden = empty.has(l.dataset.glossaryLetter || '');
+            for (const c of chips) {
+                const on = (c.dataset.glossarySport || '') === sport;
+                c.classList.toggle('active', on);
+                c.setAttribute('aria-pressed', String(on));
+            }
+            if (count) count.textContent = q || sport ? shown + ' of ' + entries.length + ' terms' : '';
+            if (none) none.hidden = shown > 0;
+        };
+        for (const c of chips) {
+            c.addEventListener('click', () => {
+                sport = c.dataset.glossarySport || '';
+                history.replaceState(null, '', sport ? '#sport=' + sport : location.pathname + location.search);
+                apply();
+            });
+        }
+        input.addEventListener('input', apply);
+        window.addEventListener('hashchange', () => { sport = fromHash(); apply(); });
+        box.hidden = false;
+        apply();
+    };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", glossaryFilter);
+    else glossaryFilter();
+</script>

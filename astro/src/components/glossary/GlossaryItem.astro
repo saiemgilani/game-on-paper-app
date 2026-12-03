@@ -1,16 +1,24 @@
 ---
 import type { GlossaryEntry } from '../../resources/glossary';
+import { LEAGUES, type League } from '../../utils/league';
 
 interface Props {
 	entry: GlossaryEntry;
 	/** the term's deep-link id, resolved over the whole glossary by termSlugs() */
 	slug: string;
+	/** the page holds two sports: each term says which it is used in */
+	showSport?: boolean;
 }
 
-const { entry, slug } = Astro.props;
+const { entry, slug, showSport = false } = Astro.props;
+const sports = entry.sports ?? [];
+const SPORT: Record<string, string> = { football: 'Football', basketball: 'Basketball' };
+const notes = Object.entries(entry.leagueNotes ?? {}) as [League, string][];
 ---
 
-<div class="row mb-3" id={slug}>
-    <h3 class="col-sm-3 glossary-term">{entry.source ? <a href={entry.source}>{entry.term}</a> : entry.term}</h3>
-    <div class="col-sm-9 mb-2"><Fragment set:html={entry.definition}/></div>
+<div class="row mb-3 glossary-entry" id={slug} data-sports={sports.join(' ')}>
+    <h3 class="col-sm-3 glossary-term">{entry.source ? <a href={entry.source}>{entry.term}</a> : entry.term}{showSport && sports.map((s) => (<span class="badge rounded-pill bg-light text-dark border fw-normal ms-2 align-middle">{SPORT[s]}</span>))}</h3>
+    <div class="col-sm-9 mb-2"><Fragment set:html={entry.definition}/>{notes.length > 0 && (
+        <ul class="list-unstyled small text-muted mt-1 mb-0">{notes.map(([lg, note]) => (<li><strong>{LEAGUES[lg].shortName}:</strong> <Fragment set:html={note}/></li>))}</ul>
+    )}</div>
 </div>
