@@ -124,8 +124,13 @@ def test_a_source_the_pin_does_not_carry_is_also_a_400(client, app_mod, monkeypa
 def test_named_source_dispatches_and_stamps_provenance(client, app_mod, monkeypatch):
     monkeypatch.setattr(app_mod, "_SOURCE_ORDER", {"nfl": ("espn", "shield")})
     monkeypatch.setattr(app_mod, "_dispatch_game", _dispatch_stub("shield", False))
+    pushes = []
+    monkeypatch.setattr(app_mod.TEL, "push", lambda kind, row: pushes.append((kind, row)))
     body = client.get("/nfl/401772944/process?source=shield", headers=auth()).get_json()
     assert body["provenance"]["source"] == "shield"
+    # no espn_fetch stage on this path: the duration is the dispatch's
+    (up,) = [row for kind, row in pushes if kind == "upstream_log"]
+    assert up["target"] == "shield_pbp" and up["duration_ms"] is not None
     assert body["provenance"]["fallback_used"] is False
     assert len(body["plays"]) == 3  # the processor still ran, reshaped as usual
     assert body["plays"][0]["clock"]["displayValue"] == "1:00"
