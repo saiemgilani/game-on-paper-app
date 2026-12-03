@@ -120,7 +120,7 @@ const disagreed = league === 'cfb' && !isScoreboard && isFeatureEnabled('disagre
 const collegeBorders = league !== 'nfl';
 const SPICE_LEGEND = ([
     ['Green', SpiceLevel.SERRANO], ['Yellow', SpiceLevel.CAYENNE], ['Orange', SpiceLevel.GHOST], ['Red', SpiceLevel.REAPER],
-] as [string, SpiceLevel][]).slice(0, collegeBorders ? undefined : 1);
+] as [string, SpiceLevel][]).filter(([, level]) => collegeBorders || level === SpiceLevel.SERRANO);
 // TFD-3 'slate-sorts' (preview): the CFB scoreboard's sort row and its "red zone now" row. CFB only: the projection
 // behind three of the four sorts has no NFL fit yet (resources/sdv.ts SDV_RATINGS_PREDICTION_CONFIG). Off, `?sort=` is
 // never read and the page is unchanged.
