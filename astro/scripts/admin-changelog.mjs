@@ -13,14 +13,13 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { threadUrl } from '../src/utils/gopInbox.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const OUT = join(ROOT, 'src/data/admin-changelog.json');
 // not GITHUB_REPOSITORY: under workflow_call that names the calling repo
 const REPO = process.env.ADMIN_CHANGELOG_REPO || 'saiemgilani/game-on-paper-app';
 const SINCE = process.env.ADMIN_CHANGELOG_SINCE || '2026-11-01';
-// the GameOnPaper Discord server that holds #gop-inbox (ClaudeCowork ledgers/gop-inbox/config.json guild_id)
-const GUILD = '1575285163464728751';
 // an intake id before the admin Feedback tab exists: the register (private repo, admins only)
 const REGISTER_URL = 'https://github.com/saiemgilani/ClaudeCowork/blob/main/ledgers/link-intake/progress.md';
 
@@ -59,7 +58,7 @@ export function feedbackRefs(body) {
 /** Where a ref links: the admin Feedback tab once it exists, else the Discord thread (or the register for an ACC id). */
 export function feedbackHref(ref, feedbackTab) {
     if (feedbackTab) return `/admin?tab=feedback#${ref.id}`;
-    return ref.kind === 'thread' ? `https://discord.com/channels/${GUILD}/${ref.id}` : REGISTER_URL;
+    return ref.kind === 'thread' ? threadUrl(ref.id) : REGISTER_URL;
 }
 
 const FLAG_ENTRY = /^[+-]\s*['"]([a-z0-9-]+)['"]\s*:\s*'(?:off|preview|on)'/gm;

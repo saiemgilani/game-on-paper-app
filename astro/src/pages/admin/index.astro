@@ -2,6 +2,7 @@
 export const prerender = false;
 
 import GenericPage from "../../layouts/GenericPage.astro";
+import FeedbackTracker from "../../components/admin/FeedbackTracker.astro";
 import { QA_WINDOWS } from "../../utils/adminQa";
 import { ENTITLEMENT_TIERS, PRO_ADDONS, PRO_TIERS } from "../../utils/pro";
 import { isFeatureEnabled } from "../../utils/features";
@@ -47,6 +48,7 @@ const subtitle = "Operational dashboards for Game on Paper";
     <li class="nav-item"><button class="nav-link" data-t="errors">Errors</button></li>
     <li class="nav-item"><button class="nav-link" data-t="dq">Data quality</button></li>
     <li class="nav-item"><button class="nav-link" data-t="qa">QA</button></li>
+    <li class="nav-item"><button class="nav-link" data-t="feedback">Feedback</button></li>
     <li class="nav-item"><button class="nav-link" data-t="traffic">Traffic</button></li>
     <li class="nav-item"><button class="nav-link" data-t="system">System</button></li>
     <li class="nav-item"><button class="nav-link" data-t="staleness">Staleness</button></li>
@@ -193,6 +195,7 @@ const subtitle = "Operational dashboards for Game on Paper";
     <div class="card twrap"><table class="table table-sm mb-0" id="t-stale"></table></div>
     <div class="card mt-2"><h6 class="admin-label mt-0">Behind ESPN (s) · this session</h6><canvas id="c-stale" height="150"></canvas></div>
   </section>
+  <section id="feedback"><FeedbackTracker /></section>
 </div>
 </GenericPage>
 
@@ -258,6 +261,7 @@ const subtitle = "Operational dashboards for Game on Paper";
   import { assess, scoresFromTitle } from '../../utils/staleness';
   import { escapeHtml } from '../../utils/misc';
   import { qaGamesTable, qaRulesTable, qaSeasonTable, qaSummary } from '../../utils/adminQa';
+  import { refreshFeedback } from '../../utils/adminFeedback';
 
   const S = ['#4d8df0', '#c97a20', '#1d9e7c', '#a95cc6'];
   const STATUS = { good: '#3fae72', warn: '#d9a441', crit: '#e05561' };
@@ -650,21 +654,29 @@ const subtitle = "Operational dashboards for Game on Paper";
   }
   document.getElementById('st-probe').addEventListener('click', () => probeStaleness().catch((e) => console.error(e)));
 
-  const refreshers = { overview: () => Promise.all([refreshOverview(), refreshAudit()]), games: refreshGames, upstream: refreshUpstream, errors: refreshErrors, dq: refreshDq, qa: refreshQa, traffic: refreshTraffic, system: refreshSystem, staleness: refreshStaleness };
+  const refreshers = { overview: () => Promise.all([refreshOverview(), refreshAudit()]), games: refreshGames, upstream: refreshUpstream, errors: refreshErrors, dq: refreshDq, qa: refreshQa, traffic: refreshTraffic, system: refreshSystem, staleness: refreshStaleness, feedback: refreshFeedback };
   // The tab is in the URL fragment, so a tab can be linked and a reload comes
-  // back to it. An unknown fragment falls back to the overview.
+  // back to it. An unknown fragment falls back to the overview. ?tab=<name> also
+  // picks the tab and leaves the fragment to it: /admin?tab=feedback#<threadId>
+  // is a feedback entry's permalink. Clicking a tab goes back to the plain #<tab>.
   let active = 'overview';
-  function show(name) {
+  function show(name, keepHash = false) {
     active = refreshers[name] ? name : 'overview';
     document.querySelectorAll('#tabs .nav-link').forEach((x) => x.classList.toggle('active', x.dataset.t === active));
     document.querySelectorAll('.admin-root section').forEach((s) => s.classList.toggle('on', s.id === active));
-    if (location.hash.slice(1) !== active) history.replaceState(null, '', `#${active}`);
+    if (!keepHash) {
+      const u = new URL(location.href);
+      u.searchParams.delete('tab');
+      u.hash = active;
+      if (u.href !== location.href) history.replaceState(null, '', u);
+    }
     refreshers[active]().catch(() => {});
   }
   document.getElementById('tabs').addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (b) show(b.dataset.t);
   });
-  show(location.hash.slice(1));
+  const tabParam = new URLSearchParams(location.search).get('tab');
+  show(tabParam ?? location.hash.slice(1), tabParam !== null && !!refreshers[tabParam]);
   setInterval(() => refreshers[active]().catch((e) => { console.error(e)}), 45000);
 </script>
