@@ -1,6 +1,6 @@
 ---
 import PlayerLeaderboardPage from "../../../components/leaderboards/PlayerLeaderboardPage.astro";
-import { prepareClassRead, prepareLeaderboard } from "../../../routes/leaderboards";
+import { prepareClassRead, prepareLeaderboard, prepareWeekRead } from "../../../routes/leaderboards";
 
 const r = prepareLeaderboard(Astro, 'cfb', 'players');
 if ('notFound' in r) {
@@ -9,7 +9,8 @@ if ('notFound' in r) {
 if ('redirect' in r) {
     return Astro.redirect(r.redirect);
 }
-const classRead = await prepareClassRead(Astro, 'cfb', r.season);
+// independent reads, both before the headers are built: in parallel
+const [classRead, weekRead] = await Promise.all([prepareClassRead(Astro, 'cfb', r.season), prepareWeekRead(Astro, 'cfb', r.season, "passing")]);
 ---
 
-<PlayerLeaderboardPage season={r.season} category={"passing"} metric={"EPAplay"} {...(classRead ? { classRead } : {})} />
+<PlayerLeaderboardPage season={r.season} category={"passing"} metric={"EPAplay"} {...(classRead ? { classRead } : {})} {...(weekRead ? { weekRead } : {})} />

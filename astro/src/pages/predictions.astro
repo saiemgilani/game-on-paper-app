@@ -1,6 +1,9 @@
 ---
-// The model prediction tracker ('prediction-tracker', gated in middleware). Cached inside the route.
+// The model prediction tracker ('prediction-tracker', gated in middleware). The season's read and the cache policy
+// are here, not in the route: a streamed render builds the response headers once this frontmatter settles, so a
+// cache.set after the route's own await came too late and the page was never cached.
 import PredictionTrackerRoute from '../components/routes/PredictionTrackerRoute.astro';
+import { listPredictions } from '../resources/predictions';
 import { trackedSeasons } from '../utils/predictions';
 
 Astro.locals.league = 'cfb';
@@ -10,5 +13,12 @@ Astro.locals.league = 'cfb';
 const seasons = Astro.url.searchParams.getAll('season');
 const canonical = seasons.length === 1 && String(Number(seasons[0])) === seasons[0] && trackedSeasons().includes(Number(seasons[0]));
 if (seasons.length > 0 && !canonical) return Astro.redirect('/predictions', 301);
+const season = canonical ? Number(seasons[0]) : trackedSeasons()[0];
+// a failed KV list throws here, before the cache is set: the error page is never cached
+const records = await listPredictions('cfb', season);
+// ten minutes, and twenty more stale, once public (a preview render is never cached: middleware.ts)
+if (Astro.locals.preview !== true) {
+    try { Astro.cache.set({ maxAge: 600, swr: 1200 }); } catch { /* cache provider absent in dev */ }
+}
 ---
-<PredictionTrackerRoute league={'cfb'} />
+<PredictionTrackerRoute league={'cfb'} season={season} records={records} />
