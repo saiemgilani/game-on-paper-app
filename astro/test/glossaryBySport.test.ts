@@ -1,15 +1,18 @@
 // astro/test/glossaryBySport.test.ts
 // One glossary for six leagues: each term carries its sport (football or basketball) and the leagues whose pages show
-// it; the prerendered page carries a term once one of those leagues is public. With both sports on the page it gains a
-// sport filter, a sport on each term and per-league notes, and the Header's link from a league opens it filtered to
-// that league's sport. The search works with one sport or two. The filter script runs here on the rendered page.
+// it; the prerendered page carries a term once one of those leagues is public, and is for a sport once one of that
+// sport's leagues is. For two sports it gains a sport filter, a sport (or league) badge on each term and a two-sport
+// heading, and the Header's and Footer's link from a league opens it filtered to that league's sport. The search works
+// with one sport or two. The filter script runs here on the rendered page.
+import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import type { League } from '../src/utils/league';
+import { LEAGUES, type League } from '../src/utils/league';
 
 afterEach(() => { vi.doUnmock('../src/utils/features'); vi.resetModules(); });
 
-/** the glossary module (and the page) with these league flags public, every other flag as it is */
+const ALL_BB: League[] = ['nfl', 'nba', 'wnba', 'mbb', 'wbb'];
+/** the glossary module with these league flags public, every other flag as it is */
 async function withLeagues(on: League[]) {
     vi.resetModules();
     vi.doMock('../src/utils/features', async (orig) => {
@@ -21,20 +24,21 @@ async function withLeagues(on: League[]) {
     return import('../src/resources/glossary');
 }
 const termsOf = (g: Map<string, { term: string }[]>) => [...g.values()].flat().map((t) => t.term);
-async function page(on: League[]) {
+/** a container per render: it has to come after the module reset, or it renders with the old modules */
+async function render(on: League[], what: 'glossary' | 'header', locals: Record<string, unknown> = {}) {
     await withLeagues(on);
-    // a container per render: it has to come after the module reset, or it renders with the old modules
     const { experimental_AstroContainer } = await import('astro/container');
-    const { loadRenderers: load } = await import('astro:container');
+    const { loadRenderers } = await import('astro:container');
     const { getContainerRenderer } = await import('@astrojs/svelte/container-renderer');
-    const container = await experimental_AstroContainer.create({ renderers: await load([getContainerRenderer()]) });
-    const { default: Page } = await import('../src/pages/glossary.astro');
-    return container.renderToString(Page, { request: new Request('https://gameonpaper.com/glossary/') });
+    const container = await experimental_AstroContainer.create({ renderers: await loadRenderers([getContainerRenderer()]) });
+    const { default: C } = what === 'glossary' ? await import('../src/pages/glossary.astro') : await import('../src/components/Header.astro');
+    return container.renderToString(C, { request: new Request('https://gameonpaper.com/glossary/'), locals: locals as any });
 }
+const page = (on: League[]) => render(on, 'glossary');
 
 describe('each term carries its sport and leagues', () => {
     test('football terms are football, for cfb and nfl; basketball terms basketball, for the four basketball leagues', async () => {
-        const g = await withLeagues(['nfl', 'nba', 'wnba', 'mbb', 'wbb']);
+        const g = await withLeagues(ALL_BB);
         const all = [...g.generateGlossaryItems().values()].flat();
         const epa = all.find((t) => t.term === 'Expected points added (EPA)')!;
         expect([epa.sports, epa.leagues]).toEqual([['football'], ['cfb', 'nfl']]);
@@ -64,48 +68,72 @@ describe('each term carries its sport and leagues', () => {
         expect(termsOf(g.generateGlossaryItems(true))).toEqual(expect.arrayContaining(['Four factors', 'Usage rate (USG%)', 'Tournament run']));
         expect(termsOf(g.generateGlossaryItems())).not.toContain('Four factors');
     });
+
+    test('every leagues and leagueNotes key is a league of the term\'s sports, and a definition stands without its notes', () => {
+        const SPORT: Record<string, string> = { football: 'football', basketball: 'basketball' };
+        for (const [file, sport] of [['glossary.json', 'football'], ['glossary-basketball.json', 'basketball']] as const) {
+            const raw = JSON.parse(readFileSync(new URL(`../src/static/${file}`, import.meta.url), 'utf8')) as Record<string, any[]>;
+            for (const e of Object.values(raw).flat()) {
+                const sports: string[] = e.sports ?? [SPORT[sport]];
+                for (const lg of [...(e.leagues ?? []), ...Object.keys(e.leagueNotes ?? {})]) {
+                    expect(LEAGUES[lg as League], `${e.term}: ${lg}`).toBeDefined();
+                    expect(sports, `${e.term}: ${lg}`).toContain(LEAGUES[lg as League].sport);
+                }
+                // metric help and the JSON-LD show the definition alone: it must not point at the notes
+                if (e.leagueNotes) expect(e.definition, e.term).not.toMatch(/\b(below|by league)\b/);
+            }
+        }
+    });
 });
 
-describe("the Header and Footer's glossary link", () => {
-    test('one sport on the page: the plain page from every league', async () => {
-        const { glossaryNavHref } = await withLeagues([]);
-        for (const lg of ['cfb', 'nfl', 'nba', 'wnba', 'mbb', 'wbb'] as League[]) expect(glossaryNavHref(lg, new Set(['football']))).toBe('/glossary');
+describe("the sports the page is for, and the Header's and Footer's link", () => {
+    test('a sport counts once one of its leagues is public, whatever the terms say', async () => {
+        const { glossarySports } = await withLeagues(['nfl']);
+        expect(glossarySports()).toEqual(['football']);
+        expect((await withLeagues(['nfl', 'wbb'])).glossarySports()).toEqual(['football', 'basketball']);
     });
-    test("two sports: filtered to the league's sport", async () => {
+    test('one sport: the plain page from every league; two: filtered to the league\'s sport', async () => {
         const { glossaryNavHref } = await withLeagues([]);
-        const both = new Set(['football', 'basketball'] as const);
+        for (const lg of Object.keys(LEAGUES) as League[]) expect(glossaryNavHref(lg, ['football'])).toBe('/glossary');
+        const both = ['football', 'basketball'] as const;
         expect((['cfb', 'nfl'] as League[]).map((lg) => glossaryNavHref(lg, both))).toEqual(['/glossary/#sport=football', '/glossary/#sport=football']);
         expect((['nba', 'wnba', 'mbb', 'wbb'] as League[]).map((lg) => glossaryNavHref(lg, both))).toEqual(Array(4).fill('/glossary/#sport=basketball'));
     });
-    test('the sports follow what the page carries', async () => {
-        expect([...(await withLeagues(['nfl'])).glossarySports()]).toEqual(['football']);
-        expect([...(await withLeagues(['nfl', 'wbb'])).glossarySports()].sort()).toEqual(['basketball', 'football']);
+    test('the Header renders it: plain today, filtered once a basketball league is public', { timeout: 30_000 }, async () => {
+        const link = (html: string) => /<a href="([^"]*)" class="dropdown-item">Glossary<\/a>/.exec(html)?.[1];
+        expect(link(await render(['nfl'], 'header', { league: 'nba' }))).toBe('/glossary');
+        expect(link(await render(['nfl', 'nba'], 'header', { league: 'nba' }))).toBe('/glossary/#sport=basketball');
+        expect(link(await render(['nfl', 'nba'], 'header', { league: 'cfb' }))).toBe('/glossary/#sport=football');
     });
 });
 
-// each render builds its own container after a module reset (page()): slower than a shared one
+// each render builds its own container after a module reset (render()): slower than a shared one
 describe('the page', { timeout: 30_000 }, () => {
-    test('football only (today): the page as it was, plus a search box; no sport chips or badges', async () => {
+    test('football only (today): the page as it was, plus a search box hidden until the script shows it', async () => {
         const html = await page(['nfl']);
-        expect(html).toContain('<h1');
         expect(html).toMatch(/<h1[^>]*>\s*College Football Advanced Stats Glossary\s*<\/h1>/);
         expect(html).toContain('id="glossary-search"');
-        expect(html).not.toContain('data-glossary-sport=');
-        expect(html).not.toContain('>Basketball</span>');
+        expect(html).not.toMatch(/<button[^>]*data-glossary-sport=/);
+        expect(html).not.toMatch(/class="[^"]*glossary-sport-badge/);
+        // the box and the letter wrappers carry no d-* class: Bootstrap's !important utilities would beat [hidden]
+        expect(html).toMatch(/<div id="glossary-filter" hidden>/);
+        expect([...html.matchAll(/<span class="([^"]*)" data-glossary-letter=/g)].every((m) => !/\bd-/.test(m[1]))).toBe(true);
     });
 
-    test('both sports: the heading names both, a chip each, every term its sport, Pace its per-league lengths', async () => {
-        const html = await page(['nfl', 'nba', 'wnba', 'mbb', 'wbb']);
+    test('both sports: the heading names both, a chip each, every term its sport or leagues, notes per league', async () => {
+        const html = await page(ALL_BB);
         expect(html).toMatch(/<h1[^>]*>\s*Advanced Stats Glossary: Football and Basketball\s*<\/h1>/);
         expect([...html.matchAll(/data-glossary-sport="([a-z]*)"/g)].map((m) => m[1])).toEqual(['', 'football', 'basketball']);
-        const at = html.indexOf('id="pace"');
-        const pace = html.slice(at, html.indexOf('glossary-entry"', at));
-        expect(pace).toContain('data-sports="basketball"');
-        expect(pace).toContain('>Basketball</span>');
-        expect(pace).toMatch(/<strong>NBA:<\/strong> per 48 minutes/);
-        expect(pace).toMatch(/<strong>WBB:<\/strong> per 40 minutes/);
+        const entry = (slug: string) => { const at = html.indexOf(`id="${slug}"`); return html.slice(at, html.indexOf('glossary-entry"', at)); };
+        expect(entry('pace')).toContain('>Basketball</span>');
+        expect(entry('pie-player-impact-estimate')).toContain('>NBA · WNBA</span>');
+        expect(entry('tournament-run')).toContain('>MBB · WBB</span>');
+        const usage = entry('usage-rate-usg');
+        expect(usage).toMatch(/<strong>NBA:<\/strong> from the league's stats site/);
+        expect(usage).toMatch(/<strong>WBB:<\/strong> box-score usage from ESPN box scores/);
+        expect(entry('expected-points-added-epa')).toContain('>Football</span>');
         // the <title> stays the football query the page ranks for
-        expect(html).not.toContain('<title>Advanced Stats Glossary');
+        expect(html).toContain('<title>College Football Advanced Stats Glossary');
     });
 });
 
@@ -121,35 +149,53 @@ describe('the filter, run on the rendered page', { timeout: 30_000 }, () => {
         return { dom, d, visible };
     }
 
-    test('#sport=basketball opens on the basketball terms; All shows every term again', async () => {
-        const { d, visible } = await browse(await page(['nfl', 'nba', 'wnba', 'mbb', 'wbb']), '#sport=basketball');
+    test('#sport=basketball opens on the basketball terms, set on <html> before the list; All shows every term again', async () => {
+        const { d, visible } = await browse(await page(ALL_BB), '#sport=basketball');
         expect(d.getElementById('glossary-filter')!.hidden).toBe(false);
+        expect(d.documentElement.dataset.gsport).toBe('basketball');
         const shown = visible();
         expect(shown.length).toBeGreaterThan(10);
         expect(shown.every((s) => s!.split(' ').includes('basketball'))).toBe(true);
         expect(d.querySelector('[data-glossary-sport="basketball"]')!.getAttribute('aria-pressed')).toBe('true');
-        // a letter only football has is hidden, with its nav entry
+        // a letter only football has is hidden, with its nav entry and its picker option
         expect(d.querySelector<HTMLElement>('.glossary-section[data-letter="H"]')!.hidden).toBe(true);
-        expect(d.querySelector<HTMLElement>('span[data-glossary-letter="H"]')!.hidden).toBe(true);
+        expect(d.querySelector<HTMLElement>('.glossary-letter[data-glossary-letter="H"]')!.hidden).toBe(true);
+        expect(d.querySelector<HTMLOptionElement>('option[data-glossary-letter="H"]')!.disabled).toBe(true);
         d.querySelector<HTMLButtonElement>('[data-glossary-sport=""]')!.click();
         expect(visible().length).toBe(d.querySelectorAll('.glossary-entry').length);
+        expect(d.documentElement.dataset.gsport).toBeUndefined();
         expect(d.getElementById('glossary-count')!.textContent).toBe('');
+    });
+
+    test('an in-page anchor (a letter, a cross-link) keeps the sport; only a #sport= hash changes it', async () => {
+        const { dom, d, visible } = await browse(await page(ALL_BB), '#sport=basketball');
+        const before = visible().length;
+        dom.window.location.hash = '#glossary-section-P';
+        dom.window.dispatchEvent(new dom.window.HashChangeEvent('hashchange'));
+        expect(visible().length).toBe(before);
+        expect(d.querySelector('[data-glossary-sport="basketball"]')!.getAttribute('aria-pressed')).toBe('true');
+        dom.window.location.hash = '#sport=football';
+        dom.window.dispatchEvent(new dom.window.HashChangeEvent('hashchange'));
+        expect(visible().every((s) => s!.split(' ').includes('football'))).toBe(true);
     });
 
     test("a term's own anchor leaves the page unfiltered, so the link lands", async () => {
         const { d, visible } = await browse(await page(['nfl', 'nba']), '#expected-points-added-epa');
         expect(visible().length).toBe(d.querySelectorAll('.glossary-entry').length);
+        expect(d.documentElement.dataset.gsport).toBeUndefined();
     });
 
-    test('search matches a name or a definition, case-insensitively, and says when nothing does', async () => {
-        const { dom, d, visible } = await browse(await page(['nfl']));
+    test('search matches a name or a definition, not the sport badge, and says when nothing does', async () => {
+        const { dom, d, visible } = await browse(await page(ALL_BB));
         const input = d.getElementById('glossary-search') as HTMLInputElement;
-        input.value = 'HAVOC';
-        input.dispatchEvent(new dom.window.Event('input'));
+        const type = (v: string) => { input.value = v; input.dispatchEvent(new dom.window.Event('input')); };
+        type('HAVOC');
         expect(visible()).toHaveLength(1);
         expect(d.getElementById('glossary-count')!.textContent).toMatch(/^1 of \d+ terms$/);
-        input.value = 'zzzz-no-such-term';
-        input.dispatchEvent(new dom.window.Event('input'));
+        // every basketball term carries a "Basketball" badge: the search must not match on it
+        type('basketball');
+        expect(visible().length).toBeLessThan(d.querySelectorAll('.glossary-entry[data-sports="basketball"]').length);
+        type('zzzz-no-such-term');
         expect(visible()).toHaveLength(0);
         expect(d.getElementById('glossary-none')!.hidden).toBe(false);
     });

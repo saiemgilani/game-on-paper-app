@@ -6,7 +6,7 @@ import { basketball } from "../basketball/config";
 import { carryAdminParams } from "../utils/adminView";
 import { isCupWindow } from "../utils/nbaCup";
 import SiteSearch from "./search/SiteSearch.svelte";
-import { glossaryNavHref } from "../resources/glossary";
+import { glossaryNavHref } from "../utils/glossaryNav";
 
 const league: League = Astro.locals.league ?? 'cfb';
 const cfg = LEAGUES[league];
@@ -132,7 +132,7 @@ const switchHref = (lg: League) => carryAdminParams(leaguePath(lg, "/"), Astro.u
                             {football && isFeatureEnabled("player-compare", Astro.locals) && (<li><a href={lp("/players/compare")} class="dropdown-item" id="nav-player-compare">Player Compare</a></li>)}
                             {league === 'cfb' && isFeaturePublic("playoff-projection", Astro.locals) && (<li><a href="/playoff" class="dropdown-item">Playoff Projection</a></li>)}
                             {league === 'cfb' && isFeatureEnabled("prediction-tracker", Astro.locals) && (<li><a href={carryAdminParams("/predictions", Astro.url.search)} class="dropdown-item" id="nav-prediction-tracker">Prediction Tracker</a></li>)}
-                            {/* the league's sport once the glossary holds both (resources/glossary.ts glossaryNavHref): every term one click away */}
+                            {/* the league's sport once the glossary holds both (utils/glossaryNav.ts glossaryNavHref): every term one click away */}
                             <li><a href={glossaryNavHref(league)} class="dropdown-item">Glossary</a></li>
                             <li><a href="/data-sources" class="dropdown-item">Data & Sources</a></li>
                             <li><a href="/changelog" class="dropdown-item">Changelog</a></li>

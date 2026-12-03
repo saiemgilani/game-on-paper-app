@@ -12,12 +12,14 @@ interface Props {
 	slugs: Map<Term, string>;
 	/** the page holds two sports: each term carries its sport */
 	showSport?: boolean;
+	/** the sports of the letter's terms, space-separated (a sport filter hides the section with CSS) */
+	sports?: string;
 }
 
-const { letter, entries, slugs, showSport = false } = Astro.props;
+const { letter, entries, slugs, showSport = false, sports } = Astro.props;
 ---
 
-<div class="glossary-section" data-letter={letter}>
+<div class="glossary-section" data-letter={letter} data-sports={sports}>
 <h2 id={`glossary-section-${letter}`}>{letter.toLocaleUpperCase()}</h2>
 {
     entries?.map((e) => (

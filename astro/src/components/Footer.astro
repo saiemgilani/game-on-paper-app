@@ -3,11 +3,11 @@ import { getSecret } from "astro:env/server"
 import { LEAGUES } from "../utils/league"
 import { isFeatureEnabled } from "../utils/features"
 import FeedbackButton from "./FeedbackButton.astro"
-import { glossaryNavHref } from "../resources/glossary"
+import { glossaryNavHref } from "../utils/glossaryNav"
 
 const APP_VERSION = getSecret("APP_VERSION");
 const preview = Astro.locals.preview === true;
-// the league's sport, once the glossary holds two (resources/glossary.ts glossaryNavHref)
+// the league's sport, once the glossary holds two (utils/glossaryNav.ts glossaryNavHref)
 const glossaryHref = glossaryNavHref(Astro.locals.league ?? 'cfb');
 ---
 {preview && (

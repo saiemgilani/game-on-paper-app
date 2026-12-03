@@ -40,14 +40,8 @@
     "P": [
         {
             "term": "Pace",
-            "definition": "Possessions per regulation game (its minutes below, by league), the average of the two teams' estimates: how fast a game was played, separate from how well.",
-            "source": "",
-            "leagueNotes": {
-                "nba": "per 48 minutes",
-                "wnba": "per 40 minutes",
-                "mbb": "per 40 minutes",
-                "wbb": "per 40 minutes"
-            }
+            "definition": "Possessions per 48 minutes (40 in college and the WNBA), the average of the two teams' estimates: how fast a game was played, separate from how well.",
+            "source": ""
         },
         {
             "term": "PIE (Player Impact Estimate)",
@@ -108,8 +102,14 @@
     "U": [
         {
             "term": "Usage rate (USG%)",
-            "definition": "The share of a team's possessions a player ended with a field goal attempt, free throw attempt or turnover while on the floor. NBA and WNBA figures come from the league's stats site; college figures are box-score usage from ESPN box scores.",
-            "source": "https://www.basketball-reference.com/about/glossary.html"
+            "definition": "The share of a team's possessions a player ended with a field goal attempt, free throw attempt or turnover while on the floor.",
+            "source": "https://www.basketball-reference.com/about/glossary.html",
+            "leagueNotes": {
+                "nba": "from the league's stats site",
+                "wnba": "from the league's stats site",
+                "mbb": "box-score usage from ESPN box scores",
+                "wbb": "box-score usage from ESPN box scores"
+            }
         }
     ]
 }

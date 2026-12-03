@@ -19,6 +19,14 @@ export default async (page, base) => {
   const visible = () => page.locator('.glossary-entry:not([hidden])');
   const sports = await visible().evaluateAll((es) => es.map((e) => e.dataset.sports));
   if (!sports.length || sports.some((s) => !s.split(' ').includes('basketball'))) throw new Error(`basketball filter shows ${sports.join(', ')}`);
+  // what a reader sees, through the real cascade: Bootstrap's !important utilities once beat [hidden] here
+  if (await page.locator('#expected-points-added-epa').isVisible()) throw new Error('a football term is visible under the basketball filter');
+  if (await page.locator('.glossary-section[data-letter="H"]').isVisible()) throw new Error('the football-only H section is visible under the basketball filter');
+  if (await page.locator('.glossary-letter[data-glossary-letter="H"]').isVisible()) throw new Error('the football-only H nav entry is visible under the basketball filter');
+  // an in-page anchor keeps the filter
+  await page.evaluate(() => { location.hash = '#glossary-section-P'; });
+  await page.waitForTimeout(500);
+  if (await page.locator('#expected-points-added-epa').isVisible()) throw new Error('a letter link cleared the basketball filter');
   await page.waitForTimeout(2000);
   await page.locator('[data-glossary-sport=""]').click();
   const all = await page.locator('.glossary-entry').count();
