@@ -110,6 +110,25 @@ describe('loadSeasonTeam resolves the NFL leaders', () => {
     });
 });
 
+describe('the NFL team page', () => {
+    test('its leaders card carries the resolved ESPN ids end to end, never a gsis id', async () => {
+        const { experimental_AstroContainer: AstroContainer } = await import('astro/container');
+        const { loadRenderers } = await import('astro:container');
+        const { getContainerRenderer } = await import('@astrojs/svelte/container-renderer');
+        const page = await AstroContainer.create({ renderers: await loadRenderers([getContainerRenderer()]) });
+        rows = nflRows();
+        const { default: Page } = await import('../src/pages/nfl/year/[year]/team/[id].astro');
+        const html = await page.renderToString(Page, {
+            params: { year: '2025', id: '12' }, request: new Request('https://gameonpaper.com/nfl/year/2025/team/12'), locals: {} as App.Locals,
+        });
+        for (const espn of ['3139477', '3059915']) {
+            expect(html).toContain(`/i/headshots/nfl/players/full/${espn}.png`);
+            expect(html).toContain(`https://www.espn.com/nfl/player/_/id/${espn}`);
+        }
+        expect(html).not.toMatch(/headshots\/nfl\/players\/full\/\d{2}-\d{7}|player\/_\/id\/\d{2}-\d{7}/);
+    });
+});
+
 describe('the leaders card', () => {
     test('renders the ESPN id in the headshot and the ESPN link, never the gsis id', async () => {
         const { experimental_AstroContainer: AstroContainer } = await import('astro/container');
