@@ -116,6 +116,12 @@ describe('merge rules', () => {
         expect(mergeUpsert(a.entry, clean({ status: 'triaged', status_at: T2 }), 'sweep', T2).changed).toBe(false); // replay
     });
 
+    test('a same-status time ahead of now waits, so it cannot hold back a real change dated before it', () => {
+        const e = fresh({ status: 'triaged', status_at: T0 });
+        expect(mergeUpsert(e, clean({ status: 'triaged', status_at: T2 }), 'sweep', T1).changed).toBe(false);
+        expect(mergeUpsert(e, clean({ status: 'shipped', status_at: T1 }), 'sweep', T1).entry.status).toBe('shipped');
+    });
+
     test('after a panel edit the sync never moves the status or links back, even with a later status_at', () => {
         const base = fresh({ status: 'triaged', status_at: T0, prs: ['GOP#1', 'GOP#2'] });
         // the panel ships it and drops a wrong PR
@@ -206,6 +212,7 @@ describe('the admin API', () => {
         // a second tab still showing rev 1
         const stale = await call(POST, ADMIN, { op: 'edit', id: ID, rev: 1, as: 'Jack', status: 'wont-do' });
         expect(stale.res.status).toBe(409);
+        expect(stale.json.entry).toMatchObject({ rev: 2, status: 'in-progress' }); // so the panel can show it
         expect(stored().status).toBe('in-progress');
         // a name not on the list falls back to the vetted identity
         await call(POST, ADMIN, { op: 'edit', id: ID, rev: 2, as: 'Mallory', note: 'x' });

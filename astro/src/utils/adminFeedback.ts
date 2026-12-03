@@ -101,17 +101,22 @@ function filter(): FeedbackFilter {
 /**
  * Unsaved edits by entry id, with the rev their form was drawn from: every redraw (a filter, a permalink,
  * a refresh) puts them back, even after a filter hid them for a while, and a draft of an entry someone
- * changed since still gets its 409 on Save. Dropped by a save that lands, or by Reload.
+ * changed since still gets its 409 on Save. Dropped by a save that lands, or by Reload. `msg` is the
+ * last save's failure, shown on the form wherever it is drawn next.
  */
-const drafts = new Map<string, { rev: string; values: Record<string, string> }>();
+const drafts = new Map<string, { rev: string; values: Record<string, string>; msg?: string }>();
 /** Entries whose save hasn't answered yet: their form stays locked through any redraw. */
 const saving = new Set<string>();
 
+const formValues = (f: HTMLFormElement) => {
+    const values: Record<string, string> = {};
+    for (const el of Array.from(f.elements) as HTMLInputElement[]) if (el.name) values[el.name] = el.value;
+    return values;
+};
+
 function keepDrafts(): void {
     $('fb-list').querySelectorAll<HTMLFormElement>('form[data-dirty]').forEach((f) => {
-        const values: Record<string, string> = {};
-        for (const el of Array.from(f.elements) as HTMLInputElement[]) if (el.name) values[el.name] = el.value;
-        drafts.set(f.dataset.id!, { rev: f.dataset.rev!, values });
+        drafts.set(f.dataset.id!, { rev: f.dataset.rev!, values: formValues(f), msg: drafts.get(f.dataset.id!)?.msg });
     });
 }
 
@@ -125,7 +130,9 @@ function restoreDrafts(): void {
             const el = f.elements.namedItem(n) as HTMLInputElement | null;
             if (el) el.value = v;
         }
-        f.setAttribute('data-dirty', '1');
+        if (Object.keys(d.values).length > 0) f.setAttribute('data-dirty', '1');
+        const m = f.querySelector('.fb-msg');
+        if (m && d.msg) m.textContent = d.msg;
     });
 }
 
@@ -133,9 +140,17 @@ const lock = (f: HTMLFormElement, on: boolean) => { for (const c of Array.from(f
 
 /** Bumped by every keystroke and every save's start and answer: a refresh whose fetch spanned one is stale. */
 let edits = 0;
+/** Bumped by every save's answer: a Reload whose fetch spanned one loads again. */
+let saves = 0;
 
-/** An edit is under way: a form with unsaved changes, or the cursor in the list. */
-const busy = () => $('fb-list').querySelector('form[data-dirty]') !== null || $('fb-list').contains(document.activeElement);
+/**
+ * Typing is under way: the cursor is in one of the list's fields. Unsaved forms alone don't hold a
+ * refresh back (every redraw puts them back), nor does a focused link or History toggle.
+ */
+const busy = () => {
+    const a = document.activeElement;
+    return !!a && $('fb-list').contains(a) && a.matches('input, select, textarea');
+};
 
 function draw() {
     keepDrafts();
@@ -162,13 +177,23 @@ async function post(body: Record<string, unknown>): Promise<any> {
     return r.json().catch(() => ({ ok: false, error: `HTTP ${r.status}` }));
 }
 
-/** Fetch and redraw. A background refresh (not `force`) that comes back to an edit begun meanwhile is dropped. */
+/**
+ * Fetch and redraw. A background refresh (not `force`) that comes back to an edit begun meanwhile is
+ * dropped; a Reload (`force`) that a save answered during loads again, so it never draws the entry as it
+ * was before that save.
+ */
 async function load(force = false): Promise<void> {
     const seen = edits;
+    const seenSaves = saves;
     const d: any = await fetch('/admin/api/feedback-tracker').then((r) => r.json()).catch(() => ({ ok: false, error: 'network error' }));
+    if (saves !== seenSaves) return force ? load(true) : undefined;
     // an edit begun, or a save made, while the list loaded: keep it rather than draw what came before it
     if (!force && (busy() || edits !== seen)) return;
-    if (!d.ok) { $('fb-list').innerHTML = `<p class="admin-muted">${esc(d.error ?? 'could not load the feedback')}</p>`; return; }
+    if (!d.ok) {
+        keepDrafts();
+        $('fb-list').innerHTML = `<p class="admin-muted">${esc(d.error ?? 'could not load the feedback')}</p>`;
+        return;
+    }
     entries = d.entries;
     draw();
 }
@@ -217,12 +242,25 @@ function wire() {
         const d = await post(body).catch(() => ({ ok: false, error: 'network error' }));
         saving.delete(id);
         edits++;
-        // the form may have been redrawn while saving (a filter change): act on the one shown now
-        const shown = list.querySelector<HTMLFormElement>(`form[data-id="${CSS.escape(id)}"]`) ?? form;
+        saves++;
+        // the form may have been redrawn while saving (a filter change), or be hidden by one now
+        const shown = list.querySelector<HTMLFormElement>(`form[data-id="${CSS.escape(id)}"]`);
         if (!d.ok) {
             lock(form, false);
-            lock(shown, false);
-            (shown.querySelector('.fb-msg') ?? msg).textContent = d.error ?? 'failed';
+            if (shown) lock(shown, false);
+            const values = formValues(shown ?? form);
+            if (d.entry) {
+                // a 409 carries the entry as it is now: show that, keep only the note (re-sending the old
+                // status or links would undo the other change unseen), and let Save apply to the new rev
+                entries = entries.map((e) => (e.id === id ? d.entry : e));
+                drafts.set(id, { rev: String(d.entry.rev), values: values.note ? { note: values.note } : {}, msg: d.error });
+                const el = document.getElementById(id);
+                if (el) el.outerHTML = renderEntry(d.entry);
+                $('fb-summary').textContent = summary(entries);
+            } else {
+                drafts.set(id, { rev: (shown ?? form).dataset.rev!, values, msg: d.error ?? 'failed' });
+            }
+            restoreDrafts(); // a form a filter hides shows the message once it is drawn again
             return;
         }
         drafts.delete(d.entry.id);
@@ -247,7 +285,7 @@ function wire() {
     });
 }
 
-/** The tab's refresher: skipped while an edit is half typed, so the 45 s timer never wipes it. */
+/** The tab's refresher: skipped while the cursor is in a field, so the 45 s timer never moves it. */
 export async function refreshFeedback(): Promise<void> {
     if (!wired) wire();
     if (busy()) return;

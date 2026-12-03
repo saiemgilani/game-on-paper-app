@@ -40,7 +40,7 @@ export interface FeedbackEntry {
     text: string;
     sender: string;
     status: FeedbackStatus;
-    /** when the status last changed: a sync only moves the status when it carries a later time */
+    /** when the status was last set or (by the sync) re-asserted: a sync only moves the status when it carries a later time */
     status_at: string;
     /** e.g. 'GOP#554', 'sdv-db#281' or a full https URL */
     prs: string[];
@@ -174,7 +174,10 @@ export function mergeUpsert(prev: FeedbackEntry | null, inc: CleanEntry, by: str
             roadmap: prev.roadmap ?? roadmap ?? null,
         } : {}),
     };
-    const later = synced && status !== undefined && status_at !== undefined && status_at > prev.status_at;
+    // a same-status time ahead of now (the sweep's clock, a typo) waits until it is past, so it can't hold
+    // back a real change dated before it
+    const later = synced && status !== undefined && status_at !== undefined && status_at > prev.status_at
+        && (status !== prev.status || status_at <= now);
     const moved = later && status !== prev.status;
     const newNote = note && !prev.log.some((l) => l.note === note) ? note : undefined;
     // a later time for the same status still advances status_at (with no history line), so a delayed

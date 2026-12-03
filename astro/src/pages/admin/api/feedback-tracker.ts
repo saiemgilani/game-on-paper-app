@@ -83,7 +83,11 @@ export const POST: APIRoute = async ({ locals, request }) => {
         const prev = await getEntry(kv, id);
         if (!prev) return bad(`no entry ${id}`, 404);
         const next = applyEdit(prev, body, by, now);
-        if (next === 'conflict') return bad('someone changed this entry since you opened it: reload and try again', 409);
+        if (next === 'conflict') {
+            // with the entry as it is now, so the panel can show the other change and keep the note
+            auditAdmin(locals, 'feedback-tracker', 'rejected: stale rev', false);
+            return reply(409, { ok: false, entry: prev, error: 'Someone changed this report since you opened it. Their version is shown and your note is kept: check it, then save again.' });
+        }
         if (typeof next === 'string') return bad(next);
         if (next === prev) return reply(200, { ok: true, entry: prev });
         const mirrored = await saveAndMirror(kv, [next], token).catch((e) => failed(e));

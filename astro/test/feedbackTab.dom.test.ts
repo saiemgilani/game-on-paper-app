@@ -91,6 +91,80 @@ describe('the Feedback tab keeps half-typed edits', () => {
         expect(field(A, 'status').value).toBe('triaged');
     });
 
+    test('a 409 shows the entry as it is now, keeps the note, and the next save goes to the new rev', async () => {
+        type(A, 'status', 'wont-do');
+        type(A, 'note', 'my reason');
+        type(B, 'note', 'unrelated');
+        form(A).dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+        posts.shift()!({ ok: false, error: 'Someone changed this report', entry: entry(A, { rev: 3, status: 'in-progress' }) });
+        await tick();
+        expect(form(A).dataset.rev).toBe('3');
+        expect(field(A, 'status').value).toBe('in-progress'); // theirs, not the stale pick
+        expect(field(A, 'note').value).toBe('my reason');
+        expect(form(A).querySelector('.fb-msg')!.textContent).toMatch(/Someone changed/);
+        expect(field(B, 'note').value).toBe('unrelated');
+        // and it doesn't stop the refresh
+        const refresh = tab.refreshFeedback();
+        expect(gets).toHaveLength(1);
+        gets.shift()!({ ok: true, entries: [entry(A, { rev: 3, status: 'in-progress' }), entry(B)] });
+        await refresh;
+        expect(field(A, 'note').value).toBe('my reason');
+        form(A).dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+        expect(JSON.parse(String((fetch as any).mock.calls.at(-1)[1].body))).toMatchObject({ rev: 3, status: 'in-progress', note: 'my reason' });
+    });
+
+    test('a focused link or History toggle in the list does not hold the refresh back', async () => {
+        const link = document.createElement('a');
+        link.href = '#x';
+        document.getElementById(A)!.appendChild(link);
+        link.focus();
+        const refresh = tab.refreshFeedback();
+        expect(gets).toHaveLength(1);
+        gets.shift()!({ ok: true, entries: [entry(A, { rev: 2 }), entry(B)] });
+        await refresh;
+        expect(form(A).dataset.rev).toBe('2');
+    });
+
+    test('a save that fails while a filter hides its entry shows the error once it is shown again', async () => {
+        type(A, 'note', 'n');
+        form(A).dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+        const kind = document.getElementById('fb-kind') as HTMLSelectElement;
+        kind.value = 'bug';
+        kind.dispatchEvent(new Event('change'));
+        posts.shift()!({ ok: false, error: 'network error' });
+        await tick();
+        kind.value = '';
+        kind.dispatchEvent(new Event('change'));
+        expect(form(A).querySelector('.fb-msg')!.textContent).toBe('network error');
+        expect(field(A, 'note').value).toBe('n');
+        expect(field(A, 'note').disabled).toBe(false);
+    });
+
+    test('a Reload that a save answers during loads again, and a failed one keeps the drafts', async () => {
+        type(A, 'status', 'triaged');
+        form(A).dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+        document.getElementById('fb-reload')!.click();
+        posts.shift()!({ ok: true, entry: entry(A, { rev: 2, status: 'triaged' }), mirrored: true });
+        await tick();
+        gets.shift()!({ ok: true, entries: [entry(A), entry(B)] }); // read before the save landed
+        await tick();
+        expect(gets).toHaveLength(1); // so it asked again
+        gets.shift()!({ ok: true, entries: [entry(A, { rev: 2, status: 'triaged' }), entry(B)] });
+        await tick();
+        expect(form(A).dataset.rev).toBe('2');
+
+        type(B, 'note', 'typed during a reload');
+        const refresh = tab.refreshFeedback();
+        (document.activeElement as HTMLElement | null)?.blur();
+        gets.shift()!({ ok: false, error: 'boom' });
+        await refresh;
+        gets.length = 0;
+        const again = tab.refreshFeedback();
+        gets.shift()!({ ok: true, entries: [entry(A, { rev: 2, status: 'triaged' }), entry(B)] });
+        await again;
+        expect(field(B, 'note').value).toBe('typed during a reload');
+    });
+
     test('a save locks its form until it answers; a failure unlocks it, a success redraws it clean', async () => {
         type(A, 'note', 'first');
         form(A).dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
