@@ -95,7 +95,7 @@ def body(league):
     importlib.reload(app_mod)
     saved = (app_mod._PROCESSORS[league], app_mod.TEL.push, app_mod._emit_dq)
     app_mod._PROCESSORS[league] = PROCESSORS[league]
-    app_mod.TEL.push = lambda *a, **k: None
+    app_mod.TEL.push = lambda kind, row: _ROWS.setdefault(league, []).append((kind, row))
     app_mod._emit_dq = lambda *a, **k: None
     try:
         r = app_mod.app.test_client().get(f"/{league}/{GAMES[league]}/process", headers=_auth())
@@ -107,6 +107,14 @@ def body(league):
             os.environ.pop("PYTHON_HTTP_TOKEN", None)
         else:
             os.environ["PYTHON_HTTP_TOKEN"] = prior_token
+
+
+_ROWS = {}  # league -> the (table, row) telemetry pushes of its one /process
+
+
+def test_the_request_row_carries_the_football_stages(body, league):
+    row = [row for kind, row in _ROWS[league] if kind == "request_log"][-1]
+    assert {"espn_fetch", "pipeline", "serialize"} <= set(json.loads(row["stage_ms"]))
 
 
 def test_final_game_is_final(body):

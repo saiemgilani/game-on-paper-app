@@ -140,6 +140,11 @@ _SQL = {table: _build_sql(table, cols) for table, cols in _TABLES.items()}
 _PROBE_SQL = """SELECT table_name, column_name FROM information_schema.columns
     WHERE table_schema = 'gop' AND table_name = ANY(%s)"""
 
+# Columns written only once a probe has seen them on the live table. Added after the probe
+# existed, so a failed probe must not fall back to naming them: on an un-migrated table that
+# INSERT fails and flush drops the whole batch.
+_PROBED_ONLY = {"stage_ms"}
+
 log = logging.getLogger("app.telemetry")
 
 
@@ -213,8 +218,7 @@ class Telemetry:
         So the column set is whatever both sides agree on, probed once per
         connection (a reconnect re-probes, which is how a migration applied
         while the process is up gets picked up). Fail-open: if the probe itself
-        fails, fall back to the declared set, which is exactly today's
-        behaviour.
+        fails, fall back to the declared set less ``_PROBED_ONLY``.
 
         Returns:
             ``{table: set(columns)}``, or ``{}`` when the probe could not run.
@@ -234,7 +238,7 @@ class Telemetry:
         """The declared columns for ``table``, less any the live table lacks."""
         live = (self._live_cols or {}).get(table)
         if live is None:  # not probed, or the probe did not see this table
-            return _TABLES[table]
+            return tuple(c for c in _TABLES[table] if c not in _PROBED_ONLY)
         return tuple(c for c in _TABLES[table] if c in live)
 
     def _sql(self, table, cols):

@@ -7,7 +7,9 @@
 -- Keys are stage names, values wall ms: espn_fetch, roster_fetch, pipeline,
 -- drive_summary, situational, span_boxes, non_garbage, paper_index, game_story,
 -- span_summaries, qa, serialize (football); espn_fetch, parse, process, payload,
--- serialize (basketball). A failed render carries the stages it reached.
+-- serialize (basketball). A named non-ESPN ?source= records source_dispatch (fetch and
+-- processing in one call) in place of the fetch and processing stages. A failed render
+-- carries the stages it reached.
 
 ALTER TABLE gop.request_log ADD COLUMN IF NOT EXISTS stage_ms jsonb;
 
@@ -15,7 +17,8 @@ ALTER TABLE gop.request_log ADD COLUMN IF NOT EXISTS stage_ms jsonb;
 -- inserts only the columns that exist, so rows keep flowing before this runs and
 -- pick stage_ms up on the next reconnect after.
 --
--- Read it as, e.g. (last 7 days, share of render time per stage):
+-- Read it as, e.g. (last 7 days, each stage's share of the instrumented stage time,
+-- not of total request time):
 --   SELECT k, round(sum(v::numeric)/1000) s, round(100*sum(v::numeric)/sum(sum(v::numeric)) OVER (), 1) pct
 --   FROM gop.request_log, jsonb_each_text(stage_ms) e(k, v)
 --   WHERE ts > now() - interval '7 days' AND stage_ms IS NOT NULL GROUP BY k ORDER BY s DESC;

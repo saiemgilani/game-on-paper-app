@@ -587,7 +587,7 @@ def _process_game(league: str, game_id: int, source: str | None = None):
         else:
             # dispatch fetches, validates against the contract and runs the
             # processor in one call; ESPN stays the terminal fallback inside it.
-            with stage(timings, "espn_fetch"):
+            with stage(timings, "source_dispatch"):  # fetch AND processing, so not espn_fetch
                 dispatched = _dispatch_game(league, game_id, source=source)
             game, processed_game = dispatched.processor, dispatched.game
             dispatch_prov = dispatched.provenance
@@ -599,7 +599,7 @@ def _process_game(league: str, game_id: int, source: str | None = None):
                 "service": "python",
                 "target": "espn_pbp" if served == "espn" else f"{served}_pbp",
                 "status": 200,
-                "duration_ms": timings["espn_fetch_ms"],
+                "duration_ms": timings.get("espn_fetch_ms", timings.get("source_dispatch_ms")),
                 "ok": True,
                 "game_id": str(game_id),
                 "error": None,
@@ -746,36 +746,35 @@ def _process_game(league: str, game_id: int, source: str | None = None):
         try:
             frame = getattr(game, "plays_frame", None)
             drv_all = _game_drives(processed_game)
-            t_spans = time.perf_counter()  # one stage for the whole window loop
             if frame is not None:
-                hid, aid = frame["homeTeamId"][0], frame["awayTeamId"][0]
-                ds_spans, sit_spans = {}, {}
-                for key, per in _SPAN_PERIODS.items():
-                    parsed = span_box.parse_span(key)
-                    if parsed is None:
-                        continue
-                    _, expr = parsed
-                    try:  # one bad window must not cost the others
-                        if drv_all:
-                            w = drive_summary.create_drive_summary(
-                                drv_all, frame, hid, aid, periods=per
+                with stage(timings, "span_summaries"):  # one stage for the whole window loop
+                    hid, aid = frame["homeTeamId"][0], frame["awayTeamId"][0]
+                    ds_spans, sit_spans = {}, {}
+                    for key, per in _SPAN_PERIODS.items():
+                        parsed = span_box.parse_span(key)
+                        if parsed is None:
+                            continue
+                        _, expr = parsed
+                        try:  # one bad window must not cost the others
+                            if drv_all:
+                                w = drive_summary.create_drive_summary(
+                                    drv_all, frame, hid, aid, periods=per
+                                )
+                                if w:
+                                    ds_spans[key] = w
+                            w = situational_stats.create_situational_stats(
+                                frame, hid, aid, window_expr=expr
                             )
                             if w:
-                                ds_spans[key] = w
-                        w = situational_stats.create_situational_stats(
-                            frame, hid, aid, window_expr=expr
-                        )
-                        if w:
-                            sit_spans[key] = w
-                    except Exception as e:
-                        logging.getLogger("root").warning(
-                            f"span summaries window {key} failed: {e}"
-                        )
-                if ds_spans:
-                    processed_game["driveSummarySpans"] = ds_spans
-                if sit_spans:
-                    processed_game["situationalStatsSpans"] = sit_spans
-            timings["span_summaries_ms"] = (time.perf_counter() - t_spans) * 1000.0
+                                sit_spans[key] = w
+                        except Exception as e:
+                            logging.getLogger("root").warning(
+                                f"span summaries window {key} failed: {e}"
+                            )
+                    if ds_spans:
+                        processed_game["driveSummarySpans"] = ds_spans
+                    if sit_spans:
+                        processed_game["situationalStatsSpans"] = sit_spans
         except Exception as e:  # a bad window must never cost the page
             logging.getLogger("root").warning(
                 f"all-span summaries failed for {game_id}: {e}"
@@ -829,7 +828,7 @@ def _process_game(league: str, game_id: int, source: str | None = None):
                     "service": "python",
                     "target": "espn_pbp",
                     "status": None,
-                    "duration_ms": timings.get("espn_fetch_ms"),
+                    "duration_ms": timings.get("espn_fetch_ms", timings.get("source_dispatch_ms")),
                     "ok": False,
                     "game_id": str(game_id),
                     "error": ("KeyError: %r" % (e,))[:500],
@@ -949,7 +948,7 @@ def _process_basketball(league: str, game_id: int, source: str | None = None):
                 "service": "python",
                 "target": target,
                 "status": status,
-                "duration_ms": timings.get("espn_fetch_ms"),
+                "duration_ms": timings.get("espn_fetch_ms", timings.get("source_dispatch_ms")),
                 "ok": ok,
                 "game_id": str(game_id),
                 "error": error,
@@ -979,7 +978,7 @@ def _process_basketball(league: str, game_id: int, source: str | None = None):
         else:
             # fetch, contract check, parse and frames in one call, ESPN the terminal fallback; a game
             # with no plays yet fails the contract everywhere and lands in the 404 below
-            with stage(timings, "espn_fetch"):
+            with stage(timings, "source_dispatch"):  # fetch, parse and frames, so not espn_fetch
                 dispatched = _bb_dispatch_game(league, game_id, source=source)
             final, frames = dispatched.final, dispatched.frames
             served, fallback_used = dispatched.provenance["served"], dispatched.provenance["fallback"]

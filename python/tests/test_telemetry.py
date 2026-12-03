@@ -102,8 +102,8 @@ def test_stage_contextmanager_records_ms():
 
 
 def test_stage_json_strips_the_suffix_and_rounds():
-    assert json.loads(stage_json({"espn_fetch_ms": 412.345, "pipeline_ms": 5210})) == {
-        "espn_fetch": 412.3,
+    assert json.loads(stage_json({"espn_fetch_ms": 412.36, "pipeline_ms": 5210})) == {
+        "espn_fetch": 412.4,
         "pipeline": 5210.0,
     }
     assert stage_json({}) is None and stage_json(None) is None
@@ -241,6 +241,21 @@ def test_a_probe_that_fails_falls_back_to_the_declared_columns():
     assert tel.flush()["written"] == 1
     assert "qa" not in log[0][0]  # upstream_log has no qa columns either way
     assert log[0][0].count(",") == len(_TABLES["upstream_log"]) * 2 - 2
+
+
+def test_a_probe_that_fails_never_names_a_probe_only_column():
+    # an un-migrated request_log would reject the INSERT and drop the whole batch
+    log = []
+
+    class NoProbe(FakeConn):
+        def execute(self, *a):
+            raise RuntimeError("information_schema denied")
+
+    tel = Telemetry(enabled=True, conn_factory=lambda: NoProbe(log))
+    tel.push("request_log", {"route": "/nba/1/process", "stage_ms": '{"process": 1.0}'})
+    assert tel.flush()["written"] == 1
+    assert "stage_ms" not in log[0][0]
+    assert "route" in log[0][0]
 
 
 # --- caller attribution: the visitor the Worker forwards on /process ---------------------------

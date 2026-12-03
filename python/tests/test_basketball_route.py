@@ -65,6 +65,7 @@ def test_the_request_row_carries_every_basketball_stage(monkeypatch):
     stages = json.loads(row["stage_ms"])
     assert set(stages) == {"espn_fetch", "parse", "process", "payload", "serialize"}
     assert all(v >= 0 for v in stages.values())
+    assert stages["process"] > 0  # sportsdataverse-py frames a recorded game: never free
     assert row["render_outcome"] == "ok"
 
 
