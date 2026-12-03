@@ -268,6 +268,11 @@ export const FLAGS: Record<string, FeatureState> = { 'game-page-v2': 'preview', 
   PR #258), `'scoreboard-compact'`.
 - **Sitemap and nav must respect the flag too** — both `nfl` and `coaches` exclude their URLs while
   gated (PRs #255, #258).
+- **Every `'preview'` flag has an evidence entry** in `astro/src/utils/flagEvidence.ts`: its sample
+  pages (real ids), the Data API tables it reads as `<schema>/<table>`, other sources, gates and the
+  flags it needs on too. The flagged part's outermost element carries `data-flag="<flag>"`, rendered
+  only with the flag on, so the flag-off page is unchanged. `test/flagEvidence.test.ts` fails a
+  preview flag without an entry or a root, and an entry left behind once its flag goes `'on'`.
 
 ### Minting a preview view (`astro/src/utils/preview.ts`)
 
@@ -283,8 +288,8 @@ to everyone (the bug reviewed on #213).
 
 ### Promoting to public
 
-Promotion is a **separate, reviewed one-line commit**: `'preview'` → `'on'` in `FLAGS`, nothing
-else. `features.ts` says it in the file: *"Ship a feature as 'preview', eyeball it on production
+Promotion is a **separate, reviewed one-line commit**: `'preview'` → `'on'` in `FLAGS`, plus deleting
+the flag's entry in `flagEvidence.ts`, nothing else. `features.ts` says it in the file: *"Ship a feature as 'preview', eyeball it on production
 data via the admin panel's Preview toggle, then PROMOTE it with a one-line 'preview' -> 'on'
 change -- promotion stays a reviewed commit."* **Akshay and Saiem decide when a flag flips**; the
 author's job is to hand them a preview link. Once a flag is `'on'`, delete the superseded tree

@@ -35,7 +35,7 @@ const RATING_NOTE = college
 const WAR_NOTE = 'Wins above replacement: his possessions at his rating over a replacement-level player’s, in wins. The range is a 90% interval from resampling each team’s games.';
 const VORP_NOTE = 'Value over replacement player on Basketball-Reference’s scale: a full season one point per 100 possessions above replacement is 1.';
 ---
-<Root id="value" class:list={[nested ? 'mt-3' : 'mb-4']} {...(nested ? {} : { 'aria-label': 'Value' })}>
+<Root id="value" data-flag="bball-war" class:list={[nested ? 'mt-3' : 'mb-4']} {...(nested ? {} : { 'aria-label': 'Value' })}>
   <Head class:list={[nested ? 'h6' : 'h5']}>Value</Head>
   {war === null ? (<p class="text-muted" id="value-unavailable">WAR and VORP are temporarily unavailable.</p>) : !panel ? (<p class="text-muted" id="value-empty">No {label} WAR for {name} yet.</p>) : (<Fragment>
   <p class="numeral small text-muted mb-2" id="value-sample">{fmtInt(panel.poss)} possessions &middot; {fmtInt(panel.min)} MIN{panel.teams != null && panel.teams > 1 && (<Fragment> &middot; {fmtInt(panel.teams)} teams</Fragment>)}</p>

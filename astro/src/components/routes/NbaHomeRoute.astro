@@ -28,7 +28,7 @@ const subtitle = `Hex shot charts, shooting signatures and distance and side spl
 const breadcrumbs: PageBreadcrumb[] = [{ title: name, url: lp('/'), active: false }, { title: label, active: true }];
 ---
 <GenericPage title={title} subtitle={subtitle} slug={lp(path)} breadcrumbs={breadcrumbs} canonicalPath={`${lp(path)}${q}`}>
-  <div class="container">
+  <div class="container" data-flag={league}>
     <div class="row mb-3">
       <div class="col-12">
         <h1 class="h3">Where the {ft.menuLabel} shoot, and how often it goes in.</h1>

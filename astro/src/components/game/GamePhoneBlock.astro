@@ -12,7 +12,7 @@ interface Props {
 const { spans, players } = Astro.props;
 const bar = spans.length > 0;
 ---
-<div class:list={["gp-phone", bar && "gp-has-bar"]} data-gp-phone data-tab="box" data-team="away">
+<div class:list={["gp-phone", bar && "gp-has-bar"]} data-flag="game-phone-layout" data-gp-phone data-tab="box" data-team="away">
     <style is:inline>
         @media (max-width: 767.98px) {
             .gp-phone { --gp-bg: var(--bs-body-bg, #fff); }

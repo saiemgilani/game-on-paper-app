@@ -1,0 +1,66 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, test } from 'vitest';
+import { BASKETBALL } from '../src/basketball/config';
+import { FLAGS } from '../src/utils/features';
+import { FLAG_EVIDENCE, UNKNOWN } from '../src/utils/flagEvidence';
+import { LEAGUES } from '../src/utils/league';
+
+// The evidence manifest (utils/flagEvidence.ts) must name every 'preview' flag and nothing else: a new preview flag
+// without an entry, an entry for a flag that is gone, or an entry left behind after promotion all fail here.
+
+const preview = Object.keys(FLAGS).filter((f) => FLAGS[f] === 'preview');
+const entries = Object.keys(FLAG_EVIDENCE);
+
+const SCHEMAS = new Set([
+    ...Object.values(LEAGUES).map((l) => l.sdvSchema),
+    ...Object.values(BASKETBALL).map((b) => b.gamesSource.schema),
+]);
+
+const SRC = fileURLToPath(new URL('../src/', import.meta.url));
+const markup = (readdirSync(SRC, { recursive: true }) as string[])
+    .filter((f) => /\.(astro|svelte)$/.test(f))
+    .map((f) => readFileSync(join(SRC, f), 'utf8'))
+    .join('\n');
+
+describe('flag evidence manifest', () => {
+    test('every preview flag has an entry', () => {
+        expect(preview.filter((f) => !FLAG_EVIDENCE[f])).toEqual([]);
+    });
+
+    test('no entry names a flag that does not exist', () => {
+        expect(entries.filter((f) => !(f in FLAGS))).toEqual([]);
+    });
+
+    test('no entry names a flag that is already on (or off)', () => {
+        expect(entries.filter((f) => f in FLAGS && FLAGS[f] !== 'preview')).toEqual([]);
+    });
+
+    test.each(entries)('%s: routes, reads and links are well formed', (flag) => {
+        const e = FLAG_EVIDENCE[flag];
+        expect(e.leagues.length).toBeGreaterThan(0);
+        expect(e.routes.length).toBeGreaterThan(0);
+        expect(e.routes.length).toBeLessThanOrEqual(4);
+        for (const r of e.routes) expect(r).toMatch(/^\/[^\s]*$/);
+        for (const r of e.reads) {
+            if (r === UNKNOWN) { expect(e.todo, `${flag} reads ${UNKNOWN} without a todo`).toBeTruthy(); continue; }
+            const [schema, table, ...rest] = r.split('/');
+            expect(rest, r).toEqual([]);
+            expect(SCHEMAS.has(schema), `${r}: no Data API schema ${schema}`).toBe(true);
+            expect(table, r).toMatch(/^[a-z][a-z0-9_]*$/);
+        }
+        expect(new Set(e.reads).size, `${flag} lists a read twice`).toBe(e.reads.length);
+        // no Data API read: say where the data comes from instead
+        if (e.reads.length === 0) expect(e.sources?.length, `${flag}: no reads and no sources`).toBeGreaterThan(0);
+        for (const r of e.requires ?? []) expect(r in FLAGS, `${flag} requires unknown flag ${r}`).toBe(true);
+        expect(e.prs.length).toBeGreaterThan(0);
+    });
+
+    test.each(entries.filter((f) => FLAG_EVIDENCE[f].selector === undefined))('%s: the source carries its data-flag root', (flag) => {
+        // the league namespaces tag their landing with data-flag={league}; a conditional root names it in an expression
+        const league = flag in LEAGUES;
+        const inExpression = new RegExp(`data-flag=\\{[^}\\n]*'${flag}'`).test(markup);
+        expect(markup.includes(`data-flag="${flag}"`) || inExpression || (league && markup.includes('data-flag={league}'))).toBe(true);
+    });
+});

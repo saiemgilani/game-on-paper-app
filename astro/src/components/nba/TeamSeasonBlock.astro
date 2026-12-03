@@ -85,7 +85,7 @@ const restLabel = (r: number) => (r >= 2 ? '2+' : String(r));
 const spreadLabel = (v: number | null | undefined) => (v == null ? dash : v === 0 ? 'PK' : generateMarginalString(v, 1, 1));
 const result = (g: (typeof games)[number]) => (g.teamScore == null || g.oppScore == null ? null : `${g.teamScore > g.oppScore ? 'W' : g.teamScore < g.oppScore ? 'L' : 'T'} ${g.teamScore}-${g.oppScore}`);
 ---
-<section id="season" aria-label={`${label} season`} class="mb-4">
+<section id="season" aria-label={`${label} season`} class="mb-4" data-flag="bball-team-season">
   <h2 class="h5">{label} season</h2>
   {data === null ? (<p class="text-muted" id="season-unavailable">The {label} season numbers are temporarily unavailable.</p>) : !all ? (<p class="text-muted" id="season-empty">No {label} possessions are rated for {teamName} yet.</p>) : (<Fragment>
   <p class="numeral mb-2" id="season-line">
@@ -97,7 +97,7 @@ const result = (g: (typeof games)[number]) => (g.teamScore == null || g.oppScore
     </p>
   )}
   {strength && st && (
-    <div class="table-responsive mb-3">
+    <div class="table-responsive mb-3" data-flag="bball-team-strength">
       <table class="table table-sm align-middle mb-0 w-auto" id="season-strength">
         <caption class="small text-muted">{college ? 'The published adjusted ratings, every game.' : 'Adjusted for opponent and venue, regular season.'} SOS and SOV are on the same scale: the mean adjusted net rating of the opponents. Rank 1 is the best rating, the hardest schedule, the strongest wins and the fastest pace.</caption>
         <thead><tr><th scope="col"></th><th scope="col" class="text-center"><abbr title={college ? 'Adjusted efficiency margin: points per 100 possessions better than an average opponent on a neutral court' : 'Adjusted net rating: points per 100 possessions better than an average opponent on a neutral court'}>{college ? 'Adj. EM' : 'Adj. net'}</abbr></th><th scope="col" class="text-center"><abbr title={`Strength of schedule: the mean adjusted net rating of the opponents, one weight per game (${fmtInt(st.sos_n ?? 0)} games against a rated opponent)`}>SOS</abbr></th><th scope="col" class="text-center"><abbr title={`Strength of victory: the mean adjusted net rating of the teams beaten (${fmtInt(st.sov_n ?? 0)} wins against a rated opponent)`}>SOV</abbr></th><th scope="col" class="text-center"><abbr title={`Possessions per ${minutes} minutes`}>{college ? 'Tempo' : 'Pace'}</abbr></th></tr></thead>
@@ -121,7 +121,7 @@ const result = (g: (typeof games)[number]) => (g.teamScore == null || g.oppScore
     </div>
   )}
   {points && all && (
-    <div class="table-responsive mb-3">
+    <div class="table-responsive mb-3" data-flag="bball-factor-points">
       <table class="table table-sm align-middle mb-0 w-auto" id="season-factor-points">
         <caption class="small text-muted">Points per 100 possessions against the league average ({rtg(all.lg_rtg)}), by factor. Offense and defense add up to the net rating.</caption>
         <thead><tr><th scope="col"></th><th scope="col" class="text-center">Offense</th><th scope="col" class="text-center">Defense</th><th scope="col" class="text-center">Net</th></tr></thead>
@@ -187,7 +187,7 @@ const result = (g: (typeof games)[number]) => (g.teamScore == null || g.oppScore
     </div>
   </div>
   {view && (
-    <div class="mt-3" id="season-game-set">
+    <div class="mt-3" id="season-game-set" data-flag="bball-game-set">
       <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
         <h3 class="h6 mb-0">{view.set === 'all' ? 'Team stats' : 'Team stats (Filtered)'}</h3>
         <label class="visually-hidden" for="game-set-select">Games</label>
@@ -220,7 +220,7 @@ const result = (g: (typeof games)[number]) => (g.teamScore == null || g.oppScore
     <details class="mt-3" id="season-schedule-panel">
     <summary class="h6 mb-2">Schedule ({fmtInt(games.length)} games)</summary>
     {ctx && (
-      <p class="numeral small mb-2" id="season-schedule-context">
+      <p class="numeral small mb-2" id="season-schedule-context" data-flag="bball-schedule-context">
         {showLine && ats && (<Fragment>ATS <span class="fw-bold">{ats.w}-{ats.l}{ats.p > 0 && `-${ats.p}`}</span> &middot; </Fragment>)}{showProj && vsProj && (<Fragment>Against our projection <span class="fw-bold" id="season-schedule-vs-proj">{vsProj.w}-{vsProj.l}{vsProj.p > 0 && `-${vsProj.p}`}</span> &middot; </Fragment>)}Back-to-backs {fmtInt(b2b?.games ?? 0)}{b2b && b2b.w + b2b.l > 0 && (<span class="text-muted"> ({b2b.w}-{b2b.l} on the second night)</span>)}
       </p>
     )}

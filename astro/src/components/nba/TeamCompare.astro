@@ -89,7 +89,7 @@ const tip = (r: Row) => (r.pct == null ? undefined : `${Math.round(r.pct)}th per
 ---
 
 <GenericPage title={title} subtitle="Team comparison" description={`Compare ${shortName} teams side by side: ratings, four factors and team strength for the ${label} season.`} slug={pageUrl} canonicalPath={pageUrl} breadcrumbs={breadcrumbs} heading={title}>
-    <div class="container">
+    <div class="container" data-flag="bball-team-compare">
         <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-md-between gap-2 mb-3" id="team-compare-controls">
             {ids.length < MAX_COMPARE ? (
             <div class="d-flex flex-wrap align-items-center gap-2" id="team-compare-add">
@@ -131,7 +131,7 @@ const tip = (r: Row) => (r.pct == null ? undefined : `${Math.round(r.pct)}th per
                             <a class="btn btn-sm btn-outline-secondary" href={c.remove} data-compare-remove>Remove</a>
                         </div>
                         {c.sections.map((s) => (
-                            <div class="table-responsive mt-3" data-compare-category={s.id}>
+                            <div class="table-responsive mt-3" data-compare-category={s.id} data-flag={s.id === 'strength' ? 'bball-team-strength' : undefined}>
                                 <h3 class="h6">{s.title}</h3>
                                 <table class="table table-sm mb-0">
                                     <tbody>

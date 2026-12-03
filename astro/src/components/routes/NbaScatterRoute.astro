@@ -61,7 +61,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: name, url: lp('/'), active: fals
             </select>
             <noscript><button type="submit" class="btn btn-sm btn-outline-secondary">Apply</button></noscript>
           </form>)}{coverage && (<p class="small text-muted mt-2" id="nba-coverage">{coverage}</p>)}{usageNote && (<p class="small text-muted" id="nba-usage">{usageNote}</p>)}{view && (
-          <form method="get" action={lp('/scatter')} class="mt-2">
+          <form method="get" action={lp('/scatter')} class="mt-2" data-flag="bball-impact-scatter">
             {season !== current && (<input type="hidden" name="season" value={String(season)} />)}
             <label class="visually-hidden" for="nba-scatter-view">Plot</label>
             <select id="nba-scatter-view" name="view" class="form-select form-select-sm w-auto d-inline-block" onchange="this.form.submit()">

@@ -70,7 +70,7 @@ const view = { lo, hi, L, T, S };
     would expect against the same schedule. {games} The line keeps the {BOARD_SIZE} teams with the highest blend of the two; the slider
     sets the weight on Most Deserving, from upright (Best only) to flat (Most Deserving only). Ringed: {fieldName}.
 </p>
-<div class="row g-4" id="best-deserving" data-z={JSON.stringify(zData)} data-view={JSON.stringify(view)} data-field={JSON.stringify(fieldIds)} data-field-name={fieldName}>
+<div class="row g-4" id="best-deserving" data-flag="cfb-best-deserving" data-z={JSON.stringify(zData)} data-view={JSON.stringify(view)} data-field={JSON.stringify(fieldIds)} data-field-name={fieldName}>
     <div class="col-lg-6 col-12">
         <figure class="mb-1">
             <svg viewBox={`0 0 ${L + S + R} ${T + S + B}`} role="img" aria-labelledby="best-deserving-title" aria-describedby="best-deserving-summary" class="w-100 h-auto d-block">

@@ -53,7 +53,7 @@
     };
 </script>
 
-<div class="d-flex flex-wrap gap-2 align-items-center mb-2" role="group" aria-label="Shot filters" data-shot-filters>
+<div class="d-flex flex-wrap gap-2 align-items-center mb-2" role="group" aria-label="Shot filters" data-shot-filters data-flag="bball-shot-filters">
     <select class="form-select form-select-sm w-auto" aria-label="Team" bind:value={f.team} onchange={(e) => pickTeam(e.currentTarget.value)}>
         <option value="">Both teams</option>
         {#each sides as s (s.key)}<option value={s.key}>{s.abbr}</option>{/each}
@@ -120,7 +120,7 @@
                 <div data-shot-link>
                     <ChartSvg draw={drawFor(xs)} viewBox={GAME_SHOT_VIEWBOX} title={`${who} shots`} desc={describeShots(xs, court)} />
                     {#if d}
-                        <h4 class="h6 small text-muted mt-2">Shooting signature</h4><ShootingSignature data={d.signature} title={`${who} FG% by distance vs league`} />
+                        <h4 class="h6 small text-muted mt-2" data-flag="bball-game-shooting">Shooting signature</h4><ShootingSignature data={d.signature} title={`${who} FG% by distance vs league`} />
                         <DistanceBarsToggle data={d.bars} team={who} subjectLabel={f.player ? who : s.abbr} />
                         <p class="small text-muted mb-3">{caption}</p>
                     {/if}

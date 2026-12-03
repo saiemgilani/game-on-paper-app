@@ -35,7 +35,7 @@ const note: Record<PlayerBoxView, string | null> = {
 };
 const id = (side: 'away' | 'home', v: PlayerBoxView) => (v === 'basic' ? `box-${side}` : `box-${side}-${v}`);
 ---
-<div id="player-box-views">
+<div id="player-box-views" data-flag="bball-player-box-views">
   <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
     <div class="btn-group btn-group-sm" role="group" aria-label="Player box view">
       {views.map((v) => (<Fragment><input type="radio" class="btn-check" name="pbv" id={`pbv-${v}`} value={v} autocomplete="off" checked={v === 'basic'} /><label class="btn btn-outline-secondary" for={`pbv-${v}`}>{VIEW_LABEL[v]}</label></Fragment>))}
