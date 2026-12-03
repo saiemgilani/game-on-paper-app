@@ -17,11 +17,16 @@ import { dotLabels } from '../../nba/scatterMetrics';
 import { formatRank, generateColorRampValue, generateMarginalString } from '../../utils/misc';
 import { BASKETBALL, seasonLabelFor } from '../../basketball/config';
 import { LEAGUES, PRO_LEAGUES, leaguePath } from '../../utils/league';
+import { isFeatureEnabled } from '../../utils/features';
+import { metricHelpButton, metricHelpPopovers } from '../../utils/metricHelp';
 
 interface Props { data: LeaderboardsParams }
 const { league, season, seasons, current, controls, spec, rows, read, capped, pctAvailable, names, boards, asOf, classOffered, playerClass, cap, classMissing } = Astro.props.data;
 const { board, group, unit, impact, bases, basis, view, qualified, sort, basisFallback, viewFallback } = controls;
 const vsCurrent = board === 'impact' && impact === 'current';
+// 'bball-metric-help': a "?" beside each column with a glossary entry, its definition in a popover on tap (the column
+// title's hover text never shows on a phone); off, the board is unchanged (utils/metricHelp.ts)
+const help = isFeatureEnabled('bball-metric-help', Astro.locals);
 const pro = PRO_LEAGUES.includes(league);
 const lname = LEAGUES[league].shortName;
 const lp = (p: string) => leaguePath(league, p);
@@ -218,7 +223,7 @@ const currentNote = !vsCurrent ? '' : `Season impact is the regular season’s p
               <tr>
                 {spec.cols.map((c) => (
                   <th class="text-center text-nowrap" aria-sort={c.key === sort ? (ascending ? 'ascending' : 'descending') : undefined}>
-                    <a href={url({ sort: c.key })} title={c.hover} data-col={c.key}>{labelFor(c, basis)}</a>{c.key === sort && (<span aria-hidden="true">{ascending ? ' ▲' : ' ▼'}</span>)}
+                    <a href={url({ sort: c.key })} title={c.hover} data-col={c.key}>{labelFor(c, basis)}</a>{help && <Fragment set:html={metricHelpButton(c.key, false, 'basketball')} />}{c.key === sort && (<span aria-hidden="true">{ascending ? ' ▲' : ' ▼'}</span>)}
                   </th>
                 ))}
               </tr>
@@ -242,6 +247,7 @@ const currentNote = !vsCurrent ? '' : `Season impact is the regular season’s p
             </tbody>
           </table>
         </div>
+        {help && <Fragment set:html={metricHelpPopovers(spec.cols.map((c) => c.key), 'basketball')} />}
       </Fragment>
     )}
   </div>
