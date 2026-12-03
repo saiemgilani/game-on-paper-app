@@ -194,3 +194,10 @@ describe('TargetTree.astro escaping', () => {
         expect(html).not.toContain('<i>n</i>');
     });
 });
+
+test('the HHI tooltip says unnamed targets are left out', async () => {
+    const container = await AstroContainer.create();
+    const { default: Tree } = await import('../src/components/game/metrics/TargetTree.astro');
+    const html = await container.renderToString(Tree, { props: { box: cfb.advBoxScore, teamId: 275 } });
+    expect(html).toContain('squared share of the targets with a receiver named (targets with none are left out)');
+});
