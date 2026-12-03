@@ -7,6 +7,7 @@ interface __BaseEnv_Env {
 	ESPN_API_CACHE: KVNamespace;
 	GOP_ADMIN: KVNamespace;
 	ADMIN_LOGIN_RATE: RateLimit;
+	ADMIN_BASIC_RATE: RateLimit;
 	PRO_BUCKET: R2Bucket;
 	ASSETS: Fetcher;
 	PYTHON_HTTP_URL: "https://api.gameonpaper.com";

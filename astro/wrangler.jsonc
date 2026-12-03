@@ -63,12 +63,20 @@
 			"id": "c019771fae644453b34861b848e4f687"
 		}
 	],
-	// Admin sign-in burst limit (utils/adminAuth.ts loginLocked): 10 attempts a minute per IP,
-	// counted atomically, ahead of the 15-minute failure window kept in GOP_ADMIN.
+	// Admin sign-in burst limits (utils/adminAuth.ts loginLocked), counted atomically per IP, ahead of
+	// the 15-minute failure window kept in GOP_ADMIN: the form gets 10 attempts a minute; basic auth
+	// (the service account, the purge workflow: one request a run) its own 10 a minute, so a parallel
+	// burst is capped at 10 and scripts never spend the form's budget. period must be 10 or 60; the
+	// middleware's Retry-After for a basic-auth burst is ADMIN_BASIC_RATE's period.
 	"ratelimits": [
 		{
 			"name": "ADMIN_LOGIN_RATE",
 			"namespace_id": "6110",
+			"simple": { "limit": 10, "period": 60 }
+		},
+		{
+			"name": "ADMIN_BASIC_RATE",
+			"namespace_id": "6111",
 			"simple": { "limit": 10, "period": 60 }
 		}
 	],

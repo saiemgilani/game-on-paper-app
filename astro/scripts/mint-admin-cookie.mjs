@@ -19,9 +19,9 @@ const opt = (name) => { const i = args.indexOf(name); return i >= 0 ? args.splic
 const user = opt('--user');
 const ver = Number(opt('--ver') ?? 0);
 const secret = user ? process.env.ADMIN_SESSION_SECRET : (args[0] ?? process.env.ADMIN_PASS);
-if (!secret || (user && !/^[a-z0-9-]{2,24}$/.test(user)) || !Number.isInteger(ver) || ver < 0) {
+if (!secret || (user && !/^[a-z0-9-]{2,24}$/.test(user)) || !Number.isInteger(ver) || ver < 0 || ver > 999_999_999) {
     console.error('usage: node scripts/mint-admin-cookie.mjs <ADMIN_PASS>  (or set ADMIN_PASS)\n'
-        + '       ADMIN_SESSION_SECRET=... node scripts/mint-admin-cookie.mjs --user <user> [--ver N]');
+        + '       ADMIN_SESSION_SECRET=... node scripts/mint-admin-cookie.mjs --user <user> [--ver 0-999999999]');
     process.exit(2);
 }
 const ttlS = Number((user ? args[0] : args[1]) ?? 12 * 60 * 60);

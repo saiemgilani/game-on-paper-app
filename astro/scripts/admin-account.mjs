@@ -7,7 +7,9 @@
 //
 // --file adds the entry to a JSON array file (replacing that user's old entry), which is
 // what `npx wrangler secret put ADMIN_ACCOUNTS < file` wants. Keep the file outside the
-// repo and delete it once the secret is set. A reviewer can run this themselves and send
+// repo and delete it once the secret is set. The file is written owner-only (0600) on
+// macOS and Linux; Windows ignores the mode, so there keep it in your own profile folder.
+// A reviewer can run this themselves and send
 // the owner just the printed entry: it holds a salted hash, never the password.
 //
 // The hash is src/utils/adminSession.ts's pbkdf2(), repeated because that file is
@@ -25,6 +27,8 @@ const [u, name, role] = args;
 const fail = (msg) => { console.error(msg); process.exit(2); };
 if (!u || !name || !role) fail('usage: node scripts/admin-account.mjs <user> "<Display Name>" <owner|reviewer> [--file accounts.json]');
 if (!/^[a-z0-9-]{2,24}$/.test(u)) fail('user must be 2-24 characters of a-z, 0-9 and -');
+// the Worker refuses this name (adminSession.ts parseAdminAccounts), so the whole secret would fail
+if (u === 'admin-cookie') fail('admin-cookie is reserved');
 if (!name.trim() || name.length > 60) fail('name must be 1-60 characters');
 if (role !== 'owner' && role !== 'reviewer') fail('role must be owner or reviewer');
 if (fileAt >= 0 && !file) fail('--file needs a path');
