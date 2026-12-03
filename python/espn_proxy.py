@@ -7,6 +7,13 @@ tries ESPN directly and, on a 403, asks this endpoint to fetch on its behalf.
 
 Only https URLs on ESPN hosts are relayed (no open proxy); auth is the same
 base64 bearer token as the rest of the API.
+
+ESPN also denies this host's IP on site.api.espn.com while site.web.api.espn.com
+(the same Site API on another edge) answers. So a 403 from either is retried once
+on the other, and the twin's answer is relayed only when it is a 2xx; otherwise the
+first answer is relayed as it was. The pairing, the 30-minute "this host 403'd"
+order shared with sportsdataverse's download() in this worker, and the
+SDV_PY_ESPN_TWIN=0 off-switch all come from sportsdataverse.dl_utils.
 """
 
 import base64
@@ -16,6 +23,7 @@ from urllib.parse import urlparse
 
 import requests
 from flask import Blueprint, Response, jsonify, request
+from sportsdataverse.dl_utils import _espn_twin_order
 
 bp = Blueprint("espn_proxy", __name__)
 log = logging.getLogger("root")
@@ -59,12 +67,24 @@ def espn_proxy():
     url = request.args.get("url", "")
     if not espn_url_allowed(url):
         return jsonify({"status": "bad", "message": "url not allowed"}), 400
+    first, twin = _espn_twin_order(url)
+    if not espn_url_allowed(first):  # the twin order may lead with the twin: it is relayed only if allowed too
+        first, twin = url, None
     try:
-        r = requests.get(url, headers={"User-Agent": ESPN_UA}, timeout=TIMEOUT_S)
+        r = requests.get(first, headers={"User-Agent": ESPN_UA}, timeout=TIMEOUT_S)
     except requests.RequestException as e:
-        log.error(f"espn proxy: {url} failed: {e}")
+        log.error(f"espn proxy: {first} failed: {e}")
         return jsonify({"status": "bad", "message": "upstream fetch failed"}), 502
-    log.info(f"espn proxy: {r.status_code} {url}")
+    if r.status_code == 403 and twin and espn_url_allowed(twin):
+        log.warning(f"espn proxy: 403 from {first}; trying {twin}")
+        try:
+            alt = requests.get(twin, headers={"User-Agent": ESPN_UA}, timeout=TIMEOUT_S)
+        except requests.RequestException as e:
+            log.warning(f"espn proxy: {twin} failed: {e}")
+            alt = None
+        if alt is not None and 200 <= alt.status_code < 300:
+            r, first = alt, twin
+    log.info(f"espn proxy: {r.status_code} {first}")
     return Response(
         r.content,
         status=r.status_code,

@@ -32,7 +32,9 @@ def test_allowlist():
     )  # host, not path
     assert not espn_proxy.espn_url_allowed("https://cdn.espn.com.evil.com/x")
     assert not espn_proxy.espn_url_allowed("http://sports.core.api.espn.com/x")
-    assert not espn_proxy.espn_url_allowed("https://sports.core.api.espn.com.evil.com/x")
+    assert not espn_proxy.espn_url_allowed(
+        "https://sports.core.api.espn.com.evil.com/x"
+    )
     assert not espn_proxy.espn_url_allowed("")
 
 
@@ -100,10 +102,127 @@ def test_relays_team_information(client, monkeypatch, league, team_id):
         return R()
 
     monkeypatch.setattr(espn_proxy.requests, "get", fake_get)
-    response = client.get(
-        "/espn/proxy", query_string={"url": url}, headers=auth()
-    )
+    response = client.get("/espn/proxy", query_string={"url": url}, headers=auth())
     assert response.status_code == 200
     assert response.data == body
     assert response.json["id"] == team_id
     assert response.headers["X-Espn-Proxy"] == "1"
+
+
+# --- site.api <-> site.web.api twin swap on a 403 ---------------------------------------------
+
+SITE_API = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910078"
+SITE_WEB = "https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910078"
+
+
+class Resp:
+    def __init__(self, status, content, ctype="application/json"):
+        self.status_code, self.content, self.headers = (
+            status,
+            content,
+            {"Content-Type": ctype},
+        )
+
+
+@pytest.fixture
+def espn(monkeypatch):
+    """Route requests.get by URL to canned answers; record every URL fetched."""
+    from sportsdataverse import dl_utils
+
+    monkeypatch.delenv("SDV_PY_ESPN_TWIN", raising=False)
+    monkeypatch.setattr(
+        dl_utils, "_espn_403_until", {}
+    )  # no 403 memory from other tests
+    answers, seen = {}, []
+
+    def fake_get(url, headers, timeout):
+        seen.append(url)
+        a = answers[url]
+        if isinstance(a, Exception):
+            raise a
+        return a
+
+    monkeypatch.setattr(espn_proxy.requests, "get", fake_get)
+    return answers, seen
+
+
+@pytest.mark.parametrize("asked,twin", [(SITE_API, SITE_WEB), (SITE_WEB, SITE_API)])
+def test_a_403_is_tried_once_on_the_twin_and_its_200_relayed(client, espn, asked, twin):
+    answers, seen = espn
+    answers[asked] = Resp(403, b"<HTML>Access Denied", "text/html")
+    answers[twin] = Resp(200, b'{"header":{}}')
+    r = client.get("/espn/proxy", query_string={"url": asked}, headers=auth())
+    assert r.status_code == 200 and r.data == b'{"header":{}}'
+    assert r.headers["X-Espn-Proxy"] == "1"
+    assert seen == [asked, twin]
+
+
+@pytest.mark.parametrize(
+    "twin_answer",
+    [Resp(403, b"twin denied", "text/html"), Resp(404, b"{}"), Resp(503, b"{}")],
+)
+def test_a_twin_that_does_not_answer_2xx_leaves_the_original_403(
+    client, espn, twin_answer
+):
+    answers, seen = espn
+    answers[SITE_API] = Resp(403, b"<HTML>Access Denied", "text/html")
+    answers[SITE_WEB] = twin_answer
+    r = client.get("/espn/proxy", query_string={"url": SITE_API}, headers=auth())
+    assert r.status_code == 403 and r.data == b"<HTML>Access Denied"
+    assert r.headers["Content-Type"].startswith("text/html")
+    assert seen == [SITE_API, SITE_WEB]
+
+
+def test_a_twin_that_fails_to_connect_leaves_the_original_403(client, espn):
+    answers, seen = espn
+    answers[SITE_API] = Resp(403, b"<HTML>Access Denied", "text/html")
+    answers[SITE_WEB] = espn_proxy.requests.ConnectionError("reset")
+    r = client.get("/espn/proxy", query_string={"url": SITE_API}, headers=auth())
+    assert r.status_code == 403 and r.data == b"<HTML>Access Denied"
+
+
+@pytest.mark.parametrize("status", [200, 404, 429, 500, 503])
+def test_a_non_403_is_relayed_without_a_swap(client, espn, status):
+    answers, seen = espn
+    answers[SITE_API] = Resp(status, b"{}")
+    r = client.get("/espn/proxy", query_string={"url": SITE_API}, headers=auth())
+    assert r.status_code == status and seen == [SITE_API]
+
+
+def test_a_403_from_a_host_with_no_twin_is_relayed_as_is(client, espn):
+    answers, seen = espn
+    url = "https://sports.core.api.espn.com/v2/sports/football/leagues/nfl/teams/2/"
+    answers[url] = Resp(403, b"denied", "text/html")
+    r = client.get("/espn/proxy", query_string={"url": url}, headers=auth())
+    assert r.status_code == 403 and seen == [url]
+
+
+def test_the_swap_is_off_with_the_sdv_py_switch(client, espn, monkeypatch):
+    answers, seen = espn
+    monkeypatch.setenv("SDV_PY_ESPN_TWIN", "0")
+    answers[SITE_API] = Resp(403, b"denied", "text/html")
+    r = client.get("/espn/proxy", query_string={"url": SITE_API}, headers=auth())
+    assert r.status_code == 403 and seen == [SITE_API]
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://site.api.espn.com.evil.com/apis/site/v2/x",
+        "http://site.api.espn.com/apis/site/v2/x",
+    ],
+)
+def test_the_allow_list_still_refuses_before_any_fetch(client, espn, url):
+    answers, seen = espn
+    r = client.get("/espn/proxy", query_string={"url": url}, headers=auth())
+    assert r.status_code == 400 and seen == []
+
+
+def test_a_twin_outside_the_allow_list_is_never_fetched(client, espn, monkeypatch):
+    answers, seen = espn
+    monkeypatch.setattr(
+        espn_proxy, "_espn_twin_order", lambda u: (u, "https://evil.example/x")
+    )
+    answers[SITE_API] = Resp(403, b"denied", "text/html")
+    r = client.get("/espn/proxy", query_string={"url": SITE_API}, headers=auth())
+    assert r.status_code == 403 and seen == [SITE_API]
