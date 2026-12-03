@@ -52,7 +52,7 @@ beforeAll(async () => { container = await AstroContainer.create({ renderers: awa
 beforeEach(() => { reads.length = 0; failing = null; });
 
 /** The page's Astro, as far as prepareWeekRead reads and writes it: the URL, the locals, the cache and the headers. */
-const pageAstro = (url: string, locals: Record<string, unknown>) => {
+const pageAstro = (url: string, locals: any) => {
     const calls: unknown[] = [];
     return { url: new URL(url), locals, cache: { calls, set: (c: unknown) => { calls.push(c); } }, response: { headers: new Headers() } };
 };
@@ -291,6 +291,15 @@ describe("'weekly-leaders' on", () => {
         failing = null;
         const season = await boardPage('', ON);
         expect(season.page.cache.calls).toEqual([]);
+    });
+    test("a failed week list with a ?week= asked: the season board in the week's place, never cached", async () => {
+        // retrieveWeeks turns a failed read into no weeks, so the page cannot tell week 13 exists
+        failing = (table, query) => table === 'adv_passing' && query.select === 'week';
+        const asked = await boardPage('?week=13', ON);
+        expect(asked.page.cache.calls).toEqual([false]);
+        expect(asked.page.response.headers.get('Cache-Control')).toBe('no-store');
+        // with no ?week= the season board is the page asked for: the route rule's policy stands
+        expect((await boardPage('', ON)).page.cache.calls).toEqual([]);
     });
     test("the rushing page reads the week's passers for their sacks: Dampier's 8 box-score carries are 7 runs", async () => {
         const html = await board('?week=13&conference=big-12', ON, 'rushing', 'TEPA');

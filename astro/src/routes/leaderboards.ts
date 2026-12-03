@@ -162,13 +162,6 @@ export function prepareCoachCareers(Astro: AstroGlobal, league: League): CoachBo
 }
 
 /**
- * ACC-2026-0118 ('leaderboard-class-filter'): a CFB season player board's class read, done here in the page's frontmatter
- * because a failed or empty read must mark the response uncacheable, and on a streamed render a component's frontmatter
- * runs after the response's headers are built (Astro's renderPage copies them once the page frontmatter settles). `ids`
- * is null when the read failed and empty when the season has no class listing; the board says which, never "no
- * qualifying players". Undefined when the flag is off or no class is asked for (the page then passes nothing).
- */
-/**
  * TFD-1 ('weekly-leaders', college only): a player board's ?week= read, done here in the page's frontmatter for the
  * reason prepareClassRead gives below. A degraded week board (the read failed, or the passers' sacks did not come
  * back) must be uncacheable; set from the component, the opt-out landed after the headers, and the /year/* route
@@ -182,7 +175,12 @@ export async function prepareWeekRead(Astro: AstroGlobal, league: League, season
     const weeks = await retrieveWeeks(season);
     // an absent or empty ?week is the season board (Number(null) and Number('') are 0, a real week in some seasons)
     const asked = Number(Astro.url.searchParams.get('week') || NaN);
-    if (!weeks.includes(asked)) return { weeks };
+    if (!weeks.includes(asked)) {
+        // a ?week= with no week list at all: retrieveWeeks turns a failed read into [], so this page would be the
+        // season board in the week's place, cached for 3 days. Never cached; a season with no weeks yet loses little
+        if (weeks.length === 0 && Astro.url.searchParams.get('week')) uncacheable(Astro);
+        return { weeks };
+    }
     const read = await retrieveWeek(season, asked, [category as WeeklyCategory]).catch((e) => {
         console.error(`ERROR while loading the ${season} week ${asked} ${category} board: ${e}`);
         return null;
@@ -191,6 +189,13 @@ export async function prepareWeekRead(Astro: AstroGlobal, league: League, season
     return { weeks, week: asked, read };
 }
 
+/**
+ * ACC-2026-0118 ('leaderboard-class-filter'): a CFB season player board's class read, done here in the page's frontmatter
+ * because a failed or empty read must mark the response uncacheable, and on a streamed render a component's frontmatter
+ * runs after the response's headers are built (Astro's renderPage copies them once the page frontmatter settles). `ids`
+ * is null when the read failed and empty when the season has no class listing; the board says which, never "no
+ * qualifying players". Undefined when the flag is off or no class is asked for (the page then passes nothing).
+ */
 export interface ClassRead { playerClass: PlayerClass; ids: Set<string> | null }
 export async function prepareClassRead(Astro: AstroGlobal, league: League, season: number): Promise<ClassRead | undefined> {
     if (league !== 'cfb' || !isFeatureEnabled('leaderboard-class-filter', Astro.locals)) return undefined;
