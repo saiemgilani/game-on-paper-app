@@ -1,33 +1,39 @@
 <#
   Set up and manage the named admin accounts (README "Admin accounts") in one run, for the owner.
-  Needs PowerShell 7 (pwsh) and a wrangler login with Workers write on the site's account.
+  Needs PowerShell 7 (pwsh), node and a wrangler login with Workers write on the site's account.
 
     pwsh astro/scripts/admin-accounts.ps1 -User <you> -Name "<Your Name>"     # first run
     pwsh astro/scripts/admin-accounts.ps1 -AddReviewers jack:Jack,akshay:Akshay
 
-  Sets ADMIN_SESSION_SECRET if it is missing (never rotates it), rebuilds ADMIN_ACCOUNTS, checks
-  the live login page is in named-account mode, and signs each new reviewer in once (then out)
-  through the real form, so a password is known to work before it is sent.
+  Sets ADMIN_SESSION_SECRET if it is missing (never rotates it), rebuilds ADMIN_ACCOUNTS after
+  checking it with the Worker's own parser (src/utils/adminSession.ts parseAdminAccounts, so a list
+  the site would reject, and fall back to the shared login over, is never uploaded), ends every
+  session of a removed or reset reviewer (KV admin:sessver:<user>), checks the live login page is
+  in named-account mode, and signs each new reviewer in once (then out) through the real form, so a
+  password is known to work before it is sent.
 
   The only thing you type is your own admin password (twice, hidden). Reviewer passwords are
   generated here, never printed to the terminal, and written to one ready-to-send invite file per
   person (Desktop/gop-admin-invites, opened for you): send each as a direct message, then delete
   the folder. The Worker only ever gets salted PBKDF2 hashes (scripts/admin-account.mjs).
 
-  ADMIN_ACCOUNTS can't be read back, so every run rebuilds it from this machine: your username
-  and name, and the reviewers' entries (hashes only, never a password), are kept in
-  <AppData>/gop-admin/{owner,reviewers}.json and reused, and you retype your own password (the
-  same one, or a new one). A second owner machine starts without them, so run it from one place.
+  ADMIN_ACCOUNTS can't be read back, so this machine keeps the list: your username and name, and
+  the reviewers' entries (hashes only, never a password), in <AppData>/gop-admin/. They are written
+  (atomically, owner-only) BEFORE the upload, so an interrupted run loses nothing: run it again with
+  no arguments to finish. Only one run at a time. On a machine without that folder while the site
+  already has accounts, the script stops rather than drop reviewers it doesn't know about; -Rebuild
+  overrides that when you re-add everyone in the same run.
 
     -User / -Name           the owner's account (only needed on the first run)
     -AddReviewers u:Name    create reviewers with generated passwords (an existing one keeps its own)
-    -ResetPassword u        give an existing reviewer a new generated password
+    -ResetPassword u        give an existing reviewer a new generated password and end their sessions
     -Reviewers <file>       add entries reviewers made themselves (one JSON line each, printed by
                             `node scripts/admin-account.mjs <user> "<Name>" reviewer`)
-    -Remove u               drop a reviewer (their sessions stop verifying once the secret is live)
-    -Site <url>             the deployment to check (default https://gameonpaper.com)
+    -Remove u               drop a reviewer and end their sessions
+    -Rebuild                replace the live list from scratch (see above)
+    -Site <url>             the HTTPS deployment to check (default https://gameonpaper.com)
     -Account <name>         the Cloudflare account that owns the Worker (default "Game on Paper")
-    -DryRun                 run every check and build every entry, upload nothing
+    -DryRun                 build and validate every entry; upload, revoke and sign in to nothing
 #>
 param(
     [string]$User,
@@ -36,32 +42,61 @@ param(
     [string[]]$ResetPassword = @(),
     [string[]]$Remove = @(),
     [string]$Reviewers,
+    [switch]$Rebuild,
     [string]$Site = 'https://gameonpaper.com',
     [string]$Account = 'Game on Paper',
     [switch]$DryRun
 )
 $ErrorActionPreference = 'Stop'
-# accept 'a,b', a,b or "'a','b'" alike (pwsh -File passes a list as one quoted string)
-function Split-List([string[]]$xs) { @($xs | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim().Trim("'", '"').Trim() } | Where-Object { $_ }) }
-$AddReviewers = Split-List $AddReviewers; $ResetPassword = Split-List $ResetPassword; $Remove = Split-List $Remove
 function Step($m) { Write-Host "`n==> $m" -ForegroundColor Cyan }
 function Ok($m) { Write-Host "    ok: $m" -ForegroundColor Green }
 function Warn($m) { Write-Host "    warning: $m" -ForegroundColor Yellow }
 function Die($m) { Write-Host "    FAILED: $m" -ForegroundColor Red; exit 1 }
 if ($PSVersionTable.PSVersion.Major -lt 7) { Die 'needs PowerShell 7 (pwsh), not Windows PowerShell' }
 
+# accept 'a,b', a,b or "'a','b'" alike (pwsh -File passes a list as one quoted string)
+function Split-List([string[]]$xs) { @($xs | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim().Trim("'", '"').Trim() } | Where-Object { $_ }) }
+$AddReviewers = Split-List $AddReviewers; $ResetPassword = Split-List $ResetPassword; $Remove = Split-List $Remove
+# relative to where you ran it, before the script moves into astro/
+if ($Reviewers) { $Reviewers = (Resolve-Path -LiteralPath $Reviewers).Path }
+
+# Reviewer passwords are posted to $Site/admin/api/login by the sign-in check, so only over HTTPS
+# (or to this machine, for a local preview).
+$siteUri = $null
+if (-not [Uri]::TryCreate($Site.TrimEnd('/'), [UriKind]::Absolute, [ref]$siteUri) -or
+    -not ($siteUri.Scheme -eq 'https' -or ($siteUri.Scheme -eq 'http' -and $siteUri.IsLoopback))) {
+    Die "-Site must be an https:// URL (or http://localhost): $Site"
+}
+$Site = $siteUri.GetLeftPart([UriPartial]::Authority)
+$Login = "$Site/admin/login"
+
 $Astro = Split-Path $PSScriptRoot -Parent
 $Wrangler = Join-Path $Astro (Join-Path 'node_modules' (Join-Path '.bin' $(if ($IsWindows) { 'wrangler.cmd' } else { 'wrangler' })))
-$Site = $Site.TrimEnd('/')
-$Login = "$Site/admin/login"
-$StoreDir = Join-Path ([Environment]::GetFolderPath('ApplicationData')) 'gop-admin'
+$StoreDir = if ($env:GOP_ADMIN_STATE_DIR) { $env:GOP_ADMIN_STATE_DIR } else { Join-Path ([Environment]::GetFolderPath('ApplicationData')) 'gop-admin' }
 $Store = Join-Path $StoreDir 'reviewers.json'
 $OwnerFile = Join-Path $StoreDir 'owner.json'
-$Tmp = [IO.Path]::GetTempPath()
+$RevokeFile = Join-Path $StoreDir 'pending-revoke.json'
 $Desktop = [Environment]::GetFolderPath('Desktop'); if (-not $Desktop) { $Desktop = $HOME }
-$InviteDir = if ($DryRun) { Join-Path $Tmp "gop-admin-invites-dryrun-$([guid]::NewGuid().ToString('N'))" } else { Join-Path $Desktop 'gop-admin-invites' }
-# owner-only on macOS/Linux; on Windows these live in your own profile folders
-function Lock-File($p) { if (-not $IsWindows) { chmod 600 $p } }
+$InviteDir = if ($DryRun) { Join-Path ([IO.Path]::GetTempPath()) "gop-admin-invites-dryrun-$([guid]::NewGuid().ToString('N'))" } else { Join-Path $Desktop 'gop-admin-invites' }
+
+# A file that holds hashes or a password: created owner-only (0600 on macOS/Linux; on Windows it
+# sits in your own profile folders), written whole to a temp name and renamed over the old one, so
+# an interrupted write never leaves a half file. The previous version is kept as <file>.bak.
+function Write-Private([string]$path, [string]$text, [switch]$Backup) {
+    $dir = Split-Path $path -Parent
+    if (-not (Test-Path $dir)) {
+        if ($IsWindows) { New-Item -ItemType Directory -Force $dir | Out-Null }
+        else { [void][IO.Directory]::CreateDirectory($dir, [IO.UnixFileMode]'UserRead, UserWrite, UserExecute') }
+    }
+    $tmp = "$path.tmp-$([guid]::NewGuid().ToString('N'))"
+    $o = [IO.FileStreamOptions]::new(); $o.Mode = 'CreateNew'; $o.Access = 'Write'
+    if (-not $IsWindows) { $o.UnixCreateMode = [IO.UnixFileMode]'UserRead, UserWrite' }
+    $fs = [IO.FileStream]::new($tmp, $o)
+    try { $b = [Text.UTF8Encoding]::new($false).GetBytes($text); $fs.Write($b, 0, $b.Length); $fs.Flush($true) } finally { $fs.Dispose() }
+    if ($Backup -and (Test-Path $path)) { Write-Private "$path.bak" (Get-Content $path -Raw) }
+    [IO.File]::Move($tmp, $path, $true)
+}
+function Read-Json([string]$path) { if (Test-Path $path) { @(Get-Content $path -Raw | ConvertFrom-Json) } else { @() } }
 
 if (-not $User -and (Test-Path $OwnerFile)) { $o = Get-Content $OwnerFile -Raw | ConvertFrom-Json; $User = $o.u; if (-not $Name) { $Name = $o.name } }
 if (-not $User -or -not $Name) { Die 'first run: pass -User <username> -Name "<Display Name>" for your own (owner) account' }
@@ -73,7 +108,8 @@ function New-Password {
     $s -replace '(.{5})(?!$)', '$1-'
 }
 
-# Sign in through the real form; true if the site issued a session. The session is then signed out.
+# Sign in through the real form; $true if the site issued a session, which is then signed out.
+# Otherwise the Location it answered with (e.g. /admin/login?err=1).
 function Test-AdminLogin([string]$u, [string]$p) {
     $h = [Net.Http.HttpClientHandler]::new(); $h.AllowAutoRedirect = $false; $h.UseCookies = $false
     $c = [Net.Http.HttpClient]::new($h)
@@ -85,12 +121,20 @@ function Test-AdminLogin([string]$u, [string]$p) {
         $loc = "$($r.Headers.Location)"
         $set = $null; [void]$r.Headers.TryGetValues('Set-Cookie', [ref]$set)
         $cookie = if ($set) { ($set -join ';' | Select-String 'gop_admin=([^;]+)').Matches | Select-Object -First 1 | ForEach-Object { $_.Groups[1].Value } }
-        if ([int]$r.StatusCode -ne 303 -or $loc -ne '/admin' -or -not $cookie) { return $loc }
+        if ([int]$r.StatusCode -ne 303 -or $loc -ne '/admin' -or -not $cookie) { return $(if ($loc) { $loc } else { "HTTP $([int]$r.StatusCode)" }) }
         $out = [Net.Http.HttpRequestMessage]::new([Net.Http.HttpMethod]::Post, "$Site/admin/api/logout")
         $out.Headers.Add('Origin', $Site); $out.Headers.Add('Cookie', "gop_admin=$cookie")
         [void]$c.SendAsync($out).GetAwaiter().GetResult()
         return $true
     } finally { $c.Dispose() }
+}
+
+# End every session of a user, on every device: a new random session version (as sign-out does,
+# src/utils/adminAuth.ts bumpSessVer). A removed name re-added later can't revive an old cookie.
+function Revoke-Sessions([string]$u) {
+    $v = 1 + [Security.Cryptography.RandomNumberGenerator]::GetInt32(999999999)
+    & $Wrangler kv key put "admin:sessver:$u" "$v" --binding GOP_ADMIN --remote 2>&1 | Out-Null
+    $LASTEXITCODE -eq 0
 }
 
 Set-Location $Astro
@@ -101,10 +145,19 @@ if (-not (Test-Path $Wrangler)) { Write-Host '    installing astro dependencies 
 if (-not (Test-Path 'scripts/admin-account.mjs')) { Die "scripts/admin-account.mjs is missing in $Astro (pull main)" }
 Ok "node $(node --version), wrangler $((& $Wrangler --version 2>$null | Select-Object -Last 1).Trim())"
 
+# One run at a time: two overlapping runs would each upload their own list over the other's.
+if (-not $DryRun) {
+    Write-Private (Join-Path $StoreDir '.probe') ''; Remove-Item (Join-Path $StoreDir '.probe')
+    try { $script:RunLock = [IO.File]::Open((Join-Path $StoreDir 'run.lock'), 'OpenOrCreate', 'ReadWrite', 'None') }
+    catch { Die "another run of this script is in progress (lock: $(Join-Path $StoreDir 'run.lock'))" }
+}
+
 Step 'Cloudflare login'
 # A login that sees several accounts makes every wrangler call fail non-interactively, so the
-# script pins the account by name for the rest of the run.
-function Find-Account([string]$w) { ([regex]::Match($w, "(?m)^\W*$([regex]::Escape($Account))\s*\W\s*([0-9a-f]{32})")).Groups[1].Value }
+# script pins the account (exactly one with this name) for the rest of the run.
+function Find-Account([string]$w) {
+    @([regex]::Matches($w, "(?m)^\W*$([regex]::Escape($Account))\s*\W\s*([0-9a-f]{32})") | ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique)
+}
 $who = (& $Wrangler whoami 2>&1) -join "`n"
 if (-not (Find-Account $who)) {
     Write-Host "    not signed in to the '$Account' Cloudflare account; opening the Cloudflare login in your browser..."
@@ -112,9 +165,11 @@ if (-not (Find-Account $who)) {
     $who = (& $Wrangler whoami 2>&1) -join "`n"
     if (-not (Find-Account $who)) { Die "still not signed in to the '$Account' account" }
 }
-if ($who -notmatch 'workers \(write\)') { Die 'this login lacks Workers write access; run: npx wrangler login' }
-$env:CLOUDFLARE_ACCOUNT_ID = Find-Account $who
-Ok "signed in to $Account, Workers write"
+$ids = @(Find-Account $who)
+if ($ids.Count -ne 1) { Die "$($ids.Count) Cloudflare accounts are named '$Account'; set CLOUDFLARE_ACCOUNT_ID to the right one and re-run" }
+if ($who -notmatch 'workers \(write\)' -or $who -notmatch 'workers_kv \(write\)') { Die 'this login lacks Workers or Workers KV write access; run: npx wrangler login' }
+$env:CLOUDFLARE_ACCOUNT_ID = $ids[0]
+Ok "signed in to $Account, Workers + KV write"
 
 Step 'Current secrets'
 $listed = (& $Wrangler secret list 2>&1) -join "`n"
@@ -122,23 +177,36 @@ if ($LASTEXITCODE -ne 0) { Die "wrangler secret list failed: $((($listed -replac
 $names = [regex]::Matches($listed, '"name":\s*"([^"]+)"') | ForEach-Object { $_.Groups[1].Value }
 foreach ($n in 'ADMIN_USER', 'ADMIN_PASS') { if ($names -notcontains $n) { Die "$n is not set; the service account and preview links need it" } }
 $haveSecret = $names -contains 'ADMIN_SESSION_SECRET'
-Ok "ADMIN_USER/ADMIN_PASS present; ADMIN_SESSION_SECRET $(if ($haveSecret) {'already set (kept)'} else {'not set yet'}); ADMIN_ACCOUNTS $(if ($names -contains 'ADMIN_ACCOUNTS') {'set (will be rebuilt)'} else {'not set yet'})"
+$haveAccounts = $names -contains 'ADMIN_ACCOUNTS'
+Ok "ADMIN_USER/ADMIN_PASS present; ADMIN_SESSION_SECRET $(if ($haveSecret) {'already set (kept)'} else {'not set yet'}); ADMIN_ACCOUNTS $(if ($haveAccounts) {'set (will be rebuilt)'} else {'not set yet'})"
 
 Step 'Reviewers'
+if ($haveAccounts -and -not (Test-Path $Store) -and -not $Rebuild) {
+    Die "the site already has accounts but this machine has no reviewer list ($Store), so this run would drop every reviewer. Run it where you set them up, or re-add them all here with -Rebuild."
+}
 $revs = [ordered]@{}
-if (Test-Path $Store) { foreach ($e in @(Get-Content $Store -Raw | ConvertFrom-Json)) { $revs[$e.u] = $e } }
+foreach ($e in Read-Json $Store) { $revs[$e.u] = $e }
 Ok "$($revs.Count) kept from earlier runs$(if ($revs.Count) { ': ' + ($revs.Keys -join ', ') })"
 if ($Reviewers) {
-    foreach ($line in Get-Content $Reviewers) {
+    foreach ($line in Get-Content -LiteralPath $Reviewers) {
         if (-not $line.Trim()) { continue }
         $e = $line | ConvertFrom-Json
         if ($e.role -ne 'reviewer') { Die "entry for '$($e.u)' in $Reviewers is not a reviewer" }
         $revs[$e.u] = $e; Ok "$($e.u): entry from $Reviewers (their own password)"
     }
 }
-foreach ($r in $Remove) { if ($revs.Contains($r)) { $revs.Remove($r); Ok "$r removed" } else { Warn "$r was not a reviewer" } }
+$revoke = [Collections.Generic.List[string]]::new()
+foreach ($u in Read-Json $RevokeFile) { if (-not $revoke.Contains($u)) { $revoke.Add($u) } }   # left by an interrupted run
+foreach ($r in $Remove) {
+    if ($revs.Contains($r)) { $revs.Remove($r); if (-not $revoke.Contains($r)) { $revoke.Add($r) }; Ok "$r removed (sessions end once the list is live)" }
+    else { Warn "$r was not a reviewer" }
+}
+foreach ($r in $ResetPassword) {
+    if ($r -eq $User) { Die "$r is the owner: change your own password by just re-running" }
+    if (-not $revs.Contains($r)) { Die "-ResetPassword $r`: no such reviewer (have: $(if ($revs.Count) { $revs.Keys -join ', ' } else { 'none' }))" }
+}
 $new = [ordered]@{}   # user -> @{ name; password } for the invites
-foreach ($spec in $AddReviewers + ($ResetPassword | ForEach-Object { $_ })) {
+foreach ($spec in @($AddReviewers) + @($ResetPassword)) {
     $u, $disp = $spec -split ':', 2
     $reset = $ResetPassword -contains $u
     if (-not $disp) { $disp = if ($revs.Contains($u)) { $revs[$u].name } else { (Get-Culture).TextInfo.ToTitleCase($u) } }
@@ -150,60 +218,37 @@ foreach ($spec in $AddReviewers + ($ResetPassword | ForEach-Object { $_ })) {
     if ($LASTEXITCODE -ne 0) { Die "the entry for $u was not created" }
     $revs[$u] = $line | ConvertFrom-Json
     $new[$u] = @{ name = $disp; password = $pw }
-    Ok "$u ($disp): new generated password"
+    if ($reset -and -not $revoke.Contains($u)) { $revoke.Add($u) }
+    Ok "$u ($disp): new generated password$(if ($reset) { '; old sessions end once the list is live' })"
 }
 
-$file = Join-Path $Tmp "gop-admin-accounts-$([guid]::NewGuid().ToString('N')).json"
-try {
-    Step "Your account: $User ($Name, owner)"
-    if ($DryRun) {
-        (New-Password) | node scripts/admin-account.mjs $User $Name owner --file $file
-    } else {
-        Write-Host '    type your admin password (the one you use now, or a new one; 12+ characters, hidden):'
-        node scripts/admin-account.mjs $User $Name owner --file $file
-    }
-    if ($LASTEXITCODE -ne 0) { Die 'your account entry was not created' }
-
-    $list = @(Get-Content $file -Raw | ConvertFrom-Json) + @($revs.Values)
-    $owners = @($list | Where-Object { $_.role -eq 'owner' }).Count
-    if ($owners -ne 1) { Die "$owners owners; exactly one is required" }
-    foreach ($e in $list) {
-        if ($e.u -notmatch '^[a-z0-9-]{2,24}$' -or -not $e.salt -or -not $e.hash -or $e.iter -ne 100000) { Die "entry '$($e.u)' is malformed" }
-    }
-    ConvertTo-Json -InputObject @($list) -Compress -Depth 3 | Set-Content $file -NoNewline -Encoding utf8NoBOM
-    Ok "$($list.Count) account(s): $(($list | ForEach-Object { "$($_.u) ($($_.role))" }) -join ', ')"
-
-    if (-not $DryRun) {
-        if (-not $haveSecret) {
-            Step 'Setting ADMIN_SESSION_SECRET (random, never shown)'
-            $s = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
-            $s | & $Wrangler secret put ADMIN_SESSION_SECRET | Out-Null
-            Remove-Variable s
-            if ($LASTEXITCODE -ne 0) { Die 'wrangler secret put ADMIN_SESSION_SECRET failed' }
-            Ok 'set'
-        }
-        Step 'Setting ADMIN_ACCOUNTS'
-        Get-Content $file -Raw | & $Wrangler secret put ADMIN_ACCOUNTS | Out-Null
-        if ($LASTEXITCODE -ne 0) { Die 'wrangler secret put ADMIN_ACCOUNTS failed' }
-        Ok 'set'
-        New-Item -ItemType Directory -Force $StoreDir | Out-Null
-        ConvertTo-Json -InputObject @($revs.Values) -Depth 3 | Set-Content $Store -Encoding utf8NoBOM
-        ConvertTo-Json -InputObject @{ u = $User; name = $Name } | Set-Content $OwnerFile -Encoding utf8NoBOM
-        Lock-File $Store; Lock-File $OwnerFile
-        Ok "your username and the reviewer entries (hashes only) kept in $StoreDir for the next run"
-    }
+Step "Your account: $User ($Name, owner)"
+if ($DryRun) { $ownerLine = (New-Password) | node scripts/admin-account.mjs $User $Name owner }
+else {
+    Write-Host '    type your admin password (the one you use now, or a new one; 12+ characters, hidden):'
+    $ownerLine = node scripts/admin-account.mjs $User $Name owner
 }
-finally {
-    if (Test-Path $file) { Remove-Item $file -Force; Write-Host '    (temp accounts file deleted)' }
-}
+if ($LASTEXITCODE -ne 0 -or -not $ownerLine) { Die 'your account entry was not created' }
+$list = @($ownerLine | ConvertFrom-Json) + @($revs.Values)
+$json = ConvertTo-Json -InputObject @($list) -Compress -Depth 3
 
-if ($new.Count) {
-    Step 'Invites'
+# The Worker's own parser, so anything it would reject (a duplicate or reserved name, a bad role,
+# salt or hash) stops here instead of silently putting the site back on the shared login.
+$verdict = $json | node --no-warnings --input-type=module -e @'
+const { parseAdminAccounts } = await import('./src/utils/adminSession.ts');
+let s = ''; for await (const c of process.stdin) s += c;
+const r = parseAdminAccounts(s);
+console.log(r && 'accounts' in r ? 'ok' : (r ? r.error : 'empty'));
+'@
+if ($LASTEXITCODE -ne 0 -or "$verdict".Trim() -ne 'ok') { Die "the site would reject this account list ($("$verdict".Trim())); nothing uploaded" }
+Ok "$($list.Count) account(s), valid for the site: $(($list | ForEach-Object { "$($_.u) ($($_.role))" }) -join ', ')"
+
+function Write-Invites {
     New-Item -ItemType Directory -Force $InviteDir | Out-Null
     foreach ($u in $new.Keys) {
         $n = $new[$u]
         $f = Join-Path $InviteDir "$u.txt"
-        @"
+        Write-Private $f @"
 Hi $($n.name), you have a Game on Paper admin account.
 
 Sign in:  $Login
@@ -216,15 +261,45 @@ To pick your own password: in the game-on-paper-app repo, from the astro folder,
     node scripts/admin-account.mjs $u "$($n.name)" reviewer
 type the new password (12+ characters) and send $Name the one line it prints. That line
 holds only a salted hash, never the password.
-"@ | Set-Content $f -Encoding utf8NoBOM
-        Lock-File $f
+"@
         Ok "$u -> $f"
     }
 }
 
 if ($DryRun) {
-    if (Test-Path $InviteDir) { Remove-Item $InviteDir -Recurse -Force }
-    Step 'Dry run: nothing uploaded, no invites kept'; Ok 'every check passed'; return
+    if ($new.Count) { Step 'Invites (dry run, deleted again)'; Write-Invites; Remove-Item $InviteDir -Recurse -Force }
+    Step 'Dry run'
+    Ok "built and validated $($list.Count) account(s)$(if ($revoke.Count) { "; would end the sessions of $($revoke -join ', ')" })"
+    Warn 'not done in a dry run: the upload, ending sessions, the live login-page check and the reviewer sign-ins'
+    return
+}
+
+# Saved before the upload: if anything below fails or is interrupted, re-running with no arguments
+# finishes the job from this state (an invite stays valid; its account exists once the upload lands).
+Step 'Saving the account list on this machine'
+Write-Private $Store (ConvertTo-Json -InputObject @($revs.Values) -Depth 3) -Backup
+Write-Private $OwnerFile (ConvertTo-Json -InputObject @{ u = $User; name = $Name })
+Write-Private $RevokeFile (ConvertTo-Json -InputObject @($revoke) -AsArray)
+Ok "your username and the reviewer entries (hashes only) are in $StoreDir"
+if ($new.Count) { Step 'Invites (send them only once this run finishes)'; Write-Invites }
+
+if (-not $haveSecret) {
+    Step 'Setting ADMIN_SESSION_SECRET (random, never shown)'
+    $s = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+    $s | & $Wrangler secret put ADMIN_SESSION_SECRET | Out-Null
+    Remove-Variable s
+    if ($LASTEXITCODE -ne 0) { Die 'wrangler secret put ADMIN_SESSION_SECRET failed; nothing else changed. Re-run to try again.' }
+    Ok 'set'
+}
+Step 'Setting ADMIN_ACCOUNTS'
+$json | & $Wrangler secret put ADMIN_ACCOUNTS | Out-Null
+if ($LASTEXITCODE -ne 0) { Die 'wrangler secret put ADMIN_ACCOUNTS failed. Don''t send any invite yet; re-run with no arguments to retry.' }
+Ok 'set'
+
+if ($revoke.Count) {
+    Step 'Ending sessions'
+    $left = @($revoke | Where-Object { if (Revoke-Sessions $_) { Ok "$_`: every session ended"; $false } else { Warn "$_`: could not end sessions (KV write failed); re-run to retry"; $true } })
+    Write-Private $RevokeFile (ConvertTo-Json -InputObject @($left) -AsArray)
 }
 
 Step 'Checking the live site'
@@ -239,17 +314,19 @@ if ($html -notmatch 'Sign in with your own account') {
 }
 
 if ($new.Count) {
-    # Each failed try counts toward the per-IP lock (10 per 15 min), so: wait for the new version
-    # to roll out, then at most two tries per new account.
+    # Every failed sign-in counts toward this IP's lock (10 per 15 min, shared with your own
+    # sign-ins), so: wait for the new version to reach every location, then spend at most 4
+    # failures on the whole batch.
     Write-Host '    waiting 30 s for the new accounts to reach every location...'
     Start-Sleep -Seconds 30
-    $bad = @()
+    $budget = 4; $bad = @()
     foreach ($u in $new.Keys) {
+        if ($budget -le 0) { $bad += $u; continue }
         $res = Test-AdminLogin $u $new[$u].password
-        if ($res -ne $true -and $res -match 'err=1') { Start-Sleep -Seconds 30; $res = Test-AdminLogin $u $new[$u].password }
-        if ($res -eq $true) { Ok "$u can sign in (test session signed out)" } else { Warn "$u could not sign in yet ($res)"; $bad += $u }
+        if ($res -ne $true -and "$res" -match 'err=1') { $budget--; if ($budget -gt 0) { Start-Sleep -Seconds 30; $res = Test-AdminLogin $u $new[$u].password; if ($res -ne $true -and "$res" -match 'err=1') { $budget-- } } }
+        if ($res -eq $true) { Ok "$u can sign in (test session signed out)" } else { Warn "$u not confirmed ($res)"; $bad += $u }
     }
-    if ($bad) { Warn "try signing in as $($bad -join ', ') in a few minutes before sending those invites" }
+    if ($bad) { Warn "sign in as $($bad -join ', ') yourself in a few minutes before sending those invites" }
 }
 
 Step 'Done'

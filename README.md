@@ -89,15 +89,18 @@ pwsh astro/scripts/admin-accounts.ps1 -AddReviewers jack:Jack,akshay:Akshay   # 
 pwsh astro/scripts/admin-accounts.ps1 -ResetPassword jack                     # or -Remove jack
 ```
 
-It sets `ADMIN_SESSION_SECRET` if missing, rebuilds `ADMIN_ACCOUNTS`, checks the live login
-page switched to named accounts, and signs each new reviewer in once (then out). You type
-only your own password. Reviewers get generated passwords that are never printed: each
-lands in a ready-to-send invite in `Desktop/gop-admin-invites/`; send it as a direct
-message, then delete the folder. The secret can't be read back, so the script keeps your
-username and the reviewers' entries (hashes only) under your app-data folder
-(`gop-admin/`) and rebuilds from them each run; run it from one machine. `-Reviewers <file>`
-adds entries reviewers made themselves (below), and `-DryRun` checks everything and uploads
-nothing.
+It sets `ADMIN_SESSION_SECRET` if missing, checks the new list with the Worker's own parser
+(so a list the site would reject never goes up), rebuilds `ADMIN_ACCOUNTS`, ends every
+session of a removed or reset reviewer, checks the live login page switched to named
+accounts, and signs each new reviewer in once (then out). You type only your own password.
+Reviewers get generated passwords that are never printed: each lands in a ready-to-send
+invite in `Desktop/gop-admin-invites/`; send it as a direct message, then delete the folder.
+The secret can't be read back, so the script keeps your username and the reviewers' entries
+(hashes only) under your app-data folder (`gop-admin/`), saved before each upload, and
+rebuilds from them each run: run it from one machine, and if a run is interrupted, run it
+again with no arguments. On a machine without that folder it refuses to replace a live list
+unless you pass `-Rebuild` and re-add everyone. `-Reviewers <file>` adds entries reviewers
+made themselves (below), and `-DryRun` builds and validates the list and changes nothing.
 
 By hand, the two secrets are:
 
