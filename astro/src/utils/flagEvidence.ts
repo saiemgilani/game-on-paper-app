@@ -59,8 +59,8 @@ const games = (tables: string[], leagues: BasketballLeague[] = BB) =>
 /** what a league namespace's own pages read: the landing and teams index, a team or player dashboard, a final */
 const namespace = (l: BasketballLeague) => [...new Set([
     ...games(['schedule', 'pbp', 'team_box', 'player_box', 'play_wp', 'game_team_rates', 'game_player_rates'], [l]),
-    ...stats([shotsTable(l), 'shot_player_games', 'shot_season_players', 'shot_team_context', 'shot_league_context', 'schedule'], [l]),
-    ...(COLLEGE.includes(l) ? stats(['shot_coverage', 'team_group_seasons', 'group_seasons'], [l]) : []),
+    ...stats([shotsTable(l), 'shot_player_games', 'shot_season_players', 'shot_team_context', 'shot_league_context'], [l]),
+    ...(COLLEGE.includes(l) ? stats(['schedule', 'shot_coverage', 'team_group_seasons', 'group_seasons'], [l]) : []),
 ])];
 
 const STORY = ['game_story_summary', 'game_story_edges', 'game_story_moment', 'game_story_periods', 'game_story_runs', 'game_story_performers'];
@@ -301,7 +301,7 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     },
     'bball-impact-box': {
         leagues: BB, routes: [NBA_FINAL, MBB_FINAL],
-        reads: [...stats(['game_player_impact', 'game_lineups_used']), ...stats(['player_box'], PRO), ...games(['schedule_crosswalk'], PRO),
+        reads: [...stats(['game_player_impact', 'game_lineups_used', 'shot_season_players']), ...stats(['player_box'], PRO), ...games(['schedule_crosswalk'], PRO),
             ...stats(['ncaa_player_box', 'ncaa_player_crosswalk'], COLLEGE)],
         prs: [470],
     },

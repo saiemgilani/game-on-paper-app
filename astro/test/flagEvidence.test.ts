@@ -19,10 +19,11 @@ const SCHEMAS = new Set([
 ]);
 
 const SRC = fileURLToPath(new URL('../src/', import.meta.url));
-const markup = (readdirSync(SRC, { recursive: true }) as string[])
-    .filter((f) => /\.(astro|svelte)$/.test(f))
-    .map((f) => readFileSync(join(SRC, f), 'utf8'))
-    .join('\n');
+const files = (readdirSync(SRC, { recursive: true }) as string[]).filter((f) => !/flagEvidence\.ts$/.test(f));
+const read = (re: RegExp) => files.filter((f) => re.test(f)).map((f) => readFileSync(join(SRC, f), 'utf8')).join('\n');
+const markup = read(/\.(astro|svelte)$/);
+// every table a read names is a quoted literal in the code (catches a typo or a stale table, not a wrong league)
+const code = read(/\.(ts|astro|svelte)$/);
 
 describe('flag evidence manifest', () => {
     test('every preview flag has an entry', () => {
@@ -54,6 +55,7 @@ describe('flag evidence manifest', () => {
             expect(rest, r).toEqual([]);
             expect(SCHEMAS.has(schema), `${r}: no Data API schema ${schema}`).toBe(true);
             expect(table, r).toMatch(/^[a-z][a-z0-9_]*$/);
+            expect(new RegExp(`['"\`/]${table}['"\`?]`).test(code), `${r}: no code names the table ${table}`).toBe(true);
         }
         expect(new Set(e.reads).size, `${flag} lists a read twice`).toBe(e.reads.length);
         // no Data API read: say where the data comes from instead
