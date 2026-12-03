@@ -5,7 +5,7 @@ import {
 } from './utils/telemetry';
 import { checkBasicAuth } from './resources/admin';
 import {
-  PREVIEW_COOKIE, PREVIEW_LINK_PARAM, PREVIEW_PATH_PREFIX, keepPreviewSurface, previewSetCookie,
+  PREVIEW_COOKIE, PREVIEW_LINK_PARAM, PREVIEW_PATH_PREFIX, isPrerenderedPath, keepPreviewSurface, previewSetCookie,
   readCookie, verifyPreviewCookie, verifyPreviewLink,
 } from './utils/preview';
 import { PRO_COOKIE, hasPlus, isOpenProPath, isProPath, proAllows, verifyProCookie } from './utils/pro';
@@ -48,7 +48,11 @@ export function canonicalPath(pathname: string): string | null {
   // is re-encoded by the setter instead of starting a query or fragment.
   const u = new URL('http://x/');
   // the setter leaves a literal % as is, so escape it (else /a%25zz -> /a%zz, a 400 next hop)
+  // Every run of slashes collapses too, as Astro's router does: the gates below must read the path it
+  // renders (/preview/cfb//admin remapped to //admin, which passed the /admin check and rendered /admin).
+  // The setter turns a backslash into a slash, so collapse its output, not its input.
   u.pathname = cur.replace(/^[/\\]+/, '/').replace(/%/g, '%25');
+  u.pathname = u.pathname.replace(/\/{2,}/g, '/');
   return u.pathname;
 }
 
@@ -56,7 +60,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const url = new URL(context.request.url);
 
   // Gates below compare url.pathname; make it the router's view first (see canonicalPath).
-  if (url.pathname.includes('%')) {
+  if (url.pathname.includes('%') || url.pathname.includes('//')) {
     const canon = canonicalPath(url.pathname);
     if (canon === null) return new Response('Bad request', { status: 400, headers: { 'Cache-Control': 'no-store' } });
     if (canon !== url.pathname) {
@@ -106,13 +110,17 @@ export const onRequest = defineMiddleware(async (context, next) => {
   // GUARANTEED to run, which is why the magic link and the badge live here.
   let previewRewrite: string | undefined;
   if (url.pathname === PREVIEW_PATH_PREFIX || url.pathname.startsWith(PREVIEW_PATH_PREFIX + '/')) {
-    const rest = url.pathname.slice(PREVIEW_PATH_PREFIX.length) || '/';
-    const target = legacyCfbTarget(rest) ?? staleRedirectTarget(rest) ?? rest;
+    // one leading slash: /preview//evil.com must never redirect to the protocol-relative //evil.com
+    const rest = '/' + url.pathname.slice(PREVIEW_PATH_PREFIX.length).replace(/^\/+/, '');
+    // collapsed again after the remaps, so no check below reads a path the router would read differently
+    const target = (legacyCfbTarget(rest) ?? staleRedirectTarget(rest) ?? rest).replace(/\/{2,}/g, '/');
     // Never rewrite into /admin: the admin auth gate below checks the ORIGINAL
     // pathname, so a rewrite would carry a view-only preview cookie past it
     // (Sourcery on #217). Nested /preview is not a route either; both bounce
     // out to be handled -- and authenticated -- as themselves.
-    if (target.startsWith('/admin') || target.startsWith(PREVIEW_PATH_PREFIX)) {
+    // A prerendered page goes out to its public URL too: there is no server route to rewrite
+    // into (the rewrite answered 500), and its build-time render has no preview state to show.
+    if (target.startsWith('/admin') || target.startsWith(PREVIEW_PATH_PREFIX) || isPrerenderedPath(target)) {
       return context.redirect(target + url.search, 302);
     }
     const cookieOk = await verifyPreviewCookie(
