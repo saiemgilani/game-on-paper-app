@@ -55,6 +55,7 @@ jobs:
       # build reads it. Never blocks a deploy: on failure the page says it was not generated.
       - name: Admin changelog data
         continue-on-error: true
+        timeout-minutes: 5
         working-directory: astro
         env:
           GH_TOKEN: ${{ github.token }}

@@ -4,7 +4,7 @@ import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/containe
 import { describe, expect, test, vi } from 'vitest';
 
 // scripts/admin-changelog.mjs (deploy time) and /admin/changelog (renders what it wrote).
-import { BACKFILL, feedbackHref, feedbackRefs, flagNames, flagsTouched, hasFeedbackTab, summarize, toEntry } from '../scripts/admin-changelog.mjs';
+import { BACKFILL, feedbackHref, feedbackRefs, flagNames, flagsPartial, flagsTouched, hasFeedbackTab, summarize, toEntry } from '../scripts/admin-changelog.mjs';
 
 const T1 = '1577315760563429449';
 const T2 = '1577317696507355168';
@@ -62,6 +62,16 @@ describe('flagsTouched', () => {
         const patch = `@@\n-    'decision-near-ties': 'preview',\n+    'decision-near-ties': 'on',\n-    'retired-flag': 'off',\n     'pro': 'on',`;
         expect(flagsTouched([{ filename: 'astro/src/utils/features.ts', patch }], names)).toEqual(['decision-near-ties', 'retired-flag']);
     });
+    test('a one-word flag counts only on a line that reads a flag (it is also a league slug or a plain string)', () => {
+        const files = [{ filename: 'astro/src/a.ts', patch: `+if (lg === 'nfl') tier = 'pro';\n+const on = isFeatureEnabled('nfl', locals);` }];
+        expect(flagsTouched(files, ['nfl', 'pro'])).toEqual(['nfl']);
+        expect(flagsTouched([{ filename: 'astro/src/a.ts', patch: `+if (lg === 'nfl') tier = 'pro';` }], ['nfl', 'pro'])).toEqual([]);
+    });
+    test('flagsPartial: a failed listing, or a source diff GitHub left out', () => {
+        expect(flagsPartial(null)).toBe(true);
+        expect(flagsPartial([{ filename: 'astro/src/big.ts' }])).toBe(true);
+        expect(flagsPartial([{ filename: 'astro/package-lock.json' }, { filename: 'astro/src/a.ts', patch: '+x' }])).toBe(false);
+    });
     test('the real FLAGS parse', () => {
         const all = flagNames();
         expect(all.length).toBeGreaterThan(100);
@@ -73,6 +83,10 @@ describe('summarize', () => {
     test('the Summary (or What) section\'s first paragraph, as plain text', () => {
         expect(summarize('## Summary\n<!-- hint -->\nPuts the **Box Score** at the [top](https://x) of `col 2`.\n\nMore.\n## Tests\nok')).toBe('Puts the Box Score at the top of col 2.');
         expect(summarize('## What\n\n- A fix to the slate.\n- Second.\n\n## Why\nx')).toBe('A fix to the slate. Second.');
+    });
+    test('underscores inside identifiers survive; emphasis does not; CRLF bodies work', () => {
+        expect(summarize('## Summary\r\nRenames _player_id_ to `athlete_id` in **cfb_wp**.\r\n\r\nMore.')).toBe('Renames player_id to athlete_id in cfb_wp.');
+        expect(feedbackRefs('## Summary\r\nx\r\nFeedback: 1577315760563429449\r\n')).toEqual([{ kind: 'thread', id: '1577315760563429449' }]);
     });
     test('no such section: the first paragraph under any heading', () => {
         expect(summarize('## Why\nA cold game makes 70 requests.\n\nMeasured.')).toBe('A cold game makes 70 requests.');

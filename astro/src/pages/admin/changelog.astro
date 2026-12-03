@@ -46,7 +46,7 @@ const refLabel = (r: { kind: string; id: string }) => (r.kind === "acc" ? r.id :
               <time class="small text-body-secondary ms-sm-auto text-nowrap" datetime={p.mergedAt}>{day.format(new Date(p.mergedAt))}</time>
             </div>
             {p.summary && <p class="mb-1 mt-1 small cl-summary">{p.summary}</p>}
-            {(p.flags.length > 0 || p.feedback.length > 0) && (
+            {(p.flags.length > 0 || p.feedback.length > 0 || p.flagsPartial) && (
               <div class="d-flex flex-wrap gap-1 small align-items-center">
                 {p.feedback.map((r) => (
                   <a class="badge rounded-pill text-bg-warning text-decoration-none cl-fb" href={r.href} title={r.kind === "acc" ? `Intake ${r.id}` : `#gop-inbox thread ${r.id}`}>
@@ -54,6 +54,7 @@ const refLabel = (r: { kind: string; id: string }) => (r.kind === "acc" ? r.id :
                   </a>
                 ))}
                 {p.flags.slice(0, FLAGS_SHOWN).map((f) => <code class="border rounded px-1 cl-flag">{f}</code>)}
+                {p.flagsPartial && <span class="text-body-secondary cl-partial" title="GitHub left out a diff that was too large, or the file list failed">flags may be incomplete</span>}
                 {p.flags.length > FLAGS_SHOWN && (
                   <details class="d-inline"><summary class="text-body-secondary">+{p.flags.length - FLAGS_SHOWN} more flags</summary>
                     {p.flags.slice(FLAGS_SHOWN).map((f) => <code class="border rounded px-1 me-1 cl-flag">{f}</code>)}

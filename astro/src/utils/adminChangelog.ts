@@ -3,7 +3,7 @@
 
 export interface FeedbackRef { kind: 'thread' | 'acc'; id: string; href: string }
 export interface ChangelogPr {
-    number: number; title: string; url: string; mergedAt: string; summary: string; flags: string[]; feedback: FeedbackRef[];
+    number: number; title: string; url: string; mergedAt: string; summary: string; flags: string[]; flagsPartial?: boolean; feedback: FeedbackRef[];
 }
 export interface AdminChangelog { generatedAt: string; since: string; repo: string; feedbackTab: boolean; prs: ChangelogPr[] }
 

@@ -6,7 +6,7 @@
 //
 //   GH_TOKEN=... node scripts/admin-changelog.mjs            (or a logged-in `gh`)
 //
-// Feedback convention (CONTRIBUTING.md): a PR body line `Feedback: <ref>[, <ref>...]`, where a ref is
+// Feedback convention (the PR template, CLAUDE.md): a PR body line `Feedback: <ref>[, <ref>...]`, where a ref is
 // a #gop-inbox Discord thread id (or its discord.com/channels URL) or an intake id ACC-YYYY-NNNN.
 // ACC ids and Discord thread URLs anywhere else in the body count too.
 import { execFileSync } from 'node:child_process';
@@ -64,10 +64,14 @@ export function feedbackHref(ref, feedbackTab) {
 
 const FLAG_ENTRY = /^[+-]\s*['"]([a-z0-9-]+)['"]\s*:\s*'(?:off|preview|on)'/gm;
 
+const FLAG_CALL = /isFeature(?:Enabled|Public)|flagOverrides|[?&]flags=/;
+
 /**
- * Flags a PR touched: a flag name quoted ('x', "x" or `x`) on a line it added or removed under astro/src
- * (tests left out), plus any FLAGS entry it added, changed or deleted in utils/features.ts -- so a retired
- * flag still shows on the PR that removed it. `files` is the REST pulls/{n}/files list (filename, patch).
+ * Flags a PR touched: a flag name quoted ('x', "x" or `x`) on a line it added or removed in the site source
+ * (astro/src; tests live in astro/test), plus any FLAGS entry it added, changed or deleted in
+ * utils/features.ts -- so a retired flag still shows on the PR that removed it. A one-word name ('nfl', 'pro',
+ * 'coaches') is also a league slug or a plain string, so it counts only on a line that reads a flag.
+ * `files` is the REST pulls/{n}/files list (filename, patch).
  */
 export function flagsTouched(files, flagNames) {
     const known = new Set(flagNames);
@@ -77,10 +81,18 @@ export function flagsTouched(files, flagNames) {
         if (f.filename === 'astro/src/utils/features.ts') for (const [, name] of f.patch.matchAll(FLAG_ENTRY)) found.add(name);
         for (const line of f.patch.split('\n')) {
             if (!/^[+-]/.test(line) || /^(\+\+\+|---)/.test(line)) continue;
-            for (const [, name] of line.matchAll(/[`'"]([a-z0-9]+(?:-[a-z0-9]+)*)[`'"]/g)) if (known.has(name)) found.add(name);
+            const flagLine = FLAG_CALL.test(line);
+            for (const [, name] of line.matchAll(/[`'"]([a-z0-9]+(?:-[a-z0-9]+)*)[`'"]/g)) {
+                if (known.has(name) && (name.includes('-') || flagLine)) found.add(name);
+            }
         }
     }
     return [...found].sort();
+}
+
+/** True when the flags may be incomplete: the file list failed, or GitHub left out a source file's diff (too large). */
+export function flagsPartial(files) {
+    return files === null || files.some((f) => f.filename.startsWith('astro/src/') && !f.patch);
 }
 
 /** The first paragraph of the body's Summary (or What) section, else of the body, as plain text, at most `max` chars. */
@@ -93,7 +105,8 @@ export function summarize(body, max = 320) {
         .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
         .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
         .replace(/^\s*(?:[-*+]|\d+\.)\s+/gm, '')
-        .replace(/[*_`]+/g, '')
+        .replace(/`/g, '')
+        .replace(/(^|\s)[*_]+|[*_]+(?=[\s.,;:!?)]|$)/g, '$1')
         .replace(/\s+/g, ' ')
         .trim();
     if (plain.length <= max) return plain;
@@ -123,7 +136,8 @@ export function toEntry(pr, files, flags, feedbackTab) {
         url: pr.url,
         mergedAt: pr.mergedAt,
         summary: summarize(pr.body),
-        flags: flagsTouched(files, flags),
+        flags: flagsTouched(files ?? [], flags),
+        flagsPartial: flagsPartial(files),
         feedback: refs.map((r) => ({ ...r, href: feedbackHref(r, feedbackTab) })),
     };
 }
@@ -132,6 +146,7 @@ const QUERY = `query($owner:String!,$name:String!,$cursor:String){repository(own
   pullRequests(states:MERGED,first:100,after:$cursor,orderBy:{field:UPDATED_AT,direction:DESC}){
     pageInfo{hasNextPage endCursor} nodes{number title url body mergedAt updatedAt}}}}`;
 
+const TIMEOUT = () => AbortSignal.timeout(30_000);
 const headers = (token) => ({ authorization: `bearer ${token}`, 'content-type': 'application/json', 'user-agent': 'gop-admin-changelog' });
 
 async function fetchMerged(token) {
@@ -140,7 +155,7 @@ async function fetchMerged(token) {
     for (let cursor = null; ;) {
         const res = await fetch('https://api.github.com/graphql', {
             method: 'POST', headers: headers(token),
-            body: JSON.stringify({ query: QUERY, variables: { owner, name, cursor } }),
+            body: JSON.stringify({ query: QUERY, variables: { owner, name, cursor } }), signal: TIMEOUT(),
         });
         const json = await res.json();
         if (!res.ok || json.errors) throw new Error(`GitHub GraphQL ${res.status}: ${JSON.stringify(json.errors ?? json).slice(0, 300)}`);
@@ -157,7 +172,7 @@ async function fetchMerged(token) {
 async function fetchFiles(token, number) {
     const files = [];
     for (let page = 1; ; page++) {
-        const res = await fetch(`https://api.github.com/repos/${REPO}/pulls/${number}/files?per_page=100&page=${page}`, { headers: headers(token) });
+        const res = await fetch(`https://api.github.com/repos/${REPO}/pulls/${number}/files?per_page=100&page=${page}`, { headers: headers(token), signal: TIMEOUT() });
         if (!res.ok) throw new Error(`GitHub files #${number} ${res.status}: ${(await res.text()).slice(0, 200)}`);
         const batch = await res.json();
         files.push(...batch.map((f) => ({ filename: f.filename, patch: f.patch })));
@@ -182,7 +197,11 @@ async function main() {
     const feedbackTab = hasFeedbackTab();
     const tok = token();
     const prs = (await fetchMerged(tok)).sort((a, b) => b.mergedAt.localeCompare(a.mergedAt));
-    const files = await mapPool(prs, 8, (p) => fetchFiles(tok, p.number));
+    // one PR's file list failing (rate limit, 5xx) marks that row's flags partial instead of leaving the page unbuilt
+    const files = await mapPool(prs, 8, (p) => fetchFiles(tok, p.number).catch(() => fetchFiles(tok, p.number)).catch((e) => {
+        console.warn(`flags unknown for #${p.number}: ${e.message}`);
+        return null;
+    }));
     const data = { generatedAt: new Date().toISOString(), since: SINCE, repo: REPO, feedbackTab, prs: prs.map((p, i) => toEntry(p, files[i], flags, feedbackTab)) };
     mkdirSync(dirname(OUT), { recursive: true });
     writeFileSync(OUT, `${JSON.stringify(data, null, 1)}\n`);
