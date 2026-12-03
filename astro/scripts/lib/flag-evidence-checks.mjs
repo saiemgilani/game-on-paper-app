@@ -37,10 +37,63 @@ export function gradeRead(schema, res, now = new Date()) {
     return { status: 'warn', reason: `newest season ${res.newest}, ${behind} behind ${want} (a producer lag needs a caveat naming the producer and date)` };
 }
 
-/** E3 for one route: CLS and LCP (ms) graded on the spec's lines; a missing number is a fail, not a pass */
-export function gradeVitals(cls, lcp) {
+/**
+ * E3 for one route: CLS and LCP (ms) graded on the spec's lines; a missing number is a fail, not a pass. On a local
+ * build (`local`) LCP is the runner's server and network, not a visitor's: it is recorded, and CLS alone is graded.
+ */
+export function gradeVitals(cls, lcp, { local = false } = {}) {
     const g = (v, t) => (v == null || !Number.isFinite(v) ? 'fail' : v <= t.pass ? 'pass' : v <= t.warn ? 'warn' : 'fail');
-    return worst([g(cls, CLS), g(lcp, LCP_MS)]);
+    return local ? g(cls, CLS) : worst([g(cls, CLS), g(lcp, LCP_MS)]);
+}
+
+// ---------------------------------------------------------------- Cloudflare and the local-build fallback
+/** Cloudflare's own block page (a WAF block, a browser-signature ban: a 403 without cf-mitigated) */
+const CF_BLOCK_PAGE = /Cloudflare Ray ID|cf-error-details|Attention Required! \| Cloudflare/i;
+
+/**
+ * Whether a response is Cloudflare's, not the site's: its verification page (cf-mitigated), a rate limit (429), or a
+ * 403 whose body is Cloudflare's block page. The site's own 403s (an entitlement check) are the page's answer.
+ * `headers` has lower-cased names, as Playwright gives them.
+ */
+export function isChallenge({ status, headers = {}, body = '' }) {
+    return 'cf-mitigated' in headers || status === 429 || (status === 403 && CF_BLOCK_PAGE.test(body));
+}
+
+/** Lighthouse's refusal of a non-2xx document ("... (Status code: 403)") when Cloudflare sent it */
+export const lighthouseChallenged = (message = '') => /Status code: (403|429)\b/.test(message);
+
+/** the manifest sources a local build has empty (its KV and R2 bindings are local and unfilled) */
+export const localStores = (entry) => (entry.sources ?? []).filter((s) => /^(KV|R2):/.test(s));
+
+/**
+ * E2 on a local build for a page that reads KV or R2. A failed navigation, a non-200 answer or a redirect off the
+ * preview surface fails it, as anywhere. What the page shows cannot be judged (an empty store can render a clean
+ * empty state or a missing root), so the rest is not measured, never a pass.
+ */
+export function gradeLocalStoreLoads(loads, stores) {
+    const hard = loads.filter((l) => l.ok === false && l.problems.some((p) => /^(HTTP \d|left the preview surface|navigation failed)/.test(p)));
+    const where = (xs) => xs.map((x) => `${x.route} @ ${x.device}: ${x.problems.join(', ')}`).join('; ');
+    if (hard.length) return { status: 'fail', reason: where(hard) };
+    const soft = loads.filter((l) => l.ok === false);
+    return { status: undefined, reason: `not measured: the page reads ${stores.join('; ')}, empty in a local build${soft.length ? `. Seen: ${where(soft)}` : ''}` };
+}
+
+/**
+ * Why a production run moves to the local build, or null when it does not. One method per run: any page load still
+ * challenged after its retries, or any Lighthouse path whose every run was challenged, sends the whole run there.
+ * `loads` are page-phase loads ({ url, status, blocked }); `paths` maps a Lighthouse path to { blocked, status }.
+ */
+export function fallbackReason({ loads = [], paths = {}, bypass = false }) {
+    const how = bypass ? 'even with the bypass cookie' : 'and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)';
+    const name = (xs) => xs.slice(0, 3).join(', ') + (xs.length > 3 ? `, +${xs.length - 3} more` : '');
+    const blocked = loads.filter((l) => l.blocked);
+    if (blocked.length) {
+        const statuses = [...new Set(blocked.map((l) => l.status))].join('/');
+        return `Cloudflare challenged ${blocked.length} of ${loads.length} page loads (HTTP ${statuses}: ${name(blocked.map((l) => new URL(l.url).pathname))}) ${how}`;
+    }
+    const lh = Object.entries(paths).filter(([, m]) => m.blocked);
+    if (lh.length) return `Cloudflare challenged every Lighthouse run on ${lh.length} of ${Object.keys(paths).length} paths (${name(lh.map(([p]) => p))}) ${how}`;
+    return null;
 }
 
 /** the median of the finite numbers, or null */
@@ -80,11 +133,14 @@ export function automatedState(checks, shotsComplete) {
 
 /**
  * The verdict digest: SHA-256 over each check's status, the sorted PR list, the caveat-note revision and the gates'
- * state. Raw numbers stay out, so CLS 0.010 -> 0.012 keeps a vote; a pass becoming a warn does not.
+ * state. Raw numbers stay out, so CLS 0.010 -> 0.012 keeps a vote; a pass becoming a warn does not. A card from a
+ * local build (`method` 'local-build') grades less (no LCP, no KV/R2 pages), so its digest differs from a production
+ * card with the same statuses: a vote cast on one never carries to the other. A production card's digest is unchanged.
  */
-export function verdictDigest(checks, prs, noteRev = null, gates = {}) {
+export function verdictDigest(checks, prs, noteRev = null, gates = {}, method = 'production-preview') {
     const statuses = Object.fromEntries(Object.keys(checks).sort().map((k) => [k, checks[k].status]));
     const g = Object.fromEntries(Object.keys(gates).sort().map((k) => [k, gates[k]]));
-    const body = JSON.stringify({ statuses, prs: [...new Set(prs)].sort((a, b) => a - b), noteRev, gates: g });
+    const body = JSON.stringify({ statuses, prs: [...new Set(prs)].sort((a, b) => a - b), noteRev, gates: g,
+        ...(method && method !== 'production-preview' ? { method } : {}) });
     return createHash('sha256').update(body).digest('hex');
 }

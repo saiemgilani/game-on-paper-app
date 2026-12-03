@@ -190,6 +190,12 @@ Every `'preview'` flag has an entry in `astro/src/utils/flagEvidence.ts`
 each entry into an evidence card nightly (Data API support, the flagged root
 on production's `/preview` surface at 390 and 1280 px, phone CLS/LCP, tests,
 screenshots, PRs) and publishes them to `pr-previews` under `flag-evidence/`.
+Cloudflare challenges GitHub runners: the job sends the `CF_EVIDENCE_BYPASS`
+secret as the host-only cookie `gop_evidence` for the owner's WAF skip rule, and
+when production still challenges a load after retries it measures a production
+build of the same commit on the runner instead. Each card's `method` says which
+(`production-preview` or `local-build`); a local card grades CLS but not LCP,
+leaves pages that read KV or R2 not measured, and has its own digest.
 A deploy that changes `features.ts` or `flagEvidence.ts` starts a full run (it
 waits for a running one, never cancels it); for one flag's card sooner, run it
 by hand with a flag list (`workflow_dispatch`).
