@@ -98,6 +98,7 @@ function generateMetricRow(player: any): string {
 
 const allTeamIds = content.map(p => p.team_id);
 
+
 let nameField = "name";
 if (category == "passing") {
     nameField = "passer_player_name"
@@ -108,6 +109,23 @@ if (category == "passing") {
 } else {
     nameField = "name"
 }
+
+// Phone CLS: a table paints while its rows are still streaming in, so its columns are sized by the rows parsed so far;
+// the passing board's longest name (row 135 of 138) then widened Player by 47px late in the load. Sizer rows go first:
+// collapsed (no height, no paint, still counted for the column widths), they carry each column's longest text (the
+// first row; the next two add the 2nd and 3rd longest names and schools), so the columns start at their final widths.
+// Their text is a data-sizer attribute drawn by CSS, not a text node, so nothing is repeated for readers, crawlers or
+// anything that reads the markup.
+// ponytail: longest by characters approximates widest; the top 3 names and schools cover wide letters.
+const rankText = (p: any, i: number) => String(allTime ? allTimeRk[i] : isMetricRanked ? formatRank(parseFloat(retrieveValue(p, metric + `_rank`))) : (i + 1));
+const metricText = (p: any, m: string) => formatPlayerMetric(category, m, retrieveValue(p, m), "");
+const longest = (texts: string[], n = 1) => [...new Set(texts)].toSorted((a, b) => b.length - a.length).slice(0, n);
+const sizerNames = longest(content.map((p) => String(cleanField(p, nameField) ?? "")), 3);
+const sizerSchools = longest(content.map((p) => String(cleanField(p, "pos_team") ?? "")), 3);
+const sizerRank = longest(content.map(rankText))[0] ?? "";
+const sizerSeason = longest(content.map((p) => String(p.season ?? "")))[0] ?? "";
+const sizerMetric = (m: string) => longest(content.map((p) => metricText(p, m)))[0] ?? "";
+const sizers = content.length > 1 ? sizerNames.map((name, k) => ({ name, school: sizerSchools[k] ?? "", first: k === 0 })) : [];
 
 ---
 <DarkModeLogos teamIds={allTeamIds} />
@@ -137,9 +155,22 @@ if (category == "passing") {
                         {/* name and school cells are text-nowrap like the rest of the row: the table scrolls sideways on a phone, and a
                            name or school that wrapped re-flowed by a line (21px) when Chivo loaded and the columns widened */}
                         {
+                            sizers.map(({ name, school, first }) => (
+                                <tr class="lb-sizer" aria-hidden="true">
+                                    <td class={`text-right${allTime ? " numeral" : ""}`} colspan="1"><span data-sizer={first ? sizerRank : ""}></span></td>
+                                    <td class="text-left text-nowrap" colspan="1"><strong data-sizer={name}></strong></td>
+                                    {phoneSorted && <td class={`text-center ${PHONE_ONLY}`} colspan="1"><span data-sizer={first ? sizerMetric(metric) : ""}></span></td>}
+                                    {allTime && <td class="text-center numeral" colspan="1"><span data-sizer={first ? sizerSeason : ""}></span></td>}
+                                    <td class="text-left text-nowrap" colspan="1"><span class="lb-sizer-logo me-2"></span><span data-sizer={school}></span></td>
+                                    <td class="text-center" colspan="1"><span data-sizer={first ? sizerMetric("games") : ""}></span></td>
+                                    {Object.keys(columns).map((k) => <td class={`text-center${phoneSorted && k == metric ? ` ${DESKTOP_ONLY}` : ""}`} colspan="1"><span data-sizer={first ? sizerMetric(k) : ""}></span></td>)}
+                                </tr>
+                            ))
+                        }
+                        {
                             content.map((p, i) => (
                                 <tr>
-                                    <td class={`text-right${allTime ? " numeral" : ""}`} colspan="1">{allTime ? allTimeRk[i] : isMetricRanked ? formatRank(parseFloat(retrieveValue(p, metric + `_rank`))) : (i + 1)}</td>
+                                    <td class={`text-right${allTime ? " numeral" : ""}`} colspan="1">{rankText(p, i)}</td>
                                     <td class="text-left text-nowrap" colspan="1"><PlayerLink id={p.player_id} season={allTime ? p.season : season}><strong>{cleanField(p, nameField)}</strong></PlayerLink></td>
                                     {phoneSorted && <Fragment set:html={generateMetricCell(p, category, metric, PHONE_ONLY)} />}
                                     {allTime && (<td class="text-center numeral" colspan="1">{p.season}</td>)}
@@ -158,3 +189,10 @@ if (category == "passing") {
         </div>
     </div>
 </div>
+<style is:global>
+    /* the sizer rows (above): no height and no paint, but their cells still count toward the column widths; the logo
+       box is the row logos' 20px (img width="20px"), the text their name or school */
+    tr.lb-sizer { visibility: collapse; }
+    tr.lb-sizer [data-sizer]::before { content: attr(data-sizer); }
+    .lb-sizer-logo { display: inline-block; width: 20px; }
+</style>
