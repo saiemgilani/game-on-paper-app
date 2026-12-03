@@ -55,6 +55,10 @@
 		{
 			"binding": "ESPN_API_CACHE",
 			"id": "a79130ba55134dfd85727bd6d1467570"
+		},
+		{
+			"binding": "GOP_ADMIN",
+			"id": "c019771fae644453b34861b848e4f687"
 		}
 	],
 	"r2_buckets": [

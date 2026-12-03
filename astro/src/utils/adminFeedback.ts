@@ -5,13 +5,12 @@
 
 import { escapeHtml as esc } from './misc';
 import { FEEDBACK_SENDERS } from './feedback';
+import { threadUrl } from './gopInbox.mjs';
 import {
     FEEDBACK_KINDS, FEEDBACK_STATUS_LABELS, FEEDBACK_STATUSES, OPEN_STATUSES, prUrl, type FeedbackEntry, type FeedbackStatus,
 } from './feedbackTracker';
 
-/** the GameOnPaper Discord server, home of the #gop-inbox forum (ClaudeCowork ledgers/gop-inbox/config.json) */
-const DISCORD_GUILD = '1575285163464728751';
-export const threadUrl = (id: string) => `https://discord.com/channels/${DISCORD_GUILD}/${id}`;
+export { threadUrl } from './gopInbox.mjs';
 export const permalink = (id: string) => `/admin?tab=feedback#${id}`;
 
 const PILL: Record<FeedbackStatus, string> = { new: 'crit', triaged: 'warn', 'in-progress': 'warn', shipped: 'good', 'wont-do': 'muted' };
