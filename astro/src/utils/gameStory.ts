@@ -44,10 +44,57 @@ export const edgeLabel = (edge: string): string => LABELS[edge] ?? edge.replace(
 /** True for an edge whose sides' values are a rate (shown as a percentage), not points. */
 export const isRateEdge = (edge: string): boolean => edge === 'success_rate';
 
+/** The smallest swing (win probability, 0-1) the panel names as the biggest; below it no play decided anything. */
+export const MOMENT_MIN_SWING = 0.03;
+/** The longest moment text the panel prints, in characters. */
+export const MOMENT_MAX_CHARS = 160;
+
+/**
+ * The moment's feed text, readable: without the feed's own clock stamp ("(13:01) ", which differs from the clock the
+ * panel prints), formation tags ("Shotgun", "No Huddle"), kicking-unit credits ("Center-…, Holder-…", "(H: …, LS: …)"),
+ * jersey numbers ("#25 ") and a trailing ", clock 05:17"; cut at a word under MOMENT_MAX_CHARS.
+ */
+export function momentText(text: string | null | undefined): string {
+    let t = (text ?? '')
+        .replace(/^\(\d{1,2}:\d{2}\)\s*/, '')
+        .replace(/\((?:No Huddle,?\s*)?Shotgun\)\s*/gi, '')
+        .replace(/\b(?:No Huddle-)?Shotgun\s+/gi, '')
+        .replace(/\(?No Huddle\)?[-,]?\s*/gi, '')
+        .replace(/\s*\(H: [^)]*\)/g, '')
+        .replace(/,?\s*Center-[^,]*(?:,?\s*Holder-[^,]*)?$/, '')
+        .replace(/,?\s*clock \d{1,2}:\d{2}\s*$/i, '')
+        .replace(/,?\s*End Of Play\s*$/i, '')
+        .replace(/#\d{1,2}\s+/g, '')
+        .replace(/TOUCHDOWN\.(?=\S)/g, 'TOUCHDOWN. ')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
+    if (t.length > MOMENT_MAX_CHARS) {
+        const at = t.lastIndexOf(' ', MOMENT_MAX_CHARS - 1);
+        t = `${t.slice(0, at > 0 ? at : MOMENT_MAX_CHARS - 1).replace(/[,;:]$/, '')}…`;
+    }
+    return t;
+}
+
+/**
+ * Who the moment swung the game toward and by how many points of win probability, or null when its swing is under
+ * MOMENT_MIN_SWING (or unknown). `winner_wpa` is the winner's view; a tie reads `wpa`, the home side's.
+ */
+export function momentSwing(view: StoryView): { teamId: number; points: number } | null {
+    const m = view.moment;
+    if (!m) return null;
+    const swing = view.decided ? m.winner_wpa : m.wpa;
+    if (!finite(swing) || Math.abs(swing) < MOMENT_MIN_SWING) return null;
+    const [up, down] = view.decided ? [view.winnerId, view.loserId] : [view.homeId, view.awayId];
+    const teamId = swing > 0 ? up : down;
+    return teamId == null ? null : { teamId: Number(teamId), points: Math.round(Math.abs(swing) * 100) };
+}
+
 export interface StoryView {
     decided: boolean
     winnerId: number | null
     loserId: number | null
+    homeId: number
+    awayId: number
     margin: number
     homeScore: number
     awayScore: number
@@ -79,6 +126,8 @@ export function storyView(story: GameStory | null | undefined, epa: boolean): St
         decided: s.decided,
         winnerId: s.decided ? s.winner_team_id : null,
         loserId: s.decided ? s.loser_team_id : null,
+        homeId: s.home_team_id,
+        awayId: s.away_team_id,
         margin: s.margin,
         homeScore: s.home_score,
         awayScore: s.away_score,

@@ -5,7 +5,7 @@
  * The scoring by period is left out: the page's linescore already shows it. So is the result ("won by N"): the
  * header carries the score, and on football the Deserved Win % box sits right above (G21).
  */
-import { edgeLabel, isRateEdge, type StoryView } from '../utils/gameStory';
+import { edgeLabel, isRateEdge, momentSwing, momentText, MOMENT_MIN_SWING, type StoryView } from '../utils/gameStory';
 import { generateMarginalString, roundNumber } from '../utils/misc';
 
 interface Props {
@@ -22,7 +22,10 @@ const name = (id: number | null) => (id == null ? '' : abbr[String(id)] ?? Strin
 const value = (edge: string, v: number | null) =>
     v == null ? '-' : isRateEdge(edge) ? `${roundNumber(v * 100, 0, 0)}%` : Number.isInteger(v) ? roundNumber(v, 0, 0) : roundNumber(v, 1, 1);
 const m = view.moment;
-const swing = m ? (view.decided ? m.winner_wpa : m.wpa) : null;
+// the biggest swing names the side it moved toward; a measured swing under MOMENT_MIN_SWING is no moment at all
+const raw = m && m.rule === 'max_abs_wpa' ? (view.decided ? m.winner_wpa : m.wpa) : null;
+const quiet = typeof raw === 'number' && Number.isFinite(raw) && Math.abs(raw) < MOMENT_MIN_SWING;
+const swing = m && m.rule === 'max_abs_wpa' && !quiet ? momentSwing(view) : null;
 // the period as the page's linescore names it (Q4, H2, OT), from the story's own period labels
 const periodLabel = m ? (view.periods.find((p) => p.period === m.period)?.period_label ?? `Period ${m.period}`) : '';
 const metric = (p: { metric: string; value: number }) =>
@@ -34,7 +37,7 @@ const metric = (p: { metric: string; value: number }) =>
             <tr>
                 <th scope="col" class="text-start">Edge</th>
                 {cols.map((id) => <th scope="col" class="text-center">{name(id)}</th>)}
-                <th scope="col" class="text-center">{view.decided ? `${name(view.winnerId)} +/-` : `${name(homeId)} +/-`} ({view.unitLabel})</th>
+                <th scope="col" class="text-center">{view.decided ? `${name(view.winnerId)} edge` : `${name(homeId)} edge`} ({view.unitLabel === 'EPA' ? 'exp. pts' : 'pts'})</th>
             </tr>
         </thead>
         <tbody>
@@ -49,13 +52,14 @@ const metric = (p: { metric: string; value: number }) =>
         </tbody>
     </table>
 </div>
-{m && (
+{m && !quiet && (
     <p class="mb-2">
         <strong>{m.rule === 'max_abs_wpa' ? 'Biggest swing' : 'Deciding score'}:</strong>{' '}
-        {m.clock ? `${periodLabel} ${m.clock}` : periodLabel}: {m.text}
-        {swing != null && <span class="text-muted"> ({generateMarginalString(swing * 100, 0, 0)}% win probability)</span>}
+        {m.clock ? `${periodLabel} ${m.clock}` : periodLabel}: {momentText(m.text)}
+        {swing && <span class="text-muted"> (win probability {swing.points} points toward {name(swing.teamId)})</span>}
     </p>
 )}
+{quiet && <p class="mb-2"><strong>Biggest swing:</strong> none; no play moved the win probability {Math.round(MOMENT_MIN_SWING * 100)} points.</p>}
 {(view.runs.length > 0 || view.performers.length > 0) && (
     <div class="table-responsive">
         <table class="table table-sm w-auto" aria-label="Runs and top performers">
@@ -82,4 +86,4 @@ const metric = (p: { metric: string; value: number }) =>
         </table>
     </div>
 )}
-<p class="small text-muted mb-0">+/- is {view.decided ? "the winner's value less the loser's" : "the home side's value less the away side's"}, in {view.unitLabel === 'EPA' ? 'expected points added' : 'points'}.{view.edges.some((e) => isRateEdge(e.edge)) && ' A rate is priced in that unit, not subtracted: the rate gap times the plays, at the game\'s worth of a success.'}</p>
+<p class="small text-muted mb-0">Edge: what that part of the game was worth to {view.decided ? 'the winner over the loser' : 'the home side over the away side'}, in {view.unitLabel === 'EPA' ? 'expected points (the points a play adds to what a drive was expected to score)' : 'points'}.{view.unitLabel === 'EPA' && ' The edges overlap, so they need not add up to the final margin.'}{view.edges.some((e) => isRateEdge(e.edge)) && ' A success rate is worth the extra successful plays times what a success was worth in this game.'}</p>
