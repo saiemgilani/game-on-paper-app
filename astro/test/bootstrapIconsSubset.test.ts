@@ -11,7 +11,8 @@ import { ICONS, parseUpstream } from '../scripts/bootstrap-icons-subset.mjs';
 
 const SRC = fileURLToPath(new URL('../src/', import.meta.url));
 const STYLES = new URL('../src/styles/', import.meta.url);
-const subsetCss = readFileSync(new URL('bootstrap-icons-subset.css', STYLES), 'utf8');
+// a Windows checkout (core.autocrlf) may hold the CSS with CRLF
+const subsetCss = readFileSync(new URL('bootstrap-icons-subset.css', STYLES), 'utf8').replace(/\r\n/g, '\n');
 const subsetFont = readFileSync(new URL('bootstrap-icons-subset.woff2', STYLES));
 const upstreamCss = readFileSync(new URL('../node_modules/bootstrap-icons/font/bootstrap-icons.css', import.meta.url), 'utf8');
 

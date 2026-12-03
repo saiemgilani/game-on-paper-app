@@ -78,7 +78,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const css = buildCss(upstreamCss, version);
   const font = buildFont(opt.python, upstreamCss);
   if (opt.check) {
-    const stale = [[OUT_CSS, Buffer.from(css)], [OUT_FONT, font]].filter(([p, b]) => !readFileSync(p).equals(b)).map(([p]) => p);
+    // a Windows checkout (core.autocrlf) may hold the CSS with CRLF
+    const committedCss = readFileSync(OUT_CSS, 'utf8').replace(/\r\n/g, '\n');
+    const stale = [...(committedCss === css ? [] : [OUT_CSS]), ...(readFileSync(OUT_FONT).equals(font) ? [] : [OUT_FONT])];
     if (stale.length) { console.error(`stale: ${stale.join(', ')}`); process.exit(1); }
     console.log('bootstrap-icons subset is current');
   } else {
