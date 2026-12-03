@@ -92,14 +92,15 @@ export function definitionText(html: string): string {
 }
 
 /** The glossary as a DefinedTermSet -- the featured-snippet shape for "what is EPA". */
-export function definedTermSetJsonLd(terms: Term[], pageUrl: string) {
+/** `name`: the glossary's name (its heading), which says the sports it covers */
+export function definedTermSetJsonLd(terms: Term[], pageUrl: string, name = 'College Football Advanced Stats Glossary') {
     const url = new URL(pageUrl, ORIGIN).href;
     const slugs = termSlugs(terms);
     return {
         '@context': 'https://schema.org',
         '@type': 'DefinedTermSet',
         '@id': url,
-        name: 'College Football Advanced Stats Glossary',
+        name,
         url,
         hasDefinedTerm: terms.map((t) => ({
             '@type': 'DefinedTerm',
@@ -280,7 +281,9 @@ export function jsonLdScript(objs: (object | null)[]): string {
     const live = objs.filter((o): o is object => !!o);
     if (live.length === 0) return '';
     const body = live.length === 1 ? live[0] : live;
-    return JSON.stringify(body).replace(/<\//g, '<\\/');
+    // every "<" escaped, not just "</": a "<!--" in a name would otherwise put the script element in its escaped
+    // state, and its real </script> would no longer close it (the rest of the page swallowed)
+    return JSON.stringify(body).replace(/</g, '\\u003c');
 }
 
 /** "College Football" / "NFL" and "FBS" / "NFL" -- the copy below is written once for both leagues. */
@@ -494,4 +497,64 @@ export function playerDescription(p: PlayerPageSpec): string {
         return `${p.name}'s ${sportNoun(p.league)} career${where}: season-by-season EPA per play, success rate and percentile ranks from Game on Paper.`;
     }
     return `${p.name}'s ${p.season} ${sportNoun(p.league)} season${where}: EPA per play, success rate, percentile ranks, a full game log, and situational splits from Game on Paper.`;
+}
+
+// ---------------------------------------------------------------- indexing
+
+/**
+ * Keep a response out of search results: `X-Robots-Tag: noindex`, a header, so it needs no layout
+ * prop, reaches every page a route renders (the 404 it may become included) and is cached with it.
+ * Links on the page are still followed. A noindexed URL must not be listed in a sitemap.
+ */
+export function setNoindex(Astro: { response: { headers: Headers } }): void {
+    Astro.response.headers.set('X-Robots-Tag', 'noindex');
+}
+
+/**
+ * The first college football season whose game pages are indexed (owner's call, 2026-12-02): the
+ * 2004-2009 games are an archive, and every crawl of an uncached one costs a full model run (robots.txt's
+ * note). robots.txt cannot Disallow them -- /game/<id> carries no season -- so the game route sends
+ * noindex instead. NFL games are not covered.
+ */
+export const CFB_INDEXED_GAMES_FROM = 2010;
+
+/**
+ * A basketball player's past season on fewer field-goal attempts than this is thin: a hex chart of a few
+ * shots and splits with nothing in them. It is noindex, and the player sitemap leaves it out, both from
+ * the same `shot_season_players` rows (seasonFga, isThinPlayerSeason), so no player sitemap URL is a
+ * noindex page. (The team sitemap is another matter: /sitemap.xml lists a college member's bare team page,
+ * which is noindex while its season has no shots linked.)
+ */
+export const THIN_PLAYER_FGA = 10;
+
+/**
+ * Each player's season field-goal attempts from `shot_season_players` rows: the larger of his charted shots
+ * (`attempts`, a traded player's teams summed) and his box-score attempts (`fga_total`), so a season whose
+ * games were mostly uncharted (college 2019: hundreds of rotation players under 10 charted shots) is not
+ * thin for it.
+ */
+export function seasonFga(rows: { person_id: number | string | null; attempts: number | null; fga_total?: number | null }[]): Map<string, number> {
+    const charted = new Map<string, number>();
+    const box = new Map<string, number>();
+    for (const r of rows) {
+        if (r.person_id === null || r.person_id === undefined) continue;
+        const id = String(r.person_id);
+        charted.set(id, (charted.get(id) ?? 0) + (Number(r.attempts) || 0));
+        box.set(id, Math.max(box.get(id) ?? 0, Number(r.fga_total) || 0));
+    }
+    return new Map([...charted].map(([id, n]) => [id, Math.max(n, box.get(id) ?? 0)]));
+}
+
+/**
+ * Whether a player's season page is thin: noindex, and out of the player sitemap. Past seasons only: the
+ * current season's page is the player's bare URL, every player starts a season under the line, and a
+ * noindex there would drop his main page from search for weeks.
+ */
+export function isThinPlayerSeason(fga: number, season: number, current: number): boolean {
+    return season !== current && fga < THIN_PLAYER_FGA;
+}
+
+/** Whether a football game page (`/game/<id>`) of `season` is an unindexed archive page. */
+export function isArchiveGame(league: League, season: number | null | undefined): boolean {
+    return league === 'cfb' && typeof season === 'number' && season < CFB_INDEXED_GAMES_FROM;
 }

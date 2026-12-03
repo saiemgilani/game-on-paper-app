@@ -28,7 +28,7 @@ import { percentileSeason, retrievePercentiles } from '../../resources/sdv';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import Footer from '../Footer.astro';
 import SiteIcons from '../SiteIcons.astro';
-import "bootstrap-icons/font/bootstrap-icons.css";
+import "../../styles/bootstrap-icons-subset.css";
 import { gameDescription, gameTitle, jsonLdScript, sportsEventJsonLd } from '../../utils/seo';
 import { cardState, shareTags } from '../../utils/shareTags';
 import { latestDriveSubtitle } from '../../utils/latestDrive';
@@ -175,6 +175,7 @@ const quarterEpaTeams = sides.map((c: any) => c?.team);
 // the page it renders is the processor's story, a whole page. null hides the panel
 const storyOn = isFeatureEnabled('game-story', Astro.locals) && gameStatus.type.completed == true;
 const apiStory = storyOn && !game.provenance ? await retrieveGameStory(leagueSource(league), String(id)).catch((e) => { console.error(`ERROR while loading the ${league} game story for ${id}: ${e}`); return null; }) : null;
+// G21: the panel follows Deserved Win %, so the WP, EP and Deserved Win % charts read together
 const storyPanel = storyOn ? (storyView(apiStory, true) ?? storyView(game.gameStory, true)) : null;
 const storyAbbr = storyPanel ? { [String(homeTeam.id)]: cleanAbbreviation(homeTeam), [String(awayTeam.id)]: cleanAbbreviation(awayTeam) } : {};
 // 'decision-near-ties' (on): decisions within NEAR_TIE_WP_POINTS of WP are counted apart; a game of only those
@@ -198,8 +199,8 @@ const scrollerItems: ScrollerItem[] = [
     ...(latestPlays.length > 0 ? [{ href: "#latest", title: "Latest" }] : []),
     { href: "#wp-section", title: "WP Chart" },
     { href: "#ep-section", title: "EPA Chart" },
-    ...(storyPanel ? [{ href: "#game-story-panel", title: "How they won it" }] : []),
     ...((game.paperIndex && gameStatus.type.completed == true) ? [{ href: "#paper-index-panel", title: "Deserved Win %" }] : []),
+    ...(storyPanel ? [{ href: "#game-story-panel", title: "How they won it" }] : []),
     { href: "#team-stats-panel", title: "Team Stats" },
     ...(decisionSummary ? [{ href: "#decision-summary-panel", title: "4th Downs" }] : []),
     { href: "#player-stats", title: "Player Stats" },
@@ -382,21 +383,21 @@ const wpNoSpreadNote = wpPlays.length > 0 && !wpPlays[wpPlays.length - 1].gameSp
                 </div>
             </div>
             {
+                (game.paperIndex && gameStatus.type.completed == true) && (
+                    <div class="row mb-3">
+                        <div class="col-md-12 ms-sm-auto col-lg-12 px-md-4">
+                            <PaperIndex result={game.paperIndex} homeTeam={homeTeam} awayTeam={awayTeam} completed={gameStatus.type.completed == true} colors={gameColors} />
+                        </div>
+                    </div>
+                )
+            }
+            {
                 storyPanel && (
                     <div class="row mb-3">
                         <div class="col-md-12 ms-sm-auto col-lg-12 px-md-4">
                             <Panel id="game-story" title="How they won it" show={true} class="mb-md-3">
                                 <div slot="panel-body"><GameStory view={storyPanel} abbr={storyAbbr} homeId={parseInt(homeTeam.id)} awayId={parseInt(awayTeam.id)} /></div>
                             </Panel>
-                        </div>
-                    </div>
-                )
-            }
-            {
-                (game.paperIndex && gameStatus.type.completed == true) && (
-                    <div class="row mb-3">
-                        <div class="col-md-12 ms-sm-auto col-lg-12 px-md-4">
-                            <PaperIndex result={game.paperIndex} homeTeam={homeTeam} awayTeam={awayTeam} completed={gameStatus.type.completed == true} colors={gameColors} />
                         </div>
                     </div>
                 )

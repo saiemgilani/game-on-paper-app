@@ -1,15 +1,17 @@
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { describe, expect, it, vi } from "vitest";
-import { loadStandings, parseStandingsEntry, sortStandings } from "../src/utils/standings";
+import { loadStandings, parseStandingsEntry, readStandings, sortStandings } from "../src/utils/standings";
 
 // Real ESPN `standings?group=` bodies, captured 2026-10-18 (see fixtures/README.md).
 const capture = (league: string, g: string) =>
     JSON.parse(gunzipSync(readFileSync(new URL(`./fixtures/standings-${league}-${g}-2026.json.gz`, import.meta.url))).toString());
 const CAPTURED: Record<string, string[]> = { cfb: ["8", "37"], nfl: ["8"] };
+// `everyGroup`: every conference answers (with a captured body), as when no fetch fails
+const espn = vi.hoisted(() => ({ everyGroup: false }));
 vi.mock("../src/resources/espn", () => ({
     retrieveConferenceStandings: async (g: string, league = "cfb") =>
-        CAPTURED[league]?.includes(String(g)) ? capture(league, String(g)) : null,
+        CAPTURED[league]?.includes(String(g)) ? capture(league, String(g)) : espn.everyGroup ? capture(league, CAPTURED[league][0]) : null,
 }));
 
 // the real shape: repeated stat blocks, overall first, records named exactly
@@ -110,6 +112,22 @@ describe("loadStandings (cfb)", () => {
         expect([east.name, east.rows.length, west.name, west.rows.length]).toEqual(["Sun Belt - East", 7, "Sun Belt - West", 7]);
         expect(east.rows.map((r) => r.name)).toContain("James Madison");
         expect(west.rows.map((r) => r.name)).toContain("Louisiana");
+    });
+});
+
+describe("readStandings: whether every conference came back (a partial read is never cached)", () => {
+    it("a conference whose fetch failed is dropped, and the read is partial", async () => {
+        const { groups, complete } = await readStandings("cfb");
+        expect(groups).toEqual(await loadStandings("cfb"));
+        expect(complete).toBe(false);
+        expect((await readStandings("nfl")).complete).toBe(false);
+    });
+    it("every fetch answered: complete", async () => {
+        espn.everyGroup = true;
+        try {
+            expect((await readStandings("cfb")).complete).toBe(true);
+            expect((await readStandings("nfl")).complete).toBe(true);
+        } finally { espn.everyGroup = false; }
     });
 });
 

@@ -1,5 +1,6 @@
 // astro/test/mbb/pages.render.test.ts
 // Every MBB dashboard page on the real captures (Task 2), through the real loaders; only resources/nbaShots is mocked.
+import { ldOfType } from '../helpers/jsonLd';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
@@ -74,6 +75,11 @@ async function page(file: string, url: string, params: Record<string, string> = 
     const { default: Page } = await import(/* @vite-ignore */ `../../src/pages/mbb/${file}`);
     return container.renderToString(Page, { params, request: new Request(`https://gameonpaper.com${url}`), locals: { preview: true, flagOverrides: { 'bball-hub': false } } as App.Locals });
 }
+/** The same render as a Response, for its headers. */
+async function pageResponse(file: string, url: string, params: Record<string, string> = {}) {
+    const { default: Page } = await import(/* @vite-ignore */ `../../src/pages/mbb/${file}`);
+    return container.renderToResponse(Page, { params, request: new Request(`https://gameonpaper.com${url}`), locals: { preview: true, flagOverrides: { 'bball-hub': false } } as App.Locals });
+}
 const noScripts = (h: string) => h.replace(/<script[\s\S]*?<\/script>/g, '');
 const plain = (h: string) => noScripts(h).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 /** What every MBB dashboard page must be: one h1, the season label, the college source and scope, no NBA leftovers, no PIE. */
@@ -146,6 +152,16 @@ describe('the MBB dashboard pages', () => {
         expect(plain(html)).not.toContain('no charted shots');
         expect(html).not.toContain('id="nba-hex-panel"');
         expect(html).not.toContain('id="nba-line"'); // no "0/0 FG · n/a FG%" header line on the empty page (final review)
+        // structured data: the team in the NCAA, and no Dataset claimed for a season with no numbers
+        const team = ldOfType(html, 'SportsTeam');
+        expect(team).toMatchObject({ '@id': `https://gameonpaper.com/mbb/team/${m.team_id}#team`, url: `https://gameonpaper.com/mbb/team/${m.team_id}?season=2019`, memberOf: { name: 'NCAA' } });
+        expect('subjectOf' in team).toBe(false);
+        // the one-line note is thin: noindex until the season's shots land; a team with shots is indexed
+        const res = await pageResponse('team/[id].astro', `/mbb/team/${m.team_id}?season=2019`, { id: String(m.team_id) });
+        expect(res.headers.get('X-Robots-Tag')).toBe('noindex');
+        const tex = await pageResponse('team/[id].astro', `/mbb/team/${TEX}?season=2019`, { id: String(TEX) });
+        expect(tex.status).toBe(200);
+        expect(tex.headers.get('X-Robots-Tag')).toBeNull();
     });
     test('/mbb/players: choose a team; /mbb/players?team=<Texas>: the Texas list', async () => {
         const choose = await page('players.astro', '/mbb/players?season=2026');

@@ -1,93 +1,115 @@
 {
     "D": [
         {
-            "term": "Defensive rating (DRtg, basketball)",
+            "term": "Defensive rating (DRtg)",
             "definition": "Points a team allowed per 100 possessions in a game. Lower is better. Shown in the four factors panel on NBA, WNBA and college basketball game pages.",
             "source": ""
         },
         {
-            "term": "Depth ladder (basketball)",
+            "term": "Depth ladder",
             "definition": "A team page's players on five tiers by their WAR percentile among the league-season's players who were on the floor for at least a tenth of a team's possessions: Star (95 and up, about the top 5%), Starter (80 to under 95), Rotation (50 to under 80), Bench (20 to under 50) and Fringe (under 20). A player under that possession floor is not placed: WAR counts playing time, so a call-up who barely played would otherwise sit in the middle. Beside each tier, the league median: the median number of players per team in it, a team with nobody there counting 0. A player traded during the season is on every team they played for, with their full-season tier, and counts in each team's median. College team pages also offer conference tiers: the same ladder among the players of the team's conference, beside the conference median.",
             "source": ""
         }
     ],
     "E": [
         {
-            "term": "Effective field goal percentage (eFG%, basketball)",
+            "term": "Effective field goal percentage (eFG%)",
             "definition": "(FGM + 0.5 &times; 3PM) / FGA: field goal percentage with a made three worth one and a half made twos, because it is worth 3 points to a two's 2. One of the <a href='#glossary-section-F'>four factors</a>.",
             "source": "https://www.basketball-reference.com/about/glossary.html"
         }
     ],
     "F": [
         {
-            "term": "Four factors (basketball)",
+            "term": "Four factors",
             "definition": "Dean Oliver's four things that decide a basketball game, each for both teams: shooting (<a href='#glossary-section-E'>eFG%</a>), turnovers (TOV%, turnovers per possession), offensive rebounding (ORB%, the share of a team's missed shots it rebounds) and free throws (FT rate, free throws made per field goal attempt). Game pages show them with possessions, <a href='#glossary-section-O'>offensive</a> and <a href='#glossary-section-D'>defensive rating</a> and pace.",
             "source": "https://www.basketball-reference.com/about/factors.html"
         },
         {
-            "term": "FG% vs league (basketball shot charts)",
+            "term": "FG% vs league (shot charts)",
             "definition": "On the shot charts, signature and zone views, each spot's colour is its field goal percentage minus the league's from the same spot that season: green above league, purple below (the site's ramp), saturating at 15 points. The colour is shrunk toward the league rate with a 25-attempt prior, so a 2-for-2 square is not the hottest spot on the floor; the tooltips show the raw makes and attempts.",
             "source": ""
         }
     ],
     "O": [
         {
-            "term": "Offensive rating (ORtg, basketball)",
+            "term": "Offensive rating (ORtg)",
             "definition": "Points a team scored per 100 possessions in a game. Possessions are estimated from the box score: FGA - ORB + TOV + 0.44 &times; FTA.",
             "source": "https://www.basketball-reference.com/about/ratings.html"
         }
     ],
     "P": [
         {
-            "term": "Pace (basketball)",
+            "term": "Pace",
             "definition": "Possessions per 48 minutes (40 in college and the WNBA), the average of the two teams' estimates: how fast a game was played, separate from how well.",
             "source": ""
         },
         {
-            "term": "PIE (Player Impact Estimate, basketball)",
+            "term": "PIE (Player Impact Estimate)",
             "definition": "The NBA's share-of-game-events measure: a player's points, rebounds, assists, steals, blocks and shooting, less misses, fouls and turnovers, over the same totals for everyone in the game. Shown for the NBA and WNBA from stats.nba.com and stats.wnba.com; college pages leave it out because the box-score formula does not reproduce it.",
-            "source": "https://www.nba.com/stats/help/glossary#pie"
+            "source": "https://www.nba.com/stats/help/glossary#pie",
+            "leagues": [
+                "nba",
+                "wnba"
+            ]
         },
         {
-            "term": "Playoff series (basketball)",
+            "term": "Playoff series",
             "definition": "Every playoff game between one pair of teams in a season; play-in games are not part of one. The series page shows each game with the series score after it, both teams' totals (the sum of the series' game boxes) and each player's per-game line. Shown for the NBA and WNBA.",
-            "source": ""
+            "source": "",
+            "leagues": [
+                "nba",
+                "wnba"
+            ]
         },
         {
-            "term": "Playoff shift (basketball)",
+            "term": "Playoff shift",
             "definition": "A player's per-game line in a playoff series minus the player's per-game line over the regular season (every team played for), for minutes, points, rebounds and assists, and true shooting in points. Positive is up in the series.",
-            "source": ""
+            "source": "",
+            "leagues": [
+                "nba",
+                "wnba"
+            ]
         }
     ],
     "S": [
         {
-            "term": "Shooting signature (basketball)",
+            "term": "Shooting signature",
             "definition": "A player's or team's field goal percentage by distance from the rim, foot by foot, smoothed, against the league's dashed line. The ribbon's width is the share of shots taken from that distance and its colour is <a href='#glossary-section-F'>FG% vs league</a>. Hovering a distance marks it on the shot chart and the distance bars.",
             "source": "https://github.com/saiemgilani/game-on-paper-app"
         },
         {
-            "term": "Square bins (basketball shot charts)",
+            "term": "Square bins (shot charts)",
             "definition": "The shot chart groups attempts into 2.5 ft squares laid on a grid centred on the rim, so the rim is a square's centre. A square's size is its attempts (square root, capped at the busiest 5%) and its colour is <a href='#glossary-section-F'>FG% vs league</a>; the league's squares come from the same season's shots. Click a square to pin its distance on the other charts.",
             "source": ""
         }
     ],
     "T": [
         {
-            "term": "Tournament run (college basketball)",
+            "term": "Tournament run",
             "definition": "One team's games in one tournament: the NCAA tournament (First Four onward), a conference tournament, the NIT or WNIT, the CBI, Crown, WBIT and the other postseason events. The run page shows each game with the record after it, the team's totals (the sum of its game boxes) and each player's per-game line against the regular season, which leaves out the conference tournament.",
-            "source": ""
+            "source": "",
+            "leagues": [
+                "mbb",
+                "wbb"
+            ]
         },
         {
-            "term": "True shooting percentage (TS%, basketball)",
+            "term": "True shooting percentage (TS%)",
             "definition": "PTS / (2 &times; (FGA + 0.44 &times; FTA)): scoring efficiency counting twos, threes and free throws together.",
             "source": "https://www.basketball-reference.com/about/glossary.html"
         }
     ],
     "U": [
         {
-            "term": "Usage rate (USG%, basketball)",
-            "definition": "The share of a team's possessions a player ended with a field goal attempt, free throw attempt or turnover while on the floor. NBA and WNBA figures come from the league's stats site; college figures are box-score usage from ESPN box scores.",
-            "source": "https://www.basketball-reference.com/about/glossary.html"
+            "term": "Usage rate (USG%)",
+            "definition": "The share of a team's possessions a player ended with a field goal attempt, free throw attempt or turnover while on the floor.",
+            "source": "https://www.basketball-reference.com/about/glossary.html",
+            "leagueNotes": {
+                "nba": "from the league's stats site",
+                "wnba": "from the league's stats site",
+                "mbb": "box-score usage from ESPN box scores",
+                "wbb": "box-score usage from ESPN box scores"
+            }
         }
     ]
 }

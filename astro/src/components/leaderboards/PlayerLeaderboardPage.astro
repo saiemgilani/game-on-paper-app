@@ -3,7 +3,7 @@ import FreshnessStamp from "../FreshnessStamp.astro";
 import { retrievePlayerSummaries, retrieveSeasonConferences, sdvIngestStamp, sdvPin, type SDVPlayerSummary, type SummaryType } from "../../resources/sdv";
 import { filterQueries, filterSearch, isFiltered, keepRow, mergeBoard, parseBoardFilter, tierLabel, type BoardFilter } from "../../utils/conferenceFilter";
 import { CLASSES, CLASS_LABEL, CLASS_NOUN, classNote, inClass } from "../../utils/classFilter";
-import type { ClassRead } from "../../routes/leaderboards";
+import type { ClassRead, WeekBoardRead } from "../../routes/leaderboards";
 import { freshnessStamp } from "../../utils/freshness";
 import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
 import { LEAGUES, leaguePath } from "../../utils/league";
@@ -16,7 +16,7 @@ import { PLAYER_LEADERBOARD_COPY, datasetJsonLd, playerWeekCopy } from "../../ut
 import { PLAYER_STAT_MINIMUMS, playerBoardSort } from "../../utils/players";
 import { isFeatureEnabled } from "../../utils/features";
 import WeeklyLeaderboardTable from "./WeeklyLeaderboardTable.astro";
-import { retrieveWeek, retrieveWeeks, weekBoard, weekMetric, WEEKLY_CATEGORIES, WEEKLY_METRICS, WEEKLY_MINIMUMS, type WeekRead, type WeekRow, type WeeklyCategory } from "../../resources/weeklyLeaders";
+import { weekBoard, weekMetric, WEEKLY_METRICS, WEEKLY_MINIMUMS, type WeekRead, type WeekRow, type WeeklyCategory } from "../../resources/weeklyLeaders";
 
 interface Props {
     season: number
@@ -24,20 +24,20 @@ interface Props {
     metric?: string
     /** ACC-2026-0118: the page's class read (routes/leaderboards.ts prepareClassRead); absent with the flag off or no ?class */
     classRead?: ClassRead
+    /** TFD-1: the page's week read (routes/leaderboards.ts prepareWeekRead); absent where the board has no weeks */
+    weekRead?: WeekBoardRead
 }
 
-let { season, category, metric, classRead } = Astro.props;
+let { season, category, metric, classRead, weekRead } = Astro.props;
 const league = Astro.locals.league ?? 'cfb';
 const cfg = LEAGUES[league];
 const AVAILABLE_SEASONS = cfg.seasons;
 category = category || "passing";
 metric = metric || "EPAplay";
-// TFD-1 ('weekly-leaders', college only): ?week=N, one of the season's weeks with rows, is that week's board
-const weeklyOn = league === 'cfb' && isFeatureEnabled('weekly-leaders', Astro.locals) && (WEEKLY_CATEGORIES as readonly string[]).includes(category);
-const weeks = weeklyOn ? await retrieveWeeks(season) : [];
-// an absent or empty ?week is the season board (Number(null) and Number('') are 0, a real week in some seasons)
-const askedWeek = Number(Astro.url.searchParams.get('week') || NaN);
-const week = weeks.includes(askedWeek) ? askedWeek : undefined;
+// TFD-1 ('weekly-leaders', college only): ?week=N, one of the season's weeks with rows, is that week's board. The page
+// reads it (routes/leaderboards.ts prepareWeekRead), so a degraded week marks the response uncacheable in time
+const weeks = weekRead?.weeks ?? [];
+const week = weekRead?.week;
 const weekCategory = category as WeeklyCategory;
 if (week !== undefined) metric = weekMetric(weekCategory, metric);
 // A stamped render reads its rows here, pinned to the stamp; any read that cannot confirm
@@ -65,16 +65,12 @@ let rows: SDVPlayerSummary[] | undefined;
 let weekRows: WeekRow[] = [];
 let sacksUnavailable = false;
 if (week !== undefined) {
-    // a failed read renders the board's "No qualifying players" line, never an error page
-    const read = await retrieveWeek(season, week, [weekCategory]).catch(() => ({} as WeekRead));
+    // a failed read renders the board's "No qualifying players" line, never an error page (and is never cached)
+    const read: WeekRead = weekRead?.read ?? {};
     weekRows = weekBoard(read[weekCategory] ?? [], weekCategory, metric, filter, season);
     // the passers' sacks did not come back: the carries are the box score's, said so below, and never cached, so the
     // next request reads them again
     sacksUnavailable = read.sacksUnavailable === true;
-    if (sacksUnavailable) {
-        Astro.cache?.set(false); // undefined only outside the Workers runtime (the test container)
-        Astro.response.headers.set("Cache-Control", "no-store");
-    }
 } else if (playerClass && classProblem) {
     // nothing to read: the board says why below
 } else if (playerClass) {

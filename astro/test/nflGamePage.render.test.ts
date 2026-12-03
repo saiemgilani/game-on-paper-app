@@ -133,6 +133,33 @@ describe('the NFL game page carries the same v2 blocks as the CFB page (#243 ali
         expect(html).not.toContain('teamlogos/ncaa/');
     }, 60_000);
 
+    // G21 (ACC-2026-0124): "How they won it" sits below Deserved Win %, so WP, EP and Deserved Win % read together,
+    // and it no longer restates the result the header (and the box above) already give
+    test.each([
+        ['a tie', (s: any) => s],
+        ['a decided game', (s: any) => ({ ...s, summary: { ...s.summary, home_score: 43, winner_team_id: 6, loser_team_id: 9, margin: 3, decided: true } })],
+    ])("'game-story': the panel follows Deserved Win % and states no result (%s)", async (_label, shape) => {
+        const { retrieveProcessedGame } = await import('../src/resources/python');
+        const game: any = await retrieveProcessedGame(GAME_ID, 30, 'nfl');
+        game.header.competitions[0].status.type.completed = true;
+        game.paperIndex = { homeShare: 0.62, margins: { success: 0.08, turnovers: 1 } };
+        game.gameStory = shape(JSON.parse(readFileSync(new URL('./fixtures/game-story-nfl-401772921.json', import.meta.url), 'utf8')));
+        const { default: GamePage } = await import('../src/components/game/GamePage.astro');
+        const html = await container.renderToString(GamePage, {
+            props: { id: GAME_ID, game, league: 'nfl' },
+            request: new Request(`https://gameonpaper.com/nfl/game/${GAME_ID}`),
+            locals: { league: 'nfl', preview: true, flagOverrides: { 'game-links': false, 'game-story': true } },
+        });
+        const at = (s: string) => { const i = html.indexOf(s); expect(i, s).toBeGreaterThan(-1); return i; };
+        const blocks = ['id="wp-section"', 'id="ep-section"', 'id="paper-index-panel"', 'id="game-story-panel"', 'id="team-stats-panel"'].map(at);
+        expect(blocks).toEqual([...blocks].sort((a, b) => a - b));
+        const nav = ['href="#ep-section"', 'href="#paper-index-panel"', 'href="#game-story-panel"', 'href="#team-stats-panel"'].map(at);
+        expect(nav).toEqual([...nav].sort((a, b) => a - b));
+        const panel = html.slice(blocks[3], blocks[4]).replace(/<[^>]+>/g, ' ');
+        expect(panel).toContain('How they won it');
+        expect(panel).not.toMatch(/won by|Tied \d/);
+    }, 60_000);
+
 });
 
 

@@ -5,7 +5,7 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { League } from '../src/utils/league';
-import { generateGlossaryItems } from '../src/resources/glossary';
+import { entryIsPublic, generateGlossaryItems, type GlossaryEntry } from '../src/resources/glossary';
 import { FLAGS } from '../src/utils/features';
 import { playerBoardSort } from '../src/utils/players';
 
@@ -190,8 +190,10 @@ describe('glossary: the entries are in the source, and the prerendered page show
             expect(page).toContain(t);
             expect(help).toContain(t);
         }
-        // every entry held back by a flag that is not 'on' (any other preview surface's) is the only difference
-        const held = [...generateGlossaryItems(true).values()].flat().filter((e) => e.flag && FLAGS[e.flag] !== 'on').map((e) => e.term);
+        // every entry held back by a flag that is not 'on' (any other preview surface's), or by leagues none of which is
+        // public yet (a basketball term while its leagues are in preview), is the only difference
+        const leaguesHeld = (e: GlossaryEntry) => !entryIsPublic(e);
+        const held = [...generateGlossaryItems(true).values()].flat().filter((e) => (e.flag && FLAGS[e.flag] !== 'on') || leaguesHeld(e)).map((e) => e.term);
         expect(TERMS.some((t) => held.includes(t))).toBe(false);
         expect(help.filter((t) => !held.includes(t))).toEqual(page);
     });

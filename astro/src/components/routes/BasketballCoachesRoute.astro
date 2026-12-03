@@ -14,7 +14,7 @@ import { formatRank, generateColorRampValue } from '../../utils/misc';
 import { LEAGUES, leaguePath, teamLogoUrl } from '../../utils/league';
 import { BASKETBALL, seasonLabelFor } from '../../basketball/config';
 import { teamHrefFromEspn, withParams } from '../../nba/links';
-import "bootstrap-icons/font/bootstrap-icons.css";
+import "../../styles/bootstrap-icons-subset.css";
 
 interface Props { data: BasketballCoachesParams }
 const { league, seasons, season, board, sort, rows } = Astro.props.data;

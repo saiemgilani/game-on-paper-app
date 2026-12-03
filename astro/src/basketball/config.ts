@@ -377,6 +377,17 @@ export function seasonLabelFor(league: BasketballLeague, endYear: number): strin
     return BASKETBALL[league].seasonLabelStyle === 'span' ? seasonLabel(endYear) : String(endYear);
 }
 
+/**
+ * The seasons a league's season pages list, oldest first: `LEAGUES[league].seasons`, from `shotFirstSeason` on where the
+ * league sets one. Any other `?season=` falls back to the last of these (resolveBasketballSeason), so it is also the
+ * set of `?season=` URLs that are real pages -- the player sitemaps list these and no other.
+ */
+export function listedSeasons(league: BasketballLeague): number[] {
+    const first = BASKETBALL[league].shotFirstSeason;
+    // the NBA's getter is range(FIRST_SEASON, LAST_KNOWN_SEASON) == siteSeasons(); a league with shotFirstSeason lists its dashboard seasons only
+    return first === undefined ? LEAGUES[league].seasons : LEAGUES[league].seasons.filter((s) => s >= first);
+}
+
 /** A league has team pages exactly when its Header lists Teams; until then nothing links to /<league>/team/<id>. */
 export function hasTeamPages(league: BasketballLeague): boolean {
     return BASKETBALL[league].headerMenu.some((m) => m.path === '/teams');
