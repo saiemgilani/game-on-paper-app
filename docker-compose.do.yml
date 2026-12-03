@@ -19,6 +19,8 @@ services:
       # the Data API read key: the league's shot cells for the live expected points (python/shot_cells.py); unset = no read
       - SDV_AUTH_TOKEN=${SDV_AUTH_TOKEN:-}
       - TELEMETRY_ENABLED=${TELEMETRY_ENABLED:-1}
+      # sdv-py's site.api <-> site.web.api 403 swap (download() and /espn/proxy); 0 turns it off
+      - SDV_PY_ESPN_TWIN=${SDV_PY_ESPN_TWIN:-1}
     ports:
       # Loopback only: nginx on the droplet proxies 127.0.0.1:3000. Docker-published ports bypass ufw, so the old
       # `3000:5000` left the API reachable from the internet, past Cloudflare and the nginx rate limit (2026-12-03).
