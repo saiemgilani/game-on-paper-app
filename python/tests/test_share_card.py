@@ -577,7 +577,7 @@ def test_a_final_game_is_fetched_again_after_the_ttl(client, monkeypatch):
     monkeypatch.setitem(app_mod._PROCESSORS, "cfb", espn.processor)
     url = f"/cfb/{GAMES['cfb']}/card.png?state=final&variant=full"
     now = [1000.0]
-    monkeypatch.setattr(app_mod.time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(app_mod, "_card_clock", lambda: now[0])
     c.get(url, headers=_auth())
     now[0] += app_mod._CARD_FINAL_TTL_S - 1
     c.get(url, headers=_auth())
@@ -603,7 +603,7 @@ def test_a_failed_fetch_is_not_repeated_for_a_minute(client, monkeypatch):
     espn = _Counting((_Unknown, "espn_cfb_pbp"))
     monkeypatch.setitem(app_mod._PROCESSORS, "cfb", espn.processor)
     now = [1000.0]
-    monkeypatch.setattr(app_mod.time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(app_mod, "_card_clock", lambda: now[0])
     for _ in range(5):
         assert c.get("/cfb/1/card.png?state=final&variant=full", headers=_auth()).status_code == 404
     assert espn.fetches == 1
@@ -621,3 +621,16 @@ def test_the_cache_is_bounded(client, monkeypatch):
         c.get(f"/cfb/{game_id}/card.png?state=final&variant=full", headers=_auth())
     assert len(app_mod._card_summaries) == 3
     assert set(app_mod._card_summaries) == {("cfb", 3), ("cfb", 4), ("cfb", 5)}
+
+
+@pytest.mark.parametrize("state", ["pre", "live"])
+def test_a_card_not_asked_as_final_keeps_the_usual_retries_and_no_miss(client, monkeypatch, state):
+    # a blip on a live game's fetch must not turn into a minute of failed cards
+    app_mod, c = client
+    espn = _Counting((_Unknown, "espn_cfb_pbp"))
+    monkeypatch.setitem(app_mod._PROCESSORS, "cfb", espn.processor)
+    for _ in range(3):
+        assert c.get(f"/cfb/1/card.png?state={state}&variant=full", headers=_auth()).status_code == 404
+    assert espn.fetches == 3
+    assert espn.kwargs == [{}] * 3
+    assert app_mod._card_summaries == {}

@@ -1134,42 +1134,46 @@ _CARD_BODY_MAX = 4_000_000  # a game's slimmed plays are tens of KB
 # so it is kept for _CARD_FINAL_TTL_S: image crawlers render one game's card many times (2.8 renders a game
 # on 2026-12-02, up to 9.4k renders an hour), and one ESPN fetch each is what got these IPs a 403 at
 # site.api.espn.com. A failed fetch is kept for _CARD_MISS_TTL_S, so a burst on a game ESPN refuses
-# costs one fetch, not one per render. Pre and live games are fetched on every render, as before.
+# costs one fetch, not one per render. Both apply to a card asked for as final, the crawlers' case: a pre or live
+# card is fetched on every render with the usual retries, as before.
 # ponytail: per-process dict, a fetch that is still in flight is not shared; a lock per key if bursts land at once.
 _CARD_FINAL_TTL_S = 6 * 3600.0
 _CARD_MISS_TTL_S = 60.0
 _CARD_CACHE_MAX = 4096
 _card_summaries: dict[tuple[str, int], tuple[float, dict | None]] = {}
 _card_summaries_lock = threading.Lock()
+_card_clock = time.monotonic  # the tests move it
 
 
-def _card_summary(league: str, game_id: int):
-    """ESPN's header and gameInfo for the card, or None when ESPN has no such game or the fetch failed."""
+def _card_summary(league: str, game_id: int, final: bool):
+    """ESPN's header and gameInfo for the card, or None when ESPN has no such game or the fetch failed.
+
+    `final` is the state the Worker asked for: only then is a cached entry used or a failure kept."""
     key = (league, game_id)
     with _card_summaries_lock:
-        hit = _card_summaries.get(key)
-    if hit is not None and hit[0] > time.monotonic():
+        hit = _card_summaries.get(key) if final else None
+    if hit is not None and hit[0] > _card_clock():
         return hit[1]
     cls, fetch_name = _PROCESSORS[league]
     try:
         game = cls(gameId=game_id)
         game.join_participants = False  # the card draws no participants
         game.resolve_missing = False
-        # one try: a 403 retried with backoff only adds load to a host that is refusing us
-        summary = getattr(game, fetch_name)(num_retries=0)
+        # a final card is one try: a 403 retried with backoff only adds load to a host that is refusing us
+        summary = getattr(game, fetch_name)(**({"num_retries": 0} if final else {}))
     except Exception as e:
         logging.getLogger("root").warning(f"card: ESPN fetch failed for {league} {game_id}: {e!r}")
         summary = None
     competitions = ((summary or {}).get("header") or {}).get("competitions")
     summary = {"header": summary["header"], "gameInfo": summary.get("gameInfo")} if competitions else None
-    final = bool(competitions) and ((competitions[0].get("status") or {}).get("type") or {}).get("completed") is True
-    ttl = _CARD_FINAL_TTL_S if final else (_CARD_MISS_TTL_S if summary is None else 0.0)
+    completed = bool(competitions) and ((competitions[0].get("status") or {}).get("type") or {}).get("completed") is True
+    ttl = _CARD_FINAL_TTL_S if completed else (_CARD_MISS_TTL_S if final and summary is None else 0.0)
     if ttl:
         with _card_summaries_lock:
             _card_summaries.pop(key, None)
             while len(_card_summaries) >= _CARD_CACHE_MAX:
                 _card_summaries.pop(next(iter(_card_summaries)))  # the oldest entry
-            _card_summaries[key] = (time.monotonic() + ttl, summary)
+            _card_summaries[key] = (_card_clock() + ttl, summary)
     return summary
 
 
@@ -1218,7 +1222,7 @@ def _card(league: str, game_id: int):
     ):
         return jsonify({"status": "bad", "message": "body is {plays: [..], paperIndex: {..}}"}), 400
 
-    summary = _card_summary(league, game_id)
+    summary = _card_summary(league, game_id, final=state == "final")
     if summary is None:
         return jsonify({"status": "bad", "message": "unknown game"}), 404
     # The Worker read the state from its own ESPN fetch. Across a transition (or a
