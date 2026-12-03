@@ -12,7 +12,7 @@
 // and checked for every flag that lists it. The job exits non-zero only when it could not run (no manifest, or
 // production refused every preview load); failing flags are data, not a job failure.
 import { execFileSync, execSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, appendFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -53,6 +53,7 @@ const wanted = opt.flags ? opt.flags.split(',').map((s) => s.trim()).filter(Bool
 const missing = wanted.filter((f) => !FLAG_EVIDENCE[f]);
 if (missing.length) { console.error(`not in the manifest: ${missing.join(', ')}`); process.exit(2); }
 const flags = wanted.filter((f) => FLAGS[f] === 'preview');
+if (!flags.length) { console.error('no preview flag to check'); process.exit(2); }
 const entries = Object.fromEntries(flags.map((f) => [f, FLAG_EVIDENCE[f]]));
 const routes = [...new Set(flags.flatMap((f) => entries[f].routes))];
 const stem = slugger(routes);
@@ -187,10 +188,12 @@ function findLighthouse() {
     return roots.map((r) => join(r, 'lighthouse', 'cli', 'index.js')).find(existsSync) ?? null;
 }
 
-function lighthouseRun(cli, url, headersFile, reportPath) {
-    const chromeFlags = ['--headless=new', '--disable-gpu', ...(process.env.LIGHTHOUSE_NO_SANDBOX ? ['--no-sandbox'] : [])];
+// Lighthouse attaches (--port) to a Chrome launched here, whose cookie jar holds the preview cookie for BASE's host
+// only: an --extra-headers cookie would go to every host the page loads from, and the token is an HMAC of
+// ADMIN_PASS. Lighthouse 12 resets service workers and caches between runs, never cookies.
+function lighthouseRun(cli, url, port, reportPath) {
     const args = [cli, url, '--output=json', `--output-path=${reportPath}`, '--quiet', '--only-categories=performance',
-        `--extra-headers=${headersFile}`, `--chrome-flags=${chromeFlags.join(' ')}`, '--max-wait-for-load=90000'];
+        `--port=${port}`, '--max-wait-for-load=90000'];
     return new Promise((ok) => {
         const child = spawn(process.execPath, args, { stdio: 'ignore' });
         const timer = setTimeout(() => child.kill('SIGKILL'), 300_000);
@@ -199,6 +202,9 @@ function lighthouseRun(cli, url, headersFile, reportPath) {
             try {
                 const rep = JSON.parse(readFileSync(reportPath, 'utf8'));
                 if (rep.runtimeError) return ok({ error: rep.runtimeError.message });
+                // a redirect off the preview surface would grade the public page
+                const landed = new URL(rep.finalDisplayedUrl ?? rep.finalUrl ?? url).pathname;
+                if (!landed.startsWith('/preview')) return ok({ error: `left the preview surface for ${landed}` });
                 ok({ cls: rep.audits['cumulative-layout-shift']?.numericValue ?? null, lcp: rep.audits['largest-contentful-paint']?.numericValue ?? null });
             } catch { ok({ error: 'no report' }); }
             rmSync(reportPath, { force: true });
@@ -225,23 +231,28 @@ if (!opt['no-browser']) {
     if (routes.length && !previewOk.length) { console.error('production refused every preview load: is ADMIN_PASS the deployed one?'); process.exit(1); }
 
     const cli = findLighthouse();
-    const tmp = join(tmpdir(), `flag-evidence-${process.pid}`);
-    mkdirSync(tmp, { recursive: true });
-    const headersFile = join(tmp, 'headers.json');
-    writeFileSync(headersFile, JSON.stringify({ Cookie: `gop_preview=${cookie}` }), { mode: 0o600 });
+    const tmp = mkdtempSync(join(tmpdir(), 'flag-evidence-'));
+    const port = 9300 + (process.pid % 600);
+    const lo = launchOptions();
+    // viewport null: Playwright must not emulate a size on the tabs Lighthouse opens
+    const chrome = cli && await chromium.launchPersistentContext(join(tmp, 'profile'), { ...lo, viewport: null, args: [...(lo.args ?? []), `--remote-debugging-port=${port}`] });
+    if (chrome) await chrome.addCookies([{ name: 'gop_preview', value: cookie, url: BASE }]);
     try {
         for (const [k, route] of routes.entries()) {
             if (!cli) { vitals[route] = { error: 'lighthouse not installed' }; continue; }
             const runs = [];
             // the fragment is the browser's, never the server's; Lighthouse loads the page itself
-            for (let i = 0; i < RUNS; i++) runs.push(await lighthouseRun(cli, `${BASE}/preview${route.split('#')[0]}`, headersFile, join(tmp, `r${i}.json`)));
+            for (let i = 0; i < RUNS; i++) runs.push(await lighthouseRun(cli, `${BASE}/preview${route.split('#')[0]}`, port, join(tmp, `r${i}.json`)));
             const ok = runs.filter((r) => !r.error);
             vitals[route] = ok.length
                 ? { cls: median(ok.map((r) => r.cls)), lcp: median(ok.map((r) => r.lcp)), runs: ok.length }
                 : { error: runs[0]?.error ?? 'no runs', runs: 0 };
             say(`lighthouse ${k + 1}/${routes.length} ${route}`);
         }
-    } finally { rmSync(tmp, { recursive: true, force: true }); }
+    } finally {
+        if (chrome) await chrome.close();
+        rmSync(tmp, { recursive: true, force: true });
+    }
 }
 
 function e2(flag) {
@@ -296,7 +307,9 @@ function e5(flag) {
 const TEST = join(ASTRO, 'test');
 const testFiles = readdirSync(TEST, { recursive: true }).filter((f) => /\.test\.ts$/.test(f) && !/flagEvidence/.test(f))
     .map((f) => ({ path: `astro/test/${f.replaceAll('\\', '/')}`, text: readFileSync(join(TEST, f), 'utf8') }));
-const mainRun = (await getJson(`https://api.github.com/repos/${REPO}/actions/workflows/test.yml/runs?branch=main&status=completed&per_page=1`, gh)).body?.workflow_runs?.[0];
+// the latest run on main with a verdict: a cancelled or skipped run says nothing about the tests
+const mainRun = (await getJson(`https://api.github.com/repos/${REPO}/actions/workflows/test.yml/runs?branch=main&status=completed&per_page=30`, gh))
+    .body?.workflow_runs?.find((r) => r.conclusion === 'success' || r.conclusion === 'failure');
 const mainTests = mainRun ? { conclusion: mainRun.conclusion, sha: mainRun.head_sha, url: mainRun.html_url } : null;
 
 function e4(flag) {
@@ -309,10 +322,11 @@ function e4(flag) {
 }
 
 const shallow = execFileSync('git', ['-C', ASTRO, 'rev-parse', '--is-shallow-repository'], { encoding: 'utf8' }).trim() === 'true';
-// the manifest names every flag, so its own PR (and later edits) would land on every card
+// PRs whose source lines quote the flag: its features.ts key, a data-flag root, an isFeatureEnabled call. Tests are
+// left out (helpers list every flag), and so is the manifest, which names every flag.
 function e6(flag) {
-    const subjects = execFileSync('git', ['-C', ASTRO, 'log', '--format=%s', `-S'${flag}'`, 'HEAD', '--', '.',
-        ':(exclude)src/utils/flagEvidence.ts', ':(exclude)test/flagEvidence.test.ts'], { encoding: 'utf8' }).split('\n').filter(Boolean);
+    const subjects = execFileSync('git', ['-C', ASTRO, 'log', '--format=%s', `-G["'\`]${flag}["'\`]`, 'HEAD', '--', 'src',
+        ':(exclude)src/utils/flagEvidence.ts'], { encoding: 'utf8' }).split('\n').filter(Boolean);
     const e = entries[flag];
     const prs = [...new Set([...prsFromSubjects(subjects), ...e.prs, ...(e.evidence ?? [])])].sort((a, b) => a - b);
     return { status: 'n/a', prs, ...(shallow ? { note: 'shallow clone: history search incomplete' } : {}) };

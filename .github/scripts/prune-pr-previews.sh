@@ -34,7 +34,7 @@ entries=$(gh api "repos/$REPO/git/trees/$root" -q '.tree[] | select(.type == "tr
       jq -n --arg p "$path" --arg s "$sha" '{path: $p, mode: "040000", type: "tree", sha: $s}'
     fi
   done | jq -s .)
-kept=$(jq length <<<"$entries")  # one entry per open PR with evidence
+kept=$(jq '[.[] | select(.path != "flag-evidence")] | length' <<<"$entries")  # one entry per open PR with evidence
 total=$(gh api "repos/$REPO/git/trees/$root" -q '[.tree[] | select(.type == "tree")] | length')
 echo "pr-previews $old: keeping $kept of $total PR folders ($(jq -r '[.[].path] | join(" ")' <<<"$entries"))"
 if [ "$kept" -eq 0 ]; then echo "no open PR has a folder: nothing to keep, leaving the branch as is"; exit 0; fi

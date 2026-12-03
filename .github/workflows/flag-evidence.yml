@@ -18,11 +18,11 @@ on:
         description: 'Lighthouse runs per route (the median is graded)'
         type: string
         default: '3'
-  push:
+  # after a deploy of main, never on the push itself: the job reads production, which must already serve the commit
+  workflow_run:
+    workflows: [deploy]
+    types: [completed]
     branches: [main]
-    paths:
-      - 'astro/src/utils/features.ts'
-      - 'astro/src/utils/flagEvidence.ts'
 
 concurrency:
   group: flag-evidence
@@ -32,8 +32,27 @@ permissions:
   contents: read
 
 jobs:
+  gate:
+    # a deploy triggers a run only when it succeeded and its commit changed a flag or the manifest
+    if: github.repository == 'saiemgilani/game-on-paper-app' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.changed.outputs.run }}
+    steps:
+      - id: changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          if [ "${{ github.event_name }}" != workflow_run ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          files="$(gh api "repos/${{ github.repository }}/commits/$SHA" --jq '.files[].filename')"
+          if printf '%s\n' "$files" | grep -qxE 'astro/src/utils/(features|flagEvidence)\.ts'; then run=true; else run=false; fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "deploy of ${SHA:0:7}: flag files changed = $run"
+
   evidence:
-    if: github.repository == 'saiemgilani/game-on-paper-app'
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 300
     permissions:
@@ -42,6 +61,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          # a deploy-triggered run checks the commit production now serves
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
 
       - name: History of main for the PR search (E6), not every branch
@@ -120,7 +141,7 @@ jobs:
                 rm -rf "$wt/flag-evidence/$n"; cp -r "$d" "$wt/flag-evidence/$n"
               done
               # screenshots are shared between flags: overwrite this run's routes, keep the rest
-              cp -r "$src/shots/." "$wt/flag-evidence/shots/"
+              if [ -d "$src/shots" ]; then cp -r "$src/shots/." "$wt/flag-evidence/shots/"; fi
               node -e '
                 const fs = require("fs"), path = require("path"), dir = process.argv[1], run = require(process.argv[2]);
                 const old = fs.existsSync(path.join(dir, "index.json")) ? JSON.parse(fs.readFileSync(path.join(dir, "index.json"))) : { flags: {} };
