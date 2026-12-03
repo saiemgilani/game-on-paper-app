@@ -19,7 +19,7 @@ export const BASKETBALL_METRIC_GLOSSARY_TERMS: [RegExp, string][] = [
     [/^adj_(net|off|def)$/, 'Adjusted net rating (Adj. net, Adj. EM)'],
     [/^so[sv]$/, 'Strength of schedule (SOS) and strength of victory (SOV)'],
     [/^(current|season)(_[od])?$/, 'Season impact and current impact'],
-    [/^(adj_rapm|[od]_rapm|rapm|[od]?spm|[od]?bpm|boban)$/, 'Impact ratings (RAPM, SPM, BPM, BOBAN)'],
+    [/^(adj_rapm|[od]_rapm|rapm|[od]?spm|[od]?bpm|boban|impact_war)$/, 'Impact ratings (RAPM, SPM, BPM, BOBAN)'],
     [/^(war(_[a-z]+)?|vorp|rating)$/, 'Wins above replacement (WAR)'],
     [/^(poe(_per_shot|_se)?|xpts|xpps|fg_pct_oe)$/, 'Points over expected (POE)'],
     [/^off$/, 'Offensive rating (ORtg)'],
@@ -33,12 +33,20 @@ export const BASKETBALL_METRIC_GLOSSARY_TERMS: [RegExp, string][] = [
     [/^(off_|def_)?poss$/, 'Possessions (Poss)'],
 ];
 /**
- * The column key to look up on a basketball board at `basis`. The Scoring columns off, def and net are ORtg, DRtg
- * and Net only per 100 possessions; on the other bases they are points, points allowed and the margin, which those
- * entries do not define, so they get no help there.
+ * The key to look up for a column of a basketball `board` at `basis`, where the column's key alone names the wrong
+ * entry; '' for no help:
+ * - off, def and net are ORtg, DRtg and Net only per 100 possessions; on the other bases they are points, points
+ *   allowed and the margin, which those entries do not define;
+ * - the Impact board's WAR is the Impact panel's estimate (the Impact ratings entry), not the Value block's WAR;
+ * - the Possessions entry counts a player's or a lineup's possessions, not the teams board's.
  */
-export const basketballHelpKey = (key: string, basis: string) => (basis !== 'per100' && /^(off|def|net)$/.test(key) ? '' : key);
-const PATTERNS: Record<GlossarySport, [RegExp, string][]> ={ football: METRIC_GLOSSARY_TERMS, basketball: BASKETBALL_METRIC_GLOSSARY_TERMS };
+export function basketballHelpKey(key: string, basis: string, board: string): string {
+    if (basis !== 'per100' && /^(off|def|net)$/.test(key)) return '';
+    if (board === 'impact' && key === 'war') return 'impact_war';
+    if (board === 'teams' && key === 'poss') return '';
+    return key;
+}
+const PATTERNS: Record<GlossarySport, [RegExp, string][]> = { football: METRIC_GLOSSARY_TERMS, basketball: BASKETBALL_METRIC_GLOSSARY_TERMS };
 
 // resolved over the whole glossary exactly as pages/glossary.astro resolves its ids, so the anchor lands
 const TERMS = [...generateGlossaryItems().values()].flat();
@@ -83,6 +91,8 @@ export const HELP_ABOVE = 'metric-help-above d-inline-flex flex-column-reverse a
 
 // the glossary copy links to its own sections as href='#glossary-section-X'; off the glossary page they need the path
 const offPage = (html: string) => html.replace(/href=(['"])#/g, 'href=$1/glossary/#');
+// a held entry (not on the page yet): its cross-links would land beside terms the page does not carry, so keep the text only
+const unlinked = (html: string) => html.replace(/<a\b[^>]*>(.*?)<\/a>/gs, '$1');
 
 /** One popover per distinct glossary term among `keys` (three SR% columns share one). */
 export function metricHelpPopovers(keys: string[], sport: GlossarySport = 'football'): string {
@@ -92,6 +102,6 @@ export function metricHelpPopovers(keys: string[], sport: GlossarySport = 'footb
         if (h && !seen.has(h.slug)) seen.set(h.slug, h);
     }
     return [...seen.values()].map((h) =>
-        `<div id="help-${h.slug}" popover class="metric-help border rounded p-2 small bg-body text-body">${h.href ? `<a href="${h.href}"><strong>${h.term}</strong></a>` : `<strong>${h.term}</strong>`}<div>${offPage(h.definition)}</div></div>`,
+        `<div id="help-${h.slug}" popover class="metric-help border rounded p-2 small bg-body text-body">${h.href ? `<a href="${h.href}"><strong>${h.term}</strong></a>` : `<strong>${h.term}</strong>`}<div>${h.href ? offPage(h.definition) : unlinked(h.definition)}</div></div>`,
     ).join('');
 }

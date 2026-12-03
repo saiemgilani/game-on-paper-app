@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { generateGlossaryItems } from '../src/resources/glossary';
-import { BASKETBALL_METRIC_GLOSSARY_TERMS, basketballHelpKey, metricHelp } from '../src/utils/metricHelp';
+import { BASKETBALL_METRIC_GLOSSARY_TERMS, basketballHelpKey, metricHelp, metricHelpPopovers } from '../src/utils/metricHelp';
 import { definedTermSetJsonLd } from '../src/utils/seo';
 
 const basketball = [...generateGlossaryItems(true).values()].flat().filter((t) => t.sports?.includes('basketball'));
@@ -58,13 +58,32 @@ describe('the basketball column map', () => {
     });
 });
 
-describe('basketballHelpKey: ORtg, DRtg and Net are only the per-100 columns', () => {
+describe('basketballHelpKey: where the column key alone names the wrong entry', () => {
     test.each(['off', 'def', 'net'])('%s: help per 100, none on the other bases', (k) => {
-        expect(basketballHelpKey(k, 'per100')).toBe(k);
-        for (const b of ['pergame', 'per75', 'totals']) expect(basketballHelpKey(k, b)).toBe('');
+        expect(basketballHelpKey(k, 'per100', 'teams')).toBe(k);
+        for (const b of ['pergame', 'per75', 'totals']) expect(basketballHelpKey(k, b, 'teams')).toBe('');
     });
-    test('every other column keeps its help on every basis', () => {
-        for (const b of ['pergame', 'per75', 'per100', 'totals']) expect(basketballHelpKey('poe', b)).toBe('poe');
+    test("the Impact board's WAR is the Impact panel's estimate; the Value board keeps WAR", () => {
+        expect(metricHelp(basketballHelpKey('war', 'per100', 'impact'), 'basketball')?.term).toBe('Impact ratings (RAPM, SPM, BPM, BOBAN)');
+        expect(metricHelp(basketballHelpKey('war', 'per100', 'value'), 'basketball')?.term).toBe('Wins above replacement (WAR)');
+    });
+    test("the teams board's possessions get none; a lineup's keep the entry", () => {
+        expect(basketballHelpKey('poss', 'per100', 'teams')).toBe('');
+        expect(basketballHelpKey('poss', 'per100', 'lineups')).toBe('poss');
+    });
+    test('every other column keeps its help on every basis and board', () => {
+        for (const b of ['pergame', 'per75', 'per100', 'totals']) for (const bd of ['impact', 'teams', 'lineups', 'value', 'poe']) expect(basketballHelpKey('pace', b, bd)).toBe('pace');
+    });
+});
+
+describe('a held entry (not on the page yet) has no links in its popover', () => {
+    test('its cross-links keep their text, not the link', () => {
+        const h = metricHelp('poss', 'basketball')!;
+        expect(h.definition).toContain("<a href='#glossary-section-O'>offensive rating</a>");
+        const pop = metricHelpPopovers(['poss'], 'basketball');
+        if (h.href) expect(pop).toContain("href='/glossary/#glossary-section-O'");
+        else expect(pop).not.toContain('<a ');
+        expect(pop).toContain('offensive rating');
     });
 });
 

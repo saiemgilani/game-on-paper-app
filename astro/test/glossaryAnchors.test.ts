@@ -22,7 +22,7 @@ describe('glossary term slugs', () => {
     test('every live term: unique, well-formed, never a letter-section id', () => {
         const live = [...generateGlossaryItems().values()].flat();
         const slugs = [...termSlugs(live).values()];
-        expect(slugs).toEqual(live.map((e) => termSlug(e.term)));
+        expect(slugs).toEqual(live.map((e) => e.slug ?? termSlug(e.term))); // a fixed slug where a name is in both sports
         expect(slugs.length).toBeGreaterThanOrEqual(41);
         expect(new Set(slugs).size).toBe(slugs.length);
         for (const s of slugs) {

@@ -509,7 +509,7 @@ describe("'bball-metric-help': a ? on each column the glossary defines", () => {
         const { data, html } = await board('mbb', '?season=2026');
         const helped = new Set([...html.matchAll(/data-col="([a-z0-9_]+)">[^<]*<\/a> <button[^>]*popovertarget="help-[a-z0-9-]+"/g)].map((m) => m[1]));
         expect(helped.size).toBeGreaterThan(0);
-        for (const c of data.spec.cols) expect(helped.has(c.key), c.key).toBe(!!metricHelp(basketballHelpKey(c.key, data.controls.basis), 'basketball'));
+        for (const c of data.spec.cols) expect(helped.has(c.key), c.key).toBe(!!metricHelp(basketballHelpKey(c.key, data.controls.basis, data.controls.board), 'basketball'));
         const pops = [...html.matchAll(/<div id="help-([a-z0-9-]+)" popover/g)].map((m) => m[1]);
         expect(new Set(pops).size).toBe(pops.length);
         for (const m of html.matchAll(/popovertarget="help-([a-z0-9-]+)"/g)) expect(pops).toContain(m[1]);
@@ -531,5 +531,6 @@ describe("'bball-metric-help' on the teams board: ORtg, DRtg and Net help only p
         expect(data.controls.basis).toBe(basis);
         for (const k of ['off', 'def', 'net']) expect(helpOn(html, k), `${basis} ${k}`).toBe(shown);
         expect(helpOn(html, 'pace')).toBe(true);
+        expect(helpOn(html, 'poss')).toBe(false); // the entry counts a player's or a lineup's possessions
     });
 });
