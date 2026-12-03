@@ -15,7 +15,7 @@
 //
 // Cloudflare challenges datacenter clients. With FLAG_EVIDENCE_BYPASS set (the workflow's CF_EVIDENCE_BYPASS secret),
 // every production request carries it as the host-only cookie gop_evidence, which the owner's WAF skip rule matches.
-// When Cloudflare still challenges a preview load (one probe first, then every load of the page phase), the script
+// When Cloudflare still challenges the run (the probe load, any load of the page phase, or every Lighthouse run), the script
 // writes no cards and exits 3 (FALLBACK_EXIT): the workflow then builds this commit, serves it on the runner and runs
 // the script again with --base http://127.0.0.1:4321. A localhost base makes the cards' method 'local-build' (else
 // 'production-preview'); there LCP is not graded (the runner's, not a visitor's) and a page that reads KV or R2, which a
@@ -182,7 +182,8 @@ async function loadPage(browser, route, device, surface) {
     try {
         const res = await page.goto(url, { waitUntil: 'load', timeout: 90_000 });
         result.status = res?.status() ?? 0;
-        result.blocked = isBlocked(result.status, res?.headers() ?? {});
+        // a WAF block or browser-signature ban is a 403 without cf-mitigated; the site itself never answers 403
+        result.blocked = isBlocked(result.status, res?.headers() ?? {}) || (!LOCAL && result.status === 403);
         await page.waitForTimeout(2_000); // islands hydrate after load
         result.final = new URL(page.url()).pathname;
         result.errors = errors;
@@ -202,7 +203,8 @@ async function loadPage(browser, route, device, surface) {
         const dir = join(OUT, 'shots', stem(route));
         mkdirSync(dir, { recursive: true });
         // ponytail: full-page jpeg at 1x, ~0.2 MB a shot; the weekly pr-previews prune bounds the history
-        result.shot = `shots/${stem(route)}/${surface}-${device.name}.jpg`;
+        // per method: a partial local run must never replace the shots a production card of another flag points at
+        result.shot = `shots/${stem(route)}/${surface}-${device.name}${LOCAL ? '-local' : ''}.jpg`;
         await page.screenshot({ path: join(OUT, result.shot), fullPage: true, type: 'jpeg', quality: 60 });
     } catch (e) {
         result.error = String(e?.message ?? e).split('\n')[0];
@@ -314,6 +316,12 @@ async function runBrowser() {
         if (chrome) await chrome.close().catch(() => {});
         rmSync(tmp, { recursive: true, force: true });
     }
+    // the page phase got through but Cloudflare challenged every Lighthouse run: the same fallback, one method per run
+    const ms = Object.values(measured);
+    if (!LOCAL && ms.length && ms.every((m) => m.blocked)) {
+        fallbackReason = challenged('every Lighthouse run', 403);
+        return;
+    }
     for (const r of routes) vitals[r] = measured[r.split('#')[0]];
     lighthouseDone = true;
 }
@@ -341,8 +349,9 @@ function e2(flag) {
     const describe = (xs) => xs.map((x) => `${x.route} @ ${x.device}: ${x.problems.join(', ')}`).join('; ');
     // a local build's KV and R2 are empty: a page that reads them cannot be judged there
     const stores = LOCAL ? (entries[flag].sources ?? []).filter((s) => /^(KV|R2):/.test(s)) : [];
-    if (bad.length && stores.length) {
-        return { status: undefined, reason: `not measured: the page reads ${stores.join('; ')}, empty in a local build. ${describe(bad)}`, loads };
+    // never a pass either: an empty store can render a clean-looking empty state
+    if (stores.length) {
+        return { status: undefined, reason: `not measured: the page reads ${stores.join('; ')}, empty in a local build${bad.length ? `. ${describe(bad)}` : ''}`, loads };
     }
     return {
         // a real problem fails the flag; a load Cloudflare blocked leaves the check incomplete
@@ -423,7 +432,7 @@ const generated_at = now.toISOString();
 // on a local build: what was measured, and why production was not (the workflow passes the production run's reason)
 const methodNote = LOCAL ? {
     method_note: `a production build of ${commit.slice(0, 7)} served on the runner at ${BASE}, reading the live Data API and a processor on the runner; `
-        + 'KV and R2 are empty and LCP is not graded',
+        + 'KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not',
     fallback_reason: process.env.FLAG_EVIDENCE_FALLBACK_REASON?.trim() || null,
 } : {};
 let index;
@@ -443,7 +452,8 @@ for (const flag of flags) {
     mkdirSync(join(OUT, flag), { recursive: true });
     writeFileSync(join(OUT, flag, 'evidence.json'), JSON.stringify(card, null, 1) + '\n');
     // per flag, so a partial run's merged index never makes an untouched flag look fresh
-    index.flags[flag] = { generated_at, commit, method: METHOD, automated_state: card.automated_state, statuses: Object.fromEntries(Object.entries(checks).map(([k, v]) => [k, v.status ?? null])), verdict_digest: card.verdict_digest };
+    // method, note and reason per flag: a partial run merges these entries into an index other runs wrote
+    index.flags[flag] = { generated_at, commit, method: METHOD, ...methodNote, automated_state: card.automated_state, statuses: Object.fromEntries(Object.entries(checks).map(([k, v]) => [k, v.status ?? null])), verdict_digest: card.verdict_digest };
 }
 writeFileSync(join(OUT, 'index.json'), JSON.stringify(index, null, 1) + '\n');
 }

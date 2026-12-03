@@ -95,8 +95,8 @@ jobs:
       - name: Build the evidence on production
         id: production
         working-directory: astro
-        # under the job's limit, so the cards written so far still publish
-        timeout-minutes: 240
+        # with the local step's 150, under the job's 360 so the cards written so far still publish
+        timeout-minutes: 200
         env:
           SDV_AUTH_TOKEN: ${{ secrets.SDV_AUTH_TOKEN }}
           ADMIN_PASS: ${{ secrets.ADMIN_PASS }}
@@ -129,7 +129,7 @@ jobs:
       - name: Build the evidence on a local build (Cloudflare challenged production)
         if: steps.production.outputs.fallback == 'true'
         working-directory: astro
-        timeout-minutes: 240
+        timeout-minutes: 150
         env:
           SDV_AUTH_TOKEN: ${{ secrets.SDV_AUTH_TOKEN }}
           GH_TOKEN: ${{ github.token }}
