@@ -94,7 +94,7 @@ export function serviceUser(): AdminUser {
 // Two layers, both checked before the password, so a correct guess inside a lock gains nothing:
 //  1. A Workers Rate Limiting binding, counted atomically in the colo, so a burst of parallel
 //     guesses can't race a counter: ADMIN_LOGIN_RATE (10 a minute per IP) for the form,
-//     ADMIN_BASIC_RATE (10 per 10 seconds per IP) for basic auth, whose service-account requests
+//     ADMIN_BASIC_RATE (also 10 a minute per IP) for basic auth, whose service-account requests
 //     must not spend the form's budget. Every call counts, successes included. Cloudflare counts
 //     per location and errs permissive, so this caps a burst; the buckets below are the lock.
 //  2. Failed sign-ins in GOP_ADMIN over a fixed 15-minute window: 10 per IP, and 50 per
@@ -129,17 +129,22 @@ type Limiter = 'ADMIN_LOGIN_RATE' | 'ADMIN_BASIC_RATE';
  * parallel burst (list() runs before any put lands, and is eventually consistent), so both callers
  * keep an atomic limiter in front: basic auth its own. */
 export async function loginLocked(ip: string, buckets: FailBucket[], { limiter = 'ADMIN_LOGIN_RATE' }: { limiter?: Limiter } = {}): Promise<false | 'burst' | 'window'> {
+    let burst = false;
     try {
         const rate = (env as unknown as Record<Limiter, RateLimit | undefined>)[limiter];
         const key = `${limiter === 'ADMIN_BASIC_RATE' ? 'admin-basic' : 'admin-login'}:${ip}`;
-        if (rate && !(await rate.limit({ key })).success) return 'burst';
+        if (rate && !(await rate.limit({ key })).success) burst = true;
     } catch { /* fail open */ }
+    // the buckets are read even after a limiter refusal, so a full window is never reported as the
+    // shorter burst wait
     try {
         const store = kv();
-        if (!store) return false;
-        const lists = await Promise.all(buckets.map((b) => store.list({ prefix: b.prefix, limit: b.limit })));
-        return lists.some((l, i) => l.keys.length >= buckets[i].limit) ? 'window' : false;
-    } catch { return false; }
+        if (store) {
+            const lists = await Promise.all(buckets.map((b) => store.list({ prefix: b.prefix, limit: b.limit })));
+            if (lists.some((l, i) => l.keys.length >= buckets[i].limit)) return 'window';
+        }
+    } catch { /* fail open */ }
+    return burst ? 'burst' : false;
 }
 
 /** True for the first refused attempt from this IP on this surface (the form or basic auth),

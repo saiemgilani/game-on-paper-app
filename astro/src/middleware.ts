@@ -309,9 +309,9 @@ export const onRequest = defineMiddleware(async (context, next) => {
       const lock = await loginLocked(ip, buckets, { limiter: 'ADMIN_BASIC_RATE' });
       if (lock) {
         if (await firstThrottleInWindow(ip, 'basic', 'unknown')) auditBasic('(unknown user)', 'basic auth: throttled', false);
-        // the burst limiter clears within its 10 s period (wrangler.jsonc); a failure window in 15 min
+        // the burst limiter clears within its 60 s period (wrangler.jsonc); a failure window in 15 min
         return early(Response.json({ ok: false, error: 'too many attempts' },
-          { status: 429, headers: { 'Cache-Control': 'no-store', 'Retry-After': lock === 'burst' ? '10' : '900' } }));
+          { status: 429, headers: { 'Cache-Control': 'no-store', 'Retry-After': lock === 'burst' ? '60' : '900' } }));
       }
       basicOk = checkBasicAuth(authz, getSecret('ADMIN_USER'), getSecret('ADMIN_PASS'));
       if (basicOk) {

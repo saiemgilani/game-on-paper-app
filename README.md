@@ -100,7 +100,7 @@ and preview links are still signed with `ADMIN_PASS`.
 Signing out ends every session of that person on every device (KV `GOP_ADMIN`,
 `admin:sessver:<user>`). To remove someone, drop their entry from `ADMIN_ACCOUNTS`; to
 end everyone's sessions, rotate `ADMIN_SESSION_SECRET`. Sign-in is throttled: 10 attempts
-a minute per IP on the form (the `ADMIN_LOGIN_RATE` rate limiter) and 10 per 10 seconds per IP
+a minute per IP on the form (the `ADMIN_LOGIN_RATE` rate limiter) and, separately, 10 a minute per IP
 for basic auth (`ADMIN_BASIC_RATE`, so the service account never spends the form's budget), and over a 15-minute window 10
 failures per IP or 50 per username, after which the form (and basic auth, for that IP)
 refuses until the window ends. A locked-out IP writes one *throttled* audit row per window

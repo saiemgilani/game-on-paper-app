@@ -301,7 +301,19 @@ describe('login throttle: bursts, key names and basic auth', () => {
         expect(statuses.filter((s) => s === 429).length).toBeGreaterThanOrEqual(90);
         expect(statuses.every((s) => s === 401 || s === 429)).toBe(true);
         // a burst refusal clears with the limiter's period, not the 15-minute window
-        expect(out.find((r) => r.res.status === 429)!.res.headers.get('Retry-After')).toBe('10');
+        expect(out.find((r) => r.res.status === 429)!.res.headers.get('Retry-After')).toBe('60');
+    });
+
+    test('an IP over both the burst limit and a full window is told the window, not the shorter wait', async () => {
+        h.rate = { limit: async () => ({ success: false }) };
+        h.basicRate = { limit: async () => ({ success: false }) };
+        const ip = '198.51.100.24';
+        const [b] = await (await import('../src/utils/adminAuth')).failBuckets(ip);
+        for (let i = 0; i < LOGIN_LIMIT.ipFailures; i++) await h.kv.put(`${b.prefix}${i}`, '1');
+        expect((await signIn('saiem', OWNER_PW, ip)).location).toBe('/admin/login?err=locked');
+        const r = await mw('/admin/api/purge-game', { 'cf-connecting-ip': ip, authorization: 'Basic ' + btoa('gop:shared-pass') });
+        expect(r.res.status).toBe(429);
+        expect(r.res.headers.get('Retry-After')).toBe('900');
     });
 
     test('a locked-out IP writes one throttled audit row per window and surface, however often it retries', async () => {
@@ -422,15 +434,49 @@ describe('the v2 session in the middleware', () => {
         const { cookie } = await signIn('saiem', OWNER_PW);
         h.kvDown = true;
         const headers = { cookie: `${ADMIN_COOKIE}=${cookie}`, origin: 'https://gameonpaper.com' };
+        // the gate lets it through to the handler even though no session verifies
         const m = await mw('/admin/api/logout', headers, (ctx) => (logout as any)({ request: new Request(ctx.request, { method: 'POST' }), locals: ctx.locals }));
         expect(m.locals.adminAuthed).not.toBe(true);
         expect(m.res.status).toBe(303);
         expect(m.res.headers.get('Location')).toBe('/admin/login?err=signout-partial');
         expect(m.res.headers.get('Set-Cookie')).toMatch(/^gop_admin=; Path=\/; Max-Age=0;/);
-        // a forged cookie gets the cookie cleared but no claim about other devices
+        const req = new Request('https://gameonpaper.com/admin/api/logout', { method: 'POST', headers });
+        const { audit } = await audited(() => (logout as any)({ request: req, locals: m.locals }) as Promise<Response>);
+        expect(audit).toEqual([{ actor: 'saiem', action: 'admin-logout', detail: 'this browser only; session store unavailable', ok: false }]);
+        // a forged cookie (no Origin header either, as a non-browser client sends) is cleared with
+        // no claim about other devices and no audit row in anyone's name
         const forged = await mintAdminSession('shared-pass', 'saiem', 0);
-        const f = await mw('/admin/api/logout', { cookie: `${ADMIN_COOKIE}=${forged}` }, (ctx) => (logout as any)({ request: new Request(ctx.request, { method: 'POST' }), locals: ctx.locals }));
-        expect(f.res.headers.get('Location')).toBe('/admin/login');
+        const freq = new Request('https://gameonpaper.com/admin/api/logout', { method: 'POST', headers: { cookie: `${ADMIN_COOKIE}=${forged}` } });
+        const { out: f, audit: fa } = await audited(() => (logout as any)({ request: freq, locals: {} }) as Promise<Response>);
+        expect(f.headers.get('Location')).toBe('/admin/login');
+        expect(f.headers.get('Set-Cookie')).toMatch(/^gop_admin=; Path=\/; Max-Age=0;/);
+        expect(fa).toEqual([]);
+    });
+
+    test('a session the middleware could not read but the handler can is still ended everywhere', async () => {
+        const a = (await signIn('saiem', OWNER_PW)).cookie;
+        const b = (await signIn('saiem', OWNER_PW)).cookie;  // a second device
+        h.kvDown = true;  // the middleware's read fails...
+        const { locals } = await mw('/admin/api/logout', { cookie: `${ADMIN_COOKIE}=${a}` });
+        expect(locals.adminAuthed).not.toBe(true);
+        h.kvDown = false;  // ...and the handler's succeeds
+        const req = new Request('https://gameonpaper.com/admin/api/logout', { method: 'POST', headers: { cookie: `${ADMIN_COOKIE}=${a}` } });
+        const { out: res, audit } = await audited(() => (logout as any)({ request: req, locals }) as Promise<Response>);
+        expect(res.headers.get('Location')).toBe('/admin/login');
+        expect(audit).toEqual([{ actor: 'saiem', action: 'admin-logout', detail: 'all sessions ended', ok: true }]);
+        for (const c of [a, b]) expect((await mw('/admin', { cookie: `${ADMIN_COOKIE}=${c}` })).locals.adminAuthed).toBe(false);
+        // an already-revoked cookie is just cleared: no second bump, no row
+        const { audit: again } = await audited(() => (logout as any)({ request: req, locals: {} }) as Promise<Response>);
+        expect(again).toEqual([]);
+        // so is a cookie of an account removed from ADMIN_ACCOUNTS: nothing written in its name
+        const rev = (await signIn('rev', REVIEWER_PW)).cookie;
+        h.secrets.ADMIN_ACCOUNTS = JSON.stringify(JSON.parse(ACCOUNTS).filter((e: any) => e.u !== 'rev'));
+        const before = [...h.kv.m.entries()].filter(([k]: [string]) => k.startsWith('admin:sessver:')).map(String);
+        const rreq = new Request('https://gameonpaper.com/admin/api/logout', { method: 'POST', headers: { cookie: `${ADMIN_COOKIE}=${rev}` } });
+        const { out: rres, audit: ra } = await audited(() => (logout as any)({ request: rreq, locals: {} }) as Promise<Response>);
+        expect(rres.headers.get('Location')).toBe('/admin/login');
+        expect(ra).toEqual([]);
+        expect([...h.kv.m.entries()].filter(([k]: [string]) => k.startsWith('admin:sessver:')).map(String)).toEqual(before);
     });
 
     test('a cross-site post to sign-out is refused and clears nothing', async () => {
@@ -489,7 +535,7 @@ describe('wrangler.jsonc rate limiters', () => {
         expect(new Set([...found.values()].map((v) => v.ns)).size).toBe(2);
         for (const v of found.values()) expect([10, 60]).toContain(v.period);
         // the middleware's Retry-After for a basic-auth burst is this period
-        expect(found.get('ADMIN_BASIC_RATE')!.period).toBe(10);
+        expect(found.get('ADMIN_BASIC_RATE')!.period).toBe(60);
         const d = readFileSync(new URL('../worker-configuration.d.ts', import.meta.url), 'utf8');
         for (const k of found.keys()) expect(d).toContain(`${k}: RateLimit;`);
     });

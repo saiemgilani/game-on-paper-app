@@ -18,21 +18,31 @@ export const POST: APIRoute = async ({ request, locals }) => {
     if (origin !== null && origin !== new URL(request.url).origin) {
         return new Response('cross-site sign-out refused', { status: 403, headers: { 'Cache-Control': 'no-store' } });
     }
-    const user = locals.adminUser;
     let location = '/admin/login';
-    if (user && user.role !== 'service') {
-        const ok = await bumpSessVer(user.user);
-        auditAdmin(locals, 'admin-logout', ok ? 'all sessions ended' : 'this browser only; session store unavailable', ok);
+    const unavailable = 'this browser only; session store unavailable';
+    const endAll = async (user: string) => {
+        const ok = await bumpSessVer(user);
+        auditAdmin({ ...locals, adminActor: user }, 'admin-logout', ok ? 'all sessions ended' : unavailable, ok);
         if (!ok) location = '/admin/login?err=signout-partial';
+    };
+    const user = locals.adminUser;
+    if (user && user.role !== 'service') {
+        await endAll(user.user);
     } else if (!locals.adminAuthed) {
-        // No verified session. If the cookie is a genuine one we couldn't check because the
-        // session store can't be read, nothing can be revoked: clear this browser and say so.
+        // No verified session, which with a genuine cookie means the middleware couldn't read its
+        // version. Check again here: if the version now reads and matches, it was a live session
+        // after all, so end it everywhere; if it still can't be read, nothing can be revoked, so
+        // clear this browser and say so. A revoked cookie, or one for a removed account, is just cleared.
         const value = request.headers.get('cookie')?.match(new RegExp(`(?:^|;\\s*)${ADMIN_COOKIE}=([^;]*)`))?.[1];
         const cfg = adminAuthConfig();
         const s = value && cfg.mode === 'accounts' ? await verifyAdminSession(value, cfg.sessionSecret) : null;
-        if (s && (await readSessVer(s.user)) === null) {
-            auditAdmin({ ...locals, adminActor: s.user }, 'admin-logout', 'this browser only; session store unavailable', false);
-            location = '/admin/login?err=signout-partial';
+        if (s && cfg.accounts.some((a) => a.u === s.user)) {
+            const ver = await readSessVer(s.user);
+            if (ver === s.ver) await endAll(s.user);
+            else if (ver === null) {
+                auditAdmin({ ...locals, adminActor: s.user }, 'admin-logout', unavailable, false);
+                location = '/admin/login?err=signout-partial';
+            }
         }
     }
     return new Response(null, {
