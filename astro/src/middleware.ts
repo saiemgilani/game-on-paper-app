@@ -297,10 +297,11 @@ export const onRequest = defineMiddleware(async (context, next) => {
     let basicOk = false;
     if (authz?.startsWith('Basic ')) {
       // basic auth is the same ADMIN_PASS the form once took, so it shares the form's per-IP
-      // throttle: a guesser can't sidestep the sign-in page by sending headers instead
+      // failure buckets: a guesser can't sidestep the sign-in page by sending headers instead. Not
+      // the per-minute limiter, which counts successes too and would 429 the service account's bursts.
       const ip = loginIp(context.request.headers);
       const buckets = await failBuckets(ip);
-      if (await loginLocked(ip, buckets)) {
+      if (await loginLocked(ip, buckets, { burst: false })) {
         auditBasic('(unknown user)', 'basic auth: throttled', false);
         return early(Response.json({ ok: false, error: 'too many attempts' },
           { status: 429, headers: { 'Cache-Control': 'no-store', 'Retry-After': '900' } }));

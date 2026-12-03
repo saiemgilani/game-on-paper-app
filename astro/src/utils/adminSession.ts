@@ -80,6 +80,8 @@ export function parseAdminAccounts(raw: string | undefined | null):
         if (!e || typeof e !== 'object') return { error: `${at}: not an object` };
         const { u, name, role, salt, hash, iter } = e as Record<string, unknown>;
         if (typeof u !== 'string' || !ADMIN_USERNAME_RE.test(u)) return { error: `${at}: u must match [a-z0-9-]{2,24}` };
+        // the audit actor of a pre-accounts shared-login session; a named account can't take it
+        if (u === 'admin-cookie') return { error: `${at}: u admin-cookie is reserved` };
         if (seen.has(u)) return { error: `${at}: duplicate user ${u}` };
         seen.add(u);
         if (typeof name !== 'string' || !name.trim() || name.length > 60) return { error: `${at}: name must be 1-60 characters` };

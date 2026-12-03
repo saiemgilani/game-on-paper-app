@@ -80,10 +80,10 @@ if (file) {
     if (!Array.isArray(list)) fail(`${file} is not a JSON array`);
     const next = [...list.filter((e) => e?.u !== u), entry];
     const owners = next.filter((e) => e?.role === 'owner').length;
-    // owner-only, whatever the umask: the file holds every account's salted hash. The mode
-    // applies when the file is created; chmod tightens a file that already existed.
+    // owner-only, whatever the umask: the file holds every account's salted hash. An existing
+    // file is tightened before the write (writeFileSync keeps its mode); a new one is created 0600.
+    if (existsSync(file)) chmodSync(file, 0o600);
     writeFileSync(file, JSON.stringify(next) + '\n', { mode: 0o600 });
-    chmodSync(file, 0o600);
     console.error(`wrote ${next.length} account(s) to ${file}` + (owners === 1 ? '' : ` -- WARNING: ${owners} owners; exactly one is required or the site keeps the shared login`));
 } else {
     process.stdout.write(JSON.stringify(entry) + '\n');

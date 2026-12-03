@@ -25,6 +25,11 @@ if (!secret || (user && !/^[a-z0-9-]{2,24}$/.test(user)) || !Number.isInteger(ve
     process.exit(2);
 }
 const ttlS = Number((user ? args[0] : args[1]) ?? 12 * 60 * 60);
+// a named session past the 12 h lifetime would print a cookie verifyAdminSession refuses at once
+if (user && (!Number.isInteger(ttlS) || ttlS < 1 || ttlS > 12 * 60 * 60)) {
+    console.error('--user sessions take a TTL of 1-43200 seconds (12 h, the session lifetime)');
+    process.exit(2);
+}
 const expiry = Math.floor(Date.now() / 1000) + ttlS;
 const msg = user ? `gop-admin:v2:${user}:${ver}:${expiry}` : `gop-admin:${expiry}`;
 const key = await crypto.subtle.importKey(

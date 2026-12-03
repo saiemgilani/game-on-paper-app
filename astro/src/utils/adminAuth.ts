@@ -120,10 +120,13 @@ export async function failBuckets(ip: string, username?: string, nowS = Math.flo
 }
 
 /** True when this attempt must be refused: the per-minute burst limit, or a full window. */
-export async function loginLocked(ip: string, buckets: FailBucket[]): Promise<boolean> {
+// `burst: false` skips the per-minute rate limiter, which counts every call, successes included.
+// Basic auth passes it: the service account's own requests must not spend a sign-in budget, so
+// header guesses are gated by the failure buckets alone (10 per IP per window, before the password).
+export async function loginLocked(ip: string, buckets: FailBucket[], { burst = true }: { burst?: boolean } = {}): Promise<boolean> {
     try {
         const rate = (env as unknown as { ADMIN_LOGIN_RATE?: RateLimit }).ADMIN_LOGIN_RATE;
-        if (rate && !(await rate.limit({ key: `admin-login:${ip}` })).success) return true;
+        if (burst && rate && !(await rate.limit({ key: `admin-login:${ip}` })).success) return true;
     } catch { /* fail open */ }
     try {
         const store = kv();

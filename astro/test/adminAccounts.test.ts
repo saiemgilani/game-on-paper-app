@@ -129,6 +129,8 @@ describe('ADMIN_ACCOUNTS parsing', () => {
         expect(parseAdminAccounts(JSON.stringify([o, { ...r, salt: 'c2hvcnQ=' }]))).toEqual({ error: 'entry 2: salt must be 16 bytes of base64' });
         expect(parseAdminAccounts(JSON.stringify([o, { ...r, iter: 200_000 }]))).toMatchObject({ error: expect.stringContaining('iter') });
         expect(parseAdminAccounts(JSON.stringify([o, { ...o }]))).toEqual({ error: 'entry 2: duplicate user saiem' });
+        // the pre-accounts audit actor is reserved, so the Audit tab never mistakes a named account for the shared login
+        expect(parseAdminAccounts(JSON.stringify([o, { ...r, u: 'admin-cookie' }]))).toEqual({ error: 'entry 2: u admin-cookie is reserved' });
     });
 
     test('an unpadded or spaced salt and hash are accepted in canonical form, so the right password still signs in', async () => {
@@ -245,6 +247,14 @@ describe('login throttle: bursts, key names and basic auth', () => {
         expect((await mw('/admin', { 'cf-connecting-ip': '203.0.113.50', authorization: 'Basic ' + btoa('gop:shared-pass') })).locals.adminAuthed).toBe(true);
     });
 
+    test("the service account's own requests never spend the per-minute sign-in budget", async () => {
+        let calls = 0;
+        h.rate = { limit: async () => { calls++; return { success: false }; } };  // a budget already spent
+        const basic = { 'cf-connecting-ip': '203.0.113.52', authorization: 'Basic ' + btoa('gop:shared-pass') };
+        for (let i = 0; i < 15; i++) expect((await mw('/admin/api/purge-game', basic)).locals.adminAuthed).toBe(true);
+        expect(calls).toBe(0);
+    });
+
     test('every basic-auth outcome is audited and ships, even when the gate answers 401 or 429 itself', async () => {
         // telemetry on, so the middleware posts its batch to the ingest endpoint; capture what it sends
         Object.assign(h.secrets, { GOP_INGEST_KEY: 'ingest-key', PYTHON_HTTP_URL: 'http://127.0.0.1:9' });
@@ -343,6 +353,11 @@ describe('the v2 session in the middleware', () => {
         const script = fileURLToPath(new URL('../scripts/mint-admin-cookie.mjs', import.meta.url));
         const value = execFileSync(process.execPath, [script, '--user', 'saiem'], { encoding: 'utf8', env: { ...process.env, ADMIN_SESSION_SECRET: SESSION_SECRET } });
         expect((await mw('/players/1', { cookie: `${ADMIN_COOKIE}=${value}` })).locals.adminUser).toMatchObject({ user: 'saiem' });
+        // a TTL past the session lifetime would mint a cookie the site refuses: the script refuses it instead
+        const { spawnSync } = await import('node:child_process');
+        const long = spawnSync(process.execPath, [script, '--user', 'saiem', '86400'], { encoding: 'utf8', env: { ...process.env, ADMIN_SESSION_SECRET: SESSION_SECRET } });
+        expect(long.status).toBe(2);
+        expect(long.stdout).toBe('');
     });
 });
 
