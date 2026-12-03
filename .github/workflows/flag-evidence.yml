@@ -71,6 +71,10 @@ jobs:
       contents: write   # the publish step pushes to pr-previews
       actions: read     # E4 reads the latest test run on main
     steps:
+      - name: Start the clock
+        # each build step stops measuring at its deadline, so the cards still publish inside the job's 360 minutes
+        run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
+
       - uses: actions/checkout@v7
         with:
           # a deploy-triggered run checks the commit production now serves
@@ -95,13 +99,14 @@ jobs:
       - name: Build the evidence on production
         id: production
         working-directory: astro
-        # with the local step's 150, under the job's 360 so the cards written so far still publish
-        timeout-minutes: 200
+        # its deadline (Lighthouse stops at 200 minutes) leaves the local step room; the limit only catches a hang
+        timeout-minutes: 215
         env:
           SDV_AUTH_TOKEN: ${{ secrets.SDV_AUTH_TOKEN }}
           ADMIN_PASS: ${{ secrets.ADMIN_PASS }}
           # the key of the owner's Cloudflare skip rule, sent as the host-only cookie gop_evidence; unset = no key
           FLAG_EVIDENCE_BYPASS: ${{ secrets.CF_EVIDENCE_BYPASS }}
+          FLAG_EVIDENCE_STEP_MINUTES: '200'
           GH_TOKEN: ${{ github.token }}
           FLAGS_INPUT: ${{ inputs.flags }}
           RUNS_INPUT: ${{ inputs.runs }}
@@ -110,13 +115,15 @@ jobs:
           VISUAL_CHECK_NO_SANDBOX: '1'
         run: |
           export NODE_PATH="$(npm root -g)"
+          export FLAG_EVIDENCE_DEADLINE=$((JOB_START + FLAG_EVIDENCE_STEP_MINUTES * 60))
           args=(--out "$RUNNER_TEMP/flag-evidence" --runs "${RUNS_INPUT:-3}")
           # inputs reach the script as one argument, never as shell words
           if [ -n "$FLAGS_INPUT" ]; then args+=(--flags "$FLAGS_INPUT"); fi
           set +e
           node scripts/flag-evidence.mjs "${args[@]}"
           code=$?
-          # 3: Cloudflare challenged a preview load; the script wrote no cards and fallback_reason to GITHUB_OUTPUT
+          # 3: Cloudflare still challenged a page load or a path's Lighthouse runs after retries; the script wrote no
+          # cards and wrote fallback_reason to GITHUB_OUTPUT
           if [ "$code" = 3 ]; then echo "fallback=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           exit "$code"
 
@@ -129,13 +136,15 @@ jobs:
       - name: Build the evidence on a local build (Cloudflare challenged production)
         if: steps.production.outputs.fallback == 'true'
         working-directory: astro
-        timeout-minutes: 150
+        # its deadline is 330 minutes from the job's start, leaving the publish step room under 360
+        timeout-minutes: 340
         env:
           SDV_AUTH_TOKEN: ${{ secrets.SDV_AUTH_TOKEN }}
           GH_TOKEN: ${{ github.token }}
           FLAGS_INPUT: ${{ inputs.flags }}
           RUNS_INPUT: ${{ inputs.runs }}
           FLAG_EVIDENCE_FALLBACK_REASON: ${{ steps.production.outputs.fallback_reason }}
+          FLAG_EVIDENCE_STEP_MINUTES: '330'
           VISUAL_CHECK_EXECUTABLE: /usr/bin/google-chrome
           VISUAL_CHECK_NO_SANDBOX: '1'
         # the same build and serve as pr-evidence (lighthouse-compare.mjs): this commit's production build under
@@ -143,6 +152,7 @@ jobs:
         # same Cloudflare zone). The preview cookie is minted from a throwaway ADMIN_PASS the local Worker holds.
         run: |
           export NODE_PATH="$(npm root -g)"
+          export FLAG_EVIDENCE_DEADLINE=$((JOB_START + FLAG_EVIDENCE_STEP_MINUTES * 60))
           pids=()
           cleanup() { for p in "${pids[@]}"; do kill -- "-$p" 2>/dev/null || kill "$p" 2>/dev/null; done; rm -f .dev.vars dist/server/.dev.vars; }
           trap cleanup EXIT
@@ -167,12 +177,18 @@ jobs:
           rm -f .astro/preview.json
           setsid node node_modules/astro/bin/astro.mjs preview --host 127.0.0.1 --port 4321 > "$RUNNER_TEMP/preview.log" 2>&1 &
           pids+=($!)
-          up() { for _ in $(seq 1 "$2"); do curl -s -o /dev/null --max-time 5 "$1" && return 0; sleep 2; done; return 1; }
+          # any answer means the server is up; a static file, so a cold page render never counts against the wait
+          up() { for _ in $(seq 1 "$2"); do curl -s -o /dev/null --max-time 10 "$1" && return 0; sleep 2; done; return 1; }
           up http://127.0.0.1:5177/ 300 || { tail -40 "$RUNNER_TEMP/processor.log"; exit 1; }
-          up http://127.0.0.1:4321/ 90 || { tail -40 "$RUNNER_TEMP/preview.log"; exit 1; }
+          up http://127.0.0.1:4321/robots.txt 90 || { tail -40 "$RUNNER_TEMP/preview.log"; exit 1; }
           args=(--base http://127.0.0.1:4321 --out "$RUNNER_TEMP/flag-evidence" --runs "${RUNS_INPUT:-3}")
           if [ -n "$FLAGS_INPUT" ]; then args+=(--flags "$FLAGS_INPUT"); fi
           node scripts/flag-evidence.mjs "${args[@]}"
+
+      - name: Remove the local build's secrets
+        # the step's trap does this, but not when a timeout kills the step (pr-evidence does the same)
+        if: always()
+        run: find "$GITHUB_WORKSPACE" -name '.dev.vars' -type f -print -delete 2>/dev/null || true
 
       - name: Keep the cards as an artifact
         if: always()

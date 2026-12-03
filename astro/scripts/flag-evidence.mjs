@@ -15,7 +15,7 @@
 //
 // Cloudflare challenges datacenter clients. With FLAG_EVIDENCE_BYPASS set (the workflow's CF_EVIDENCE_BYPASS secret),
 // every production request carries it as the host-only cookie gop_evidence, which the owner's WAF skip rule matches.
-// When Cloudflare still challenges the run (the probe load, any load of the page phase, or every Lighthouse run), the script
+// When Cloudflare still challenges the run after retries (any page load, or every Lighthouse run of a path), the script
 // writes no cards and exits 3 (FALLBACK_EXIT): the workflow then builds this commit, serves it on the runner and runs
 // the script again with --base http://127.0.0.1:4321. A localhost base makes the cards' method 'local-build' (else
 // 'production-preview'); there LCP is not graded (the runner's, not a visitor's) and a page that reads KV or R2, which a
@@ -28,7 +28,10 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { createServer } from 'vite';
 import { launchOptions, loadChromium, slugger } from './lib/browser.mjs';
-import { automatedState, gradeRead, gradeVitals, median, prsFromSubjects, testCoverage, verdictDigest, worst } from './lib/flag-evidence-checks.mjs';
+import {
+    automatedState, fallbackReason as whyFallBack, gradeLocalStoreLoads, gradeRead, gradeVitals, isChallenge, lighthouseChallenged,
+    localStores, median, prsFromSubjects, testCoverage, verdictDigest, worst,
+} from './lib/flag-evidence-checks.mjs';
 
 const ASTRO = fileURLToPath(new URL('..', import.meta.url));
 const { values: opt } = parseArgs({
@@ -149,7 +152,7 @@ let lighthouseDone = false;
 const previewCookie = () => ({ name: 'gop_preview', value: cookie, url: BASE, httpOnly: true, secure: BASE.startsWith('https:'), sameSite: 'Lax' });
 // the Cloudflare skip rule's key: a host-only cookie never leaves BASE's host, where an extra header would go to every
 // host the page loads from (and Lighthouse cannot scope one)
-const bypassCookies = () => (BYPASS ? [{ name: 'gop_evidence', value: BYPASS, url: BASE, httpOnly: true, secure: true, sameSite: 'Lax' }] : []);
+const bypassCookies = () => (BYPASS ? [{ name: 'gop_evidence', value: BYPASS, url: BASE, httpOnly: true, secure: BASE.startsWith('https:'), sameSite: 'Lax' }] : []);
 
 async function mintCookie(secret, ttlS = 6 * 60 * 60) {
     const expiry = Math.floor(Date.now() / 1000) + ttlS;
@@ -158,10 +161,16 @@ async function mintCookie(secret, ttlS = 6 * 60 * 60) {
     return `v1.${expiry}.${[...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, '0')).join('')}`;
 }
 
-// Cloudflare answers a client it takes for a bot with its verification page (HTTP 403 and a cf-mitigated header) or a
-// rate limit (429). That load measured Cloudflare, not the flag: it is "not measured", never a flag failure.
-const isBlocked = (status, headers) => 'cf-mitigated' in headers || status === 429;
-let fallbackReason = null; // set when production challenged a preview load: no cards, exit FALLBACK_EXIT
+// Cloudflare answers a client it takes for a bot with its verification page, a rate limit or its block page
+// (isChallenge). That load measured Cloudflare, not the flag. The challenge is not uniform (#620: 17 of 18 runs
+// refused, one through), so a challenged load or Lighthouse run is retried in a fresh context before it counts; on
+// production one that still counts sends the run to the local build (FALLBACK_EXIT), and on a local build (never
+// expected) it leaves the check not measured.
+const RETRIES = Math.max(0, Number(process.env.FLAG_EVIDENCE_CHALLENGE_RETRIES ?? 2));
+const backoff = (attempt) => new Promise((r) => setTimeout(r, 5_000 * 3 ** attempt));
+let fallbackReason = null; // set when production stayed challenged: no cards, exit FALLBACK_EXIT
+// FLAG_EVIDENCE_DEADLINE (unix seconds): Lighthouse stops measuring then, so the cards still publish inside the job's limit
+const DEADLINE = Number(process.env.FLAG_EVIDENCE_DEADLINE) * 1000 || Infinity;
 
 // the layout shifts a phone visitor sees, summed the way the walkthrough and #579 measured them
 const CLS_OBSERVER = `window.__cls = 0; new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: 'layout-shift', buffered: true });`;
@@ -182,8 +191,9 @@ async function loadPage(browser, route, device, surface) {
     try {
         const res = await page.goto(url, { waitUntil: 'load', timeout: 90_000 });
         result.status = res?.status() ?? 0;
-        // a WAF block or browser-signature ban is a 403 without cf-mitigated; the site itself never answers 403
-        result.blocked = isBlocked(result.status, res?.headers() ?? {}) || (!LOCAL && result.status === 403);
+        // a 403 is Cloudflare's only when its body is Cloudflare's block page: the site's own 403s are the page's answer
+        const body = result.status === 403 ? await page.content().catch(() => '') : '';
+        result.blocked = isChallenge({ status: result.status, headers: res?.headers() ?? {}, body });
         await page.waitForTimeout(2_000); // islands hydrate after load
         result.final = new URL(page.url()).pathname;
         result.errors = errors;
@@ -214,6 +224,15 @@ async function loadPage(browser, route, device, surface) {
     return result;
 }
 
+async function loadWithRetry(browser, route, device, surface) {
+    let result;
+    for (let attempt = 0; ; attempt++) {
+        result = await loadPage(browser, route, device, surface);
+        if (!result.blocked || attempt >= RETRIES) return { ...result, attempts: attempt + 1 };
+        await backoff(attempt);
+    }
+}
+
 function findLighthouse() {
     const roots = [join(ASTRO, 'node_modules')];
     try { roots.push(execSync('npm root -g', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()); } catch { /* none */ }
@@ -230,14 +249,16 @@ function lighthouseRun(cli, url, port, reportPath) {
     // never read a previous run's report: a run killed before writing would report that route's numbers
     rmSync(reportPath, { force: true });
     return new Promise((ok) => {
-        const child = spawn(process.execPath, args, { stdio: 'ignore' });
+        // Lighthouse never needs the job's secrets: the cookies are already in Chrome's jar
+        const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(ADMIN_PASS|SDV_AUTH_TOKEN|GH_TOKEN|FLAG_EVIDENCE_BYPASS|PYTHON_HTTP_TOKEN)$/.test(k)));
+        const child = spawn(process.execPath, args, { stdio: 'ignore', env });
         const timer = setTimeout(() => child.kill('SIGKILL'), 300_000);
         child.on('exit', () => {
             clearTimeout(timer);
             try {
                 const rep = JSON.parse(readFileSync(reportPath, 'utf8'));
                 // Lighthouse refuses a 403/429 document ("... (Status code: 403)"): Cloudflare's answer, not the page's
-                if (rep.runtimeError) return ok({ error: rep.runtimeError.message, blocked: /Status code: (403|429)\b/.test(rep.runtimeError.message ?? '') });
+                if (rep.runtimeError) return ok({ error: rep.runtimeError.message, blocked: lighthouseChallenged(rep.runtimeError.message) });
                 // a redirect off the preview surface would grade the public page
                 const landed = new URL(rep.finalDisplayedUrl ?? rep.finalUrl ?? url).pathname;
                 if (!landed.startsWith('/preview')) return ok({ error: `left the preview surface for ${landed}` });
@@ -253,34 +274,32 @@ async function runBrowser() {
     cookie = await mintCookie(process.env.ADMIN_PASS);
     const chromium = await loadChromium();
     const browser = await chromium.launch(launchOptions());
-    const challenged = (what, status) => `Cloudflare challenged ${what} (HTTP ${status}) ${BYPASS ? 'even with the bypass cookie' : 'and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)'}`;
     try {
-        // one load first, so a challenged run falls back in seconds instead of after the whole page phase
+        // one load first (with its retries), so a challenged run falls back in a minute instead of after the page phase.
+        // Passing it proves nothing about the rest: every later load is checked too.
         if (!LOCAL && routes.length) {
-            const probe = await loadPage(browser, routes[0], DEVICES[0], 'preview');
-            if (probe.blocked) { fallbackReason = challenged(`the probe load of /preview${routes[0]}`, probe.status); return; }
+            const probe = await loadWithRetry(browser, routes[0], DEVICES[0], 'preview');
+            if (probe.blocked) { fallbackReason = whyFallBack({ loads: [probe], bypass: !!BYPASS }); return; }
         }
         await pool(routes, POOL, async (route, k) => {
             pages[route] = { preview: {}, public: {} };
             for (const surface of ['preview', 'public']) {
-                for (const d of DEVICES) pages[route][surface][d.name] = await loadPage(browser, route, d, surface);
+                for (const d of DEVICES) pages[route][surface][d.name] = await loadWithRetry(browser, route, d, surface);
             }
             say(`page ${k + 1}/${routes.length} ${route}`);
         });
     } finally { await browser.close(); }
 
     const previewLoads = routes.flatMap((r) => Object.values(pages[r].preview));
-    // one method per run: a challenge anywhere in the page phase sends the whole run to the local build
     // public loads too: their screenshots are E5's other half
     const allLoads = routes.flatMap((r) => [...Object.values(pages[r].preview), ...Object.values(pages[r].public)]);
-    const blockedLoads = allLoads.filter((l) => l.blocked);
-    if (!LOCAL && blockedLoads.length) {
-        fallbackReason = challenged(`${blockedLoads.length} of ${allLoads.length} page loads`, blockedLoads[0].status);
-        return;
-    }
+    if (!LOCAL && (fallbackReason = whyFallBack({ loads: allLoads, bypass: !!BYPASS }))) return;
     // a challenge page keeps its /preview URL, so a blocked load never counts as reaching the surface
     const previewOk = previewLoads.filter((l) => !l.blocked && l.final?.startsWith('/preview'));
-    if (previewLoads.length && !previewOk.length) { console.error('production refused every preview load: is ADMIN_PASS the deployed one?'); process.exit(1); }
+    if (previewLoads.length && !previewOk.length) {
+        console.error(LOCAL ? 'the local build refused every preview load: does ADMIN_PASS match its .dev.vars?' : 'production refused every preview load: is ADMIN_PASS the deployed one?');
+        process.exit(1);
+    }
 
     writeCards(); // E1, E2, E4-E6 survive whatever happens to the Lighthouse phase
 
@@ -301,8 +320,21 @@ async function runBrowser() {
         const port = Number(readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0]);
         if (!port) throw new Error('Chrome reported no debugging port');
         for (const [k, path] of paths.entries()) {
+            if (Date.now() > DEADLINE) { measured[path] = { error: 'not measured: the run reached its deadline', runs: 0, outOfTime: true }; continue; }
+            // Lighthouse sees a status, never a body: a 403 the page phase already read as the site's own is the page's
+            // answer, not Cloudflare's
+            const site403 = routes.some((r) => r.split('#')[0] === path && Object.values(pages[r].preview).some((l) => l.status === 403 && !l.blocked));
             const runs = [];
-            for (let i = 0; i < RUNS; i++) runs.push(await lighthouseRun(cli, `${BASE}/preview${path}`, port, join(tmp, `r${i}.json`)));
+            for (let i = 0; i < RUNS; i++) {
+                let run;
+                for (let attempt = 0; ; attempt++) {
+                    run = await lighthouseRun(cli, `${BASE}/preview${path}`, port, join(tmp, `r${i}.json`));
+                    if (site403 && run.blocked) run = { error: run.error };
+                    if (!run.blocked || attempt >= RETRIES) break;
+                    await backoff(attempt);
+                }
+                runs.push(run);
+            }
             const ok = runs.filter((r) => !r.error);
             measured[path] = ok.length
                 ? { cls: median(ok.map((r) => r.cls)), lcp: median(ok.map((r) => r.lcp)), runs: ok.length }
@@ -318,12 +350,8 @@ async function runBrowser() {
         if (chrome) await chrome.close().catch(() => {});
         rmSync(tmp, { recursive: true, force: true });
     }
-    // the page phase got through but Cloudflare challenged every Lighthouse run: the same fallback, one method per run
-    const ms = Object.values(measured);
-    if (!LOCAL && ms.length && ms.every((m) => m.blocked)) {
-        fallbackReason = challenged('every Lighthouse run', 403);
-        return;
-    }
+    // the page phase got through but a path's every Lighthouse run stayed challenged: the same fallback, one method per run
+    if (!LOCAL && (fallbackReason = whyFallBack({ paths: measured, bypass: !!BYPASS }))) return;
     for (const r of routes) vitals[r] = measured[r.split('#')[0]];
     lighthouseDone = true;
 }
@@ -336,7 +364,7 @@ function e2(flag) {
         const root = l.roots?.[flag];
         const problems = [];
         if (l.blocked) return { route: r, device: d.name, http: l.status ?? 0, ok: null, problems: [`not measured: Cloudflare answered HTTP ${l.status}`], errors: [] };
-        if (l.error) problems.push(l.error);
+        if (l.error) problems.push(`navigation failed: ${l.error}`);
         else {
             if (l.status !== 200) problems.push(`HTTP ${l.status}`);
             if (!l.final?.startsWith('/preview')) problems.push(`left the preview surface for ${l.final}`);
@@ -349,14 +377,11 @@ function e2(flag) {
     const bad = loads.filter((x) => x.ok === false);
     const blocked = loads.filter((x) => x.ok === null);
     const describe = (xs) => xs.map((x) => `${x.route} @ ${x.device}: ${x.problems.join(', ')}`).join('; ');
-    // a local build's KV and R2 are empty: a page that reads them cannot be judged there
-    const stores = LOCAL ? (entries[flag].sources ?? []).filter((s) => /^(KV|R2):/.test(s)) : [];
-    // never a pass either: an empty store can render a clean-looking empty state
-    if (stores.length) {
-        return { status: undefined, reason: `not measured: the page reads ${stores.join('; ')}, empty in a local build${bad.length ? `. ${describe(bad)}` : ''}`, loads };
-    }
+    // a local build's KV and R2 are empty: such a page fails only on a broken request, else it is not measured
+    const stores = LOCAL ? localStores(entries[flag]) : [];
+    if (stores.length) return { ...gradeLocalStoreLoads(loads, stores), loads };
     return {
-        // a real problem fails the flag; a load Cloudflare blocked leaves the check incomplete
+        // a real problem fails the flag; a challenged load (on production it falls back first) leaves it incomplete
         status: bad.length ? 'fail' : blocked.length ? undefined : 'pass',
         reason: bad.length ? describe(bad) : blocked.length ? `${blocked.length} of ${loads.length} loads not measured (Cloudflare): ${describe(blocked)}`
             : `${loads.length} loads clean${sel === null ? ' (no root to find: selector null)' : ''}`,
@@ -370,9 +395,9 @@ function e3(flag) {
         if (!lighthouseDone) return { route: r, cls: null, lcp_ms: null, runs: 0, status: undefined, error: 'not measured yet' };
         const v = vitals[r] ?? { error: 'not measured' };
         if (v.blocked) return { route: r, cls: null, lcp_ms: null, runs: 0, status: undefined, error: 'not measured: Cloudflare blocked every run' };
+        if (v.outOfTime) return { route: r, cls: null, lcp_ms: null, runs: 0, status: undefined, error: v.error };
         return { route: r, cls: v.cls ?? null, lcp_ms: v.lcp ?? null, runs: v.runs ?? 0, cls_observed: pages[r]?.preview?.mobile?.cls_observed ?? null,
-            // a local build's LCP is the runner's server and network, not a visitor's: graded on CLS alone (LCP 0 passes)
-            status: v.error ? 'fail' : gradeVitals(v.cls, LOCAL ? 0 : v.lcp), ...(v.error ? { error: v.error } : {}) };
+            status: v.error ? 'fail' : gradeVitals(v.cls, v.lcp, { local: LOCAL }), ...(v.error ? { error: v.error } : {}) };
     });
     if (!lighthouseDone) return { status: undefined, reason: 'not measured: the run stopped before the Lighthouse phase finished', routes: rs };
     const bad = rs.filter((r) => r.status !== 'pass');
@@ -380,7 +405,7 @@ function e3(flag) {
     return {
         // a blocked route alone leaves E3 incomplete; with a real failure beside it, E3 fails
         status: graded.includes('fail') ? 'fail' : graded.length === rs.length ? worst(graded) : undefined,
-        reason: (bad.length ? bad.map((r) => `${r.route}: ${r.error ?? `CLS ${r.cls?.toFixed(3)}, LCP ${Math.round(r.lcp_ms)} ms`}`).join('; ')
+        reason: (bad.length ? bad.map((r) => `${r.route}: ${r.error ?? `CLS ${r.cls?.toFixed(3)}${LOCAL ? '' : `, LCP ${Math.round(r.lcp_ms)} ms`}`}`).join('; ')
             : `phone CLS${LOCAL ? '' : ' and LCP'} within the lines on ${rs.length} routes`) + (LOCAL ? ' (local build: LCP recorded, not graded)' : ''),
         routes: rs,
     };
@@ -433,7 +458,7 @@ const commit = execFileSync('git', ['-C', ASTRO, 'rev-parse', 'HEAD'], { encodin
 const generated_at = now.toISOString();
 // on a local build: what was measured, and why production was not (the workflow passes the production run's reason)
 const methodNote = LOCAL ? {
-    method_note: `a production build of ${commit.slice(0, 7)} served on the runner at ${BASE}, reading the live Data API and a processor on the runner; `
+    method_note: `a production build of ${commit.slice(0, 7)} served on the runner at ${BASE}, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; `
         + 'KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not',
     fallback_reason: process.env.FLAG_EVIDENCE_FALLBACK_REASON?.trim() || null,
 } : {};
@@ -451,7 +476,7 @@ for (const flag of flags) {
         flag, generated_at, base: BASE, commit, method: METHOD, ...methodNote, manifest: entries[flag], checks,
         automated_state: automatedState(checks, E5.complete),
         // the admin Flags tab recomputes this with the gates' and notes' real state (verdictDigest)
-        verdict_digest: verdictDigest(checks, checks.E6.prs, null, gates),
+        verdict_digest: verdictDigest(checks, checks.E6.prs, null, gates, METHOD),
     };
     mkdirSync(join(OUT, flag), { recursive: true });
     writeFileSync(join(OUT, flag, 'evidence.json'), JSON.stringify(card, null, 1) + '\n');
