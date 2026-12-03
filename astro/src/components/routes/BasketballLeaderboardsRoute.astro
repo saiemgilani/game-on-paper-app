@@ -180,7 +180,7 @@ const currentNote = !vsCurrent ? '' : `Season impact is the regular season’s p
           {classOffered && (
             <Fragment>
               <label class="visually-hidden" for="lb-class">Class</label>
-              <select id="lb-class" class="form-select w-auto" onchange={NAV}>
+              <select id="lb-class" class="form-select w-auto" onchange={NAV} data-flag="leaderboard-class-filter">
                 <option value={url({ class: '' })} selected={!playerClass}>All classes</option>
                 {CLASSES.map((c) => (<option value={url({ class: c })} selected={c === playerClass}>{CLASS_LABEL[c]}</option>))}
               </select>

@@ -5,7 +5,7 @@ import { describe, expect, test } from 'vitest';
 import { BASKETBALL } from '../src/basketball/config';
 import { FLAGS } from '../src/utils/features';
 import { FLAG_EVIDENCE, UNKNOWN } from '../src/utils/flagEvidence';
-import { LEAGUES } from '../src/utils/league';
+import { LEAGUES, type League } from '../src/utils/league';
 
 // The evidence manifest (utils/flagEvidence.ts) must name every 'preview' flag and nothing else: a new preview flag
 // without an entry, an entry for a flag that is gone, or an entry left behind after promotion all fail here.
@@ -42,7 +42,12 @@ describe('flag evidence manifest', () => {
         expect(e.leagues.length).toBeGreaterThan(0);
         expect(e.routes.length).toBeGreaterThan(0);
         expect(e.routes.length).toBeLessThanOrEqual(4);
-        for (const r of e.routes) expect(r).toMatch(/^\/[^\s]*$/);
+        for (const r of e.routes) {
+            expect(r).toMatch(/^\/[^\s]*$/);
+            // a sample page belongs to one of the entry's leagues (an unprefixed path is cfb's, or a site page)
+            const lg = r.match(/^\/(nfl|nba|wnba|mbb|wbb)(?=[/?#]|$)/)?.[1] ?? 'cfb';
+            expect(e.leagues.includes(lg as League) || (lg === 'cfb' && e.leagues.includes('site')), `${flag}: ${r} is not one of ${e.leagues}`).toBe(true);
+        }
         for (const r of e.reads) {
             if (r === UNKNOWN) { expect(e.todo, `${flag} reads ${UNKNOWN} without a todo`).toBeTruthy(); continue; }
             const [schema, table, ...rest] = r.split('/');

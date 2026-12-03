@@ -8,6 +8,7 @@
 // rather than passing on a guess.
 
 import { BASKETBALL } from '../basketball/config';
+import { shotsTable } from '../basketball/dashboards';
 import { LEAGUES, type BasketballLeague, type League } from './league';
 
 /** A read the code does not make plain yet: the Data API check fails an entry that carries it. */
@@ -30,7 +31,7 @@ export interface FlagEvidence {
     /** named reviews outside the automated checks; the card shows each as cleared or not */
     gates?: string[];
     /**
-     * other flags that must also be on for this one to render anything, beyond the league namespace flags
+     * other flags that must also be on for this one to show on its sample routes, beyond the league namespace flags
      * (nba, wnba, mbb, wbb) that every basketball entry needs for its leagues
      */
     requires?: string[];
@@ -55,6 +56,13 @@ const stats = (tables: string[], leagues: BasketballLeague[] = BB) =>
 const games = (tables: string[], leagues: BasketballLeague[] = BB) =>
     leagues.flatMap((l) => tables.map((t) => `${BASKETBALL[l].gamesSource.schema}/${t}`));
 
+/** what a league namespace's own pages read: the landing and teams index, a team or player dashboard, a final */
+const namespace = (l: BasketballLeague) => [...new Set([
+    ...games(['schedule', 'pbp', 'team_box', 'player_box', 'play_wp', 'game_team_rates', 'game_player_rates'], [l]),
+    ...stats([shotsTable(l), 'shot_player_games', 'shot_season_players', 'shot_team_context', 'shot_league_context', 'schedule'], [l]),
+    ...(COLLEGE.includes(l) ? stats(['shot_coverage', 'team_group_seasons', 'group_seasons'], [l]) : []),
+])];
+
 const STORY = ['game_story_summary', 'game_story_edges', 'game_story_moment', 'game_story_periods', 'game_story_runs', 'game_story_performers'];
 
 // sample pages: ids from merged PRs' evidence and committed walkthroughs, the game ids checked against ESPN on 2026-12-03
@@ -78,26 +86,23 @@ const BASKETBALL_SIGNOFF = 'design-owner-signoff';
 export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     // ---- the four basketball leagues (namespaces gated in middleware) ----
     'nba': {
-        leagues: ['nba'], routes: ['/nba', '/nba/teams', NBA_TEAM, NBA_FINAL],
-        reads: [...games(['schedule', 'player_box'], ['nba']), ...stats(['shot_season_players', 'shot_team_context', 'shot_league_context'], ['nba'])],
+        // the root (data-flag={league}) is on the landing and the teams index; team, player and game pages read through it
+        leagues: ['nba'], routes: ['/nba', '/nba/teams'], reads: namespace('nba'),
         sources: ['processor: GET /nba/<id>/process (games not in the Data API)'],
         gates: [BASKETBALL_SIGNOFF], prs: [312], evidence: [595, 597],
     },
     'wnba': {
-        leagues: ['wnba'], routes: ['/wnba', '/wnba/teams', WNBA_TEAM, '/wnba/game/401857105'],
-        reads: [...games(['schedule', 'player_box'], ['wnba']), ...stats(['shot_season_players', 'shot_team_context', 'shot_league_context'], ['wnba'])],
+        leagues: ['wnba'], routes: ['/wnba', '/wnba/teams'], reads: namespace('wnba'),
         sources: ['processor: GET /wnba/<id>/process'],
         gates: [BASKETBALL_SIGNOFF], prs: [332], evidence: [595],
     },
     'mbb': {
-        leagues: ['mbb'], routes: ['/mbb', '/mbb/teams', MBB_TEAM, MBB_FINAL],
-        reads: [...games(['schedule'], ['mbb']), ...stats(['shot_season_players', 'shot_team_context', 'shot_league_context'], ['mbb'])],
+        leagues: ['mbb'], routes: ['/mbb', '/mbb/teams'], reads: namespace('mbb'),
         sources: ['processor: GET /mbb/<id>/process'],
         gates: [BASKETBALL_SIGNOFF], prs: [341], evidence: [595],
     },
     'wbb': {
-        leagues: ['wbb'], routes: ['/wbb', '/wbb/teams', WBB_TEAM, WBB_FINAL],
-        reads: [...games(['schedule'], ['wbb']), ...stats(['shot_season_players', 'shot_team_context', 'shot_league_context'], ['wbb'])],
+        leagues: ['wbb'], routes: ['/wbb', '/wbb/teams'], reads: namespace('wbb'),
         sources: ['processor: GET /wbb/<id>/process'],
         gates: [BASKETBALL_SIGNOFF], prs: [343], evidence: [595],
     },
@@ -137,12 +142,12 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     'bball-leaderboards-v2': {
         leagues: BB, routes: ['/nba/leaderboards?season=2027', '/mbb/leaderboards?season=2027'],
         reads: [...games(['player_impact'], PRO), ...games(['current_impact'], ['nba']), ...stats(['ncaa_rapm'], COLLEGE),
-            ...stats(['team_season_rates', 'team_strength', 'team_season_flow', 'lineup_seasons'])],
+            ...stats(['team_season_rates', 'team_strength', 'team_season_flow', 'lineup_seasons']), ...stats(['shot_season_players'], PRO)],
         prs: [470],
     },
     'bball-war-boards': {
-        leagues: BB, routes: ['/nba/leaderboards?season=2027&board=war', '/mbb/leaderboards?season=2027&board=poe'],
-        reads: stats(['player_war', 'shot_quality_season']), requires: ['bball-leaderboards-v2'], prs: [470],
+        leagues: BB, routes: ['/nba/leaderboards?season=2027&board=value', '/mbb/leaderboards?season=2027&board=poe'],
+        reads: stats(['player_war', 'shot_quality_season', 'shot_season_players']), requires: ['bball-leaderboards-v2'], prs: [470],
     },
     'bball-metric-help': {
         leagues: BB, routes: ['/mbb/leaderboards?season=2026', '/nba/leaderboards?season=2027'], reads: [],
@@ -193,13 +198,15 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         leagues: BB, routes: ['/nba/team/1610612751?season=2027&games=last5', '/mbb/team/150?season=2027&games=conference', '/nba/players/1629008?season=2026&games=last5'],
         reads: [...stats(['team_game_possessions']), ...games(['schedule_crosswalk'], PRO), ...stats(['ncaa_team_box'], COLLEGE), ...games(['schedule'], COLLEGE)],
         requires: ['bball-team-season'], prs: [470], evidence: [596],
+        todo: 'bball-team-season is needed on the team pages only; the player page shows it alone',
     },
     'bball-game-logs': {
         leagues: BB, routes: [NBA_TEAM, '/nba/players/1642962?season=2026', MBB_TEAM],
         reads: [...stats(['shot_quality_game', 'game_player_impact', 'epv_player_games', 'game_flow']), ...stats(['player_box'], PRO),
             ...stats(['ncaa_player_crosswalk', 'ncaa_player_box'], COLLEGE),
-            ...games(['player_box', 'game_player_rates', 'schedule_crosswalk']), ...games(['player_crosswalk'], PRO)],
-        prs: [470], evidence: [596],
+            ...games(['player_box', 'game_player_rates']), ...games(['schedule_crosswalk', 'player_crosswalk'], PRO)],
+        requires: ['bball-team-season'], prs: [470], evidence: [596],
+        todo: 'bball-team-season is needed on the team pages only; the player page shows it alone',
     },
     'bball-schedule-context': {
         leagues: BB, routes: [NBA_TEAM, MBB_TEAM],
@@ -208,11 +215,12 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     },
     'bball-team-trend': {
         leagues: BB, routes: ['/nba/team/1610612738?season=2027#trend', '/mbb/team/150?season=2027#trend', '/mbb/team/150?season=2027&trend=d1#trend'],
-        reads: stats(['team_luck']), requires: ['bball-team-season', 'bball-schedule-context'], prs: [525], evidence: [596],
+        reads: stats(['team_luck']), requires: ['bball-team-season'], prs: [525], evidence: [596],
+        todo: "the board needs bball-team-season only; its five-game split (#five-split) also needs bball-schedule-context",
     },
     'bball-factor-points': {
         leagues: BB, routes: [NBA_TEAM, '/nba/team/1610612750?season=2026&basis=points#lineups'],
-        reads: stats(['team_season_rates', 'lineup_seasons']), requires: ['bball-team-season'], prs: [500], evidence: [596],
+        reads: stats(['team_season_rates', 'lineup_seasons']), requires: ['bball-team-season', 'bball-lineups'], prs: [500], evidence: [596],
     },
     'bball-lineups': {
         leagues: BB, routes: ['/nba/team/1610612750?season=2027#lineups', '/mbb/team/150?season=2027&unit=2&basis=zones'],
@@ -258,8 +266,7 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         todo: 'college ncaa_rapm had no 2026-27 rows at the 12-02 evidence run',
     },
     'bball-current-impact': {
-        leagues: ['nba'], routes: [NBA_PLAYER, '/nba/leaderboards?season=2027'], reads: games(['current_impact', 'player_impact'], ['nba']),
-        requires: ['bball-impact'], prs: [470], todo: 'nba current_impact had no 2026-27 rows at the 12-02 evidence run',
+        leagues: ['nba'], routes: [NBA_PLAYER], reads: games(['current_impact', 'player_impact'], ['nba']), prs: [470], todo: 'nba current_impact had no 2026-27 rows at the 12-02 evidence run',
     },
     'bball-war': {
         leagues: BB, routes: [NBA_PLAYER, NBA_PLAYER_2026], reads: stats(['player_war', 'epv_player_seasons']), prs: [470], evidence: [596],
@@ -303,20 +310,27 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     },
     'bball-garbage-time': {
         leagues: BB, routes: [`${NBA_FINAL}?garbage=out`, `${WBB_FINAL}?garbage=out`],
-        reads: [...stats(['possessions', 'situational_team_games'], PRO), ...stats(['ncaa_possessions', 'ncaa_team_box'], COLLEGE)],
+        reads: [...stats(['possessions', 'situational_team_games'], PRO), ...games(['schedule_crosswalk'], PRO), ...stats(['ncaa_possessions', 'ncaa_team_box'], COLLEGE)],
         requires: ['bball-impact-box'], prs: [470],
     },
     'bball-game-flow': {
-        leagues: BB, routes: [NBA_FINAL_2, MBB_FINAL], reads: [...stats(['game_flow']), ...stats(['ncaa_player_box'], COLLEGE)], prs: [470],
+        leagues: BB, routes: [NBA_FINAL_2, MBB_FINAL], reads: [...stats(['game_flow']), ...games(['schedule_crosswalk'], PRO), ...stats(['ncaa_player_box'], COLLEGE)],
+        prs: [470],
     },
     'bball-game-shooting': {
         leagues: BB, routes: [NBA_FINAL, MBB_FINAL], reads: stats(['shot_league_context']), prs: [470],
     },
     'bball-shift-chart': {
-        leagues: BB, routes: [NBA_FINAL, MBB_FINAL], reads: [...stats(['game_stints']), ...stats(['ncaa_player_box'], COLLEGE)], prs: [470],
+        leagues: BB, routes: [NBA_FINAL, MBB_FINAL],
+        reads: [...stats(['game_stints', 'game_player_impact']), ...games(['schedule_crosswalk', 'player_crosswalk'], PRO), ...stats(['ncaa_player_box'], COLLEGE),
+            ...games(['ncaa_player_crosswalk'], COLLEGE)],
+        prs: [470],
     },
     'bball-shot-filters': {
-        leagues: BB, routes: [NBA_FINAL, MBB_FINAL], reads: [...stats(['game_stints']), ...stats(['ncaa_player_box'], COLLEGE)], prs: [470],
+        leagues: BB, routes: [NBA_FINAL, MBB_FINAL],
+        reads: [...stats(['game_stints']), ...games(['schedule_crosswalk', 'player_crosswalk'], PRO), ...stats(['ncaa_player_box'], COLLEGE),
+            ...games(['ncaa_player_crosswalk'], COLLEGE)],
+        prs: [470],
     },
     'bball-epv': {
         leagues: BB, routes: [NBA_FINAL, MBB_FINAL],
@@ -332,12 +346,15 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         leagues: BB, routes: [NBA_FINAL_2, MBB_FINAL], reads: games(['player_season_stats']), prs: [470],
     },
     'bball-team-grid': {
-        leagues: BB, routes: [NBA_FINAL, MBB_FINAL], reads: [...stats(['team_season_rates', 'team_game_possessions', 'situational_team_games']), ...stats(['ncaa_team_box'], COLLEGE)],
+        leagues: BB, routes: [NBA_FINAL, MBB_FINAL], reads: [...stats(['team_season_rates', 'team_game_possessions', 'situational_team_games']), ...games(['schedule_crosswalk'], PRO),
+            ...stats(['ncaa_team_box'], COLLEGE)],
         sources: ['processor: BB-D31 counted possessions'], prs: [470],
     },
     'bball-situational-box': {
-        leagues: BB, routes: [NBA_FINAL, MBB_FINAL], reads: [...games(['game_team_expected']), ...stats(['situational_team_games'])],
+        leagues: BB, routes: [NBA_FINAL, MBB_FINAL], reads: [...games(['game_team_expected']), ...stats(['situational_team_games', 'team_game_possessions']), ...games(['schedule_crosswalk'], PRO),
+            ...stats(['ncaa_team_box'], COLLEGE)],
         sources: ['processor: BB-D31 team splits and BB-D40 expected points'], prs: [470],
+        todo: 'with bball-team-grid on, its possessions read (the grid\'s) carries these rows; off, this flag reads them itself',
     },
     'bball-player-box-views': {
         leagues: BB, routes: [NBA_FINAL, MBB_FINAL], reads: games(['player_season_stats']), sources: ['processor: BB-D31 player splits'], prs: [470],
@@ -420,7 +437,9 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         todo: 'admin-only control: a preview viewer sees nothing, so the live check has no root to find',
     },
     'glossary-filter': {
-        leagues: ['site'], routes: ['/glossary/', '/glossary/#sport=basketball'], reads: [], sources: ['static: glossary.json (prerendered)'], prs: [603],
+        leagues: ['site'], routes: ['/glossary/', '/glossary/#sport=basketball'], reads: [], sources: ['static: glossary.json (prerendered)'],
+        selector: null, prs: [603],
+        todo: "the page is prerendered and reads FLAGS directly (glossaryNav.ts), so 'preview' renders it for nobody; promotion is a build-time flip",
     },
     'about-page': {
         leagues: ['site'], routes: ['/about'], reads: [], sources: ["the page's own copy"], gates: ['all-bios-in'], prs: [376],
@@ -430,7 +449,7 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         sources: ['links into the free player and team pages; no read of its own'], prs: [469],
     },
     'pro': {
-        leagues: ['cfb'], routes: ['/pricing', '/pro/methodology'], reads: [UNKNOWN],
+        leagues: ['cfb'], routes: ['/pricing'], reads: [UNKNOWN],
         sources: ['R2: PRO_BUCKET (gop-pro files)', 'KV: entitlements'], gates: ['owner-decision'], prs: [381],
         todo: 'list the Data API tables and gop-pro files behind /pro/** profiles; most pages need a live entitlement',
     },
@@ -439,7 +458,7 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         requires: ['pro'], prs: [516], todo: 'needs a Pro entitlement to render: the preview cookie alone gets the login page',
     },
     'gop-plus': {
-        leagues: ['cfb', 'nfl'], routes: ['/pricing', '/', CFB_FINAL], reads: [], sources: ['KV: saved teams', 'the game page\'s payload (CSV export)'],
+        leagues: ['cfb', 'nfl'], routes: ['/pricing'], reads: [], sources: ['KV: saved teams', 'the game page\'s payload (CSV export)'],
         gates: ['owner-decision'], prs: [541],
     },
 };
