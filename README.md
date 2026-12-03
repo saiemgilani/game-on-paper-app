@@ -78,7 +78,28 @@ must be set as a wrangler secret to python's public URL.
 ## Admin accounts
 
 Each admin signs in at `/admin/login` as themself, so the Audit tab names who did
-what. Accounts live in two Worker secrets (no account UI, nothing in the repo):
+what. Accounts live in two Worker secrets (no account UI, nothing in the repo).
+
+The owner manages both with one script (PowerShell 7, `pwsh`, on any OS; it needs a
+`wrangler login` with Workers write on the Game on Paper account and opens one if missing):
+
+```
+pwsh astro/scripts/admin-accounts.ps1 -User <you> -Name "<Your Name>"        # first run
+pwsh astro/scripts/admin-accounts.ps1 -AddReviewers jack:Jack,akshay:Akshay   # add people
+pwsh astro/scripts/admin-accounts.ps1 -ResetPassword jack                     # or -Remove jack
+```
+
+It sets `ADMIN_SESSION_SECRET` if missing, rebuilds `ADMIN_ACCOUNTS`, checks the live login
+page switched to named accounts, and signs each new reviewer in once (then out). You type
+only your own password. Reviewers get generated passwords that are never printed: each
+lands in a ready-to-send invite in `Desktop/gop-admin-invites/`; send it as a direct
+message, then delete the folder. The secret can't be read back, so the script keeps your
+username and the reviewers' entries (hashes only) under your app-data folder
+(`gop-admin/`) and rebuilds from them each run; run it from one machine. `-Reviewers <file>`
+adds entries reviewers made themselves (below), and `-DryRun` checks everything and uploads
+nothing.
+
+By hand, the two secrets are:
 
 - `ADMIN_SESSION_SECRET`: 32+ random characters that sign admin sessions only.
   `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))" | npx wrangler secret put ADMIN_SESSION_SECRET`
