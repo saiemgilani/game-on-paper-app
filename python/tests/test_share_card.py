@@ -539,3 +539,85 @@ def test_tied_final_line_ends_at_even(processed):
         c["score"], c["winner"] = "20", False
     ys, _ = _wp_line(game, completed=True)
     assert ys[-1] == 0.5
+
+
+class _Counting:
+    """Counts the card route's ESPN fetches (the offline processor stands in for ESPN) and the retries it asks for."""
+
+    def __init__(self, processor):
+        self.fetches, self.kwargs, base = 0, [], processor[0]
+        counter = self
+
+        class Processor(base):
+            def espn_cfb_pbp(self, summary=None, **kwargs):
+                counter.fetches += 1
+                counter.kwargs.append(kwargs)
+                return super().espn_cfb_pbp(summary=summary, **kwargs)
+
+        self.processor = (Processor, "espn_cfb_pbp")
+
+
+def test_renders_of_a_final_game_fetch_espn_once(client, monkeypatch):
+    # an image crawler renders one game's card many times: the first render fetches ESPN, the rest reuse it
+    app_mod, c = client
+    espn = _Counting(_as("final"))
+    monkeypatch.setitem(app_mod._PROCESSORS, "cfb", espn.processor)
+    url = f"/cfb/{GAMES['cfb']}/card.png?state=final&variant="
+    pngs = [c.get(url + ("full" if i % 2 else "spoilerfree"), headers=_auth()) for i in range(10)]
+    assert [r.status_code for r in pngs] == [200] * 10
+    assert espn.fetches == 1
+    assert espn.kwargs == [{"num_retries": 0}]  # a refused fetch is not retried with backoff
+    # the cached header is not changed by a render: the 10th card is the 2nd card, byte for byte
+    assert pngs[9].get_data() == pngs[1].get_data()
+
+
+def test_a_final_game_is_fetched_again_after_the_ttl(client, monkeypatch):
+    app_mod, c = client
+    espn = _Counting(_as("final"))
+    monkeypatch.setitem(app_mod._PROCESSORS, "cfb", espn.processor)
+    url = f"/cfb/{GAMES['cfb']}/card.png?state=final&variant=full"
+    now = [1000.0]
+    monkeypatch.setattr(app_mod.time, "monotonic", lambda: now[0])
+    c.get(url, headers=_auth())
+    now[0] += app_mod._CARD_FINAL_TTL_S - 1
+    c.get(url, headers=_auth())
+    assert espn.fetches == 1
+    now[0] += 2
+    c.get(url, headers=_auth())
+    assert espn.fetches == 2
+
+
+@pytest.mark.parametrize("state", ["pre", "live"])
+def test_a_game_not_yet_final_is_fetched_on_every_render(client, monkeypatch, state):
+    app_mod, c = client
+    espn = _Counting(_as(state))
+    monkeypatch.setitem(app_mod._PROCESSORS, "cfb", espn.processor)
+    for _ in range(3):
+        assert c.get(f"/cfb/{GAMES['cfb']}/card.png?state={state}&variant=full", headers=_auth()).status_code == 200
+    assert espn.fetches == 3
+
+
+def test_a_failed_fetch_is_not_repeated_for_a_minute(client, monkeypatch):
+    # ESPN refusing us (a 403) must not become one more refused fetch per crawler render
+    app_mod, c = client
+    espn = _Counting((_Unknown, "espn_cfb_pbp"))
+    monkeypatch.setitem(app_mod._PROCESSORS, "cfb", espn.processor)
+    now = [1000.0]
+    monkeypatch.setattr(app_mod.time, "monotonic", lambda: now[0])
+    for _ in range(5):
+        assert c.get("/cfb/1/card.png?state=final&variant=full", headers=_auth()).status_code == 404
+    assert espn.fetches == 1
+    now[0] += app_mod._CARD_MISS_TTL_S + 1
+    c.get("/cfb/1/card.png?state=final&variant=full", headers=_auth())
+    assert espn.fetches == 2
+
+
+def test_the_cache_is_bounded(client, monkeypatch):
+    app_mod, c = client
+    monkeypatch.setattr(app_mod, "_CARD_CACHE_MAX", 3)
+    espn = _Counting((_Unknown, "espn_cfb_pbp"))
+    monkeypatch.setitem(app_mod._PROCESSORS, "cfb", espn.processor)
+    for game_id in range(1, 6):
+        c.get(f"/cfb/{game_id}/card.png?state=final&variant=full", headers=_auth())
+    assert len(app_mod._card_summaries) == 3
+    assert set(app_mod._card_summaries) == {("cfb", 3), ("cfb", 4), ("cfb", 5)}
