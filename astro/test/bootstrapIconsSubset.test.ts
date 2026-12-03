@@ -19,9 +19,10 @@ const upstreamCss = readFileSync(new URL('../node_modules/bootstrap-icons/font/b
 
 // class names built at runtime (`bi-arrow-${dir}`, 'bi-arrow-' + dir), with every value the code can give them
 const DYNAMIC: Record<string, string[]> = { 'arrow-': ['up', 'down'] };
-// names that appear in src but are deliberately not drawn from the font
+// names that appear in one file but are deliberately not drawn from the font: name -> that file
 const NOT_ICONS: Record<string, string> = {
-  share: "ShareButton.svelte inlines share.svg; blocker lists hide `.bi-share` (the file's comment names the class)",
+  // ShareButton inlines share.svg because blocker lists hide `.bi-share`; its comment names the class
+  share: "ShareButton.svelte",
 };
 
 function sourceFiles(dir: string): string[] {
@@ -89,8 +90,8 @@ describe('Bootstrap Icons subset', () => {
     for (const file of [...sourceFiles(SRC), ...sourceFiles(PUBLIC_JS)]) {
       if (file.endsWith('bootstrap-icons-subset.css')) continue;
       for (const m of readFileSync(file, 'utf8').matchAll(/\bbi-([a-z0-9-]*)(\$\{|['"`]\s*\+)?/g)) {
-        if (!m[2] && m[1] && !m[1].endsWith('-')) { if (!(m[1] in NOT_ICONS)) used.add(m[1]); continue; }
-        expect(DYNAMIC, `${file}: bi-${m[1]}… is built at runtime; list its values in DYNAMIC`).toHaveProperty([m[1]]);
+        if (!m[2] && m[1] && !m[1].endsWith('-')) { if (!(Object.hasOwn(NOT_ICONS, m[1]) && file.endsWith(NOT_ICONS[m[1]]))) used.add(m[1]); continue; }
+        expect(Object.hasOwn(DYNAMIC, m[1]), `${file}: bi-${m[1]}… is built at runtime; list its values in DYNAMIC`).toBe(true);
         for (const v of DYNAMIC[m[1]]) used.add(m[1] + v);
       }
     }
