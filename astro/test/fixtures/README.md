@@ -48,7 +48,7 @@ on the droplet, with the `uv.lock` pin (sportsdataverse 0.1.4, `01d3c1a`). No
 hand edits.
 
 **Used by:** `test/gei.test.ts`, beside the two game fixtures above (both end on
-the winning home team's kneel-down).
+the winning home team's kneel-down), and `test/targetTree.test.ts` ('target-tree': Wisconsin's player rows name 15 of its 17 targets).
 
 **To regenerate:** same call; keep a game whose final play belongs to the away
 team, or the test's possession assertion fails.
@@ -2118,7 +2118,7 @@ within 1 point of WP of the next-best option.
 **Provenance (2026-11-30):** the Flask app in `python/` through its test client (`app.app.test_client()`, telemetry
 off) against ESPN's live summary, on sdv-py `2443d9ffd`. No hand edits.
 
-**Used by:** `test/fourthDownNearTies.render.test.ts` ('decision-near-ties').
+**Used by:** `test/fourthDownNearTies.render.test.ts` ('decision-near-ties') and `test/targetTree.test.ts` ('target-tree': one target per team with no receiver named).
 
 ## `weekly-leaders-cfb-2026-w13.json.gz`
 The Data API reads 'weekly-leaders' (TFD-1, `src/resources/weeklyLeaders.ts`) makes for CFB 2026 week 13, captured
