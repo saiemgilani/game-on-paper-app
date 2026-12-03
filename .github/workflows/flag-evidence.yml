@@ -149,9 +149,10 @@ jobs:
           ADMIN_PASS="$(openssl rand -hex 16)"; PYTHON_HTTP_TOKEN="$(openssl rand -hex 24)"
           echo "::add-mask::$ADMIN_PASS"; echo "::add-mask::$PYTHON_HTTP_TOKEN"
           export ADMIN_PASS PYTHON_HTTP_TOKEN
+          # every secret wrangler.jsonc lists as required; all but SDV_AUTH_TOKEN are throwaway
           ( umask 077
-            printf 'PYTHON_HTTP_TOKEN=%s\nSDV_AUTH_TOKEN=%s\nADMIN_USER=%s\nADMIN_PASS=%s\nGOP_INGEST_KEY=%s\n' \
-              "$PYTHON_HTTP_TOKEN" "$SDV_AUTH_TOKEN" "$(openssl rand -hex 8)" "$ADMIN_PASS" "$(openssl rand -hex 16)" > .dev.vars )
+            printf 'PYTHON_HTTP_TOKEN=%s\nSDV_AUTH_TOKEN=%s\nADMIN_USER=%s\nADMIN_PASS=%s\nGOP_INGEST_KEY=%s\nPRO_COOKIE_SECRET=%s\n' \
+              "$PYTHON_HTTP_TOKEN" "$SDV_AUTH_TOKEN" "$(openssl rand -hex 8)" "$ADMIN_PASS" "$(openssl rand -hex 16)" "$(openssl rand -hex 32)" > .dev.vars )
           # the processor tracks sportsdataverse-py main the way python/Dockerfile does
           ( cd ../python && uv lock --upgrade-package sportsdataverse && uv sync --locked --quiet )
           setsid bash -c 'cd ../python && exec uv run gunicorn app:app -c gunicorn.conf.py -b 127.0.0.1:5177' > "$RUNNER_TEMP/processor.log" 2>&1 &

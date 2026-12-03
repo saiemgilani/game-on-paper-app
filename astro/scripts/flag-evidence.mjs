@@ -271,9 +271,11 @@ async function runBrowser() {
 
     const previewLoads = routes.flatMap((r) => Object.values(pages[r].preview));
     // one method per run: a challenge anywhere in the page phase sends the whole run to the local build
-    const blockedLoads = previewLoads.filter((l) => l.blocked);
+    // public loads too: their screenshots are E5's other half
+    const allLoads = routes.flatMap((r) => [...Object.values(pages[r].preview), ...Object.values(pages[r].public)]);
+    const blockedLoads = allLoads.filter((l) => l.blocked);
     if (!LOCAL && blockedLoads.length) {
-        fallbackReason = challenged(`${blockedLoads.length} of ${previewLoads.length} preview loads`, blockedLoads[0].status);
+        fallbackReason = challenged(`${blockedLoads.length} of ${allLoads.length} page loads`, blockedLoads[0].status);
         return;
     }
     // a challenge page keeps its /preview URL, so a blocked load never counts as reaching the surface
@@ -437,6 +439,8 @@ const methodNote = LOCAL ? {
 } : {};
 let index;
 function writeCards() {
+// the top level describes this run only: a partial run's publish merges its flags into an index other runs wrote,
+// so each flags[] entry carries its own method, note and reason
 index = { generated_at, base: BASE, commit, method: METHOD, ...methodNote, flags: {} };
 for (const flag of flags) {
     const checks = { E1: e1(flag), E2: e2(flag), E3: e3(flag), E4: e4(flag), E6: e6(flag), E10: { status: 'pass', generated_at } };
