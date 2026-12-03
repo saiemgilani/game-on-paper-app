@@ -11,7 +11,8 @@
 // browser's cookie jar for BASE's host only. Each unique route is loaded once per device and checked for every flag
 // that lists it. The cards are written once before the Lighthouse phase and again after it, so a run that dies there
 // still leaves E1, E2, E4-E6 (E3 then reads as not measured). The job exits non-zero only when it could not run (a
-// usage error, no ADMIN_PASS, or production refused every preview load); failing flags are data, not a job failure.
+// usage error, no ADMIN_PASS, Cloudflare's bot challenge, or production refusing every preview load); failing flags
+// are data, not a job failure.
 import { execFileSync, execSync, spawn } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -226,6 +227,18 @@ async function runBrowser() {
     const chromium = await loadChromium();
     const browser = await chromium.launch(launchOptions());
     try {
+        // Cloudflare answers a client it takes for a bot with its verification page (HTTP 403, cf-mitigated: challenge).
+        // Every load and every Lighthouse run would then measure that page, so stop before the page phase.
+        if (routes.length) {
+            const probe = await browser.newPage();
+            const res = await probe.goto(BASE + routes[0].split('#')[0], { waitUntil: 'domcontentloaded', timeout: 90_000 }).catch(() => null);
+            const challenged = res?.headers()['cf-mitigated'] === 'challenge';
+            await probe.close();
+            if (challenged) {
+                console.error(`${BASE} answered with Cloudflare's bot challenge (HTTP ${res.status()}): this runner cannot read production`);
+                process.exit(1);
+            }
+        }
         await pool(routes, POOL, async (route, k) => {
             pages[route] = { preview: {}, public: {} };
             for (const surface of ['preview', 'public']) {
