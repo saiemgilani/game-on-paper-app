@@ -529,8 +529,19 @@ describe("'bball-metric-help' on the teams board: ORtg, DRtg and Net help only p
         sdv.rows.mockImplementation(async (lg: string, table: string) => { if (`${lg}:${table}` !== 'wnba:team_season_rates') throw new Error(`no capture for ${lg}:${table}`); return BX.wnbaRates; });
         const { data, html } = await board('wnba', `?board=teams&basis=${basis}`);
         expect(data.controls.basis).toBe(basis);
+        expect(html).toContain('data-col="pace"'); // the table rendered
         for (const k of ['off', 'def', 'net']) expect(helpOn(html, k), `${basis} ${k}`).toBe(shown);
         expect(helpOn(html, 'pace')).toBe(true);
         expect(helpOn(html, 'poss')).toBe(false); // the entry counts a player's or a lineup's possessions
+    });
+});
+
+describe("'bball-metric-help' through the component: a remapped column opens its own entry", () => {
+    test("the NBA Impact board's WAR opens Impact ratings, not the Value block's WAR", async () => {
+        const { data, html } = await board('nba', '?season=2026');
+        expect(data.controls.board).toBe('impact');
+        const target = html.match(/data-col="war">[^<]*<\/a> <button[^>]*popovertarget="(help-[a-z0-9-]+)"/)?.[1];
+        expect(target).toBe('help-impact-ratings-rapm-spm-bpm-boban');
+        expect(html).toContain(`<div id="${target}" popover`);
     });
 });

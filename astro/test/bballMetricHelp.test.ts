@@ -67,6 +67,10 @@ describe('basketballHelpKey: where the column key alone names the wrong entry', 
         expect(metricHelp(basketballHelpKey('war', 'per100', 'impact'), 'basketball')?.term).toBe('Impact ratings (RAPM, SPM, BPM, BOBAN)');
         expect(metricHelp(basketballHelpKey('war', 'per100', 'value'), 'basketball')?.term).toBe('Wins above replacement (WAR)');
     });
+    test("a lineup's ORtg and DRtg get none (team, box-score entries); its Net keeps the entry", () => {
+        for (const k of ['off', 'def']) expect(basketballHelpKey(k, 'per100', 'lineups')).toBe('');
+        expect(basketballHelpKey('net', 'per100', 'lineups')).toBe('net');
+    });
     test("the teams board's possessions get none; a lineup's keep the entry", () => {
         expect(basketballHelpKey('poss', 'per100', 'teams')).toBe('');
         expect(basketballHelpKey('poss', 'per100', 'lineups')).toBe('poss');

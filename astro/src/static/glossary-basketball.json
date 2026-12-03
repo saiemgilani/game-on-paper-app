@@ -16,7 +16,7 @@
     "D": [
         {
             "term": "Defensive rating (DRtg)",
-            "definition": "Points a team allowed per 100 possessions in a game. Lower is better. Shown in the four factors panel on NBA, WNBA and college basketball game pages.",
+            "definition": "Points a team allowed per 100 possessions, in a game or over a season. Lower is better. Shown in the four factors panel on NBA, WNBA and college basketball game pages and on the team leaderboards.",
             "source": ""
         },
         {
@@ -103,7 +103,7 @@
     "O": [
         {
             "term": "Offensive rating (ORtg)",
-            "definition": "Points a team scored per 100 possessions in a game. Possessions are estimated from the box score: FGA - ORB + TOV + 0.44 &times; FTA.",
+            "definition": "Points a team scored per 100 possessions, in a game or over a season. Possessions are estimated from the box score: FGA - ORB + TOV + 0.44 &times; FTA.",
             "source": "https://www.basketball-reference.com/about/ratings.html"
         },
         {

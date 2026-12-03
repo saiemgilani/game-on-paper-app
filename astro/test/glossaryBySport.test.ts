@@ -82,7 +82,7 @@ describe('each term carries its sport and leagues', () => {
                     expect(sports, `${e.term}: ${lg}`).toContain(LEAGUES[lg as League].sport);
                 }
                 // metric help and the JSON-LD show the definition alone: it must not point at the notes
-                if (e.leagueNotes) expect(e.definition, e.term).not.toMatch(/\bnotes?\b|\b(see|listed|shown|minutes) below\b|by league[,)]/i); // any pointer to notes the popover omits ("below the break" is court geography)
+                if (e.leagueNotes) expect(e.definition, e.term).not.toMatch(/\bnotes?\b|\b(see|listed|shown|minutes) below\b|by league(?! percentile)/i); // any pointer to notes the popover omits ("below the break" is court geography)
             }
         }
     });
