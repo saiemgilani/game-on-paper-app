@@ -720,6 +720,11 @@ export const FLAGS: Record<string, FeatureState> = {
     // (components/game/GamePhoneLayout.astro, SituationalSection.svelte `phoneTabs`). Everything it adds is phone-only:
     // from 768px up the page looks as it does today. Off: the page is byte-for-byte today's.
     'game-phone-layout': 'preview',
+    // The glossary's search box, and with two sports on the page (a basketball league public) its All / Football /
+    // Basketball chips, plus the Header's and Footer's link opening it filtered to the league's sport
+    // (components/glossary/GlossaryFilter.astro, utils/glossaryNav.ts). The page prerenders, so it follows the flag's
+    // build-time state. Off: no search, no chips, and the Header and Footer link to the plain /glossary.
+    'glossary-filter': 'preview',
 };
 
 /** The flags an admin can flip per request -- what the admin tools list. */
