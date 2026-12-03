@@ -189,8 +189,10 @@ Every `'preview'` flag has an entry in `astro/src/utils/flagEvidence.ts`
 (`test/flagEvidence.test.ts` enforces it). The `flag-evidence` workflow turns
 each entry into an evidence card nightly (Data API support, the flagged root
 on production's `/preview` surface at 390 and 1280 px, phone CLS/LCP, tests,
-screenshots, PRs) and publishes them to `pr-previews` under `flag-evidence/`;
-run it by hand with a flag list (`workflow_dispatch`) after changing a flag.
+screenshots, PRs) and publishes them to `pr-previews` under `flag-evidence/`.
+A deploy that changes `features.ts` or `flagEvidence.ts` starts a full run (it
+waits for a running one, never cancels it); for one flag's card sooner, run it
+by hand with a flag list (`workflow_dispatch`).
 Locally: `node astro/scripts/flag-evidence.mjs --out <dir> --flags a,b
 --base http://localhost:4321` against `npm run preview`, with `ADMIN_PASS`
 set to the preview build's own.

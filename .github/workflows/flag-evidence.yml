@@ -24,16 +24,12 @@ on:
     types: [completed]
     branches: [main]
 
-concurrency:
-  group: flag-evidence
-  cancel-in-progress: true
-
 permissions:
   contents: read
 
 jobs:
   gate:
-    # a deploy triggers a run only when it succeeded and its commit changed a flag or the manifest
+    # a deploy triggers a run only when it succeeded and a commit it put live changed a flag or the manifest
     if: github.repository == 'saiemgilani/game-on-paper-app' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     outputs:
@@ -42,17 +38,30 @@ jobs:
       - id: changed
         env:
           GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
           SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_NUMBER: ${{ github.event.workflow_run.run_number }}
         run: |
-          if [ "${{ github.event_name }}" != workflow_run ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
-          files="$(gh api "repos/${{ github.repository }}/commits/$SHA" --jq '.files[].filename')"
-          if printf '%s\n' "$files" | grep -qxE 'astro/src/utils/(features|flagEvidence)\.ts'; then run=true; else run=false; fi
+          if [ "$EVENT" != workflow_run ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # everything since the previous successful deploy went live now (rapid merges collapse into one deploy)
+          prev="$(gh api "repos/$REPO/actions/workflows/deploy.yml/runs?branch=main&status=success&per_page=30" \
+            --jq "[.workflow_runs[] | select(.run_number < $RUN_NUMBER)][0].head_sha // empty")"
+          if [ -n "$prev" ]; then files="$(gh api "repos/$REPO/compare/$prev...$SHA" --jq '.files[]?.filename')"
+          else files="$(gh api "repos/$REPO/commits/$SHA" --jq '.files[].filename')"; fi
+          n="$(printf '%s\n' "$files" | grep -c . || true)"
+          # both endpoints list at most 300 files: a diff that large counts as a change
+          if [ "$n" -ge 300 ] || printf '%s\n' "$files" | grep -qxE 'astro/src/utils/(features|flagEvidence)\.ts'; then run=true; else run=false; fi
           echo "run=$run" >> "$GITHUB_OUTPUT"
-          echo "deploy of ${SHA:0:7}: flag files changed = $run"
+          echo "deploy of ${SHA:0:7} (since ${prev:0:7}, $n files): flag files changed = $run"
 
   evidence:
     needs: gate
     if: needs.gate.outputs.run == 'true'
+    # job-level, so a deploy whose gate says no never touches a running job; one run waits, none is cancelled
+    concurrency:
+      group: flag-evidence
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 300
     permissions:
@@ -82,6 +91,8 @@ jobs:
 
       - name: Build the evidence
         working-directory: astro
+        # under the job's limit, so the cards written so far still publish
+        timeout-minutes: 270
         env:
           SDV_AUTH_TOKEN: ${{ secrets.SDV_AUTH_TOKEN }}
           ADMIN_PASS: ${{ secrets.ADMIN_PASS }}
@@ -89,10 +100,8 @@ jobs:
           FLAGS_INPUT: ${{ inputs.flags }}
           RUNS_INPUT: ${{ inputs.runs }}
           VISUAL_CHECK_EXECUTABLE: /usr/bin/google-chrome
-          CHROME_PATH: /usr/bin/google-chrome
           # Ubuntu 24.04 runners block the user namespaces Chrome's sandbox needs
           VISUAL_CHECK_NO_SANDBOX: '1'
-          LIGHTHOUSE_NO_SANDBOX: '1'
         run: |
           export NODE_PATH="$(npm root -g)"
           args=(--out "$RUNNER_TEMP/flag-evidence" --runs "${RUNS_INPUT:-3}")
@@ -110,13 +119,16 @@ jobs:
           if-no-files-found: ignore
 
       - name: Publish to pr-previews
-        # a partial run (a flag list) replaces only those flags' folders; a full run replaces the whole folder
+        # a partial run (a flag list) replaces only those flags' folders; a full run replaces the whole folder.
+        # Also after a failed build step: the script writes the cards before its Lighthouse phase.
+        if: ${{ !cancelled() }}
         env:
           PUSH_TOKEN: ${{ github.token }}
           FLAGS_INPUT: ${{ inputs.flags }}
         run: |
           src="$RUNNER_TEMP/flag-evidence"
           wt="$RUNNER_TEMP/pr-previews"
+          if [ ! -f "$src/index.json" ]; then echo "no cards were written: nothing to publish"; exit 0; fi
           auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$PUSH_TOKEN" | base64 -w0)"
           echo "::add-mask::$(printf 'x-access-token:%s' "$PUSH_TOKEN" | base64 -w0)"
           git init -q "$wt"
