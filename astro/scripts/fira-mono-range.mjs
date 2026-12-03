@@ -96,13 +96,11 @@ export function withRange(css, range) {
 if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   const { values: opt } = parseArgs({ options: { check: { type: 'boolean', default: false } } });
   const range = unicodeRange(drawable(sfntCodepoints(readFileSync(FONT))));
-  const stale = [];
-  for (const path of STYLESHEETS) {
-    const css = readFileSync(path, 'utf8');
-    const next = withRange(css, range);
-    if (next === css) continue;
-    if (opt.check) stale.push(path); else writeFileSync(path, next);
-  }
+  // rewrite every stylesheet in memory first, so one that no longer matches stops the run before anything is written
+  const updates = STYLESHEETS.map((path) => { const css = readFileSync(path, 'utf8'); return { path, css, next: withRange(css, range) }; })
+    .filter((u) => u.next !== u.css);
+  const stale = opt.check ? updates.map((u) => u.path) : [];
+  if (!opt.check) for (const u of updates) writeFileSync(u.path, u.next);
   if (stale.length) { console.error(`stale: ${stale.join(', ')}`); process.exit(1); }
   console.log(`${opt.check ? 'current' : 'written'}: ${range.split(', ').length} ranges, ${range.length} chars`);
 }
