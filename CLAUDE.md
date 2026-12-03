@@ -256,6 +256,18 @@ The secret is deliberately **not** in `wrangler.jsonc` `secrets.required`, becau
 optional and a deploy must never wait on it. Keep `observability.traces` off: traces record
 subrequest URLs, and the webhook URL carries its token.
 
+**Feedback tracker** (the `/admin` *Feedback* tab, an admin tool with no flag): what each
+`#gop-inbox` report became. Entries live in the `GOP_ADMIN` KV namespace as `feedback:<thread id>`
+(flag-approval votes will share it under `vote:`). An unbound namespace makes the API answer 503, and
+reports are still sent. A sent report creates its entry (`recordReport`, fail-open). The tab edits through
+`POST /admin/api/feedback-tracker` `op:'edit'`, which names the `rev` it was made on (a stale one gets
+a 409). The hourly inbox sweep calls `op:'upsert'` (ClaudeCowork `tools/gop_feedback_sync.py`, basic
+auth); it is idempotent and moves a status only when it carries a later `status_at`, so it never undoes
+an edit made in the panel. Each change is copied to the Data API (`PUT /v1/admin/gop-feedback`, sdv-db)
+when the optional `SDV_ADMIN_TOKEN` secret is set. A failed copy leaves a `feedback:pending:<id>`
+marker that the next write retries, and *Resync* sends everything again. Logic and tests:
+`utils/feedbackTracker.ts`, `utils/adminFeedback.ts`, `test/feedbackTracker.test.ts`.
+
 ## Guardrails
 - Branch + PR, never push `main`. Stage explicit paths. One logical change per PR.
 - After merging a GOP PR, the deploy runs on push to `main`; smoke the deployed
