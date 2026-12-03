@@ -6,6 +6,8 @@ services:
     restart: unless-stopped
     # json-file logs were unbounded (~165 MB/day of access lines and tracebacks); a crash loop keeps one file growing.
     logging:
+      # Pinned: max-size/max-file are json-file options, so a different daemon default would fail `up`.
+      driver: json-file
       options:
         max-size: "50m"
         max-file: "5"
