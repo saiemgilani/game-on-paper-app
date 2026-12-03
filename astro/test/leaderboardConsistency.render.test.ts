@@ -190,8 +190,10 @@ describe('glossary: the entries are in the source, and the prerendered page show
             expect(page).toContain(t);
             expect(help).toContain(t);
         }
-        // every entry held back by a flag that is not 'on' (any other preview surface's) is the only difference
-        const held = [...generateGlossaryItems(true).values()].flat().filter((e) => e.flag && FLAGS[e.flag] !== 'on').map((e) => e.term);
+        // every entry held back by a flag that is not 'on' (any other preview surface's), or by leagues none of which is
+        // public yet (a basketball term while its leagues are in preview), is the only difference
+        const leaguesHeld = (e: { leagues?: string[] }) => !(e.leagues ?? []).some((lg) => lg === 'cfb' || FLAGS[lg] === 'on');
+        const held = [...generateGlossaryItems(true).values()].flat().filter((e) => (e.flag && FLAGS[e.flag] !== 'on') || leaguesHeld(e)).map((e) => e.term);
         expect(TERMS.some((t) => held.includes(t))).toBe(false);
         expect(help.filter((t) => !held.includes(t))).toEqual(page);
     });

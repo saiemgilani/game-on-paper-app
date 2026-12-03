@@ -72,7 +72,9 @@ describe('the glossary', () => {
         vi.resetModules();
         const { generateGlossaryItems } = await import('../../src/resources/glossary');
         const terms = [...generateGlossaryItems().values()].flat().map((t) => t.term);
-        expect(terms.some((t) => t.includes('basketball'))).toBe(false);
+        // no basketball term (each carries its sport now, not a "(basketball)" suffix)
+        expect([...generateGlossaryItems().values()].flat().some((t) => t.sports?.includes('basketball'))).toBe(false);
+        expect(terms).not.toContain('Four factors');
         expect(terms).toContain('Expected points added (EPA)');
     });
     test('and join, in order, once they are public', async () => {
@@ -84,9 +86,9 @@ describe('the glossary', () => {
         const { generateGlossaryItems } = await import('../../src/resources/glossary');
         const g = generateGlossaryItems();
         const terms = [...g.values()].flat().map((t) => t.term);
-        expect(terms).toContain('Four factors (basketball)');
+        expect(terms).toContain('Four factors');
         expect(terms).toContain('Expected points added (EPA)');
-        expect(g.get('U')!.map((t) => t.term)).toEqual(['Usage rate (USG%, basketball)']); // a letter only basketball has
+        expect(g.get('U')!.map((t) => t.term)).toEqual(['Usage rate (USG%)']); // a letter only basketball has
         const f = g.get('F')!.map((t) => t.term);
         expect(f).toEqual([...f].sort((a, b) => a.localeCompare(b)));
         vi.doUnmock('../../src/utils/features');
