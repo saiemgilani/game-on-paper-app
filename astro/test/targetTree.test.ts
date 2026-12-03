@@ -86,6 +86,19 @@ describe('buildTargetTree edge cases', () => {
         expect(d).not.toMatch(/NaN/);
     });
 
+    test('an arc over half a turn is one path with the large-arc flag: no seam, no gap at its middle', () => {
+        // 7 of 10 targets unnamed: the dashed arc is stroked, so a split would draw a line across it
+        const t = buildTargetTree({ player_usage: [row({ targets: 3 }) as any], team_usage: [{ pos_team: 1, targets: 10 }] as any }, 1)!;
+        const d = arcPath(36, 106, t.rest!.a0, t.rest!.a1, 0.006);
+        expect(d.match(/M/g)).toHaveLength(1);
+        expect(d).toMatch(/A106 106 0 1 1 /);
+        expect(d).toMatch(/A36 36 0 1 0 /);
+        // under half a turn keeps the small-arc flag
+        expect(arcPath(36, 106, 0, 1)).toMatch(/A106 106 0 0 1 /);
+        // a padded lone receiver is one path too (its pad gap is the one every arc has)
+        expect(arcPath(73, 106, START, START + TAU, 0.006).match(/M/g)).toHaveLength(1);
+    });
+
     test('missing position group goes last as Other; a nameless, idless row counts as unnamed', () => {
         const t = buildTargetTree({
             player_usage: [

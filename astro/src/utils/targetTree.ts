@@ -131,17 +131,19 @@ const pt = (r: number, a: number) => `${(r * Math.cos(a)).toFixed(2)} ${(r * Mat
 
 /**
  * An annular sector around the origin from angle a0 to a1 between radii r0 and r1, shrunk by `pad`
- * radians at each end so neighbours read apart without a background-coloured stroke. A span over half a
- * turn is drawn as two halves: one SVG arc cannot close a full circle (a lone receiver is a whole ring).
+ * radians at each end so neighbours read apart without a background-coloured stroke. One path, so a stroked
+ * outline (the unnamed-targets arc) has no seam; only an unpadded whole ring is drawn as two halves, since
+ * one SVG arc cannot close a full circle.
  */
 export function arcPath(r0: number, r1: number, a0: number, a1: number, pad = 0): string {
-    if (a1 - a0 > Math.PI) {
-        const m = (a0 + a1) / 2;
-        return `${arcPath(r0, r1, a0, m, pad)} ${arcPath(r0, r1, m, a1, pad)}`;
-    }
     const p = Math.min(pad, (a1 - a0) / 4);
     const s = a0 + p, e = a1 - p;
-    return `M${pt(r1, s)}A${r1} ${r1} 0 0 1 ${pt(r1, e)}L${pt(r0, e)}A${r0} ${r0} 0 0 0 ${pt(r0, s)}Z`;
+    if (e - s >= TAU - 1e-9) {
+        const m = (s + e) / 2;
+        return `${arcPath(r0, r1, s, m)} ${arcPath(r0, r1, m, e)}`;
+    }
+    const large = e - s > Math.PI ? 1 : 0;
+    return `M${pt(r1, s)}A${r1} ${r1} 0 ${large} 1 ${pt(r1, e)}L${pt(r0, e)}A${r0} ${r0} 0 ${large} 0 ${pt(r0, s)}Z`;
 }
 
 /**
