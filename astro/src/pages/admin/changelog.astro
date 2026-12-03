@@ -1,0 +1,82 @@
+---
+// Admin changelog: every merged PR since the window start, newest first, with what changed, the flags
+// it touched and the site feedback it answers. Admin-only like every /admin path (middleware.ts), and
+// never cached. The data is built at deploy time by scripts/admin-changelog.mjs -- no GitHub call here;
+// a build without the file (local, PR previews) says so instead of failing.
+import GenericPage from "../../layouts/GenericPage.astro";
+import { loadAdminChangelog } from "../../utils/adminChangelog";
+
+export const prerender = false;
+
+const data = loadAdminChangelog();
+const prs = data?.prs ?? [];
+const withFeedback = prs.filter((p) => p.feedback.length).length;
+const day = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric" });
+const stamp = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" });
+const FLAGS_SHOWN = 8;
+const refLabel = (r: { kind: string; id: string }) => (r.kind === "acc" ? r.id : `#gop-inbox …${r.id.slice(-6)}`);
+---
+<GenericPage title="Changelog | Admin | Game on Paper" subtitle="Merged pull requests and the feedback they answer" slug="admin-changelog" breadcrumbs={[
+    { title: "Home", url: "/", active: false },
+    { title: "Admin", url: "/admin", active: false },
+    { title: "Changelog", active: true },
+]}>
+<div class="container pb-5" id="admin-changelog">
+  <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
+    <h2 class="mb-0">Changelog</h2>
+    <span class="badge bg-danger text-white text-uppercase">admin</span>
+    <a class="ms-auto small" href="/admin">Back to Admin</a>
+  </div>
+  {data === null ? (
+    <p class="text-body-secondary" id="cl-missing">Not generated in this build. The deploy workflow writes it with <code>scripts/admin-changelog.mjs</code>; run that locally (it needs a logged-in <code>gh</code>) to see it here.</p>
+  ) : (
+    <Fragment>
+      <p class="small text-body-secondary mb-2">
+        {prs.length} merged PRs since {data.since}, {withFeedback} answering site feedback. Built {stamp.format(new Date(data.generatedAt))} ET.
+        Name the feedback a PR answers with a <code>Feedback: &lt;thread id or ACC-YYYY-NNNN&gt;</code> line in its body (the PR template).
+      </p>
+      <label class="form-check-label small mb-3 d-inline-flex align-items-center gap-2">
+        <input type="checkbox" class="form-check-input mt-0" id="cl-fb-only"> Only PRs that answer feedback
+      </label>
+      <ol class="list-unstyled mb-0" id="cl-list">
+        {prs.map((p) => (
+          <li class="border-bottom py-3" data-fb={p.feedback.length ? "" : undefined} id={`pr-${p.number}`}>
+            <div class="d-sm-flex align-items-baseline gap-3">
+              <div class="fw-semibold cl-title"><a href={p.url} class="text-decoration-none">#{p.number}</a> {p.title}</div>
+              <time class="small text-body-secondary ms-sm-auto text-nowrap" datetime={p.mergedAt}>{day.format(new Date(p.mergedAt))}</time>
+            </div>
+            {p.summary && <p class="mb-1 mt-1 small cl-summary">{p.summary}</p>}
+            {(p.flags.length > 0 || p.feedback.length > 0) && (
+              <div class="d-flex flex-wrap gap-1 small align-items-center">
+                {p.feedback.map((r) => (
+                  <a class="badge rounded-pill text-bg-warning text-decoration-none cl-fb" href={r.href} title={r.kind === "acc" ? `Intake ${r.id}` : `#gop-inbox thread ${r.id}`}>
+                    <i class="bi bi-chat-square-text me-1" aria-hidden="true"></i>{refLabel(r)}
+                  </a>
+                ))}
+                {p.flags.slice(0, FLAGS_SHOWN).map((f) => <code class="border rounded px-1 cl-flag">{f}</code>)}
+                {p.flags.length > FLAGS_SHOWN && (
+                  <details class="d-inline"><summary class="text-body-secondary">+{p.flags.length - FLAGS_SHOWN} more flags</summary>
+                    {p.flags.slice(FLAGS_SHOWN).map((f) => <code class="border rounded px-1 me-1 cl-flag">{f}</code>)}
+                  </details>
+                )}
+              </div>
+            )}
+          </li>
+        ))}
+      </ol>
+    </Fragment>
+  )}
+</div>
+</GenericPage>
+
+<style>
+  #admin-changelog .cl-title{overflow-wrap:anywhere}
+  #admin-changelog .cl-summary{max-width:75ch}
+  #admin-changelog .cl-flag{font-size:12px}
+  #admin-changelog.fb-only #cl-list > li:not([data-fb]){display:none}
+</style>
+
+<script>
+  const box = document.getElementById('cl-fb-only') as HTMLInputElement | null;
+  box?.addEventListener('change', () => document.getElementById('admin-changelog')!.classList.toggle('fb-only', box.checked));
+</script>
