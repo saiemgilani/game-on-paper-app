@@ -28,6 +28,9 @@ export function glossarySports(): GlossarySport[] {
  * the plain page; once it is for both, it opens filtered to the league's sport (`#sport=`, read in the browser: the
  * page prerenders, and a fragment keeps one canonical URL and one cache entry). Clearing the filter shows every term.
  */
-export function glossaryNavHref(league: League, sports: readonly GlossarySport[] = glossarySports()): string {
-    return sports.length > 1 ? `/glossary/#sport=${sportOf(league)}` : '/glossary';
+export function glossaryNavHref(league: League, sports: readonly GlossarySport[] = glossarySports(), filterOn: boolean = glossaryFilterOn()): string {
+    return filterOn && sports.length > 1 ? `/glossary/#sport=${sportOf(league)}` : '/glossary';
 }
+
+/** The glossary's search and sport filter ('glossary-filter'): build-time state, since the page prerenders. */
+export const glossaryFilterOn = (): boolean => FLAGS['glossary-filter'] === 'on';

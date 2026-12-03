@@ -34,6 +34,10 @@ export default async (page, base) => {
   await page.waitForTimeout(1500);
   await page.locator('#glossary-search').fill('true shooting');
   await page.waitForTimeout(500);
-  if ((await visible().count()) !== 1) throw new Error(`search 'true shooting' shows ${await visible().count()} terms`);
+  // the term itself, and any other whose definition mentions it; never an unrelated one
+  if (!(await page.locator('#true-shooting-percentage-ts').isVisible())) throw new Error("search 'true shooting' hides TS%");
+  if (await page.locator('#expected-points-added-epa').isVisible()) throw new Error("search 'true shooting' still shows EPA");
+  const n = await visible().count();
+  if (n < 1 || n > 4) throw new Error(`search 'true shooting' shows ${n} terms`);
   await page.waitForTimeout(2000);
 };

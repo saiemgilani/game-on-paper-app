@@ -92,14 +92,15 @@ export function definitionText(html: string): string {
 }
 
 /** The glossary as a DefinedTermSet -- the featured-snippet shape for "what is EPA". */
-export function definedTermSetJsonLd(terms: Term[], pageUrl: string) {
+/** `name`: the glossary's name (its heading), which says the sports it covers */
+export function definedTermSetJsonLd(terms: Term[], pageUrl: string, name = 'College Football Advanced Stats Glossary') {
     const url = new URL(pageUrl, ORIGIN).href;
     const slugs = termSlugs(terms);
     return {
         '@context': 'https://schema.org',
         '@type': 'DefinedTermSet',
         '@id': url,
-        name: 'College Football Advanced Stats Glossary',
+        name,
         url,
         hasDefinedTerm: terms.map((t) => ({
             '@type': 'DefinedTerm',

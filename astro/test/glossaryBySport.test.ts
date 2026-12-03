@@ -12,26 +12,28 @@ import { LEAGUES, type League } from '../src/utils/league';
 afterEach(() => { vi.doUnmock('../src/utils/features'); vi.resetModules(); });
 
 const ALL_BB: League[] = ['nfl', 'nba', 'wnba', 'mbb', 'wbb'];
-/** the glossary module with these league flags public, every other flag as it is */
-async function withLeagues(on: League[]) {
+/** the glossary module with these league flags public and 'glossary-filter' on (unless `filter` is false), every other flag as it is */
+async function withLeagues(on: League[], filter = true) {
     vi.resetModules();
     vi.doMock('../src/utils/features', async (orig) => {
         const m = await orig<typeof import('../src/utils/features')>();
         const flags = { ...m.FLAGS };
         for (const lg of ['nfl', 'nba', 'wnba', 'mbb', 'wbb'] as League[]) flags[lg] = on.includes(lg) ? 'on' : 'preview';
+        flags['glossary-filter'] = filter ? 'on' : 'preview';
         return { ...m, FLAGS: flags };
     });
     return import('../src/resources/glossary');
 }
 const termsOf = (g: Map<string, { term: string }[]>) => [...g.values()].flat().map((t) => t.term);
 /** a container per render: it has to come after the module reset, or it renders with the old modules */
-async function render(on: League[], what: 'glossary' | 'header', locals: Record<string, unknown> = {}) {
-    await withLeagues(on);
+async function render(on: League[], what: 'glossary' | 'header' | 'footer', locals: Record<string, unknown> = {}, filter = true) {
+    await withLeagues(on, filter);
     const { experimental_AstroContainer } = await import('astro/container');
     const { loadRenderers } = await import('astro:container');
     const { getContainerRenderer } = await import('@astrojs/svelte/container-renderer');
     const container = await experimental_AstroContainer.create({ renderers: await loadRenderers([getContainerRenderer()]) });
-    const { default: C } = what === 'glossary' ? await import('../src/pages/glossary.astro') : await import('../src/components/Header.astro');
+    const { default: C } = what === 'glossary' ? await import('../src/pages/glossary.astro')
+        : what === 'header' ? await import('../src/components/Header.astro') : await import('../src/components/Footer.astro');
     return container.renderToString(C, { request: new Request('https://gameonpaper.com/glossary/'), locals: locals as any });
 }
 const page = (on: League[]) => render(on, 'glossary');
@@ -94,21 +96,34 @@ describe("the sports the page is for, and the Header's and Footer's link", () =>
     });
     test('one sport: the plain page from every league; two: filtered to the league\'s sport', async () => {
         const { glossaryNavHref } = await withLeagues([]);
-        for (const lg of Object.keys(LEAGUES) as League[]) expect(glossaryNavHref(lg, ['football'])).toBe('/glossary');
+        for (const lg of Object.keys(LEAGUES) as League[]) expect(glossaryNavHref(lg, ['football'], true)).toBe('/glossary');
         const both = ['football', 'basketball'] as const;
-        expect((['cfb', 'nfl'] as League[]).map((lg) => glossaryNavHref(lg, both))).toEqual(['/glossary/#sport=football', '/glossary/#sport=football']);
-        expect((['nba', 'wnba', 'mbb', 'wbb'] as League[]).map((lg) => glossaryNavHref(lg, both))).toEqual(Array(4).fill('/glossary/#sport=basketball'));
+        expect((['cfb', 'nfl'] as League[]).map((lg) => glossaryNavHref(lg, both, true))).toEqual(['/glossary/#sport=football', '/glossary/#sport=football']);
+        expect((['nba', 'wnba', 'mbb', 'wbb'] as League[]).map((lg) => glossaryNavHref(lg, both, true))).toEqual(Array(4).fill('/glossary/#sport=basketball'));
+        // the filter off ('glossary-filter' in preview): the plain page, two sports or not
+        for (const lg of Object.keys(LEAGUES) as League[]) expect(glossaryNavHref(lg, both, false)).toBe('/glossary');
     });
-    test('the Header renders it: plain today, filtered once a basketball league is public', { timeout: 30_000 }, async () => {
+    test('the Header and Footer render it: plain today, filtered once a basketball league is public', { timeout: 60_000 }, async () => {
         const link = (html: string) => /<a href="([^"]*)" class="dropdown-item">Glossary<\/a>/.exec(html)?.[1];
         expect(link(await render(['nfl'], 'header', { league: 'nba' }))).toBe('/glossary');
         expect(link(await render(['nfl', 'nba'], 'header', { league: 'nba' }))).toBe('/glossary/#sport=basketball');
         expect(link(await render(['nfl', 'nba'], 'header', { league: 'cfb' }))).toBe('/glossary/#sport=football');
+        expect(link(await render(['nfl', 'nba'], 'header', { league: 'nba' }, false))).toBe('/glossary');
+        // the Footer's tags carry its scoped-style attribute (data-astro-cid-...)
+        const foot = (html: string) => /stats used in our <a href="([^"]*)"[^>]*>Glossary<\/a>/.exec(html)?.[1];
+        expect(foot(await render(['nfl'], 'footer', { league: 'wbb' }))).toBe('/glossary');
+        expect(foot(await render(['nfl', 'wbb'], 'footer', { league: 'wbb' }))).toBe('/glossary/#sport=basketball');
     });
 });
 
 // each render builds its own container after a module reset (render()): slower than a shared one
 describe('the page', { timeout: 30_000 }, () => {
+    test("'glossary-filter' off: no search, no chips, no filter script; the list as it was", async () => {
+        const html = await render(['nfl', 'nba'], 'glossary', {}, false);
+        expect(html).not.toContain('id="glossary-filter"');
+        expect(html).not.toContain('glossaryFilter');
+        expect(html).toContain('id="expected-points-added-epa"');
+    });
     test('football only (today): the page as it was, plus a search box hidden until the script shows it', async () => {
         const html = await page(['nfl']);
         expect(html).toMatch(/<h1[^>]*>\s*College Football Advanced Stats Glossary\s*<\/h1>/);
@@ -132,8 +147,9 @@ describe('the page', { timeout: 30_000 }, () => {
         expect(usage).toMatch(/<strong>NBA:<\/strong> from the league's stats site/);
         expect(usage).toMatch(/<strong>WBB:<\/strong> box-score usage from ESPN box scores/);
         expect(entry('expected-points-added-epa')).toContain('>Football</span>');
-        // the <title> stays the football query the page ranks for
-        expect(html).toContain('<title>College Football Advanced Stats Glossary');
+        // the <title> stays the football query the page ranks for (owner, 2026-12-02); the structured data names both
+        expect(/<title>([^<]*)<\/title>/.exec(html)?.[1]).toBe('College Football Advanced Stats Glossary: EPA, Success Rate, Win Probability | Game on Paper');
+        expect(html).toContain('"name":"Advanced Stats Glossary: Football and Basketball"');
     });
 });
 
@@ -179,6 +195,18 @@ describe('the filter, run on the rendered page', { timeout: 30_000 }, () => {
         expect(visible().every((s) => s!.split(' ').includes('football'))).toBe(true);
     });
 
+    test('a link to something the search hides clears the search, so it lands', async () => {
+        const { dom, d, visible } = await browse(await page(['nfl']));
+        const input = d.getElementById('glossary-search') as HTMLInputElement;
+        input.value = 'havoc';
+        input.dispatchEvent(new dom.window.Event('input'));
+        expect(visible()).toHaveLength(1);
+        // the A-Z nav's A links to a section the search has emptied
+        d.querySelector<HTMLAnchorElement>('.glossary-letter[data-glossary-letter="A"] a')!.click();
+        expect(input.value).toBe('');
+        expect(visible().length).toBe(d.querySelectorAll('.glossary-entry').length);
+    });
+
     test("a term's own anchor leaves the page unfiltered, so the link lands", async () => {
         const { d, visible } = await browse(await page(['nfl', 'nba']), '#expected-points-added-epa');
         expect(visible().length).toBe(d.querySelectorAll('.glossary-entry').length);
@@ -198,5 +226,17 @@ describe('the filter, run on the rendered page', { timeout: 30_000 }, () => {
         type('zzzz-no-such-term');
         expect(visible()).toHaveLength(0);
         expect(d.getElementById('glossary-none')!.hidden).toBe(false);
+    });
+});
+
+describe('the data', () => {
+    test('no entry carries an empty sports or leagues list (it would vanish from the page)', () => {
+        for (const file of ['glossary.json', 'glossary-basketball.json']) {
+            const raw = JSON.parse(readFileSync(new URL(`../src/static/${file}`, import.meta.url), 'utf8')) as Record<string, any[]>;
+            for (const e of Object.values(raw).flat()) {
+                if ('sports' in e) expect(e.sports.length, e.term).toBeGreaterThan(0);
+                if ('leagues' in e) expect(e.leagues.length, e.term).toBeGreaterThan(0);
+            }
+        }
     });
 });

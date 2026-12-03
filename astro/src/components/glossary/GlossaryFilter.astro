@@ -16,10 +16,11 @@ const LABEL: Record<GlossarySport, string> = { football: 'Football', basketball:
     <div class="d-flex flex-wrap align-items-center gap-2 my-3">
         <label class="visually-hidden" for="glossary-search">Search the glossary</label>
         <input type="search" id="glossary-search" class="form-control" style="max-width: 22rem;" placeholder="Search terms and definitions" autocomplete="off" />
+        {/* the sport chips: the site's filter row (design-conventions §5), a wrapping pill row, never a btn-group */}
         {sports.length > 1 && (
-            <div class="btn-group btn-group-sm" role="group" aria-label="Show the terms for">
-                <button type="button" class="btn btn-outline-primary active" data-glossary-sport="" aria-pressed="true">All</button>
-                {sports.map((s) => (<button type="button" class="btn btn-outline-primary" data-glossary-sport={s} aria-pressed="false">{LABEL[s]}</button>))}
+            <div class="d-flex flex-wrap gap-1" role="group" aria-label="Show the terms for">
+                <button type="button" class="btn btn-sm btn-outline-secondary active" data-glossary-sport="" aria-pressed="true">All</button>
+                {sports.map((s) => (<button type="button" class="btn btn-sm btn-outline-secondary" data-glossary-sport={s} aria-pressed="false">{LABEL[s]}</button>))}
             </div>
         )}
         <span class="text-muted small" id="glossary-count" aria-live="polite"></span>
@@ -50,7 +51,8 @@ const LABEL: Record<GlossarySport, string> = { football: 'Football', basketball:
 {/* Search over each term's name and definition (not its sport badge), and the sport chips. The sport lives on <html>
     (the CSS above) and on each term's [hidden], so a search and a sport combine. Only a `#sport=` hash changes the
     sport: the A-Z links and the cross-links inside definitions are in-page anchors and leave it alone, and a term's own
-    anchor (#expected-points-added-epa) opens the page unfiltered so the link lands. Inline so a test can run it on the
+    anchor (#expected-points-added-epa) opens the page unfiltered so the link lands. An in-page link to something the
+    search is hiding clears the search first, so the link lands there too. Inline so a test can run it on the
     rendered page; it waits for the document, since the terms come after it. Comments stay out of the script: it ships
     in the page. */}
 <script is:inline>
@@ -110,6 +112,13 @@ const LABEL: Record<GlossarySport, string> = { football: 'Football', basketball:
             });
         }
         input.addEventListener('input', apply);
+        document.addEventListener('click', (ev) => {
+            const a = ev.target instanceof Element ? ev.target.closest('a[href^="#"]') : null;
+            const target = a && document.getElementById(a.getAttribute('href').slice(1));
+            if (!target || !input.value || !target.closest('[hidden]')) return;
+            input.value = '';
+            apply();
+        });
         window.addEventListener('hashchange', () => {
             const h = fromHash();
             if (h === null) return;

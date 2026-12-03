@@ -2,6 +2,7 @@
 export const prerender = true;
 
 import { generateGlossaryItems, glossarySports } from '../resources/glossary';
+import { glossaryFilterOn } from '../utils/glossaryNav';
 import GlossaryFilter from '../components/glossary/GlossaryFilter.astro';
 import GlossaryHeader from '../components/glossary/GlossaryHeader.astro';
 import GlossarySection from '../components/glossary/GlossarySection.astro';
@@ -31,10 +32,11 @@ const heading = both ? 'Advanced Stats Glossary: Football and Basketball' : 'Col
 
 ---
 
-<GenericPage title={title} subtitle={subtitle} slug="/glossary" breadcrumbs={[]} heading={heading} description={subtitle} canonicalPath={canonical} jsonLd={[definedTermSetJsonLd(allTerms, canonical)]}>
+<GenericPage title={title} subtitle={subtitle} slug="/glossary" breadcrumbs={[]} heading={heading} description={subtitle} canonicalPath={canonical} jsonLd={[definedTermSetJsonLd(allTerms, canonical, heading)]}>
     <GlossaryHeader keys={glossary.keys().toArray()} letterSports={letterSports} />
     <div class="container">
-        <GlossaryFilter sports={sports} />
+        {/* the search and the sport chips ('glossary-filter', preview): off, the page is the list as it was */}
+        {glossaryFilterOn() && <GlossaryFilter sports={sports} />}
         {
             glossary.keys().map((k) => (
                 <GlossarySection letter={k} entries={glossary.get(k)} slugs={slugs} showSport={both} sports={letterSports.get(k) ?? ''} />
