@@ -87,8 +87,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (stale.length) { console.error(`stale: ${stale.join(', ')}`); process.exit(1); }
     console.log('bootstrap-icons subset is current');
   } else {
-    writeFileSync(OUT_CSS, css);
+    // the font first: an interrupted run then leaves CSS that names only glyphs the font has (the test checks both)
     writeFileSync(OUT_FONT, font);
+    writeFileSync(OUT_CSS, css);
     console.log(`${ICONS.length} icons: ${OUT_CSS} (${css.length} B), ${OUT_FONT} (${font.length} B)`);
   }
 }
