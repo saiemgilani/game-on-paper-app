@@ -4,7 +4,7 @@ import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/containe
 import { describe, expect, test, vi } from 'vitest';
 
 // scripts/admin-changelog.mjs (deploy time) and /admin/changelog (renders what it wrote).
-import { BACKFILL, feedbackHref, feedbackRefs, flagNames, flagsPartial, flagsTouched, hasFeedbackTab, summarize, toEntry } from '../scripts/admin-changelog.mjs';
+import { BACKFILL, feedbackHref, feedbackRefs, flagNames, flagsTouched, hasFeedbackTab, newestFirst, splitDiff, summarize, toEntry } from '../scripts/admin-changelog.mjs';
 
 const T1 = '1577315760563429449';
 const T2 = '1577317696507355168';
@@ -14,6 +14,12 @@ describe('feedbackRefs', () => {
         const body = `## Summary\nStuff.\n\nFeedback: ${T1}, ACC-2026-0123, https://discord.com/channels/812826016744603658/${T2}/1577317696507355999\n**Feedback:** ${T1}`;
         expect(feedbackRefs(body)).toEqual([
             { kind: 'thread', id: T2 }, { kind: 'thread', id: T1 }, { kind: 'acc', id: 'ACC-2026-0123' },
+        ]);
+    });
+
+    test('a bare id right before a URL, with no space after the comma, is kept', () => {
+        expect(feedbackRefs(`Feedback: ${T1},https://discord.com/channels/812826016744603658/${T2}`)).toEqual([
+            { kind: 'thread', id: T2 }, { kind: 'thread', id: T1 },
         ]);
     });
 
@@ -67,10 +73,22 @@ describe('flagsTouched', () => {
         expect(flagsTouched(files, ['nfl', 'pro'])).toEqual(['nfl']);
         expect(flagsTouched([{ filename: 'astro/src/a.ts', patch: `+if (lg === 'nfl') tier = 'pro';` }], ['nfl', 'pro'])).toEqual([]);
     });
-    test('flagsPartial: a failed listing, or a source diff GitHub left out', () => {
-        expect(flagsPartial(null)).toBe(true);
-        expect(flagsPartial([{ filename: 'astro/src/big.ts' }])).toBe(true);
-        expect(flagsPartial([{ filename: 'astro/package-lock.json' }, { filename: 'astro/src/a.ts', patch: '+x' }])).toBe(false);
+    test('a merge commit\'s git diff, split by file, hunks only', () => {
+        const diff = [
+            'diff --git a/astro/src/a.ts b/astro/src/a.ts', 'index 1..2 100644', '--- a/astro/src/a.ts', '+++ b/astro/src/a.ts',
+            '@@ -1 +1 @@', "-isFeatureEnabled('game-story', l)", "+isFeatureEnabled('decision-near-ties', l)",
+            'diff --git a/astro/src/i.png b/astro/src/i.png', 'Binary files a/astro/src/i.png and b/astro/src/i.png differ', '',
+        ].join('\n');
+        const files = splitDiff(diff);
+        expect(files.map((f: { filename: string }) => f.filename)).toEqual(['astro/src/a.ts', 'astro/src/i.png']);
+        expect(files[0].patch.startsWith('@@')).toBe(true);
+        expect(files[1].patch).toBe('');
+        expect(flagsTouched(files, names)).toEqual(['decision-near-ties', 'game-story']);
+    });
+    test('a row whose diff could not be read says its flags may be incomplete', () => {
+        const pr = { number: 1, title: 't', url: 'u', mergedAt: '2026-12-01T00:00:00Z', body: '' };
+        expect(toEntry(pr, null, names, false).flagsPartial).toBe(true);
+        expect(toEntry(pr, [], names, false).flagsPartial).toBe(false);
     });
     test('the real FLAGS parse', () => {
         const all = flagNames();
@@ -95,6 +113,14 @@ describe('summarize', () => {
         const s = summarize(`## Summary\n${'word '.repeat(200)}`, 50);
         expect(s.length).toBeLessThanOrEqual(51);
         expect(s.endsWith('word…')).toBe(true);
+    });
+});
+
+describe('newestFirst', () => {
+    test('newest merge first, each PR once even if paging returned it twice', () => {
+        const pr = (number: number, mergedAt: string) => ({ number, mergedAt });
+        expect(newestFirst([pr(1, '2026-11-02T00:00:00Z'), pr(3, '2026-12-01T00:00:00Z'), pr(2, '2026-11-20T00:00:00Z'), pr(3, '2026-12-01T00:00:00Z')])
+            .map((p: { number: number }) => p.number)).toEqual([3, 2, 1]);
     });
 });
 

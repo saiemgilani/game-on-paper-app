@@ -259,9 +259,11 @@ subrequest URLs, and the webhook URL carries its token.
 **Admin changelog and the `Feedback:` line.** `/admin/changelog` lists every PR merged since
 2026-11-01: summary (the body's Summary or What paragraph), the flags it touched (quoted on a
 changed line under `astro/src`, or a `FLAGS` entry it changed) and the site feedback it answers.
-`astro/scripts/admin-changelog.mjs` builds it from GitHub in the deploy workflow, before the build,
-into the gitignored `astro/src/data/admin-changelog.json` (no GitHub call at request time; a build
-without it shows a "not generated" note). **A PR that answers site feedback names it in its body:**
+`astro/scripts/admin-changelog.mjs` builds it in the deploy workflow, before the build, into the
+gitignored `astro/src/data/admin-changelog.json` (no GitHub call at request time; a build without it
+shows a "not generated" note): PR bodies from one GraphQL listing, flags from each PR's merge commit in
+the checkout's own git history (deepened past the window), never a REST call per PR, which would spend
+GITHUB_TOKEN's 1,000/hour repo budget. Only PRs whose merge commit the deploy contains are listed. **A PR that answers site feedback names it in its body:**
 `Feedback: <#gop-inbox Discord thread id or URL>, ACC-YYYY-NNNN` (ACC ids and thread URLs
 elsewhere in the body count too). Links go to the admin Feedback tab once `/admin` has one
 (`data-t="feedback"`), else the Discord thread. The Header's **Admin** link renders only when

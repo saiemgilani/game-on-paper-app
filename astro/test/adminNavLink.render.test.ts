@@ -57,6 +57,7 @@ describe('the Admin link in the Header', () => {
             const visitor = await run(cookie);
             expect(visitor.html).not.toContain('nav-admin');
             expect(visitor.cacheSet).not.toHaveBeenCalledWith(false);
+            expect(visitor.cc).not.toBe('no-store');
         }
     });
 });

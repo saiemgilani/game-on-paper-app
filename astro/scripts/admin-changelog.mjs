@@ -10,7 +10,7 @@
 // a #gop-inbox Discord thread id (or its discord.com/channels URL) or an intake id ACC-YYYY-NNNN.
 // ACC ids and Discord thread URLs anywhere else in the body count too.
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -48,7 +48,7 @@ export function feedbackRefs(body) {
     for (const [, line] of text.matchAll(FEEDBACK_LINE)) {
         // a URL's guild id is a snowflake too: read thread ids out of URLs first, then drop the URLs
         for (const [, id] of line.matchAll(DISCORD)) add('thread', id);
-        for (const [id] of line.replace(/\S*discord(?:app)?\.com\/\S*/g, ' ').matchAll(SNOWFLAKE)) add('thread', id);
+        for (const [id] of line.replace(/(?:https?:\/\/)?(?:[\w-]+\.)*discord(?:app)?\.com\/[^\s,;]*/gi, ' ').matchAll(SNOWFLAKE)) add('thread', id);
         for (const [id] of line.matchAll(ACC)) add('acc', id);
     }
     for (const [, id] of text.matchAll(DISCORD)) add('thread', id);
@@ -71,7 +71,7 @@ const FLAG_CALL = /isFeature(?:Enabled|Public)|flagOverrides|[?&]flags=/;
  * (astro/src; tests live in astro/test), plus any FLAGS entry it added, changed or deleted in
  * utils/features.ts -- so a retired flag still shows on the PR that removed it. A one-word name ('nfl', 'pro',
  * 'coaches') is also a league slug or a plain string, so it counts only on a line that reads a flag.
- * `files` is the REST pulls/{n}/files list (filename, patch).
+ * `files` is the merge commit's diff split by file (splitDiff: filename, patch).
  */
 export function flagsTouched(files, flagNames) {
     const known = new Set(flagNames);
@@ -88,11 +88,6 @@ export function flagsTouched(files, flagNames) {
         }
     }
     return [...found].sort();
-}
-
-/** True when the flags may be incomplete: the file list failed, or GitHub left out a source file's diff (too large). */
-export function flagsPartial(files) {
-    return files === null || files.some((f) => f.filename.startsWith('astro/src/') && !f.patch);
 }
 
 /** The first paragraph of the body's Summary (or What) section, else of the body, as plain text, at most `max` chars. */
@@ -137,25 +132,28 @@ export function toEntry(pr, files, flags, feedbackTab) {
         mergedAt: pr.mergedAt,
         summary: summarize(pr.body),
         flags: flagsTouched(files ?? [], flags),
-        flagsPartial: flagsPartial(files),
+        flagsPartial: files === null, // the merge commit's diff could not be read
         feedback: refs.map((r) => ({ ...r, href: feedbackHref(r, feedbackTab) })),
     };
 }
 
-const QUERY = `query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){
-  pullRequests(states:MERGED,first:100,after:$cursor,orderBy:{field:UPDATED_AT,direction:DESC}){
-    pageInfo{hasNextPage endCursor} nodes{number title url body mergedAt updatedAt}}}}`;
+/** Each PR once (an edit during paging can move one across the cursor), newest merge first. */
+export function newestFirst(prs) {
+    return [...new Map(prs.map((p) => [p.number, p])).values()].sort((a, b) => b.mergedAt.localeCompare(a.mergedAt));
+}
 
-const TIMEOUT = () => AbortSignal.timeout(30_000);
-const headers = (token) => ({ authorization: `bearer ${token}`, 'content-type': 'application/json', 'user-agent': 'gop-admin-changelog' });
+const QUERY = `query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){
+  pullRequests(states:MERGED,baseRefName:"main",first:100,after:$cursor,orderBy:{field:UPDATED_AT,direction:DESC}){
+    pageInfo{hasNextPage endCursor} nodes{number title url body mergedAt updatedAt mergeCommit{oid}}}}}`;
 
 async function fetchMerged(token) {
     const [owner, name] = REPO.split('/');
     const out = [];
     for (let cursor = null; ;) {
         const res = await fetch('https://api.github.com/graphql', {
-            method: 'POST', headers: headers(token),
-            body: JSON.stringify({ query: QUERY, variables: { owner, name, cursor } }), signal: TIMEOUT(),
+            method: 'POST',
+            headers: { authorization: `bearer ${token}`, 'content-type': 'application/json', 'user-agent': 'gop-admin-changelog' },
+            body: JSON.stringify({ query: QUERY, variables: { owner, name, cursor } }), signal: AbortSignal.timeout(30_000),
         });
         const json = await res.json();
         if (!res.ok || json.errors) throw new Error(`GitHub GraphQL ${res.status}: ${JSON.stringify(json.errors ?? json).slice(0, 300)}`);
@@ -167,24 +165,31 @@ async function fetchMerged(token) {
     }
 }
 
-// ponytail: one REST listing per PR on every deploy (~200 calls for a month, 8 at a time); cache by PR number
-// (merged PRs never change) if the window grows enough to matter
-async function fetchFiles(token, number) {
-    const files = [];
-    for (let page = 1; ; page++) {
-        const res = await fetch(`https://api.github.com/repos/${REPO}/pulls/${number}/files?per_page=100&page=${page}`, { headers: headers(token), signal: TIMEOUT() });
-        if (!res.ok) throw new Error(`GitHub files #${number} ${res.status}: ${(await res.text()).slice(0, 200)}`);
-        const batch = await res.json();
-        files.push(...batch.map((f) => ({ filename: f.filename, patch: f.patch })));
-        if (batch.length < 100) return files;
-    }
+// Flags come from this checkout's git history, not GitHub's per-PR file listing: one REST call per PR on every
+// deploy (~200 for a month) would spend a fifth of GITHUB_TOKEN's 1,000/hour repo budget, and GitHub leaves
+// large diffs out. The deploy checkout is shallow, so deepen it back past SINCE first.
+const git = (...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', maxBuffer: 256 << 20, stdio: ['ignore', 'pipe', 'pipe'] });
+
+function deepen() {
+    if (git('rev-parse', '--is-shallow-repository').trim() !== 'true') return;
+    const since = new Date(Date.parse(SINCE) - 14 * 864e5).toISOString().slice(0, 10);
+    // main, not HEAD's sha: a local branch's HEAD may not be on the remote, and HEAD's history on main is deepened either way
+    git('fetch', '--quiet', `--shallow-since=${since}`, 'origin', 'main');
 }
 
-async function mapPool(items, n, fn) {
-    const out = new Array(items.length);
-    let next = 0;
-    await Promise.all(Array.from({ length: n }, async () => { while (next < items.length) { const i = next++; out[i] = await fn(items[i]); } }));
-    return out;
+/** `git diff` output as the {filename, patch} list flagsTouched reads. */
+export function splitDiff(text) {
+    return text.split(/^diff --git /m).slice(1).map((chunk) => ({
+        filename: chunk.slice(0, chunk.indexOf('\n')).split(' b/').pop(),
+        patch: chunk.includes('\n@@') ? chunk.slice(chunk.indexOf('\n@@') + 1) : '', // a binary or pure rename has no hunks
+    }));
+}
+
+function gitFiles(oid) {
+    try { return splitDiff(git('diff', '--unified=0', '--no-color', '--no-ext-diff', `${oid}^1`, oid, '--', ':(top)astro/src')); } catch (e) {
+        console.warn(`flags unknown for ${oid}: ${e.message.split('\n')[0]}`);
+        return null;
+    }
 }
 
 function token() {
@@ -195,17 +200,18 @@ function token() {
 async function main() {
     const flags = flagNames();
     const feedbackTab = hasFeedbackTab();
-    const tok = token();
-    const prs = (await fetchMerged(tok)).sort((a, b) => b.mergedAt.localeCompare(a.mergedAt));
-    // one PR's file list failing (rate limit, 5xx) marks that row's flags partial instead of leaving the page unbuilt
-    const files = await mapPool(prs, 8, (p) => fetchFiles(tok, p.number).catch(() => fetchFiles(tok, p.number)).catch((e) => {
-        console.warn(`flags unknown for #${p.number}: ${e.message}`);
-        return null;
-    }));
-    const data = { generatedAt: new Date().toISOString(), since: SINCE, repo: REPO, feedbackTab, prs: prs.map((p, i) => toEntry(p, files[i], flags, feedbackTab)) };
+    deepen();
+    const merged = newestFirst(await fetchMerged(token()));
+    // only PRs whose merge commit is in this checkout's history: one merged after this deploy's commit is not on
+    // the site yet, and the next deploy lists it
+    const history = new Set(git('rev-list', 'HEAD').split('\n'));
+    const prs = merged.filter((p) => history.has(p.mergeCommit?.oid));
+    const data = { generatedAt: new Date().toISOString(), since: SINCE, repo: REPO, feedbackTab, prs: prs.map((p) => toEntry(p, gitFiles(p.mergeCommit.oid), flags, feedbackTab)) };
+    // write then rename: a run killed mid-write must leave no file (the "not generated" note), never half a JSON the build cannot parse
     mkdirSync(dirname(OUT), { recursive: true });
-    writeFileSync(OUT, `${JSON.stringify(data, null, 1)}\n`);
-    console.log(`admin changelog: ${data.prs.length} PRs since ${SINCE}, ${data.prs.filter((p) => p.feedback.length).length} with feedback, feedbackTab=${feedbackTab} -> ${OUT}`);
+    writeFileSync(`${OUT}.tmp`, `${JSON.stringify(data, null, 1)}\n`);
+    renameSync(`${OUT}.tmp`, OUT);
+    console.log(`admin changelog: ${data.prs.length} PRs since ${SINCE} (${merged.length - prs.length} not in this checkout), ${data.prs.filter((p) => p.feedback.length).length} with feedback, feedbackTab=${feedbackTab} -> ${OUT}`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
