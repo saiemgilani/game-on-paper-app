@@ -11,6 +11,7 @@ Astro.response.headers.set("Cache-Control", "no-store");
 const ERRORS: Record<string, string> = {
   "1": "Sign-in failed. Check the username and password.",
   locked: "Too many failed sign-ins. Try again in 15 minutes.",
+  busy: "Too many sign-in attempts. Wait a minute and try again.",
   unavailable: "Sign-in is unavailable right now. Try again in a minute.",
   "signout-partial": "You are signed out here, but the session store was unavailable, so your other devices may still be signed in. To end them, sign in and sign out again in a minute.",
 };

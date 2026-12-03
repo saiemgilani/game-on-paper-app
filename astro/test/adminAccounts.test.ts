@@ -224,7 +224,8 @@ describe('login throttle: bursts, key names and basic auth', () => {
         const seen: string[] = [];
         h.rate = { limit: async ({ key }: { key: string }) => { seen.push(key); return { success: false }; } };
         const r = await signIn('saiem', OWNER_PW, '198.51.100.9');
-        expect(r.location).toBe('/admin/login?err=locked');
+        // a burst clears in a minute, so it says so instead of "15 minutes"
+        expect(r.location).toBe('/admin/login?err=busy');
         expect(seen).toEqual(['admin-login:198.51.100.9']);
     });
 
@@ -247,6 +248,7 @@ describe('login throttle: bursts, key names and basic auth', () => {
         }
         const locked = await mw('/admin/api/purge-game', { ...ip, authorization: 'Basic ' + btoa('gop:shared-pass') });
         expect(locked.res.status).toBe(429);
+        expect(locked.res.headers.get('Retry-After')).toBe('900');
         expect(locked.locals.adminAuthed).toBeUndefined();
         // the purge workflow's own address is untouched
         expect((await mw('/admin', { 'cf-connecting-ip': '203.0.113.50', authorization: 'Basic ' + btoa('gop:shared-pass') })).locals.adminAuthed).toBe(true);
@@ -288,16 +290,18 @@ describe('login throttle: bursts, key names and basic auth', () => {
     });
 
     test('a parallel burst of basic-auth guesses is capped by its own limiter, not raced past it', async () => {
-        // a limiter counted atomically, as the Workers binding is: 60 a minute per key
+        // a limiter counted atomically, as the Workers binding is: 10 per period per key (wrangler.jsonc)
         let n = 0;
-        h.basicRate = { limit: async () => ({ success: ++n <= 60 }) };
+        h.basicRate = { limit: async () => ({ success: ++n <= 10 }) };
         const ip = { 'cf-connecting-ip': '198.51.100.20' };
         const out = await Promise.all(Array.from({ length: 100 }, (_, i) =>
             mw('/admin/api/purge-game', { ...ip, authorization: 'Basic ' + btoa(`gop:burst-${i}`) })));
         const statuses = out.map((r) => r.res.status);
-        expect(statuses.filter((s) => s === 401).length).toBeLessThanOrEqual(60);
-        expect(statuses.filter((s) => s === 429).length).toBeGreaterThanOrEqual(40);
+        expect(statuses.filter((s) => s === 401).length).toBeLessThanOrEqual(10);
+        expect(statuses.filter((s) => s === 429).length).toBeGreaterThanOrEqual(90);
         expect(statuses.every((s) => s === 401 || s === 429)).toBe(true);
+        // a burst refusal clears with the limiter's period, not the 15-minute window
+        expect(out.find((r) => r.res.status === 429)!.res.headers.get('Retry-After')).toBe('10');
     });
 
     test('a locked-out IP writes one throttled audit row per window and surface, however often it retries', async () => {
@@ -316,14 +320,18 @@ describe('login throttle: bursts, key names and basic auth', () => {
             }
             const basicRows = sent.filter((e) => e.table === 'admin_audit').map((e) => e.row);
             expect(basicRows).toEqual([{ actor: '(unknown user)', action: 'admin-login', detail: 'basic auth: throttled', ok: false }]);
-            // the form, from the same address, still gets its own row
+            // the form, from the same address, still gets its own row, and a made-up name first
+            // doesn't hide the attempts on a real account
             let formRows: any[] = [];
-            for (let i = 0; i < 5; i++) {
-                const r = await signIn('saiem', 'wrong password!!', ip);
-                expect(r.location).toBe('/admin/login?err=locked');
+            for (const name of ['nobody', 'someone-else', 'saiem', 'saiem', 'saiem']) {
+                const r = await signIn(name, 'wrong password!!', ip);
+                expect(r.location).toBe('/admin/login?err=busy');
                 formRows = formRows.concat(r.audit);
             }
-            expect(formRows).toEqual([{ actor: 'saiem', action: 'admin-login', detail: 'throttled', ok: false }]);
+            expect(formRows).toEqual([
+                { actor: '(unknown user)', action: 'admin-login', detail: 'throttled', ok: false },
+                { actor: 'saiem', action: 'admin-login', detail: 'throttled', ok: false },
+            ]);
             // the next window audits again
             vi.useFakeTimers({ toFake: ['Date'] });
             vi.setSystemTime(Date.now() + LOGIN_LIMIT.windowS * 1000);
@@ -410,6 +418,30 @@ describe('the v2 session in the middleware', () => {
         for (const x of [a, b, c]) expect((await mw('/admin', { cookie: `${ADMIN_COOKIE}=${x}` })).locals.adminAuthed).toBe(false);
     });
 
+    test('with KV unreadable, sign-out still clears this browser and says the others may not be', async () => {
+        const { cookie } = await signIn('saiem', OWNER_PW);
+        h.kvDown = true;
+        const headers = { cookie: `${ADMIN_COOKIE}=${cookie}`, origin: 'https://gameonpaper.com' };
+        const m = await mw('/admin/api/logout', headers, (ctx) => (logout as any)({ request: new Request(ctx.request, { method: 'POST' }), locals: ctx.locals }));
+        expect(m.locals.adminAuthed).not.toBe(true);
+        expect(m.res.status).toBe(303);
+        expect(m.res.headers.get('Location')).toBe('/admin/login?err=signout-partial');
+        expect(m.res.headers.get('Set-Cookie')).toMatch(/^gop_admin=; Path=\/; Max-Age=0;/);
+        // a forged cookie gets the cookie cleared but no claim about other devices
+        const forged = await mintAdminSession('shared-pass', 'saiem', 0);
+        const f = await mw('/admin/api/logout', { cookie: `${ADMIN_COOKIE}=${forged}` }, (ctx) => (logout as any)({ request: new Request(ctx.request, { method: 'POST' }), locals: ctx.locals }));
+        expect(f.res.headers.get('Location')).toBe('/admin/login');
+    });
+
+    test('a cross-site post to sign-out is refused and clears nothing', async () => {
+        const { cookie } = await signIn('saiem', OWNER_PW);
+        const m = await mw('/admin/api/logout', { cookie: `${ADMIN_COOKIE}=${cookie}`, origin: 'https://evil.example' },
+            (ctx) => (logout as any)({ request: new Request(ctx.request, { method: 'POST' }), locals: ctx.locals }));
+        expect(m.res.status).toBe(403);
+        expect(m.res.headers.get('Set-Cookie')).toBeNull();
+        expect((await mw('/admin', { cookie: `${ADMIN_COOKIE}=${cookie}` })).locals.adminAuthed).toBe(true);
+    });
+
     test('a user removed from ADMIN_ACCOUNTS is refused, and so is a forged or re-signed cookie', async () => {
         const { cookie } = await signIn('rev', REVIEWER_PW);
         h.secrets.ADMIN_ACCOUNTS = JSON.stringify(JSON.parse(ACCOUNTS).filter((e: any) => e.u !== 'rev'));
@@ -443,6 +475,23 @@ describe('the v2 session in the middleware', () => {
             expect(bad.status, extra.join(' ')).toBe(2);
             expect(bad.stdout).toBe('');
         }
+    });
+});
+
+describe('wrangler.jsonc rate limiters', () => {
+    // a missing or misnamed binding makes loginLocked fail open, and no other test would notice
+    test('both limiters loginLocked reads are declared, on distinct namespaces, with a valid period', async () => {
+        const { readFileSync } = await import('node:fs');
+        const cfg = readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
+        const re = /"name":\s*"(ADMIN_[A-Z_]+_RATE)",\s*"namespace_id":\s*"(\d+)",\s*"simple":\s*\{\s*"limit":\s*(\d+),\s*"period":\s*(\d+)\s*\}/g;
+        const found = new Map([...cfg.matchAll(re)].map((m) => [m[1], { ns: m[2], limit: Number(m[3]), period: Number(m[4]) }]));
+        expect([...found.keys()].sort()).toEqual(['ADMIN_BASIC_RATE', 'ADMIN_LOGIN_RATE']);
+        expect(new Set([...found.values()].map((v) => v.ns)).size).toBe(2);
+        for (const v of found.values()) expect([10, 60]).toContain(v.period);
+        // the middleware's Retry-After for a basic-auth burst is this period
+        expect(found.get('ADMIN_BASIC_RATE')!.period).toBe(10);
+        const d = readFileSync(new URL('../worker-configuration.d.ts', import.meta.url), 'utf8');
+        for (const k of found.keys()) expect(d).toContain(`${k}: RateLimit;`);
     });
 });
 

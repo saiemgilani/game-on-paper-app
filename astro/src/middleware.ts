@@ -285,7 +285,9 @@ export const onRequest = defineMiddleware(async (context, next) => {
     // or basic auth for scripted callers (the purge workflow curls with -u,
     // which sends its Authorization header proactively -- no 401 challenge
     // needed, so the browser popup is gone for good).
-    const open = url.pathname === '/admin/login' || url.pathname === '/admin/api/login';
+    // Sign-out is open too: it must clear the cookie even when the session can't be verified (KV
+    // down), and logout.ts refuses a cross-site post itself.
+    const open = url.pathname === '/admin/login' || url.pathname === '/admin/api/login' || url.pathname === '/admin/api/logout';
     const adminCookieOk = context.locals.adminAuthed === true;  // verified above, on every path
     const authz = context.request.headers.get('authorization');
     // An answer the gate gives itself still ships its audit rows and request row.
@@ -304,10 +306,12 @@ export const onRequest = defineMiddleware(async (context, next) => {
       // keeps the service account's requests off the form's budget.
       const ip = loginIp(context.request.headers);
       const buckets = await failBuckets(ip);
-      if (await loginLocked(ip, buckets, { limiter: 'ADMIN_BASIC_RATE' })) {
-        if (await firstThrottleInWindow(ip, 'basic')) auditBasic('(unknown user)', 'basic auth: throttled', false);
+      const lock = await loginLocked(ip, buckets, { limiter: 'ADMIN_BASIC_RATE' });
+      if (lock) {
+        if (await firstThrottleInWindow(ip, 'basic', 'unknown')) auditBasic('(unknown user)', 'basic auth: throttled', false);
+        // the burst limiter clears within its 10 s period (wrangler.jsonc); a failure window in 15 min
         return early(Response.json({ ok: false, error: 'too many attempts' },
-          { status: 429, headers: { 'Cache-Control': 'no-store', 'Retry-After': '900' } }));
+          { status: 429, headers: { 'Cache-Control': 'no-store', 'Retry-After': lock === 'burst' ? '10' : '900' } }));
       }
       basicOk = checkBasicAuth(authz, getSecret('ADMIN_USER'), getSecret('ADMIN_PASS'));
       if (basicOk) {
