@@ -59,7 +59,8 @@ team pages can return 404 even while the API healthcheck succeeds.
 
 ## Admin observability
 
-`/admin` (basic auth: `ADMIN_USER`/`ADMIN_PASS`, enforced in Astro middleware)
+`/admin` (named accounts or the shared login at `/admin/login`, see *Admin accounts*
+below; scripts use basic auth with `ADMIN_USER`/`ADMIN_PASS`; enforced in Astro middleware)
 shows request latency, live-game processing health, ESPN upstream status, errors
 (server + client), traffic, and system stats, with a per-page drill-down of
 missing datasets (degraded vs failed renders). Telemetry flows: Astro middleware
@@ -73,6 +74,34 @@ Cloud (tag in `GenericPage.astro`).
 `astro/wrangler.jsonc` sets `global_fetch_strictly_public`, so on Workers the
 `http://python:7000` fallback is refused by the runtime — `PYTHON_HTTP_URL`
 must be set as a wrangler secret to python's public URL.
+
+## Admin accounts
+
+Each admin signs in at `/admin/login` as themself, so the Audit tab names who did
+what. Accounts live in two Worker secrets (no account UI, nothing in the repo):
+
+- `ADMIN_SESSION_SECRET`: 32+ random characters that sign admin sessions only.
+  `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))" | npx wrangler secret put ADMIN_SESSION_SECRET`
+- `ADMIN_ACCOUNTS`: a JSON array, one entry per person, role `owner` (exactly one) or
+  `reviewer`. Each person makes their own entry (it holds a salted PBKDF2 hash, never
+  the password): `node scripts/admin-account.mjs <user> "<Name>" <owner|reviewer> --file ../../admin-accounts.json`
+  (prompts for a password of 12+ characters), then
+  `npx wrangler secret put ADMIN_ACCOUNTS < ../../admin-accounts.json` and delete the file.
+  Run both from `astro/`.
+
+Until both secrets are set and valid, the shared `ADMIN_USER`/`ADMIN_PASS` form and its
+old cookies keep working (a bad value is logged by the Worker and shown on `/admin`); once they are, the form refuses the shared pair and old cookies stop verifying.
+`ADMIN_USER`/`ADMIN_PASS` stay as the **service account**: HTTP basic auth on `/admin/**`
+for scripts such as the purge workflow, audited as `svc:<ADMIN_USER>`. Preview cookies
+and preview links are still signed with `ADMIN_PASS`.
+
+Signing out ends every session of that person on every device (KV `GOP_ADMIN`,
+`admin:sessver:<user>`). To remove someone, drop their entry from `ADMIN_ACCOUNTS`; to
+end everyone's sessions, rotate `ADMIN_SESSION_SECRET`. Sign-in is throttled: 10 attempts
+a minute per IP (the `ADMIN_LOGIN_RATE` rate limiter), and over a 15-minute window 10
+failures per IP or 50 per username, after which the form (and basic auth, for that IP)
+refuses until the window ends. To lift a lock early, delete its `admin:fail:*` keys in the
+`GOP_ADMIN` namespace (username buckets are keyed by a hash of the name).
 
 ## Team feedback inbox
 
