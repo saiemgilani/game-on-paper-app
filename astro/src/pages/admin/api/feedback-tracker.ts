@@ -129,7 +129,7 @@ export const POST: APIRoute = async ({ locals, request }) => {
         const mirrored = await mirrorEntries(all, token);
         if (mirrored === true) {
             const marked = new Set(await pendingIds(kv));
-            await clearPending(kv, all.filter((e) => marked.has(e.id))).catch(() => {});
+            await clearPending(kv, all.filter((e) => marked.has(e.id)));
         }
         auditAdmin(locals, 'feedback-tracker', `resync ${all.length} to the Data API: ${mirrored}`, mirrored !== false);
         return reply(mirrored === false ? 502 : 200, { ok: mirrored !== false, count: all.length, mirrored });

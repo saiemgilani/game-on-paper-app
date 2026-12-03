@@ -79,6 +79,15 @@ describe('merge rules', () => {
         expect(cleanEntry({ ...RAW, acc: 'ACC-1' })).toMatch(/acc/);
     });
 
+    test('cleanEntry keeps only text and times Postgres can store (no NUL, no half emoji, years 1970-9999)', () => {
+        const c = cleanEntry({ ...RAW, title: 'a'.repeat(199) + '😀', text: 'x\u0000y \uD83D z' });
+        if (typeof c === 'string') throw new Error(c);
+        expect(c.title).toBe('a'.repeat(199) + '�'); // cut at 200 inside the emoji
+        expect(c.text).toBe('xy � z');
+        expect(JSON.stringify(c)).not.toMatch(/\\u(d[89ab]|0000)/i);
+        expect(cleanEntry({ ...RAW, created_at: '+010000-01-01T00:00:00Z' })).toMatch(/created_at/);
+    });
+
     test('parsePrs takes a list or a string, dedupes, and keeps URLs', () => {
         expect(parsePrs('GOP#554, GOP#554 sdv-db#281')).toEqual(['GOP#554', 'sdv-db#281']);
         expect(parsePrs(['https://github.com/saiemgilani/game-on-paper-app/pull/579'])).toHaveLength(1);
@@ -205,15 +214,28 @@ describe('the admin API', () => {
         expect(stored().updated_by).toBe('Jack');
     });
 
-    test('a saved, copied edit stays a success when unmarking it fails (KV refuses a fast second write)', async () => {
+    test('a saved, copied edit stays a success when unmarking an earlier entry fails', async () => {
         secrets.SDV_ADMIN_TOKEN = 'tok';
-        await call(POST, ADMIN, { op: 'upsert', entries: [RAW] });
-        bindings.GOP_ADMIN = { ...fakeKv, delete: async () => { throw new Error('429'); } };
+        await call(POST, ADMIN, { op: 'upsert', entries: [RAW, { ...RAW, id: ID2, title: 'How they won it' }] });
+        const del = vi.fn(async () => { throw new Error('429'); });
+        bindings.GOP_ADMIN = { ...fakeKv, delete: del };
         const r = await call(POST, ADMIN, { op: 'edit', id: ID, rev: 1, as: 'Akshay', status: 'triaged' });
         expect(r.res.status).toBe(200);
         expect(r.json).toMatchObject({ ok: true, mirrored: true });
         expect(stored().status).toBe('triaged');
-        expect(kv.has(`feedback:pending:${ID}`)).toBe(true); // left for one idempotent re-send
+        expect(del).toHaveBeenCalledWith(`feedback:pending:${ID2}`); // it tried, and a refusal didn't fail the save
+        expect(kv.has(`feedback:pending:${ID2}`)).toBe(true); // left for one idempotent re-send
+    });
+
+    test('resync clears the markers it copied, and a refused unmark is not an error', async () => {
+        secrets.SDV_ADMIN_TOKEN = 'tok';
+        await call(POST, ADMIN, { op: 'upsert', entries: [RAW] });
+        expect(kv.has(`feedback:pending:${ID}`)).toBe(true);
+        expect((await call(POST, ADMIN, { op: 'resync' })).json).toMatchObject({ ok: true, mirrored: true });
+        expect(kv.has(`feedback:pending:${ID}`)).toBe(false);
+        kv.set(`feedback:pending:${ID}`, '1');
+        bindings.GOP_ADMIN = { ...fakeKv, delete: async () => { throw new Error('429'); } };
+        expect((await call(POST, ADMIN, { op: 'resync' })).res.status).toBe(200);
     });
 
     test('edit of an unknown id: 404', async () => {
@@ -233,7 +255,8 @@ describe('the admin API', () => {
         expect(url).toBe(MIRROR_URL);
         expect(init.headers.Authorization).toBe('Bearer tok');
         expect(JSON.parse(init.body).entries.map((e: FeedbackEntry) => e.id).sort()).toEqual([ID2, ID].sort());
-        expect([...kv.keys()].some((k) => k.startsWith('feedback:pending:'))).toBe(false);
+        // the earlier marker is cleared; this write's own stays (KV takes one write a second per key) for the next
+        expect([...kv.keys()].filter((k) => k.startsWith('feedback:pending:'))).toEqual([`feedback:pending:${ID2}`]);
         // pending markers never show up as entries
         expect((await call(GET, ADMIN)).json.entries).toHaveLength(2);
     });
@@ -244,7 +267,6 @@ describe('the admin API', () => {
         const r = await call(POST, ADMIN, { op: 'upsert', entries: [RAW] });
         expect(r.json.mirrored).toBe(true);
         expect(JSON.parse(fetchMock.mock.calls.at(-1)![1].body).entries.map((e: FeedbackEntry) => e.id)).toEqual([ID]);
-        expect(kv.has(`feedback:pending:${ID}`)).toBe(false);
     });
 
     test('a copy only clears the pending marker up to the rev it sent', async () => {
@@ -254,7 +276,10 @@ describe('the admin API', () => {
         kv.set(`feedback:pending:${ID}`, '99');
         await call(POST, ADMIN, { op: 'upsert', entries: [{ ...RAW, id: ID2, title: 'How they won it' }] });
         expect(kv.get(`feedback:pending:${ID}`)).toBe('99');
-        expect(kv.has(`feedback:pending:${ID2}`)).toBe(false);
+        // and a later write clears a marker that holds the rev it sent
+        kv.set(`feedback:pending:${ID}`, '1');
+        await call(POST, ADMIN, { op: 'upsert', entries: [{ ...RAW, id: '1578000000000000009', title: 'Third' }] });
+        expect(kv.has(`feedback:pending:${ID}`)).toBe(false);
     });
 
     test('sync writes are signed inbox sync, not the basic-auth username', async () => {
