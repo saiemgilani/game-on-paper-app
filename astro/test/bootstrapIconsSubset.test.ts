@@ -10,27 +10,27 @@ import { ICONS, parseUpstream } from '../scripts/bootstrap-icons-subset.mjs';
 // An icon missing from the subset draws nothing, so every `bi-*` class in src must be in it.
 
 const SRC = fileURLToPath(new URL('../src/', import.meta.url));
+const PUBLIC_JS = fileURLToPath(new URL('../public/assets/js/', import.meta.url));
 const STYLES = new URL('../src/styles/', import.meta.url);
 // a Windows checkout (core.autocrlf) may hold the CSS with CRLF
 const subsetCss = readFileSync(new URL('bootstrap-icons-subset.css', STYLES), 'utf8').replace(/\r\n/g, '\n');
 const subsetFont = readFileSync(new URL('bootstrap-icons-subset.woff2', STYLES));
 const upstreamCss = readFileSync(new URL('../node_modules/bootstrap-icons/font/bootstrap-icons.css', import.meta.url), 'utf8');
 
-// class names built at runtime (`bi-arrow-${dir}`), with every value the code can give them
+// class names built at runtime (`bi-arrow-${dir}`, 'bi-arrow-' + dir), with every value the code can give them
 const DYNAMIC: Record<string, string[]> = { 'arrow-': ['up', 'down'] };
+// names that appear in src but are deliberately not drawn from the font
+const NOT_ICONS: Record<string, string> = {
+  share: "ShareButton.svelte inlines share.svg; blocker lists hide `.bi-share` (the file's comment names the class)",
+};
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const p = join(dir, name);
     if (statSync(p).isDirectory()) return sourceFiles(p);
-    return /\.(astro|svelte|ts|js|mjs)$/.test(name) ? [p] : [];
+    return /\.(astro|svelte|[cm]?[jt]sx?|mdx?|json|html|css)$/.test(name) ? [p] : [];
   });
 }
-
-const stripComments = (s: string) => s
-  .replace(/<!--[\s\S]*?-->/g, '')
-  .replace(/\/\*[\s\S]*?\*\//g, '')
-  .replace(/(^|[^:])\/\/.*$/gm, '$1');
 
 /** The codepoints a WOFF2 font's cmap maps to a glyph (format 4 and 12 subtables). */
 function woff2Codepoints(buf: Buffer): Set<number> {
@@ -85,10 +85,12 @@ describe('Bootstrap Icons subset', () => {
 
   it('has a rule for every icon class in src, and nothing else', () => {
     const used = new Set<string>();
-    for (const file of sourceFiles(SRC)) {
-      for (const m of stripComments(readFileSync(file, 'utf8')).matchAll(/\bbi-([a-z0-9-]+)(\$\{)?/g)) {
-        if (!m[2]) { used.add(m[1]); continue; }
-        expect(DYNAMIC, `${file}: bi-${m[1]}\${…} is built at runtime; list its values in DYNAMIC`).toHaveProperty([m[1]]);
+    // the raw text, comments included: a name flagged by mistake fails here visibly, a missed one would not
+    for (const file of [...sourceFiles(SRC), ...sourceFiles(PUBLIC_JS)]) {
+      if (file.endsWith('bootstrap-icons-subset.css')) continue;
+      for (const m of readFileSync(file, 'utf8').matchAll(/\bbi-([a-z0-9-]*)(\$\{|['"`]\s*\+)?/g)) {
+        if (!m[2] && m[1] && !m[1].endsWith('-')) { if (!(m[1] in NOT_ICONS)) used.add(m[1]); continue; }
+        expect(DYNAMIC, `${file}: bi-${m[1]}… is built at runtime; list its values in DYNAMIC`).toHaveProperty([m[1]]);
         for (const v of DYNAMIC[m[1]]) used.add(m[1] + v);
       }
     }

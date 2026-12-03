@@ -5,6 +5,9 @@
 //
 //   node scripts/bootstrap-icons-subset.mjs [--python <python with fonttools[woff]>] [--check]
 //
+// The committed files were made with fonttools 4.69.1 and brotli 1.2.1 (`uv pip install "fonttools[woff]==4.69.1"`);
+// another version can encode the same glyphs into different bytes, which --check reports as stale.
+//
 // To use a new icon, add its name to ICONS and rerun; test/bootstrapIconsSubset.test.ts fails on any `bi-*` class in
 // src that is missing here. --check rebuilds into memory and exits 1 if either committed file differs.
 import { execFileSync } from 'node:child_process';
