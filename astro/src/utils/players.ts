@@ -176,6 +176,52 @@ export const isGsisId = (id: string): boolean => /^\d{2}-\d{7}$/.test(id);
 /** An ESPN athlete id: digits only. Anything else never reaches the API. */
 export const isEspnAthleteId = (id: string): boolean => /^\d{1,12}$/.test(id);
 
+/** a season team page's leader in one table: the row with the most plays, or null for an empty table */
+export const topByPlays = <T extends { plays: number }>(rows: T[]): T | null =>
+    rows.length === 0 ? null : rows.toSorted((a, b) => b.plays - a.plays)[0];
+
+/**
+ * The ESPN athlete ids of an NFL team page's leaders. The NFL season tables key on
+ * nflverse gsis ids (`00-0033873`), which ESPN's headshot and player URLs answer with a
+ * 404, so each distinct gsis id is resolved through the crosswalk (`resolve`). A gsis id
+ * the crosswalk does not have maps to null; a read that failed is left out and sets
+ * `failed`, so the caller keeps that render out of the cache. College ids are already
+ * ESPN ids: no read.
+ */
+export async function leaderEspnIds(
+    league: League,
+    ids: Array<string | number | null | undefined>,
+    resolve: (gsis: string) => Promise<string | null>,
+): Promise<{ ids: Record<string, string | null>; failed: boolean }> {
+    if (league !== 'nfl') return { ids: {}, failed: false };
+    const gsis = [...new Set(ids.map((id) => (id == null ? '' : String(id))).filter(isGsisId))];
+    const out: Record<string, string | null> = {};
+    let failed = false;
+    await Promise.all(gsis.map(async (g) => {
+        try {
+            out[g] = await resolve(g);
+        } catch (e: any) {
+            console.error(`ERROR while resolving gsis ${g} for a team leader: ${e}`);
+            failed = true;
+        }
+    }));
+    return { ids: out, failed };
+}
+
+/**
+ * The id a leader card links and shows a headshot for: an NFL gsis id becomes its ESPN
+ * athlete id (null when it did not resolve, so the card shows the no-photo image);
+ * anything else is passed through unchanged.
+ */
+export function leaderAthleteId(
+    id: string | number | null | undefined,
+    league: League | undefined,
+    resolved: Record<string, string | null>,
+): string | number | null | undefined {
+    const key = id == null ? '' : String(id);
+    return league === 'nfl' && isGsisId(key) ? (resolved[key] ?? null) : id;
+}
+
 /**
  * The href a player's name gets, or null when it gets none -- ONE decision for
  * every surface that names a player (`components/player/PlayerLink.astro`, the
