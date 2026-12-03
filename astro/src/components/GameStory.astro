@@ -21,9 +21,10 @@ const name = (id: number | null) => (id == null ? '' : abbr[String(id)] ?? Strin
 const value = (edge: string, v: number | null) =>
     v == null ? '-' : isRateEdge(edge) ? `${roundNumber(v * 100, 0, 0)}%` : Number.isInteger(v) ? roundNumber(v, 0, 0) : roundNumber(v, 1, 1);
 const m = view.moment;
-// the biggest swing names the side it moved toward; a "swing" under MOMENT_MIN_SWING is no moment at all
-const swing = m && m.rule === 'max_abs_wpa' ? momentSwing(view) : null;
-const quiet = m && m.rule === 'max_abs_wpa' && swing == null;
+// the biggest swing names the side it moved toward; a measured swing under MOMENT_MIN_SWING is no moment at all
+const raw = m && m.rule === 'max_abs_wpa' ? (view.decided ? m.winner_wpa : m.wpa) : null;
+const quiet = typeof raw === 'number' && Number.isFinite(raw) && Math.abs(raw) < MOMENT_MIN_SWING;
+const swing = m && m.rule === 'max_abs_wpa' && !quiet ? momentSwing(view) : null;
 // the period as the page's linescore names it (Q4, H2, OT), from the story's own period labels
 const periodLabel = m ? (view.periods.find((p) => p.period === m.period)?.period_label ?? `Period ${m.period}`) : '';
 const metric = (p: { metric: string; value: number }) =>
