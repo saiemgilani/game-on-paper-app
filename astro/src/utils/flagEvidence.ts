@@ -368,6 +368,10 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         sources: ['processor: python/game_story.py when the Data API has no row'],
         gates: ['owner-decision'], prs: [518], evidence: [606, 608],
     },
+    'target-tree': {
+        leagues: ['cfb', 'nfl'], routes: ['/game/401752696', '/nfl/game/401873094'], reads: [],
+        sources: ["processor: the game payload's player_usage and team_usage rows"], prs: [610],
+    },
     'game-phone-layout': {
         leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401772944'], reads: [], sources: ['the game page\'s own payload'],
         gates: ['real-phone-check'], prs: [570], todo: 'phone only: the 1280 px load must show no [data-flag] root',
