@@ -354,8 +354,8 @@ export function withPageCacheTag(context: any, response: Response): Response {
 // so the preload must be too or the browser fetches each face twice. Bold is preloaded too: every board's
 // table headers and names are set in it.
 export const FONT_PRELOAD_LINK = [
-  '</assets/fonts/chivo/Chivo-Regular.ttf>; rel=preload; as=font; type="font/ttf"; crossorigin',
-  '</assets/fonts/chivo/Chivo-Bold.ttf>; rel=preload; as=font; type="font/ttf"; crossorigin',
+  '</assets/fonts/chivo/Chivo-Regular.woff2>; rel=preload; as=font; type="font/woff2"; crossorigin',
+  '</assets/fonts/chivo/Chivo-Bold.woff2>; rel=preload; as=font; type="font/woff2"; crossorigin',
 ].join(', ');
 
 export function withFontPreload(response: Response): Response {
