@@ -1142,7 +1142,8 @@ _CARD_BODY_MAX = 4_000_000  # a game's slimmed plays are tens of KB
 _CARD_FINAL_TTL_S = 6 * 3600.0
 _CARD_MISS_TTL_S = 60.0
 _CARD_CACHE_MAX = 512  # ~55 KB an entry in memory: ~28 MB a worker
-# every status download() retries except 403: one try against a host refusing us, the usual retries for blips
+# every status download() retries except 403: a refused host is not asked again (download() still tries the
+# other ESPN Site API host once, sportsdataverse-py#1476), the usual retries for blips
 _CARD_RETRY_STATUSES = frozenset({408, 429, 500, 502, 503, 504})
 _card_summaries: dict[tuple[str, int], tuple[float, dict | None]] = {}
 _card_summaries_lock = threading.Lock()
@@ -1163,7 +1164,7 @@ def _card_summary(league: str, game_id: int, final: bool):
         game = cls(gameId=game_id)
         game.join_participants = False  # the card draws no participants
         game.resolve_missing = False
-        # a final card's 403 is not retried: backoff against a host that is refusing us only adds load
+        # a final card's 403 is not retried on the same host (backoff only adds load); download() asks the twin once
         summary = getattr(game, fetch_name)(**({"retry_statuses": _CARD_RETRY_STATUSES} if final else {}))
     except Exception as e:
         logging.getLogger("root").warning(f"card: ESPN fetch failed for {league} {game_id}: {e!r}")
