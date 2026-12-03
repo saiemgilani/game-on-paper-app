@@ -1,0 +1,398 @@
+// The nightly flag evidence job (.github/workflows/flag-evidence.yml): one evidence card per 'preview' flag in
+// src/utils/flagEvidence.ts, written as <out>/<flag>/evidence.json plus shared screenshots and an index.json.
+// Spec: ClaudeCowork specs/2026-12-03-gop-flag-approval-votes-design.md §2 (checks E1-E6, E10; the Flags tab joins
+// in gates, notes and votes from the admin store).
+//
+//   SDV_AUTH_TOKEN=... ADMIN_PASS=... GH_TOKEN=... node scripts/flag-evidence.mjs --out ../evidence [--flags a,b]
+//     [--base https://gameonpaper.com] [--runs 3] [--no-browser]
+//
+// Pages are read on production through the uncacheable /preview surface, with a preview cookie minted here from
+// ADMIN_PASS (the same HMAC as src/utils/preview.ts mintPreviewCookie, but expiring in 6 hours), set HttpOnly in the
+// browser's cookie jar for BASE's host only. Each unique route is loaded once per device and checked for every flag
+// that lists it. The cards are written once before the Lighthouse phase and again after it, so a run that dies there
+// still leaves E1, E2, E4-E6 (E3 then reads as not measured). The job exits non-zero only when it could not run (a
+// usage error, no ADMIN_PASS, or production refused every preview load); failing flags are data, not a job failure.
+import { execFileSync, execSync, spawn } from 'node:child_process';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { delimiter, join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+import { createServer } from 'vite';
+import { launchOptions, loadChromium, slugger } from './lib/browser.mjs';
+import { automatedState, gradeRead, gradeVitals, median, prsFromSubjects, testCoverage, verdictDigest, worst } from './lib/flag-evidence-checks.mjs';
+
+const ASTRO = fileURLToPath(new URL('..', import.meta.url));
+const { values: opt } = parseArgs({
+    options: {
+        out: { type: 'string' }, flags: { type: 'string' }, base: { type: 'string', default: 'https://gameonpaper.com' },
+        runs: { type: 'string', default: '3' }, 'no-browser': { type: 'boolean', default: false },
+    },
+});
+if (!opt.out) { console.error('usage: node scripts/flag-evidence.mjs --out <dir> [--flags a,b] [--base url] [--runs 3] [--no-browser]'); process.exit(2); }
+const OUT = resolve(opt.out);
+const BASE = opt.base.replace(/\/+$/, '');
+const RUNS = Math.max(1, Number(opt.runs) || 3);
+const POOL = Math.max(1, Number(process.env.FLAG_EVIDENCE_CONCURRENCY) || 2);
+const REPO = process.env.GITHUB_REPOSITORY ?? 'saiemgilani/game-on-paper-app';
+const say = (m) => console.log(`[flag-evidence] ${m}`);
+const now = new Date();
+
+// ---------------------------------------------------------------- the manifest (TypeScript, loaded through vite)
+const vite = await createServer({
+    root: ASTRO, configFile: false, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false },
+    resolve: { alias: { 'cloudflare:workers': join(ASTRO, 'test/stubs/cloudflare-workers.ts') } },
+});
+let FLAG_EVIDENCE, FLAGS, UNKNOWN, API;
+try {
+    ({ FLAG_EVIDENCE, UNKNOWN } = await vite.ssrLoadModule('/src/utils/flagEvidence.ts'));
+    ({ FLAGS } = await vite.ssrLoadModule('/src/utils/features.ts'));
+    API = new URL('.', (await vite.ssrLoadModule('/src/utils/league.ts')).LEAGUES.cfb.sdvApiBase).toString();
+} finally { await vite.close(); }
+
+const wanted = opt.flags ? opt.flags.split(',').map((s) => s.trim()).filter(Boolean) : Object.keys(FLAG_EVIDENCE);
+const missing = wanted.filter((f) => !FLAG_EVIDENCE[f]);
+if (missing.length) { console.error(`not in the manifest: ${missing.join(', ')}`); process.exit(2); }
+const flags = wanted.filter((f) => FLAGS[f] === 'preview');
+// none left in preview (all promoted): an empty index, so the published set empties too
+if (!flags.length) say('no preview flag to check');
+const entries = Object.fromEntries(flags.map((f) => [f, FLAG_EVIDENCE[f]]));
+const routes = [...new Set(flags.flatMap((f) => entries[f].routes))];
+const stem = slugger(routes);
+say(`${flags.length} flags, ${routes.length} unique routes, base ${BASE}`);
+rmSync(OUT, { recursive: true, force: true });
+mkdirSync(OUT, { recursive: true });
+
+// small concurrency pool
+async function pool(items, n, fn) {
+    const out = new Array(items.length);
+    let i = 0;
+    await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => {
+        while (i < items.length) { const k = i++; out[k] = await fn(items[k], k); }
+    }));
+    return out;
+}
+
+// ---------------------------------------------------------------- E1: Data API and release support
+const auth = process.env.SDV_AUTH_TOKEN ? { Authorization: `Bearer ${process.env.SDV_AUTH_TOKEN}` } : {};
+async function getJson(url, headers = auth) {
+    for (let attempt = 1; ; attempt++) {
+        try {
+            const r = await fetch(url, { headers, signal: AbortSignal.timeout(60_000) });
+            const text = await r.text();
+            if (r.status >= 500 && attempt < 2) continue;
+            let body = null; try { body = JSON.parse(text); } catch { /* not JSON */ }
+            return { status: r.status, body, text: text.slice(0, 300) };
+        } catch (e) {
+            if (attempt < 2) continue;
+            return { status: 0, body: null, text: String(e?.message ?? e) };
+        }
+    }
+}
+const meta = (await getJson(`${API}meta`)).body?.datasets ?? {};
+const reads = [...new Set(flags.flatMap((f) => entries[f].reads))].filter((r) => r !== UNKNOWN);
+const readResults = Object.fromEntries(await pool(reads, 4, async (read) => {
+    const [schema, table] = read.split('/');
+    let r = await getJson(`${API}${schema}/${table}?order=-season&limit=1`);
+    let seasonless = false;
+    // a table with no season column answers 400 "unknown order column": read any row instead
+    if (r.status === 400 && /order column/.test(r.text)) { seasonless = true; r = await getJson(`${API}${schema}/${table}?limit=1`); }
+    const rows = Array.isArray(r.body?.data) ? r.body.data : [];
+    const newest = seasonless || rows[0]?.season == null ? undefined : Number(rows[0].season);
+    const grade = gradeRead(schema, { status: r.status, rows: rows.length > 0, newest }, now);
+    return [read, { read, http: r.status, newest_season: newest ?? null, ingested_at: meta[`${schema}.${table}`] ?? null, ...grade }];
+}));
+say(`E1: ${reads.length} reads checked`);
+
+const gh = process.env.GH_TOKEN ? { Authorization: `Bearer ${process.env.GH_TOKEN}`, Accept: 'application/vnd.github+json' } : {};
+const releaseTags = [...new Set(flags.flatMap((f) => entries[f].releases ?? []))];
+const releaseResults = Object.fromEntries(await pool(releaseTags, 4, async (tag) => {
+    const r = await getJson(`https://api.github.com/repos/sportsdataverse/sportsdataverse-data/releases/tags/${encodeURIComponent(tag)}`, gh);
+    const assets = r.body?.assets?.length ?? 0;
+    return [tag, { tag, status: r.status === 200 && assets > 0 ? 'pass' : 'fail', reason: r.status === 200 ? `${assets} assets` : `HTTP ${r.status}` }];
+}));
+
+function e1(flag) {
+    const e = entries[flag];
+    if (e.reads.includes(UNKNOWN)) return { status: 'fail', reason: `reads not traced yet: ${e.todo ?? 'see the manifest'}`, reads: [], releases: [] };
+    const rs = e.reads.map((r) => readResults[r]);
+    const rel = (e.releases ?? []).map((t) => releaseResults[t]);
+    if (!rs.length && !rel.length) return { status: 'n/a', reason: `no Data API reads (${(e.sources ?? []).join('; ')})`, reads: [], releases: [] };
+    const status = worst([...rs, ...rel].map((x) => x.status));
+    const bad = [...rs, ...rel].filter((x) => x.status !== 'pass');
+    return { status, reason: bad.length ? bad.map((x) => `${x.read ?? x.tag}: ${x.reason}`).join('; ') : `${rs.length} reads current`, reads: rs, releases: rel };
+}
+
+// ---------------------------------------------------------------- E2, E3, E5: the pages
+const DEVICES = [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop', width: 1280, height: 800 }];
+const selectorOf = (flag) => (entries[flag].selector === undefined ? `[data-flag="${flag}"]` : entries[flag].selector);
+const flagsOn = Object.fromEntries(routes.map((r) => [r, flags.filter((f) => entries[f].routes.includes(r))]));
+const pages = {};   // route -> { preview: {device: load}, public: {device: load} }
+const vitals = {};  // route -> { cls, lcp, runs, error? }
+let cookie = null;
+let lighthouseDone = false;
+
+// as production sets it (src/utils/preview.ts): page scripts never see it
+const previewCookie = () => ({ name: 'gop_preview', value: cookie, url: BASE, httpOnly: true, secure: BASE.startsWith('https:'), sameSite: 'Lax' });
+
+async function mintCookie(secret, ttlS = 6 * 60 * 60) {
+    const expiry = Math.floor(Date.now() / 1000) + ttlS;
+    const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`gop-preview:${expiry}`));
+    return `v1.${expiry}.${[...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, '0')).join('')}`;
+}
+
+// the layout shifts a phone visitor sees, summed the way the walkthrough and #579 measured them
+const CLS_OBSERVER = `window.__cls = 0; new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: 'layout-shift', buffered: true });`;
+
+async function loadPage(browser, route, device, surface) {
+    const ctx = await browser.newContext({
+        viewport: { width: device.width, height: device.height }, colorScheme: 'light', deviceScaleFactor: 1,
+    });
+    if (surface === 'preview') await ctx.addCookies([previewCookie()]);
+    const page = await ctx.newPage();
+    await page.addInitScript(CLS_OBSERVER);
+    const errors = [];
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 200)); });
+    page.on('pageerror', (e) => errors.push(String(e.message ?? e).slice(0, 200)));
+    const url = BASE + (surface === 'preview' ? '/preview' : '') + route;
+    const result = { url, device: device.name, surface };
+    try {
+        const res = await page.goto(url, { waitUntil: 'load', timeout: 90_000 });
+        await page.waitForTimeout(2_000); // islands hydrate after load
+        result.status = res?.status() ?? 0;
+        result.final = new URL(page.url()).pathname;
+        result.errors = errors;
+        result.cls_observed = await page.evaluate(() => window.__cls ?? null);
+        result.roots = {};
+        for (const f of flagsOn[route]) {
+            const sel = selectorOf(f);
+            result.roots[f] = sel === null ? null : await page.evaluate((s) => {
+                const root = document.querySelector(s);
+                if (!root) return { present: false };
+                const tables = root.tagName === 'TABLE' ? [root] : [...root.querySelectorAll('table')];
+                return { present: true, tables: tables.length, rows: tables.reduce((n, t) => n + t.querySelectorAll('tbody tr').length, 0) };
+            }, sel);
+        }
+        const dir = join(OUT, 'shots', stem(route));
+        mkdirSync(dir, { recursive: true });
+        // ponytail: full-page jpeg at 1x, ~0.2 MB a shot; the weekly pr-previews prune bounds the history
+        result.shot = `shots/${stem(route)}/${surface}-${device.name}.jpg`;
+        await page.screenshot({ path: join(OUT, result.shot), fullPage: true, type: 'jpeg', quality: 60 });
+    } catch (e) {
+        result.error = String(e?.message ?? e).split('\n')[0];
+    } finally {
+        await ctx.close();
+    }
+    return result;
+}
+
+function findLighthouse() {
+    const roots = [join(ASTRO, 'node_modules')];
+    try { roots.push(execSync('npm root -g', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()); } catch { /* none */ }
+    roots.push(...(process.env.NODE_PATH ?? '').split(delimiter).filter(Boolean));
+    return roots.map((r) => join(r, 'lighthouse', 'cli', 'index.js')).find(existsSync) ?? null;
+}
+
+// Lighthouse attaches (--port) to a Chrome launched here, whose cookie jar holds the preview cookie for BASE's host
+// only: an --extra-headers cookie would go to every host the page loads from, and the token is an HMAC of
+// ADMIN_PASS. Lighthouse 12 resets service workers and caches between runs, never cookies.
+function lighthouseRun(cli, url, port, reportPath) {
+    const args = [cli, url, '--output=json', `--output-path=${reportPath}`, '--quiet', '--only-categories=performance',
+        `--port=${port}`, '--max-wait-for-load=90000'];
+    // never read a previous run's report: a run killed before writing would report that route's numbers
+    rmSync(reportPath, { force: true });
+    return new Promise((ok) => {
+        const child = spawn(process.execPath, args, { stdio: 'ignore' });
+        const timer = setTimeout(() => child.kill('SIGKILL'), 300_000);
+        child.on('exit', () => {
+            clearTimeout(timer);
+            try {
+                const rep = JSON.parse(readFileSync(reportPath, 'utf8'));
+                if (rep.runtimeError) return ok({ error: rep.runtimeError.message });
+                // a redirect off the preview surface would grade the public page
+                const landed = new URL(rep.finalDisplayedUrl ?? rep.finalUrl ?? url).pathname;
+                if (!landed.startsWith('/preview')) return ok({ error: `left the preview surface for ${landed}` });
+                ok({ cls: rep.audits['cumulative-layout-shift']?.numericValue ?? null, lcp: rep.audits['largest-contentful-paint']?.numericValue ?? null });
+            } catch { ok({ error: 'no report' }); } finally { rmSync(reportPath, { force: true }); }
+        });
+    });
+}
+
+// called at the end, once everything writeCards reads is defined
+async function runBrowser() {
+    if (!process.env.ADMIN_PASS) { console.error('ADMIN_PASS is needed to mint the preview cookie (or pass --no-browser)'); process.exit(2); }
+    cookie = await mintCookie(process.env.ADMIN_PASS);
+    const chromium = await loadChromium();
+    const browser = await chromium.launch(launchOptions());
+    try {
+        await pool(routes, POOL, async (route, k) => {
+            pages[route] = { preview: {}, public: {} };
+            for (const surface of ['preview', 'public']) {
+                for (const d of DEVICES) pages[route][surface][d.name] = await loadPage(browser, route, d, surface);
+            }
+            say(`page ${k + 1}/${routes.length} ${route}`);
+        });
+    } finally { await browser.close(); }
+
+    const previewOk = routes.filter((r) => Object.values(pages[r].preview).some((l) => l.final?.startsWith('/preview')));
+    if (routes.length && !previewOk.length) { console.error('production refused every preview load: is ADMIN_PASS the deployed one?'); process.exit(1); }
+
+    writeCards(); // E1, E2, E4-E6 survive whatever happens to the Lighthouse phase
+
+    const cli = findLighthouse();
+    const tmp = mkdtempSync(join(tmpdir(), 'flag-evidence-'));
+    const lo = launchOptions();
+    // the fragment is the browser's, never the server's; Lighthouse loads the page itself, once per distinct URL
+    const paths = [...new Set(routes.map((r) => r.split('#')[0]))];
+    const measured = {};
+    let chrome = null;
+    try {
+        if (!cli) throw new Error('lighthouse not installed');
+        // viewport null: Playwright must not emulate a size on the tabs Lighthouse opens. Port 0: Chrome picks a free
+        // port and writes it to DevToolsActivePort in its profile.
+        const profile = join(tmp, 'profile');
+        chrome = await chromium.launchPersistentContext(profile, { ...lo, viewport: null, args: [...(lo.args ?? []), '--remote-debugging-port=0'] });
+        await chrome.addCookies([previewCookie()]);
+        const port = Number(readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0]);
+        if (!port) throw new Error('Chrome reported no debugging port');
+        for (const [k, path] of paths.entries()) {
+            const runs = [];
+            for (let i = 0; i < RUNS; i++) runs.push(await lighthouseRun(cli, `${BASE}/preview${path}`, port, join(tmp, `r${i}.json`)));
+            const ok = runs.filter((r) => !r.error);
+            measured[path] = ok.length
+                ? { cls: median(ok.map((r) => r.cls)), lcp: median(ok.map((r) => r.lcp)), runs: ok.length }
+                : { error: runs[0]?.error ?? 'no runs', runs: 0 };
+            say(`lighthouse ${k + 1}/${paths.length} ${path}`);
+        }
+    } catch (e) {
+        const error = `lighthouse phase stopped: ${String(e?.message ?? e).split('\n')[0]}`;
+        say(error);
+        for (const p of paths) measured[p] ??= { error, runs: 0 };
+    } finally {
+        if (chrome) await chrome.close().catch(() => {});
+        rmSync(tmp, { recursive: true, force: true });
+    }
+    for (const r of routes) vitals[r] = measured[r.split('#')[0]];
+    lighthouseDone = true;
+}
+
+function e2(flag) {
+    if (opt['no-browser']) return { status: undefined, reason: 'not run (--no-browser)', loads: [] };
+    const sel = selectorOf(flag);
+    const loads = entries[flag].routes.flatMap((r) => DEVICES.map((d) => {
+        const l = pages[r]?.preview?.[d.name] ?? { error: 'not loaded' };
+        const root = l.roots?.[flag];
+        const problems = [];
+        if (l.error) problems.push(l.error);
+        else {
+            if (l.status !== 200) problems.push(`HTTP ${l.status}`);
+            if (!l.final?.startsWith('/preview')) problems.push(`left the preview surface for ${l.final}`);
+            if (l.errors?.length) problems.push(`${l.errors.length} console errors: ${l.errors[0]}`);
+            if (sel !== null && !root?.present) problems.push(`no ${sel}`);
+            if (root?.tables && !root.rows) problems.push('a table with no rows');
+        }
+        return { route: r, device: d.name, http: l.status ?? 0, ok: !problems.length, problems, errors: l.errors ?? [] };
+    }));
+    const bad = loads.filter((x) => !x.ok);
+    return {
+        status: bad.length ? 'fail' : 'pass',
+        reason: bad.length ? bad.map((x) => `${x.route} @ ${x.device}: ${x.problems.join(', ')}`).join('; ') : `${loads.length} loads clean${sel === null ? ' (no root to find: selector null)' : ''}`,
+        loads,
+    };
+}
+
+function e3(flag) {
+    if (opt['no-browser']) return { status: undefined, reason: 'not run (--no-browser)', routes: [] };
+    const rs = entries[flag].routes.map((r) => {
+        if (!lighthouseDone) return { route: r, cls: null, lcp_ms: null, runs: 0, status: undefined, error: 'not measured yet' };
+        const v = vitals[r] ?? { error: 'not measured' };
+        return { route: r, cls: v.cls ?? null, lcp_ms: v.lcp ?? null, runs: v.runs ?? 0, cls_observed: pages[r]?.preview?.mobile?.cls_observed ?? null,
+            status: v.error ? 'fail' : gradeVitals(v.cls, v.lcp), ...(v.error ? { error: v.error } : {}) };
+    });
+    if (!lighthouseDone) return { status: undefined, reason: 'not measured: the run stopped before the Lighthouse phase finished', routes: rs };
+    const bad = rs.filter((r) => r.status !== 'pass');
+    return {
+        status: worst(rs.map((r) => r.status)),
+        reason: bad.length ? bad.map((r) => `${r.route}: ${r.error ?? `CLS ${r.cls?.toFixed(3)}, LCP ${Math.round(r.lcp_ms)} ms`}`).join('; ') : `phone CLS and LCP within the lines on ${rs.length} routes`,
+        routes: rs,
+    };
+}
+
+function e5(flag) {
+    const shots = entries[flag].routes.flatMap((r) => ['preview', 'public'].flatMap((s) => DEVICES.map((d) => {
+        const l = pages[r]?.[s]?.[d.name];
+        return { route: r, surface: s, device: d.name, path: l?.shot && existsSync(join(OUT, l.shot)) ? l.shot : null };
+    })));
+    return { status: 'n/a', complete: !opt['no-browser'] && shots.every((s) => s.path), shots };
+}
+
+// ---------------------------------------------------------------- E4: tests; E6: PRs
+const TEST = join(ASTRO, 'test');
+const testFiles = readdirSync(TEST, { recursive: true }).filter((f) => /\.test\.ts$/.test(f) && !/flagEvidence/.test(f))
+    .map((f) => ({ path: `astro/test/${f.replaceAll('\\', '/')}`, text: readFileSync(join(TEST, f), 'utf8') }));
+// the latest push run on main with a verdict (a fork's "main" PR runs too): a cancelled or skipped run says nothing about the tests
+const mainRun = (await getJson(`https://api.github.com/repos/${REPO}/actions/workflows/test.yml/runs?branch=main&event=push&status=completed&per_page=30`, gh))
+    .body?.workflow_runs?.find((r) => r.conclusion === 'success' || r.conclusion === 'failure');
+const mainTests = mainRun ? { conclusion: mainRun.conclusion, sha: mainRun.head_sha, url: mainRun.html_url } : null;
+
+function e4(flag) {
+    const { covering, naming } = testCoverage(flag, testFiles);
+    const base = { covering, naming, main: mainTests };
+    if (!mainTests) return { status: 'warn', reason: 'could not read the latest test run on main', ...base };
+    if (mainTests.conclusion !== 'success') return { status: 'fail', reason: `main's latest test run: ${mainTests.conclusion}`, ...base };
+    if (covering.length) return { status: 'pass', reason: `${covering.length} tests turn it on`, ...base };
+    return { status: 'warn', reason: naming.length ? 'named in tests, never turned on' : 'no test names it', ...base };
+}
+
+const shallow = execFileSync('git', ['-C', ASTRO, 'rev-parse', '--is-shallow-repository'], { encoding: 'utf8' }).trim() === 'true';
+// PRs that changed a line naming the flag in one of the shapes a flag takes in source: its features.ts entry, an
+// isFeatureEnabled call, a `flag: 'x'` config field, a data-flag root. A bare 'nba' string (a JSON key, a league
+// id) is not the flag. Tests are left out (helpers list every flag), and so is the manifest, which names every flag.
+const Q = `["'\`]`;
+function e6(flag) {
+    const f = `${Q}${flag}${Q}`;
+    const shapes = `isFeatureEnabled\\(${f}|flag: *${f}|data-flag=["']${flag}["']|^\\s*${f}: *["'](on|off|preview)["']`;
+    const subjects = execFileSync('git', ['-C', ASTRO, 'log', '--format=%s', '-E', `-G(${shapes})`, 'HEAD', '--', 'src',
+        ':(exclude)src/utils/flagEvidence.ts'], { encoding: 'utf8' }).split('\n').filter(Boolean);
+    const e = entries[flag];
+    const prs = [...new Set([...prsFromSubjects(subjects), ...e.prs, ...(e.evidence ?? [])])].sort((a, b) => a - b);
+    return { status: 'n/a', prs, ...(shallow ? { note: 'shallow clone: history search incomplete' } : {}) };
+}
+
+// ---------------------------------------------------------------- the cards
+// the code that was checked out (on a deploy-triggered run GITHUB_SHA is main's tip, not the deployed commit)
+const commit = execFileSync('git', ['-C', ASTRO, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+const generated_at = now.toISOString();
+let index;
+function writeCards() {
+index = { generated_at, base: BASE, commit, method: 'production-preview', flags: {} };
+for (const flag of flags) {
+    const checks = { E1: e1(flag), E2: e2(flag), E3: e3(flag), E4: e4(flag), E6: e6(flag), E10: { status: 'pass', generated_at } };
+    const E5 = e5(flag);
+    checks.E5 = E5;
+    const gates = Object.fromEntries((entries[flag].gates ?? []).map((g) => [g, 'open']));
+    const card = {
+        flag, generated_at, base: BASE, commit, method: 'production-preview', manifest: entries[flag], checks,
+        automated_state: automatedState(checks, E5.complete),
+        // the admin Flags tab recomputes this with the gates' and notes' real state (verdictDigest)
+        verdict_digest: verdictDigest(checks, checks.E6.prs, null, gates),
+    };
+    mkdirSync(join(OUT, flag), { recursive: true });
+    writeFileSync(join(OUT, flag, 'evidence.json'), JSON.stringify(card, null, 1) + '\n');
+    // per flag, so a partial run's merged index never makes an untouched flag look fresh
+    index.flags[flag] = { generated_at, commit, automated_state: card.automated_state, statuses: Object.fromEntries(Object.entries(checks).map(([k, v]) => [k, v.status ?? null])), verdict_digest: card.verdict_digest };
+}
+writeFileSync(join(OUT, 'index.json'), JSON.stringify(index, null, 1) + '\n');
+}
+if (opt['no-browser']) lighthouseDone = true; // E3 then says 'not run (--no-browser)'
+else await runBrowser();
+writeCards();
+
+const counts = Object.values(index.flags).reduce((c, f) => ({ ...c, [f.automated_state]: (c[f.automated_state] ?? 0) + 1 }), {});
+say(`wrote ${flags.length} cards to ${relative(process.cwd(), OUT) || '.'}: ${JSON.stringify(counts)}`);
+if (process.env.GITHUB_STEP_SUMMARY) {
+    const rows = Object.entries(index.flags).map(([f, c]) => `| \`${f}\` | ${c.automated_state} | ${['E1', 'E2', 'E3', 'E4'].map((k) => c.statuses[k] ?? '-').join(' | ')} |`);
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, [`### Flag evidence (${generated_at})`, '', `${JSON.stringify(counts)}`, '',
+        '| flag | state | E1 data | E2 live | E3 vitals | E4 tests |', '|---|---|---|---|---|---|', ...rows, ''].join('\n'));
+}
