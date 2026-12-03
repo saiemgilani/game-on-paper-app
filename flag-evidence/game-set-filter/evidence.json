@@ -1,0 +1,309 @@
+{
+ "flag": "game-set-filter",
+ "generated_at": "2026-12-03T17:05:11.438Z",
+ "base": "https://gameonpaper.com",
+ "commit": "e2b49a7fefd302e68cec284a13c8374033e69ee4",
+ "method": "production-preview",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl"
+  ],
+  "routes": [
+   "/year/2026/team/333?games=conf",
+   "/year/2026/team/333",
+   "/nfl/year/2025/team/12"
+  ],
+  "reads": [
+   "cfb/team_opponent_splits",
+   "nfl/team_opponent_splits"
+  ],
+  "prs": [
+   372
+  ],
+  "todo": "cfb 2026 team_opponent_splits held TBD rows (opponent_id=-1) at the 12-02 check; needs 0"
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "2 reads current",
+   "reads": [
+    {
+     "read": "cfb/team_opponent_splits",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-03T15:03:22.840975+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/team_opponent_splits",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-02T21:00:22.616887+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/year/2026/team/333?games=conf @ mobile: HTTP 403, 6 console errors: Failed to load resource: the server responded with a status of 403 (), no [data-flag=\"game-set-filter\"]; /year/2026/team/333?games=conf @ desktop: HTTP 403, 6 console errors: Failed to load resource: the server responded with a status of 403 (), no [data-flag=\"game-set-filter\"]; /year/2026/team/333 @ mobile: HTTP 403, 6 console errors: Failed to load resource: the server responded with a status of 403 (), no [data-flag=\"game-set-filter\"]; /year/2026/team/333 @ desktop: HTTP 403, 6 console errors: Failed to load resource: the server responded with a status of 403 (), no [data-flag=\"game-set-filter\"]; /nfl/year/2025/team/12 @ mobile: HTTP 403, 6 console errors: Failed to load resource: the server responded with a status of 403 (), no [data-flag=\"game-set-filter\"]; /nfl/year/2025/team/12 @ desktop: HTTP 403, 2 console errors: Failed to load resource: the server responded with a status of 403 (), no [data-flag=\"game-set-filter\"]",
+   "loads": [
+    {
+     "route": "/year/2026/team/333?games=conf",
+     "device": "mobile",
+     "http": 403,
+     "ok": false,
+     "problems": [
+      "HTTP 403",
+      "6 console errors: Failed to load resource: the server responded with a status of 403 ()",
+      "no [data-flag=\"game-set-filter\"]"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 404 ()",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}"
+     ]
+    },
+    {
+     "route": "/year/2026/team/333?games=conf",
+     "device": "desktop",
+     "http": 403,
+     "ok": false,
+     "problems": [
+      "HTTP 403",
+      "6 console errors: Failed to load resource: the server responded with a status of 403 ()",
+      "no [data-flag=\"game-set-filter\"]"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 404 ()",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}"
+     ]
+    },
+    {
+     "route": "/year/2026/team/333",
+     "device": "mobile",
+     "http": 403,
+     "ok": false,
+     "problems": [
+      "HTTP 403",
+      "6 console errors: Failed to load resource: the server responded with a status of 403 ()",
+      "no [data-flag=\"game-set-filter\"]"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 404 ()",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}"
+     ]
+    },
+    {
+     "route": "/year/2026/team/333",
+     "device": "desktop",
+     "http": 403,
+     "ok": false,
+     "problems": [
+      "HTTP 403",
+      "6 console errors: Failed to load resource: the server responded with a status of 403 ()",
+      "no [data-flag=\"game-set-filter\"]"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 404 ()",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}"
+     ]
+    },
+    {
+     "route": "/nfl/year/2025/team/12",
+     "device": "mobile",
+     "http": 403,
+     "ok": false,
+     "problems": [
+      "HTTP 403",
+      "6 console errors: Failed to load resource: the server responded with a status of 403 ()",
+      "no [data-flag=\"game-set-filter\"]"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 404 ()",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}"
+     ]
+    },
+    {
+     "route": "/nfl/year/2025/team/12",
+     "device": "desktop",
+     "http": 403,
+     "ok": false,
+     "problems": [
+      "HTTP 403",
+      "2 console errors: Failed to load resource: the server responded with a status of 403 ()",
+      "no [data-flag=\"game-set-filter\"]"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 404 ()"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/year/2026/team/333?games=conf: Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 403); /year/2026/team/333: Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 403); /nfl/year/2025/team/12: Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 403)",
+   "routes": [
+    {
+     "route": "/year/2026/team/333?games=conf",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "cls_observed": 0.0061814723057802175,
+     "status": "fail",
+     "error": "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 403)"
+    },
+    {
+     "route": "/year/2026/team/333",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "cls_observed": 0.0061814723057802175,
+     "status": "fail",
+     "error": "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 403)"
+    },
+    {
+     "route": "/nfl/year/2025/team/12",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "cls_observed": 0.0061814723057802175,
+     "status": "fail",
+     "error": "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 403)"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/gameSetFilter.render.test.ts",
+    "astro/test/projectedScheduleFlagOff.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/gameSetFilter.render.test.ts",
+    "astro/test/projectedScheduleFlagOff.render.test.ts",
+    "astro/test/seasonOpponentSplits.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "e2b49a7fefd302e68cec284a13c8374033e69ee4",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47157833866"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    372,
+    613
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-03T17:05:11.438Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/year/2026/team/333?games=conf",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/year-2026-team-333_games_conf/preview-mobile.jpg"
+    },
+    {
+     "route": "/year/2026/team/333?games=conf",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/year-2026-team-333_games_conf/preview-desktop.jpg"
+    },
+    {
+     "route": "/year/2026/team/333?games=conf",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/year-2026-team-333_games_conf/public-mobile.jpg"
+    },
+    {
+     "route": "/year/2026/team/333?games=conf",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/year-2026-team-333_games_conf/public-desktop.jpg"
+    },
+    {
+     "route": "/year/2026/team/333",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/year-2026-team-333/preview-mobile.jpg"
+    },
+    {
+     "route": "/year/2026/team/333",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/year-2026-team-333/preview-desktop.jpg"
+    },
+    {
+     "route": "/year/2026/team/333",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/year-2026-team-333/public-mobile.jpg"
+    },
+    {
+     "route": "/year/2026/team/333",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/year-2026-team-333/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/team/12",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-team-12/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/team/12",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-team-12/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/team/12",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-team-12/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/team/12",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-team-12/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "a111ca3c264fbab1777bed3ee8416b3d0fda025ece0aa3e38cc92a9d64652c7e"
+}

@@ -1,0 +1,53 @@
+{
+ "generated_at": "2026-12-03T17:05:11.438Z",
+ "base": "https://gameonpaper.com",
+ "commit": "e2b49a7fefd302e68cec284a13c8374033e69ee4",
+ "method": "production-preview",
+ "flags": {
+  "bball-game-flow": {
+   "generated_at": "2026-12-03T17:05:11.438Z",
+   "commit": "e2b49a7fefd302e68cec284a13c8374033e69ee4",
+   "automated_state": "failing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "fail",
+    "E3": "fail",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "b1a6aeac48fb76772492132babb0988bbae20681161af411ac7c5f0c12bb87ec"
+  },
+  "game-set-filter": {
+   "generated_at": "2026-12-03T17:05:11.438Z",
+   "commit": "e2b49a7fefd302e68cec284a13c8374033e69ee4",
+   "automated_state": "failing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "fail",
+    "E3": "fail",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "a111ca3c264fbab1777bed3ee8416b3d0fda025ece0aa3e38cc92a9d64652c7e"
+  },
+  "about-page": {
+   "generated_at": "2026-12-03T17:05:11.438Z",
+   "commit": "e2b49a7fefd302e68cec284a13c8374033e69ee4",
+   "automated_state": "failing",
+   "statuses": {
+    "E1": "n/a",
+    "E2": "fail",
+    "E3": "fail",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "c911109d62844c1ed5494fca727f2b0a2ad69bccd584e5c910b538789132b21d"
+  }
+ }
+}

@@ -1,0 +1,154 @@
+{
+ "flag": "about-page",
+ "generated_at": "2026-12-03T17:05:11.438Z",
+ "base": "https://gameonpaper.com",
+ "commit": "e2b49a7fefd302e68cec284a13c8374033e69ee4",
+ "method": "production-preview",
+ "manifest": {
+  "leagues": [
+   "site"
+  ],
+  "routes": [
+   "/about"
+  ],
+  "reads": [],
+  "sources": [
+   "the page's own copy"
+  ],
+  "gates": [
+   "all-bios-in"
+  ],
+  "prs": [
+   376
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (the page's own copy)",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/about @ mobile: HTTP 403, 6 console errors: Failed to load resource: the server responded with a status of 403 (), no [data-flag=\"about-page\"]; /about @ desktop: HTTP 403, 6 console errors: Failed to load resource: the server responded with a status of 403 (), no [data-flag=\"about-page\"]",
+   "loads": [
+    {
+     "route": "/about",
+     "device": "mobile",
+     "http": 403,
+     "ok": false,
+     "problems": [
+      "HTTP 403",
+      "6 console errors: Failed to load resource: the server responded with a status of 403 ()",
+      "no [data-flag=\"about-page\"]"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 404 ()",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}"
+     ]
+    },
+    {
+     "route": "/about",
+     "device": "desktop",
+     "http": 403,
+     "ok": false,
+     "problems": [
+      "HTTP 403",
+      "6 console errors: Failed to load resource: the server responded with a status of 403 ()",
+      "no [data-flag=\"about-page\"]"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 404 ()",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/about: Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 403)",
+   "routes": [
+    {
+     "route": "/about",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "cls_observed": 0.0061814723057802175,
+     "status": "fail",
+     "error": "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 403)"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "3 tests turn it on",
+   "covering": [
+    "astro/test/aboutPage.render.test.ts",
+    "astro/test/sitemapAboutOn.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/aboutPage.render.test.ts",
+    "astro/test/sitemapAboutOn.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "e2b49a7fefd302e68cec284a13c8374033e69ee4",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47157833866"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    376,
+    613
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-03T17:05:11.438Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/about",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/about/preview-mobile.jpg"
+    },
+    {
+     "route": "/about",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/about/preview-desktop.jpg"
+    },
+    {
+     "route": "/about",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/about/public-mobile.jpg"
+    },
+    {
+     "route": "/about",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/about/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "c911109d62844c1ed5494fca727f2b0a2ad69bccd584e5c910b538789132b21d"
+}
