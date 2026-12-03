@@ -331,7 +331,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
  * applies the cache headers after the middleware returns, so the tag lands with them.
  * Rendering streams, so this sees a cache.set made in the page's frontmatter, an endpoint or a route rule, but
  * not one a child component makes after awaiting I/O: that set lands after the headers are built, and the page is
- * not cached at all (StandingsRoute, PredictionTrackerRoute). An untagged page of that kind holds no stale Header.
+ * not cached at all, so keep a page's reads and its cache policy in its frontmatter (routes/standings.ts,
+ * routes/leaderboards.ts prepareWeekRead, routes/scoreboard.ts prepareSlate). An uncached page holds no stale Header.
  */
 export function withPageCacheTag(context: any, response: Response): Response {
   if (!(response.headers.get('content-type') ?? '').startsWith('text/html')) return response;
