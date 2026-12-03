@@ -2,8 +2,10 @@
 import SchedulePage from "../components/schedule/SchedulePage.astro";
 import { CURRENT_YEAR } from "../utils/constants";
 import { LEAGUES } from "../utils/league";
-import { loadScoreboard } from "../routes/scoreboard";
+import { loadScoreboard, prepareSlate } from "../routes/scoreboard";
 
 const games = await loadScoreboard(Astro, 'cfb');
+// the slate sort's ratings read, here so a failed read is uncacheable before the headers are built
+const slate = await prepareSlate(Astro, 'cfb', CURRENT_YEAR, games);
 ---
-<SchedulePage title={`${LEAGUES.cfb.name} | Game on Paper`} season={CURRENT_YEAR} week={games[0]?.week?.number} seasontype={games[0]?.season?.type} isScoreboard={true} games={games} />
+<SchedulePage title={`${LEAGUES.cfb.name} | Game on Paper`} season={CURRENT_YEAR} week={games[0]?.week?.number} seasontype={games[0]?.season?.type} isScoreboard={true} games={games} {...(slate ? { slate } : {})} />

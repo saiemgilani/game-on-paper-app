@@ -1,6 +1,6 @@
 ---
 import PlayerLeaderboardPage from "../../../../components/leaderboards/PlayerLeaderboardPage.astro";
-import { prepareClassRead, preparePlayerCategory } from "../../../../routes/leaderboards";
+import { prepareClassRead, preparePlayerCategory, prepareWeekRead } from "../../../../routes/leaderboards";
 
 const r = preparePlayerCategory(Astro, 'cfb');
 if ('notFound' in r) {
@@ -10,6 +10,7 @@ if ('redirect' in r) {
     return Astro.redirect(r.redirect);
 }
 const classRead = await prepareClassRead(Astro, 'cfb', r.season);
+const weekRead = await prepareWeekRead(Astro, 'cfb', r.season, r.category ?? "passing");
 ---
 
-<PlayerLeaderboardPage season={r.season} category={r.category} metric={r.metric} {...(classRead ? { classRead } : {})} />
+<PlayerLeaderboardPage season={r.season} category={r.category} metric={r.metric} {...(classRead ? { classRead } : {})} {...(weekRead ? { weekRead } : {})} />

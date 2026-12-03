@@ -12,6 +12,7 @@ import { modifyMetricForCategory } from '../utils/misc';
 import { isFeatureEnabled } from '../utils/features';
 import { parseClass, type PlayerClass } from '../utils/classFilter';
 import { retrieveClassIds } from '../resources/playerClass';
+import { retrieveWeek, retrieveWeeks, WEEKLY_CATEGORIES, type WeekRead, type WeeklyCategory } from '../resources/weeklyLeaders';
 import { uncacheable } from './player';
 import { PLAYER_LEADERBOARD_CATEGORIES } from '../utils/seo';
 import { COACH_BOARDS, COACH_SEASON_VIEW_CURRENT, DEFAULT_COACH_BOARD, coachBoardSlugs, resolveCoachSort } from '../utils/coaches';
@@ -167,6 +168,29 @@ export function prepareCoachCareers(Astro: AstroGlobal, league: League): CoachBo
  * is null when the read failed and empty when the season has no class listing; the board says which, never "no
  * qualifying players". Undefined when the flag is off or no class is asked for (the page then passes nothing).
  */
+/**
+ * TFD-1 ('weekly-leaders', college only): a player board's ?week= read, done here in the page's frontmatter for the
+ * reason prepareClassRead gives below. A degraded week board (the read failed, or the passers' sacks did not come
+ * back) must be uncacheable; set from the component, the opt-out landed after the headers, and the /year/* route
+ * rule cached the board for 3 days. `weeks` lists the season's weeks for the week select; `week` is set only when
+ * ?week= names one of them, and `read` is null when that week's read failed. Undefined when the board has no weeks
+ * (the flag off, the NFL, or a category with no weekly board).
+ */
+export interface WeekBoardRead { weeks: number[]; week?: number; read?: WeekRead | null }
+export async function prepareWeekRead(Astro: AstroGlobal, league: League, season: number, category: string): Promise<WeekBoardRead | undefined> {
+    if (league !== 'cfb' || !isFeatureEnabled('weekly-leaders', Astro.locals) || !(WEEKLY_CATEGORIES as readonly string[]).includes(category)) return undefined;
+    const weeks = await retrieveWeeks(season);
+    // an absent or empty ?week is the season board (Number(null) and Number('') are 0, a real week in some seasons)
+    const asked = Number(Astro.url.searchParams.get('week') || NaN);
+    if (!weeks.includes(asked)) return { weeks };
+    const read = await retrieveWeek(season, asked, [category as WeeklyCategory]).catch((e) => {
+        console.error(`ERROR while loading the ${season} week ${asked} ${category} board: ${e}`);
+        return null;
+    });
+    if (read === null || read.sacksUnavailable === true) uncacheable(Astro);
+    return { weeks, week: asked, read };
+}
+
 export interface ClassRead { playerClass: PlayerClass; ids: Set<string> | null }
 export async function prepareClassRead(Astro: AstroGlobal, league: League, season: number): Promise<ClassRead | undefined> {
     if (league !== 'cfb' || !isFeatureEnabled('leaderboard-class-filter', Astro.locals)) return undefined;
