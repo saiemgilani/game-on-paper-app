@@ -112,15 +112,11 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     const rushers = (await retrievePlayerSummaries(Number(year), SummaryType.RUSHING, Number(id), "plays", false, 20, Number(year), league)) as SDVRushingSummary[];
     const receivers = (await retrievePlayerSummaries(Number(year), SummaryType.RECEIVING, Number(id), "plays", false, 25, Number(year), league)) as SDVReceivingSummary[];
     // The leaders card's headshot and ESPN link need ESPN athlete ids; the NFL tables carry gsis
-    // ids, resolved here (cached a week per id). A failed read shows the no-photo image: keep that
-    // render out of the cache, as the panel reads below do. Before LEADER_HEADSHOT_FIRST_SEASON the card shows no
-    // photo and no link whatever the id, so no read.
+    // ids, resolved through the crosswalk. Started here and awaited below, so it overlaps the reads
+    // between; it never rejects. Before LEADER_HEADSHOT_FIRST_SEASON the card shows no photo and no
+    // link whatever the id, so no read.
     const leaderIds = Number(year) >= LEADER_HEADSHOT_FIRST_SEASON ? [topByPlays(passers)?.player_id, topByPlays(rushers)?.player_id, topByPlays(receivers)?.player_id] : [];
-    const leaders = await leaderEspnIds(league, leaderIds, resolveEspnAthleteId);
-    if (leaders.failed) {
-        try { Astro.cache?.set(false); } catch { /* absent under the Container API */ }
-        try { Astro.response?.headers?.set('Cache-Control', 'no-store'); } catch { /* as above */ }
-    }
+    const leadersRead = leaderEspnIds(league, leaderIds, resolveEspnAthleteId);
     // started here and awaited below, beside the season summaries it is ranked with
     const gameSetOn = isFeatureEnabled('game-set-filter', Astro.locals);
     // the Schedule panel's scoring averages read the same season splits (one URL, one KV entry when both flags are on)
@@ -184,8 +180,14 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     // retrieveTeamSummaries falls back to the season before on a failed read: never project with last season's ratings
     const projRatings = projScheduleOn ? ratingsByTeam(neighborRows.filter((r) => Number(r.season) === Number(year))) : null;
     const projSchedule = projRatings ? projectedSchedule(teamSeason?.events ?? [], id, projRatings, splits ? scoringAverages(splits) : null, Date.now()) : null;
-    // The page's own route cache is 3 days ('season'). A game-set failure above already made it no-store; leave that alone.
-    const alreadyNoStore = gameSetOn && (!splits || neighborRows.length === 0);
+    // A failed leader read shows the no-photo image: keep that render out of the cache, as the game-set read does.
+    const leaders = await leadersRead;
+    if (leaders.failed) {
+        try { Astro.cache?.set(false); } catch { /* absent under the Container API */ }
+        try { Astro.response?.headers?.set('Cache-Control', 'no-store'); } catch { /* as above */ }
+    }
+    // The page's own route cache is 3 days ('season'). A game-set or leader failure above already made it no-store; leave that alone.
+    const alreadyNoStore = (gameSetOn && (!splits || neighborRows.length === 0)) || leaders.failed;
     if (projRatings && !alreadyNoStore) {
         if (!splits || projRatings.size === 0) {
             // a failed read, or a season with no ratings yet (the preseason), drops the panel or its projected scores: cache

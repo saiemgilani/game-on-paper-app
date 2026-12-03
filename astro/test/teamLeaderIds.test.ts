@@ -113,7 +113,7 @@ describe('loadSeasonTeam resolves the NFL leaders', () => {
             const page = fakeAstro('nfl');
             const out: any = await loadSeasonTeam(page.astro, 'nfl');
             expect(out.leaderEspnIds).toEqual({});
-            expect(page.sets).toContain(false);
+            expect(page.sets.at(-1)).toBe(false); // nothing later re-enables the route cache
             expect(page.noStore()).toBe(true);
         } finally { resolve = before; }
     });
@@ -134,6 +134,9 @@ describe('the NFL team page', () => {
             expect(html).toContain(`/i/headshots/nfl/players/full/${espn}.png`);
             expect(html).toContain(`https://www.espn.com/nfl/player/_/id/${espn}`);
         }
+        // the passing AND the rushing leader are 00-0033873: two cards, one id, so the template picks the same top-by-plays rows the route resolved
+        expect(html.match(/headshots\/nfl\/players\/full\/3139477\.png/g)).toHaveLength(2);
+        expect(html).not.toContain('nophoto.png');
         expect(html).not.toMatch(/headshots\/nfl\/players\/full\/\d{2}-\d{7}|player\/_\/id\/\d{2}-\d{7}/);
     });
 });
