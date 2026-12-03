@@ -19,8 +19,8 @@ export const OUT = join(ROOT, 'src/data/admin-changelog.json');
 // not GITHUB_REPOSITORY: under workflow_call that names the calling repo
 const REPO = process.env.ADMIN_CHANGELOG_REPO || 'saiemgilani/game-on-paper-app';
 const SINCE = process.env.ADMIN_CHANGELOG_SINCE || '2026-11-01';
-// the SportsDataverse Discord server that holds #gop-inbox
-const GUILD = '812826016744603658';
+// the GameOnPaper Discord server that holds #gop-inbox (ClaudeCowork ledgers/gop-inbox/config.json guild_id)
+const GUILD = '1575285163464728751';
 // an intake id before the admin Feedback tab exists: the register (private repo, admins only)
 const REGISTER_URL = 'https://github.com/saiemgilani/ClaudeCowork/blob/main/ledgers/link-intake/progress.md';
 

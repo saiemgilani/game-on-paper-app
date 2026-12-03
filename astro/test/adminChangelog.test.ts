@@ -45,7 +45,7 @@ describe('feedbackHref', () => {
         expect(feedbackHref({ kind: 'acc', id: 'ACC-2026-0124' }, true)).toBe('/admin?tab=feedback#ACC-2026-0124');
     });
     test('before it: the Discord thread, or the intake register for an ACC id', () => {
-        expect(feedbackHref({ kind: 'thread', id: T1 }, false)).toBe(`https://discord.com/channels/812826016744603658/${T1}`);
+        expect(feedbackHref({ kind: 'thread', id: T1 }, false)).toBe(`https://discord.com/channels/1575285163464728751/${T1}`);
         expect(feedbackHref({ kind: 'acc', id: 'ACC-2026-0124' }, false)).toMatch(/ClaudeCowork\/blob\/main\/ledgers\/link-intake\//);
     });
     test('the tab is detected from the admin page source', () => {
@@ -129,7 +129,7 @@ describe('toEntry', () => {
         const e = toEntry({ number: 606, title: 't', url: 'u', mergedAt: '2026-12-03T00:00:00Z', body: 'intake ACC-2026-0124' }, [], [], false);
         expect(BACKFILL[606]).toEqual([T1]);
         expect(e.feedback.map((r: { id: string }) => r.id)).toEqual(['ACC-2026-0124', T1]);
-        expect(e.feedback[1].href).toBe(`https://discord.com/channels/812826016744603658/${T1}`);
+        expect(e.feedback[1].href).toBe(`https://discord.com/channels/1575285163464728751/${T1}`);
     });
 });
 
@@ -151,7 +151,7 @@ describe('/admin/changelog', () => {
             generatedAt: '2026-12-03T10:00:00Z', since: '2026-11-01', repo: 'r', feedbackTab: false,
             prs: [
                 { number: 606, title: 'feat(game-story): put How they won it below', url: 'https://github.com/r/pull/606', mergedAt: '2026-12-03T05:00:00Z', summary: 'Moves the panel.', flags: ['game-story'],
-                  feedback: [{ kind: 'thread', id: T1, href: `https://discord.com/channels/812826016744603658/${T1}` }] },
+                  feedback: [{ kind: 'thread', id: T1, href: `https://discord.com/channels/1575285163464728751/${T1}` }] },
                 { number: 470, title: 'refactor', url: 'https://github.com/r/pull/470', mergedAt: '2026-11-20T05:00:00Z', summary: '', flags: Array.from({ length: 10 }, (_, i) => `f${i}`), feedback: [] },
             ],
         });
@@ -159,7 +159,7 @@ describe('/admin/changelog', () => {
         expect(html.indexOf('id="pr-606"')).toBeLessThan(html.indexOf('id="pr-470"'));
         expect(html).toMatch(/<li[^>]*data-fb[^>]*id="pr-606"/);
         expect(html).not.toMatch(/<li[^>]*data-fb[^>]*id="pr-470"/);
-        expect(html).toContain(`href="https://discord.com/channels/812826016744603658/${T1}"`);
+        expect(html).toContain(`href="https://discord.com/channels/1575285163464728751/${T1}"`);
         expect(html).toContain('#gop-inbox …429449');
         expect(html).toContain('Moves the panel.');
         expect(html).toContain('+2 more flags');
