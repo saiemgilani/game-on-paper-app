@@ -1,0 +1,283 @@
+import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { memKV } from './helpers/memKV';
+
+// Named admin accounts (ACC-2026-0134, P1): PBKDF2 sign-in, the v2 cookie, sign-out
+// revocation through KV, the login throttle, the migration fallback to the shared login,
+// and the service account that the purge workflow signs in as.
+const h = vi.hoisted(() => ({ secrets: {} as Record<string, string | undefined>, kv: null as any, kvDown: false }));
+vi.mock('astro:env/server', () => ({ getSecret: (k: string) => h.secrets[k] }));
+vi.mock('astro:middleware', () => ({ defineMiddleware: (fn: unknown) => fn }));
+vi.mock('cloudflare:workers', () => {
+    const miss = { get: async () => null, getWithMetadata: async () => ({ value: null, metadata: null }), put: async () => {}, delete: async () => {} };
+    const down = { get: async () => { throw new Error('kv down'); }, put: async () => { throw new Error('kv down'); } };
+    return {
+        env: new Proxy({}, { get: (_, k) => (k === 'GOP_ADMIN' ? (h.kvDown ? down : h.kv) : (typeof k === 'string' && k.endsWith('_CACHE') ? miss : undefined)) }),
+        cache: {},
+    };
+});
+
+import { onRequest } from '../src/middleware';
+import { POST as login } from '../src/pages/admin/api/login';
+import { POST as logout } from '../src/pages/admin/api/logout';
+import { GET as purgeGame } from '../src/pages/admin/api/purge-game';
+import {
+    ADMIN_COOKIE, mintAdminCookie, mintAdminSession, parseAdminAccounts, pbkdf2, verifyAdminSession,
+} from '../src/utils/adminSession';
+import { LOGIN_LIMIT } from '../src/utils/adminAuth';
+import { createCollector, gopStorage } from '../src/utils/telemetry';
+
+const SESSION_SECRET = 'x'.repeat(40);
+const OWNER_PW = 'correct horse battery';
+const REVIEWER_PW = 'another long password';
+let ACCOUNTS = '';
+
+async function entry(u: string, name: string, role: string, pw: string) {
+    const salt = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
+    return { u, name, role, salt, hash: await pbkdf2(pw, salt, 10_000), iter: 10_000 };
+}
+
+beforeAll(async () => {
+    ACCOUNTS = JSON.stringify([await entry('saiem', 'Saiem', 'owner', OWNER_PW), await entry('rev', 'A Reviewer', 'reviewer', REVIEWER_PW)]);
+});
+beforeEach(() => {
+    h.kv = memKV();
+    h.kvDown = false;
+    h.secrets = { ADMIN_USER: 'gop', ADMIN_PASS: 'shared-pass', ADMIN_ACCOUNTS: ACCOUNTS, ADMIN_SESSION_SECRET: SESSION_SECRET };
+});
+afterEach(() => { vi.useRealTimers(); });
+
+async function audited<T>(fn: () => Promise<T>) {
+    const c = createCollector();
+    const out = await gopStorage.run(c, fn);
+    return { out, audit: c.events.filter((e) => e.table === 'admin_audit').map((e) => e.row) };
+}
+
+async function signIn(username: string, password: string, ip = '203.0.113.7') {
+    const form = new FormData();
+    form.set('username', username);
+    form.set('password', password);
+    const request = new Request('https://gameonpaper.com/admin/api/login', { method: 'POST', body: form, headers: { 'cf-connecting-ip': ip } });
+    const { out, audit } = await audited(() => (login as any)({ request, locals: {} }) as Promise<Response>);
+    const setCookie = out.headers.get('Set-Cookie') ?? '';
+    return { res: out, location: out.headers.get('Location'), setCookie, cookie: setCookie.match(/^gop_admin=([^;]*)/)?.[1] ?? null, audit };
+}
+
+async function mw(path: string, headers: Record<string, string> = {}, next?: (ctx: any) => Promise<Response>) {
+    const locals: Record<string, any> = {};
+    const cacheSet = vi.fn();
+    const ctx: any = {
+        request: new Request(`https://gameonpaper.com${path}`, { headers }),
+        url: new URL(`https://gameonpaper.com${path}`),
+        locals,
+        cache: { set: cacheSet, invalidate: vi.fn(async () => {}) },
+        redirect: (l: string, status = 302) => new Response(null, { status, headers: { Location: l } }),
+    };
+    const res: Response = await (onRequest as any)(ctx, async () => (next ? next(ctx) : new Response('ok')));
+    return { locals, res, cacheSet, ctx };
+}
+
+describe('scripts/admin-account.mjs', () => {
+    test('its entry signs in, and it refuses a short password', async () => {
+        const { execFileSync, spawnSync } = await import('node:child_process');
+        const { fileURLToPath } = await import('node:url');
+        const script = fileURLToPath(new URL('../scripts/admin-account.mjs', import.meta.url));
+        const out = execFileSync(process.execPath, [script, 'saiem', 'Saiem', 'owner'], { input: 'a fresh long password\n', encoding: 'utf8' });
+        const made = JSON.parse(out);
+        expect(made).toMatchObject({ u: 'saiem', name: 'Saiem', role: 'owner', iter: 100_000 });
+        expect(out).not.toContain('a fresh long password');
+        h.secrets.ADMIN_ACCOUNTS = JSON.stringify([made]);
+        expect((await signIn('saiem', 'a fresh long password')).location).toBe('/admin');
+        expect((await signIn('saiem', OWNER_PW)).location).toBe('/admin/login?err=1');
+        const short = spawnSync(process.execPath, [script, 'saiem', 'Saiem', 'owner'], { input: 'too short\n', encoding: 'utf8' });
+        expect(short.status).toBe(2);
+        expect(short.stdout).toBe('');
+    });
+});
+
+describe('ADMIN_ACCOUNTS parsing', () => {
+    test('a valid list parses; a bad one names the entry and field, never a value', async () => {
+        expect(parseAdminAccounts(ACCOUNTS)).toMatchObject({ accounts: [{ u: 'saiem', role: 'owner' }, { u: 'rev', role: 'reviewer' }] });
+        expect(parseAdminAccounts(undefined)).toBeNull();
+        expect(parseAdminAccounts('{nope')).toEqual({ error: 'not valid JSON' });
+        const [o, r] = JSON.parse(ACCOUNTS);
+        expect(parseAdminAccounts(JSON.stringify([o, { ...r, role: 'owner' }]))).toEqual({ error: 'exactly one owner is required (found 2)' });
+        expect(parseAdminAccounts(JSON.stringify([o, { ...r, role: 'admin' }]))).toEqual({ error: 'entry 2: role must be owner or reviewer' });
+        expect(parseAdminAccounts(JSON.stringify([o, { ...r, u: 'Rev!' }]))).toEqual({ error: 'entry 2: u must match [a-z0-9-]{2,24}' });
+        expect(parseAdminAccounts(JSON.stringify([o, { ...r, salt: 'c2hvcnQ=' }]))).toEqual({ error: 'entry 2: salt must be 16 bytes of base64' });
+        expect(parseAdminAccounts(JSON.stringify([o, { ...r, iter: 200_000 }]))).toMatchObject({ error: expect.stringContaining('iter') });
+        expect(parseAdminAccounts(JSON.stringify([o, { ...o }]))).toEqual({ error: 'entry 2: duplicate user saiem' });
+    });
+});
+
+describe('sign-in with a named account', () => {
+    test('success sets a v2 cookie for that user (HttpOnly, Secure, SameSite=Lax, 12 h) and audits the name', async () => {
+        const r = await signIn('Saiem ', OWNER_PW);  // case and spaces are forgiven
+        expect(r.res.status).toBe(303);
+        expect(r.location).toBe('/admin');
+        expect(r.setCookie).toMatch(/; Path=\/; Max-Age=43200; HttpOnly; Secure; SameSite=Lax$/);
+        expect(r.cookie).toMatch(/^v2\.saiem\.0\.\d+\.[0-9a-f]{64}$/);
+        expect(await verifyAdminSession(r.cookie, SESSION_SECRET)).toEqual({ user: 'saiem', ver: 0 });
+        expect(r.audit).toEqual([{ actor: 'saiem', action: 'admin-login', detail: 'signed in', ok: true }]);
+    });
+
+    test('a wrong password, an unknown user and the old shared pair all fail the same way', async () => {
+        for (const [u, p] of [['saiem', 'wrong password!!'], ['nobody', OWNER_PW], ['gop', 'shared-pass'], ['saiem', '']]) {
+            const r = await signIn(u, p);
+            expect(r.location, u).toBe('/admin/login?err=1');
+            expect(r.setCookie, u).toBe('');
+        }
+    });
+
+    test('a failed attempt is audited without echoing what was typed as the username', async () => {
+        const typo = await signIn('correct horse battery', 'x');  // a password typed into the username field
+        expect(typo.audit).toEqual([{ actor: '(unknown user)', action: 'admin-login', detail: 'bad credentials', ok: false }]);
+        expect((await signIn('rev', 'nope nope nope')).audit[0]).toMatchObject({ actor: 'rev', ok: false });
+    });
+
+    test('an over-long password is refused without being hashed into a match', async () => {
+        expect((await signIn('saiem', OWNER_PW + 'x'.repeat(300))).location).toBe('/admin/login?err=1');
+    });
+
+    test('when KV cannot say the session version, sign-in stops instead of minting a cookie it would refuse', async () => {
+        h.kvDown = true;
+        const r = await signIn('saiem', OWNER_PW);
+        expect(r.location).toBe('/admin/login?err=unavailable');
+        expect(r.setCookie).toBe('');
+    });
+});
+
+describe('login throttle', () => {
+    test('10 failures from one IP lock that IP for the window, even for the right password', async () => {
+        for (let i = 0; i < LOGIN_LIMIT.failures; i++) await signIn(`guess-${i}`, 'wrong password!!', '198.51.100.1');
+        const locked = await signIn('saiem', OWNER_PW, '198.51.100.1');
+        expect(locked.location).toBe('/admin/login?err=locked');
+        expect(locked.setCookie).toBe('');
+        expect(locked.audit[0]).toMatchObject({ actor: 'saiem', detail: 'throttled', ok: false });
+        // another IP is unaffected
+        expect((await signIn('saiem', OWNER_PW, '198.51.100.2')).location).toBe('/admin');
+    });
+
+    test('10 failures against one username lock it across IPs (rotating addresses does not help)', async () => {
+        for (let i = 0; i < LOGIN_LIMIT.failures; i++) await signIn('saiem', 'wrong password!!', `192.0.2.${i}`);
+        expect((await signIn('saiem', OWNER_PW, '192.0.2.200')).location).toBe('/admin/login?err=locked');
+        expect((await signIn('rev', REVIEWER_PW, '192.0.2.200')).location).toBe('/admin');
+    });
+
+    test('the lock ends with its 15-minute window', async () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2026-12-03T12:00:00Z'));
+        for (let i = 0; i < LOGIN_LIMIT.failures; i++) await signIn('saiem', 'wrong password!!');
+        expect((await signIn('saiem', OWNER_PW)).location).toBe('/admin/login?err=locked');
+        vi.setSystemTime(new Date('2026-12-03T12:15:00Z'));
+        expect((await signIn('saiem', OWNER_PW)).location).toBe('/admin');
+    });
+
+    test('the throttle fails open on a KV error: the password check still decides', async () => {
+        h.kv = { ...memKV(), get: async (k: string) => { if (k.startsWith('admin:fail:')) throw new Error('kv down'); return null; } };
+        expect((await signIn('saiem', OWNER_PW)).location).toBe('/admin');
+        expect((await signIn('saiem', 'wrong password!!')).location).toBe('/admin/login?err=1');
+    });
+});
+
+describe('the v2 session in the middleware', () => {
+    test('authenticates on any path, names the user, and keeps that render out of Workers Caching', async () => {
+        const { cookie } = await signIn('saiem', OWNER_PW);
+        const pub = await mw('/players/4433971', { cookie: `${ADMIN_COOKIE}=${cookie}` });
+        expect(pub.locals.adminAuthed).toBe(true);
+        expect(pub.locals.adminUser).toEqual({ user: 'saiem', name: 'Saiem', role: 'owner' });
+        expect(pub.res.headers.get('Cache-Control')).toBe('no-store');
+        expect(pub.cacheSet).toHaveBeenCalledWith(false);
+        const adm = await mw('/admin', { cookie: `${ADMIN_COOKIE}=${cookie}` });
+        expect(adm.locals.adminActor).toBe('saiem');
+    });
+
+    test('sign-out ends every session of that user, on every device; other users keep theirs', async () => {
+        const a = (await signIn('saiem', OWNER_PW)).cookie;
+        const b = (await signIn('saiem', OWNER_PW)).cookie;  // a second device
+        const other = (await signIn('rev', REVIEWER_PW)).cookie;
+        const { locals } = await mw('/admin/api/logout', { cookie: `${ADMIN_COOKIE}=${a}` });
+        const { out: res, audit } = await audited(() => (logout as any)({ request: new Request('https://gameonpaper.com/admin/api/logout', { method: 'POST' }), locals }) as Promise<Response>);
+        expect(res.headers.get('Set-Cookie')).toMatch(/^gop_admin=; Path=\/; Max-Age=0;/);
+        expect(audit).toEqual([{ actor: 'saiem', action: 'admin-logout', detail: 'all sessions ended', ok: true }]);
+        for (const c of [a, b]) expect((await mw('/admin', { cookie: `${ADMIN_COOKIE}=${c}` })).res.headers.get('Location')).toBe('/admin/login');
+        expect((await mw('/admin', { cookie: `${ADMIN_COOKIE}=${other}` })).locals.adminAuthed).toBe(true);
+        // signing in again works, on the new version
+        expect((await signIn('saiem', OWNER_PW)).cookie).toMatch(/^v2\.saiem\.1\./);
+    });
+
+    test('a user removed from ADMIN_ACCOUNTS is refused, and so is a forged or re-signed cookie', async () => {
+        const { cookie } = await signIn('rev', REVIEWER_PW);
+        h.secrets.ADMIN_ACCOUNTS = JSON.stringify(JSON.parse(ACCOUNTS).filter((e: any) => e.u !== 'rev'));
+        expect((await mw('/players/1', { cookie: `${ADMIN_COOKIE}=${cookie}` })).locals.adminAuthed).toBe(false);
+        h.secrets.ADMIN_ACCOUNTS = ACCOUNTS;
+        const forged = await mintAdminSession('shared-pass', 'saiem', 0);  // signed with the wrong secret
+        const tampered = cookie!.replace('v2.rev.', 'v2.saiem.');
+        for (const c of [forged, tampered]) expect((await mw('/players/1', { cookie: `${ADMIN_COOKIE}=${c}` })).locals.adminAuthed).toBe(false);
+    });
+
+    test('revocation fails closed: with KV unreachable a v2 cookie is not trusted', async () => {
+        const { cookie } = await signIn('saiem', OWNER_PW);
+        h.kvDown = true;
+        expect((await mw('/players/1', { cookie: `${ADMIN_COOKIE}=${cookie}` })).locals.adminAuthed).toBe(false);
+    });
+
+    test('scripts/mint-admin-cookie.mjs --user mints a v2 cookie the middleware accepts', async () => {
+        const { execFileSync } = await import('node:child_process');
+        const { fileURLToPath } = await import('node:url');
+        const script = fileURLToPath(new URL('../scripts/mint-admin-cookie.mjs', import.meta.url));
+        const value = execFileSync(process.execPath, [script, '--user', 'saiem'], { encoding: 'utf8', env: { ...process.env, ADMIN_SESSION_SECRET: SESSION_SECRET } });
+        expect((await mw('/players/1', { cookie: `${ADMIN_COOKIE}=${value}` })).locals.adminUser).toMatchObject({ user: 'saiem' });
+    });
+});
+
+describe('migration from the shared login', () => {
+    test('once accounts exist, a v1 shared-login cookie stops verifying', async () => {
+        const v1 = await mintAdminCookie('shared-pass');
+        const { locals, res } = await mw('/admin', { cookie: `${ADMIN_COOKIE}=${v1}` });
+        expect(locals.adminAuthed).toBe(false);
+        expect(res.headers.get('Location')).toBe('/admin/login');
+    });
+
+    test.each([
+        ['ADMIN_ACCOUNTS unset', { ADMIN_ACCOUNTS: undefined }],
+        ['ADMIN_ACCOUNTS malformed', { ADMIN_ACCOUNTS: '[{"u":"saiem"' }],
+        ['ADMIN_SESSION_SECRET unset', { ADMIN_SESSION_SECRET: undefined }],
+        ['ADMIN_SESSION_SECRET too short', { ADMIN_SESSION_SECRET: 'short' }],
+    ])('%s: the shared login and its v1 cookies keep working, so nobody is locked out', async (_, patch) => {
+        Object.assign(h.secrets, patch);
+        const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const r = await signIn('gop', 'shared-pass');
+        expect(r.location).toBe('/admin');
+        expect(r.cookie).toMatch(/^v1\./);
+        expect((await mw('/admin', { cookie: `${ADMIN_COOKIE}=${r.cookie}` })).locals).toMatchObject({ adminAuthed: true, adminActor: 'admin-cookie' });
+        // a named account can't sign in until both secrets are good
+        expect((await signIn('saiem', OWNER_PW)).location).toBe('/admin/login?err=1');
+        // a misconfiguration is logged, by entry and field, with no secret value in it
+        for (const [msg] of errors.mock.calls) expect(String(msg)).not.toContain(SESSION_SECRET);
+        errors.mockRestore();
+    });
+});
+
+describe('the service account (ADMIN_USER/ADMIN_PASS basic auth)', () => {
+    const basic = { authorization: 'Basic ' + btoa('gop:shared-pass') };
+
+    test('still drives the purge workflow once accounts exist, audited as svc:<user>', async () => {
+        // the middleware runs the route inside its own request collector; read the audit from there
+        let audit: unknown[] = [];
+        const { res, locals } = await mw('/admin/api/purge-game?tags=game-completed', { ...basic, 'user-agent': 'gop-purge-workflow' },
+            async (ctx) => {
+                const r = await (purgeGame as any)(ctx);
+                audit = gopStorage.getStore()!.events.filter((e) => e.table === 'admin_audit').map((e) => e.row);
+                return r;
+            });
+        expect(res.status).toBe(200);
+        expect(await res.json()).toMatchObject({ ok: true, results: { 'tag:game-completed': 'purged' } });
+        expect(locals.adminUser).toEqual({ user: 'svc:gop', name: 'Service account', role: 'service' });
+        expect(audit).toContainEqual({ actor: 'svc:gop', action: 'purge-game', detail: 'ids=[] tags=[game-completed]', ok: true });
+    });
+
+    test('basic auth stays scoped to /admin and never sets a session on a public page', async () => {
+        expect((await mw('/players/1', basic)).locals.adminAuthed).toBeUndefined();
+        expect((await mw('/admin/api/purge-game', { authorization: 'Basic ' + btoa('saiem:' + OWNER_PW) })).res.status).toBe(401);
+    });
+});

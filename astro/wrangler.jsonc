@@ -55,6 +55,12 @@
 		{
 			"binding": "ESPN_API_CACHE",
 			"id": "a79130ba55134dfd85727bd6d1467570"
+		},
+		// Durable admin records, never a cache: `admin:*` (named-account sign-out and the login
+		// throttle, utils/adminAuth.ts) and `feedback:*` (the Feedback tab). Namespace game-on-paper-astro-admin.
+		{
+			"binding": "GOP_ADMIN",
+			"id": "c019771fae644453b34861b848e4f687"
 		}
 	],
 	"r2_buckets": [

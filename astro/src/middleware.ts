@@ -11,7 +11,8 @@ import {
 import { PRO_COOKIE, hasPlus, isOpenProPath, isProPath, proAllows, verifyProCookie } from './utils/pro';
 import { readEntitlement, readStoredEntitlement } from './resources/pro';
 import { isPlusApiPath, isPlusPath, isSharedSignInPath } from './utils/plus';
-import { ADMIN_COOKIE, verifyAdminCookie } from './utils/adminSession';
+import { ADMIN_COOKIE } from './utils/adminSession';
+import { resolveAdminCookie, serviceUser } from './utils/adminAuth';
 import { applyAdminView } from './utils/adminView';
 import { legacyCfbTarget, staleRedirectTarget } from './utils/legacyCfb';
 import { FLAGS, isFeatureEnabled } from './utils/features';
@@ -151,10 +152,13 @@ export const onRequest = defineMiddleware(async (context, next) => {
   // Admin session, on EVERY path -- not just /admin. The game page's admin
   // tools (utils/adminView.ts) need to know who is asking, and the answer has
   // to be settled before the namespace gates below read isFeatureEnabled.
-  // Only a request that actually carries the cookie pays for the HMAC.
+  // Only a request that actually carries the cookie pays for the HMAC (and, for a
+  // named account, one KV read of its revocation counter: utils/adminAuth.ts).
   const adminCookie = readCookie(context.request.headers.get('cookie'), ADMIN_COOKIE);
   if (adminCookie) {
-    context.locals.adminAuthed = await verifyAdminCookie(adminCookie, getSecret('ADMIN_PASS'));
+    const session = await resolveAdminCookie(adminCookie);
+    context.locals.adminAuthed = session.authed;
+    if (session.user) context.locals.adminUser = session.user;
   }
   // ...and only then may ?view= / ?flags= move the flag state for this one
   // request. For everyone else those parameters are never read, so the render,
@@ -279,13 +283,11 @@ export const onRequest = defineMiddleware(async (context, next) => {
     }
     if (adminCookieOk || basicOk) {
       context.locals.adminAuthed = true;
-      // vetted here, where auth is actually verified: the audit log must not
-      // trust a raw Authorization header a cookie-authed caller could forge
-      let actor = 'admin-cookie';
-      if (basicOk) {
-        try { actor = atob((context.request.headers.get('authorization') ?? '').slice(6)).split(':')[0] || 'basic'; } catch { actor = 'basic'; }
-      }
-      context.locals.adminActor = actor;
+      // vetted here, where auth is actually verified: a named account's session,
+      // else the service account (basic auth: the purge workflow and other scripts),
+      // else a shared-login v1 cookie from before accounts existed
+      if (!context.locals.adminUser && basicOk) context.locals.adminUser = serviceUser();
+      context.locals.adminActor = context.locals.adminUser?.user ?? 'admin-cookie';
     }
   }
 

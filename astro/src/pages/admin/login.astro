@@ -2,12 +2,22 @@
 export const prerender = false;
 
 import GenericPage from "../../layouts/GenericPage.astro";
+import { adminAuthConfig } from "../../utils/adminAuth";
 
 // The one /admin path the middleware leaves open (along with its POST target),
 // so the browser gets a real page instead of a basic-auth popup. Never cached.
 Astro.cache.set(false);
 Astro.response.headers.set("Cache-Control", "no-store");
-const failed = Astro.url.searchParams.get("err") === "1";
+const ERRORS: Record<string, string> = {
+  "1": "Sign-in failed. Check the username and password.",
+  locked: "Too many failed sign-ins. Try again in 15 minutes.",
+  unavailable: "Sign-in is unavailable right now. Try again in a minute.",
+};
+const error = ERRORS[Astro.url.searchParams.get("err") ?? ""];
+const cfg = adminAuthConfig();
+const accounts = cfg.mode === "accounts";
+// the reason is in the Worker log (adminAuth.ts); the page only says the fallback is in use
+const misconfigured = cfg.mode === "shared" && Boolean(cfg.configError);
 ---
 <GenericPage title={`Sign in | Admin | Game on Paper`} subtitle="Admin sign-in" slug="admin-login" breadcrumbs={[
     { title: "Home", url: "/", active: false },
@@ -17,7 +27,8 @@ const failed = Astro.url.searchParams.get("err") === "1";
     <div class="card p-4 my-5">
       <h4 class="mb-1">Admin</h4>
       <p class="text-body-secondary small mb-3">Operational dashboards for Game on Paper</p>
-      {failed && <div class="alert alert-danger py-2 small" role="alert">Sign-in failed. Check the username and password.</div>}
+      {error && <div class="alert alert-danger py-2 small" role="alert">{error}</div>}
+      {misconfigured && <div class="alert alert-warning py-2 small" role="status">Named accounts are set up but could not be read, so the shared login is still in use. The Worker log says why.</div>}
       <form method="post" action="/admin/api/login">
         <div class="mb-2">
           <label class="form-label small" for="username">Username</label>
@@ -29,7 +40,9 @@ const failed = Astro.url.searchParams.get("err") === "1";
         </div>
         <button class="btn btn-primary w-100" type="submit">Sign in</button>
       </form>
-      <p class="text-body-secondary small mt-3 mb-0">Sessions last 12 hours. Scripted callers can keep using HTTP basic auth.</p>
+      <p class="text-body-secondary small mt-3 mb-0">{accounts
+        ? "Sign in with your own account. Sessions last 12 hours; signing out ends them on every device. Scripts such as the purge workflow use the service account (HTTP basic auth)."
+        : "Sessions last 12 hours. Scripts such as the purge workflow use the service account (HTTP basic auth)."}</p>
     </div>
   </div>
 </GenericPage>

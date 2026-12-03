@@ -27,7 +27,8 @@ const subtitle = "Operational dashboards for Game on Paper";
     <span class="badge bg-danger text-white text-uppercase">ops</span>
     <button class="btn btn-sm btn-outline-warning ms-3" id="preview-toggle" disabled title="Render 'preview'-state features (utils/features.ts) on the public site for this browser only. Responses are never cached while previewing.">Preview: …</button>
     <button class="btn btn-sm btn-outline-info" id="preview-link" title="Mint a shareable link that turns preview mode on in ANY browser (colleagues included) — one click, no login. Valid 14 days; the preview cookie it sets lasts 30.">Copy preview link</button>
-    <form method="post" action="/admin/api/logout" class="ms-2 mb-0"><button class="btn btn-sm btn-outline-secondary" type="submit" title="End this admin session">Sign out</button></form>
+    <form method="post" action="/admin/api/logout" class="ms-2 mb-0"><button class="btn btn-sm btn-outline-secondary" type="submit" title={Astro.locals.adminUser && Astro.locals.adminUser.role !== 'service' ? 'End your admin sessions on every device' : 'End this admin session'}>Sign out</button></form>
+    {Astro.locals.adminUser && <span class="ms-2 small admin-muted" id="admin-who">Signed in as {Astro.locals.adminUser.name} ({Astro.locals.adminUser.role})</span>}
     <span class="ms-auto small admin-muted" id="asof"></span>
   </div>
   <ul class="nav nav-tabs admin-tabs mb-3" id="tabs">
@@ -465,11 +466,20 @@ const subtitle = "Operational dashboards for Game on Paper";
       { n: 'failed', v: oc.failed, c: STATUS.crit }]);
   }
 
+  // actors: a named account's username, svc:<user> for scripts (basic auth), and the
+  // pre-accounts shared login, whose rows keep the literal 'admin-cookie'
+  function actorLabel(actor) {
+    if (!actor) return '—';
+    if (actor === 'admin-cookie') return 'shared login (before accounts)';
+    if (actor.startsWith('svc:')) return `service account (${actor.slice(4)})`;
+    return actor;
+  }
+
   async function refreshAudit() {
     const d = await api('audit');
     table('t-audit', ['When', 'Actor', 'Action', 'Detail', 'OK'],
       (d.recent ?? []).map((a) => ({ cells: [`<span class="mono">${hhmm(a.ts)}</span>`,
-        esc(a.actor ?? '—'), esc(a.action), esc(a.detail ?? ''), a.ok === false ? '✗' : '✓'] })));
+        esc(actorLabel(a.actor)), esc(a.action), esc(a.detail ?? ''), a.ok === false ? '✗' : '✓'] })));
   }
 
   async function refreshUpstream() {

@@ -1,32 +1,72 @@
 import type { APIRoute } from 'astro';
 import { getSecret } from 'astro:env/server';
-import { ADMIN_COOKIE, ADMIN_SESSION_TTL_S, mintAdminCookie, timingSafeEqual } from '../../../utils/adminSession';
+import {
+    ADMIN_COOKIE, ADMIN_SESSION_TTL_S, checkAccountPassword, mintAdminCookie, mintAdminSession, timingSafeEqual,
+} from '../../../utils/adminSession';
+import { adminAuthConfig, failKeys, loginLocked, readSessVer, recordLoginFailure } from '../../../utils/adminAuth';
 import { sessionCookie } from '../../../utils/preview';
+import { auditAdmin } from '../../../utils/telemetry';
 
 export const prerender = false;
 
-// Form target for /admin/login. On success: signed session cookie + 303 to
-// /admin. On failure: back to the form with ?err=1 (no oracle about which
-// field was wrong). SameSite=Lax keeps the cookie off cross-site POSTs.
-export const POST: APIRoute = async ({ request }) => {
-    const user = getSecret('ADMIN_USER');
-    const pass = getSecret('ADMIN_PASS');
-    let u = '', p = '';
+const back = (err: string) => new Response(null, {
+    status: 303, headers: { Location: `/admin/login?err=${err}`, 'Cache-Control': 'no-store' },
+});
+
+// Form target for /admin/login. On success: signed session cookie + 303 to /admin. On failure:
+// back to the form with ?err=1 (no oracle about which field was wrong). SameSite=Lax keeps the
+// cookie off cross-site POSTs; Astro's checkOrigin refuses a cross-site form post outright.
+// Named accounts when they are configured (utils/adminAuth.ts), else the shared pair.
+export const POST: APIRoute = async ({ request, locals }) => {
+    let raw = '', p = '';
     try {
         const form = await request.formData();
-        u = String(form.get('username') ?? '');
+        raw = String(form.get('username') ?? '');
         p = String(form.get('password') ?? '');
     } catch { /* fall through to failure */ }
-    const [uOk, pOk] = await Promise.all([timingSafeEqual(u, user ?? ''), timingSafeEqual(p, pass ?? '')]);
-    const ok = Boolean(user && pass) && uOk && pOk;
-    if (!ok) {
-        return new Response(null, { status: 303, headers: { Location: '/admin/login?err=1' } });
+    // account names are lower case; the shared pair is compared exactly as before
+    const u = raw.trim().toLowerCase();
+    const cfg = adminAuthConfig();
+    const keys = failKeys(request.headers.get('cf-connecting-ip') ?? 'unknown', u);
+    // The audit actor is a known username or nothing: a password typed into the username
+    // field must never reach the log.
+    const audit = (actor: string, detail: string, ok: boolean) =>
+        auditAdmin({ ...locals, adminActor: actor }, 'admin-login', detail, ok);
+
+    if (await loginLocked(keys)) {
+        audit(cfg.mode === 'accounts' && cfg.accounts.some((a) => a.u === u) ? u : '(unknown user)', 'throttled', false);
+        return back('locked');
     }
+
+    let cookie: string | null = null;
+    let actor = '(unknown user)';
+    if (cfg.mode === 'accounts') {
+        const acct = await checkAccountPassword(cfg.accounts, u, p);
+        if (cfg.accounts.some((a) => a.u === u)) actor = u;
+        if (acct) {
+            const ver = await readSessVer(acct.u);
+            if (ver === null) { audit(actor, 'session store unavailable', false); return back('unavailable'); }
+            cookie = await mintAdminSession(cfg.sessionSecret, acct.u, ver);
+        }
+    } else {
+        const user = getSecret('ADMIN_USER');
+        const pass = getSecret('ADMIN_PASS');
+        const [uOk, pOk] = await Promise.all([timingSafeEqual(raw, user ?? ''), timingSafeEqual(p, pass ?? '')]);
+        if (Boolean(user && pass) && uOk && pOk) cookie = await mintAdminCookie(pass!);
+        if (uOk) actor = 'admin-cookie';
+    }
+
+    if (!cookie) {
+        await recordLoginFailure(keys);
+        audit(actor, 'bad credentials', false);
+        return back('1');
+    }
+    audit(actor, cfg.mode === 'accounts' ? 'signed in' : 'signed in (shared login)', true);
     return new Response(null, {
         status: 303,
         headers: {
             Location: '/admin',
-            'Set-Cookie': sessionCookie(ADMIN_COOKIE, await mintAdminCookie(pass!), ADMIN_SESSION_TTL_S, request.url),
+            'Set-Cookie': sessionCookie(ADMIN_COOKIE, cookie, ADMIN_SESSION_TTL_S, request.url),
             'Cache-Control': 'no-store',
         },
     });
