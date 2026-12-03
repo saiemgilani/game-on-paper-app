@@ -725,6 +725,10 @@ export const FLAGS: Record<string, FeatureState> = {
     // (components/glossary/GlossaryFilter.astro, utils/glossaryNav.ts). The page prerenders, so it follows the flag's
     // build-time state. Off: no search, no chips, and the Header and Footer link to the plain /glossary.
     'glossary-filter': 'preview',
+    // The basketball leaderboards' metric help: a "?" beside each column the glossary defines, opening the entry in a
+    // popover on tap, as the football boards' 'metric-help' does (utils/metricHelp.ts BASKETBALL_METRIC_GLOSSARY_TERMS,
+    // components/routes/BasketballLeaderboardsRoute.astro). Off: the boards are unchanged.
+    'bball-metric-help': 'preview',
 };
 
 /** The flags an admin can flip per request -- what the admin tools list. */

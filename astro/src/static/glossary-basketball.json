@@ -1,8 +1,22 @@
 {
+    "A": [
+        {
+            "term": "Adjusted net rating (Adj. net, Adj. EM)",
+            "definition": "How many points per 100 possessions a team is better than an average opponent on a neutral court: its adjusted offensive rating (Adj. O, points scored per 100 against an average defense) minus its adjusted defensive rating (Adj. D, points allowed per 100 against an average offense). Higher is better. College pages call it adjusted efficiency margin (Adj. EM). Shown in the team page's Team strength table, the team compare page and the team leaderboards.",
+            "source": "",
+            "flag": "bball-team-strength",
+            "leagueNotes": {
+                "nba": "a ridge regression of every possession's points per 100 on the offense, the defense and home court, one fit per season",
+                "wnba": "a ridge regression of every possession's points per 100 on the offense, the defense and home court, one fit per season",
+                "mbb": "the college team ratings: an iterative opponent adjustment of box-score games",
+                "wbb": "the college team ratings: an iterative opponent adjustment of box-score games"
+            }
+        }
+    ],
     "D": [
         {
             "term": "Defensive rating (DRtg)",
-            "definition": "Points a team allowed per 100 possessions in a game. Lower is better. Shown in the four factors panel on NBA, WNBA and college basketball game pages.",
+            "definition": "Points a team allowed per 100 possessions, in a game or over a season. Lower is better. Shown in the four factors panel on NBA, WNBA and college basketball game pages and on the team leaderboards.",
             "source": ""
         },
         {
@@ -16,25 +30,93 @@
             "term": "Effective field goal percentage (eFG%)",
             "definition": "(FGM + 0.5 &times; 3PM) / FGA: field goal percentage with a made three worth one and a half made twos, because it is worth 3 points to a two's 2. One of the <a href='#glossary-section-F'>four factors</a>.",
             "source": "https://www.basketball-reference.com/about/glossary.html"
+        },
+        {
+            "term": "Expected possession value (EPV) and EPV added",
+            "definition": "EPV is the points the team with the ball is expected to score before the possession ends, from the state after each play: how the possession started, the period and clock, the offense's margin at its start, whether it is in transition, the last event, free throws still to come and the zone of the latest shot. A boosted-tree model fitted on earlier seasons prices it (WNBA and college EPV is also scaled to the season's scoring level on earlier dates). EPV added on a play is points + EPV after &minus; EPV before; a play that ends the possession is charged the opponent's next start above an average start, so a live-ball turnover costs more than a dead-ball one. In the game page's EPV box, Off. EPV is a team's EPV added with the ball, Def. EPV the opponent's (lower is better), Net the difference, and Off./poss and Def./poss each per possession; a player's EPV added (EPV+ in the game log) counts his own shots, turnovers, rebounds, fouls, steals and blocks, a defender taking the negative, and On off., On def. and On net are the team's and opponent's EPV added while he was on the floor and their difference. These are sums, like +/-.",
+            "source": "",
+            "flag": "bball-epv"
         }
     ],
     "F": [
         {
             "term": "Four factors",
-            "definition": "Dean Oliver's four things that decide a basketball game, each for both teams: shooting (<a href='#glossary-section-E'>eFG%</a>), turnovers (TOV%, turnovers per possession), offensive rebounding (ORB%, the share of a team's missed shots it rebounds) and free throws (FT rate, free throws made per field goal attempt). Game pages show them with possessions, <a href='#glossary-section-O'>offensive</a> and <a href='#glossary-section-D'>defensive rating</a> and pace.",
+            "definition": "Dean Oliver's four things that decide a basketball game, each for both teams: shooting (<a href='#glossary-section-E'>eFG%</a>), turnovers (TOV%, turnovers per possession), offensive rebounding (ORB%, the share of a team's missed shots it rebounds) and free throws (FT rate, free-throw attempts per field-goal attempt). Game pages show them with possessions, <a href='#glossary-section-O'>offensive</a> and <a href='#glossary-section-D'>defensive rating</a> and pace.",
             "source": "https://www.basketball-reference.com/about/factors.html"
         },
         {
             "term": "FG% vs league (shot charts)",
             "definition": "On the shot charts, signature and zone views, each spot's colour is its field goal percentage minus the league's from the same spot that season: green above league, purple below (the site's ramp), saturating at 15 points. The colour is shrunk toward the league rate with a 25-attempt prior, so a 2-for-2 square is not the hottest spot on the floor; the tooltips show the raw makes and attempts.",
             "source": ""
+        },
+        {
+            "term": "Factor points",
+            "definition": "A team's or lineup's net rating split into the <a href='#glossary-section-F'>four factors</a>: how many points per 100 possessions its shooting (eFG), turnovers, offensive rebounding and free throws put it above or below the league average, on offense and on defense. Each factor is priced with fixed weights from the season's own league averages, nothing fitted, and free throws take the remainder, so the parts add up to the net rating exactly. Positive is better at both ends. Shown in the team page's season block and as the Lineups tab's Four-factor points basis.",
+            "source": "",
+            "flag": "bball-factor-points"
+        }
+    ],
+    "G": [
+        {
+            "term": "Game flow",
+            "definition": "The game page's flow totals for each team, from the play-by-play's running score: time leading (game clock with the team ahead, and its share of the game), largest lead, comeback (the largest deficit overcome in a win, 0 for the loser), biggest run (the most points in a row with the opponent scoring none), 10-0 runs (runs of 10 or more) and longest drought (the most game clock between two of the team's scores, counting from the tip and to the final horn). Game control is the score margin (Avg. margin) and the in-game win probability (Avg. win prob.), each averaged over the game clock; that win probability starts from home court alone (50% at a neutral site), not a betting line. The team leaderboards carry the season figures.",
+            "source": "",
+            "flag": "bball-game-flow"
+        },
+        {
+            "term": "Garbage time",
+            "definition": "A game enters garbage time at the first possession during which the margin is at least 25 with 10:00 or less left in regulation, at least 20 with 5:00 or less, or at least 15 with 2:00 or less (at least 15 in overtime), while three or fewer of the game's ten starters are on the floor, and stays there to the end. The possession that triggers it counts as garbage time, its own points included. The Situations sections offer Garbage time out, every possession outside it.",
+            "source": "",
+            "flag": "bball-situational",
+            "slug": "garbage-time-basketball"
+        }
+    ],
+    "I": [
+        {
+            "term": "Impact ratings (RAPM, SPM, BPM, BOBAN)",
+            "definition": "The player page's Impact panel: plus-minus ratings in points per 100 possessions for offense, defense and net, positive better at both ends. RAPM (regularized adjusted plus-minus) is a ridge regression of each possession's points on the ten players on the floor, so a player's number is his team's scoring margin with him, adjusted for teammates and opponents and shrunk toward 0; Adj. RAPM shrinks it toward a box-score prior instead. SPM (statistical plus-minus) fits box-score stats to the season's RAPM, BPM is box plus-minus, and BOBAN is a Kalman-filtered estimate of current skill across his seasons. NBA and WNBA ratings cover the regular season; college shows RAPM, from lineup data, and box BPM. Impact WAR is a separate estimate from <a href='#glossary-section-W'>WAR</a> in the Value block, with no interval.",
+            "source": "",
+            "flag": "bball-impact"
+        }
+    ],
+    "L": [
+        {
+            "term": "Lineup rates (TO%, OR% / DR%, 3PA rate, Rim rate)",
+            "definition": "A lineup's possession rates, for / against: TO% is turnovers per possession; OR% is offensive rebounds over offensive-rebound chances (its offensive rebounds plus the opponent's defensive rebounds) and DR% one minus the opponent's OR%; 3PA rate is the share of field-goal attempts from three and Rim rate the share at the rim. eFG% is the <a href='#glossary-section-E'>four factors'</a>. Shown in the game page's in-game lineups and, as TOV%, ORB%, 3P rate and Rim rate, on the team page's Lineups tab.",
+            "source": "",
+            "flag": "bball-ingame-lineups",
+            "leagueNotes": {
+                "nba": "a rim attempt is a two from under 4 ft",
+                "wnba": "a rim attempt is a two from under 4 ft",
+                "mbb": "a rim attempt is a dunk, layup, hook or tip-in; the Lineups tab's Shot zones basis also has mid-range",
+                "wbb": "a rim attempt is a dunk, layup, hook or tip-in; the Lineups tab's Shot zones basis also has mid-range"
+            }
+        }
+    ],
+    "N": [
+        {
+            "term": "Net rating (Net)",
+            "definition": "<a href='#glossary-section-O'>Offensive rating</a> minus <a href='#glossary-section-D'>defensive rating</a>: points scored per 100 of the team's possessions less points allowed per 100 of the opponent's. Positive means it outscored its opponents; higher is better. In on/off, lineup and situation tables it covers only the possessions of that stretch.",
+            "source": ""
         }
     ],
     "O": [
         {
             "term": "Offensive rating (ORtg)",
-            "definition": "Points a team scored per 100 possessions in a game. Possessions are estimated from the box score: FGA - ORB + TOV + 0.44 &times; FTA.",
+            "definition": "Points a team scored per 100 possessions, in a game or over a season. Possessions are estimated from the box score: FGA - ORB + TOV + 0.44 &times; FTA.",
             "source": "https://www.basketball-reference.com/about/ratings.html"
+        },
+        {
+            "term": "On/off",
+            "definition": "A player's team with him on the floor and off it: ORtg, DRtg and Net per 100 possessions on, off, and On &minus; off (on minus off; for DRtg, lower is better). On the team and player pages it covers the season, Min on and Min off being the minutes of each side. The game page's in-game lineups split one game the same way: +/- on and off, On &minus; off (the margins' difference) and the Net, ORtg and DRtg differences. With or without you (WOWY) splits a team's season four ways for two teammates: together, each without the other, and neither.",
+            "source": "",
+            "flag": "bball-on-off",
+            "leagueNotes": {
+                "nba": "the off side counts only the team's games over his time with it, so a traded player is not credited with how the team changed",
+                "wnba": "the off side counts only the team's games over his time with it, so a traded player is not credited with how the team changed",
+                "mbb": "the off side is the rest of the team's season",
+                "wbb": "the off side is the rest of the team's season"
+            }
         }
     ],
     "P": [
@@ -69,6 +151,49 @@
                 "nba",
                 "wnba"
             ]
+        },
+        {
+            "term": "Per 75 possessions",
+            "definition": "A leaderboard basis: points scored, points allowed or margin per 75 possessions, exactly 0.75 times the per-100 rating (ORtg, DRtg, Net), with the same ranks.",
+            "source": "",
+            "flag": "bball-leaderboards-v2"
+        },
+        {
+            "term": "Play style",
+            "definition": "The chip on player and team pages: the nearest of a fixed set of styles, found by clustering stats standardized within each season (so a style is relative to that season's league) on earlier seasons and then frozen. Each style is named for its most distinctive stat. The runner-up is the next-nearest style and the margin how much nearer the first is, in the season's standard deviations: a small margin is close to a tie. NBA players get an offense and a defense style and NBA teams a defense style; college players get one box-score style.",
+            "source": "",
+            "flag": "bball-play-styles",
+            "leagues": [
+                "nba",
+                "mbb",
+                "wbb"
+            ]
+        },
+        {
+            "term": "Play types",
+            "definition": "The NBA player page's play types from 2015-16, as the league publishes them: for each type (isolation, transition, pick &amp; roll ball handler or roll man, post up, spot up, handoff, cut, off screen, putbacks), Freq is the share of his possessions that ended in it (on defense, of the possessions he defended), Poss the possessions, PPP the points per possession (allowed, on defense) and Pctile his league percentile, higher better at both ends. A type is published only above a volume floor, so the shares need not add up to 100%. Matchups (from 2017-18) count partial possessions: the share of each possession he was the closest defender, with his man's points and shots.",
+            "source": "",
+            "flag": "bball-play-types",
+            "leagues": [
+                "nba"
+            ]
+        },
+        {
+            "term": "Plus-minus (+/-)",
+            "definition": "Points scored minus points allowed while a player was on the floor; for a lineup, while that unit was. Positive is better, but it is the team's result while he played, so it moves with his teammates and opponents (<a href='#glossary-section-I'>RAPM</a> adjusts for them). In the game leaders' scoring table, +/&minus; is something else: his points against his season average.",
+            "source": ""
+        },
+        {
+            "term": "Points over expected (POE)",
+            "definition": "Field-goal points minus expected points (xPTS). A shot's expected points are its make chance times its value: the league's make rate in its 2.5 ft square at that distance and shot value, shrunk toward the rate at that distance, from the league's shots in the 365 days before the game (never the game's own day). Shot type and the defender are not in the model, and free throws are not shots. xPTS per field-goal attempt (xPTS/FGA) is shot quality, the expected points of the average shot, and POE per attempt (POE/FGA) is the same gap per shot; FG% over expected (FG% OE) is shot making, makes minus expected makes per shot, in percentage points; &plusmn; is one standard error of POE. Positive POE is better. NBA and WNBA rows cover the regular season, college every located shot; a league's first season is the model's warm-up and has none.",
+            "source": "",
+            "flag": "bball-poe"
+        },
+        {
+            "term": "Possessions (Poss)",
+            "definition": "Beside a player or a lineup, possessions are counted one by one from the play-by-play, not estimated from the box score: a possession belongs to the lineup on the floor when it starts. Poss in the Impact box and game logs is offensive possessions with him on the floor, the in-game lineups show possessions for / against, and WAR's Poss is offensive plus defensive possessions over 2. The game page's four factors use the box-score estimate under <a href='#glossary-section-O'>offensive rating</a>.",
+            "source": "",
+            "flag": "bball-impact-box"
         }
     ],
     "S": [
@@ -81,6 +206,51 @@
             "term": "Square bins (shot charts)",
             "definition": "The shot chart groups attempts into 2.5 ft squares laid on a grid centred on the rim, so the rim is a square's centre. A square's size is its attempts (square root, capped at the busiest 5%) and its colour is <a href='#glossary-section-F'>FG% vs league</a>; the league's squares come from the same season's shots. Click a square to pin its distance on the other charts.",
             "source": ""
+        },
+        {
+            "term": "Season impact and current impact",
+            "definition": "Two rows of the NBA player page's Impact table, per 100 possessions. Season impact is the regular season's plus-minus impact shrunk toward his box-score prior: credit for what happened this season. Current impact is his expected impact going forward as of the latest weekly date: the same prior, updated by how he has played against it with older games counting less, from games before that date only, so early in a season it is mostly the prior. From 2006-07.",
+            "source": "",
+            "flag": "bball-current-impact",
+            "leagues": [
+                "nba"
+            ]
+        },
+        {
+            "term": "Shot zones (shot profile)",
+            "definition": "The Shot profile's four zones: rim, the restricted area within 4 ft of the hoop; mid-range, every other two, the paint outside the restricted area included; corner 3, a three from the baseline band below the break; above-the-break 3, every other three. Each zone shows attempts, share of located attempts, FG% (shaded by league percentile) and Assisted, the share of its makes that were assisted. The shot charts draw the paint as a zone of its own, so their zone numbers differ.",
+            "source": "",
+            "flag": "bball-shot-profile",
+            "leagueNotes": {
+                "nba": "regular season",
+                "wnba": "regular season",
+                "mbb": "every game, the postseason included; Assisted counts only the makes the play-by-play links to the chart",
+                "wbb": "every game, the postseason included; Assisted counts only the makes the play-by-play links to the chart"
+            }
+        },
+        {
+            "term": "Situations",
+            "definition": "A team's, a player's or a five-man unit's possessions split by situation, each with possessions, points, ORtg, DRtg, Net and +/-: Clutch (in play with 5:00 or less left in the last regulation period or an overtime, the score within 5 as it starts), each period and overtime, Leading / Tied / Trailing (the margin as the possession starts), Home / Away, Transition / Half court, Second chance (a possession with an offensive rebound), <a href='#glossary-section-G'>Garbage time</a> out and vs top N (games against the season's top teams by <a href='#glossary-section-A'>adjusted net rating</a> at its end, a hindsight ranking). Within a family the splits add up to All.",
+            "source": "",
+            "flag": "bball-situational",
+            "leagueNotes": {
+                "nba": "transition: a possession off a make, a miss or a live-ball turnover (not the period's first) with its first shot within 8 seconds; vs top 10",
+                "wnba": "transition: a possession off a make, a miss or a live-ball turnover (not the period's first) with its first shot within 8 seconds; vs top 4",
+                "mbb": "transition: a 10-second window; no Second chance split; vs top 25",
+                "wbb": "transition: a 10-second window; no Second chance split; vs top 25"
+            }
+        },
+        {
+            "term": "Stops and kills",
+            "definition": "A stop is a defensive possession on which the opponent scores no points (Stops: stops of defensive possessions). A kill is three straight stops and a double kill six: a run of n straight stops counts n &divide; 3 kills and n &divide; 6 double kills, rounded down, so six straight stops are two kills and a double kill. A run carries across period breaks and ends when the opponent scores. Higher is better. The team leaderboards show kills per game, per 75 or 100 defensive possessions, or in total.",
+            "source": "",
+            "flag": "bball-game-flow"
+        },
+        {
+            "term": "Strength of schedule (SOS) and strength of victory (SOV)",
+            "definition": "SOS is the mean <a href='#glossary-section-A'>adjusted net rating</a> of a team's opponents, one weight per game (an opponent met four times counts four times); SOV is the same mean over its wins only. Higher is a harder schedule or stronger wins. Opponents with no rating (college teams outside Division I) are left out; the header's hover counts the games that are in.",
+            "source": "",
+            "flag": "bball-team-strength"
         }
     ],
     "T": [
@@ -110,6 +280,20 @@
                 "mbb": "box-score usage from ESPN box scores",
                 "wbb": "box-score usage from ESPN box scores"
             }
+        }
+    ],
+    "W": [
+        {
+            "term": "Wins above replacement (WAR)",
+            "definition": "The wins a player added over a replacement-level player: (rating &minus; replacement level) &times; his possessions / 100 / points per win. His rating is points per 100 possessions above a league-average player (NBA and WNBA: the mean of his BPM, RAPM and BOBAN; college: box plus-minus), anchored so his team's possession-weighted rating matches its net rating, then centered on the league. Replacement level, the box-score rating of the players who together played the league's least-used possessions, and points per win are set per league from earlier seasons. The range is a 90% interval from resampling each team's games. VORP is the same surplus in points: a full season of one team's possessions at one point per 100 above replacement is 1. Shown in the player page's Value block, the WAR leaderboards and the <a href='#glossary-section-D'>depth ladder</a>.",
+            "source": "",
+            "flag": "bball-war"
+        },
+        {
+            "term": "Win probability added (WPA)",
+            "definition": "The change in the home team's win probability on one play, in percentage points: its win probability after the play minus before it (the first play's from the pregame probability). Positive moves the game toward the home team. Shown beside home WP in the game page's play-by-play.",
+            "source": "",
+            "flag": "bball-pbp-controls"
         }
     ]
 }

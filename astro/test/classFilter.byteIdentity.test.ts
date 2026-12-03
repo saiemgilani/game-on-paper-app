@@ -59,11 +59,12 @@ const normalize = (html: string) => html.replaceAll(ROOT, '<astro-root>').replac
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
 
-const BB = { 'bball-leaderboards-v2': true, 'bball-war-boards': true, 'leaderboard-class-filter': false };
+const BB = { 'bball-leaderboards-v2': true, 'bball-war-boards': true, 'leaderboard-class-filter': false, 'bball-metric-help': false };
 async function mbb(query: string) {
     const A = { params: {}, url: new URL(`https://gameonpaper.com/mbb/leaderboards${query}`), locals: { preview: true, flagOverrides: BB }, cache: { set: vi.fn() }, response: { headers: new Headers() } } as any;
     const data = await prepareLeaderboards(A, 'mbb');
-    return container.renderToString(BasketballLeaderboardsRoute, { props: { data }, locals: { league: 'mbb', preview: true } as App.Locals });
+    // the component reads its own flags too ('bball-metric-help'): the same overrides, so only the class flag is under test
+    return container.renderToString(BasketballLeaderboardsRoute, { props: { data }, locals: { league: 'mbb', preview: true, flagOverrides: BB } as App.Locals });
 }
 async function cfb(metric: string, query: string, locals: Record<string, unknown>) {
     const { default: Page } = await import('../src/components/leaderboards/PlayerLeaderboardPage.astro');
