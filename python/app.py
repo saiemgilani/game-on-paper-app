@@ -1135,11 +1135,15 @@ _CARD_BODY_MAX = 4_000_000  # a game's slimmed plays are tens of KB
 # on 2026-12-02, up to 9.4k renders an hour), and one ESPN fetch each is what got these IPs a 403 at
 # site.api.espn.com. A failed fetch is kept for _CARD_MISS_TTL_S, so a burst on a game ESPN refuses
 # costs one fetch, not one per render. Both apply to a card asked for as final, the crawlers' case: a pre or live
-# card is fetched on every render with the usual retries, as before.
-# ponytail: per-process dict, a fetch that is still in flight is not shared; a lock per key if bursts land at once.
+# card is fetched on every render with the usual retries, as before, and a fresh fetch that finds the game not
+# completed drops any final entry, so the 409 below still catches ESPN taking a "final" back.
+# ponytail: one dict per gunicorn worker, emptied when max_requests recycles it (minutes at crawler rates), and a
+# fetch still in flight is not shared (the Worker warms both variants at once); a shared store if that matters.
 _CARD_FINAL_TTL_S = 6 * 3600.0
 _CARD_MISS_TTL_S = 60.0
-_CARD_CACHE_MAX = 4096
+_CARD_CACHE_MAX = 512  # ~55 KB an entry in memory: ~28 MB a worker
+# every status download() retries except 403: one try against a host refusing us, the usual retries for blips
+_CARD_RETRY_STATUSES = frozenset({408, 429, 500, 502, 503, 504})
 _card_summaries: dict[tuple[str, int], tuple[float, dict | None]] = {}
 _card_summaries_lock = threading.Lock()
 _card_clock = time.monotonic  # the tests move it
@@ -1159,8 +1163,8 @@ def _card_summary(league: str, game_id: int, final: bool):
         game = cls(gameId=game_id)
         game.join_participants = False  # the card draws no participants
         game.resolve_missing = False
-        # a final card is one try: a 403 retried with backoff only adds load to a host that is refusing us
-        summary = getattr(game, fetch_name)(**({"num_retries": 0} if final else {}))
+        # a final card's 403 is not retried: backoff against a host that is refusing us only adds load
+        summary = getattr(game, fetch_name)(**({"retry_statuses": _CARD_RETRY_STATUSES} if final else {}))
     except Exception as e:
         logging.getLogger("root").warning(f"card: ESPN fetch failed for {league} {game_id}: {e!r}")
         summary = None
@@ -1168,6 +1172,9 @@ def _card_summary(league: str, game_id: int, final: bool):
     summary = {"header": summary["header"], "gameInfo": summary.get("gameInfo")} if competitions else None
     completed = bool(competitions) and ((competitions[0].get("status") or {}).get("type") or {}).get("completed") is True
     ttl = _CARD_FINAL_TTL_S if completed else (_CARD_MISS_TTL_S if final and summary is None else 0.0)
+    if summary is not None and not completed:
+        with _card_summaries_lock:
+            _card_summaries.pop(key, None)  # ESPN no longer calls it final
     if ttl:
         with _card_summaries_lock:
             _card_summaries.pop(key, None)
