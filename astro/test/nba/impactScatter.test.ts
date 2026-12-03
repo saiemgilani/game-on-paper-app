@@ -48,7 +48,7 @@ beforeEach(() => {
 
 describe('prepareBasketballScatter, BB-G10', () => {
     test('flag off: no view, no read, the shooting points as today', async () => {
-        const { r } = await prep('/nba/scatter?season=2026', {});
+        const { r } = await prep('/nba/scatter?season=2026', { 'bball-impact-scatter': false });
         expect(r.view).toBeUndefined();
         expect(views.impact).not.toHaveBeenCalled();
         expect(views.teams).not.toHaveBeenCalled();
@@ -56,7 +56,7 @@ describe('prepareBasketballScatter, BB-G10', () => {
     });
 
     test('player view: one season read, each player over the possessions bar carries his own player_impact RAPM and SPM', async () => {
-        const off = (await prep('/nba/scatter?season=2026', {})).r.points;
+        const off = (await prep('/nba/scatter?season=2026', { 'bball-impact-scatter': false })).r.points;
         const { r } = await prep('/nba/scatter?season=2026');
         expect(views.impact).toHaveBeenCalledTimes(1);
         expect(views.impact).toHaveBeenCalledWith('nba', 2026);

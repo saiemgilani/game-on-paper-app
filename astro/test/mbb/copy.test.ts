@@ -12,6 +12,7 @@ import NbaRosterTable from '../../src/components/nba/NbaRosterTable.astro';
 import { fmtInt, fmtPct } from '../../src/nba/format';
 import { rosterRows } from '../../src/nba/tables';
 import { apiSeasonPlayerRows } from '../nba/rows';
+import { bballOnly } from '../helpers/flags';
 import {
     TEX, conferenceNames, conferences, coverage, leagueContext, p26, player2026Games, player2026Seasons, player2026Shots, scheduleTeams, seasonPlayers, texShots,
 } from './dashboardFixtures';
@@ -84,7 +85,7 @@ describe('PIE hidden and USG% labelled (D25)', () => {
             retrieveScheduleTeamRows: async () => scheduleTeams(2026),
         }));
         const { prepareBasketballTeam } = await import('../../src/routes/basketball/team');
-        const astro = { params: { id: String(TEX) }, url: new URL(`https://gameonpaper.com/mbb/team/${TEX}?sort=pie&season=2026`), locals: {} as any, cache: { set: () => {} }, response: { headers: new Headers() } } as any;
+        const astro = { params: { id: String(TEX) }, url: new URL(`https://gameonpaper.com/mbb/team/${TEX}?sort=pie&season=2026`), locals: { flagOverrides: bballOnly() } as any, cache: { set: () => {} }, response: { headers: new Headers() } } as any;
         const r: any = await prepareBasketballTeam(astro, 'mbb');
         expect(r.sort).toBe('fga');
         expect(r.coverage).toBe(coverageNote(coverage(), 2026, label));
@@ -107,7 +108,7 @@ describe('the coverage read failing', () => {
     const fakeAstro = (path: string) => {
         const cache: unknown[] = [];
         const headers = new Headers();
-        return { astro: { params: { id: String(TEX) }, url: new URL(`https://gameonpaper.com${path}`), locals: {} as any, cache: { set: (v: unknown) => cache.push(v) }, response: { headers } } as any, cache, headers };
+        return { astro: { params: { id: String(TEX) }, url: new URL(`https://gameonpaper.com${path}`), locals: { flagOverrides: bballOnly() } as any, cache: { set: (v: unknown) => cache.push(v) }, response: { headers } } as any, cache, headers };
     };
     const state = { fail: false, calls: 0 };
     async function loaders() {
@@ -187,7 +188,7 @@ describe('the college player page: the usage note sits with the season-stats lin
             retrieveCoverageRows: async () => coverage(),
         }));
         const { prepareBasketballPlayer } = await import('../../src/routes/basketball/player');
-        const astro = { params: { id: String(me) }, url: new URL(`https://gameonpaper.com/mbb/players/${me}?season=2026`), locals: {} as any, cache: { set: () => {} }, response: { headers: new Headers() } } as any;
+        const astro = { params: { id: String(me) }, url: new URL(`https://gameonpaper.com/mbb/players/${me}?season=2026`), locals: { flagOverrides: bballOnly() } as any, cache: { set: () => {} }, response: { headers: new Headers() } } as any;
         const r: any = await prepareBasketballPlayer(astro, 'mbb');
         vi.doUnmock('../../src/resources/nbaShots');
         return r;

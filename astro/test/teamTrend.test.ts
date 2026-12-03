@@ -307,7 +307,7 @@ const ok = <T,>(r: T) => { if (r && typeof r === 'object' && ('notFound' in r ||
 const PAGE = `/nba/team/${NETS}?season=2026`;
 
 describe('the flag', () => {
-    test("'bball-team-trend' is a preview flag", () => { expect(FLAGS['bball-team-trend']).toBe('preview'); });
+    test("'bball-team-trend' is promoted (on)", () => { expect(FLAGS['bball-team-trend']).toBe('on'); });
     test('9. off, or the season block off: no team_luck read and no board', async () => {
         for (const o of [{ 'bball-team-trend': false }, { 'bball-team-season': false }]) {
             const r = ok(await prepareNbaTeam(fakeAstro(PAGE, { preview: true, flagOverrides: o }).astro));

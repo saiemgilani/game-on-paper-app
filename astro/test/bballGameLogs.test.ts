@@ -278,7 +278,7 @@ const ok = <T,>(r: T) => { if (r && typeof r === 'object' && ('notFound' in r ||
 const OFF = { preview: true, flagOverrides: { 'bball-game-logs': false } };
 
 describe('the flag', () => {
-    test("'bball-game-logs' is a preview flag", () => { expect(FLAGS['bball-game-logs']).toBe('preview'); });
+    test("'bball-game-logs' is promoted (on)", () => { expect(FLAGS['bball-game-logs']).toBe('on'); });
     test('off: no log read, no key, on either page', async () => {
         const p = ok(await prepareNbaPlayer(fakeAstro(`/nba/players/${PID}?season=2026`, String(PID), OFF)));
         const t = ok(await prepareNbaTeam(fakeAstro(`/nba/team/${NETS}?season=2026`, String(NETS), OFF)));

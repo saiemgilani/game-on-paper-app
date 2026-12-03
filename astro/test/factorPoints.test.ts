@@ -59,7 +59,7 @@ describe('the producer rows', () => {
 });
 
 describe("'bball-factor-points' on the season block", () => {
-    test('is a preview flag', () => { expect(FLAGS['bball-factor-points']).toBe('preview'); });
+    test('is promoted (on)', () => { expect(FLAGS['bball-factor-points']).toBe('on'); });
     test('off, the block is the same with or without the producer columns', async () => {
         expect(await block(reads(NBA, withPoints(NBA, FP.nba)), 'nba', 17, false)).toBe(await block(reads(NBA, NBA.rates), 'nba', 17, false));
     });

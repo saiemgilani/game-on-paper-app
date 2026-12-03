@@ -1,8 +1,10 @@
-// flagOverrides for a basketball test: every 'bball-*' preview flag forced off except the ones named, which keep their
-// state (on with `preview: true`, off without it). With the whole basketball stack in, `preview: true` turns on some
-// thirty features, each with its own reads; a test that mocks only its own feature's reads names that feature here and
-// the rest stay off. Spread a test's own overrides after it: `{ ...bballOnly('bball-game-info'), 'bball-epv': true }`.
+// flagOverrides for a basketball test: every 'bball-*' flag that is not 'off' (preview, or promoted to 'on') forced off
+// except the ones named, which keep their state (an 'on' flag on for everyone; a 'preview' flag on with `preview: true`,
+// off without it). With the whole basketball stack in, `preview: true` (or a promotion) turns on some thirty features, each
+// with its own reads; a test that mocks only its own feature's reads names that feature here and the rest stay off. A
+// promotion therefore changes no test that isolates through this helper. Spread a test's own overrides after it:
+// `{ ...bballOnly('bball-game-info'), 'bball-epv': true }`.
 import { FLAGS } from '../../src/utils/features';
 
 export const bballOnly = (...keep: string[]): Record<string, boolean> =>
-    Object.fromEntries(Object.keys(FLAGS).filter((k) => k.startsWith('bball-') && FLAGS[k] === 'preview' && !keep.includes(k)).map((k) => [k, false]));
+    Object.fromEntries(Object.keys(FLAGS).filter((k) => k.startsWith('bball-') && FLAGS[k] !== 'off' && !keep.includes(k)).map((k) => [k, false]));

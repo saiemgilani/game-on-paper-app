@@ -20,6 +20,7 @@ vi.mock('../src/resources/nbaShots', async (orig) => ({ ...(await orig<typeof im
 
 import NbaPreGamePage from '../src/components/nba/game/NbaPreGamePage.astro';
 import BracketologyRoute from '../src/components/routes/BracketologyRoute.astro';
+import { bballOnly } from './helpers/flags';
 
 const gz = (name: string) => JSON.parse(gunzipSync(readFileSync(new URL(`./fixtures/${name}.json.gz`, import.meta.url))).toString());
 /** the checkout root: island `component-url`s are absolute, so strip it to keep the snapshots host-independent */
@@ -38,7 +39,7 @@ afterAll(() => vi.useRealTimers());
 describe("flag off: today's pages", () => {
     test('the pregame page (MARQ at MICH, a real scheduled capture)', async () => {
         const espnGame = gz('pregame-projection').pages['401909524'];
-        const html = await container.renderToString(NbaPreGamePage, { props: { espnGame }, locals: { league: 'mbb' } as App.Locals });
+        const html = await container.renderToString(NbaPreGamePage, { props: { espnGame }, locals: { league: 'mbb', flagOverrides: bballOnly() } as App.Locals });
         await expect(normalize(html)).toMatchFileSnapshot(snap('pregame-off-mbb'));
     });
     test("the bracketology bracket (the 2025-26 men's final snapshot)", async () => {

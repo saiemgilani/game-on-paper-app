@@ -152,9 +152,9 @@ function fakeAstro(locals: Record<string, unknown>, search = '?season=2026', id 
 const ok = (r: Awaited<ReturnType<typeof prepareNbaTeam>>) => { if ('notFound' in r || 'unavailable' in r) throw new Error(JSON.stringify(r)); return r; };
 
 describe('prepareNbaTeam with the flag', () => {
-    test("'bball-on-off' is a preview flag", () => { expect(FLAGS['bball-on-off']).toBe('preview'); });
-    test('off (no preview): no read, no onOff key, so the page is byte for byte today\'s', async () => {
-        const r = ok(await prepareNbaTeam(fakeAstro({}).astro));
+    test("'bball-on-off' is promoted (on)", () => { expect(FLAGS['bball-on-off']).toBe('on'); });
+    test('off (overridden): no read, no onOff key, so the page is byte for byte today\'s', async () => {
+        const r = ok(await prepareNbaTeam(fakeAstro({ flagOverrides: { 'bball-on-off': false } }).astro));
         expect(reads.fn).not.toHaveBeenCalled();
         expect('onOff' in r).toBe(false);
     });

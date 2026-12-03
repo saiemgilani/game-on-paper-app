@@ -170,7 +170,7 @@ describe('the reads', () => {
 });
 
 describe('the player page step', () => {
-    test("the flag is 'preview'", () => { expect(FLAGS['bball-play-styles']).toBe('preview'); });
+    test("the flag is 'on'", () => { expect(FLAGS['bball-play-styles']).toBe('on'); });
     test('off: no read and no playStyles key', async () => {
         const r = ok(await prepareBasketballPlayer(fakeAstro(false, '/nba/players', PID).astro, 'nba'));
         expect(styles.player).not.toHaveBeenCalled();

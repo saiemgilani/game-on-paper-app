@@ -60,17 +60,17 @@ describe('the id', () => {
 });
 
 describe("'bball-series'", () => {
-    test('is a preview flag; off, both routes are the 404 with no read', async () => {
-        expect(FLAGS['bball-series']).toBe('preview');
+    test('is promoted (on); off, both routes are the 404 with no read', async () => {
+        expect(FLAGS['bball-series']).toBe('on');
         calls.length = 0;
-        expect(await prep('nba', FINALS, { preview: false })).toEqual({ notFound: true });
-        expect(await prepareSeriesIndex(astroFor('https://gameonpaper.com/nba/series?season=2025', { preview: false }), 'nba')).toEqual({ notFound: true });
+        expect(await prep('nba', FINALS, { preview: false, flagOverrides: { 'bball-series': false } })).toEqual({ notFound: true });
+        expect(await prepareSeriesIndex(astroFor('https://gameonpaper.com/nba/series?season=2025', { preview: false, flagOverrides: { 'bball-series': false } }), 'nba')).toEqual({ notFound: true });
         expect(calls).toEqual([]);
     });
     test('off, the header has no Playoffs link; on, it does', async () => {
         const { default: Header } = await import('../src/components/Header.astro');
         const header = (locals: Record<string, unknown>) => container.renderToString(Header, { locals: { league: 'nba', ...locals } as any });
-        expect(await header({ preview: false })).not.toContain('href="/nba/series"');
+        expect(await header({ preview: false, flagOverrides: { 'bball-series': false } })).not.toContain('href="/nba/series"');
         expect(await header(on())).toContain('href="/nba/series"');
     });
     test('the players are read in the order the page shows them, most points first', async () => {

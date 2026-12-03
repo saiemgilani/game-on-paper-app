@@ -152,8 +152,8 @@ describe('the rows (pure)', () => {
 });
 
 describe('the page-side step', () => {
-    test("the flag is preview, and off every league's page is the 404 with no read", async () => {
-        expect(FLAGS['bball-compare']).toBe('preview');
+    test("the flag is on (promoted), and off every league's page is the 404 with no read", async () => {
+        expect(FLAGS['bball-compare']).toBe('on');
         for (const league of LEAGUES) {
             const { r } = await prep(league, `?ids=${MPJ}`, { flagOverrides: { 'bball-compare': false } });
             expect(r).toEqual({ notFound: true });

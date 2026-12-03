@@ -84,7 +84,7 @@ describe('the route', () => {
     const final = () => { g.sched.mockResolvedValueOnce(api().schedule[0]); g.rows.mockResolvedValueOnce(api()); };
     test('off: no situational read and no situations key (the prep is today\'s)', async () => {
         final();
-        const r = await prepareNbaGame(astro({}));
+        const r = await prepareNbaGame(astro({ flagOverrides: bballOnly() }));
         expect('game' in r).toBe(true);
         expect('situations' in r).toBe(false);
         expect(sdv.rows).not.toHaveBeenCalled();

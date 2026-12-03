@@ -218,7 +218,7 @@ describe('the player page step', () => {
     }
     const ok = <T extends object>(r: T | { notFound: true } | { unavailable: true }): T => { if ('notFound' in r || 'unavailable' in r) throw new Error(JSON.stringify(r)); return r as T; };
     const onOffReads = () => sdv.fn.mock.calls.filter((c) => c[1] === 'player_on_off' || c[1] === 'player_wowy');
-    test("the flag is 'preview'", () => { expect(FLAGS['bball-player-on-off']).toBe('preview'); });
+    test("the flag is 'on'", () => { expect(FLAGS['bball-player-on-off']).toBe('on'); });
     test('off: no read and no onOff key', async () => {
         const r = ok(await prepareBasketballPlayer(fakeAstro(false).astro, 'nba'));
         expect(onOffReads()).toEqual([]);

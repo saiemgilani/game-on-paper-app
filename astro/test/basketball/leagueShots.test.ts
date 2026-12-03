@@ -206,7 +206,7 @@ describe("the 'bball-league-shots' flag", () => {
         container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
         container.insertPageRoute('/404', NotFound);
     });
-    test('is a preview flag', () => expect(FLAGS['bball-league-shots']).toBe('preview'));
+    test('is promoted (on)', () => expect(FLAGS['bball-league-shots']).toBe('on'));
 
     test('off: every league page is the site 404, before any read', async () => {
         for (const lg of ['nba', 'wnba', 'mbb', 'wbb']) {

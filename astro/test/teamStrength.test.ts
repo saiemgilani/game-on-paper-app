@@ -59,10 +59,10 @@ describe('the captures', () => {
 });
 
 describe("'bball-team-strength'", () => {
-    test('is a preview flag', () => { expect(FLAGS['bball-team-strength']).toBe('preview'); });
-    test('with no override: a preview viewer sees the table, a public viewer does not', async () => {
+    test('is promoted (on)', () => { expect(FLAGS['bball-team-strength']).toBe('on'); });
+    test('with no override (promoted): a preview viewer and a public viewer both see the table', async () => {
         expect(await render(reads(NBA, STRENGTH.nba[0]), 'nba', 17, { preview: true })).toContain('id="season-strength"');
-        expect(await render(reads(NBA, STRENGTH.nba[0]), 'nba', 17, { preview: false })).not.toContain('season-strength');
+        expect(await render(reads(NBA, STRENGTH.nba[0]), 'nba', 17, { preview: false })).toContain('id="season-strength"');
     });
     test("off: BB-G5's block, byte for byte (NBA and college)", async () => {
         await expect(await render(reads(NBA, STRENGTH.nba[0]), 'nba', 17, false)).toMatchFileSnapshot('./__team_strength__/block-off-nba.html');

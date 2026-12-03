@@ -246,7 +246,7 @@ const TEAM = `/nba/team/${NETS}?season=2026`;
 const LOGS_OFF = { 'bball-game-logs': false, 'bball-game-set': false };
 
 describe('the flag', () => {
-    test("'bball-schedule-context' is a preview flag", () => { expect(FLAGS['bball-schedule-context']).toBe('preview'); });
+    test("'bball-schedule-context' is promoted (on)", () => { expect(FLAGS['bball-schedule-context']).toBe('on'); });
     test('off: none of the three reads, no key', async () => {
         const r = ok(await prepareNbaTeam(fakeAstro(TEAM, String(NETS), { preview: true, flagOverrides: { ...LOGS_OFF, 'bball-schedule-context': false } }).astro));
         expect(sdv.calls).toEqual([]);

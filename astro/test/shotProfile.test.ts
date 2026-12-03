@@ -312,7 +312,7 @@ describe('the reads', () => {
 });
 
 describe('the pages', () => {
-    test("the flag is 'preview'", () => { expect(FLAGS['bball-shot-profile']).toBe('preview'); });
+    test("the flag is 'on'", () => { expect(FLAGS['bball-shot-profile']).toBe('on'); });
     test('player, off: no read and no zones key; on: his rows by stats id; a failed read is null and never cached', async () => {
         const off = ok(await prepareNbaPlayer(fake(`/nba/players/${PID}`, String(PID), false).astro));
         expect('zones' in off).toBe(false);

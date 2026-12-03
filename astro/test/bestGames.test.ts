@@ -231,8 +231,8 @@ describe('the template', () => {
 });
 
 describe("the board behind 'bball-best-games'", () => {
-    test("ships as preview, its own flag apart from the game pages' GEI line", () => {
-        expect(FLAGS['bball-best-games']).toBe('preview');
+    test("is promoted (on), its own flag apart from the game pages' GEI line", () => {
+        expect(FLAGS['bball-best-games']).toBe('on');
         expect(FLAGS['bball-gei']).toBe('preview');
     });
     test('every basketball Header lists Best Games only with the flag', async () => {

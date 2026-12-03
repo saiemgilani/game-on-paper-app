@@ -155,7 +155,7 @@ describe('the template', () => {
 });
 
 describe("the 'bball-coaches' flag", () => {
-    test('is preview', () => expect(FLAGS['bball-coaches']).toBe('preview'));
+    test('is promoted (on)', () => expect(FLAGS['bball-coaches']).toBe('on'));
     test('off: /nba/coaches is the site 404 with no Data API read, and the Header has no Coaches entry', async () => {
         const off = { league: 'nba', preview: true, flagOverrides: { 'bball-coaches': false } } as unknown as App.Locals;
         const r = await container.renderToResponse(NbaCoachesPage, { request: new Request('https://gameonpaper.com/nba/coaches'), locals: off });

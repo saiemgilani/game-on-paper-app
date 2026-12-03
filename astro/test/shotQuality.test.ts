@@ -161,11 +161,11 @@ describe('gameTeams / teamShooters', () => {
 });
 
 describe('the flag', () => {
-    test("'bball-poe' is a preview flag", () => { expect(FLAGS['bball-poe']).toBe('preview'); });
+    test("'bball-poe' is promoted (on)", () => { expect(FLAGS['bball-poe']).toBe('on'); });
     test('off: no read on any of the three pages and no poe key, so each is byte for byte today\'s', async () => {
-        const g = await game('wnba', WNBA_ID, {});
-        const t = ok(await prepareNbaTeam(fakeAstro('/nba/team', String(NETS_TEAM_ID), {}).astro));
-        const p = ok(await prepareNbaPlayer(fakeAstro('/nba/players', String(PID), {}).astro));
+        const g = await game('wnba', WNBA_ID, { flagOverrides: bballOnly() });
+        const t = ok(await prepareNbaTeam(fakeAstro('/nba/team', String(NETS_TEAM_ID), { flagOverrides: bballOnly() }).astro));
+        const p = ok(await prepareNbaPlayer(fakeAstro('/nba/players', String(PID), { flagOverrides: bballOnly() }).astro));
         for (const r of [g.r, t, p]) expect('poe' in r).toBe(false);
         for (const f of [sq.game, sq.team, sq.player]) expect(f).not.toHaveBeenCalled();
     });

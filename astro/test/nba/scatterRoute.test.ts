@@ -12,11 +12,12 @@ import { NETS_TEAM_ID } from '../../src/nba/data/teams';
 import { SCATTER_METRICS } from '../../src/nba/scatterMetrics';
 import { SEASON_CACHE } from '../../src/routes/nba/cache';
 import { prepareNbaScatter } from '../../src/routes/nba/scatter';
+import { bballOnly } from '../helpers/flags';
 
 function fakeAstro(path: string) {
     const cache: unknown[] = [];
     const headers = new Headers();
-    return { astro: { params: {}, url: new URL(`https://gameonpaper.com${path}`), locals: {} as any, cache: { set: (v: unknown) => cache.push(v) }, response: { headers } } as any, cache, headers };
+    return { astro: { params: {}, url: new URL(`https://gameonpaper.com${path}`), locals: { flagOverrides: bballOnly() } as any, cache: { set: (v: unknown) => cache.push(v) }, response: { headers } } as any, cache, headers };
 }
 
 describe('prepareNbaScatter', () => {

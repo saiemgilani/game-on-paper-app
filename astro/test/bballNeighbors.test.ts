@@ -118,7 +118,7 @@ describe('bballTeamNeighborLists', () => {
 });
 
 describe('the team and player pages with the flag', () => {
-    test("'bball-rank-neighbors' is a preview flag", () => { expect(FLAGS['bball-rank-neighbors']).toBe('preview'); });
+    test("'bball-rank-neighbors' is promoted (on)", () => { expect(FLAGS['bball-rank-neighbors']).toBe('on'); });
     test('off: no read and no neighbors key on either page', async () => {
         const t = ok(await prepareBasketballTeam(fakeAstro(`/nba/team/${NETS}?season=2026`, String(NETS), OFF).astro, 'nba'));
         const p = ok(await prepareBasketballPlayer(fakeAstro(`/nba/players/${MPJ}?season=2026`, String(MPJ), OFF).astro, 'nba'));

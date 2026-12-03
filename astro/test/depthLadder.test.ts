@@ -64,9 +64,11 @@ import { retrieveDepthLadder, type DepthLadderReads } from '../src/resources/dep
 import { prepareBasketballTeam } from '../src/routes/basketball/team';
 import { bandOf, depthLadder, parseTierView } from '../src/utils/depthLadder';
 import { FLAGS } from '../src/utils/features';
+import { bballOnly } from './helpers/flags';
 
-const ON = { 'bball-depth-ladder': true, 'bball-team-season': false };
-const OFF = { 'bball-depth-ladder': false, 'bball-team-season': false };
+// every other basketball section off (several are promoted to 'on'), so these are the ladder's reads alone
+const ON = bballOnly('bball-depth-ladder');
+const OFF = bballOnly();
 function fakeAstro(path: string, id: string, flagOverrides: Record<string, boolean>) {
     const cache: unknown[] = [];
     return { astro: { params: { id }, url: new URL(`https://gameonpaper.com${path}`), locals: { flagOverrides } as any, cache: { set: (v: unknown) => cache.push(v) }, response: { headers: new Headers() } } as any, cache };
@@ -145,8 +147,8 @@ describe('depthLadder', () => {
 });
 
 describe('the team page', () => {
-    test("'bball-depth-ladder' is a preview flag; off, no read and no key", async () => {
-        expect(FLAGS['bball-depth-ladder']).toBe('preview');
+    test("'bball-depth-ladder' is promoted (on); off, no read and no key", async () => {
+        expect(FLAGS['bball-depth-ladder']).toBe('on');
         const t = ok(await prepareBasketballTeam(fakeAstro(`/nba/team/${NETS}?season=2025`, String(NETS), OFF).astro, 'nba'));
         expect('depthLadder' in t).toBe(false);
         expect(calls).toEqual([]);

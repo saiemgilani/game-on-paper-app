@@ -71,10 +71,10 @@ describe('the URL', () => {
 });
 
 describe("'bball-game-finder'", () => {
-    test('is a preview flag; off, the page is a 404 with no read', async () => {
-        expect(FLAGS['bball-game-finder']).toBe('preview');
+    test('is promoted (on); off, the page is a 404 with no read', async () => {
+        expect(FLAGS['bball-game-finder']).toBe('on');
         calls.length = 0;
-        expect(await prep('?pts=30', { preview: false })).toEqual({ notFound: true });
+        expect(await prep('?pts=30', { preview: false, flagOverrides: { 'bball-game-finder': false } })).toEqual({ notFound: true });
         expect(calls).toEqual([]);
     });
     test('no threshold, no read', async () => {
