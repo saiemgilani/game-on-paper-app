@@ -70,18 +70,15 @@ describe('the /preview surface and prerendered pages', () => {
         expect(res.headers.get('Location')).toBe('/changelog/latest');
     });
 
-    test('extra leading slashes never become a protocol-relative redirect', async () => {
-        // /preview//evil.com answered `Location: //evil.com`, which a browser follows off-site
-        for (const [path, where] of [['/preview//evil.com', '/evil.com'], ['/preview///glossary/', '/glossary/']]) {
-            const { res, rewrittenTo } = await visit(path);
-            expect(res.headers.get('Location') ?? rewrittenTo).toBe(where);
-        }
-        const ctx: any = {
-            request: new Request('https://gameonpaper.com/preview//evil.com'), locals: {}, cache: { set: () => {} },
-            redirect: (l: string) => new Response(null, { status: 302, headers: { Location: l } }),
-        };
-        const res: Response = await (onRequest as any)(ctx, async () => new Response('page'));
-        expect(res.headers.get('Location')).toBe('/evil.com'); // no cookie: bounced, still same-site
+    test('a doubled slash reaches the prerendered redirect through the canonical 308, never a rewrite', async () => {
+        // /preview/changelog//latest rewrote to a path the router collapsed onto a prerendered page: the same 500
+        // (the other // shapes are in doubleSlash.test.ts)
+        const first = await visit('/preview///glossary/');
+        expect(first.res.status).toBe(308);
+        expect(first.rewrittenTo).toBe('not called');
+        const second = await visit(first.res.headers.get('Location')!);
+        expect(second.res.headers.get('Location')).toBe('/glossary/');
+        expect(second.rewrittenTo).toBe('not called');
     });
 
     test('a server-rendered page still rewrites onto the surface', async () => {
