@@ -77,7 +77,7 @@ export function glossaryHref(entry: Term, terms: Term[]): string {
 const TAG_BODY = String.raw`(?:"[^"]*"|'[^']*'|[^'">])*`;
 const BLOCK_TAG = new RegExp(String.raw`<\/?(?:br|p|div|li|ul|ol|tr|td|th|table|thead|tbody|h[1-6])\b${TAG_BODY}>`, 'gi');
 const ANY_TAG = new RegExp(`<${TAG_BODY}>`, 'g');
-const NAMED_ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+const NAMED_ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', times: '×', minus: '−', plusmn: '±', divide: '÷' };
 
 /**
  * A definition's authored HTML as text: a block boundary (a cell, a row, a break, a list item)

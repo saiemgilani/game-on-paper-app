@@ -8,8 +8,8 @@
             "leagueNotes": {
                 "nba": "a ridge regression of every possession's points per 100 on the offense, the defense and home court, one fit per season",
                 "wnba": "a ridge regression of every possession's points per 100 on the offense, the defense and home court, one fit per season",
-                "mbb": "the college team ratings: an iterative opponent adjustment of ESPN box-score games",
-                "wbb": "the college team ratings: an iterative opponent adjustment of ESPN box-score games"
+                "mbb": "the college team ratings: an iterative opponent adjustment of box-score games",
+                "wbb": "the college team ratings: an iterative opponent adjustment of box-score games"
             }
         }
     ],
@@ -74,7 +74,7 @@
     "I": [
         {
             "term": "Impact ratings (RAPM, SPM, BPM, BOBAN)",
-            "definition": "The player page's Impact panel: plus-minus ratings in points per 100 possessions for offense, defense and net, positive better at both ends. RAPM (regularized adjusted plus-minus) is a ridge regression of each possession's points on the ten players on the floor, so a player's number is his team's scoring margin with him, adjusted for teammates and opponents and shrunk toward 0; Adj. RAPM shrinks it toward a box-score prior instead. SPM (statistical plus-minus) fits box-score stats to the season's RAPM, BPM is box plus-minus, and BOBAN is a Kalman-filtered estimate of current skill across his seasons. NBA and WNBA ratings cover the regular season; college shows RAPM, from NCAA lineup data, and box BPM. Impact WAR is a separate estimate from <a href='#glossary-section-W'>WAR</a> in the Value block, with no interval.",
+            "definition": "The player page's Impact panel: plus-minus ratings in points per 100 possessions for offense, defense and net, positive better at both ends. RAPM (regularized adjusted plus-minus) is a ridge regression of each possession's points on the ten players on the floor, so a player's number is his team's scoring margin with him, adjusted for teammates and opponents and shrunk toward 0; Adj. RAPM shrinks it toward a box-score prior instead. SPM (statistical plus-minus) fits box-score stats to the season's RAPM, BPM is box plus-minus, and BOBAN is a Kalman-filtered estimate of current skill across his seasons. NBA and WNBA ratings cover the regular season; college shows RAPM, from lineup data, and box BPM. Impact WAR is a separate estimate from <a href='#glossary-section-W'>WAR</a> in the Value block, with no interval.",
             "source": "",
             "flag": "bball-impact"
         }
@@ -171,7 +171,7 @@
         },
         {
             "term": "Play types",
-            "definition": "The NBA player page's play types from 2015-16, as the NBA's stats site publishes them: for each type (isolation, transition, pick &amp; roll ball handler or roll man, post up, spot up, handoff, cut, off screen, putbacks), Freq is the share of his possessions that ended in it (on defense, of the possessions he defended), Poss the possessions, PPP the points per possession (allowed, on defense) and Pctile his league percentile, higher better at both ends. A type is published only above a volume floor, so the shares need not add up to 100%. Matchups (from 2017-18) count partial possessions: the share of each possession he was the closest defender, with his man's points and shots.",
+            "definition": "The NBA player page's play types from 2015-16, as the league publishes them: for each type (isolation, transition, pick &amp; roll ball handler or roll man, post up, spot up, handoff, cut, off screen, putbacks), Freq is the share of his possessions that ended in it (on defense, of the possessions he defended), Poss the possessions, PPP the points per possession (allowed, on defense) and Pctile his league percentile, higher better at both ends. A type is published only above a volume floor, so the shares need not add up to 100%. Matchups (from 2017-18) count partial possessions: the share of each possession he was the closest defender, with his man's points and shots.",
             "source": "",
             "flag": "bball-play-types",
             "leagues": [
@@ -185,7 +185,7 @@
         },
         {
             "term": "Points over expected (POE)",
-            "definition": "Field-goal points minus expected points (xPTS). A shot's expected points are its make chance times its value: the league's make rate in its 2.5 ft square at that distance and shot value, shrunk toward the rate at that distance, from the league's shots in the 365 days before the game (never the game's own day). Shot type and the defender are not in the model, and free throws are not shots. xPTS per shot (xPPP) is shot quality, the expected points of the average shot; FG% over expected (FG% OE) is shot making, makes minus expected makes per shot, in percentage points; &plusmn; is one standard error of POE. Positive POE is better. NBA and WNBA rows cover the regular season, college every located shot; a league's first season is the model's warm-up and has none.",
+            "definition": "Field-goal points minus expected points (xPTS). A shot's expected points are its make chance times its value: the league's make rate in its 2.5 ft square at that distance and shot value, shrunk toward the rate at that distance, from the league's shots in the 365 days before the game (never the game's own day). Shot type and the defender are not in the model, and free throws are not shots. xPTS per field-goal attempt (xPTS/FGA) is shot quality, the expected points of the average shot, and POE per attempt (POE/FGA) is the same gap per shot; FG% over expected (FG% OE) is shot making, makes minus expected makes per shot, in percentage points; &plusmn; is one standard error of POE. Positive POE is better. NBA and WNBA rows cover the regular season, college every located shot; a league's first season is the model's warm-up and has none.",
             "source": "",
             "flag": "bball-poe"
         },

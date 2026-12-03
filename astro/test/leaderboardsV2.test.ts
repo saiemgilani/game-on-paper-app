@@ -505,11 +505,11 @@ describe('Season vs Current impact (#463 Q18): two producer reads joined by play
 
 describe("'bball-metric-help': a ? on each column the glossary defines", () => {
     test('on (preview): a button beside each defined column, none beside a counting one, one popover per term', async () => {
-        const { metricHelp } = await import('../src/utils/metricHelp');
+        const { basketballHelpKey, metricHelp } = await import('../src/utils/metricHelp');
         const { data, html } = await board('mbb', '?season=2026');
         const helped = new Set([...html.matchAll(/data-col="([a-z0-9_]+)">[^<]*<\/a> <button[^>]*popovertarget="help-[a-z0-9-]+"/g)].map((m) => m[1]));
         expect(helped.size).toBeGreaterThan(0);
-        for (const c of data.spec.cols) expect(helped.has(c.key), c.key).toBe(!!metricHelp(c.key, 'basketball'));
+        for (const c of data.spec.cols) expect(helped.has(c.key), c.key).toBe(!!metricHelp(basketballHelpKey(c.key, data.controls.basis), 'basketball'));
         const pops = [...html.matchAll(/<div id="help-([a-z0-9-]+)" popover/g)].map((m) => m[1]);
         expect(new Set(pops).size).toBe(pops.length);
         for (const m of html.matchAll(/popovertarget="help-([a-z0-9-]+)"/g)) expect(pops).toContain(m[1]);
@@ -520,5 +520,16 @@ describe("'bball-metric-help': a ? on each column the glossary defines", () => {
         const html = await container.renderToString(BasketballLeaderboardsRoute, { props: { data }, locals: { league: 'mbb', preview: true, flagOverrides: { 'bball-metric-help': false } } as unknown as App.Locals });
         expect(html).not.toContain('metric-help-btn');
         expect(html).not.toContain(' popover class="metric-help');
+    });
+});
+
+describe("'bball-metric-help' on the teams board: ORtg, DRtg and Net help only per 100 possessions", () => {
+    const helpOn = (html: string, key: string) => new RegExp(`data-col="${key}">[^<]*</a> <button`).test(html);
+    test.each([['per100', true], ['per75', false], ['pergame', false]] as const)('basis %s', async (basis, shown) => {
+        sdv.rows.mockImplementation(async (lg: string, table: string) => { if (`${lg}:${table}` !== 'wnba:team_season_rates') throw new Error(`no capture for ${lg}:${table}`); return BX.wnbaRates; });
+        const { data, html } = await board('wnba', `?board=teams&basis=${basis}`);
+        expect(data.controls.basis).toBe(basis);
+        for (const k of ['off', 'def', 'net']) expect(helpOn(html, k), `${basis} ${k}`).toBe(shown);
+        expect(helpOn(html, 'pace')).toBe(true);
     });
 });

@@ -32,7 +32,13 @@ export const BASKETBALL_METRIC_GLOSSARY_TERMS: [RegExp, string][] = [
     [/^(stop_pct|kills|double_kills)$/, 'Stops and kills'],
     [/^(off_|def_)?poss$/, 'Possessions (Poss)'],
 ];
-const PATTERNS: Record<GlossarySport, [RegExp, string][]> = { football: METRIC_GLOSSARY_TERMS, basketball: BASKETBALL_METRIC_GLOSSARY_TERMS };
+/**
+ * The column key to look up on a basketball board at `basis`. The Scoring columns off, def and net are ORtg, DRtg
+ * and Net only per 100 possessions; on the other bases they are points, points allowed and the margin, which those
+ * entries do not define, so they get no help there.
+ */
+export const basketballHelpKey = (key: string, basis: string) => (basis !== 'per100' && /^(off|def|net)$/.test(key) ? '' : key);
+const PATTERNS: Record<GlossarySport, [RegExp, string][]> ={ football: METRIC_GLOSSARY_TERMS, basketball: BASKETBALL_METRIC_GLOSSARY_TERMS };
 
 // resolved over the whole glossary exactly as pages/glossary.astro resolves its ids, so the anchor lands
 const TERMS = [...generateGlossaryItems().values()].flat();

@@ -1,9 +1,10 @@
-// The men's college basketball leaderboard (the evidence build forces every 'preview' flag on, 'bball-metric-help' and
-// the basketball leagues with it): tap a column's "?", check the popover shows the basketball entry, then follow its
-// link and check it lands on that term's anchor on /glossary/.
+// The men's college basketball leaderboard for 2025-26, a finished season (2026-27 has no rows yet, so no table). The
+// evidence build forces every 'preview' flag on, 'bball-metric-help' and the basketball leagues with it. Tap a
+// column's "?", check the popover opens with a glossary link, then follow it to the basketball term's anchor.
 export default async (page, base) => {
-  const res = await page.goto(base + '/mbb/leaderboards', { waitUntil: 'networkidle', timeout: 90_000 });
-  if (!res || !res.ok()) throw new Error(`goto /mbb/leaderboards failed: status ${res ? res.status() : '(no response)'}`);
+  const res = await page.goto(base + '/mbb/leaderboards?season=2026', { waitUntil: 'networkidle', timeout: 90_000 });
+  if (!res || !res.ok()) throw new Error(`goto /mbb/leaderboards?season=2026 failed: status ${res ? res.status() : '(no response)'}`);
+  if (!(await page.locator('#lb-table').count())) throw new Error('the board rendered no table (no rows for the season?)');
   const btn = page.locator('th button.metric-help-btn').first();
   const target = await btn.getAttribute('popovertarget');
   if (!target) throw new Error('no "?" on any column of the board');
