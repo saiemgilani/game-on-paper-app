@@ -7,6 +7,11 @@
 # re-keys when python/CACHE_GENERATION is bumped -- only the rendered pages need clearing.
 #
 #   tags=game-completed (default)   every final game page
+#   tags=league-flip                every cached page, so each shows the current Header, plus the
+#                                   sitemaps: run it once the deploy that turns a league's flag on
+#                                   has fully rolled out
+#                                   (or any flag that changes the Header). Without it a page keeps
+#                                   its old Header until it expires, a year for a final game.
 #   game_ids=401856766,...          specific games (also resets their regression mark)
 name: purge-game-cache
 

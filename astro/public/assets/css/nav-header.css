@@ -584,3 +584,14 @@ table {
 .text-championship {
   color: #b3a369 !important;
 }
+
+/* The league switch on a phone (the collapsed navbar, under the sm breakpoint): its .dropdown wrapper spans the
+   row there, so dropdown-menu-end put the menu against the far edge of the screen, away from its button on the
+   left. Open it under the button. From sm up the wrapper is the button's width, so the right edge stays the
+   button's, as before. Navbar dropdowns are static (no Popper), hence [data-bs-popper]. */
+@media (max-width: 575.98px) {
+  .navbar .league-switch + .dropdown-menu[data-bs-popper] {
+    left: 0;
+    right: auto;
+  }
+}

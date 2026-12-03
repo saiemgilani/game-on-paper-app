@@ -732,3 +732,12 @@ h1, h2, h3, h4, h5, h6 {
 .team-row-name-long.team-row-name-xxlong {
     font-size: 0.6em;
 }
+
+/* The league switch on a phone, opened under its button: the rule and its reason are in nav-header.css.
+   ponytail: duplicated, not moved, since SchedulePage loads this file and not that one */
+@media (max-width: 575.98px) {
+  .navbar .league-switch + .dropdown-menu[data-bs-popper] {
+    left: 0;
+    right: auto;
+  }
+}
