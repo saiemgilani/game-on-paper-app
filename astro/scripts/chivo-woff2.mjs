@@ -10,7 +10,7 @@
 // which --check reports as stale. --check is a local tool, not a CI gate: CI runs test/chivoWoff2.test.ts, which
 // checks the WOFF2s against the TTFs without Python.
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -62,16 +62,17 @@ function convert(python, ttf) {
 
 if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   const { values: opt } = parseArgs({ options: { python: { type: 'string', default: 'python' }, check: { type: 'boolean', default: false } } });
+  // convert (and verify) both faces before writing either; each write goes to a temp file, then is renamed over
+  const out = FACES.map((face) => ({ path: join(CHIVO, `${face}.woff2`), woff2: convert(opt.python, join(CHIVO, `${face}.ttf`)) }));
   const stale = [];
-  for (const face of FACES) {
-    const woff2 = convert(opt.python, join(CHIVO, `${face}.ttf`));
-    const path = join(CHIVO, `${face}.woff2`);
+  for (const { path, woff2 } of out) {
     if (opt.check) {
       let current = null;
       try { current = readFileSync(path); } catch { /* missing */ }
       if (!current?.equals(woff2)) stale.push(path);
     } else {
-      writeFileSync(path, woff2);
+      writeFileSync(`${path}.tmp`, woff2);
+      renameSync(`${path}.tmp`, path);
       console.log(`${path}: ${woff2.length} B`);
     }
   }
