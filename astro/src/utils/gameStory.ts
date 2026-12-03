@@ -59,6 +59,7 @@ export function momentText(text: string | null | undefined): string {
         .replace(/^\(\d{1,2}:\d{2}\)\s*/, '')
         .replace(/\((?:No Huddle,?\s*)?Shotgun\)\s*/gi, '')
         .replace(/\b(?:No Huddle-)?Shotgun\s+/gi, '')
+        .replace(/\(?No Huddle\)?[-,]?\s*/gi, '')
         .replace(/\s*\(H: [^)]*\)/g, '')
         .replace(/,?\s*Center-[^,]*(?:,?\s*Holder-[^,]*)?$/, '')
         .replace(/,?\s*clock \d{1,2}:\d{2}\s*$/i, '')
@@ -67,7 +68,10 @@ export function momentText(text: string | null | undefined): string {
         .replace(/TOUCHDOWN\.(?=\S)/g, 'TOUCHDOWN. ')
         .replace(/\s{2,}/g, ' ')
         .trim();
-    if (t.length > MOMENT_MAX_CHARS) t = `${t.slice(0, t.lastIndexOf(' ', MOMENT_MAX_CHARS - 1)).replace(/[,;:]$/, '')}…`;
+    if (t.length > MOMENT_MAX_CHARS) {
+        const at = t.lastIndexOf(' ', MOMENT_MAX_CHARS - 1);
+        t = `${t.slice(0, at > 0 ? at : MOMENT_MAX_CHARS - 1).replace(/[,;:]$/, '')}…`;
+    }
     return t;
 }
 

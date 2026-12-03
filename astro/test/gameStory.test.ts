@@ -123,5 +123,12 @@ describe('the moment, readable', () => {
         const cut = momentText(long);
         expect(cut.length).toBeLessThanOrEqual(MOMENT_MAX_CHARS);
         expect(cut.endsWith('word…')).toBe(true);
+        // no space to cut at: cut at the limit
+        expect(momentText('x'.repeat(400))).toHaveLength(MOMENT_MAX_CHARS);
+    });
+
+    it('strips a No Huddle tag on its own', () => {
+        expect(momentText('(No Huddle) J.Allen pass deep left to K.Coleman for 30 yards')).toBe('J.Allen pass deep left to K.Coleman for 30 yards');
+        expect(momentText('No Huddle-J.Allen pass short middle')).toBe('J.Allen pass short middle');
     });
 });
