@@ -56,7 +56,8 @@ export interface FeedbackEntry {
     updated_by: string;
 }
 
-// batch: an upsert costs ~3 KV operations an entry plus the pending retries, under the 1,000 a request may make
+// batch: a full upsert costs ~5 KV operations an entry plus ~3 a retried marker (~650 at the limits), under the
+// 1,000 a request may make
 export const LIMITS = { title: 200, text: 4000, note: 1000, page: 500, ref: 200, prs: 20, log: 200, batch: 100, retry: 50, name: 40 } as const;
 export const THREAD_ID = /^\d{5,25}$/;
 const ACC_ID = /^ACC-\d{4}-\d{4}$/;
@@ -227,6 +228,10 @@ export function prUrl(ref: string): string {
 
 // ---- I/O ----
 
+/** a named account's display name (it signs its own edits); null for the shared login and the service account */
+export const editorName = (u: { name: string; role: string } | undefined): string | null =>
+    u && u.role !== 'service' ? u.name : null;
+
 export const kvKey = (id: string) => `feedback:${id}`;
 export const pendingKey = (id: string) => `feedback:pending:${id}`;
 
@@ -244,11 +249,15 @@ async function listNames(kv: KVNamespace, prefix: string): Promise<string[]> {
 /** Every entry, newest first. ponytail: one list + a get per key, fine for a few hundred reports; an index key if it grows. */
 export async function listEntries(kv: KVNamespace): Promise<FeedbackEntry[]> {
     const names = (await listNames(kv, 'feedback:')).filter((n) => THREAD_ID.test(n.slice('feedback:'.length)));
-    const all = await Promise.all(names.map((n) => kv.get<FeedbackEntry>(n, 'json')));
+    const all = await Promise.all(names.map((n) => kv.get<FeedbackEntry>(n, READ)));
     return all.filter((e): e is FeedbackEntry => e !== null).sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
 
-export const getEntry = (kv: KVNamespace, id: string) => kv.get<FeedbackEntry>(kvKey(id), 'json');
+// ponytail: KV has no compare-and-swap and a location may serve a read up to cacheTtl old, so two writers
+// inside that window can still lose one write: the lowest TTL KV allows (30 s) narrows it. A Durable
+// Object or a D1 `UPDATE ... WHERE rev = ?` closes it, if that ever matters.
+const READ = { type: 'json', cacheTtl: 30 } as const;
+export const getEntry = (kv: KVNamespace, id: string) => kv.get<FeedbackEntry>(kvKey(id), READ);
 
 export const MIRROR_URL = 'https://data.sportsdataverse.org/v1/admin/gop-feedback';
 
@@ -295,7 +304,9 @@ export async function saveAndMirror(kv: KVNamespace, changed: FeedbackEntry[], t
     const earlier = (await pendingIds(kv)).filter((id) => !mine.has(id)).slice(0, LIMITS.retry);
     const toSend = [...changed, ...(await Promise.all(earlier.map((id) => getEntry(kv, id)))).filter((e): e is FeedbackEntry => e !== null)];
     const ok = await mirrorEntries(toSend, token);
-    if (ok === true) await clearPending(kv, toSend);
+    // a leftover marker only means one idempotent re-send: never let unmarking (KV refuses a second
+    // write to a key within a second) turn a saved, copied change into an error
+    if (ok === true) await clearPending(kv, toSend).catch((e: any) => console.error(`feedback-tracker: unmark failed (${e?.name ?? 'error'})`));
     return ok;
 }
 

@@ -134,7 +134,13 @@ function wire() {
         + options(FEEDBACK_STATUSES, '', (s) => FEEDBACK_STATUS_LABELS[s as FeedbackStatus]);
     $('fb-kind').innerHTML = '<option value="">All kinds</option>' + options(FEEDBACK_KINDS, '', (k) => k);
     const who = $<HTMLSelectElement>('fb-who');
-    who.innerHTML = '<option value="">Who are you?</option>' + options(FEEDBACK_SENDERS, localStorage.getItem(WHO_KEY) ?? '', (s) => s);
+    const signedAs = who.dataset.user;
+    if (signedAs) {
+        who.innerHTML = options([signedAs], signedAs, (s) => s);
+        who.disabled = true;
+    } else {
+        who.innerHTML = '<option value="">Who are you?</option>' + options(FEEDBACK_SENDERS, localStorage.getItem(WHO_KEY) ?? '', (s) => s);
+    }
     who.addEventListener('change', () => localStorage.setItem(WHO_KEY, who.value));
     // a permalink followed from inside the tab (an entry's own link, or a pasted #ACC-…) changes only the
     // fragment, with no page load: find and outline its entry again

@@ -9,7 +9,7 @@ vi.mock('astro:env/server', () => ({ getSecret: (k: string) => secrets[k] }));
 
 const kv = new Map<string, string>();
 const fakeKv = {
-    get: async (k: string, t?: string) => { const v = kv.get(k) ?? null; return v && t === 'json' ? JSON.parse(v) : v; },
+    get: async (k: string, t?: string | { type?: string }) => { const v = kv.get(k) ?? null; return v && (typeof t === 'string' ? t : t?.type) === 'json' ? JSON.parse(v) : v; },
     put: async (k: string, v: string) => { kv.set(k, v); },
     delete: async (k: string) => { kv.delete(k); },
     list: async ({ prefix }: { prefix: string }) => ({ keys: [...kv.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })), list_complete: true }),
@@ -192,6 +192,28 @@ describe('the admin API', () => {
         // a name not on the list falls back to the vetted identity
         await call(POST, ADMIN, { op: 'edit', id: ID, rev: 2, as: 'Mallory', note: 'x' });
         expect(stored().updated_by).toBe('admin-cookie');
+    });
+
+    test('a named account signs its edits with its own name, whatever name the form sends', async () => {
+        await call(POST, ADMIN, { op: 'upsert', entries: [RAW] });
+        const named = { adminAuthed: true, adminActor: 'saiem', adminUser: { user: 'saiem', name: 'Saiem', role: 'reviewer' } };
+        await call(POST, named, { op: 'edit', id: ID, rev: 1, as: 'Akshay', status: 'triaged' });
+        expect(stored().updated_by).toBe('Saiem');
+        // the service account (basic auth) can't say who is at the keyboard: the picked name stands
+        const svc = { adminAuthed: true, adminActor: 'svc:x', adminUser: { user: 'x', name: 'x', role: 'service' } };
+        await call(POST, svc, { op: 'edit', id: ID, rev: 2, as: 'Jack', note: 'n' });
+        expect(stored().updated_by).toBe('Jack');
+    });
+
+    test('a saved, copied edit stays a success when unmarking it fails (KV refuses a fast second write)', async () => {
+        secrets.SDV_ADMIN_TOKEN = 'tok';
+        await call(POST, ADMIN, { op: 'upsert', entries: [RAW] });
+        bindings.GOP_ADMIN = { ...fakeKv, delete: async () => { throw new Error('429'); } };
+        const r = await call(POST, ADMIN, { op: 'edit', id: ID, rev: 1, as: 'Akshay', status: 'triaged' });
+        expect(r.res.status).toBe(200);
+        expect(r.json).toMatchObject({ ok: true, mirrored: true });
+        expect(stored().status).toBe('triaged');
+        expect(kv.has(`feedback:pending:${ID}`)).toBe(true); // left for one idempotent re-send
     });
 
     test('edit of an unknown id: 404', async () => {

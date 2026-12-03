@@ -3,7 +3,7 @@ import { getSecret } from 'astro:env/server';
 import { env } from 'cloudflare:workers';
 import { FEEDBACK_SENDERS, readCapped } from '../../../utils/feedback';
 import {
-    applyEdit, cleanEntry, clearPending, describeEdit, getEntry, LIMITS, listEntries, mergeUpsert, mirrorEntries, pendingIds, saveAndMirror, THREAD_ID,
+    applyEdit, cleanEntry, clearPending, describeEdit, editorName, getEntry, LIMITS, listEntries, mergeUpsert, mirrorEntries, pendingIds, saveAndMirror, THREAD_ID,
     type CleanEntry, type FeedbackEntry,
 } from '../../../utils/feedbackTracker';
 import { auditAdmin } from '../../../utils/telemetry';
@@ -76,9 +76,10 @@ export const POST: APIRoute = async ({ locals, request }) => {
     if (body.op === 'edit') {
         const id = String(body.id ?? '');
         if (!THREAD_ID.test(id)) return bad('id must be a thread id');
-        // the shared login can't say who is at the keyboard, so the panel sends the name its user picked
-        // (the Feedback button's list); anything else falls back to the vetted identity
-        const by = (FEEDBACK_SENDERS as readonly unknown[]).includes(body.as) ? String(body.as) : actor;
+        // a named account is who it says; the shared login and basic auth can't say who is at the keyboard,
+        // so for those the panel sends the name its user picked (the Feedback button's list), else the vetted identity
+        const by = editorName(locals.adminUser)
+            ?? ((FEEDBACK_SENDERS as readonly unknown[]).includes(body.as) ? String(body.as) : actor);
         const prev = await getEntry(kv, id);
         if (!prev) return bad(`no entry ${id}`, 404);
         const next = applyEdit(prev, body, by, now);
@@ -128,7 +129,7 @@ export const POST: APIRoute = async ({ locals, request }) => {
         const mirrored = await mirrorEntries(all, token);
         if (mirrored === true) {
             const marked = new Set(await pendingIds(kv));
-            await clearPending(kv, all.filter((e) => marked.has(e.id)));
+            await clearPending(kv, all.filter((e) => marked.has(e.id))).catch(() => {});
         }
         auditAdmin(locals, 'feedback-tracker', `resync ${all.length} to the Data API: ${mirrored}`, mirrored !== false);
         return reply(mirrored === false ? 502 : 200, { ok: mirrored !== false, count: all.length, mirrored });

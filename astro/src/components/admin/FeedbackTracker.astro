@@ -1,9 +1,12 @@
 ---
 // The admin Feedback tab's markup: every #gop-inbox report, its status and what it became.
 // The client half is utils/adminFeedback.ts (refreshFeedback), the store utils/feedbackTracker.ts.
+import { editorName } from '../../utils/feedbackTracker';
+// a named account signs its own edits, so the tab shows its name instead of asking
+const signedAs = editorName(Astro.locals.adminUser) ?? undefined;
 ---
 <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
-  <select id="fb-who" class="form-select form-select-sm w-auto" aria-label="Who is making changes"></select>
+  <select id="fb-who" class="form-select form-select-sm w-auto" aria-label="Who is making changes" data-user={signedAs}></select>
   <select id="fb-status" class="form-select form-select-sm w-auto" aria-label="Filter by status"></select>
   <select id="fb-kind" class="form-select form-select-sm w-auto" aria-label="Filter by kind"></select>
   <span class="small admin-muted" id="fb-summary"></span>
