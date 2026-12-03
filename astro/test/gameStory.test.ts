@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { edgeLabel, isRateEdge, storyFromRows, storyView, STORY_EDGES, type GameStory, type GameStoryRows } from '../src/utils/gameStory';
+import { edgeLabel, isRateEdge, momentSwing, momentText, MOMENT_MAX_CHARS, MOMENT_MIN_SWING, storyFromRows, storyView, STORY_EDGES, type GameStory, type GameStoryRows } from '../src/utils/gameStory';
 
 // Real games, written by python/game_story.py from sportsdataverse-py's game story (python/tests/fixtures/game_story):
 // a college overtime game, an NFL tie (GB 40, DAL 40) and an NBA game.
@@ -82,5 +82,46 @@ describe('storyFromRows', () => {
         expect(storyFromRows({ ...r, summary: [{ ...r.summary[0], decided: 'True', overtime: 'false' }] })!.summary.decided).toBe(true);
         expect(storyFromRows({ ...r, summary: [] })).toBeNull();
         expect(storyView(storyFromRows({ ...r, moment: [] }), true)!.moment).toBeNull();
+    });
+});
+
+describe('the moment, readable', () => {
+    it('names the side the swing moved toward, in points of win probability', () => {
+        // a college overtime game: the winner's view reads -29%, so the play moved the game toward the loser
+        expect(momentSwing(storyView(cfb, true)!)).toEqual({ teamId: cfb.summary.loser_team_id, points: 29 });
+        // the NBA winner's three: +22% toward the winner
+        expect(momentSwing(storyView(nba, false)!)).toEqual({ teamId: nba.summary.winner_team_id, points: 22 });
+        // a tie has no winner: the home side's view, +52% toward the home side
+        expect(momentSwing(storyView(tie, true)!)).toEqual({ teamId: tie.summary.home_team_id, points: 52 });
+    });
+
+    it('names no moment when no play moved the win probability MOMENT_MIN_SWING', () => {
+        const flat = { ...cfb, moment: { ...cfb.moment!, wpa: 0.02, winner_wpa: 0.02 } };
+        expect(MOMENT_MIN_SWING).toBe(0.03);
+        expect(momentSwing(storyView(flat, true)!)).toBeNull();
+        expect(momentSwing(storyView({ ...cfb, moment: null }, true)!)).toBeNull();
+    });
+
+    it("strips the feed's clock stamp, formation, kicking credits and jersey numbers", () => {
+        // real moment texts from sdv-db's football game-story tables (2026-12-02 audit)
+        expect(momentText('#97 J.Baggett field goal attempt from 30 yards NO GOOD (H: #33 C.Brown, LS: #49 N.Crawford), clock 05:17'))
+            .toBe('J.Baggett field goal attempt from 30 yards NO GOOD');
+        expect(momentText('(04:48) No Huddle-Shotgun #16 R.Tisdale Jr. pass intercepted by #11 P.Woodland at LSU45 broken up by #6 P.Payton, End Of Play'))
+            .toBe('R.Tisdale Jr. pass intercepted by P.Woodland at LSU45 broken up by P.Payton');
+        expect(momentText('(Shotgun) R.Tannehill pass short middle to N.Westbrook-Ikhine for 4 yards, TOUCHDOWN.N.Folk extra point is GOOD, Center-M.Cox, Holder-R.Stonehouse.'))
+            .toBe('R.Tannehill pass short middle to N.Westbrook-Ikhine for 4 yards, TOUCHDOWN. N.Folk extra point is GOOD');
+        expect(momentText('(9:31) C.Santos 51 yard field goal is GOOD, Center-P.Scales, Holder-T.Gill.')).toBe('C.Santos 51 yard field goal is GOOD');
+        expect(momentText('(No Huddle, Shotgun) M.Stafford pass short right to P.Nacua to LA 31 for 9 yards (P.Werner).'))
+            .toBe('M.Stafford pass short right to P.Nacua to LA 31 for 9 yards (P.Werner).');
+    });
+
+    it('leaves a clean text alone and cuts a long one at a word', () => {
+        expect(momentText(nba.moment!.text)).toBe(nba.moment!.text);
+        expect(momentText(cfb.moment!.text)).toBe(cfb.moment!.text);
+        expect(momentText(null)).toBe('');
+        const long = 'word '.repeat(60).trim();
+        const cut = momentText(long);
+        expect(cut.length).toBeLessThanOrEqual(MOMENT_MAX_CHARS);
+        expect(cut.endsWith('word…')).toBe(true);
     });
 });
