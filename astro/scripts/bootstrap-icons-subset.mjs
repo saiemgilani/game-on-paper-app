@@ -27,6 +27,8 @@ const UPSTREAM = join(ASTRO, 'node_modules', 'bootstrap-icons', 'font');
 const OUT_CSS = join(ASTRO, 'src', 'styles', 'bootstrap-icons-subset.css');
 const OUT_FONT = join(ASTRO, 'src', 'styles', 'bootstrap-icons-subset.woff2');
 
+export const RESERVE = '.bi::before,\n[class^="bi-"]::before,\n[class*=" bi-"]::before {\n  min-width: 1em;\n}';
+
 /** Upstream's license banner, its `.bi::before` base rule, and each icon's codepoint. */
 export function parseUpstream(css) {
   const banner = css.match(/^\/\*![\s\S]*?\*\//)?.[0];
@@ -55,6 +57,11 @@ function buildCss(upstreamCss, version) {
 }
 
 ${base}
+
+/* Not upstream: every glyph is exactly 1em wide, but until the font arrives (font-display: block) the slot takes the
+   invisible fallback's width (0.78em in Arial), and the swap nudges the text after each icon. Reserving 1em keeps it
+   still; once the font is in, the rule changes nothing. */
+${RESERVE}
 
 ${rules.join('\n')}
 `;

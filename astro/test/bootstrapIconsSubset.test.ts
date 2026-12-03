@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { brotliDecompressSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { ICONS, parseUpstream } from '../scripts/bootstrap-icons-subset.mjs';
+import { ICONS, parseUpstream, RESERVE } from '../scripts/bootstrap-icons-subset.mjs';
 
 // Bootstrap Icons is cut down to the icons the site draws (scripts/bootstrap-icons-subset.mjs): the full package was
 // an 87 KB stylesheet bundled into every page's CSS and a 134 KB font every page downloaded for the header's menu icon.
@@ -33,14 +33,14 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-/** The codepoints a WOFF2 font's cmap maps to a glyph (format 4 and 12 subtables). */
-function woff2Codepoints(buf: Buffer): Set<number> {
+/** A WOFF2 font's tables by known-tag index (0 cmap, 1 head, 2 hhea, 3 hmtx, ...); a transformed table maps to null. */
+function woff2Tables(buf: Buffer): Map<number, Buffer | null> {
   expect(buf.toString('latin1', 0, 4)).toBe('wOF2');
   const numTables = buf.readUInt16BE(12);
   const compressedSize = buf.readUInt32BE(20);
   let at = 48;
   const base128 = () => { let v = 0; for (;;) { const b = buf[at++]; v = v * 128 + (b & 0x7f); if (!(b & 0x80)) return v; } };
-  const tables: { tag: number; length: number }[] = [];
+  const dir: { tag: number; length: number; transformed: boolean }[] = [];
   for (let i = 0; i < numTables; i++) {
     const flags = buf[at++];
     const tag = flags & 0x3f;
@@ -49,13 +49,30 @@ function woff2Codepoints(buf: Buffer): Set<number> {
     const orig = base128();
     // glyf/loca are transformed at version 0; every other table at any version but 0
     const transformed = tag === 10 || tag === 11 ? version !== 3 : version !== 0;
-    tables.push({ tag, length: transformed ? base128() : orig });
+    dir.push({ tag, length: transformed ? base128() : orig, transformed });
   }
+  // the decompressed stream holds the tables back to back, in directory order, unpadded
   const data = brotliDecompressSync(buf.subarray(at, at + compressedSize));
+  const out = new Map<number, Buffer | null>();
   let off = 0;
-  for (const t of tables) { if (t.tag === 0) break; off += t.length; }
-  expect(tables.some((t) => t.tag === 0), 'the font has a cmap').toBe(true);
-  const cmap = data.subarray(off);
+  for (const t of dir) { out.set(t.tag, t.transformed ? null : data.subarray(off, off + t.length)); off += t.length; }
+  return out;
+}
+
+/** Each glyph's advance width over the em. hmtx lists numberOfHMetrics advances; later glyphs repeat the last. */
+function woff2Advances(buf: Buffer): number[] {
+  const t = woff2Tables(buf);
+  const [head, hhea, hmtx, maxp] = [t.get(1), t.get(2), t.get(3), t.get(4)];
+  expect(head && hhea && hmtx && maxp, 'head, hhea, maxp and an untransformed hmtx').toBeTruthy();
+  const upm = head!.readUInt16BE(18), metrics = hhea!.readUInt16BE(34);
+  return Array.from({ length: maxp!.readUInt16BE(4) }, (_, g) => hmtx!.readUInt16BE(Math.min(g, metrics - 1) * 4) / upm);
+}
+
+/** The codepoints a WOFF2 font's cmap maps to a glyph (format 4 and 12 subtables). */
+function woff2Codepoints(buf: Buffer): Set<number> {
+  const cmap = woff2Tables(buf).get(0);
+  expect(cmap, 'the font has an untransformed cmap').toBeTruthy();
+  if (!cmap) return new Set();
   const out = new Set<number>();
   for (let i = 0; i < cmap.readUInt16BE(2); i++) {
     const sub = cmap.subarray(cmap.readUInt32BE(4 + i * 8 + 4));
@@ -112,6 +129,17 @@ describe('Bootstrap Icons subset', () => {
     const cps = [...woff2Codepoints(subsetFont)].sort((a, b) => a - b);
     expect(cps).toEqual(ICONS.map((n) => parseInt(codes.get(n)!, 16)).sort((a, b) => a - b));
     expect(subsetFont.length).toBeLessThan(4096);
+  });
+
+  it('reserves each icon its exact width before the font arrives', () => {
+    // min-width: 1em changes nothing once the font is in only if every icon glyph advances exactly 1em
+    // (glyph 0 is .notdef, which no codepoint maps to)
+    const advances = woff2Advances(subsetFont);
+    expect(advances).toHaveLength(ICONS.length + 1);
+    expect(new Set(advances.slice(1))).toEqual(new Set([1]));
+    expect(subsetCss).toContain(RESERVE);
+    // after the base rule, so it applies to the same selectors
+    expect(subsetCss.indexOf(RESERVE)).toBeGreaterThan(subsetCss.indexOf(base));
   });
 
   it('the cmap reader reads the full upstream font', () => {

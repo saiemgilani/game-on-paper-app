@@ -28,6 +28,15 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Not upstream: every glyph is exactly 1em wide, but until the font arrives (font-display: block) the slot takes the
+   invisible fallback's width (0.78em in Arial), and the swap nudges the text after each icon. Reserving 1em keeps it
+   still; once the font is in, the rule changes nothing. */
+.bi::before,
+[class^="bi-"]::before,
+[class*=" bi-"]::before {
+  min-width: 1em;
+}
+
 .bi-arrow-down::before { content: "\f128"; }
 .bi-arrow-left::before { content: "\f12f"; }
 .bi-arrow-right::before { content: "\f138"; }
