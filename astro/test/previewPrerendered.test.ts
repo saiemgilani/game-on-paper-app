@@ -26,7 +26,7 @@ function routeOf(file: string): string {
 describe('PRERENDERED_PATHS', () => {
     test('lists exactly the pages that prerender', () => {
         const prerendered = walk(PAGES)
-            .filter((f) => /^export const prerender = true;?\s*$/m.test(readFileSync(f, 'utf8')))
+            .filter((f) => /^\s*export\s+const\s+prerender\s*=\s*true\b/m.test(readFileSync(f, 'utf8')))
             .map(routeOf);
         // a dynamic prerendered route ([param]) would need a pattern, not a path
         expect(prerendered.filter((r) => r.includes('['))).toEqual([]);
@@ -68,6 +68,20 @@ describe('the /preview surface and prerendered pages', () => {
     test('the changelog too', async () => {
         const { res } = await visit('/preview/changelog/latest');
         expect(res.headers.get('Location')).toBe('/changelog/latest');
+    });
+
+    test('extra leading slashes never become a protocol-relative redirect', async () => {
+        // /preview//evil.com answered `Location: //evil.com`, which a browser follows off-site
+        for (const [path, where] of [['/preview//evil.com', '/evil.com'], ['/preview///glossary/', '/glossary/']]) {
+            const { res, rewrittenTo } = await visit(path);
+            expect(res.headers.get('Location') ?? rewrittenTo).toBe(where);
+        }
+        const ctx: any = {
+            request: new Request('https://gameonpaper.com/preview//evil.com'), locals: {}, cache: { set: () => {} },
+            redirect: (l: string) => new Response(null, { status: 302, headers: { Location: l } }),
+        };
+        const res: Response = await (onRequest as any)(ctx, async () => new Response('page'));
+        expect(res.headers.get('Location')).toBe('/evil.com'); // no cookie: bounced, still same-site
     });
 
     test('a server-rendered page still rewrites onto the surface', async () => {

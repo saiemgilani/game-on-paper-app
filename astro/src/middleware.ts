@@ -106,7 +106,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
   // GUARANTEED to run, which is why the magic link and the badge live here.
   let previewRewrite: string | undefined;
   if (url.pathname === PREVIEW_PATH_PREFIX || url.pathname.startsWith(PREVIEW_PATH_PREFIX + '/')) {
-    const rest = url.pathname.slice(PREVIEW_PATH_PREFIX.length) || '/';
+    // one leading slash: /preview//evil.com must never redirect to the protocol-relative //evil.com
+    const rest = '/' + url.pathname.slice(PREVIEW_PATH_PREFIX.length).replace(/^\/+/, '');
     const target = legacyCfbTarget(rest) ?? staleRedirectTarget(rest) ?? rest;
     // Never rewrite into /admin: the admin auth gate below checks the ORIGINAL
     // pathname, so a rewrite would carry a view-only preview cookie past it
