@@ -181,6 +181,8 @@ async function loadPage(browser, route, device, surface) {
                 return { present: true, tables: tables.length, rows: tables.reduce((n, t) => n + t.querySelectorAll('tbody tr').length, 0) };
             }, sel);
         }
+        // a blocked load's screenshot is Cloudflare's page: never let it replace the published one (E5 then reads incomplete)
+        if (result.blocked) return result;
         const dir = join(OUT, 'shots', stem(route));
         mkdirSync(dir, { recursive: true });
         // ponytail: full-page jpeg at 1x, ~0.2 MB a shot; the weekly pr-previews prune bounds the history
@@ -244,7 +246,8 @@ async function runBrowser() {
     } finally { await browser.close(); }
 
     const previewLoads = routes.flatMap((r) => Object.values(pages[r].preview));
-    if (previewLoads.length && previewLoads.every((l) => l.blocked)) {
+    // every load blocked, or blocked with the rest timing out: nothing reached the page
+    if (previewLoads.some((l) => l.blocked) && previewLoads.every((l) => l.blocked || l.error)) {
         // nothing on the page or Lighthouse side can be measured: keep E1, E4 and E6 fresh, mark E2 and E3 not measured
         allBlocked = true;
         for (const r of routes) vitals[r] = { blocked: true, runs: 0 };
@@ -281,7 +284,7 @@ async function runBrowser() {
                 ? { cls: median(ok.map((r) => r.cls)), lcp: median(ok.map((r) => r.lcp)), runs: ok.length }
                 : runs.length && runs.every((r) => r.blocked) ? { blocked: true, runs: 0 }
                 : { error: runs.find((r) => !r.blocked)?.error ?? runs[0]?.error ?? 'no runs', runs: 0 };
-            say(`lighthouse ${k + 1}/${paths.length} ${path}`);
+            say(`lighthouse ${k + 1}/${paths.length} ${path}${measured[path].blocked ? ' (every run blocked by Cloudflare)' : ''}`);
         }
     } catch (e) {
         const error = `lighthouse phase stopped: ${String(e?.message ?? e).split('\n')[0]}`;
