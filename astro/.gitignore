@@ -34,3 +34,6 @@ img/walkthrough/
 
 # lighthouse-compare.mjs output (results are posted on the PR, not committed)
 img/lighthouse/
+
+# admin-changelog.mjs output (generated at deploy, never committed)
+src/data/admin-changelog.json
