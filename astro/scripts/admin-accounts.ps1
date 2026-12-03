@@ -14,7 +14,8 @@
 
   The only thing you type is your own admin password (twice, hidden). Reviewer passwords are
   generated here, never printed to the terminal, and written to one ready-to-send invite file per
-  person (Desktop/gop-admin-invites, opened for you): send each as a direct message, then delete
+  person (gop-admin-invites in your local app data, never a synced folder; each opens for you when
+  the run finishes): send each as a direct message, then delete
   the folder. The Worker only ever gets salted PBKDF2 hashes (scripts/admin-account.mjs).
 
   ADMIN_ACCOUNTS can't be read back, so this machine keeps the list: your username and name, and
@@ -52,7 +53,9 @@ function Step($m) { Write-Host "`n==> $m" -ForegroundColor Cyan }
 function Ok($m) { Write-Host "    ok: $m" -ForegroundColor Green }
 function Warn($m) { Write-Host "    warning: $m" -ForegroundColor Yellow }
 function Die($m) { Write-Host "    FAILED: $m" -ForegroundColor Red; exit 1 }
-if ($PSVersionTable.PSVersion.Major -lt 7) { Die 'needs PowerShell 7 (pwsh), not Windows PowerShell' }
+# 7.3+: owner-only file creation (FileStreamOptions.UnixCreateMode) and stderr redirection that
+# doesn't throw under ErrorActionPreference Stop
+if ($PSVersionTable.PSVersion -lt [version]'7.3') { Die "needs PowerShell 7.3 or later (pwsh); this is $($PSVersionTable.PSVersion)" }
 
 # accept 'a,b', a,b or "'a','b'" alike (pwsh -File passes a list as one quoted string)
 function Split-List([string[]]$xs) { @($xs | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim().Trim("'", '"').Trim() } | Where-Object { $_ }) }
@@ -76,8 +79,10 @@ $StoreDir = if ($env:GOP_ADMIN_STATE_DIR) { $env:GOP_ADMIN_STATE_DIR } else { Jo
 $Store = Join-Path $StoreDir 'reviewers.json'
 $OwnerFile = Join-Path $StoreDir 'owner.json'
 $RevokeFile = Join-Path $StoreDir 'pending-revoke.json'
-$Desktop = [Environment]::GetFolderPath('Desktop'); if (-not $Desktop) { $Desktop = $HOME }
-$InviteDir = if ($DryRun) { Join-Path ([IO.Path]::GetTempPath()) "gop-admin-invites-dryrun-$([guid]::NewGuid().ToString('N'))" } else { Join-Path $Desktop 'gop-admin-invites' }
+# Invites hold plaintext passwords, so they go in local (never roaming or synced) app data, not
+# the Desktop, which OneDrive or iCloud often syncs; the run opens each one for you.
+$LocalData = [Environment]::GetFolderPath('LocalApplicationData'); if (-not $LocalData) { $LocalData = $StoreDir }
+$InviteDir = if ($DryRun) { Join-Path ([IO.Path]::GetTempPath()) "gop-admin-invites-dryrun-$([guid]::NewGuid().ToString('N'))" } else { Join-Path $LocalData 'gop-admin-invites' }
 
 # A file that holds hashes or a password: created owner-only (0600 on macOS/Linux; on Windows it
 # sits in your own profile folders), written whole to a temp name and renamed over the old one, so
@@ -116,6 +121,7 @@ function Test-AdminLogin([string]$u, [string]$p) {
     try {
         $form = [Collections.Generic.Dictionary[string, string]]::new(); $form['username'] = $u; $form['password'] = $p
         $req = [Net.Http.HttpRequestMessage]::new([Net.Http.HttpMethod]::Post, "$Site/admin/api/login")
+        $c.DefaultRequestHeaders.UserAgent.ParseAdd('gop-admin-accounts/1.0')
         $req.Headers.Add('Origin', $Site); $req.Content = [Net.Http.FormUrlEncodedContent]::new($form)
         $r = $c.SendAsync($req).GetAwaiter().GetResult()
         $loc = "$($r.Headers.Location)"
@@ -124,7 +130,8 @@ function Test-AdminLogin([string]$u, [string]$p) {
         if ([int]$r.StatusCode -ne 303 -or $loc -ne '/admin' -or -not $cookie) { return $(if ($loc) { $loc } else { "HTTP $([int]$r.StatusCode)" }) }
         $out = [Net.Http.HttpRequestMessage]::new([Net.Http.HttpMethod]::Post, "$Site/admin/api/logout")
         $out.Headers.Add('Origin', $Site); $out.Headers.Add('Cookie', "gop_admin=$cookie")
-        [void]$c.SendAsync($out).GetAwaiter().GetResult()
+        $o = $c.SendAsync($out).GetAwaiter().GetResult()
+        if ([int]$o.StatusCode -ne 303 -or "$($o.Headers.Location)" -ne '/admin/login') { return "signed in, but the test sign-out answered $([int]$o.StatusCode) $($o.Headers.Location)" }
         return $true
     } finally { $c.Dispose() }
 }
@@ -137,11 +144,18 @@ function Revoke-Sessions([string]$u) {
     $LASTEXITCODE -eq 0
 }
 
-Set-Location $Astro
+# Run from astro/ (node and wrangler read its config) and put your shell back afterwards, even
+# when the script is invoked with & or stops early.
+$OrigAccount = $env:CLOUDFLARE_ACCOUNT_ID
+Push-Location $Astro
+try {
 
 Step 'Tools'
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) { Die 'node is not on PATH' }
-if (-not (Test-Path $Wrangler)) { Write-Host '    installing astro dependencies (npm ci)...'; npm ci --no-audit --no-fund | Out-Null }
+if (-not (Test-Path $Wrangler)) {
+    Write-Host '    installing astro dependencies (npm ci)...'; npm ci --no-audit --no-fund | Out-Null
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path $Wrangler)) { Die 'npm ci failed in astro/' }
+}
 if (-not (Test-Path 'scripts/admin-account.mjs')) { Die "scripts/admin-account.mjs is missing in $Astro (pull main)" }
 Ok "node $(node --version), wrangler $((& $Wrangler --version 2>$null | Select-Object -Last 1).Trim())"
 
@@ -154,22 +168,28 @@ if (-not $DryRun) {
 
 Step 'Cloudflare login'
 # A login that sees several accounts makes every wrangler call fail non-interactively, so the
-# script pins the account (exactly one with this name) for the rest of the run.
-function Find-Account([string]$w) {
-    @([regex]::Matches($w, "(?m)^\W*$([regex]::Escape($Account))\s*\W\s*([0-9a-f]{32})") | ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique)
+# script pins the account (exactly one with this name) for the rest of the run. whoami --json,
+# not the table, whose box-drawing border depends on the console's code page.
+function Get-Who {
+    $raw = (& $Wrangler whoami --json 2>$null) -join "`n"
+    try { $raw | ConvertFrom-Json } catch { [pscustomobject]@{ loggedIn = $false; accounts = @(); tokenPermissions = @() } }
 }
-$who = (& $Wrangler whoami 2>&1) -join "`n"
-if (-not (Find-Account $who)) {
+$who = Get-Who
+$ids = @($who.accounts | Where-Object { $_.name -ceq $Account } | ForEach-Object { $_.id } | Select-Object -Unique)
+if (-not $who.loggedIn -or -not $ids) {
+    if ($DryRun) { Die "not signed in to the '$Account' Cloudflare account; run: npx wrangler login (in astro/), then re-run" }
     Write-Host "    not signed in to the '$Account' Cloudflare account; opening the Cloudflare login in your browser..."
     & $Wrangler login
-    $who = (& $Wrangler whoami 2>&1) -join "`n"
-    if (-not (Find-Account $who)) { Die "still not signed in to the '$Account' account" }
+    $who = Get-Who
+    $ids = @($who.accounts | Where-Object { $_.name -ceq $Account } | ForEach-Object { $_.id } | Select-Object -Unique)
+    if (-not $ids) { Die "still not signed in to the '$Account' account" }
 }
-$ids = @(Find-Account $who)
 if ($ids.Count -ne 1) { Die "$($ids.Count) Cloudflare accounts are named '$Account'; set CLOUDFLARE_ACCOUNT_ID to the right one and re-run" }
-if ($who -notmatch 'workers \(write\)' -or $who -notmatch 'workers_kv \(write\)') { Die 'this login lacks Workers or Workers KV write access; run: npx wrangler login' }
+foreach ($p in 'workers_scripts:write', 'workers_kv:write') {
+    if ($who.tokenPermissions -notcontains $p) { Die "this login lacks $p; run: npx wrangler login (in astro/)" }
+}
 $env:CLOUDFLARE_ACCOUNT_ID = $ids[0]
-Ok "signed in to $Account, Workers + KV write"
+Ok "signed in to $Account, Workers scripts + KV write"
 
 Step 'Current secrets'
 $listed = (& $Wrangler secret list 2>&1) -join "`n"
@@ -184,19 +204,41 @@ Step 'Reviewers'
 if ($haveAccounts -and -not (Test-Path $Store) -and -not $Rebuild) {
     Die "the site already has accounts but this machine has no reviewer list ($Store), so this run would drop every reviewer. Run it where you set them up, or re-add them all here with -Rebuild."
 }
+if (Test-Path $OwnerFile) {
+    $savedOwner = (Get-Content $OwnerFile -Raw | ConvertFrom-Json).u
+    if ($savedOwner -and $savedOwner -cne $User -and -not $Rebuild) { Die "this machine's owner is '$savedOwner', not '$User'; a run here would replace the site's owner. Pass -Rebuild if that is what you mean." }
+}
+# names: user[:Display Name]; a display name can't hold a comma (commas separate entries)
+$AddReviewers = @($AddReviewers | Where-Object { $_ }); $ResetPassword = @($ResetPassword | Where-Object { $_ } | ForEach-Object { ($_ -split ':', 2)[0] })
+foreach ($spec in $AddReviewers + $ResetPassword + $Remove) {
+    if ((($spec -split ':', 2)[0]) -cnotmatch '^[a-z0-9-]{2,24}$') { Die "'$spec' is not a username (2-24 of a-z, 0-9, -); display names can't contain commas" }
+}
+$clash = @($Remove | Where-Object { $_ -in (@($AddReviewers | ForEach-Object { ($_ -split ':', 2)[0] }) + $ResetPassword) })
+if ($clash) { Die "$($clash -join ', ') is both removed and added/reset in one run; pick one" }
 $revs = [ordered]@{}
 foreach ($e in Read-Json $Store) { $revs[$e.u] = $e }
 Ok "$($revs.Count) kept from earlier runs$(if ($revs.Count) { ': ' + ($revs.Keys -join ', ') })"
+$revoke = [Collections.Generic.List[string]]::new()
+foreach ($u in Read-Json $RevokeFile) { if (-not $revoke.Contains($u)) { $revoke.Add($u) } }   # left by an interrupted run
 if ($Reviewers) {
     foreach ($line in Get-Content -LiteralPath $Reviewers) {
         if (-not $line.Trim()) { continue }
         $e = $line | ConvertFrom-Json
-        if ($e.role -ne 'reviewer') { Die "entry for '$($e.u)' in $Reviewers is not a reviewer" }
+        if ($e.role -cne 'reviewer') { Die "entry for '$($e.u)' in $Reviewers is not a reviewer" }
+        if ($e.u -ceq $User) { Die "entry in $Reviewers uses the owner's name '$User'" }
+        if ($revs.Contains($e.u)) {
+            # anyone can make a line for any name, so replacing an existing account's password
+            # is only for a line that person sent you
+            if ($DryRun) { Warn "$($e.u): the entry in $Reviewers would replace their password (a real run asks first)" }
+            else {
+                $ans = Read-Host "    replace $($e.u)'s password with the entry in $(Split-Path $Reviewers -Leaf)? Only if $($e.u) sent it to you. [y/N]"
+                if ($ans -notmatch '^(y|yes)$') { Die "kept $($e.u)'s password; nothing changed" }
+                if (-not $revoke.Contains($e.u)) { $revoke.Add($e.u) }
+            }
+        }
         $revs[$e.u] = $e; Ok "$($e.u): entry from $Reviewers (their own password)"
     }
 }
-$revoke = [Collections.Generic.List[string]]::new()
-foreach ($u in Read-Json $RevokeFile) { if (-not $revoke.Contains($u)) { $revoke.Add($u) } }   # left by an interrupted run
 foreach ($r in $Remove) {
     if ($revs.Contains($r)) { $revs.Remove($r); if (-not $revoke.Contains($r)) { $revoke.Add($r) }; Ok "$r removed (sessions end once the list is live)" }
     else { Warn "$r was not a reviewer" }
@@ -206,7 +248,7 @@ foreach ($r in $ResetPassword) {
     if (-not $revs.Contains($r)) { Die "-ResetPassword $r`: no such reviewer (have: $(if ($revs.Count) { $revs.Keys -join ', ' } else { 'none' }))" }
 }
 $new = [ordered]@{}   # user -> @{ name; password } for the invites
-foreach ($spec in @($AddReviewers) + @($ResetPassword)) {
+foreach ($spec in $AddReviewers + $ResetPassword) {
     $u, $disp = $spec -split ':', 2
     $reset = $ResetPassword -contains $u
     if (-not $disp) { $disp = if ($revs.Contains($u)) { $revs[$u].name } else { (Get-Culture).TextInfo.ToTitleCase($u) } }
@@ -337,4 +379,11 @@ if ($new.Count) {
         if ($IsWindows) { Start-Process notepad.exe $f } else { Invoke-Item $f }
     }
 }
-Write-Host "    Your own session stays signed in. The purge workflow and preview links keep using ADMIN_USER / ADMIN_PASS."
+if ($haveAccounts) { Write-Host '    Your own session stays signed in.' }
+else { Write-Host "    Named accounts are live: sign in again at $Login as '$User' (the old shared-login session no longer works)." }
+Write-Host '    The purge workflow and preview links keep using ADMIN_USER / ADMIN_PASS.'
+
+} finally {
+    Pop-Location
+    $env:CLOUDFLARE_ACCOUNT_ID = $OrigAccount
+}

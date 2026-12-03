@@ -94,7 +94,9 @@ It sets `ADMIN_SESSION_SECRET` if missing, checks the new list with the Worker's
 session of a removed or reset reviewer, checks the live login page switched to named
 accounts, and signs each new reviewer in once (then out). You type only your own password.
 Reviewers get generated passwords that are never printed: each lands in a ready-to-send
-invite in `Desktop/gop-admin-invites/`; send it as a direct message, then delete the folder.
+invite in `gop-admin-invites/` under your local app-data folder (never a synced one), which
+opens when the run finishes; send it as a direct message, then delete the folder. A
+`-Reviewers` line that would replace an existing reviewer's password asks first.
 The secret can't be read back, so the script keeps your username and the reviewers' entries
 (hashes only) under your app-data folder (`gop-admin/`), saved before each upload, and
 rebuilds from them each run: run it from one machine, and if a run is interrupted, run it
