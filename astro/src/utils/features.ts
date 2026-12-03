@@ -729,6 +729,11 @@ export const FLAGS: Record<string, FeatureState> = {
     // popover on tap, as the football boards' 'metric-help' does (utils/metricHelp.ts BASKETBALL_METRIC_GLOSSARY_TERMS,
     // components/routes/BasketballLeaderboardsRoute.astro). Off: the boards are unchanged.
     'bball-metric-help': 'preview',
+    // The football game page's target share tree: under each team's usage table, a radial chart of its targets
+    // (position group inside, receiver outside, arcs sized by share) and a target concentration (HHI) pill, drawn
+    // from the processor's player_usage + team_usage rows (components/game/metrics/TargetTree.astro,
+    // utils/targetTree.ts), and its glossary entry. Off: the player sections are unchanged.
+    'target-tree': 'preview',
 };
 
 /** The flags an admin can flip per request -- what the admin tools list. */

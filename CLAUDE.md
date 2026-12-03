@@ -256,6 +256,19 @@ The secret is deliberately **not** in `wrangler.jsonc` `secrets.required`, becau
 optional and a deploy must never wait on it. Keep `observability.traces` off: traces record
 subrequest URLs, and the webhook URL carries its token.
 
+**Admin changelog and the `Feedback:` line.** `/admin/changelog` lists every PR merged since
+2026-11-01: summary (the body's Summary or What paragraph), the flags it touched (quoted on a
+changed line under `astro/src`, or a `FLAGS` entry it changed) and the site feedback it answers.
+`astro/scripts/admin-changelog.mjs` builds it in the deploy workflow, before the build, into the
+gitignored `astro/src/data/admin-changelog.json` (no GitHub call at request time; a build without it
+shows a "not generated" note): PR bodies from one GraphQL listing, flags from each PR's merge commit in
+the checkout's own git history (deepened past the window), never a REST call per PR, which would spend
+GITHUB_TOKEN's 1,000/hour repo budget. Only PRs whose merge commit the deploy contains are listed. **A PR that answers site feedback names it in its body:**
+`Feedback: <#gop-inbox Discord thread id or URL>, ACC-YYYY-NNNN` (ACC ids and thread URLs
+elsewhere in the body count too). Links go to the admin Feedback tab once `/admin` has one
+(`data-t="feedback"`), else the Discord thread. The Header's **Admin** link renders only when
+`locals.adminAuthed === true`, so it never reaches a cached page (`test/adminNavLink.render.test.ts`).
+
 **Feedback tracker** (the `/admin` *Feedback* tab, an admin tool with no flag): what each
 `#gop-inbox` report became. Entries live in the `GOP_ADMIN` KV namespace as `feedback:<thread id>`
 (flag-approval votes will share it under `vote:`). An unbound namespace makes the API answer 503, and
@@ -264,8 +277,8 @@ reports are still sent. A sent report creates its entry (`recordReport`, fail-op
 a 409). The hourly inbox sweep calls `op:'upsert'` (ClaudeCowork `tools/gop_feedback_sync.py`, basic
 auth, signed `inbox sync`). It is idempotent, and it moves a status (or adds links) only with a later
 `status_at` and only until someone changes the entry's status or links in the panel (`panel_at`). After
-that the panel owns them, so the sync never undoes an edit. Each change is copied to the Data API (`PUT /v1/admin/gop-feedback`, sdv-db)
-when the optional `SDV_ADMIN_TOKEN` secret is set. A failed copy leaves a `feedback:pending:<id>`
+that the panel owns them, so the sync never undoes an edit. Each change is copied to the Data API
+(`PUT /v1/admin/gop-feedback`, sdv-db) when the optional `SDV_ADMIN_TOKEN` secret is set. A failed copy leaves a `feedback:pending:<id>`
 marker (holding its rev) that the next write retries, 50 at a time, and *Resync* sends everything again.
 A copy clears a marker only up to the rev it sent. Logic and tests:
 `utils/feedbackTracker.ts`, `utils/adminFeedback.ts`, `test/feedbackTracker.test.ts`.

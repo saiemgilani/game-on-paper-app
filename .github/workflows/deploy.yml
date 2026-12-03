@@ -51,6 +51,15 @@ jobs:
           v="$(git rev-parse --short=12 HEAD:python)-${SDV_SHA:0:12}"
           echo "PROCESSOR_VERSION=$v" >> "$GITHUB_ENV"  # env, not a step output: no secret redaction
           echo "processor version $v"
+      # /admin/changelog's data (scripts/admin-changelog.mjs): merged PRs from GitHub, written before the
+      # build reads it. Never blocks a deploy: on failure the page says it was not generated.
+      - name: Admin changelog data
+        continue-on-error: true
+        timeout-minutes: 5
+        working-directory: astro
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/admin-changelog.mjs
       - uses: cloudflare/wrangler-action@v4
         env:
           PYTHON_HTTP_TOKEN: ${{ secrets.PYTHON_HTTP_TOKEN }}
