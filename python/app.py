@@ -558,7 +558,8 @@ def _process_game(league: str, game_id: int, source: str | None = None):
         return _unknown_source(league, source)
     try:
         cls, fetch_name = _PROCESSORS[league]
-        g.gop_meta = {"game_id": str(game_id), "league": league}
+        # the dict itself, filled in place by stage(): a failed request still logs the stages it reached
+        g.gop_meta = {"game_id": str(game_id), "league": league, "timings": timings}
         espn_logged = False
         if source is None or source == "espn":
             # The unchanged path. Deliberately NOT dispatch's espn adapter: that
@@ -639,10 +640,11 @@ def _process_game(league: str, game_id: int, source: str | None = None):
             frame = getattr(game, "plays_frame", None)
             drv = _game_drives(processed_game)
             if frame is not None and drv:
-                summary = drive_summary.create_drive_summary(
-                    drv, frame,
-                    frame["homeTeamId"][0], frame["awayTeamId"][0],
-                )
+                with stage(timings, "drive_summary"):
+                    summary = drive_summary.create_drive_summary(
+                        drv, frame,
+                        frame["homeTeamId"][0], frame["awayTeamId"][0],
+                    )
                 if summary:
                     processed_game["driveSummary"] = summary
         except Exception as e:  # a summary must never cost the page
@@ -654,9 +656,10 @@ def _process_game(league: str, game_id: int, source: str | None = None):
         try:
             frame = getattr(game, "plays_frame", None)
             if frame is not None:
-                sit = situational_stats.create_situational_stats(
-                    frame, frame["homeTeamId"][0], frame["awayTeamId"][0]
-                )
+                with stage(timings, "situational"):
+                    sit = situational_stats.create_situational_stats(
+                        frame, frame["homeTeamId"][0], frame["awayTeamId"][0]
+                    )
                 if sit:
                     processed_game["situationalStats"] = sit
         except Exception as e:  # observability must never cost a render
@@ -670,7 +673,8 @@ def _process_game(league: str, game_id: int, source: str | None = None):
         # pace, non-garbage, 4th-down report) stay on the full-game objects
         # only.
         try:
-            boxes = span_box.all_span_boxes(game)
+            with stage(timings, "span_boxes"):
+                boxes = span_box.all_span_boxes(game)
             if boxes:
                 processed_game["advBoxScoreSpans"] = boxes
         except Exception as e:  # a bad window must never cost the page
@@ -683,7 +687,8 @@ def _process_game(league: str, game_id: int, source: str | None = None):
         # college lines. Absent when no play is garbage time; fail-open.
         if league == "cfb":
             try:
-                box = span_box.non_garbage_box(game)
+                with stage(timings, "non_garbage"):
+                    box = span_box.non_garbage_box(game)
                 if box:
                     processed_game["advBoxScoreNonGarbage"] = box
             except Exception as e:  # the toggle must never cost the page
@@ -698,9 +703,10 @@ def _process_game(league: str, game_id: int, source: str | None = None):
         try:
             frame = getattr(game, "plays_frame", None)
             if frame is not None:
-                pidx = paper_index.compute(
-                    frame, frame["homeTeamId"][0], frame["awayTeamId"][0], league=league
-                )
+                with stage(timings, "paper_index"):
+                    pidx = paper_index.compute(
+                        frame, frame["homeTeamId"][0], frame["awayTeamId"][0], league=league
+                    )
                 if pidx:
                     processed_game["paperIndex"] = pidx
         except Exception as e:  # the index must never cost the page
@@ -740,6 +746,7 @@ def _process_game(league: str, game_id: int, source: str | None = None):
         try:
             frame = getattr(game, "plays_frame", None)
             drv_all = _game_drives(processed_game)
+            t_spans = time.perf_counter()  # one stage for the whole window loop
             if frame is not None:
                 hid, aid = frame["homeTeamId"][0], frame["awayTeamId"][0]
                 ds_spans, sit_spans = {}, {}
@@ -768,6 +775,7 @@ def _process_game(league: str, game_id: int, source: str | None = None):
                     processed_game["driveSummarySpans"] = ds_spans
                 if sit_spans:
                     processed_game["situationalStatsSpans"] = sit_spans
+            timings["span_summaries_ms"] = (time.perf_counter() - t_spans) * 1000.0
         except Exception as e:  # a bad window must never cost the page
             logging.getLogger("root").warning(
                 f"all-span summaries failed for {game_id}: {e}"
@@ -779,10 +787,11 @@ def _process_game(league: str, game_id: int, source: str | None = None):
         # documented state (docs/qa-payload.md), an exception here is not
         # allowed to cost the page, and the classic twin never reads it.
         try:
-            processed_game["qa"] = qa.build(
-                game, processed_game, league, game_id,
-                provenance=dispatch_prov, sdv_version=_SDV_VERSION, sdv_sha=_SDV_SHA,
-            )
+            with stage(timings, "qa"):
+                processed_game["qa"] = qa.build(
+                    game, processed_game, league, game_id,
+                    provenance=dispatch_prov, sdv_version=_SDV_VERSION, sdv_sha=_SDV_SHA,
+                )
             # ...and onto this request's telemetry row, so the route timing and
             # the quality of what it served are one sample rather than two
             # datasets. Inside the same guard: flattening the verdict is still
@@ -797,11 +806,12 @@ def _process_game(league: str, game_id: int, source: str | None = None):
         except Exception as e:  # observability must never cost a render
             logging.getLogger("root").warning(f"dq emit failed for {game_id}: {e}")
 
-        body_bytes = orjson.dumps(
-            processed_game,
-            default=_orjson_default,
-            option=orjson.OPT_SERIALIZE_NUMPY | orjson.OPT_NON_STR_KEYS,
-        )
+        with stage(timings, "serialize"):
+            body_bytes = orjson.dumps(
+                processed_game,
+                default=_orjson_default,
+                option=orjson.OPT_SERIALIZE_NUMPY | orjson.OPT_NON_STR_KEYS,
+            )
         response = Response(body_bytes, mimetype="application/json")
         # timings["total"] = time.perf_counter() - request_start
         # response.headers["Server-Timing"] = _server_timing_header(timings)
@@ -928,7 +938,7 @@ def _process_basketball(league: str, game_id: int, source: str | None = None):
     pbp_module = importlib.import_module(spec["module"])
     fetch_pbp, parse_pbp = getattr(pbp_module, spec["fetch"]), getattr(pbp_module, spec["helper"])  # looked up per call: tests monkeypatch them
     timings: dict = {}
-    g.gop_meta = {"game_id": str(game_id), "league": league}
+    g.gop_meta = {"game_id": str(game_id), "league": league, "timings": timings}  # filled in place by stage()
     log = logging.getLogger("root")
     target = spec["fetch"]  # the dispatched path renames it after the source that served
 
@@ -977,13 +987,15 @@ def _process_basketball(league: str, game_id: int, source: str | None = None):
             fetched = True
             upstream(True, 200)
             regulation = _regulation_periods(final)  # helper_<league>_pbp carries `format` through
-        payload = build_payload(game_id, final, frames, regulation)
+        with stage(timings, "payload"):
+            payload = build_payload(game_id, final, frames, regulation)
         if source is not None:  # additive, so the public (no-`source`) payload is unchanged
             payload["provenance"] = _provenance(served, source, fallback_used)
-        g.gop_meta = {**g.gop_meta, "render_outcome": "ok", "timings": timings}
-        body = orjson.dumps(
-            payload, default=_orjson_default, option=orjson.OPT_SERIALIZE_NUMPY | orjson.OPT_NON_STR_KEYS
-        )
+        g.gop_meta = {**g.gop_meta, "render_outcome": "ok"}
+        with stage(timings, "serialize"):
+            body = orjson.dumps(
+                payload, default=_orjson_default, option=orjson.OPT_SERIALIZE_NUMPY | orjson.OPT_NON_STR_KEYS
+            )
         response = Response(body, mimetype="application/json")
         response.headers["X-Result-Cache"] = "MISS"
         return response, 200

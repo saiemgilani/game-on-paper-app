@@ -40,6 +40,9 @@ _TABLES = {
         "qa_source",
         "qa_fallback",
         "qa_rules",
+        # per-stage wall ms of a /process render ({"espn_fetch": 412.3, "pipeline": 5210.0, ...}),
+        # from stage(); null for rows that ran no stage. sql/2026-12-03_request_log_stage_ms.sql
+        "stage_ms",
     ],
     "upstream_log": [
         "ts",
@@ -105,7 +108,7 @@ _TABLES = {
 
 # Columns whose values arrive as strings but need an explicit cast in the
 # INSERT (psycopg sends str as text; PG won't implicitly cast text->inet/jsonb).
-_CASTS = {"ip": "::inet", "context": "::jsonb", "kickoff_ts": "::timestamptz"}
+_CASTS = {"ip": "::inet", "context": "::jsonb", "kickoff_ts": "::timestamptz", "stage_ms": "::jsonb"}
 
 def _build_sql(table, cols):
     """The INSERT for one table over exactly ``cols``.
@@ -457,6 +460,14 @@ def stage(timings, name):
         timings[name + "_ms"] = (time.perf_counter() - t0) * 1000.0
 
 
+def stage_json(timings):
+    """``stage()``'s ``{"<name>_ms": ms}`` as the ``stage_ms`` jsonb text: names without the
+    suffix, 0.1 ms resolution; None when nothing was timed."""
+    if not timings:
+        return None
+    return json.dumps({k.removesuffix("_ms"): round(float(v), 1) for k, v in timings.items()})
+
+
 def _valid_ip(v):
     """``v`` if it parses as an IP address, else None (``ip`` is cast ``::inet``, and one
     bad value fails the whole batch insert)."""
@@ -527,6 +538,7 @@ def init_flask(app, tel):
                     "qa_source": meta.get("qa_source"),
                     "qa_fallback": meta.get("qa_fallback"),
                     "qa_rules": meta.get("qa_rules"),
+                    "stage_ms": stage_json(meta.get("timings")),
                 },
             )
         except Exception:

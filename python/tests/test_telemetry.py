@@ -1,8 +1,8 @@
-import sys, pathlib, time
+import json, sys, pathlib, time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
-from telemetry import _TABLES, Telemetry, stage
+from telemetry import _TABLES, Telemetry, _build_sql, stage, stage_json
 
 
 class FakeConn:
@@ -99,6 +99,20 @@ def test_stage_contextmanager_records_ms():
     with stage(timings, "espn_fetch"):
         time.sleep(0.01)
     assert timings["espn_fetch_ms"] >= 5
+
+
+def test_stage_json_strips_the_suffix_and_rounds():
+    assert json.loads(stage_json({"espn_fetch_ms": 412.345, "pipeline_ms": 5210})) == {
+        "espn_fetch": 412.3,
+        "pipeline": 5210.0,
+    }
+    assert stage_json({}) is None and stage_json(None) is None
+
+
+def test_stage_ms_is_declared_and_cast_to_jsonb():
+    cols = _TABLES["request_log"]
+    values = _build_sql("request_log", cols).split("VALUES (")[1].split(",")
+    assert values[cols.index("stage_ms")].startswith("%s::jsonb")
 
 
 def test_push_signals_eager_flush_at_batch_rows():
