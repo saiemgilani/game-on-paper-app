@@ -32,7 +32,12 @@ export function breadcrumbListJsonLd(crumbs: PageBreadcrumb[]) {
     };
 }
 
-export interface Term { term: string; definition: string; source?: string }
+export interface Term {
+    term: string; definition: string; source?: string;
+    /** a fixed deep-link id, for an entry whose name another entry shares (the football and the basketball
+     *  "Garbage time"): it keeps its own anchor whatever order the list comes in, never a "-2" */
+    slug?: string;
+}
 
 /**
  * Deep-link id for one glossary term: "Successful play / Success Rate" -> "successful-play-success-rate".
@@ -54,7 +59,7 @@ export function termSlugs(terms: Term[]): Map<Term, string> {
     const out = new Map<Term, string>();
     const used = new Set<string>();
     terms.forEach((t, i) => {
-        const base = termSlug(t.term) || `term-${i + 1}`;
+        const base = t.slug || termSlug(t.term) || `term-${i + 1}`;
         let slug = base;
         for (let k = 2; used.has(slug); k++) slug = `${base}-${k}`;
         used.add(slug);

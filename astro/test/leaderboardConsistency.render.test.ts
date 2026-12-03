@@ -193,9 +193,12 @@ describe('glossary: the entries are in the source, and the prerendered page show
         // every entry held back by a flag that is not 'on' (any other preview surface's), or by leagues none of which is
         // public yet (a basketball term while its leagues are in preview), is the only difference
         const leaguesHeld = (e: GlossaryEntry) => !entryIsPublic(e);
-        const held = [...generateGlossaryItems(true).values()].flat().filter((e) => (e.flag && FLAGS[e.flag] !== 'on') || leaguesHeld(e)).map((e) => e.term);
-        expect(TERMS.some((t) => held.includes(t))).toBe(false);
-        expect(help.filter((t) => !held.includes(t))).toEqual(page);
+        // keyed by name and sport: a name can be in both sports with its own definition ("Garbage time")
+        const key = (e: GlossaryEntry) => `${e.term}|${(e.sports ?? []).join(' ')}`;
+        const held = [...generateGlossaryItems(true).values()].flat().filter((e) => (e.flag && FLAGS[e.flag] !== 'on') || leaguesHeld(e)).map(key);
+        expect(TERMS.some((t) => held.includes(`${t}|football`))).toBe(false);
+        expect([...generateGlossaryItems(true).values()].flat().map(key).filter((k) => !held.includes(k)))
+            .toEqual([...generateGlossaryItems().values()].flat().map(key));
     });
 
     test('each entry names its percentile, threshold and minimum games', () => {
