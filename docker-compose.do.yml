@@ -10,7 +10,9 @@ services:
       - SDV_AUTH_TOKEN=${SDV_AUTH_TOKEN:-}
       - TELEMETRY_ENABLED=${TELEMETRY_ENABLED:-1}
     ports:
-      - 3000:5000
+      # Loopback only: nginx on the droplet proxies 127.0.0.1:3000. Docker-published ports bypass ufw, so the old
+      # `3000:5000` left the API reachable from the internet, past Cloudflare and the nginx rate limit (2026-12-03).
+      - 127.0.0.1:3000:5000
     # Docker's default is 1024 open files per process. Under the 2026-11-16 crawl a worker passed it
     # and /process failed with EMFILE (os error 24). Workers recycle every ~400 requests
     # (gunicorn.conf.py max_requests), so a higher ceiling covers what one accumulates meanwhile.
