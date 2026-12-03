@@ -1130,6 +1130,59 @@ def _logo_fetch(url):
 
 _CARD_BODY_MAX = 4_000_000  # a game's slimmed plays are tens of KB
 
+# What the card reads from ESPN (header, gameInfo), per (league, game_id). A final game's does not change,
+# so it is kept for _CARD_FINAL_TTL_S: image crawlers render one game's card many times (2.8 renders a game
+# on 2026-12-02, up to 9.4k renders an hour), and one ESPN fetch each is what got these IPs a 403 at
+# site.api.espn.com. A failed fetch is kept for _CARD_MISS_TTL_S, so a burst on a game ESPN refuses
+# costs one fetch, not one per render. Both apply to a card asked for as final, the crawlers' case: a pre or live
+# card is fetched on every render with the usual retries, as before, and a fresh fetch that finds the game not
+# completed drops any final entry, so the 409 below still catches ESPN taking a "final" back.
+# ponytail: one dict per gunicorn worker, emptied when max_requests recycles it (minutes at crawler rates), and a
+# fetch still in flight is not shared (the Worker warms both variants at once); a shared store if that matters.
+_CARD_FINAL_TTL_S = 6 * 3600.0
+_CARD_MISS_TTL_S = 60.0
+_CARD_CACHE_MAX = 512  # ~55 KB an entry in memory: ~28 MB a worker
+# every status download() retries except 403: one try against a host refusing us, the usual retries for blips
+_CARD_RETRY_STATUSES = frozenset({408, 429, 500, 502, 503, 504})
+_card_summaries: dict[tuple[str, int], tuple[float, dict | None]] = {}
+_card_summaries_lock = threading.Lock()
+_card_clock = time.monotonic  # the tests move it
+
+
+def _card_summary(league: str, game_id: int, final: bool):
+    """ESPN's header and gameInfo for the card, or None when ESPN has no such game or the fetch failed.
+
+    `final` is the state the Worker asked for: only then is a cached entry used or a failure kept."""
+    key = (league, game_id)
+    with _card_summaries_lock:
+        hit = _card_summaries.get(key) if final else None
+    if hit is not None and hit[0] > _card_clock():
+        return hit[1]
+    cls, fetch_name = _PROCESSORS[league]
+    try:
+        game = cls(gameId=game_id)
+        game.join_participants = False  # the card draws no participants
+        game.resolve_missing = False
+        # a final card's 403 is not retried: backoff against a host that is refusing us only adds load
+        summary = getattr(game, fetch_name)(**({"retry_statuses": _CARD_RETRY_STATUSES} if final else {}))
+    except Exception as e:
+        logging.getLogger("root").warning(f"card: ESPN fetch failed for {league} {game_id}: {e!r}")
+        summary = None
+    competitions = ((summary or {}).get("header") or {}).get("competitions")
+    summary = {"header": summary["header"], "gameInfo": summary.get("gameInfo")} if competitions else None
+    completed = bool(competitions) and ((competitions[0].get("status") or {}).get("type") or {}).get("completed") is True
+    ttl = _CARD_FINAL_TTL_S if completed else (_CARD_MISS_TTL_S if final and summary is None else 0.0)
+    if summary is not None and not completed:
+        with _card_summaries_lock:
+            _card_summaries.pop(key, None)  # ESPN no longer calls it final
+    if ttl:
+        with _card_summaries_lock:
+            _card_summaries.pop(key, None)
+            while len(_card_summaries) >= _CARD_CACHE_MAX:
+                _card_summaries.pop(next(iter(_card_summaries)))  # the oldest entry
+            _card_summaries[key] = (_card_clock() + ttl, summary)
+    return summary
+
 
 def _card(league: str, game_id: int):
     """The game's 1200x630 share card (share_card.py) as a PNG.
@@ -1139,8 +1192,8 @@ def _card(league: str, game_id: int):
     (`proj_margin`, home-relative points, and `proj_wp`, the home side's win
     probability). A played game's POST body carries what the page already processed
     (`plays`, `paperIndex`): the Worker takes it from the page's cached `/process`,
-    so a card costs drawing and never a second play-by-play run. Caching is the
-    Worker's: this route renders every call.
+    so a card costs drawing and never a second play-by-play run. The PNG's caching is the
+    Worker's: this route draws every call, and keeps only a final game's ESPN header (_card_summary).
     """
     state, variant = request.args.get("state"), request.args.get("variant", "full")
     if state not in share_card.STATES or variant not in share_card.VARIANTS:
@@ -1176,18 +1229,8 @@ def _card(league: str, game_id: int):
     ):
         return jsonify({"status": "bad", "message": "body is {plays: [..], paperIndex: {..}}"}), 400
 
-    cls, fetch_name = _PROCESSORS[league]
-    try:
-        game = cls(gameId=game_id)
-        game.join_participants = False  # the card draws no participants
-        game.resolve_missing = False
-        summary = getattr(game, fetch_name)()
-    except Exception as e:
-        logging.getLogger("root").warning(
-            f"card: ESPN fetch failed for {league} {game_id}: {e!r}"
-        )
-        summary = None
-    if not ((summary or {}).get("header") or {}).get("competitions"):
+    summary = _card_summary(league, game_id, final=state == "final")
+    if summary is None:
         return jsonify({"status": "bad", "message": "unknown game"}), 404
     # The Worker read the state from its own ESPN fetch. Across a transition (or a
     # stale copy) the two can disagree, and a live game drawn as final would be
@@ -1198,7 +1241,7 @@ def _card(league: str, game_id: int):
         return jsonify({"status": "bad", "message": f"ESPN says {actual}, not {state}"}), 409
 
     card = {
-        "header": summary["header"],
+        "header": summary["header"],  # shared by every render of a final game: render must not change it
         "gameInfo": summary.get("gameInfo"),
         "projection": projection,
         # the Worker resolves each side's art (astro utils/shareTags.ts cardLogoUrl)
