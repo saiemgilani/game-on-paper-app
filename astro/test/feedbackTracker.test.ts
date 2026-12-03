@@ -107,6 +107,15 @@ describe('merge rules', () => {
         expect(again).toEqual({ entry: e, changed: false });
     });
 
+    test('a later time for the same status advances status_at quietly, so an older copy of another status cannot move it', () => {
+        const e = fresh({ status: 'triaged', status_at: T0 });
+        const a = mergeUpsert(e, clean({ status: 'triaged', status_at: T2 }), 'sweep', T2);
+        expect(a.entry).toMatchObject({ status: 'triaged', status_at: T2, rev: e.rev + 1 });
+        expect(a.entry.log).toEqual(e.log); // no history line: the status didn't change
+        expect(mergeUpsert(a.entry, clean({ status: 'shipped', status_at: T1 }), 'sweep', T2)).toEqual({ entry: a.entry, changed: false });
+        expect(mergeUpsert(a.entry, clean({ status: 'triaged', status_at: T2 }), 'sweep', T2).changed).toBe(false); // replay
+    });
+
     test('after a panel edit the sync never moves the status or links back, even with a later status_at', () => {
         const base = fresh({ status: 'triaged', status_at: T0, prs: ['GOP#1', 'GOP#2'] });
         // the panel ships it and drops a wrong PR
@@ -225,6 +234,18 @@ describe('the admin API', () => {
         expect(stored().status).toBe('triaged');
         expect(del).toHaveBeenCalledWith(`feedback:pending:${ID2}`); // it tried, and a refusal didn't fail the save
         expect(kv.has(`feedback:pending:${ID2}`)).toBe(true); // left for one idempotent re-send
+    });
+
+    test('a failed marker write leaves the entry unsaved, so replaying the batch still copies it', async () => {
+        secrets.SDV_ADMIN_TOKEN = 'tok';
+        bindings.GOP_ADMIN = { ...fakeKv, put: async (k: string, v: string) => { if (k.startsWith('feedback:pending:')) throw new Error('429'); kv.set(k, v); } };
+        expect((await call(POST, ADMIN, { op: 'upsert', entries: [RAW] })).res.status).toBe(500);
+        expect(kv.has(`feedback:${ID}`)).toBe(false);
+        bindings.GOP_ADMIN = fakeKv;
+        fetchMock.mockClear();
+        const again = await call(POST, ADMIN, { op: 'upsert', entries: [RAW] });
+        expect(again.json).toMatchObject({ ok: true, created: 1, mirrored: true });
+        expect(fetchMock).toHaveBeenCalledWith(MIRROR_URL, expect.anything());
     });
 
     test('resync clears the markers it copied, and a refused unmark is not an error', async () => {

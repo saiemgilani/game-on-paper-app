@@ -30,7 +30,9 @@ export default async (page, base) => {
   await page.locator(`[id="${id}"] details summary`).click();
   await page.waitForTimeout(2000);
   // a register permalink: the tab clears the filters if they hide the entry, scrolls to it and outlines it
-  const acc = await page.locator('#fb-list .fb-entry[data-acc^="ACC-"]').first().getAttribute('data-acc');
+  // (skipped when no seeded entry carries a register id: getAttribute would wait for one that never comes)
+  const linked = page.locator('#fb-list .fb-entry[data-acc^="ACC-"]');
+  const acc = (await linked.count()) > 0 ? await linked.first().getAttribute('data-acc') : null;
   if (acc) {
     await page.goto(`${base}/admin?tab=feedback#${acc}`, { waitUntil: 'load', timeout: 90_000 });
     await page.locator('.fb-entry.fb-target').waitFor({ timeout: 15_000 });

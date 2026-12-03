@@ -98,7 +98,44 @@ function filter(): FeedbackFilter {
     return { status: $<HTMLSelectElement>('fb-status').value, kind: $<HTMLSelectElement>('fb-kind').value };
 }
 
+/**
+ * Unsaved edits by entry id, with the rev their form was drawn from: every redraw (a filter, a permalink,
+ * a refresh) puts them back, even after a filter hid them for a while, and a draft of an entry someone
+ * changed since still gets its 409 on Save. Dropped by a save that lands, or by Reload.
+ */
+const drafts = new Map<string, { rev: string; values: Record<string, string> }>();
+/** Entries whose save hasn't answered yet: their form stays locked through any redraw. */
+const saving = new Set<string>();
+
+function keepDrafts(): void {
+    $('fb-list').querySelectorAll<HTMLFormElement>('form[data-dirty]').forEach((f) => {
+        const values: Record<string, string> = {};
+        for (const el of Array.from(f.elements) as HTMLInputElement[]) if (el.name) values[el.name] = el.value;
+        drafts.set(f.dataset.id!, { rev: f.dataset.rev!, values });
+    });
+}
+
+function restoreDrafts(): void {
+    $('fb-list').querySelectorAll<HTMLFormElement>('form[data-id]').forEach((f) => {
+        if (saving.has(f.dataset.id!)) lock(f, true);
+        const d = drafts.get(f.dataset.id!);
+        if (!d) return;
+        f.dataset.rev = d.rev;
+        for (const [n, v] of Object.entries(d.values)) {
+            const el = f.elements.namedItem(n) as HTMLInputElement | null;
+            if (el) el.value = v;
+        }
+        f.setAttribute('data-dirty', '1');
+    });
+}
+
+const lock = (f: HTMLFormElement, on: boolean) => { for (const c of Array.from(f.elements) as HTMLInputElement[]) c.disabled = on; };
+
+/** An edit is under way: a form with unsaved changes, or the cursor in the list. */
+const busy = () => $('fb-list').querySelector('form[data-dirty]') !== null || $('fb-list').contains(document.activeElement);
+
 function draw() {
+    keepDrafts();
     $('fb-summary').textContent = summary(entries);
     $('fb-list').innerHTML = renderEntries(entries, filter());
     // the permalink's entry, once: filters cleared if they hide it, then scrolled to and outlined
@@ -114,6 +151,7 @@ function draw() {
         el?.classList.add('fb-target');
         el?.scrollIntoView({ block: 'start' });
     }
+    restoreDrafts();
 }
 
 async function post(body: Record<string, unknown>): Promise<any> {
@@ -121,8 +159,10 @@ async function post(body: Record<string, unknown>): Promise<any> {
     return r.json().catch(() => ({ ok: false, error: `HTTP ${r.status}` }));
 }
 
-async function load(): Promise<void> {
+/** Fetch and redraw. A background refresh (not `force`) that comes back to an edit begun meanwhile is dropped. */
+async function load(force = false): Promise<void> {
     const d: any = await fetch('/admin/api/feedback-tracker').then((r) => r.json()).catch(() => ({ ok: false, error: 'network error' }));
+    if (!force && busy()) return;
     if (!d.ok) { $('fb-list').innerHTML = `<p class="admin-muted">${esc(d.error ?? 'could not load the feedback')}</p>`; return; }
     entries = d.entries;
     draw();
@@ -158,16 +198,27 @@ function wire() {
         const form = ev.target as HTMLFormElement;
         const val = (n: string) => (form.elements.namedItem(n) as HTMLInputElement).value;
         const msg = form.querySelector('.fb-msg')!;
-        const btn = form.querySelector('button')!;
         if (!who.value) { msg.textContent = 'Pick who you are first (top of the tab).'; who.focus(); return; }
-        btn.disabled = true;
-        msg.textContent = 'Saving…';
-        const d = await post({
+        const body = {
             op: 'edit', id: form.dataset.id, rev: Number(form.dataset.rev), as: who.value,
             status: val('status'), prs: val('prs'), acc: val('acc'), roadmap: val('roadmap'), note: val('note'),
-        }).catch(() => ({ ok: false, error: 'network error' }));
-        btn.disabled = false;
-        if (!d.ok) { msg.textContent = d.error ?? 'failed'; return; }
+        };
+        // this form is locked until the save answers, so nothing typed meanwhile is lost to the redraw
+        const id = String(body.id);
+        saving.add(id);
+        lock(form, true);
+        msg.textContent = 'Saving…';
+        const d = await post(body).catch(() => ({ ok: false, error: 'network error' }));
+        saving.delete(id);
+        // the form may have been redrawn while saving (a filter change): act on the one shown now
+        const shown = list.querySelector<HTMLFormElement>(`form[data-id="${CSS.escape(id)}"]`) ?? form;
+        if (!d.ok) {
+            lock(form, false);
+            lock(shown, false);
+            (shown.querySelector('.fb-msg') ?? msg).textContent = d.error ?? 'failed';
+            return;
+        }
+        drafts.delete(d.entry.id);
         entries = entries.map((e) => (e.id === d.entry.id ? d.entry : e));
         // redraw this entry only: a half-typed edit in another one survives the save
         $('fb-summary').textContent = summary(entries);
@@ -176,7 +227,12 @@ function wire() {
         const saved = document.getElementById(d.entry.id)?.querySelector('.fb-msg');
         if (saved) saved.textContent = d.mirrored === false ? 'Saved (Data API copy pending: it is re-sent on the next save)' : 'Saved';
     });
-    $('fb-reload').addEventListener('click', () => { list.querySelectorAll('form[data-dirty]').forEach((f) => f.removeAttribute('data-dirty')); load(); });
+    $('fb-reload').addEventListener('click', () => {
+        // Reload is the one way to discard unsaved edits
+        drafts.clear();
+        list.querySelectorAll('form[data-dirty]').forEach((f) => f.removeAttribute('data-dirty'));
+        load(true);
+    });
     $('fb-resync').addEventListener('click', async () => {
         $('fb-resync-msg').textContent = 'Resyncing…';
         const d = await post({ op: 'resync' }).catch(() => ({ ok: false, error: 'network error' }));
@@ -187,7 +243,6 @@ function wire() {
 /** The tab's refresher: skipped while an edit is half typed, so the 45 s timer never wipes it. */
 export async function refreshFeedback(): Promise<void> {
     if (!wired) wire();
-    const list = $('fb-list');
-    if (list.querySelector('form[data-dirty]') || list.contains(document.activeElement)) return;
+    if (busy()) return;
     await load();
 }
