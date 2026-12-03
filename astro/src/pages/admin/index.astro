@@ -6,6 +6,7 @@ import FeedbackTracker from "../../components/admin/FeedbackTracker.astro";
 import { QA_WINDOWS } from "../../utils/adminQa";
 import { ENTITLEMENT_TIERS, PRO_ADDONS, PRO_TIERS } from "../../utils/pro";
 import { isFeatureEnabled } from "../../utils/features";
+import { adminAuthConfig } from "../../utils/adminAuth";
 
 // the Pro entitlement form's last result, handed back by its 303
 const proStatus = Astro.url.searchParams.get("pro");
@@ -14,6 +15,12 @@ const tiers = isFeatureEnabled("gop-plus", Astro.locals) ? ENTITLEMENT_TIERS : P
 // an admin's ?flags= override (utils/adminView.ts) rides along, so the API sees the same flag state as this form
 const flagsParam = Astro.url.searchParams.get("flags");
 const entitlementAction = flagsParam ? `/admin/api/pro-entitlement?flags=${encodeURIComponent(flagsParam)}` : "/admin/api/pro-entitlement";
+
+// named accounts set up but unreadable: say why here, to a signed-in admin, never on the public login page
+const authCfg = adminAuthConfig();
+const accountsError = authCfg.mode === "shared" ? authCfg.configError : undefined;
+// sign-out couldn't write the new session version (api/logout.ts), so it kept this cookie and came back here
+const signoutFailed = Astro.url.searchParams.get("signout") === "failed";
 
 const title = `Admin | Game on Paper`;
 const subtitle = "Operational dashboards for Game on Paper";
@@ -28,9 +35,12 @@ const subtitle = "Operational dashboards for Game on Paper";
     <span class="badge bg-danger text-white text-uppercase">ops</span>
     <button class="btn btn-sm btn-outline-warning ms-3" id="preview-toggle" disabled title="Render 'preview'-state features (utils/features.ts) on the public site for this browser only. Responses are never cached while previewing.">Preview: …</button>
     <button class="btn btn-sm btn-outline-info" id="preview-link" title="Mint a shareable link that turns preview mode on in ANY browser (colleagues included) — one click, no login. Valid 14 days; the preview cookie it sets lasts 30.">Copy preview link</button>
-    <form method="post" action="/admin/api/logout" class="ms-2 mb-0"><button class="btn btn-sm btn-outline-secondary" type="submit" title="End this admin session">Sign out</button></form>
+    <form method="post" action="/admin/api/logout" class="ms-2 mb-0"><button class="btn btn-sm btn-outline-secondary" type="submit" title={Astro.locals.adminUser && Astro.locals.adminUser.role !== 'service' ? 'End your admin sessions on every device' : 'End this admin session'}>Sign out</button></form>
+    {Astro.locals.adminUser && <span class="ms-2 small admin-muted" id="admin-who">Signed in as {Astro.locals.adminUser.name} ({Astro.locals.adminUser.role})</span>}
     <span class="ms-auto small admin-muted" id="asof"></span>
   </div>
+  {accountsError && <div class="alert alert-warning py-2 small" role="status">Named accounts are not active, so the shared login is still in use: {accountsError}.</div>}
+  {signoutFailed && <div class="alert alert-danger py-2 small" role="alert">Sign-out didn't finish: the session store is unavailable, so you are still signed in here and on your other devices. Try Sign out again in a minute.</div>}
   <ul class="nav nav-tabs admin-tabs mb-3" id="tabs">
     <li class="nav-item"><button class="nav-link active" data-t="overview">Overview</button></li>
     <li class="nav-item"><button class="nav-link" data-t="games">Live games</button></li>
@@ -470,11 +480,20 @@ const subtitle = "Operational dashboards for Game on Paper";
       { n: 'failed', v: oc.failed, c: STATUS.crit }]);
   }
 
+  // actors: a named account's username, svc:<user> for scripts (basic auth), and the
+  // pre-accounts shared login, whose rows keep the literal 'admin-cookie'
+  function actorLabel(actor) {
+    if (!actor) return '—';
+    if (actor === 'admin-cookie') return 'shared login (before accounts)';
+    if (actor.startsWith('svc:')) return `service account (${actor.slice(4)})`;
+    return actor;
+  }
+
   async function refreshAudit() {
     const d = await api('audit');
     table('t-audit', ['When', 'Actor', 'Action', 'Detail', 'OK'],
       (d.recent ?? []).map((a) => ({ cells: [`<span class="mono">${hhmm(a.ts)}</span>`,
-        esc(a.actor ?? '—'), esc(a.action), esc(a.detail ?? ''), a.ok === false ? '✗' : '✓'] })));
+        esc(actorLabel(a.actor)), esc(a.action), esc(a.detail ?? ''), a.ok === false ? '✗' : '✓'] })));
   }
 
   async function refreshUpstream() {
