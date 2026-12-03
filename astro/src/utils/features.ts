@@ -132,17 +132,17 @@ export const FLAGS: Record<string, FeatureState> = {
     // The team page's Lineups tab (BB-G3) on /<league>/team/[id], inside each league's flag: the team's 5-, 3- and 2-man
     // units over a possession gate, per 100 possessions or in totals (sdv-db's lineup_seasons). Off: no read and the team
     // page is today's, byte for byte.
-    'bball-lineups': 'preview',
+    'bball-lineups': 'on',
     // The team page's On/Off and WOWY section (BB-G4) on /<league>/team/[id], inside each league's flag: each player's team
     // on and off the floor and one player's teammate pairs (sdv-db's player_on_off and player_wowy). Off: no read and the
     // team page is today's, byte for byte.
-    'bball-on-off': 'preview',
+    'bball-on-off': 'on',
     // The Situations sections (BB-G25) on /<league>/team/[id] and /<league>/players/[id], inside each league's flag: one
     // Situation select of URLs (All / Clutch / by period / Leading / Tied / Trailing / Home / Away / Transition / Half court /
     // Garbage time out / vs top N) over the team, its players and its five-man units, or over the player's own rows (sdv-db's
     // situational_team / _player / _lineup); and on /<league>/game/[id] for a final, a Situations panel over both teams' rows in
     // the game (situational_team_games). Off: no read and the pages are today's, byte for byte.
-    'bball-situational': 'preview',
+    'bball-situational': 'on',
     // Points over expected (BB-G15) inside each league's flag: a table in the game page's Four factors panel (each team), a
     // section on /<league>/team/[id] (the team and its shooters) and a line on /<league>/players/[id], from sdv-db's
     // shot_quality_game / shot_quality_season (BB-D9). Off: no read and the three pages are today's, byte for byte.
@@ -157,7 +157,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // off the floor and his top teammates with and without him (sdv-db's player_on_off and player_wowy). College's rows
     // are keyed by stats.ncaa.org ids and go through ncaa_player_crosswalk (BB-D37). Off: no read and the player page is
     // today's, byte for byte.
-    'bball-player-on-off': 'preview',
+    'bball-player-on-off': 'on',
     // Play-style archetype chips (BB-G17) inside each league's flag, from sdv-db's player_play_styles / team_play_styles
     // (BB-D20): offense and defense on /nba/players/[id], one box-based style on the college player pages, defense with its
     // runner-up on /nba/team/[id]. No WNBA table and no team offense archetype. Off: no read and both pages are today's, byte
