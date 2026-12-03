@@ -66,7 +66,7 @@ const breadcrumbs: PageBreadcrumb[] = [
 ---
 
 <GenericPage title={title} subtitle="Player comparison" description={`Compare ${name} players side by side: impact, value and shooting for ${label ? `the ${label} season` : 'each player\'s latest season'}.`} slug={pageUrl} canonicalPath={pageUrl} breadcrumbs={breadcrumbs} heading={title}>
-    <div class="container">
+    <div class="container" data-flag="bball-compare">
         <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-md-between gap-2 mb-3" id="player-compare-controls">
             {ids.length < MAX_COMPARE ? (
             <div class="d-flex flex-wrap align-items-center gap-2" id="player-compare-add">

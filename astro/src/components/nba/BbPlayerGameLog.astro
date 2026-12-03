@@ -55,7 +55,7 @@ const sd = (k: PlayerKey) => spread(shown.map((r) => r.values[k]));
 const tsSd = sd('ts_pct');
 const venueMark = { home: 'vs', away: '@', neutral: 'vs' } as const;
 ---
-<section id="player-game-log" aria-label="Game log" class="mb-4">
+<section id="player-game-log" aria-label="Game log" class="mb-4" data-flag="bball-game-logs">
   <h2 class="h5">Game log</h2>
   {reads === null ? (<p class="text-muted" id="player-game-log-unavailable">The game log is temporarily unavailable.</p>) : (<Fragment>
   {shown.length > 1 && (

@@ -53,7 +53,7 @@ const collegeSample = panel && [
   panel.qualified === false && 'below the qualifying minutes',
 ].filter(Boolean).join(' · ');
 ---
-<section id="impact" aria-label="Impact" class="mb-4">
+<section id="impact" aria-label="Impact" class="mb-4" data-flag={rows !== undefined ? 'bball-impact' : undefined}>
   <h2 class="h5">Impact</h2>
   {(rows === null || (rows === undefined && failed.length)) && !measures.length ? (<p class="text-muted" id="impact-unavailable">The impact numbers are temporarily unavailable.</p>) : !measures.length ? (<p class="text-muted" id="impact-empty">No {label} impact numbers for {name} yet.</p>) : (<Fragment>
   {panel && (<p class="numeral small text-muted mb-2" id="impact-sample">
@@ -67,7 +67,7 @@ const collegeSample = panel && [
       <thead><tr><th scope="col"></th>{sides.map((s) => (<Fragment><th scope="col" class="text-end">{head[s]}</th>{ranked && (<th scope="col" class="text-end">Rank</th>)}</Fragment>))}</tr></thead>
       <tbody>
         {measures.map((m) => (
-          <tr id={`impact-${m.net.col}`}>
+          <tr id={`impact-${m.net.col}`} data-flag={extra.includes(m) ? 'bball-current-impact' : undefined}>
             <th scope="row" class="text-nowrap fw-normal"><abbr title={m.hover}>{m.label}</abbr></th>
             {sides.map((s) => {
               const c = m[s];

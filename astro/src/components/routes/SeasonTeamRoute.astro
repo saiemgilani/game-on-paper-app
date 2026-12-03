@@ -164,7 +164,7 @@ const breadcrumbs: PageBreadcrumb[] = [
     )}
     {/* gameSet is read only with 'game-set-filter' on; a team with no games has no panel */}
     {gameSet && gameSet.line.games > 0 && (
-        <div class="container mb-3">
+        <div class="container mb-3" data-flag="game-set-filter">
             <GameSetTable table={gameSet} />
         </div>
     )}

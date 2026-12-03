@@ -131,7 +131,7 @@ describe('the page', { timeout: 30_000 }, () => {
         expect(html).not.toMatch(/<button[^>]*data-glossary-sport=/);
         expect(html).not.toMatch(/class="[^"]*glossary-sport-badge/);
         // the box and the letter wrappers carry no d-* class: Bootstrap's !important utilities would beat [hidden]
-        expect(html).toMatch(/<div id="glossary-filter" hidden>/);
+        expect(html).toMatch(/<div id="glossary-filter" data-flag="glossary-filter" hidden>/);
         expect([...html.matchAll(/<span class="([^"]*)" data-glossary-letter=/g)].every((m) => !/\bd-/.test(m[1]))).toBe(true);
     });
 

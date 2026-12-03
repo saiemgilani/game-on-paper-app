@@ -12,7 +12,7 @@ const view = playerGameSet(games, set);
 const pct = (v: number | null) => (v === null ? '—' : fmtPct(v));
 ---
 {view && (
-<div class="mb-3" id="player-game-set">
+<div class="mb-3" id="player-game-set" data-flag="bball-game-set">
   <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
     <h2 class="h6 mb-0">{view.set === 'all' ? 'Shooting' : 'Shooting (Filtered)'}</h2>
     <label class="visually-hidden" for="game-set-select">Games</label>

@@ -27,8 +27,8 @@ const note = [
 // ponytail: inline styles, not a scoped <style>: a component's CSS ships with every page that imports it, flag off or on
 const chip = 'color: var(--fg); border: 1px solid var(--line); font-size: inherit;';
 ---
-{chips === null ? (<p class="small text-muted mb-2" id="play-styles-unavailable">Play styles are temporarily unavailable.</p>) : chips.length > 0 && (
-  <div class="small mb-2" id="play-styles">
+{chips === null ? (<p class="small text-muted mb-2" id="play-styles-unavailable" data-flag="bball-play-styles">Play styles are temporarily unavailable.</p>) : chips.length > 0 && (
+  <div class="small mb-2" id="play-styles" data-flag="bball-play-styles">
     <div class="d-flex flex-wrap align-items-center gap-2">
       <span class="text-muted">Play style</span>
       {chips.map((c) => (<span class="badge rounded-pill fw-normal text-wrap text-start" style={chip} title={tip(c)} data-side={c.side}>{SIDE[c.side]}: <span class="fw-bold">{sentence(c.archetype)}</span>{inline(c) && (<span class="text-muted"> &middot; {runnerUp(c)}</span>)}</span>))}

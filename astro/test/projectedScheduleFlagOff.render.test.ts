@@ -6,6 +6,8 @@ import { beforeAll, describe, expect, test, vi } from 'vitest';
 // and ratings for both teams, so the panel WOULD draw with the flag on (the flag is public: drop an override and the snapshots go red).
 // The snapshots under __projected_schedule_byte_identity__/ were written by main's code (6d1dd4153), before this change, and
 // refreshed only for the Profile radar's CLS slot (SeasonTeamRoute.astro's season-radar-cq / season-radar-slot wrapper).
+// cfb-preview-flag-off was refreshed once more for the Team Stats container's data-flag="game-set-filter" (the evidence
+// manifest's root, utils/flagEvidence.ts), the only byte difference.
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const splitReads: unknown[][] = [];

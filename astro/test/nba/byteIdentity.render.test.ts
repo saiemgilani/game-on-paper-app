@@ -17,6 +17,8 @@
 // scoreboard.html and scoreboard-live.html (and the hub's __hub_byte_identity__ captures) were edited in place on
 // feat/promote-followups, not re-captured: the shared TeamRow logo gains alt="" (decorative), and a script added exactly
 // that attribute to each TeamRow <img>, checked to be the only byte difference.
+// home.html and teams.html were re-captured on feat/flag-evidence-manifest: the NBA landing's container gains data-flag="nba"
+// (the evidence manifest's root, utils/flagEvidence.ts), checked to be the only byte difference.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';

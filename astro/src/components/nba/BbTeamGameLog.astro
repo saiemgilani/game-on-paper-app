@@ -57,7 +57,7 @@ const day = (iso: string) => fmtDate(DateTime.fromISO(iso, { zone: 'utc' }).setZ
 const venueMark = { home: 'vs', away: '@', neutral: 'vs' } as const;
 ---
 {all.length > 0 && (
-<div class="mt-3" id="team-game-log">
+<div class="mt-3" id="team-game-log" data-flag="bball-game-logs">
   <h3 class="h6">Game log</h3>
   {shown.length > 1 && (
     <p class="numeral small mb-2" id="team-game-log-consistency">

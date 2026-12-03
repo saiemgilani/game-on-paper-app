@@ -9,7 +9,7 @@
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import { CLASS_ID_COL, type LeaderboardsParams } from '../../routes/basketball/leaderboards';
 import { CLASSES, CLASS_LABEL, CLASS_NOUN, classNote } from '../../utils/classFilter';
-import { BASIS_LABEL, BOARD_LABEL, TEAM_GROUP_LABEL, TEAM_GROUPS, UNIT_SIZES, IMPACT_QUALIFIED_POSS, IMPACT_VIEW_LABEL, impactViewsFor, cellOf, labelFor, shown, ncaaName, offeredBases, type Col } from '../../utils/leaderboards';
+import { BASIS_LABEL, BOARD_LABEL, WAR_BOARDS, TEAM_GROUP_LABEL, TEAM_GROUPS, UNIT_SIZES, IMPACT_QUALIFIED_POSS, IMPACT_VIEW_LABEL, impactViewsFor, cellOf, labelFor, shown, ncaaName, offeredBases, type Col } from '../../utils/leaderboards';
 import { IMPACT_FLOOR, LINEUP_FLOOR, POE_FLOOR, BOARD_CAP } from '../../resources/leaderboards';
 import { fmtDate, fmtDec, fmtInt, fmtPct, fmtPts } from '../../nba/format';
 import { playerHref, seasonQuery, teamHrefFromEspn, withParams } from '../../nba/links';
@@ -121,14 +121,14 @@ const currentNote = !vsCurrent ? '' : `Season impact is the regular season’s p
 ---
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={url({})}>
   <link href="/assets/css/sticky-table.css" rel="stylesheet">
-  <div class="container my-4" id="leaderboards">
+  <div class="container my-4" data-flag="bball-leaderboards-v2" id="leaderboards">
     <div class="row mb-2">
       <div class="col-12 d-flex flex-wrap align-items-center justify-content-between gap-2">
         <h1 class="fs-3 m-0">{title}</h1>
         <div class="d-flex flex-wrap gap-2">
           <label class="visually-hidden" for="lb-board">Board</label>
           <select id="lb-board" class="form-select w-auto" onchange={NAV}>
-            {boards.map((b) => (<option value={fresh({ board: b })} selected={b === board}>{BOARD_LABEL[b]}</option>))}
+            {boards.map((b) => (<option value={fresh({ board: b })} selected={b === board} data-flag={WAR_BOARDS.includes(b) ? 'bball-war-boards' : undefined}>{BOARD_LABEL[b]}</option>))}
             <option value={`${lp('/leaders')}${q}`}>Players: Shooting (rolling)</option>
           </select>
           {board === 'teams' && (
@@ -180,7 +180,7 @@ const currentNote = !vsCurrent ? '' : `Season impact is the regular season’s p
           {classOffered && (
             <Fragment>
               <label class="visually-hidden" for="lb-class">Class</label>
-              <select id="lb-class" class="form-select w-auto" onchange={NAV}>
+              <select id="lb-class" class="form-select w-auto" onchange={NAV} data-flag="leaderboard-class-filter">
                 <option value={url({ class: '' })} selected={!playerClass}>All classes</option>
                 {CLASSES.map((c) => (<option value={url({ class: c })} selected={c === playerClass}>{CLASS_LABEL[c]}</option>))}
               </select>
@@ -223,7 +223,7 @@ const currentNote = !vsCurrent ? '' : `Season impact is the regular season’s p
               <tr>
                 {spec.cols.map((c) => (
                   <th class="text-center text-nowrap" aria-sort={c.key === sort ? (ascending ? 'ascending' : 'descending') : undefined}>
-                    <a href={url({ sort: c.key })} title={c.hover} data-col={c.key}>{labelFor(c, basis)}</a>{help && <Fragment set:html={metricHelpButton(basketballHelpKey(c.key, basis, board), false, 'basketball')} />}{c.key === sort && (<span aria-hidden="true">{ascending ? ' ▲' : ' ▼'}</span>)}
+                    <a href={url({ sort: c.key })} title={c.hover} data-col={c.key}>{labelFor(c, basis)}</a>{help && <Fragment set:html={metricHelpButton(basketballHelpKey(c.key, basis, board), false, 'basketball').replace('<button ', '<button data-flag="bball-metric-help" ')} />}{c.key === sort && (<span aria-hidden="true">{ascending ? ' ▲' : ' ▼'}</span>)}
                   </th>
                 ))}
               </tr>

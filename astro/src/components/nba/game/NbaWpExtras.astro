@@ -28,7 +28,7 @@ const rows: { label: string; title: string; value: string }[] = [
 ];
 const notes = lenses.map((k) => LENS_NOTES[k]);
 ---
-<div id="wp-extras" class="mb-3">
+<div id="wp-extras" class="mb-3" data-flag="bball-wp-lenses">
   <p class="small text-muted" id="wp-lens-note">{notes.length > 1 && `Lenses: ${notes.join('; ')}. `}The grey line under the win probability is the score margin; hover reads a play, click pins it, drag reads a stretch.</p>
   <h3 class="h6">Scoring runs ({RUN_LIST_MIN}-0 or better)</h3>
   {x.runs.length === 0 ? <p class="text-muted small" id="wp-runs-empty">No {RUN_LIST_MIN}-0 runs.</p> : (

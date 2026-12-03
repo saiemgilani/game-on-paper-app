@@ -52,7 +52,7 @@ const leagueName = LEAGUES[league].name;
 <GenericPage title={`Prediction Tracker | ${leagueName} | Game on Paper`} subtitle={`How the pregame projections did, ${season}`} slug={leaguePath(league, '/predictions')}
     heading="Prediction tracker"
     breadcrumbs={[{ title: leagueName, url: leaguePath(league, '/'), active: false }, { title: 'Prediction tracker', active: true }]}>
-    <div class="container mb-4" id="prediction-tracker">
+    <div class="container mb-4" id="prediction-tracker" data-flag="prediction-tracker">
         <div class="d-flex align-items-end flex-wrap gap-2 mb-2">
             <h1 class="fs-3 mb-0 me-auto">Prediction tracker</h1>
             <form method="get" action={leaguePath(league, '/predictions')} class="d-flex align-items-end gap-2 mb-0">

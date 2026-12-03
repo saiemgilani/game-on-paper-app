@@ -33,7 +33,7 @@ const shownIds = [...new Set(games.flatMap((g) => [g.home.id, g.away.id]).filter
 ---
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={canonical}>
   <link href="/assets/css/sticky-table.css" rel="stylesheet">
-  <div class="container my-4">
+  <div class="container my-4" data-flag="bball-best-games">
     <div class="row mb-2">
       <div class="col-12 d-flex flex-wrap align-items-center justify-content-between gap-2">
         <h1 class="fs-3 m-0">{title}</h1>

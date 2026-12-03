@@ -18,7 +18,7 @@ const zones = `--ez-away:${colors.light.away};--ez-home:${colors.light.home};--e
 const right = spot.offense === 'away';
 const label = `${abbr[spot.offense]} ball${spot.downDistance ? `, ${spot.downDistance}` : ''}, ${spot.toGo} ${spot.toGo === 1 ? 'yard' : 'yards'} from the ${abbr[defense]} goal line${spot.redZone ? ', in the red zone' : ''}`;
 ---
-<div class="ball-spot mx-auto mt-2" id="ball-spot" style={zones}>
+<div class="ball-spot mx-auto mt-2" id="ball-spot" style={zones} data-flag="ball-spot-strip">
     <div class="d-flex align-items-center gap-2" role="img" aria-label={label}>
         <span class="text-small">{abbr.away}</span>
         <span class="ball-spot-field flex-grow-1">

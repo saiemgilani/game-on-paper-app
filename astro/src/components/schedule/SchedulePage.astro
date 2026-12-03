@@ -221,7 +221,7 @@ if (compactRows && slateSort !== 'live') {
             <ScheduleDropdown client:idle season={season} week={week} seasontype={seasontype} group={group} league={league} />
             {myTeamsLeague && showMyTeams && <MyTeamsFilter league={myTeamsLeague} />}
             {slateOn && (
-                <nav class="mb-3" id="slate-sort" aria-label="Sort games">
+                <nav class="mb-3" id="slate-sort" aria-label="Sort games" data-flag="slate-sorts">
                     <div class="d-flex align-items-center flex-wrap gap-1">
                         <span class="text-small text-muted me-1" aria-hidden="true">Sort:</span>
                         {SLATE_SORTS.map(([key, label]) => (

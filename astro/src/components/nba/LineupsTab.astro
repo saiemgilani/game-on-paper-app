@@ -93,7 +93,7 @@ const capped = units !== null && units.length >= UNIT_LIMIT;
 const gateText = ranked ? `each ranked by the producer (${fmtInt(RANK_POSS[league])} possessions on offense and defense)` : `each with at least ${gate} on offense`;
 const emptyText = ranked ? `No ${teamName} ${unit}-man unit has the ${fmtInt(RANK_POSS[league])} possessions the producer ranks in ${label} yet.` : `No ${teamName} ${unit}-man unit has ${gate} possessions in ${label} yet.`;
 ---
-<section id="lineups" aria-label={`${label} lineups`} class="mb-4">
+<section id="lineups" aria-label={`${label} lineups`} class="mb-4" data-flag="bball-lineups">
   <h2 class="h5">Lineups</h2>
   <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
     <label class="visually-hidden" for="lineups-unit">Unit size</label>
@@ -102,7 +102,7 @@ const emptyText = ranked ? `No ${teamName} ${unit}-man unit has the ${fmtInt(RAN
     </select>
     <label class="visually-hidden" for="lineups-basis">Basis</label>
     <select id="lineups-basis" class="form-select form-select-sm w-auto" onchange="window.location.href = this.value">
-      {basesFor(league, pointsOn).map((b) => (<option value={basisHref(b)} selected={b === basis}>{BASIS_LABEL[b]}</option>))}
+      {basesFor(league, pointsOn).map((b) => (<option value={basisHref(b)} selected={b === basis} data-flag={b === 'points' ? 'bball-factor-points' : undefined}>{BASIS_LABEL[b]}</option>))}
     </select>
     <label class="visually-hidden" for="lineups-min">Minimum possessions</label>
     <select id="lineups-min" class="form-select form-select-sm w-auto" onchange="window.location.href = this.value">

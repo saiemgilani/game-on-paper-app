@@ -12,7 +12,7 @@ const LABEL: Record<GlossarySport, string> = { football: 'Football', basketball:
 
 {/* The box stays hidden without JS (every term is on the page then, and nothing here would work). Its wrapper carries
     no d-* class: Bootstrap's display utilities are !important and would beat [hidden]. */}
-<div id="glossary-filter" hidden>
+<div id="glossary-filter" data-flag="glossary-filter" hidden>
     <div class="d-flex flex-wrap align-items-center gap-2 my-3">
         <label class="visually-hidden" for="glossary-search">Search the glossary</label>
         <input type="search" id="glossary-search" class="form-control" style="max-width: 22rem;" placeholder="Search terms and definitions" autocomplete="off" />
