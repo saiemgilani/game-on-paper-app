@@ -238,6 +238,10 @@ jobs:
             pub=$(docker compose -f docker-compose.yml port python 5000)
             [ "$pub" = "127.0.0.1:3000" ] || { echo "python published on '$pub', nginx expects 127.0.0.1:3000"; exit 1; }
             curl -fsS -m 10 -o /dev/null http://127.0.0.1:3000/healthcheck || { echo "127.0.0.1:3000 not answering"; exit 1; }
+            # restart: unless-stopped resets health to "starting" after a crash, so a container that
+            # crashed once and then came up healthy would pass the loop above. Fail on any restart.
+            rc=$(docker inspect -f '{{.RestartCount}}' "$cid")
+            [ "$rc" = 0 ] || { echo "python restarted $rc times during the deploy"; docker compose -f docker-compose.yml logs --tail 50; exit 1; }
             # The previous image is unreferenced now; drop it too.
             docker image prune -af
             echo "disk after: $(df -h / | tail -1)"
