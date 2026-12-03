@@ -102,6 +102,69 @@ function Write-Private([string]$path, [string]$text, [switch]$Backup) {
     [IO.File]::Move($tmp, $path, $true)
 }
 function Read-Json([string]$path) { if (Test-Path $path) { @(Get-Content $path -Raw | ConvertFrom-Json) } else { @() } }
+# The users whose sessions still have to end. Earlier versions wrote this list nested ([["jack"]]),
+# so one level of nesting is flattened, and anything that isn't a username is dropped.
+function Read-Revoke { @(Read-Json $RevokeFile | ForEach-Object { $_ } | Where-Object { $_ -is [string] -and $_ -cmatch '^[a-z0-9-]{2,24}$' }) }
+
+# Invites are written as <user>.txt.pending and renamed to <user>.txt only once the reviewer list
+# holding their hashes is saved (Save-State), so a .txt invite always matches a saved account.
+function Write-Invites {
+    New-Item -ItemType Directory -Force $InviteDir | Out-Null
+    foreach ($u in $new.Keys) {
+        $n = $new[$u]
+        $f = Join-Path $InviteDir "$u.txt.pending"
+        Write-Private $f @"
+Hi $($n.name), you have a Game on Paper admin account.
+
+Sign in:  $Login
+Username: $u
+Password: $($n.password)
+
+Sessions last 12 hours; signing out ends your sessions on every device.
+
+To pick your own password: in the game-on-paper-app repo, from the astro folder, run
+    node scripts/admin-account.mjs $u "$($n.name)" reviewer
+type the new password (12+ characters) and send $Name the one line it prints. That line
+holds only a salted hash, never the password.
+"@
+    }
+}
+
+# Everything a retry needs, saved before the upload. The reviewer list is the last write and the
+# commit point: an interruption before it leaves the old list, so a retry neither uploads a hash
+# whose invite or session revocation was never saved, nor keeps an invite for a password that
+# isn't. Order: invites (pending), sessions to end, owner, then the list; then the invites go live.
+function Save-State {
+    if ($new.Count) { Write-Invites }
+    Write-Private $RevokeFile (ConvertTo-Json -InputObject ([string[]]@($revoke)))
+    Write-Private $OwnerFile (ConvertTo-Json -InputObject @{ u = $User; name = $Name })
+    Write-Private $Store (ConvertTo-Json -InputObject @($revs.Values) -Depth 3) -Backup
+    foreach ($u in $new.Keys) { [IO.File]::Move((Join-Path $InviteDir "$u.txt.pending"), (Join-Path $InviteDir "$u.txt"), $true) }
+    foreach ($u in $Remove) { Remove-Item -LiteralPath (Join-Path $InviteDir "$u.txt") -Force -ErrorAction SilentlyContinue }
+}
+
+# A .pending invite is left only by a run interrupted around the commit point. Keep it if its
+# password matches the saved list (the list was saved, only the rename was missed); otherwise the
+# list never held it, so it is deleted and that command has to be run again.
+function Resolve-PendingInvites {
+    if (-not (Test-Path $InviteDir)) { return }
+    foreach ($p in @(Get-ChildItem -LiteralPath $InviteDir -Filter '*.txt.pending' -File)) {
+        $u = $p.Name -replace '\.txt\.pending$', ''
+        $pw = (Select-String -LiteralPath $p.FullName -Pattern '^Password: (.+)$' | Select-Object -First 1).Matches.Groups[1].Value
+        $ok = $false
+        if ($pw -and $revs.Contains($u)) {
+            $e = $revs[$u]
+            $ok = ((ConvertTo-Json -Compress @{ password = $pw; salt = $e.salt; iter = $e.iter; hash = $e.hash }) | node --no-warnings --input-type=module -e @'
+const { pbkdf2 } = await import('./src/utils/adminSession.ts');
+let s = ''; for await (const c of process.stdin) s += c;
+const e = JSON.parse(s);
+console.log(typeof e.hash === 'string' && (await pbkdf2(e.password, e.salt, e.iter)) === e.hash ? 'match' : 'no');
+'@) -eq 'match'
+        }
+        if ($ok) { [IO.File]::Move($p.FullName, (Join-Path $InviteDir "$u.txt"), $true); Warn "$u`: the invite from an interrupted run is valid ($(Join-Path $InviteDir "$u.txt")); this run uploads it" }
+        else { Remove-Item -LiteralPath $p.FullName -Force; Warn "$u`: an earlier run stopped before saving, so its invite was never valid and is deleted; run that command again" }
+    }
+}
 
 if (-not $User -and (Test-Path $OwnerFile)) { $o = Get-Content $OwnerFile -Raw | ConvertFrom-Json; $User = $o.u; if (-not $Name) { $Name = $o.name } }
 if (-not $User -or -not $Name) { Die 'first run: pass -User <username> -Name "<Display Name>" for your own (owner) account' }
@@ -219,7 +282,8 @@ $revs = [ordered]@{}
 foreach ($e in Read-Json $Store) { $revs[$e.u] = $e }
 Ok "$($revs.Count) kept from earlier runs$(if ($revs.Count) { ': ' + ($revs.Keys -join ', ') })"
 $revoke = [Collections.Generic.List[string]]::new()
-foreach ($u in Read-Json $RevokeFile) { if (-not $revoke.Contains($u)) { $revoke.Add($u) } }   # left by an interrupted run
+foreach ($u in Read-Revoke) { if (-not $revoke.Contains($u)) { $revoke.Add($u) } }   # left by an interrupted run
+Resolve-PendingInvites
 if ($Reviewers) {
     foreach ($line in Get-Content -LiteralPath $Reviewers) {
         if (-not $line.Trim()) { continue }
@@ -285,28 +349,6 @@ console.log(r && 'accounts' in r ? 'ok' : (r ? r.error : 'empty'));
 if ($LASTEXITCODE -ne 0 -or "$verdict".Trim() -ne 'ok') { Die "the site would reject this account list ($("$verdict".Trim())); nothing uploaded" }
 Ok "$($list.Count) account(s), valid for the site: $(($list | ForEach-Object { "$($_.u) ($($_.role))" }) -join ', ')"
 
-function Write-Invites {
-    New-Item -ItemType Directory -Force $InviteDir | Out-Null
-    foreach ($u in $new.Keys) {
-        $n = $new[$u]
-        $f = Join-Path $InviteDir "$u.txt"
-        Write-Private $f @"
-Hi $($n.name), you have a Game on Paper admin account.
-
-Sign in:  $Login
-Username: $u
-Password: $($n.password)
-
-Sessions last 12 hours; signing out ends your sessions on every device.
-
-To pick your own password: in the game-on-paper-app repo, from the astro folder, run
-    node scripts/admin-account.mjs $u "$($n.name)" reviewer
-type the new password (12+ characters) and send $Name the one line it prints. That line
-holds only a salted hash, never the password.
-"@
-        Ok "$u -> $f"
-    }
-}
 
 if ($DryRun) {
     if ($new.Count) { Step 'Invites (dry run, deleted again)'; Write-Invites; Remove-Item $InviteDir -Recurse -Force }
@@ -319,11 +361,9 @@ if ($DryRun) {
 # Saved before the upload: if anything below fails or is interrupted, re-running with no arguments
 # finishes the job from this state (an invite stays valid; its account exists once the upload lands).
 Step 'Saving the account list on this machine'
-Write-Private $Store (ConvertTo-Json -InputObject @($revs.Values) -Depth 3) -Backup
-Write-Private $OwnerFile (ConvertTo-Json -InputObject @{ u = $User; name = $Name })
-Write-Private $RevokeFile (ConvertTo-Json -InputObject @($revoke) -AsArray)
+Save-State
 Ok "your username and the reviewer entries (hashes only) are in $StoreDir"
-if ($new.Count) { Step 'Invites (send them only once this run finishes)'; Write-Invites }
+foreach ($u in $new.Keys) { Ok "invite: $u -> $(Join-Path $InviteDir "$u.txt") (send it only once this run finishes)" }
 
 if (-not $haveSecret) {
     Step 'Setting ADMIN_SESSION_SECRET (random, never shown)'
@@ -341,7 +381,7 @@ Ok 'set'
 if ($revoke.Count) {
     Step 'Ending sessions'
     $left = @($revoke | Where-Object { if (Revoke-Sessions $_) { Ok "$_`: every session ended"; $false } else { Warn "$_`: could not end sessions (KV write failed); re-run to retry"; $true } })
-    Write-Private $RevokeFile (ConvertTo-Json -InputObject @($left) -AsArray)
+    Write-Private $RevokeFile (ConvertTo-Json -InputObject ([string[]]@($left)))
 }
 
 Step 'Checking the live site'

@@ -100,7 +100,9 @@ opens when the run finishes; send it as a direct message, then delete the folder
 The secret can't be read back, so the script keeps your username and the reviewers' entries
 (hashes only) under your app-data folder (`gop-admin/`), saved before each upload, and
 rebuilds from them each run: run it from one machine, and if a run is interrupted, run it
-again with no arguments. On a machine without that folder it refuses to replace a live list
+again with no arguments. The reviewer list is saved last, and an invite goes live only once
+it is, so a re-run never uploads a password whose invite was lost; if a run stopped before
+that point, the re-run deletes its unsaved invite and says which command to repeat. On a machine without that folder it refuses to replace a live list
 unless you pass `-Rebuild` and re-add everyone. `-Reviewers <file>` adds entries reviewers
 made themselves (below), and `-DryRun` builds and validates the list and changes nothing.
 
