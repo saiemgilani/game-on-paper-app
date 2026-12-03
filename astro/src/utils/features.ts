@@ -128,7 +128,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // ranks, the all / home / away / close / clutch splits and the schedule with each game's four factors (sdv-db's
     // team_season_rates, team_strength and game_team_rates); college adds adjusted efficiency margin and tempo. Off: no
     // read and the team page is today's, byte for byte.
-    'bball-team-season': 'preview',
+    'bball-team-season': 'on',
     // The team page's Lineups tab (BB-G3) on /<league>/team/[id], inside each league's flag: the team's 5-, 3- and 2-man
     // units over a possession gate, per 100 possessions or in totals (sdv-db's lineup_seasons). Off: no read and the team
     // page is today's, byte for byte.
@@ -193,7 +193,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // Team strength (BB-G24) inside the season block, so it needs 'bball-team-season' too: adjusted net rating, strength
     // of schedule, strength of victory and pace, each with its league rank (sdv-db's team_strength, BB-D19). Off: the
     // block is BB-G5's, byte for byte.
-    'bball-team-strength': 'preview',
+    'bball-team-strength': 'on',
     // BB-G60: /<league>/teams/compare?ids=&season=, two to four teams' season blocks side by side (the player compare
     // page's layout): each team's team_season_rates all split and team_strength rows, the team page's reads, with the
     // producer's ranks and percentiles. Off: the route is the site's 404.
@@ -214,7 +214,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // 'bball-lineups' (a Four-factor points basis): the net rating per 100 split into eFG, turnover, rebounding and
     // free-throw points against the league average, for offense and defense, read from sdv-db's team_season_rates and
     // lineup_seasons (sdv-py BB-D42; the parts add up to the net rating). Off: the block and tab are unchanged.
-    'bball-factor-points': 'preview',
+    'bball-factor-points': 'on',
     // BB-G61: a Depth ladder section on /<league>/team/[id]: the team's players on the producer's WAR tiers (sdv-db's
     // roster_tiers: Star, Starter, Rotation, Bench, Fringe by WAR percentile among the players over a possession floor, a traded
     // player on each of his teams; sdv-py BB-G61; college ?tiers=d1|conference) beside the league's
@@ -226,7 +226,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // rows; Wins / Losses / last N / college Conference games sum the team's team_game_possessions rows, read
     // only for those sets), and on /<league>/players/[id] over the page's own per-game shot rows (no extra read; the
     // explorer starts from the set). Off: ?games= is never read, the pages and their requests are unchanged.
-    'bball-game-set': 'preview',
+    'bball-game-set': 'on',
     // BB-G50: advanced game logs. /<league>/players/[id]: each game's box with TS%, usage, on-court possessions, +/- and
     // ratings, points over expected and EPV added (game_player_rates, shot_quality_game, game_player_impact,
     // epv_player_games; college reaches the last two through ncaa_player_crosswalk). /<league>/team/[id], inside
@@ -237,13 +237,13 @@ export const FLAGS: Record<string, FeatureState> = {
     // rest (back-to-back, third in four nights), road-trip position, opponent strength (team_strength) and closing line with
     // the ATS result (game_lines, where lines exist), plus the ATS and back-to-back records; a Rotation section adds a minutes
     // strip (players x games, starts marked) from player_box. Off: none of the three reads and the page unchanged.
-    'bball-schedule-context': 'preview',
+    'bball-schedule-context': 'on',
     // ACC-2026-0067: the trend board and the starting-five split on /<league>/team/[id], inside 'bball-team-season'. The board
     // plots every team's win% against its margin per game with the producer's Pythagorean expectation (team_luck, BB-D22;
     // college shows the team's conference, ?trend=d1 all of Division I); the split, under the Rotation strip (so with
     // 'bball-schedule-context' on too), is the team's possession-weighted ratings before and after its latest starting-five
     // change, with the season's changes on expand. Off: no team_luck read, and neither panel renders.
-    'bball-team-trend': 'preview',
+    'bball-team-trend': 'on',
     // The game page's Impact box and Lineups used (BB-G1) on /<league>/game/[id] for a final, inside each league's flag:
     // each side's on-court minutes, possessions, +/- and ratings and its five most-used units (sdv-db's game_player_impact
     // and game_lineups_used, BB-D6). Names link to player pages: a pro's stats id is his page's id; college maps through
