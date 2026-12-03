@@ -1,8 +1,10 @@
 {
- "generated_at": "2026-12-03T18:13:29.351Z",
- "base": "https://gameonpaper.com",
- "commit": "563c29ce0342d85a6cdee26c6a3120566470b6f9",
- "method": "production-preview",
+ "generated_at": "2026-12-03T20:50:16.432Z",
+ "base": "http://127.0.0.1:4321",
+ "commit": "09703fb9d66093aa4f969051b40a159a44cd9218",
+ "method": "local-build",
+ "method_note": "a production build of 09703fb served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/about) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "flags": {
   "bball-game-flow": {
    "generated_at": "2026-12-03T18:13:29.351Z",
@@ -20,34 +22,58 @@
    "verdict_digest": "d1bc5b69a8a9ac26d12373304632b101c303664f11a8916949a935d84902534c"
   },
   "game-set-filter": {
-   "generated_at": "2026-12-03T18:13:29.351Z",
-   "commit": "563c29ce0342d85a6cdee26c6a3120566470b6f9",
-   "automated_state": "incomplete",
+   "generated_at": "2026-12-03T20:50:16.432Z",
+   "commit": "09703fb9d66093aa4f969051b40a159a44cd9218",
+   "method": "local-build",
+   "method_note": "a production build of 09703fb served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/about) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "failing",
    "statuses": {
     "E1": "pass",
-    "E2": null,
-    "E3": null,
+    "E2": "fail",
+    "E3": "pass",
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "f18214201ac2f4037bd078e8ceb905ea473ddd7733c0c3dfd4b0c909900a5f95"
+   "verdict_digest": "e650565189e2272822e312b1cfd433a3b0db4d2338effda226fdc871cb84df2e"
   },
   "about-page": {
-   "generated_at": "2026-12-03T18:13:29.351Z",
-   "commit": "563c29ce0342d85a6cdee26c6a3120566470b6f9",
-   "automated_state": "incomplete",
+   "generated_at": "2026-12-03T20:50:16.432Z",
+   "commit": "09703fb9d66093aa4f969051b40a159a44cd9218",
+   "method": "local-build",
+   "method_note": "a production build of 09703fb served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/about) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "passing",
    "statuses": {
     "E1": "n/a",
-    "E2": null,
-    "E3": null,
+    "E2": "pass",
+    "E3": "pass",
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "07164796ed98e429f8ca1b7bd677cc2967fc652fb3fcfb52b51d1fedac1dfae8"
+   "verdict_digest": "3b4c675fa3652b03b1a66e488ea01072f33faf5b98ee4ae336e442f25fa29a91"
+  },
+  "nba": {
+   "generated_at": "2026-12-03T20:50:16.432Z",
+   "commit": "09703fb9d66093aa4f969051b40a159a44cd9218",
+   "method": "local-build",
+   "method_note": "a production build of 09703fb served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/about) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "f74dc3a17e9c6b703eb6a45cbcc1d1caaad0613973b5cbdfcb166b05122c927a"
   }
  }
 }

@@ -1,9 +1,11 @@
 {
  "flag": "about-page",
- "generated_at": "2026-12-03T18:13:29.351Z",
- "base": "https://gameonpaper.com",
- "commit": "563c29ce0342d85a6cdee26c6a3120566470b6f9",
- "method": "production-preview",
+ "generated_at": "2026-12-03T20:50:16.432Z",
+ "base": "http://127.0.0.1:4321",
+ "commit": "09703fb9d66093aa4f969051b40a159a44cd9218",
+ "method": "local-build",
+ "method_note": "a production build of 09703fb served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/about) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "manifest": {
   "leagues": [
    "site"
@@ -30,39 +32,38 @@
    "releases": []
   },
   "E2": {
-   "reason": "2 of 2 loads not measured (Cloudflare): /about @ mobile: not measured: Cloudflare answered HTTP 403; /about @ desktop: not measured: Cloudflare answered HTTP 403",
+   "status": "pass",
+   "reason": "2 loads clean",
    "loads": [
     {
      "route": "/about",
      "device": "mobile",
-     "http": 403,
-     "ok": null,
-     "problems": [
-      "not measured: Cloudflare answered HTTP 403"
-     ],
+     "http": 200,
+     "ok": true,
+     "problems": [],
      "errors": []
     },
     {
      "route": "/about",
      "device": "desktop",
-     "http": 403,
-     "ok": null,
-     "problems": [
-      "not measured: Cloudflare answered HTTP 403"
-     ],
+     "http": 200,
+     "ok": true,
+     "problems": [],
      "errors": []
     }
    ]
   },
   "E3": {
-   "reason": "/about: not measured: Cloudflare blocked every run",
+   "status": "pass",
+   "reason": "phone CLS within the lines on 1 routes (local build: LCP recorded, not graded)",
    "routes": [
     {
      "route": "/about",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "error": "not measured: Cloudflare blocked every run"
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 3466.4406,
+     "runs": 1,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
     }
    ]
   },
@@ -81,8 +82,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "79bd732593fc5adb4053cd2ef1a953ccfbb85e1f",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47168068022"
+    "sha": "d2b00bb7b717f0c2c2582694dc2f9e31cd9fd8c6",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47173504730"
    }
   },
   "E6": {
@@ -94,39 +95,39 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-03T18:13:29.351Z"
+   "generated_at": "2026-12-03T20:50:16.432Z"
   },
   "E5": {
    "status": "n/a",
-   "complete": false,
+   "complete": true,
    "shots": [
     {
      "route": "/about",
      "surface": "preview",
      "device": "mobile",
-     "path": null
+     "path": "shots/about/preview-mobile-local.jpg"
     },
     {
      "route": "/about",
      "surface": "preview",
      "device": "desktop",
-     "path": null
+     "path": "shots/about/preview-desktop-local.jpg"
     },
     {
      "route": "/about",
      "surface": "public",
      "device": "mobile",
-     "path": null
+     "path": "shots/about/public-mobile-local.jpg"
     },
     {
      "route": "/about",
      "surface": "public",
      "device": "desktop",
-     "path": null
+     "path": "shots/about/public-desktop-local.jpg"
     }
    ]
   }
  },
- "automated_state": "incomplete",
- "verdict_digest": "07164796ed98e429f8ca1b7bd677cc2967fc652fb3fcfb52b51d1fedac1dfae8"
+ "automated_state": "passing",
+ "verdict_digest": "3b4c675fa3652b03b1a66e488ea01072f33faf5b98ee4ae336e442f25fa29a91"
 }

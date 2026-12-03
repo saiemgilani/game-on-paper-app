@@ -1,9 +1,11 @@
 {
  "flag": "game-set-filter",
- "generated_at": "2026-12-03T18:13:29.351Z",
- "base": "https://gameonpaper.com",
- "commit": "563c29ce0342d85a6cdee26c6a3120566470b6f9",
- "method": "production-preview",
+ "generated_at": "2026-12-03T20:50:16.432Z",
+ "base": "http://127.0.0.1:4321",
+ "commit": "09703fb9d66093aa4f969051b40a159a44cd9218",
+ "method": "local-build",
+ "method_note": "a production build of 09703fb served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/about) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "manifest": {
   "leagues": [
    "cfb",
@@ -48,93 +50,98 @@
    "releases": []
   },
   "E2": {
-   "reason": "6 of 6 loads not measured (Cloudflare): /year/2026/team/333?games=conf @ mobile: not measured: Cloudflare answered HTTP 403; /year/2026/team/333?games=conf @ desktop: not measured: Cloudflare answered HTTP 403; /year/2026/team/333 @ mobile: not measured: Cloudflare answered HTTP 403; /year/2026/team/333 @ desktop: not measured: Cloudflare answered HTTP 403; /nfl/year/2025/team/12 @ mobile: not measured: Cloudflare answered HTTP 403; /nfl/year/2025/team/12 @ desktop: not measured: Cloudflare answered HTTP 403",
+   "status": "fail",
+   "reason": "/nfl/year/2025/team/12 @ mobile: 3 console errors: Failed to load resource: the server responded with a status of 404 (); /nfl/year/2025/team/12 @ desktop: 3 console errors: Failed to load resource: the server responded with a status of 404 ()",
    "loads": [
     {
      "route": "/year/2026/team/333?games=conf",
      "device": "mobile",
-     "http": 403,
-     "ok": null,
-     "problems": [
-      "not measured: Cloudflare answered HTTP 403"
-     ],
+     "http": 200,
+     "ok": true,
+     "problems": [],
      "errors": []
     },
     {
      "route": "/year/2026/team/333?games=conf",
      "device": "desktop",
-     "http": 403,
-     "ok": null,
-     "problems": [
-      "not measured: Cloudflare answered HTTP 403"
-     ],
+     "http": 200,
+     "ok": true,
+     "problems": [],
      "errors": []
     },
     {
      "route": "/year/2026/team/333",
      "device": "mobile",
-     "http": 403,
-     "ok": null,
-     "problems": [
-      "not measured: Cloudflare answered HTTP 403"
-     ],
+     "http": 200,
+     "ok": true,
+     "problems": [],
      "errors": []
     },
     {
      "route": "/year/2026/team/333",
      "device": "desktop",
-     "http": 403,
-     "ok": null,
-     "problems": [
-      "not measured: Cloudflare answered HTTP 403"
-     ],
+     "http": 200,
+     "ok": true,
+     "problems": [],
      "errors": []
     },
     {
      "route": "/nfl/year/2025/team/12",
      "device": "mobile",
-     "http": 403,
-     "ok": null,
+     "http": 200,
+     "ok": false,
      "problems": [
-      "not measured: Cloudflare answered HTTP 403"
+      "3 console errors: Failed to load resource: the server responded with a status of 404 ()"
      ],
-     "errors": []
+     "errors": [
+      "Failed to load resource: the server responded with a status of 404 ()",
+      "Failed to load resource: the server responded with a status of 404 ()",
+      "Failed to load resource: the server responded with a status of 404 ()"
+     ]
     },
     {
      "route": "/nfl/year/2025/team/12",
      "device": "desktop",
-     "http": 403,
-     "ok": null,
+     "http": 200,
+     "ok": false,
      "problems": [
-      "not measured: Cloudflare answered HTTP 403"
+      "3 console errors: Failed to load resource: the server responded with a status of 404 ()"
      ],
-     "errors": []
+     "errors": [
+      "Failed to load resource: the server responded with a status of 404 ()",
+      "Failed to load resource: the server responded with a status of 404 ()",
+      "Failed to load resource: the server responded with a status of 404 ()"
+     ]
     }
    ]
   },
   "E3": {
-   "reason": "/year/2026/team/333?games=conf: not measured: Cloudflare blocked every run; /year/2026/team/333: not measured: Cloudflare blocked every run; /nfl/year/2025/team/12: not measured: Cloudflare blocked every run",
+   "status": "pass",
+   "reason": "phone CLS within the lines on 3 routes (local build: LCP recorded, not graded)",
    "routes": [
     {
      "route": "/year/2026/team/333?games=conf",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "error": "not measured: Cloudflare blocked every run"
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 4739.3001,
+     "runs": 1,
+     "cls_observed": 0.025486732929152135,
+     "status": "pass"
     },
     {
      "route": "/year/2026/team/333",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "error": "not measured: Cloudflare blocked every run"
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 5047.372599999999,
+     "runs": 1,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
     },
     {
      "route": "/nfl/year/2025/team/12",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "error": "not measured: Cloudflare blocked every run"
+     "cls": 0.011405666005020547,
+     "lcp_ms": 6715.980599999999,
+     "runs": 1,
+     "cls_observed": 0.010074301537836654,
+     "status": "pass"
     }
    ]
   },
@@ -152,8 +159,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "79bd732593fc5adb4053cd2ef1a953ccfbb85e1f",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47168068022"
+    "sha": "d2b00bb7b717f0c2c2582694dc2f9e31cd9fd8c6",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47173504730"
    }
   },
   "E6": {
@@ -165,87 +172,87 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-03T18:13:29.351Z"
+   "generated_at": "2026-12-03T20:50:16.432Z"
   },
   "E5": {
    "status": "n/a",
-   "complete": false,
+   "complete": true,
    "shots": [
     {
      "route": "/year/2026/team/333?games=conf",
      "surface": "preview",
      "device": "mobile",
-     "path": null
+     "path": "shots/year-2026-team-333_games_conf/preview-mobile-local.jpg"
     },
     {
      "route": "/year/2026/team/333?games=conf",
      "surface": "preview",
      "device": "desktop",
-     "path": null
+     "path": "shots/year-2026-team-333_games_conf/preview-desktop-local.jpg"
     },
     {
      "route": "/year/2026/team/333?games=conf",
      "surface": "public",
      "device": "mobile",
-     "path": null
+     "path": "shots/year-2026-team-333_games_conf/public-mobile-local.jpg"
     },
     {
      "route": "/year/2026/team/333?games=conf",
      "surface": "public",
      "device": "desktop",
-     "path": null
+     "path": "shots/year-2026-team-333_games_conf/public-desktop-local.jpg"
     },
     {
      "route": "/year/2026/team/333",
      "surface": "preview",
      "device": "mobile",
-     "path": null
+     "path": "shots/year-2026-team-333/preview-mobile-local.jpg"
     },
     {
      "route": "/year/2026/team/333",
      "surface": "preview",
      "device": "desktop",
-     "path": null
+     "path": "shots/year-2026-team-333/preview-desktop-local.jpg"
     },
     {
      "route": "/year/2026/team/333",
      "surface": "public",
      "device": "mobile",
-     "path": null
+     "path": "shots/year-2026-team-333/public-mobile-local.jpg"
     },
     {
      "route": "/year/2026/team/333",
      "surface": "public",
      "device": "desktop",
-     "path": null
+     "path": "shots/year-2026-team-333/public-desktop-local.jpg"
     },
     {
      "route": "/nfl/year/2025/team/12",
      "surface": "preview",
      "device": "mobile",
-     "path": null
+     "path": "shots/nfl-year-2025-team-12/preview-mobile-local.jpg"
     },
     {
      "route": "/nfl/year/2025/team/12",
      "surface": "preview",
      "device": "desktop",
-     "path": null
+     "path": "shots/nfl-year-2025-team-12/preview-desktop-local.jpg"
     },
     {
      "route": "/nfl/year/2025/team/12",
      "surface": "public",
      "device": "mobile",
-     "path": null
+     "path": "shots/nfl-year-2025-team-12/public-mobile-local.jpg"
     },
     {
      "route": "/nfl/year/2025/team/12",
      "surface": "public",
      "device": "desktop",
-     "path": null
+     "path": "shots/nfl-year-2025-team-12/public-desktop-local.jpg"
     }
    ]
   }
  },
- "automated_state": "incomplete",
- "verdict_digest": "f18214201ac2f4037bd078e8ceb905ea473ddd7733c0c3dfd4b0c909900a5f95"
+ "automated_state": "failing",
+ "verdict_digest": "e650565189e2272822e312b1cfd433a3b0db4d2338effda226fdc871cb84df2e"
 }
