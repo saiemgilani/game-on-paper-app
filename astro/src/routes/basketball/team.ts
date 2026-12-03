@@ -35,6 +35,7 @@ import { retrieveTeamRankRows } from '../../resources/bballNeighbors';
 import { bballTeamNeighborLists } from '../../utils/bballNeighbors';
 import type { NeighborList } from '../../utils/neighbors';
 import { isFeatureEnabled } from '../../utils/features';
+import { setNoindex } from '../../utils/seo';
 import { parseBasis, parseGate, parseLineupSort, parseUnit, playerNames, playerPages, sortUnits, unitLabels, type LineupsTab } from '../../utils/lineups';
 import { parseWowy, wowyLines, type OnOffTab } from '../../utils/onOff';
 import { nameRows, parseSituation, situationsFor, type SituationsTab } from '../../utils/situations';
@@ -215,6 +216,8 @@ export async function prepareBasketballTeam(Astro: AstroGlobal, league: Basketba
     const own = members ? undefined : BASKETBALL[league].teams.seasonsOf(teamId, season);
     const seasons = members ?? (own ? resolved.seasons.filter((s) => own.includes(s)) : resolved.seasons);
     if (!hasShots) {
+        // a college member with no shots linked this season renders a one-line note: thin until its shots land
+        setNoindex(Astro);
         return { ...resolved, seasons, team: member, line: shootingLine([]), roster: [], dashboard: null, sort, dir, mode, empty: true as const, coverage: coverage ?? null, ...block };
     }
     // BB-G52: read only with the flag on and only once the page will render; a failed read renders the rest, never cached

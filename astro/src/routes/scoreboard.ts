@@ -8,6 +8,11 @@ import { getCurrentScoreboard, type ESPNScheduleEvent } from '../resources/espn'
 import { gopStorage } from '../utils/telemetry';
 import { CACHE_TTL_MULTIPLIER, CURRENT_SEASON_CONFIG } from '../utils/config';
 import type { League } from '../utils/league';
+import { isFeatureEnabled } from '../utils/features';
+import { parseSlateSort, type SlateSort } from '../utils/slateSort';
+import { netAdjEpaBySeason } from '../resources/predictions';
+import { summaryYearFor } from '../utils/predictions';
+import { uncacheable } from './player';
 
 export async function loadScoreboard(Astro: AstroGlobal, league: League): Promise<ESPNScheduleEvent[]> {
     Astro.locals.league = league;
@@ -51,4 +56,24 @@ export async function loadScoreboard(Astro: AstroGlobal, league: League): Promis
         games = [];
     }
     return games;
+}
+
+/**
+ * TFD-3 'slate-sorts' (CFB scoreboard only): the sort the page asked for, with its ratings read, done in the page's
+ * frontmatter. A failed ratings read falls back to the live-first order and must be uncacheable (a cached copy would
+ * keep the failure for the scoreboard's whole cache window); set from SchedulePage, after its own await, that
+ * opt-out landed after the response headers were built, so the failure was cached anyway. The sort itself stays in
+ * SchedulePage, after its live-first sort, so ties keep that order. Undefined with the flag off: the page passes
+ * nothing and the scoreboard is unchanged.
+ */
+export interface SlateRead { sort: SlateSort; ratings: Map<string, number> | null; unavailable: boolean }
+export async function prepareSlate(Astro: AstroGlobal, league: League, season: number, games: ESPNScheduleEvent[]): Promise<SlateRead | undefined> {
+    if (league !== 'cfb' || !isFeatureEnabled('slate-sorts', Astro.locals)) return undefined;
+    const sort = parseSlateSort(Astro.url.searchParams.get('sort'));
+    if (sort === 'live') return { sort, ratings: null, unavailable: false };
+    const year = summaryYearFor(Number(games[0]?.season?.year ?? season));
+    const ratings = await netAdjEpaBySeason('cfb', year).catch((e) => { console.error(`slate-sorts: ratings ${year}: ${e}`); return null; });
+    if (ratings && ratings.size > 0) return { sort, ratings, unavailable: false };
+    uncacheable(Astro);
+    return { sort: 'live', ratings: null, unavailable: true };
 }

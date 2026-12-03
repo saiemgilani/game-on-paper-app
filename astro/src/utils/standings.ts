@@ -56,9 +56,19 @@ function toGroup(
  * Sun Belt once. A failed fetch drops its own block and costs no other.
  */
 export async function loadStandings(league: League): Promise<StandingsGroup[]> {
+    return (await readStandings(league)).groups;
+}
+
+/**
+ * loadStandings, and whether every conference's fetch came back (`complete`). A page that caches its standings
+ * caches only a complete read: a partial one (a conference's fetch failed and its block was dropped) would hold
+ * the missing conference out for the whole cache window.
+ */
+export async function readStandings(league: League): Promise<{ groups: StandingsGroup[]; complete: boolean }> {
     const ids = league === 'nfl' ? NFL_CONFERENCES : STANDINGS_CONFERENCES;
     const results = await Promise.all(ids.map((g) => retrieveConferenceStandings(g, league)));
-    return results.flatMap((c, i): (StandingsGroup | null)[] => {
+    const complete = results.every((c) => !!c);
+    const groups = results.flatMap((c, i): (StandingsGroup | null)[] => {
         if (!c || c.standings?.entries?.length) return [toGroup(c, ids[i], league)];
         const divisions = (c.children ?? [])
             .map((d) => toGroup(d, `${ids[i]}-${d.id ?? ""}`, league, league === 'nfl'))
@@ -73,6 +83,7 @@ export async function loadStandings(league: League): Promise<StandingsGroup[]> {
             divisions: divisions.map((d) => ({ name: d.name, rows: d.rows })),
         }];
     }).filter((g): g is StandingsGroup => !!g);
+    return { groups, complete };
 }
 
 export interface StandingsRow {

@@ -15,6 +15,7 @@ import { gopStorage } from '../utils/telemetry';
 import { ProcessorError, retrieveProcessedGame, type ProcessedGame } from '../resources/python';
 import { getGameCacheConfig } from '../utils/config';
 import { isFeatureEnabled } from '../utils/features';
+import { isArchiveGame, setNoindex } from '../utils/seo';
 import { SOURCE_PARAM } from '../utils/adminView';
 import { gameSource } from '../utils/sourceOverride';
 import { LEAGUES, leaguePath, type League } from '../utils/league';
@@ -147,7 +148,13 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
             Astro.response.status = 503;
             Astro.response.headers.set("Retry-After", "60");
         }
+        // no ESPN page (nor the processor's header): the error render has no game and no season, so nothing to index --
+        // and an archive game's season cannot be read below, so it is covered here
+        if (!espnGame) setNoindex(Astro);
     }
+
+    // 2004-2009 college games stay out of search (utils/seo isArchiveGame): any render of one, pregame and errors included
+    if (isArchiveGame(league, espnGame?.gamepackageJSON?.header?.season?.year)) setNoindex(Astro);
 
     const statusName = espnGame?.gamepackageJSON?.header?.competitions?.[0]?.status?.type?.name;
     // A game with no processed plays before/at kickoff is a pregame state, not a

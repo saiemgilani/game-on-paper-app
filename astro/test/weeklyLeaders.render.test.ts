@@ -51,14 +51,27 @@ let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
 beforeEach(() => { reads.length = 0; failing = null; });
 
-async function board(search: string, locals: Record<string, unknown>, category = 'passing', metric = 'TEPA') {
+/** The page's Astro, as far as prepareWeekRead reads and writes it: the URL, the locals, the cache and the headers. */
+const pageAstro = (url: string, locals: any) => {
+    const calls: unknown[] = [];
+    return { url: new URL(url), locals, cache: { calls, set: (c: unknown) => { calls.push(c); } }, response: { headers: new Headers() } };
+};
+/** As pages/year/[year]/players/[category].astro does it: the week read in the page's frontmatter, then the board. */
+async function boardPage(search: string, locals: Record<string, unknown>, category = 'passing', metric = 'TEPA') {
     const { default: Page } = await import('../src/components/leaderboards/PlayerLeaderboardPage.astro');
-    return container.renderToString(Page, {
-        props: { season: 2026, category, metric },
-        request: new Request(`https://gameonpaper.com/year/2026/players/${category}${search}`),
-        locals: { league: 'cfb', ...locals } as App.Locals,
+    const { prepareWeekRead } = await import('../src/routes/leaderboards');
+    const url = `https://gameonpaper.com/year/2026/players/${category}${search}`;
+    const all = { league: 'cfb', ...locals } as App.Locals;
+    const page = pageAstro(url, all);
+    const weekRead = await prepareWeekRead(page as any, 'cfb', 2026, category);
+    const html = await container.renderToString(Page, {
+        props: { season: 2026, category, metric, ...(weekRead ? { weekRead } : {}) },
+        request: new Request(url),
+        locals: all,
     });
+    return { html, page };
 }
+const board = async (search: string, locals: Record<string, unknown>, category = 'passing', metric = 'TEPA') => (await boardPage(search, locals, category, metric)).html;
 async function scoreboard(locals: Record<string, unknown>, week = 13) {
     const { default: SchedulePage } = await import('../src/components/schedule/SchedulePage.astro');
     return container.renderToString(SchedulePage, {
@@ -251,26 +264,43 @@ describe("'weekly-leaders' on", () => {
         expect(weekBoard(buildWeekRows('rushing', fx.schedule, fx.adv_rushing, fx.rushing, []), 'rushing', 'TEPA', {}, 2026, Infinity)).toHaveLength(294);
     });
     test("a failed sacks read keeps the rushing board, on box-score carries, and the render is never cached", async () => {
-        const { default: Page } = await import('../src/components/leaderboards/PlayerLeaderboardPage.astro');
-        const render = () => container.renderToResponse(Page, {
-            props: { season: 2026, category: 'rushing', metric: 'TEPA' },
-            request: new Request('https://gameonpaper.com/year/2026/players/rushing?week=13&conference=big-12'),
-            locals: { league: 'cfb', ...ON } as App.Locals,
-        });
+        const render = () => boardPage('?week=13&conference=big-12', ON, 'rushing');
         // the read is bounded: a stall is a timeout, so a failure, like this one
         const ok = await render();
         expect(timeouts['adv_passing:game_id,pos_team_id,passer_player_name,Sck']).toBe(3000);
-        expect(ok.headers.get('Cache-Control')).not.toBe('no-store');
+        expect(ok.page.cache.calls).toEqual([]);
+        expect(ok.page.response.headers.get('Cache-Control')).toBeNull();
         failing = (table, query) => table === 'adv_passing' && query.select.includes('Sck');
-        const res = await render();
-        expect(res.status).toBe(200);
-        expect(res.headers.get('Cache-Control')).toBe('no-store');
-        const html = await res.text();
+        // decided in the page's frontmatter (prepareWeekRead), before a streamed render builds the headers; set from
+        // the board component, the opt-out came too late and the /year/* route rule cached the board for 3 days
+        const { html, page } = await render();
+        expect(page.cache.calls).toEqual([false]);
+        expect(page.response.headers.get('Cache-Control')).toBe('no-store');
         const row = bodyRows(html).find((r) => r.includes('<strong>Devon Dampier</strong>'))!;
         const cells = [...row.matchAll(/<td class="text-center[^"]*" colspan="1">([^<]*)<\/td>/g)].slice(1).map((m) => m[1]);
         expect(cells.slice(0, 3)).toEqual(['8', '-5.90', '-0.74']); // the box score's 8 carries, his sack in
         expect(html).toContain("This week's sacks could not be read, so these carries are the box score's, sacks included.</p>");
     }, 60_000);
+    test("a failed week read is the board's empty state, never cached (the route rule would hold it 3 days)", async () => {
+        failing = (table, query) => table === 'adv_passing' && query.week === '13';
+        const { html, page } = await boardPage('?week=13', ON);
+        expect(page.cache.calls).toEqual([false]);
+        expect(page.response.headers.get('Cache-Control')).toBe('no-store');
+        expect(bodyRows(html)).toEqual([]);
+        // the season board, with no ?week=, makes no cache decision of its own (the route rule's stands)
+        failing = null;
+        const season = await boardPage('', ON);
+        expect(season.page.cache.calls).toEqual([]);
+    });
+    test("a failed week list with a ?week= asked: the season board in the week's place, never cached", async () => {
+        // retrieveWeeks turns a failed read into no weeks, so the page cannot tell week 13 exists
+        failing = (table, query) => table === 'adv_passing' && query.select === 'week';
+        const asked = await boardPage('?week=13', ON);
+        expect(asked.page.cache.calls).toEqual([false]);
+        expect(asked.page.response.headers.get('Cache-Control')).toBe('no-store');
+        // with no ?week= the season board is the page asked for: the route rule's policy stands
+        expect((await boardPage('', ON)).page.cache.calls).toEqual([]);
+    });
     test("the rushing page reads the week's passers for their sacks: Dampier's 8 box-score carries are 7 runs", async () => {
         const html = await board('?week=13&conference=big-12', ON, 'rushing', 'TEPA');
         expect(new Set(reads)).toEqual(new Set(['schedule', 'adv_passing', 'adv_rushing', 'rushing']));
