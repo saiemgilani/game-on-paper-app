@@ -36,13 +36,13 @@ const nflRows = () => ({
     receiving: [{ player_id: '00-0033923', plays: 110 }],
 });
 // flags whose own reads would keep a render out of the cache are off, so a no-store here is the leaders' doing
-const fakeAstro = (league: string) => {
+const fakeAstro = (league: string, year = '2025') => {
     const sets: unknown[] = [];
     const headers = new Headers();
     const astro = {
-        params: { year: '2025', id: '12' },
+        params: { year, id: '12' },
         locals: { league, flagOverrides: { 'game-set-filter': false, 'cfb-projected-schedule': false, 'vs-opponent': false } } as any,
-        url: new URL(`https://gameonpaper.com/${league === 'nfl' ? 'nfl/' : ''}year/2025/team/12`),
+        url: new URL(`https://gameonpaper.com/${league === 'nfl' ? 'nfl/' : ''}year/${year}/team/12`),
         cache: { set: (v: unknown) => { sets.push(v); } },
         response: { headers },
     } as any;
@@ -84,6 +84,15 @@ describe('loadSeasonTeam resolves the NFL leaders', () => {
         expect(out.leaderEspnIds).toEqual({ '00-0033873': '3139477', '00-0033923': '3059915' });
         expect(page.sets).not.toContain(false);
         expect(page.noStore()).toBe(false);
+    });
+
+    test('before 2014 the card shows no photo whatever the id: no crosswalk read', async () => {
+        const { loadSeasonTeam } = await import('../src/routes/seasonTeam');
+        rows = nflRows();
+        resolves.length = 0;
+        const out: any = await loadSeasonTeam(fakeAstro('nfl', '2013').astro, 'nfl');
+        expect(resolves).toEqual([]);
+        expect(out.leaderEspnIds).toEqual({});
     });
 
     test('college: no crosswalk read', async () => {

@@ -15,7 +15,7 @@ import { gameSetOf, gameSetTable, seasonTeams, type GameSetTable, type GameSplit
 import type { League } from '../utils/league';
 import { TEAM_NEIGHBOR_METRICS, teamNeighborLists, type NeighborList } from '../utils/neighbors';
 import { teamSplitColumns } from '../utils/teamSplits';
-import { leaderEspnIds, topByPlays } from '../utils/players';
+import { LEADER_HEADSHOT_FIRST_SEASON, leaderEspnIds, topByPlays } from '../utils/players';
 import type { LedgerRow } from '../utils/scheduleEffect';
 import { PASS_DIRECTION_FIRST_SEASON, type PassPlay } from '../utils/passDirection';
 import { BREAKDOWNS_FIRST_SEASON, type BreakdownRow } from '../utils/adjustedBreakdowns';
@@ -113,8 +113,10 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     const receivers = (await retrievePlayerSummaries(Number(year), SummaryType.RECEIVING, Number(id), "plays", false, 25, Number(year), league)) as SDVReceivingSummary[];
     // The leaders card's headshot and ESPN link need ESPN athlete ids; the NFL tables carry gsis
     // ids, resolved here (cached a week per id). A failed read shows the no-photo image: keep that
-    // render out of the cache, as the panel reads below do.
-    const leaders = await leaderEspnIds(league, [topByPlays(passers)?.player_id, topByPlays(rushers)?.player_id, topByPlays(receivers)?.player_id], resolveEspnAthleteId);
+    // render out of the cache, as the panel reads below do. Before LEADER_HEADSHOT_FIRST_SEASON the card shows no
+    // photo and no link whatever the id, so no read.
+    const leaderIds = Number(year) >= LEADER_HEADSHOT_FIRST_SEASON ? [topByPlays(passers)?.player_id, topByPlays(rushers)?.player_id, topByPlays(receivers)?.player_id] : [];
+    const leaders = await leaderEspnIds(league, leaderIds, resolveEspnAthleteId);
     if (leaders.failed) {
         try { Astro.cache?.set(false); } catch { /* absent under the Container API */ }
         try { Astro.response?.headers?.set('Cache-Control', 'no-store'); } catch { /* as above */ }

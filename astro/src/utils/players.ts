@@ -176,6 +176,9 @@ export const isGsisId = (id: string): boolean => /^\d{2}-\d{7}$/.test(id);
 /** An ESPN athlete id: digits only. Anything else never reaches the API. */
 export const isEspnAthleteId = (id: string): boolean => /^\d{1,12}$/.test(id);
 
+/** the first season the team page's leaders card shows ESPN headshots and player links; earlier seasons show the no-photo image */
+export const LEADER_HEADSHOT_FIRST_SEASON = 2014;
+
 /** a season team page's leader in one table: the row with the most plays, or null for an empty table */
 export const topByPlays = <T extends { plays: number }>(rows: T[]): T | null =>
     rows.length === 0 ? null : rows.toSorted((a, b) => b.plays - a.plays)[0];
