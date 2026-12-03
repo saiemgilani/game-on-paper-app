@@ -53,7 +53,8 @@ const OFF = { 'leaderboard-consistency': false, 'leaderboard-class-filter': fals
 const ON = { 'leaderboard-consistency': true };
 
 describe('flag off: the boards are byte for byte main\'s', () => {
-    // the snapshots were written by main's code (2ab8b4622), before this change
+    // the snapshots were written by main's code (2ab8b4622), before this change; since #607 they carry the board's three
+    // collapsed sizer rows (PlayerLeaderboardTable), which no flag here touches
     const cases: [string, string][] = [['passing', 'TEPA'], ['rushing', 'TEPA'], ['receiving', 'TEPA'], ['rushing', 'EPAplay_p10'], ['rushing', 'boom_rate']];
     for (const [category, metric] of cases) {
         // the flag is public ('on'), so the anonymous viewer turns it off by override; 'metric-help-above' is public too, and
