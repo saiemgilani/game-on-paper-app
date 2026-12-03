@@ -201,3 +201,14 @@ test('the HHI tooltip says unnamed targets are left out', async () => {
     const html = await container.renderToString(Tree, { props: { box: cfb.advBoxScore, teamId: 275 } });
     expect(html).toContain('squared share of the targets with a receiver named (targets with none are left out)');
 });
+
+test('TeamPlayerStats draws the tree for the full game only, not once per quarter / half window', async () => {
+    const container = await AstroContainer.create();
+    const { default: Stats } = await import('../src/components/game/metrics/TeamPlayerStats.astro');
+    // the CFB fixture's six span windows all carry usage rows, so a per-window tree would render seven times
+    const props = { box: cfb.advBoxScore, plays: cfb.plays, teamId: 333, season: 2025, spans: cfb.advBoxScoreSpans };
+    expect(Object.keys(cfb.advBoxScoreSpans)).toHaveLength(6);
+    const html = await container.renderToString(Stats, { props: { ...props, targetTree: true } });
+    expect(html.match(/class="target-tree"/g)).toHaveLength(1);
+    expect(await container.renderToString(Stats, { props })).not.toContain('target-tree');
+});

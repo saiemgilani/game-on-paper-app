@@ -261,7 +261,7 @@ describe('usage / situational / special-teams sections', () => {
         expect(html).not.toContain('<b>evil</b>');
         expect(html).toContain('<b>DB</b>');
         // the 'target-tree' preview flag: a preview viewer gets each team's target share tree, the public does not
-        expect(html.match(/Target concentration \(HHI\)/g)?.length).toBeGreaterThanOrEqual(2);
+        expect(html.match(/class="target-tree"/g)).toHaveLength(2);
         const pub = await render(game, false);
         expect(pub).toContain('Away Receiver');
         expect(pub).not.toContain('Target concentration');
