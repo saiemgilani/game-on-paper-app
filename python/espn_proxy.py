@@ -22,7 +22,11 @@ from urllib.parse import urlparse
 
 import requests
 from flask import Blueprint, Response, jsonify, request
-from sportsdataverse.dl_utils import _espn_twin_order
+
+try:  # private to sportsdataverse-py, which the image tracks at main: a rename must not stop the app
+    from sportsdataverse.dl_utils import _espn_twin_order
+except ImportError:  # no twin then: a 403 is relayed as it was before the swap
+    _espn_twin_order = None
 
 bp = Blueprint("espn_proxy", __name__)
 log = logging.getLogger("root")
@@ -65,6 +69,8 @@ def _twin_of(url: str) -> str | None:
     Only the twin URL is taken from sdv-py, not its 30-minute "403'd host first" order: the
     relay always fetches the caller's own URL first.
     """
+    if _espn_twin_order is None:
+        return None
     try:
         pair = _espn_twin_order(url)
     except ValueError:  # an unparseable port: no twin, the fetch itself answers 502

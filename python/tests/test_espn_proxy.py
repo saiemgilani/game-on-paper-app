@@ -179,6 +179,7 @@ def test_a_twin_that_fails_to_connect_leaves_the_original_403(client, espn):
     answers[SITE_WEB] = espn_proxy.requests.ConnectionError("reset")
     r = client.get("/espn/proxy", query_string={"url": SITE_API}, headers=auth())
     assert r.status_code == 403 and r.data == b"<HTML>Access Denied"
+    assert seen == [SITE_API, SITE_WEB]
 
 
 @pytest.mark.parametrize("status", [200, 404, 429, 500, 503])
@@ -234,10 +235,36 @@ def test_the_callers_url_is_fetched_first_even_after_a_remembered_403(client, es
     from sportsdataverse import dl_utils
 
     answers, seen = espn
-    dl_utils._espn_403_until["site.api.espn.com"] = time.monotonic() + 600  # download() saw a 403
+    dl_utils._espn_403_until["site.api.espn.com"] = (
+        time.monotonic() + 600
+    )  # download() saw a 403
     answers[SITE_API] = Resp(200, b'{"header":{}}')
     r = client.get("/espn/proxy", query_string={"url": SITE_API}, headers=auth())
     assert r.status_code == 200 and seen == [SITE_API]
+
+
+def test_a_403_after_a_remembered_403_still_swaps_to_the_twin(client, espn):
+    # production's usual state: download() in the same worker already swapped away from site.api
+    import time
+
+    from sportsdataverse import dl_utils
+
+    answers, seen = espn
+    dl_utils._espn_403_until["site.api.espn.com"] = time.monotonic() + 600
+    answers[SITE_API] = Resp(403, b"<HTML>Access Denied", "text/html")
+    answers[SITE_WEB] = Resp(200, b'{"header":{}}')
+    r = client.get("/espn/proxy", query_string={"url": SITE_API}, headers=auth())
+    assert r.status_code == 200 and seen == [SITE_API, SITE_WEB]
+
+
+def test_without_the_sdv_py_helper_a_403_is_relayed_as_is(client, espn, monkeypatch):
+    answers, seen = espn
+    monkeypatch.setattr(
+        espn_proxy, "_espn_twin_order", None
+    )  # the ImportError fallback
+    answers[SITE_API] = Resp(403, b"denied", "text/html")
+    r = client.get("/espn/proxy", query_string={"url": SITE_API}, headers=auth())
+    assert r.status_code == 403 and seen == [SITE_API]
 
 
 @pytest.mark.parametrize("port", ["abc", "99999"])
