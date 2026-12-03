@@ -66,6 +66,20 @@ describe('player board sizer rows', () => {
         for (const s of schoolCol.filter(Boolean)) expect(schools).toContain(s);
     });
 
+    test('the first holds every column\'s longest text (rank, games, each metric), so no column widens later', () => {
+        const rows = trs(), n = rows.filter((r) => r.startsWith('<tr class="lb-sizer"')).length;
+        const first = cells(rows[0]), visible = rows.slice(n).map(cells);
+        const textOf = (c: string) => decode(c.replace(/<[^>]*>/g, '')).trim();
+        first.forEach((c, j) => {
+            if (j === 1 || c.includes('lb-sizer-logo')) return; // name and school: checked above
+            const widest = longest(visible.map((r) => textOf(r[j])));
+            expect(sized(c).length, `column ${j}`).toBe(widest);
+            // the same alignment and number styling as the cells it sizes
+            expect(c.match(/class="([^"]*)"/)?.[1].split(' ').filter((k) => !k.startsWith('hulk-bg')).sort(),
+                `column ${j} classes`).toEqual(visible[0][j].match(/class="([^"]*)"/)?.[1].split(' ').filter((k) => k && !k.startsWith('hulk-bg')).sort());
+        });
+    });
+
     test('readers and the table contract see exactly the published rows', () => {
         expect(parseTable(html).rows.length).toBe(nfl.passing.length);
     });
