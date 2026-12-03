@@ -213,6 +213,35 @@ describe('login throttle: bursts, key names and basic auth', () => {
         // the purge workflow's own address is untouched
         expect((await mw('/admin', { 'cf-connecting-ip': '203.0.113.50', authorization: 'Basic ' + btoa('gop:shared-pass') })).locals.adminAuthed).toBe(true);
     });
+
+    test('every basic-auth outcome is audited and ships, even when the gate answers 401 or 429 itself', async () => {
+        // telemetry on, so the middleware posts its batch to the ingest endpoint; capture what it sends
+        Object.assign(h.secrets, { GOP_INGEST_KEY: 'ingest-key', PYTHON_HTTP_URL: 'http://127.0.0.1:9' });
+        const sent: any[] = [];
+        const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_u: any, init: any) => {
+            sent.push(...JSON.parse(init.body).events);
+            return new Response('ok');
+        });
+        try {
+            const ip = { 'cf-connecting-ip': '198.51.100.5' };
+            const rows = () => sent.filter((e) => e.table === 'admin_audit').map((e) => e.row);
+            for (let i = 0; i < LOGIN_LIMIT.ipFailures; i++) {
+                expect((await mw('/admin/api/purge-game', { ...ip, authorization: 'Basic ' + btoa(`gop:guess-${i}`) })).res.status).toBe(401);
+            }
+            expect(rows()).toHaveLength(LOGIN_LIMIT.ipFailures);
+            expect(rows()[0]).toEqual({ actor: '(unknown user)', action: 'admin-login', detail: 'basic auth: bad credentials', ok: false });
+            expect((await mw('/admin/api/purge-game', { ...ip, authorization: 'Basic ' + btoa('gop:shared-pass') })).res.status).toBe(429);
+            expect(rows().at(-1)).toEqual({ actor: '(unknown user)', action: 'admin-login', detail: 'basic auth: throttled', ok: false });
+            expect((await mw('/admin', { 'cf-connecting-ip': '203.0.113.51', authorization: 'Basic ' + btoa('gop:shared-pass') })).locals.adminAuthed).toBe(true);
+            expect(rows().at(-1)).toEqual({ actor: 'svc:gop', action: 'admin-login', detail: 'basic auth (service account)', ok: true });
+            // the early answers also ship their request rows
+            expect(sent.filter((e) => e.table === 'request_log').map((e) => e.row.status)).toEqual(expect.arrayContaining([401, 429]));
+            // nothing from the header itself reaches the audit
+            expect(JSON.stringify(rows())).not.toContain('guess-');
+        } finally {
+            spy.mockRestore();
+        }
+    });
 });
 
 describe('the v2 session in the middleware', () => {
@@ -239,6 +268,26 @@ describe('the v2 session in the middleware', () => {
         expect((await mw('/admin', { cookie: `${ADMIN_COOKIE}=${other}` })).locals.adminAuthed).toBe(true);
         // signing in again works, on the new version
         expect((await signIn('saiem', OWNER_PW)).cookie).toMatch(/^v2\.saiem\.[1-9]\d*\./);
+    });
+
+    test('a sign-out that cannot write the new version says so and keeps the cookie, so it can be retried', async () => {
+        const a = (await signIn('saiem', OWNER_PW)).cookie;
+        const b = (await signIn('saiem', OWNER_PW)).cookie;  // a second device
+        const put = h.kv.put;
+        h.kv.put = async () => { throw new Error('kv write failed'); };
+        const req = () => new Request('https://gameonpaper.com/admin/api/logout', { method: 'POST' });
+        const { locals } = await mw('/admin/api/logout', { cookie: `${ADMIN_COOKIE}=${a}` });
+        const { out: res, audit } = await audited(() => (logout as any)({ request: req(), locals }) as Promise<Response>);
+        expect(res.status).toBe(303);
+        expect(res.headers.get('Location')).toBe('/admin?signout=failed');
+        expect(res.headers.get('Set-Cookie')).toBeNull();
+        expect(audit).toEqual([{ actor: 'saiem', action: 'admin-logout', detail: 'session store unavailable; still signed in', ok: false }]);
+        // still signed in, and the retry ends both sessions
+        expect((await mw('/admin', { cookie: `${ADMIN_COOKIE}=${a}` })).locals.adminAuthed).toBe(true);
+        h.kv.put = put;
+        const retry = await (logout as any)({ request: req(), locals }) as Response;
+        expect(retry.headers.get('Location')).toBe('/admin/login');
+        for (const c of [a, b]) expect((await mw('/admin', { cookie: `${ADMIN_COOKIE}=${c}` })).locals.adminAuthed).toBe(false);
     });
 
     test('a user removed from ADMIN_ACCOUNTS is refused, and so is a forged or re-signed cookie', async () => {

@@ -1,7 +1,7 @@
 import { defineMiddleware } from 'astro:middleware';
 import { getSecret } from 'astro:env/server';
 import {
-  createCollector, gopStorage, sendToIngest, clientIp, type GopCollector,
+  auditAdmin, createCollector, gopStorage, sendToIngest, clientIp, type GopCollector,
 } from './utils/telemetry';
 import { checkBasicAuth } from './resources/admin';
 import {
@@ -265,6 +265,21 @@ export const onRequest = defineMiddleware(async (context, next) => {
     }
   }
 
+  // The visitor rides on the collector whether or not this Worker ships telemetry: the API
+  // logs its own request rows, and callerHeaders() attributes them from here. Made before the
+  // admin gate, so a sign-in outcome it audits ships even when the gate answers early.
+  const collector = createCollector();
+  collector.game_id = (url.pathname.match(GAME_ID_RE) || [])[1] ?? null;
+  collector.client = {
+    ip: clientIp(context.request.headers, safeClientAddress(context)),
+    ua: context.request.headers.get('user-agent') ?? '',
+    page: url.pathname,
+  };
+
+  const key = getSecret('GOP_INGEST_KEY') ?? '';
+  const enabled = (getSecret('TELEMETRY_ENABLED') ?? '1') !== '0' && !!key;
+  const t0 = Date.now();
+
   if (url.pathname === '/admin' || url.pathname.startsWith('/admin/')) {
     // Two ways in: the signed session cookie a browser gets from /admin/login,
     // or basic auth for scripted callers (the purge workflow curls with -u,
@@ -273,6 +288,12 @@ export const onRequest = defineMiddleware(async (context, next) => {
     const open = url.pathname === '/admin/login' || url.pathname === '/admin/api/login';
     const adminCookieOk = context.locals.adminAuthed === true;  // verified above, on every path
     const authz = context.request.headers.get('authorization');
+    // An answer the gate gives itself still ships its audit rows and request row.
+    const early = (res: Response) => { if (enabled) emit(context, collector, url, res, res.status, t0, key); return res; };
+    // Basic-auth outcomes land in the Audit tab as admin-login rows, like the form's. The actor is
+    // the vetted service identity on success, else a placeholder: the header's username is unverified.
+    const auditBasic = (actor: string, detail: string, ok: boolean) =>
+      gopStorage.run(collector, () => auditAdmin({ adminActor: actor }, 'admin-login', detail, ok));
     let basicOk = false;
     if (authz?.startsWith('Basic ')) {
       // basic auth is the same ADMIN_PASS the form once took, so it shares the form's per-IP
@@ -280,18 +301,24 @@ export const onRequest = defineMiddleware(async (context, next) => {
       const ip = loginIp(context.request.headers);
       const buckets = await failBuckets(ip);
       if (await loginLocked(ip, buckets)) {
-        return Response.json({ ok: false, error: 'too many attempts' },
-          { status: 429, headers: { 'Cache-Control': 'no-store', 'Retry-After': '900' } });
+        auditBasic('(unknown user)', 'basic auth: throttled', false);
+        return early(Response.json({ ok: false, error: 'too many attempts' },
+          { status: 429, headers: { 'Cache-Control': 'no-store', 'Retry-After': '900' } }));
       }
       basicOk = checkBasicAuth(authz, getSecret('ADMIN_USER'), getSecret('ADMIN_PASS'));
-      if (!basicOk) await recordLoginFailure(buckets);
+      if (basicOk) {
+        auditBasic(serviceUser().user, 'basic auth (service account)', true);
+      } else {
+        await recordLoginFailure(buckets);
+        auditBasic('(unknown user)', 'basic auth: bad credentials', false);
+      }
     }
     if (!open && !adminCookieOk && !basicOk) {
       if (url.pathname.startsWith('/admin/api/')) {
-        return Response.json({ ok: false, error: 'auth required' },
-          { status: 401, headers: { 'Cache-Control': 'no-store' } });
+        return early(Response.json({ ok: false, error: 'auth required' },
+          { status: 401, headers: { 'Cache-Control': 'no-store' } }));
       }
-      return context.redirect('/admin/login', 302);
+      return early(context.redirect('/admin/login', 302));
     }
     if (adminCookieOk || basicOk) {
       context.locals.adminAuthed = true;
@@ -303,23 +330,10 @@ export const onRequest = defineMiddleware(async (context, next) => {
     }
   }
 
-  // The visitor rides on the collector whether or not this Worker ships telemetry: the API
-  // logs its own request rows, and callerHeaders() attributes them from here.
-  const collector = createCollector();
-  collector.game_id = (url.pathname.match(GAME_ID_RE) || [])[1] ?? null;
-  collector.client = {
-    ip: clientIp(context.request.headers, safeClientAddress(context)),
-    ua: context.request.headers.get('user-agent') ?? '',
-    page: url.pathname,
-  };
-
-  const key = getSecret('GOP_INGEST_KEY') ?? '';
-  const enabled = (getSecret('TELEMETRY_ENABLED') ?? '1') !== '0' && !!key;
   if (!enabled || url.pathname.startsWith('/api/client-log')) {
     return withFontPreload(withPageCacheTag(context, withPreviewCacheGuard(context, await gopStorage.run(collector, () => next(previewRewrite as any)))));
   }
 
-  const t0 = Date.now();
   let response: Response;
   try {
     response = await gopStorage.run(collector, () => next(previewRewrite as any));

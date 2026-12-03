@@ -18,6 +18,8 @@ const entitlementAction = flagsParam ? `/admin/api/pro-entitlement?flags=${encod
 // named accounts set up but unreadable: say why here, to a signed-in admin, never on the public login page
 const authCfg = adminAuthConfig();
 const accountsError = authCfg.mode === "shared" ? authCfg.configError : undefined;
+// sign-out couldn't write the new session version (api/logout.ts), so it kept this cookie and came back here
+const signoutFailed = Astro.url.searchParams.get("signout") === "failed";
 
 const title = `Admin | Game on Paper`;
 const subtitle = "Operational dashboards for Game on Paper";
@@ -37,6 +39,7 @@ const subtitle = "Operational dashboards for Game on Paper";
     <span class="ms-auto small admin-muted" id="asof"></span>
   </div>
   {accountsError && <div class="alert alert-warning py-2 small" role="status">Named accounts are not active, so the shared login is still in use: {accountsError}.</div>}
+  {signoutFailed && <div class="alert alert-danger py-2 small" role="alert">Sign-out didn't finish: the session store is unavailable, so you are still signed in here and on your other devices. Try Sign out again in a minute.</div>}
   <ul class="nav nav-tabs admin-tabs mb-3" id="tabs">
     <li class="nav-item"><button class="nav-link active" data-t="overview">Overview</button></li>
     <li class="nav-item"><button class="nav-link" data-t="games">Live games</button></li>

@@ -13,7 +13,16 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const user = locals.adminUser;
     if (user && user.role !== 'service') {
         const ok = await bumpSessVer(user.user);
-        auditAdmin(locals, 'admin-logout', ok ? 'all sessions ended' : 'cookie cleared; session store unavailable', ok);
+        if (!ok) {
+            // The other devices are still signed in. Say so and keep this cookie, so the admin
+            // can retry from /admin instead of believing every session ended.
+            auditAdmin(locals, 'admin-logout', 'session store unavailable; still signed in', false);
+            return new Response(null, {
+                status: 303,
+                headers: { Location: '/admin?signout=failed', 'Cache-Control': 'no-store' },
+            });
+        }
+        auditAdmin(locals, 'admin-logout', 'all sessions ended', true);
     }
     return new Response(null, {
         status: 303,
