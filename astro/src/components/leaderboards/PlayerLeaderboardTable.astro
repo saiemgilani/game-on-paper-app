@@ -113,19 +113,22 @@ if (category == "passing") {
 // Phone CLS: a table paints while its rows are still streaming in, so its columns are sized by the rows parsed so far;
 // the passing board's longest name (row 135 of 138) then widened Player by 47px late in the load. Sizer rows go first:
 // collapsed (no height, no paint, still counted for the column widths), they carry each column's longest text (the
-// first row; the next two add the 2nd and 3rd longest names and schools), so the columns start at their final widths.
+// k-th sizer row holds each column's k-th longest), so the columns start at their final widths.
 // Their text is a data-sizer attribute drawn by CSS, not a text node, so nothing is repeated for readers, crawlers or
 // anything that reads the markup.
-// ponytail: longest by characters approximates widest; the top 3 names and schools cover wide letters.
+// ponytail: longest by characters approximates widest; the top 3 per column cover wide letters and digits.
 const rankText = (p: any, i: number) => String(allTime ? allTimeRk[i] : isMetricRanked ? formatRank(parseFloat(retrieveValue(p, metric + `_rank`))) : (i + 1));
 const metricText = (p: any, m: string) => formatPlayerMetric(category, m, retrieveValue(p, m), "");
 const longest = (texts: string[], n = 1) => [...new Set(texts)].toSorted((a, b) => b.length - a.length).slice(0, n);
 const sizerNames = longest(content.map((p) => String(cleanField(p, nameField) ?? "")), 3);
 const sizerSchools = longest(content.map((p) => String(cleanField(p, "pos_team") ?? "")), 3);
-const sizerRank = longest(content.map(rankText))[0] ?? "";
-const sizerSeason = longest(content.map((p) => String(p.season ?? "")))[0] ?? "";
-const sizerMetric = (m: string) => longest(content.map((p) => metricText(p, m)))[0] ?? "";
-const sizers = content.length > 1 ? sizerNames.map((name, k) => ({ name, school: sizerSchools[k] ?? "", first: k === 0 })) : [];
+const sizerRanks = longest(content.map(rankText), 3);
+const sizerSeasons = longest(content.map((p) => String(p.season ?? "")), 3);
+const sizerMetric = (m: string, k: number) => longest(content.map((p) => metricText(p, m)), 3)[k] ?? "";
+const sizers = content.length > 1 ? [0, 1, 2].map((k) => ({ k, name: sizerNames[k] ?? "", school: sizerSchools[k] ?? "" })) : [];
+// the row logos' stand-in: a blank image with their class and width, so it takes the same width in every browser
+// (Firefox lets an img-fluid image shrink in a table cell; an inline-block would not)
+const BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
 
 ---
 <DarkModeLogos teamIds={allTeamIds} />
@@ -155,15 +158,15 @@ const sizers = content.length > 1 ? sizerNames.map((name, k) => ({ name, school:
                         {/* name and school cells are text-nowrap like the rest of the row: the table scrolls sideways on a phone, and a
                            name or school that wrapped re-flowed by a line (21px) when Chivo loaded and the columns widened */}
                         {
-                            sizers.map(({ name, school, first }) => (
+                            sizers.map(({ k, name, school }) => (
                                 <tr class="lb-sizer" aria-hidden="true">
-                                    <td class={`text-right${allTime ? " numeral" : ""}`} colspan="1"><span data-sizer={first ? sizerRank : ""}></span></td>
+                                    <td class={`text-right${allTime ? " numeral" : ""}`} colspan="1"><span data-sizer={sizerRanks[k] ?? ""}></span></td>
                                     <td class="text-left text-nowrap" colspan="1"><strong data-sizer={name}></strong></td>
-                                    {phoneSorted && <td class={`text-center ${PHONE_ONLY}`} colspan="1"><span data-sizer={first ? sizerMetric(metric) : ""}></span></td>}
-                                    {allTime && <td class="text-center numeral" colspan="1"><span data-sizer={first ? sizerSeason : ""}></span></td>}
-                                    <td class="text-left text-nowrap" colspan="1"><span class="lb-sizer-logo me-2"></span><span data-sizer={school}></span></td>
-                                    <td class="text-center" colspan="1"><span data-sizer={first ? sizerMetric("games") : ""}></span></td>
-                                    {Object.keys(columns).map((k) => <td class={`text-center${phoneSorted && k == metric ? ` ${DESKTOP_ONLY}` : ""}`} colspan="1"><span data-sizer={first ? sizerMetric(k) : ""}></span></td>)}
+                                    {phoneSorted && <td class={`text-center ${PHONE_ONLY}`} colspan="1"><span data-sizer={sizerMetric(metric, k)}></span></td>}
+                                    {allTime && <td class="text-center numeral" colspan="1"><span data-sizer={sizerSeasons[k] ?? ""}></span></td>}
+                                    <td class="text-left text-nowrap" colspan="1"><img class="img-fluid me-2" width="20px" src={BLANK} alt="" /><span data-sizer={school}></span></td>
+                                    <td class="text-center" colspan="1"><span data-sizer={sizerMetric("games", k)}></span></td>
+                                    {Object.keys(columns).map((m) => <td class={`text-center${phoneSorted && m == metric ? ` ${DESKTOP_ONLY}` : ""}`} colspan="1"><span data-sizer={sizerMetric(m, k)}></span></td>)}
                                 </tr>
                             ))
                         }
@@ -190,9 +193,11 @@ const sizers = content.length > 1 ? sizerNames.map((name, k) => ({ name, school:
     </div>
 </div>
 <style is:global>
-    /* the sizer rows (above): no height and no paint, but their cells still count toward the column widths; the logo
-       box is the row logos' 20px (img width="20px"), the text their name or school */
+    /* the sizer rows (above): no height and no paint, but their cells still count toward the column widths. collapse
+       does that where it is supported; the cell rules give the same zero-height, unpainted row where it is not (Safari
+       has treated collapse as hidden), without changing any width */
     tr.lb-sizer { visibility: collapse; }
+    tr.lb-sizer > td { visibility: hidden; padding-top: 0; padding-bottom: 0; border-top-width: 0; border-bottom-width: 0; line-height: 0; }
+    tr.lb-sizer img { height: 0; }
     tr.lb-sizer [data-sizer]::before { content: attr(data-sizer); }
-    .lb-sizer-logo { display: inline-block; width: 20px; }
 </style>
