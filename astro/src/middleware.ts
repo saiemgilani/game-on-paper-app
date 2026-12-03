@@ -22,6 +22,7 @@ import { isStatSearchPath } from './utils/statSearch';
 import { isPredictionTrackerPath } from './utils/predictions';
 import { isConferenceLadderPath } from './utils/conferenceLadder';
 import { isConferenceHubPath } from './utils/conferenceHub';
+import { PAGE_CACHE_TAG } from './utils/pageCacheTag';
 
 const GAME_ID_RE = /\/game\/(\d+)/;
 
@@ -301,7 +302,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const key = getSecret('GOP_INGEST_KEY') ?? '';
   const enabled = (getSecret('TELEMETRY_ENABLED') ?? '1') !== '0' && !!key;
   if (!enabled || url.pathname.startsWith('/api/client-log')) {
-    return withFontPreload(withPreviewCacheGuard(context, await gopStorage.run(collector, () => next(previewRewrite as any))));
+    return withFontPreload(withPageCacheTag(context, withPreviewCacheGuard(context, await gopStorage.run(collector, () => next(previewRewrite as any)))));
   }
 
   const t0 = Date.now();
@@ -319,8 +320,30 @@ export const onRequest = defineMiddleware(async (context, next) => {
     throw err;
   }
   emit(context, collector, url, response, response.status, t0, key);
-  return withFontPreload(withPreviewCacheGuard(context, response));
+  return withFontPreload(withPageCacheTag(context, withPreviewCacheGuard(context, response)));
 });
+
+/**
+ * Tag a cacheable HTML response with PAGE_CACHE_TAG (utils/pageCacheTag.ts), so one purge reaches every cached
+ * Header. Only one the page already made cacheable (a maxAge from its own cache.set or a route rule): a tag on its
+ * own makes Astro emit cache headers, which would cache a page that chose not to be. Runs after
+ * withPreviewCacheGuard, whose set(false) clears the options, so a preview or admin render stays uncached. Astro
+ * applies the cache headers after the middleware returns, so the tag lands with them.
+ * Rendering streams, so this sees a cache.set made in the page's frontmatter, an endpoint or a route rule, but
+ * not one a child component makes after awaiting I/O: that set lands after the headers are built, and the page is
+ * not cached at all, so keep a page's reads and its cache policy in its frontmatter (routes/standings.ts,
+ * routes/leaderboards.ts prepareWeekRead, routes/scoreboard.ts prepareSlate). An uncached page holds no stale Header.
+ */
+export function withPageCacheTag(context: any, response: Response): Response {
+  if (!(response.headers.get('content-type') ?? '').startsWith('text/html')) return response;
+  try {
+    const cache = context.cache;
+    if (cache?.options?.maxAge !== undefined) cache.set({ tags: [PAGE_CACHE_TAG] });
+  } catch {
+    /* cache provider absent in dev and tests */
+  }
+  return response;
+}
 
 // Chivo (headings and tables) arrives after first paint on a phone unless it is fetched alongside the
 // stylesheets; text laid out before it lands re-wraps when it does, and a heading or row on the edge of

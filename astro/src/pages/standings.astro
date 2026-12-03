@@ -1,7 +1,9 @@
 ---
-// Rendered per request: standings move during a slate. Cached inside the route.
+// Rendered per request: standings move during a slate. The read and its cache policy are here, not in the route:
+// a streamed render builds the headers once this frontmatter settles (routes/standings.ts).
 import StandingsRoute from '../components/routes/StandingsRoute.astro';
-
+import { prepareStandings } from '../routes/standings';
 Astro.locals.league = 'cfb';
+const conferences = await prepareStandings(Astro, 'cfb');
 ---
-<StandingsRoute league={'cfb'} />
+<StandingsRoute league={'cfb'} conferences={conferences} />

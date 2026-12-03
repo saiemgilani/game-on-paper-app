@@ -16,9 +16,8 @@ import Scripts from "../Scripts.astro"
 import { jsonLdScript, websiteJsonLd } from "../../utils/seo"
 import { LEAGUES, leaguePath } from "../../utils/league"
 import { carryAdminParams } from "../../utils/adminView"
-import { SLATE_SORTS, parseSlateSort, redZoneNow, slateMetrics, sortSlate } from "../../utils/slateSort"
-import { netAdjEpaBySeason } from "../../resources/predictions"
-import { summaryYearFor } from "../../utils/predictions"
+import { SLATE_SORTS, redZoneNow, slateMetrics, sortSlate } from "../../utils/slateSort"
+import type { SlateRead } from "../../routes/scoreboard"
 import "../../styles/bootstrap-icons-subset.css";
 
 interface Props {
@@ -29,9 +28,11 @@ interface Props {
   group?: number;
   isScoreboard?: boolean
   games: ESPNScheduleEvent[]
+  /** TFD-3 'slate-sorts': the page's sort and ratings read (routes/scoreboard.ts prepareSlate); absent with the flag off */
+  slate?: SlateRead
 }
 
-const { title, season, seasontype, week, group, isScoreboard } = Astro.props;
+const { title, season, seasontype, week, group, isScoreboard, slate } = Astro.props;
 let { games } = Astro.props;
 const league = Astro.locals.league ?? 'cfb';
 const leagueName = LEAGUES[league].name;
@@ -120,22 +121,15 @@ const SPICE_LEGEND: [string, SpiceLevel][] = [
 // TFD-3 'slate-sorts' (preview): the CFB scoreboard's sort row and its "red zone now" row. CFB only: the projection
 // behind three of the four sorts has no NFL fit yet (resources/sdv.ts SDV_RATINGS_PREDICTION_CONFIG). Off, `?sort=` is
 // never read and the page is unchanged.
-const slateOn = isScoreboard === true && league === 'cfb' && isFeatureEnabled('slate-sorts', Astro.locals);
-let slateSort = slateOn ? parseSlateSort(Astro.url.searchParams.get('sort')) : 'live';
-// the ratings read failed: the live-first order, said as such, and never cached (a cached copy would keep the
-// failure for the scoreboard's whole cache window)
-let slateUnavailable = false;
-if (slateSort !== 'live') {
-    const year = summaryYearFor(Number(games[0]?.season?.year ?? season));
-    const ratings = await netAdjEpaBySeason('cfb', year).catch((e) => { console.error(`slate-sorts: ratings ${year}: ${e}`); return null; });
-    if (ratings && ratings.size > 0) {
-        games = sortSlate(games, slateSort, new Map(games.map((g) => [String(g.id), slateMetrics(g, ratings, league)])));
-    } else {
-        slateSort = 'live';
-        slateUnavailable = true;
-        Astro.cache?.set(false); // undefined only outside the Workers runtime (the test container)
-        Astro.response.headers.set("Cache-Control", "no-store");
-    }
+// The page reads the sort and its ratings (routes/scoreboard.ts prepareSlate), so a failed ratings read, shown as the
+// live-first order and said as such, marks the response uncacheable in time.
+const slateOn = isScoreboard === true && league === 'cfb' && slate !== undefined;
+const slateSort = slateOn ? slate!.sort : 'live';
+const slateUnavailable = slateOn && slate!.unavailable;
+// the sort itself stays here, after the live-first sort above, so ties keep the live-first order
+if (slateOn && slate!.ratings) {
+    const ratings = slate!.ratings;
+    games = sortSlate(games, slateSort, new Map(games.map((g) => [String(g.id), slateMetrics(g, ratings, league)])));
 }
 // on this page's own path, keeping an admin's ?view= / ?flags= so the row is still there after a click
 const slateHref = (key: string) => carryAdminParams(`${Astro.originPathname ?? Astro.url.pathname}${key === 'live' ? '' : `?sort=${key}`}`, Astro.url.search);

@@ -185,6 +185,16 @@ Flags live in `astro/src/utils/features.ts` and the rules for them are
 behaviour ships `'preview'`, and promotion to `'on'` is its own reviewed
 one-line commit.
 
+After the deploy that turns on a league's flag (or any flag that changes the
+Header) has fully rolled out, run the `purge-game-cache` workflow with
+`tags=league-flip` (a request the old version serves after the purge would cache
+the old Header again). It is idempotent: if a page still shows the old Header,
+one an old render finished writing after the purge, run it once more. Every
+cached page keeps the Header it was rendered with until it expires (a final
+game page caches for a year), so without the purge the new league is missing
+from the league switch on most pages. The preset purges every cached HTML page
+(the middleware tags each one `html`) and the sitemaps.
+
 **Admin tools are a different thing and are never promoted.** They render only
 for a request the middleware authenticated with the `gop_admin` session cookie
 (`astro/src/utils/adminSession.ts`), which is distinct from the `gop_preview`
