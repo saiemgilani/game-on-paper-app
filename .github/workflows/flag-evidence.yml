@@ -2,7 +2,9 @@ name: flag-evidence
 
 # One evidence card per 'preview' flag (astro/src/utils/flagEvidence.ts), built by astro/scripts/flag-evidence.mjs
 # against production's /preview surface and published to pr-previews under flag-evidence/ (an index.json, each
-# flag's evidence.json, and the shared screenshots). The admin Flags tab reads them from there.
+# flag's evidence.json, and the shared screenshots). The admin Flags tab reads them from there. When Cloudflare
+# challenges the runner (no CF_EVIDENCE_BYPASS secret, or the owner's skip rule does not match), the run moves to a
+# production build of the same commit served on the runner; every card's `method` says which one produced it.
 # Spec: ClaudeCowork specs/2026-12-03-gop-flag-approval-votes-design.md §2.
 
 on:
@@ -63,7 +65,8 @@ jobs:
       group: flag-evidence
       cancel-in-progress: false
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    # a production attempt that falls back late, then the whole run again on a local build
+    timeout-minutes: 360
     permissions:
       contents: write   # the publish step pushes to pr-previews
       actions: read     # E4 reads the latest test run on main
@@ -89,13 +92,16 @@ jobs:
           npm ci --no-audit --no-fund
           npm i -g --no-audit --no-fund lighthouse@12 playwright-core@1
 
-      - name: Build the evidence
+      - name: Build the evidence on production
+        id: production
         working-directory: astro
         # under the job's limit, so the cards written so far still publish
-        timeout-minutes: 270
+        timeout-minutes: 240
         env:
           SDV_AUTH_TOKEN: ${{ secrets.SDV_AUTH_TOKEN }}
           ADMIN_PASS: ${{ secrets.ADMIN_PASS }}
+          # the key of the owner's Cloudflare skip rule, sent as the host-only cookie gop_evidence; unset = no key
+          FLAG_EVIDENCE_BYPASS: ${{ secrets.CF_EVIDENCE_BYPASS }}
           GH_TOKEN: ${{ github.token }}
           FLAGS_INPUT: ${{ inputs.flags }}
           RUNS_INPUT: ${{ inputs.runs }}
@@ -106,6 +112,64 @@ jobs:
           export NODE_PATH="$(npm root -g)"
           args=(--out "$RUNNER_TEMP/flag-evidence" --runs "${RUNS_INPUT:-3}")
           # inputs reach the script as one argument, never as shell words
+          if [ -n "$FLAGS_INPUT" ]; then args+=(--flags "$FLAGS_INPUT"); fi
+          set +e
+          node scripts/flag-evidence.mjs "${args[@]}"
+          code=$?
+          # 3: Cloudflare challenged a preview load; the script wrote no cards and fallback_reason to GITHUB_OUTPUT
+          if [ "$code" = 3 ]; then echo "fallback=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          exit "$code"
+
+      - uses: astral-sh/setup-uv@v6
+        if: steps.production.outputs.fallback == 'true'
+        with:
+          enable-cache: true
+          cache-dependency-glob: python/uv.lock
+
+      - name: Build the evidence on a local build (Cloudflare challenged production)
+        if: steps.production.outputs.fallback == 'true'
+        working-directory: astro
+        timeout-minutes: 240
+        env:
+          SDV_AUTH_TOKEN: ${{ secrets.SDV_AUTH_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          FLAGS_INPUT: ${{ inputs.flags }}
+          RUNS_INPUT: ${{ inputs.runs }}
+          FLAG_EVIDENCE_FALLBACK_REASON: ${{ steps.production.outputs.fallback_reason }}
+          VISUAL_CHECK_EXECUTABLE: /usr/bin/google-chrome
+          VISUAL_CHECK_NO_SANDBOX: '1'
+        # the same build and serve as pr-evidence (lighthouse-compare.mjs): this commit's production build under
+        # `astro preview`, the live Data API, and the processor on the runner (api.gameonpaper.com sits behind the
+        # same Cloudflare zone). The preview cookie is minted from a throwaway ADMIN_PASS the local Worker holds.
+        run: |
+          export NODE_PATH="$(npm root -g)"
+          pids=()
+          cleanup() { for p in "${pids[@]}"; do kill -- "-$p" 2>/dev/null || kill "$p" 2>/dev/null; done; rm -f .dev.vars dist/server/.dev.vars; }
+          trap cleanup EXIT
+          ADMIN_PASS="$(openssl rand -hex 16)"; PYTHON_HTTP_TOKEN="$(openssl rand -hex 24)"
+          echo "::add-mask::$ADMIN_PASS"; echo "::add-mask::$PYTHON_HTTP_TOKEN"
+          export ADMIN_PASS PYTHON_HTTP_TOKEN
+          ( umask 077
+            printf 'PYTHON_HTTP_TOKEN=%s\nSDV_AUTH_TOKEN=%s\nADMIN_USER=%s\nADMIN_PASS=%s\nGOP_INGEST_KEY=%s\n' \
+              "$PYTHON_HTTP_TOKEN" "$SDV_AUTH_TOKEN" "$(openssl rand -hex 8)" "$ADMIN_PASS" "$(openssl rand -hex 16)" > .dev.vars )
+          # the processor tracks sportsdataverse-py main the way python/Dockerfile does
+          ( cd ../python && uv lock --upgrade-package sportsdataverse && uv sync --locked --quiet )
+          setsid bash -c 'cd ../python && exec uv run gunicorn app:app -c gunicorn.conf.py -b 127.0.0.1:5177' > "$RUNNER_TEMP/processor.log" 2>&1 &
+          pids+=($!)
+          node node_modules/astro/bin/astro.mjs build > "$RUNNER_TEMP/build.log" 2>&1 || { tail -40 "$RUNNER_TEMP/build.log"; exit 1; }
+          # PYTHON_HTTP_URL is a plain var in wrangler.jsonc; workerd refuses private addresses under this flag
+          node -e '
+            const fs = require("fs"), f = "dist/server/wrangler.json", c = JSON.parse(fs.readFileSync(f, "utf8"));
+            c.vars = { ...(c.vars ?? {}), PYTHON_HTTP_URL: "http://127.0.0.1:5177" };
+            c.compatibility_flags = (c.compatibility_flags ?? []).filter((x) => x !== "global_fetch_strictly_public");
+            fs.writeFileSync(f, JSON.stringify(c, null, 2));'
+          rm -f .astro/preview.json
+          setsid node node_modules/astro/bin/astro.mjs preview --host 127.0.0.1 --port 4321 > "$RUNNER_TEMP/preview.log" 2>&1 &
+          pids+=($!)
+          up() { for _ in $(seq 1 "$2"); do curl -s -o /dev/null --max-time 5 "$1" && return 0; sleep 2; done; return 1; }
+          up http://127.0.0.1:5177/ 300 || { tail -40 "$RUNNER_TEMP/processor.log"; exit 1; }
+          up http://127.0.0.1:4321/ 90 || { tail -40 "$RUNNER_TEMP/preview.log"; exit 1; }
+          args=(--base http://127.0.0.1:4321 --out "$RUNNER_TEMP/flag-evidence" --runs "${RUNS_INPUT:-3}")
           if [ -n "$FLAGS_INPUT" ]; then args+=(--flags "$FLAGS_INPUT"); fi
           node scripts/flag-evidence.mjs "${args[@]}"
 
