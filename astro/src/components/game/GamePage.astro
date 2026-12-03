@@ -149,6 +149,7 @@ const latestPlays = gameStatus.type.completed === true ? [] : fullGamePlays.slic
 const periodsPlayed = [...new Set(game.plays.map((p: any) => Number(p.period)).filter(Number.isFinite).filter(x => x > 0))].sort((a, b) => a - b);
 // 'player-quarter-filter' (preview): each team's player section gets the Team Stats "Show only" select.
 const playerSpans = isFeatureEnabled('player-quarter-filter', Astro.locals) ? (game.advBoxScoreSpans ?? null) : null;
+const targetTree = isFeatureEnabled('target-tree', Astro.locals);
 const officialTeam = isFeatureEnabled('official-team-box', Astro.locals)
     ? officialTeamBox(game.advBoxScore, [game.teamInfo.away.id, game.teamInfo.home.id], league, game.season.year)
     : null;
@@ -423,12 +424,12 @@ const wpNoSpreadNote = wpPlays.length > 0 && !wpPlays[wpPlays.length - 1].gameSp
                 {phoneLayout && <GamePhoneTeams away={awayTeam} home={homeTeam} />}
                 <div class="col-lg-6 ms-sm-auto px-md-4">
                     <TeamPanel id="away-stats-panel" season={game.season.year} team={awayTeam} show={false}>
-                        <TeamPlayerStats slot="panel-body" box={game.advBoxScore} plays={game.plays} teamId={parseInt(awayTeam.id)} season={game.season?.year} spans={playerSpans} league={league} />
+                        <TeamPlayerStats slot="panel-body" box={game.advBoxScore} plays={game.plays} teamId={parseInt(awayTeam.id)} season={game.season?.year} spans={playerSpans} league={league} targetTree={targetTree} />
                     </TeamPanel>
                 </div>
                 <div class="col-lg-6 ms-sm-auto px-md-4">
                     <TeamPanel id="home-stats-panel" season={game.season.year} team={homeTeam} show={false}>
-                        <TeamPlayerStats slot="panel-body" box={game.advBoxScore} plays={game.plays} teamId={parseInt(homeTeam.id)} season={game.season?.year} spans={playerSpans} league={league} />
+                        <TeamPlayerStats slot="panel-body" box={game.advBoxScore} plays={game.plays} teamId={parseInt(homeTeam.id)} season={game.season?.year} spans={playerSpans} league={league} targetTree={targetTree} />
                     </TeamPanel>
                 </div>
             </div>
