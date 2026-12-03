@@ -7,7 +7,8 @@
 //   node scripts/chivo-woff2.mjs [--python <python with fonttools[woff]>] [--check]
 //
 // Made with fonttools 4.69.1 and brotli 1.2.1; another version can encode the same font into different bytes,
-// which --check reports as stale. test/chivoWoff2.test.ts checks the tables against the TTFs without Python.
+// which --check reports as stale. --check is a local tool, not a CI gate: CI runs test/chivoWoff2.test.ts, which
+// checks the WOFF2s against the TTFs without Python.
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -19,18 +20,40 @@ const ASTRO = dirname(dirname(fileURLToPath(import.meta.url)));
 export const CHIVO = join(ASTRO, 'public', 'assets', 'fonts', 'chivo');
 export const FACES = ['Chivo-Regular', 'Chivo-Bold'];
 
-// recalcTimestamp=False keeps head.modified, so the output depends only on the TTF
+// recalcTimestamp=False keeps head.modified, so the output depends only on the TTF. The WOFF2 is then reloaded and
+// every glyph compared with the TTF's (contours, flags, components, instructions); any difference exits 3.
 const CONVERT = `import sys
 from fontTools.ttLib import TTFont
 f = TTFont(sys.argv[1], recalcTimestamp=False)
 f.flavor = 'woff2'
-f.save(sys.argv[2])`;
+f.save(sys.argv[2])
+a, b = TTFont(sys.argv[1]), TTFont(sys.argv[2])
+if a.getGlyphOrder() != b.getGlyphOrder():
+    sys.exit('glyph order differs')
+ga, gb = a['glyf'], b['glyf']
+def key(g, glyf):
+    prog = g.program.getBytecode() if hasattr(g, 'program') else b''
+    if g.numberOfContours > 0:
+        return (g.numberOfContours, list(g.coordinates), list(g.flags), g.endPtsOfContours, prog)
+    if g.numberOfContours < 0:
+        return (g.numberOfContours, [(c.glyphName, c.x, c.y, c.flags) for c in g.components], prog)
+    return (0,)
+bad = [n for n in a.getGlyphOrder() if key(ga[n], ga) != key(gb[n], gb)]
+if bad:
+    print('glyphs differ after the WOFF2 round trip:', ' '.join(bad[:10]), file=sys.stderr)
+    sys.exit(3)`;
 
 function convert(python, ttf) {
   const dir = mkdtempSync(join(tmpdir(), 'chivo-woff2-'));
   try {
     const out = join(dir, 'out.woff2');
-    execFileSync(python, ['-c', CONVERT, ttf, out], { stdio: ['ignore', 'inherit', 'inherit'] });
+    try {
+      execFileSync(python, ['-I', '-c', CONVERT, ttf, out], { stdio: ['ignore', 'inherit', 'inherit'] });
+    } catch (e) {
+      const why = e.code === 'ENOENT' ? `no Python at "${python}"` : `the conversion failed (exit ${e.status})`;
+      console.error(`${ttf}: ${why}. Pass --python <a python with fontTools>, e.g. after uv pip install "fonttools[woff]==4.69.1".`);
+      process.exit(1);
+    }
     return readFileSync(out);
   } finally {
     rmSync(dir, { recursive: true, force: true });
