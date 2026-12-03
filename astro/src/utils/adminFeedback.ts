@@ -131,6 +131,9 @@ function restoreDrafts(): void {
 
 const lock = (f: HTMLFormElement, on: boolean) => { for (const c of Array.from(f.elements) as HTMLInputElement[]) c.disabled = on; };
 
+/** Bumped by every keystroke and every save's start and answer: a refresh whose fetch spanned one is stale. */
+let edits = 0;
+
 /** An edit is under way: a form with unsaved changes, or the cursor in the list. */
 const busy = () => $('fb-list').querySelector('form[data-dirty]') !== null || $('fb-list').contains(document.activeElement);
 
@@ -161,8 +164,10 @@ async function post(body: Record<string, unknown>): Promise<any> {
 
 /** Fetch and redraw. A background refresh (not `force`) that comes back to an edit begun meanwhile is dropped. */
 async function load(force = false): Promise<void> {
+    const seen = edits;
     const d: any = await fetch('/admin/api/feedback-tracker').then((r) => r.json()).catch(() => ({ ok: false, error: 'network error' }));
-    if (!force && busy()) return;
+    // an edit begun, or a save made, while the list loaded: keep it rather than draw what came before it
+    if (!force && (busy() || edits !== seen)) return;
     if (!d.ok) { $('fb-list').innerHTML = `<p class="admin-muted">${esc(d.error ?? 'could not load the feedback')}</p>`; return; }
     entries = d.entries;
     draw();
@@ -192,7 +197,7 @@ function wire() {
     $('fb-status').addEventListener('change', draw);
     $('fb-kind').addEventListener('change', draw);
     const list = $('fb-list');
-    list.addEventListener('input', (ev) => (ev.target as HTMLElement).closest('form')?.setAttribute('data-dirty', '1'));
+    list.addEventListener('input', (ev) => { edits++; (ev.target as HTMLElement).closest('form')?.setAttribute('data-dirty', '1'); });
     list.addEventListener('submit', async (ev) => {
         ev.preventDefault();
         const form = ev.target as HTMLFormElement;
@@ -206,10 +211,12 @@ function wire() {
         // this form is locked until the save answers, so nothing typed meanwhile is lost to the redraw
         const id = String(body.id);
         saving.add(id);
+        edits++;
         lock(form, true);
         msg.textContent = 'Saving…';
         const d = await post(body).catch(() => ({ ok: false, error: 'network error' }));
         saving.delete(id);
+        edits++;
         // the form may have been redrawn while saving (a filter change): act on the one shown now
         const shown = list.querySelector<HTMLFormElement>(`form[data-id="${CSS.escape(id)}"]`) ?? form;
         if (!d.ok) {

@@ -78,6 +78,19 @@ describe('the Feedback tab keeps half-typed edits', () => {
         expect(field(A, 'note').value).toBe('still here');
     });
 
+    test('a refresh whose fetch spans a whole save never draws the entry as it was before the save', async () => {
+        const refresh = tab.refreshFeedback();
+        type(A, 'status', 'triaged');
+        form(A).dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+        posts.shift()!({ ok: true, entry: entry(A, { rev: 2, status: 'triaged' }), mirrored: true });
+        await tick();
+        (document.activeElement as HTMLElement | null)?.blur();
+        gets.shift()!({ ok: true, entries: [entry(A), entry(B)] }); // read before the save landed
+        await refresh;
+        expect(form(A).dataset.rev).toBe('2');
+        expect(field(A, 'status').value).toBe('triaged');
+    });
+
     test('a save locks its form until it answers; a failure unlocks it, a success redraws it clean', async () => {
         type(A, 'note', 'first');
         form(A).dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
