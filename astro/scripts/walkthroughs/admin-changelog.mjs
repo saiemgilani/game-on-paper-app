@@ -10,13 +10,14 @@ export default async (page, base) => {
   // no link (no admin session) is a failed recording, not a skip
   if ((await admin.count()) < 1) throw new Error('no Admin link: set WALKTHROUGH_COOKIE to an admin session');
   // the phone layout keeps the nav collapsed
-  if (!(await admin.isVisible())) await page.locator('.navbar-toggler').first().click();
+  if (!(await admin.isVisible())) await page.locator('button[aria-controls="navOptions"]').click();
   await page.waitForTimeout(800);
   await admin.click();
-  await page.waitForURL(/\/admin$/, { timeout: 30_000 });
+  // the admin dashboards keep loading data: wait for the document, not every request
+  await page.waitForURL(/\/admin$/, { waitUntil: 'domcontentloaded', timeout: 60_000 });
   await page.waitForTimeout(1200);
   await page.locator('a.nav-link[href="/admin/changelog"]').click();
-  await page.waitForURL(/\/admin\/changelog$/, { timeout: 30_000 });
+  await page.waitForURL(/\/admin\/changelog$/, { waitUntil: 'domcontentloaded', timeout: 60_000 });
   const box = page.locator('#cl-fb-only');
   if ((await box.count()) < 1) throw new Error('no changelog data: run `npm run admin-changelog` before the build');
   await page.waitForTimeout(1500);
