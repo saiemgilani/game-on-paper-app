@@ -5,7 +5,7 @@ import {
 } from './utils/telemetry';
 import { checkBasicAuth } from './resources/admin';
 import {
-  PREVIEW_COOKIE, PREVIEW_LINK_PARAM, PREVIEW_PATH_PREFIX, keepPreviewSurface, previewSetCookie,
+  PREVIEW_COOKIE, PREVIEW_LINK_PARAM, PREVIEW_PATH_PREFIX, isPrerenderedPath, keepPreviewSurface, previewSetCookie,
   readCookie, verifyPreviewCookie, verifyPreviewLink,
 } from './utils/preview';
 import { PRO_COOKIE, hasPlus, isOpenProPath, isProPath, proAllows, verifyProCookie } from './utils/pro';
@@ -112,7 +112,9 @@ export const onRequest = defineMiddleware(async (context, next) => {
     // pathname, so a rewrite would carry a view-only preview cookie past it
     // (Sourcery on #217). Nested /preview is not a route either; both bounce
     // out to be handled -- and authenticated -- as themselves.
-    if (target.startsWith('/admin') || target.startsWith(PREVIEW_PATH_PREFIX)) {
+    // A prerendered page goes out to its public URL too: there is no server route to rewrite
+    // into (the rewrite answered 500), and its build-time render has no preview state to show.
+    if (target.startsWith('/admin') || target.startsWith(PREVIEW_PATH_PREFIX) || isPrerenderedPath(target)) {
       return context.redirect(target + url.search, 302);
     }
     const cookieOk = await verifyPreviewCookie(
