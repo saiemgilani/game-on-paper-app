@@ -3,7 +3,7 @@ import { getSecret } from 'astro:env/server';
 import {
     ADMIN_COOKIE, ADMIN_SESSION_TTL_S, checkAccountPassword, mintAdminCookie, mintAdminSession, timingSafeEqual,
 } from '../../../utils/adminSession';
-import { adminAuthConfig, failBuckets, loginIp, loginLocked, readSessVer, recordLoginFailure } from '../../../utils/adminAuth';
+import { adminAuthConfig, failBuckets, firstThrottleInWindow, loginIp, loginLocked, readSessVer, recordLoginFailure } from '../../../utils/adminAuth';
 import { sessionCookie } from '../../../utils/preview';
 import { auditAdmin } from '../../../utils/telemetry';
 
@@ -35,7 +35,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
         auditAdmin({ ...locals, adminActor: actor }, 'admin-login', detail, ok);
 
     if (await loginLocked(ip, buckets)) {
-        audit(cfg.mode === 'accounts' && cfg.accounts.some((a) => a.u === u) ? u : '(unknown user)', 'throttled', false);
+        // one row per IP per window: a locked-out client hammering the form can't flood the log
+        if (await firstThrottleInWindow(ip, 'form')) {
+            audit(cfg.mode === 'accounts' && cfg.accounts.some((a) => a.u === u) ? u : '(unknown user)', 'throttled', false);
+        }
         return back('locked');
     }
 

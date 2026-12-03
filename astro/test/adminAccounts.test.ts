@@ -4,14 +4,14 @@ import { memKV } from './helpers/memKV';
 // Named admin accounts (ACC-2026-0134, P1): PBKDF2 sign-in, the v2 cookie, sign-out
 // revocation through KV, the login throttle, the migration fallback to the shared login,
 // and the service account that the purge workflow signs in as.
-const h = vi.hoisted(() => ({ secrets: {} as Record<string, string | undefined>, kv: null as any, kvDown: false, rate: undefined as any }));
+const h = vi.hoisted(() => ({ secrets: {} as Record<string, string | undefined>, kv: null as any, kvDown: false, rate: undefined as any, basicRate: undefined as any }));
 vi.mock('astro:env/server', () => ({ getSecret: (k: string) => h.secrets[k] }));
 vi.mock('astro:middleware', () => ({ defineMiddleware: (fn: unknown) => fn }));
 vi.mock('cloudflare:workers', () => {
     const miss = { get: async () => null, getWithMetadata: async () => ({ value: null, metadata: null }), put: async () => {}, delete: async () => {} };
     const down = { get: async () => { throw new Error('kv down'); }, put: async () => { throw new Error('kv down'); }, list: async () => { throw new Error('kv down'); } };
     return {
-        env: new Proxy({}, { get: (_, k) => (k === 'GOP_ADMIN' ? (h.kvDown ? down : h.kv) : k === 'ADMIN_LOGIN_RATE' ? h.rate : (typeof k === 'string' && k.endsWith('_CACHE') ? miss : undefined)) }),
+        env: new Proxy({}, { get: (_, k) => (k === 'GOP_ADMIN' ? (h.kvDown ? down : h.kv) : k === 'ADMIN_LOGIN_RATE' ? h.rate : k === 'ADMIN_BASIC_RATE' ? h.basicRate : (typeof k === 'string' && k.endsWith('_CACHE') ? miss : undefined)) }),
         cache: {},
     };
 });
@@ -43,6 +43,7 @@ beforeEach(() => {
     h.kv = memKV();
     h.kvDown = false;
     h.rate = undefined;
+    h.basicRate = undefined;
     h.secrets = { ADMIN_USER: 'gop', ADMIN_PASS: 'shared-pass', ADMIN_ACCOUNTS: ACCOUNTS, ADMIN_SESSION_SECRET: SESSION_SECRET };
 });
 afterEach(() => { vi.useRealTimers(); });
@@ -92,6 +93,10 @@ describe('scripts/admin-account.mjs', () => {
         const short = spawnSync(process.execPath, [script, 'saiem', 'Saiem', 'owner'], { input: 'too short\n', encoding: 'utf8' });
         expect(short.status).toBe(2);
         expect(short.stdout).toBe('');
+        // a name the Worker reserves would make it reject the whole secret
+        const reserved = spawnSync(process.execPath, [script, 'admin-cookie', 'X', 'reviewer'], { input: 'a fresh long password\n', encoding: 'utf8' });
+        expect(reserved.status).toBe(2);
+        expect(reserved.stdout).toBe('');
     });
 
     test.skipIf(process.platform === 'win32')('--file writes an owner-only file, whatever the umask', async () => {
@@ -247,12 +252,85 @@ describe('login throttle: bursts, key names and basic auth', () => {
         expect((await mw('/admin', { 'cf-connecting-ip': '203.0.113.50', authorization: 'Basic ' + btoa('gop:shared-pass') })).locals.adminAuthed).toBe(true);
     });
 
-    test("the service account's own requests never spend the per-minute sign-in budget", async () => {
+    test("the service account's own requests never spend the form's per-minute budget", async () => {
         let calls = 0;
-        h.rate = { limit: async () => { calls++; return { success: false }; } };  // a budget already spent
+        const keys: string[] = [];
+        h.rate = { limit: async () => { calls++; return { success: false }; } };  // the form's budget, already spent
+        h.basicRate = { limit: async ({ key }: { key: string }) => { keys.push(key); return { success: true }; } };
         const basic = { 'cf-connecting-ip': '203.0.113.52', authorization: 'Basic ' + btoa('gop:shared-pass') };
         for (let i = 0; i < 15; i++) expect((await mw('/admin/api/purge-game', basic)).locals.adminAuthed).toBe(true);
         expect(calls).toBe(0);
+        expect(keys).toEqual(Array(15).fill('admin-basic:203.0.113.52'));
+    });
+
+    test('a signed-in browser that also sends basic credentials is never limited or audited for them', async () => {
+        const { cookie } = await signIn('saiem', OWNER_PW);
+        let calls = 0;
+        h.basicRate = { limit: async () => { calls++; return { success: false }; } };
+        const sent: any[] = [];
+        Object.assign(h.secrets, { GOP_INGEST_KEY: 'ingest-key', PYTHON_HTTP_URL: 'http://127.0.0.1:9' });
+        const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_u: any, init: any) => {
+            sent.push(...JSON.parse(init.body).events);
+            return new Response('ok');
+        });
+        try {
+            for (const pair of ['gop:shared-pass', 'gop:wrong']) {
+                const r = await mw('/admin/api/purge-game', { 'cf-connecting-ip': '198.51.100.23', cookie: `${ADMIN_COOKIE}=${cookie}`, authorization: 'Basic ' + btoa(pair) });
+                expect(r.res.status).toBe(200);
+                expect(r.locals.adminUser).toMatchObject({ user: 'saiem' });
+            }
+            expect(calls).toBe(0);
+            expect(sent.filter((e) => e.table === 'admin_audit')).toEqual([]);
+            expect([...h.kv.m.keys()].some((k: string) => k.startsWith('admin:fail:'))).toBe(false);
+        } finally {
+            spy.mockRestore();
+        }
+    });
+
+    test('a parallel burst of basic-auth guesses is capped by its own limiter, not raced past it', async () => {
+        // a limiter counted atomically, as the Workers binding is: 60 a minute per key
+        let n = 0;
+        h.basicRate = { limit: async () => ({ success: ++n <= 60 }) };
+        const ip = { 'cf-connecting-ip': '198.51.100.20' };
+        const out = await Promise.all(Array.from({ length: 100 }, (_, i) =>
+            mw('/admin/api/purge-game', { ...ip, authorization: 'Basic ' + btoa(`gop:burst-${i}`) })));
+        const statuses = out.map((r) => r.res.status);
+        expect(statuses.filter((s) => s === 401).length).toBeLessThanOrEqual(60);
+        expect(statuses.filter((s) => s === 429).length).toBeGreaterThanOrEqual(40);
+        expect(statuses.every((s) => s === 401 || s === 429)).toBe(true);
+    });
+
+    test('a locked-out IP writes one throttled audit row per window and surface, however often it retries', async () => {
+        h.basicRate = { limit: async () => ({ success: false }) };
+        h.rate = { limit: async () => ({ success: false }) };
+        Object.assign(h.secrets, { GOP_INGEST_KEY: 'ingest-key', PYTHON_HTTP_URL: 'http://127.0.0.1:9' });
+        const sent: any[] = [];
+        const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_u: any, init: any) => {
+            sent.push(...JSON.parse(init.body).events);
+            return new Response('ok');
+        });
+        try {
+            const ip = '198.51.100.21';
+            for (let i = 0; i < 5; i++) {
+                expect((await mw('/admin/api/purge-game', { 'cf-connecting-ip': ip, authorization: 'Basic ' + btoa(`gop:x-${i}`) })).res.status).toBe(429);
+            }
+            const basicRows = sent.filter((e) => e.table === 'admin_audit').map((e) => e.row);
+            expect(basicRows).toEqual([{ actor: '(unknown user)', action: 'admin-login', detail: 'basic auth: throttled', ok: false }]);
+            // the form, from the same address, still gets its own row
+            let formRows: any[] = [];
+            for (let i = 0; i < 5; i++) {
+                const r = await signIn('saiem', 'wrong password!!', ip);
+                expect(r.location).toBe('/admin/login?err=locked');
+                formRows = formRows.concat(r.audit);
+            }
+            expect(formRows).toEqual([{ actor: 'saiem', action: 'admin-login', detail: 'throttled', ok: false }]);
+            // the next window audits again
+            vi.useFakeTimers({ toFake: ['Date'] });
+            vi.setSystemTime(Date.now() + LOGIN_LIMIT.windowS * 1000);
+            expect((await signIn('saiem', 'wrong password!!', ip)).audit).toHaveLength(1);
+        } finally {
+            spy.mockRestore();
+        }
     });
 
     test('every basic-auth outcome is audited and ships, even when the gate answers 401 or 429 itself', async () => {
@@ -311,7 +389,7 @@ describe('the v2 session in the middleware', () => {
         expect((await signIn('saiem', OWNER_PW)).cookie).toMatch(/^v2\.saiem\.[1-9]\d*\./);
     });
 
-    test('a sign-out that cannot write the new version says so and keeps the cookie, so it can be retried', async () => {
+    test('a sign-out that cannot write the new version still signs this browser out, and says the others may not be', async () => {
         const a = (await signIn('saiem', OWNER_PW)).cookie;
         const b = (await signIn('saiem', OWNER_PW)).cookie;  // a second device
         const put = h.kv.put;
@@ -320,15 +398,16 @@ describe('the v2 session in the middleware', () => {
         const { locals } = await mw('/admin/api/logout', { cookie: `${ADMIN_COOKIE}=${a}` });
         const { out: res, audit } = await audited(() => (logout as any)({ request: req(), locals }) as Promise<Response>);
         expect(res.status).toBe(303);
-        expect(res.headers.get('Location')).toBe('/admin?signout=failed');
-        expect(res.headers.get('Set-Cookie')).toBeNull();
-        expect(audit).toEqual([{ actor: 'saiem', action: 'admin-logout', detail: 'session store unavailable; still signed in', ok: false }]);
-        // still signed in, and the retry ends both sessions
-        expect((await mw('/admin', { cookie: `${ADMIN_COOKIE}=${a}` })).locals.adminAuthed).toBe(true);
+        expect(res.headers.get('Location')).toBe('/admin/login?err=signout-partial');
+        expect(res.headers.get('Set-Cookie')).toMatch(/^gop_admin=; Path=\/; Max-Age=0;/);
+        expect(audit).toEqual([{ actor: 'saiem', action: 'admin-logout', detail: 'this browser only; session store unavailable', ok: false }]);
+        // the other device is still signed in; signing in and out again once KV is back ends it
+        expect((await mw('/admin', { cookie: `${ADMIN_COOKIE}=${b}` })).locals.adminAuthed).toBe(true);
         h.kv.put = put;
-        const retry = await (logout as any)({ request: req(), locals }) as Response;
-        expect(retry.headers.get('Location')).toBe('/admin/login');
-        for (const c of [a, b]) expect((await mw('/admin', { cookie: `${ADMIN_COOKIE}=${c}` })).locals.adminAuthed).toBe(false);
+        const c = (await signIn('saiem', OWNER_PW)).cookie;
+        const { locals: l2 } = await mw('/admin/api/logout', { cookie: `${ADMIN_COOKIE}=${c}` });
+        expect(((await (logout as any)({ request: req(), locals: l2 })) as Response).headers.get('Location')).toBe('/admin/login');
+        for (const x of [a, b, c]) expect((await mw('/admin', { cookie: `${ADMIN_COOKIE}=${x}` })).locals.adminAuthed).toBe(false);
     });
 
     test('a user removed from ADMIN_ACCOUNTS is refused, and so is a forged or re-signed cookie', async () => {
@@ -358,6 +437,12 @@ describe('the v2 session in the middleware', () => {
         const long = spawnSync(process.execPath, [script, '--user', 'saiem', '86400'], { encoding: 'utf8', env: { ...process.env, ADMIN_SESSION_SECRET: SESSION_SECRET } });
         expect(long.status).toBe(2);
         expect(long.stdout).toBe('');
+        // so would a TTL of zero or a fraction, or a version KV can never hold
+        for (const extra of [['0'], ['1.5'], ['--ver', '1000000000']]) {
+            const bad = spawnSync(process.execPath, [script, '--user', 'saiem', ...extra], { encoding: 'utf8', env: { ...process.env, ADMIN_SESSION_SECRET: SESSION_SECRET } });
+            expect(bad.status, extra.join(' ')).toBe(2);
+            expect(bad.stdout).toBe('');
+        }
     });
 });
 

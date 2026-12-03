@@ -12,6 +12,7 @@ const ERRORS: Record<string, string> = {
   "1": "Sign-in failed. Check the username and password.",
   locked: "Too many failed sign-ins. Try again in 15 minutes.",
   unavailable: "Sign-in is unavailable right now. Try again in a minute.",
+  "signout-partial": "You are signed out here, but the session store was unavailable, so your other devices may still be signed in. To end them, sign in and sign out again in a minute.",
 };
 const error = ERRORS[Astro.url.searchParams.get("err") ?? ""];
 const cfg = adminAuthConfig();

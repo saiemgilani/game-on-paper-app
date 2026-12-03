@@ -8,26 +8,21 @@ export const prerender = false;
 
 // Sign-out. For a named account this ends every session of that user on every device
 // (bumps admin:sessver:<user>), not just this browser's copy. A shared-login (v1) cookie
-// can only be cleared, as before.
+// can only be cleared, as before. This browser is always signed out, even when the version
+// can't be written (someone signing out of a shared machine must not stay signed in there);
+// the login page then says the other devices may still be signed in.
 export const POST: APIRoute = async ({ request, locals }) => {
     const user = locals.adminUser;
+    let location = '/admin/login';
     if (user && user.role !== 'service') {
         const ok = await bumpSessVer(user.user);
-        if (!ok) {
-            // The other devices are still signed in. Say so and keep this cookie, so the admin
-            // can retry from /admin instead of believing every session ended.
-            auditAdmin(locals, 'admin-logout', 'session store unavailable; still signed in', false);
-            return new Response(null, {
-                status: 303,
-                headers: { Location: '/admin?signout=failed', 'Cache-Control': 'no-store' },
-            });
-        }
-        auditAdmin(locals, 'admin-logout', 'all sessions ended', true);
+        auditAdmin(locals, 'admin-logout', ok ? 'all sessions ended' : 'this browser only; session store unavailable', ok);
+        if (!ok) location = '/admin/login?err=signout-partial';
     }
     return new Response(null, {
         status: 303,
         headers: {
-            Location: '/admin/login',
+            Location: location,
             'Set-Cookie': sessionCookie(ADMIN_COOKIE, '', 0, request.url),
             'Cache-Control': 'no-store',
         },

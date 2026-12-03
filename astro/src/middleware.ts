@@ -12,7 +12,7 @@ import { PRO_COOKIE, hasPlus, isOpenProPath, isProPath, proAllows, verifyProCook
 import { readEntitlement, readStoredEntitlement } from './resources/pro';
 import { isPlusApiPath, isPlusPath, isSharedSignInPath } from './utils/plus';
 import { ADMIN_COOKIE } from './utils/adminSession';
-import { failBuckets, loginIp, loginLocked, recordLoginFailure, resolveAdminCookie, serviceUser } from './utils/adminAuth';
+import { failBuckets, firstThrottleInWindow, loginIp, loginLocked, recordLoginFailure, resolveAdminCookie, serviceUser } from './utils/adminAuth';
 import { applyAdminView } from './utils/adminView';
 import { legacyCfbTarget, staleRedirectTarget } from './utils/legacyCfb';
 import { FLAGS, isFeatureEnabled } from './utils/features';
@@ -295,14 +295,17 @@ export const onRequest = defineMiddleware(async (context, next) => {
     const auditBasic = (actor: string, detail: string, ok: boolean) =>
       gopStorage.run(collector, () => auditAdmin({ adminActor: actor }, 'admin-login', detail, ok));
     let basicOk = false;
-    if (authz?.startsWith('Basic ')) {
+    // Only without a session: a signed-in browser that also caches basic credentials must not
+    // spend the limiter, be refused by it, or write a service-account row per request.
+    if (!adminCookieOk && authz?.startsWith('Basic ')) {
       // basic auth is the same ADMIN_PASS the form once took, so it shares the form's per-IP
-      // failure buckets: a guesser can't sidestep the sign-in page by sending headers instead. Not
-      // the per-minute limiter, which counts successes too and would 429 the service account's bursts.
+      // failure buckets: a guesser can't sidestep the sign-in page by sending headers instead. Its
+      // own per-minute limiter (ADMIN_BASIC_RATE) caps a parallel burst the buckets can't see, and
+      // keeps the service account's requests off the form's budget.
       const ip = loginIp(context.request.headers);
       const buckets = await failBuckets(ip);
-      if (await loginLocked(ip, buckets, { burst: false })) {
-        auditBasic('(unknown user)', 'basic auth: throttled', false);
+      if (await loginLocked(ip, buckets, { limiter: 'ADMIN_BASIC_RATE' })) {
+        if (await firstThrottleInWindow(ip, 'basic')) auditBasic('(unknown user)', 'basic auth: throttled', false);
         return early(Response.json({ ok: false, error: 'too many attempts' },
           { status: 429, headers: { 'Cache-Control': 'no-store', 'Retry-After': '900' } }));
       }
