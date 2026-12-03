@@ -226,3 +226,24 @@ def test_a_twin_outside_the_allow_list_is_never_fetched(client, espn, monkeypatc
     answers[SITE_API] = Resp(403, b"denied", "text/html")
     r = client.get("/espn/proxy", query_string={"url": SITE_API}, headers=auth())
     assert r.status_code == 403 and seen == [SITE_API]
+
+
+def test_the_callers_url_is_fetched_first_even_after_a_remembered_403(client, espn):
+    import time
+
+    from sportsdataverse import dl_utils
+
+    answers, seen = espn
+    dl_utils._espn_403_until["site.api.espn.com"] = time.monotonic() + 600  # download() saw a 403
+    answers[SITE_API] = Resp(200, b'{"header":{}}')
+    r = client.get("/espn/proxy", query_string={"url": SITE_API}, headers=auth())
+    assert r.status_code == 200 and seen == [SITE_API]
+
+
+@pytest.mark.parametrize("port", ["abc", "99999"])
+def test_an_unparseable_port_relays_the_403_without_a_twin(client, espn, port):
+    answers, seen = espn
+    url = f"https://site.api.espn.com:{port}/apis/site/v2/x"
+    answers[url] = Resp(403, b"denied", "text/html")
+    r = client.get("/espn/proxy", query_string={"url": url}, headers=auth())
+    assert r.status_code == 403 and seen == [url]
