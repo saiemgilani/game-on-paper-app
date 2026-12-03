@@ -93,6 +93,28 @@ describe('scripts/admin-account.mjs', () => {
         expect(short.status).toBe(2);
         expect(short.stdout).toBe('');
     });
+
+    test.skipIf(process.platform === 'win32')('--file writes an owner-only file, whatever the umask', async () => {
+        const { execFileSync } = await import('node:child_process');
+        const { fileURLToPath } = await import('node:url');
+        const { mkdtempSync, statSync, writeFileSync, rmSync } = await import('node:fs');
+        const { tmpdir } = await import('node:os');
+        const { join } = await import('node:path');
+        const script = fileURLToPath(new URL('../scripts/admin-account.mjs', import.meta.url));
+        const dir = mkdtempSync(join(tmpdir(), 'admin-acct-'));
+        try {
+            const fresh = join(dir, 'new.json');
+            const loose = join(dir, 'old.json');
+            writeFileSync(loose, '[]\n', { mode: 0o644 });
+            const old = process.umask(0o022);
+            try {
+                for (const f of [fresh, loose]) {
+                    execFileSync(process.execPath, [script, 'saiem', 'Saiem', 'owner', '--file', f], { input: 'a fresh long password\n', encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'] });
+                    expect(statSync(f).mode & 0o777, f).toBe(0o600);
+                }
+            } finally { process.umask(old); }
+        } finally { rmSync(dir, { recursive: true, force: true }); }
+    });
 });
 
 describe('ADMIN_ACCOUNTS parsing', () => {
@@ -107,6 +129,15 @@ describe('ADMIN_ACCOUNTS parsing', () => {
         expect(parseAdminAccounts(JSON.stringify([o, { ...r, salt: 'c2hvcnQ=' }]))).toEqual({ error: 'entry 2: salt must be 16 bytes of base64' });
         expect(parseAdminAccounts(JSON.stringify([o, { ...r, iter: 200_000 }]))).toMatchObject({ error: expect.stringContaining('iter') });
         expect(parseAdminAccounts(JSON.stringify([o, { ...o }]))).toEqual({ error: 'entry 2: duplicate user saiem' });
+    });
+
+    test('an unpadded or spaced salt and hash are accepted in canonical form, so the right password still signs in', async () => {
+        const [o, r] = JSON.parse(ACCOUNTS);
+        const odd = (s: string) => s.replace(/=+$/, '').replace(/(.{8})/g, '$1 ').trim();
+        expect(odd(o.hash)).not.toBe(o.hash);
+        h.secrets.ADMIN_ACCOUNTS = JSON.stringify([{ ...o, salt: odd(o.salt), hash: odd(o.hash) }, r]);
+        expect(parseAdminAccounts(h.secrets.ADMIN_ACCOUNTS)).toMatchObject({ accounts: [{ salt: o.salt, hash: o.hash }, {}] });
+        expect((await signIn('saiem', OWNER_PW)).location).toBe('/admin');
     });
 });
 

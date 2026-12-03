@@ -13,7 +13,7 @@
 // The hash is src/utils/adminSession.ts's pbkdf2(), repeated because that file is
 // TypeScript and this runs under bare node; test/adminAccounts.test.ts runs this script
 // and signs in with its output, so the two cannot drift apart.
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { chmodSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 
 const ITER = 100_000;   // the Workers runtime's PBKDF2 ceiling
 const MIN_LEN = 12, MAX_LEN = 256;
@@ -80,7 +80,10 @@ if (file) {
     if (!Array.isArray(list)) fail(`${file} is not a JSON array`);
     const next = [...list.filter((e) => e?.u !== u), entry];
     const owners = next.filter((e) => e?.role === 'owner').length;
-    writeFileSync(file, JSON.stringify(next) + '\n');
+    // owner-only, whatever the umask: the file holds every account's salted hash. The mode
+    // applies when the file is created; chmod tightens a file that already existed.
+    writeFileSync(file, JSON.stringify(next) + '\n', { mode: 0o600 });
+    chmodSync(file, 0o600);
     console.error(`wrote ${next.length} account(s) to ${file}` + (owners === 1 ? '' : ` -- WARNING: ${owners} owners; exactly one is required or the site keeps the shared login`));
 } else {
     process.stdout.write(JSON.stringify(entry) + '\n');

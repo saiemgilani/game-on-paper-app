@@ -60,6 +60,8 @@ function b64Bytes(s: unknown, len: number): Uint8Array | null {
     } catch { return null; }
 }
 
+const canonB64 = (b: Uint8Array) => btoa(String.fromCharCode(...b));
+
 /**
  * Parse and validate the ADMIN_ACCOUNTS secret. Never throws: a bad value is an
  * `error` naming the entry and field (never a value), and the caller falls back to
@@ -82,11 +84,15 @@ export function parseAdminAccounts(raw: string | undefined | null):
         seen.add(u);
         if (typeof name !== 'string' || !name.trim() || name.length > 60) return { error: `${at}: name must be 1-60 characters` };
         if (role !== 'owner' && role !== 'reviewer') return { error: `${at}: role must be owner or reviewer` };
-        if (!b64Bytes(salt, 16)) return { error: `${at}: salt must be 16 bytes of base64` };
-        if (!b64Bytes(hash, 32)) return { error: `${at}: hash must be 32 bytes of base64` };
+        const saltBytes = b64Bytes(salt, 16);
+        if (!saltBytes) return { error: `${at}: salt must be 16 bytes of base64` };
+        const hashBytes = b64Bytes(hash, 32);
+        if (!hashBytes) return { error: `${at}: hash must be 32 bytes of base64` };
         // one cost for everyone, so an unknown user's dummy hash takes exactly as long as a real one
         if (iter !== PBKDF2_ITER) return { error: `${at}: iter must be ${PBKDF2_ITER}` };
-        accounts.push({ u, name: name.trim(), role, salt: salt as string, hash: hash as string, iter: iter as number });
+        // kept in canonical base64 (atob also takes unpadded or spaced spellings): the login
+        // compares against pbkdf2()'s btoa output, which a non-canonical spelling would never match
+        accounts.push({ u, name: name.trim(), role, salt: canonB64(saltBytes), hash: canonB64(hashBytes), iter: PBKDF2_ITER });
     }
     const owners = accounts.filter((a) => a.role === 'owner').length;
     if (owners !== 1) return { error: `exactly one owner is required (found ${owners})` };
