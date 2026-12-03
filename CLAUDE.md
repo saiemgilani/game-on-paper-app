@@ -262,10 +262,12 @@ subrequest URLs, and the webhook URL carries its token.
 reports are still sent. A sent report creates its entry (`recordReport`, fail-open). The tab edits through
 `POST /admin/api/feedback-tracker` `op:'edit'`, which names the `rev` it was made on (a stale one gets
 a 409). The hourly inbox sweep calls `op:'upsert'` (ClaudeCowork `tools/gop_feedback_sync.py`, basic
-auth); it is idempotent and moves a status only when it carries a later `status_at`, so it never undoes
-an edit made in the panel. Each change is copied to the Data API (`PUT /v1/admin/gop-feedback`, sdv-db)
+auth, signed `inbox sync`). It is idempotent, and it moves a status (or adds links) only with a later
+`status_at` and only until someone changes the entry's status or links in the panel (`panel_at`). After
+that the panel owns them, so the sync never undoes an edit. Each change is copied to the Data API (`PUT /v1/admin/gop-feedback`, sdv-db)
 when the optional `SDV_ADMIN_TOKEN` secret is set. A failed copy leaves a `feedback:pending:<id>`
-marker that the next write retries, and *Resync* sends everything again. Logic and tests:
+marker (holding its rev) that the next write retries, 50 at a time, and *Resync* sends everything again.
+A copy clears a marker only up to the rev it sent. Logic and tests:
 `utils/feedbackTracker.ts`, `utils/adminFeedback.ts`, `test/feedbackTracker.test.ts`.
 
 ## Guardrails

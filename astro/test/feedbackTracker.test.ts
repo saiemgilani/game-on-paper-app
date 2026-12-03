@@ -98,11 +98,29 @@ describe('merge rules', () => {
         expect(again).toEqual({ entry: e, changed: false });
     });
 
-    test('a sync never undoes the panel: an older status_at is ignored, links only fill gaps, PRs only add', () => {
-        const base = fresh({ status: 'triaged', status_at: T0 });
+    test('after a panel edit the sync never moves the status or links back, even with a later status_at', () => {
+        const base = fresh({ status: 'triaged', status_at: T0, prs: ['GOP#1', 'GOP#2'] });
+        // the panel ships it and drops a wrong PR
         const edited = applyEdit(base, { rev: base.rev, status: 'shipped', prs: 'GOP#9', acc: 'ACC-2026-0200' }, 'Saiem', T1) as FeedbackEntry;
-        const r = mergeUpsert(edited, clean({ status: 'triaged', status_at: T0, prs: ['GOP#2'], acc: 'ACC-2026-0123', text: '' }), 'sweep', T2);
-        expect(r.entry).toMatchObject({ status: 'shipped', status_at: T1, acc: 'ACC-2026-0200', prs: ['GOP#9', 'GOP#2'], text: RAW.text });
+        expect(edited.panel_at).toBe(T1);
+        // the hourly sync still says triaged (its own processing time is later) and still lists the old PRs
+        const r = mergeUpsert(edited, clean({ status: 'triaged', status_at: T2, prs: ['GOP#1', 'GOP#2'], acc: 'ACC-2026-0123', title: 'renamed', kind: 'bug', text: 'other' }), 'sweep', T2);
+        expect(r.changed).toBe(false);
+        expect(r.entry).toMatchObject({ status: 'shipped', status_at: T1, prs: ['GOP#9'], acc: 'ACC-2026-0200', title: RAW.title, kind: RAW.kind, text: RAW.text });
+    });
+
+    test('before any panel edit the sync keeps links current, and a note-only edit leaves it in charge', () => {
+        const base = fresh({ status: 'triaged', status_at: T0, text: '' });
+        const noted = applyEdit(base, { rev: base.rev, note: 'looked at it' }, 'Jack', T1) as FeedbackEntry;
+        expect(noted.panel_at).toBeNull();
+        const r = mergeUpsert(noted, clean({ status: 'shipped', status_at: T2, prs: ['GOP#2'], acc: 'ACC-2026-0123', text: 'filled' }), 'sweep', T2);
+        expect(r.entry).toMatchObject({ status: 'shipped', prs: ['GOP#2'], acc: 'ACC-2026-0123', text: 'filled' });
+        // an older status_at still never moves it
+        expect(mergeUpsert(r.entry, clean({ status: 'triaged', status_at: T1 }), 'sweep', T2).changed).toBe(false);
+    });
+
+    test('a far-future status_at is refused (one typo would win every later sync)', () => {
+        expect(cleanEntry({ ...RAW, status: 'shipped', status_at: '2099-01-01T00:00:00Z' })).toMatch(/future/);
     });
 
     test('a sync with a later status_at moves the status, logged once with from/to', () => {
@@ -205,6 +223,22 @@ describe('the admin API', () => {
         expect(r.json.mirrored).toBe(true);
         expect(JSON.parse(fetchMock.mock.calls.at(-1)![1].body).entries.map((e: FeedbackEntry) => e.id)).toEqual([ID]);
         expect(kv.has(`feedback:pending:${ID}`)).toBe(false);
+    });
+
+    test('a copy only clears the pending marker up to the rev it sent', async () => {
+        secrets.SDV_ADMIN_TOKEN = 'tok';
+        await call(POST, ADMIN, { op: 'upsert', entries: [RAW] });
+        // a later write's copy failed and left its marker at a higher rev than the stored entry a stale read gives
+        kv.set(`feedback:pending:${ID}`, '99');
+        await call(POST, ADMIN, { op: 'upsert', entries: [{ ...RAW, id: ID2, title: 'How they won it' }] });
+        expect(kv.get(`feedback:pending:${ID}`)).toBe('99');
+        expect(kv.has(`feedback:pending:${ID2}`)).toBe(false);
+    });
+
+    test('sync writes are signed inbox sync, not the basic-auth username', async () => {
+        await call(POST, { adminAuthed: true, adminActor: 'someuser' }, { op: 'upsert', entries: [RAW] });
+        expect(stored()).toMatchObject({ updated_by: 'inbox sync' });
+        expect(stored().log[0].by).toBe('inbox sync');
     });
 
     test('resync sends every entry; with no token it says off', async () => {

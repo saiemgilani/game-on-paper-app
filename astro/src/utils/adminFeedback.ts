@@ -90,6 +90,11 @@ let wired = false;
 let focused = false;
 const $ = <T = HTMLElement>(id: string) => document.getElementById(id) as T;
 
+// a malformed escape (#%E0) is a fragment that names nothing, not an error that stops the tab loading
+function fragment(): string {
+    try { return decodeURIComponent(location.hash.slice(1)); } catch { return ''; }
+}
+
 function filter(): FeedbackFilter {
     return { status: $<HTMLSelectElement>('fb-status').value, kind: $<HTMLSelectElement>('fb-kind').value };
 }
@@ -98,7 +103,7 @@ function draw() {
     $('fb-summary').textContent = summary(entries);
     $('fb-list').innerHTML = renderEntries(entries, filter());
     // the permalink's entry, once: filters cleared if they hide it, then scrolled to and outlined
-    const target = focused ? undefined : targetOf(entries, decodeURIComponent(location.hash.slice(1)));
+    const target = focused ? undefined : targetOf(entries, fragment());
     if (target) {
         focused = true;
         if (!matches(target, filter())) {
@@ -159,7 +164,10 @@ function wire() {
         btn.disabled = false;
         if (!d.ok) { msg.textContent = d.error ?? 'failed'; return; }
         entries = entries.map((e) => (e.id === d.entry.id ? d.entry : e));
-        draw();
+        // redraw this entry only: a half-typed edit in another one survives the save
+        $('fb-summary').textContent = summary(entries);
+        const old = document.getElementById(d.entry.id);
+        if (old) old.outerHTML = renderEntry(d.entry);
         const saved = document.getElementById(d.entry.id)?.querySelector('.fb-msg');
         if (saved) saved.textContent = d.mirrored === false ? 'Saved (Data API copy pending: it is re-sent on the next save)' : 'Saved';
     });

@@ -3,7 +3,7 @@ import { getSecret } from 'astro:env/server';
 import { env } from 'cloudflare:workers';
 import { FEEDBACK_SENDERS, readCapped } from '../../../utils/feedback';
 import {
-    applyEdit, cleanEntry, describeEdit, getEntry, LIMITS, listEntries, mergeUpsert, mirrorEntries, pendingKey, saveAndMirror, THREAD_ID,
+    applyEdit, cleanEntry, clearPending, describeEdit, getEntry, LIMITS, listEntries, mergeUpsert, mirrorEntries, pendingIds, saveAndMirror, THREAD_ID,
     type CleanEntry, type FeedbackEntry,
 } from '../../../utils/feedbackTracker';
 import { auditAdmin } from '../../../utils/telemetry';
@@ -18,7 +18,8 @@ export const prerender = false;
 //                               `rev` is not the stored one (someone changed it since the form was drawn)
 //   POST {op:'upsert', entries:[{id, created_at, kind, title, page?, text?, sender?, status?, status_at?,
 //         note?, prs?, acc?, roadmap?}]}   the ClaudeCowork sync (tools/gop_feedback_sync.py): idempotent,
-//                               at most 200; a status only moves with a status_at later than the stored one
+//                               at most 100; a status only moves with a status_at later than the stored one,
+//                               and never once the entry has been changed in the panel (panel_at)
 //   POST {op:'resync'}          copy every entry to the Data API again (idempotent)
 //
 // Every write lands in the admin action log as 'feedback-tracker', by the vetted admin identity, and is
@@ -31,6 +32,8 @@ export const prerender = false;
 const NO_STORE = { 'Cache-Control': 'no-store' };
 const MAX_BODY = 1024 * 1024;
 
+const SYNC = 'inbox sync';
+const failed = (e: any): null => { console.error(`feedback-tracker: write failed (${e?.name ?? 'error'})`); return null; };
 const reply = (status: number, body: Record<string, unknown>) => Response.json(body, { status, headers: NO_STORE });
 // optional until the owner adds the binding: the deploy must not depend on it
 const store = (): KVNamespace | undefined => (env as { GOP_ADMIN?: KVNamespace }).GOP_ADMIN;
@@ -81,8 +84,9 @@ export const POST: APIRoute = async ({ locals, request }) => {
         const next = applyEdit(prev, body, by, now);
         if (next === 'conflict') return bad('someone changed this entry since you opened it: reload and try again', 409);
         if (typeof next === 'string') return bad(next);
-        if (next === prev) return reply(200, { ok: true, entry: prev, mirrored: true });
-        const mirrored = await saveAndMirror(kv, [next], token);
+        if (next === prev) return reply(200, { ok: true, entry: prev });
+        const mirrored = await saveAndMirror(kv, [next], token).catch((e) => failed(e));
+        if (mirrored === null) return bad('could not save the change: try again', 500);
         auditAdmin(locals, 'feedback-tracker', `${by}: ${describeEdit(prev, next)}`, true);
         return reply(200, { ok: true, entry: next, mirrored });
     }
@@ -103,13 +107,15 @@ export const POST: APIRoute = async ({ locals, request }) => {
         let created = 0;
         for (const c of clean) {
             const prev = await getEntry(kv, c.id);
-            const { entry, changed: did } = mergeUpsert(prev, c, actor, now);
+            // history says 'inbox sync', not the basic-auth username the sweep signs in with
+            const { entry, changed: did } = mergeUpsert(prev, c, SYNC, now);
             if (!did) continue;
             changed.push(entry);
             if (!prev) created++;
             else if (prev.status !== entry.status) moves.push(`${entry.id} ${prev.status}->${entry.status}`);
         }
-        const mirrored = await saveAndMirror(kv, changed, token);
+        const mirrored = await saveAndMirror(kv, changed, token).catch((e) => failed(e));
+        if (mirrored === null) return bad('the batch was only partly saved: send it again (it is idempotent)', 500);
         if (changed.length) {
             auditAdmin(locals, 'feedback-tracker',
                 `upsert ${clean.length}: ${created} new, ${changed.length - created} updated${moves.length ? `; ${moves.join(', ')}` : ''}`, true);
@@ -120,7 +126,10 @@ export const POST: APIRoute = async ({ locals, request }) => {
     if (body.op === 'resync') {
         const all = await listEntries(kv);
         const mirrored = await mirrorEntries(all, token);
-        if (mirrored === true) await Promise.all(all.map((e) => kv.delete(pendingKey(e.id))));
+        if (mirrored === true) {
+            const marked = new Set(await pendingIds(kv));
+            await clearPending(kv, all.filter((e) => marked.has(e.id)));
+        }
         auditAdmin(locals, 'feedback-tracker', `resync ${all.length} to the Data API: ${mirrored}`, mirrored !== false);
         return reply(mirrored === false ? 502 : 200, { ok: mirrored !== false, count: all.length, mirrored });
     }

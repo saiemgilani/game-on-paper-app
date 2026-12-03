@@ -139,7 +139,12 @@ export const POST: APIRoute = async (context) => {
     auditAdmin(locals, 'feedback', mode ? `${detail} (sent ${mode})` : detail, true);
     // a forum post's thread id is its channel_id; a plain message (no forum) has only its own id
     const threadId = mode === 'plain' ? msg?.id : msg?.channel_id ?? msg?.id;
-    await recordReport((env as { GOP_ADMIN?: KVNamespace }).GOP_ADMIN, getSecret('SDV_ADMIN_TOKEN'), String(threadId ?? ''),
+    // the tracker entry (and its Data API copy) after the reply: Discord has the report, so the sender never
+    // waits on it. Fail-open either way; awaited only where there is no waitUntil (tests)
+    const recorded = recordReport((env as { GOP_ADMIN?: KVNamespace }).GOP_ADMIN, getSecret('SDV_ADMIN_TOKEN'), String(threadId ?? ''),
         { ...fields, actor: input.actor });
+    const waitUntil = (locals as any).cfContext?.waitUntil;
+    if (typeof waitUntil === 'function') waitUntil.call((locals as any).cfContext, recorded);
+    else await recorded;
     return reply(200, { ok: true });
 };

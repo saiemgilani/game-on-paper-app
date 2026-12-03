@@ -49,11 +49,15 @@ export interface FeedbackEntry {
     log: FeedbackLogItem[];
     /** +1 on every change: the panel's edits name the rev they were made on, and the mirror keeps the highest */
     rev: number;
+    /** when someone last changed it in the panel (null = never): from then on the sync no longer moves its
+     *  status or links, so the panel always wins */
+    panel_at: string | null;
     updated_at: string;
     updated_by: string;
 }
 
-export const LIMITS = { title: 200, text: 4000, note: 1000, page: 500, ref: 200, prs: 20, log: 200, batch: 200, name: 40 } as const;
+// batch: an upsert costs ~3 KV operations an entry plus the pending retries, under the 1,000 a request may make
+export const LIMITS = { title: 200, text: 4000, note: 1000, page: 500, ref: 200, prs: 20, log: 200, batch: 100, retry: 50, name: 40 } as const;
 export const THREAD_ID = /^\d{5,25}$/;
 const ACC_ID = /^ACC-\d{4}-\d{4}$/;
 const PR_REF = /^(?:[A-Za-z][\w.-]{0,40}#\d{1,7}|https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/(?:pull|issues)\/\d{1,7})$/;
@@ -113,6 +117,8 @@ export function cleanEntry(raw: unknown): CleanEntry | string {
     if (r.status !== undefined && !isStatus(r.status)) return `${id}: status must be one of ${FEEDBACK_STATUSES.join(', ')}`;
     const statusAt = r.status_at === undefined ? undefined : iso(r.status_at);
     if (statusAt === null) return `${id}: status_at must be an ISO date`;
+    // a far-future time would let one typo win every later sync
+    if (statusAt && Date.parse(statusAt) > Date.now() + 86_400_000) return `${id}: status_at is in the future`;
     const rr = refs(r);
     if (typeof rr === 'string') return `${id}: ${rr}`;
     const note = str(r.note, LIMITS.note);
@@ -134,10 +140,11 @@ function bump(e: FeedbackEntry, by: string, now: string, item?: FeedbackLogItem)
 /**
  * The sync script's upsert (and a new report's), idempotent: replaying the same batch changes nothing.
  * - A new id is created ('new' unless a status is given).
- * - An existing entry never loses what the panel set: text, page and sender are only filled when sent
- *   non-empty, PRs are added (never removed), the register and roadmap ids only fill an empty slot.
- * - The status moves only when the incoming status_at is later than the entry's: an hourly sync that
- *   replays an old state can't undo a status someone changed since.
+ * - An existing entry keeps its title and kind; text, page and sender only fill an empty field.
+ * - Until someone edits the entry in the panel (panel_at), the sync keeps its status and links current:
+ *   the status moves when the incoming status_at is later than the entry's, PRs are added, and the
+ *   register and roadmap ids fill an empty slot. After a panel edit the panel owns all of them, so an
+ *   hourly sync can never undo a status, or bring back a link someone removed.
  * - A note is added only if that exact text is not already in the log.
  */
 export function mergeUpsert(prev: FeedbackEntry | null, inc: CleanEntry, by: string, now: string): { entry: FeedbackEntry; changed: boolean } {
@@ -146,25 +153,26 @@ export function mergeUpsert(prev: FeedbackEntry | null, inc: CleanEntry, by: str
         const s = status ?? 'new';
         const base: FeedbackEntry = {
             ...fields, status: s, status_at: status_at ?? now, prs: prs ?? [], acc: acc ?? null, roadmap: roadmap ?? null,
-            log: [], rev: 0, updated_at: now, updated_by: by,
+            log: [], rev: 0, panel_at: null, updated_at: now, updated_by: by,
         };
         return { entry: bump(base, by, now, { at: now, by, status: s, ...(note ? { note } : {}) }), changed: true };
     }
+    const synced = !prev.panel_at;
     const next: FeedbackEntry = {
         ...prev,
-        kind: fields.kind,
-        title: fields.title,
-        text: fields.text || prev.text,
-        page: fields.page || prev.page,
-        sender: fields.sender || prev.sender,
-        prs: [...new Set([...prev.prs, ...(prs ?? [])])].slice(0, LIMITS.prs),
-        acc: prev.acc ?? acc ?? null,
-        roadmap: prev.roadmap ?? roadmap ?? null,
+        text: prev.text || fields.text,
+        page: prev.page || fields.page,
+        sender: prev.sender || fields.sender,
+        ...(synced ? {
+            prs: [...new Set([...prev.prs, ...(prs ?? [])])].slice(0, LIMITS.prs),
+            acc: prev.acc ?? acc ?? null,
+            roadmap: prev.roadmap ?? roadmap ?? null,
+        } : {}),
     };
-    const moved = status !== undefined && status !== prev.status && status_at !== undefined && status_at > prev.status_at;
+    const moved = synced && status !== undefined && status !== prev.status && status_at !== undefined && status_at > prev.status_at;
     const newNote = note && !prev.log.some((l) => l.note === note) ? note : undefined;
     if (moved) { next.status = status; next.status_at = status_at; }
-    const fieldsChanged = (['kind', 'title', 'text', 'page', 'sender', 'acc', 'roadmap'] as const).some((k) => next[k] !== prev[k])
+    const fieldsChanged = (['text', 'page', 'sender', 'acc', 'roadmap'] as const).some((k) => next[k] !== prev[k])
         || next.prs.join() !== prev.prs.join();
     if (!moved && !newNote && !fieldsChanged) return { entry: prev, changed: false };
     const item = moved || newNote
@@ -192,6 +200,8 @@ export function applyEdit(prev: FeedbackEntry, raw: Record<string, unknown>, by:
     const item = moved || note
         ? { at: now, by, ...(moved ? { from: prev.status, status: next.status } : {}), ...(note ? { note } : {}) }
         : undefined;
+    // a note alone leaves the sync in charge; a status or link change hands the entry to the panel
+    if (moved || linksChanged) next.panel_at = now;
     return bump(next, by, now, item);
 }
 
@@ -280,13 +290,26 @@ export async function saveAndMirror(kv: KVNamespace, changed: FeedbackEntry[], t
     if (!token) return 'off';
     // KV's list can trail a put by up to a minute: the entries changed here go out whether or not their
     // marker is listed yet, and the listed markers add the ones an earlier write failed to copy
+    // (at most LIMITS.retry of those a call, to stay inside a request's KV budget while the API is down)
     const mine = new Map(changed.map((e) => [e.id, e]));
-    const pending = new Set([...mine.keys(), ...(await listNames(kv, 'feedback:pending:')).map((n) => n.slice('feedback:pending:'.length))]);
-    const toSend = (await Promise.all([...pending].map(async (id) => mine.get(id) ?? await getEntry(kv, id))))
-        .filter((e): e is FeedbackEntry => e !== null);
+    const earlier = (await pendingIds(kv)).filter((id) => !mine.has(id)).slice(0, LIMITS.retry);
+    const toSend = [...changed, ...(await Promise.all(earlier.map((id) => getEntry(kv, id)))).filter((e): e is FeedbackEntry => e !== null)];
     const ok = await mirrorEntries(toSend, token);
-    if (ok === true) await Promise.all(toSend.map((e) => kv.delete(pendingKey(e.id))));
+    if (ok === true) await clearPending(kv, toSend);
     return ok;
+}
+
+export const pendingIds = async (kv: KVNamespace) => (await listNames(kv, 'feedback:pending:')).map((n) => n.slice('feedback:pending:'.length));
+
+/**
+ * Unmark entries the Data API took, but only up to the rev it was sent: a marker a later write set (its
+ * own copy failed), or one a stale cached read sent an older rev for, stays for the next write.
+ */
+export async function clearPending(kv: KVNamespace, sent: FeedbackEntry[]): Promise<void> {
+    await Promise.all(sent.map(async (e) => {
+        const marked = await kv.get(pendingKey(e.id));
+        if (marked !== null && Number(marked) <= e.rev) await kv.delete(pendingKey(e.id));
+    }));
 }
 
 /**
