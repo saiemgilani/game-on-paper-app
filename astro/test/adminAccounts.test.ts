@@ -4,14 +4,14 @@ import { memKV } from './helpers/memKV';
 // Named admin accounts (ACC-2026-0134, P1): PBKDF2 sign-in, the v2 cookie, sign-out
 // revocation through KV, the login throttle, the migration fallback to the shared login,
 // and the service account that the purge workflow signs in as.
-const h = vi.hoisted(() => ({ secrets: {} as Record<string, string | undefined>, kv: null as any, kvDown: false }));
+const h = vi.hoisted(() => ({ secrets: {} as Record<string, string | undefined>, kv: null as any, kvDown: false, rate: undefined as any }));
 vi.mock('astro:env/server', () => ({ getSecret: (k: string) => h.secrets[k] }));
 vi.mock('astro:middleware', () => ({ defineMiddleware: (fn: unknown) => fn }));
 vi.mock('cloudflare:workers', () => {
     const miss = { get: async () => null, getWithMetadata: async () => ({ value: null, metadata: null }), put: async () => {}, delete: async () => {} };
-    const down = { get: async () => { throw new Error('kv down'); }, put: async () => { throw new Error('kv down'); } };
+    const down = { get: async () => { throw new Error('kv down'); }, put: async () => { throw new Error('kv down'); }, list: async () => { throw new Error('kv down'); } };
     return {
-        env: new Proxy({}, { get: (_, k) => (k === 'GOP_ADMIN' ? (h.kvDown ? down : h.kv) : (typeof k === 'string' && k.endsWith('_CACHE') ? miss : undefined)) }),
+        env: new Proxy({}, { get: (_, k) => (k === 'GOP_ADMIN' ? (h.kvDown ? down : h.kv) : k === 'ADMIN_LOGIN_RATE' ? h.rate : (typeof k === 'string' && k.endsWith('_CACHE') ? miss : undefined)) }),
         cache: {},
     };
 });
@@ -33,7 +33,7 @@ let ACCOUNTS = '';
 
 async function entry(u: string, name: string, role: string, pw: string) {
     const salt = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
-    return { u, name, role, salt, hash: await pbkdf2(pw, salt, 10_000), iter: 10_000 };
+    return { u, name, role, salt, hash: await pbkdf2(pw, salt, 100_000), iter: 100_000 };
 }
 
 beforeAll(async () => {
@@ -42,6 +42,7 @@ beforeAll(async () => {
 beforeEach(() => {
     h.kv = memKV();
     h.kvDown = false;
+    h.rate = undefined;
     h.secrets = { ADMIN_USER: 'gop', ADMIN_PASS: 'shared-pass', ADMIN_ACCOUNTS: ACCOUNTS, ADMIN_SESSION_SECRET: SESSION_SECRET };
 });
 afterEach(() => { vi.useRealTimers(); });
@@ -148,7 +149,7 @@ describe('sign-in with a named account', () => {
 
 describe('login throttle', () => {
     test('10 failures from one IP lock that IP for the window, even for the right password', async () => {
-        for (let i = 0; i < LOGIN_LIMIT.failures; i++) await signIn(`guess-${i}`, 'wrong password!!', '198.51.100.1');
+        for (let i = 0; i < LOGIN_LIMIT.ipFailures; i++) await signIn(`guess-${i}`, 'wrong password!!', '198.51.100.1');
         const locked = await signIn('saiem', OWNER_PW, '198.51.100.1');
         expect(locked.location).toBe('/admin/login?err=locked');
         expect(locked.setCookie).toBe('');
@@ -157,8 +158,8 @@ describe('login throttle', () => {
         expect((await signIn('saiem', OWNER_PW, '198.51.100.2')).location).toBe('/admin');
     });
 
-    test('10 failures against one username lock it across IPs (rotating addresses does not help)', async () => {
-        for (let i = 0; i < LOGIN_LIMIT.failures; i++) await signIn('saiem', 'wrong password!!', `192.0.2.${i}`);
+    test('50 failures against one username lock it across IPs (rotating addresses does not help)', async () => {
+        for (let i = 0; i < LOGIN_LIMIT.userFailures; i++) await signIn('saiem', 'wrong password!!', `192.0.2.${i}`);
         expect((await signIn('saiem', OWNER_PW, '192.0.2.200')).location).toBe('/admin/login?err=locked');
         expect((await signIn('rev', REVIEWER_PW, '192.0.2.200')).location).toBe('/admin');
     });
@@ -166,16 +167,51 @@ describe('login throttle', () => {
     test('the lock ends with its 15-minute window', async () => {
         vi.useFakeTimers({ toFake: ['Date'] });
         vi.setSystemTime(new Date('2026-12-03T12:00:00Z'));
-        for (let i = 0; i < LOGIN_LIMIT.failures; i++) await signIn('saiem', 'wrong password!!');
+        for (let i = 0; i < LOGIN_LIMIT.ipFailures; i++) await signIn('saiem', 'wrong password!!');
         expect((await signIn('saiem', OWNER_PW)).location).toBe('/admin/login?err=locked');
         vi.setSystemTime(new Date('2026-12-03T12:15:00Z'));
         expect((await signIn('saiem', OWNER_PW)).location).toBe('/admin');
     });
 
     test('the throttle fails open on a KV error: the password check still decides', async () => {
-        h.kv = { ...memKV(), get: async (k: string) => { if (k.startsWith('admin:fail:')) throw new Error('kv down'); return null; } };
+        h.kv = { ...memKV(), list: async () => { throw new Error('kv down'); }, put: async () => { throw new Error('kv down'); } };
+        h.rate = { limit: async () => { throw new Error('rate limiter down'); } };
         expect((await signIn('saiem', OWNER_PW)).location).toBe('/admin');
         expect((await signIn('saiem', 'wrong password!!')).location).toBe('/admin/login?err=1');
+    });
+});
+
+describe('login throttle: bursts, key names and basic auth', () => {
+    test('the per-minute rate limiter refuses an attempt before the password is checked', async () => {
+        const seen: string[] = [];
+        h.rate = { limit: async ({ key }: { key: string }) => { seen.push(key); return { success: false }; } };
+        const r = await signIn('saiem', OWNER_PW, '198.51.100.9');
+        expect(r.location).toBe('/admin/login?err=locked');
+        expect(seen).toEqual(['admin-login:198.51.100.9']);
+    });
+
+    test('parallel failures are each counted (one key per failure, nothing to overwrite)', async () => {
+        await Promise.all(Array.from({ length: LOGIN_LIMIT.ipFailures }, () => signIn('saiem', 'wrong password!!', '198.51.100.3')));
+        expect((await signIn('saiem', OWNER_PW, '198.51.100.3')).location).toBe('/admin/login?err=locked');
+    });
+
+    test('text typed into the username field never becomes a KV key name', async () => {
+        await signIn('correct-horse-battery', 'x');
+        const keys = [...h.kv.m.keys()].join(' ');
+        expect(keys).toMatch(/admin:fail:u:[0-9a-f]{16}:/);
+        expect(keys).not.toContain('correct-horse-battery');
+    });
+
+    test('basic-auth guesses share the per-IP lock, then even the right pair gets 429', async () => {
+        const ip = { 'cf-connecting-ip': '198.51.100.4' };
+        for (let i = 0; i < LOGIN_LIMIT.ipFailures; i++) {
+            expect((await mw('/admin/api/purge-game', { ...ip, authorization: 'Basic ' + btoa(`gop:guess-${i}`) })).res.status).toBe(401);
+        }
+        const locked = await mw('/admin/api/purge-game', { ...ip, authorization: 'Basic ' + btoa('gop:shared-pass') });
+        expect(locked.res.status).toBe(429);
+        expect(locked.locals.adminAuthed).toBeUndefined();
+        // the purge workflow's own address is untouched
+        expect((await mw('/admin', { 'cf-connecting-ip': '203.0.113.50', authorization: 'Basic ' + btoa('gop:shared-pass') })).locals.adminAuthed).toBe(true);
     });
 });
 
@@ -202,7 +238,7 @@ describe('the v2 session in the middleware', () => {
         for (const c of [a, b]) expect((await mw('/admin', { cookie: `${ADMIN_COOKIE}=${c}` })).res.headers.get('Location')).toBe('/admin/login');
         expect((await mw('/admin', { cookie: `${ADMIN_COOKIE}=${other}` })).locals.adminAuthed).toBe(true);
         // signing in again works, on the new version
-        expect((await signIn('saiem', OWNER_PW)).cookie).toMatch(/^v2\.saiem\.1\./);
+        expect((await signIn('saiem', OWNER_PW)).cookie).toMatch(/^v2\.saiem\.[1-9]\d*\./);
     });
 
     test('a user removed from ADMIN_ACCOUNTS is refused, and so is a forged or re-signed cookie', async () => {

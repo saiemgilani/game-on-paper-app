@@ -63,6 +63,15 @@
 			"id": "c019771fae644453b34861b848e4f687"
 		}
 	],
+	// Admin sign-in burst limit (utils/adminAuth.ts loginLocked): 10 attempts a minute per IP,
+	// counted atomically, ahead of the 15-minute failure window kept in GOP_ADMIN.
+	"ratelimits": [
+		{
+			"name": "ADMIN_LOGIN_RATE",
+			"namespace_id": "6110",
+			"simple": { "limit": 10, "period": 60 }
+		}
+	],
 	"r2_buckets": [
 		{
 			"binding": "PRO_BUCKET",

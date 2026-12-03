@@ -3,7 +3,7 @@ import { getSecret } from 'astro:env/server';
 import {
     ADMIN_COOKIE, ADMIN_SESSION_TTL_S, checkAccountPassword, mintAdminCookie, mintAdminSession, timingSafeEqual,
 } from '../../../utils/adminSession';
-import { adminAuthConfig, failKeys, loginLocked, readSessVer, recordLoginFailure } from '../../../utils/adminAuth';
+import { adminAuthConfig, failBuckets, loginIp, loginLocked, readSessVer, recordLoginFailure } from '../../../utils/adminAuth';
 import { sessionCookie } from '../../../utils/preview';
 import { auditAdmin } from '../../../utils/telemetry';
 
@@ -27,13 +27,14 @@ export const POST: APIRoute = async ({ request, locals }) => {
     // account names are lower case; the shared pair is compared exactly as before
     const u = raw.trim().toLowerCase();
     const cfg = adminAuthConfig();
-    const keys = failKeys(request.headers.get('cf-connecting-ip') ?? 'unknown', u);
+    const ip = loginIp(request.headers);
+    const buckets = await failBuckets(ip, u);
     // The audit actor is a known username or nothing: a password typed into the username
     // field must never reach the log.
     const audit = (actor: string, detail: string, ok: boolean) =>
         auditAdmin({ ...locals, adminActor: actor }, 'admin-login', detail, ok);
 
-    if (await loginLocked(keys)) {
+    if (await loginLocked(ip, buckets)) {
         audit(cfg.mode === 'accounts' && cfg.accounts.some((a) => a.u === u) ? u : '(unknown user)', 'throttled', false);
         return back('locked');
     }
@@ -57,7 +58,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     }
 
     if (!cookie) {
-        await recordLoginFailure(keys);
+        await recordLoginFailure(buckets);
         audit(actor, 'bad credentials', false);
         return back('1');
     }

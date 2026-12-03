@@ -5,6 +5,7 @@ import GenericPage from "../../layouts/GenericPage.astro";
 import { QA_WINDOWS } from "../../utils/adminQa";
 import { ENTITLEMENT_TIERS, PRO_ADDONS, PRO_TIERS } from "../../utils/pro";
 import { isFeatureEnabled } from "../../utils/features";
+import { adminAuthConfig } from "../../utils/adminAuth";
 
 // the Pro entitlement form's last result, handed back by its 303
 const proStatus = Astro.url.searchParams.get("pro");
@@ -13,6 +14,10 @@ const tiers = isFeatureEnabled("gop-plus", Astro.locals) ? ENTITLEMENT_TIERS : P
 // an admin's ?flags= override (utils/adminView.ts) rides along, so the API sees the same flag state as this form
 const flagsParam = Astro.url.searchParams.get("flags");
 const entitlementAction = flagsParam ? `/admin/api/pro-entitlement?flags=${encodeURIComponent(flagsParam)}` : "/admin/api/pro-entitlement";
+
+// named accounts set up but unreadable: say why here, to a signed-in admin, never on the public login page
+const authCfg = adminAuthConfig();
+const accountsError = authCfg.mode === "shared" ? authCfg.configError : undefined;
 
 const title = `Admin | Game on Paper`;
 const subtitle = "Operational dashboards for Game on Paper";
@@ -31,6 +36,7 @@ const subtitle = "Operational dashboards for Game on Paper";
     {Astro.locals.adminUser && <span class="ms-2 small admin-muted" id="admin-who">Signed in as {Astro.locals.adminUser.name} ({Astro.locals.adminUser.role})</span>}
     <span class="ms-auto small admin-muted" id="asof"></span>
   </div>
+  {accountsError && <div class="alert alert-warning py-2 small" role="status">Named accounts are not active, so the shared login is still in use: {accountsError}.</div>}
   <ul class="nav nav-tabs admin-tabs mb-3" id="tabs">
     <li class="nav-item"><button class="nav-link active" data-t="overview">Overview</button></li>
     <li class="nav-item"><button class="nav-link" data-t="games">Live games</button></li>

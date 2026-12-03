@@ -6,6 +6,7 @@ interface __BaseEnv_Env {
 	SDV_API_CACHE: KVNamespace;
 	ESPN_API_CACHE: KVNamespace;
 	GOP_ADMIN: KVNamespace;
+	ADMIN_LOGIN_RATE: RateLimit;
 	PRO_BUCKET: R2Bucket;
 	ASSETS: Fetcher;
 	PYTHON_HTTP_URL: "https://api.gameonpaper.com";

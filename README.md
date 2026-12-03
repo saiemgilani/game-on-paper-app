@@ -90,17 +90,18 @@ what. Accounts live in two Worker secrets (no account UI, nothing in the repo):
   Run both from `astro/`.
 
 Until both secrets are set and valid, the shared `ADMIN_USER`/`ADMIN_PASS` form and its
-old cookies keep working (a bad value is logged by the Worker and noted on the login
-page); once they are, the form refuses the shared pair and old cookies stop verifying.
+old cookies keep working (a bad value is logged by the Worker and shown on `/admin`); once they are, the form refuses the shared pair and old cookies stop verifying.
 `ADMIN_USER`/`ADMIN_PASS` stay as the **service account**: HTTP basic auth on `/admin/**`
 for scripts such as the purge workflow, audited as `svc:<ADMIN_USER>`. Preview cookies
 and preview links are still signed with `ADMIN_PASS`.
 
 Signing out ends every session of that person on every device (KV `GOP_ADMIN`,
 `admin:sessver:<user>`). To remove someone, drop their entry from `ADMIN_ACCOUNTS`; to
-end everyone's sessions, rotate `ADMIN_SESSION_SECRET`. Ten failed sign-ins from one IP
-or against one username close the form for that IP or username for up to 15 minutes; to
-lift a lock early, delete its `admin:fail:*` key in the `GOP_ADMIN` namespace.
+end everyone's sessions, rotate `ADMIN_SESSION_SECRET`. Sign-in is throttled: 10 attempts
+a minute per IP (the `ADMIN_LOGIN_RATE` rate limiter), and over a 15-minute window 10
+failures per IP or 50 per username, after which the form (and basic auth, for that IP)
+refuses until the window ends. To lift a lock early, delete its `admin:fail:*` keys in the
+`GOP_ADMIN` namespace (username buckets are keyed by a hash of the name).
 
 ## Team feedback inbox
 

@@ -12,7 +12,7 @@ import { PRO_COOKIE, hasPlus, isOpenProPath, isProPath, proAllows, verifyProCook
 import { readEntitlement, readStoredEntitlement } from './resources/pro';
 import { isPlusApiPath, isPlusPath, isSharedSignInPath } from './utils/plus';
 import { ADMIN_COOKIE } from './utils/adminSession';
-import { resolveAdminCookie, serviceUser } from './utils/adminAuth';
+import { failBuckets, loginIp, loginLocked, recordLoginFailure, resolveAdminCookie, serviceUser } from './utils/adminAuth';
 import { applyAdminView } from './utils/adminView';
 import { legacyCfbTarget, staleRedirectTarget } from './utils/legacyCfb';
 import { FLAGS, isFeatureEnabled } from './utils/features';
@@ -272,8 +272,20 @@ export const onRequest = defineMiddleware(async (context, next) => {
     // needed, so the browser popup is gone for good).
     const open = url.pathname === '/admin/login' || url.pathname === '/admin/api/login';
     const adminCookieOk = context.locals.adminAuthed === true;  // verified above, on every path
-    const basicOk = checkBasicAuth(context.request.headers.get('authorization'),
-      getSecret('ADMIN_USER'), getSecret('ADMIN_PASS'));
+    const authz = context.request.headers.get('authorization');
+    let basicOk = false;
+    if (authz?.startsWith('Basic ')) {
+      // basic auth is the same ADMIN_PASS the form once took, so it shares the form's per-IP
+      // throttle: a guesser can't sidestep the sign-in page by sending headers instead
+      const ip = loginIp(context.request.headers);
+      const buckets = await failBuckets(ip);
+      if (await loginLocked(ip, buckets)) {
+        return Response.json({ ok: false, error: 'too many attempts' },
+          { status: 429, headers: { 'Cache-Control': 'no-store', 'Retry-After': '900' } });
+      }
+      basicOk = checkBasicAuth(authz, getSecret('ADMIN_USER'), getSecret('ADMIN_PASS'));
+      if (!basicOk) await recordLoginFailure(buckets);
+    }
     if (!open && !adminCookieOk && !basicOk) {
       if (url.pathname.startsWith('/admin/api/')) {
         return Response.json({ ok: false, error: 'auth required' },

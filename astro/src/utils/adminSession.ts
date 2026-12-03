@@ -47,9 +47,8 @@ export type AdminAccount = { u: string; name: string; role: AdminRole; salt: str
 export type AdminUser = { user: string; name: string; role: AdminRole | 'service' };
 
 export const ADMIN_USERNAME_RE = /^[a-z0-9-]{2,24}$/;
-/** the Workers runtime refuses PBKDF2 above 100,000 iterations */
-export const PBKDF2_MAX_ITER = 100_000;
-const PBKDF2_MIN_ITER = 10_000;
+/** the Workers runtime refuses PBKDF2 above 100,000 iterations; every account uses exactly that */
+export const PBKDF2_ITER = 100_000;
 /** longer input is refused before hashing, so a huge form field costs nothing */
 export const MAX_PASSWORD_LEN = 256;
 
@@ -85,9 +84,8 @@ export function parseAdminAccounts(raw: string | undefined | null):
         if (role !== 'owner' && role !== 'reviewer') return { error: `${at}: role must be owner or reviewer` };
         if (!b64Bytes(salt, 16)) return { error: `${at}: salt must be 16 bytes of base64` };
         if (!b64Bytes(hash, 32)) return { error: `${at}: hash must be 32 bytes of base64` };
-        if (!Number.isInteger(iter) || (iter as number) < PBKDF2_MIN_ITER || (iter as number) > PBKDF2_MAX_ITER) {
-            return { error: `${at}: iter must be an integer from ${PBKDF2_MIN_ITER} to ${PBKDF2_MAX_ITER}` };
-        }
+        // one cost for everyone, so an unknown user's dummy hash takes exactly as long as a real one
+        if (iter !== PBKDF2_ITER) return { error: `${at}: iter must be ${PBKDF2_ITER}` };
         accounts.push({ u, name: name.trim(), role, salt: salt as string, hash: hash as string, iter: iter as number });
     }
     const owners = accounts.filter((a) => a.role === 'owner').length;
@@ -106,13 +104,13 @@ export async function pbkdf2(password: string, saltB64: string, iter: number): P
 
 /**
  * The account whose password this is, or null. Always runs one PBKDF2, known user or not:
- * an unknown user is hashed against a dummy at the accounts' highest cost, so response time
+ * an unknown user is hashed against a dummy at the same cost, so response time
  * does not say which usernames exist.
  */
 export async function checkAccountPassword(accounts: AdminAccount[], username: string, password: string):
     Promise<AdminAccount | null> {
     const acct = accounts.find((a) => a.u === username) ?? null;
-    const ref = acct ?? { salt: 'AAAAAAAAAAAAAAAAAAAAAA==', hash: '', iter: Math.max(...accounts.map((a) => a.iter)) };
+    const ref = acct ?? { salt: 'AAAAAAAAAAAAAAAAAAAAAA==', hash: '', iter: PBKDF2_ITER };
     const pwOk = password.length > 0 && password.length <= MAX_PASSWORD_LEN;
     const derived = await pbkdf2(pwOk ? password : 'x', ref.salt, ref.iter);
     const same = await timingSafeEqual(derived, ref.hash);

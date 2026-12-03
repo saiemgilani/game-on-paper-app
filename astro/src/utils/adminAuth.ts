@@ -11,7 +11,7 @@
 import { env } from 'cloudflare:workers';
 import { getSecret } from 'astro:env/server';
 import {
-    ADMIN_USERNAME_RE, parseAdminAccounts, verifyAdminCookie, verifyAdminSession,
+    parseAdminAccounts, verifyAdminCookie, verifyAdminSession,
     type AdminAccount, type AdminUser,
 } from './adminSession';
 
@@ -58,14 +58,16 @@ export async function readSessVer(user: string): Promise<number | null> {
 }
 
 /**
- * Sign-out: bump the user's version so every cookie they hold, on every device, stops
- * verifying. KV is eventually consistent, so another colo can accept an old cookie for up
- * to about a minute. Returns false if KV refused the write.
+ * Sign-out: give the user a new random session version, so every cookie they hold, on
+ * every device, stops verifying. Random rather than +1: a stale read in another colo would
+ * make +1 rewrite the current value and revoke nothing. KV is eventually consistent, so
+ * another colo can accept an old cookie for up to about a minute. False if KV refused.
  */
 export async function bumpSessVer(user: string): Promise<boolean> {
-    const cur = await readSessVer(user);
-    if (cur === null) return false;
-    try { await kv()!.put(sessverKey(user), String(cur + 1)); return true; } catch { return false; }
+    const store = kv();
+    if (!store) return false;
+    const next = 1 + (crypto.getRandomValues(new Uint32Array(1))[0] % 999_999_999);
+    try { await store.put(sessverKey(user), String(next)); return true; } catch { return false; }
 }
 
 /**
@@ -89,39 +91,54 @@ export function serviceUser(): AdminUser {
 }
 
 // ---- Login throttle ------------------------------------------------------
-// Failed sign-ins per IP and per username, in fixed 15-minute windows; 10 failures
-// close the form for that IP or username until the window ends. A locked request is
-// refused before the password is checked, so a correct guess inside the lock gains nothing.
-export const LOGIN_LIMIT = { failures: 10, windowS: 15 * 60 };
+// Two layers, both checked before the password, so a correct guess inside a lock gains nothing:
+//  1. ADMIN_LOGIN_RATE, a Workers Rate Limiting binding: 10 attempts a minute per IP, counted
+//     atomically in the colo, so a burst of parallel guesses can't race a counter.
+//  2. Failed sign-ins in GOP_ADMIN over a fixed 15-minute window: 10 per IP, and 50 per
+//     username (across IPs; higher, so one person spamming a known name can't cheaply keep
+//     its owner out). Each failure is its own key, counted with list(), so parallel failures
+//     never overwrite one count and no key takes more than one write.
+// Both fail open on an error, like the feedback route: the password check still runs.
+export const LOGIN_LIMIT = { ipFailures: 10, userFailures: 50, windowS: 15 * 60 };
 
-/** Throttle keys for a sign-in attempt. A username that can't be an account shares one bucket. */
-export function failKeys(ip: string, username: string, nowS = Math.floor(Date.now() / 1000)): string[] {
+export type FailBucket = { prefix: string; limit: number };
+
+/** the visitor's address as Cloudflare saw it (a client can't set this header through the edge) */
+export const loginIp = (headers: Headers) => headers.get('cf-connecting-ip') ?? 'unknown';
+
+/** Throttle buckets for an attempt. The username is hashed, so text typed into that field
+ * (a password, say) never becomes a key name; omit it for a basic-auth attempt. */
+export async function failBuckets(ip: string, username?: string, nowS = Math.floor(Date.now() / 1000)): Promise<FailBucket[]> {
     const w = Math.floor(nowS / LOGIN_LIMIT.windowS);
-    const u = ADMIN_USERNAME_RE.test(username) ? username : '_other';
-    return [`admin:fail:ip:${ip}:${w}`, `admin:fail:u:${u}:${w}`];
+    const out = [{ prefix: `admin:fail:ip:${ip}:${w}:`, limit: LOGIN_LIMIT.ipFailures }];
+    if (username !== undefined) {
+        const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(username)));
+        const h = [...d.slice(0, 8)].map((b) => b.toString(16).padStart(2, '0')).join('');
+        out.push({ prefix: `admin:fail:u:${h}:${w}:`, limit: LOGIN_LIMIT.userFailures });
+    }
+    return out;
 }
 
-// ponytail: fixed-window counters, read then written and eventually consistent across colos,
-// so a burst or a spread across colos gets a few extra tries (each still pays a 100k-iteration
-// PBKDF2). Durable Objects if that ever matters. Fail-open on a KV error, like the feedback
-// route: the password check still runs.
-export async function loginLocked(keys: string[]): Promise<boolean> {
+/** True when this attempt must be refused: the per-minute burst limit, or a full window. */
+export async function loginLocked(ip: string, buckets: FailBucket[]): Promise<boolean> {
+    try {
+        const rate = (env as unknown as { ADMIN_LOGIN_RATE?: RateLimit }).ADMIN_LOGIN_RATE;
+        if (rate && !(await rate.limit({ key: `admin-login:${ip}` })).success) return true;
+    } catch { /* fail open */ }
     try {
         const store = kv();
         if (!store) return false;
-        const counts = await Promise.all(keys.map((k) => store.get(k)));
-        return counts.some((c) => (Number(c) || 0) >= LOGIN_LIMIT.failures);
+        const lists = await Promise.all(buckets.map((b) => store.list({ prefix: b.prefix, limit: b.limit })));
+        return lists.some((l, i) => l.keys.length >= buckets[i].limit);
     } catch { return false; }
 }
 
-export async function recordLoginFailure(keys: string[]): Promise<void> {
+export async function recordLoginFailure(buckets: FailBucket[]): Promise<void> {
     try {
         const store = kv();
         if (!store) return;
-        await Promise.all(keys.map(async (k) => {
-            const n = (Number(await store.get(k)) || 0) + 1;
-            await store.put(k, String(n), { expirationTtl: LOGIN_LIMIT.windowS * 2 });
-        }));
+        const id = crypto.randomUUID();
+        await Promise.all(buckets.map((b) => store.put(b.prefix + id, '1', { expirationTtl: LOGIN_LIMIT.windowS * 2 })));
     } catch (e: any) {
         console.error(`admin login: throttle counter unavailable (${e?.name ?? 'error'})`);
     }

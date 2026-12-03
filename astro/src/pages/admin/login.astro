@@ -16,8 +16,6 @@ const ERRORS: Record<string, string> = {
 const error = ERRORS[Astro.url.searchParams.get("err") ?? ""];
 const cfg = adminAuthConfig();
 const accounts = cfg.mode === "accounts";
-// the reason is in the Worker log (adminAuth.ts); the page only says the fallback is in use
-const misconfigured = cfg.mode === "shared" && Boolean(cfg.configError);
 ---
 <GenericPage title={`Sign in | Admin | Game on Paper`} subtitle="Admin sign-in" slug="admin-login" breadcrumbs={[
     { title: "Home", url: "/", active: false },
@@ -28,7 +26,6 @@ const misconfigured = cfg.mode === "shared" && Boolean(cfg.configError);
       <h4 class="mb-1">Admin</h4>
       <p class="text-body-secondary small mb-3">Operational dashboards for Game on Paper</p>
       {error && <div class="alert alert-danger py-2 small" role="alert">{error}</div>}
-      {misconfigured && <div class="alert alert-warning py-2 small" role="status">Named accounts are set up but could not be read, so the shared login is still in use. The Worker log says why.</div>}
       <form method="post" action="/admin/api/login">
         <div class="mb-2">
           <label class="form-label small" for="username">Username</label>
