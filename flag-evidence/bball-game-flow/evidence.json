@@ -1,8 +1,8 @@
 {
  "flag": "bball-game-flow",
- "generated_at": "2026-12-03T17:05:11.438Z",
+ "generated_at": "2026-12-03T18:13:29.351Z",
  "base": "https://gameonpaper.com",
- "commit": "e2b49a7fefd302e68cec284a13c8374033e69ee4",
+ "commit": "563c29ce0342d85a6cdee26c6a3120566470b6f9",
  "method": "production-preview",
  "manifest": {
   "leagues": [
@@ -102,108 +102,66 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/nba/game/401909834 @ mobile: HTTP 403, 7 console errors: Failed to load resource: the server responded with a status of 403 (), no [data-flag=\"bball-game-flow\"]; /nba/game/401909834 @ desktop: HTTP 403, 6 console errors: Failed to load resource: the server responded with a status of 403 (), no [data-flag=\"bball-game-flow\"]; /mbb/game/401920536 @ mobile: HTTP 403, 6 console errors: Failed to load resource: the server responded with a status of 403 (), no [data-flag=\"bball-game-flow\"]; /mbb/game/401920536 @ desktop: HTTP 403, 6 console errors: Failed to load resource: the server responded with a status of 403 (), no [data-flag=\"bball-game-flow\"]",
+   "reason": "4 of 4 loads not measured (Cloudflare): /nba/game/401909834 @ mobile: not measured: Cloudflare answered HTTP 403; /nba/game/401909834 @ desktop: not measured: Cloudflare answered HTTP 403; /mbb/game/401920536 @ mobile: not measured: Cloudflare answered HTTP 403; /mbb/game/401920536 @ desktop: not measured: Cloudflare answered HTTP 403",
    "loads": [
     {
      "route": "/nba/game/401909834",
      "device": "mobile",
      "http": 403,
-     "ok": false,
+     "ok": null,
      "problems": [
-      "HTTP 403",
-      "7 console errors: Failed to load resource: the server responded with a status of 403 ()",
-      "no [data-flag=\"bball-game-flow\"]"
+      "not measured: Cloudflare answered HTTP 403"
      ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 403 ()",
-      "Failed to load resource: the server responded with a status of 404 ()",
-      "Failed to load resource: the server responded with a status of 404 ()",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%o font-size:0;color:transparent {}",
-      "%c%o font-size:0;color:transparent {}"
-     ]
+     "errors": []
     },
     {
      "route": "/nba/game/401909834",
      "device": "desktop",
      "http": 403,
-     "ok": false,
+     "ok": null,
      "problems": [
-      "HTTP 403",
-      "6 console errors: Failed to load resource: the server responded with a status of 403 ()",
-      "no [data-flag=\"bball-game-flow\"]"
+      "not measured: Cloudflare answered HTTP 403"
      ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 403 ()",
-      "Failed to load resource: the server responded with a status of 404 ()",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%o font-size:0;color:transparent {}",
-      "%c%o font-size:0;color:transparent {}"
-     ]
+     "errors": []
     },
     {
      "route": "/mbb/game/401920536",
      "device": "mobile",
      "http": 403,
-     "ok": false,
+     "ok": null,
      "problems": [
-      "HTTP 403",
-      "6 console errors: Failed to load resource: the server responded with a status of 403 ()",
-      "no [data-flag=\"bball-game-flow\"]"
+      "not measured: Cloudflare answered HTTP 403"
      ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 403 ()",
-      "Failed to load resource: the server responded with a status of 404 ()",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%o font-size:0;color:transparent {}",
-      "%c%o font-size:0;color:transparent {}"
-     ]
+     "errors": []
     },
     {
      "route": "/mbb/game/401920536",
      "device": "desktop",
      "http": 403,
-     "ok": false,
+     "ok": null,
      "problems": [
-      "HTTP 403",
-      "6 console errors: Failed to load resource: the server responded with a status of 403 ()",
-      "no [data-flag=\"bball-game-flow\"]"
+      "not measured: Cloudflare answered HTTP 403"
      ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 403 ()",
-      "Failed to load resource: the server responded with a status of 404 ()",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%o font-size:0;color:transparent {}",
-      "%c%o font-size:0;color:transparent {}"
-     ]
+     "errors": []
     }
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/nba/game/401909834: CLS 0.000, LCP 3294 ms; /mbb/game/401920536: Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 403)",
+   "reason": "/nba/game/401909834: not measured: Cloudflare blocked every run; /mbb/game/401920536: not measured: Cloudflare blocked every run",
    "routes": [
     {
      "route": "/nba/game/401909834",
-     "cls": 0,
-     "lcp_ms": 3293.6890000000003,
-     "runs": 1,
-     "cls_observed": 0.0061814723057802175,
-     "status": "warn"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "error": "not measured: Cloudflare blocked every run"
     },
     {
      "route": "/mbb/game/401920536",
      "cls": null,
      "lcp_ms": null,
      "runs": 0,
-     "cls_observed": 0.0061814723057802175,
-     "status": "fail",
-     "error": "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 403)"
+     "error": "not measured: Cloudflare blocked every run"
     }
    ]
   },
@@ -226,8 +184,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e2b49a7fefd302e68cec284a13c8374033e69ee4",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47157833866"
+    "sha": "79bd732593fc5adb4053cd2ef1a953ccfbb85e1f",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47168068022"
    }
   },
   "E6": {
@@ -239,63 +197,63 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-03T17:05:11.438Z"
+   "generated_at": "2026-12-03T18:13:29.351Z"
   },
   "E5": {
    "status": "n/a",
-   "complete": true,
+   "complete": false,
    "shots": [
     {
      "route": "/nba/game/401909834",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/nba-game-401909834/preview-mobile.jpg"
+     "path": null
     },
     {
      "route": "/nba/game/401909834",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/nba-game-401909834/preview-desktop.jpg"
+     "path": null
     },
     {
      "route": "/nba/game/401909834",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/nba-game-401909834/public-mobile.jpg"
+     "path": null
     },
     {
      "route": "/nba/game/401909834",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/nba-game-401909834/public-desktop.jpg"
+     "path": null
     },
     {
      "route": "/mbb/game/401920536",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/mbb-game-401920536/preview-mobile.jpg"
+     "path": null
     },
     {
      "route": "/mbb/game/401920536",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/mbb-game-401920536/preview-desktop.jpg"
+     "path": null
     },
     {
      "route": "/mbb/game/401920536",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/mbb-game-401920536/public-mobile.jpg"
+     "path": null
     },
     {
      "route": "/mbb/game/401920536",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/mbb-game-401920536/public-desktop.jpg"
+     "path": null
     }
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "b1a6aeac48fb76772492132babb0988bbae20681161af411ac7c5f0c12bb87ec"
+ "automated_state": "incomplete",
+ "verdict_digest": "d1bc5b69a8a9ac26d12373304632b101c303664f11a8916949a935d84902534c"
 }

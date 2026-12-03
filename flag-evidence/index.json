@@ -1,53 +1,53 @@
 {
- "generated_at": "2026-12-03T17:05:11.438Z",
+ "generated_at": "2026-12-03T18:13:29.351Z",
  "base": "https://gameonpaper.com",
- "commit": "e2b49a7fefd302e68cec284a13c8374033e69ee4",
+ "commit": "563c29ce0342d85a6cdee26c6a3120566470b6f9",
  "method": "production-preview",
  "flags": {
   "bball-game-flow": {
-   "generated_at": "2026-12-03T17:05:11.438Z",
-   "commit": "e2b49a7fefd302e68cec284a13c8374033e69ee4",
-   "automated_state": "failing",
+   "generated_at": "2026-12-03T18:13:29.351Z",
+   "commit": "563c29ce0342d85a6cdee26c6a3120566470b6f9",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
-    "E2": "fail",
-    "E3": "fail",
+    "E2": null,
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "b1a6aeac48fb76772492132babb0988bbae20681161af411ac7c5f0c12bb87ec"
+   "verdict_digest": "d1bc5b69a8a9ac26d12373304632b101c303664f11a8916949a935d84902534c"
   },
   "game-set-filter": {
-   "generated_at": "2026-12-03T17:05:11.438Z",
-   "commit": "e2b49a7fefd302e68cec284a13c8374033e69ee4",
-   "automated_state": "failing",
+   "generated_at": "2026-12-03T18:13:29.351Z",
+   "commit": "563c29ce0342d85a6cdee26c6a3120566470b6f9",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
-    "E2": "fail",
-    "E3": "fail",
+    "E2": null,
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "a111ca3c264fbab1777bed3ee8416b3d0fda025ece0aa3e38cc92a9d64652c7e"
+   "verdict_digest": "f18214201ac2f4037bd078e8ceb905ea473ddd7733c0c3dfd4b0c909900a5f95"
   },
   "about-page": {
-   "generated_at": "2026-12-03T17:05:11.438Z",
-   "commit": "e2b49a7fefd302e68cec284a13c8374033e69ee4",
-   "automated_state": "failing",
+   "generated_at": "2026-12-03T18:13:29.351Z",
+   "commit": "563c29ce0342d85a6cdee26c6a3120566470b6f9",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "n/a",
-    "E2": "fail",
-    "E3": "fail",
+    "E2": null,
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "c911109d62844c1ed5494fca727f2b0a2ad69bccd584e5c910b538789132b21d"
+   "verdict_digest": "07164796ed98e429f8ca1b7bd677cc2967fc652fb3fcfb52b51d1fedac1dfae8"
   }
  }
 }

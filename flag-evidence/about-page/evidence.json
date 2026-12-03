@@ -1,8 +1,8 @@
 {
  "flag": "about-page",
- "generated_at": "2026-12-03T17:05:11.438Z",
+ "generated_at": "2026-12-03T18:13:29.351Z",
  "base": "https://gameonpaper.com",
- "commit": "e2b49a7fefd302e68cec284a13c8374033e69ee4",
+ "commit": "563c29ce0342d85a6cdee26c6a3120566470b6f9",
  "method": "production-preview",
  "manifest": {
   "leagues": [
@@ -30,61 +30,39 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/about @ mobile: HTTP 403, 6 console errors: Failed to load resource: the server responded with a status of 403 (), no [data-flag=\"about-page\"]; /about @ desktop: HTTP 403, 6 console errors: Failed to load resource: the server responded with a status of 403 (), no [data-flag=\"about-page\"]",
+   "reason": "2 of 2 loads not measured (Cloudflare): /about @ mobile: not measured: Cloudflare answered HTTP 403; /about @ desktop: not measured: Cloudflare answered HTTP 403",
    "loads": [
     {
      "route": "/about",
      "device": "mobile",
      "http": 403,
-     "ok": false,
+     "ok": null,
      "problems": [
-      "HTTP 403",
-      "6 console errors: Failed to load resource: the server responded with a status of 403 ()",
-      "no [data-flag=\"about-page\"]"
+      "not measured: Cloudflare answered HTTP 403"
      ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 403 ()",
-      "Failed to load resource: the server responded with a status of 404 ()",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%o font-size:0;color:transparent {}",
-      "%c%o font-size:0;color:transparent {}"
-     ]
+     "errors": []
     },
     {
      "route": "/about",
      "device": "desktop",
      "http": 403,
-     "ok": false,
+     "ok": null,
      "problems": [
-      "HTTP 403",
-      "6 console errors: Failed to load resource: the server responded with a status of 403 ()",
-      "no [data-flag=\"about-page\"]"
+      "not measured: Cloudflare answered HTTP 403"
      ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 403 ()",
-      "Failed to load resource: the server responded with a status of 404 ()",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%o font-size:0;color:transparent {}",
-      "%c%o font-size:0;color:transparent {}"
-     ]
+     "errors": []
     }
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/about: Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 403)",
+   "reason": "/about: not measured: Cloudflare blocked every run",
    "routes": [
     {
      "route": "/about",
      "cls": null,
      "lcp_ms": null,
      "runs": 0,
-     "cls_observed": 0.0061814723057802175,
-     "status": "fail",
-     "error": "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 403)"
+     "error": "not measured: Cloudflare blocked every run"
     }
    ]
   },
@@ -103,8 +81,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e2b49a7fefd302e68cec284a13c8374033e69ee4",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47157833866"
+    "sha": "79bd732593fc5adb4053cd2ef1a953ccfbb85e1f",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47168068022"
    }
   },
   "E6": {
@@ -116,39 +94,39 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-03T17:05:11.438Z"
+   "generated_at": "2026-12-03T18:13:29.351Z"
   },
   "E5": {
    "status": "n/a",
-   "complete": true,
+   "complete": false,
    "shots": [
     {
      "route": "/about",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/about/preview-mobile.jpg"
+     "path": null
     },
     {
      "route": "/about",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/about/preview-desktop.jpg"
+     "path": null
     },
     {
      "route": "/about",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/about/public-mobile.jpg"
+     "path": null
     },
     {
      "route": "/about",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/about/public-desktop.jpg"
+     "path": null
     }
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "c911109d62844c1ed5494fca727f2b0a2ad69bccd584e5c910b538789132b21d"
+ "automated_state": "incomplete",
+ "verdict_digest": "07164796ed98e429f8ca1b7bd677cc2967fc652fb3fcfb52b51d1fedac1dfae8"
 }

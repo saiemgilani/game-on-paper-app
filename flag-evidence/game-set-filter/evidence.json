@@ -1,8 +1,8 @@
 {
  "flag": "game-set-filter",
- "generated_at": "2026-12-03T17:05:11.438Z",
+ "generated_at": "2026-12-03T18:13:29.351Z",
  "base": "https://gameonpaper.com",
- "commit": "e2b49a7fefd302e68cec284a13c8374033e69ee4",
+ "commit": "563c29ce0342d85a6cdee26c6a3120566470b6f9",
  "method": "production-preview",
  "manifest": {
   "leagues": [
@@ -48,151 +48,93 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/year/2026/team/333?games=conf @ mobile: HTTP 403, 6 console errors: Failed to load resource: the server responded with a status of 403 (), no [data-flag=\"game-set-filter\"]; /year/2026/team/333?games=conf @ desktop: HTTP 403, 6 console errors: Failed to load resource: the server responded with a status of 403 (), no [data-flag=\"game-set-filter\"]; /year/2026/team/333 @ mobile: HTTP 403, 6 console errors: Failed to load resource: the server responded with a status of 403 (), no [data-flag=\"game-set-filter\"]; /year/2026/team/333 @ desktop: HTTP 403, 6 console errors: Failed to load resource: the server responded with a status of 403 (), no [data-flag=\"game-set-filter\"]; /nfl/year/2025/team/12 @ mobile: HTTP 403, 6 console errors: Failed to load resource: the server responded with a status of 403 (), no [data-flag=\"game-set-filter\"]; /nfl/year/2025/team/12 @ desktop: HTTP 403, 2 console errors: Failed to load resource: the server responded with a status of 403 (), no [data-flag=\"game-set-filter\"]",
+   "reason": "6 of 6 loads not measured (Cloudflare): /year/2026/team/333?games=conf @ mobile: not measured: Cloudflare answered HTTP 403; /year/2026/team/333?games=conf @ desktop: not measured: Cloudflare answered HTTP 403; /year/2026/team/333 @ mobile: not measured: Cloudflare answered HTTP 403; /year/2026/team/333 @ desktop: not measured: Cloudflare answered HTTP 403; /nfl/year/2025/team/12 @ mobile: not measured: Cloudflare answered HTTP 403; /nfl/year/2025/team/12 @ desktop: not measured: Cloudflare answered HTTP 403",
    "loads": [
     {
      "route": "/year/2026/team/333?games=conf",
      "device": "mobile",
      "http": 403,
-     "ok": false,
+     "ok": null,
      "problems": [
-      "HTTP 403",
-      "6 console errors: Failed to load resource: the server responded with a status of 403 ()",
-      "no [data-flag=\"game-set-filter\"]"
+      "not measured: Cloudflare answered HTTP 403"
      ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 403 ()",
-      "Failed to load resource: the server responded with a status of 404 ()",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%o font-size:0;color:transparent {}",
-      "%c%o font-size:0;color:transparent {}"
-     ]
+     "errors": []
     },
     {
      "route": "/year/2026/team/333?games=conf",
      "device": "desktop",
      "http": 403,
-     "ok": false,
+     "ok": null,
      "problems": [
-      "HTTP 403",
-      "6 console errors: Failed to load resource: the server responded with a status of 403 ()",
-      "no [data-flag=\"game-set-filter\"]"
+      "not measured: Cloudflare answered HTTP 403"
      ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 403 ()",
-      "Failed to load resource: the server responded with a status of 404 ()",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%o font-size:0;color:transparent {}",
-      "%c%o font-size:0;color:transparent {}"
-     ]
+     "errors": []
     },
     {
      "route": "/year/2026/team/333",
      "device": "mobile",
      "http": 403,
-     "ok": false,
+     "ok": null,
      "problems": [
-      "HTTP 403",
-      "6 console errors: Failed to load resource: the server responded with a status of 403 ()",
-      "no [data-flag=\"game-set-filter\"]"
+      "not measured: Cloudflare answered HTTP 403"
      ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 403 ()",
-      "Failed to load resource: the server responded with a status of 404 ()",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%o font-size:0;color:transparent {}",
-      "%c%o font-size:0;color:transparent {}"
-     ]
+     "errors": []
     },
     {
      "route": "/year/2026/team/333",
      "device": "desktop",
      "http": 403,
-     "ok": false,
+     "ok": null,
      "problems": [
-      "HTTP 403",
-      "6 console errors: Failed to load resource: the server responded with a status of 403 ()",
-      "no [data-flag=\"game-set-filter\"]"
+      "not measured: Cloudflare answered HTTP 403"
      ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 403 ()",
-      "Failed to load resource: the server responded with a status of 404 ()",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%o font-size:0;color:transparent {}",
-      "%c%o font-size:0;color:transparent {}"
-     ]
+     "errors": []
     },
     {
      "route": "/nfl/year/2025/team/12",
      "device": "mobile",
      "http": 403,
-     "ok": false,
+     "ok": null,
      "problems": [
-      "HTTP 403",
-      "6 console errors: Failed to load resource: the server responded with a status of 403 ()",
-      "no [data-flag=\"game-set-filter\"]"
+      "not measured: Cloudflare answered HTTP 403"
      ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 403 ()",
-      "Failed to load resource: the server responded with a status of 404 ()",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%o font-size:0;color:transparent {}",
-      "%c%o font-size:0;color:transparent {}"
-     ]
+     "errors": []
     },
     {
      "route": "/nfl/year/2025/team/12",
      "device": "desktop",
      "http": 403,
-     "ok": false,
+     "ok": null,
      "problems": [
-      "HTTP 403",
-      "2 console errors: Failed to load resource: the server responded with a status of 403 ()",
-      "no [data-flag=\"game-set-filter\"]"
+      "not measured: Cloudflare answered HTTP 403"
      ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 403 ()",
-      "Failed to load resource: the server responded with a status of 404 ()"
-     ]
+     "errors": []
     }
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/year/2026/team/333?games=conf: Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 403); /year/2026/team/333: Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 403); /nfl/year/2025/team/12: Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 403)",
+   "reason": "/year/2026/team/333?games=conf: not measured: Cloudflare blocked every run; /year/2026/team/333: not measured: Cloudflare blocked every run; /nfl/year/2025/team/12: not measured: Cloudflare blocked every run",
    "routes": [
     {
      "route": "/year/2026/team/333?games=conf",
      "cls": null,
      "lcp_ms": null,
      "runs": 0,
-     "cls_observed": 0.0061814723057802175,
-     "status": "fail",
-     "error": "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 403)"
+     "error": "not measured: Cloudflare blocked every run"
     },
     {
      "route": "/year/2026/team/333",
      "cls": null,
      "lcp_ms": null,
      "runs": 0,
-     "cls_observed": 0.0061814723057802175,
-     "status": "fail",
-     "error": "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 403)"
+     "error": "not measured: Cloudflare blocked every run"
     },
     {
      "route": "/nfl/year/2025/team/12",
      "cls": null,
      "lcp_ms": null,
      "runs": 0,
-     "cls_observed": 0.0061814723057802175,
-     "status": "fail",
-     "error": "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 403)"
+     "error": "not measured: Cloudflare blocked every run"
     }
    ]
   },
@@ -210,8 +152,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e2b49a7fefd302e68cec284a13c8374033e69ee4",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47157833866"
+    "sha": "79bd732593fc5adb4053cd2ef1a953ccfbb85e1f",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47168068022"
    }
   },
   "E6": {
@@ -223,87 +165,87 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-03T17:05:11.438Z"
+   "generated_at": "2026-12-03T18:13:29.351Z"
   },
   "E5": {
    "status": "n/a",
-   "complete": true,
+   "complete": false,
    "shots": [
     {
      "route": "/year/2026/team/333?games=conf",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/year-2026-team-333_games_conf/preview-mobile.jpg"
+     "path": null
     },
     {
      "route": "/year/2026/team/333?games=conf",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/year-2026-team-333_games_conf/preview-desktop.jpg"
+     "path": null
     },
     {
      "route": "/year/2026/team/333?games=conf",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/year-2026-team-333_games_conf/public-mobile.jpg"
+     "path": null
     },
     {
      "route": "/year/2026/team/333?games=conf",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/year-2026-team-333_games_conf/public-desktop.jpg"
+     "path": null
     },
     {
      "route": "/year/2026/team/333",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/year-2026-team-333/preview-mobile.jpg"
+     "path": null
     },
     {
      "route": "/year/2026/team/333",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/year-2026-team-333/preview-desktop.jpg"
+     "path": null
     },
     {
      "route": "/year/2026/team/333",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/year-2026-team-333/public-mobile.jpg"
+     "path": null
     },
     {
      "route": "/year/2026/team/333",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/year-2026-team-333/public-desktop.jpg"
+     "path": null
     },
     {
      "route": "/nfl/year/2025/team/12",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/nfl-year-2025-team-12/preview-mobile.jpg"
+     "path": null
     },
     {
      "route": "/nfl/year/2025/team/12",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/nfl-year-2025-team-12/preview-desktop.jpg"
+     "path": null
     },
     {
      "route": "/nfl/year/2025/team/12",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/nfl-year-2025-team-12/public-mobile.jpg"
+     "path": null
     },
     {
      "route": "/nfl/year/2025/team/12",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/nfl-year-2025-team-12/public-desktop.jpg"
+     "path": null
     }
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "a111ca3c264fbab1777bed3ee8416b3d0fda025ece0aa3e38cc92a9d64652c7e"
+ "automated_state": "incomplete",
+ "verdict_digest": "f18214201ac2f4037bd078e8ceb905ea473ddd7733c0c3dfd4b0c909900a5f95"
 }
