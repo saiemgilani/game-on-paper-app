@@ -19,6 +19,11 @@ root=$(gh api "repos/$REPO/git/commits/$old" -q .tree.sha)
 open=$(gh pr list --repo "$REPO" --state open --limit 1000 --json number,headRefOid -q '.[] | "\(.number) \(.headRefOid[0:7])"')
 entries=$(gh api "repos/$REPO/git/trees/$root" -q '.tree[] | select(.type == "tree") | [.path, .sha] | @tsv' |
   while IFS=$'\t' read -r path sha; do
+    # the nightly flag evidence (flag-evidence.yml) is one folder it replaces in place: keep it whole
+    if [ "$path" = flag-evidence ]; then
+      jq -n --arg p "$path" --arg s "$sha" '{path: $p, mode: "040000", type: "tree", sha: $s}'
+      continue
+    fi
     head=$(awk -v n="${path#pr}" '$1 == n {print $2}' <<<"$open")
     [ -n "$head" ] || continue
     # the head's folder alone when it exists (older pushes are superseded), else the whole folder
