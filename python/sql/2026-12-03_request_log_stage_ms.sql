@@ -2,7 +2,8 @@
 -- -> request_log.stage_ms), so production stage shares replace the dev-box profile
 -- (ClaudeCowork ACC-2026-0122, experiment E5). Applied manually on the droplet (the
 -- gop schema has no migration runner); kept here as the documented DDL. Owner: sdv.
--- Apply as:  sudo -u sdv psql -d sportsdataverse -f <this file>
+-- Apply as:  sudo -u sdv psql -d sportsdataverse -f <this file>, then restart the
+-- python service: a healthy connection never re-probes its columns.
 --
 -- Keys are stage names, values wall ms: espn_fetch, roster_fetch, pipeline,
 -- drive_summary, situational, span_boxes, non_garbage, paper_index, game_story,

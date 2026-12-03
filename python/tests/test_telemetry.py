@@ -252,10 +252,10 @@ def test_a_probe_that_fails_never_names_a_probe_only_column():
             raise RuntimeError("information_schema denied")
 
     tel = Telemetry(enabled=True, conn_factory=lambda: NoProbe(log))
-    tel.push("request_log", {"route": "/nba/1/process", "stage_ms": '{"process": 1.0}'})
+    tel.push("request_log", {"path": "/nba/1/process", "stage_ms": '{"process": 1.0}'})
     assert tel.flush()["written"] == 1
-    assert "stage_ms" not in log[0][0]
-    assert "route" in log[0][0]
+    cols = log[0][0].split("(", 1)[1].split(")", 1)[0].split(",")
+    assert "path" in cols and "stage_ms" not in cols
 
 
 # --- caller attribution: the visitor the Worker forwards on /process ---------------------------
