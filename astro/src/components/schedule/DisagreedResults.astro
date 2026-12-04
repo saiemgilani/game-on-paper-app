@@ -2,10 +2,11 @@
 /**
  * TFD-7 ('disagreed-results', CFB week pages only): the page's finals in which a team with a Deserved Win % of at least
  * 60% lost (resources/disagreedResults.ts MIN_LOSER_SHARE). Rendered on the server with the page, so it moves nothing after load;
- * a failed or slow read, like a week without such a final, is no section.
+ * a failed or slow read, like a week without such a final, is no section. The week route reads the rows (routes/week.ts
+ * loadWeek) so that a failed read also keeps the page out of the cache; a render given no `rows` reads them here.
  */
 import type { ESPNScheduleEvent } from '../../resources/espn';
-import { disagreedGames, retrievePaperIndexWeek } from '../../resources/disagreedResults';
+import { disagreedGames, type PaperIndexGameRow, retrievePaperIndexWeek } from '../../resources/disagreedResults';
 import { leaguePath } from '../../utils/league';
 import { paperIndexSpanNote } from '../../utils/paperIndexSpan';
 
@@ -14,9 +15,11 @@ interface Props {
     seasontype: number;
     week: number;
     games: ESPNScheduleEvent[];
+    /** the week route's read; null when it failed (no section) */
+    rows?: PaperIndexGameRow[] | null;
 }
 const { season, seasontype, week, games } = Astro.props;
-const rows = await retrievePaperIndexWeek(season, seasontype, week).catch(() => []);
+const rows = Astro.props.rows !== undefined ? (Astro.props.rows ?? []) : await retrievePaperIndexWeek(season, seasontype, week).catch(() => []);
 const list = disagreedGames(games, rows);
 // the producer's label for the season (one value per season), worded as the deserved-wins board words it
 const span = paperIndexSpanNote(rows.find((r) => r.paper_index_span)?.paper_index_span, season);
