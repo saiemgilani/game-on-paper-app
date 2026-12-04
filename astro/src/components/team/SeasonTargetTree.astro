@@ -1,0 +1,40 @@
+---
+/**
+ * The season team page's target share tree ('season-target-tree'): the game page's tree
+ * (components/game/metrics/TargetTree.astro) over the team's games in a set, with the Team Stats
+ * panel's game-set select (GameSetTable.astro), so `?games=nofcs` keeps the games vs FBS
+ * opponents in both panels.
+ */
+import GenericPanel from '../../layouts/panel/GenericPanel.astro';
+import TargetTree from '../game/metrics/TargetTree.astro';
+import { GAME_SETS } from '../../utils/gameSet';
+import type { SeasonTargetTree } from '../../utils/seasonTargetTree';
+
+interface Props {
+    tree: SeasonTargetTree,
+    teamId: string,
+}
+
+const { tree, teamId } = Astro.props;
+const label = (key: string) => GAME_SETS.find((s) => s.key === key)!.label;
+// a set whose game has no usage rows yet says so, rather than silently counting fewer games than Team Stats
+const games = tree.setGames > tree.games
+    ? `${tree.games} of ${tree.setGames} games (the rest have no usage data yet)`
+    : `${tree.games} game${tree.games === 1 ? '' : 's'}`;
+---
+
+<GenericPanel id="season-target-tree" title="Target Share" show={true}>
+    <p slot="panel-subtitle" class="text-small text-muted">{label(tree.set)}: {games}.</p>
+    {tree.sets.length > 1 && (
+    <Fragment slot="panel-controls">
+        <label class="visually-hidden" for="season-target-tree-select">Target share games</label>
+        {/* each option is the same page with ?games=, as the Team Stats select: one parameter cuts both panels; the fragment brings the reload back here */}
+        <select id="season-target-tree-select" class="form-select form-select-md" autocomplete="off" onchange="window.location.href = this.value">
+            {tree.sets.map((key) => <option value={`?games=${key}#season-target-tree-panel`} selected={key === tree.set}>{label(key)}</option>)}
+        </select>
+    </Fragment>
+    )}
+    <div slot="panel-body">
+        <TargetTree box={tree.box} teamId={teamId} season />
+    </div>
+</GenericPanel>

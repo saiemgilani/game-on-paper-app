@@ -1,0 +1,70 @@
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+
+// The season target tree's read ('season-target-tree'): one team's season of adv_player_usage rows,
+// and null (never a short season) on any failure. Every request goes through the mocked wrappedFetch.
+const seen: string[] = [];
+const puts: { key: string; ttl: number | undefined }[] = [];
+let respond: () => Response = () => new Response(JSON.stringify({ data: [{ game_id: 1 }], next: null }), { status: 200 });
+
+vi.mock('../src/utils/telemetry', async (orig) => ({
+    ...(await orig<typeof import('../src/utils/telemetry')>()),
+    // no `datasets` in /v1/meta keeps the read on its unversioned key
+    wrappedFetch: async (url: string) => {
+        if (String(url).endsWith('/v1/meta')) return new Response('{}', { status: 200 });
+        seen.push(String(url));
+        return respond();
+    },
+}));
+vi.mock('cloudflare:workers', () => {
+    const kv = {
+        get: async () => null,
+        getWithMetadata: async () => ({ value: null, metadata: null }),
+        put: async (key: string, _value: string, opts?: { expirationTtl?: number }) => { puts.push({ key, ttl: opts?.expirationTtl }); },
+        delete: async () => {},
+    };
+    return { env: new Proxy({}, { get: (_, k) => (typeof k === 'string' && k.endsWith('_CACHE') ? kv : undefined) }) };
+});
+
+beforeEach(() => {
+    seen.length = 0;
+    puts.length = 0;
+    respond = () => new Response(JSON.stringify({ data: [{ game_id: 1 }], next: null }), { status: 200 });
+});
+
+const rows = (n: number) => Array.from({ length: n }, (_, i) => ({ game_id: i }));
+
+describe('retrieveTeamSeasonUsage', () => {
+    test("one team's season, the tree's columns, limit 2000, a three-day KV entry", async () => {
+        const sdv = await import('../src/resources/sdv');
+        const { SEASON_USAGE_COLUMNS } = await import('../src/utils/seasonTargetTree');
+        expect(await sdv.retrieveTeamSeasonUsage(2025, '333', 'cfb')).toEqual([{ game_id: 1 }]);
+        expect(seen).toHaveLength(1);
+        const u = new URL(seen[0]);
+        expect(u.origin + u.pathname).toBe('https://data.sportsdataverse.org/v1/cfb/adv_player_usage');
+        expect([...u.searchParams.keys()].sort()).toEqual(['limit', 'pos_team_id', 'season', 'select']);
+        expect(u.searchParams.get('season')).toBe('2025');
+        expect(u.searchParams.get('pos_team_id')).toBe('333');
+        expect(u.searchParams.get('limit')).toBe('2000');
+        expect(decodeURIComponent(u.searchParams.get('select')!).split(',')).toEqual(SEASON_USAGE_COLUMNS);
+        expect(puts.map((p) => p.ttl)).toEqual([60 * 60 * 24 * 3]);
+    });
+
+    test('a page with `next`, or a full page, is truncated: null', async () => {
+        const sdv = await import('../src/resources/sdv');
+        respond = () => new Response(JSON.stringify({ data: rows(10), next: 'cursor' }), { status: 200 });
+        expect(await sdv.retrieveTeamSeasonUsage(2025, '333', 'cfb')).toBeNull();
+        respond = () => new Response(JSON.stringify({ data: rows(2000), next: null }), { status: 200 });
+        expect(await sdv.retrieveTeamSeasonUsage(2025, '12', 'nfl')).toBeNull();
+        respond = () => new Response(JSON.stringify({ data: rows(1999), next: null }), { status: 200 });
+        expect(await sdv.retrieveTeamSeasonUsage(2024, '12', 'nfl')).toHaveLength(1999);
+    });
+
+    test('an error status or a body without a data array: null, and nothing is cached', async () => {
+        const sdv = await import('../src/resources/sdv');
+        respond = () => new Response('boom', { status: 500 });
+        expect(await sdv.retrieveTeamSeasonUsage(2025, '333', 'cfb')).toBeNull();
+        respond = () => new Response(JSON.stringify({ error: 'x' }), { status: 200 });
+        expect(await sdv.retrieveTeamSeasonUsage(2025, '333', 'cfb')).toBeNull();
+        expect(puts).toEqual([]);
+    });
+});
