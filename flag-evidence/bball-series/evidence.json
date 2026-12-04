@@ -1,10 +1,10 @@
 {
  "flag": "bball-series",
- "generated_at": "2026-12-04T03:32:58.569Z",
+ "generated_at": "2026-12-04T04:45:38.793Z",
  "base": "http://127.0.0.1:4321",
- "commit": "6bdaf9bebff5179c027ce0be74a5a64ba458aa1c",
+ "commit": "b350f2525b0a25f48bf2bde99df80db6b5b53168",
  "method": "local-build",
- "method_note": "a production build of 6bdaf9b served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of b350f25 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "manifest": {
   "leagues": [
@@ -41,104 +41,104 @@
  },
  "checks": {
   "E1": {
-   "status": "warn",
-   "reason": "nba/playoff_series_games: newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date); nba/playoff_series_teams: newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date); nba/playoff_series_players: newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date); mbb/tournament_run_games: newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date); mbb/tournament_run_teams: newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date); mbb/tournament_run_players: newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date); wbb/tournament_run_games: newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date); wbb/tournament_run_teams: newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date); wbb/tournament_run_players: newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date)",
+   "status": "fail",
+   "reason": "nba/playoff_series_games: HTTP 0; nba/playoff_series_teams: HTTP 0; nba/playoff_series_players: HTTP 0; wnba/playoff_series_games: HTTP 0; wnba/playoff_series_teams: HTTP 0; wnba/playoff_series_players: HTTP 0; mbb/tournament_run_games: HTTP 0; mbb/tournament_run_teams: HTTP 0; mbb/tournament_run_players: HTTP 0; wbb/tournament_run_games: HTTP 0; wbb/tournament_run_teams: HTTP 0; wbb/tournament_run_players: HTTP 0",
    "reads": [
     {
      "read": "nba/playoff_series_games",
-     "http": 200,
-     "newest_season": 2026,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-11-26T13:48:33.656548+00:00",
-     "status": "warn",
-     "reason": "newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date)"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "nba/playoff_series_teams",
-     "http": 200,
-     "newest_season": 2026,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-11-26T13:48:33.533632+00:00",
-     "status": "warn",
-     "reason": "newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date)"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "nba/playoff_series_players",
-     "http": 200,
-     "newest_season": 2026,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-11-26T13:48:33.610949+00:00",
-     "status": "warn",
-     "reason": "newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date)"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "wnba/playoff_series_games",
-     "http": 200,
-     "newest_season": 2026,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T19:40:17.913071+00:00",
-     "status": "pass",
-     "reason": "newest season 2026"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "wnba/playoff_series_teams",
-     "http": 200,
-     "newest_season": 2026,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T19:40:17.707843+00:00",
-     "status": "pass",
-     "reason": "newest season 2026"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "wnba/playoff_series_players",
-     "http": 200,
-     "newest_season": 2026,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T19:40:17.820071+00:00",
-     "status": "pass",
-     "reason": "newest season 2026"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "mbb/tournament_run_games",
-     "http": 200,
-     "newest_season": 2026,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-11-26T21:25:35.930040+00:00",
-     "status": "warn",
-     "reason": "newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date)"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "mbb/tournament_run_teams",
-     "http": 200,
-     "newest_season": 2026,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-11-26T21:25:35.305194+00:00",
-     "status": "warn",
-     "reason": "newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date)"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "mbb/tournament_run_players",
-     "http": 200,
-     "newest_season": 2026,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-11-26T21:25:35.713651+00:00",
-     "status": "warn",
-     "reason": "newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date)"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "wbb/tournament_run_games",
-     "http": 200,
-     "newest_season": 2026,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-11-26T21:26:11.674403+00:00",
-     "status": "warn",
-     "reason": "newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date)"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "wbb/tournament_run_teams",
-     "http": 200,
-     "newest_season": 2026,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-11-26T21:26:10.685220+00:00",
-     "status": "warn",
-     "reason": "newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date)"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "wbb/tournament_run_players",
-     "http": 200,
-     "newest_season": 2026,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-11-26T21:26:11.506029+00:00",
-     "status": "warn",
-     "reason": "newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date)"
+     "status": "fail",
+     "reason": "HTTP 0"
     }
    ],
    "releases": []
@@ -204,23 +204,23 @@
     {
      "route": "/nba/series?season=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3618.1490000000003,
+     "lcp_ms": 3625.5468,
      "runs": 3,
-     "cls_observed": 0,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
      "route": "/nba/series/2025-11-25",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3771.9388,
+     "lcp_ms": 3775.2016000000003,
      "runs": 3,
-     "cls_observed": 0,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
      "route": "/mbb/tournaments?season=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4216.8924,
+     "lcp_ms": 4224.4238,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -261,7 +261,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-04T03:32:58.569Z"
+   "generated_at": "2026-12-04T04:45:38.793Z"
   },
   "E5": {
    "status": "n/a",
@@ -342,6 +342,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "e0b39e107b29c3d0b23a8e717eb78868accb423880f388b8be58182318f7d687"
+ "automated_state": "failing",
+ "verdict_digest": "103991bbf2bb91c461aabcf9df83d35608e227cf2f3fae1621019ea708401fb0"
 }

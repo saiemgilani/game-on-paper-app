@@ -1,10 +1,10 @@
 {
  "flag": "game-story",
- "generated_at": "2026-12-04T03:32:58.569Z",
+ "generated_at": "2026-12-04T04:45:38.793Z",
  "base": "http://127.0.0.1:4321",
- "commit": "6bdaf9bebff5179c027ce0be74a5a64ba458aa1c",
+ "commit": "b350f2525b0a25f48bf2bde99df80db6b5b53168",
  "method": "local-build",
- "method_note": "a production build of 6bdaf9b served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of b350f25 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "manifest": {
   "leagues": [
@@ -75,303 +75,303 @@
  },
  "checks": {
   "E1": {
-   "status": "pass",
-   "reason": "36 reads current",
+   "status": "fail",
+   "reason": "cfb/game_story_summary: HTTP 0; cfb/game_story_edges: HTTP 0; cfb/game_story_moment: HTTP 0; cfb/game_story_periods: HTTP 0; cfb/game_story_runs: HTTP 0; cfb/game_story_performers: HTTP 0; nfl/game_story_summary: HTTP 0; nfl/game_story_edges: HTTP 0; nfl/game_story_moment: HTTP 0; nfl/game_story_periods: HTTP 0; nfl/game_story_runs: HTTP 0; nfl/game_story_performers: HTTP 0; nba/game_story_summary: HTTP 0; nba/game_story_edges: HTTP 0; nba/game_story_moment: HTTP 0; nba/game_story_periods: HTTP 0; nba/game_story_runs: HTTP 0; nba/game_story_performers: HTTP 0; wnba/game_story_summary: HTTP 0; wnba/game_story_edges: HTTP 0; wnba/game_story_moment: HTTP 0; wnba/game_story_periods: HTTP 0; wnba/game_story_runs: HTTP 0; wnba/game_story_performers: HTTP 0; mbb/game_story_summary: HTTP 0; mbb/game_story_edges: HTTP 0; mbb/game_story_moment: HTTP 0; mbb/game_story_periods: HTTP 0; mbb/game_story_runs: HTTP 0; mbb/game_story_performers: HTTP 0; wbb/game_story_summary: HTTP 0; wbb/game_story_edges: HTTP 0; wbb/game_story_moment: HTTP 0; wbb/game_story_periods: HTTP 0; wbb/game_story_runs: HTTP 0; wbb/game_story_performers: HTTP 0",
    "reads": [
     {
      "read": "cfb/game_story_summary",
-     "http": 200,
-     "newest_season": 2026,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T19:36:01.735685+00:00",
-     "status": "pass",
-     "reason": "newest season 2026"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "cfb/game_story_edges",
-     "http": 200,
-     "newest_season": 2026,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T19:36:01.937127+00:00",
-     "status": "pass",
-     "reason": "newest season 2026"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "cfb/game_story_moment",
-     "http": 200,
-     "newest_season": 2026,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T19:36:02.116915+00:00",
-     "status": "pass",
-     "reason": "newest season 2026"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "cfb/game_story_periods",
-     "http": 200,
-     "newest_season": 2026,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T19:36:02.249428+00:00",
-     "status": "pass",
-     "reason": "newest season 2026"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "cfb/game_story_runs",
-     "http": 200,
-     "newest_season": 2026,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T19:36:02.374105+00:00",
-     "status": "pass",
-     "reason": "newest season 2026"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "cfb/game_story_performers",
-     "http": 200,
-     "newest_season": 2026,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T19:36:02.502912+00:00",
-     "status": "pass",
-     "reason": "newest season 2026"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "nfl/game_story_summary",
-     "http": 200,
-     "newest_season": 2026,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T21:04:57.334262+00:00",
-     "status": "pass",
-     "reason": "newest season 2026"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "nfl/game_story_edges",
-     "http": 200,
-     "newest_season": 2026,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T21:04:57.417131+00:00",
-     "status": "pass",
-     "reason": "newest season 2026"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "nfl/game_story_moment",
-     "http": 200,
-     "newest_season": 2026,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T21:04:57.504276+00:00",
-     "status": "pass",
-     "reason": "newest season 2026"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "nfl/game_story_periods",
-     "http": 200,
-     "newest_season": 2026,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T21:04:57.582787+00:00",
-     "status": "pass",
-     "reason": "newest season 2026"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "nfl/game_story_runs",
-     "http": 200,
-     "newest_season": 2026,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T21:04:57.657230+00:00",
-     "status": "pass",
-     "reason": "newest season 2026"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "nfl/game_story_performers",
-     "http": 200,
-     "newest_season": 2026,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T21:04:57.753831+00:00",
-     "status": "pass",
-     "reason": "newest season 2026"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "nba/game_story_summary",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T19:33:17.946221+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "nba/game_story_edges",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T19:33:18.034343+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "nba/game_story_moment",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T19:33:18.127130+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "nba/game_story_periods",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T19:33:18.210841+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "nba/game_story_runs",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T19:33:18.280703+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "nba/game_story_performers",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T19:33:18.379993+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "wnba/game_story_summary",
-     "http": 200,
-     "newest_season": 2026,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T19:33:23.101046+00:00",
-     "status": "pass",
-     "reason": "newest season 2026"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "wnba/game_story_edges",
-     "http": 200,
-     "newest_season": 2026,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T19:33:23.190159+00:00",
-     "status": "pass",
-     "reason": "newest season 2026"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "wnba/game_story_moment",
-     "http": 200,
-     "newest_season": 2026,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T19:33:23.271386+00:00",
-     "status": "pass",
-     "reason": "newest season 2026"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "wnba/game_story_periods",
-     "http": 200,
-     "newest_season": 2026,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T19:33:23.348488+00:00",
-     "status": "pass",
-     "reason": "newest season 2026"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "wnba/game_story_runs",
-     "http": 200,
-     "newest_season": 2026,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T19:33:23.429370+00:00",
-     "status": "pass",
-     "reason": "newest season 2026"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "wnba/game_story_performers",
-     "http": 200,
-     "newest_season": 2026,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T19:33:23.529777+00:00",
-     "status": "pass",
-     "reason": "newest season 2026"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "mbb/game_story_summary",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T19:34:36.605956+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "mbb/game_story_edges",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T19:34:36.773253+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "mbb/game_story_moment",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T19:34:36.904262+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "mbb/game_story_periods",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T19:34:37.002494+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "mbb/game_story_runs",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T19:34:37.103846+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "mbb/game_story_performers",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T19:34:37.213824+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "wbb/game_story_summary",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T19:35:49.012386+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "wbb/game_story_edges",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T19:35:49.165186+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "wbb/game_story_moment",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T19:35:49.293855+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "wbb/game_story_periods",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T19:35:49.419211+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "wbb/game_story_runs",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T19:35:49.521951+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "wbb/game_story_performers",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T19:35:49.647358+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 0"
     }
    ],
    "releases": []
   },
   "E2": {
    "status": "fail",
-   "reason": "/nfl/game/401873094 @ mobile: no [data-flag=\"game-story\"]; /nba/game/401909834 @ mobile: navigation failed: page.screenshot: Protocol error (Page.captureScreenshot): Unable to encode screenshot",
+   "reason": "/nba/game/401909834 @ mobile: navigation failed: page.screenshot: Protocol error (Page.captureScreenshot): Unable to encode screenshot; /nba/game/401909834 @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
    "loads": [
     {
      "route": "/game/401856682",
@@ -393,10 +393,8 @@
      "route": "/nfl/game/401873094",
      "device": "mobile",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "no [data-flag=\"game-story\"]"
-     ],
+     "ok": true,
+     "problems": [],
      "errors": []
     },
     {
@@ -423,9 +421,13 @@
      "route": "/nba/game/401909834",
      "device": "desktop",
      "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
+     "ok": false,
+     "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
     },
     {
      "route": "/mbb/game/401920536",
@@ -452,7 +454,7 @@
     {
      "route": "/game/401856682",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 16277.10975,
+     "lcp_ms": 16162.774499999996,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -460,7 +462,7 @@
     {
      "route": "/nfl/game/401873094",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 15832.5674,
+     "lcp_ms": 15723.265200000002,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -468,7 +470,7 @@
     {
      "route": "/nba/game/401909834",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 9918.4713,
+     "lcp_ms": 9927.790100000004,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "pass"
@@ -476,9 +478,9 @@
     {
      "route": "/mbb/game/401920536",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 9774.059450000002,
+     "lcp_ms": 9783.212200000002,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.000005140184493747981,
      "status": "pass"
     }
    ]
@@ -566,7 +568,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-04T03:32:58.569Z"
+   "generated_at": "2026-12-04T04:45:38.793Z"
   },
   "E5": {
    "status": "n/a",
@@ -672,5 +674,5 @@
   }
  },
  "automated_state": "incomplete",
- "verdict_digest": "ee9ce47dec27a952837c2f1bb5fa0996bf240a7e605b4689a8b0684e177da8eb"
+ "verdict_digest": "9a89d78fc5b1e1dd81ddfcf1fb9ab69990d785012db11f06c1816035c619bcde"
 }

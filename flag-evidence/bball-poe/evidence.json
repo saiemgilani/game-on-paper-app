@@ -1,10 +1,10 @@
 {
  "flag": "bball-poe",
- "generated_at": "2026-12-04T03:32:58.569Z",
+ "generated_at": "2026-12-04T04:45:38.793Z",
  "base": "http://127.0.0.1:4321",
- "commit": "6bdaf9bebff5179c027ce0be74a5a64ba458aa1c",
+ "commit": "b350f2525b0a25f48bf2bde99df80db6b5b53168",
  "method": "local-build",
- "method_note": "a production build of 6bdaf9b served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of b350f25 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "manifest": {
   "leagues": [
@@ -37,72 +37,72 @@
  },
  "checks": {
   "E1": {
-   "status": "pass",
-   "reason": "8 reads current",
+   "status": "fail",
+   "reason": "nba_stats/shot_quality_game: HTTP 0; nba_stats/shot_quality_season: HTTP 0; wnba_stats/shot_quality_game: HTTP 0; wnba_stats/shot_quality_season: HTTP 0; mbb/shot_quality_game: HTTP 0; mbb/shot_quality_season: HTTP 0; wbb/shot_quality_game: HTTP 0; wbb/shot_quality_season: HTTP 0",
    "reads": [
     {
      "read": "nba_stats/shot_quality_game",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T18:52:29.417606+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "nba_stats/shot_quality_season",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T18:52:30.389586+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "wnba_stats/shot_quality_game",
-     "http": 200,
-     "newest_season": 2026,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T18:52:51.019558+00:00",
-     "status": "pass",
-     "reason": "newest season 2026"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "wnba_stats/shot_quality_season",
-     "http": 200,
-     "newest_season": 2026,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T18:52:51.213026+00:00",
-     "status": "pass",
-     "reason": "newest season 2026"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "mbb/shot_quality_game",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T18:54:24.712521+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "mbb/shot_quality_season",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T18:54:26.020860+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "wbb/shot_quality_game",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T18:56:01.220093+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "wbb/shot_quality_season",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T18:56:02.564937+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 0"
     }
    ],
    "releases": []
@@ -175,15 +175,15 @@
     {
      "route": "/nba/team/1610612751?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 6173.2946,
+     "lcp_ms": 6171.28895,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.00033688523501441845,
      "status": "pass"
     },
     {
      "route": "/nba/players/1629029?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 6462.234600000001,
+     "lcp_ms": 6468.4946,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -191,7 +191,7 @@
     {
      "route": "/nba/game/401811022",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 8866.8382,
+     "lcp_ms": 8875.443799999995,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "pass"
@@ -249,7 +249,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-04T03:32:58.569Z"
+   "generated_at": "2026-12-04T04:45:38.793Z"
   },
   "E5": {
    "status": "n/a",
@@ -331,5 +331,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "b36deae71dd92d5fa325f04a0b13b98ffe87120745950258b5bf67056f9cad7d"
+ "verdict_digest": "da740d453606687fa20b61877a6d99d63d032afe41316598d0d96a93401d2fe3"
 }

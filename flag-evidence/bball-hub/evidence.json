@@ -1,10 +1,10 @@
 {
  "flag": "bball-hub",
- "generated_at": "2026-12-04T03:32:58.569Z",
+ "generated_at": "2026-12-04T04:45:38.793Z",
  "base": "http://127.0.0.1:4321",
- "commit": "6bdaf9bebff5179c027ce0be74a5a64ba458aa1c",
+ "commit": "b350f2525b0a25f48bf2bde99df80db6b5b53168",
  "method": "local-build",
- "method_note": "a production build of 6bdaf9b served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of b350f25 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "manifest": {
   "leagues": [
@@ -183,15 +183,15 @@
     {
      "route": "/nba",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3922.4970999999996,
+     "lcp_ms": 3847.9794,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0,
      "status": "pass"
     },
     {
      "route": "/wnba",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3693.6513999999997,
+     "lcp_ms": 3772.6780000000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -199,7 +199,7 @@
     {
      "route": "/mbb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4375.512500000001,
+     "lcp_ms": 4373.19905,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -207,9 +207,9 @@
     {
      "route": "/wbb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4679.441049999999,
+     "lcp_ms": 4375.3936,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0,
      "status": "pass"
     }
    ]
@@ -253,7 +253,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-04T03:32:58.569Z"
+   "generated_at": "2026-12-04T04:45:38.793Z"
   },
   "E5": {
    "status": "n/a",

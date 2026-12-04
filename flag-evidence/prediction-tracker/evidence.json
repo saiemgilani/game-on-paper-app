@@ -1,10 +1,10 @@
 {
  "flag": "prediction-tracker",
- "generated_at": "2026-12-04T03:32:58.569Z",
+ "generated_at": "2026-12-04T04:45:38.793Z",
  "base": "http://127.0.0.1:4321",
- "commit": "6bdaf9bebff5179c027ce0be74a5a64ba458aa1c",
+ "commit": "b350f2525b0a25f48bf2bde99df80db6b5b53168",
  "method": "local-build",
- "method_note": "a production build of 6bdaf9b served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of b350f25 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "manifest": {
   "leagues": [
@@ -28,16 +28,16 @@
  },
  "checks": {
   "E1": {
-   "status": "pass",
-   "reason": "1 reads current",
+   "status": "fail",
+   "reason": "cfb/team_summaries: HTTP 0",
    "reads": [
     {
      "read": "cfb/team_summaries",
-     "http": 200,
-     "newest_season": 2026,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T15:03:24.741183+00:00",
-     "status": "pass",
-     "reason": "newest season 2026"
+     "status": "fail",
+     "reason": "HTTP 0"
     }
    ],
    "releases": []
@@ -70,7 +70,7 @@
     {
      "route": "/predictions",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3472.07395,
+     "lcp_ms": 3476.2699,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -104,7 +104,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-04T03:32:58.569Z"
+   "generated_at": "2026-12-04T04:45:38.793Z"
   },
   "E5": {
    "status": "n/a",
@@ -138,5 +138,5 @@
   }
  },
  "automated_state": "incomplete",
- "verdict_digest": "2424f89b91cdc8892bff5955ec9d267d60f4569f7fd41ef06f5ffa9886572031"
+ "verdict_digest": "304be83e16625531e0a10d184448d6e7badad6028092340d02f1de02de31ead0"
 }

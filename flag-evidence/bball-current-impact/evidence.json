@@ -1,10 +1,10 @@
 {
  "flag": "bball-current-impact",
- "generated_at": "2026-12-04T03:32:58.569Z",
+ "generated_at": "2026-12-04T04:45:38.793Z",
  "base": "http://127.0.0.1:4321",
- "commit": "6bdaf9bebff5179c027ce0be74a5a64ba458aa1c",
+ "commit": "b350f2525b0a25f48bf2bde99df80db6b5b53168",
  "method": "local-build",
- "method_note": "a production build of 6bdaf9b served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of b350f25 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "manifest": {
   "leagues": [
@@ -24,24 +24,24 @@
  },
  "checks": {
   "E1": {
-   "status": "pass",
-   "reason": "2 reads current",
+   "status": "fail",
+   "reason": "nba/current_impact: HTTP 0; nba/player_impact: HTTP 0",
    "reads": [
     {
      "read": "nba/current_impact",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T15:09:11.434733+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "nba/player_impact",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-03T15:09:22.264122+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 0"
     }
    ],
    "releases": []
@@ -75,7 +75,7 @@
     {
      "route": "/nba/players/1629029?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 6462.234600000001,
+     "lcp_ms": 6468.4946,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -109,7 +109,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-04T03:32:58.569Z"
+   "generated_at": "2026-12-04T04:45:38.793Z"
   },
   "E5": {
    "status": "n/a",
@@ -142,6 +142,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "11bb9d9e9d25d047e1ffa6e8da1ca90cf38c2aabaf121a40d0f05b19a4df4048"
+ "automated_state": "failing",
+ "verdict_digest": "a6e8326dd25885ace0666c4f0bd31c6f1f6ace6fe5781b92cfc6cc1b64c6554c"
 }
