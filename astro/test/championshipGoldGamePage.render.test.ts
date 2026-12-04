@@ -126,8 +126,9 @@ describe('championship.css', () => {
         if (/border-color/.test(orig)) expect(twin).toMatch(/border-color: #7d6e31;/);
     });
 
-    test('the outline button\'s hover and selection fill darkens with its text, and its text turns white', () => {
-        for (const sel of [':hover', '::selection']) {
+    test('the outline button\'s hover, pressed and selection fill darkens with its text, and its text turns white', () => {
+        // pressed: bootstrap 5.0's own pressed fill is #0d6efd, under the !important gold text, unless this rule covers it
+        for (const sel of [':hover', '::selection', ':active', '.active']) {
             const twin = rule(block, `:where(.gold-aa) .btn-outline-primary${sel}`);
             expect(twin).toMatch(/background-color: #7d6e31 !important/);
             expect(twin).toMatch(/(?<![a-z-])color: #ffffff !important/);
