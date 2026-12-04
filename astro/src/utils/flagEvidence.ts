@@ -77,7 +77,6 @@ const MBB_FINAL = '/mbb/game/401920536';
 const WBB_FINAL = '/wbb/game/401911741';
 const NBA_PREGAME = '/nba/game/401910696'; // 2027-03-10
 const MBB_PREGAME = '/mbb/game/401926127'; // 2027-02-13
-const CFB_FINAL = '/game/401856682';
 
 const BASKETBALL_SIGNOFF = 'design-owner-signoff';
 
