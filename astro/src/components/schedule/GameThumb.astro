@@ -53,7 +53,7 @@ const playoffRoot = !!conferenceOutline || (isChamp && !noteChamp);
 const timeTBD = (espnGameComp as any).timeValid === false;
 
 function generateThumbTheme(): GameThumbTheme {
-    if (isChamp) {
+    if (noteChamp) {
         return {
             buttonClass: "btn-outline-championship",
             borderClass: (spiceLevel == 'none') ? undefined : `spice-level-${spiceLevel}`,
@@ -62,11 +62,13 @@ function generateThumbTheme(): GameThumbTheme {
         }
     }
 
-    if (conferenceOutline) {
+    // N7: a card the flag outlines (a conference colour, or gold for a Super Bowl or a pre-2020 title game) keeps the
+    // primary text and button: the gold text is about 2.5:1 on white, so the flag adds gold only as a border
+    if (playoffRoot) {
         return {
             buttonClass: "btn-outline-primary",
             borderClass: (spiceLevel == 'none') ? undefined : `spice-level-${spiceLevel}`,
-            outlineClass: conferenceOutline,
+            outlineClass: conferenceOutline ?? "outline-championship",
             textClass: "text-primary"
         }
     }
@@ -136,7 +138,7 @@ const equalHeight = fullNames;
                     <BroadcastButton game={espnGame} />
                 </div>
             </div>
-            {gameNote && <p class:list={["small m-0 mt-3", isChamp ? "text-championship" : "text-muted"]}>{gameNote}</p>}
+            {gameNote && <p class:list={["small m-0 mt-3", noteChamp ? "text-championship" : "text-muted"]}>{gameNote}</p>}
         </div>
     </div>
 </div>

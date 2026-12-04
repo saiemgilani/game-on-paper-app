@@ -325,7 +325,6 @@ if (compactRows && slateSort !== 'live') {
                             <ul>
                                 <li><strong>Gray</strong> - normal</li>
                                 {SPICE_LEGEND.map(([colour, level]) => <li><strong>{colour}</strong> - {SPICE_LABEL[level]}</li>)}
-                                {PLAYOFF_LEGEND.map(([colour, , label]) => <li data-flag="nfl-playoff-borders"><strong>{colour}</strong> - {label}</li>)}
                             </ul>
                         ) : (
                         <ul>
@@ -336,9 +335,13 @@ if (compactRows && slateSort !== 'live') {
                             <li><strong>Orange</strong> - Ranked Opponents + close game late</li>
                             <li><strong>Red</strong> - FCS Upset</li>
                             </>}
-                            {PLAYOFF_LEGEND.map(([colour, , label]) => <li data-flag="nfl-playoff-borders"><strong>{colour}</strong> - {label}</li>)}
                         </ul>
                         )}
+                        {PLAYOFF_LEGEND.length > 0 && <div data-flag="nfl-playoff-borders">Playoff outline (on a playoff game it takes the place of the colors above):
+                            <ul>
+                                {PLAYOFF_LEGEND.map(([colour, , label]) => <li data-flag="nfl-playoff-borders"><strong>{colour}</strong> - {label}</li>)}
+                            </ul>
+                        </div>}
                     </caption>
                 </div>
             </div>

@@ -97,11 +97,15 @@ describe.each([['GameThumb', CARD], ['GameCompactRow', ROW]] as const)('%s', (fi
         expect(await render(file, e, OFF)).not.toContain('data-flag="nfl-playoff-borders"');
     });
 
-    test.each(POST.filter((e) => EXPECTED[note(e)] === 'outline-championship').map((e) => [label(e), e]))(
-        'gold text with the gold outline: %s', async (_, e) => {
-            expect(await render(file, e, ON)).toContain('text-championship');
-            expect((await render(file, e, OFF)).includes('text-championship')).toBe(TODAY(e).length > 0);
-        });
+    // the flag adds gold only as an outline: #b3a369 text is about 2.5:1 on white, so a card or row the flag outlines
+    // keeps its text and button, and the gold text stays exactly where it is today (a 2021-on title game)
+    test.each(POST.map((e) => [label(e), e]))('gold text only where it is today: %s', async (_, e) => {
+        for (const locals of [ON, OFF]) {
+            const html = await render(file, e, locals);
+            expect(html.includes('text-championship')).toBe(TODAY(e).length > 0);
+            expect(html.includes('btn-outline-championship')).toBe(file === 'GameThumb' && TODAY(e).length > 0);
+        }
+    });
 
     test('with the flag on, regular-season NFL games and college bowls render as with it off', async () => {
         for (const [league, games] of [['nfl', W13.slice(0, 4)], ['cfb', [...CFB.slice(0, 4), ...BOWLS]]] as const) {
@@ -157,6 +161,24 @@ describe('the border colour guide names the outlines on the page', () => {
         expect(await rows(week(P2025, 1), { ...ON, ...c })).toEqual([['Gray', false], ['Green', false], ['Red', true], ['Blue', true]]);
         expect(await rows(week(P2025, 5), { ...ON, ...c })).toEqual([['Gray', false], ['Green', false], ['Gold', true]]);
         expect(await rows(week(P2025, 1), { ...OFF, ...c })).toEqual([['Gray', false], ['Green', false]]);
+    });
+
+    // the outline is not a spice level: its rows are a list of their own, after the spice colours, under their own label
+    test.each(Object.entries(cues))('%s: the playoff rows are a separate list', async (_, c) => {
+        const { default: SchedulePage } = await import('../src/components/schedule/SchedulePage.astro');
+        const lists = async (games: any[], locals: Record<string, unknown>) => {
+            const html = await container.renderToString(SchedulePage, {
+                props: { season: 2025, seasontype: 3, week: games[0].week.number, isScoreboard: false, games },
+                request: new Request('https://gameonpaper.com/nfl/'), locals: locals as any,
+            });
+            const guide = html.slice(html.indexOf('Game border color guide'), html.indexOf('</caption>'));
+            return { label: guide.includes('Playoff outline'),
+                lists: guide.split('</ul>').slice(0, -1).map((l) => [...l.matchAll(/<strong>([^<]+)<\/strong>/g)].map((m) => m[1])) };
+        };
+        expect(await lists(week(P2025, 1), { ...ON, ...c })).toEqual({ label: true, lists: [['Gray', 'Green'], ['Red', 'Blue']] });
+        expect(await lists(week(P2019, 3), { ...ON, ...c })).toEqual({ label: true, lists: [['Gray', 'Green'], ['Gold']] });
+        expect(await lists(W13, { ...ON, ...c })).toEqual({ label: false, lists: [['Gray', 'Green']] });
+        expect(await lists(week(P2025, 1), { ...OFF, ...c })).toEqual({ label: false, lists: [['Gray', 'Green']] });
     });
 });
 
