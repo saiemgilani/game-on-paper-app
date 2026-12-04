@@ -206,7 +206,7 @@ describe('the team-season page', () => {
 
 // 'cfb-projected-schedule' is public, and its season read (stubbed empty here) keeps a render out of the cache, so it is turned off by override
 const fakeAstro = (flag: boolean) => ({
-    params: { year: '2026', id: '333' }, locals: { flagOverrides: { 'cfb-rating-trajectory': flag, 'cfb-projected-schedule': false } } as any,
+    params: { year: '2026', id: '333' }, locals: { flagOverrides: { 'cfb-rating-trajectory': flag, 'cfb-projected-schedule': false, 'game-set-filter': false } } as any,
     url: new URL('https://gameonpaper.com/year/2026/team/333'), cache: { set: () => {} },
 }) as any;
 

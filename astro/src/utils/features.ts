@@ -400,13 +400,13 @@ export const FLAGS: Record<string, FeatureState> = {
     // page may ask the API to process a game from an alternate feed
     // (?source=shield|cbs|yahoo|fox|ncaa, the sportsdataverse-py contract's
     // registry) and renders from the API's own header when ESPN's cdn is down.
-    // Nothing public changes while this is 'preview': only this path sends
-    // `?source=` to the API, so the request, its cache key and the response are
-    // exactly what they are today for every other viewer. Promote to 'on' once
-    // an alternate adapter is trusted end to end. The basketball game pages
+    // `?source=` stays admin-only (routes/game.ts reads it only with an admin
+    // session); what every viewer gets from 'on' is a game's KV source pin
+    // (utils/sourceOverride.ts) and the header fallback. Off: no pin is read and
+    // `?source=` is never sent, as before the switch. The basketball game pages
     // (nba/wnba/mbb/wbb, routes/basketball/game.ts) take the same `?source=`
     // under the same flag and admin session, with no header fallback.
-    'source-switch': 'preview',
+    'source-switch': 'on',
     // Individual player pages: /players/<espn id> and the /nfl twin, plus the
     // hrefs the leaderboard rows and the game-page usage box grow to reach them.
     // Gated in middleware exactly like 'nfl' and 'coaches' (utils/players.ts
@@ -509,7 +509,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // season player boards (utils/classFilter.ts). The class is ESPN's season-roster listing (four classes, no redshirt or
     // fifth year); a filtered board reads its whole pool and keeps that class, players with no listed class left out. The
     // NFL, NBA, WNBA, all-time and ?week= boards never get it. Off: the parameter is not read and every board is today's.
-    'leaderboard-class-filter': 'preview',
+    'leaderboard-class-filter': 'on',
     // TFD-1 weekly leaders, CFB only (resources/weeklyLeaders.ts): a Week select on /year/N/players[/category] whose
     // ?week=N board ranks that regular-season week's player games (per-game adv_passing / adv_rushing / adv_receiving,
     // FBS vs FBS, a stat line per row), and a Top performances list under the CFB scoreboard and week pages: the week's
@@ -520,7 +520,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // live for games in progress; a game-quality index, from current ratings) and a "red zone now" row of the games in progress with
     // the ball inside the 20 (utils/slateSort.ts, components/schedule/SchedulePage.astro). CFB only until the NFL has a
     // projection fit. Off: `?sort=` is never read and the scoreboard is unchanged.
-    'slate-sorts': 'preview',
+    'slate-sorts': 'on',
     // The team profile as a history hub (/team/<id> and the /nfl twin): Best Seasons, Head Coaches and,
     // CFB only, Conference History tables under Seasons. Only this path reads the team's
     // coach_tendencies rows; the other two pivot the team_summaries rows the page already reads.
@@ -535,7 +535,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // losses|last4), ranked against the same subset of every FBS (NFL) team's games, or the conference's
     // for conference games. Only this path makes the season-wide team_opponent_splits read; off, the
     // page and its requests are unchanged and ?games= is never read.
-    'game-set-filter': 'preview',
+    'game-set-filter': 'on',
     // The Situations head-coach board (/coaches/situations, /year/N/coaches/situations and the /nfl
     // twins, inside the 'coaches' gate): games and win rate after a bye, in openers, in one-score
     // games and (CFB) vs ranked, from coach_tendencies / coach_careers. Off: the board select does
@@ -552,7 +552,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // TFD-15: a live game's header gets a field strip under the score: both end zones, the ball's spot, the
     // direction of play, the down and distance, and a red-zone chip (components/game/BallSpotStrip.astro, spot from
     // utils/ballSpot.ts). Off, or no scrimmage down to show: nothing rendered, the header is unchanged.
-    'ball-spot-strip': 'preview',
+    'ball-spot-strip': 'on',
     // G9: each team's player section on the v2 game page gets the Team Stats "Show only"
     // select (Game, quarters, halves, OT when played), each window pre-rendered from
     // advBoxScoreSpans (game/metrics/TeamPlayerStats.astro). Off: the section is unchanged.
@@ -719,12 +719,12 @@ export const FLAGS: Record<string, FeatureState> = {
     // (Box Score first), and an away/home toggle shows one team's player section at a time
     // (components/game/GamePhoneLayout.astro, SituationalSection.svelte `phoneTabs`). Everything it adds is phone-only:
     // from 768px up the page looks as it does today. Off: the page is byte-for-byte today's.
-    'game-phone-layout': 'preview',
+    'game-phone-layout': 'on',
     // The glossary's search box, and with two sports on the page (a basketball league public) its All / Football /
     // Basketball chips, plus the Header's and Footer's link opening it filtered to the league's sport
     // (components/glossary/GlossaryFilter.astro, utils/glossaryNav.ts). The page prerenders, so it follows the flag's
     // build-time state. Off: no search, no chips, and the Header and Footer link to the plain /glossary.
-    'glossary-filter': 'preview',
+    'glossary-filter': 'on',
     // The basketball leaderboards' metric help: a "?" beside each column the glossary defines, opening the entry in a
     // popover on tap, as the football boards' 'metric-help' does (utils/metricHelp.ts BASKETBALL_METRIC_GLOSSARY_TERMS,
     // components/routes/BasketballLeaderboardsRoute.astro). Off: the boards are unchanged.
@@ -733,7 +733,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // (position group inside, receiver outside, arcs sized by share) and a target concentration (HHI) pill, drawn
     // from the processor's player_usage + team_usage rows (components/game/metrics/TargetTree.astro,
     // utils/targetTree.ts), and its glossary entry. Off: the player sections are unchanged.
-    'target-tree': 'preview',
+    'target-tree': 'on',
     // The season team page's target share tree (both leagues): the game page's tree over a season, summed from the
     // Data API's per-game adv_player_usage rows, cut by the Team Stats game sets (`?games=`, "vs FBS" included)
     // with a select of its own (utils/seasonTargetTree.ts, components/team/SeasonTargetTree.astro). Off: no

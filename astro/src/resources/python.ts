@@ -1134,7 +1134,7 @@ export interface ProcessedGame {
     overUnder: number
     header: ESPNGameHeader
     /** only present when the request carried `?source=` (the 'source-switch'
-     *  preview path); the API stamps which feed actually produced the game */
+     *  path: an admin's ?source= or a pin); the API stamps which feed actually produced the game */
     provenance?: {
         source: string
         requested: string
@@ -1216,7 +1216,7 @@ function cleanUpBoxScores(baseData: any[], pbp: ProcessedGame): any[] {
  * `settled`: the game is a settled final, so its payload is read from and kept in R2 (settledKey).
  */
 export async function retrieveProcessedGame(gameId: string | number, cacheTTL: number, league: League = 'cfb', source?: string, fallbackOnRetired = false, notFoundTtl = 1, settled = false): Promise<ProcessedGame> {
-    // a `source` (the 'source-switch' preview, a pin) never reaches R2: the key carries none
+    // a `source` (the 'source-switch' path: an admin's ?source= or a pin) never reaches R2: the key carries none
     const key = settled && !source ? settledKey(league, gameId) : null;
     const stored = key ? await readSettled(key) : null;
     if (stored !== null) {

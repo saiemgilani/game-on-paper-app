@@ -17,7 +17,7 @@ import { getGameCacheConfig } from '../utils/config';
 import { isFeatureEnabled } from '../utils/features';
 import { isArchiveGame, setNoindex } from '../utils/seo';
 import { SOURCE_PARAM } from '../utils/adminView';
-import { gameSource } from '../utils/sourceOverride';
+import { gameSourceRead } from '../utils/sourceOverride';
 import { LEAGUES, leaguePath, type League } from '../utils/league';
 import { warmShareCards } from './shareCard';
 import { retrieveFirstFinal } from '../resources/sdv';
@@ -49,10 +49,10 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
         Astro.response.headers.set("Cache-Control", "no-store");
         return { redirect: leaguePath(league, "/") };
     }
-    // 'source-switch' (preview, utils/features.ts). This is the ONLY path that
+    // 'source-switch' (on, utils/features.ts). This is the ONLY path that
     // sends `?source=` to the API and the only one that renders without ESPN's
     // cdn; with the flag off nothing below runs and the page, its request and
-    // its cache key are byte-for-byte what they are today.
+    // its cache key are byte-for-byte what they were before the switch.
     const sourceSwitch = isFeatureEnabled('source-switch', Astro.locals);
     // `?source=` is an ADMIN tool (utils/adminView.ts), so it needs BOTH the
     // flag path and an authenticated admin session. Without one, the game's
@@ -61,7 +61,8 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
     const explicitSource = (sourceSwitch && Astro.locals.adminAuthed === true)
         ? Astro.url.searchParams.get(SOURCE_PARAM)
         : null;
-    const source = await gameSource(league, id, sourceSwitch, explicitSource);
+    // started here so the pin's KV read runs alongside ESPN's; it never rejects (a failed read is `unknown`)
+    const sourceRead = gameSourceRead(league, id, sourceSwitch, explicitSource);
     // only a pin falls back to ESPN when the processor refuses it; an admin's ?source= errors
     const pinned = !explicitSource;
     let espnGame: ESPNPlayByPlayResponse | null = null;
@@ -69,8 +70,12 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
     let headerFallback = false;
     try {
         const guarded = await retrieveGamePageGuarded(id, league);
+        // pinUnknown: KV failed, so the source is a guess and the render is never cached (below)
+        const { source, unknown: pinUnknown } = await sourceRead;
         espnGame = guarded.page;
-        if (!espnGame && sourceSwitch) {
+        // fetchFailed: an outage, not ESPN saying the game does not exist. A made-up id stays
+        // "Game Not Found" without a processor call.
+        if (!espnGame && sourceSwitch && guarded.fetchFailed === true) {
             // ESPN's cdn failed AND the KV mirror was empty. The API can still
             // process the game (from an alternate source, or from its own ESPN
             // fetch, which is not rate-limited the way Worker egress is -- see
@@ -125,7 +130,7 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
             }
         }
 
-        if (guarded.regressed || headerFallback) {
+        if (guarded.regressed || headerFallback || pinUnknown) {
             // Astro.cache.set(false) emits NO header, and Workers Caching treats a
             // header-less 200 as cacheable for a heuristic two hours -- longer than any
             // live TTL here. Opting out has to be explicit.
@@ -186,14 +191,15 @@ export function processorRead(comp: any): { ttl: number; notFoundTtl: number; se
 /**
  * A game's processed payload asked for the way the game page asks (Plus's CSV export): ESPN's header (through the same
  * regression guard) sets the processor call. Null where the page would not process the game: an invalid status
- * (postponed, abandoned; ESPN_INVALID_GAME_STATUS_NAMES) or no header with 'source-switch' off (the page's no-header
- * fallback exists only behind that flag). A scheduled game is processed, as the page does: ESPN's status can lag a
+ * (postponed, abandoned; ESPN_INVALID_GAME_STATUS_NAMES), or no header unless ESPN's fetch failed with 'source-switch'
+ * on (the page's no-header fallback is for an ESPN outage; ESPN's "no such game" is null). A scheduled game is processed, as the page does: ESPN's status can lag a
  * game that already has plays. `source` is the game's pin,
  * if any (utils/sourceOverride.ts gameSource), with the page's fall-back-on-retired behaviour.
  */
 export async function retrieveProcessedGameAsPage(id: string, league: League, source: string | undefined, sourceSwitch: boolean): Promise<ProcessedGame | null> {
-    const comp0 = (await retrieveGamePageGuarded(id, league)).page?.gamepackageJSON?.header?.competitions?.[0];
-    if (!comp0) return sourceSwitch ? retrieveProcessedGame(id, 30, league, source, true) : null;
+    const guarded = await retrieveGamePageGuarded(id, league);
+    const comp0 = guarded.page?.gamepackageJSON?.header?.competitions?.[0];
+    if (!comp0) return sourceSwitch && guarded.fetchFailed === true ? retrieveProcessedGame(id, 30, league, source, true) : null;
     const status = comp0.status?.type?.name ?? '';
     if (ESPN_INVALID_GAME_STATUS_NAMES.includes(status)) return null;
     const read = processorRead(comp0);

@@ -35,7 +35,7 @@ const heading = both ? 'Advanced Stats Glossary: Football and Basketball' : 'Col
 <GenericPage title={title} subtitle={subtitle} slug="/glossary" breadcrumbs={[]} heading={heading} description={subtitle} canonicalPath={canonical} jsonLd={[definedTermSetJsonLd(allTerms, canonical, heading)]}>
     <GlossaryHeader keys={glossary.keys().toArray()} letterSports={letterSports} />
     <div class="container">
-        {/* the search and the sport chips ('glossary-filter', preview): off, the page is the list as it was */}
+        {/* the search and the sport chips ('glossary-filter', on): off, the page is the list as it was */}
         {glossaryFilterOn() && <GlossaryFilter sports={sports} />}
         {
             glossary.keys().map((k) => (

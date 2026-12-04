@@ -56,7 +56,7 @@ const shareProps = { url: shareUrl, spoilerFreeUrl: `${shareUrl}?spoilers=off` }
 // 'final-score-first' (on): the chip's label, looked up by the game route (routes/game.ts)
 // before it picks the cache policy. Unset (flag off, not final, pregame): nothing rendered.
 const firstFinal = Astro.locals.firstFinal ?? null;
-// 'ball-spot-strip' (preview): the live ball spot, from the last play's end state; null keeps the header as it was.
+// 'ball-spot-strip' (on): the live ball spot, from the last play's end state; null keeps the header as it was.
 // ponytail: the last non-timeout play in feed order, as the Latest panel reads plays (GamePage.astro); ESPN can list a play ahead of the
 // two before it, which would show a stale spot until the next refresh. Sort by sequence if that shows up live.
 const homeSide = espnComp.competitors.find((c) => c.homeAway === 'home');

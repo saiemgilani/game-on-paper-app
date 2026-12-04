@@ -70,7 +70,7 @@ beforeEach(() => {
 
 describe('prepareBasketballGame: the gate', () => {
     test.each([
-        ['flag off, admin', { adminAuthed: true }],
+        ['flag off, admin', { adminAuthed: true, flagOverrides: { 'source-switch': false } }],
         ['flag on (preview), no admin session', { preview: true }],
     ])('%s: ?source= is never read; an ingested final is the Data API, no processor, no tool', async (_n, locals) => {
         sched.mockResolvedValueOnce(api().schedule[0]); rows.mockResolvedValueOnce(api());
@@ -81,7 +81,7 @@ describe('prepareBasketballGame: the gate', () => {
         expect(proc).not.toHaveBeenCalled(); expect(sources).not.toHaveBeenCalled();
     });
     test.each([
-        ['flag off, admin', { adminAuthed: true }],
+        ['flag off, admin', { adminAuthed: true, flagOverrides: { 'source-switch': false } }],
         ['flag on (preview), no admin session', { preview: true }],
     ])('%s: a processor render sends today\'s request (no source argument)', async (_n, locals) => {
         sched.mockResolvedValueOnce(null); espn.mockResolvedValueOnce(finalPage()); procBySource();

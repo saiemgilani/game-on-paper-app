@@ -1,6 +1,6 @@
 """The `?source=` switch on /cfb/<id>/process and /nfl/<id>/process.
 
-Game on Paper's 'source-switch' preview flag is the only caller that sends the
+Game on Paper's 'source-switch' flag is the only caller that sends the
 parameter, so the contract these tests hold is: a request WITHOUT it must be
 exactly the request that exists today (no dispatch, no provenance, same bytes),
 and a request WITH it must be validated against the sportsdataverse-py
