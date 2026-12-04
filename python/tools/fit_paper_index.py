@@ -34,6 +34,7 @@ Run (from python/):
     .venv/bin/python tools/fit_paper_index.py                  # college (default)
     .venv/bin/python tools/fit_paper_index.py --league nfl     # NFL, from the espn_nfl_pbp release
     .venv/bin/python tools/fit_paper_index.py --league nfl --pbp-dir /path/to/espn_nfl/pbp
+    .venv/bin/python tools/fit_paper_index.py --score-shipped  # no fit: the parity fixture
 
 Each league is its own fit: its own released play-by-play, its own bundled
 field-position EP curve, its own season split (SPLITS), its own oracle
@@ -1034,8 +1035,10 @@ def score_shipped() -> int:
             # no-opportunity fill above is the shipped constant, not this
             "train_pts_per_opp_on_these_rows": train_ppo,
             # holdout team-games with no opportunity trip, so ptsPerOpp is the neutral fill
+            # (the fill's own predicate: opp_trips > 0 keeps the side's rate, anything else fills)
             "neutral_filled_team_games": int(
-                (hold["h_opp_trips"] == 0).sum() + (hold["a_opp_trips"] == 0).sum()
+                (~(hold["h_opp_trips"] > 0)).fill_null(True).sum()
+                + (~(hold["a_opp_trips"] > 0)).fill_null(True).sum()
             ),
             **_rounded(metrics),
             "calibration": calibration_table(p_hold, yh),

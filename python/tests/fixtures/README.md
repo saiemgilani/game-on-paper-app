@@ -78,7 +78,9 @@ end-to-end test (released pbp -> inputs -> share) run on today's rows.
 
 On the rebuilt holdout (1,901 games) the shipped weights score Brier 0.0671, and the run
 re-checks every gate the fit had (league gates and the paired EPA-only rule: mean
--0.0243, se 0.0041); it writes nothing when one fails. The provenance records the gates,
+-0.0243, se 0.0041; the gap is wider than the fit's -0.0147 mostly because the EPA-only
+baseline refit on the rebuilt train rows is worse, Brier 0.0915 against 0.0805 at fit);
+it writes nothing when one fails. The provenance records the gates,
 the EPA-only baseline, and how many holdout team-games took the neutral fill (17).
 `test_parity_fixture_*` pins the fixture, and sportsdataverse-py pins the same
 sha256 for its copy.

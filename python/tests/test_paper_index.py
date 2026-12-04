@@ -20,6 +20,7 @@ import pytest
 import paper_index
 from tools.fit_paper_index import (
     GATES,
+    PAIRED_RULE,
     fit_logistic_no_intercept,
     fit_logistic_nonneg,
     gate_failures,
@@ -411,7 +412,10 @@ def test_parity_fixture_scores_with_the_shipped_constants():
     prov = PARITY["provenance"]
     assert prov["script"] == "python/tools/fit_paper_index.py --score-shipped"
     assert prov["league"] == "cfb"
-    assert PARITY["weights"] == paper_index.WEIGHTS["cfb"]
+    assert PARITY["weights"] == paper_index.WEIGHTS["cfb"], (
+        "WEIGHTS['cfb'] moved: after a refit, regenerate this fixture with --score-shipped (or retire it), "
+        "copy it to sportsdataverse-py, re-capture its rows and gop_compute there, and move both pins"
+    )
     assert prov["league_pts_per_opp"] == paper_index.LEAGUE_PTS_PER_OPP["cfb"]
     # scored on the curve the weights were fitted on
     assert prov["fp_curve"] == FIXTURES["cfb"]["provenance"]["fp_curve"]
@@ -427,14 +431,44 @@ def test_parity_fixture_scores_with_the_shipped_constants():
 
 
 def test_parity_fixture_clears_the_gates():
-    """The kept weights still clear every gate the fit did on today's rows -- the league
-    gates and the paired EPA-only rule -- and the shipped neutral fill is exercised
-    (some holdout team-games have no opportunity trip), so its value reaches the Brier."""
+    """The recorded scoring clears today's gates -- the league gates and the paired EPA-only
+    rule -- so a gate change the fixture no longer meets fails here, and the fill path was
+    taken (17 holdout team-games had no opportunity trip). The writer's refuse path is
+    test_score_shipped_refuses_when_a_gate_fails."""
     prov = PARITY["provenance"]
-    assert prov["gates"] == {"league": GATES["cfb"], "paired_rule": FIXTURES["cfb"]["provenance"]["gates"]["paired_rule"]}
+    assert prov["gates"] == {"league": GATES["cfb"], "paired_rule": PAIRED_RULE}
     assert gate_failures(prov, GATES["cfb"]) == []
     assert prov["epa_only_paired"]["n"] == prov["holdout_games"]
     assert prov["neutral_filled_team_games"] > 0
+
+
+def test_score_shipped_refuses_when_a_gate_fails(monkeypatch, tmp_path, capsys):
+    """--score-shipped writes nothing when the shipped weights fail a gate: on a panel where
+    every margin is 0 (every share 0.5) and EPA alone calls most games, it fails the Brier
+    and paired EPA-only gates, returns 1 and leaves no fixture."""
+    import tools.fit_paper_index as fpi
+
+    fpi.configure("cfb")
+    train_seasons, holdout_seasons = fpi.SPLITS["cfb"]
+    rng = np.random.default_rng(0)
+    n_train, n_hold = 2000, 1300
+    won = rng.integers(0, 2, n_train + n_hold)
+    games = pl.DataFrame(
+        {
+            "season": [train_seasons.start] * n_train + [holdout_seasons[0]] * n_hold,
+            "home_won": won,
+            "epa_margin": (2.0 * won - 1.0) + rng.normal(0.0, 1.0, n_train + n_hold),
+            **{f: np.zeros(n_train + n_hold) for f in fpi.FEATS},
+        }
+    )
+    monkeypatch.setattr(fpi, "build_games", lambda neutral=None: (games, 3.36, {}))
+    monkeypatch.setattr(fpi, "parity_check", lambda *a, **k: None)
+    monkeypatch.setattr(fpi, "PARITY_PATH", tmp_path / "paper_index_parity_cfb.json")
+    assert fpi.score_shipped() == 1
+    assert not (tmp_path / "paper_index_parity_cfb.json").exists()
+    out = capsys.readouterr().out
+    assert "GATE FAILED: Brier regressed" in out
+    assert "GATE FAILED: EPA-only not beaten at 2 se" in out
 
 
 def test_parity_fixture_is_the_ported_copy():
