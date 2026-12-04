@@ -400,13 +400,13 @@ export const FLAGS: Record<string, FeatureState> = {
     // page may ask the API to process a game from an alternate feed
     // (?source=shield|cbs|yahoo|fox|ncaa, the sportsdataverse-py contract's
     // registry) and renders from the API's own header when ESPN's cdn is down.
-    // `?source=` stays admin-only (routes/game.ts reads it only with an admin
-    // session); what every viewer gets from 'on' is a game's KV source pin
-    // (utils/sourceOverride.ts) and the header fallback. Off: no pin is read and
-    // `?source=` is never sent, as before the switch. The basketball game pages
+    // Nothing public changes while this is 'preview': only this path sends
+    // `?source=` to the API, so the request, its cache key and the response are
+    // exactly what they are today for every other viewer. Promote to 'on' once
+    // an alternate adapter is trusted end to end. The basketball game pages
     // (nba/wnba/mbb/wbb, routes/basketball/game.ts) take the same `?source=`
     // under the same flag and admin session, with no header fallback.
-    'source-switch': 'on',
+    'source-switch': 'preview',
     // Individual player pages: /players/<espn id> and the /nfl twin, plus the
     // hrefs the leaderboard rows and the game-page usage box grow to reach them.
     // Gated in middleware exactly like 'nfl' and 'coaches' (utils/players.ts
@@ -520,7 +520,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // live for games in progress; a game-quality index, from current ratings) and a "red zone now" row of the games in progress with
     // the ball inside the 20 (utils/slateSort.ts, components/schedule/SchedulePage.astro). CFB only until the NFL has a
     // projection fit. Off: `?sort=` is never read and the scoreboard is unchanged.
-    'slate-sorts': 'on',
+    'slate-sorts': 'preview',
     // The team profile as a history hub (/team/<id> and the /nfl twin): Best Seasons, Head Coaches and,
     // CFB only, Conference History tables under Seasons. Only this path reads the team's
     // coach_tendencies rows; the other two pivot the team_summaries rows the page already reads.
@@ -552,7 +552,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // TFD-15: a live game's header gets a field strip under the score: both end zones, the ball's spot, the
     // direction of play, the down and distance, and a red-zone chip (components/game/BallSpotStrip.astro, spot from
     // utils/ballSpot.ts). Off, or no scrimmage down to show: nothing rendered, the header is unchanged.
-    'ball-spot-strip': 'on',
+    'ball-spot-strip': 'preview',
     // G9: each team's player section on the v2 game page gets the Team Stats "Show only"
     // select (Game, quarters, halves, OT when played), each window pre-rendered from
     // advBoxScoreSpans (game/metrics/TeamPlayerStats.astro). Off: the section is unchanged.
@@ -719,7 +719,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // (Box Score first), and an away/home toggle shows one team's player section at a time
     // (components/game/GamePhoneLayout.astro, SituationalSection.svelte `phoneTabs`). Everything it adds is phone-only:
     // from 768px up the page looks as it does today. Off: the page is byte-for-byte today's.
-    'game-phone-layout': 'on',
+    'game-phone-layout': 'preview',
     // The glossary's search box, and with two sports on the page (a basketball league public) its All / Football /
     // Basketball chips, plus the Header's and Footer's link opening it filtered to the league's sport
     // (components/glossary/GlossaryFilter.astro, utils/glossaryNav.ts). The page prerenders, so it follows the flag's

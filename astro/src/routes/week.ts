@@ -7,6 +7,9 @@ import { type ESPNScheduleEvent, getCurrentScoreboard, getRemoteGames } from '..
 import { CACHE_TTL_MULTIPLIER, CURRENT_SEASON_CONFIG, getScheduleCacheConfig } from '../utils/config';
 import { CURRENT_YEAR } from '../utils/constants';
 import { LEAGUES, type League } from '../utils/league';
+import { isFeatureEnabled } from '../utils/features';
+import { type PaperIndexGameRow, retrievePaperIndexWeek } from '../resources/disagreedResults';
+import { uncacheable } from './player';
 
 export interface WeekRouteData {
     season: number;
@@ -14,6 +17,8 @@ export interface WeekRouteData {
     week: number;
     group: number | undefined;
     games: ESPNScheduleEvent[];
+    /** TFD-7 'disagreed-results' (CFB): the week's Paper Index rows; null when the read failed; absent with the flag off */
+    paperIndex?: PaperIndexGameRow[] | null;
 }
 
 /**
@@ -54,6 +59,17 @@ export async function loadWeek(Astro: AstroGlobal, league: League): Promise<Week
     const weekCleaned = current?.week ?? int(week, 1);
     const seasontype = current?.seasontype ?? int(type, 2);
 
+    // TFD-7 'disagreed-results': the week's Paper Index read is done here, not in the section, because a failed read must
+    // mark the page uncacheable and a component's frontmatter runs after the headers are built. A past week caches for a
+    // year, so a read that failed there would leave the section missing for that long. It starts here, alongside the games
+    // read, so it delays the page only by however much longer it takes than that read (at most TIMEOUT_MS in
+    // resources/disagreedResults.ts); it never rejects (a failed read is null).
+    const paperIndexRead = league === 'cfb' && isFeatureEnabled('disagreed-results', Astro.locals) && seasontype && weekCleaned
+        ? retrievePaperIndexWeek(season, seasontype, weekCleaned).catch((e): null => {
+            console.error(`ERROR while loading the ${season} type ${seasontype} week ${weekCleaned} Paper Index rows: ${e}`);
+            return null;
+        })
+        : undefined;
     let games: ESPNScheduleEvent[] = [];
     try {
         games = await getRemoteGames(season, seasontype, weekCleaned, group, league);
@@ -70,5 +86,7 @@ export async function loadWeek(Astro: AstroGlobal, league: League): Promise<Week
         // make sure the page still loads
         games = [];
     }
-    return { season, seasontype, week: weekCleaned, group, games };
+    const paperIndex: PaperIndexGameRow[] | null | undefined = await paperIndexRead;
+    if (paperIndex === null) uncacheable(Astro);
+    return { season, seasontype, week: weekCleaned, group, games, ...(paperIndex !== undefined ? { paperIndex } : {}) };
 }
