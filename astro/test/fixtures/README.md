@@ -2296,7 +2296,8 @@ The rows the season team page's target share tree ('season-target-tree') reads t
 `game_id, season, week, pos_team_id, pos_team, player_id, player_name, position_group, targets, team_targets`,
 plus `target_epa` on the cfb file ('target-tree-epa'): each row's value from the `espn_cfb_adv_player_usage`
 release's `adv_player_usage_2025.parquet` (rebuilt 2026-12-04), joined on game, player id and name, all 176 rows
-matched with equal `targets`. Alabama (cfb 333): 176 rows over 15 games. Kansas City (nfl 12): 170 rows over 17 games, one of them an
+matched with equal `targets`; after the 2026-12-04 reload all 176 equal `cfb.adv_player_usage`'s `target_epa`
+(read-only, max difference 0). Alabama (cfb 333): 176 rows over 15 games. Kansas City (nfl 12): 170 rows over 17 games, one of them an
 id-less receiver ("M.Brown") the tree keys on his name. Every row of a game carries the same `team_targets`.
 
 **Provenance (2026-12-03):** the Data API's own Postgres table (`cfb.adv_player_usage`, `nfl.adv_player_usage`),
