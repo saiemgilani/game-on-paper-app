@@ -77,6 +77,7 @@ const MBB_FINAL = '/mbb/game/401920536';
 const WBB_FINAL = '/wbb/game/401911741';
 const NBA_PREGAME = '/nba/game/401910696'; // 2027-03-10
 const MBB_PREGAME = '/mbb/game/401926127'; // 2027-02-13
+const CFB_FINAL = '/game/401856682';
 
 const BASKETBALL_SIGNOFF = 'design-owner-signoff';
 
@@ -376,6 +377,18 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     },
 
     // ---- football and shared ----
+    'game-phone-layout': {
+        leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401772944'], reads: [], sources: ['the game page\'s own payload'],
+        gates: ['real-phone-check'], prs: [570], todo: 'phone only: the 1280 px load must show no [data-flag] root',
+    },
+    'ball-spot-strip': {
+        leagues: ['cfb', 'nfl'], routes: ['/game/401858540', '/nfl/game/401873094'], reads: [], sources: ['the live game\'s last play (ESPN through the processor)'],
+        gates: ['live-game-check'], prs: [562], todo: 'renders only for a live scrimmage down: P3 needs a live game id',
+    },
+    'slate-sorts': {
+        leagues: ['cfb'], routes: ['/', '/?sort=quality', '/?sort=wp'], reads: ['cfb/team_summaries'],
+        sources: ['ESPN scoreboard'], gates: ['live-game-check'], prs: [568],
+    },
     'cfb-deserved-wins': {
         leagues: ['cfb'], routes: ['/year/2026/teams/deserved-wins', '/year/2025/teams/deserved-wins'], reads: ['cfb/team_summaries'],
         gates: ['m-luck-review'], prs: [559],
@@ -393,6 +406,12 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     'prediction-tracker': {
         leagues: ['cfb'], routes: ['/predictions'], reads: ['cfb/team_summaries'], sources: ['KV: pred:v1: (the 30-minute pregame snapshot)'],
         gates: ['enough-settled-games'], prs: [542],
+    },
+    'source-switch': {
+        leagues: ['cfb', 'nfl', ...BB], routes: [CFB_FINAL, NBA_FINAL], reads: [],
+        sources: ['processor: GET /{league}/{id}/sources and ?source='], selector: null,
+        gates: ['alternate-adapter-check'], prs: [312],
+        todo: 'admin-only control: a preview viewer sees nothing, so the live check has no root to find',
     },
     'about-page': {
         leagues: ['site'], routes: ['/about'], reads: [], sources: ["the page's own copy"], gates: ['all-bios-in'], prs: [376],

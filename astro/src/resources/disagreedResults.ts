@@ -27,7 +27,7 @@ const TTL = 60 * 60 * 6;
  * points). Must stay at or above 0.505, or a printed loser could round to 50-50 (a test pins this).
  */
 export const MIN_LOSER_SHARE = 0.6;
-/** the read sits in the week page's render: a slow API costs the section, never the page */
+/** the week route waits on this read before the page is sent (routes/week.ts loadWeek), so a slow API delays the page by at most this */
 const TIMEOUT_MS = 2500;
 
 export interface PaperIndexGameRow {
