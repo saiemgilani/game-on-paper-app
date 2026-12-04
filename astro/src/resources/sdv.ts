@@ -18,7 +18,7 @@ import { FOURTH_DOWN_COLUMNS, type FourthDownRow } from '../utils/fourthDownHist
 import { BREAKDOWN_COLUMNS, type BreakdownRow } from '../utils/adjustedBreakdowns';
 import { SPECIAL_TEAMS_COLUMNS, type SpecialTeamsRow } from '../utils/specialTeamsPhase';
 import { RATING_WEEK_COLUMNS, type RatingWeek } from '../utils/ratingTrajectory';
-import { SEASON_USAGE_COLUMNS, type SeasonUsageRow } from '../utils/seasonTargetTree';
+import { SEASON_USAGE_COLUMNS, SEASON_USAGE_EPA_COLUMN, type SeasonUsageRow } from '../utils/seasonTargetTree';
 import { conferenceOptions, type ConferenceOption } from '../utils/conferenceFilter';
 import { LADDER_FIRST_SEASON, LADDER_SELECT, type LadderTeamRow } from '../utils/conferenceLadder';
 
@@ -1658,9 +1658,10 @@ export async function retrieveTeamOpponentSplits(season: number, teamId: string 
  * counts as truncated. Null on any failure, so the page drops the panel rather than show a partial sum.
  */
 const SEASON_USAGE_LIMIT = 2000;
-export async function retrieveTeamSeasonUsage(season: number, teamId: string | number, league: League = 'cfb'): Promise<SeasonUsageRow[] | null> {
+export async function retrieveTeamSeasonUsage(season: number, teamId: string | number, league: League = 'cfb', withTargetEpa = false): Promise<SeasonUsageRow[] | null> {
     if (!LEAGUES[league].sdvEnabled) return null;
-    const query = new URLSearchParams({ season: String(season), pos_team_id: String(teamId), select: SEASON_USAGE_COLUMNS.join(','), limit: String(SEASON_USAGE_LIMIT) });
+    const columns = withTargetEpa ? [...SEASON_USAGE_COLUMNS, SEASON_USAGE_EPA_COLUMN] : SEASON_USAGE_COLUMNS;
+    const query = new URLSearchParams({ season: String(season), pos_team_id: String(teamId), select: columns.join(','), limit: String(SEASON_USAGE_LIMIT) });
     try {
         const content = await requestSDV('adv_player_usage', query, undefined, 60 * 60 * 24 * 3, true, leagueSource(league), true, SEASON_SPLITS_TIMEOUT_MS);
         if (!Array.isArray(content?.data)) throw new Error(`no data array for pos_team_id=${teamId}`);

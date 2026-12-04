@@ -49,6 +49,16 @@ describe('retrieveTeamSeasonUsage', () => {
         expect(puts.map((p) => p.ttl)).toEqual([60 * 60 * 24 * 3]);
     });
 
+    test("'target-tree-epa': target_epa is selected only when asked for (the nfl table lacks it)", async () => {
+        const sdv = await import('../src/resources/sdv');
+        const { SEASON_USAGE_COLUMNS } = await import('../src/utils/seasonTargetTree');
+        await sdv.retrieveTeamSeasonUsage(2025, '333', 'cfb', true);
+        await sdv.retrieveTeamSeasonUsage(2025, '12', 'nfl');
+        const selects = seen.map((s) => decodeURIComponent(new URL(s).searchParams.get('select')!).split(','));
+        expect(selects).toEqual([[...SEASON_USAGE_COLUMNS, 'target_epa'], [...SEASON_USAGE_COLUMNS]]);
+        expect(SEASON_USAGE_COLUMNS).not.toContain('target_epa');
+    });
+
     test('a page with `next`, or a full page, is truncated: null', async () => {
         const sdv = await import('../src/resources/sdv');
         respond = () => new Response(JSON.stringify({ data: rows(10), next: 'cursor' }), { status: 200 });

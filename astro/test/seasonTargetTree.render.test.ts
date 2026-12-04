@@ -38,8 +38,8 @@ vi.mock('../src/resources/sdv', async (orig) => ({
     retrieveTeamTendencies: async () => [],
     retrieveTeamSummaries: async ({ columns, league = 'cfb' }: any) => (columns && !feed.noMembership ? sets[league].summaries.data : []),
     retrieveSeasonOpponentSplits: async (_season: number, league = 'cfb') => (feed.failSplits ? null : sets[league].splits.data),
-    retrieveTeamSeasonUsage: async (season: number, teamId: string, league = 'cfb') => {
-        feed.calls.push({ season, teamId: String(teamId), league });
+    retrieveTeamSeasonUsage: async (season: number, teamId: string, league = 'cfb', withTargetEpa = false) => {
+        feed.calls.push({ season, teamId: String(teamId), league, ...(withTargetEpa ? { withTargetEpa } : {}) });
         return feed.fail ? null : usage[league].filter((r) => r.game_id !== feed.drop);
     },
 }));
@@ -83,7 +83,7 @@ describe('flag off', () => {
 describe('flag on', () => {
     test('?games=nofcs: "vs FBS: 14 games.", the option selected, fewer targets than all games', async () => {
         const html = await render('cfb', '333', true, '?games=nofcs');
-        expect(feed.calls).toEqual([{ season: 2025, teamId: '333', league: 'cfb' }]);
+        expect(feed.calls).toEqual([{ season: 2025, teamId: '333', league: 'cfb', withTargetEpa: true }]);
         expect(html).toContain('data-flag="season-target-tree"');
         expect(subtitle(html)).toBe('vs FBS: 14 games.');
         expect(html).toMatch(/<select id="season-target-tree-select"[\s\S]*?<option value="\?games=nofcs#season-target-tree-panel" selected[^>]*>vs FBS<\/option>/);
@@ -153,6 +153,8 @@ describe("EPA per target ('target-tree-epa', on with every preview flag)", () =>
 
     test('the flag off for the request: no key, no colour, no EPA in the titles', async () => {
         const html = await render('cfb', '333', true, '', { flagOverrides: { 'target-tree-epa': false } });
+        // the read is today's: no target_epa in its select
+        expect(feed.calls).toEqual([{ season: 2025, teamId: '333', league: 'cfb' }]);
         expect(panel(html)).toContain('Germie Bernard');
         expect(epaKey(html)).toBeUndefined();
         expect(panel(html)).not.toMatch(/hulk-text-(green|purple)/);
@@ -167,6 +169,8 @@ describe("EPA per target ('target-tree-epa', on with every preview flag)", () =>
 
     test('nfl has no league figure yet: no key, no colour', async () => {
         const html = await render('nfl', '12', true);
+        // and the read never selects target_epa, which the nfl table lacks
+        expect(feed.calls).toEqual([{ season: 2025, teamId: '12', league: 'nfl' }]);
         expect(panel(html)).toContain('<svg');
         expect(epaKey(html)).toBeUndefined();
         expect(panel(html)).not.toMatch(/hulk-text-(green|purple)/);
