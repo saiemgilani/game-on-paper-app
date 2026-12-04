@@ -32,6 +32,7 @@ vi.mock('../src/resources/sdv', async (orig) => ({
     retrieveTeamRatingsWeekly: async () => [], // cfb-rating-trajectory: no weekly rows
     retrieveTeamPassPlays: async () => ({ off: [], def: [] }), // team-pass-direction: no pass attempts
     retrieveTeamTendencies: async () => [],
+    retrieveTeamSeasonUsage: async () => [], // season-target-tree: a good read with no rows (no panel)
     // the season read (columns given) is the membership; the page's own read is the TeamCard's
     retrieveTeamSummaries: async ({ columns, league = 'cfb' }: any) => (columns ? fixtures[league].summaries.data : []),
     retrieveSeasonOpponentSplits: async (season: number, league = 'cfb') => {

@@ -1,0 +1,114 @@
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { describe, expect, test } from 'vitest';
+import { applyGameSet, seasonTeams } from '../src/utils/gameSet';
+import { seasonTargetTree, seasonUsageBox, type SeasonUsageRow } from '../src/utils/seasonTargetTree';
+import { buildTargetTree } from '../src/utils/targetTree';
+
+// Real 2025 bodies: the Data API's adv_player_usage rows for Alabama (cfb 333, 15 games) and Kansas City
+// (nfl 12, 17 games), and the season's team_opponent_splits + team_summaries the game-set panel reads.
+const gz = (name: string) => JSON.parse(gunzipSync(readFileSync(new URL(`./fixtures/${name}`, import.meta.url))).toString());
+const usage: Record<string, SeasonUsageRow[]> = {
+    cfb: gz('season-usage-cfb-333-2025.json.gz').data,
+    nfl: gz('season-usage-nfl-12-2025.json.gz').data,
+};
+const sets: Record<string, any> = { cfb: gz('team-game-sets-cfb-2025.json.gz'), nfl: gz('team-game-sets-nfl-2025.json.gz') };
+const ID = { cfb: '333', nfl: '12' } as const;
+
+/** team_targets once per game: every row of a game carries the same count */
+const perGameTeamTargets = (rows: SeasonUsageRow[]) => {
+    const g = new Map<string, Set<number>>();
+    for (const r of rows) g.set(String(r.game_id), (g.get(String(r.game_id)) ?? new Set()).add(Number(r.team_targets)));
+    return g;
+};
+
+describe.each(['cfb', 'nfl'] as const)('%s', (league) => {
+    const rows = usage[league];
+    const id = ID[league];
+
+    test('the fixture: one team_targets per game, the premise of summing it once per game', () => {
+        for (const [game, counts] of perGameTeamTargets(rows)) expect(counts.size, game).toBe(1);
+    });
+
+    test('all games: each receiver his summed targets, the team its per-game totals summed', () => {
+        const box = seasonUsageBox(rows, id);
+        const want = new Map<string, number>();
+        // an id-less row (NFL: "M.Brown") is keyed on its name
+        const keyOf = (r: { player_id: unknown, player_name: string | null }) => (r.player_id != null ? `id:${r.player_id}` : `name:${r.player_name}`);
+        for (const r of rows) want.set(keyOf(r), (want.get(keyOf(r)) ?? 0) + Number(r.targets ?? 0));
+        expect((box.player_usage as any[]).length).toBe(want.size);
+        for (const p of box.player_usage as any[]) expect(p.targets, p.player_name).toBe(want.get(keyOf(p)));
+        const team = [...perGameTeamTargets(rows).values()].reduce((s, c) => s + [...c][0], 0);
+        expect((box.team_usage as any[])[0].targets).toBe(team);
+        const tree = buildTargetTree(box, id)!;
+        expect(tree.total).toBe(team);
+        expect(tree.named).toBe([...want.values()].reduce((s, v) => s + v, 0));
+        expect(tree.named).toBeLessThanOrEqual(tree.total);
+        // shares sum to one with the unnamed arc
+        const leaves = tree.groups.flatMap((g) => g.leaves).reduce((s, l) => s + l.share, 0);
+        expect(leaves + tree.unnamed / tree.total).toBeCloseTo(1, 12);
+    });
+
+    test('a receiver keeps one group over the season', () => {
+        const box = seasonUsageBox(rows, id);
+        const ids = (box.player_usage as any[]).map((p) => p.player_id);
+        expect(new Set(ids).size).toBe(ids.length);
+        expect((box.player_usage as any[]).filter((p) => p.position_group).length).toBeGreaterThan(5);
+    });
+});
+
+describe('game sets', () => {
+    const teams = seasonTeams(sets.cfb.summaries.data);
+    const splits = sets.cfb.splits.data;
+
+    test('cfb vs FBS: Alabama drops its FCS game (2197) and keeps the rest', () => {
+        const t = seasonTargetTree(usage.cfb, splits, teams, '333', 'nofcs', 'cfb')!;
+        expect(t.set).toBe('nofcs');
+        const kept = new Set(applyGameSet(splits.filter((r: any) => r.team_id === 333), 'nofcs', teams).map((r: any) => String(r.game_id)));
+        const fcs = splits.find((r: any) => r.team_id === 333 && r.opponent_id === 2197).game_id;
+        expect(kept.has(String(fcs))).toBe(false);
+        expect(t.games).toBe(14);
+        const all = seasonTargetTree(usage.cfb, splits, teams, '333', 'all', 'cfb')!;
+        expect(all.games).toBe(15);
+        const fcsTargets = usage.cfb.find((r) => r.game_id === fcs)!.team_targets!;
+        expect(buildTargetTree(t.box, '333')!.total).toBe(buildTargetTree(all.box, '333')!.total - fcsTargets);
+    });
+
+    test('cfb: every set Alabama has a game in is offered, all first; an unknown set reads as all', () => {
+        const t = seasonTargetTree(usage.cfb, splits, teams, '333', 'bogus' as any, 'cfb')!;
+        expect(t.set).toBe('all');
+        expect(t.sets[0]).toBe('all');
+        expect(t.sets).toContain('nofcs');
+        expect(t.sets).toContain('conf');
+        expect(seasonTargetTree(usage.cfb, splits, teams, '333', 'last4', 'cfb')!.games).toBe(4);
+    });
+
+    test('nfl: no "vs FBS"', () => {
+        const t = seasonTargetTree(usage.nfl, sets.nfl.splits.data, seasonTeams(sets.nfl.summaries.data), '12', 'nofcs', 'nfl')!;
+        expect(t.sets).not.toContain('nofcs');
+        expect(t.set).toBe('all');
+    });
+
+    test('no splits (a failed read): only all games, whatever was asked', () => {
+        const t = seasonTargetTree(usage.cfb, null, teams, '333', 'nofcs', 'cfb')!;
+        expect(t.sets).toEqual(['all']);
+        expect(t.set).toBe('all');
+        expect(t.games).toBe(15);
+    });
+
+    test('no usage rows: no tree', () => {
+        expect(seasonTargetTree([], splits, teams, '333', 'all', 'cfb')).toBeNull();
+        expect(seasonTargetTree(null, splits, teams, '333', 'all', 'cfb')).toBeNull();
+    });
+});
+
+test('an id-less receiver is keyed on his name, and two such rows merge', () => {
+    const rows: SeasonUsageRow[] = [
+        { game_id: 1, player_id: null, player_name: 'A Receiver', position_group: 'WR', targets: 3, team_targets: 10 },
+        { game_id: 2, player_id: null, player_name: 'A Receiver', position_group: 'WR', targets: 2, team_targets: 12 },
+        { game_id: 2, player_id: 7, player_name: 'B Receiver', position_group: 'TE', targets: 4, team_targets: 12 },
+    ];
+    const box = seasonUsageBox(rows, 5);
+    expect((box.player_usage as any[]).map((p) => [p.player_name, p.targets])).toEqual([['A Receiver', 5], ['B Receiver', 4]]);
+    expect((box.team_usage as any[])[0]).toEqual({ pos_team: '5', targets: 22 });
+});

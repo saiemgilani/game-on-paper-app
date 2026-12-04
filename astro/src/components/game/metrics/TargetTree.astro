@@ -14,8 +14,10 @@ import { roundNumber } from '../../../utils/misc';
 interface Props {
     box: Partial<ProcessedBoxScore>,
     teamId: string | number,
+    /** the season team page's tree ('season-target-tree'): its panel titles it, and its root names that flag */
+    season?: boolean,
 }
-const { box, teamId } = Astro.props;
+const { box, teamId, season = false } = Astro.props;
 const tree = buildTargetTree(box, teamId);
 
 const HALF = 210;
@@ -43,8 +45,8 @@ const hhi = tree ? roundNumber(tree.hhi, 2, 2) : '';
 const even = tree ? roundNumber(1 / tree.hhi, 1, 1) : '';
 ---
 {tree && (
-<div class="target-tree" data-flag="target-tree">
-    <h3 class="mt-3 mb-2">Target Share</h3>
+<div class="target-tree" data-flag={season ? 'season-target-tree' : 'target-tree'}>
+    {!season && <h3 class="mt-3 mb-2">Target Share</h3>}
     <p class="mb-2">
         <span class="badge bg-secondary" title={`Sum of each receiver's squared share of the targets with a receiver named (targets with none are left out): 1.00 when one receiver gets them all. ${hhi} is as concentrated as ${even} receivers splitting them evenly.`}>Target concentration (HHI): {hhi}</span>
     </p>

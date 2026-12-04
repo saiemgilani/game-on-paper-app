@@ -389,6 +389,10 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         leagues: ['cfb', 'nfl'], routes: ['/game/401752696', '/nfl/game/401873094'], reads: [],
         sources: ["processor: the game payload's player_usage and team_usage rows"], prs: [610],
     },
+    'season-target-tree': {
+        leagues: ['cfb', 'nfl'], routes: ['/year/2025/team/333?games=nofcs', '/year/2025/team/333', '/nfl/year/2025/team/12'],
+        reads: ['cfb/adv_player_usage', 'nfl/adv_player_usage', 'cfb/team_opponent_splits', 'nfl/team_opponent_splits'], prs: [631],
+    },
     'game-phone-layout': {
         leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401772944'], reads: [], sources: ['the game page\'s own payload'],
         gates: ['real-phone-check'], prs: [570], todo: 'phone only: the 1280 px load must show no [data-flag] root',

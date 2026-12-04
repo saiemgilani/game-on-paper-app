@@ -1,0 +1,129 @@
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { loadRenderers } from 'astro:container';
+import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
+import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+
+// The season team page's target share tree ('season-target-tree'), rendered from the Data API's real
+// 2025 bodies: adv_player_usage (fixtures/season-usage-*.json.gz) and the game-set panel's
+// team_opponent_splits + team_summaries (fixtures/team-game-sets-*.json.gz).
+const gz = (name: string) => JSON.parse(gunzipSync(readFileSync(new URL(`./fixtures/${name}`, import.meta.url))).toString());
+const usage: Record<string, any[]> = {
+    cfb: gz('season-usage-cfb-333-2025.json.gz').data,
+    nfl: gz('season-usage-nfl-12-2025.json.gz').data,
+};
+const sets: Record<string, any> = { cfb: gz('team-game-sets-cfb-2025.json.gz'), nfl: gz('team-game-sets-nfl-2025.json.gz') };
+
+// `fail`, when set, makes the usage read fail (null)
+const feed: { fail: boolean; calls: any[] } = { fail: false, calls: [] };
+
+vi.mock('../src/resources/espn', async (orig) => ({
+    ...(await orig<typeof import('../src/resources/espn')>()),
+    retrieveTeamInformation: async (id: string, league = 'cfb') =>
+        ({ id: String(id), location: league === 'nfl' ? 'Kansas City' : 'Alabama', color: '9e1b32', alternateColor: 'ffffff' }),
+}));
+vi.mock('../src/resources/sdv', async (orig) => ({
+    ...(await orig<typeof import('../src/resources/sdv')>()),
+    retrieveTeamSeasonInformation: async () => ({ team: null, events: [], record: '0-0' }),
+    retrievePlayerSummaries: async () => [],
+    retrieveTeamOpponentSplits: async () => null,
+    retrieveTeamAdjustmentLedger: async () => [],
+    retrieveTeamAdjustedBreakdowns: async () => [],
+    retrieveTeamSpecialTeamsPhase: async () => [],
+    retrieveTeamRatingsWeekly: async () => [],
+    retrieveTeamPassPlays: async () => ({ off: [], def: [] }),
+    retrieveTeamTendencies: async () => [],
+    retrieveTeamSummaries: async ({ columns, league = 'cfb' }: any) => (columns ? sets[league].summaries.data : []),
+    retrieveSeasonOpponentSplits: async (_season: number, league = 'cfb') => sets[league].splits.data,
+    retrieveTeamSeasonUsage: async (season: number, teamId: string, league = 'cfb') => {
+        feed.calls.push({ season, teamId: String(teamId), league });
+        return feed.fail ? null : usage[league];
+    },
+}));
+
+let container: AstroContainer;
+beforeAll(async () => {
+    container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
+});
+beforeEach(() => {
+    feed.fail = false;
+    feed.calls = [];
+});
+
+async function render(league: 'cfb' | 'nfl', id: string, preview: boolean, query = '') {
+    const { default: Page } = await import(
+        league === 'nfl' ? '../src/pages/nfl/year/[year]/team/[id].astro' : '../src/pages/year/[year]/team/[id].astro');
+    return container.renderToString(Page, {
+        params: { year: '2025', id },
+        request: new Request(`https://gameonpaper.com${league === 'nfl' ? '/nfl' : ''}/year/2025/team/${id}${query}`),
+        locals: (preview ? { preview: true } : {}) as App.Locals,
+    });
+}
+
+const panel = (html: string) => html.match(/<div[^>]*id="season-target-tree-panel"[\s\S]*?<\/svg>/)?.[0] ?? '';
+const subtitle = (html: string) => panel(html).match(/<p[^>]*class="text-small text-muted"[^>]*>\s*([^<]*?)\s*<\/p>/)?.[1];
+const total = (html: string) => panel(html).match(/<text y="-2"[^>]*>(\d+)<\/text>/)?.[1];
+
+describe('flag off', () => {
+    test('no panel and no usage read', async () => {
+        const html = await render('cfb', '333', false, '?games=nofcs');
+        expect(html).not.toContain('season-target-tree');
+        expect(feed.calls).toEqual([]);
+    });
+});
+
+describe('flag on', () => {
+    test('?games=nofcs: "vs FBS: 14 games.", the option selected, fewer targets than all games', async () => {
+        const html = await render('cfb', '333', true, '?games=nofcs');
+        expect(feed.calls).toEqual([{ season: 2025, teamId: '333', league: 'cfb' }]);
+        expect(html).toContain('data-flag="season-target-tree"');
+        expect(subtitle(html)).toBe('vs FBS: 14 games.');
+        expect(html).toMatch(/<select id="season-target-tree-select"[\s\S]*?<option value="\?games=nofcs" selected[^>]*>vs FBS<\/option>/);
+        const all = await render('cfb', '333', true);
+        expect(subtitle(all)).toBe('All Games: 15 games.');
+        expect(Number(total(html))).toBeLessThan(Number(total(all)));
+        // the panel titles it: no second "Target Share" heading inside
+        expect(panel(html)).not.toContain('<h3 class="mt-3 mb-2">Target Share</h3>');
+    });
+
+    test('nfl: all games, no "vs FBS" option', async () => {
+        const html = await render('nfl', '12', true, '?games=nofcs');
+        expect(subtitle(html)).toBe('All Games: 17 games.');
+        expect(panel(html)).not.toContain('?games=nofcs');
+    });
+
+    test('a failed usage read: no panel', async () => {
+        feed.fail = true;
+        const html = await render('cfb', '333', true);
+        expect(html).not.toContain('id="season-target-tree-panel"');
+    });
+});
+
+describe('cache policy (flag on)', () => {
+    async function load() {
+        const set = vi.fn();
+        const headers = new Headers();
+        const { loadSeasonTeam } = await import('../src/routes/seasonTeam');
+        const data: any = await loadSeasonTeam({
+            params: { year: '2025', id: '333' }, locals: { preview: true } as App.Locals,
+            url: new URL('https://gameonpaper.com/year/2025/team/333?games=nofcs'), cache: { set }, response: { headers },
+        } as any, 'cfb');
+        return { set, cacheControl: headers.get('Cache-Control'), tree: data.targetTree };
+    }
+
+    test('a good read leaves the cache policy alone', async () => {
+        const { set, cacheControl, tree } = await load();
+        expect(tree.set).toBe('nofcs');
+        expect(set).not.toHaveBeenCalledWith(false);
+        expect(cacheControl).toBeNull();
+    });
+
+    test('a failed usage read is never cached: cache.set(false) and no-store', async () => {
+        feed.fail = true;
+        const { set, cacheControl, tree } = await load();
+        expect(tree).toBeNull();
+        expect(set).toHaveBeenCalledWith(false);
+        expect(cacheControl).toBe('no-store');
+    });
+});

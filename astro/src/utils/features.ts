@@ -734,6 +734,11 @@ export const FLAGS: Record<string, FeatureState> = {
     // from the processor's player_usage + team_usage rows (components/game/metrics/TargetTree.astro,
     // utils/targetTree.ts), and its glossary entry. Off: the player sections are unchanged.
     'target-tree': 'preview',
+    // The season team page's target share tree (both leagues): the game page's tree over a season, summed from the
+    // Data API's per-game adv_player_usage rows, cut by the Team Stats game sets (`?games=`, "vs FBS" included)
+    // with a select of its own (utils/seasonTargetTree.ts, components/team/SeasonTargetTree.astro). Off: no
+    // panel and no usage read.
+    'season-target-tree': 'preview',
 };
 
 /** The flags an admin can flip per request -- what the admin tools list. */
