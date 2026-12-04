@@ -61,8 +61,8 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
     const explicitSource = (sourceSwitch && Astro.locals.adminAuthed === true)
         ? Astro.url.searchParams.get(SOURCE_PARAM)
         : null;
-    // pinUnknown: KV failed, so the source is a guess and the render is never cached (below)
-    const { source, unknown: pinUnknown } = await gameSourceRead(league, id, sourceSwitch, explicitSource);
+    // started here so the pin's KV read runs alongside ESPN's; it never rejects (a failed read is `unknown`)
+    const sourceRead = gameSourceRead(league, id, sourceSwitch, explicitSource);
     // only a pin falls back to ESPN when the processor refuses it; an admin's ?source= errors
     const pinned = !explicitSource;
     let espnGame: ESPNPlayByPlayResponse | null = null;
@@ -70,8 +70,12 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
     let headerFallback = false;
     try {
         const guarded = await retrieveGamePageGuarded(id, league);
+        // pinUnknown: KV failed, so the source is a guess and the render is never cached (below)
+        const { source, unknown: pinUnknown } = await sourceRead;
         espnGame = guarded.page;
-        if (!espnGame && sourceSwitch) {
+        // fetchFailed: an outage, not ESPN saying the game does not exist. A made-up id stays
+        // "Game Not Found" without a processor call.
+        if (!espnGame && sourceSwitch && guarded.fetchFailed === true) {
             // ESPN's cdn failed AND the KV mirror was empty. The API can still
             // process the game (from an alternate source, or from its own ESPN
             // fetch, which is not rate-limited the way Worker egress is -- see
@@ -187,14 +191,15 @@ export function processorRead(comp: any): { ttl: number; notFoundTtl: number; se
 /**
  * A game's processed payload asked for the way the game page asks (Plus's CSV export): ESPN's header (through the same
  * regression guard) sets the processor call. Null where the page would not process the game: an invalid status
- * (postponed, abandoned; ESPN_INVALID_GAME_STATUS_NAMES) or no header with 'source-switch' off (the page's no-header
- * fallback exists only behind that flag). A scheduled game is processed, as the page does: ESPN's status can lag a
+ * (postponed, abandoned; ESPN_INVALID_GAME_STATUS_NAMES), or no header unless ESPN's fetch failed with 'source-switch'
+ * on (the page's no-header fallback is for an ESPN outage; ESPN's "no such game" is null). A scheduled game is processed, as the page does: ESPN's status can lag a
  * game that already has plays. `source` is the game's pin,
  * if any (utils/sourceOverride.ts gameSource), with the page's fall-back-on-retired behaviour.
  */
 export async function retrieveProcessedGameAsPage(id: string, league: League, source: string | undefined, sourceSwitch: boolean): Promise<ProcessedGame | null> {
-    const comp0 = (await retrieveGamePageGuarded(id, league)).page?.gamepackageJSON?.header?.competitions?.[0];
-    if (!comp0) return sourceSwitch ? retrieveProcessedGame(id, 30, league, source, true) : null;
+    const guarded = await retrieveGamePageGuarded(id, league);
+    const comp0 = guarded.page?.gamepackageJSON?.header?.competitions?.[0];
+    if (!comp0) return sourceSwitch && guarded.fetchFailed === true ? retrieveProcessedGame(id, 30, league, source, true) : null;
     const status = comp0.status?.type?.name ?? '';
     if (ESPN_INVALID_GAME_STATUS_NAMES.includes(status)) return null;
     const read = processorRead(comp0);
