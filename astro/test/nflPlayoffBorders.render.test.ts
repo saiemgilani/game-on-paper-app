@@ -107,6 +107,22 @@ describe.each([['GameThumb', CARD], ['GameCompactRow', ROW]] as const)('%s', (fi
         }
     });
 
+    // A live game carries a spice cue, and the row then renders its note in the cue's line (another branch). No fixture
+    // holds a live playoff game, so each title game is set to a tied fourth quarter with two minutes left ("Close late").
+    test.each(POST.filter((e) => EXPECTED[note(e)] === 'outline-championship').map((e) => [label(e), e]))(
+        'live, with a spice cue, gold text only where it is today: %s', async (_, final) => {
+            const e = structuredClone(final);
+            for (const c of e.competitions[0].competitors) c.score = '17';
+            const live = { clock: 120, displayClock: '2:00', period: 4,
+                type: { ...e.status.type, name: 'STATUS_IN_PROGRESS', state: 'in', completed: false, detail: '2:00 - 4th', shortDetail: '2:00 - 4th' } };
+            e.status = live; e.competitions[0].status = live;
+            for (const locals of [ON, OFF]) {
+                const html = await render(file, e, locals);
+                expect(html).toContain('spice-cue');
+                expect(html.includes('text-championship')).toBe(TODAY(e).length > 0);
+            }
+        });
+
     test('with the flag on, regular-season NFL games and college bowls render as with it off', async () => {
         for (const [league, games] of [['nfl', W13.slice(0, 4)], ['cfb', [...CFB.slice(0, 4), ...BOWLS]]] as const) {
             for (const e of games) {
