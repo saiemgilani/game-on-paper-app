@@ -185,7 +185,8 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     }
     const usage = usageRead ? await usageRead : null;
     const targetTree = treeOn ? seasonTargetTree(usage, splits, seasonTeams(neighborRows), id, gameSetOf(Astro.url.searchParams.get('games'), league), league) : null;
-    // a failed usage read drops the panel, and a failed splits or membership read leaves it only "All Games": keep either out of the cache
+    // a failed usage read drops the panel, a failed splits read leaves it only "All Games", and a failed membership read drops
+    // Conference and vs FBS from its select: keep each out of the cache
     const treeDegraded = treeOn && (usage == null || !splits || neighborRows.length === 0);
     if (treeDegraded) {
         try { Astro.cache?.set(false); } catch { /* absent under the Container API */ }
