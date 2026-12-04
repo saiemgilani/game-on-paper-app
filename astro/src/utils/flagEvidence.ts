@@ -395,6 +395,12 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         gates: ['owner-decision'], prs: [629],
         todo: 'owner: are the AFC/NFC title games gold (as built) or their conference colour?',
     },
+    'championship-gold-contrast': {
+        leagues: ['cfb', 'nfl'], routes: ['/year/2025/type/3/week/1', '/nfl/year/2025/type/3/week/3', '/playoff'], reads: [],
+        sources: ['CSS only: public/assets/css/index.css and nav-header.css (the gold-aa class on each gold element)'],
+        gates: ['owner-decision'], prs: [636],
+        todo: 'owner: is #7d6e31 the right darker gold for championship text in light mode?',
+    },
     'cfb-best-deserving': {
         leagues: ['cfb'], routes: ['/playoff'], reads: [],
         sources: ['static: static/cfb_best_deserving.json (scripts/update_best_deserving.py, sportsdataverse-py cfb_resume)'],
