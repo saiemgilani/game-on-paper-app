@@ -67,7 +67,7 @@ describe('an authenticated admin overrides the flag state for one request', () =
             { ...(await admin()), [PREVIEW_COOKIE]: await mintPreviewCookie('test-secret') });
         expect(locals.preview).toBe(false);
         expect(isFeatureEnabled('agent-demo', locals as any)).toBe(false);
-        expect(isFeatureEnabled('source-switch', locals as any)).toBe(false);
+        expect(isFeatureEnabled('about-page', locals as any)).toBe(false);
     });
 
     test('?view=preview turns every preview flag on without a preview cookie', async () => {

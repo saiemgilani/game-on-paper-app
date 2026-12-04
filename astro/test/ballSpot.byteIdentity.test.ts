@@ -32,17 +32,20 @@ async function header(league: 'cfb' | 'nfl', game: any, locals: Record<string, u
     return normalize(await container.renderToString(GameHeader, { props: { game }, locals: { league, ...locals } as any }));
 }
 
+// the flag is 'on', so "off" is the admin override
+const OFF = { flagOverrides: { 'ball-spot-strip': false } };
+
 describe('ball-spot-strip off: the game header is main\'s, byte for byte', () => {
     const cases = { cfb: [51, 10], nfl: [31, 10] } as const;
     for (const league of ['cfb', 'nfl'] as const) {
         const game = loadGzJson(FIXTURES[league]);
         for (const at of cases[league]) {
             test(`[${league}] live after play ${at}`, async () => {
-                await expect(await header(league, liveAt(game, at))).toMatchFileSnapshot(`./__ball_spot_byte_identity__/${league}-live-${at}.html`);
+                await expect(await header(league, liveAt(game, at), OFF)).toMatchFileSnapshot(`./__ball_spot_byte_identity__/${league}-live-${at}.html`);
             });
         }
         test(`[${league}] final`, async () => {
-            await expect(await header(league, game)).toMatchFileSnapshot(`./__ball_spot_byte_identity__/${league}-final.html`);
+            await expect(await header(league, game, OFF)).toMatchFileSnapshot(`./__ball_spot_byte_identity__/${league}-final.html`);
         });
     }
 });

@@ -57,10 +57,11 @@ function fakeAstro(url: string, locals: Record<string, unknown>) {
 beforeEach(() => { calls.length = 0; guardedPage = null; });
 
 describe('the source-switch flag', () => {
-    test('is a preview feature, like every other unpromoted surface', async () => {
+    test('is on: every viewer follows a pin; ?source= still needs an admin session', async () => {
         const { FLAGS, isFeatureEnabled } = await import('../src/utils/features');
-        expect(FLAGS['source-switch']).toBe('preview');
-        expect(isFeatureEnabled('source-switch', {})).toBe(false);
+        expect(FLAGS['source-switch']).toBe('on');
+        expect(isFeatureEnabled('source-switch', {})).toBe(true);
+        expect(isFeatureEnabled('source-switch', { flagOverrides: { 'source-switch': false } } as any)).toBe(false);
         expect(isFeatureEnabled('source-switch', { preview: true })).toBe(true);
     });
 });
@@ -101,7 +102,7 @@ describe('the processed-game cache key', () => {
 describe('loadGameRoute', () => {
     test('with the flag off, ?source= is ignored and a dead cdn is still Game Not Found', async () => {
         const { loadGameRoute } = await import('../src/routes/game');
-        const { astro, headers } = fakeAstro('https://gameonpaper.com/nfl/game/401772944?source=shield', {});
+        const { astro, headers } = fakeAstro('https://gameonpaper.com/nfl/game/401772944?source=shield', { flagOverrides: { 'source-switch': false } });
         const r: any = await loadGameRoute(astro, 'nfl');
         expect(r.espnGame).toBeNull();
         expect(r.game).toBeNull();

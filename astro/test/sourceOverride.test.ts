@@ -106,7 +106,7 @@ describe('the game page honours the pin', () => {
     test('flag off: a pinned game sends the request it sends today', async () => {
         pin();
         const { loadGameRoute } = await import('../src/routes/game');
-        await loadGameRoute(fakeAstro('https://gameonpaper.com/nfl/game/401772944', {}), 'nfl');
+        await loadGameRoute(fakeAstro('https://gameonpaper.com/nfl/game/401772944', { flagOverrides: { 'source-switch': false } }), 'nfl');
         expect(processCalls()[0].url).toMatch(/\/nfl\/401772944\/process$/);
     });
 

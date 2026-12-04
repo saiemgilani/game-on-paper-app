@@ -85,7 +85,7 @@ async function scoreboard(locals: Record<string, unknown>, week = 13) {
 // ('on'), so the anonymous viewer turns them off by override too. 'metric-help-above' is public and moves every header's "?",
 // so the public render turns it off by override as well. 'cfb-conference-ladder' is public and adds a Conferences entry to the
 // college header, so both renders turn it off by override.
-const OFF = { public: { flagOverrides: { 'weekly-leaders': false, 'leaderboard-consistency': false, 'metric-help-above': false, 'cfb-conference-ladder': false } }, 'preview-off': { preview: true, flagOverrides: { 'weekly-leaders': false, 'leaderboard-consistency': false, 'leaderboard-class-filter': false, 'slate-sorts': false, 'cfb-conference-ladder': false } } };
+const OFF = { public: { flagOverrides: { 'weekly-leaders': false, 'leaderboard-consistency': false, 'leaderboard-class-filter': false, 'metric-help-above': false, 'cfb-conference-ladder': false } }, 'preview-off': { preview: true, flagOverrides: { 'weekly-leaders': false, 'leaderboard-consistency': false, 'leaderboard-class-filter': false, 'slate-sorts': false, 'cfb-conference-ladder': false } } };
 
 describe("'weekly-leaders' off: today's pages, byte for byte, and no weekly read", () => {
     test('the passing board, even asked for ?week=13', async () => {
