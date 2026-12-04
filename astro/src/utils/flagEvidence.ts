@@ -377,16 +377,6 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     },
 
     // ---- football and shared ----
-    'season-target-tree': {
-        leagues: ['cfb', 'nfl'], routes: ['/year/2025/team/333?games=nofcs', '/year/2025/team/333', '/nfl/year/2025/team/12'],
-        reads: ['cfb/adv_player_usage', 'nfl/adv_player_usage', 'cfb/team_opponent_splits', 'nfl/team_opponent_splits'], prs: [631],
-    },
-    'target-tree-epa': {
-        leagues: ['cfb'], routes: ['/year/2025/team/333', '/year/2025/team/333?games=nofcs', '/year/2024/team/333'], reads: [],
-        sources: ["target_epa on the season tree's cfb/adv_player_usage read"], requires: ['season-target-tree'],
-        prs: [645],
-        todo: "the game page's tree colours once the processor's sportsdataverse-py pin carries target_epa (#1486); nfl once its usage rows do",
-    },
     'game-phone-layout': {
         leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401772944'], reads: [], sources: ['the game page\'s own payload'],
         gates: ['real-phone-check'], prs: [570], todo: 'phone only: the 1280 px load must show no [data-flag] root',
