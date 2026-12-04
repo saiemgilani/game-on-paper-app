@@ -80,14 +80,14 @@ describe('an authenticated admin overrides the flag state for one request', () =
     test('a per-flag override moves ONLY that flag', async () => {
         const { locals } = await run('/game/401856682?view=preview&flags=agent-demo:off', await admin());
         expect(isFeatureEnabled('agent-demo', locals as any)).toBe(false);
-        expect(isFeatureEnabled('source-switch', locals as any)).toBe(true);
+        expect(isFeatureEnabled('about-page', locals as any)).toBe(true);
         expect(isFeatureEnabled('coaches', locals as any)).toBe(true);
     });
 
     test('the two compose: Live plus one flag on', async () => {
-        const { locals } = await run('/game/401856682?view=live&flags=source-switch:on', await admin());
+        const { locals } = await run('/game/401856682?view=live&flags=about-page:on', await admin());
         expect(isFeatureEnabled('agent-demo', locals as any)).toBe(false);
-        expect(isFeatureEnabled('source-switch', locals as any)).toBe(true);
+        expect(isFeatureEnabled('about-page', locals as any)).toBe(true);
     });
 
     test("an admin's render never enters Workers Caching", async () => {

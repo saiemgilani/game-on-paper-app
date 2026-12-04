@@ -49,10 +49,10 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
         Astro.response.headers.set("Cache-Control", "no-store");
         return { redirect: leaguePath(league, "/") };
     }
-    // 'source-switch' (preview, utils/features.ts). This is the ONLY path that
+    // 'source-switch' (on, utils/features.ts). This is the ONLY path that
     // sends `?source=` to the API and the only one that renders without ESPN's
     // cdn; with the flag off nothing below runs and the page, its request and
-    // its cache key are byte-for-byte what they are today.
+    // its cache key are byte-for-byte what they were before the switch.
     const sourceSwitch = isFeatureEnabled('source-switch', Astro.locals);
     // `?source=` is an ADMIN tool (utils/adminView.ts), so it needs BOTH the
     // flag path and an authenticated admin session. Without one, the game's

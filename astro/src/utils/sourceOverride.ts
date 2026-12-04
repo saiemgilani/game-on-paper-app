@@ -10,8 +10,8 @@
  * so /admin lists every pin in one `list()` without a read per key.
  *
  * Honoured only where 'source-switch' (utils/features.ts) is on for the
- * request: while that flag is 'preview' an anonymous visitor's request, cache
- * key and render are exactly what they are today, pinned or not.
+ * request. It is on, so a pin reaches every viewer; with the flag off a
+ * request, its cache key and render ignore the pin.
  *
  * KV is eventually consistent: a pin set in one colo can take up to a minute
  * to be read in another.

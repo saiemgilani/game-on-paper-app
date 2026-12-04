@@ -400,10 +400,10 @@ export const FLAGS: Record<string, FeatureState> = {
     // page may ask the API to process a game from an alternate feed
     // (?source=shield|cbs|yahoo|fox|ncaa, the sportsdataverse-py contract's
     // registry) and renders from the API's own header when ESPN's cdn is down.
-    // Nothing public changes while this is 'preview': only this path sends
-    // `?source=` to the API, so the request, its cache key and the response are
-    // exactly what they are today for every other viewer. Promote to 'on' once
-    // an alternate adapter is trusted end to end. The basketball game pages
+    // `?source=` stays admin-only (routes/game.ts reads it only with an admin
+    // session); what every viewer gets from 'on' is a game's KV source pin
+    // (utils/sourceOverride.ts) and the header fallback. Off: no pin is read and
+    // `?source=` is never sent, as before the switch. The basketball game pages
     // (nba/wnba/mbb/wbb, routes/basketball/game.ts) take the same `?source=`
     // under the same flag and admin session, with no header fallback.
     'source-switch': 'on',
