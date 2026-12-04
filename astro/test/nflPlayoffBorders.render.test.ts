@@ -143,3 +143,17 @@ describe('the border colour guide names the outlines on the page', () => {
         expect(await rows(week(1), { ...OFF, ...c })).toEqual([['Gray', false], ['Green', false]]);
     });
 });
+
+// The outline and a live spice border are both `border-color … !important` on the same card, so source order decides:
+// each sheet must define the outlines after its own spice levels (dark-index.css loads after index.css and repeats its
+// spice levels, so it repeats the outlines too).
+describe.each(['index.css', 'dark-index.css'])('%s', (sheet) => {
+    const css = readFileSync(new URL(`../public/assets/css/${sheet}`, import.meta.url), 'utf8');
+    test.each(['.outline-afc', '.outline-nfc'])('%s comes after every spice level', (rule) => {
+        const at = css.indexOf(`${rule} {`);
+        expect(at).toBeGreaterThan(-1);
+        for (const level of ['none', 'testing', 'close-late', 'ranked-upset', 'ranked-close-late', 'fcs-upset']) {
+            expect(at, `${rule} before .spice-level-${level}`).toBeGreaterThan(css.lastIndexOf(`.spice-level-${level} {`));
+        }
+    });
+});
