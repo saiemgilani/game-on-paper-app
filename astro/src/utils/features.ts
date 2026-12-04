@@ -690,15 +690,14 @@ export const FLAGS: Record<string, FeatureState> = {
     // z-score, read as published from cfb.team_summaries (cfbfastR-cfb-data #138; routes/leaderboards.ts,
     // resources/sdv.ts retrieveDeservedWins), with the season's fit span (in-sample / holdout / out of sample) shown
     // on the board, plus their glossary terms (static/glossary.json entries tagged with this flag). Off: no such
-    // option, the URL is the site's 404, and the glossary is today's. On after the owner's go-live of 2026-12-03
-    // (M-LUCK review: ClaudeCowork notes/2026-12-02-m-luck-review.md).
-    'cfb-deserved-wins': 'on',
+    // option, the URL is the site's 404, and the glossary is today's. Going 'on' waits on the M-LUCK model review.
+    'cfb-deserved-wins': 'preview',
     // TFD-7: "Where the numbers disagreed" under a CFB week page's board (/year/<y>/type/<t>/week/<w>): the page's
     // finals in which a team with a Deserved Win % of at least 60% lost, from the Data API's per-game cfb.paper_index_games
     // (cfbfastR-cfb-data stage 67; resources/disagreedResults.ts, components/schedule/DisagreedResults.astro). A
-    // model observation, labelled in-sample for a season the model was fit on. Off: no read and today's page. On
-    // after the owner's go-live of 2026-12-03 (M-LUCK review, as above).
-    'disagreed-results': 'on',
+    // model observation, labelled in-sample for a season the model was fit on. Off: no read and today's page. Going
+    // 'on' waits on the M-LUCK model review.
+    'disagreed-results': 'preview',
     // CFBE-6: the conference ladder (/conferences, college only): each conference's rank among the Power or the Group
     // conferences, season by season since 2004, by the average of its FBS teams' opponent-adjusted EPA/play, as a
     // Chart.js island (utils/conferenceLadder.ts, components/charts/ConferenceLadderChart.svelte), plus its entry in

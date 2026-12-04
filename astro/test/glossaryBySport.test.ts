@@ -198,8 +198,7 @@ describe('the filter, run on the rendered page', { timeout: 30_000 }, () => {
     test('a link to something the search hides clears the search, so it lands', async () => {
         const { dom, d, visible } = await browse(await page(['nfl']));
         const input = d.getElementById('glossary-search') as HTMLInputElement;
-        // 'havoc rate', not 'havoc': the Deserved wins definition mentions havoc too
-        input.value = 'havoc rate';
+        input.value = 'havoc';
         input.dispatchEvent(new dom.window.Event('input'));
         expect(visible()).toHaveLength(1);
         // the A-Z nav's A links to a section the search has emptied
@@ -218,7 +217,7 @@ describe('the filter, run on the rendered page', { timeout: 30_000 }, () => {
         const { dom, d, visible } = await browse(await page(ALL_BB));
         const input = d.getElementById('glossary-search') as HTMLInputElement;
         const type = (v: string) => { input.value = v; input.dispatchEvent(new dom.window.Event('input')); };
-        type('HAVOC RATE');
+        type('HAVOC');
         expect(visible()).toHaveLength(1);
         expect(d.getElementById('glossary-count')!.textContent).toMatch(/^1 of \d+ terms$/);
         // every basketball term carries a "Basketball" badge: the search must not match on it
