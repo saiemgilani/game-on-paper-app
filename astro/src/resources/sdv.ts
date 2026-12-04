@@ -1109,16 +1109,36 @@ export async function retrieveDefenseVsPosition(season: number, pin?: SdvPin): P
 /**
  * CFBE-5g, the 'cfb-deserved-wins' board: cfb.team_summaries' Paper Index roll-up as published (cfbfastR-cfb-data
  * #138) -- deserved_wins, luck_wins (wins minus deserved), luck_z, the producer ranks of the two luck columns, the
- * games counted and the season's fit span (train / holdout / out_of_span). The two unranked columns select no
- * `_rank` (retrieveTeamSummaries would ask for one, and an unknown column is a 400). Nothing is computed here.
+ * games counted, the wins over those games (paper_index_wins, #188) and the season's fit span (train / holdout /
+ * out_of_span). The unranked columns select no `_rank` (retrieveTeamSummaries would ask for one, and an unknown column
+ * is a 400). Nothing is computed here.
+ *
+ * paper_index_wins reached the producer after the board: a Data API that does not serve it yet answers the whole read
+ * with a 400 ("unknown select column(s) ['paper_index_wins']"), which would empty the board. That one refusal reads
+ * the rows again without it, so the board keeps every other column and its Wins cells print the missing-value dash.
  */
+export const DESERVED_WINS_LATE_COLUMN = 'paper_index_wins';
 export async function retrieveDeservedWins(season: number, pin?: SdvPin): Promise<SDVTeamSummary[]> {
-    const columns = Object.keys(SDV_TEAM_METRIC_CATEGORIES['deserved-wins']);
-    const select = ['pos_team', 'team_id', 'season', 'conference', 'division', 'fbs_class', 'paper_index_span', ...columns,
-        ...columns.filter((c) => !SDV_TEAM_UNRANKED_COLUMNS.includes(c)).map((c) => `${c}_rank`)].join(',');
-    try {
-        const content: SDVAPIResponse<SDVTeamSummary> = await requestSDV('team_summaries', new URLSearchParams({ season: String(season), select, limit: '150' }), undefined, 60 * 60 * 24 * 3, true, leagueSource('cfb'), false, undefined, pin);
+    const all = Object.keys(SDV_TEAM_METRIC_CATEGORIES['deserved-wins']);
+    const read = async (columns: string[]): Promise<SDVTeamSummary[]> => {
+        const select = ['pos_team', 'team_id', 'season', 'conference', 'division', 'fbs_class', 'paper_index_span', ...columns,
+            ...columns.filter((c) => !SDV_TEAM_UNRANKED_COLUMNS.includes(c)).map((c) => `${c}_rank`)].join(',');
+        const content: SDVAPIResponse<SDVTeamSummary> = await requestSDV('team_summaries', new URLSearchParams({ season: String(season), select, limit: '150' }), undefined, 60 * 60 * 24 * 3, true, leagueSource('cfb'), true, undefined, pin);
         return content?.data ?? [];
+    };
+    try {
+        const held = pin?.held;
+        try {
+            return await read(all);
+        } catch (err) {
+            const lateColumnRefused = err instanceof SDVRequestError && err.status === 400
+                && err.message.includes('unknown select column') && err.message.includes(`'${DESERVED_WINS_LATE_COLUMN}'`);
+            if (!lateColumnRefused) throw err;
+            // the refusal is not a stale read: the retry's own result decides the stamp
+            if (pin && held !== undefined) pin.held = held;
+            console.warn(`SDV team_summaries has no ${DESERVED_WINS_LATE_COLUMN} yet; deserved wins read without it`);
+            return await read(all.filter((c) => c !== DESERVED_WINS_LATE_COLUMN));
+        }
     } catch (err) {
         console.error(`ERROR while loading deserved wins from SDV: ${err}`);
         return [];
