@@ -547,7 +547,7 @@ def _fill_success(plays):
 def _process_game(league: str, game_id: int, source: str | None = None):
     """Process one game. `source` is None for every request the public makes.
 
-    Only Game on Paper's 'source-switch' preview path sends `?source=`, so
+    Only Game on Paper's 'source-switch' path (an admin's ?source= or a pin) sends `?source=`, so
     `source is None` keeps the ESPN path -- request, response and cache key --
     exactly as it was. A named source goes through the sportsdataverse-py
     contract's dispatch, which validates the adapted summary and falls through
