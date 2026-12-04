@@ -287,6 +287,17 @@ def test_every_section_carries_the_columns_the_page_reads(body):
     assert {"player_usage", "team_usage", "drive_scripting", "st_kickers", "st_punters", "st_team"} <= set(checked)
 
 
+def test_targeted_receivers_carry_a_numeric_target_epa(body):
+    """The game page's target share tree colours a receiver by target_epa
+    ('target-tree-epa'): the key alone is not enough, a targeted receiver's
+    value must be a number. Every row with a target carries one."""
+    rows = [r for r in body["advBoxScore"]["player_usage"] if (r.get("targets") or 0) > 0]
+    assert rows
+    assert all(isinstance(r["target_epa"], (int, float)) for r in rows), [
+        (r.get("player_name"), r.get("target_epa")) for r in rows if not isinstance(r.get("target_epa"), (int, float))
+    ]
+
+
 def test_drive_start_ep_is_the_paper_index_value(body):
     """The Drives table's EP row is the number the Paper Index field-position
     margin is built from, for the whole game (both from paper_index)."""
