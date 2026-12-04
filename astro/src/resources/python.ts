@@ -586,6 +586,9 @@ export interface ProcessedUsageCounts {
   explosive_plays: number
   successful_plays: number
   epa: number
+  /** epa split into its rush and target parts (sportsdataverse-py #1486); absent from a payload built before it */
+  rush_epa?: number | null
+  target_epa?: number | null
   rz_rushes: number
   rz_targets: number
   rz_touches: number
@@ -605,6 +608,8 @@ export interface ProcessedUsageCounts {
   so_touchdown_rate: number | null
   third_down_rate: number | null
   third_down_over_expected: number | null
+  epa_per_rush?: number | null
+  epa_per_target?: number | null
   target_share: number | null
   first_down_share: number | null
   touch_share: number | null

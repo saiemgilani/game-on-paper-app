@@ -70,7 +70,7 @@ const rowsOf = (b: Partial<ProcessedBoxScore>, k: keyof ProcessedBoxScore, key =
     />
     <UsageBoxScore box={w.box} teamId={teamId} season={season} />
     {/* full game only: a quarter is a handful of targets, and 14 trees a page cost ~9 KB gzipped (PR #610 evidence) */}
-    {targetTree && w.key === 'all' && <TargetTree box={w.box} teamId={teamId} />}
+    {targetTree && w.key === 'all' && <TargetTree box={w.box} teamId={teamId} league={league} year={season} />}
     <PassingChart plays={w.plays.filter(p => p.pos_team == teamId)} league={league} />
     <RushingChart plays={w.plays.filter(p => p.pos_team == teamId)} />
 </div>

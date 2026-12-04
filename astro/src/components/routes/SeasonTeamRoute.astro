@@ -177,7 +177,7 @@ const breadcrumbs: PageBreadcrumb[] = [
     {/* targetTree is read only with 'season-target-tree' on; a team with no named receiver has no panel */}
     {targetTree && hasTargetTree(targetTree.box, id) && (
         <div class="container mb-3">
-            <SeasonTargetTree tree={targetTree} teamId={id} />
+            <SeasonTargetTree tree={targetTree} teamId={id} league={league} year={Number(year)} />
         </div>
     )}
     {neighborLists.length > 0 && (

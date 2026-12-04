@@ -14,6 +14,8 @@ export interface TreeLeaf {
     label: string
     group: string
     targets: number
+    /** EPA summed over his targets; null when a row lacks it (a payload or row built before the rush / target split) */
+    targetEpa: number | null
     /** of the team's targets, the unnamed ones included (the usage table's Tgt%) */
     share: number
     a0: number
@@ -106,7 +108,8 @@ export function buildTargetTree(box: Partial<ProcessedBoxScore> | null | undefin
                     const a0 = a;
                     a += (t / total) * TAU;
                     const name = r.player_name ?? 'Unknown';
-                    return { id: r.player_id, name, label: r.player_name ? labelOf(name) : name, group, targets: t, share: t / total, a0, a1: a };
+                    const targetEpa = r.target_epa != null && Number.isFinite(Number(r.target_epa)) ? Number(r.target_epa) : null;
+                    return { id: r.player_id, name, label: r.player_name ? labelOf(name) : name, group, targets: t, targetEpa, share: t / total, a0, a1: a };
                 });
             return { group, targets, share: targets / total, a0: g0, a1: a, leaves };
         });
