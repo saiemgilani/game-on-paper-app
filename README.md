@@ -78,7 +78,37 @@ must be set as a wrangler secret to python's public URL.
 ## Admin accounts
 
 Each admin signs in at `/admin/login` as themself, so the Audit tab names who did
-what. Accounts live in two Worker secrets (no account UI, nothing in the repo):
+what. Accounts live in two Worker secrets (no account UI, nothing in the repo).
+
+The owner manages both with one script (PowerShell 7, `pwsh`, on any OS; it needs a
+`wrangler login` with Workers write on the Game on Paper account and opens one if missing):
+
+```
+pwsh astro/scripts/admin-accounts.ps1 -User <you> -Name "<Your Name>"        # first run
+pwsh astro/scripts/admin-accounts.ps1 -AddReviewers jack:Jack,akshay:Akshay   # add people
+pwsh astro/scripts/admin-accounts.ps1 -ResetPassword jack                     # or -Remove jack
+```
+
+It sets `ADMIN_SESSION_SECRET` if missing, checks the new list with the Worker's own parser
+(so a list the site would reject never goes up), rebuilds `ADMIN_ACCOUNTS`, ends every
+session of a removed or reset reviewer, checks the live login page switched to named
+accounts, and signs each new reviewer in once (then out). You type only your own password.
+Reviewers get generated passwords that are never printed: each lands in a ready-to-send
+invite in `gop-admin-invites/` under your local app-data folder (never a synced one), which
+opens when the run finishes; send it as a direct message, then delete the folder. A
+`-Reviewers` line that would replace an existing reviewer's password asks first.
+The secret can't be read back, so the script keeps your username and the reviewers' entries
+(hashes only) under your app-data folder (`gop-admin/`), saved before each upload, and
+rebuilds from them each run: run it from one machine, and if a run is interrupted, run it
+again with no arguments. The reviewer list is saved last, and an invite goes live only once
+it is, so a re-run never uploads a password whose invite was lost; if a run stopped before
+that point, the re-run deletes its unsaved invite and says which command to repeat. Any invite
+still in the folder is signed in and opened again on the next run, so delete the folder once
+they are sent. On a machine without that folder it refuses to replace a live list
+unless you pass `-Rebuild` and re-add everyone. `-Reviewers <file>` adds entries reviewers
+made themselves (below), and `-DryRun` builds and validates the list and changes nothing.
+
+By hand, the two secrets are:
 
 - `ADMIN_SESSION_SECRET`: 32+ random characters that sign admin sessions only.
   `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))" | npx wrangler secret put ADMIN_SESSION_SECRET`
