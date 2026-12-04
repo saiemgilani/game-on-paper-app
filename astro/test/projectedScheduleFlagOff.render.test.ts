@@ -8,6 +8,8 @@ import { beforeAll, describe, expect, test, vi } from 'vitest';
 // refreshed only for the Profile radar's CLS slot (SeasonTeamRoute.astro's season-radar-cq / season-radar-slot wrapper).
 // cfb-preview-flag-off was refreshed once more for the Team Stats container's data-flag="game-set-filter" (the evidence
 // manifest's root, utils/flagEvidence.ts), the only byte difference.
+// All three were refreshed for the leaders card's team logo, width="50px" -> width="50" height="50" (TeamPlayerCard.astro,
+// which reserves its images' size), the only byte difference.
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const splitReads: unknown[][] = [];
