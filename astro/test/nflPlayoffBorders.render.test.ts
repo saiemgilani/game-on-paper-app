@@ -63,6 +63,10 @@ describe('nflPlayoffBorder reads the ESPN note of a postseason game', () => {
         expect(W13.map((e) => nflPlayoffBorder(e.season, note(e)))).toEqual(W13.map(() => null));
         expect(nflPlayoffBorder({ type: 2 }, 'AFC Wild Card Playoffs')).toBeNull();
     });
+
+    test('a Pro Bowl note that names both conferences gets none (the pre-2023 game was "AFC-NFC Pro Bowl")', () => {
+        expect(nflPlayoffBorder({ type: 3 }, 'AFC-NFC Pro Bowl')).toBeNull();
+    });
 });
 
 describe.each([['GameThumb', CARD], ['GameCompactRow', ROW]] as const)('%s', (file, root) => {
