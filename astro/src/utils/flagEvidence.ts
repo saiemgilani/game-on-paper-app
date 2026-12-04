@@ -400,7 +400,7 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     'cfb-deserved-wins': {
         leagues: ['cfb'], routes: ['/year/2026/teams/deserved-wins', '/year/2025/teams/deserved-wins'], reads: ['cfb/team_summaries'],
         gates: ['m-luck-review'], prs: [559],
-        todo: 'the Wins column reads paper_index_wins, which the Data API did not serve on 2026-12-04 (a 400 on every season); until sdv-db carries it, Wins prints "-"',
+        todo: 'Wins (paper_index_wins) is served for 2025-2026 (sdv-db #291); 2024 and earlier are null in the Data API, and print "-", until sdv-db reloads those seasons from the 2026-12-03 republish',
     },
     'disagreed-results': {
         leagues: ['cfb'], routes: ['/year/2026/type/2/week/13', '/year/2025/type/2/week/12'], reads: ['cfb/paper_index_games'],

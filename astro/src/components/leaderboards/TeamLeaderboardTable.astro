@@ -87,8 +87,8 @@ function generateMetricCell(team: any, category: string, m: string, visibility =
     const [multiplier, power10, fixed] = SDV_TEAM_METRIC_FORMATTING_VALUES[category][m] || [1, 2, 2];
     const rank = retrieveValue(team, m + '_rank');
     // TFD-2g: a position group the defense never faced has no value. CFBE-1g: the producer has no strength faced for a few
-    // 2004-05 teams (null, which parseFloat would print as NaN). CFBE-5g: Wins is missing until the Data API serves
-    // paper_index_wins (resources/sdv.ts retrieveDeservedWins), and the page never works it out from luck_wins
+    // 2004-05 teams (null, which parseFloat would print as NaN). CFBE-5g: Wins is missing where the Data API has no
+    // paper_index_wins for the season (resources/sdv.ts retrieveDeservedWins), and the page never works it out from luck_wins
     if ((category == "position-defense" || category == "drive-efficiency" || category == "deserved-wins") && retrieveValue(team, m) == null) return `<td class="text-center${visibility ? ` ${visibility}` : ''}" colspan="1">-</td>`;
     const value = parseFloat(retrieveValue(team, m)) * multiplier;
     let valString = category == "differential" ? generateMarginalString(value, power10, fixed) : roundNumber(value, power10, fixed);

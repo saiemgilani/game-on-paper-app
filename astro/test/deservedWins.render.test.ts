@@ -25,17 +25,17 @@ const RANKED = KEYS.filter((k) => !SDV_TEAM_UNRANKED_COLUMNS.includes(k));
 // full season has a team under 8 games, so 2101 is the 2026 rows with one team's games set to 5 (an early-season
 // board); 2102 is an empty read (a failed or missing season); 2103 is the 2026 rows with no span value.
 //
-// paper_index_wins (cfbfastR-cfb-data #188): the Data API did not serve it on 2026-12-04 (every season 2004-2026
-// answered `select=...,paper_index_wins` with a 400, "unknown select column(s) ['paper_index_wins']"), so the real
-// rows above carry no such column, and the mock refuses a select naming a column no row of the season has, as the API
-// does. 2104 is CONSTRUCTED: the 2025 rows with a paper_index_wins added, set to the producer's published identity
-// (#188's invariant test: wins == deserved_wins + luck_wins on every scored row, an integer), except that the first
-// row's is null and the second row's is one more than the identity, so a page that worked wins out from the luck
-// columns would print a different number there than the payload's.
-const WITH_WINS = fx[2025].team_summaries.map((r: any, i: number) => {
-    const identity = Math.round(r.deserved_wins + r.luck_wins);
-    return { ...r, paper_index_wins: i === 0 ? null : i === 1 ? identity + 1 : identity };
-});
+// paper_index_wins (cfbfastR-cfb-data #188, served from sdv-db #291): the real rows carry it as the Data API served it
+// on 2026-12-04, a value on every 2025 and 2026 row (each equal to the producer's identity, wins == deserved_wins +
+// luck_wins) and a null on every 2009 and 2023 row (loaded before the producer published it). The mock refuses a
+// select naming a column no row of the season has, as the API does. 2104 is CONSTRUCTED: the 2025 rows with the first
+// row's paper_index_wins set to null and the second's to one more than the identity, so a page that worked wins out
+// from the luck columns would print a different number there than the payload's.
+const WITH_WINS = fx[2025].team_summaries.map((r: any, i: number) => (
+    i === 0 ? { ...r, paper_index_wins: null } : i === 1 ? { ...r, paper_index_wins: Math.round(r.deserved_wins + r.luck_wins) + 1 } : r
+));
+// the Data API as served on 2026-12-04: Wins for 2025-2026, none yet for earlier seasons
+const SERVES_WINS: Record<number, boolean> = { 2009: false, 2023: false, 2025: true, 2026: true };
 const CONSTRUCTED: Record<string, { team_summaries: any[] }> = {
     2101: { team_summaries: fx[2026].team_summaries.map((r: any, i: number) => (i === 0 ? { ...r, paper_index_games_n: 5 } : r)) },
     2102: { team_summaries: [] },
@@ -106,9 +106,10 @@ for (const season of [2009, 2023, 2025, 2026]) {
             for (const { cells, row } of body) {
                 expect(row, cells[1]).toBeTruthy();
                 KEYS.forEach((k, i) => expect(cells[2 + i], `${k} / ${row.pos_team}`).toBe(expectedCell(row, k)));
-                // the Data API served no paper_index_wins for these rows, so every Wins cell is the dash
-                expect(cells[2 + KEYS.indexOf('paper_index_wins')], row.pos_team).toBe('-');
+                // Wins is the payload's integer as served, or the dash where the season has none yet
+                expect(cells[2 + KEYS.indexOf('paper_index_wins')], row.pos_team).toBe(SERVES_WINS[season] ? String(row.paper_index_wins) : '-');
             }
+            expect(body.every(({ row }) => (row.paper_index_wins != null) === SERVES_WINS[season])).toBe(true);
         }, 60_000);
 
         for (const key of RANKED) {
@@ -161,11 +162,11 @@ describe('the season fit span is printed as the producer labels it, with the mod
 // downloaded 2026-12-01; it equals the Data API on every row of both seasons): deserved_wins, luck_wins, luck_z, ranks.
 describe('spot-check against the published dataset', () => {
     const SPOT = [
-        // season, team_id, Rk (luck_wins_rank), Wins, Deserved Wins, Wins Over Deserved, Luck Z-Score, Games. Wins is the
-        // dash: the Data API served no paper_index_wins on 2026-12-04 (the published identity would make them 10, 11, 5)
-        [2026, 2636, 'UTSA', '1', '-', '6.9', '3.1', '2.83', '12'], // 6.932079 deserved, +3.067921, z 2.829820
-        [2025, 258, 'Virginia', '2', '-', '8.9', '2.1', '2.26', '14'], // 8.857011, +2.142989, z 2.264041 (luck_z_rank 1)
-        [2025, 276, 'Marshall', '136', '-', '7.9', '-2.9', '-3.01', '12'], // 7.937878, -2.937878, z -3.007065
+        // season, team_id, Rk (luck_wins_rank), Wins, Deserved Wins, Wins Over Deserved, Luck Z-Score, Games. Wins is
+        // paper_index_wins as the Data API served it on 2026-12-04 (each = deserved + wins over deserved, the identity)
+        [2026, 2636, 'UTSA', '1', '10', '6.9', '3.1', '2.83', '12'], // 6.932079 deserved, +3.067921, z 2.829820
+        [2025, 258, 'Virginia', '2', '11', '8.9', '2.1', '2.26', '14'], // 8.857011, +2.142989, z 2.264041 (luck_z_rank 1)
+        [2025, 276, 'Marshall', '136', '5', '7.9', '-2.9', '-3.01', '12'], // 7.937878, -2.937878, z -3.007065
     ] as const;
     for (const [season, id, name, ...cells] of SPOT) {
         test(`${season} ${name}`, async () => {
@@ -179,9 +180,9 @@ describe('spot-check against the published dataset', () => {
 describe('the board reads only published columns', () => {
     const teamReads = () => reads.map((r) => new URL(r)).filter((u) => u.pathname.endsWith('/team_summaries')).map((u) => u.searchParams.get('select')!.split(','));
 
-    test('a Data API that serves paper_index_wins: one read, with the board\'s select and no _rank for an unranked column (constructed)', async () => {
+    test('one read, with the board\'s select and no _rank for an unranked column', async () => {
         reads.length = 0;
-        await board(2104, 'luck_wins');
+        await board(2025, 'luck_wins');
         const read = teamReads();
         expect(read).toHaveLength(1);
         const select = read[0];
@@ -191,15 +192,11 @@ describe('the board reads only published columns', () => {
         expect(select).toContain('paper_index_span');
     }, 60_000);
 
-    test('a Data API without paper_index_wins: the 400 is read again without it, and every other column still renders', async () => {
+    test('a season without paper_index_wins is still one read: a null prints the dash, nothing reads again', async () => {
         reads.length = 0;
-        const html = await board(2025, 'luck_wins');
-        const read = teamReads();
-        expect(read).toHaveLength(2);
-        expect(read[0]).toContain('paper_index_wins');
-        expect(read[1]).not.toContain('paper_index_wins');
-        expect(read[1]).toEqual(read[0].filter((c) => c !== 'paper_index_wins'));
-        expect(bodyRows(html, 2025).length).toBe(payload(2025).length);
+        const html = await board(2023, 'luck_wins');
+        expect(teamReads()).toHaveLength(1);
+        expect(bodyRows(html, 2023).length).toBe(payload(2023).length);
     }, 60_000);
 });
 
@@ -229,7 +226,14 @@ describe('the Wins column (paper_index_wins) prints the payload value, beside de
         expect(prepareTeamCategory(astro, 'cfb')).toEqual({ season: 2025, category: CATEGORY, metric: 'luck_wins' });
         const html = await board(2104, 'luck_wins');
         expect(html).not.toContain('value="paper_index_wins"');
-        expect(parseTable(desktopView(html)).rowHtml.join('')).not.toMatch(/hulk-bg-level-/);
+        const { rowHtml } = parseTable(desktopView(html));
+        expect(rowHtml.join('')).not.toMatch(/hulk-bg-level-/);
+        // the Wins cell itself: exactly the plain centred cell, so dropping it from the style lists cannot pass here
+        const col = 2 + KEYS.indexOf('paper_index_wins');
+        const winsCells = rowHtml.map((h) => [...h.matchAll(/<td\b[^>]*>/g)][col]?.[0]).filter(Boolean);
+        expect(winsCells.length).toBe(WITH_WINS.length);
+        // a value's cell carries the (empty) ramp class, a null's is the dash cell; never "null" or a ramp level
+        for (const td of winsCells) expect(td).toMatch(/^<td class="text-center ?" colspan="1">$/);
     }, 60_000);
 });
 

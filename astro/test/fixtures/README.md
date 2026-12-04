@@ -2215,11 +2215,16 @@ in Python, apart from the code under test.
 
 
 ## `cfb-deserved-wins.json.gz`
-Real rows for the `cfb-deserved-wins` board's render test (CFBE-5g), from the Data API on 2026-12-01 (22:07Z), nothing
+Real rows for the `cfb-deserved-wins` board's render test (CFBE-5g), from the Data API on 2026-12-04 (18:12Z), nothing
 edited, keyed by season (`2009`, `2023`, `2025`, `2026`). `team_summaries` is every FBS team's row with exactly the board's select
-(`select=pos_team,team_id,season,conference,division,fbs_class,paper_index_span,luck_wins,luck_z,deserved_wins,`
-`paper_index_games_n,luck_wins_rank,luck_z_rank`, `limit=150`). The columns are cfbfastR-cfb-data #138's. 136 teams in
-2025 (span `holdout`), 138 in 2026 (span `out_of_span`), 133 in 2023 (span `train`, in-sample; added 22:10Z), 120 in 2009 (span `out_of_span`, never fit or tested; added 22:50Z).
+(`select=pos_team,team_id,season,conference,division,fbs_class,paper_index_span,paper_index_wins,deserved_wins,luck_wins,`
+`luck_z,paper_index_games_n,luck_wins_rank,luck_z_rank`, `limit=150`). The columns are cfbfastR-cfb-data #138's, plus
+`paper_index_wins` (#188), which the Data API serves from sdv-db #291. 136 teams in 2025 (span `holdout`), 138 in 2026
+(span `out_of_span`), 133 in 2023 (span `train`, in-sample), 120 in 2009 (span `out_of_span`, never fit or tested).
+`paper_index_wins` is set on every 2025 and 2026 row, each equal to round(deserved_wins + luck_wins), the producer's
+identity. It is null on every 2009 and 2023 row: sdv-db loaded those seasons before the producer published the column.
+Re-captured from the 2026-12-01 capture (22:07Z) when the column arrived; every other value matches that capture to
+float rounding.
 
 ## `cfb-defense-vs-position.json.gz`
 Real rows for the `cfb-defense-vs-position` board's render test (TFD-2g), from the Data API on 2026-12-01
