@@ -402,7 +402,7 @@ def test_oracle_spans_the_range(league):
 # sportsdataverse-py's end-to-end test (released pbp -> inputs -> share) replays.
 PARITY = json.loads((_FIX_DIR / "paper_index_parity_cfb.json").read_text())
 #: canonical-JSON sha256 (as ORACLE_SHA256); sportsdataverse-py pins the same value for its copy
-PARITY_SHA256 = "0f5b3921520a3afdbbf52ddad30640549dd131ef4b09217cf0a4dfd63f538955"
+PARITY_SHA256 = "921be0852aed0765d79a9d14de322cfa8425db36d6b8c599d5582c8687e7d6ee"
 
 
 def test_parity_fixture_scores_with_the_shipped_constants():
@@ -424,6 +424,17 @@ def test_parity_fixture_scores_with_the_shipped_constants():
         assert abs(got - g["expectedHomeShare"]) < 1e-9, (g["gameId"], got)
     shares = [g["expectedHomeShare"] for g in games]
     assert min(shares) < 0.15 and max(shares) > 0.85
+
+
+def test_parity_fixture_clears_the_gates():
+    """The kept weights still clear every gate the fit did on today's rows -- the league
+    gates and the paired EPA-only rule -- and the shipped neutral fill is exercised
+    (some holdout team-games have no opportunity trip), so its value reaches the Brier."""
+    prov = PARITY["provenance"]
+    assert prov["gates"] == {"league": GATES["cfb"], "paired_rule": FIXTURES["cfb"]["provenance"]["gates"]["paired_rule"]}
+    assert gate_failures(prov, GATES["cfb"]) == []
+    assert prov["epa_only_paired"]["n"] == prov["holdout_games"]
+    assert prov["neutral_filled_team_games"] > 0
 
 
 def test_parity_fixture_is_the_ported_copy():

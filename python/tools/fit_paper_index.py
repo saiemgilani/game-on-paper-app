@@ -979,11 +979,37 @@ def score_shipped() -> int:
     weights = dict(_pi.WEIGHTS[LEAGUE])
     neutral = _pi.LEAGUE_PTS_PER_OPP[LEAGUE]
     games, train_ppo, per_season = build_games(neutral=neutral)
+    train = games.filter(pl.col("season") < HOLDOUT_SEASONS[0])
     hold = games.filter(pl.col("season") >= HOLDOUT_SEASONS[0])
+    yt = train["home_won"].to_numpy().astype(float)
     yh = hold["home_won"].to_numpy().astype(float)
     p_hold = share(hold.select(FEATS).to_numpy(), np.array([weights[k] for k in WEIGHT_NAMES]))
-    rel, res, _unc = brier_decomposition(p_hold, yh)
+    # the same EPA-only baseline the fit is gated against, fitted on these train rows
+    p_epa = share(
+        hold.select(["epa_margin"]).to_numpy(),
+        fit_logistic_no_intercept(train.select(["epa_margin"]).to_numpy(), yt),
+    )
+    pc = np.clip(p_hold, 1e-15, 1 - 1e-15)
+    rel, res, unc = brier_decomposition(p_hold, yh)
+    metrics = {
+        "holdout_brier": float(np.mean((p_hold - yh) ** 2)),
+        "holdout_log_loss": float(-np.mean(yh * np.log(pc) + (1 - yh) * np.log(1 - pc))),
+        "holdout_accuracy": float(((p_hold > 0.5) == (yh == 1)).mean()),
+        "holdout_resolution": float(res),
+        "holdout_reliability": float(rel),
+        "holdout_uncertainty": float(unc),
+        "epa_only_brier": float(np.mean((p_epa - yh) ** 2)),
+        "epa_only_paired": paired_epa_delta(p_hold, p_epa, yh),
+    }
     parity_check(games, HOLDOUT_SEASONS[0])
+    # the shipped weights must still clear every gate the fit did, on these rows: the
+    # league gates and the paired EPA-only rule (no fixture records a failing scoring)
+    failures = gate_failures({**metrics, "holdout_games": int(len(yh))}, GATES[LEAGUE])
+    if failures:
+        for msg in failures:
+            print(f"GATE FAILED: {msg}")
+        print("no parity fixture written: the shipped weights fail on these rows (refit or investigate)")
+        return 1
     fixture = {
         "weights": weights,
         "provenance": {
@@ -992,28 +1018,39 @@ def score_shipped() -> int:
             "scored_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
             "sportsdataverse": sdv_identity(),
             "pbp_source": PBP_URL,
+            "train_seasons": f"{TRAIN_SEASONS.start}-{TRAIN_SEASONS.stop - 1}",
+            "train_games": int(len(yt)),
             "holdout_seasons": list(HOLDOUT_SEASONS),
+            # the holdout seasons scored (a port's population test reads these counts)
             "seasons": {s: c for s, c in per_season.items() if int(s) in HOLDOUT_SEASONS},
+            # every season read: the train seasons feed the EPA-only baseline and the
+            # train average below
+            "train_season_inputs": {
+                s: c["input"] for s, c in per_season.items() if int(s) not in HOLDOUT_SEASONS
+            },
             "holdout_games": int(len(yh)),
             "league_pts_per_opp": neutral,
             # the train seasons' average on these rows, for the record: the
             # no-opportunity fill above is the shipped constant, not this
             "train_pts_per_opp_on_these_rows": train_ppo,
-            **_rounded(
-                {
-                    "holdout_brier": float(np.mean((p_hold - yh) ** 2)),
-                    "holdout_resolution": float(res),
-                    "holdout_reliability": float(rel),
-                }
+            # holdout team-games with no opportunity trip, so ptsPerOpp is the neutral fill
+            "neutral_filled_team_games": int(
+                (hold["h_opp_trips"] == 0).sum() + (hold["a_opp_trips"] == 0).sum()
             ),
+            **_rounded(metrics),
             "calibration": calibration_table(p_hold, yh),
             "fp_curve": ep_curve_fingerprint(LEAGUE),
+            "gates": {"league": GATES[LEAGUE], "paired_rule": PAIRED_RULE},
         },
         "games": _fixture_games(hold, p_hold),
     }
     _verify_fixture(fixture)
     PARITY_PATH.write_text(json.dumps(fixture, indent=1))
-    print(f"holdout n={len(yh)} with the shipped weights: Brier {fixture['provenance']['holdout_brier']}")
+    pe = metrics["epa_only_paired"]
+    print(
+        f"holdout n={len(yh)} with the shipped weights: Brier {fixture['provenance']['holdout_brier']}; "
+        f"paired vs EPA-only mean {pe['mean_delta']:.4f}, se {pe['se']:.4f}, 95% {pe['ci95']}"
+    )
     print(f"parity fixture written: {PARITY_PATH}")
     return 0
 

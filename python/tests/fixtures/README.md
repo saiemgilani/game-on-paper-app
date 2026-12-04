@@ -76,7 +76,10 @@ nothing measurable (ClaudeCowork `notes/2026-12-02-m-luck-review.md`). The oracl
 stays the fit's record on the old rows. This fixture lets sportsdataverse-py's
 end-to-end test (released pbp -> inputs -> share) run on today's rows.
 
-On the rebuilt holdout (1,901 games) the shipped weights score Brier 0.0671.
+On the rebuilt holdout (1,901 games) the shipped weights score Brier 0.0671, and the run
+re-checks every gate the fit had (league gates and the paired EPA-only rule: mean
+-0.0243, se 0.0041); it writes nothing when one fails. The provenance records the gates,
+the EPA-only baseline, and how many holdout team-games took the neutral fill (17).
 `test_parity_fixture_*` pins the fixture, and sportsdataverse-py pins the same
 sha256 for its copy.
 
