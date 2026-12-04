@@ -199,3 +199,40 @@ test('an id-less receiver is keyed on his name, and two such rows merge', () => 
     expect((box.player_usage as any[]).map((p) => [p.player_name, p.targets])).toEqual([['A Receiver', 5], ['B Receiver', 4]]);
     expect((box.team_usage as any[])[0]).toEqual({ pos_team: '5', targets: 22 });
 });
+
+describe("target_epa ('target-tree-epa')", () => {
+    const rows = usage.cfb;
+    const byName = (box: Partial<Record<string, any>>, name: string) => (box.player_usage as any[]).find((p) => p.player_name === name);
+
+    test('each receiver his game rows summed (Alabama 2025: Bernard 102 targets, 42.46 target EPA)', () => {
+        const box = seasonUsageBox(rows, '333');
+        expect(byName(box, 'Germie Bernard')).toMatchObject({ targets: 102 });
+        expect(byName(box, 'Germie Bernard').target_epa).toBeCloseTo(42.462035, 5);
+        for (const p of box.player_usage as any[]) {
+            const own = rows.filter((r) => String(r.player_id) === String(p.player_id));
+            expect(p.target_epa, p.player_name).toBeCloseTo(own.reduce((s, r) => s + Number(r.target_epa), 0), 9);
+        }
+    });
+
+    test('a game row with targets but no target_epa: his season value is null, never a partial sum', () => {
+        let dropped = false;
+        const holed = rows.map((r) => {
+            if (!dropped && r.player_name === 'Germie Bernard' && Number(r.targets) > 0) { dropped = true; return { ...r, target_epa: null }; }
+            return r;
+        });
+        const box = seasonUsageBox(holed, '333');
+        expect(byName(box, 'Germie Bernard').target_epa).toBeNull();
+        expect(byName(box, 'Isaiah Horton').target_epa).toBeCloseTo(45.550483, 5);
+    });
+
+    test('a row with no target leaves the sum alone, whatever its target_epa', () => {
+        const extra = { ...rows.find((r) => r.player_name === 'Isaiah Horton')!, game_id: 1, targets: 0, target_epa: null };
+        expect(byName(seasonUsageBox([...rows, extra], '333'), 'Isaiah Horton').target_epa).toBeCloseTo(45.550483, 5);
+    });
+
+    test('nfl rows carry no target_epa yet: null for every receiver with a target', () => {
+        const withTargets = (seasonUsageBox(usage.nfl, '12').player_usage as any[]).filter((p) => p.targets > 0);
+        expect(withTargets.length).toBeGreaterThan(0);
+        expect(withTargets.every((p) => p.target_epa == null)).toBe(true);
+    });
+});
