@@ -1,16 +1,25 @@
 /**
  * The target tree's receiver shading ('target-tree-epa'): each receiver's arc is tinted by his EPA per
- * target against the league's, green above and purple below (the site's good/bad pair, never red), with
- * up to four steps of depth. A receiver with few targets is pulled toward the league figure first, so
- * a 1-for-1 game does not paint the deepest green.
+ * target against the league's that season, green above and purple below (the site's good/bad pair, never
+ * red), with up to four steps of depth. A receiver with few targets is pulled toward the league figure
+ * first, so a 1-for-1 game does not paint the deepest green.
  */
 import type { League } from './league';
 
 /**
- * EPA per target over the targets that name a receiver, by league. cfb: 0.302 in 2025's adv_player_usage
- * (sum target_epa / sum targets, every game). nfl has no figure until its usage rows carry target_epa.
+ * EPA per target over the targets that name a receiver, by league and season: sum target_epa / sum targets
+ * over every player of the season in espn_cfb_usage_players (2026-12-04 rebuild). It moves with how often the
+ * play-by-play names the receiver on an incompletion (62-73% of them in 2005-2020, 86% in 2025), so each season
+ * is measured against its own figure. The low-attribution seasons below have none. A season after the last one
+ * measured uses that one's (2026: 2025's, whose attribution it shares: a receiver named on 97% of 2026's
+ * targets). nfl has no figures until its usage rows carry target_epa.
  */
-export const TARGET_EPA_BASE: Partial<Record<League, number>> = { cfb: 0.30 };
+export const TARGET_EPA_BASE: Partial<Record<League, Readonly<Record<number, number>>>> = {
+    cfb: {
+        2005: 0.436, 2006: 0.382, 2007: 0.355, 2009: 0.400, 2010: 0.416, 2011: 0.379, 2012: 0.355, 2013: 0.371,
+        2014: 0.372, 2015: 0.376, 2016: 0.397, 2017: 0.388, 2018: 0.405, 2019: 0.403, 2020: 0.420, 2025: 0.302,
+    },
+};
 
 /** Targets' worth of the league figure blended into a receiver's own: 8 targets weigh as much as the prior. */
 export const SHRINK_TARGETS = 8;
@@ -19,9 +28,10 @@ export const STEP_EPA = 0.1;
 export const MAX_STEP = 4;
 /**
  * Seasons whose play-by-play names the receiver on 55% or fewer of the incompletions, so the targets that name one
- * are mostly catches and every receiver's EPA per target runs high. cfb (espn_cfb_adv_player_usage, 2026-12-04
- * rebuild): incompletions naming a receiver 0.3% in 2004, 49.8% in 2008, 54.1% in 2021, 19-47% in 2022-2024, against
- * 56-73% in the other seasons to 2020 and 86% in 2025; named targets 74-100% caught in these, 65-71% in the rest. Not shaded.
+ * are mostly catches and every receiver's EPA per target runs high (the season figure is 0.47-1.06 in these). cfb
+ * (espn_cfb_adv_player_usage, 2026-12-04 rebuild): incompletions naming a receiver 0.3% in 2004, 49.8% in 2008,
+ * 54.1% in 2021, 19-47% in 2022-2024, against 56-73% in the other seasons to 2020 and 86% in 2025; named targets
+ * 74-100% caught in these, 65-71% in the rest. Not shaded.
  */
 export const LOW_ATTRIBUTION_SEASONS: Partial<Record<League, readonly number[]>> = { cfb: [2004, 2008, 2021, 2022, 2023, 2024] };
 /**
@@ -32,14 +42,27 @@ export const LOW_ATTRIBUTION_SEASONS: Partial<Record<League, readonly number[]>>
  */
 export const MIN_NAMED_SHARE = 0.8;
 
+/** Whether the league has target EPA figures at all (the read selects target_epa only then). */
+export const hasTargetEpa = (league: League | undefined): boolean => league != null && TARGET_EPA_BASE[league] != null;
+
 /** Why a tree's arcs are not shaded, or null when they are. */
 export function shadeBlock(league: League | undefined, year: number | undefined, named: number, total: number): 'season' | 'named' | null {
     if (league && year != null && LOW_ATTRIBUTION_SEASONS[league]?.includes(year)) return 'season';
     return total > 0 && named / total >= MIN_NAMED_SHARE ? null : 'named';
 }
 
-/** The league figure, or null when the league has none (no shading). */
-export const targetEpaBase = (league: League | undefined): number | null => (league && TARGET_EPA_BASE[league]) ?? null;
+/**
+ * The league figure for a season: its own, or for a season after the last measured, that one's. Null with no
+ * league figures, no season, a low-attribution season or one before the first measured.
+ */
+export function targetEpaBase(league: League | undefined, year: number | undefined): number | null {
+    const bySeason = league ? TARGET_EPA_BASE[league] : undefined;
+    if (!bySeason || year == null || !Number.isFinite(year)) return null;
+    if (bySeason[year] != null) return bySeason[year];
+    const seasons = Object.keys(bySeason).map(Number);
+    const last = Math.max(...seasons);
+    return year > last ? bySeason[last] : null;
+}
 
 /** EPA per target after the pull toward the league figure. */
 export function shrunkEpaPerTarget(targetEpa: number, targets: number, base: number): number {
@@ -50,8 +73,7 @@ export function shrunkEpaPerTarget(targetEpa: number, targets: number, base: num
  * The shade step, -MAX_STEP..MAX_STEP: one per STEP_EPA the shrunk EPA per target sits from the league figure,
  * positive above it. Null with no league figure, no target EPA or no targets.
  */
-export function targetEpaStep(targetEpa: number | null | undefined, targets: number, league: League | undefined): number | null {
-    const base = targetEpaBase(league);
+export function targetEpaStep(targetEpa: number | null | undefined, targets: number, base: number | null): number | null {
     if (base == null || targetEpa == null || !Number.isFinite(targetEpa) || !(targets > 0)) return null;
     const diff = shrunkEpaPerTarget(targetEpa, targets, base) - base;
     // the epsilon keeps a value exactly on a step boundary (0.4 - 0.3) from rounding down a step

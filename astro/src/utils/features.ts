@@ -747,7 +747,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // with a select of its own (utils/seasonTargetTree.ts, components/team/SeasonTargetTree.astro). Off: no
     // panel and no usage read.
     'season-target-tree': 'preview',
-    // Both target share trees colour each receiver's arc by his EPA per target against the league's, green above
+    // Both target share trees colour each receiver's arc by his EPA per target against the league's that season, green above
     // and purple below, four steps deep, after a pull toward the league figure for few targets
     // (utils/targetEpaShade.ts). Only where the rows carry target_epa (sportsdataverse-py #1486) and the league has a
     // figure (cfb), and not in a season whose play-by-play names few receivers on incompletions (cfb 2004,

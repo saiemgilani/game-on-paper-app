@@ -140,8 +140,8 @@ const arc = (html: string, name: string) => {
 describe("EPA per target ('target-tree-epa', on with every preview flag)", () => {
     test('cfb 2025: the key, and each arc by its shrunk EPA per target (the real target_epa)', async () => {
         const html = await render('cfb', '333', true);
-        expect(epaKey(html)).toMatch(/^Receiver colour: EPA per target against the league's 0\.30, green above and purple below/);
-        // Horton: 57 targets, 45.55 target EPA, shrunk 0.74: four steps above
+        expect(epaKey(html)).toMatch(/^Receiver colour: EPA per target against the league's 0\.30 in 2025, green above and purple below, a shade deeper per 0\.1 \(up to 4\)\./);
+        // Horton: 57 targets, 45.55 target EPA, shrunk 0.74 against 2025's 0.302: four steps above
         expect(arc(html, 'Isaiah Horton')).toMatchObject({ cls: 'hulk-text-green', opacity: 0.8 });
         expect(arc(html, 'Isaiah Horton')!.title).toMatch(/, 0\.80 EPA\/target$/);
         // Bernard: 102 / 42.46, one step above
