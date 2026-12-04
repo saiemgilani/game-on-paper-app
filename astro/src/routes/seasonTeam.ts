@@ -123,36 +123,42 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     const projScheduleOn = league === 'cfb' && isFeatureEnabled('cfb-projected-schedule', Astro.locals);
     const seasonSplits = gameSetOn || projScheduleOn ? retrieveSeasonOpponentSplits(Number(year), league) : undefined;
     const opponentSplits = isFeatureEnabled('vs-opponent', Astro.locals) ? await retrieveTeamOpponentSplits(Number(year), id, league) : null;
+    // A render around a failed read is never cached: set(false), and an explicit no-store, since set(false) alone emits no
+    // header and Workers Caching holds a header-less 200 ~2 h. Every failure below goes through here, so the projected
+    // schedule's maxAge further down can tell: a later cache.set({ maxAge }) re-enables Astro's cache (and its
+    // CDN-Cache-Control) after a set(false), so it must not run once any read has failed.
+    let noStore = false;
+    const dontCache = () => {
+        noStore = true;
+        // the cache provider and response headers are absent under the Container API
+        try { Astro.cache?.set(false); } catch { /* as above */ }
+        try { Astro.response?.headers?.set('Cache-Control', 'no-store'); } catch { /* as above */ }
+    };
     const ledgerOn = league === 'cfb' && isFeatureEnabled('cfb-schedule-effect', Astro.locals);
     const ledger = ledgerOn ? await retrieveTeamAdjustmentLedger(Number(year), id, league) : null;
     // a failed ledger read drops the panel: keep that render out of the cache, as the game-set read below does
     if (ledgerOn && ledger == null) {
-        try { Astro.cache?.set(false); } catch { /* absent under the Container API */ }
-        try { Astro.response?.headers?.set('Cache-Control', 'no-store'); } catch { /* as above */ }
+        dontCache();
     }
     const breakdowns = breakdownsRead ? await breakdownsRead : null;
     // a failed read drops the table: keep that render out of the cache, as the ledger read does
     if (breakdownsOn && breakdowns == null) {
-        try { Astro.cache?.set(false); } catch { /* absent under the Container API */ }
-        try { Astro.response?.headers?.set('Cache-Control', 'no-store'); } catch { /* as above */ }
+        dontCache();
     }
     const specialTeams = specialTeamsRead ? await specialTeamsRead : null;
     // a failed read drops the table: keep that render out of the cache, as the ledger read does
     if (specialTeamsOn && specialTeams == null) {
-        try { Astro.cache?.set(false); } catch { /* absent under the Container API */ }
-        try { Astro.response?.headers?.set('Cache-Control', 'no-store'); } catch { /* as above */ }
+        dontCache();
     }
     const ratingWeeks = ratingWeeksRead ? await ratingWeeksRead : null;
     // a failed read drops the chart: keep that render out of the cache, as the ledger read does
     if (ratingWeeksOn && ratingWeeks == null) {
-        try { Astro.cache?.set(false); } catch { /* absent under the Container API */ }
-        try { Astro.response?.headers?.set('Cache-Control', 'no-store'); } catch { /* as above */ }
+        dontCache();
     }
     const passPlays = passPlaysRead ? await passPlaysRead : null;
     // a failed pass-play read drops the panel: keep that render out of the cache, as the ledger read does
     if (passDirectionOn && passPlays == null) {
-        try { Astro.cache?.set(false); } catch { /* absent under the Container API */ }
-        try { Astro.response?.headers?.set('Cache-Control', 'no-store'); } catch { /* as above */ }
+        dontCache();
     }
     const seasonTendencies = await tendencies;
     const teamTendency = seasonTendencies?.find((t) => String(t.pos_team_id) === id);
@@ -173,9 +179,7 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     // season has zero teams) drops its ranks; never let Workers Caching keep that
     // render (a header-less 200 is held ~2 h), as routes/player.ts does.
     if (gameSetOn && (!splits || neighborRows.length === 0)) {
-        // the cache provider and response headers are absent under the Container API
-        try { Astro.cache?.set(false); } catch { /* as above */ }
-        try { Astro.response?.headers?.set('Cache-Control', 'no-store'); } catch { /* as above */ }
+        dontCache();
     }
     // retrieveTeamSummaries falls back to the season before on a failed read: never project with last season's ratings
     const projRatings = projScheduleOn ? ratingsByTeam(neighborRows.filter((r) => Number(r.season) === Number(year))) : null;
@@ -183,12 +187,10 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     // A failed leader read shows the no-photo image: keep that render out of the cache, as the game-set read does.
     const leaders = await leadersRead;
     if (leaders.failed) {
-        try { Astro.cache?.set(false); } catch { /* absent under the Container API */ }
-        try { Astro.response?.headers?.set('Cache-Control', 'no-store'); } catch { /* as above */ }
+        dontCache();
     }
-    // The page's own route cache is 3 days ('season'). A game-set or leader failure above already made it no-store; leave that alone.
-    const alreadyNoStore = (gameSetOn && (!splits || neighborRows.length === 0)) || leaders.failed;
-    if (projRatings && !alreadyNoStore) {
+    // The page's own route cache is 3 days ('season'). Any failed read above already made it no-store; leave that alone.
+    if (projRatings && !noStore) {
         if (!splits || projRatings.size === 0) {
             // a failed read, or a season with no ratings yet (the preseason), drops the panel or its projected scores: cache
             // that render for an hour, not the 3 days, and not no-store (every team page would go to the Worker until ratings exist)
