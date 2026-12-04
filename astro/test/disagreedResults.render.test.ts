@@ -78,6 +78,15 @@ describe("'disagreed-results' off: today's week page, byte for byte, and no Pape
     }, 60_000);
 });
 
+describe("'disagreed-results' is public: an anonymous viewer's week page has the section, with no override", () => {
+    test('the default render', async () => {
+        const html = await weekPage({});
+        expect(section(html)).toContain('Where the numbers disagreed');
+        expect(items(html)).toHaveLength(9);
+        expect(reads.filter((r) => r.table === 'paper_index_games')).toHaveLength(1);
+    }, 60_000);
+});
+
 describe("'disagreed-results' on, from the real week 13 rows", () => {
     test('one read of the week, by season, week and season type', async () => {
         await weekPage(ON);

@@ -1,9 +1,16 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
-import { beforeAll, describe, expect, test } from 'vitest';
+import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { GLOBAL_GROUP_LIST, SEASON_GROUP_MAP, groupsForSeason } from '../src/resources/schedule';
 import { AVAILABLE_SEASONS } from '../src/utils/constants';
+
+// 'disagreed-results' is on, so a CFB loadWeek also reads the week's Paper Index rows: answered here with none (a
+// week without such a final), so the route's cache config is the games read's alone, as before the flag
+vi.mock('../src/resources/disagreedResults', async (orig) => ({
+    ...(await orig<typeof import('../src/resources/disagreedResults')>()),
+    retrievePaperIndexWeek: async () => [],
+}));
 
 // static/season_groups.json is generated (scripts/update_groups.py); these pin
 // the realignments it exists to get right and the shape the dropdown relies on.
