@@ -101,6 +101,9 @@ const allTeamIds = games.map(g => {
 // cards are ~40% of a phone viewport each); the card grid stays the >=768px
 // rendering either way.
 const compactRows = isFeatureEnabled('scoreboard-compact', Astro.locals);
+// 'championship-gold-contrast': the body's gold-aa class darkens the championship gold's text and button in light mode
+// (index.css). Off: no class and no attribute, so the body is today's.
+const goldAA = isFeatureEnabled('championship-gold-contrast', Astro.locals);
 // 'gop-plus': "My teams" over the football scoreboard and week pages, when at least one real team plays on the page.
 // Only the bar is rendered here: the browser reads each game's teams from the logos the cards and phone rows already
 // carry (team-logo-<id>), and builds the dialog from them, so the cards are byte-for-byte the flag-off cards
@@ -218,7 +221,7 @@ if (compactRows && slateSort !== 'live') {
         </script>
         <DarkModeLogos teamIds={allTeamIds} />
     </head>
-    <body>
+    <body class={goldAA ? 'gold-aa' : undefined} data-flag={goldAA ? 'championship-gold-contrast' : undefined}>
         <Header />
         <div class="container mt-3">
             <h1 class="visually-hidden">{title || titleText}</h1>

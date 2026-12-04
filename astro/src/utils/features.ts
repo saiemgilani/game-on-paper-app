@@ -521,6 +521,11 @@ export const FLAGS: Record<string, FeatureState> = {
     // the ball inside the 20 (utils/slateSort.ts, components/schedule/SchedulePage.astro). CFB only until the NFL has a
     // projection fit. Off: `?sort=` is never read and the scoreboard is unchanged.
     'slate-sorts': 'on',
+    // The championship gold's text (title games on the scoreboard, the bracket's champion) and its outline button are
+    // #b3a369, 2.5:1 on white: under WCAG AA. With this on, light mode darkens them to #7d6e31 (5.1:1); the gold outline
+    // borders and dark mode are unchanged. A body class (gold-aa) set by GenericPage and SchedulePage, read by index.css.
+    // Off: the body has no class and the page is today's byte for byte. The colour is the design owner's call.
+    'championship-gold-contrast': 'preview',
     // The team profile as a history hub (/team/<id> and the /nfl twin): Best Seasons, Head Coaches and,
     // CFB only, Conference History tables under Seasons. Only this path reads the team's
     // coach_tendencies rows; the other two pivot the team_summaries rows the page already reads.

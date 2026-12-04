@@ -394,6 +394,12 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         leagues: ['cfb'], routes: ['/year/2026/type/2/week/13', '/year/2025/type/2/week/12'], reads: ['cfb/paper_index_games'],
         gates: ['m-luck-review'], prs: [565],
     },
+    'championship-gold-contrast': {
+        leagues: ['cfb', 'nfl'], routes: ['/year/2025/type/3/week/1', '/nfl/year/2025/type/3/week/3'], reads: [],
+        sources: ['CSS only: public/assets/css/index.css (the body class gold-aa)'],
+        gates: ['owner-decision'], prs: [635],
+        todo: 'owner: is #7d6e31 the right darker gold for championship text in light mode?',
+    },
     'cfb-best-deserving': {
         leagues: ['cfb'], routes: ['/playoff'], reads: [],
         sources: ['static: static/cfb_best_deserving.json (scripts/update_best_deserving.py, sportsdataverse-py cfb_resume)'],

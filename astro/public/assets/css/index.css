@@ -592,6 +592,26 @@ h1, h2, h3, h4, h5, h6 {
     color: #b3a369 !important; /* #eeb211*/
 }
 
+/* 'championship-gold-contrast' (preview; the body's gold-aa class): #b3a369 is 2.5:1 on white, under WCAG AA's 4.5:1
+   for text. #7d6e31, the same gold darkened, is 5.1:1 on white and 4.8:1 on #f8f9fa. Light mode only: on the dark card
+   #b3a369 already reads (dark-index.css keeps it). Borders keep #b3a369: they are not text. */
+@media not all and (prefers-color-scheme: dark) {
+    .gold-aa .text-championship,
+    .gold-aa .btn-outline-championship {
+        color: #7d6e31 !important;
+    }
+    .gold-aa .btn-outline-championship {
+        border-color: #7d6e31 !important;
+    }
+    .gold-aa .btn-championship,
+    .gold-aa .btn-outline-championship:hover,
+    .gold-aa .btn-outline-championship::selection {
+        background-color: #7d6e31 !important;
+        border-color: #7d6e31 !important;
+        color: #ffffff !important;
+    }
+}
+
 .btn-favorite {
     color: white !important; 
     background-color: #2394fd !important;/* #eeb211*/

@@ -5,7 +5,12 @@ import Header from "../components/Header.astro";
 import Scripts from "../components/Scripts.astro";
 import { breadcrumbListJsonLd, jsonLdScript } from "../utils/seo";
 import { isBasketball } from "../utils/league";
+import { isFeatureEnabled } from "../utils/features";
 import "../styles/bootstrap-icons-subset.css";
+
+// 'championship-gold-contrast': the body's gold-aa class darkens the championship gold's text and button in light mode
+// (index.css). Off: no class and no attribute, so the body is today's.
+const goldAA = isFeatureEnabled('championship-gold-contrast', Astro.locals);
 
 export interface PageBreadcrumb { title: string, url?: string, active: boolean }
 
@@ -123,7 +128,7 @@ function generateBreadcrumbsListHtml(): string {
             </Fragment>
         )}
     </head>
-    <body>
+    <body class={goldAA ? 'gold-aa' : undefined} data-flag={goldAA ? 'championship-gold-contrast' : undefined}>
         <Header />
         <Fragment set:html={generateBreadcrumbsListHtml()} />
         {heading && <h1 class="visually-hidden">{heading}</h1>}
