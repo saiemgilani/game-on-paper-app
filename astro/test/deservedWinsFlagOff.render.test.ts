@@ -1,5 +1,5 @@
 /**
- * CFBE-5g: with 'cfb-deserved-wins' off (the public viewer while it is 'preview'), the pages the flag touches render
+ * CFBE-5g: with 'cfb-deserved-wins' off (an override now that it is on), the pages the flag touches render
  * byte for byte what they did before it existed. The snapshots under __snapshots__/deserved-wins-flag-off/ were cut by
  * THIS file run on the tree before the flag (origin/main 997c03a0f, the base this PR was cut
  * from), and this tree must reproduce them exactly: the three shared team boards, the NFL Net and Luck boards (their
@@ -42,7 +42,8 @@ const normalize = (html: string) => html
 // override (the drive board keeps its own flag on): the category select and every header's "?" are as they were before them.
 // The drive board's three help popovers now link to their /glossary entries (the glossary reads FLAGS), refreshed for that alone.
 // 'cfb-conference-ladder' is public and adds a Conferences entry to the college header: off here and on /glossary too
-const PUBLIC_OFF = { 'cfb-drive-efficiency': false, 'cfb-defense-vs-position': false, 'metric-help-above': false, 'cfb-conference-ladder': false };
+// 'cfb-deserved-wins' is on, so "flag off" is its override
+const PUBLIC_OFF = { 'cfb-drive-efficiency': false, 'cfb-defense-vs-position': false, 'metric-help-above': false, 'cfb-conference-ladder': false, 'cfb-deserved-wins': false };
 const BOARDS: [string, string, string, any][] = [
     ['cfb', 'differential', 'net_adj_epa', { league: 'cfb', flagOverrides: PUBLIC_OFF }],
     ['cfb', 'offensive', 'adj_off_epa', { league: 'cfb', flagOverrides: PUBLIC_OFF }],
@@ -70,7 +71,7 @@ describe('flag off: the pages it touches are unchanged', () => {
         // the prerendered glossary reads FLAGS, not per-request overrides: set the promoted glossary flags back to
         // 'preview' for this render, so it is the flag-off glossary (the on state is in their own render tests)
         const { FLAGS } = await import('../src/utils/features');
-        const PROMOTED = ['cfb-drive-efficiency', 'cfb-defense-vs-position', 'glossary-filter', 'target-tree'] as const;
+        const PROMOTED = ['cfb-drive-efficiency', 'cfb-defense-vs-position', 'glossary-filter', 'target-tree', 'cfb-deserved-wins'] as const;
         const was = PROMOTED.map((f) => FLAGS[f]);
         PROMOTED.forEach((f) => { FLAGS[f] = 'preview'; });
         const html = await (async () => { try { return await container.renderToString(Page, { request: new Request('https://gameonpaper.com/glossary/'), locals: { league: 'cfb', flagOverrides: { 'cfb-conference-ladder': false } } as any }); } finally { PROMOTED.forEach((f, i) => { FLAGS[f] = was[i]; }); } })();
