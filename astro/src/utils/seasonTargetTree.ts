@@ -32,26 +32,46 @@ function mode(values: (string | null | undefined)[]): string | null {
     return [...n.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? null;
 }
 
+/** "M.Brown" -> "brown": the surname of an abbreviated play-by-play name. */
+const surname = (name: string | null | undefined) => (name ?? '').trim().split(/[.\s]+/).pop()?.toLowerCase() ?? '';
+
 /**
  * One box from a team's per-game usage rows: a player_usage row per player (keyed on his id, or
  * his name when the row has none) with his targets summed, and team_usage's targets summed once
- * per game. `pos_team` is the page's team id, which is what buildTargetTree filters on (the
- * table's pos_team is the team's name).
+ * per game. An id-less abbreviated row whose surname is that of exactly one of the season's receivers
+ * with an id is his (the play-by-play's "M.Brown" for Hollywood Brown); with none or two, it keeps its own
+ * name. `pos_team` is the page's team id, which is what buildTargetTree filters on (the table's
+ * pos_team is the team's name).
  */
 export function seasonUsageBox(rows: SeasonUsageRow[], teamId: string | number): Partial<ProcessedBoxScore> {
     const players = new Map<string, SeasonUsageRow[]>();
     const teamTargets = new Map<string, number>();
+    // surname -> the ids that carry it (a surname two players share folds nothing)
+    const bySurname = new Map<string, Set<string>>();
+    for (const r of rows) if (r.player_id != null && r.player_name) {
+        const s = surname(r.player_name);
+        bySurname.set(s, (bySurname.get(s) ?? new Set()).add(String(r.player_id)));
+    }
+    const idFor = (r: SeasonUsageRow): string | null => {
+        if (r.player_id != null) return String(r.player_id);
+        // only an abbreviated name ("M.Brown"): a full name with no id is someone else
+        if (!/^[A-Za-z]{1,3}\.\s?[^\s.]+$/.test((r.player_name ?? '').trim())) return null;
+        const ids = bySurname.get(surname(r.player_name));
+        return ids?.size === 1 ? [...ids][0] : null;
+    };
     for (const r of rows) {
         const game = String(r.game_id);
         // every row of a game carries the team's count; the largest guards a row that lacks it
         teamTargets.set(game, Math.max(teamTargets.get(game) ?? 0, count(r.team_targets)));
-        const key = r.player_id != null ? `id:${r.player_id}` : r.player_name ? `name:${r.player_name}` : null;
+        const id = idFor(r);
+        const key = id != null ? `id:${id}` : r.player_name ? `name:${r.player_name}` : null;
         if (key) players.set(key, [...(players.get(key) ?? []), r]);
     }
     const pos_team = String(teamId);
     const player_usage = [...players.values()].map((rs) => ({
         pos_team,
-        player_id: rs[0].player_id != null ? String(rs[0].player_id) : null,
+        player_id: idFor(rs[0]),
+        // a folded row's abbreviated name and missing group are outvoted by his own rows
         player_name: mode(rs.map((r) => r.player_name)),
         position_group: mode(rs.map((r) => r.position_group)),
         targets: rs.reduce((s, r) => s + count(r.targets), 0),
@@ -83,8 +103,13 @@ export function seasonTargetTree(
     if (!rows?.length) return null;
     const own = (splits ?? []).filter((r) => String(r.team_id) === teamId);
     const usageGames = new Set(rows.map((r) => String(r.game_id)));
-    // the set's games as Team Stats cuts them (Last 4 is the last four played, usage or not)
-    const inSet = (set: GameSet): string[] => (set === 'all' ? [...usageGames] : applyGameSet(own, set, teams).map((r) => String(r.game_id)));
+    // the set's games as Team Stats cuts them (Last 4 is the last four played, usage or not), All Games
+    // included: a usage game the splits lack (an NFL playoff game: the NFL splits are the regular season)
+    // is in no set, as it is in no Team Stats line. Without splits, All Games is the usage games.
+    const inSet = (set: GameSet): string[] => {
+        if (own.length === 0) return [...usageGames];
+        return (set === 'all' ? own : applyGameSet(own, set, teams)).map((r) => String(r.game_id));
+    };
     const kept = (set: GameSet): Set<string> => new Set(inSet(set).filter((g) => usageGames.has(g)));
     const offered = GAME_SETS.filter((s) => !('leagues' in s) || (s.leagues as readonly League[]).includes(league)).map((s) => s.key);
     const sets = own.length > 0 ? offered.filter((s) => kept(s).size > 0) : ['all' as GameSet];

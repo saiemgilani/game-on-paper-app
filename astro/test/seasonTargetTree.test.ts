@@ -36,8 +36,10 @@ describe.each(['cfb', 'nfl'] as const)('%s', (league) => {
         // an id-less row (NFL: "M.Brown") is keyed on its name
         const keyOf = (r: { player_id: unknown, player_name: string | null }) => (r.player_id != null ? `id:${r.player_id}` : `name:${r.player_name}`);
         for (const r of rows) want.set(keyOf(r), (want.get(keyOf(r)) ?? 0) + Number(r.targets ?? 0));
-        expect((box.player_usage as any[]).length).toBe(want.size);
-        for (const p of box.player_usage as any[]) expect(p.targets, p.player_name).toBe(want.get(keyOf(p)));
+        // nfl: the id-less "M.Brown" rows fold into Hollywood Brown (tested below)
+        const folded = league === 'nfl' ? 1 : 0;
+        expect((box.player_usage as any[]).length).toBe(want.size - folded);
+        for (const p of box.player_usage as any[]) if (p.player_id !== '4241372') expect(p.targets, p.player_name).toBe(want.get(keyOf(p)));
         const team = [...perGameTeamTargets(rows).values()].reduce((s, c) => s + [...c][0], 0);
         expect((box.team_usage as any[])[0].targets).toBe(team);
         const tree = buildTargetTree(box, id)!;
@@ -106,10 +108,63 @@ describe('game sets', () => {
         expect([whole.games, whole.setGames]).toEqual([4, 4]);
     });
 
+    test('All Games is the splits\' games: a missing usage game is named, a usage game the splits lack is left out', () => {
+        const own = splits.filter((r: any) => r.team_id === 333);
+        const latest = applyGameSet(own, 'last4', teams).map((r: any) => r.game_id).at(-1);
+        const short = seasonTargetTree(usage.cfb.filter((r) => r.game_id !== latest), splits, teams, '333', 'all', 'cfb')!;
+        expect([short.games, short.setGames]).toEqual([14, 15]);
+        const extra = [...usage.cfb, { ...usage.cfb[0], game_id: 999999999, targets: 50, team_targets: 50 }];
+        const t = seasonTargetTree(extra, splits, teams, '333', 'all', 'cfb')!;
+        expect([t.games, t.setGames]).toEqual([15, 15]);
+        expect(buildTargetTree(t.box, '333')!.total).toBe(buildTargetTree(seasonTargetTree(usage.cfb, splits, teams, '333', 'all', 'cfb')!.box, '333')!.total);
+    });
+
+    test('a set whose games all lack usage rows is not offered (it would draw no tree and hide the panel)', () => {
+        const away = new Set(applyGameSet(splits.filter((r: any) => r.team_id === 333), 'away', teams).map((r: any) => r.game_id));
+        expect(away.size).toBeGreaterThan(0);
+        const t = seasonTargetTree(usage.cfb.filter((r) => !away.has(r.game_id)), splits, teams, '333', 'away', 'cfb')!;
+        expect(t.sets).not.toContain('away');
+        expect(t.sets).toContain('home');
+        expect(t.set).toBe('all');
+    });
+
     test('no usage rows: no tree', () => {
         expect(seasonTargetTree([], splits, teams, '333', 'all', 'cfb')).toBeNull();
         expect(seasonTargetTree(null, splits, teams, '333', 'all', 'cfb')).toBeNull();
     });
+});
+
+test('nfl: the id-less "M.Brown" rows are Hollywood Brown\'s, the season\'s only Brown with an id', () => {
+    const box = seasonUsageBox(usage.nfl, '12');
+    const names = (box.player_usage as any[]).map((p) => p.player_name);
+    expect(names).not.toContain('M.Brown');
+    expect(usage.nfl.filter((r) => r.player_name === 'M.Brown')).toHaveLength(2);
+    const want = usage.nfl.filter((r) => String(r.player_id) === '4241372' || r.player_name === 'M.Brown').reduce((s, r) => s + Number(r.targets), 0);
+    const hb = (box.player_usage as any[]).find((p) => p.player_id === '4241372');
+    expect([hb.player_name, hb.position_group, hb.targets]).toEqual(['Hollywood Brown', 'WR', want]);
+});
+
+test('the name and group are each the most frequent over the season, the first alphabetically on a tie', () => {
+    const box = seasonUsageBox(usage.nfl, '12');
+    // 15 rows as 'JuJu Smith-Schuster', one as 'J.Smith-Schuster'
+    expect((box.player_usage as any[]).find((p) => p.player_id === '3120348').player_name).toBe('JuJu Smith-Schuster');
+    const tie = seasonUsageBox([
+        { game_id: 1, player_id: 9, player_name: 'A Player', position_group: 'WR', targets: 1, team_targets: 5 },
+        { game_id: 2, player_id: 9, player_name: 'A Player', position_group: 'TE', targets: 1, team_targets: 5 },
+    ], 5);
+    expect((tie.player_usage as any[])[0].position_group).toBe('TE');
+});
+
+test('an id-less row with no surname match, or one two receivers share, keeps its own name', () => {
+    const rows: SeasonUsageRow[] = [
+        { game_id: 1, player_id: 7, player_name: 'Ann Smith', position_group: 'WR', targets: 2, team_targets: 9 },
+        { game_id: 1, player_id: 8, player_name: 'Bea Smith', position_group: 'TE', targets: 2, team_targets: 9 },
+        { game_id: 1, player_id: null, player_name: 'C.Smith', position_group: null, targets: 1, team_targets: 9 },
+        { game_id: 1, player_id: 6, player_name: 'Dee Jones', position_group: 'RB', targets: 1, team_targets: 9 },
+        { game_id: 1, player_id: null, player_name: 'Eve Jones', position_group: null, targets: 1, team_targets: 9 },
+    ];
+    // a shared surname folds nothing; a full name with no id is someone else
+    expect((seasonUsageBox(rows, 5).player_usage as any[]).map((p) => [p.player_id, p.player_name])).toEqual([['7', 'Ann Smith'], ['8', 'Bea Smith'], [null, 'C.Smith'], ['6', 'Dee Jones'], [null, 'Eve Jones']]);
 });
 
 test('an id-less receiver is keyed on his name, and two such rows merge', () => {

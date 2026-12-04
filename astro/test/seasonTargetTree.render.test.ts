@@ -17,7 +17,8 @@ const sets: Record<string, any> = { cfb: gz('team-game-sets-cfb-2025.json.gz'), 
 
 // `fail`, when set, makes the usage read fail (null)
 // `failSplits` / `noMembership` fail the game-set reads the tree shares with Team Stats
-const feed: { fail: boolean; failSplits: boolean; noMembership: boolean; calls: any[] } = { fail: false, failSplits: false, noMembership: false, calls: [] };
+// `drop`, when set, leaves that game's usage rows out (a game played but not ingested yet)
+const feed: { fail: boolean; failSplits: boolean; noMembership: boolean; drop: number | null; calls: any[] } = { fail: false, failSplits: false, noMembership: false, drop: null, calls: [] };
 
 vi.mock('../src/resources/espn', async (orig) => ({
     ...(await orig<typeof import('../src/resources/espn')>()),
@@ -39,7 +40,7 @@ vi.mock('../src/resources/sdv', async (orig) => ({
     retrieveSeasonOpponentSplits: async (_season: number, league = 'cfb') => (feed.failSplits ? null : sets[league].splits.data),
     retrieveTeamSeasonUsage: async (season: number, teamId: string, league = 'cfb') => {
         feed.calls.push({ season, teamId: String(teamId), league });
-        return feed.fail ? null : usage[league];
+        return feed.fail ? null : usage[league].filter((r) => r.game_id !== feed.drop);
     },
 }));
 
@@ -51,6 +52,7 @@ beforeEach(() => {
     feed.fail = false;
     feed.failSplits = false;
     feed.noMembership = false;
+    feed.drop = null;
     feed.calls = [];
 });
 
@@ -98,6 +100,14 @@ describe('flag on', () => {
         expect(panel(html)).not.toContain('?games=nofcs');
     });
 
+    test('a game in the set with no usage yet: the subtitle says so', async () => {
+        // Alabama's last game of 2025 (the CFP semifinal vs Indiana)
+        const own = sets.cfb.splits.data.filter((r: any) => r.team_id === 333);
+        feed.drop = own.reduce((a: any, b: any) => (Number(b.week) > Number(a.week) ? b : a)).game_id;
+        const html = await render('cfb', '333', true, '?games=last4');
+        expect(subtitle(html)).toBe('Last 4 Games: 3 of 4 games (the rest have no usage data yet).');
+    });
+
     test('a failed splits read: the tree over all games, with no select (one set is no choice)', async () => {
         feed.failSplits = true;
         const html = await render('cfb', '333', true, '?games=nofcs');
@@ -118,7 +128,8 @@ describe('cache policy (flag on)', () => {
         const headers = new Headers();
         const { loadSeasonTeam } = await import('../src/routes/seasonTeam');
         const data: any = await loadSeasonTeam({
-            params: { year: '2025', id: '333' }, locals: { preview: true } as App.Locals,
+            // Team Stats off: its own no-store on the same failed reads would hide the tree's
+            params: { year: '2025', id: '333' }, locals: { preview: true, flagOverrides: { 'game-set-filter': false } } as App.Locals,
             url: new URL('https://gameonpaper.com/year/2025/team/333?games=nofcs'), cache: { set }, response: { headers },
         } as any, 'cfb');
         return { set, cacheControl: headers.get('Cache-Control'), tree: data.targetTree };
