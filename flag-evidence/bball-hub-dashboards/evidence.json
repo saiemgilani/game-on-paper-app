@@ -1,10 +1,10 @@
 {
  "flag": "bball-hub-dashboards",
- "generated_at": "2026-12-04T04:45:38.793Z",
+ "generated_at": "2026-12-04T11:18:44.744Z",
  "base": "http://127.0.0.1:4321",
- "commit": "b350f2525b0a25f48bf2bde99df80db6b5b53168",
+ "commit": "3be5dafd9a7f2efa43c36f97a45742d8beecf6f6",
  "method": "local-build",
- "method_note": "a production build of b350f25 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of 3be5daf served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "manifest": {
   "leagues": [
@@ -161,47 +161,39 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/nba?follow=25 @ mobile: no [data-flag=\"bball-hub-dashboards\"]; /nba?follow=25 @ desktop: no [data-flag=\"bball-hub-dashboards\"]; /mbb?follow=150 @ mobile: no [data-flag=\"bball-hub-dashboards\"]; /mbb?follow=150 @ desktop: no [data-flag=\"bball-hub-dashboards\"]",
+   "status": "pass",
+   "reason": "4 loads clean",
    "loads": [
     {
      "route": "/nba?follow=25",
      "device": "mobile",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "no [data-flag=\"bball-hub-dashboards\"]"
-     ],
+     "ok": true,
+     "problems": [],
      "errors": []
     },
     {
      "route": "/nba?follow=25",
      "device": "desktop",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "no [data-flag=\"bball-hub-dashboards\"]"
-     ],
+     "ok": true,
+     "problems": [],
      "errors": []
     },
     {
      "route": "/mbb?follow=150",
      "device": "mobile",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "no [data-flag=\"bball-hub-dashboards\"]"
-     ],
+     "ok": true,
+     "problems": [],
      "errors": []
     },
     {
      "route": "/mbb?follow=150",
      "device": "desktop",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "no [data-flag=\"bball-hub-dashboards\"]"
-     ],
+     "ok": true,
+     "problems": [],
      "errors": []
     }
    ]
@@ -212,8 +204,8 @@
    "routes": [
     {
      "route": "/nba?follow=25",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 3849.0568000000003,
+     "cls": 0.00004251915078712878,
+     "lcp_ms": 3919.6491000000005,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -221,7 +213,7 @@
     {
      "route": "/mbb?follow=150",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4311.8103249999995,
+     "lcp_ms": 4374.363449999999,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -256,7 +248,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-04T04:45:38.793Z"
+   "generated_at": "2026-12-04T11:18:44.744Z"
   },
   "E5": {
    "status": "n/a",
@@ -313,6 +305,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "ce4fe9772b826876f94625cb627e9fae07aba659f5fc3ffb23e407c397e7be3b"
+ "automated_state": "passing",
+ "verdict_digest": "e91cd4e0bd8949281c85e1c874adc35c7fb53c5a92753faae356472ada371788"
 }

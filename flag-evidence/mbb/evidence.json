@@ -1,10 +1,10 @@
 {
  "flag": "mbb",
- "generated_at": "2026-12-04T04:45:38.793Z",
+ "generated_at": "2026-12-04T11:18:44.744Z",
  "base": "http://127.0.0.1:4321",
- "commit": "b350f2525b0a25f48bf2bde99df80db6b5b53168",
+ "commit": "3be5dafd9a7f2efa43c36f97a45742d8beecf6f6",
  "method": "local-build",
- "method_note": "a production build of b350f25 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of 3be5daf served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "manifest": {
   "leagues": [
@@ -47,7 +47,7 @@
  "checks": {
   "E1": {
    "status": "fail",
-   "reason": "mbb/pbp: HTTP 503; mbb/player_box: HTTP 503",
+   "reason": "mbb/pbp: HTTP 503",
    "reads": [
     {
      "read": "mbb/schedule",
@@ -75,11 +75,11 @@
     },
     {
      "read": "mbb/player_box",
-     "http": 503,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-12-03T15:08:35.729768+00:00",
-     "status": "fail",
-     "reason": "HTTP 503"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "mbb/play_wp",
@@ -173,8 +173,8 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/mbb/teams @ mobile: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 (Service Unavailable), no [data-flag=\"mbb\"]; /mbb/teams @ desktop: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 (Service Unavailable), no [data-flag=\"mbb\"]",
+   "status": "pass",
+   "reason": "4 loads clean",
    "loads": [
     {
      "route": "/mbb",
@@ -195,30 +195,18 @@
     {
      "route": "/mbb/teams",
      "device": "mobile",
-     "http": 503,
-     "ok": false,
-     "problems": [
-      "HTTP 503",
-      "1 console errors: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
-      "no [data-flag=\"mbb\"]"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
-     ]
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
     },
     {
      "route": "/mbb/teams",
      "device": "desktop",
-     "http": 503,
-     "ok": false,
-     "problems": [
-      "HTTP 503",
-      "1 console errors: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
-      "no [data-flag=\"mbb\"]"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
-     ]
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
     }
    ]
   },
@@ -229,7 +217,7 @@
     {
      "route": "/mbb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4373.19905,
+     "lcp_ms": 4376.685200000001,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -237,9 +225,9 @@
     {
      "route": "/mbb/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4521.3696,
+     "lcp_ms": 4524.6048,
      "runs": 3,
-     "cls_observed": 0,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     }
    ]
@@ -444,7 +432,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-04T04:45:38.793Z"
+   "generated_at": "2026-12-04T11:18:44.744Z"
   },
   "E5": {
    "status": "n/a",
@@ -502,5 +490,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "5d42641ce1e21c371981186d67d029e7f4d77839b0100dcc595b320699605e70"
+ "verdict_digest": "aebdd7b3881b56db21c2eff0774c25fab64bbd058f3bdee33adecaa85446b2eb"
 }

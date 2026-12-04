@@ -1,10 +1,10 @@
 {
  "flag": "nba",
- "generated_at": "2026-12-04T04:45:38.793Z",
+ "generated_at": "2026-12-04T11:18:44.744Z",
  "base": "http://127.0.0.1:4321",
- "commit": "b350f2525b0a25f48bf2bde99df80db6b5b53168",
+ "commit": "3be5dafd9a7f2efa43c36f97a45742d8beecf6f6",
  "method": "local-build",
- "method_note": "a production build of b350f25 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of 3be5daf served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "manifest": {
   "leagues": [
@@ -147,8 +147,8 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/nba/teams @ mobile: HTTP 503, 2 console errors: Failed to load resource: the server responded with a status of 503 (Service Unavailable), no [data-flag=\"nba\"]; /nba/teams @ desktop: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 (Service Unavailable), no [data-flag=\"nba\"]",
+   "status": "pass",
+   "reason": "4 loads clean",
    "loads": [
     {
      "route": "/nba",
@@ -169,31 +169,18 @@
     {
      "route": "/nba/teams",
      "device": "mobile",
-     "http": 503,
-     "ok": false,
-     "problems": [
-      "HTTP 503",
-      "2 console errors: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
-      "no [data-flag=\"nba\"]"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
-      "Failed to load resource: the server responded with a status of 404 (Not Found)"
-     ]
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
     },
     {
      "route": "/nba/teams",
      "device": "desktop",
-     "http": 503,
-     "ok": false,
-     "problems": [
-      "HTTP 503",
-      "1 console errors: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
-      "no [data-flag=\"nba\"]"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
-     ]
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
     }
    ]
   },
@@ -204,17 +191,17 @@
     {
      "route": "/nba",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3847.9794,
+     "lcp_ms": 3929.5148000000004,
      "runs": 3,
-     "cls_observed": 0,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
      "route": "/nba/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3631.4399000000003,
+     "lcp_ms": 3622.1942,
      "runs": 3,
-     "cls_observed": 0,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     }
    ]
@@ -462,7 +449,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-04T04:45:38.793Z"
+   "generated_at": "2026-12-04T11:18:44.744Z"
   },
   "E5": {
    "status": "n/a",
@@ -519,6 +506,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "a1e98ccb7638c0b9df66631afaf4587967369f9806f18b4773ed6f38cd1e1586"
+ "automated_state": "passing",
+ "verdict_digest": "f74dc3a17e9c6b703eb6a45cbcc1d1caaad0613973b5cbdfcb166b05122c927a"
 }

@@ -1,10 +1,10 @@
 {
  "flag": "bball-playoff-picture",
- "generated_at": "2026-12-04T04:45:38.793Z",
+ "generated_at": "2026-12-04T11:18:44.744Z",
  "base": "http://127.0.0.1:4321",
- "commit": "b350f2525b0a25f48bf2bde99df80db6b5b53168",
+ "commit": "3be5dafd9a7f2efa43c36f97a45742d8beecf6f6",
  "method": "local-build",
- "method_note": "a production build of b350f25 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of 3be5daf served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "manifest": {
   "leagues": [
@@ -87,64 +87,40 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/nba/standings @ mobile: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 (Service Unavailable), no [data-flag=\"bball-playoff-picture\"]; /nba/standings @ desktop: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 (Service Unavailable), no [data-flag=\"bball-playoff-picture\"]; /wnba/standings @ mobile: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 (Service Unavailable), no [data-flag=\"bball-playoff-picture\"]; /wnba/standings @ desktop: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 (Service Unavailable), no [data-flag=\"bball-playoff-picture\"]",
+   "status": "pass",
+   "reason": "4 loads clean",
    "loads": [
     {
      "route": "/nba/standings",
      "device": "mobile",
-     "http": 503,
-     "ok": false,
-     "problems": [
-      "HTTP 503",
-      "1 console errors: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
-      "no [data-flag=\"bball-playoff-picture\"]"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
-     ]
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
     },
     {
      "route": "/nba/standings",
      "device": "desktop",
-     "http": 503,
-     "ok": false,
-     "problems": [
-      "HTTP 503",
-      "1 console errors: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
-      "no [data-flag=\"bball-playoff-picture\"]"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
-     ]
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
     },
     {
      "route": "/wnba/standings",
      "device": "mobile",
-     "http": 503,
-     "ok": false,
-     "problems": [
-      "HTTP 503",
-      "1 console errors: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
-      "no [data-flag=\"bball-playoff-picture\"]"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
-     ]
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
     },
     {
      "route": "/wnba/standings",
      "device": "desktop",
-     "http": 503,
-     "ok": false,
-     "problems": [
-      "HTTP 503",
-      "1 console errors: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
-      "no [data-flag=\"bball-playoff-picture\"]"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
-     ]
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
     }
    ]
   },
@@ -155,17 +131,17 @@
     {
      "route": "/nba/standings",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 5133.122806342831,
+     "lcp_ms": 4153.9855,
      "runs": 3,
-     "cls_observed": 0,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
      "route": "/wnba/standings",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4015.7893999999997,
+     "lcp_ms": 4154.9814,
      "runs": 3,
-     "cls_observed": 0,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     }
    ]
@@ -197,7 +173,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-04T04:45:38.793Z"
+   "generated_at": "2026-12-04T11:18:44.744Z"
   },
   "E5": {
    "status": "n/a",
@@ -254,6 +230,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "ca77707bdb214982d726311a73bcb9be34d55410f399b4f94acb8cf50203891c"
+ "automated_state": "passing",
+ "verdict_digest": "b498bae94ec75997fb93b853da8ce21bda51ef3f10ade13faf10f0723adc42ea"
 }

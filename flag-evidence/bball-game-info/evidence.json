@@ -1,10 +1,10 @@
 {
  "flag": "bball-game-info",
- "generated_at": "2026-12-04T04:45:38.793Z",
+ "generated_at": "2026-12-04T11:18:44.744Z",
  "base": "http://127.0.0.1:4321",
- "commit": "b350f2525b0a25f48bf2bde99df80db6b5b53168",
+ "commit": "3be5dafd9a7f2efa43c36f97a45742d8beecf6f6",
  "method": "local-build",
- "method_note": "a production build of b350f25 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of 3be5daf served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "manifest": {
   "leagues": [
@@ -41,110 +41,110 @@
  "checks": {
   "E1": {
    "status": "fail",
-   "reason": "nba_stats/official_seasons: HTTP 0; wnba_stats/official_seasons: HTTP 0; mbb/official_seasons: HTTP 0; wbb/official_seasons: HTTP 0; nba/officials: HTTP 0; nba/espn_injuries: HTTP 0; wnba/officials: HTTP 0; wnba/espn_injuries: HTTP 0; mbb/officials: HTTP 0; mbb/espn_injuries: HTTP 0; wbb/officials: HTTP 0; wbb/espn_injuries: HTTP 0",
+   "reason": "mbb/espn_injuries: HTTP 404; wbb/espn_injuries: HTTP 404",
    "reads": [
     {
      "read": "nba_stats/official_seasons",
-     "http": 0,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-12-03T19:38:58.888257+00:00",
-     "status": "fail",
-     "reason": "HTTP 0"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "wnba_stats/official_seasons",
-     "http": 0,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2026,
      "ingested_at": "2026-12-03T19:39:56.470388+00:00",
-     "status": "fail",
-     "reason": "HTTP 0"
+     "status": "pass",
+     "reason": "newest season 2026"
     },
     {
      "read": "mbb/official_seasons",
-     "http": 0,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-12-03T19:42:40.182461+00:00",
-     "status": "fail",
-     "reason": "HTTP 0"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "wbb/official_seasons",
-     "http": 0,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-12-03T19:45:06.675164+00:00",
-     "status": "fail",
-     "reason": "HTTP 0"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "nba/officials",
-     "http": 0,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-12-02T15:04:15.935702+00:00",
-     "status": "fail",
-     "reason": "HTTP 0"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "nba/espn_injuries",
-     "http": 0,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-12-02T15:04:08.806053+00:00",
-     "status": "fail",
-     "reason": "HTTP 0"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "wnba/officials",
-     "http": 0,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2026,
      "ingested_at": "2026-11-22T15:21:58.171254+00:00",
-     "status": "fail",
-     "reason": "HTTP 0"
+     "status": "pass",
+     "reason": "newest season 2026"
     },
     {
      "read": "wnba/espn_injuries",
-     "http": 0,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2026,
      "ingested_at": "2026-12-02T15:22:46.864694+00:00",
-     "status": "fail",
-     "reason": "HTTP 0"
+     "status": "pass",
+     "reason": "newest season 2026"
     },
     {
      "read": "mbb/officials",
-     "http": 0,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-12-02T15:02:36.937060+00:00",
-     "status": "fail",
-     "reason": "HTTP 0"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "mbb/espn_injuries",
-     "http": 0,
+     "http": 404,
      "newest_season": null,
      "ingested_at": null,
      "status": "fail",
-     "reason": "HTTP 0"
+     "reason": "HTTP 404"
     },
     {
      "read": "wbb/officials",
-     "http": 0,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-12-02T15:21:08.452408+00:00",
-     "status": "fail",
-     "reason": "HTTP 0"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "wbb/espn_injuries",
-     "http": 0,
+     "http": 404,
      "newest_season": null,
      "ingested_at": null,
      "status": "fail",
-     "reason": "HTTP 0"
+     "reason": "HTTP 404"
     }
    ],
    "releases": []
   },
   "E2": {
    "status": "fail",
-   "reason": "/nba/game/401909834 @ mobile: navigation failed: page.screenshot: Protocol error (Page.captureScreenshot): Unable to encode screenshot; /nba/game/401909834 @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
+   "reason": "/nba/game/401909834 @ mobile: navigation failed: page.screenshot: Protocol error (Page.captureScreenshot): Unable to encode screenshot",
    "loads": [
     {
      "route": "/nba/game/401909834",
@@ -154,21 +154,15 @@
      "problems": [
       "navigation failed: page.screenshot: Protocol error (Page.captureScreenshot): Unable to encode screenshot"
      ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-     ]
+     "errors": []
     },
     {
      "route": "/nba/game/401909834",
      "device": "desktop",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-     ]
+     "ok": true,
+     "problems": [],
+     "errors": []
     },
     {
      "route": "/mbb/game/401920536",
@@ -195,15 +189,15 @@
     {
      "route": "/nba/game/401909834",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 9927.790100000004,
+     "lcp_ms": 9923.2315,
      "runs": 3,
-     "cls_observed": 0.000005140184493747981,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
      "route": "/mbb/game/401920536",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 9783.212200000002,
+     "lcp_ms": 9775.8472,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "pass"
@@ -238,7 +232,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-04T04:45:38.793Z"
+   "generated_at": "2026-12-04T11:18:44.744Z"
   },
   "E5": {
    "status": "n/a",

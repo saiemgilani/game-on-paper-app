@@ -1,10 +1,10 @@
 {
  "flag": "wnba",
- "generated_at": "2026-12-04T04:45:38.793Z",
+ "generated_at": "2026-12-04T11:18:44.744Z",
  "base": "http://127.0.0.1:4321",
- "commit": "b350f2525b0a25f48bf2bde99df80db6b5b53168",
+ "commit": "3be5dafd9a7f2efa43c36f97a45742d8beecf6f6",
  "method": "local-build",
- "method_note": "a production build of b350f25 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of 3be5daf served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "manifest": {
   "leagues": [
@@ -146,8 +146,8 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/wnba/teams @ mobile: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 (Service Unavailable), no [data-flag=\"wnba\"]; /wnba/teams @ desktop: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 (Service Unavailable), no [data-flag=\"wnba\"]",
+   "status": "pass",
+   "reason": "4 loads clean",
    "loads": [
     {
      "route": "/wnba",
@@ -168,30 +168,18 @@
     {
      "route": "/wnba/teams",
      "device": "mobile",
-     "http": 503,
-     "ok": false,
-     "problems": [
-      "HTTP 503",
-      "1 console errors: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
-      "no [data-flag=\"wnba\"]"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
-     ]
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
     },
     {
      "route": "/wnba/teams",
      "device": "desktop",
-     "http": 503,
-     "ok": false,
-     "problems": [
-      "HTTP 503",
-      "1 console errors: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
-      "no [data-flag=\"wnba\"]"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
-     ]
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
     }
    ]
   },
@@ -202,7 +190,7 @@
     {
      "route": "/wnba",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3772.6780000000003,
+     "lcp_ms": 3770.7005999999997,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -210,9 +198,9 @@
     {
      "route": "/wnba/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3628.6438,
+     "lcp_ms": 3631.7063,
      "runs": 3,
-     "cls_observed": 0,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     }
    ]
@@ -389,7 +377,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-04T04:45:38.793Z"
+   "generated_at": "2026-12-04T11:18:44.744Z"
   },
   "E5": {
    "status": "n/a",
@@ -446,6 +434,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "07298cc15dffc5721bcb3b601e031e6c4a60241d9469e7ecc780136b1ac74ee5"
+ "automated_state": "passing",
+ "verdict_digest": "5735c7e21a9be17054a5084fee3a8ae6a3002b146cad0a6cc4efa2beaa2b3fb9"
 }
