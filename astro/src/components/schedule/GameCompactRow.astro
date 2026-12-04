@@ -81,7 +81,7 @@ const side = (c: any, score: number, other: number) => ({
 // spans only keeps the link name from running "Iron BowlUpset watch".
 // The cue is the same pill as the card's (spice-cue + spice-level-*): with no
 // border here, its fill is the only place the row shows the border's colour.
-const spiceLevel = calculateSpiceLevel(game);
+const spiceLevel = calculateSpiceLevel(game, Astro.locals.league);
 const spiceLabel = isFeatureEnabled('spice-cues', Astro.locals) ? SPICE_LABEL[spiceLevel] : null;
 const away = side(awayComp, awayScore, homeScore);
 const home = side(homeComp, homeScore, awayScore);

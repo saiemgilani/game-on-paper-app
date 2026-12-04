@@ -115,8 +115,9 @@ const topPerformances = league === 'cfb' && isFeatureEnabled('weekly-leaders', A
 // TFD-7: the week's finals the Deserved Win % disagreed with, CFB week pages only: the scoreboard is the live week, whose
 // finals the producer scores only in its daily run, so it would rarely list anything
 const disagreed = league === 'cfb' && !isScoreboard && isFeatureEnabled('disagreed-results', Astro.locals) && !!seasontype && !!week;
-// NFL competitors carry no curatedRank under 26 and no team.conferenceId, so calculateSpiceLevel never returns Yellow,
-// Orange or Red there: the NFL legend lists Gray and Green only (test/scoreboardLegend.render.test.ts)
+// calculateSpiceLevel never returns Yellow, Orange or Red for an NFL game (no rankings, no FBS/FCS split), so the NFL
+// legend's spice rows are Gray and Green only (test/scoreboardLegend.render.test.ts). A championship's gold outline
+// is not a spice level; neither legend lists it.
 const collegeBorders = league !== 'nfl';
 const SPICE_LEGEND = ([
     ['Green', SpiceLevel.SERRANO], ['Yellow', SpiceLevel.CAYENNE], ['Orange', SpiceLevel.GHOST], ['Red', SpiceLevel.REAPER],

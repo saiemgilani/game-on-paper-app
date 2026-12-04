@@ -40,7 +40,10 @@ export const SPICE_LABEL: Record<SpiceLevel, string | null> = {
 // The scoreboard card's border level (moved verbatim from GameThumb.astro so
 // the legend's claims can be tested; test/spiceLevel.test.ts). One change since:
 // "FCS leading" is strict, so a tied FBS-FCS game is not an FCS upset.
-export function calculateSpiceLevel(g: ESPNScheduleEvent): SpiceLevel {
+// The NFL has no rankings and no FBS/FCS split, so a pro game is never Yellow, Orange or Red, whatever ESPN sends: its
+// AFC group id is "8", which FBS_CONFERENCES reads as the SEC. The NFL legend lists Gray and Green only on that rule.
+export function calculateSpiceLevel(g: ESPNScheduleEvent, league?: string): SpiceLevel {
+    const college = league !== 'nfl';
     const homeScore = cleanScore(g.competitions[0].competitors[0].score);
     const awayScore = cleanScore(g.competitions[0].competitors[1].score);
     if (!g.status) {
@@ -51,8 +54,8 @@ export function calculateSpiceLevel(g: ESPNScheduleEvent): SpiceLevel {
     const clock = g.status.clock;
     const homeConferenceId = g.competitions[0].competitors[0].team.conferenceId;
     const awayConferenceId = g.competitions[0].competitors[1].team.conferenceId;
-    const homeRank = g.competitions[0].competitors[0].curatedRank?.current ?? 99;
-    const awayRank = g.competitions[0].competitors[1].curatedRank?.current ?? 99;
+    const homeRank = college ? (g.competitions[0].competitors[0].curatedRank?.current ?? 99) : 99;
+    const awayRank = college ? (g.competitions[0].competitors[1].curatedRank?.current ?? 99) : 99;
     
     if (g.status.type.completed == true || period < 1 || g.status.type.name.includes("STATUS_SCHEDULED") || g.status.type.detail.includes("Cancel") || g.status.type.detail.includes("Postpone")) {
         return SpiceLevel.BELL;
@@ -72,9 +75,9 @@ export function calculateSpiceLevel(g: ESPNScheduleEvent): SpiceLevel {
     var twoScoreDriveTime = ((clock % 900) >= 120);
     var oneScorePossibleByTrailingTeam = (oneScoreDriveTime && (Math.abs(homeScore - awayScore) >= 0 && Math.abs(homeScore - awayScore) <= 8));
     var twoScoresPossibleByTrailingTeam = (twoScoreDriveTime && (Math.abs(homeScore - awayScore) >= 9 && Math.abs(homeScore - awayScore) <= 16));
-    var fbsVsFcsGame = ((!FBS_CONFERENCES.includes(homeConferenceId) && FBS_CONFERENCES.includes(awayConferenceId)) || (!FBS_CONFERENCES.includes(awayConferenceId) && FBS_CONFERENCES.includes(homeConferenceId)))
-    var homeFcsLeading = (!FBS_CONFERENCES.includes(homeConferenceId) && FBS_CONFERENCES.includes(awayConferenceId) && (homeScore - awayScore) > 0);
-    var awayFcsLeading = (FBS_CONFERENCES.includes(homeConferenceId) && !FBS_CONFERENCES.includes(awayConferenceId) && (homeScore - awayScore) < 0)
+    var fbsVsFcsGame = college && ((!FBS_CONFERENCES.includes(homeConferenceId) && FBS_CONFERENCES.includes(awayConferenceId)) || (!FBS_CONFERENCES.includes(awayConferenceId) && FBS_CONFERENCES.includes(homeConferenceId)))
+    var homeFcsLeading = college && (!FBS_CONFERENCES.includes(homeConferenceId) && FBS_CONFERENCES.includes(awayConferenceId) && (homeScore - awayScore) > 0);
+    var awayFcsLeading = college && (FBS_CONFERENCES.includes(homeConferenceId) && !FBS_CONFERENCES.includes(awayConferenceId) && (homeScore - awayScore) < 0)
 
     if ((isMiddleHalf && (oneScorePossibleByTrailingTeam || twoScoresPossibleByTrailingTeam)) && ((homeRank < 26 && awayRank > 25)
     || (awayRank < 26 && homeRank > 25))) {
