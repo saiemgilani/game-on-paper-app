@@ -1,10 +1,10 @@
 {
  "flag": "bball-bracketology",
- "generated_at": "2026-12-04T16:36:47.791Z",
+ "generated_at": "2026-12-04T17:53:07.696Z",
  "base": "http://127.0.0.1:4321",
- "commit": "e7d18d2b9baa507444117d60a6e5ebdfbe0d1bcb",
+ "commit": "f03942d50dfd0c2b2757394e2833bf9c7dfc8957",
  "method": "local-build",
- "method_note": "a production build of e7d18d2 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of f03942d served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "manifest": {
   "leagues": [
@@ -32,56 +32,56 @@
  },
  "checks": {
   "E1": {
-   "status": "pass",
-   "reason": "6 reads current",
+   "status": "fail",
+   "reason": "mbb/season_sims: HTTP 502; mbb/bracketology: HTTP 502; mbb/team_resume: HTTP 502; wbb/season_sims: HTTP 502; wbb/bracketology: HTTP 502; wbb/team_resume: HTTP 502",
    "reads": [
     {
      "read": "mbb/season_sims",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 502,
+     "newest_season": null,
      "ingested_at": "2026-12-03T19:40:52.696062+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 502"
     },
     {
      "read": "mbb/bracketology",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 502,
+     "newest_season": null,
      "ingested_at": "2026-12-03T19:40:52.766022+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 502"
     },
     {
      "read": "mbb/team_resume",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 502,
+     "newest_season": null,
      "ingested_at": "2026-12-03T19:40:52.827723+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 502"
     },
     {
      "read": "wbb/season_sims",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 502,
+     "newest_season": null,
      "ingested_at": "2026-12-03T19:43:22.969319+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 502"
     },
     {
      "read": "wbb/bracketology",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 502,
+     "newest_season": null,
      "ingested_at": "2026-12-03T19:43:23.020153+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 502"
     },
     {
      "read": "wbb/team_resume",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 502,
+     "newest_season": null,
      "ingested_at": "2026-12-03T19:43:23.076871+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 502"
     }
    ],
    "releases": []
@@ -131,17 +131,17 @@
     {
      "route": "/mbb/bracketology",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 8649.084467084147,
+     "lcp_ms": 9288.5774490017,
      "runs": 3,
-     "cls_observed": 0.00033688523501441845,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
      "route": "/wbb/bracketology",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 9550.807749999994,
+     "lcp_ms": 5723.067,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.00033688523501441845,
      "status": "pass"
     }
    ]
@@ -161,8 +161,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e7d18d2b9baa507444117d60a6e5ebdfbe0d1bcb",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47375857535"
+    "sha": "f03d697c5e628523891dcce3cb650d16eab8aa66",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47389052242"
    }
   },
   "E6": {
@@ -176,7 +176,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-04T16:36:47.791Z"
+   "generated_at": "2026-12-04T17:53:07.696Z"
   },
   "E5": {
    "status": "n/a",
@@ -233,6 +233,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "6788fc81ab44647e002265fa4552b790651c5ab7e48818ee5172fdd3ddf3e5d2"
+ "automated_state": "failing",
+ "verdict_digest": "240557f9bce58a367a4a571eebcfc4b87d7b29fc281d09bdef70b53f5d7e5438"
 }

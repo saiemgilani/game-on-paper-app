@@ -1,10 +1,10 @@
 {
  "flag": "bball-war-boards",
- "generated_at": "2026-12-04T16:36:47.791Z",
+ "generated_at": "2026-12-04T17:53:07.696Z",
  "base": "http://127.0.0.1:4321",
- "commit": "e7d18d2b9baa507444117d60a6e5ebdfbe0d1bcb",
+ "commit": "f03942d50dfd0c2b2757394e2833bf9c7dfc8957",
  "method": "local-build",
- "method_note": "a production build of e7d18d2 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of f03942d served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "manifest": {
   "leagues": [
@@ -40,24 +40,24 @@
  },
  "checks": {
   "E1": {
-   "status": "pass",
-   "reason": "12 reads current",
+   "status": "fail",
+   "reason": "nba_stats/player_war: HTTP 502; nba_stats/shot_quality_season: HTTP 502; wnba_stats/player_war: HTTP 502; wnba_stats/shot_quality_season: HTTP 502; mbb/player_war: HTTP 502; mbb/shot_quality_season: HTTP 502; mbb/shot_season_players: HTTP 502; wbb/player_war: HTTP 502; wbb/shot_quality_season: HTTP 502; wbb/shot_season_players: HTTP 502",
    "reads": [
     {
      "read": "nba_stats/player_war",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 502,
+     "newest_season": null,
      "ingested_at": "2026-12-03T19:38:49.866529+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 502"
     },
     {
      "read": "nba_stats/shot_quality_season",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 502,
+     "newest_season": null,
      "ingested_at": "2026-12-03T18:52:30.389586+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 502"
     },
     {
      "read": "nba_stats/shot_season_players",
@@ -69,19 +69,19 @@
     },
     {
      "read": "wnba_stats/player_war",
-     "http": 200,
-     "newest_season": 2026,
+     "http": 502,
+     "newest_season": null,
      "ingested_at": "2026-12-03T19:39:48.210609+00:00",
-     "status": "pass",
-     "reason": "newest season 2026"
+     "status": "fail",
+     "reason": "HTTP 502"
     },
     {
      "read": "wnba_stats/shot_quality_season",
-     "http": 200,
-     "newest_season": 2026,
+     "http": 502,
+     "newest_season": null,
      "ingested_at": "2026-12-03T18:52:51.213026+00:00",
-     "status": "pass",
-     "reason": "newest season 2026"
+     "status": "fail",
+     "reason": "HTTP 502"
     },
     {
      "read": "wnba_stats/shot_season_players",
@@ -93,51 +93,51 @@
     },
     {
      "read": "mbb/player_war",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 502,
+     "newest_season": null,
      "ingested_at": "2026-12-03T19:41:59.327565+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 502"
     },
     {
      "read": "mbb/shot_quality_season",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 502,
+     "newest_season": null,
      "ingested_at": "2026-12-03T18:54:26.020860+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 502"
     },
     {
      "read": "mbb/shot_season_players",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 502,
+     "newest_season": null,
      "ingested_at": "2026-12-03T18:29:16.347462+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 502"
     },
     {
      "read": "wbb/player_war",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 502,
+     "newest_season": null,
      "ingested_at": "2026-12-03T19:44:26.018016+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 502"
     },
     {
      "read": "wbb/shot_quality_season",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 502,
+     "newest_season": null,
      "ingested_at": "2026-12-03T18:56:02.564937+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 502"
     },
     {
      "read": "wbb/shot_season_players",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 502,
+     "newest_season": null,
      "ingested_at": "2026-12-03T18:41:47.849339+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 502"
     }
    ],
    "releases": []
@@ -187,15 +187,15 @@
     {
      "route": "/nba/leaderboards?season=2027&board=value",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3620.5339,
+     "lcp_ms": 3620.8654000000006,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0,
      "status": "pass"
     },
     {
      "route": "/mbb/leaderboards?season=2027&board=poe",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 3767.1412,
+     "cls": 0.00001192577005105735,
+     "lcp_ms": 4068.175250000001,
      "runs": 3,
      "cls_observed": 0.000005852899150444129,
      "status": "pass"
@@ -219,8 +219,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e7d18d2b9baa507444117d60a6e5ebdfbe0d1bcb",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47375857535"
+    "sha": "f03d697c5e628523891dcce3cb650d16eab8aa66",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47389052242"
    }
   },
   "E6": {
@@ -231,7 +231,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-04T16:36:47.791Z"
+   "generated_at": "2026-12-04T17:53:07.696Z"
   },
   "E5": {
    "status": "n/a",
@@ -288,6 +288,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "11bb9d9e9d25d047e1ffa6e8da1ca90cf38c2aabaf121a40d0f05b19a4df4048"
+ "automated_state": "failing",
+ "verdict_digest": "a6e8326dd25885ace0666c4f0bd31c6f1f6ace6fe5781b92cfc6cc1b64c6554c"
 }

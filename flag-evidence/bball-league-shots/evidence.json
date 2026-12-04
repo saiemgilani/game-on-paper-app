@@ -1,10 +1,10 @@
 {
  "flag": "bball-league-shots",
- "generated_at": "2026-12-04T16:36:47.791Z",
+ "generated_at": "2026-12-04T17:53:07.696Z",
  "base": "http://127.0.0.1:4321",
- "commit": "e7d18d2b9baa507444117d60a6e5ebdfbe0d1bcb",
+ "commit": "f03942d50dfd0c2b2757394e2833bf9c7dfc8957",
  "method": "local-build",
- "method_note": "a production build of e7d18d2 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of f03942d served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "manifest": {
   "leagues": [
@@ -36,8 +36,8 @@
  },
  "checks": {
   "E1": {
-   "status": "pass",
-   "reason": "8 reads current",
+   "status": "fail",
+   "reason": "mbb/shot_league_context: HTTP 502; mbb/shot_team_context: HTTP 502; wbb/shot_league_context: HTTP 502; wbb/shot_team_context: HTTP 502",
    "reads": [
     {
      "read": "nba_stats/shot_league_context",
@@ -73,35 +73,35 @@
     },
     {
      "read": "mbb/shot_league_context",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 502,
+     "newest_season": null,
      "ingested_at": "2026-12-03T18:28:27.686870+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 502"
     },
     {
      "read": "mbb/shot_team_context",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 502,
+     "newest_season": null,
      "ingested_at": "2026-12-03T18:38:52.305034+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 502"
     },
     {
      "read": "wbb/shot_league_context",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 502,
+     "newest_season": null,
      "ingested_at": "2026-12-03T18:41:09.747388+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 502"
     },
     {
      "read": "wbb/shot_team_context",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 502,
+     "newest_season": null,
      "ingested_at": "2026-12-03T18:50:12.755606+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 502"
     }
    ],
    "releases": []
@@ -150,8 +150,8 @@
    "routes": [
     {
      "route": "/nba/shots",
-     "cls": 0.03550262617246123,
-     "lcp_ms": 4521.7453,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 4534.4137,
      "runs": 3,
      "cls_observed": 0.038373790868786214,
      "status": "pass"
@@ -159,7 +159,7 @@
     {
      "route": "/mbb/shots",
      "cls": 0.02056702249084127,
-     "lcp_ms": 3922.8764,
+     "lcp_ms": 3932.8097000000002,
      "runs": 3,
      "cls_observed": 0.02276318644500233,
      "status": "pass"
@@ -179,8 +179,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e7d18d2b9baa507444117d60a6e5ebdfbe0d1bcb",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47375857535"
+    "sha": "f03d697c5e628523891dcce3cb650d16eab8aa66",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47389052242"
    }
   },
   "E6": {
@@ -193,7 +193,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-04T16:36:47.791Z"
+   "generated_at": "2026-12-04T17:53:07.696Z"
   },
   "E5": {
    "status": "n/a",
@@ -250,6 +250,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "da4f85986ccfb4805ff82aef757b7ec70e552c5906c5a39f45529e3252690ed2"
+ "automated_state": "failing",
+ "verdict_digest": "a4484cba78729723bc9859588d88b340c3a3d75036fbe5f87ebfbcbcfaee6bba"
 }

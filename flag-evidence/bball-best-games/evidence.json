@@ -1,10 +1,10 @@
 {
  "flag": "bball-best-games",
- "generated_at": "2026-12-04T16:36:47.791Z",
+ "generated_at": "2026-12-04T17:53:07.696Z",
  "base": "http://127.0.0.1:4321",
- "commit": "e7d18d2b9baa507444117d60a6e5ebdfbe0d1bcb",
+ "commit": "f03942d50dfd0c2b2757394e2833bf9c7dfc8957",
  "method": "local-build",
- "method_note": "a production build of e7d18d2 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of f03942d served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "manifest": {
   "leagues": [
@@ -36,16 +36,16 @@
  },
  "checks": {
   "E1": {
-   "status": "pass",
-   "reason": "8 reads current",
+   "status": "fail",
+   "reason": "nba/game_excitement: HTTP 502; wnba/game_excitement: HTTP 502; mbb/game_excitement: HTTP 502; wbb/game_excitement: HTTP 502; wbb/schedule: HTTP 502",
    "reads": [
     {
      "read": "nba/game_excitement",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 502,
+     "newest_season": null,
      "ingested_at": "2026-12-04T15:52:51.020350+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 502"
     },
     {
      "read": "nba/schedule",
@@ -57,11 +57,11 @@
     },
     {
      "read": "wnba/game_excitement",
-     "http": 200,
-     "newest_season": 2026,
+     "http": 502,
+     "newest_season": null,
      "ingested_at": "2026-12-04T15:56:32.179256+00:00",
-     "status": "pass",
-     "reason": "newest season 2026"
+     "status": "fail",
+     "reason": "HTTP 502"
     },
     {
      "read": "wnba/schedule",
@@ -73,11 +73,11 @@
     },
     {
      "read": "mbb/game_excitement",
-     "http": 200,
-     "newest_season": 2027,
-     "ingested_at": "2026-12-04T16:32:45.120954+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "http": 502,
+     "newest_season": null,
+     "ingested_at": "2026-12-04T17:24:33.430193+00:00",
+     "status": "fail",
+     "reason": "HTTP 502"
     },
     {
      "read": "mbb/schedule",
@@ -89,19 +89,19 @@
     },
     {
      "read": "wbb/game_excitement",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 502,
+     "newest_season": null,
      "ingested_at": "2026-12-03T18:26:21.394757+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 502"
     },
     {
      "read": "wbb/schedule",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 502,
+     "newest_season": null,
      "ingested_at": "2026-12-04T15:25:16.626017+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 502"
     }
    ],
    "releases": []
@@ -151,7 +151,7 @@
     {
      "route": "/nba/best-games",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4068.1705000000006,
+     "lcp_ms": 3929.3277999999996,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -159,7 +159,7 @@
     {
      "route": "/mbb/best-games",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4301.143,
+     "lcp_ms": 7969.771799999998,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -179,8 +179,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e7d18d2b9baa507444117d60a6e5ebdfbe0d1bcb",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47375857535"
+    "sha": "f03d697c5e628523891dcce3cb650d16eab8aa66",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47389052242"
    }
   },
   "E6": {
@@ -193,7 +193,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-04T16:36:47.791Z"
+   "generated_at": "2026-12-04T17:53:07.696Z"
   },
   "E5": {
    "status": "n/a",
@@ -250,6 +250,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "da4f85986ccfb4805ff82aef757b7ec70e552c5906c5a39f45529e3252690ed2"
+ "automated_state": "failing",
+ "verdict_digest": "a4484cba78729723bc9859588d88b340c3a3d75036fbe5f87ebfbcbcfaee6bba"
 }

@@ -1,10 +1,10 @@
 {
  "flag": "nba",
- "generated_at": "2026-12-04T16:36:47.791Z",
+ "generated_at": "2026-12-04T17:53:07.696Z",
  "base": "http://127.0.0.1:4321",
- "commit": "e7d18d2b9baa507444117d60a6e5ebdfbe0d1bcb",
+ "commit": "f03942d50dfd0c2b2757394e2833bf9c7dfc8957",
  "method": "local-build",
- "method_note": "a production build of e7d18d2 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of f03942d served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "manifest": {
   "leagues": [
@@ -147,8 +147,8 @@
    "releases": []
   },
   "E2": {
-   "status": "pass",
-   "reason": "4 loads clean",
+   "status": "fail",
+   "reason": "/nba/teams @ mobile: HTTP 503, 2 console errors: Failed to load resource: the server responded with a status of 503 (Service Unavailable), no [data-flag=\"nba\"]; /nba/teams @ desktop: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 (Service Unavailable), no [data-flag=\"nba\"]",
    "loads": [
     {
      "route": "/nba",
@@ -169,18 +169,31 @@
     {
      "route": "/nba/teams",
      "device": "mobile",
-     "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
+     "http": 503,
+     "ok": false,
+     "problems": [
+      "HTTP 503",
+      "2 console errors: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+      "no [data-flag=\"nba\"]"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+     ]
     },
     {
      "route": "/nba/teams",
      "device": "desktop",
-     "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
+     "http": 503,
+     "ok": false,
+     "problems": [
+      "HTTP 503",
+      "1 console errors: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+      "no [data-flag=\"nba\"]"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+     ]
     }
    ]
   },
@@ -191,7 +204,7 @@
     {
      "route": "/nba",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3766.9552999999996,
+     "lcp_ms": 4071.9298499999995,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -199,16 +212,16 @@
     {
      "route": "/nba/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3618.0224,
+     "lcp_ms": 3627.3435999999997,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0,
      "status": "pass"
     }
    ]
   },
   "E4": {
    "status": "pass",
-   "reason": "79 tests turn it on",
+   "reason": "80 tests turn it on",
    "covering": [
     "astro/test/adminNavLink.render.test.ts",
     "astro/test/basketballCompare.test.ts",
@@ -284,6 +297,7 @@
     "astro/test/mbb/scoreboardSections.test.ts",
     "astro/test/nba/byteIdentity.render.test.ts",
     "astro/test/nba/game.render.test.ts",
+    "astro/test/nba/gameRoute.test.ts",
     "astro/test/nba/impactScatter.test.ts",
     "astro/test/nba/player.render.test.ts",
     "astro/test/nba/scoreboard.render.test.ts",
@@ -433,8 +447,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e7d18d2b9baa507444117d60a6e5ebdfbe0d1bcb",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47375857535"
+    "sha": "f03d697c5e628523891dcce3cb650d16eab8aa66",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47389052242"
    }
   },
   "E6": {
@@ -449,7 +463,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-04T16:36:47.791Z"
+   "generated_at": "2026-12-04T17:53:07.696Z"
   },
   "E5": {
    "status": "n/a",
@@ -506,6 +520,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "f74dc3a17e9c6b703eb6a45cbcc1d1caaad0613973b5cbdfcb166b05122c927a"
+ "automated_state": "failing",
+ "verdict_digest": "a1e98ccb7638c0b9df66631afaf4587967369f9806f18b4773ed6f38cd1e1586"
 }
