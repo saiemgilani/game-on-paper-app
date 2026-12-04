@@ -62,7 +62,8 @@ export async function loadWeek(Astro: AstroGlobal, league: League): Promise<Week
     // TFD-7 'disagreed-results': the week's Paper Index read is done here, not in the section, because a failed read must
     // mark the page uncacheable and a component's frontmatter runs after the headers are built. A past week caches for a
     // year, so a read that failed there would leave the section missing for that long. It starts here, alongside the games
-    // read, so it adds no wait of its own; it never rejects (a failed read is null).
+    // read, so it delays the page only by however much longer it takes than that read (at most TIMEOUT_MS in
+    // resources/disagreedResults.ts); it never rejects (a failed read is null).
     const paperIndexRead = league === 'cfb' && isFeatureEnabled('disagreed-results', Astro.locals) && seasontype && weekCleaned
         ? retrievePaperIndexWeek(season, seasontype, weekCleaned).catch((e): null => {
             console.error(`ERROR while loading the ${season} type ${seasontype} week ${weekCleaned} Paper Index rows: ${e}`);
