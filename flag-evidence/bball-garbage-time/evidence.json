@@ -1,10 +1,10 @@
 {
  "flag": "bball-garbage-time",
- "generated_at": "2026-12-04T20:25:16.965Z",
+ "generated_at": "2026-12-04T22:32:01.117Z",
  "base": "http://127.0.0.1:4321",
- "commit": "6f0641c8509a73266bb7b7c7d46df87bf9ac0939",
+ "commit": "ced39c097cd8db568b98108045f3339ccdda7360",
  "method": "local-build",
- "method_note": "a production build of 6f0641c served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of ced39c0 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "manifest": {
   "leagues": [
@@ -39,7 +39,7 @@
  "checks": {
   "E1": {
    "status": "fail",
-   "reason": "mbb/ncaa_possessions: HTTP 503",
+   "reason": "mbb/ncaa_possessions: HTTP 503; wbb/ncaa_possessions: HTTP 503",
    "reads": [
     {
      "read": "nba_stats/possessions",
@@ -107,11 +107,11 @@
     },
     {
      "read": "wbb/ncaa_possessions",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 503,
+     "newest_season": null,
      "ingested_at": "2026-12-04T15:23:52.078407+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 503"
     },
     {
      "read": "wbb/ncaa_team_box",
@@ -126,7 +126,7 @@
   },
   "E2": {
    "status": "fail",
-   "reason": "/nba/game/401909088?garbage=out @ mobile: no [data-flag=\"bball-garbage-time\"]; /nba/game/401909088?garbage=out @ desktop: no [data-flag=\"bball-garbage-time\"]; /wbb/game/401911741?garbage=out @ mobile: no [data-flag=\"bball-garbage-time\"]; /wbb/game/401911741?garbage=out @ desktop: no [data-flag=\"bball-garbage-time\"]",
+   "reason": "/nba/game/401909088?garbage=out @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests), no [data-flag=\"bball-garbage-time\"]; /nba/game/401909088?garbage=out @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests), no [data-flag=\"bball-garbage-time\"]; /wbb/game/401911741?garbage=out @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests), no [data-flag=\"bball-garbage-time\"]; /wbb/game/401911741?garbage=out @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests), no [data-flag=\"bball-garbage-time\"]",
    "loads": [
     {
      "route": "/nba/game/401909088?garbage=out",
@@ -134,9 +134,12 @@
      "http": 200,
      "ok": false,
      "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
       "no [data-flag=\"bball-garbage-time\"]"
      ],
-     "errors": []
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
     },
     {
      "route": "/nba/game/401909088?garbage=out",
@@ -144,9 +147,12 @@
      "http": 200,
      "ok": false,
      "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
       "no [data-flag=\"bball-garbage-time\"]"
      ],
-     "errors": []
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
     },
     {
      "route": "/wbb/game/401911741?garbage=out",
@@ -154,9 +160,12 @@
      "http": 200,
      "ok": false,
      "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
       "no [data-flag=\"bball-garbage-time\"]"
      ],
-     "errors": []
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
     },
     {
      "route": "/wbb/game/401911741?garbage=out",
@@ -164,9 +173,12 @@
      "http": 200,
      "ok": false,
      "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
       "no [data-flag=\"bball-garbage-time\"]"
      ],
-     "errors": []
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
     }
    ]
   },
@@ -177,17 +189,17 @@
     {
      "route": "/nba/game/401909088?garbage=out",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 10375.9007,
+     "lcp_ms": 10370.839299999996,
      "runs": 3,
-     "cls_observed": 0.000005140184493747981,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
      "route": "/wbb/game/401911741?garbage=out",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 8576.105800000001,
+     "lcp_ms": 8574.2452,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.000005140184493747981,
      "status": "pass"
     }
    ]
@@ -207,8 +219,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "6f0641c8509a73266bb7b7c7d46df87bf9ac0939",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47410935540"
+    "sha": "ced39c097cd8db568b98108045f3339ccdda7360",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47437288506"
    }
   },
   "E6": {
@@ -220,7 +232,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-04T20:25:16.965Z"
+   "generated_at": "2026-12-04T22:32:01.117Z"
   },
   "E5": {
    "status": "n/a",

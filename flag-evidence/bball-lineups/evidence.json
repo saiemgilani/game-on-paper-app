@@ -1,10 +1,10 @@
 {
  "flag": "bball-lineups",
- "generated_at": "2026-12-04T20:25:16.965Z",
+ "generated_at": "2026-12-04T22:32:01.117Z",
  "base": "http://127.0.0.1:4321",
- "commit": "6f0641c8509a73266bb7b7c7d46df87bf9ac0939",
+ "commit": "ced39c097cd8db568b98108045f3339ccdda7360",
  "method": "local-build",
- "method_note": "a production build of 6f0641c served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of ced39c0 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "manifest": {
   "leagues": [
@@ -107,57 +107,40 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/nba/team/1610612750?season=2027#lineups @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /nba/team/1610612750?season=2027#lineups @ desktop: 2 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /mbb/team/150?season=2027&unit=2&basis=zones @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /mbb/team/150?season=2027&unit=2&basis=zones @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
+   "status": "pass",
+   "reason": "4 loads clean",
    "loads": [
     {
      "route": "/nba/team/1610612750?season=2027#lineups",
      "device": "mobile",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-     ]
+     "ok": true,
+     "problems": [],
+     "errors": []
     },
     {
      "route": "/nba/team/1610612750?season=2027#lineups",
      "device": "desktop",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "2 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-     ]
+     "ok": true,
+     "problems": [],
+     "errors": []
     },
     {
      "route": "/mbb/team/150?season=2027&unit=2&basis=zones",
      "device": "mobile",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-     ]
+     "ok": true,
+     "problems": [],
+     "errors": []
     },
     {
      "route": "/mbb/team/150?season=2027&unit=2&basis=zones",
      "device": "desktop",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-     ]
+     "ok": true,
+     "problems": [],
+     "errors": []
     }
    ]
   },
@@ -168,7 +151,7 @@
     {
      "route": "/nba/team/1610612750?season=2027#lineups",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 6320.0331,
+     "lcp_ms": 6176.196850000001,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -176,7 +159,7 @@
     {
      "route": "/mbb/team/150?season=2027&unit=2&basis=zones",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 5121.972299999999,
+     "lcp_ms": 5119.9709,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -208,8 +191,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "6f0641c8509a73266bb7b7c7d46df87bf9ac0939",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47410935540"
+    "sha": "ced39c097cd8db568b98108045f3339ccdda7360",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47437288506"
    }
   },
   "E6": {
@@ -222,7 +205,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-04T20:25:16.965Z"
+   "generated_at": "2026-12-04T22:32:01.117Z"
   },
   "E5": {
    "status": "n/a",
@@ -279,6 +262,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "b36deae71dd92d5fa325f04a0b13b98ffe87120745950258b5bf67056f9cad7d"
+ "automated_state": "passing",
+ "verdict_digest": "da4f85986ccfb4805ff82aef757b7ec70e552c5906c5a39f45529e3252690ed2"
 }
