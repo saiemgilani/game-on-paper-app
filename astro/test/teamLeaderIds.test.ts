@@ -163,5 +163,12 @@ describe('the leaders card', () => {
         expect(html).toContain('https://www.espn.com/nfl/player/_/id/3139477');
         expect(html).toContain('/i/headshots/nophoto.png');
         expect(html).not.toMatch(/00-00\d{5}/);
+        // both headshots (the player's and the no-photo stand-in) reserve ESPN's 150x109 box, and the logo its 50x50, so
+        // nothing under them shifts when they load
+        const imgs = [...html.matchAll(/<img [^>]*>/g)].map((m) => m[0]);
+        const shots = imgs.filter((i) => i.includes('/i/headshots/'));
+        expect(shots).toHaveLength(2);
+        for (const i of shots) expect(i).toMatch(/ width="150" height="109"/);
+        expect(imgs.find((i) => i.includes('/i/teamlogos/'))).toMatch(/ width="50" height="50"/);
     });
 });
