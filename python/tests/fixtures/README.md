@@ -21,15 +21,15 @@ uv run python tools/fit_paper_index.py --league nfl --pbp-dir /path/to/espn_nfl/
 
 The trainer writes a fixture only when every gate passes (`GATES[<league>]`
 plus the paired EPA-only rule `mean_delta + 2 * se <= 0`). Then paste the
-printed `WEIGHTS[<league>]` and `LEAGUE_PTS_PER_OPP[<league>]` into
-`paper_index.py`. `tools/paper_index_curve_sensitivity.py` produces the
+printed `WEIGHTS[<league>]`, `LEAGUE_PTS_PER_OPP[<league>]` and `IMPORTANCE[<league>]`
+into `paper_index.py`. `tools/paper_index_curve_sensitivity.py` produces the
 `holdout_contamination.curve_sensitivity` numbers.
 
 ## Sources
 
 | league | source | identity (in `provenance.seasons[<season>].input`) |
 |---|---|---|
-| cfb | `sportsdataverse-data` release tag `espn_cfb_pbp`, `play_by_play_<season>.parquet` | asset `bytes` + `updated_at` from the GitHub release API; all ten seasons' assets were updated 2026-09-07 (09:36–23:08 UTC) |
+| cfb | `sportsdataverse-data` release tag `espn_cfb_pbp`, `play_by_play_<season>.parquet` | asset `bytes` + `updated_at` from the GitHub release API; all ten seasons' assets were updated 2026-12-03 (13:05–22:57 UTC), the rebuild the 2026-12-04 refit read |
 | nfl | `nfl-data` `out/espn_nfl/pbp/play_by_play_<season>.parquet`, the local build that is published as `espn_nfl_pbp` (rebuilt 2026-09-15 with sportsdataverse-py #495: `scoring_opp` keyed to `start.yardsToEndzone`, nflverse closing lines) | local file `bytes` + `sha256` |
 
 `provenance.sportsdataverse` records the installed package version and git sha
@@ -54,7 +54,7 @@ ext-feature joins; the fitted rows), and for the NFL `non_franchise_dropped`.
 
 | league | split | train games | holdout games | fixture games |
 |---|---|---|---|---|
-| cfb | train 2016-2023, holdout 2024-2025 | 6,637 | 1,894 | 12 (2024-2025) |
+| cfb | train 2016-2023, holdout 2024-2025 | 6,648 | 1,901 | 12 (2024-2025) |
 | nfl | train 2016-2021, holdout 2022-2025 | 1,615 | 1,137 | 12 (2022-2025) |
 
 The NFL holdout was widened for power after the 2024-2025 holdout (n=570) failed

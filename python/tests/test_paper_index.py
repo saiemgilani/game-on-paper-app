@@ -203,6 +203,15 @@ def test_importance_covers_every_weight_and_ships_with_the_index():
         }
 
 
+def test_importance_is_the_fits():
+    """A refit re-measures IMPORTANCE and records it in the fixture; the shipped
+    table must be that one (the NFL fixture predates the field and carries none)."""
+    for league in LEAGUES:
+        prov = FIXTURES[league]["provenance"]
+        if "importance" in prov:
+            assert paper_index.IMPORTANCE[league] == prov["importance"]
+
+
 def test_impact_of_an_even_game_is_zero():
     for league in LEAGUES:
         ti = paper_index.team_inputs(_frame(), 10, league)

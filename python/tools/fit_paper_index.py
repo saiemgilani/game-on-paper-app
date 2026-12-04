@@ -24,7 +24,8 @@ margin (best Brier 0.0606 but four factors flip negative -- the kitchen
 sink explains scoreboards by unexplaining its own factors). Adding the
 advanced-box forms -- explosiveness as EPA per successful play and scoring
 opportunities as points per opportunity, alongside the rate forms -- is the
-shipped spec: Brier 0.0657, 91.1% winner agreement, every weight positive.
+shipped spec (the 2026-09-07 fit: Brier 0.0657, 91.1% winner agreement, every
+weight positive).
 The fit is non-negative: a margin whose weight turns negative under
 collinearity is pinned to zero and ships as 0.0, never with a sign that
 contradicts its name (KKT re-entry lets a pinned margin back in when the
