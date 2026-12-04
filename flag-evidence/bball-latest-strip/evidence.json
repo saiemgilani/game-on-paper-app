@@ -1,0 +1,138 @@
+{
+ "flag": "bball-latest-strip",
+ "generated_at": "2026-12-04T02:28:33.179Z",
+ "base": "http://127.0.0.1:4321",
+ "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+ "method": "local-build",
+ "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba/game/401909088"
+  ],
+  "reads": [],
+  "sources": [
+   "the page's own plays; refetches the page every 30 s while live"
+  ],
+  "prs": [
+   470
+  ],
+  "gates": [
+   "live-game-check"
+  ],
+  "todo": "renders only on a live game: the sample page is a final, so P3 needs a live game id"
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (the page's own plays; refetches the page every 30 s while live)",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/nba/game/401909088 @ mobile: no [data-flag=\"bball-latest-strip\"]; /nba/game/401909088 @ desktop: no [data-flag=\"bball-latest-strip\"]",
+   "loads": [
+    {
+     "route": "/nba/game/401909088",
+     "device": "mobile",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"bball-latest-strip\"]"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/nba/game/401909088",
+     "device": "desktop",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"bball-latest-strip\"]"
+     ],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS within the lines on 1 routes (local build: LCP recorded, not graded)",
+   "routes": [
+    {
+     "route": "/nba/game/401909088",
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 10366.822000000006,
+     "runs": 3,
+     "cls_observed": 0.000005140184493747981,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/latestStrip.test.ts"
+   ],
+   "naming": [
+    "astro/test/latestStrip.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47250442310"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    470,
+    475,
+    613
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-04T02:28:33.179Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/game/401909088",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-game-401909088/preview-mobile-local.jpg"
+    },
+    {
+     "route": "/nba/game/401909088",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-game-401909088/preview-desktop-local.jpg"
+    },
+    {
+     "route": "/nba/game/401909088",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-game-401909088/public-mobile-local.jpg"
+    },
+    {
+     "route": "/nba/game/401909088",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-game-401909088/public-desktop-local.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "9246fd2724cc0d3b6729d4f7c8ca7a98de4620ba064b3e61162fed30f71ab8c5"
+}

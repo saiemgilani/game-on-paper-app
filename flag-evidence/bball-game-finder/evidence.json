@@ -1,0 +1,268 @@
+{
+ "flag": "bball-game-finder",
+ "generated_at": "2026-12-04T02:28:33.179Z",
+ "base": "http://127.0.0.1:4321",
+ "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+ "method": "local-build",
+ "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba/games/find",
+   "/wnba/games/find",
+   "/mbb/games/find"
+  ],
+  "reads": [
+   "nba/game_finder",
+   "wnba/game_finder",
+   "mbb/game_finder",
+   "wbb/game_finder"
+  ],
+  "prs": [
+   507
+  ],
+  "evidence": [
+   596
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "fail",
+   "reason": "nba/game_finder: HTTP 400; wnba/game_finder: HTTP 400; mbb/game_finder: HTTP 400; wbb/game_finder: HTTP 400",
+   "reads": [
+    {
+     "read": "nba/game_finder",
+     "http": 400,
+     "newest_season": null,
+     "ingested_at": null,
+     "status": "fail",
+     "reason": "HTTP 400"
+    },
+    {
+     "read": "wnba/game_finder",
+     "http": 400,
+     "newest_season": null,
+     "ingested_at": null,
+     "status": "fail",
+     "reason": "HTTP 400"
+    },
+    {
+     "read": "mbb/game_finder",
+     "http": 400,
+     "newest_season": null,
+     "ingested_at": null,
+     "status": "fail",
+     "reason": "HTTP 400"
+    },
+    {
+     "read": "wbb/game_finder",
+     "http": 400,
+     "newest_season": null,
+     "ingested_at": null,
+     "status": "fail",
+     "reason": "HTTP 400"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "6 loads clean",
+   "loads": [
+    {
+     "route": "/nba/games/find",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nba/games/find",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/wnba/games/find",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/wnba/games/find",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/mbb/games/find",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/mbb/games/find",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS within the lines on 3 routes (local build: LCP recorded, not graded)",
+   "routes": [
+    {
+     "route": "/nba/games/find",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 3614.5594000000006,
+     "runs": 3,
+     "cls_observed": 0.00033688523501441845,
+     "status": "pass"
+    },
+    {
+     "route": "/wnba/games/find",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 3612.4253000000003,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/mbb/games/find",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 3613.4794,
+     "runs": 3,
+     "cls_observed": 0.00033688523501441845,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/gameFinder.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/gameFinder.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47250442310"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    507,
+    596,
+    613
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-04T02:28:33.179Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/games/find",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-games-find/preview-mobile-local.jpg"
+    },
+    {
+     "route": "/nba/games/find",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-games-find/preview-desktop-local.jpg"
+    },
+    {
+     "route": "/nba/games/find",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-games-find/public-mobile-local.jpg"
+    },
+    {
+     "route": "/nba/games/find",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-games-find/public-desktop-local.jpg"
+    },
+    {
+     "route": "/wnba/games/find",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/wnba-games-find/preview-mobile-local.jpg"
+    },
+    {
+     "route": "/wnba/games/find",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/wnba-games-find/preview-desktop-local.jpg"
+    },
+    {
+     "route": "/wnba/games/find",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/wnba-games-find/public-mobile-local.jpg"
+    },
+    {
+     "route": "/wnba/games/find",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/wnba-games-find/public-desktop-local.jpg"
+    },
+    {
+     "route": "/mbb/games/find",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-games-find/preview-mobile-local.jpg"
+    },
+    {
+     "route": "/mbb/games/find",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-games-find/preview-desktop-local.jpg"
+    },
+    {
+     "route": "/mbb/games/find",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-games-find/public-mobile-local.jpg"
+    },
+    {
+     "route": "/mbb/games/find",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-games-find/public-desktop-local.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "ebf6802e97395643eb448700bd2b4c1af3189928dcbd5b717644693848eea13a"
+}

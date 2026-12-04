@@ -1,0 +1,138 @@
+{
+ "flag": "gop-plus",
+ "generated_at": "2026-12-04T02:28:33.179Z",
+ "base": "http://127.0.0.1:4321",
+ "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+ "method": "local-build",
+ "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl"
+  ],
+  "routes": [
+   "/pricing"
+  ],
+  "reads": [],
+  "sources": [
+   "KV: saved teams",
+   "the game page's payload (CSV export)"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   541
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (KV: saved teams; the game page's payload (CSV export))",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "reason": "not measured: the page reads KV: saved teams, empty in a local build",
+   "loads": [
+    {
+     "route": "/pricing",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/pricing",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS within the lines on 1 routes (local build: LCP recorded, not graded)",
+   "routes": [
+    {
+     "route": "/pricing",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 3465.0508,
+     "runs": 3,
+     "cls_observed": 0,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "4 tests turn it on",
+   "covering": [
+    "astro/test/disagreedResults.render.test.ts",
+    "astro/test/myTeams.render.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/scoreboardFullNames.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/disagreedResults.render.test.ts",
+    "astro/test/myTeams.render.test.ts",
+    "astro/test/myTeams.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/scoreboardFullNames.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47250442310"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    541,
+    548,
+    613
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-04T02:28:33.179Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/pricing",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/pricing/preview-mobile-local.jpg"
+    },
+    {
+     "route": "/pricing",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/pricing/preview-desktop-local.jpg"
+    },
+    {
+     "route": "/pricing",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/pricing/public-mobile-local.jpg"
+    },
+    {
+     "route": "/pricing",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/pricing/public-desktop-local.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "incomplete",
+ "verdict_digest": "15c4f941c46378fb88cdbed8c42276a6598947a78a8fbdf4064454f4239ff276"
+}

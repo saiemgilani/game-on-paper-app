@@ -1,0 +1,264 @@
+{
+ "flag": "bball-hub-tonight",
+ "generated_at": "2026-12-04T02:28:33.179Z",
+ "base": "http://127.0.0.1:4321",
+ "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+ "method": "local-build",
+ "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba",
+   "/mbb"
+  ],
+  "reads": [
+   "nba/player_box",
+   "nba/play_wp",
+   "wnba/player_box",
+   "wnba/play_wp",
+   "mbb/player_box",
+   "mbb/play_wp",
+   "wbb/player_box",
+   "wbb/play_wp"
+  ],
+  "requires": [
+   "bball-hub"
+  ],
+  "prs": [
+   460
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "8 reads current",
+   "reads": [
+    {
+     "read": "nba/player_box",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-02T15:04:26.988193+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba/play_wp",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T15:55:51.459274+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba/player_box",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-01T15:47:26.073312+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba/play_wp",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-03T15:59:13.245754+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/player_box",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T15:08:35.729768+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/play_wp",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T17:15:42.017533+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/player_box",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-02T15:22:15.685439+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/play_wp",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T18:26:20.686555+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/nba @ mobile: no [data-flag=\"bball-hub-tonight\"]; /nba @ desktop: no [data-flag=\"bball-hub-tonight\"]; /mbb @ mobile: no [data-flag=\"bball-hub-tonight\"]; /mbb @ desktop: no [data-flag=\"bball-hub-tonight\"]",
+   "loads": [
+    {
+     "route": "/nba",
+     "device": "mobile",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"bball-hub-tonight\"]"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/nba",
+     "device": "desktop",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"bball-hub-tonight\"]"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/mbb",
+     "device": "mobile",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"bball-hub-tonight\"]"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/mbb",
+     "device": "desktop",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"bball-hub-tonight\"]"
+     ],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS within the lines on 2 routes (local build: LCP recorded, not graded)",
+   "routes": [
+    {
+     "route": "/nba",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 3768.6058999999996,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/mbb",
+     "cls": 0,
+     "lcp_ms": 4215.806,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "3 tests turn it on",
+   "covering": [
+    "astro/test/basketball/hub.test.ts",
+    "astro/test/basketball/hubDashboards.test.ts",
+    "astro/test/basketball/hubTonight.test.ts"
+   ],
+   "naming": [
+    "astro/test/basketball/hub.test.ts",
+    "astro/test/basketball/hubDashboards.test.ts",
+    "astro/test/basketball/hubTonight.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47250442310"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    460,
+    613
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-04T02:28:33.179Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba/preview-mobile-local.jpg"
+    },
+    {
+     "route": "/nba",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba/preview-desktop-local.jpg"
+    },
+    {
+     "route": "/nba",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba/public-mobile-local.jpg"
+    },
+    {
+     "route": "/nba",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba/public-desktop-local.jpg"
+    },
+    {
+     "route": "/mbb",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb/preview-mobile-local.jpg"
+    },
+    {
+     "route": "/mbb",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb/preview-desktop-local.jpg"
+    },
+    {
+     "route": "/mbb",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb/public-mobile-local.jpg"
+    },
+    {
+     "route": "/mbb",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb/public-desktop-local.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "44892732054dfbfdef6017932a58013bd64a6a4955ad58e66e00aaeab59bbbd6"
+}

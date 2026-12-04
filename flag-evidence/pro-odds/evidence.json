@@ -1,0 +1,133 @@
+{
+ "flag": "pro-odds",
+ "generated_at": "2026-12-04T02:28:33.179Z",
+ "base": "http://127.0.0.1:4321",
+ "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+ "method": "local-build",
+ "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+ "manifest": {
+  "leagues": [
+   "site"
+  ],
+  "routes": [
+   "/pro/odds"
+  ],
+  "reads": [],
+  "sources": [
+   "R2: pro/odds/odds.json (gop-pro odds.py)"
+  ],
+  "requires": [
+   "pro"
+  ],
+  "prs": [
+   516
+  ],
+  "todo": "needs a Pro entitlement to render: the preview cookie alone gets the login page"
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (R2: pro/odds/odds.json (gop-pro odds.py))",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "reason": "not measured: the page reads R2: pro/odds/odds.json (gop-pro odds.py), empty in a local build. Seen: /pro/odds @ mobile: no [data-flag=\"pro-odds\"]; /pro/odds @ desktop: no [data-flag=\"pro-odds\"]",
+   "loads": [
+    {
+     "route": "/pro/odds",
+     "device": "mobile",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"pro-odds\"]"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/pro/odds",
+     "device": "desktop",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"pro-odds\"]"
+     ],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS within the lines on 1 routes (local build: LCP recorded, not graded)",
+   "routes": [
+    {
+     "route": "/pro/odds",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 3620.0089500000004,
+     "runs": 3,
+     "cls_observed": 0,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/proOdds.test.ts"
+   ],
+   "naming": [
+    "astro/test/proOdds.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47250442310"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    516,
+    613
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-04T02:28:33.179Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/pro/odds",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/pro-odds/preview-mobile-local.jpg"
+    },
+    {
+     "route": "/pro/odds",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/pro-odds/preview-desktop-local.jpg"
+    },
+    {
+     "route": "/pro/odds",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/pro-odds/public-mobile-local.jpg"
+    },
+    {
+     "route": "/pro/odds",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/pro-odds/public-desktop-local.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "incomplete",
+ "verdict_digest": "9b1702dbebaf2097ff87acefedd7e4297295b3ac27a20ef843ea72751e2b3c69"
+}

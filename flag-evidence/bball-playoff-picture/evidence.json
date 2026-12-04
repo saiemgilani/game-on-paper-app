@@ -1,0 +1,235 @@
+{
+ "flag": "bball-playoff-picture",
+ "generated_at": "2026-12-04T02:28:33.179Z",
+ "base": "http://127.0.0.1:4321",
+ "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+ "method": "local-build",
+ "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba"
+  ],
+  "routes": [
+   "/nba/standings",
+   "/wnba/standings"
+  ],
+  "reads": [
+   "nba_stats/season_sims",
+   "nba_stats/season_standings",
+   "nba_stats/lottery_odds",
+   "wnba_stats/season_sims",
+   "wnba_stats/season_standings",
+   "wnba_stats/lottery_odds"
+  ],
+  "prs": [
+   470
+  ],
+  "evidence": [
+   596
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "warn",
+   "reason": "wnba_stats/lottery_odds: newest season 2025, 1 behind 2026 (a producer lag needs a caveat naming the producer and date)",
+   "reads": [
+    {
+     "read": "nba_stats/season_sims",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T19:37:48.227286+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/season_standings",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T19:37:18.489976+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/lottery_odds",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T19:37:17.914962+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba_stats/season_sims",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-03T19:39:26.069739+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba_stats/season_standings",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-03T19:39:23.016904+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba_stats/lottery_odds",
+     "http": 200,
+     "newest_season": 2025,
+     "ingested_at": "2026-11-04T06:49:47.266930+00:00",
+     "status": "warn",
+     "reason": "newest season 2025, 1 behind 2026 (a producer lag needs a caveat naming the producer and date)"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/nba/standings",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nba/standings",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/wnba/standings",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/wnba/standings",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS within the lines on 2 routes (local build: LCP recorded, not graded)",
+   "routes": [
+    {
+     "route": "/nba/standings",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 3772.9997000000003,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/wnba/standings",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 3616.1533,
+     "runs": 3,
+     "cls_observed": 0.00033688523501441845,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/playoffPicture.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/playoffPicture.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47250442310"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    470,
+    596,
+    613
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-04T02:28:33.179Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/standings",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-standings/preview-mobile-local.jpg"
+    },
+    {
+     "route": "/nba/standings",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-standings/preview-desktop-local.jpg"
+    },
+    {
+     "route": "/nba/standings",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-standings/public-mobile-local.jpg"
+    },
+    {
+     "route": "/nba/standings",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-standings/public-desktop-local.jpg"
+    },
+    {
+     "route": "/wnba/standings",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/wnba-standings/preview-mobile-local.jpg"
+    },
+    {
+     "route": "/wnba/standings",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/wnba-standings/preview-desktop-local.jpg"
+    },
+    {
+     "route": "/wnba/standings",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/wnba-standings/public-mobile-local.jpg"
+    },
+    {
+     "route": "/wnba/standings",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/wnba-standings/public-desktop-local.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "b498bae94ec75997fb93b853da8ce21bda51ef3f10ade13faf10f0723adc42ea"
+}

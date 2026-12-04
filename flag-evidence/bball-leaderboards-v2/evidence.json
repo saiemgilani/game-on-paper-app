@@ -1,0 +1,392 @@
+{
+ "flag": "bball-leaderboards-v2",
+ "generated_at": "2026-12-04T02:28:33.179Z",
+ "base": "http://127.0.0.1:4321",
+ "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+ "method": "local-build",
+ "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba/leaderboards?season=2027",
+   "/mbb/leaderboards?season=2027"
+  ],
+  "reads": [
+   "nba/player_impact",
+   "wnba/player_impact",
+   "nba/current_impact",
+   "mbb/ncaa_rapm",
+   "wbb/ncaa_rapm",
+   "nba_stats/team_season_rates",
+   "nba_stats/team_strength",
+   "nba_stats/team_season_flow",
+   "nba_stats/lineup_seasons",
+   "wnba_stats/team_season_rates",
+   "wnba_stats/team_strength",
+   "wnba_stats/team_season_flow",
+   "wnba_stats/lineup_seasons",
+   "mbb/team_season_rates",
+   "mbb/team_strength",
+   "mbb/team_season_flow",
+   "mbb/lineup_seasons",
+   "wbb/team_season_rates",
+   "wbb/team_strength",
+   "wbb/team_season_flow",
+   "wbb/lineup_seasons",
+   "nba_stats/shot_season_players",
+   "wnba_stats/shot_season_players"
+  ],
+  "prs": [
+   470
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "warn",
+   "reason": "mbb/ncaa_rapm: newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date); wbb/ncaa_rapm: newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date)",
+   "reads": [
+    {
+     "read": "nba/player_impact",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T15:09:22.264122+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba/player_impact",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-11-10T02:50:21.324309+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nba/current_impact",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T15:09:11.434733+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/ncaa_rapm",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-10-12T03:54:04.292816+00:00",
+     "status": "warn",
+     "reason": "newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date)"
+    },
+    {
+     "read": "wbb/ncaa_rapm",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-10-12T03:54:43.996102+00:00",
+     "status": "warn",
+     "reason": "newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date)"
+    },
+    {
+     "read": "nba_stats/team_season_rates",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T19:37:16.758768+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/team_strength",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T19:37:17.254738+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/team_season_flow",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T19:38:27.414406+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/lineup_seasons",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T19:38:23.649120+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba_stats/team_season_rates",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-03T19:39:22.290235+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba_stats/team_strength",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-03T19:39:22.672232+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba_stats/team_season_flow",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-03T19:39:31.824688+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba_stats/lineup_seasons",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-03T19:39:28.987056+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/team_season_rates",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T19:40:25.299535+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/team_strength",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T19:40:30.440224+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/team_season_flow",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T19:41:25.622158+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/lineup_seasons",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T19:41:20.017061+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/team_season_rates",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T19:42:57.992545+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/team_strength",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T19:43:03.489392+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/team_season_flow",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T19:43:51.847721+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/lineup_seasons",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T19:43:46.436234+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/shot_season_players",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T15:37:19.906730+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba_stats/shot_season_players",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-03T15:56:05.236453+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/nba/leaderboards?season=2027",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nba/leaderboards?season=2027",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/mbb/leaderboards?season=2027",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/mbb/leaderboards?season=2027",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS within the lines on 2 routes (local build: LCP recorded, not graded)",
+   "routes": [
+    {
+     "route": "/nba/leaderboards?season=2027",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 3613.6987,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/mbb/leaderboards?season=2027",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 3615.9464000000003,
+     "runs": 3,
+     "cls_observed": 0.00033688523501441845,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "5 tests turn it on",
+   "covering": [
+    "astro/test/classFilter.byteIdentity.test.ts",
+    "astro/test/classFilter.test.ts",
+    "astro/test/leaderboardsV2.test.ts",
+    "astro/test/warBoards.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/classFilter.byteIdentity.test.ts",
+    "astro/test/classFilter.test.ts",
+    "astro/test/leaderboardsV2.test.ts",
+    "astro/test/warBoards.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47250442310"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    470,
+    613
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-04T02:28:33.179Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/leaderboards?season=2027",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-leaderboards_season_2027/preview-mobile-local.jpg"
+    },
+    {
+     "route": "/nba/leaderboards?season=2027",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-leaderboards_season_2027/preview-desktop-local.jpg"
+    },
+    {
+     "route": "/nba/leaderboards?season=2027",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-leaderboards_season_2027/public-mobile-local.jpg"
+    },
+    {
+     "route": "/nba/leaderboards?season=2027",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-leaderboards_season_2027/public-desktop-local.jpg"
+    },
+    {
+     "route": "/mbb/leaderboards?season=2027",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-leaderboards_season_2027/preview-mobile-local.jpg"
+    },
+    {
+     "route": "/mbb/leaderboards?season=2027",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-leaderboards_season_2027/preview-desktop-local.jpg"
+    },
+    {
+     "route": "/mbb/leaderboards?season=2027",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-leaderboards_season_2027/public-mobile-local.jpg"
+    },
+    {
+     "route": "/mbb/leaderboards?season=2027",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-leaderboards_season_2027/public-desktop-local.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "b621ebe69f83c4cf34a9569dde36a75cf817126b4a94939f0684f9ac73510a83"
+}

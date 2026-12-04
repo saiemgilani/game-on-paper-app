@@ -1,0 +1,293 @@
+{
+ "flag": "bball-war-boards",
+ "generated_at": "2026-12-04T02:28:33.179Z",
+ "base": "http://127.0.0.1:4321",
+ "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+ "method": "local-build",
+ "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba/leaderboards?season=2027&board=value",
+   "/mbb/leaderboards?season=2027&board=poe"
+  ],
+  "reads": [
+   "nba_stats/player_war",
+   "nba_stats/shot_quality_season",
+   "nba_stats/shot_season_players",
+   "wnba_stats/player_war",
+   "wnba_stats/shot_quality_season",
+   "wnba_stats/shot_season_players",
+   "mbb/player_war",
+   "mbb/shot_quality_season",
+   "mbb/shot_season_players",
+   "wbb/player_war",
+   "wbb/shot_quality_season",
+   "wbb/shot_season_players"
+  ],
+  "requires": [
+   "bball-leaderboards-v2"
+  ],
+  "prs": [
+   470
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "12 reads current",
+   "reads": [
+    {
+     "read": "nba_stats/player_war",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T19:38:49.866529+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/shot_quality_season",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T18:52:30.389586+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/shot_season_players",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T15:37:19.906730+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba_stats/player_war",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-03T19:39:48.210609+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba_stats/shot_quality_season",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-03T18:52:51.213026+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba_stats/shot_season_players",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-03T15:56:05.236453+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/player_war",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T19:41:59.327565+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/shot_quality_season",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T18:54:26.020860+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/shot_season_players",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T18:29:16.347462+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/player_war",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T19:44:26.018016+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/shot_quality_season",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T18:56:02.564937+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/shot_season_players",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T18:41:47.849339+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/nba/leaderboards?season=2027&board=value",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nba/leaderboards?season=2027&board=value",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/mbb/leaderboards?season=2027&board=poe",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/mbb/leaderboards?season=2027&board=poe",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS within the lines on 2 routes (local build: LCP recorded, not graded)",
+   "routes": [
+    {
+     "route": "/nba/leaderboards?season=2027&board=value",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 3614.3523999999998,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/mbb/leaderboards?season=2027&board=poe",
+     "cls": 0.00001192577005105735,
+     "lcp_ms": 3764.318,
+     "runs": 3,
+     "cls_observed": 0.000005852899150444129,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "4 tests turn it on",
+   "covering": [
+    "astro/test/classFilter.byteIdentity.test.ts",
+    "astro/test/classFilter.test.ts",
+    "astro/test/leaderboardsV2.test.ts",
+    "astro/test/warBoards.test.ts"
+   ],
+   "naming": [
+    "astro/test/classFilter.byteIdentity.test.ts",
+    "astro/test/classFilter.test.ts",
+    "astro/test/leaderboardsV2.test.ts",
+    "astro/test/warBoards.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47250442310"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    470
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-04T02:28:33.179Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/leaderboards?season=2027&board=value",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-leaderboards_season_2027_board_value/preview-mobile-local.jpg"
+    },
+    {
+     "route": "/nba/leaderboards?season=2027&board=value",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-leaderboards_season_2027_board_value/preview-desktop-local.jpg"
+    },
+    {
+     "route": "/nba/leaderboards?season=2027&board=value",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-leaderboards_season_2027_board_value/public-mobile-local.jpg"
+    },
+    {
+     "route": "/nba/leaderboards?season=2027&board=value",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-leaderboards_season_2027_board_value/public-desktop-local.jpg"
+    },
+    {
+     "route": "/mbb/leaderboards?season=2027&board=poe",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-leaderboards_season_2027_board_poe/preview-mobile-local.jpg"
+    },
+    {
+     "route": "/mbb/leaderboards?season=2027&board=poe",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-leaderboards_season_2027_board_poe/preview-desktop-local.jpg"
+    },
+    {
+     "route": "/mbb/leaderboards?season=2027&board=poe",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-leaderboards_season_2027_board_poe/public-mobile-local.jpg"
+    },
+    {
+     "route": "/mbb/leaderboards?season=2027&board=poe",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-leaderboards_season_2027_board_poe/public-desktop-local.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "11bb9d9e9d25d047e1ffa6e8da1ca90cf38c2aabaf121a40d0f05b19a4df4048"
+}

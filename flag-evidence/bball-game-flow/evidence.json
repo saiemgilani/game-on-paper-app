@@ -1,9 +1,11 @@
 {
  "flag": "bball-game-flow",
- "generated_at": "2026-12-03T18:13:29.351Z",
- "base": "https://gameonpaper.com",
- "commit": "563c29ce0342d85a6cdee26c6a3120566470b6f9",
- "method": "production-preview",
+ "generated_at": "2026-12-04T02:28:33.179Z",
+ "base": "http://127.0.0.1:4321",
+ "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+ "method": "local-build",
+ "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "manifest": {
   "leagues": [
    "nba",
@@ -38,7 +40,7 @@
      "read": "nba_stats/game_flow",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-02T18:21:29.621562+00:00",
+     "ingested_at": "2026-12-03T19:38:27.338325+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -46,7 +48,7 @@
      "read": "wnba_stats/game_flow",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-02T18:22:33.720904+00:00",
+     "ingested_at": "2026-12-03T19:39:31.744726+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -54,7 +56,7 @@
      "read": "mbb/game_flow",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-02T18:24:35.150519+00:00",
+     "ingested_at": "2026-12-03T19:41:25.519358+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -62,7 +64,7 @@
      "read": "wbb/game_flow",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-02T18:26:55.897274+00:00",
+     "ingested_at": "2026-12-03T19:43:51.754546+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -102,66 +104,70 @@
    "releases": []
   },
   "E2": {
-   "reason": "4 of 4 loads not measured (Cloudflare): /nba/game/401909834 @ mobile: not measured: Cloudflare answered HTTP 403; /nba/game/401909834 @ desktop: not measured: Cloudflare answered HTTP 403; /mbb/game/401920536 @ mobile: not measured: Cloudflare answered HTTP 403; /mbb/game/401920536 @ desktop: not measured: Cloudflare answered HTTP 403",
+   "status": "fail",
+   "reason": "/nba/game/401909834 @ mobile: navigation failed: page.screenshot: Protocol error (Page.captureScreenshot): Unable to encode screenshot; /nba/game/401909834 @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
    "loads": [
     {
      "route": "/nba/game/401909834",
      "device": "mobile",
-     "http": 403,
-     "ok": null,
+     "http": 200,
+     "ok": false,
      "problems": [
-      "not measured: Cloudflare answered HTTP 403"
+      "navigation failed: page.screenshot: Protocol error (Page.captureScreenshot): Unable to encode screenshot"
      ],
-     "errors": []
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
     },
     {
      "route": "/nba/game/401909834",
      "device": "desktop",
-     "http": 403,
-     "ok": null,
+     "http": 200,
+     "ok": false,
      "problems": [
-      "not measured: Cloudflare answered HTTP 403"
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
      ],
-     "errors": []
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
     },
     {
      "route": "/mbb/game/401920536",
      "device": "mobile",
-     "http": 403,
-     "ok": null,
-     "problems": [
-      "not measured: Cloudflare answered HTTP 403"
-     ],
+     "http": 200,
+     "ok": true,
+     "problems": [],
      "errors": []
     },
     {
      "route": "/mbb/game/401920536",
      "device": "desktop",
-     "http": 403,
-     "ok": null,
-     "problems": [
-      "not measured: Cloudflare answered HTTP 403"
-     ],
+     "http": 200,
+     "ok": true,
+     "problems": [],
      "errors": []
     }
    ]
   },
   "E3": {
-   "reason": "/nba/game/401909834: not measured: Cloudflare blocked every run; /mbb/game/401920536: not measured: Cloudflare blocked every run",
+   "status": "pass",
+   "reason": "phone CLS within the lines on 2 routes (local build: LCP recorded, not graded)",
    "routes": [
     {
      "route": "/nba/game/401909834",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "error": "not measured: Cloudflare blocked every run"
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 9917.174499999992,
+     "runs": 3,
+     "cls_observed": 0.000005140184493747981,
+     "status": "pass"
     },
     {
      "route": "/mbb/game/401920536",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "error": "not measured: Cloudflare blocked every run"
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 9764.3207,
+     "runs": 3,
+     "cls_observed": 0.000005140184493747981,
+     "status": "pass"
     }
    ]
   },
@@ -184,8 +190,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "79bd732593fc5adb4053cd2ef1a953ccfbb85e1f",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47168068022"
+    "sha": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47250442310"
    }
   },
   "E6": {
@@ -197,7 +203,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-03T18:13:29.351Z"
+   "generated_at": "2026-12-04T02:28:33.179Z"
   },
   "E5": {
    "status": "n/a",
@@ -213,47 +219,47 @@
      "route": "/nba/game/401909834",
      "surface": "preview",
      "device": "desktop",
-     "path": null
+     "path": "shots/nba-game-401909834/preview-desktop-local.jpg"
     },
     {
      "route": "/nba/game/401909834",
      "surface": "public",
      "device": "mobile",
-     "path": null
+     "path": "shots/nba-game-401909834/public-mobile-local.jpg"
     },
     {
      "route": "/nba/game/401909834",
      "surface": "public",
      "device": "desktop",
-     "path": null
+     "path": "shots/nba-game-401909834/public-desktop-local.jpg"
     },
     {
      "route": "/mbb/game/401920536",
      "surface": "preview",
      "device": "mobile",
-     "path": null
+     "path": "shots/mbb-game-401920536/preview-mobile-local.jpg"
     },
     {
      "route": "/mbb/game/401920536",
      "surface": "preview",
      "device": "desktop",
-     "path": null
+     "path": "shots/mbb-game-401920536/preview-desktop-local.jpg"
     },
     {
      "route": "/mbb/game/401920536",
      "surface": "public",
      "device": "mobile",
-     "path": null
+     "path": "shots/mbb-game-401920536/public-mobile-local.jpg"
     },
     {
      "route": "/mbb/game/401920536",
      "surface": "public",
      "device": "desktop",
-     "path": null
+     "path": "shots/mbb-game-401920536/public-desktop-local.jpg"
     }
    ]
   }
  },
  "automated_state": "incomplete",
- "verdict_digest": "d1bc5b69a8a9ac26d12373304632b101c303664f11a8916949a935d84902534c"
+ "verdict_digest": "59905369d57f4c8d21fd6922a625a1fb4f44458fb9d900c6f07a4dccb8a67e56"
 }

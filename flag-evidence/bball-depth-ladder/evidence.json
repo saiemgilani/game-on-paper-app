@@ -1,0 +1,265 @@
+{
+ "flag": "bball-depth-ladder",
+ "generated_at": "2026-12-04T02:28:33.179Z",
+ "base": "http://127.0.0.1:4321",
+ "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+ "method": "local-build",
+ "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba/team/1610612751?season=2027",
+   "/mbb/team/150?season=2027&tiers=d1"
+  ],
+  "reads": [
+   "nba_stats/roster_tiers",
+   "nba_stats/roster_tier_shape",
+   "wnba_stats/roster_tiers",
+   "wnba_stats/roster_tier_shape",
+   "mbb/roster_tiers",
+   "mbb/roster_tier_shape",
+   "wbb/roster_tiers",
+   "wbb/roster_tier_shape"
+  ],
+  "prs": [
+   505
+  ],
+  "evidence": [
+   596
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "8 reads current",
+   "reads": [
+    {
+     "read": "nba_stats/roster_tiers",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T19:38:50.067623+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/roster_tier_shape",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T19:38:50.146271+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba_stats/roster_tiers",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-03T19:39:48.382479+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba_stats/roster_tier_shape",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-03T19:39:48.467704+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/roster_tiers",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T19:41:59.497402+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/roster_tier_shape",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T19:41:59.568861+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/roster_tiers",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T19:44:26.211959+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/roster_tier_shape",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T19:44:26.297458+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/mbb/team/150?season=2027&tiers=d1 @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests), no [data-flag=\"bball-depth-ladder\"]; /mbb/team/150?season=2027&tiers=d1 @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests), no [data-flag=\"bball-depth-ladder\"]",
+   "loads": [
+    {
+     "route": "/nba/team/1610612751?season=2027",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nba/team/1610612751?season=2027",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/mbb/team/150?season=2027&tiers=d1",
+     "device": "mobile",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
+      "no [data-flag=\"bball-depth-ladder\"]"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
+    },
+    {
+     "route": "/mbb/team/150?season=2027&tiers=d1",
+     "device": "desktop",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
+      "no [data-flag=\"bball-depth-ladder\"]"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS within the lines on 2 routes (local build: LCP recorded, not graded)",
+   "routes": [
+    {
+     "route": "/nba/team/1610612751?season=2027",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 6167.3786,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/mbb/team/150?season=2027&tiers=d1",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 5265.714,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/depthLadder.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/depthLadder.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47250442310"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    505,
+    596,
+    613
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-04T02:28:33.179Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/team/1610612751?season=2027",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-team-1610612751_season_2027/preview-mobile-local.jpg"
+    },
+    {
+     "route": "/nba/team/1610612751?season=2027",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-team-1610612751_season_2027/preview-desktop-local.jpg"
+    },
+    {
+     "route": "/nba/team/1610612751?season=2027",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-team-1610612751_season_2027/public-mobile-local.jpg"
+    },
+    {
+     "route": "/nba/team/1610612751?season=2027",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-team-1610612751_season_2027/public-desktop-local.jpg"
+    },
+    {
+     "route": "/mbb/team/150?season=2027&tiers=d1",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-team-150_season_2027_tiers_d1/preview-mobile-local.jpg"
+    },
+    {
+     "route": "/mbb/team/150?season=2027&tiers=d1",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-team-150_season_2027_tiers_d1/preview-desktop-local.jpg"
+    },
+    {
+     "route": "/mbb/team/150?season=2027&tiers=d1",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-team-150_season_2027_tiers_d1/public-mobile-local.jpg"
+    },
+    {
+     "route": "/mbb/team/150?season=2027&tiers=d1",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-team-150_season_2027_tiers_d1/public-desktop-local.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "946ae74ae03ef3f69556dbc2071baba3f31208ef815ab568aaf9895f8041a619"
+}

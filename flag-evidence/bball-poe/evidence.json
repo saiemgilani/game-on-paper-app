@@ -1,0 +1,338 @@
+{
+ "flag": "bball-poe",
+ "generated_at": "2026-12-04T02:28:33.179Z",
+ "base": "http://127.0.0.1:4321",
+ "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+ "method": "local-build",
+ "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba/team/1610612751?season=2027",
+   "/nba/players/1629029?season=2027",
+   "/nba/game/401811022"
+  ],
+  "reads": [
+   "nba_stats/shot_quality_game",
+   "nba_stats/shot_quality_season",
+   "wnba_stats/shot_quality_game",
+   "wnba_stats/shot_quality_season",
+   "mbb/shot_quality_game",
+   "mbb/shot_quality_season",
+   "wbb/shot_quality_game",
+   "wbb/shot_quality_season"
+  ],
+  "prs": [
+   470
+  ],
+  "evidence": [
+   596
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "8 reads current",
+   "reads": [
+    {
+     "read": "nba_stats/shot_quality_game",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T18:52:29.417606+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/shot_quality_season",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T18:52:30.389586+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba_stats/shot_quality_game",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-03T18:52:51.019558+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba_stats/shot_quality_season",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-03T18:52:51.213026+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/shot_quality_game",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T18:54:24.712521+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/shot_quality_season",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T18:54:26.020860+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/shot_quality_game",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T18:56:01.220093+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/shot_quality_season",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T18:56:02.564937+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/nba/game/401811022 @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests), no [data-flag=\"bball-poe\"]; /nba/game/401811022 @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests), no [data-flag=\"bball-poe\"]",
+   "loads": [
+    {
+     "route": "/nba/team/1610612751?season=2027",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nba/team/1610612751?season=2027",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nba/players/1629029?season=2027",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nba/players/1629029?season=2027",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nba/game/401811022",
+     "device": "mobile",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
+      "no [data-flag=\"bball-poe\"]"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
+    },
+    {
+     "route": "/nba/game/401811022",
+     "device": "desktop",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
+      "no [data-flag=\"bball-poe\"]"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS within the lines on 3 routes (local build: LCP recorded, not graded)",
+   "routes": [
+    {
+     "route": "/nba/team/1610612751?season=2027",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 6167.3786,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/nba/players/1629029?season=2027",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 5564.999999999998,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/nba/game/401811022",
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 8863.0545,
+     "runs": 3,
+     "cls_observed": 0.00033688523501441845,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "14 tests turn it on",
+   "covering": [
+    "astro/test/shotQuality.test.ts",
+    "astro/test/teamSeason.test.ts",
+    "astro/test/basketball/sourceAdmin.route.test.ts",
+    "astro/test/mbb/game.render.test.ts",
+    "astro/test/mbb/pages.render.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/nba/game.render.test.ts",
+    "astro/test/nba/player.render.test.ts",
+    "astro/test/nba/team.render.test.ts",
+    "astro/test/wbb/copy.test.ts",
+    "astro/test/wbb/game.render.test.ts",
+    "astro/test/wbb/pages.render.test.ts",
+    "astro/test/wnba/game.render.test.ts",
+    "astro/test/wnba/pages.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/shotQuality.test.ts",
+    "astro/test/teamSeason.test.ts",
+    "astro/test/basketball/sourceAdmin.route.test.ts",
+    "astro/test/mbb/game.render.test.ts",
+    "astro/test/mbb/pages.render.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/nba/game.render.test.ts",
+    "astro/test/nba/player.render.test.ts",
+    "astro/test/nba/team.render.test.ts",
+    "astro/test/wbb/copy.test.ts",
+    "astro/test/wbb/game.render.test.ts",
+    "astro/test/wbb/pages.render.test.ts",
+    "astro/test/wnba/game.render.test.ts",
+    "astro/test/wnba/pages.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47250442310"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    470,
+    596,
+    613
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-04T02:28:33.179Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/team/1610612751?season=2027",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-team-1610612751_season_2027/preview-mobile-local.jpg"
+    },
+    {
+     "route": "/nba/team/1610612751?season=2027",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-team-1610612751_season_2027/preview-desktop-local.jpg"
+    },
+    {
+     "route": "/nba/team/1610612751?season=2027",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-team-1610612751_season_2027/public-mobile-local.jpg"
+    },
+    {
+     "route": "/nba/team/1610612751?season=2027",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-team-1610612751_season_2027/public-desktop-local.jpg"
+    },
+    {
+     "route": "/nba/players/1629029?season=2027",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-players-1629029_season_2027/preview-mobile-local.jpg"
+    },
+    {
+     "route": "/nba/players/1629029?season=2027",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-players-1629029_season_2027/preview-desktop-local.jpg"
+    },
+    {
+     "route": "/nba/players/1629029?season=2027",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-players-1629029_season_2027/public-mobile-local.jpg"
+    },
+    {
+     "route": "/nba/players/1629029?season=2027",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-players-1629029_season_2027/public-desktop-local.jpg"
+    },
+    {
+     "route": "/nba/game/401811022",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-game-401811022/preview-mobile-local.jpg"
+    },
+    {
+     "route": "/nba/game/401811022",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-game-401811022/preview-desktop-local.jpg"
+    },
+    {
+     "route": "/nba/game/401811022",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-game-401811022/public-mobile-local.jpg"
+    },
+    {
+     "route": "/nba/game/401811022",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-game-401811022/public-desktop-local.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "b36deae71dd92d5fa325f04a0b13b98ffe87120745950258b5bf67056f9cad7d"
+}

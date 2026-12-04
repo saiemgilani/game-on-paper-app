@@ -1,0 +1,238 @@
+{
+ "flag": "bball-bracketology",
+ "generated_at": "2026-12-04T02:28:33.179Z",
+ "base": "http://127.0.0.1:4321",
+ "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+ "method": "local-build",
+ "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+ "manifest": {
+  "leagues": [
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/mbb/bracketology",
+   "/wbb/bracketology"
+  ],
+  "reads": [
+   "mbb/season_sims",
+   "mbb/bracketology",
+   "mbb/team_resume",
+   "wbb/season_sims",
+   "wbb/bracketology",
+   "wbb/team_resume"
+  ],
+  "prs": [
+   470
+  ],
+  "evidence": [
+   596
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "6 reads current",
+   "reads": [
+    {
+     "read": "mbb/season_sims",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T19:40:52.696062+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/bracketology",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T19:40:52.766022+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/team_resume",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T19:40:52.827723+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/season_sims",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T19:43:22.969319+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/bracketology",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T19:43:23.020153+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/team_resume",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T19:43:23.076871+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/mbb/bracketology",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/mbb/bracketology",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/wbb/bracketology",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/wbb/bracketology",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS within the lines on 2 routes (local build: LCP recorded, not graded)",
+   "routes": [
+    {
+     "route": "/mbb/bracketology",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 9717.093345085392,
+     "runs": 3,
+     "cls_observed": 0.00033688523501441845,
+     "status": "pass"
+    },
+    {
+     "route": "/wbb/bracketology",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 9478.136841590775,
+     "runs": 3,
+     "cls_observed": 0.00033688523501441845,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "3 tests turn it on",
+   "covering": [
+    "astro/test/bracketology.test.ts",
+    "astro/test/pregameProjection.test.ts",
+    "astro/test/pregameProjectionOff.test.ts"
+   ],
+   "naming": [
+    "astro/test/bracketology.test.ts",
+    "astro/test/pregameProjection.test.ts",
+    "astro/test/pregameProjectionOff.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47250442310"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    470,
+    474,
+    596,
+    613
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-04T02:28:33.179Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/mbb/bracketology",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-bracketology/preview-mobile-local.jpg"
+    },
+    {
+     "route": "/mbb/bracketology",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-bracketology/preview-desktop-local.jpg"
+    },
+    {
+     "route": "/mbb/bracketology",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-bracketology/public-mobile-local.jpg"
+    },
+    {
+     "route": "/mbb/bracketology",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-bracketology/public-desktop-local.jpg"
+    },
+    {
+     "route": "/wbb/bracketology",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/wbb-bracketology/preview-mobile-local.jpg"
+    },
+    {
+     "route": "/wbb/bracketology",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/wbb-bracketology/preview-desktop-local.jpg"
+    },
+    {
+     "route": "/wbb/bracketology",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/wbb-bracketology/public-mobile-local.jpg"
+    },
+    {
+     "route": "/wbb/bracketology",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/wbb-bracketology/public-desktop-local.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "6788fc81ab44647e002265fa4552b790651c5ab7e48818ee5172fdd3ddf3e5d2"
+}

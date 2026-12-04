@@ -1,0 +1,141 @@
+{
+ "flag": "pro",
+ "generated_at": "2026-12-04T02:28:33.179Z",
+ "base": "http://127.0.0.1:4321",
+ "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+ "method": "local-build",
+ "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/pricing"
+  ],
+  "reads": [
+   "unknown"
+  ],
+  "sources": [
+   "R2: PRO_BUCKET (gop-pro files)",
+   "KV: entitlements"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   381
+  ],
+  "todo": "list the Data API tables and gop-pro files behind /pro/** profiles; most pages need a live entitlement"
+ },
+ "checks": {
+  "E1": {
+   "status": "fail",
+   "reason": "reads not traced yet: list the Data API tables and gop-pro files behind /pro/** profiles; most pages need a live entitlement",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "reason": "not measured: the page reads R2: PRO_BUCKET (gop-pro files); KV: entitlements, empty in a local build",
+   "loads": [
+    {
+     "route": "/pricing",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/pricing",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS within the lines on 1 routes (local build: LCP recorded, not graded)",
+   "routes": [
+    {
+     "route": "/pricing",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 3465.0508,
+     "runs": 3,
+     "cls_observed": 0,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "5 tests turn it on",
+   "covering": [
+    "astro/test/adminChangelog.test.ts",
+    "astro/test/playerPages.render.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/pro.test.ts",
+    "astro/test/proOdds.test.ts"
+   ],
+   "naming": [
+    "astro/test/adminChangelog.test.ts",
+    "astro/test/playerPages.render.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/pro.test.ts",
+    "astro/test/proOdds.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47250442310"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    381,
+    541,
+    613
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-04T02:28:33.179Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/pricing",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/pricing/preview-mobile-local.jpg"
+    },
+    {
+     "route": "/pricing",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/pricing/preview-desktop-local.jpg"
+    },
+    {
+     "route": "/pricing",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/pricing/public-mobile-local.jpg"
+    },
+    {
+     "route": "/pricing",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/pricing/public-desktop-local.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "incomplete",
+ "verdict_digest": "c0ebbb87a4d4e53672009d53f0eb1278e0091a6a78eeaac4a8af15041aa033d3"
+}

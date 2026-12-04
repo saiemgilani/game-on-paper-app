@@ -1,0 +1,255 @@
+{
+ "flag": "bball-league-shots",
+ "generated_at": "2026-12-04T02:28:33.179Z",
+ "base": "http://127.0.0.1:4321",
+ "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+ "method": "local-build",
+ "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba/shots",
+   "/mbb/shots"
+  ],
+  "reads": [
+   "nba_stats/shot_league_context",
+   "nba_stats/shot_team_context",
+   "wnba_stats/shot_league_context",
+   "wnba_stats/shot_team_context",
+   "mbb/shot_league_context",
+   "mbb/shot_team_context",
+   "wbb/shot_league_context",
+   "wbb/shot_team_context"
+  ],
+  "prs": [
+   470
+  ],
+  "evidence": [
+   596
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "8 reads current",
+   "reads": [
+    {
+     "read": "nba_stats/shot_league_context",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T15:35:37.062528+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/shot_team_context",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T15:40:55.611479+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba_stats/shot_league_context",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-03T15:55:59.477203+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba_stats/shot_team_context",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-03T15:56:09.681603+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/shot_league_context",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T18:28:27.686870+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/shot_team_context",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T18:38:52.305034+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/shot_league_context",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T18:41:09.747388+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/shot_team_context",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T18:50:12.755606+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/nba/shots",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nba/shots",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/mbb/shots",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/mbb/shots",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS within the lines on 2 routes (local build: LCP recorded, not graded)",
+   "routes": [
+    {
+     "route": "/nba/shots",
+     "cls": 0.03550262617246123,
+     "lcp_ms": 4515.112999999999,
+     "runs": 3,
+     "cls_observed": 0.03837122077653934,
+     "status": "pass"
+    },
+    {
+     "route": "/mbb/shots",
+     "cls": 0.02056702249084127,
+     "lcp_ms": 3917.6417,
+     "runs": 3,
+     "cls_observed": 0.022760616352755458,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/basketball/leagueShots.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/basketball/leagueShots.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47250442310"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    470,
+    596,
+    613
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-04T02:28:33.179Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/shots",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-shots/preview-mobile-local.jpg"
+    },
+    {
+     "route": "/nba/shots",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-shots/preview-desktop-local.jpg"
+    },
+    {
+     "route": "/nba/shots",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-shots/public-mobile-local.jpg"
+    },
+    {
+     "route": "/nba/shots",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-shots/public-desktop-local.jpg"
+    },
+    {
+     "route": "/mbb/shots",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-shots/preview-mobile-local.jpg"
+    },
+    {
+     "route": "/mbb/shots",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-shots/preview-desktop-local.jpg"
+    },
+    {
+     "route": "/mbb/shots",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-shots/public-mobile-local.jpg"
+    },
+    {
+     "route": "/mbb/shots",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-shots/public-desktop-local.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "da4f85986ccfb4805ff82aef757b7ec70e552c5906c5a39f45529e3252690ed2"
+}

@@ -1,0 +1,352 @@
+{
+ "flag": "bball-game-set",
+ "generated_at": "2026-12-04T02:28:33.179Z",
+ "base": "http://127.0.0.1:4321",
+ "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+ "method": "local-build",
+ "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba/team/1610612751?season=2027&games=last5",
+   "/mbb/team/150?season=2027&games=conference",
+   "/nba/players/1629008?season=2026&games=last5"
+  ],
+  "reads": [
+   "nba_stats/team_game_possessions",
+   "wnba_stats/team_game_possessions",
+   "mbb/team_game_possessions",
+   "wbb/team_game_possessions",
+   "nba/schedule_crosswalk",
+   "wnba/schedule_crosswalk",
+   "mbb/ncaa_team_box",
+   "wbb/ncaa_team_box",
+   "mbb/schedule",
+   "wbb/schedule"
+  ],
+  "requires": [
+   "bball-team-season"
+  ],
+  "prs": [
+   470
+  ],
+  "evidence": [
+   596
+  ],
+  "todo": "bball-team-season is needed on the team pages only; the player page shows it alone"
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "10 reads current",
+   "reads": [
+    {
+     "read": "nba_stats/team_game_possessions",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T19:39:00.081104+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba_stats/team_game_possessions",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-03T19:39:57.503398+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/team_game_possessions",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T19:42:44.377439+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/team_game_possessions",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T19:45:11.695430+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba/schedule_crosswalk",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T15:09:26.114553+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba/schedule_crosswalk",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-11-07T20:54:22.473440+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/ncaa_team_box",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T15:04:30.447450+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/ncaa_team_box",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T15:24:58.873054+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/schedule",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T15:08:47.474968+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/schedule",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T15:28:52.903267+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/nba/team/1610612751?season=2027&games=last5 @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /nba/team/1610612751?season=2027&games=last5 @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /mbb/team/150?season=2027&games=conference @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /mbb/team/150?season=2027&games=conference @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /nba/players/1629008?season=2026&games=last5 @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /nba/players/1629008?season=2026&games=last5 @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
+   "loads": [
+    {
+     "route": "/nba/team/1610612751?season=2027&games=last5",
+     "device": "mobile",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
+    },
+    {
+     "route": "/nba/team/1610612751?season=2027&games=last5",
+     "device": "desktop",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
+    },
+    {
+     "route": "/mbb/team/150?season=2027&games=conference",
+     "device": "mobile",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
+    },
+    {
+     "route": "/mbb/team/150?season=2027&games=conference",
+     "device": "desktop",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
+    },
+    {
+     "route": "/nba/players/1629008?season=2026&games=last5",
+     "device": "mobile",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
+    },
+    {
+     "route": "/nba/players/1629008?season=2026&games=last5",
+     "device": "desktop",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS within the lines on 3 routes (local build: LCP recorded, not graded)",
+   "routes": [
+    {
+     "route": "/nba/team/1610612751?season=2027&games=last5",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 6167.478150000001,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/mbb/team/150?season=2027&games=conference",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 5264.3768,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/nba/players/1629008?season=2026&games=last5",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 5639.6194000000005,
+     "runs": 3,
+     "cls_observed": 0.00033688523501441845,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "3 tests turn it on",
+   "covering": [
+    "astro/test/bballGameSet.test.ts",
+    "astro/test/bballScheduleContext.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/bballGameSet.test.ts",
+    "astro/test/bballScheduleContext.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47250442310"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    470,
+    596,
+    613
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-04T02:28:33.179Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/team/1610612751?season=2027&games=last5",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-team-1610612751_season_2027_games_last5/preview-mobile-local.jpg"
+    },
+    {
+     "route": "/nba/team/1610612751?season=2027&games=last5",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-team-1610612751_season_2027_games_last5/preview-desktop-local.jpg"
+    },
+    {
+     "route": "/nba/team/1610612751?season=2027&games=last5",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-team-1610612751_season_2027_games_last5/public-mobile-local.jpg"
+    },
+    {
+     "route": "/nba/team/1610612751?season=2027&games=last5",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-team-1610612751_season_2027_games_last5/public-desktop-local.jpg"
+    },
+    {
+     "route": "/mbb/team/150?season=2027&games=conference",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-team-150_season_2027_games_conference/preview-mobile-local.jpg"
+    },
+    {
+     "route": "/mbb/team/150?season=2027&games=conference",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-team-150_season_2027_games_conference/preview-desktop-local.jpg"
+    },
+    {
+     "route": "/mbb/team/150?season=2027&games=conference",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-team-150_season_2027_games_conference/public-mobile-local.jpg"
+    },
+    {
+     "route": "/mbb/team/150?season=2027&games=conference",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-team-150_season_2027_games_conference/public-desktop-local.jpg"
+    },
+    {
+     "route": "/nba/players/1629008?season=2026&games=last5",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-players-1629008_season_2026_games_last5/preview-mobile-local.jpg"
+    },
+    {
+     "route": "/nba/players/1629008?season=2026&games=last5",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-players-1629008_season_2026_games_last5/preview-desktop-local.jpg"
+    },
+    {
+     "route": "/nba/players/1629008?season=2026&games=last5",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-players-1629008_season_2026_games_last5/public-mobile-local.jpg"
+    },
+    {
+     "route": "/nba/players/1629008?season=2026&games=last5",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-players-1629008_season_2026_games_last5/public-desktop-local.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "b36deae71dd92d5fa325f04a0b13b98ffe87120745950258b5bf67056f9cad7d"
+}

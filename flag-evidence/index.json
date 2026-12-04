@@ -1,32 +1,107 @@
 {
- "generated_at": "2026-12-03T20:50:16.432Z",
+ "generated_at": "2026-12-04T02:28:33.179Z",
  "base": "http://127.0.0.1:4321",
- "commit": "09703fb9d66093aa4f969051b40a159a44cd9218",
+ "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
  "method": "local-build",
- "method_note": "a production build of 09703fb served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
- "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/about) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+ "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "flags": {
-  "bball-game-flow": {
-   "generated_at": "2026-12-03T18:13:29.351Z",
-   "commit": "563c29ce0342d85a6cdee26c6a3120566470b6f9",
-   "automated_state": "incomplete",
+  "nba": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "passing",
    "statuses": {
     "E1": "pass",
-    "E2": null,
-    "E3": null,
+    "E2": "pass",
+    "E3": "pass",
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "d1bc5b69a8a9ac26d12373304632b101c303664f11a8916949a935d84902534c"
+   "verdict_digest": "f74dc3a17e9c6b703eb6a45cbcc1d1caaad0613973b5cbdfcb166b05122c927a"
   },
-  "game-set-filter": {
-   "generated_at": "2026-12-03T20:50:16.432Z",
-   "commit": "09703fb9d66093aa4f969051b40a159a44cd9218",
+  "wnba": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
    "method": "local-build",
-   "method_note": "a production build of 09703fb served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
-   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/about) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "5735c7e21a9be17054a5084fee3a8ae6a3002b146cad0a6cc4efa2beaa2b3fb9"
+  },
+  "mbb": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "7c994a4b8d00e7a8d819b9bb563d9a80c172939cda92840914b3ccdc0b8eaf0a"
+  },
+  "wbb": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "8a983b326e03462a8d645f8aea2f8e2761e1fa4c9132c120800f889d8b434ad7"
+  },
+  "bball-hub": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "cc10d71e38e9951a91bf72101ad03e8f767aa40fcd83b51c6f4bccceec06e2a1"
+  },
+  "bball-hub-tonight": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
    "automated_state": "failing",
    "statuses": {
     "E1": "pass",
@@ -37,14 +112,1166 @@
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "e650565189e2272822e312b1cfd433a3b0db4d2338effda226fdc871cb84df2e"
+   "verdict_digest": "44892732054dfbfdef6017932a58013bd64a6a4955ad58e66e00aaeab59bbbd6"
+  },
+  "bball-hub-dashboards": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "e91cd4e0bd8949281c85e1c874adc35c7fb53c5a92753faae356472ada371788"
+  },
+  "bball-best-games": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "da4f85986ccfb4805ff82aef757b7ec70e552c5906c5a39f45529e3252690ed2"
+  },
+  "bball-bracketology": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "6788fc81ab44647e002265fa4552b790651c5ab7e48818ee5172fdd3ddf3e5d2"
+  },
+  "bball-playoff-picture": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "warn",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "b498bae94ec75997fb93b853da8ce21bda51ef3f10ade13faf10f0723adc42ea"
+  },
+  "bball-nba-cup": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "86c79244e30776d35930d04f2fbb3ba95560d28756f4c2bd080be77a72c552b9"
+  },
+  "bball-leaderboards-v2": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "warn",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "b621ebe69f83c4cf34a9569dde36a75cf817126b4a94939f0684f9ac73510a83"
+  },
+  "bball-war-boards": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "11bb9d9e9d25d047e1ffa6e8da1ca90cf38c2aabaf121a40d0f05b19a4df4048"
+  },
+  "bball-metric-help": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "failing",
+   "statuses": {
+    "E1": "n/a",
+    "E2": "fail",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "3915c4aa7f45ac031894f14a634c7f5102e56d858e34ff373c8eb73384bae49d"
+  },
+  "bball-impact-scatter": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "failing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "fail",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "b36deae71dd92d5fa325f04a0b13b98ffe87120745950258b5bf67056f9cad7d"
+  },
+  "bball-league-shots": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "da4f85986ccfb4805ff82aef757b7ec70e552c5906c5a39f45529e3252690ed2"
+  },
+  "bball-rolling-movers": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "n/a",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "570c59e761b35b566e4a06667dcd954ca5d2532d5052914f0d54d22339b29620"
+  },
+  "bball-coaches": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "da4f85986ccfb4805ff82aef757b7ec70e552c5906c5a39f45529e3252690ed2"
+  },
+  "bball-series": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "warn",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "e0b39e107b29c3d0b23a8e717eb78868accb423880f388b8be58182318f7d687"
+  },
+  "bball-game-finder": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "failing",
+   "statuses": {
+    "E1": "fail",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "ebf6802e97395643eb448700bd2b4c1af3189928dcbd5b717644693848eea13a"
+  },
+  "bball-team-compare": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "acd192ad25c6c79df613f30f022f4adc22d98150a11f2f072c4799b879bf53b4"
+  },
+  "bball-compare": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "n/a",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "b85cf89e7e17357a54dc98a95f5e325a07224796389cdb87f97df379d152133a"
+  },
+  "bball-team-season": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "failing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "fail",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "b36deae71dd92d5fa325f04a0b13b98ffe87120745950258b5bf67056f9cad7d"
+  },
+  "bball-team-strength": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "failing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "fail",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "bf4857c0e6975a433fbfd7482a88ca6e29a33b1e795f654256a07405a33e0324"
+  },
+  "bball-game-set": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "failing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "fail",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "b36deae71dd92d5fa325f04a0b13b98ffe87120745950258b5bf67056f9cad7d"
+  },
+  "bball-game-logs": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "failing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "fail",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "b36deae71dd92d5fa325f04a0b13b98ffe87120745950258b5bf67056f9cad7d"
+  },
+  "bball-schedule-context": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "failing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "fail",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "b36deae71dd92d5fa325f04a0b13b98ffe87120745950258b5bf67056f9cad7d"
+  },
+  "bball-team-trend": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "9c28a15392e3f013f3ccbe5eec2db8f818185ab5e22322cd92f51813aab2b5aa"
+  },
+  "bball-factor-points": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "bf3b533fa8cbf4a641984be907c9e743f647d6d4890542eade961f891db3a813"
+  },
+  "bball-lineups": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "da4f85986ccfb4805ff82aef757b7ec70e552c5906c5a39f45529e3252690ed2"
+  },
+  "bball-on-off": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "failing",
+   "statuses": {
+    "E1": "fail",
+    "E2": "fail",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "da740d453606687fa20b61877a6d99d63d032afe41316598d0d96a93401d2fe3"
+  },
+  "bball-lineup-shotchart": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "failing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "fail",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "21d09b25bc16e9064732f4dac7ba94fb363dc94eef21d765a20bbe8fc0c67cf9"
+  },
+  "bball-rank-neighbors": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "failing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "fail",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "b36deae71dd92d5fa325f04a0b13b98ffe87120745950258b5bf67056f9cad7d"
+  },
+  "bball-depth-ladder": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "failing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "fail",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "946ae74ae03ef3f69556dbc2071baba3f31208ef815ab568aaf9895f8041a619"
+  },
+  "bball-shot-profile": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "failing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "fail",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "b36deae71dd92d5fa325f04a0b13b98ffe87120745950258b5bf67056f9cad7d"
+  },
+  "bball-play-styles": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "da4f85986ccfb4805ff82aef757b7ec70e552c5906c5a39f45529e3252690ed2"
+  },
+  "bball-poe": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "failing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "fail",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "b36deae71dd92d5fa325f04a0b13b98ffe87120745950258b5bf67056f9cad7d"
+  },
+  "bball-situational": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "failing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "fail",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "b36deae71dd92d5fa325f04a0b13b98ffe87120745950258b5bf67056f9cad7d"
+  },
+  "bball-impact": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "warn",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "3a5dd40aa3fb20f3d41365f42c8271f7ab0980919120a2d711c8caf8fdeccba1"
+  },
+  "bball-current-impact": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "11bb9d9e9d25d047e1ffa6e8da1ca90cf38c2aabaf121a40d0f05b19a4df4048"
+  },
+  "bball-war": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "da4f85986ccfb4805ff82aef757b7ec70e552c5906c5a39f45529e3252690ed2"
+  },
+  "bball-career": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "da4f85986ccfb4805ff82aef757b7ec70e552c5906c5a39f45529e3252690ed2"
+  },
+  "bball-player-on-off": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "da4f85986ccfb4805ff82aef757b7ec70e552c5906c5a39f45529e3252690ed2"
+  },
+  "bball-play-types": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "da4f85986ccfb4805ff82aef757b7ec70e552c5906c5a39f45529e3252690ed2"
+  },
+  "bball-gei": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "failing",
+   "statuses": {
+    "E1": "n/a",
+    "E2": "fail",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "fcfc4f01c866b56b1642e5efa8e5a551f560a5496af72151101c27f4b1f1f556"
+  },
+  "bball-share-card": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "34918cc1b157f50f00d30f8a7a704ec9ae5bfcafdf05f3de4e8c09816eb49d9c"
+  },
+  "bball-pregame-projection": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "5d8d77cc83bb313ee8a79b955ba286c948eca4f3ce0de29acdd67ead225d6473"
+  },
+  "bball-impact-box": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "752137ae81eaba1ba925696abc462f8b1bab694845a962049335e982c4f04846"
+  },
+  "bball-ingame-lineups": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "752137ae81eaba1ba925696abc462f8b1bab694845a962049335e982c4f04846"
+  },
+  "bball-garbage-time": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "failing",
+   "statuses": {
+    "E1": "fail",
+    "E2": "fail",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "de7e6f18df0dded58cb742c8519656a09219e267740d36c35df4f6c3ff2b2945"
+  },
+  "bball-game-flow": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "incomplete",
+   "statuses": {
+    "E1": "pass",
+    "E2": "fail",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "59905369d57f4c8d21fd6922a625a1fb4f44458fb9d900c6f07a4dccb8a67e56"
+  },
+  "bball-game-shooting": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "752137ae81eaba1ba925696abc462f8b1bab694845a962049335e982c4f04846"
+  },
+  "bball-shift-chart": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "752137ae81eaba1ba925696abc462f8b1bab694845a962049335e982c4f04846"
+  },
+  "bball-shot-filters": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "752137ae81eaba1ba925696abc462f8b1bab694845a962049335e982c4f04846"
+  },
+  "bball-epv": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "752137ae81eaba1ba925696abc462f8b1bab694845a962049335e982c4f04846"
+  },
+  "bball-wp-lenses": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "752137ae81eaba1ba925696abc462f8b1bab694845a962049335e982c4f04846"
+  },
+  "bball-game-leaders": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "incomplete",
+   "statuses": {
+    "E1": "pass",
+    "E2": "fail",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "59905369d57f4c8d21fd6922a625a1fb4f44458fb9d900c6f07a4dccb8a67e56"
+  },
+  "bball-team-grid": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "752137ae81eaba1ba925696abc462f8b1bab694845a962049335e982c4f04846"
+  },
+  "bball-situational-box": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "752137ae81eaba1ba925696abc462f8b1bab694845a962049335e982c4f04846"
+  },
+  "bball-player-box-views": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "752137ae81eaba1ba925696abc462f8b1bab694845a962049335e982c4f04846"
+  },
+  "bball-game-info": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "incomplete",
+   "statuses": {
+    "E1": "fail",
+    "E2": "fail",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "de7e6f18df0dded58cb742c8519656a09219e267740d36c35df4f6c3ff2b2945"
+  },
+  "bball-props": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "752137ae81eaba1ba925696abc462f8b1bab694845a962049335e982c4f04846"
+  },
+  "bball-lines": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "7b5b03b5988c879b4e8ece630b15ee73fe2fcb631dd3b388df0e0a3bed1383bd"
+  },
+  "bball-pbp-controls": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "failing",
+   "statuses": {
+    "E1": "n/a",
+    "E2": "fail",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "ec84a4627f50cd6bf9eff4685c5a3b2fc1c1188574a13e164ba29587e255083a"
+  },
+  "bball-latest-strip": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "failing",
+   "statuses": {
+    "E1": "n/a",
+    "E2": "fail",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "9246fd2724cc0d3b6729d4f7c8ca7a98de4620ba064b3e61162fed30f71ab8c5"
+  },
+  "game-story": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "incomplete",
+   "statuses": {
+    "E1": "pass",
+    "E2": "fail",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "ee9ce47dec27a952837c2f1bb5fa0996bf240a7e605b4689a8b0684e177da8eb"
+  },
+  "cfb-deserved-wins": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "3aac76148f92a8ca535f05c8a6c360c77e3fa74ad2d37ee2c0faf75da0e8134d"
+  },
+  "disagreed-results": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "6dcd2ea9e3c8e1f29c2e84fc589ca4ebcdbcbc75640dc311b525f00b63c19341"
+  },
+  "cfb-best-deserving": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "n/a",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "a8ad3fafb71f600525459eece50acb83586e06b2ddf070f37d33da502ef4ae52"
+  },
+  "prediction-tracker": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "incomplete",
+   "statuses": {
+    "E1": "pass",
+    "E2": null,
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "2424f89b91cdc8892bff5955ec9d267d60f4569f7fd41ef06f5ffa9886572031"
   },
   "about-page": {
-   "generated_at": "2026-12-03T20:50:16.432Z",
-   "commit": "09703fb9d66093aa4f969051b40a159a44cd9218",
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
    "method": "local-build",
-   "method_note": "a production build of 09703fb served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
-   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/about) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
    "automated_state": "passing",
    "statuses": {
     "E1": "n/a",
@@ -57,15 +1284,15 @@
    },
    "verdict_digest": "3b4c675fa3652b03b1a66e488ea01072f33faf5b98ee4ae336e442f25fa29a91"
   },
-  "nba": {
-   "generated_at": "2026-12-03T20:50:16.432Z",
-   "commit": "09703fb9d66093aa4f969051b40a159a44cd9218",
+  "agent-demo": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
    "method": "local-build",
-   "method_note": "a production build of 09703fb served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
-   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/about) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
    "automated_state": "passing",
    "statuses": {
-    "E1": "pass",
+    "E1": "n/a",
     "E2": "pass",
     "E3": "pass",
     "E4": "pass",
@@ -73,7 +1300,61 @@
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "f74dc3a17e9c6b703eb6a45cbcc1d1caaad0613973b5cbdfcb166b05122c927a"
+   "verdict_digest": "c51ecf1ce5bf2494d252a572fdaae732dea42744ee869e31ceccbabfacda00e2"
+  },
+  "pro": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "incomplete",
+   "statuses": {
+    "E1": "fail",
+    "E2": null,
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "c0ebbb87a4d4e53672009d53f0eb1278e0091a6a78eeaac4a8af15041aa033d3"
+  },
+  "pro-odds": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "incomplete",
+   "statuses": {
+    "E1": "n/a",
+    "E2": null,
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "9b1702dbebaf2097ff87acefedd7e4297295b3ac27a20ef843ea72751e2b3c69"
+  },
+  "gop-plus": {
+   "generated_at": "2026-12-04T02:28:33.179Z",
+   "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+   "method": "local-build",
+   "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "automated_state": "incomplete",
+   "statuses": {
+    "E1": "n/a",
+    "E2": null,
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "15c4f941c46378fb88cdbed8c42276a6598947a78a8fbdf4064454f4239ff276"
   }
  }
 }

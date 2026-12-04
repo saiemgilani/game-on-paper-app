@@ -1,0 +1,189 @@
+{
+ "flag": "cfb-deserved-wins",
+ "generated_at": "2026-12-04T02:28:33.179Z",
+ "base": "http://127.0.0.1:4321",
+ "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+ "method": "local-build",
+ "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/year/2026/teams/deserved-wins",
+   "/year/2025/teams/deserved-wins"
+  ],
+  "reads": [
+   "cfb/team_summaries"
+  ],
+  "gates": [
+   "m-luck-review"
+  ],
+  "prs": [
+   559
+  ],
+  "todo": "the actual-wins column (paper_index_wins) is not read yet"
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "1 reads current",
+   "reads": [
+    {
+     "read": "cfb/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-03T15:03:24.741183+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/year/2026/teams/deserved-wins",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/year/2026/teams/deserved-wins",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/year/2025/teams/deserved-wins",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/year/2025/teams/deserved-wins",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS within the lines on 2 routes (local build: LCP recorded, not graded)",
+   "routes": [
+    {
+     "route": "/year/2026/teams/deserved-wins",
+     "cls": 0.0000209847684552259,
+     "lcp_ms": 5276.215450000001,
+     "runs": 3,
+     "cls_observed": 0.000014988605204458398,
+     "status": "pass"
+    },
+    {
+     "route": "/year/2025/teams/deserved-wins",
+     "cls": 0.0000209847684552259,
+     "lcp_ms": 5126.636699999999,
+     "runs": 3,
+     "cls_observed": 0.000014988605204458398,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/deservedWins.render.test.ts",
+    "astro/test/deservedWinsFlagOff.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/deservedWins.render.test.ts",
+    "astro/test/deservedWinsFlagOff.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47250442310"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    559,
+    613
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-04T02:28:33.179Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/year/2026/teams/deserved-wins",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/year-2026-teams-deserved-wins/preview-mobile-local.jpg"
+    },
+    {
+     "route": "/year/2026/teams/deserved-wins",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/year-2026-teams-deserved-wins/preview-desktop-local.jpg"
+    },
+    {
+     "route": "/year/2026/teams/deserved-wins",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/year-2026-teams-deserved-wins/public-mobile-local.jpg"
+    },
+    {
+     "route": "/year/2026/teams/deserved-wins",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/year-2026-teams-deserved-wins/public-desktop-local.jpg"
+    },
+    {
+     "route": "/year/2025/teams/deserved-wins",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/year-2025-teams-deserved-wins/preview-mobile-local.jpg"
+    },
+    {
+     "route": "/year/2025/teams/deserved-wins",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/year-2025-teams-deserved-wins/preview-desktop-local.jpg"
+    },
+    {
+     "route": "/year/2025/teams/deserved-wins",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/year-2025-teams-deserved-wins/public-mobile-local.jpg"
+    },
+    {
+     "route": "/year/2025/teams/deserved-wins",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/year-2025-teams-deserved-wins/public-desktop-local.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "3aac76148f92a8ca535f05c8a6c360c77e3fa74ad2d37ee2c0faf75da0e8134d"
+}

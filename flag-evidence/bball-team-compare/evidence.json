@@ -1,0 +1,253 @@
+{
+ "flag": "bball-team-compare",
+ "generated_at": "2026-12-04T02:28:33.179Z",
+ "base": "http://127.0.0.1:4321",
+ "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+ "method": "local-build",
+ "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba/teams/compare?ids=1610612751,1610612738&season=2027",
+   "/mbb/teams/compare?ids=150,153&season=2027"
+  ],
+  "reads": [
+   "nba_stats/team_season_rates",
+   "nba_stats/team_strength",
+   "wnba_stats/team_season_rates",
+   "wnba_stats/team_strength",
+   "mbb/team_season_rates",
+   "mbb/team_strength",
+   "wbb/team_season_rates",
+   "wbb/team_strength"
+  ],
+  "prs": [
+   501
+  ],
+  "evidence": [
+   596
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "8 reads current",
+   "reads": [
+    {
+     "read": "nba_stats/team_season_rates",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T19:37:16.758768+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/team_strength",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T19:37:17.254738+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba_stats/team_season_rates",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-03T19:39:22.290235+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba_stats/team_strength",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-03T19:39:22.672232+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/team_season_rates",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T19:40:25.299535+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/team_strength",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T19:40:30.440224+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/team_season_rates",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T19:42:57.992545+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/team_strength",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T19:43:03.489392+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/nba/teams/compare?ids=1610612751,1610612738&season=2027",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nba/teams/compare?ids=1610612751,1610612738&season=2027",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/mbb/teams/compare?ids=150,153&season=2027",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/mbb/teams/compare?ids=150,153&season=2027",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS within the lines on 2 routes (local build: LCP recorded, not graded)",
+   "routes": [
+    {
+     "route": "/nba/teams/compare?ids=1610612751,1610612738&season=2027",
+     "cls": 0,
+     "lcp_ms": 3616.696,
+     "runs": 3,
+     "cls_observed": 0,
+     "status": "pass"
+    },
+    {
+     "route": "/mbb/teams/compare?ids=150,153&season=2027",
+     "cls": 0,
+     "lcp_ms": 3765.0859,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/teamCompare.test.ts"
+   ],
+   "naming": [
+    "astro/test/teamCompare.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47250442310"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    501,
+    596,
+    613
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-04T02:28:33.179Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/teams/compare?ids=1610612751,1610612738&season=2027",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-teams-compare_ids_1610612751_1610612738_season_2027/preview-mobile-local.jpg"
+    },
+    {
+     "route": "/nba/teams/compare?ids=1610612751,1610612738&season=2027",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-teams-compare_ids_1610612751_1610612738_season_2027/preview-desktop-local.jpg"
+    },
+    {
+     "route": "/nba/teams/compare?ids=1610612751,1610612738&season=2027",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-teams-compare_ids_1610612751_1610612738_season_2027/public-mobile-local.jpg"
+    },
+    {
+     "route": "/nba/teams/compare?ids=1610612751,1610612738&season=2027",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-teams-compare_ids_1610612751_1610612738_season_2027/public-desktop-local.jpg"
+    },
+    {
+     "route": "/mbb/teams/compare?ids=150,153&season=2027",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-teams-compare_ids_150_153_season_2027/preview-mobile-local.jpg"
+    },
+    {
+     "route": "/mbb/teams/compare?ids=150,153&season=2027",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-teams-compare_ids_150_153_season_2027/preview-desktop-local.jpg"
+    },
+    {
+     "route": "/mbb/teams/compare?ids=150,153&season=2027",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-teams-compare_ids_150_153_season_2027/public-mobile-local.jpg"
+    },
+    {
+     "route": "/mbb/teams/compare?ids=150,153&season=2027",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-teams-compare_ids_150_153_season_2027/public-desktop-local.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "acd192ad25c6c79df613f30f022f4adc22d98150a11f2f072c4799b879bf53b4"
+}

@@ -1,0 +1,300 @@
+{
+ "flag": "bball-game-info",
+ "generated_at": "2026-12-04T02:28:33.179Z",
+ "base": "http://127.0.0.1:4321",
+ "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+ "method": "local-build",
+ "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba/game/401909834",
+   "/mbb/game/401920536"
+  ],
+  "reads": [
+   "nba_stats/official_seasons",
+   "wnba_stats/official_seasons",
+   "mbb/official_seasons",
+   "wbb/official_seasons",
+   "nba/officials",
+   "nba/espn_injuries",
+   "wnba/officials",
+   "wnba/espn_injuries",
+   "mbb/officials",
+   "mbb/espn_injuries",
+   "wbb/officials",
+   "wbb/espn_injuries"
+  ],
+  "sources": [
+   "ESPN: the game summary's injuries (pregame, live)"
+  ],
+  "prs": [
+   470
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "fail",
+   "reason": "mbb/espn_injuries: HTTP 404; wbb/espn_injuries: HTTP 404",
+   "reads": [
+    {
+     "read": "nba_stats/official_seasons",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T19:38:58.888257+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba_stats/official_seasons",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-03T19:39:56.470388+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/official_seasons",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T19:42:40.182461+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/official_seasons",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T19:45:06.675164+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba/officials",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-02T15:04:15.935702+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba/espn_injuries",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-02T15:04:08.806053+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba/officials",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-11-22T15:21:58.171254+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba/espn_injuries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-02T15:22:46.864694+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/officials",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-02T15:02:36.937060+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/espn_injuries",
+     "http": 404,
+     "newest_season": null,
+     "ingested_at": null,
+     "status": "fail",
+     "reason": "HTTP 404"
+    },
+    {
+     "read": "wbb/officials",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-02T15:21:08.452408+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/espn_injuries",
+     "http": 404,
+     "newest_season": null,
+     "ingested_at": null,
+     "status": "fail",
+     "reason": "HTTP 404"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/nba/game/401909834 @ mobile: navigation failed: page.screenshot: Protocol error (Page.captureScreenshot): Unable to encode screenshot; /nba/game/401909834 @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
+   "loads": [
+    {
+     "route": "/nba/game/401909834",
+     "device": "mobile",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "navigation failed: page.screenshot: Protocol error (Page.captureScreenshot): Unable to encode screenshot"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
+    },
+    {
+     "route": "/nba/game/401909834",
+     "device": "desktop",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
+    },
+    {
+     "route": "/mbb/game/401920536",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/mbb/game/401920536",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS within the lines on 2 routes (local build: LCP recorded, not graded)",
+   "routes": [
+    {
+     "route": "/nba/game/401909834",
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 9917.174499999992,
+     "runs": 3,
+     "cls_observed": 0.000005140184493747981,
+     "status": "pass"
+    },
+    {
+     "route": "/mbb/game/401920536",
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 9764.3207,
+     "runs": 3,
+     "cls_observed": 0.000005140184493747981,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "3 tests turn it on",
+   "covering": [
+    "astro/test/gameInfo.test.ts",
+    "astro/test/basketball/sourceAdmin.route.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/gameInfo.test.ts",
+    "astro/test/basketball/sourceAdmin.route.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47250442310"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    470,
+    613
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-04T02:28:33.179Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": false,
+   "shots": [
+    {
+     "route": "/nba/game/401909834",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null
+    },
+    {
+     "route": "/nba/game/401909834",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-game-401909834/preview-desktop-local.jpg"
+    },
+    {
+     "route": "/nba/game/401909834",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-game-401909834/public-mobile-local.jpg"
+    },
+    {
+     "route": "/nba/game/401909834",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-game-401909834/public-desktop-local.jpg"
+    },
+    {
+     "route": "/mbb/game/401920536",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-game-401920536/preview-mobile-local.jpg"
+    },
+    {
+     "route": "/mbb/game/401920536",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-game-401920536/preview-desktop-local.jpg"
+    },
+    {
+     "route": "/mbb/game/401920536",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-game-401920536/public-mobile-local.jpg"
+    },
+    {
+     "route": "/mbb/game/401920536",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-game-401920536/public-desktop-local.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "incomplete",
+ "verdict_digest": "de7e6f18df0dded58cb742c8519656a09219e267740d36c35df4f6c3ff2b2945"
+}

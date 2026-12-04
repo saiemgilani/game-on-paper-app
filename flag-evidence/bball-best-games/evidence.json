@@ -1,0 +1,255 @@
+{
+ "flag": "bball-best-games",
+ "generated_at": "2026-12-04T02:28:33.179Z",
+ "base": "http://127.0.0.1:4321",
+ "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+ "method": "local-build",
+ "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba/best-games",
+   "/mbb/best-games"
+  ],
+  "reads": [
+   "nba/game_excitement",
+   "nba/schedule",
+   "wnba/game_excitement",
+   "wnba/schedule",
+   "mbb/game_excitement",
+   "mbb/schedule",
+   "wbb/game_excitement",
+   "wbb/schedule"
+  ],
+  "prs": [
+   470
+  ],
+  "evidence": [
+   596
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "8 reads current",
+   "reads": [
+    {
+     "read": "nba/game_excitement",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T15:55:51.756646+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba/schedule",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-02T15:04:33.865518+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba/game_excitement",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-03T15:59:13.563293+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba/schedule",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-11-14T21:37:11.276583+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/game_excitement",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T17:15:42.666973+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/schedule",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T15:08:47.474968+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/game_excitement",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T18:26:21.394757+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/schedule",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-03T15:28:52.903267+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/nba/best-games",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nba/best-games",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/mbb/best-games",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/mbb/best-games",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS within the lines on 2 routes (local build: LCP recorded, not graded)",
+   "routes": [
+    {
+     "route": "/nba/best-games",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 3918.6117,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/mbb/best-games",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 4672.449899999999,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/bestGames.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/bestGames.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47250442310"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    470,
+    596,
+    613
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-04T02:28:33.179Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/best-games",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-best-games/preview-mobile-local.jpg"
+    },
+    {
+     "route": "/nba/best-games",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-best-games/preview-desktop-local.jpg"
+    },
+    {
+     "route": "/nba/best-games",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-best-games/public-mobile-local.jpg"
+    },
+    {
+     "route": "/nba/best-games",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-best-games/public-desktop-local.jpg"
+    },
+    {
+     "route": "/mbb/best-games",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-best-games/preview-mobile-local.jpg"
+    },
+    {
+     "route": "/mbb/best-games",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-best-games/preview-desktop-local.jpg"
+    },
+    {
+     "route": "/mbb/best-games",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-best-games/public-mobile-local.jpg"
+    },
+    {
+     "route": "/mbb/best-games",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-best-games/public-desktop-local.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "da4f85986ccfb4805ff82aef757b7ec70e552c5906c5a39f45529e3252690ed2"
+}
