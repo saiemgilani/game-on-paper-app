@@ -5,6 +5,7 @@
 #   -Phase save     reset jack to -NewPassword and save; -StopAt <file name> makes that write fail,
 #                   as an interrupted run would
 #   -Phase resume   what a re-run does first: load the saved list and resolve leftover invites
+#                   (-StopAt node makes the password check fail)
 # Prints one JSON line describing the state folder and the invite folder.
 param([string]$Dir, [string]$Phase, [string]$StopAt = '', [string]$OldPassword, [string]$NewPassword)
 $ErrorActionPreference = 'Stop'
@@ -13,10 +14,13 @@ $errs = $null
 $ast = [Management.Automation.Language.Parser]::ParseFile($script, [ref]$null, [ref]$errs)
 if ($errs.Count) { throw "parse errors in $script" }
 foreach ($fn in $ast.FindAll({ param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -in
-            'Write-Private', 'Read-Json', 'Read-Revoke', 'Write-Invites', 'Save-State', 'Resolve-PendingInvites' }, $false)) {
+            'Write-Private', 'Read-Json', 'Read-Revoke', 'Write-Invites', 'Save-State', 'Resolve-Invites' }, $false)) {
     . ([scriptblock]::Create($fn.Extent.Text))
 }
 function Ok($m) { }
+function Die($m) { throw "died: $m" }
+# -StopAt node: every node call fails, as when node can't import the site's code
+if ($StopAt -eq 'node') { function node { $input | Out-Null; 'Error: cannot import'; $global:LASTEXITCODE = 1 } }
 function Warn($m) { [Console]::Error.WriteLine("warning: $m") }
 Rename-Item function:Write-Private Write-PrivateReal
 function Write-Private([string]$path, [string]$text, [switch]$Backup) {
@@ -33,6 +37,7 @@ $InviteDir = Join-Path $Dir 'invites'
 $Login = 'https://example.test/admin/login'
 $User = 'owner'; $Name = 'Owner'; $Remove = @()
 $new = [ordered]@{}
+$waiting = [ordered]@{}
 $revs = [ordered]@{}
 foreach ($e in Read-Json $Store) { $revs[$e.u] = $e }
 $revoke = [Collections.Generic.List[string]]::new()
@@ -50,7 +55,7 @@ switch ($Phase) {
         if (-not $revoke.Contains('jack')) { $revoke.Add('jack') }
         try { Save-State } catch { $interrupted = "$_" }
     }
-    'resume' { Resolve-PendingInvites }
+    'resume' { try { Resolve-Invites } catch { $interrupted = "$_" } }
     'legacy' { Set-Content -LiteralPath $RevokeFile -Value $NewPassword -NoNewline }   # a file an earlier version wrote
 }
 
@@ -61,6 +66,7 @@ $saved = @(Read-Json $Store)
     storeHash   = @($saved | Where-Object { $_.u -eq 'jack' } | ForEach-Object { $_.hash })[0]
     revokeFile  = $(if (Test-Path $RevokeFile) { (Get-Content $RevokeFile -Raw) -replace '\s', '' })
     revoke      = @(Read-Revoke)
+    waiting     = @($waiting.Keys)
     invites     = @(if (Test-Path $InviteDir) { Get-ChildItem -LiteralPath $InviteDir -File | Sort-Object Name | ForEach-Object { $_.Name } })
     invitePassword = $(if (Test-Path (Join-Path $InviteDir 'jack.txt')) { (Select-String -LiteralPath (Join-Path $InviteDir 'jack.txt') -Pattern '^Password: (.+)$').Matches.Groups[1].Value })
 } | ConvertTo-Json -Compress

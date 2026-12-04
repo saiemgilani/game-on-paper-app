@@ -12,7 +12,8 @@
   in named-account mode, and signs each new reviewer in once (then out) through the real form, so a
   password is known to work before it is sent.
 
-  The only thing you type is your own admin password (twice, hidden). Reviewer passwords are
+  You type your own admin password (twice, hidden), and confirm before a -Reviewers line replaces
+  an existing reviewer's password; a missing Cloudflare login opens one. Reviewer passwords are
   generated here, never printed to the terminal, and written to one ready-to-send invite file per
   person (gop-admin-invites in your local app data, never a synced folder; each opens for you when
   the run finishes): send each as a direct message, then delete
@@ -20,8 +21,9 @@
 
   ADMIN_ACCOUNTS can't be read back, so this machine keeps the list: your username and name, and
   the reviewers' entries (hashes only, never a password), in <AppData>/gop-admin/. They are written
-  (atomically, owner-only) BEFORE the upload, so an interrupted run loses nothing: run it again with
-  no arguments to finish. Only one run at a time. On a machine without that folder while the site
+  (atomically, owner-only) BEFORE the upload, the reviewer list last, so an interrupted run loses
+  nothing: run it again with no arguments to finish (it signs in and opens any invite still waiting
+  in the folder). Only one run at a time. On a machine without that folder while the site
   already has accounts, the script stops rather than drop reviewers it doesn't know about; -Rebuild
   overrides that when you re-add everyone in the same run.
 
@@ -31,7 +33,8 @@
     -Reviewers <file>       add entries reviewers made themselves (one JSON line each, printed by
                             `node scripts/admin-account.mjs <user> "<Name>" reviewer`)
     -Remove u               drop a reviewer and end their sessions
-    -Rebuild                replace the live list from scratch (see above)
+    -Rebuild                allow replacing the live list without this machine's saved list, or
+                            with a different owner (see above); a saved list is still kept
     -Site <url>             the HTTPS deployment to check (default https://gameonpaper.com)
     -Account <name>         the Cloudflare account that owns the Worker (default "Game on Paper")
     -DryRun                 build and validate every entry; upload, revoke and sign in to nothing
@@ -86,7 +89,7 @@ $InviteDir = if ($DryRun) { Join-Path ([IO.Path]::GetTempPath()) "gop-admin-invi
 
 # A file that holds hashes or a password: created owner-only (0600 on macOS/Linux; on Windows it
 # sits in your own profile folders), written whole to a temp name and renamed over the old one, so
-# an interrupted write never leaves a half file. The previous version is kept as <file>.bak.
+# an interrupted write never leaves a half file. With -Backup the previous version is kept as <file>.bak.
 function Write-Private([string]$path, [string]$text, [switch]$Backup) {
     $dir = Split-Path $path -Parent
     if (-not (Test-Path $dir)) {
@@ -143,30 +146,54 @@ function Save-State {
     foreach ($u in $Remove) { Remove-Item -LiteralPath (Join-Path $InviteDir "$u.txt") -Force -ErrorAction SilentlyContinue }
 }
 
-# A .pending invite is left only by a run interrupted around the commit point. Keep it if its
-# password matches the saved list (the list was saved, only the rename was missed); otherwise the
-# list never held it, so it is deleted and that command has to be run again.
-function Resolve-PendingInvites {
+# Invites left in the folder by an earlier run. A <user>.txt.pending one is left only by a run
+# interrupted around the commit point: kept if its password matches the saved list (only the rename
+# was missed), otherwise deleted (the list never held it; run that command again). A <user>.txt one
+# that still matches is an invite not yet sent and deleted, so this run signs it in and opens it
+# again; one that no longer matches (the password was since replaced) is deleted. Only a definite
+# answer decides: if the check itself fails, the invite may hold the only copy of a saved password,
+# so it is kept and the run stops before uploading anything.
+function Resolve-Invites {
     if (-not (Test-Path $InviteDir)) { return }
-    foreach ($p in @(Get-ChildItem -LiteralPath $InviteDir -Filter '*.txt.pending' -File)) {
-        $u = $p.Name -replace '\.txt\.pending$', ''
-        $pw = (Select-String -LiteralPath $p.FullName -Pattern '^Password: (.+)$' | Select-Object -First 1).Matches.Groups[1].Value
-        $ok = $false
-        if ($pw -and $revs.Contains($u)) {
+    foreach ($p in @(Get-ChildItem -LiteralPath $InviteDir -File | Where-Object { $_.Name -cmatch '^[a-z0-9-]{2,24}\.txt(\.pending)?$' })) {
+        $u = $p.Name -replace '\.txt(\.pending)?$', ''
+        $pending = $p.Name.EndsWith('.pending')
+        $text = Get-Content -LiteralPath $p.FullName -Raw
+        $pw = [regex]::Match($text, '(?m)^Password: (\S+)\s*$').Groups[1].Value
+        if (-not $pw) { Die "$($p.FullName) has no password line; delete it yourself if it is not a real invite, then re-run" }
+        $verdict = 'no'   # a user the saved list doesn't hold: the list never had this password
+        if ($revs.Contains($u)) {
             $e = $revs[$u]
-            $ok = ((ConvertTo-Json -Compress @{ password = $pw; salt = $e.salt; iter = $e.iter; hash = $e.hash }) | node --no-warnings --input-type=module -e @'
+            $verdict = "$((ConvertTo-Json -Compress @{ password = $pw; salt = $e.salt; iter = $e.iter; hash = $e.hash }) | node --no-warnings --input-type=module -e @'
 const { pbkdf2 } = await import('./src/utils/adminSession.ts');
 let s = ''; for await (const c of process.stdin) s += c;
 const e = JSON.parse(s);
 console.log(typeof e.hash === 'string' && (await pbkdf2(e.password, e.salt, e.iter)) === e.hash ? 'match' : 'no');
-'@) -eq 'match'
+'@ 2>&1)".Trim()
+            if ($LASTEXITCODE -ne 0 -or $verdict -notin 'match', 'no') { Die "could not check $($p.FullName) against the saved list ($verdict); it is kept. Fix node and re-run." }
         }
-        if ($ok) { [IO.File]::Move($p.FullName, (Join-Path $InviteDir "$u.txt"), $true); Warn "$u`: the invite from an interrupted run is valid ($(Join-Path $InviteDir "$u.txt")); this run uploads it" }
-        else { Remove-Item -LiteralPath $p.FullName -Force; Warn "$u`: an earlier run stopped before saving, so its invite was never valid and is deleted; run that command again" }
+        $txt = Join-Path $InviteDir "$u.txt"
+        if ($verdict -eq 'match') {
+            if ($pending) { [IO.File]::Move($p.FullName, $txt, $true) }
+            $script:waiting[$u] = @{ name = [regex]::Match($text, '^Hi (.+?), you have').Groups[1].Value; password = $pw }
+            Warn "$u`: an invite from an earlier run is still in $InviteDir and matches; this run checks it and opens it again (delete the folder once it is sent)"
+        } elseif ($pending) {
+            Remove-Item -LiteralPath $p.FullName -Force
+            Warn "$u`: an earlier run stopped before saving, so its invite was never valid and is deleted; run that command again"
+        } else {
+            Remove-Item -LiteralPath $p.FullName -Force
+            Warn "$u`: an old invite whose password has since been replaced was deleted"
+        }
     }
 }
 
-if (-not $User -and (Test-Path $OwnerFile)) { $o = Get-Content $OwnerFile -Raw | ConvertFrom-Json; $User = $o.u; if (-not $Name) { $Name = $o.name } }
+if (Test-Path $OwnerFile) {
+    $o = Get-Content $OwnerFile -Raw | ConvertFrom-Json
+    if (-not $User) { $User = $o.u }
+    if (-not $Name -and $User -ceq $o.u) { $Name = $o.name }
+}
+# (from PowerShell, a comma list holding a display name with a space can spill into -User)
+if ($User -and $User -cnotmatch '^[a-z0-9-]{2,24}$') { Die "-User '$User' is not a username (2-24 of a-z, 0-9, -); quote a reviewer list whose display names have spaces: -AddReviewers 'jack:Jack Smith,akshay:Akshay'" }
 if (-not $User -or -not $Name) { Die 'first run: pass -User <username> -Name "<Display Name>" for your own (owner) account' }
 
 # 20 characters without look-alikes (0/O, 1/l/I), in groups of 5: ~115 bits
@@ -186,21 +213,22 @@ function Test-AdminLogin([string]$u, [string]$p) {
         $req = [Net.Http.HttpRequestMessage]::new([Net.Http.HttpMethod]::Post, "$Site/admin/api/login")
         $c.DefaultRequestHeaders.UserAgent.ParseAdd('gop-admin-accounts/1.0')
         $req.Headers.Add('Origin', $Site); $req.Content = [Net.Http.FormUrlEncodedContent]::new($form)
-        $r = $c.SendAsync($req).GetAwaiter().GetResult()
+        try { $r = $c.SendAsync($req).GetAwaiter().GetResult() } catch { return "no answer ($($_.Exception.GetBaseException().Message))" }
         $loc = "$($r.Headers.Location)"
         $set = $null; [void]$r.Headers.TryGetValues('Set-Cookie', [ref]$set)
         $cookie = if ($set) { ($set -join ';' | Select-String 'gop_admin=([^;]+)').Matches | Select-Object -First 1 | ForEach-Object { $_.Groups[1].Value } }
         if ([int]$r.StatusCode -ne 303 -or $loc -ne '/admin' -or -not $cookie) { return $(if ($loc) { $loc } else { "HTTP $([int]$r.StatusCode)" }) }
         $out = [Net.Http.HttpRequestMessage]::new([Net.Http.HttpMethod]::Post, "$Site/admin/api/logout")
         $out.Headers.Add('Origin', $Site); $out.Headers.Add('Cookie', "gop_admin=$cookie")
-        $o = $c.SendAsync($out).GetAwaiter().GetResult()
+        try { $o = $c.SendAsync($out).GetAwaiter().GetResult() } catch { return "signed in, but the test sign-out got no answer; sign in as $u and sign out to end it" }
         if ([int]$o.StatusCode -ne 303 -or "$($o.Headers.Location)" -ne '/admin/login') { return "signed in, but the test sign-out answered $([int]$o.StatusCode) $($o.Headers.Location)" }
         return $true
     } finally { $c.Dispose() }
 }
 
 # End every session of a user, on every device: a new random session version (as sign-out does,
-# src/utils/adminAuth.ts bumpSessVer). A removed name re-added later can't revive an old cookie.
+# src/utils/adminAuth.ts bumpSessVer; other locations can take about a minute to see it). A name
+# removed with -Remove and re-added later can't revive an old cookie.
 function Revoke-Sessions([string]$u) {
     $v = 1 + [Security.Cryptography.RandomNumberGenerator]::GetInt32(999999999)
     & $Wrangler kv key put "admin:sessver:$u" "$v" --binding GOP_ADMIN --remote 2>&1 | Out-Null
@@ -220,6 +248,9 @@ if (-not (Test-Path $Wrangler)) {
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path $Wrangler)) { Die 'npm ci failed in astro/' }
 }
 if (-not (Test-Path 'scripts/admin-account.mjs')) { Die "scripts/admin-account.mjs is missing in $Astro (pull main)" }
+$nodeV = [version]((node --version) -replace '^v', '')
+# the parser check imports the site's TypeScript directly, which needs type stripping (22.18+)
+if ($nodeV -lt [version]'22.18') { Die "node $nodeV is too old to load the site's code; install 22.18 or later" }
 Ok "node $(node --version), wrangler $((& $Wrangler --version 2>$null | Select-Object -Last 1).Trim())"
 
 # One run at a time: two overlapping runs would each upload their own list over the other's.
@@ -247,7 +278,10 @@ if (-not $who.loggedIn -or -not $ids) {
     $ids = @($who.accounts | Where-Object { $_.name -ceq $Account } | ForEach-Object { $_.id } | Select-Object -Unique)
     if (-not $ids) { Die "still not signed in to the '$Account' account" }
 }
-if ($ids.Count -ne 1) { Die "$($ids.Count) Cloudflare accounts are named '$Account'; set CLOUDFLARE_ACCOUNT_ID to the right one and re-run" }
+if ($ids.Count -ne 1) {
+    if ($OrigAccount -and $ids -contains $OrigAccount) { $ids = @($OrigAccount) }
+    else { Die "$($ids.Count) Cloudflare accounts are named '$Account'; set CLOUDFLARE_ACCOUNT_ID to the right one ($($ids -join ' or ')) and re-run" }
+}
 foreach ($p in 'workers_scripts:write', 'workers_kv:write') {
     if ($who.tokenPermissions -notcontains $p) { Die "this login lacks $p; run: npx wrangler login (in astro/)" }
 }
@@ -283,17 +317,19 @@ foreach ($e in Read-Json $Store) { $revs[$e.u] = $e }
 Ok "$($revs.Count) kept from earlier runs$(if ($revs.Count) { ': ' + ($revs.Keys -join ', ') })"
 $revoke = [Collections.Generic.List[string]]::new()
 foreach ($u in Read-Revoke) { if (-not $revoke.Contains($u)) { $revoke.Add($u) } }   # left by an interrupted run
-Resolve-PendingInvites
+$waiting = [ordered]@{}   # user -> @{ name; password }: invites from earlier runs, still unsent
+Resolve-Invites
 if ($Reviewers) {
     foreach ($line in Get-Content -LiteralPath $Reviewers) {
         if (-not $line.Trim()) { continue }
         $e = $line | ConvertFrom-Json
         if ($e.role -cne 'reviewer') { Die "entry for '$($e.u)' in $Reviewers is not a reviewer" }
         if ($e.u -ceq $User) { Die "entry in $Reviewers uses the owner's name '$User'" }
+        if ($e.u -in $Remove -or $e.u -in $ResetPassword -or $e.u -in @($AddReviewers | ForEach-Object { ($_ -split ':', 2)[0] })) { Die "$($e.u) has an entry in $Reviewers and is also removed, reset or added in this run; pick one" }
         if ($revs.Contains($e.u)) {
             # anyone can make a line for any name, so replacing an existing account's password
             # is only for a line that person sent you
-            if ($DryRun) { Warn "$($e.u): the entry in $Reviewers would replace their password (a real run asks first)" }
+            if ($DryRun) { Warn "$($e.u): the entry in $Reviewers would replace their password (a real run asks first)"; if (-not $revoke.Contains($e.u)) { $revoke.Add($e.u) } }
             else {
                 $ans = Read-Host "    replace $($e.u)'s password with the entry in $(Split-Path $Reviewers -Leaf)? Only if $($e.u) sent it to you. [y/N]"
                 if ($ans -notmatch '^(y|yes)$') { Die "kept $($e.u)'s password; nothing changed" }
@@ -380,41 +416,46 @@ Ok 'set'
 
 if ($revoke.Count) {
     Step 'Ending sessions'
-    $left = @($revoke | Where-Object { if (Revoke-Sessions $_) { Ok "$_`: every session ended"; $false } else { Warn "$_`: could not end sessions (KV write failed); re-run to retry"; $true } })
+    $left = @($revoke | Where-Object { if (Revoke-Sessions $_) { Ok "$_`: every session ended (everywhere within about a minute)"; $false } else { Warn "$_`: could not end sessions (KV write failed); re-run to retry"; $true } })
     Write-Private $RevokeFile (ConvertTo-Json -InputObject ([string[]]@($left)))
 }
 
 Step 'Checking the live site'
+# Only the first upload switches the login page; after that it already shows named accounts, and
+# the parser check above is what vouches for the new list.
 $deadline = (Get-Date).AddSeconds(120)
 do {
     try { $html = (Invoke-WebRequest "$($Login)?t=$([guid]::NewGuid().ToString('N'))" -UseBasicParsing).Content } catch { $html = '' }
-    if ($html -match 'Sign in with your own account') { Ok 'the login page is in named-account mode'; break }
+    if ($html -match 'Sign in with your own account') { Ok "the login page is in named-account mode$(if ($haveAccounts) { ' (it was already)' })"; break }
     Start-Sleep -Seconds 5
 } while ((Get-Date) -lt $deadline)
 if ($html -notmatch 'Sign in with your own account') {
     Die 'after 2 minutes the login page still shows the shared login, so the Worker rejected a value. Check: npx wrangler tail (it logs which field, never the value)'
 }
 
-if ($new.Count) {
+$send = [ordered]@{}   # every invite to check and open: still waiting from earlier runs, then new
+foreach ($u in $waiting.Keys) { if (-not $new.Contains($u) -and $revs.Contains($u)) { $send[$u] = $waiting[$u] } }
+foreach ($u in $new.Keys) { $send[$u] = $new[$u] }
+if ($send.Count) {
     # Every failed sign-in counts toward this IP's lock (10 per 15 min, shared with your own
     # sign-ins), so: wait for the new version to reach every location, then spend at most 4
     # failures on the whole batch.
     Write-Host '    waiting 30 s for the new accounts to reach every location...'
     Start-Sleep -Seconds 30
     $budget = 4; $bad = @()
-    foreach ($u in $new.Keys) {
+    foreach ($u in $send.Keys) {
         if ($budget -le 0) { $bad += $u; continue }
-        $res = Test-AdminLogin $u $new[$u].password
-        if ($res -ne $true -and "$res" -match 'err=1') { $budget--; if ($budget -gt 0) { Start-Sleep -Seconds 30; $res = Test-AdminLogin $u $new[$u].password; if ($res -ne $true -and "$res" -match 'err=1') { $budget-- } } }
+        $res = Test-AdminLogin $u $send[$u].password
+        if ($res -ne $true -and "$res" -match 'err=1') { $budget--; if ($budget -gt 0) { Start-Sleep -Seconds 30; $res = Test-AdminLogin $u $send[$u].password; if ($res -ne $true -and "$res" -match 'err=1') { $budget-- } } }
         if ($res -eq $true) { Ok "$u can sign in (test session signed out)" } else { Warn "$u not confirmed ($res)"; $bad += $u }
     }
     if ($bad) { Warn "sign in as $($bad -join ', ') yourself in a few minutes before sending those invites" }
 }
 
 Step 'Done'
-if ($new.Count) {
+if ($send.Count) {
     Write-Host "    Send each invite in $InviteDir as a private message (a DM, not a channel), then delete the folder."
-    foreach ($u in $new.Keys) {
+    foreach ($u in $send.Keys) {
         $f = Join-Path $InviteDir "$u.txt"
         if ($IsWindows) { Start-Process notepad.exe $f } else { Invoke-Item $f }
     }
@@ -424,6 +465,7 @@ else { Write-Host "    Named accounts are live: sign in again at $Login as '$Use
 Write-Host '    The purge workflow and preview links keep using ADMIN_USER / ADMIN_PASS.'
 
 } finally {
+    if ($script:RunLock) { $script:RunLock.Dispose(); $script:RunLock = $null }
     Pop-Location
     $env:CLOUDFLARE_ACCOUNT_ID = $OrigAccount
 }

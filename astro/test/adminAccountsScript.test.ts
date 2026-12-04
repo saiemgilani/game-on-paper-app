@@ -15,7 +15,7 @@ const NEW = 'newpassword-bbbb2';
 
 type State = {
     interrupted: string | null; storeUsers: string[]; storeHash: string | null; revokeFile: string | null;
-    revoke: string[]; invites: string[]; invitePassword: string | null;
+    revoke: string[]; invites: string[]; invitePassword: string | null; waiting: string[];
 };
 let dir = '';
 function run(phase: string, stopAt = '', revokeFile = ''): State {
@@ -42,7 +42,10 @@ describe.skipIf(!hasPwsh)('admin-accounts.ps1: an interrupted save', { timeout: 
         expect(s.revokeFile).toBe('["jack"]');
         expect(s.invites).toEqual(['jack.txt']);
         expect(s.invitePassword).toBe(NEW);
-        expect(run('resume').invites).toEqual(['jack.txt']);
+        // a re-run with no arguments signs in and reopens an invite still in the folder
+        const again = run('resume');
+        expect(again.invites).toEqual(['jack.txt']);
+        expect(again.waiting).toEqual(['jack']);
     });
 
     it.each(['jack.txt.pending', 'pending-revoke.json', 'owner.json', 'reviewers.json'])(
@@ -68,6 +71,26 @@ describe.skipIf(!hasPwsh)('admin-accounts.ps1: an interrupted save', { timeout: 
         const s = run('resume');
         expect(s.invites).toEqual(['jack.txt']);
         expect(s.invitePassword).toBe(NEW);
+    });
+
+    it('a failed password check keeps the invite and stops; a working re-run recovers it', () => {
+        run('save');
+        renameSync(join(dir, 'invites', 'jack.txt'), join(dir, 'invites', 'jack.txt.pending'));
+        const failed = run('resume', 'node');
+        expect(failed.interrupted).toContain('could not check');
+        expect(failed.invites).toEqual(['jack.txt.pending']);
+        const s = run('resume');
+        expect(s.interrupted).toBeNull();
+        expect(s.invites).toEqual(['jack.txt']);
+        expect(s.invitePassword).toBe(NEW);
+    });
+
+    it('an invite whose password was since replaced is deleted, not reopened', () => {
+        run('save');
+        run('seed');   // the saved list now holds a different password for jack
+        const s = run('resume');
+        expect(s.invites).toEqual([]);
+        expect(s.waiting).toEqual([]);
     });
 
     it.each([
