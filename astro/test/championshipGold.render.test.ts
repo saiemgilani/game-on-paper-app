@@ -25,10 +25,21 @@ beforeAll(async () => {
     container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
 });
 
-async function scoreboard(locals: Record<string, unknown>) {
+// the slate's title games, final; and the same games live and close late, which takes the phone row's spice-cue note
+const TITLE_GAMES = CCG.filter((g: any) => (g.competitions[0].notes?.[0]?.headline ?? '').includes('Championship'));
+const LIVE_TITLE_GAMES = TITLE_GAMES.map((final: any) => {
+    const e = structuredClone(final);
+    for (const c of e.competitions[0].competitors) c.score = '17';
+    const live = { clock: 120, displayClock: '2:00', period: 4,
+        type: { ...e.status.type, name: 'STATUS_IN_PROGRESS', state: 'in', completed: false, detail: '2:00 - 4th', shortDetail: '2:00 - 4th' } };
+    e.status = live; e.competitions[0].status = live;
+    return e;
+});
+
+async function scoreboard(locals: Record<string, unknown>, games: any[] = CCG) {
     const { default: SchedulePage } = await import('../src/components/schedule/SchedulePage.astro');
     return container.renderToString(SchedulePage, {
-        props: { season: 2026, week: 15, isScoreboard: true, games: CCG },
+        props: { season: 2026, week: 15, isScoreboard: true, games },
         request: new Request('https://gameonpaper.com/'), locals: locals as any,
     });
 }
@@ -42,10 +53,12 @@ async function bracket(locals: Record<string, unknown>) {
     return container.renderToString(PlayoffBracket, { props: { rounds, champion, names, abbrs: names }, locals: locals as any });
 }
 
+const liveScoreboard = (locals: Record<string, unknown>) => scoreboard(locals, LIVE_TITLE_GAMES);
+
 // the class attribute of every element that carries a gold class
 const goldTags = (html: string) => [...html.matchAll(/<[a-z]+ [^>]*class="([^"]*(?:text|btn-outline)-championship[^"]*)"[^>]*>/g)].map((m) => m[0]);
 
-describe.each([['the scoreboard', scoreboard], ['the bracket', bracket]] as const)('%s', (_, render) => {
+describe.each([['the scoreboard', scoreboard], ['the scoreboard, its title games live and close', liveScoreboard], ['the bracket', bracket]] as const)('%s', (_, render) => {
     test('flag on: every gold element carries gold-aa, under a flag root; the body does not', async () => {
         const html = await render(ON);
         const tags = goldTags(html);
@@ -53,8 +66,11 @@ describe.each([['the scoreboard', scoreboard], ['the bracket', bracket]] as cons
         for (const t of tags) {
             expect(t).toMatch(/class="[^"]*\bgold-aa\b/);
         }
-        // the root: on a card (GameThumb's own root), a phone row's note, a bracket cell
-        expect(html).toContain('data-flag="championship-gold-contrast"');
+        // the roots: one per title-game card (GameThumb's own root, around its gold), one per phone row's gold note, one per
+        // gold bracket cell. Each card and each row has exactly one gold note, and a bracket cell is its own root.
+        const notes = tags.filter((t) => /^<(p|span) /.test(t) || t.startsWith('<td ')).length;
+        expect(notes).toBeGreaterThan(0);
+        expect(html.split('data-flag="championship-gold-contrast"').length - 1).toBe(notes);
         // gold-aa only ever sits beside a gold class
         expect(html.split('gold-aa').length - 1).toBe(tags.length);
         expect(html).not.toMatch(/<body[^>]*gold-aa/);
@@ -67,9 +83,12 @@ describe.each([['the scoreboard', scoreboard], ['the bracket', bracket]] as cons
             expect(html).not.toContain('championship-gold-contrast');
         }
     });
+    test('the live slate takes the row\'s spice-cue note branch', async () => {
+        if (render === liveScoreboard) expect(await render(ON)).toContain('spice-cue');
+    });
     test('the flag changes nothing but those attributes', async () => {
         const strip = (h: string) => h.replace(/ gold-aa/g, '').replace(/ data-flag="championship-gold-contrast"/g, '')
-            .replace(/astro-island uid="[^"]*"/g, '').replace(/data-astro-cid-[a-z0-9]+/g, '');
+            .replace(/astro-island uid="[^"]*"/g, '').replace(/data-astro-cid-[a-z0-9]+/g, '').replace(/data-rendered-at="[^"]*"/g, ''); // a live page stamps its render time
         expect(strip(await render(ON))).toBe(strip(await render(OFF[1])));
     });
 });
@@ -95,6 +114,10 @@ describe.each(['index.css', 'nav-header.css'])('%s', (sheet) => {
         expect(at).toBeGreaterThan(0);
         expect(css.split('.gold-aa').length - 1).toBe(block.split('.gold-aa').length - 1);
         expect(block).toContain('.gold-aa.text-championship');
+        // every declaration wins over the sheet's own (0,1,0) !important gold rules
+        const decls = [...block.matchAll(/^\s+[a-z-]+: [^;]+;/gm)].map((m) => m[0]);
+        expect(decls.length).toBeGreaterThan(0);
+        for (const d of decls) expect(d).toMatch(/!important;$/);
         expect(block).not.toMatch(/\.gold-aa \./); // on the element itself: a descendant selector would need a class above it
     });
 
@@ -107,6 +130,15 @@ describe.each(['index.css', 'nav-header.css'])('%s', (sheet) => {
         }
         expect(contrast('b3a369', 'ffffff')).toBeLessThan(3); // today's gold, for the record
     });
+});
+
+test('index.css darkens the outline button too: its text, its border, and its hover fill', () => {
+    const css = readFileSync(new URL('../public/assets/css/index.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+    const rule = (sel: string) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].split(',').map((x) => x.trim()).includes(sel)).map((m) => m[2]).join('');
+    expect(rule('.gold-aa.btn-outline-championship')).toMatch(/(?<![a-z-])color: #7d6e31 !important/);
+    expect(rule('.gold-aa.btn-outline-championship')).toMatch(/border-color: #7d6e31 !important/);
+    expect(rule('.gold-aa.btn-outline-championship:hover')).toMatch(/background-color: #7d6e31 !important/);
+    expect(rule('.gold-aa.btn-outline-championship:hover')).toMatch(/(?<![a-z-])color: #ffffff !important/);
 });
 
 test('dark-index.css is untouched: no gold-aa rule there', () => {

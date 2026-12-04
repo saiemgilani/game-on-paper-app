@@ -528,8 +528,8 @@ export const FLAGS: Record<string, FeatureState> = {
     // are today's (test/nflPlayoffBorders.render.test.ts pins the flag-off classes, roots and guide rows).
     'nfl-playoff-borders': 'preview',
     // The championship gold's text (title games on the scoreboard, the bracket's champion) and its outline button are
-    // #b3a369, 2.5:1 on white: under WCAG AA. With this on, light mode darkens them to #7d6e31 (5.1:1); the gold outline
-    // borders and dark mode are unchanged. Each gold element (GameThumb, GameCompactRow, PlayoffBracket) gets the class
+    // #b3a369, 2.5:1 on white: under WCAG AA. With this on, light mode darkens them (and the button's border) to #7d6e31
+    // (5.1:1); the card and row outlines and dark mode are unchanged. The game page's championship.css gold is not covered. Each gold element (GameThumb, GameCompactRow, PlayoffBracket) gets the class
     // gold-aa, read by index.css and nav-header.css. Off: no element gets it and the page is today's byte for byte.
     // The colour is the design owner's call.
     'championship-gold-contrast': 'preview',
