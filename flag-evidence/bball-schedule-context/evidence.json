@@ -1,10 +1,10 @@
 {
  "flag": "bball-schedule-context",
- "generated_at": "2026-12-04T11:18:44.744Z",
+ "generated_at": "2026-12-04T16:36:47.791Z",
  "base": "http://127.0.0.1:4321",
- "commit": "3be5dafd9a7f2efa43c36f97a45742d8beecf6f6",
+ "commit": "e7d18d2b9baa507444117d60a6e5ebdfbe0d1bcb",
  "method": "local-build",
- "method_note": "a production build of 3be5daf served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of e7d18d2 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "manifest": {
   "leagues": [
@@ -86,7 +86,7 @@
      "read": "nba/game_lines",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-03T15:33:44.433824+00:00",
+     "ingested_at": "2026-12-04T15:29:41.820035+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -110,7 +110,7 @@
      "read": "wnba/game_lines",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-03T15:33:45.834365+00:00",
+     "ingested_at": "2026-12-04T15:29:43.238884+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -134,7 +134,7 @@
      "read": "mbb/game_lines",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-03T15:33:50.124942+00:00",
+     "ingested_at": "2026-12-04T15:29:47.444912+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -142,7 +142,7 @@
      "read": "mbb/player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-03T15:08:35.729768+00:00",
+     "ingested_at": "2026-12-04T15:04:02.290940+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -158,7 +158,7 @@
      "read": "wbb/game_lines",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-03T15:33:53.573909+00:00",
+     "ingested_at": "2026-12-04T15:29:50.592654+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -166,7 +166,7 @@
      "read": "wbb/player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-02T15:22:15.685439+00:00",
+     "ingested_at": "2026-12-04T15:25:03.660442+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -183,23 +183,31 @@
   },
   "E2": {
    "status": "fail",
-   "reason": "/mbb/team/150?season=2027 @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /mbb/team/150?season=2027 @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
+   "reason": "/nba/team/1610612751?season=2027 @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /nba/team/1610612751?season=2027 @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /mbb/team/150?season=2027 @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /mbb/team/150?season=2027 @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
    "loads": [
     {
      "route": "/nba/team/1610612751?season=2027",
      "device": "mobile",
      "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
+     "ok": false,
+     "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
     },
     {
      "route": "/nba/team/1610612751?season=2027",
      "device": "desktop",
      "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
+     "ok": false,
+     "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
     },
     {
      "route": "/mbb/team/150?season=2027",
@@ -234,17 +242,17 @@
     {
      "route": "/nba/team/1610612751?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 6019.6196,
+     "lcp_ms": 6175.034299999999,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.00033688523501441845,
      "status": "pass"
     },
     {
      "route": "/mbb/team/150?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 5274.0942,
+     "lcp_ms": 5417.778,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.00033688523501441845,
      "status": "pass"
     }
    ]
@@ -260,8 +268,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3be5dafd9a7f2efa43c36f97a45742d8beecf6f6",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47260157100"
+    "sha": "e7d18d2b9baa507444117d60a6e5ebdfbe0d1bcb",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47375857535"
    }
   },
   "E6": {
@@ -274,7 +282,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-04T11:18:44.744Z"
+   "generated_at": "2026-12-04T16:36:47.791Z"
   },
   "E5": {
    "status": "n/a",

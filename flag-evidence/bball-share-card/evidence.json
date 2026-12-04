@@ -1,10 +1,10 @@
 {
  "flag": "bball-share-card",
- "generated_at": "2026-12-04T11:18:44.744Z",
+ "generated_at": "2026-12-04T16:36:47.791Z",
  "base": "http://127.0.0.1:4321",
- "commit": "3be5dafd9a7f2efa43c36f97a45742d8beecf6f6",
+ "commit": "e7d18d2b9baa507444117d60a6e5ebdfbe0d1bcb",
  "method": "local-build",
- "method_note": "a production build of 3be5daf served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of e7d18d2 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "manifest": {
   "leagues": [
@@ -46,7 +46,7 @@
      "read": "nba_stats/shot_season_players",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-03T15:37:19.906730+00:00",
+     "ingested_at": "2026-12-04T15:33:18.038984+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -62,7 +62,7 @@
      "read": "wnba_stats/shot_season_players",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-03T15:56:05.236453+00:00",
+     "ingested_at": "2026-12-04T15:53:04.666902+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -110,72 +110,104 @@
    "releases": []
   },
   "E2": {
-   "status": "pass",
-   "reason": "8 loads clean",
+   "status": "fail",
+   "reason": "/nba/game/401909088 @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /nba/game/401909088 @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /mbb/game/401920536 @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /mbb/game/401920536 @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /nba/players/1629029?season=2027 @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /nba/players/1629029?season=2027 @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /nba/team/1610612751?season=2027 @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /nba/team/1610612751?season=2027 @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
    "loads": [
     {
      "route": "/nba/game/401909088",
      "device": "mobile",
      "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
+     "ok": false,
+     "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
     },
     {
      "route": "/nba/game/401909088",
      "device": "desktop",
      "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
+     "ok": false,
+     "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
     },
     {
      "route": "/mbb/game/401920536",
      "device": "mobile",
      "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
+     "ok": false,
+     "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
     },
     {
      "route": "/mbb/game/401920536",
      "device": "desktop",
      "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
+     "ok": false,
+     "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
     },
     {
      "route": "/nba/players/1629029?season=2027",
      "device": "mobile",
      "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
+     "ok": false,
+     "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
     },
     {
      "route": "/nba/players/1629029?season=2027",
      "device": "desktop",
      "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
+     "ok": false,
+     "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
     },
     {
      "route": "/nba/team/1610612751?season=2027",
      "device": "mobile",
      "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
+     "ok": false,
+     "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
     },
     {
      "route": "/nba/team/1610612751?season=2027",
      "device": "desktop",
      "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
+     "ok": false,
+     "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
     }
    ]
   },
@@ -186,7 +218,7 @@
     {
      "route": "/nba/game/401909088",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 10375.252300000007,
+     "lcp_ms": 10378.057200000007,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "pass"
@@ -194,15 +226,15 @@
     {
      "route": "/mbb/game/401920536",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 9775.8472,
+     "lcp_ms": 9774.4526,
      "runs": 3,
-     "cls_observed": 0.000005140184493747981,
+     "cls_observed": 0,
      "status": "pass"
     },
     {
      "route": "/nba/players/1629029?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 6466.133599999998,
+     "lcp_ms": 5270.7097,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -210,9 +242,9 @@
     {
      "route": "/nba/team/1610612751?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 6019.6196,
+     "lcp_ms": 6175.034299999999,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.00033688523501441845,
      "status": "pass"
     }
    ]
@@ -232,8 +264,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3be5dafd9a7f2efa43c36f97a45742d8beecf6f6",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47260157100"
+    "sha": "e7d18d2b9baa507444117d60a6e5ebdfbe0d1bcb",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47375857535"
    }
   },
   "E6": {
@@ -246,7 +278,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-04T11:18:44.744Z"
+   "generated_at": "2026-12-04T16:36:47.791Z"
   },
   "E5": {
    "status": "n/a",
@@ -351,6 +383,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "34918cc1b157f50f00d30f8a7a704ec9ae5bfcafdf05f3de4e8c09816eb49d9c"
+ "automated_state": "failing",
+ "verdict_digest": "806e3a3a21b00a015c3a68869a3971fc5f4267617dad4d71993518f6790d114d"
 }

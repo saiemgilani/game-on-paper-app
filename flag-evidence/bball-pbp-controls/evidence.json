@@ -1,10 +1,10 @@
 {
  "flag": "bball-pbp-controls",
- "generated_at": "2026-12-04T11:18:44.744Z",
+ "generated_at": "2026-12-04T16:36:47.791Z",
  "base": "http://127.0.0.1:4321",
- "commit": "3be5dafd9a7f2efa43c36f97a45742d8beecf6f6",
+ "commit": "e7d18d2b9baa507444117d60a6e5ebdfbe0d1bcb",
  "method": "local-build",
- "method_note": "a production build of 3be5daf served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of e7d18d2 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "manifest": {
   "leagues": [
@@ -33,24 +33,32 @@
    "releases": []
   },
   "E2": {
-   "status": "pass",
-   "reason": "4 loads clean",
+   "status": "fail",
+   "reason": "/nba/game/401909088 @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /nba/game/401909088 @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
    "loads": [
     {
      "route": "/nba/game/401909088",
      "device": "mobile",
      "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
+     "ok": false,
+     "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
     },
     {
      "route": "/nba/game/401909088",
      "device": "desktop",
      "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
+     "ok": false,
+     "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
     },
     {
      "route": "/mbb/game/401920536?order=desc",
@@ -77,15 +85,15 @@
     {
      "route": "/nba/game/401909088",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 10375.252300000007,
+     "lcp_ms": 10378.057200000007,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "pass"
     },
     {
      "route": "/mbb/game/401920536?order=desc",
-     "cls": 0.000007224264550159739,
-     "lcp_ms": 9776.47625,
+     "cls": 0,
+     "lcp_ms": 9772.374750000004,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "pass"
@@ -107,8 +115,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3be5dafd9a7f2efa43c36f97a45742d8beecf6f6",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47260157100"
+    "sha": "e7d18d2b9baa507444117d60a6e5ebdfbe0d1bcb",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47375857535"
    }
   },
   "E6": {
@@ -120,7 +128,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-04T11:18:44.744Z"
+   "generated_at": "2026-12-04T16:36:47.791Z"
   },
   "E5": {
    "status": "n/a",
@@ -177,6 +185,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "ed355e6e6a3e1fead418b2ddfba38c0b3da69597fbd5c6fc5e0f806422e5f216"
+ "automated_state": "failing",
+ "verdict_digest": "ec84a4627f50cd6bf9eff4685c5a3b2fc1c1188574a13e164ba29587e255083a"
 }

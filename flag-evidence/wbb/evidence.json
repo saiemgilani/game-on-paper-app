@@ -1,10 +1,10 @@
 {
  "flag": "wbb",
- "generated_at": "2026-12-04T11:18:44.744Z",
+ "generated_at": "2026-12-04T16:36:47.791Z",
  "base": "http://127.0.0.1:4321",
- "commit": "3be5dafd9a7f2efa43c36f97a45742d8beecf6f6",
+ "commit": "e7d18d2b9baa507444117d60a6e5ebdfbe0d1bcb",
  "method": "local-build",
- "method_note": "a production build of 3be5daf served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of e7d18d2 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "manifest": {
   "leagues": [
@@ -53,7 +53,7 @@
      "read": "wbb/schedule",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-03T15:28:52.903267+00:00",
+     "ingested_at": "2026-12-04T15:25:16.626017+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -61,7 +61,7 @@
      "read": "wbb/pbp",
      "http": 503,
      "newest_season": null,
-     "ingested_at": "2026-12-03T15:28:39.897305+00:00",
+     "ingested_at": "2026-12-04T15:24:59.146529+00:00",
      "status": "fail",
      "reason": "HTTP 503"
     },
@@ -69,7 +69,7 @@
      "read": "wbb/team_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-02T15:22:41.853494+00:00",
+     "ingested_at": "2026-12-04T15:25:24.863558+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -77,7 +77,7 @@
      "read": "wbb/player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-02T15:22:15.685439+00:00",
+     "ingested_at": "2026-12-04T15:25:03.660442+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -217,7 +217,7 @@
     {
      "route": "/wbb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4448.225399999999,
+     "lcp_ms": 4219.9574,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -225,7 +225,7 @@
     {
      "route": "/wbb/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4520.236,
+     "lcp_ms": 4522.7083,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -370,8 +370,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3be5dafd9a7f2efa43c36f97a45742d8beecf6f6",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47260157100"
+    "sha": "e7d18d2b9baa507444117d60a6e5ebdfbe0d1bcb",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47375857535"
    }
   },
   "E6": {
@@ -384,7 +384,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-04T11:18:44.744Z"
+   "generated_at": "2026-12-04T16:36:47.791Z"
   },
   "E5": {
    "status": "n/a",
