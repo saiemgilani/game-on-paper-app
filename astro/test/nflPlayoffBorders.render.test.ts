@@ -200,7 +200,7 @@ describe('the border colour guide names the outlines on the page', () => {
             });
             const guide = html.slice(html.indexOf('Game border color guide'), html.indexOf('</caption>'));
             // with 'spice-cues' on, a playoff game keeps its spice pill (Green, "Close game late"), so the label says so
-            const label = guide.includes('Playoff outline') && (guide.includes('the pill on the game still shows that color') ? 'pill' : 'no pill');
+            const label = guide.includes('Playoff outline') && (guide.includes('a game with a pill keeps it, in its own color and name (a Gray, normal game has none)') ? 'pill' : 'no pill');
             return { label,
                 lists: guide.split('</ul>').slice(0, -1).map((l) => [...l.matchAll(/<strong>([^<]+)<\/strong>/g)].map((m) => m[1])) };
         };
