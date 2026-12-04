@@ -60,7 +60,7 @@ describe('flag off: the boards are byte for byte main\'s', () => {
         // the flag is public ('on'), so the anonymous viewer turns it off by override; 'metric-help-above' is public too, and
         // moves every header's "?", so the public render turns it off by override as well
         test(`anonymous, flag overridden off: ${category} ?sort=${metric}`, async () => {
-            const html = await render(category, metric, { flagOverrides: { 'leaderboard-consistency': false, 'weekly-leaders': false, 'metric-help-above': false, 'cfb-conference-ladder': false } });
+            const html = await render(category, metric, { flagOverrides: { 'leaderboard-consistency': false, 'leaderboard-class-filter': false, 'weekly-leaders': false, 'metric-help-above': false, 'cfb-conference-ladder': false } });
             await expect(normalize(html)).toMatchFileSnapshot(`./__consistency_byte_identity__/${category}-${metric}.html`);
         });
         test(`preview viewer, flag overridden off: ${category} ?sort=${metric}`, async () => {

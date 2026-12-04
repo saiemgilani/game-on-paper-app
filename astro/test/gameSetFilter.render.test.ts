@@ -56,7 +56,7 @@ async function render(league: 'cfb' | 'nfl', id: string, preview: boolean, query
         params: { year: '2025', id },
         request: new Request(`https://gameonpaper.com${league === 'nfl' ? '/nfl' : ''}/year/2025/team/${id}${query}`),
         // 'cfb-projected-schedule' is public and reads the same season splits, so the public render turns it off by override
-        locals: (preview ? { preview: true } : { flagOverrides: { 'cfb-projected-schedule': false } }) as App.Locals,
+        locals: (preview ? { preview: true } : { flagOverrides: { 'cfb-projected-schedule': false, 'game-set-filter': false } }) as App.Locals,
     });
 }
 

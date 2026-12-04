@@ -100,13 +100,25 @@ describe('effectiveSource', () => {
         vi.mocked(env.ESPN_API_CACHE.get).mockRejectedValue(new Error('kv down'));
         expect(await gameSource('nfl', '401772944', true)).toBeUndefined();
     });
+
+    test('gameSourceRead says when the pin could not be read, so the caller can keep the guess out of the cache', async () => {
+        const { gameSourceRead } = await import('../src/utils/sourceOverride');
+        pin();
+        expect(await gameSourceRead('nfl', '401772944', true)).toEqual({ source: 'shield', unknown: false });
+        expect(await gameSourceRead('nfl', '401772944', true, 'cbs')).toEqual({ source: 'cbs', unknown: false });
+        expect(await gameSourceRead('nfl', '401772944', false)).toEqual({ source: undefined, unknown: false });
+        vi.mocked(env.ESPN_API_CACHE.get).mockRejectedValue(new Error('kv down'));
+        expect(await gameSourceRead('nfl', '401772944', true)).toEqual({ source: undefined, unknown: true });
+        // an admin's explicit ?source= needs no pin read, so a KV failure leaves it known
+        expect(await gameSourceRead('nfl', '401772944', true, 'cbs')).toEqual({ source: 'cbs', unknown: false });
+    });
 });
 
 describe('the game page honours the pin', () => {
     test('flag off: a pinned game sends the request it sends today', async () => {
         pin();
         const { loadGameRoute } = await import('../src/routes/game');
-        await loadGameRoute(fakeAstro('https://gameonpaper.com/nfl/game/401772944', {}), 'nfl');
+        await loadGameRoute(fakeAstro('https://gameonpaper.com/nfl/game/401772944', { flagOverrides: { 'source-switch': false } }), 'nfl');
         expect(processCalls()[0].url).toMatch(/\/nfl\/401772944\/process$/);
     });
 
@@ -161,6 +173,44 @@ describe('the game page honours the pin', () => {
         expect(astro.response.status).toBe(503);
         expect(astro.response.headers.get('Retry-After')).toBe('60');
         expect(astro.response.headers.get('Cache-Control')).toBe('no-store');
+    });
+
+    test('a pin KV could not read renders from the default source but is never cached (a pinned final would keep ESPN for a year)', async () => {
+        const read = vi.mocked(env.ESPN_API_CACHE.get).getMockImplementation()!;
+        vi.mocked(env.ESPN_API_CACHE.get).mockImplementation((async (k: string, type?: string) => {
+            if (k.startsWith('source-override:')) throw new Error('kv down');
+            return read(k, type as any);
+        }) as any);
+        const { loadGameRoute } = await import('../src/routes/game');
+        const sets: unknown[] = [];
+        const astro = { ...fakeAstro('https://gameonpaper.com/nfl/game/401772944', {}), cache: { set: (v: unknown) => sets.push(v) } };
+        const r: any = await loadGameRoute(astro, 'nfl');
+        expect(r.gameRenderable).toBe(true);
+        expect(processCalls()[0].url).toMatch(/\/nfl\/401772944\/process$/);
+        expect(sets).toEqual([false]);
+        expect(astro.response.headers.get('Cache-Control')).toBe('no-store');
+        // the same read with KV up caches as usual
+        vi.mocked(env.ESPN_API_CACHE.get).mockImplementation(read as any);
+        const sets2: unknown[] = [];
+        const astro2 = { ...fakeAstro('https://gameonpaper.com/nfl/game/401772944', {}), cache: { set: (v: unknown) => sets2.push(v) } };
+        await loadGameRoute(astro2, 'nfl');
+        expect(sets2).toHaveLength(1);
+        expect(sets2[0]).not.toBe(false);
+    });
+
+    test('a share card whose pin KV could not read is served but neither kept nor cached', async () => {
+        const { shareCardRoute, cardKey } = await import('../src/routes/shareCard');
+        const png = new Uint8Array([137, 80, 78, 71]).buffer;
+        const key = cardKey('nfl', '401772944', 'final', 'full');
+        vi.mocked(env.ESPN_API_CACHE.get).mockImplementation((async (k: string) => {
+            if (k.startsWith('source-override:')) throw new Error('kv down');
+            return k === key ? png : null;
+        }) as any);
+        const sets: unknown[] = [];
+        const res = await shareCardRoute('nfl')({ params: { id: '401772944' }, url: new URL('https://gameonpaper.com/nfl/game/401772944/card.png'), locals: {}, cache: { set: (v: unknown) => sets.push(v) } } as any);
+        expect(res.status).toBe(200);
+        expect(res.headers.get('Cache-Control')).toBe('no-store');
+        expect(sets).toEqual([false]);
     });
 
     test('the page holds a processor 404 ten minutes for a final two days old, a second for a fresh final or a live game', async () => {
