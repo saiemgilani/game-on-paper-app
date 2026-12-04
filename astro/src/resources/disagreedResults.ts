@@ -44,19 +44,22 @@ export interface DisagreedSide { name: string; abbreviation: string; score: stri
 export interface DisagreedGame { game_id: string; loser: DisagreedSide; winner: DisagreedSide }
 
 /**
- * The most weeks a CFB season type has used on ESPN, plus room for a calendar change: the regular season has run to
- * 16 (week 15 and the Army-Navy week), the postseason to 1. A week URL past it is not read.
+ * The last week of each season type with Paper Index rows. cfb.paper_index_games 2004-2026 (read 2026-12-04): the
+ * regular season (type 2) runs from week 1 to 15 or 16, and every postseason game (type 3, bowls and the playoff alike)
+ * is week 1. ESPN folds a "week 0" into week 1, so no week 0 exists. The regular season keeps one week of room for a
+ * calendar change. Types 4 and 5 hold a stray game or two in a few seasons, on week pages the site never links. A week
+ * URL outside these is not read.
  */
-export const MAX_PAPER_INDEX_WEEK = 20;
+export const MAX_PAPER_INDEX_WEEK: Readonly<Record<2 | 3, number>> = { 2: 17, 3: 1 };
 
 /**
  * Whether a week URL names a CFB week that can have Paper Index rows: a listed season or the one after it (so a season
- * the producer has started is read before CURRENT_YEAR moves), type 2 or 3, week 1 to 20. Any other season, type or
+ * the producer has started is read before CURRENT_YEAR moves), type 2 (weeks 1-17) or 3 (week 1). Any other season, type or
  * week in a URL would be a distinct cache key and a distinct Data API read, so it is never read.
  */
 export function paperIndexWeekReadable(season: number, seasontype: number, week: number): boolean {
     return (AVAILABLE_SEASONS.includes(season) || season === CURRENT_YEAR + 1) && (seasontype === 2 || seasontype === 3)
-        && Number.isInteger(week) && week >= 1 && week <= MAX_PAPER_INDEX_WEEK;
+        && Number.isInteger(week) && week >= 1 && week <= MAX_PAPER_INDEX_WEEK[seasontype];
 }
 
 /**
