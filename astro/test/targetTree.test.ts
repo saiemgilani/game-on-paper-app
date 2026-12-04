@@ -154,8 +154,8 @@ describe('TargetTree.astro', () => {
         return container.renderToString(Tree, { props: { box, teamId } });
     };
 
-    test('ships behind a preview flag', () => {
-        expect(FLAGS['target-tree']).toBe('preview');
+    test('is on', () => {
+        expect(FLAGS['target-tree']).toBe('on');
     });
 
     test('Alabama: the pill, one arc per group and receiver, the center count', async () => {

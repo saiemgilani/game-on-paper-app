@@ -110,7 +110,8 @@ describe('player leaderboard, filter on', () => {
         for (const [query, picked] of [['?tier=p4', 'tier:p4'], ['?conference=sec&tier=g6', 'conference:sec'], ['', '']]) {
             const html = await players(2024, query);
             const selects = [...html.matchAll(/<select[^>]*aria-label="([^"]+)"[^>]*>([\s\S]*?)<\/select>/g)].filter((m) => !['Season', 'Category', 'Metric'].includes(m[1]));
-            expect(selects.map((m) => m[1])).toEqual(['Conference or Power / Group']);
+            // 'leaderboard-class-filter' is on, so the Class select follows
+            expect(selects.map((m) => m[1])).toEqual(['Conference or Power / Group', 'Class']);
             const body = selects[0][2];
             expect([...body.matchAll(/<option value="([^"]*)"/g)].map((m) => m[1]).slice(0, 3)).toEqual(['', 'tier:p4', 'tier:g6']);
             expect([...body.matchAll(/<optgroup label="([^"]+)"/g)].map((m) => m[1])).toEqual(['Power / Group', 'Conference']);

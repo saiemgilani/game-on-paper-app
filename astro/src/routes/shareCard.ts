@@ -30,7 +30,7 @@ import { CARD_MAX_AGE, CARD_STATES, CARD_VARIANTS, cardCacheControl, cardLogoUrl
 import type { League } from '../utils/league';
 import { safeCachePut } from '../utils/misc';
 import { isFeatureEnabled } from '../utils/features';
-import { gameSource } from '../utils/sourceOverride';
+import { gameSourceRead } from '../utils/sourceOverride';
 
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
@@ -118,10 +118,11 @@ export function shareCardRoute(league: League): APIRoute {
         const state = cardState(header.competitions[0].status);
         // the game's pinned source, as the page reads it (utils/sourceOverride.ts): it picks the kept
         // card and the processed game, so the card shows the feed the page shows
-        const source = state === 'pre' ? undefined : await gameSource(league, id, isFeatureEnabled('source-switch', locals));
+        // unknown: KV failed, so the source is a guess: the card is served but neither kept nor cached
+        const { source, unknown } = state === 'pre' ? { source: undefined, unknown: false } : await gameSourceRead(league, id, isFeatureEnabled('source-switch', locals));
         const key = state === 'pre' ? null : cardKey(league, id, state, variant, source);
         const kept = key ? await keptCard(key) : null;
-        if (kept) return cardResponse(kept, state, !guarded.regressed, cache);
+        if (kept) return cardResponse(kept, state, !guarded.regressed && !unknown, cache);
 
         const logos = cardLogos(league, header);
         // A played card is drawn from the game the page already processed (same /process request,
@@ -136,7 +137,7 @@ export function shareCardRoute(league: League): APIRoute {
         // Drawn but never kept: an ESPN payload older than one already shown, and a played card whose
         // plays are missing or were processed in another state (the page's cache lags a transition),
         // which would otherwise stand as the final card for a year.
-        const keep = !guarded.regressed && (state === 'pre' || page?.state === state);
+        const keep = !guarded.regressed && !unknown && (state === 'pre' || page?.state === state);
         if (keep && key) await safeCachePut(env.ESPN_API_CACHE, key, png, CARD_MAX_AGE[state]);
         return cardResponse(png, state, keep, cache);
     };

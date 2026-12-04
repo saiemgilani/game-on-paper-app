@@ -70,10 +70,10 @@ describe('flag off: the pages it touches are unchanged', () => {
         // the prerendered glossary reads FLAGS, not per-request overrides: set the promoted glossary flags back to
         // 'preview' for this render, so it is the flag-off glossary (the on state is in their own render tests)
         const { FLAGS } = await import('../src/utils/features');
-        const was = [FLAGS['cfb-drive-efficiency'], FLAGS['cfb-defense-vs-position']];
-        FLAGS['cfb-drive-efficiency'] = 'preview';
-        FLAGS['cfb-defense-vs-position'] = 'preview';
-        const html = await (async () => { try { return await container.renderToString(Page, { request: new Request('https://gameonpaper.com/glossary/'), locals: { league: 'cfb', flagOverrides: { 'cfb-conference-ladder': false } } as any }); } finally { [FLAGS['cfb-drive-efficiency'], FLAGS['cfb-defense-vs-position']] = was; } })();
+        const PROMOTED = ['cfb-drive-efficiency', 'cfb-defense-vs-position', 'glossary-filter', 'target-tree'] as const;
+        const was = PROMOTED.map((f) => FLAGS[f]);
+        PROMOTED.forEach((f) => { FLAGS[f] = 'preview'; });
+        const html = await (async () => { try { return await container.renderToString(Page, { request: new Request('https://gameonpaper.com/glossary/'), locals: { league: 'cfb', flagOverrides: { 'cfb-conference-ladder': false } } as any }); } finally { PROMOTED.forEach((f, i) => { FLAGS[f] = was[i]; }); } })();
         await expect(normalize(html)).toMatchFileSnapshot('./__snapshots__/deserved-wins-flag-off/glossary.html');
     }, 30_000);
 });

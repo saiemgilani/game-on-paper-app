@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-// The 'source-switch' preview flag (utils/features.ts) is the only path that
+// The 'source-switch' flag (on, utils/features.ts) is the only path that
 // sends `?source=` to the Python API and the only one that renders a game when
 // ESPN's cdn has nothing. These pin the three things that must hold with the
 // flag OFF -- same request, same cache key, same "Game Not Found" -- and the
@@ -17,9 +17,11 @@ vi.mock('../src/utils/telemetry', async (orig) => ({
 }));
 
 let guardedPage: any = null;
+// what ESPN's fetch reported: true is an outage, false with no page is ESPN's "no such game"
+let guardedFetchFailed = false;
 vi.mock('../src/resources/espn', async (orig) => ({
     ...(await orig<typeof import('../src/resources/espn')>()),
-    retrieveGamePageGuarded: async () => ({ page: guardedPage, regressed: false, reason: null }),
+    retrieveGamePageGuarded: async () => ({ page: guardedPage, regressed: false, reason: null, fetchFailed: guardedFetchFailed }),
 }));
 
 const HEADER = {
@@ -54,13 +56,14 @@ function fakeAstro(url: string, locals: Record<string, unknown>) {
     };
 }
 
-beforeEach(() => { calls.length = 0; guardedPage = null; });
+beforeEach(() => { calls.length = 0; guardedPage = null; guardedFetchFailed = false; });
 
 describe('the source-switch flag', () => {
-    test('is a preview feature, like every other unpromoted surface', async () => {
+    test('is on: every viewer follows a pin; ?source= still needs an admin session', async () => {
         const { FLAGS, isFeatureEnabled } = await import('../src/utils/features');
-        expect(FLAGS['source-switch']).toBe('preview');
-        expect(isFeatureEnabled('source-switch', {})).toBe(false);
+        expect(FLAGS['source-switch']).toBe('on');
+        expect(isFeatureEnabled('source-switch', {})).toBe(true);
+        expect(isFeatureEnabled('source-switch', { flagOverrides: { 'source-switch': false } } as any)).toBe(false);
         expect(isFeatureEnabled('source-switch', { preview: true })).toBe(true);
     });
 });
@@ -100,8 +103,9 @@ describe('the processed-game cache key', () => {
 
 describe('loadGameRoute', () => {
     test('with the flag off, ?source= is ignored and a dead cdn is still Game Not Found', async () => {
+        guardedFetchFailed = true;
         const { loadGameRoute } = await import('../src/routes/game');
-        const { astro, headers } = fakeAstro('https://gameonpaper.com/nfl/game/401772944?source=shield', {});
+        const { astro, headers } = fakeAstro('https://gameonpaper.com/nfl/game/401772944?source=shield', { flagOverrides: { 'source-switch': false } });
         const r: any = await loadGameRoute(astro, 'nfl');
         expect(r.espnGame).toBeNull();
         expect(r.game).toBeNull();
@@ -113,7 +117,7 @@ describe('loadGameRoute', () => {
     test('with the flag off and ESPN healthy, the API request is the one it is today', async () => {
         guardedPage = { gameId: 401772944, gamepackageJSON: { header: HEADER } };
         const { loadGameRoute } = await import('../src/routes/game');
-        const { astro } = fakeAstro('https://gameonpaper.com/nfl/game/401772944?source=shield', {});
+        const { astro } = fakeAstro('https://gameonpaper.com/nfl/game/401772944?source=shield', { flagOverrides: { 'source-switch': false } });
         const r: any = await loadGameRoute(astro, 'nfl');
         expect(r.gameRenderable).toBe(true);
         expect(calls[0].url).toMatch(/\/nfl\/401772944\/process$/);
@@ -139,6 +143,7 @@ describe('loadGameRoute', () => {
     });
 
     test('with the flag on and the cdn dead, the header comes from the API payload', async () => {
+        guardedFetchFailed = true;
         const { loadGameRoute } = await import('../src/routes/game');
         const { astro, headers } = fakeAstro('https://gameonpaper.com/nfl/game/401772944', { preview: true });
         const r: any = await loadGameRoute(astro, 'nfl');
@@ -150,5 +155,25 @@ describe('loadGameRoute', () => {
         expect(calls).toHaveLength(1);
         // a render without ESPN is a degraded render; never let it be cached
         expect(headers.get('Cache-Control')).toBe('no-store');
+    });
+
+    test('with the flag on, an id ESPN says does not exist is Game Not Found with no API call', async () => {
+        // fetchFailed false and no page: ESPN answered "no such game", which is not an outage
+        const { loadGameRoute } = await import('../src/routes/game');
+        const { astro, headers } = fakeAstro('https://gameonpaper.com/nfl/game/999999999', {});
+        const r: any = await loadGameRoute(astro, 'nfl');
+        expect(r.espnGame).toBeNull();
+        expect(r.game).toBeNull();
+        expect(r.headerFallback).toBe(false);
+        expect(calls).toHaveLength(0);
+        expect(headers.get('Cache-Control')).toBe('no-store');
+    });
+    test("the CSV export's no-header read follows the same rule: an outage processes, ESPN's 'no such game' does not", async () => {
+        const { retrieveProcessedGameAsPage } = await import('../src/routes/game');
+        expect(await retrieveProcessedGameAsPage('999999999', 'nfl', undefined, true)).toBeNull();
+        expect(calls).toHaveLength(0);
+        guardedFetchFailed = true;
+        expect(await retrieveProcessedGameAsPage('401772944', 'nfl', undefined, true)).not.toBeNull();
+        expect(calls).toHaveLength(1);
     });
 });
