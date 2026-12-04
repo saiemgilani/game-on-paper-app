@@ -1,15 +1,15 @@
 /**
  * The target tree's receiver shading ('target-tree-epa'): each receiver's arc is tinted by his EPA per
  * target against the league's that season, green above and purple below (the site's good/bad pair, never
- * red), with up to four steps of depth. A receiver with few targets is pulled toward the league figure
- * first, so a 1-for-1 game does not paint the deepest green.
+ * red), with up to four steps of depth on the house ramp. Each receiver is pulled toward the league figure
+ * first, by a weight fit on cfb receiver-seasons (SHRINK_TARGETS), so a few lucky targets do not paint him deep green.
  */
 import type { League } from './league';
 
 /**
  * EPA per target over the targets that name a receiver, by league and season: sum target_epa / sum targets
  * over every player of the season in espn_cfb_usage_players (2026-12-04 rebuild). It moves with how often the
- * play-by-play names the receiver on an incompletion (62-73% of them in 2005-2020, 86% in 2025), so each season
+ * play-by-play names the receiver on an incompletion (56-73% of them in 2005-2020, 86% in 2025), so each season
  * is measured against its own figure. The low-attribution seasons below have none. A season after the last one
  * measured uses that one's (2026: 2025's, whose attribution it shares: a receiver named on 97% of 2026's
  * targets). nfl has no figures until its usage rows carry target_epa.
@@ -21,10 +21,16 @@ export const TARGET_EPA_BASE: Partial<Record<League, Readonly<Record<number, num
     },
 };
 
-/** Targets' worth of the league figure blended into a receiver's own: 8 targets weigh as much as the prior. */
-export const SHRINK_TARGETS = 8;
-/** EPA per target from the league figure per step of shade. */
-export const STEP_EPA = 0.1;
+/**
+ * Targets' worth of the league figure blended into a receiver's own. Fit by moments on cfb receiver-seasons (cfb.pbp
+ * targets, 2005-2025 less the low-attribution seasons, 42,066 receivers): (EPA per target - season figure)^2 =
+ * tau^2 + s^2 / targets gives one target's spread s ~ 1.55 against a true spread tau ~ 0.17-0.20, so k = s^2 / tau^2
+ * at 58-135 by specification, ~80 at its centre (ClaudeCowork notes/2026-12-04-cfb-usage-epa-rebuild-diff.md). A
+ * receiver needs 80 targets before his own figure weighs as much as the league's.
+ */
+export const SHRINK_TARGETS = 80;
+/** EPA per target from the league figure per step of shade: a quarter of tau, so four steps reach about one tau. */
+export const STEP_EPA = 0.05;
 export const MAX_STEP = 4;
 /**
  * Seasons whose play-by-play names the receiver on 55% or fewer of the incompletions, so the targets that name one
@@ -46,27 +52,33 @@ export const MIN_NAMED_SHARE = 0.8;
 export const hasTargetEpa = (league: League | undefined): boolean => league != null && TARGET_EPA_BASE[league] != null;
 
 /**
- * Why a tree's arcs are not shaded, or null when they are. `totalKnown` false: the team's target count is missing
- * (for a season, from a game with a named target), so `total` is only the named targets and the share proves nothing.
+ * Why a tree's arcs are not shaded, or null when they are. `missing`: a targeted receiver has no target EPA (a season
+ * whose rows don't carry it yet, or one game's row without it), so a neutral arc would read as average. `totalKnown`
+ * false: the team's target count is missing (for a season, from a game with a named target), so `total` is only the
+ * named targets and the share proves nothing.
  */
-export function shadeBlock(league: League | undefined, year: number | undefined, named: number, total: number, totalKnown = true): 'season' | 'total' | 'named' | null {
+export function shadeBlock(league: League | undefined, year: number | undefined, named: number, total: number, totalKnown = true, missing = false): 'season' | 'missing' | 'total' | 'named' | null {
     if (league && year != null && LOW_ATTRIBUTION_SEASONS[league]?.includes(year)) return 'season';
+    if (missing) return 'missing';
     if (!totalKnown) return 'total';
     return total > 0 && named / total >= MIN_NAMED_SHARE ? null : 'named';
 }
 
 /**
- * The league figure for a season: its own, or for a season after the last measured, that one's. Null with no
- * league figures, no season, a low-attribution season or one before the first measured.
+ * The league figure for a season and the season it was measured in: its own, or for a season after the last measured,
+ * that one's (the key names it). Null with no league figures, no season, a low-attribution season or one before the
+ * first measured.
  */
-export function targetEpaBase(league: League | undefined, year: number | undefined): number | null {
+export function targetEpaFigure(league: League | undefined, year: number | undefined): { base: number, season: number } | null {
     const bySeason = league ? TARGET_EPA_BASE[league] : undefined;
     if (!bySeason || year == null || !Number.isFinite(year)) return null;
-    if (bySeason[year] != null) return bySeason[year];
-    const seasons = Object.keys(bySeason).map(Number);
-    const last = Math.max(...seasons);
-    return year > last ? bySeason[last] : null;
+    if (bySeason[year] != null) return { base: bySeason[year], season: year };
+    const last = Math.max(...Object.keys(bySeason).map(Number));
+    return year > last ? { base: bySeason[last], season: last } : null;
 }
+
+/** The league figure alone (targetEpaFigure's `base`). */
+export const targetEpaBase = (league: League | undefined, year: number | undefined): number | null => targetEpaFigure(league, year)?.base ?? null;
 
 /** EPA per target after the pull toward the league figure. */
 export function shrunkEpaPerTarget(targetEpa: number, targets: number, base: number): number {
@@ -85,8 +97,12 @@ export function targetEpaStep(targetEpa: number | null | undefined, targets: num
     return step === 0 ? 0 : Math.sign(diff) * step;
 }
 
-/** The arc's fill for a step: the site's green / purple text colour, deeper with the step; null keeps the neutral fill. */
+/**
+ * The arc's fill for a step: the house good/bad ramp (hulk-bg-level-6..9 / 3..0, the end colour at 25 / 50 / 75 /
+ * 100%) drawn as the end colour (hulk-text-green / -purple, level 9 / 0 in both themes) at that opacity, since an SVG
+ * path takes `fill`, not the ramp's `background`. Null keeps the neutral fill.
+ */
 export function stepFill(step: number | null): { cls: 'hulk-text-green' | 'hulk-text-purple', opacity: number } | null {
     if (step == null || step === 0) return null;
-    return { cls: step > 0 ? 'hulk-text-green' : 'hulk-text-purple', opacity: 0.2 + 0.15 * Math.abs(step) };
+    return { cls: step > 0 ? 'hulk-text-green' : 'hulk-text-purple', opacity: 0.25 * Math.abs(step) };
 }

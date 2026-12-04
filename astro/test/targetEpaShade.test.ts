@@ -1,14 +1,18 @@
 import { describe, expect, test } from 'vitest';
-import { MAX_STEP, hasTargetEpa, shadeBlock, shrunkEpaPerTarget, stepFill, targetEpaBase, targetEpaStep } from '../src/utils/targetEpaShade';
+import { MAX_STEP, SHRINK_TARGETS, STEP_EPA, hasTargetEpa, shadeBlock, shrunkEpaPerTarget, stepFill, targetEpaBase, targetEpaFigure, targetEpaStep } from '../src/utils/targetEpaShade';
 
 // Alabama's 2025 receivers, from espn_cfb_usage_players (usage_players_2025.parquet, the 2026-12-04 rebuild):
-// [name, targets, target_epa, the step worked by hand from (target_epa + 8 * 0.302) / (targets + 8) - 0.302, 2025's figure]
+// [name, targets, target_epa, the step worked by hand from (target_epa + 80 * 0.302) / (targets + 80) - 0.302, 2025's
+// figure, in steps of 0.05]
 const ALABAMA_2025: [string, number, number, number][] = [
-    ['Germie Bernard', 102, 42.462035, 1], // 0.4080 - 0.302 = 0.106
-    ['Ryan Coleman-Williams', 71, 24.436733, 0], // 0.3399 - 0.302 = 0.038
-    ['Isaiah Horton', 57, 45.550483, 4], // 0.7380 - 0.302 = 0.436, capped at 4
-    ['Cole Adams', 7, 5.412198, 2], // 0.5219 - 0.302 = 0.220: 0.77 a target raw, pulled down by his 7 targets
-    ['Marshall Pritchett', 10, -1.322623, -2], // 0.0607 - 0.302 = -0.241
+    ['Germie Bernard', 102, 42.462035, 1], // 0.3661 - 0.302 = 0.064
+    ['Ryan Coleman-Williams', 71, 24.436733, 0], // 0.3218 - 0.302 = 0.020
+    ['Isaiah Horton', 57, 45.550483, 4], // 0.5088 - 0.302 = 0.207
+    ['Josh Cuevas', 53, 32.466852, 2], // 0.4258 - 0.302 = 0.124
+    ['Daniel Hill', 34, 1.429449, -1], // 0.2245 - 0.302 = -0.078
+    ['Cole Adams', 7, 5.412198, 0], // 0.3399 - 0.302 = 0.038: 0.77 a target raw, pulled in by his 7 targets
+    ['Jaylen Mbakwe', 3, 6.73454, 1], // 0.3722 - 0.302 = 0.070: 2.24 a target raw on 3 targets is one step
+    ['Marshall Pritchett', 10, -1.322623, 0], // 0.2537 - 0.302 = -0.048
 ];
 
 describe('targetEpaStep', () => {
@@ -17,17 +21,22 @@ describe('targetEpaStep', () => {
         expect(targetEpaStep(targetEpa, targets, B2025)).toBe(step);
     });
 
-    test('few targets are pulled toward the league figure: one 2-EPA catch is a step, not the deepest green', () => {
-        expect(shrunkEpaPerTarget(2, 1, 0.3)).toBeCloseTo((2 + 2.4) / 9, 10);
-        expect(targetEpaStep(2, 1, 0.3)).toBe(1);
+    test('the fitted constants: 80 targets weigh as much as the league figure, a step is 0.05', () => {
+        expect([SHRINK_TARGETS, STEP_EPA, MAX_STEP]).toEqual([80, 0.05, 4]);
+    });
+
+    test('few targets are pulled toward the league figure: one 2-EPA catch is no step, 40 of them the deepest', () => {
+        expect(shrunkEpaPerTarget(2, 1, 0.3)).toBeCloseTo((2 + 24) / 81, 10);
+        expect(targetEpaStep(2, 1, 0.3)).toBe(0);
         expect(targetEpaStep(2 * 40, 40, 0.3)).toBe(MAX_STEP);
+        expect(targetEpaStep(-2 * 40, 40, 0.3)).toBe(-MAX_STEP);
     });
 
     test('exactly on a step boundary counts the step', () => {
-        // shrunk 0.40 against 0.30: (t + 2.4) / (t_n + 8) = 0.4 with 12 targets -> target_epa 5.6
-        expect(targetEpaStep(5.6, 12, 0.3)).toBe(1);
-        // shrunk 0.70: 0.70 - 0.30 is 0.39999999999999997 in floating point, still four steps
-        expect(targetEpaStep(11.6, 12, 0.3)).toBe(4);
+        // shrunk 0.35 against 0.30: (t + 24) / (20 + 80) = 0.35 -> target_epa 11; 0.35 - 0.30 is 0.04999999999999999
+        expect(targetEpaStep(11, 20, 0.3)).toBe(1);
+        // shrunk 0.50: four steps
+        expect(targetEpaStep(26, 20, 0.3)).toBe(4);
     });
 
     test('null without a value, without targets, or without a league figure', () => {
@@ -36,6 +45,15 @@ describe('targetEpaStep', () => {
         expect(targetEpaStep(Number.NaN, 10, 0.3)).toBeNull();
         expect(targetEpaStep(3, 0, 0.3)).toBeNull();
         expect(targetEpaStep(3, 10, null)).toBeNull();
+    });
+});
+
+describe('targetEpaFigure', () => {
+    test('names the season the figure was measured in: its own, or the last measured for a later season', () => {
+        expect(targetEpaFigure('cfb', 2019)).toEqual({ base: 0.403, season: 2019 });
+        expect(targetEpaFigure('cfb', 2026)).toEqual({ base: 0.302, season: 2025 });
+        expect(targetEpaFigure('cfb', 2024)).toBeNull();
+        expect(targetEpaFigure('nfl', 2025)).toBeNull();
     });
 });
 
@@ -72,6 +90,13 @@ describe('shadeBlock', () => {
         expect(shadeBlock('nfl', 2024, 10, 10)).toBeNull();
     });
 
+    test('a box with a targeted receiver missing his target EPA is not shaded: a neutral arc would read as average', () => {
+        expect(shadeBlock('cfb', 2025, 489, 524, true, true)).toBe('missing');
+        // the season's own block still names the season; missing comes before the count
+        expect(shadeBlock('cfb', 2024, 489, 524, true, true)).toBe('season');
+        expect(shadeBlock('cfb', 2025, 43, 43, false, true)).toBe('missing');
+    });
+
     test("a box without the team's target count is not shaded: its named share would read 100%", () => {
         expect(shadeBlock('cfb', 2025, 43, 43, false)).toBe('total');
         expect(shadeBlock('cfb', 2025, 43, 43, true)).toBeNull();
@@ -94,8 +119,10 @@ describe('stepFill', () => {
     test('green above, purple below, deeper with the step; the middle keeps the neutral fill', () => {
         expect(stepFill(0)).toBeNull();
         expect(stepFill(null)).toBeNull();
-        expect(stepFill(1)).toEqual({ cls: 'hulk-text-green', opacity: 0.35 });
-        expect(stepFill(4)!.opacity).toBeCloseTo(0.8, 10);
+        // the house ramp's steps: hulk-bg-level-6..9 are the end colour at 25 / 50 / 75 / 100%
+        expect(stepFill(1)).toEqual({ cls: 'hulk-text-green', opacity: 0.25 });
+        expect(stepFill(4)).toEqual({ cls: 'hulk-text-green', opacity: 1 });
         expect(stepFill(-2)).toEqual({ cls: 'hulk-text-purple', opacity: 0.5 });
+        expect(stepFill(-3)).toEqual({ cls: 'hulk-text-purple', opacity: 0.75 });
     });
 });
