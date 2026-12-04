@@ -183,7 +183,7 @@ describe('the game page honours the pin', () => {
         }) as any);
         const { loadGameRoute } = await import('../src/routes/game');
         const sets: unknown[] = [];
-        const astro = { ...fakeAstro('https://gameonpaper.com/nfl/game/401772944', {}), cache: { set: (v: unknown) => sets.push(v) } };
+        const astro = { ...fakeAstro('https://gameonpaper.com/nfl/game/401772944', { preview: true }), cache: { set: (v: unknown) => sets.push(v) } };
         const r: any = await loadGameRoute(astro, 'nfl');
         expect(r.gameRenderable).toBe(true);
         expect(processCalls()[0].url).toMatch(/\/nfl\/401772944\/process$/);
@@ -207,7 +207,7 @@ describe('the game page honours the pin', () => {
             return k === key ? png : null;
         }) as any);
         const sets: unknown[] = [];
-        const res = await shareCardRoute('nfl')({ params: { id: '401772944' }, url: new URL('https://gameonpaper.com/nfl/game/401772944/card.png'), locals: {}, cache: { set: (v: unknown) => sets.push(v) } } as any);
+        const res = await shareCardRoute('nfl')({ params: { id: '401772944' }, url: new URL('https://gameonpaper.com/nfl/game/401772944/card.png'), locals: { preview: true }, cache: { set: (v: unknown) => sets.push(v) } } as any);
         expect(res.status).toBe(200);
         expect(res.headers.get('Cache-Control')).toBe('no-store');
         expect(sets).toEqual([false]);
