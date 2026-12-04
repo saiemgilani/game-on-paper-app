@@ -2309,5 +2309,6 @@ these rows unchanged. No edits.
 `/nfl/year/2025/team/12`, `?games=`, the flag gate).
 
 **To regenerate:** `GET /v1/{league}/adv_player_usage?season=2025&pos_team_id=<id>&select=<SEASON_USAGE_COLUMNS plus
-season, week, pos_team_id, pos_team>&limit=2000` and gzip the body; the tests assert on 15 / 17 games and Alabama's
-FCS game (2197).
+season, week, pos_team_id, pos_team>&limit=2000` and gzip the body, adding `SEASON_USAGE_EPA_COLUMN` (`target_epa`) to the
+cfb select only (the nfl table has no such column, and the Data API refuses a select that names one); the tests assert on
+15 / 17 games, Alabama's FCS game (2197) and its receivers' `target_epa`.
