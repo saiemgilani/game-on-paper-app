@@ -1,10 +1,10 @@
 {
  "flag": "bball-career",
- "generated_at": "2026-12-04T17:53:07.696Z",
+ "generated_at": "2026-12-04T19:07:22.952Z",
  "base": "http://127.0.0.1:4321",
- "commit": "f03942d50dfd0c2b2757394e2833bf9c7dfc8957",
+ "commit": "1672d8a8ad66ab6e83f6c8f2ac63bda638399907",
  "method": "local-build",
- "method_note": "a production build of f03942d served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of 1672d8a served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "manifest": {
   "leagues": [
@@ -34,95 +34,111 @@
  },
  "checks": {
   "E1": {
-   "status": "fail",
-   "reason": "nba_stats/player_war: HTTP 502; wnba_stats/player_war: HTTP 502; mbb/player_war: HTTP 502; wbb/player_war: HTTP 502; nba/player_impact: HTTP 502; wnba/player_impact: HTTP 502",
+   "status": "pass",
+   "reason": "6 reads current",
    "reads": [
     {
      "read": "nba_stats/player_war",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-12-03T19:38:49.866529+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "wnba_stats/player_war",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2026,
      "ingested_at": "2026-12-03T19:39:48.210609+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2026"
     },
     {
      "read": "mbb/player_war",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-12-03T19:41:59.327565+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "wbb/player_war",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-12-03T19:44:26.018016+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "nba/player_impact",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-12-04T15:04:52.643768+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "wnba/player_impact",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2026,
      "ingested_at": "2026-11-10T02:50:21.324309+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2026"
     }
    ],
    "releases": []
   },
   "E2": {
-   "status": "pass",
-   "reason": "4 loads clean",
+   "status": "fail",
+   "reason": "/nba/players/1629029?season=2027 @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /nba/players/1629029?season=2027 @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /nba/players/1629008?season=2026 @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /nba/players/1629008?season=2026 @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
    "loads": [
     {
      "route": "/nba/players/1629029?season=2027",
      "device": "mobile",
      "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
+     "ok": false,
+     "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
     },
     {
      "route": "/nba/players/1629029?season=2027",
      "device": "desktop",
      "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
+     "ok": false,
+     "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
     },
     {
      "route": "/nba/players/1629008?season=2026",
      "device": "mobile",
      "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
+     "ok": false,
+     "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
     },
     {
      "route": "/nba/players/1629008?season=2026",
      "device": "desktop",
      "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
+     "ok": false,
+     "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
     }
    ]
   },
@@ -133,7 +149,7 @@
     {
      "route": "/nba/players/1629029?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 5128.3967999999995,
+     "lcp_ms": 6467.4076000000005,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -141,7 +157,7 @@
     {
      "route": "/nba/players/1629008?season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 7078.240400000001,
+     "lcp_ms": 7066.675200000001,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -171,8 +187,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f03d697c5e628523891dcce3cb650d16eab8aa66",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47389052242"
+    "sha": "1672d8a8ad66ab6e83f6c8f2ac63bda638399907",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47401509573"
    }
   },
   "E6": {
@@ -185,7 +201,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-04T17:53:07.696Z"
+   "generated_at": "2026-12-04T19:07:22.952Z"
   },
   "E5": {
    "status": "n/a",
@@ -243,5 +259,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "a4484cba78729723bc9859588d88b340c3a3d75036fbe5f87ebfbcbcfaee6bba"
+ "verdict_digest": "b36deae71dd92d5fa325f04a0b13b98ffe87120745950258b5bf67056f9cad7d"
 }

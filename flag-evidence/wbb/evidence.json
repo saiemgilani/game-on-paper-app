@@ -1,10 +1,10 @@
 {
  "flag": "wbb",
- "generated_at": "2026-12-04T17:53:07.696Z",
+ "generated_at": "2026-12-04T19:07:22.952Z",
  "base": "http://127.0.0.1:4321",
- "commit": "f03942d50dfd0c2b2757394e2833bf9c7dfc8957",
+ "commit": "1672d8a8ad66ab6e83f6c8f2ac63bda638399907",
  "method": "local-build",
- "method_note": "a production build of f03942d served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of 1672d8a served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "manifest": {
   "leagues": [
@@ -47,127 +47,127 @@
  "checks": {
   "E1": {
    "status": "fail",
-   "reason": "wbb/schedule: HTTP 502; wbb/pbp: HTTP 502; wbb/team_box: HTTP 502; wbb/player_box: HTTP 502; wbb/play_wp: HTTP 502; wbb/game_team_rates: HTTP 502; wbb/game_player_rates: HTTP 502; wbb/shot_rows: HTTP 502; wbb/shot_player_games: HTTP 502; wbb/shot_season_players: HTTP 502; wbb/shot_team_context: HTTP 502; wbb/shot_league_context: HTTP 502; wbb/shot_coverage: HTTP 502; wbb/team_group_seasons: HTTP 502; wbb/group_seasons: HTTP 502",
+   "reason": "wbb/pbp: HTTP 503",
    "reads": [
     {
      "read": "wbb/schedule",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-12-04T15:25:16.626017+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "wbb/pbp",
-     "http": 502,
+     "http": 503,
      "newest_season": null,
      "ingested_at": "2026-12-04T15:24:59.146529+00:00",
      "status": "fail",
-     "reason": "HTTP 502"
+     "reason": "HTTP 503"
     },
     {
      "read": "wbb/team_box",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-12-04T15:25:24.863558+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "wbb/player_box",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-12-04T15:25:03.660442+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "wbb/play_wp",
-     "http": 502,
-     "newest_season": null,
-     "ingested_at": "2026-12-03T18:26:20.686555+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-04T18:39:31.158124+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "wbb/game_team_rates",
-     "http": 502,
-     "newest_season": null,
-     "ingested_at": "2026-12-03T18:26:20.843806+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-04T18:39:31.291437+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "wbb/game_player_rates",
-     "http": 502,
-     "newest_season": null,
-     "ingested_at": "2026-12-03T18:26:21.280495+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-04T18:39:31.731661+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "wbb/shot_rows",
-     "http": 502,
-     "newest_season": null,
-     "ingested_at": "2026-12-03T18:40:48.425112+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-04T18:52:48.435385+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "wbb/shot_player_games",
-     "http": 502,
-     "newest_season": null,
-     "ingested_at": "2026-12-03T18:42:12.988283+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-04T18:54:18.080610+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "wbb/shot_season_players",
-     "http": 502,
-     "newest_season": null,
-     "ingested_at": "2026-12-03T18:41:47.849339+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-04T18:53:52.979579+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "wbb/shot_team_context",
-     "http": 502,
-     "newest_season": null,
-     "ingested_at": "2026-12-03T18:50:12.755606+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-04T19:02:29.983912+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "wbb/shot_league_context",
-     "http": 502,
-     "newest_season": null,
-     "ingested_at": "2026-12-03T18:41:09.747388+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-04T18:53:11.036271+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "wbb/shot_coverage",
-     "http": 502,
-     "newest_season": null,
-     "ingested_at": "2026-12-03T18:40:49.814624+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-04T18:52:50.745658+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "wbb/team_group_seasons",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-10-12T15:20:01.499766+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "wbb/group_seasons",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-10-11T15:17:35.009290+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2027"
     }
    ],
    "releases": []
@@ -217,7 +217,7 @@
     {
      "route": "/wbb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4368.5869,
+     "lcp_ms": 4216.2373,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -225,7 +225,7 @@
     {
      "route": "/wbb/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4527.7905,
+     "lcp_ms": 4816.0856,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -370,8 +370,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f03d697c5e628523891dcce3cb650d16eab8aa66",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47389052242"
+    "sha": "1672d8a8ad66ab6e83f6c8f2ac63bda638399907",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47401509573"
    }
   },
   "E6": {
@@ -384,7 +384,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-04T17:53:07.696Z"
+   "generated_at": "2026-12-04T19:07:22.952Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,10 +1,10 @@
 {
  "flag": "cfb-deserved-wins",
- "generated_at": "2026-12-04T17:53:07.696Z",
+ "generated_at": "2026-12-04T19:07:22.952Z",
  "base": "http://127.0.0.1:4321",
- "commit": "f03942d50dfd0c2b2757394e2833bf9c7dfc8957",
+ "commit": "1672d8a8ad66ab6e83f6c8f2ac63bda638399907",
  "method": "local-build",
- "method_note": "a production build of f03942d served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of 1672d8a served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "manifest": {
   "leagues": [
@@ -23,20 +23,23 @@
   "prs": [
    559
   ],
-  "todo": "the actual-wins column (paper_index_wins) is not read yet"
+  "evidence": [
+   640
+  ],
+  "todo": "Wins (paper_index_wins) is served for 2025-2026 (sdv-db #291). Checked 2026-12-04: 2004, 2014 and 2024 are null in the Data API, so their Wins cells print \"-\", until sdv-db reloads those seasons from the 2026-12-03 republish (the weekly history ingest, next 2026-12-05); re-check after it"
  },
  "checks": {
   "E1": {
-   "status": "fail",
-   "reason": "cfb/team_summaries: HTTP 502",
+   "status": "pass",
+   "reason": "1 reads current",
    "reads": [
     {
      "read": "cfb/team_summaries",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2026,
      "ingested_at": "2026-12-04T15:02:01.778842+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2026"
     }
    ],
    "releases": []
@@ -85,18 +88,18 @@
    "routes": [
     {
      "route": "/year/2026/teams/deserved-wins",
-     "cls": 0.004427743478427765,
-     "lcp_ms": 5297.569987969346,
+     "cls": 0.005548733052129791,
+     "lcp_ms": 5127.6665,
      "runs": 3,
      "cls_observed": 0.004717476929192591,
      "status": "pass"
     },
     {
      "route": "/year/2025/teams/deserved-wins",
-     "cls": 0.002057201548878736,
-     "lcp_ms": 5126.3133,
+     "cls": 0.00001639793382020385,
+     "lcp_ms": 5281.154999999999,
      "runs": 3,
-     "cls_observed": 0.000014988605204458398,
+     "cls_observed": 0.0021631667112653264,
      "status": "pass"
     }
    ]
@@ -114,20 +117,21 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f03d697c5e628523891dcce3cb650d16eab8aa66",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47389052242"
+    "sha": "1672d8a8ad66ab6e83f6c8f2ac63bda638399907",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47401509573"
    }
   },
   "E6": {
    "status": "n/a",
    "prs": [
     559,
-    613
+    613,
+    640
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-04T17:53:07.696Z"
+   "generated_at": "2026-12-04T19:07:22.952Z"
   },
   "E5": {
    "status": "n/a",
@@ -184,6 +188,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "33d2b8f953cefb28d73770f646255f2319eb12b0803977f6c9081b0ce58b25fa"
+ "automated_state": "passing",
+ "verdict_digest": "3e26b020c272923c9aa1d8c92a7cad8d49d46ec70ac1d556557d176f251fa7bc"
 }

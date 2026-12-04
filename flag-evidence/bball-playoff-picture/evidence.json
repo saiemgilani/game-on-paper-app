@@ -1,10 +1,10 @@
 {
  "flag": "bball-playoff-picture",
- "generated_at": "2026-12-04T17:53:07.696Z",
+ "generated_at": "2026-12-04T19:07:22.952Z",
  "base": "http://127.0.0.1:4321",
- "commit": "f03942d50dfd0c2b2757394e2833bf9c7dfc8957",
+ "commit": "1672d8a8ad66ab6e83f6c8f2ac63bda638399907",
  "method": "local-build",
- "method_note": "a production build of f03942d served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of 1672d8a served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "manifest": {
   "leagues": [
@@ -32,56 +32,56 @@
  },
  "checks": {
   "E1": {
-   "status": "fail",
-   "reason": "nba_stats/season_sims: HTTP 502; nba_stats/season_standings: HTTP 502; nba_stats/lottery_odds: HTTP 502; wnba_stats/season_sims: HTTP 502; wnba_stats/season_standings: HTTP 502; wnba_stats/lottery_odds: HTTP 502",
+   "status": "warn",
+   "reason": "wnba_stats/lottery_odds: newest season 2025, 1 behind 2026 (a producer lag needs a caveat naming the producer and date)",
    "reads": [
     {
      "read": "nba_stats/season_sims",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-12-03T19:37:48.227286+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "nba_stats/season_standings",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-12-03T19:37:18.489976+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "nba_stats/lottery_odds",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-12-03T19:37:17.914962+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "wnba_stats/season_sims",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2026,
      "ingested_at": "2026-12-03T19:39:26.069739+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2026"
     },
     {
      "read": "wnba_stats/season_standings",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2026,
      "ingested_at": "2026-12-03T19:39:23.016904+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2026"
     },
     {
      "read": "wnba_stats/lottery_odds",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2025,
      "ingested_at": "2026-11-04T06:49:47.266930+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "warn",
+     "reason": "newest season 2025, 1 behind 2026 (a producer lag needs a caveat naming the producer and date)"
     }
    ],
    "releases": []
@@ -131,7 +131,7 @@
     {
      "route": "/nba/standings",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4156.9501,
+     "lcp_ms": 4149.3815,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -139,7 +139,7 @@
     {
      "route": "/wnba/standings",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4148.9306750000005,
+     "lcp_ms": 3618.0027,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -159,8 +159,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f03d697c5e628523891dcce3cb650d16eab8aa66",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47389052242"
+    "sha": "1672d8a8ad66ab6e83f6c8f2ac63bda638399907",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47401509573"
    }
   },
   "E6": {
@@ -173,7 +173,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-04T17:53:07.696Z"
+   "generated_at": "2026-12-04T19:07:22.952Z"
   },
   "E5": {
    "status": "n/a",
@@ -230,6 +230,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "a4484cba78729723bc9859588d88b340c3a3d75036fbe5f87ebfbcbcfaee6bba"
+ "automated_state": "passing",
+ "verdict_digest": "b498bae94ec75997fb93b853da8ce21bda51ef3f10ade13faf10f0723adc42ea"
 }

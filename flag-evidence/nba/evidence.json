@@ -1,10 +1,10 @@
 {
  "flag": "nba",
- "generated_at": "2026-12-04T17:53:07.696Z",
+ "generated_at": "2026-12-04T19:07:22.952Z",
  "base": "http://127.0.0.1:4321",
- "commit": "f03942d50dfd0c2b2757394e2833bf9c7dfc8957",
+ "commit": "1672d8a8ad66ab6e83f6c8f2ac63bda638399907",
  "method": "local-build",
- "method_note": "a production build of f03942d served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of 1672d8a served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "manifest": {
   "leagues": [
@@ -147,8 +147,8 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/nba/teams @ mobile: HTTP 503, 2 console errors: Failed to load resource: the server responded with a status of 503 (Service Unavailable), no [data-flag=\"nba\"]; /nba/teams @ desktop: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 (Service Unavailable), no [data-flag=\"nba\"]",
+   "status": "pass",
+   "reason": "4 loads clean",
    "loads": [
     {
      "route": "/nba",
@@ -169,31 +169,18 @@
     {
      "route": "/nba/teams",
      "device": "mobile",
-     "http": 503,
-     "ok": false,
-     "problems": [
-      "HTTP 503",
-      "2 console errors: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
-      "no [data-flag=\"nba\"]"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
-      "Failed to load resource: the server responded with a status of 404 (Not Found)"
-     ]
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
     },
     {
      "route": "/nba/teams",
      "device": "desktop",
-     "http": 503,
-     "ok": false,
-     "problems": [
-      "HTTP 503",
-      "1 console errors: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
-      "no [data-flag=\"nba\"]"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
-     ]
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
     }
    ]
   },
@@ -204,7 +191,7 @@
     {
      "route": "/nba",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4071.9298499999995,
+     "lcp_ms": 3767.6412499999997,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -212,7 +199,7 @@
     {
      "route": "/nba/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3627.3435999999997,
+     "lcp_ms": 3616.4748000000004,
      "runs": 3,
      "cls_observed": 0,
      "status": "pass"
@@ -447,8 +434,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f03d697c5e628523891dcce3cb650d16eab8aa66",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47389052242"
+    "sha": "1672d8a8ad66ab6e83f6c8f2ac63bda638399907",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47401509573"
    }
   },
   "E6": {
@@ -463,7 +450,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-04T17:53:07.696Z"
+   "generated_at": "2026-12-04T19:07:22.952Z"
   },
   "E5": {
    "status": "n/a",
@@ -520,6 +507,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "a1e98ccb7638c0b9df66631afaf4587967369f9806f18b4773ed6f38cd1e1586"
+ "automated_state": "passing",
+ "verdict_digest": "f74dc3a17e9c6b703eb6a45cbcc1d1caaad0613973b5cbdfcb166b05122c927a"
 }

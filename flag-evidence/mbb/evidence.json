@@ -1,10 +1,10 @@
 {
  "flag": "mbb",
- "generated_at": "2026-12-04T17:53:07.696Z",
+ "generated_at": "2026-12-04T19:07:22.952Z",
  "base": "http://127.0.0.1:4321",
- "commit": "f03942d50dfd0c2b2757394e2833bf9c7dfc8957",
+ "commit": "1672d8a8ad66ab6e83f6c8f2ac63bda638399907",
  "method": "local-build",
- "method_note": "a production build of f03942d served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of 1672d8a served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "manifest": {
   "leagues": [
@@ -47,7 +47,7 @@
  "checks": {
   "E1": {
    "status": "fail",
-   "reason": "mbb/player_box: HTTP 502; mbb/play_wp: HTTP 502; mbb/game_team_rates: HTTP 502; mbb/game_player_rates: HTTP 502; mbb/shot_rows: HTTP 502; mbb/shot_player_games: HTTP 502; mbb/shot_season_players: HTTP 502; mbb/shot_team_context: HTTP 502; mbb/shot_league_context: HTTP 502; mbb/shot_coverage: HTTP 502; mbb/team_group_seasons: HTTP 502; mbb/group_seasons: HTTP 502",
+   "reason": "mbb/pbp: HTTP 503",
    "reads": [
     {
      "read": "mbb/schedule",
@@ -59,11 +59,11 @@
     },
     {
      "read": "mbb/pbp",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 503,
+     "newest_season": null,
      "ingested_at": "2026-12-04T15:03:58.137368+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 503"
     },
     {
      "read": "mbb/team_box",
@@ -75,106 +75,106 @@
     },
     {
      "read": "mbb/player_box",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-12-04T15:04:02.290940+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "mbb/play_wp",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-12-04T17:24:32.691733+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "mbb/game_team_rates",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-12-04T17:24:32.843265+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "mbb/game_player_rates",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-12-04T17:24:33.335775+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "mbb/shot_rows",
-     "http": 502,
-     "newest_season": null,
-     "ingested_at": "2026-12-03T18:28:03.305961+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-04T18:41:08.771337+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "mbb/shot_player_games",
-     "http": 502,
-     "newest_season": null,
-     "ingested_at": "2026-12-03T18:29:35.259870+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-04T18:42:36.149595+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "mbb/shot_season_players",
-     "http": 502,
-     "newest_season": null,
-     "ingested_at": "2026-12-03T18:29:16.347462+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-04T18:42:17.788414+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "mbb/shot_team_context",
-     "http": 502,
-     "newest_season": null,
-     "ingested_at": "2026-12-03T18:38:52.305034+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-04T18:50:56.059062+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "mbb/shot_league_context",
-     "http": 502,
-     "newest_season": null,
-     "ingested_at": "2026-12-03T18:28:27.686870+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-04T18:41:31.232534+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "mbb/shot_coverage",
-     "http": 502,
-     "newest_season": null,
-     "ingested_at": "2026-12-03T18:28:04.985829+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-04T18:41:10.298388+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "mbb/team_group_seasons",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-11-26T15:02:50.393562+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "mbb/group_seasons",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-10-11T15:02:44.040424+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2027"
     }
    ],
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/mbb/teams @ mobile: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 (Service Unavailable), no [data-flag=\"mbb\"]",
+   "status": "pass",
+   "reason": "4 loads clean",
    "loads": [
     {
      "route": "/mbb",
@@ -195,16 +195,10 @@
     {
      "route": "/mbb/teams",
      "device": "mobile",
-     "http": 503,
-     "ok": false,
-     "problems": [
-      "HTTP 503",
-      "1 console errors: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
-      "no [data-flag=\"mbb\"]"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
-     ]
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
     },
     {
      "route": "/mbb/teams",
@@ -223,7 +217,7 @@
     {
      "route": "/mbb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4223.7804,
+     "lcp_ms": 4215.6152,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -231,9 +225,9 @@
     {
      "route": "/mbb/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4522.538199999999,
+     "lcp_ms": 4517.2902,
      "runs": 3,
-     "cls_observed": 0,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     }
    ]
@@ -424,8 +418,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f03d697c5e628523891dcce3cb650d16eab8aa66",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47389052242"
+    "sha": "1672d8a8ad66ab6e83f6c8f2ac63bda638399907",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47401509573"
    }
   },
   "E6": {
@@ -438,7 +432,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-04T17:53:07.696Z"
+   "generated_at": "2026-12-04T19:07:22.952Z"
   },
   "E5": {
    "status": "n/a",
@@ -496,5 +490,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "5d42641ce1e21c371981186d67d029e7f4d77839b0100dcc595b320699605e70"
+ "verdict_digest": "aebdd7b3881b56db21c2eff0774c25fab64bbd058f3bdee33adecaa85446b2eb"
 }
