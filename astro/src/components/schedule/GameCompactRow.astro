@@ -90,7 +90,7 @@ const spiceLabel = isFeatureEnabled('spice-cues', Astro.locals) ? SPICE_LABEL[sp
 const away = side(awayComp, awayScore, homeScore);
 const home = side(homeComp, homeScore, awayScore);
 ---
-<a class:list={["game-banner border rounded mb-2 py-2 text-reset text-decoration-none", { "outline-championship": isChamp }, conferenceOutline]} href={leaguePath(Astro.locals.league, `/game/${game.id}`)}>
+<a class:list={["game-banner border rounded mb-2 py-2 text-reset text-decoration-none", { "outline-championship": isChamp }, conferenceOutline]} data-flag={playoffBorder ? 'nfl-playoff-borders' : undefined} href={leaguePath(Astro.locals.league, `/game/${game.id}`)}>
   <span class="gb-side">
     <span class="gb-logo">
       <img width="28" height="28" loading="lazy" decoding="async" alt="" class={`team-logo-${away.id}`} src={away.logo} />

@@ -79,6 +79,13 @@ describe.each([['GameThumb', CARD], ['GameCompactRow', ROW]] as const)('%s', (fi
         expect(outlines(await render(file, e, OFF), root)).toEqual(n.includes('Championship') ? ['outline-championship'] : []);
     });
 
+    test.each(POST.map((e) => [note(e), e]))('the flag root is on the outlined root only, with the flag on: %s', async (n, e) => {
+        // the root's whole opening tag
+        const tagged = (html: string) => html.match(new RegExp(`${root.source}[^>]*>`))![0].includes('data-flag="nfl-playoff-borders"');
+        expect(tagged(await render(file, e, ON))).toBe(EXPECTED[n] !== null);
+        expect(await render(file, e, OFF)).not.toContain('data-flag="nfl-playoff-borders"');
+    });
+
     test('the Super Bowl takes the championship text colour too, with the flag on only', async () => {
         const sb = POST.find((e) => note(e).startsWith('Super Bowl'));
         expect(await render(file, sb, ON)).toContain('text-championship');
@@ -121,12 +128,18 @@ describe('the border colour guide names the outlines on the page', () => {
         for (const n of [1, 2, 3, 4, 5]) expect(await legend(week(n), { ...OFF, ...c })).toEqual(['Gray', 'Green']);
     });
 
-    test('the rows carry the flag root the evidence job looks for', async () => {
+    test.each(Object.entries(cues))('%s: each playoff row of the guide, and only those, carries the flag root', async (_, c) => {
         const { default: SchedulePage } = await import('../src/components/schedule/SchedulePage.astro');
-        const props = { season: 2025, seasontype: 3, week: 1, isScoreboard: false, games: week(1) };
-        const on = await container.renderToString(SchedulePage, { props, request: new Request('https://gameonpaper.com/nfl/'), locals: ON as any });
-        const off = await container.renderToString(SchedulePage, { props, request: new Request('https://gameonpaper.com/nfl/'), locals: OFF as any });
-        expect(on).toContain('data-flag="nfl-playoff-borders"');
-        expect(off).not.toContain('data-flag="nfl-playoff-borders"');
+        const rows = async (games: any[], locals: Record<string, unknown>) => {
+            const html = await container.renderToString(SchedulePage, {
+                props: { season: 2025, seasontype: 3, week: games[0].week.number, isScoreboard: false, games },
+                request: new Request('https://gameonpaper.com/nfl/'), locals: locals as any,
+            });
+            const guide = html.slice(html.indexOf('Game border color guide'), html.indexOf('</caption>'));
+            return [...guide.matchAll(/<li([^>]*)><strong>([^<]+)<\/strong>/g)].map((m) => [m[2], m[1].includes('data-flag="nfl-playoff-borders"')]);
+        };
+        expect(await rows(week(1), { ...ON, ...c })).toEqual([['Gray', false], ['Green', false], ['Red', true], ['Blue', true]]);
+        expect(await rows(week(5), { ...ON, ...c })).toEqual([['Gray', false], ['Green', false], ['Gold', true]]);
+        expect(await rows(week(1), { ...OFF, ...c })).toEqual([['Gray', false], ['Green', false]]);
     });
 });
