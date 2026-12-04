@@ -90,6 +90,9 @@ const side = (c: any, score: number, other: number) => ({
 // border here, its fill is the only place the row shows the border's colour.
 const spiceLevel = calculateSpiceLevel(game, Astro.locals.league);
 const spiceLabel = isFeatureEnabled('spice-cues', Astro.locals) ? SPICE_LABEL[spiceLevel] : null;
+// 'championship-gold-contrast' (preview): the gold note gets gold-aa, which darkens it in light mode (index.css)
+const goldAA = isFeatureEnabled('championship-gold-contrast', Astro.locals) ? 'gold-aa' : undefined;
+const goldRoot = noteChamp && goldAA ? 'championship-gold-contrast' : undefined;
 const away = side(awayComp, awayScore, homeScore);
 const home = side(homeComp, homeScore, awayScore);
 ---
@@ -114,9 +117,9 @@ const home = side(homeComp, homeScore, awayScore);
     </span>
   </span>
   {spiceLabel ? (
-    <span class:list={["gb-note small d-flex justify-content-center overflow-hidden", noteChamp ? "text-championship" : "text-muted"]}>
+    <span class:list={["gb-note small d-flex justify-content-center overflow-hidden", noteChamp ? ["text-championship", goldAA] : "text-muted"]} data-flag={goldRoot}>
       {gameNote && <span class="text-truncate">{gameNote}</span>}{gameNote && " "}
       <span class:list={["badge rounded-pill spice-cue", `spice-level-${spiceLevel}`, "align-self-center flex-shrink-0", { "ms-2": gameNote }]}>{spiceLabel}</span>
     </span>
-  ) : gameNote && <span class:list={["gb-note small text-center text-truncate", noteChamp ? "text-championship" : "text-muted"]}>{gameNote}</span>}
+  ) : gameNote && <span class:list={["gb-note small text-center text-truncate", noteChamp ? ["text-championship", goldAA] : "text-muted"]} data-flag={goldRoot}>{gameNote}</span>}
 </a>

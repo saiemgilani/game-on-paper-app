@@ -332,7 +332,7 @@ describe('spice cues', () => {
     });
 
     test('flag off: the note line is the original single truncating span', async () => {
-        const html = await notedRow('CFP Semifinal at the Allstate Sugar Bowl', { preview: true, flagOverrides: { 'spice-cues': false } });
+        const html = await notedRow('CFP Semifinal at the Allstate Sugar Bowl', { preview: true, flagOverrides: { 'spice-cues': false, 'championship-gold-contrast': false } });
         expect(html).toContain('<span class="gb-note small text-center text-truncate text-championship">CFP Semifinal at the Allstate Sugar Bowl</span>');
         expect(html).not.toContain('Upset watch');
     });
