@@ -111,13 +111,27 @@ export interface StoryView {
 
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
+/** The page's own result, from its header: the story is checked against it before it is shown. */
+export interface StoryHeader { homeId: number | string; awayId: number | string; homeScore: number | string; awayScore: number | string }
+
 /**
- * What the panel shows, or null when there is nothing to show: no story, or a story with no priced edge.
- * `epa` labels the unit for football.
+ * True when the story is about the header's teams and ends on the header's score. The processor's story takes its
+ * final score from the last running score in the plays (so its `periods_agree` cannot catch a play feed that missed a
+ * score or a stat correction); a story that disagrees with the header would name the wrong winner beside the right
+ * score, on a page cached for a year.
  */
-export function storyView(story: GameStory | null | undefined, epa: boolean): StoryView | null {
+export const storyMatchesHeader = (s: StorySummary, h: StoryHeader): boolean =>
+    [[s.home_team_id, h.homeId], [s.away_team_id, h.awayId], [s.home_score, h.homeScore], [s.away_score, h.awayScore]]
+        .every(([a, b]) => String(a ?? '') !== '' && String(b ?? '') !== '' && Number(a) === Number(b));
+
+/**
+ * What the panel shows, or null when there is nothing to show: no story, a story with no priced edge, or (given the
+ * page's `header`) a story whose teams or final score differ from it. `epa` labels the unit for football.
+ */
+export function storyView(story: GameStory | null | undefined, epa: boolean, header?: StoryHeader | null): StoryView | null {
     if (!story?.summary) return null;
     const s = story.summary;
+    if (header && !storyMatchesHeader(s, header)) return null;
     const edges = [...(story.edges ?? [])].filter((e) => finite(e.points_worth)).sort((a, b) => a.rank - b.rank).slice(0, STORY_EDGES);
     if (!edges.length) return null;
     const first = s.decided && s.winner_team_id != null ? s.winner_team_id : s.home_team_id;
