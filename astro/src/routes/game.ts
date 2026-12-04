@@ -17,7 +17,7 @@ import { getGameCacheConfig } from '../utils/config';
 import { isFeatureEnabled } from '../utils/features';
 import { isArchiveGame, setNoindex } from '../utils/seo';
 import { SOURCE_PARAM } from '../utils/adminView';
-import { gameSource } from '../utils/sourceOverride';
+import { gameSourceRead } from '../utils/sourceOverride';
 import { LEAGUES, leaguePath, type League } from '../utils/league';
 import { warmShareCards } from './shareCard';
 import { retrieveFirstFinal } from '../resources/sdv';
@@ -61,7 +61,8 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
     const explicitSource = (sourceSwitch && Astro.locals.adminAuthed === true)
         ? Astro.url.searchParams.get(SOURCE_PARAM)
         : null;
-    const source = await gameSource(league, id, sourceSwitch, explicitSource);
+    // pinUnknown: KV failed, so the source is a guess and the render is never cached (below)
+    const { source, unknown: pinUnknown } = await gameSourceRead(league, id, sourceSwitch, explicitSource);
     // only a pin falls back to ESPN when the processor refuses it; an admin's ?source= errors
     const pinned = !explicitSource;
     let espnGame: ESPNPlayByPlayResponse | null = null;
@@ -125,7 +126,7 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
             }
         }
 
-        if (guarded.regressed || headerFallback) {
+        if (guarded.regressed || headerFallback || pinUnknown) {
             // Astro.cache.set(false) emits NO header, and Workers Caching treats a
             // header-less 200 as cacheable for a heuristic two hours -- longer than any
             // live TTL here. Opting out has to be explicit.

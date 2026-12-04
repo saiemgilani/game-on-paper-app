@@ -371,7 +371,7 @@ async function prepareGame(Astro: AstroGlobal, league: BasketballLeague): Promis
     const id = Astro.params.id ?? '';
     if (!ID.test(id)) { uncacheable(Astro); return { notFound: true }; }
 
-    // 'source-switch' (on) AND an admin session, as on the football game page (routes/game.ts). For every other viewer
+    // 'source-switch' (preview) AND an admin session, as on the football game page (routes/game.ts). For every other viewer
     // nothing here is read: the reads, the processor request and its cache key are today's. An admin render is uncacheable
     // already (middleware withPreviewCacheGuard).
     const sourceSwitch = isFeatureEnabled('source-switch', Astro.locals) && Astro.locals.adminAuthed === true;
