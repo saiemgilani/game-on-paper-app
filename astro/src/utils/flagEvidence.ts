@@ -406,8 +406,8 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         todo: 'owner: are the AFC/NFC title games gold (as built) or their conference colour?',
     },
     'championship-gold-contrast': {
-        leagues: ['cfb', 'nfl'], routes: ['/year/2025/type/3/week/1', '/nfl/year/2025/type/3/week/3', '/playoff'], reads: [],
-        sources: ['CSS only: public/assets/css/index.css and nav-header.css (the gold-aa class on each gold element)'],
+        leagues: ['cfb', 'nfl'], routes: ['/year/2025/type/3/week/1', '/nfl/year/2025/type/3/week/3', '/playoff', '/game/401729745'], reads: [],
+        sources: ['CSS only: public/assets/css/index.css and nav-header.css (the gold-aa class on each gold element), championship.css (gold-aa on the body of each title-game page)'],
         gates: ['owner-decision'], prs: [636],
         todo: 'owner: is #7d6e31 the right darker gold for championship text in light mode?',
     },

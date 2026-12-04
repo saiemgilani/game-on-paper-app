@@ -40,6 +40,9 @@ const homeTeam = homeComp.team;
 const awayTeam = awayComp.team;
 const gameNote = espnGame.gamepackageJSON.header.gameNote ?? "";
 const isChampEvent = isChampionshipEvent(gameNote);
+// 'championship-gold-contrast' (preview): on a title game's page, gold-aa on the body darkens championship.css's gold
+// text in light mode (its links, outline buttons and note). Off, the body is today's.
+const goldAA = isChampEvent && isFeatureEnabled('championship-gold-contrast', Astro.locals);
 
 const statusDescription = game.status.type.description ?? "Scheduled";
 const header = espnGame.gamepackageJSON.header;
@@ -199,7 +202,7 @@ const gameColors = isFeatureEnabled('game-colours', Astro.locals) ? pickGameColo
         </script>
         <DarkModeLogos teamIds={[homeTeam.id, awayTeam.id]} />
     </head>
-    <body>
+    <body class={goldAA ? 'gold-aa' : undefined} data-flag={goldAA ? 'championship-gold-contrast' : undefined}>
         <div class="container-fluid border-bottom">
             <GameHeader espnGame={espnGame} />
         </div>
