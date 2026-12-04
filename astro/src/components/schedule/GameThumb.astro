@@ -31,7 +31,7 @@ const homeScore = cleanScore(homeComp.score);
 const awayScore = cleanScore(awayComp.score);
 const gameStatus = espnGameComp.status;
 
-const spiceLevel = calculateSpiceLevel(espnGame);
+const spiceLevel = calculateSpiceLevel(espnGame, Astro.locals.league);
 // G12 ('spice-cues'): the border colour gets a text cue and the card a name,
 // from the same SPICE_LABEL map the legend reads. The cue is a pill filled
 // with the border's own colour (spice-cue + spice-level-*, index.css), not
