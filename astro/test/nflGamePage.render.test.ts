@@ -13,7 +13,7 @@ import { storyFor } from './helpers/storyFor';
 // prefix, (c) no college-football ESPN URL leaks into an NFL page.
 const GAME_ID = 401772944;
 const apiPayload = gunzipSync(readFileSync(new URL('./fixtures/game-401772944-nfl.json.gz', import.meta.url))).toString();
-// 'game-story' (preview) reads sdv-db's tables for a final: none for these games, never a read
+// 'game-story' (on) reads sdv-db's tables for a final: none for these games, never a read
 // (sdvRow.story sets a row for the tests that read one; storyPage resets it)
 const sdvRow = vi.hoisted(() => ({ story: null as any }));
 vi.mock('../src/resources/gameStory', () => ({ retrieveGameStory: async () => sdvRow.story }));

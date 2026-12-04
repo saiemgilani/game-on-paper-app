@@ -3,7 +3,7 @@
 Football reads the processor's enriched play frame (`cfb_game_story` / `nfl_game_story`); basketball reads the
 game-page frames (`nba_game_story`). Every function is fail-open: it returns None when the installed
 sportsdataverse-py has no game story yet, when the game is not final, or when the frames give no story, so the page
-never depends on it. The Astro page renders the payload's `gameStory` only under the 'game-story' preview flag.
+never depends on it. The Astro page renders the payload's `gameStory` only where the 'game-story' flag is on.
 """
 
 from __future__ import annotations

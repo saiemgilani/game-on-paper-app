@@ -1,5 +1,5 @@
 /**
- * 'game-story' (preview): the "How they won it" panel on the football and basketball game pages. The numbers are
+ * 'game-story' (on): the "How they won it" panel on the football and basketball game pages. The numbers are
  * sportsdataverse-py's game story (cfb_game_story / nfl_game_story / nba_game_story): sdv-db's nightly
  * `{league}.game_story_*` tables through the Data API (resources/gameStory.ts) where they hold the game, else the
  * processor's (python/game_story.py, passed through as `gameStory`); nothing is recomputed here. This module only
