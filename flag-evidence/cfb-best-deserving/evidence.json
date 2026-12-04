@@ -1,10 +1,10 @@
 {
  "flag": "cfb-best-deserving",
- "generated_at": "2026-12-04T19:07:22.952Z",
+ "generated_at": "2026-12-04T20:25:16.965Z",
  "base": "http://127.0.0.1:4321",
- "commit": "1672d8a8ad66ab6e83f6c8f2ac63bda638399907",
+ "commit": "6f0641c8509a73266bb7b7c7d46df87bf9ac0939",
  "method": "local-build",
- "method_note": "a production build of 1672d8a served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of 6f0641c served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "manifest": {
   "leagues": [
@@ -58,7 +58,7 @@
     {
      "route": "/playoff",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 5584.273270521795,
+     "lcp_ms": 5434.8634265147375,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -76,8 +76,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "1672d8a8ad66ab6e83f6c8f2ac63bda638399907",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47401509573"
+    "sha": "6f0641c8509a73266bb7b7c7d46df87bf9ac0939",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47410935540"
    }
   },
   "E6": {
@@ -89,7 +89,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-04T19:07:22.952Z"
+   "generated_at": "2026-12-04T20:25:16.965Z"
   },
   "E5": {
    "status": "n/a",

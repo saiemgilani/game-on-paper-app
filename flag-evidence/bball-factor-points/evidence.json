@@ -1,10 +1,10 @@
 {
  "flag": "bball-factor-points",
- "generated_at": "2026-12-04T19:07:22.952Z",
+ "generated_at": "2026-12-04T20:25:16.965Z",
  "base": "http://127.0.0.1:4321",
- "commit": "1672d8a8ad66ab6e83f6c8f2ac63bda638399907",
+ "commit": "6f0641c8509a73266bb7b7c7d46df87bf9ac0939",
  "method": "local-build",
- "method_note": "a production build of 1672d8a served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of 6f0641c served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "manifest": {
   "leagues": [
@@ -47,7 +47,7 @@
      "read": "nba_stats/team_season_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-03T19:37:16.758768+00:00",
+     "ingested_at": "2026-12-04T19:52:30.204380+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -55,7 +55,7 @@
      "read": "nba_stats/lineup_seasons",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-03T19:38:23.649120+00:00",
+     "ingested_at": "2026-12-04T19:53:43.701580+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -63,7 +63,7 @@
      "read": "wnba_stats/team_season_rates",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-03T19:39:22.290235+00:00",
+     "ingested_at": "2026-12-04T19:54:43.489519+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -71,7 +71,7 @@
      "read": "wnba_stats/lineup_seasons",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-03T19:39:28.987056+00:00",
+     "ingested_at": "2026-12-04T19:54:51.509427+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -79,7 +79,7 @@
      "read": "mbb/team_season_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-03T19:40:25.299535+00:00",
+     "ingested_at": "2026-12-04T19:55:53.066938+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -87,7 +87,7 @@
      "read": "mbb/lineup_seasons",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-03T19:41:20.017061+00:00",
+     "ingested_at": "2026-12-04T19:56:45.686022+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -95,7 +95,7 @@
      "read": "wbb/team_season_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-03T19:42:57.992545+00:00",
+     "ingested_at": "2026-12-04T19:58:40.786995+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -103,7 +103,7 @@
      "read": "wbb/lineup_seasons",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-03T19:43:46.436234+00:00",
+     "ingested_at": "2026-12-04T19:59:31.157913+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -112,7 +112,7 @@
   },
   "E2": {
    "status": "fail",
-   "reason": "/nba/team/1610612751?season=2027 @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /nba/team/1610612751?season=2027 @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /nba/team/1610612750?season=2026&basis=points#lineups @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /nba/team/1610612750?season=2026&basis=points#lineups @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
+   "reason": "/nba/team/1610612751?season=2027 @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /nba/team/1610612751?season=2027 @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /nba/team/1610612750?season=2026&basis=points#lineups @ mobile: 2 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /nba/team/1610612750?season=2026&basis=points#lineups @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
    "loads": [
     {
      "route": "/nba/team/1610612751?season=2027",
@@ -144,9 +144,10 @@
      "http": 200,
      "ok": false,
      "problems": [
-      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+      "2 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
      ],
      "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
       "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
      ]
     },
@@ -171,7 +172,7 @@
     {
      "route": "/nba/team/1610612751?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 6319.122900000001,
+     "lcp_ms": 6170.2023,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -179,9 +180,9 @@
     {
      "route": "/nba/team/1610612750?season=2026&basis=points#lineups",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 8116.329600000002,
+     "lcp_ms": 7969.0190999999995,
      "runs": 3,
-     "cls_observed": 0.00033688523501441845,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     }
    ]
@@ -197,8 +198,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "1672d8a8ad66ab6e83f6c8f2ac63bda638399907",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47401509573"
+    "sha": "6f0641c8509a73266bb7b7c7d46df87bf9ac0939",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47410935540"
    }
   },
   "E6": {
@@ -212,7 +213,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-04T19:07:22.952Z"
+   "generated_at": "2026-12-04T20:25:16.965Z"
   },
   "E5": {
    "status": "n/a",
