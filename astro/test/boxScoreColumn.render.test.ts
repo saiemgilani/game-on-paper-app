@@ -53,7 +53,7 @@ const render = async (lg: Lg, officialBox: boolean) => {
     const { default: GamePage } = await import('../src/components/game/GamePage.astro');
     return container.renderToString(GamePage, {
         props: { id: GAMES[lg].id, game: structuredClone(games[lg]), league: lg },
-        // 'game-phone-layout' (on) turns the phone's Team Stats into tabs; this checks the column layout it replaces
+        // 'game-phone-layout' (preview) turns the phone's Team Stats into tabs; this checks the column layout it replaces
         locals: { league: lg, flagOverrides: { 'official-team-box': officialBox, 'game-phone-layout': false } } as any,
         request: new Request(`https://gameonpaper.com${lg === 'nfl' ? '/nfl' : ''}/game/${GAMES[lg].id}`),
     });

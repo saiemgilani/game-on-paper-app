@@ -57,7 +57,7 @@ describe('the admin tools on the game header', () => {
     });
 
     test('an admin gets the view dropdown and the flag dropdown', async () => {
-        // 'source-switch' is on for every viewer, so it is overridden off to check the toolbar without a source select
+        // 'source-switch' is overridden off (it is on for an admin holding a preview cookie) to check the toolbar without a source select
         const html = await renderHeader({ adminAuthed: true, flagOverrides: { 'source-switch': false } });
         expect(html).toContain('data-admin-game-tools');
         // a select, not a pill group: FilterGroup goes away in #270

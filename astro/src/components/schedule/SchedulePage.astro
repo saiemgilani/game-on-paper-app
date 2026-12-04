@@ -11,6 +11,7 @@ import ScheduleDropdown from "./ScheduleDropdown.svelte";
 import MyTeamsFilter from "./MyTeamsFilter.astro";
 import TopPerformances from "./TopPerformances.astro";
 import DisagreedResults from "./DisagreedResults.astro";
+import type { PaperIndexGameRow } from "../../resources/disagreedResults";
 import Header from "../Header.astro"
 import Scripts from "../Scripts.astro"
 import { jsonLdScript, websiteJsonLd } from "../../utils/seo"
@@ -30,9 +31,11 @@ interface Props {
   games: ESPNScheduleEvent[]
   /** TFD-3 'slate-sorts': the page's sort and ratings read (routes/scoreboard.ts prepareSlate); absent with the flag off */
   slate?: SlateRead
+  /** TFD-7 'disagreed-results': the week route's Paper Index read (routes/week.ts loadWeek); null when it failed */
+  paperIndex?: PaperIndexGameRow[] | null
 }
 
-const { title, season, seasontype, week, group, isScoreboard, slate } = Astro.props;
+const { title, season, seasontype, week, group, isScoreboard, slate, paperIndex } = Astro.props;
 let { games } = Astro.props;
 const league = Astro.locals.league ?? 'cfb';
 const leagueName = LEAGUES[league].name;
@@ -129,7 +132,7 @@ const playoffKinds = new Set(league === 'nfl' && isFeatureEnabled('nfl-playoff-b
 const PLAYOFF_LEGEND = ([
     ['Red', 'afc', 'AFC playoff game'], ['Blue', 'nfc', 'NFC playoff game'], ['Gold', 'championship', 'Conference championship or Super Bowl'],
 ] as const).filter(([, kind]) => playoffKinds.has(kind));
-// TFD-3 'slate-sorts' (on): the CFB scoreboard's sort row and its "red zone now" row. CFB only: the projection
+// TFD-3 'slate-sorts' (preview): the CFB scoreboard's sort row and its "red zone now" row. CFB only: the projection
 // behind three of the four sorts has no NFL fit yet (resources/sdv.ts SDV_RATINGS_PREDICTION_CONFIG). Off, `?sort=` is
 // never read and the page is unchanged.
 // The page reads the sort and its ratings (routes/scoreboard.ts prepareSlate), so a failed ratings read, shown as the
@@ -309,7 +312,7 @@ if (compactRows && slateSort !== 'live') {
                 }
             </div>
             {topPerformances && <TopPerformances season={season} week={week!} isScoreboard={isScoreboard} />}
-            {disagreed && <DisagreedResults season={season} seasontype={seasontype!} week={week!} games={games} />}
+            {disagreed && <DisagreedResults season={season} seasontype={seasontype!} week={week!} games={games} rows={paperIndex} />}
             <div class="row mb-3" hidden={!hasActiveGames}>
                 <div class="col-12">
                     <p class="text-small text-muted">

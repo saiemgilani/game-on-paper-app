@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-// The 'source-switch' flag (on, utils/features.ts) is the only path that
+// The 'source-switch' preview flag (utils/features.ts) is the only path that
 // sends `?source=` to the Python API and the only one that renders a game when
 // ESPN's cdn has nothing. These pin the three things that must hold with the
 // flag OFF -- same request, same cache key, same "Game Not Found" -- and the
@@ -59,10 +59,10 @@ function fakeAstro(url: string, locals: Record<string, unknown>) {
 beforeEach(() => { calls.length = 0; guardedPage = null; guardedFetchFailed = false; });
 
 describe('the source-switch flag', () => {
-    test('is on: every viewer follows a pin; ?source= still needs an admin session', async () => {
+    test('is a preview feature, like every other unpromoted surface', async () => {
         const { FLAGS, isFeatureEnabled } = await import('../src/utils/features');
-        expect(FLAGS['source-switch']).toBe('on');
-        expect(isFeatureEnabled('source-switch', {})).toBe(true);
+        expect(FLAGS['source-switch']).toBe('preview');
+        expect(isFeatureEnabled('source-switch', {})).toBe(false);
         expect(isFeatureEnabled('source-switch', { flagOverrides: { 'source-switch': false } } as any)).toBe(false);
         expect(isFeatureEnabled('source-switch', { preview: true })).toBe(true);
     });
@@ -160,7 +160,7 @@ describe('loadGameRoute', () => {
     test('with the flag on, an id ESPN says does not exist is Game Not Found with no API call', async () => {
         // fetchFailed false and no page: ESPN answered "no such game", which is not an outage
         const { loadGameRoute } = await import('../src/routes/game');
-        const { astro, headers } = fakeAstro('https://gameonpaper.com/nfl/game/999999999', {});
+        const { astro, headers } = fakeAstro('https://gameonpaper.com/nfl/game/999999999', { preview: true });
         const r: any = await loadGameRoute(astro, 'nfl');
         expect(r.espnGame).toBeNull();
         expect(r.game).toBeNull();

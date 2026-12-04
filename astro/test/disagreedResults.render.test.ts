@@ -33,6 +33,12 @@ vi.mock('../src/resources/sdv', async (orig) => ({
     retrieveRowsFrom: async (_src: unknown, table: string, query: Record<string, string>) => answer(table, query),
 }));
 
+// the week route's games read (routes/week.ts loadWeek): the fixture's scoreboard
+vi.mock('../src/resources/espn', async (orig) => ({
+    ...(await orig<typeof import('../src/resources/espn')>()),
+    getRemoteGames: async () => structuredClone(events),
+}));
+
 const ROOT = fileURLToPath(new URL('../', import.meta.url)).replaceAll('\\', '/').replace(/\/$/, '');
 // the LocalDate island prints kickoffs in the host's time zone (ET here, UTC on CI), so those are host bytes too
 const normalize = (html: string) => html.replaceAll(ROOT, '<astro-root>').replace(/ uid="[^"]*"/g, ' uid=""').replace(/data-astro-cid-[a-z0-9]+/g, 'data-astro-cid-x')
@@ -42,11 +48,11 @@ let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
 beforeEach(() => { reads.length = 0; failing = false; served = null; });
 
-async function weekPage(locals: Record<string, unknown>, opts: { isScoreboard?: boolean; week?: number; seasontype?: number; games?: any[] } = {}) {
+async function weekPage(locals: Record<string, unknown>, opts: { isScoreboard?: boolean; week?: number; seasontype?: number; games?: any[]; paperIndex?: unknown[] | null } = {}) {
     const { default: SchedulePage } = await import('../src/components/schedule/SchedulePage.astro');
     const { isScoreboard = false, week = 13, seasontype = 2, games = events } = opts;
     return container.renderToString(SchedulePage, {
-        props: { season: 2026, week, seasontype, isScoreboard, games: structuredClone(games) },
+        props: { season: 2026, week, seasontype, isScoreboard, games: structuredClone(games), ...('paperIndex' in opts ? { paperIndex: opts.paperIndex } : {}) },
         request: new Request(`https://gameonpaper.com/year/2026/type/${seasontype}/week/${week}`),
         locals: { league: 'cfb', ...locals } as App.Locals,
     });
@@ -139,6 +145,45 @@ describe("'disagreed-results' on, from the real week 13 rows", () => {
         const html = await weekPage(ON);
         expect(section(html)).toBe('');
         expect(html).toContain("Game border color guide");
+    }, 60_000);
+
+    test("the week route reads the rows, so a failed read keeps the page out of the cache (a past week caches for a year)", async () => {
+        const { loadWeek } = await import('../src/routes/week');
+        const route = (locals: Record<string, unknown>) => {
+            const sets: unknown[] = []; const headers = new Headers();
+            const astro = { params: { year: '2025', type: '2', week: '13' }, url: new URL('https://gameonpaper.com/year/2025/type/2/week/13'),
+                locals: { league: 'cfb', ...locals }, cache: { set: (v: unknown) => sets.push(v) }, response: { headers } } as any;
+            return { astro, sets, headers };
+        };
+        const ok = route(ON);
+        const r = await loadWeek(ok.astro, 'cfb');
+        expect(reads.map((x) => x.query)).toEqual([expect.objectContaining({ season: '2025', week: '13', season_type: '2' })]);
+        expect(r.paperIndex).toEqual(fx.paper_index_games);
+        expect(ok.sets).toHaveLength(1);
+        expect(ok.sets[0]).not.toBe(false);
+        expect(ok.headers.get('Cache-Control')).toBeNull();
+
+        reads.length = 0; failing = true;
+        const bad = route(ON);
+        const r2 = await loadWeek(bad.astro, 'cfb');
+        expect(r2.paperIndex).toBeNull();
+        expect(bad.sets.at(-1)).toBe(false);
+        expect(bad.headers.get('Cache-Control')).toBe('no-store');
+
+        reads.length = 0; failing = false;
+        const off = route(OFF.public);
+        expect('paperIndex' in (await loadWeek(off.astro, 'cfb'))).toBe(false);
+        expect(reads).toEqual([]);
+        expect('paperIndex' in (await loadWeek({ ...route(ON).astro, locals: { league: 'nfl', ...ON } }, 'nfl'))).toBe(false);
+        expect(reads).toEqual([]);
+    }, 60_000);
+
+    test("the route's rows are what the section shows, with no second read; its failure (null) is no section", async () => {
+        const html = await weekPage(ON, { paperIndex: fx.paper_index_games });
+        expect(reads).toEqual([]);
+        expect(items(html)).toHaveLength(9);
+        expect(section(await weekPage(ON, { paperIndex: null }))).toBe('');
+        expect(reads).toEqual([]);
     }, 60_000);
 
     test('a week with no rows is no section', async () => {
