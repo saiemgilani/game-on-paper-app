@@ -41,7 +41,7 @@ const fakeAstro = (league: string, year = '2025') => {
     const headers = new Headers();
     const astro = {
         params: { year, id: '12' },
-        locals: { league, flagOverrides: { 'game-set-filter': false, 'cfb-projected-schedule': false, 'vs-opponent': false } } as any,
+        locals: { league, flagOverrides: { 'game-set-filter': false, 'season-target-tree': false, 'cfb-projected-schedule': false, 'vs-opponent': false } } as any,
         url: new URL(`https://gameonpaper.com/${league === 'nfl' ? 'nfl/' : ''}year/${year}/team/12`),
         cache: { set: (v: unknown) => { sets.push(v); } },
         response: { headers },
