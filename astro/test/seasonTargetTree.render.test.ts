@@ -149,6 +149,8 @@ describe("EPA per target ('target-tree-epa', on with every preview flag)", () =>
         // Coleman-Williams: 71 / 24.44, within a step of the league figure, the neutral fill
         expect(arc(html, 'Ryan Coleman-Williams')!.cls).toBeNull();
         expect(panel(html)).toContain('class="hulk-text-purple"');
+        // the flag's root, around its key
+        expect(afterTree(html)).toMatch(/<div data-flag="target-tree-epa">\s*<p[^>]*data-epa-key/);
     });
 
     test('the flag off for the request: no key, no colour, no EPA in the titles', async () => {
@@ -157,6 +159,7 @@ describe("EPA per target ('target-tree-epa', on with every preview flag)", () =>
         expect(feed.calls).toEqual([{ season: 2025, teamId: '333', league: 'cfb' }]);
         expect(panel(html)).toContain('Germie Bernard');
         expect(epaKey(html)).toBeUndefined();
+        expect(afterTree(html)).not.toContain('data-flag="target-tree-epa"');
         expect(panel(html)).not.toMatch(/hulk-text-(green|purple)/);
         expect(panel(html)).not.toContain('EPA/target');
     });
