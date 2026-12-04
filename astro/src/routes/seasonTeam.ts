@@ -124,9 +124,11 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     const seasonSplits = gameSetOn || projScheduleOn ? retrieveSeasonOpponentSplits(Number(year), league) : undefined;
     const opponentSplits = isFeatureEnabled('vs-opponent', Astro.locals) ? await retrieveTeamOpponentSplits(Number(year), id, league) : null;
     // A render around a failed read is never cached: set(false), and an explicit no-store, since set(false) alone emits no
-    // header and Workers Caching holds a header-less 200 ~2 h. Every failure below goes through here, so the projected
-    // schedule's maxAge further down can tell: a later cache.set({ maxAge }) re-enables Astro's cache (and its
-    // CDN-Cache-Control) after a set(false), so it must not run once any read has failed.
+    // header and Workers Caching holds a header-less 200 ~2 h. The reads that return null only on failure (ledger,
+    // breakdowns, special teams, rating weeks, pass plays, game set, leaders) go through here, so the projected schedule's
+    // maxAge further down can tell: a later cache.set({ maxAge }) re-enables Astro's cache (and its CDN-Cache-Control)
+    // after a set(false), so it must not run once one of them has failed. Not yet here: vs-opponent (null on failure too),
+    // the tendencies and an empty season schedule, which can't yet tell a failure from no data.
     let noStore = false;
     const dontCache = () => {
         noStore = true;
@@ -189,7 +191,8 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     if (leaders.failed) {
         dontCache();
     }
-    // The page's own route cache is 3 days ('season'). Any failed read above already made it no-store; leave that alone.
+    // The page's own route cache is 3 days ('season'). A read that called dontCache() above already made it no-store;
+    // leave that alone.
     if (projRatings && !noStore) {
         if (!splits || projRatings.size === 0) {
             // a failed read, or a season with no ratings yet (the preseason), drops the panel or its projected scores: cache
