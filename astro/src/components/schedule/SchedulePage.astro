@@ -339,7 +339,7 @@ if (compactRows && slateSort !== 'live') {
                         )}
                         {PLAYOFF_LEGEND.length > 0 && <div data-flag="nfl-playoff-borders">Playoff outline (on a playoff game it takes the place of the border color above{spiceCues && "; the pill on the game still shows that color and its name"}):
                             <ul>
-                                {PLAYOFF_LEGEND.map(([colour, , label]) => <li data-flag="nfl-playoff-borders"><strong>{colour}</strong> - {label}</li>)}
+                                {PLAYOFF_LEGEND.map(([colour, , label]) => <li><strong>{colour}</strong> - {label}</li>)}
                             </ul>
                         </div>}
                     </caption>

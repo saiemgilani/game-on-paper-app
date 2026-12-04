@@ -164,19 +164,29 @@ describe('the border colour guide names the outlines on the page', () => {
         }
     });
 
-    test.each(Object.entries(cues))('%s: each playoff row of the guide, and only those, carries the flag root', async (_, c) => {
+    // one root, on the outermost element the flag adds (the playoff list's wrapper), holding exactly the playoff rows
+    test.each(Object.entries(cues))('%s: the guide\'s playoff rows, and only those, sit under one flag root', async (_, c) => {
         const { default: SchedulePage } = await import('../src/components/schedule/SchedulePage.astro');
-        const rows = async (games: any[], locals: Record<string, unknown>) => {
+        const rows = async (games: any[], locals: Record<string, unknown>, url = 'https://gameonpaper.com/nfl/') => {
             const html = await container.renderToString(SchedulePage, {
                 props: { season: 2025, seasontype: 3, week: games[0].week.number, isScoreboard: false, games },
-                request: new Request('https://gameonpaper.com/nfl/'), locals: locals as any,
+                request: new Request(url), locals: locals as any,
             });
             const guide = html.slice(html.indexOf('Game border color guide'), html.indexOf('</caption>'));
-            return [...guide.matchAll(/<li([^>]*)><strong>([^<]+)<\/strong>/g)].map((m) => [m[2], m[1].includes('data-flag="nfl-playoff-borders"')]);
+            const names = (s: string) => [...s.matchAll(/<strong>([^<]+)<\/strong>/g)].map((m) => m[1]);
+            const at = guide.indexOf('<div data-flag="nfl-playoff-borders"');
+            return { roots: guide.split('data-flag=').length - 1,
+                inRoot: at < 0 ? [] : names(guide.slice(at, guide.indexOf('</div>', at))), all: names(guide) };
         };
-        expect(await rows(week(P2025, 1), { ...ON, ...c })).toEqual([['Gray', false], ['Green', false], ['Red', true], ['Blue', true]]);
-        expect(await rows(week(P2025, 5), { ...ON, ...c })).toEqual([['Gray', false], ['Green', false], ['Gold', true]]);
-        expect(await rows(week(P2025, 1), { ...OFF, ...c })).toEqual([['Gray', false], ['Green', false]]);
+        expect(await rows(week(P2025, 1), { ...ON, ...c })).toEqual({ roots: 1, inRoot: ['Red', 'Blue'], all: ['Gray', 'Green', 'Red', 'Blue'] });
+        expect(await rows(week(P2025, 5), { ...ON, ...c })).toEqual({ roots: 1, inRoot: ['Gold'], all: ['Gray', 'Green', 'Gold'] });
+        expect(await rows(week(P2025, 1), { ...OFF, ...c })).toEqual({ roots: 0, inRoot: [], all: ['Gray', 'Green'] });
+        // the guide reads only NFL notes: the College Football Playoff final's "Championship" note adds no Gold row to the
+        // college page, flag on or off
+        const college = { league: 'cfb', preview: true, ...c };
+        const bowls = await rows(BOWLS, college, 'https://gameonpaper.com/');
+        expect(bowls).toEqual({ roots: 0, inRoot: [], all: (await rows(BOWLS, { ...college, flagOverrides: { ...(c as any).flagOverrides, 'nfl-playoff-borders': false } }, 'https://gameonpaper.com/')).all });
+        expect(bowls.all).not.toContain('Gold');
     });
 
     // the outline is not a spice level: its rows are a list of their own, after the spice colours, under their own label
