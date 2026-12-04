@@ -2159,12 +2159,26 @@ test (ESPN's in-progress status and a situation block); the events themselves ar
 **Used by:** `test/slateSort.test.ts` and `test/slateSort.byteIdentity.test.ts` ('slate-sorts').
 
 ## `scoreboard-nfl-2025-post.json.gz`
-The 2025 NFL postseason as the site's week pages read it: `content.sbData.events` of
+The 2025 NFL postseason: `content.sbData.events` of
 `GET https://cdn.espn.com/core/nfl/scoreboard?xhr=1&year=2025&seasontype=3&week=N` for weeks 1-5, concatenated in
 week order (14 events, all final, `season.type` 3): six wild-card games, four divisional, the AFC and NFC
-Championships, the Pro Bowl Games (AFC vs NFC) and Super Bowl LX. Fetched 2026-12-03 (evening ET). No edits.
+Championships, the Pro Bowl Games (AFC vs NFC) and Super Bowl LX. Fetched 2026-12-03 (evening ET). No edits. The
+week pages read the schedule endpoint instead (`resources/espn.ts`, `content.schedule[*].games`); its events carry the
+same ids, `season` and `notes` (all 14, checked the same evening).
 
-**Used by:** `test/nflPlayoffBorders.render.test.ts` ('nfl-playoff-borders').
+## `schedule-nfl-2019-post.json.gz`
+The 2019 NFL postseason as the week pages read it: `content.schedule[*].games` of
+`GET https://cdn.espn.com/core/nfl/schedule?xhr=1&render=false&userab=18&year=2019&week=N&seasontype=3` for weeks
+1-5, concatenated in week order (12 events, `season.type` 3): four wild-card games, four divisional, the AFC and NFC
+Championships, the Pro Bowl and Super Bowl LIV. ESPN wrote this era's notes in upper case ("AFC WILD CARD PLAYOFFS",
+"AFC CHAMPIONSHIP", "PRO BOWL"; seen 2005-2020, title case from 2021). Fetched 2026-12-03 (evening ET). No edits.
+
+## `schedule-cfb-2025-post.json.gz`
+The 2025 college football postseason's first page as the week pages read it: `content.schedule[*].games` of
+`GET https://cdn.espn.com/core/college-football/schedule?xhr=1&render=false&userab=18&year=2025&week=1&seasontype=3&group=80`
+(46 events, `season.type` 3: the bowls and every CFP round). Fetched 2026-12-03 (evening ET). No edits.
+
+**Used by (all three):** `test/nflPlayoffBorders.render.test.ts` ('nfl-playoff-borders').
 
 ## `team-net-adj-epa-cfb-2026.json`
 Every 2026 CFB team's `net_adj_epa` (138 rows: `team_id`, `pos_team`, `season`, `net_adj_epa`), the column the

@@ -522,9 +522,10 @@ export const FLAGS: Record<string, FeatureState> = {
     // projection fit. Off: `?sort=` is never read and the scoreboard is unchanged.
     'slate-sorts': 'preview',
     // N7 (ACC-2026-0140): NFL postseason cards and phone rows get an outline by conference, AFC red and NFC blue, and
-    // the Super Bowl the championship gold the AFC/NFC title games already get; the border guide adds a row for each
-    // outline the page's games carry (utils/misc.ts nflPlayoffBorder). NFL only. Off: the cards and the guide are
-    // today's, byte for byte (test/nflPlayoffBorders.render.test.ts).
+    // the AFC/NFC title games and the Super Bowl the championship gold in every season (ESPN's pre-2020 notes are upper
+    // case, which the public "Championship" test misses); the border guide adds a row for each outline the page's games
+    // carry (utils/misc.ts nflPlayoffBorder). NFL only. Off: every new branch is behind the flag, so the cards and guide
+    // are today's (test/nflPlayoffBorders.render.test.ts pins the flag-off classes, roots and guide rows).
     'nfl-playoff-borders': 'preview',
     // The team profile as a history hub (/team/<id> and the /nfl twin): Best Seasons, Head Coaches and,
     // CFB only, Conference History tables under Seasons. Only this path reads the team's

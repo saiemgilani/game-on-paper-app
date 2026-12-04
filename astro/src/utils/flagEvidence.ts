@@ -423,8 +423,9 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     },
     'nfl-playoff-borders': {
         leagues: ['nfl'], routes: ['/nfl/year/2025/type/3/week/1', '/nfl/year/2025/type/3/week/5'], reads: [],
-        sources: ['ESPN scoreboard (the postseason game notes the cards already carry)'],
-        gates: ['owner: AFC/NFC title games gold or conference colour'], prs: [629],
+        sources: ['ESPN schedule (the postseason game notes the cards already carry)'],
+        gates: ['owner-decision'], prs: [629],
+        todo: 'owner: are the AFC/NFC title games gold (as built) or their conference colour?',
     },
     'cfb-best-deserving': {
         leagues: ['cfb'], routes: ['/playoff'], reads: [],

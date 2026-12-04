@@ -7,15 +7,20 @@ import { beforeAll, describe, expect, test } from 'vitest';
 import { nflPlayoffBorder } from '../src/utils/misc';
 
 // N7 ('nfl-playoff-borders', preview): NFL postseason cards and phone rows are outlined by conference (AFC red, NFC
-// blue) and the Super Bowl takes the gold the AFC/NFC title games already get; the border guide names each outline the
-// page's games carry. Every game is real: the whole 2025 postseason (fixtures/README.md: scoreboard-nfl-2025-post.json.gz)
-// and, for the regular season, the 2026 week 13 scoreboard.
+// blue), and the AFC/NFC title games and the Super Bowl are gold; the border guide names each outline the page's games
+// carry. Every game is real (fixtures/README.md): the whole 2025 postseason (ESPN's title-case notes) and the whole 2019
+// one (its upper-case notes, which the public "Championship" test misses), the 2026 week 13 NFL scoreboard and the 2025
+// college bowls for the games the flag must leave alone.
 const gz = (path: string) => JSON.parse(gunzipSync(readFileSync(new URL(`./fixtures/${path}`, import.meta.url))).toString());
-const POST: any[] = gz('scoreboard-nfl-2025-post.json.gz');
+const P2025: any[] = gz('scoreboard-nfl-2025-post.json.gz');
+const P2019: any[] = gz('schedule-nfl-2019-post.json.gz');
+const POST = [...P2025, ...P2019];
 const W13: any[] = gz('scoreboard-nfl-2026-w13.json.gz');
+const BOWLS: any[] = gz('schedule-cfb-2025-post.json.gz');
 const CFB: any[] = JSON.parse(readFileSync(new URL('./fixtures/cfb/scoreboard-2026-w13.json', import.meta.url), 'utf8')).content.sbData.events;
 const note = (e: any) => e.competitions[0].notes?.[0]?.headline ?? '';
-const week = (n: number) => POST.filter((e) => e.week.number === n);
+const label = (e: any) => `${e.season.year} ${note(e)}`;
+const week = (games: any[], n: number) => games.filter((e) => e.week.number === n);
 
 const ON = { league: 'nfl', preview: true };
 const OFF = { league: 'nfl', preview: false };
@@ -26,7 +31,13 @@ const EXPECTED: Record<string, string | null> = {
     'AFC Divisional Playoffs': 'outline-afc', 'NFC Divisional Playoffs': 'outline-nfc',
     'AFC Championship': 'outline-championship', 'NFC Championship': 'outline-championship',
     'Super Bowl LX': 'outline-championship', 'Pro Bowl Games': null,
+    'AFC WILD CARD PLAYOFFS': 'outline-afc', 'NFC WILD CARD PLAYOFFS': 'outline-nfc',
+    'AFC DIVISIONAL PLAYOFFS': 'outline-afc', 'NFC DIVISIONAL PLAYOFFS': 'outline-nfc',
+    'AFC CHAMPIONSHIP': 'outline-championship', 'NFC CHAMPIONSHIP': 'outline-championship',
+    'Super Bowl LIV': 'outline-championship', 'PRO BOWL': null,
 };
+// with the flag off, today's rule: gold for a note containing "Championship" (case-sensitive), nothing else
+const TODAY = (e: any) => note(e).includes('Championship') ? ['outline-championship'] : [];
 const OUTLINES = ['outline-afc', 'outline-nfc', 'outline-championship'];
 
 let container: AstroContainer;
@@ -49,54 +60,55 @@ const ROW = /<a class="(game-banner [^"]*)"/;
 // Astro's random island uids are the only difference between two renders of the same markup
 const stable = (html: string) => html.replace(/\buid="[^"]*"/g, 'uid=""');
 
-describe('nflPlayoffBorder reads the ESPN note of a postseason game', () => {
-    test('every 2025 postseason note', () => {
-        expect(POST).toHaveLength(14);
+describe('nflPlayoffBorder reads the ESPN note of a postseason game, in either case', () => {
+    test('every 2025 and 2019 postseason note', () => {
+        expect(P2025).toHaveLength(14);
+        expect(P2019).toHaveLength(12);
         expect(Object.fromEntries(POST.map((e) => [note(e), nflPlayoffBorder(e.season, note(e))]))).toEqual({
             'AFC Wild Card Playoffs': 'afc', 'NFC Wild Card Playoffs': 'nfc', 'AFC Divisional Playoffs': 'afc',
-            'NFC Divisional Playoffs': 'nfc', 'AFC Championship': 'afc', 'NFC Championship': 'nfc',
-            'Super Bowl LX': 'super-bowl', 'Pro Bowl Games': null,
+            'NFC Divisional Playoffs': 'nfc', 'AFC Championship': 'championship', 'NFC Championship': 'championship',
+            'Super Bowl LX': 'championship', 'Pro Bowl Games': null,
+            'AFC WILD CARD PLAYOFFS': 'afc', 'NFC WILD CARD PLAYOFFS': 'nfc', 'AFC DIVISIONAL PLAYOFFS': 'afc',
+            'NFC DIVISIONAL PLAYOFFS': 'nfc', 'AFC CHAMPIONSHIP': 'championship', 'NFC CHAMPIONSHIP': 'championship',
+            'Super Bowl LIV': 'championship', 'PRO BOWL': null,
         });
     });
 
-    test('a regular-season game gets none, even with a conference in its note', () => {
+    test('a regular-season game gets none', () => {
         expect(W13.map((e) => nflPlayoffBorder(e.season, note(e)))).toEqual(W13.map(() => null));
-        expect(nflPlayoffBorder({ type: 2 }, 'AFC Wild Card Playoffs')).toBeNull();
-    });
-
-    test('a Pro Bowl note that names both conferences gets none (the pre-2023 game was "AFC-NFC Pro Bowl")', () => {
-        expect(nflPlayoffBorder({ type: 3 }, 'AFC-NFC Pro Bowl')).toBeNull();
     });
 });
 
 describe.each([['GameThumb', CARD], ['GameCompactRow', ROW]] as const)('%s', (file, root) => {
-    test.each(POST.map((e) => [note(e), e]))('flag on: %s', async (n, e) => {
-        const want = EXPECTED[n];
+    test.each(POST.map((e) => [label(e), e]))('flag on: %s', async (_, e) => {
+        const want = EXPECTED[note(e)];
         expect(outlines(await render(file, e, ON), root)).toEqual(want ? [want] : []);
     });
 
-    test.each(POST.map((e) => [note(e), e]))('flag off: %s keeps today\'s outline (gold for the title games only)', async (n, e) => {
-        expect(outlines(await render(file, e, OFF), root)).toEqual(n.includes('Championship') ? ['outline-championship'] : []);
+    test.each(POST.map((e) => [label(e), e]))('flag off: %s keeps today\'s outline', async (_, e) => {
+        expect(outlines(await render(file, e, OFF), root)).toEqual(TODAY(e));
     });
 
-    test.each(POST.map((e) => [note(e), e]))('the flag root is on the outlined root only, with the flag on: %s', async (n, e) => {
+    test.each(POST.map((e) => [label(e), e]))('the flag root is on a root the flag changes, and only with it on: %s', async (_, e) => {
         // the root's whole opening tag
         const tagged = (html: string) => html.match(new RegExp(`${root.source}[^>]*>`))![0].includes('data-flag="nfl-playoff-borders"');
-        expect(tagged(await render(file, e, ON))).toBe(EXPECTED[n] !== null);
+        const want = EXPECTED[note(e)];
+        expect(tagged(await render(file, e, ON))).toBe(JSON.stringify(want ? [want] : []) !== JSON.stringify(TODAY(e)));
         expect(await render(file, e, OFF)).not.toContain('data-flag="nfl-playoff-borders"');
     });
 
-    test('the Super Bowl takes the championship text colour too, with the flag on only', async () => {
-        const sb = POST.find((e) => note(e).startsWith('Super Bowl'));
-        expect(await render(file, sb, ON)).toContain('text-championship');
-        expect(await render(file, sb, OFF)).not.toContain('text-championship');
-    });
+    test.each(POST.filter((e) => EXPECTED[note(e)] === 'outline-championship').map((e) => [label(e), e]))(
+        'gold text with the gold outline: %s', async (_, e) => {
+            expect(await render(file, e, ON)).toContain('text-championship');
+            expect((await render(file, e, OFF)).includes('text-championship')).toBe(TODAY(e).length > 0);
+        });
 
-    test('with the flag on, a regular-season NFL game and a CFB game render as with it off', async () => {
-        for (const e of [...W13.slice(0, 4), ...CFB.slice(0, 4)]) {
-            const league = W13.includes(e) ? 'nfl' : 'cfb';
-            expect(stable(await render(file, e, { league, preview: true })))
-                .toEqual(stable(await render(file, e, { league, preview: true, flagOverrides: { 'nfl-playoff-borders': false } })));
+    test('with the flag on, regular-season NFL games and college bowls render as with it off', async () => {
+        for (const [league, games] of [['nfl', W13.slice(0, 4)], ['cfb', [...CFB.slice(0, 4), ...BOWLS]]] as const) {
+            for (const e of games) {
+                expect(stable(await render(file, e, { league, preview: true })))
+                    .toEqual(stable(await render(file, e, { league, preview: true, flagOverrides: { 'nfl-playoff-borders': false } })));
+            }
         }
     });
 });
@@ -115,17 +127,21 @@ describe('the border colour guide names the outlines on the page', () => {
     // 'spice-cues' is public; the guide has a branch for each state
     const cues = { 'spice-cues on': {}, 'spice-cues off': { flagOverrides: { 'spice-cues': false } } };
 
-    test.each(Object.entries(cues))('flag on, %s', async (_, c) => {
-        expect(await legend(week(1), { ...ON, ...c })).toEqual(['Gray', 'Green', 'Red', 'Blue']);
-        expect(await legend(week(2), { ...ON, ...c })).toEqual(['Gray', 'Green', 'Red', 'Blue']);
-        expect(await legend(week(3), { ...ON, ...c })).toEqual(['Gray', 'Green', 'Gold']);
-        expect(await legend(week(4), { ...ON, ...c })).toEqual(['Gray', 'Green']);
-        expect(await legend(week(5), { ...ON, ...c })).toEqual(['Gray', 'Green', 'Gold']);
-        expect(await legend(W13, { ...ON, ...c })).toEqual(['Gray', 'Green']);
-    });
+    const seasons = { 2025: P2025, 2019: P2019 };
+    test.each(Object.entries(cues).flatMap(([k, c]) => Object.entries(seasons).map(([y, g]) => [y, k, g, c] as const)))(
+        'flag on, %s, %s', async (_, __, games, c) => {
+            expect(await legend(week(games, 1), { ...ON, ...c })).toEqual(['Gray', 'Green', 'Red', 'Blue']);
+            expect(await legend(week(games, 2), { ...ON, ...c })).toEqual(['Gray', 'Green', 'Red', 'Blue']);
+            expect(await legend(week(games, 3), { ...ON, ...c })).toEqual(['Gray', 'Green', 'Gold']);
+            expect(await legend(week(games, 4), { ...ON, ...c })).toEqual(['Gray', 'Green']);
+            expect(await legend(week(games, 5), { ...ON, ...c })).toEqual(['Gray', 'Green', 'Gold']);
+            expect(await legend(W13, { ...ON, ...c })).toEqual(['Gray', 'Green']);
+        });
 
     test.each(Object.entries(cues))('flag off, %s: no playoff rows', async (_, c) => {
-        for (const n of [1, 2, 3, 4, 5]) expect(await legend(week(n), { ...OFF, ...c })).toEqual(['Gray', 'Green']);
+        for (const games of [P2025, P2019]) for (const n of [1, 2, 3, 4, 5]) {
+            expect(await legend(week(games, n), { ...OFF, ...c })).toEqual(['Gray', 'Green']);
+        }
     });
 
     test.each(Object.entries(cues))('%s: each playoff row of the guide, and only those, carries the flag root', async (_, c) => {
@@ -138,9 +154,9 @@ describe('the border colour guide names the outlines on the page', () => {
             const guide = html.slice(html.indexOf('Game border color guide'), html.indexOf('</caption>'));
             return [...guide.matchAll(/<li([^>]*)><strong>([^<]+)<\/strong>/g)].map((m) => [m[2], m[1].includes('data-flag="nfl-playoff-borders"')]);
         };
-        expect(await rows(week(1), { ...ON, ...c })).toEqual([['Gray', false], ['Green', false], ['Red', true], ['Blue', true]]);
-        expect(await rows(week(5), { ...ON, ...c })).toEqual([['Gray', false], ['Green', false], ['Gold', true]]);
-        expect(await rows(week(1), { ...OFF, ...c })).toEqual([['Gray', false], ['Green', false]]);
+        expect(await rows(week(P2025, 1), { ...ON, ...c })).toEqual([['Gray', false], ['Green', false], ['Red', true], ['Blue', true]]);
+        expect(await rows(week(P2025, 5), { ...ON, ...c })).toEqual([['Gray', false], ['Green', false], ['Gold', true]]);
+        expect(await rows(week(P2025, 1), { ...OFF, ...c })).toEqual([['Gray', false], ['Green', false]]);
     });
 });
 

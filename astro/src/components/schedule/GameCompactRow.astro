@@ -57,11 +57,14 @@ const dayOpts: Intl.DateTimeFormatOptions = day === 'date' ? { weekday: 'short',
 const dayLabel = day && scheduled && !timeTBD
   ? new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', ...dayOpts }).format(new Date(game.date)).replace(',', '')
   : null;
-// N7 ('nfl-playoff-borders'): the card grid's postseason outline -- AFC red, NFC blue, the Super Bowl gold
+// N7 ('nfl-playoff-borders'): the card grid's postseason outline -- AFC red, NFC blue, the title games and the Super
+// Bowl gold in every season -- and its flag root only where the flag changes the row
 const playoffBorder = gameNote && (Astro.locals.league ?? DEFAULT_LEAGUE) === 'nfl' && isFeatureEnabled('nfl-playoff-borders', Astro.locals)
   ? nflPlayoffBorder(game.season, gameNote) : null;
-const isChamp = !!gameNote && (isChampionshipEvent(gameNote) || gameNote.includes("Championship") || playoffBorder === 'super-bowl');
-const conferenceOutline = !isChamp && playoffBorder ? `outline-${playoffBorder}` : undefined;
+const noteChamp = !!gameNote && (isChampionshipEvent(gameNote) || gameNote.includes("Championship"));
+const isChamp = noteChamp || playoffBorder === 'championship';
+const conferenceOutline = playoffBorder === 'afc' || playoffBorder === 'nfc' ? `outline-${playoffBorder}` : undefined;
+const playoffRoot = !!conferenceOutline || (isChamp && !noteChamp);
 // A TBD placeholder competitor has no real team id; ESPN's default shield
 // stands in so the row never shows a broken image.
 const logoOf = (c: any) =>
@@ -90,7 +93,7 @@ const spiceLabel = isFeatureEnabled('spice-cues', Astro.locals) ? SPICE_LABEL[sp
 const away = side(awayComp, awayScore, homeScore);
 const home = side(homeComp, homeScore, awayScore);
 ---
-<a class:list={["game-banner border rounded mb-2 py-2 text-reset text-decoration-none", { "outline-championship": isChamp }, conferenceOutline]} data-flag={playoffBorder ? 'nfl-playoff-borders' : undefined} href={leaguePath(Astro.locals.league, `/game/${game.id}`)}>
+<a class:list={["game-banner border rounded mb-2 py-2 text-reset text-decoration-none", { "outline-championship": isChamp }, conferenceOutline]} data-flag={playoffRoot ? 'nfl-playoff-borders' : undefined} href={leaguePath(Astro.locals.league, `/game/${game.id}`)}>
   <span class="gb-side">
     <span class="gb-logo">
       <img width="28" height="28" loading="lazy" decoding="async" alt="" class={`team-logo-${away.id}`} src={away.logo} />
