@@ -41,3 +41,20 @@ export function ballSpot(lastPlay: { end?: PlayEnd | null } | null | undefined, 
     const toGo = offense === 'home' ? x : yardLine;
     return { x, offense, toGo, redZone: toGo <= 20, downDistance: typeof end.downDistanceText === 'string' && end.downDistanceText ? end.downDistanceText : null };
 }
+
+type SpotStatus = { period?: unknown, type?: { name?: unknown, state?: unknown } | null } | null | undefined
+
+/**
+ * Whether a live game is in a break whose next snap is not the last play's end: halftime, and the end of the 2nd
+ * period or of the 4th or later (regulation, an overtime period), each of which restarts with a kickoff or a new
+ * possession. ESPN keeps such a game 'in', and the processed plays carry no end-of-half play, so the last snap's end
+ * would show a down that is never played. The breaks after the 1st and 3rd periods carry the spot over.
+ * (slateSort.ts redZoneNow skips halftime for the same reason.)
+ */
+export function spotBreak(status: SpotStatus): boolean {
+    const name = String(status?.type?.name ?? '');
+    if (name === 'STATUS_HALFTIME') return true;
+    if (name !== 'STATUS_END_PERIOD') return false;
+    const period = Number(status?.period);
+    return period === 2 || period >= 4;
+}

@@ -11,7 +11,7 @@ import GameTitle from './GameTitle.astro';
 import ShareButton from './ShareButton.svelte';
 import { isFeatureEnabled } from '../../utils/features';
 import { isExportLeague, plusExportHref } from '../../utils/plus';
-import { ballSpot, latestSpotPlay } from '../../utils/ballSpot';
+import { ballSpot, latestSpotPlay, spotBreak } from '../../utils/ballSpot';
 import BallSpotStrip from './BallSpotStrip.astro';
 
 interface Props {
@@ -61,7 +61,7 @@ const firstFinal = Astro.locals.firstFinal ?? null;
 // two before it, which would show a stale spot until the next refresh. Sort by sequence if that shows up live.
 const homeSide = espnComp.competitors.find((c) => c.homeAway === 'home');
 const awaySide = espnComp.competitors.find((c) => c.homeAway === 'away');
-const spot = isFeatureEnabled('ball-spot-strip', Astro.locals) && gameStatus.type.state === 'in' && homeSide && awaySide
+const spot = isFeatureEnabled('ball-spot-strip', Astro.locals) && gameStatus.type.state === 'in' && !spotBreak(gameStatus) && homeSide && awaySide
     ? ballSpot(latestSpotPlay(game?.plays), homeSide.team.id, awaySide.team.id) : null;
 // LocalDate is client:only (it shows the viewer's time zone), so its fallback is the same line formatted on the server,
 // invisible: it wraps like the real one on a narrow phone, and the header does not grow when it mounts (phone CLS).
