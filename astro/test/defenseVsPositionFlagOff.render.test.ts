@@ -42,7 +42,8 @@ const BOARDS: Record<string, string> = { differential: 'net_adj_epa', offensive:
 // 'cfb-drive-efficiency', 'cfb-defense-vs-position' and 'metric-help-above' are public, so the public render turns them off by
 // override: the boards' category select and every header's "?" are as they were before them. 'cfb-conference-ladder' is public
 // and adds a Conferences entry to the college header, so it is off here and on /glossary too
-const PUBLIC_OFF = { league: 'cfb', flagOverrides: { 'cfb-drive-efficiency': false, 'cfb-defense-vs-position': false, 'metric-help-above': false, 'cfb-conference-ladder': false } } as any;
+// 'cfb-deserved-wins' is on too and adds a Deserved Wins option to the college category select: off here
+const PUBLIC_OFF = { league: 'cfb', flagOverrides: { 'cfb-drive-efficiency': false, 'cfb-defense-vs-position': false, 'metric-help-above': false, 'cfb-conference-ladder': false, 'cfb-deserved-wins': false } } as any;
 
 describe('flag off: the pages it touches are unchanged', () => {
     for (const [category, metric] of Object.entries(BOARDS)) {
@@ -62,7 +63,7 @@ describe('flag off: the pages it touches are unchanged', () => {
         // the prerendered glossary reads FLAGS, not per-request overrides: set the promoted glossary flags back to
         // 'preview' for this render, so it is the flag-off glossary (the on state is in their own render tests)
         const { FLAGS } = await import('../src/utils/features');
-        const PROMOTED = ['cfb-drive-efficiency', 'cfb-defense-vs-position', 'glossary-filter', 'target-tree'] as const;
+        const PROMOTED = ['cfb-drive-efficiency', 'cfb-defense-vs-position', 'glossary-filter', 'target-tree', 'cfb-deserved-wins'] as const;
         const was = PROMOTED.map((f) => FLAGS[f]);
         PROMOTED.forEach((f) => { FLAGS[f] = 'preview'; });
         const html = await (async () => { try { return await container.renderToString(Page, { request: new Request('https://gameonpaper.com/glossary/'), locals: { league: 'cfb', flagOverrides: { 'cfb-conference-ladder': false } } as any }); } finally { PROMOTED.forEach((f, i) => { FLAGS[f] = was[i]; }); } })();

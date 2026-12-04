@@ -14,6 +14,7 @@ import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_METRIC_FORMATTING_VALUES, SDV_TEAM_UNRANKED_COLUMNS, METRIC_GLOSSARY_TERMS } from '../src/utils/constants';
 import { retrieveValue, roundNumber } from '../src/utils/misc';
 import { generateGlossaryItems } from '../src/resources/glossary';
+import { FLAGS } from '../src/utils/features';
 import { metricHelp } from '../src/utils/metricHelp';
 import { parseTable } from './helpers/tables';
 
@@ -258,8 +259,10 @@ describe('flag gating and sorting', () => {
             locals,
         });
         expect(await render(ON)).toContain('value="deserved-wins"');
-        expect(await render({ league: 'cfb' })).not.toContain('deserved-wins');
-        expect(await render({ league: 'cfb', flagOverrides: { 'cfb-drive-efficiency': true } })).not.toContain('deserved-wins');
+        // the flag is on: a public viewer gets the option, and the flag overridden off takes it away
+        expect(await render({ league: 'cfb' })).toContain('value="deserved-wins"');
+        expect(await render({ league: 'cfb', flagOverrides: { 'cfb-deserved-wins': false } })).not.toContain('deserved-wins');
+        expect(await render({ league: 'cfb', flagOverrides: { 'cfb-drive-efficiency': true, 'cfb-deserved-wins': false } })).not.toContain('deserved-wins');
         expect(await render({ league: 'nfl', flagOverrides: { 'cfb-deserved-wins': true } })).not.toContain('deserved-wins');
         const own = await render(ON, CATEGORY, 'luck_wins');
         for (const k of RANKED) expect(own).toContain(`value="${k}"`);
@@ -270,7 +273,8 @@ describe('flag gating and sorting', () => {
         const { prepareTeamCategory } = await import('../src/routes/leaderboards');
         const astro = (locals: any, sort = '') => ({ params: { year: '2025', category: CATEGORY }, url: new URL(`https://gameonpaper.com/year/2025/teams/${CATEGORY}${sort}`), locals }) as any;
         const on = { flagOverrides: { 'cfb-deserved-wins': true } };
-        expect(prepareTeamCategory(astro({}), 'cfb')).toEqual({ notFound: true });
+        expect(prepareTeamCategory(astro({ flagOverrides: { 'cfb-deserved-wins': false } }), 'cfb')).toEqual({ notFound: true });
+        expect(prepareTeamCategory(astro({}), 'cfb')).toEqual({ season: 2025, category: CATEGORY, metric: 'luck_wins' });
         expect(prepareTeamCategory(astro(on), 'cfb')).toEqual({ season: 2025, category: CATEGORY, metric: 'luck_wins' });
         expect(prepareTeamCategory(astro(on, '?sort=luck_z'), 'cfb')).toEqual({ season: 2025, category: CATEGORY, metric: 'luck_z' });
         for (const k of SDV_TEAM_UNRANKED_COLUMNS) expect(prepareTeamCategory(astro(on, `?sort=${k}`), 'cfb')).toEqual({ season: 2025, category: CATEGORY, metric: 'luck_wins' });
@@ -292,14 +296,19 @@ describe('flag gating and sorting', () => {
         expect(others.filter((k) => added.some((re) => re.test(k)))).toEqual([]);
     });
 
-    test('the glossary keeps the flagged terms out while the flag is not on; the help popovers have them, unlinked', () => {
+    test('the glossary has the flagged terms while the flag is on and not at preview; the help popovers link to them', () => {
         const terms = (g: ReturnType<typeof generateGlossaryItems>) => [...g.values()].flat().map((t) => t.term);
         const flagged = ['Deserved wins', 'Luck (wins over deserved)'];
-        for (const t of flagged) expect(terms(generateGlossaryItems())).not.toContain(t);
+        // the flag is on, so the public glossary has them; back at 'preview' it does not
+        for (const t of flagged) expect(terms(generateGlossaryItems())).toContain(t);
+        const was = FLAGS['cfb-deserved-wins'];
+        FLAGS['cfb-deserved-wins'] = 'preview';
+        try { for (const t of flagged) expect(terms(generateGlossaryItems())).not.toContain(t); } finally { FLAGS['cfb-deserved-wins'] = was; }
         for (const t of flagged) expect(terms(generateGlossaryItems(true))).toContain(t);
         for (const k of ['luck_wins', 'luck_z', 'deserved_wins']) {
             expect(metricHelp(k), k).not.toBeNull();
-            expect(metricHelp(k)?.href, k).toBeNull();
+            // public glossary entries now, so the popover links to its entry
+            expect(metricHelp(k)?.href?.startsWith('/glossary/#'), k).toBe(true);
         }
         // the two counts carry hover text but no glossary entry
         expect(metricHelp('paper_index_games_n')).toBeNull();

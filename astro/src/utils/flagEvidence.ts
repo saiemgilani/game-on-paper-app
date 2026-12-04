@@ -393,15 +393,6 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         leagues: ['cfb'], routes: ['/', '/?sort=quality', '/?sort=wp'], reads: ['cfb/team_summaries'],
         sources: ['ESPN scoreboard'], gates: ['live-game-check'], prs: [568],
     },
-    'cfb-deserved-wins': {
-        leagues: ['cfb'], routes: ['/year/2026/teams/deserved-wins', '/year/2025/teams/deserved-wins'], reads: ['cfb/team_summaries'],
-        gates: ['m-luck-review'], prs: [559], evidence: [640],
-        todo: 'Wins (paper_index_wins) is served for 2025-2026 (sdv-db #291). Checked 2026-12-04: 2004, 2014 and 2024 are null in the Data API, so their Wins cells print "-", until sdv-db reloads those seasons from the 2026-12-03 republish (the weekly history ingest, next 2026-12-05); re-check after it',
-    },
-    'disagreed-results': {
-        leagues: ['cfb'], routes: ['/year/2026/type/2/week/13', '/year/2025/type/2/week/12'], reads: ['cfb/paper_index_games'],
-        gates: ['m-luck-review'], prs: [565],
-    },
     'nfl-playoff-borders': {
         leagues: ['nfl'], routes: ['/nfl/year/2025/type/3/week/1', '/nfl/year/2025/type/3/week/5'], reads: [],
         sources: ['ESPN schedule (the postseason game notes the cards already carry)'],
