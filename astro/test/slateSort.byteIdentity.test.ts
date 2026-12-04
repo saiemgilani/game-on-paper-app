@@ -50,8 +50,9 @@ async function scoreboard(league: 'cfb' | 'nfl', games: any[], path: string, loc
     return normalize(html);
 }
 
-// 'cfb-conference-ladder' is public and adds a Conferences entry to the college header, so main's page turns it off by override
-const MAIN = { flagOverrides: { 'cfb-conference-ladder': false } };
+// 'cfb-conference-ladder' is public and adds a Conferences entry to the college header, and 'championship-gold-contrast'
+// (on) marks the title games' gold, so main's page turns both off by override
+const MAIN = { flagOverrides: { 'cfb-conference-ladder': false, 'championship-gold-contrast': false } };
 describe('slate-sorts off: the scoreboards are main\'s, byte for byte', () => {
     test('[cfb] pregame slate, no parameter', async () => {
         await expect(await scoreboard('cfb', CFB, '/', MAIN)).toMatchFileSnapshot('./__slate_sort_byte_identity__/cfb-pre.html');

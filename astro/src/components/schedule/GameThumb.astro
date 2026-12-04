@@ -37,7 +37,7 @@ const spiceLevel = calculateSpiceLevel(espnGame, Astro.locals.league);
 // with the border's own colour (spice-cue + spice-level-*, index.css), not
 // muted text, so it pulls the eye the way the border does.
 const spiceLabel = isFeatureEnabled('spice-cues', Astro.locals) ? SPICE_LABEL[spiceLevel] : null;
-// 'championship-gold-contrast' (preview): gold-aa on each gold element darkens its text in light mode (index.css)
+// 'championship-gold-contrast' (on): gold-aa on each gold element darkens its text in light mode (index.css)
 const goldAA = isFeatureEnabled('championship-gold-contrast', Astro.locals) ? 'gold-aa' : undefined;
 const gameNote = espnGame.competitions[0].notes.length > 0 ? espnGame.competitions[0].notes[0].headline : ""
 // N7 ('nfl-playoff-borders'): an NFL postseason game is outlined by conference, and the AFC/NFC title games and the

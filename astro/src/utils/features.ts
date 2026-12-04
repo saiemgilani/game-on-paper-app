@@ -532,7 +532,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // (5.1:1); the card and row outlines and dark mode are unchanged. The game page's championship.css gold is not covered. Each gold element (GameThumb, GameCompactRow, PlayoffBracket) gets the class
     // gold-aa, read by index.css and nav-header.css. Off: no element gets it and the page is today's byte for byte.
     // The colour is the design owner's call.
-    'championship-gold-contrast': 'preview',
+    'championship-gold-contrast': 'on',
     // The team profile as a history hub (/team/<id> and the /nfl twin): Best Seasons, Head Coaches and,
     // CFB only, Conference History tables under Seasons. Only this path reads the team's
     // coach_tendencies rows; the other two pivot the team_summaries rows the page already reads.
@@ -564,7 +564,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // TFD-15: a live game's header gets a field strip under the score: both end zones, the ball's spot, the
     // direction of play, the down and distance, and a red-zone chip (components/game/BallSpotStrip.astro, spot from
     // utils/ballSpot.ts). Off, or no scrimmage down to show: nothing rendered, the header is unchanged.
-    'ball-spot-strip': 'preview',
+    'ball-spot-strip': 'on',
     // G9: each team's player section on the v2 game page gets the Team Stats "Show only"
     // select (Game, quarters, halves, OT when played), each window pre-rendered from
     // advBoxScoreSpans (game/metrics/TeamPlayerStats.astro). Off: the section is unchanged.
