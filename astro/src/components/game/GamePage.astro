@@ -177,7 +177,10 @@ const quarterEpaTeams = sides.map((c: any) => c?.team);
 const storyOn = isFeatureEnabled('game-story', Astro.locals) && gameStatus.type.completed == true;
 const apiStory = storyOn && !game.provenance ? await retrieveGameStory(leagueSource(league), String(id)).catch((e) => { console.error(`ERROR while loading the ${league} game story for ${id}: ${e}`); return null; }) : null;
 // G21: the panel follows Deserved Win %, so the WP, EP and Deserved Win % charts read together
-const storyPanel = storyOn ? (storyView(apiStory, true) ?? storyView(game.gameStory, true)) : null;
+// a story whose teams or final score differ from the header's is not shown (utils/gameStory storyMatchesHeader): the
+// sdv-db one falls back to the processor's, and the processor's to no panel
+const storyHeader = sides[0] && sides[1] ? { homeId: sides[1].team.id, awayId: sides[0].team.id, homeScore: sides[1].score, awayScore: sides[0].score } : null;
+const storyPanel = storyOn ? (storyView(apiStory, true, storyHeader) ?? storyView(game.gameStory, true, storyHeader)) : null;
 const storyAbbr = storyPanel ? { [String(homeTeam.id)]: cleanAbbreviation(homeTeam), [String(awayTeam.id)]: cleanAbbreviation(awayTeam) } : {};
 // 'decision-near-ties' (on): decisions within NEAR_TIE_WP_POINTS of WP are counted apart; a game of only those
 // still gets the panel, so none is hidden

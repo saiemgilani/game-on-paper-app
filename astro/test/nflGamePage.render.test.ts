@@ -4,6 +4,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
+import { storyFor } from './helpers/storyFor';
 
 // Mirror of gamePage.render.test.ts for the NFL: a REAL ProcessedGame from
 // /nfl/401772944/process (LV @ DEN, 2025 REG week 10, final) through the
@@ -13,7 +14,9 @@ import { beforeAll, describe, expect, test, vi } from 'vitest';
 const GAME_ID = 401772944;
 const apiPayload = gunzipSync(readFileSync(new URL('./fixtures/game-401772944-nfl.json.gz', import.meta.url))).toString();
 // 'game-story' (on) reads sdv-db's tables for a final: none for these games, never a read
-vi.mock('../src/resources/gameStory', () => ({ retrieveGameStory: async () => null }));
+// (sdvRow.story sets a row for the tests that read one; storyPage resets it)
+const sdvRow = vi.hoisted(() => ({ story: null as any }));
+vi.mock('../src/resources/gameStory', () => ({ retrieveGameStory: async () => sdvRow.story }));
 vi.mock('../src/utils/telemetry', async (orig) => ({
     ...(await orig<typeof import('../src/utils/telemetry')>()),
     wrappedFetch: async (url: string) => {
@@ -135,21 +138,32 @@ describe('the NFL game page carries the same v2 blocks as the CFB page (#243 ali
 
     // G21 (ACC-2026-0124): "How they won it" sits below Deserved Win %, so WP, EP and Deserved Win % read together,
     // and it no longer restates the result the header (and the box above) already give
-    test.each([
-        ['a tie', (s: any) => s],
-        ['a decided game', (s: any) => ({ ...s, summary: { ...s.summary, home_score: 43, winner_team_id: 6, loser_team_id: 9, margin: 3, decided: true } })],
-    ])("'game-story': the panel follows Deserved Win % and states no result (%s)", async (_label, shape) => {
+    // the borrowed story (401772921, teams 6 and 9) is re-pointed at this page's header (DEN 7 home, LV 13 away) with
+    // test/helpers/storyFor, and the header's score set to the case's; a story that disagrees is hidden (below)
+    const storyPage = async (home: number, away: number, story: (h: any) => any, row?: (h: any) => any) => {
         const { retrieveProcessedGame } = await import('../src/resources/python');
         const game: any = await retrieveProcessedGame(GAME_ID, 30, 'nfl');
         game.header.competitions[0].status.type.completed = true;
+        const sideOf = (s: string) => game.header.competitions[0].competitors.find((c: any) => c.homeAway === s);
+        sideOf('home').score = String(home);
+        sideOf('away').score = String(away);
         game.paperIndex = { homeShare: 0.62, margins: { success: 0.08, turnovers: 1 } };
-        game.gameStory = shape(JSON.parse(readFileSync(new URL('./fixtures/game-story-nfl-401772921.json', import.meta.url), 'utf8')));
+        const h = { homeId: sideOf('home').team.id, awayId: sideOf('away').team.id, homeScore: home, awayScore: away };
+        game.gameStory = story(h);
+        sdvRow.story = row ? row(h) : null;
         const { default: GamePage } = await import('../src/components/game/GamePage.astro');
-        const html = await container.renderToString(GamePage, {
+        return container.renderToString(GamePage, {
             props: { id: GAME_ID, game, league: 'nfl' },
             request: new Request(`https://gameonpaper.com/nfl/game/${GAME_ID}`),
             locals: { league: 'nfl', preview: true, flagOverrides: { 'game-links': false, 'game-story': true } },
         });
+    };
+    const borrowed = () => JSON.parse(readFileSync(new URL('./fixtures/game-story-nfl-401772921.json', import.meta.url), 'utf8'));
+    test.each([
+        ['a tie', 40, 40],
+        ['a decided game', 43, 40],
+    ])("'game-story': the panel follows Deserved Win % and states no result (%s)", async (_label, home, away) => {
+        const html = await storyPage(home, away, (h) => storyFor(borrowed(), h));
         const at = (s: string) => { const i = html.indexOf(s); expect(i, s).toBeGreaterThan(-1); return i; };
         const blocks = ['id="wp-section"', 'id="ep-section"', 'id="paper-index-panel"', 'id="game-story-panel"', 'id="team-stats-panel"'].map(at);
         expect(blocks).toEqual([...blocks].sort((a, b) => a - b));
@@ -158,6 +172,31 @@ describe('the NFL game page carries the same v2 blocks as the CFB page (#243 ali
         const panel = html.slice(blocks[3], blocks[4]).replace(/<[^>]+>/g, ' ');
         expect(panel).toContain('How they won it');
         expect(panel).not.toMatch(/won by|Tied \d/);
+    }, 60_000);
+    // a story that disagrees with the header (another game's teams, or this game's teams on another score: a play feed
+    // that missed a score) would name the wrong winner beside the right score: no panel and no nav entry
+    test.each([
+        ['other teams', (_h: any) => borrowed()],
+        ['another score', (h: any) => storyFor(borrowed(), { ...h, homeScore: 43 })],
+        ['a swapped side', (h: any) => storyFor(borrowed(), { ...h, homeId: h.awayId, awayId: h.homeId })],
+    ])("'game-story': a story that disagrees with the header is not shown (%s)", async (_label, story) => {
+        const html = await storyPage(40, 40, story);
+        expect(html).not.toContain('id="game-story-panel"');
+        expect(html).not.toContain('href="#game-story-panel"');
+        expect(html).toContain('id="paper-index-panel"');
+    }, 60_000);
+    // sdv-db's row is read first; one that disagrees with the header falls back to the processor's story. The two are
+    // told apart by their top performer's name.
+    const named = (name: string, h: any) => { const s = storyFor(borrowed(), h); s.performers[0] = { ...s.performers[0], player_name: name }; return s; };
+    test("'game-story': sdv-db's row is shown when it agrees with the header, and the processor's story when it does not", async () => {
+        const agrees = await storyPage(40, 40, (h) => named('Processor Story', h), (h) => named('Sdv Db Row', h));
+        expect(agrees).toContain('Sdv Db Row');
+        expect(agrees).not.toContain('Processor Story');
+        const disagrees = await storyPage(40, 40, (h) => named('Processor Story', h), (h) => named('Sdv Db Row', { ...h, homeScore: 43 }));
+        expect(disagrees).toContain('id="game-story-panel"');
+        expect(disagrees).toContain('Processor Story');
+        expect(disagrees).not.toContain('Sdv Db Row');
+        sdvRow.story = null;
     }, 60_000);
 
 });
