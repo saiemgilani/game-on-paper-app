@@ -397,7 +397,7 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     'championship-gold-contrast': {
         leagues: ['cfb', 'nfl'], routes: ['/year/2025/type/3/week/1', '/nfl/year/2025/type/3/week/3'], reads: [],
         sources: ['CSS only: public/assets/css/index.css (the body class gold-aa)'],
-        gates: ['owner-decision'], prs: [635],
+        gates: ['owner-decision'], prs: [636],
         todo: 'owner: is #7d6e31 the right darker gold for championship text in light mode?',
     },
     'cfb-best-deserving': {
