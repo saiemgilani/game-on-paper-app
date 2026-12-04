@@ -36,6 +36,8 @@ export interface TargetTree {
     total: number
     /** targets with a receiver row */
     named: number
+    /** whether team_usage carried the team's count: false leaves `total` at the named targets */
+    totalKnown: boolean
     /** targets the play-by-play names no receiver for: an arc of their own, so the shares match the table */
     unnamed: number
     groups: TreeGroup[]
@@ -74,8 +76,11 @@ export function buildTargetTree(box: Partial<ProcessedBoxScore> | null | undefin
         .filter((r) => count(r.targets) > 0 && (r.player_id != null || r.player_name != null));
     const named = rows.reduce((s, r) => s + count(r.targets), 0);
     if (named === 0) return null;
-    const teamTargets = count(teamRows(box?.team_usage as any[] | undefined, teamId)[0]?.targets);
+    const teamRow = teamRows(box?.team_usage as any[] | undefined, teamId)[0];
+    const teamTargets = count(teamRow?.targets);
     const total = Math.max(teamTargets, named);
+    // a season box marks a count with a game's missing (seasonUsageBox); a game box has it or not
+    const totalKnown = teamTargets > 0 && teamRow?.targets_known !== false;
 
     const byGroup = new Map<string, ProcessedPlayerUsage[]>();
     for (const r of rows) {
@@ -116,7 +121,7 @@ export function buildTargetTree(box: Partial<ProcessedBoxScore> | null | undefin
 
     const hhi = rows.reduce((s, r) => s + (count(r.targets) / named) ** 2, 0);
     return {
-        total, named, unnamed: total - named, groups,
+        total, named, totalKnown, unnamed: total - named, groups,
         rest: total > named ? { a0: a, a1: START + TAU } : null,
         hhi,
     };

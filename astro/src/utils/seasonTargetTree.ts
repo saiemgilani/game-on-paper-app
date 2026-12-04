@@ -65,6 +65,8 @@ const surname = (name: string | null | undefined) => (name ?? '').trim().split(/
 export function seasonUsageBox(rows: SeasonUsageRow[], teamId: string | number, season: SeasonUsageRow[] = rows): Partial<ProcessedBoxScore> {
     const players = new Map<string, SeasonUsageRow[]>();
     const teamTargets = new Map<string, number>();
+    // games with a named target, and those with the team's count on some row
+    const targeted = new Set<string>(), counted = new Set<string>();
     // surname -> the ids that carry it (a surname two players share folds nothing)
     const bySurname = new Map<string, Set<string>>();
     for (const r of season) if (r.player_id != null && r.player_name) {
@@ -82,6 +84,8 @@ export function seasonUsageBox(rows: SeasonUsageRow[], teamId: string | number, 
         const game = String(r.game_id);
         // every row of a game carries the team's count; the largest guards a row that lacks it
         teamTargets.set(game, Math.max(teamTargets.get(game) ?? 0, count(r.team_targets)));
+        if (count(r.targets) > 0) targeted.add(game);
+        if (count(r.team_targets) > 0) counted.add(game);
         const id = idFor(r);
         const key = id != null ? `id:${id}` : r.player_name ? `name:${r.player_name}` : null;
         if (key) players.set(key, [...(players.get(key) ?? []), r]);
@@ -97,7 +101,9 @@ export function seasonUsageBox(rows: SeasonUsageRow[], teamId: string | number, 
         target_epa: sumTargetEpa(rs),
     }));
     const targets = [...teamTargets.values()].reduce((s, v) => s + v, 0);
-    return { player_usage, team_usage: [{ pos_team, targets }] } as unknown as Partial<ProcessedBoxScore>;
+    // targets_known: false when a game with a named target has no team count, so its targets are missing from the sum
+    const targets_known = [...targeted].every((g) => counted.has(g));
+    return { player_usage, team_usage: [{ pos_team, targets, targets_known }] } as unknown as Partial<ProcessedBoxScore>;
 }
 
 export interface SeasonTargetTree {

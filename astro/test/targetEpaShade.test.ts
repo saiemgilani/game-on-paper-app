@@ -72,6 +72,13 @@ describe('shadeBlock', () => {
         expect(shadeBlock('nfl', 2024, 10, 10)).toBeNull();
     });
 
+    test("a box without the team's target count is not shaded: its named share would read 100%", () => {
+        expect(shadeBlock('cfb', 2025, 43, 43, false)).toBe('total');
+        expect(shadeBlock('cfb', 2025, 43, 43, true)).toBeNull();
+        // the season's own block still names the season
+        expect(shadeBlock('cfb', 2024, 43, 43, false)).toBe('season');
+    });
+
     test('a box naming a receiver on under 80% of targets is not shaded', () => {
         // Alabama 2025: the season names 489 of 524 (0.933); week 9 (401752751) names 29 of 43 (0.674)
         expect(shadeBlock('cfb', 2025, 489, 524)).toBeNull();

@@ -197,7 +197,21 @@ test('an id-less receiver is keyed on his name, and two such rows merge', () => 
     ];
     const box = seasonUsageBox(rows, 5);
     expect((box.player_usage as any[]).map((p) => [p.player_name, p.targets])).toEqual([['A Receiver', 5], ['B Receiver', 4]]);
-    expect((box.team_usage as any[])[0]).toEqual({ pos_team: '5', targets: 22 });
+    expect((box.team_usage as any[])[0]).toEqual({ pos_team: '5', targets: 22, targets_known: true });
+});
+
+test("a game with a named target but no team count marks the season's count unknown", () => {
+    const rows: SeasonUsageRow[] = [
+        { game_id: 1, player_id: 7, player_name: 'B Receiver', position_group: 'TE', targets: 4, team_targets: 12 },
+        { game_id: 2, player_id: 7, player_name: 'B Receiver', position_group: 'TE', targets: 3, team_targets: null },
+        // a game whose rows carry no target needs no count
+        { game_id: 3, player_id: 7, player_name: 'B Receiver', position_group: 'TE', targets: 0, team_targets: null },
+    ];
+    expect((seasonUsageBox(rows, 5).team_usage as any[])[0]).toEqual({ pos_team: '5', targets: 12, targets_known: false });
+    // one row of the game carrying it is enough
+    const other = { game_id: 2, player_id: 8, player_name: 'C Receiver', position_group: 'WR', targets: 1, team_targets: 9 };
+    expect((seasonUsageBox([...rows, other], 5).team_usage as any[])[0]).toEqual({ pos_team: '5', targets: 21, targets_known: true });
+    expect((seasonUsageBox(rows.filter((r) => r.game_id !== 2), 5).team_usage as any[])[0].targets_known).toBe(true);
 });
 
 describe("target_epa ('target-tree-epa')", () => {

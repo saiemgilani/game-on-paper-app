@@ -45,9 +45,13 @@ export const MIN_NAMED_SHARE = 0.8;
 /** Whether the league has target EPA figures at all (the read selects target_epa only then). */
 export const hasTargetEpa = (league: League | undefined): boolean => league != null && TARGET_EPA_BASE[league] != null;
 
-/** Why a tree's arcs are not shaded, or null when they are. */
-export function shadeBlock(league: League | undefined, year: number | undefined, named: number, total: number): 'season' | 'named' | null {
+/**
+ * Why a tree's arcs are not shaded, or null when they are. `totalKnown` false: the team's target count is missing
+ * (for a season, from a game with a named target), so `total` is only the named targets and the share proves nothing.
+ */
+export function shadeBlock(league: League | undefined, year: number | undefined, named: number, total: number, totalKnown = true): 'season' | 'total' | 'named' | null {
     if (league && year != null && LOW_ATTRIBUTION_SEASONS[league]?.includes(year)) return 'season';
+    if (!totalKnown) return 'total';
     return total > 0 && named / total >= MIN_NAMED_SHARE ? null : 'named';
 }
 
