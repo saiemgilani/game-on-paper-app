@@ -15,7 +15,7 @@
 import type { ESPNCompetitor, ESPNScheduleEvent } from './espn';
 import { retrieveRowsFrom } from './sdv';
 import { leagueSource } from '../utils/league';
-import { AVAILABLE_SEASONS } from '../utils/constants';
+import { AVAILABLE_SEASONS, CURRENT_YEAR } from '../utils/constants';
 
 const TTL = 60 * 60 * 6;
 /**
@@ -50,11 +50,12 @@ export interface DisagreedGame { game_id: string; loser: DisagreedSide; winner: 
 export const MAX_PAPER_INDEX_WEEK = 20;
 
 /**
- * Whether a week URL names a CFB week that can have Paper Index rows: a listed season, type 2 or 3, week 1 to 20. Any
- * other season, type or week in a URL would be a distinct cache key and a distinct Data API read, so it is never read.
+ * Whether a week URL names a CFB week that can have Paper Index rows: a listed season or the one after it (so a season
+ * the producer has started is read before CURRENT_YEAR moves), type 2 or 3, week 1 to 20. Any other season, type or
+ * week in a URL would be a distinct cache key and a distinct Data API read, so it is never read.
  */
 export function paperIndexWeekReadable(season: number, seasontype: number, week: number): boolean {
-    return AVAILABLE_SEASONS.includes(season) && (seasontype === 2 || seasontype === 3)
+    return (AVAILABLE_SEASONS.includes(season) || season === CURRENT_YEAR + 1) && (seasontype === 2 || seasontype === 3)
         && Number.isInteger(week) && week >= 1 && week <= MAX_PAPER_INDEX_WEEK;
 }
 
