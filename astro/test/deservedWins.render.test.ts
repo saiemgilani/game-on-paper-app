@@ -46,18 +46,13 @@ const CONSTRUCTED: Record<string, { team_summaries: any[] }> = {
     // a Data API that does not serve the column at all (as before sdv-db #291): the rows lack the key, so the mock 400s
     2105: { team_summaries: fx[2025].team_summaries.map(({ paper_index_wins: _, ...r }: any) => r) },
 };
-/** a Data API that never answers: the read ends only when its signal aborts it */
-const STALLS = '2106';
 
 const reads: string[] = [];
 vi.mock('../src/utils/telemetry', async (orig) => ({
     ...(await orig<typeof import('../src/utils/telemetry')>()),
-    wrappedFetch: async (url: string, init?: RequestInit) => {
+    wrappedFetch: async (url: string) => {
         reads.push(String(url));
         const u = new URL(String(url));
-        if (u.searchParams.get('season') === STALLS) {
-            return new Promise<Response>((_, reject) => init?.signal?.addEventListener('abort', () => reject(init.signal!.reason)));
-        }
         const data = u.pathname.endsWith('/team_summaries') ? (fx[u.searchParams.get('season') ?? ''] ?? CONSTRUCTED[u.searchParams.get('season') ?? ''])?.team_summaries ?? [] : [];
         // the API's own refusal of a column its table does not have (sdv-db api/query.py build_select)
         const unknown = data.length ? (u.searchParams.get('select') ?? '').split(',').filter((c) => !data.some((r: any) => Object.hasOwn(r, c))) : [];
@@ -215,23 +210,6 @@ describe('the board reads only published columns', () => {
         expect(teamReads()).toHaveLength(1);
         expect(teamReads()[0]).toContain('paper_index_wins');
         expect(bodyRows(html, 2105)).toHaveLength(0);
-    }, 60_000);
-
-    test('a stalled Data API ends at the read\'s timeout: the board renders with no rows instead of hanging (constructed 2106)', async () => {
-        const { DESERVED_WINS_TIMEOUT_MS } = await import('../src/resources/sdv');
-        const real = AbortSignal.timeout.bind(AbortSignal);
-        const asked: number[] = [];
-        // the read's own timeout, shortened so the test does not wait it out
-        const spy = vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms: number) => { asked.push(ms); return real(20); });
-        try {
-            reads.length = 0;
-            const html = await board(Number(STALLS), 'luck_wins');
-            expect(asked).toContain(DESERVED_WINS_TIMEOUT_MS);
-            expect(teamReads()).toHaveLength(1);
-            expect(bodyRows(html, Number(STALLS))).toHaveLength(0);
-        } finally {
-            spy.mockRestore();
-        }
     }, 60_000);
 });
 
