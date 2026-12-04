@@ -59,6 +59,25 @@ describe('retrieveTeamSeasonUsage', () => {
         expect(SEASON_USAGE_COLUMNS).not.toContain('target_epa');
     });
 
+    test("an API that refuses target_epa (400): the season read again without it, so the tree still draws", async () => {
+        const sdv = await import('../src/resources/sdv');
+        const { SEASON_USAGE_COLUMNS } = await import('../src/utils/seasonTargetTree');
+        const selectOf = (s: string) => decodeURIComponent(new URL(s).searchParams.get('select')!).split(',');
+        respond = () => selectOf(seen[seen.length - 1]).includes('target_epa')
+            ? new Response(JSON.stringify({ detail: 'unknown select column(s): target_epa' }), { status: 400 })
+            : new Response(JSON.stringify({ data: [{ game_id: 7 }], next: null }), { status: 200 });
+        expect(await sdv.retrieveTeamSeasonUsage(2023, '333', 'cfb', true)).toEqual([{ game_id: 7 }]);
+        expect(seen.map(selectOf)).toEqual([[...SEASON_USAGE_COLUMNS, 'target_epa'], [...SEASON_USAGE_COLUMNS]]);
+    });
+
+    test('any other failure of the target_epa read is not retried: null', async () => {
+        const sdv = await import('../src/resources/sdv');
+        respond = () => new Response('boom', { status: 500 });
+        expect(await sdv.retrieveTeamSeasonUsage(2022, '333', 'cfb', true)).toBeNull();
+        expect(seen.length).toBeGreaterThan(0);
+        expect(seen.every((s) => new URL(s).searchParams.get('select')!.includes('target_epa'))).toBe(true);
+    });
+
     test('a page with `next`, or a full page, is truncated: null', async () => {
         const sdv = await import('../src/resources/sdv');
         respond = () => new Response(JSON.stringify({ data: rows(10), next: 'cursor' }), { status: 200 });

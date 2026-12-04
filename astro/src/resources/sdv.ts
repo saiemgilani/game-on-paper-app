@@ -1660,13 +1660,23 @@ export async function retrieveTeamOpponentSplits(season: number, teamId: string 
 const SEASON_USAGE_LIMIT = 2000;
 export async function retrieveTeamSeasonUsage(season: number, teamId: string | number, league: League = 'cfb', withTargetEpa = false): Promise<SeasonUsageRow[] | null> {
     if (!LEAGUES[league].sdvEnabled) return null;
-    const columns = withTargetEpa ? [...SEASON_USAGE_COLUMNS, SEASON_USAGE_EPA_COLUMN] : SEASON_USAGE_COLUMNS;
-    const query = new URLSearchParams({ season: String(season), pos_team_id: String(teamId), select: columns.join(','), limit: String(SEASON_USAGE_LIMIT) });
-    try {
+    const read = async (columns: readonly string[]): Promise<SeasonUsageRow[]> => {
+        const query = new URLSearchParams({ season: String(season), pos_team_id: String(teamId), select: columns.join(','), limit: String(SEASON_USAGE_LIMIT) });
         const content = await requestSDV('adv_player_usage', query, undefined, 60 * 60 * 24 * 3, true, leagueSource(league), true, SEASON_SPLITS_TIMEOUT_MS);
         if (!Array.isArray(content?.data)) throw new Error(`no data array for pos_team_id=${teamId}`);
         if (content.next || content.data.length >= SEASON_USAGE_LIMIT) throw new Error(`more rows than one ${SEASON_USAGE_LIMIT}-row page`);
         return content.data;
+    };
+    try {
+        if (!withTargetEpa) return await read(SEASON_USAGE_COLUMNS);
+        try {
+            return await read([...SEASON_USAGE_COLUMNS, SEASON_USAGE_EPA_COLUMN]);
+        } catch (e) {
+            // an API whose schema predates target_epa refuses the select (400): the tree, uncoloured, from today's read
+            if (!(e instanceof SDVRequestError && e.status === 400)) throw e;
+            console.error(`adv_player_usage refused target_epa (${league} ${season} ${teamId}), reading without it`);
+            return await read(SEASON_USAGE_COLUMNS);
+        }
     } catch (e) {
         console.error(`ERROR while loading adv_player_usage (${league} ${season} ${teamId}): ${e}`);
         return null;
