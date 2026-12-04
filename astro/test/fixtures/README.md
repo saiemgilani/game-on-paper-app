@@ -2223,8 +2223,8 @@ edited, keyed by season (`2009`, `2023`, `2025`, `2026`). `team_summaries` is ev
 (span `out_of_span`), 133 in 2023 (span `train`, in-sample), 120 in 2009 (span `out_of_span`, never fit or tested).
 `paper_index_wins` is set on every 2025 and 2026 row, each equal to round(deserved_wins + luck_wins), the producer's
 identity. It is null on every 2009 and 2023 row: sdv-db loaded those seasons before the producer published the column.
-Re-captured from the 2026-12-01 capture (22:07Z) when the column arrived; every other value matches that capture to
-float rounding.
+It replaces the 2026-12-01 capture (22:07Z) now that the column is served; every other value is identical to that
+capture's.
 
 ## `cfb-defense-vs-position.json.gz`
 Real rows for the `cfb-defense-vs-position` board's render test (TFD-2g), from the Data API on 2026-12-01

@@ -28,7 +28,8 @@ const RANKED = KEYS.filter((k) => !SDV_TEAM_UNRANKED_COLUMNS.includes(k));
 // paper_index_wins (cfbfastR-cfb-data #188, served from sdv-db #291): the real rows carry it as the Data API served it
 // on 2026-12-04, a value on every 2025 and 2026 row (each equal to the producer's identity, wins == deserved_wins +
 // luck_wins) and a null on every 2009 and 2023 row (loaded before the producer published it). The mock refuses a
-// select naming a column no row of the season has, as the API does. 2104 is CONSTRUCTED: the 2025 rows with the first
+// select naming a column no row of the season has (sdv-db's build_select refuses a column its table lacks; a season's
+// rows stand in for the table here). 2104 is CONSTRUCTED: the 2025 rows with the first
 // row's paper_index_wins set to null and the second's to one more than the identity, so a page that worked wins out
 // from the luck columns would print a different number there than the payload's.
 const WITH_WINS = fx[2025].team_summaries.map((r: any, i: number) => (
@@ -41,6 +42,8 @@ const CONSTRUCTED: Record<string, { team_summaries: any[] }> = {
     2102: { team_summaries: [] },
     2103: { team_summaries: fx[2026].team_summaries.map((r: any) => ({ ...r, paper_index_span: null })) },
     2104: { team_summaries: WITH_WINS },
+    // a Data API that does not serve the column at all (as before sdv-db #291): the rows lack the key, so the mock 400s
+    2105: { team_summaries: fx[2025].team_summaries.map(({ paper_index_wins: _, ...r }: any) => r) },
 };
 
 const reads: string[] = [];
@@ -160,6 +163,7 @@ describe('the season fit span is printed as the producer labels it, with the mod
 
 // Hand numbers from the published release (sportsdataverse-data espn_cfb_team_summaries, cfb_team_summaries_<y>.parquet,
 // downloaded 2026-12-01; it equals the Data API on every row of both seasons): deserved_wins, luck_wins, luck_z, ranks.
+// Wins from the 2026-12-03 republish, which first carries paper_index_wins (cfbfastR-cfb-data cfb_team_summaries CSVs).
 describe('spot-check against the published dataset', () => {
     const SPOT = [
         // season, team_id, Rk (luck_wins_rank), Wins, Deserved Wins, Wins Over Deserved, Luck Z-Score, Games. Wins is
@@ -197,6 +201,14 @@ describe('the board reads only published columns', () => {
         const html = await board(2023, 'luck_wins');
         expect(teamReads()).toHaveLength(1);
         expect(bodyRows(html, 2023).length).toBe(payload(2023).length);
+    }, 60_000);
+
+    test('a Data API without the column refuses the read: one read, no retry without it, and an empty board (constructed 2105)', async () => {
+        reads.length = 0;
+        const html = await board(2105, 'luck_wins');
+        expect(teamReads()).toHaveLength(1);
+        expect(teamReads()[0]).toContain('paper_index_wins');
+        expect(bodyRows(html, 2105)).toHaveLength(0);
     }, 60_000);
 });
 

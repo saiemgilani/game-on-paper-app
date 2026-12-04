@@ -692,8 +692,8 @@ export const FLAGS: Record<string, FeatureState> = {
     // option, the URL is the site's 404, and the glossary is today's.
     'cfb-defense-vs-position': 'on',
     // CFBE-5g: a "Deserved Wins" category on the college team board (/year/<y>/teams/deserved-wins): each team's
-    // deserved wins (the season sum of its per-game Deserved Win %), its wins over deserved ("luck") and the luck
-    // z-score, read as published from cfb.team_summaries (cfbfastR-cfb-data #138; routes/leaderboards.ts,
+    // wins in the games counted (paper_index_wins, #188), deserved wins (the season sum of its per-game Deserved Win %),
+    // its wins over deserved ("luck") and the luck z-score, read as published from cfb.team_summaries (cfbfastR-cfb-data #138; routes/leaderboards.ts,
     // resources/sdv.ts retrieveDeservedWins), with the season's fit span (in-sample / holdout / out of sample) shown
     // on the board, plus their glossary terms (static/glossary.json entries tagged with this flag). Off: no such
     // option, the URL is the site's 404, and the glossary is today's. Going 'on' waits on the M-LUCK model review.
