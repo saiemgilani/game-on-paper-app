@@ -76,7 +76,8 @@ def ep_curve_fingerprint(league: str = "cfb") -> dict:
 # zero (it went negative under collinearity) ships as 0.0: it is an observed
 # input, not a fitted one, so share_from_inputs() leaves it out of the
 # margins it reports.
-# cfb: fitted 2026-09-07, train 2016-2023 / holdout 2024-2025.
+# cfb: refitted 2026-12-04, train 2016-2023 / holdout 2024-2025, on espn_cfb_pbp
+# as rebuilt 2026-12-03 (the full CFB rebuild; first fit 2026-09-07).
 # nfl: fitted 2026-09-15, train 2016-2021 / holdout 2022-2025 (holdout
 # widened for power after the 2024-25 holdout failed the paired EPA-only
 # gate), on espn_nfl_pbp rebuilt with scoring_opp keyed to
@@ -84,14 +85,14 @@ def ep_curve_fingerprint(league: str = "cfb") -> dict:
 # in points per opportunity, Pro Bowls dropped.
 WEIGHTS = {
     "cfb": {
-        "success": 23.8447,
-        "explosive": 2.8098,
-        "explosive_epa": 3.2703,
-        "opp_conversion": 3.4280,
-        "pts_per_opp": 0.1860,
-        "field_position": 4.0046,
-        "havoc": 5.9958,
-        "turnovers": 0.6005,
+        "success": 22.9888,
+        "explosive": 2.7831,
+        "explosive_epa": 2.8582,
+        "opp_conversion": 3.4015,
+        "pts_per_opp": 0.2069,
+        "field_position": 4.0955,
+        "havoc": 5.9372,
+        "turnovers": 0.6169,
     },
     "nfl": {
         "success": 8.0168,
@@ -108,20 +109,20 @@ WEIGHTS = {
 # Each margin's importance in the model: its weight times the standard
 # deviation of that margin over the league's train games (log-odds per SD),
 # so margins on different scales compare. The game page sorts the margins
-# table by each game's impact and breaks ties by this. Measured 2026-10-18 for the
-# WEIGHTS above on the trainer's current train panel (cfb 6,648 games, nfl
-# 1,615); tools/fit_paper_index.py records it as provenance["importance"]
+# table by each game's impact and breaks ties by this. Measured for the WEIGHTS
+# above on the trainer's train panel (cfb 6,648 games, refit 2026-12-04; nfl
+# 1,615, 2026-10-18); tools/fit_paper_index.py records it as provenance["importance"]
 # and prints it on every refit, so paste it alongside the weights.
 IMPORTANCE = {
     "cfb": {
-        "success": 2.8484,
-        "explosive": 0.1217,
-        "explosive_epa": 1.1618,
-        "opp_conversion": 1.1390,
-        "pts_per_opp": 0.4604,
-        "field_position": 1.4995,
-        "havoc": 0.4481,
-        "turnovers": 1.0590,
+        "success": 2.7571,
+        "explosive": 0.1205,
+        "explosive_epa": 1.0293,
+        "opp_conversion": 1.1302,
+        "pts_per_opp": 0.5110,
+        "field_position": 1.5336,
+        "havoc": 0.4436,
+        "turnovers": 1.0764,
     },
     "nfl": {
         "success": 0.7734,
@@ -142,7 +143,7 @@ FITTED_LEAGUES = frozenset(WEIGHTS)
 # league average points per scoring opportunity over the train seasons'
 # fitted games (the neutral value for a team with no opportunity trips);
 # fitted constants, printed by the trainer alongside the weights
-LEAGUE_PTS_PER_OPP = {"cfb": 3.3603, "nfl": 3.7306}
+LEAGUE_PTS_PER_OPP = {"cfb": 3.3656, "nfl": 3.7306}
 
 # Points per opportunity counts the points scored on scoring-opportunity
 # snaps. A made field goal sits on a NON-scrimmage row in both leagues'

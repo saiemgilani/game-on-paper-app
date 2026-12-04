@@ -137,7 +137,9 @@ _FIXTURE_NAME = {"cfb": "paper_index_oracle.json", "nfl": "paper_index_oracle_nf
 # EPA-only rule (PAIRED_RULE) applies to every league on top of these.
 GATES = {
     # cfb, fit 2026-09-07: Brier 0.0657, resolution 0.1660, holdout n=1894,
-    # beats EPA-only 0.0805
+    # beats EPA-only 0.0805. Refit 2026-12-04 on the rebuilt pbp: Brier 0.0672,
+    # resolution 0.1650, reliability 0.0008, n=1901, EPA-only 0.0915 (paired
+    # mean -0.0242, se 0.0042)
     "cfb": {"min_holdout": 1200, "brier": 0.09, "resolution": 0.10, "reliability": 0.01},
     # nfl, fit 2026-09-15 on the 2016-21 / 2022-25 split: Brier 0.1174,
     # resolution 0.1316, reliability 0.0026, holdout n=1137, beats EPA-only
