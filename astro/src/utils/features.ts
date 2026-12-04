@@ -521,6 +521,11 @@ export const FLAGS: Record<string, FeatureState> = {
     // the ball inside the 20 (utils/slateSort.ts, components/schedule/SchedulePage.astro). CFB only until the NFL has a
     // projection fit. Off: `?sort=` is never read and the scoreboard is unchanged.
     'slate-sorts': 'preview',
+    // N7 (ACC-2026-0140): NFL postseason cards and phone rows get an outline by conference, AFC red and NFC blue, and
+    // the Super Bowl the championship gold the AFC/NFC title games already get; the border guide adds a row for each
+    // outline the page's games carry (utils/misc.ts nflPlayoffBorder). NFL only. Off: the cards and the guide are
+    // today's, byte for byte (test/nflPlayoffBorders.render.test.ts).
+    'nfl-playoff-borders': 'preview',
     // The team profile as a history hub (/team/<id> and the /nfl twin): Best Seasons, Head Coaches and,
     // CFB only, Conference History tables under Seasons. Only this path reads the team's
     // coach_tendencies rows; the other two pivot the team_summaries rows the page already reads.

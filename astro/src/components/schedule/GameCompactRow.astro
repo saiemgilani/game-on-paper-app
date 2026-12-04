@@ -18,8 +18,8 @@
 // Preview-flagged ('scoreboard-compact'); the card grid stays >=768px.
 import type { ESPNScheduleEvent } from "../../resources/espn";
 import { espnLogoLeague } from '../../utils/league';
-import { leaguePath } from "../../utils/league";
-import { calculateSpiceLevel, cleanAbbreviation, cleanScore, isChampionshipEvent, SPICE_LABEL } from "../../utils/misc";
+import { DEFAULT_LEAGUE, leaguePath } from "../../utils/league";
+import { calculateSpiceLevel, cleanAbbreviation, cleanScore, isChampionshipEvent, nflPlayoffBorder, SPICE_LABEL } from "../../utils/misc";
 import { isFeatureEnabled } from "../../utils/features";
 
 interface Props {
@@ -57,7 +57,11 @@ const dayOpts: Intl.DateTimeFormatOptions = day === 'date' ? { weekday: 'short',
 const dayLabel = day && scheduled && !timeTBD
   ? new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', ...dayOpts }).format(new Date(game.date)).replace(',', '')
   : null;
-const isChamp = !!gameNote && (isChampionshipEvent(gameNote) || gameNote.includes("Championship"));
+// N7 ('nfl-playoff-borders'): the card grid's postseason outline -- AFC red, NFC blue, the Super Bowl gold
+const playoffBorder = gameNote && (Astro.locals.league ?? DEFAULT_LEAGUE) === 'nfl' && isFeatureEnabled('nfl-playoff-borders', Astro.locals)
+  ? nflPlayoffBorder(game.season, gameNote) : null;
+const isChamp = !!gameNote && (isChampionshipEvent(gameNote) || gameNote.includes("Championship") || playoffBorder === 'super-bowl');
+const conferenceOutline = !isChamp && playoffBorder ? `outline-${playoffBorder}` : undefined;
 // A TBD placeholder competitor has no real team id; ESPN's default shield
 // stands in so the row never shows a broken image.
 const logoOf = (c: any) =>
@@ -86,7 +90,7 @@ const spiceLabel = isFeatureEnabled('spice-cues', Astro.locals) ? SPICE_LABEL[sp
 const away = side(awayComp, awayScore, homeScore);
 const home = side(homeComp, homeScore, awayScore);
 ---
-<a class:list={["game-banner border rounded mb-2 py-2 text-reset text-decoration-none", { "outline-championship": isChamp }]} href={leaguePath(Astro.locals.league, `/game/${game.id}`)}>
+<a class:list={["game-banner border rounded mb-2 py-2 text-reset text-decoration-none", { "outline-championship": isChamp }, conferenceOutline]} href={leaguePath(Astro.locals.league, `/game/${game.id}`)}>
   <span class="gb-side">
     <span class="gb-logo">
       <img width="28" height="28" loading="lazy" decoding="async" alt="" class={`team-logo-${away.id}`} src={away.logo} />

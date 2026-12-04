@@ -6,7 +6,7 @@ import SiteIcons from "../SiteIcons.astro";
 import GameCompactRow from "./GameCompactRow.astro";
 import GameThumb from "./GameThumb.astro";
 import { isFeatureEnabled } from "../../utils/features";
-import { SPICE_LABEL, SpiceLevel } from "../../utils/misc";
+import { nflPlayoffBorder, SPICE_LABEL, SpiceLevel } from "../../utils/misc";
 import ScheduleDropdown from "./ScheduleDropdown.svelte";
 import MyTeamsFilter from "./MyTeamsFilter.astro";
 import TopPerformances from "./TopPerformances.astro";
@@ -122,6 +122,16 @@ const collegeBorders = league !== 'nfl';
 const SPICE_LEGEND = ([
     ['Green', SpiceLevel.SERRANO], ['Yellow', SpiceLevel.CAYENNE], ['Orange', SpiceLevel.GHOST], ['Red', SpiceLevel.REAPER],
 ] as [string, SpiceLevel][]).filter(([, level]) => collegeBorders || level === SpiceLevel.SERRANO);
+// N7 ('nfl-playoff-borders'): a row for each postseason outline the page's games carry (GameThumb, GameCompactRow).
+// The AFC/NFC title games are gold with the flag on or off; the guide names gold only with it on.
+const playoffKinds = new Set(league === 'nfl' && isFeatureEnabled('nfl-playoff-borders', Astro.locals) ? games.map((g) => {
+    const note = g.competitions[0].notes?.[0]?.headline ?? '';
+    const border = nflPlayoffBorder(g.season, note);
+    return border === 'super-bowl' || (border && note.includes('Championship')) ? 'gold' : border;
+}) : []);
+const PLAYOFF_LEGEND = ([
+    ['Red', 'afc', 'AFC playoff game'], ['Blue', 'nfc', 'NFC playoff game'], ['Gold', 'gold', 'Conference championship or Super Bowl'],
+] as const).filter(([, kind]) => playoffKinds.has(kind));
 // TFD-3 'slate-sorts' (preview): the CFB scoreboard's sort row and its "red zone now" row. CFB only: the projection
 // behind three of the four sorts has no NFL fit yet (resources/sdv.ts SDV_RATINGS_PREDICTION_CONFIG). Off, `?sort=` is
 // never read and the page is unchanged.
@@ -318,6 +328,7 @@ if (compactRows && slateSort !== 'live') {
                             <ul>
                                 <li><strong>Gray</strong> - normal</li>
                                 {SPICE_LEGEND.map(([colour, level]) => <li><strong>{colour}</strong> - {SPICE_LABEL[level]}</li>)}
+                                {PLAYOFF_LEGEND.map(([colour, , label]) => <li data-flag="nfl-playoff-borders"><strong>{colour}</strong> - {label}</li>)}
                             </ul>
                         ) : (
                         <ul>
@@ -328,6 +339,7 @@ if (compactRows && slateSort !== 'live') {
                             <li><strong>Orange</strong> - Ranked Opponents + close game late</li>
                             <li><strong>Red</strong> - FCS Upset</li>
                             </>}
+                            {PLAYOFF_LEGEND.map(([colour, , label]) => <li data-flag="nfl-playoff-borders"><strong>{colour}</strong> - {label}</li>)}
                         </ul>
                         )}
                     </caption>

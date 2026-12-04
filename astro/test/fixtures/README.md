@@ -2158,6 +2158,14 @@ test (ESPN's in-progress status and a situation block); the events themselves ar
 
 **Used by:** `test/slateSort.test.ts` and `test/slateSort.byteIdentity.test.ts` ('slate-sorts').
 
+## `scoreboard-nfl-2025-post.json.gz`
+The 2025 NFL postseason as the site's week pages read it: `content.sbData.events` of
+`GET https://cdn.espn.com/core/nfl/scoreboard?xhr=1&year=2025&seasontype=3&week=N` for weeks 1-5, concatenated in
+week order (14 events, all final, `season.type` 3): six wild-card games, four divisional, the AFC and NFC
+Championships, the Pro Bowl Games (AFC vs NFC) and Super Bowl LX. Fetched 2026-12-03 (evening ET). No edits.
+
+**Used by:** `test/nflPlayoffBorders.render.test.ts` ('nfl-playoff-borders').
+
 ## `team-net-adj-epa-cfb-2026.json`
 Every 2026 CFB team's `net_adj_epa` (138 rows: `team_id`, `pos_team`, `season`, `net_adj_epa`), the column the
 pregame projection reads.

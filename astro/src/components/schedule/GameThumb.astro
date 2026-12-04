@@ -1,7 +1,7 @@
 ---
 import type { ESPNScheduleEvent } from "../../resources/espn";
 import { DEFAULT_LEAGUE, leaguePath } from "../../utils/league";
-import { isChampionshipEvent, isEventFavorite, cleanScore, cx, calculateSpiceLevel, SPICE_LABEL } from "../../utils/misc";
+import { isChampionshipEvent, isEventFavorite, cleanScore, cx, calculateSpiceLevel, nflPlayoffBorder, SPICE_LABEL } from "../../utils/misc";
 import { isFeatureEnabled } from "../../utils/features";
 import { SESSION_FAVORITES_DEFAULT } from "../../utils/constants";
 import LocalDate from "../LocalDate.svelte";
@@ -38,8 +38,13 @@ const spiceLevel = calculateSpiceLevel(espnGame, Astro.locals.league);
 // muted text, so it pulls the eye the way the border does.
 const spiceLabel = isFeatureEnabled('spice-cues', Astro.locals) ? SPICE_LABEL[spiceLevel] : null;
 const gameNote = espnGame.competitions[0].notes.length > 0 ? espnGame.competitions[0].notes[0].headline : ""
+// N7 ('nfl-playoff-borders'): an NFL postseason game is outlined by conference, and the Super Bowl is gold like the
+// AFC/NFC title games, which the "Championship" test makes gold with the flag on or off
+const playoffBorder = (Astro.locals.league ?? DEFAULT_LEAGUE) === 'nfl' && isFeatureEnabled('nfl-playoff-borders', Astro.locals)
+    ? nflPlayoffBorder(espnGame.season, gameNote) : null;
 // conference championships get the gold treatment too, not just CFP events
-const isChamp = isChampionshipEvent(gameNote) || gameNote.includes("Championship");
+const isChamp = isChampionshipEvent(gameNote) || gameNote.includes("Championship") || playoffBorder === 'super-bowl';
+const conferenceOutline = !isChamp && playoffBorder ? `outline-${playoffBorder}` : undefined;
 // no announced kickoff: the date is a placeholder midnight, so LocalDate
 // would render a bogus local time -- show ESPN's TBD detail text instead
 const timeTBD = (espnGameComp as any).timeValid === false;
@@ -51,6 +56,15 @@ function generateThumbTheme(): GameThumbTheme {
             borderClass: (spiceLevel == 'none') ? undefined : `spice-level-${spiceLevel}`,
             outlineClass: "outline-championship",
             textClass: "text-championship"
+        }
+    }
+
+    if (conferenceOutline) {
+        return {
+            buttonClass: "btn-outline-primary",
+            borderClass: (spiceLevel == 'none') ? undefined : `spice-level-${spiceLevel}`,
+            outlineClass: conferenceOutline,
+            textClass: "text-primary"
         }
     }
 

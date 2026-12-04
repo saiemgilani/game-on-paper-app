@@ -421,6 +421,11 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         leagues: ['cfb'], routes: ['/year/2026/type/2/week/13', '/year/2025/type/2/week/12'], reads: ['cfb/paper_index_games'],
         gates: ['m-luck-review'], prs: [565],
     },
+    'nfl-playoff-borders': {
+        leagues: ['nfl'], routes: ['/nfl/year/2025/type/3/week/1', '/nfl/year/2025/type/3/week/5'], reads: [],
+        sources: ['ESPN scoreboard (the postseason game notes the cards already carry)'],
+        gates: ['owner: AFC/NFC title games gold or conference colour'],
+    },
     'cfb-best-deserving': {
         leagues: ['cfb'], routes: ['/playoff'], reads: [],
         sources: ['static: static/cfb_best_deserving.json (scripts/update_best_deserving.py, sportsdataverse-py cfb_resume)'],

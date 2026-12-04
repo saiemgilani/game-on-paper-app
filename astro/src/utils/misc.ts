@@ -1147,6 +1147,20 @@ export function isChampionshipEvent(gameNote: string): boolean {
     );
 }
 
+export type NflPlayoffBorder = 'afc' | 'nfc' | 'super-bowl';
+
+// N7 ('nfl-playoff-borders'): an NFL postseason game's outline, read from its ESPN note. The notes name the conference
+// ("AFC Wild Card Playoffs", "NFC Divisional Playoffs", "AFC Championship") or the Super Bowl ("Super Bowl LX"); the
+// Pro Bowl ("Pro Bowl Games", played as AFC vs NFC) and every regular-season or preseason game get none.
+export function nflPlayoffBorder(season: { type?: number } | undefined, gameNote: string): NflPlayoffBorder | null {
+    if (season?.type !== 3) return null;
+    if (/\bSuper Bowl\b/.test(gameNote)) return 'super-bowl';
+    if (/\bPro Bowl\b/.test(gameNote)) return null;
+    if (/\bAFC\b/.test(gameNote)) return 'afc';
+    if (/\bNFC\b/.test(gameNote)) return 'nfc';
+    return null;
+}
+
 
 
 /**
