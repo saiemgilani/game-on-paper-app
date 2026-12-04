@@ -748,10 +748,11 @@ export const FLAGS: Record<string, FeatureState> = {
     // panel and no usage read.
     'season-target-tree': 'preview',
     // Both target share trees colour each receiver's arc by his EPA per target against the league's that season, green above
-    // and purple below, four steps deep, after a pull toward the league figure for few targets
-    // (utils/targetEpaShade.ts). Only where the rows carry target_epa (sportsdataverse-py #1486) and the league has a
-    // figure (cfb), and not in a season whose play-by-play names few receivers on incompletions (cfb 2004,
-    // 2008, 2021-2024) or a box naming one on under 80% of its targets. Off: the arcs keep their grey.
+    // and purple below, four steps deep, after a pull toward the league figure (80 targets' worth, fit on cfb
+    // receiver-seasons; utils/targetEpaShade.ts). Only where the league has a figure (cfb), and not in a season whose
+    // play-by-play names few receivers on incompletions (cfb 2004, 2008, 2021-2024), a box with a targeted receiver
+    // lacking target_epa (sportsdataverse-py #1486), one without the team's target count, or one naming a receiver on
+    // under 80% of its targets: a note says which. Off: the arcs keep their grey.
     'target-tree-epa': 'preview',
 };
 

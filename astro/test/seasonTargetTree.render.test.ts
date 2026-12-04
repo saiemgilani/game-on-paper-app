@@ -18,7 +18,8 @@ const sets: Record<string, any> = { cfb: gz('team-game-sets-cfb-2025.json.gz'), 
 // `fail`, when set, makes the usage read fail (null)
 // `failSplits` / `noMembership` fail the game-set reads the tree shares with Team Stats
 // `drop`, when set, leaves that game's usage rows out (a game played but not ingested yet)
-const feed: { fail: boolean; failSplits: boolean; noMembership: boolean; drop: number | null; calls: any[] } = { fail: false, failSplits: false, noMembership: false, drop: null, calls: [] };
+// `noEpa`, when set, nulls target_epa on that receiver's rows, or on every row with 'all' (a season not yet carrying it)
+const feed: { fail: boolean; failSplits: boolean; noMembership: boolean; drop: number | null; noEpa: string | null; calls: any[] } = { fail: false, failSplits: false, noMembership: false, drop: null, noEpa: null, calls: [] };
 
 vi.mock('../src/resources/espn', async (orig) => ({
     ...(await orig<typeof import('../src/resources/espn')>()),
@@ -40,7 +41,8 @@ vi.mock('../src/resources/sdv', async (orig) => ({
     retrieveSeasonOpponentSplits: async (_season: number, league = 'cfb') => (feed.failSplits ? null : sets[league].splits.data),
     retrieveTeamSeasonUsage: async (season: number, teamId: string, league = 'cfb', withTargetEpa = false) => {
         feed.calls.push({ season, teamId: String(teamId), league, ...(withTargetEpa ? { withTargetEpa } : {}) });
-        return feed.fail ? null : usage[league].filter((r) => r.game_id !== feed.drop);
+        return feed.fail ? null : usage[league].filter((r) => r.game_id !== feed.drop)
+            .map((r) => (feed.noEpa === 'all' || r.player_name === feed.noEpa ? { ...r, target_epa: null } : r));
     },
 }));
 
@@ -53,6 +55,7 @@ beforeEach(() => {
     feed.failSplits = false;
     feed.noMembership = false;
     feed.drop = null;
+    feed.noEpa = null;
     feed.calls = [];
 });
 
@@ -140,15 +143,17 @@ const arc = (html: string, name: string) => {
 describe("EPA per target ('target-tree-epa', on with every preview flag)", () => {
     test('cfb 2025: the key, and each arc by its shrunk EPA per target (the real target_epa)', async () => {
         const html = await render('cfb', '333', true);
-        expect(epaKey(html)).toMatch(/^Receiver colour: EPA per target against the league's 0\.30 in 2025, green above and purple below, a shade deeper per 0\.1 \(up to 4\)\./);
-        // Horton: 57 targets, 45.55 target EPA, shrunk 0.74 against 2025's 0.302: four steps above
-        expect(arc(html, 'Isaiah Horton')).toMatchObject({ cls: 'hulk-text-green', opacity: 0.8 });
+        expect(epaKey(html)).toBe("Receiver colour: EPA per target against the league's 0.30 in 2025, green above and purple below, a shade deeper per 0.05 (up to 4). Each receiver is pulled toward the league figure first, less the more he is targeted: 80 targets weigh as much as the league's.");
+        // Horton: 57 targets, 45.55 target EPA, shrunk 0.51 against 2025's 0.302: four steps above
+        expect(arc(html, 'Isaiah Horton')).toMatchObject({ cls: 'hulk-text-green', opacity: 1 });
         expect(arc(html, 'Isaiah Horton')!.title).toMatch(/, 0\.80 EPA\/target$/);
-        // Bernard: 102 / 42.46, one step above
-        expect(arc(html, 'Germie Bernard')).toMatchObject({ cls: 'hulk-text-green', opacity: 0.35 });
+        // Cuevas: 53 / 32.47, two steps; Bernard: 102 / 42.46, one
+        expect(arc(html, 'Josh Cuevas')).toMatchObject({ cls: 'hulk-text-green', opacity: 0.5 });
+        expect(arc(html, 'Germie Bernard')).toMatchObject({ cls: 'hulk-text-green', opacity: 0.25 });
         // Coleman-Williams: 71 / 24.44, within a step of the league figure, the neutral fill
         expect(arc(html, 'Ryan Coleman-Williams')!.cls).toBeNull();
-        expect(panel(html)).toContain('class="hulk-text-purple"');
+        // Hill: 34 / 1.43, one step below
+        expect(arc(html, 'Daniel Hill')).toMatchObject({ cls: 'hulk-text-purple', opacity: 0.25 });
         // the flag's root, around its key
         expect(afterTree(html)).toMatch(/<div data-flag="target-tree-epa">\s*<p[^>]*data-epa-key/);
     });
@@ -162,6 +167,26 @@ describe("EPA per target ('target-tree-epa', on with every preview flag)", () =>
         expect(afterTree(html)).not.toContain('data-flag="target-tree-epa"');
         expect(panel(html)).not.toMatch(/hulk-text-(green|purple)/);
         expect(panel(html)).not.toContain('EPA/target');
+    });
+
+    test('a season after the last measured (2026): the key names the season whose figure it uses', async () => {
+        const html = await render('cfb', '333', true, '', { year: '2026' });
+        expect(epaKey(html)).toMatch(/^Receiver colour: EPA per target against the league's 0\.30 in 2025, the last season measured, green above/);
+    });
+
+    test("a season whose rows don't carry target EPA yet: the note, and no arc coloured", async () => {
+        feed.noEpa = 'all';
+        const html = await render('cfb', '333', true);
+        expect(epaKey(html)).toBe('Receivers are not coloured by EPA per target: these rows do not carry it yet.');
+        expect(panel(html)).not.toMatch(/hulk-text-(green|purple)/);
+    });
+
+    test('one targeted receiver without target EPA: no arc coloured, so a neutral arc never reads as average', async () => {
+        feed.noEpa = 'Kevin Riley';
+        const html = await render('cfb', '333', true);
+        expect(epaKey(html)).toBe('Receivers are not coloured by EPA per target: the rows of a targeted receiver lack it.');
+        expect(panel(html)).not.toMatch(/hulk-text-(green|purple)/);
+        expect(panel(html)).toContain('Kevin Riley');
     });
 
     test('a low-attribution season (2024): the note says why, and no arc is coloured', async () => {
