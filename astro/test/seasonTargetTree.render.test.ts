@@ -152,7 +152,7 @@ const arc = (html: string, name: string) => {
     return m ? { cls: m[1] ?? null, opacity: Number(m[2]), title: m[3] } : null;
 };
 
-describe("EPA per target ('target-tree-epa', on with every preview flag)", () => {
+describe("EPA per target ('target-tree-epa')", () => {
     test('cfb 2025: the key, and each arc by its shrunk EPA per target (the real target_epa)', async () => {
         const html = await render('cfb', '333', true);
         expect(epaKey(html)).toBe("Receiver colour: EPA per target against the league's 0.30 in 2025, green above and purple below, a shade deeper per 0.05 (up to 4). Each receiver is pulled toward the league figure first, less the more he is targeted: 80 targets weigh as much as the league's.");
