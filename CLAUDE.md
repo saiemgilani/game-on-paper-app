@@ -325,3 +325,12 @@ to write a fixture that fails a gate; never lower a gate to make one pass. Both
 oracle tests re-assert the gates and the field-position curve fingerprint
 against the installed sportsdataverse, so a silent upstream curve refit fails
 the suite instead of moving served shares.
+
+When the pbp is rebuilt but the weights are kept (cfb, 2026-12-04: the refit on
+the rebuilt `espn_cfb_pbp` was declined, ClaudeCowork
+`notes/2026-12-02-m-luck-review.md`), run
+`uv run python tools/fit_paper_index.py --league <lg> --score-shipped` instead:
+no fit, it scores today's rows with the shipped `WEIGHTS` and
+`LEAGUE_PTS_PER_OPP` and writes `tests/fixtures/paper_index_parity_<lg>.json`.
+The oracle stays the fit's record; sportsdataverse-py's end-to-end parity test
+reads the parity fixture, and both repos pin its sha256 (`PARITY_SHA256`).

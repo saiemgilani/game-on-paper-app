@@ -203,7 +203,7 @@ _ASSETS: dict[str, dict[str, dict]] = {}
 
 def configure(league: str, pbp_dir: str | None = None, refresh: bool = False) -> None:
     """Point the trainer at one league: its pbp source, split, cache, fixture."""
-    global LEAGUE, REFRESH, TRAIN_SEASONS, HOLDOUT_SEASONS, CACHE_DIR, FIXTURE_PATH, PBP_URL
+    global LEAGUE, REFRESH, TRAIN_SEASONS, HOLDOUT_SEASONS, CACHE_DIR, FIXTURE_PATH, PARITY_PATH, PBP_URL
     if league not in _FIXTURE_NAME:
         raise SystemExit(f"unknown league {league!r}; one of {sorted(_FIXTURE_NAME)}")
     LEAGUE = league
@@ -212,6 +212,7 @@ def configure(league: str, pbp_dir: str | None = None, refresh: bool = False) ->
     FIXTURE_PATH = (
         pathlib.Path(__file__).resolve().parents[1] / "tests" / "fixtures" / _FIXTURE_NAME[league]
     )
+    PARITY_PATH = FIXTURE_PATH.with_name(f"paper_index_parity_{league}.json")
     PBP_URL = (
         str(pathlib.Path(pbp_dir).resolve() / "play_by_play_{season}.parquet")
         if pbp_dir
@@ -507,9 +508,12 @@ def season_ext_rows(season: int) -> pl.DataFrame:
     return out
 
 
-def build_games() -> tuple[pl.DataFrame, float, dict]:
+def build_games(neutral: float | None = None) -> tuple[pl.DataFrame, float, dict]:
     """-> (per-game margins for every season, league points per opportunity,
     per-season accounting for the provenance block).
+
+    `neutral` replaces the train average as the no-opportunity ptsPerOpp fill:
+    score_shipped() scores with the shipped constant, as the module serves.
 
     The league average points per scoring opportunity comes from the TRAIN
     seasons only (the holdout stays unseen) and is the neutral ptsPerOpp for a
@@ -541,7 +545,7 @@ def build_games() -> tuple[pl.DataFrame, float, dict]:
     ext = ext.with_columns(
         pts_per_opp=pl.when(pl.col("opp_trips") > 0)
         .then(pl.col("opp_points") / pl.col("opp_trips"))
-        .otherwise(league_ppo)
+        .otherwise(league_ppo if neutral is None else neutral)
     ).drop("season")
 
     def ren(pfx):
@@ -901,7 +905,30 @@ def main() -> int:
 
     parity_check(r["games"], HOLDOUT_SEASONS[0])
 
-    hold_sorted = hold.with_columns(pl.Series("p_home", r["p_hold"])).sort("p_home")
+    fixture = {
+        "weights": dict(zip(WEIGHT_NAMES, [float(b) for b in beta])),
+        "provenance": prov,
+        "games": _fixture_games(hold, r["p_hold"]),
+    }
+    # the module must reproduce every fixture share with the JUST-FITTED weights
+    _pi.WEIGHTS[LEAGUE] = dict(fixture["weights"])
+    _verify_fixture(fixture)
+
+    FIXTURE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    FIXTURE_PATH.write_text(json.dumps(fixture, indent=1))
+    print(f"oracle fixture written: {FIXTURE_PATH}")
+    print(f"\npaste into python/paper_index.py WEIGHTS[{LEAGUE!r}]:")
+    for k, v in fixture["weights"].items():
+        print(f'    "{k}": {v:.4f},')
+    print(f"and LEAGUE_PTS_PER_OPP[{LEAGUE!r}] = {prov['league_pts_per_opp']:.4f}")
+    print(f"and IMPORTANCE[{LEAGUE!r}] = {prov['importance']}")
+    return 0
+
+
+def _fixture_games(hold: pl.DataFrame, p_hold: np.ndarray) -> list[dict]:
+    """12 holdout games spread evenly over the range of shares, with the inputs
+    the module scores and the share these weights give them."""
+    hold_sorted = hold.with_columns(pl.Series("p_home", p_hold)).sort("p_home")
     picks = hold_sorted[[int(i) for i in np.linspace(0, hold_sorted.height - 1, 12)], :]
 
     def inputs(row, s):
@@ -917,36 +944,77 @@ def main() -> int:
             "turnoversCommitted": row[f"{s}_turnovers"],
         }
 
-    fixture = {
-        "weights": dict(zip(WEIGHT_NAMES, [float(b) for b in beta])),
-        "provenance": prov,
-        "games": [
-            {
-                "gameId": str(row["game_id"]),
-                "season": row["season"],
-                "homeScore": row["home_score"],
-                "awayScore": row["away_score"],
-                "home": inputs(row, "h"),
-                "away": inputs(row, "a"),
-                "expectedHomeShare": row["p_home"],
-            }
-            for row in picks.to_dicts()
-        ],
-    }
-    # the module must reproduce every fixture share with the JUST-FITTED weights
-    _pi.WEIGHTS[LEAGUE] = dict(fixture["weights"])
+    return [
+        {
+            "gameId": str(row["game_id"]),
+            "season": row["season"],
+            "homeScore": row["home_score"],
+            "awayScore": row["away_score"],
+            "home": inputs(row, "h"),
+            "away": inputs(row, "a"),
+            "expectedHomeShare": row["p_home"],
+        }
+        for row in picks.to_dicts()
+    ]
+
+
+def _verify_fixture(fixture: dict) -> None:
+    """paper_index, with its WEIGHTS set to the fixture's, reproduces every share."""
     for g in fixture["games"]:
         got = share_from_inputs(g["home"], g["away"], LEAGUE)["homeShare"]
         assert abs(got - g["expectedHomeShare"]) < 1e-9, (g["gameId"], got)
 
-    FIXTURE_PATH.parent.mkdir(parents=True, exist_ok=True)
-    FIXTURE_PATH.write_text(json.dumps(fixture, indent=1))
-    print(f"oracle fixture written: {FIXTURE_PATH}")
-    print(f"\npaste into python/paper_index.py WEIGHTS[{LEAGUE!r}]:")
-    for k, v in fixture["weights"].items():
-        print(f'    "{k}": {v:.4f},')
-    print(f"and LEAGUE_PTS_PER_OPP[{LEAGUE!r}] = {prov['league_pts_per_opp']:.4f}")
-    print(f"and IMPORTANCE[{LEAGUE!r}] = {prov['importance']}")
+
+def score_shipped() -> int:
+    """No fit: score the current pbp's holdout with the SHIPPED WEIGHTS and
+    LEAGUE_PTS_PER_OPP, and write the parity fixture (PARITY_PATH): 12 games
+    whose inputs and shares are the trainer's on the rows the release serves
+    today. The ports' end-to-end parity test (pbp -> inputs -> share) then runs
+    on today's rows when the pbp was rebuilt after the fit but the weights were
+    kept (cfb: the rebuild of 2026-12-03, whose refit was declined; ClaudeCowork
+    notes/2026-12-02-m-luck-review.md). The oracle fixture stays the fit's
+    record; this one records a scoring."""
+    import paper_index as _pi
+
+    weights = dict(_pi.WEIGHTS[LEAGUE])
+    neutral = _pi.LEAGUE_PTS_PER_OPP[LEAGUE]
+    games, train_ppo, per_season = build_games(neutral=neutral)
+    hold = games.filter(pl.col("season") >= HOLDOUT_SEASONS[0])
+    yh = hold["home_won"].to_numpy().astype(float)
+    p_hold = share(hold.select(FEATS).to_numpy(), np.array([weights[k] for k in WEIGHT_NAMES]))
+    rel, res, _unc = brier_decomposition(p_hold, yh)
+    parity_check(games, HOLDOUT_SEASONS[0])
+    fixture = {
+        "weights": weights,
+        "provenance": {
+            "script": "python/tools/fit_paper_index.py --score-shipped",
+            "league": LEAGUE,
+            "scored_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+            "sportsdataverse": sdv_identity(),
+            "pbp_source": PBP_URL,
+            "holdout_seasons": list(HOLDOUT_SEASONS),
+            "seasons": {s: c for s, c in per_season.items() if int(s) in HOLDOUT_SEASONS},
+            "holdout_games": int(len(yh)),
+            "league_pts_per_opp": neutral,
+            # the train seasons' average on these rows, for the record: the
+            # no-opportunity fill above is the shipped constant, not this
+            "train_pts_per_opp_on_these_rows": train_ppo,
+            **_rounded(
+                {
+                    "holdout_brier": float(np.mean((p_hold - yh) ** 2)),
+                    "holdout_resolution": float(res),
+                    "holdout_reliability": float(rel),
+                }
+            ),
+            "calibration": calibration_table(p_hold, yh),
+            "fp_curve": ep_curve_fingerprint(LEAGUE),
+        },
+        "games": _fixture_games(hold, p_hold),
+    }
+    _verify_fixture(fixture)
+    PARITY_PATH.write_text(json.dumps(fixture, indent=1))
+    print(f"holdout n={len(yh)} with the shipped weights: Brier {fixture['provenance']['holdout_brier']}")
+    print(f"parity fixture written: {PARITY_PATH}")
     return 0
 
 
@@ -963,6 +1031,11 @@ if __name__ == "__main__":
         action="store_true",
         help="rebuild the per-season cache even when its keys match",
     )
+    ap.add_argument(
+        "--score-shipped",
+        action="store_true",
+        help="no fit: score the holdout with the shipped weights and write the parity fixture",
+    )
     args = ap.parse_args()
     configure(args.league, args.pbp_dir, refresh=args.refresh)
-    sys.exit(main())
+    sys.exit(score_shipped() if args.score_shipped else main())

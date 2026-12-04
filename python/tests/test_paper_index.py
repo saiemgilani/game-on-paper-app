@@ -395,6 +395,45 @@ def test_oracle_spans_the_range(league):
     assert min(shares) < 0.15 and max(shares) > 0.85
 
 
+# The cfb pbp was rebuilt (2026-12-03) after the 2026-09-07 fit, and the refit on it was declined
+# (no measurable gain; ClaudeCowork notes/2026-12-02-m-luck-review.md), so the oracle above is the
+# fit's record on the old rows. The parity fixture is the trainer's scoring of TODAY's rows with the
+# SHIPPED constants (fit_paper_index.py --score-shipped): 12 holdout games' inputs and shares, which
+# sportsdataverse-py's end-to-end test (released pbp -> inputs -> share) replays.
+PARITY = json.loads((_FIX_DIR / "paper_index_parity_cfb.json").read_text())
+#: canonical-JSON sha256 (as ORACLE_SHA256); sportsdataverse-py pins the same value for its copy
+PARITY_SHA256 = "0f5b3921520a3afdbbf52ddad30640549dd131ef4b09217cf0a4dfd63f538955"
+
+
+def test_parity_fixture_scores_with_the_shipped_constants():
+    """Every share is the module's on the trainer's inputs, at the shipped weights and neutral:
+    a refit (or a re-scoring) that is not regenerated here fails."""
+    prov = PARITY["provenance"]
+    assert prov["script"] == "python/tools/fit_paper_index.py --score-shipped"
+    assert prov["league"] == "cfb"
+    assert PARITY["weights"] == paper_index.WEIGHTS["cfb"]
+    assert prov["league_pts_per_opp"] == paper_index.LEAGUE_PTS_PER_OPP["cfb"]
+    # scored on the curve the weights were fitted on
+    assert prov["fp_curve"] == FIXTURES["cfb"]["provenance"]["fp_curve"]
+    games = PARITY["games"]
+    assert len(games) == 12
+    assert {g["season"] for g in games} <= set(prov["holdout_seasons"])
+    assert sum(c["games"] for c in prov["seasons"].values()) == prov["holdout_games"]
+    for g in games:
+        got = paper_index.share_from_inputs(g["home"], g["away"], "cfb")["homeShare"]
+        assert abs(got - g["expectedHomeShare"]) < 1e-9, (g["gameId"], got)
+    shares = [g["expectedHomeShare"] for g in games]
+    assert min(shares) < 0.15 and max(shares) > 0.85
+
+
+def test_parity_fixture_is_the_ported_copy():
+    canonical = json.dumps(PARITY, sort_keys=True, separators=(",", ":")).encode()
+    assert hashlib.sha256(canonical).hexdigest() == PARITY_SHA256, (
+        "the cfb parity fixture changed: copy it to sportsdataverse-py tests/fixtures/paper_index/, "
+        "re-capture the 12 games' rows and gop_compute there, and move both pins together"
+    )
+
+
 def test_each_league_values_field_position_on_its_own_curve():
     cfb = dict(paper_index._ep_table("cfb").iter_rows())
     nfl = dict(paper_index._ep_table("nfl").iter_rows())

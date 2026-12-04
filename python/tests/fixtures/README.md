@@ -61,6 +61,25 @@ The NFL holdout was widened for power after the 2024-2025 holdout (n=570) failed
 the paired EPA-only gate (mean -0.0141, se 0.0078); the trainer docstring
 carries both runs.
 
+## The cfb parity fixture
+
+`paper_index_parity_cfb.json` is not a fit. `fit_paper_index.py --league cfb --score-shipped`
+builds the same per-game panel from the pbp the release serves today and scores the
+holdout with the SHIPPED `WEIGHTS["cfb"]` and `LEAGUE_PTS_PER_OPP["cfb"]`. The
+no-opportunity fill is the shipped constant, not the rows' train average; the
+provenance records that average beside it. The run also does the train/serve parity
+check and picks 12 games the way the fitter does.
+
+Why it exists: `espn_cfb_pbp` was rebuilt (assets updated 2026-12-03) after the
+2026-09-07 fit, and the refit on the rebuilt rows was declined because it gained
+nothing measurable (ClaudeCowork `notes/2026-12-02-m-luck-review.md`). The oracle
+stays the fit's record on the old rows. This fixture lets sportsdataverse-py's
+end-to-end test (released pbp -> inputs -> share) run on today's rows.
+
+On the rebuilt holdout (1,901 games) the shipped weights score Brier 0.0671.
+`test_parity_fixture_*` pins the fixture, and sportsdataverse-py pins the same
+sha256 for its copy.
+
 ## Known gaps
 
 - Ties are dropped (the target is "home won"); e.g. NFL 2022 loses two games
