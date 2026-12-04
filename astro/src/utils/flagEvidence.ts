@@ -391,10 +391,6 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401772944'], reads: [], sources: ['the game page\'s own payload'],
         gates: ['real-phone-check'], prs: [570], todo: 'phone only: the 1280 px load must show no [data-flag] root',
     },
-    'ball-spot-strip': {
-        leagues: ['cfb', 'nfl'], routes: ['/game/401858540', '/nfl/game/401873094'], reads: [], sources: ['the live game\'s last play (ESPN through the processor)'],
-        gates: ['live-game-check'], prs: [562], todo: 'renders only for a live scrimmage down: P3 needs a live game id',
-    },
     'slate-sorts': {
         leagues: ['cfb'], routes: ['/', '/?sort=quality', '/?sort=wp'], reads: ['cfb/team_summaries'],
         sources: ['ESPN scoreboard'], gates: ['live-game-check'], prs: [568],
