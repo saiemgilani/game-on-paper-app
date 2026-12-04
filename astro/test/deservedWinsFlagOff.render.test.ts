@@ -1,5 +1,5 @@
 /**
- * CFBE-5g: with 'cfb-deserved-wins' off (the public viewer while it is 'preview'), the pages the flag touches render
+ * CFBE-5g: with 'cfb-deserved-wins' off (an override now that it is on), the pages the flag touches render
  * byte for byte what they did before it existed. The snapshots under __snapshots__/deserved-wins-flag-off/ were cut by
  * THIS file run on the tree before the flag (origin/main 997c03a0f, the base this PR was cut
  * from), and this tree must reproduce them exactly: the three shared team boards, the NFL Net and Luck boards (their
