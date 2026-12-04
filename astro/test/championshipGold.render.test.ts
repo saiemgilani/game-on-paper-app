@@ -55,10 +55,28 @@ async function bracket(locals: Record<string, unknown>) {
 
 const liveScoreboard = (locals: Record<string, unknown>) => scoreboard(locals, LIVE_TITLE_GAMES);
 
+// the NFL: the 2025 conference championships (fixtures/scoreboard-nfl-2025-post.json.gz, week 3), whose notes carry the gold
+const NFL_CCG = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/scoreboard-nfl-2025-post.json.gz', import.meta.url))).toString())
+    .filter((e: any) => e.week.number === 3);
+async function nflScoreboard(locals: Record<string, unknown>) {
+    const { default: SchedulePage } = await import('../src/components/schedule/SchedulePage.astro');
+    return container.renderToString(SchedulePage, {
+        props: { season: 2025, seasontype: 3, week: 3, isScoreboard: false, games: NFL_CCG },
+        request: new Request('https://gameonpaper.com/nfl/year/2025/type/3/week/3'), locals: { ...locals, league: 'nfl' } as any,
+    });
+}
+
 // the class attribute of every element that carries a gold class
 const goldTags = (html: string) => [...html.matchAll(/<[a-z]+ [^>]*class="([^"]*(?:text|btn-outline)-championship[^"]*)"[^>]*>/g)].map((m) => m[0]);
 
-describe.each([['the scoreboard', scoreboard], ['the scoreboard, its title games live and close', liveScoreboard], ['the bracket', bracket]] as const)('%s', (_, render) => {
+// cards: the page draws title-game cards (each its own root); liveRow: its phone rows take the spice-cue note branch
+const CASES = [
+    ['the scoreboard', scoreboard, { cards: true, liveRow: false }],
+    ['the scoreboard, its title games live and close', liveScoreboard, { cards: true, liveRow: true }],
+    ['the NFL conference championships', nflScoreboard, { cards: true, liveRow: false }],
+    ['the bracket', bracket, { cards: false, liveRow: false }],
+] as const;
+describe.each(CASES)('%s', (_, render, want) => {
     test('flag on: every gold element carries gold-aa, under a flag root; the body does not', async () => {
         const html = await render(ON);
         const tags = goldTags(html);
@@ -71,6 +89,10 @@ describe.each([['the scoreboard', scoreboard], ['the scoreboard, its title games
         const notes = tags.filter((t) => /^<(p|span) /.test(t) || t.startsWith('<td ')).length;
         expect(notes).toBeGreaterThan(0);
         expect(html.split('data-flag="championship-gold-contrast"').length - 1).toBe(notes);
+        // a card's root is the card itself (the evidence card crops to it), one per card, and each card has one gold <p> note
+        const cardNotes = tags.filter((t) => t.startsWith('<p ')).length;
+        expect(cardNotes > 0).toBe(want.cards);
+        expect(html.match(/<div class="row border rounded[^"]*" data-flag="championship-gold-contrast"/g)?.length ?? 0).toBe(cardNotes);
         // gold-aa only ever sits beside a gold class
         expect(html.split('gold-aa').length - 1).toBe(tags.length);
         expect(html).not.toMatch(/<body[^>]*gold-aa/);
@@ -83,8 +105,13 @@ describe.each([['the scoreboard', scoreboard], ['the scoreboard, its title games
             expect(html).not.toContain('championship-gold-contrast');
         }
     });
-    test('the live slate takes the row\'s spice-cue note branch', async () => {
-        if (render === liveScoreboard) expect(await render(ON)).toContain('spice-cue');
+    test('the phone row\'s note: the spice-cue branch (a live, close title game) or the plain one', async () => {
+        const html = await render(ON);
+        // GameCompactRow's spice-cue note is the flex span; its plain note is the truncating one
+        const cueNote = /<span class="gb-note small d-flex justify-content-center overflow-hidden text-championship gold-aa"/.test(html);
+        const plainNote = /<span class="gb-note small text-center text-truncate text-championship gold-aa"/.test(html);
+        expect(cueNote).toBe(want.liveRow);
+        expect(plainNote).toBe(want.cards && !want.liveRow);
     });
     test('the flag changes nothing but those attributes', async () => {
         const strip = (h: string) => h.replace(/ gold-aa/g, '').replace(/ data-flag="championship-gold-contrast"/g, '')
@@ -113,7 +140,10 @@ describe.each(['index.css', 'nav-header.css'])('%s', (sheet) => {
     test('every gold-aa rule sits in the light-mode block, so dark mode keeps #b3a369', () => {
         expect(at).toBeGreaterThan(0);
         expect(css.split('.gold-aa').length - 1).toBe(block.split('.gold-aa').length - 1);
-        expect(block).toContain('.gold-aa.text-championship');
+        // the text rule, by its exact selector (not a substring: '.gold-aa.text-championship:hover' must not pass)
+        const rules = [...block.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ sels: m[1].split(',').map((x) => x.trim()), body: m[2] }));
+        expect(rules.filter((r) => r.sels.includes('.gold-aa.text-championship')).map((r) => r.body).join(''))
+            .toMatch(/(?<![a-z-])color: #7d6e31 !important/);
         // every declaration wins over the sheet's own (0,1,0) !important gold rules
         const decls = [...block.matchAll(/^\s+[a-z-]+: [^;]+;/gm)].map((m) => m[0]);
         expect(decls.length).toBeGreaterThan(0);
