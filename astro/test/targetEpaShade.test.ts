@@ -42,8 +42,8 @@ describe('targetEpaStep', () => {
 
 describe('shadeBlock', () => {
     test('a season whose named targets are mostly catches is not shaded, whatever its coverage', () => {
-        for (const year of [2004, 2022, 2023, 2024]) expect(shadeBlock('cfb', year, 524, 524)).toBe('season');
-        expect(shadeBlock('cfb', 2021, 524, 524)).toBeNull();
+        for (const year of [2004, 2008, 2021, 2022, 2023, 2024]) expect(shadeBlock('cfb', year, 524, 524)).toBe('season');
+        expect(shadeBlock('cfb', 2020, 524, 524)).toBeNull();
         expect(shadeBlock('cfb', 2025, 524, 524)).toBeNull();
         // another league's list is its own
         expect(shadeBlock('nfl', 2024, 10, 10)).toBeNull();

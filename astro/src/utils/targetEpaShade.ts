@@ -18,11 +18,12 @@ export const SHRINK_TARGETS = 8;
 export const STEP_EPA = 0.1;
 export const MAX_STEP = 4;
 /**
- * Seasons whose play-by-play leaves the receiver off most incompletions, so the targets that name one are mostly
- * catches and every receiver's EPA per target runs high (cfb: 77-100% of them caught in 2004 and 2022-2024, against
- * 65-74% in every other season of espn_cfb_adv_player_usage, 2026-12-04 rebuild). Not shaded.
+ * Seasons whose play-by-play names the receiver on 55% or fewer of the incompletions, so the targets that name one
+ * are mostly catches and every receiver's EPA per target runs high. cfb (espn_cfb_adv_player_usage, 2026-12-04
+ * rebuild): incompletions naming a receiver 0.3% in 2004, 49.8% in 2008, 54.1% in 2021, 19-47% in 2022-2024, against
+ * 56-73% in the other seasons to 2020 and 86% in 2025; named targets 74-100% caught in these, 65-71% in the rest. Not shaded.
  */
-export const LOW_ATTRIBUTION_SEASONS: Partial<Record<League, readonly number[]>> = { cfb: [2004, 2022, 2023, 2024] };
+export const LOW_ATTRIBUTION_SEASONS: Partial<Record<League, readonly number[]>> = { cfb: [2004, 2008, 2021, 2022, 2023, 2024] };
 /**
  * The share of the team's targets that must name a receiver before the arcs are shaded, for one game whose
  * play-by-play lost its receivers. Some targets never have one (a throwaway, a spike): a 2019 cfb team season,

@@ -56,13 +56,15 @@ beforeEach(() => {
     feed.calls = [];
 });
 
-async function render(league: 'cfb' | 'nfl', id: string, preview: boolean, query = '') {
+async function render(league: 'cfb' | 'nfl', id: string, preview: boolean, query = '',
+    opts: { year?: string; flagOverrides?: Record<string, boolean> } = {}) {
     const { default: Page } = await import(
         league === 'nfl' ? '../src/pages/nfl/year/[year]/team/[id].astro' : '../src/pages/year/[year]/team/[id].astro');
+    const year = opts.year ?? '2025';
     return container.renderToString(Page, {
-        params: { year: '2025', id },
-        request: new Request(`https://gameonpaper.com${league === 'nfl' ? '/nfl' : ''}/year/2025/team/${id}${query}`),
-        locals: (preview ? { preview: true } : {}) as App.Locals,
+        params: { year, id },
+        request: new Request(`https://gameonpaper.com${league === 'nfl' ? '/nfl' : ''}/year/${year}/team/${id}${query}`),
+        locals: (preview ? { preview: true, ...(opts.flagOverrides ? { flagOverrides: opts.flagOverrides } : {}) } : {}) as App.Locals,
     });
 }
 
@@ -119,6 +121,55 @@ describe('flag on', () => {
         feed.fail = true;
         const html = await render('cfb', '333', true);
         expect(html).not.toContain('id="season-target-tree-panel"');
+    });
+});
+
+// the tree's own markup after its <svg>: the EPA key, or the note saying why the arcs are not coloured
+const afterTree = (html: string) => {
+    const i = html.indexOf('id="season-target-tree-panel"');
+    const j = html.indexOf('</svg>', i);
+    return i < 0 || j < 0 ? '' : html.slice(j, j + 1500);
+};
+const epaKey = (html: string) => afterTree(html).match(/<p[^>]*data-epa-key[^>]*>([\s\S]*?)<\/p>/)?.[1].replace(/<[^>]+>/g, '');
+// a receiver's arc: its class (null for the neutral fill), fill-opacity and <title>
+const arc = (html: string, name: string) => {
+    const m = panel(html).match(new RegExp(`<path [^>]*?(?:class="([^"]*)" )?fill="currentColor" fill-opacity="([\\d.]+)"><title>(${name} \\([^)]*\\):[^<]*)</title>`));
+    return m ? { cls: m[1] ?? null, opacity: Number(m[2]), title: m[3] } : null;
+};
+
+describe("EPA per target ('target-tree-epa', on with every preview flag)", () => {
+    test('cfb 2025: the key, and each arc by its shrunk EPA per target (the real target_epa)', async () => {
+        const html = await render('cfb', '333', true);
+        expect(epaKey(html)).toMatch(/^Receiver colour: EPA per target against the league's 0\.30, green above and purple below/);
+        // Horton: 57 targets, 45.55 target EPA, shrunk 0.74: four steps above
+        expect(arc(html, 'Isaiah Horton')).toMatchObject({ cls: 'hulk-text-green', opacity: 0.8 });
+        expect(arc(html, 'Isaiah Horton')!.title).toMatch(/, 0\.80 EPA\/target$/);
+        // Bernard: 102 / 42.46, one step above
+        expect(arc(html, 'Germie Bernard')).toMatchObject({ cls: 'hulk-text-green', opacity: 0.35 });
+        // Coleman-Williams: 71 / 24.44, within a step of the league figure, the neutral fill
+        expect(arc(html, 'Ryan Coleman-Williams')!.cls).toBeNull();
+        expect(panel(html)).toContain('class="hulk-text-purple"');
+    });
+
+    test('the flag off for the request: no key, no colour, no EPA in the titles', async () => {
+        const html = await render('cfb', '333', true, '', { flagOverrides: { 'target-tree-epa': false } });
+        expect(panel(html)).toContain('Germie Bernard');
+        expect(epaKey(html)).toBeUndefined();
+        expect(panel(html)).not.toMatch(/hulk-text-(green|purple)/);
+        expect(panel(html)).not.toContain('EPA/target');
+    });
+
+    test('a low-attribution season (2024): the note says why, and no arc is coloured', async () => {
+        const html = await render('cfb', '333', true, '', { year: '2024' });
+        expect(epaKey(html)).toBe('Receivers are not coloured by EPA per target in 2024: its play-by-play leaves the receiver off most incompletions, so the targets that name one are mostly catches.');
+        expect(panel(html)).not.toMatch(/hulk-text-(green|purple)/);
+    });
+
+    test('nfl has no league figure yet: no key, no colour', async () => {
+        const html = await render('nfl', '12', true);
+        expect(panel(html)).toContain('<svg');
+        expect(epaKey(html)).toBeUndefined();
+        expect(panel(html)).not.toMatch(/hulk-text-(green|purple)/);
     });
 });
 

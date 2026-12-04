@@ -751,7 +751,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // and purple below, four steps deep, after a pull toward the league figure for few targets
     // (utils/targetEpaShade.ts). Only where the rows carry target_epa (sportsdataverse-py #1486) and the league has a
     // figure (cfb), and not in a season whose play-by-play names few receivers on incompletions (cfb 2004,
-    // 2022-2024) or a box naming one on under 80% of its targets. Off: the arcs keep their grey.
+    // 2008, 2021-2024) or a box naming one on under 80% of its targets. Off: the arcs keep their grey.
     'target-tree-epa': 'preview',
 };
 
