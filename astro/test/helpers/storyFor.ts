@@ -4,6 +4,8 @@ import type { GameStory, StoryHeader } from '../../src/utils/gameStory';
  * A fixture story re-pointed at another game's header: its two teams' ids become the header's (home for home, away
  * for away) wherever they appear, and its summary ends on the header's score, so storyView's header check passes.
  * The render tests borrow one real game's story for another game's page; without this the page (rightly) hides it.
+ * Only the summary and the team ids are made coherent: the moment's, periods' and runs' running scores stay the
+ * borrowed game's (storyMatchesHeader reads the summary alone).
  */
 export function storyFor(story: GameStory, h: StoryHeader): GameStory {
     const s = story.summary;

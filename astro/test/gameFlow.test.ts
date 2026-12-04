@@ -62,6 +62,7 @@ import { prepareBasketballGame } from '../src/routes/basketball/game';
 import { FLAGS } from '../src/utils/features';
 import { bballOnly } from './helpers/flags';
 import { storyFromRows } from '../src/utils/gameStory';
+import { storyFor } from './helpers/storyFor';
 import { clockSeconds, gameSeconds, leadChanges, leadSeries, periodStart, runs } from '../src/utils/gameFlow';
 import { basketball, pickRegulation } from '../src/basketball/config';
 
@@ -214,7 +215,10 @@ describe('prepareBasketballGame with the flag', () => {
 describe('prepareBasketballGame with game-story', () => {
     const ingested = () => { sched.mockResolvedValueOnce(gameApi().schedule[0]); rows.mockResolvedValueOnce(gameApi()); };
     const only = { ...bballOnly(), 'game-story': true };
-    const story = storyFromRows(JSON.parse(readFileSync(new URL('./fixtures/game-story-api-nba-401910042.json', import.meta.url)).toString()))!;
+    // the rows are 401910042's: re-pointed at this game's header (test/helpers/storyFor), as the route checks a row against it
+    const borrowed = storyFromRows(JSON.parse(readFileSync(new URL('./fixtures/game-story-api-nba-401910042.json', import.meta.url)).toString()))!;
+    const sides = gameApi().schedule[0];
+    const story = storyFor(borrowed, { homeId: sides.home_id, awayId: sides.away_id, homeScore: sides.home_score, awayScore: sides.away_score });
     test("a row: the story rides the game, read from the league's games schema by the ESPN id; the final's year kept", async () => {
         const fn = vi.fn(async () => story); storyFn.fn = fn; ingested();
         const astro = fakeAstro({ preview: true }).astro; astro.locals.flagOverrides = only;
@@ -245,6 +249,21 @@ describe('prepareBasketballGame with game-story', () => {
         a = fakeAstro({ preview: true }); a.astro.locals.flagOverrides = { ...only, 'game-story': false };
         await prepareBasketballGame(a.astro, 'nba');
         expect(fn).not.toHaveBeenCalled();
+        storyFn.fn = null;
+    });
+    test("a row that disagrees with the game's header counts as no row: the processor's story stays, a recent final waits", async () => {
+        for (const row of [borrowed, storyFor(borrowed, { homeId: sides.home_id, awayId: sides.away_id, homeScore: sides.home_score + 2, awayScore: sides.away_score })]) {
+            storyFn.fn = async () => row; ingested();
+            const a = fakeAstro({ preview: true }); a.astro.locals.flagOverrides = only;
+            const r = await prepareBasketballGame(a.astro, 'nba');
+            expect('game' in r && r.game.story).toBeUndefined();
+            expect((a.cache.at(-1) as any).maxAge).toBeGreaterThan(60 * 60 * 24 * 300); // an old final keeps its year
+        }
+        const recent = { ...gameApi().schedule[0], date: new Date(Date.now() - 60 * 60 * 1000).toISOString() };
+        storyFn.fn = async () => borrowed; sched.mockResolvedValueOnce(recent); rows.mockResolvedValueOnce({ ...gameApi(), schedule: [recent] });
+        const a = fakeAstro({ preview: true }); a.astro.locals.flagOverrides = only;
+        await prepareBasketballGame(a.astro, 'nba');
+        expect((a.cache.at(-1) as any).maxAge).toBe(6 * 60 * 60);
         storyFn.fn = null;
     });
 });

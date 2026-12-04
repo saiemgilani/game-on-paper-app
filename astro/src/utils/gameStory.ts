@@ -124,6 +124,10 @@ export const storyMatchesHeader = (s: StorySummary, h: StoryHeader): boolean =>
     [[s.home_team_id, h.homeId], [s.away_team_id, h.awayId], [s.home_score, h.homeScore], [s.away_score, h.awayScore]]
         .every(([a, b]) => String(a ?? '') !== '' && String(b ?? '') !== '' && Number(a) === Number(b));
 
+/** A basketball game's header (resources/nbaGame's sides), for the route's choice of story and the page's check. */
+export const basketballStoryHeader = (g: { home: { team: { id: number | string }; score: number | null }; away: { team: { id: number | string }; score: number | null } }): StoryHeader =>
+    ({ homeId: g.home.team.id, awayId: g.away.team.id, homeScore: g.home.score ?? '', awayScore: g.away.score ?? '' });
+
 /**
  * What the panel shows, or null when there is nothing to show: no story, a story with no priced edge, or (given the
  * page's `header`) a story whose teams or final score differ from it. `epa` labels the unit for football.
