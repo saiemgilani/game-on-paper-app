@@ -100,9 +100,12 @@ describe.each(CASES)('%s', (_, render, want) => {
         expect(html).not.toMatch(/<body[^>]*gold-aa/);
     });
     test("'on': a public viewer gets gold-aa on every gold element", async () => {
-        const tags = goldTags(await render(PUBLIC));
+        const html = await render(PUBLIC);
+        const tags = goldTags(html);
         expect(tags.length).toBeGreaterThan(0);
         for (const t of tags) expect(t).toMatch(/class="[^"]*\bgold-aa\b/);
+        // and only there
+        expect(html.split('gold-aa').length - 1).toBe(tags.length);
     });
     test('flag off (the override, for a public or a preview viewer): no gold-aa and no flag root', async () => {
         for (const locals of OFF) {
