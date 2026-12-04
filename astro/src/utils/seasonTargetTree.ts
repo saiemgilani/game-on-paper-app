@@ -66,6 +66,8 @@ export interface SeasonTargetTree {
     sets: GameSet[]
     /** games in the set with usage rows */
     games: number
+    /** games in the set, as the Team Stats panel counts them: more than `games` while a game's usage rows are not in yet */
+    setGames: number
     box: Partial<ProcessedBoxScore>
 }
 
@@ -81,12 +83,12 @@ export function seasonTargetTree(
     if (!rows?.length) return null;
     const own = (splits ?? []).filter((r) => String(r.team_id) === teamId);
     const usageGames = new Set(rows.map((r) => String(r.game_id)));
-    const kept = (set: GameSet): Set<string> => set === 'all'
-        ? usageGames
-        : new Set(applyGameSet(own, set, teams).map((r) => String(r.game_id)).filter((g) => usageGames.has(g)));
+    // the set's games as Team Stats cuts them (Last 4 is the last four played, usage or not)
+    const inSet = (set: GameSet): string[] => (set === 'all' ? [...usageGames] : applyGameSet(own, set, teams).map((r) => String(r.game_id)));
+    const kept = (set: GameSet): Set<string> => new Set(inSet(set).filter((g) => usageGames.has(g)));
     const offered = GAME_SETS.filter((s) => !('leagues' in s) || (s.leagues as readonly League[]).includes(league)).map((s) => s.key);
     const sets = own.length > 0 ? offered.filter((s) => kept(s).size > 0) : ['all' as GameSet];
     const set = sets.includes(requested) ? requested : 'all';
     const games = kept(set);
-    return { set, sets, games: games.size, box: seasonUsageBox(rows.filter((r) => games.has(String(r.game_id))), teamId) };
+    return { set, sets, games: games.size, setGames: new Set(inSet(set)).size, box: seasonUsageBox(rows.filter((r) => games.has(String(r.game_id))), teamId) };
 }

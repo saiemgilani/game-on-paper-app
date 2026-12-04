@@ -96,6 +96,16 @@ describe('game sets', () => {
         expect(t.games).toBe(15);
     });
 
+    test('a game in the set with no usage rows yet: Last 4 counts the four Team Stats counts and says one is missing', () => {
+        const last4 = applyGameSet(splits.filter((r: any) => r.team_id === 333), 'last4', teams).map((r: any) => r.game_id);
+        const missing = last4[last4.length - 1];
+        const t = seasonTargetTree(usage.cfb.filter((r) => r.game_id !== missing), splits, teams, '333', 'last4', 'cfb')!;
+        expect(t.setGames).toBe(4);
+        expect(t.games).toBe(3);
+        const whole = seasonTargetTree(usage.cfb, splits, teams, '333', 'last4', 'cfb')!;
+        expect([whole.games, whole.setGames]).toEqual([4, 4]);
+    });
+
     test('no usage rows: no tree', () => {
         expect(seasonTargetTree([], splits, teams, '333', 'all', 'cfb')).toBeNull();
         expect(seasonTargetTree(null, splits, teams, '333', 'all', 'cfb')).toBeNull();

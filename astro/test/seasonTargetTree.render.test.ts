@@ -16,7 +16,8 @@ const usage: Record<string, any[]> = {
 const sets: Record<string, any> = { cfb: gz('team-game-sets-cfb-2025.json.gz'), nfl: gz('team-game-sets-nfl-2025.json.gz') };
 
 // `fail`, when set, makes the usage read fail (null)
-const feed: { fail: boolean; calls: any[] } = { fail: false, calls: [] };
+// `failSplits` / `noMembership` fail the game-set reads the tree shares with Team Stats
+const feed: { fail: boolean; failSplits: boolean; noMembership: boolean; calls: any[] } = { fail: false, failSplits: false, noMembership: false, calls: [] };
 
 vi.mock('../src/resources/espn', async (orig) => ({
     ...(await orig<typeof import('../src/resources/espn')>()),
@@ -34,8 +35,8 @@ vi.mock('../src/resources/sdv', async (orig) => ({
     retrieveTeamRatingsWeekly: async () => [],
     retrieveTeamPassPlays: async () => ({ off: [], def: [] }),
     retrieveTeamTendencies: async () => [],
-    retrieveTeamSummaries: async ({ columns, league = 'cfb' }: any) => (columns ? sets[league].summaries.data : []),
-    retrieveSeasonOpponentSplits: async (_season: number, league = 'cfb') => sets[league].splits.data,
+    retrieveTeamSummaries: async ({ columns, league = 'cfb' }: any) => (columns && !feed.noMembership ? sets[league].summaries.data : []),
+    retrieveSeasonOpponentSplits: async (_season: number, league = 'cfb') => (feed.failSplits ? null : sets[league].splits.data),
     retrieveTeamSeasonUsage: async (season: number, teamId: string, league = 'cfb') => {
         feed.calls.push({ season, teamId: String(teamId), league });
         return feed.fail ? null : usage[league];
@@ -48,6 +49,8 @@ beforeAll(async () => {
 });
 beforeEach(() => {
     feed.fail = false;
+    feed.failSplits = false;
+    feed.noMembership = false;
     feed.calls = [];
 });
 
@@ -79,7 +82,9 @@ describe('flag on', () => {
         expect(feed.calls).toEqual([{ season: 2025, teamId: '333', league: 'cfb' }]);
         expect(html).toContain('data-flag="season-target-tree"');
         expect(subtitle(html)).toBe('vs FBS: 14 games.');
-        expect(html).toMatch(/<select id="season-target-tree-select"[\s\S]*?<option value="\?games=nofcs" selected[^>]*>vs FBS<\/option>/);
+        expect(html).toMatch(/<select id="season-target-tree-select"[\s\S]*?<option value="\?games=nofcs#season-target-tree-panel" selected[^>]*>vs FBS<\/option>/);
+        // the select's own label, not the Team Stats select's "Games"
+        expect(html).toContain('<label class="visually-hidden" for="season-target-tree-select">Target share games</label>');
         const all = await render('cfb', '333', true);
         expect(subtitle(all)).toBe('All Games: 15 games.');
         expect(Number(total(html))).toBeLessThan(Number(total(all)));
@@ -91,6 +96,13 @@ describe('flag on', () => {
         const html = await render('nfl', '12', true, '?games=nofcs');
         expect(subtitle(html)).toBe('All Games: 17 games.');
         expect(panel(html)).not.toContain('?games=nofcs');
+    });
+
+    test('a failed splits read: the tree over all games, with no select (one set is no choice)', async () => {
+        feed.failSplits = true;
+        const html = await render('cfb', '333', true, '?games=nofcs');
+        expect(subtitle(html)).toBe('All Games: 15 games.');
+        expect(panel(html)).not.toContain('season-target-tree-select');
     });
 
     test('a failed usage read: no panel', async () => {
@@ -117,6 +129,16 @@ describe('cache policy (flag on)', () => {
         expect(tree.set).toBe('nofcs');
         expect(set).not.toHaveBeenCalledWith(false);
         expect(cacheControl).toBeNull();
+    });
+
+    test('a failed splits or membership read is never cached either (the tree falls back to all games)', async () => {
+        for (const k of ['failSplits', 'noMembership'] as const) {
+            feed.failSplits = k === 'failSplits';
+            feed.noMembership = k === 'noMembership';
+            const { set, cacheControl } = await load();
+            expect(set, k).toHaveBeenCalledWith(false);
+            expect(cacheControl, k).toBe('no-store');
+        }
     });
 
     test('a failed usage read is never cached: cache.set(false) and no-store', async () => {

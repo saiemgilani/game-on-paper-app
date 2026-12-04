@@ -1660,7 +1660,7 @@ export async function retrieveTeamSeasonUsage(season: number, teamId: string | n
     if (!LEAGUES[league].sdvEnabled) return null;
     const query = new URLSearchParams({ season: String(season), pos_team_id: String(teamId), select: SEASON_USAGE_COLUMNS.join(','), limit: String(SEASON_USAGE_LIMIT) });
     try {
-        const content = await requestSDV('adv_player_usage', query, undefined, 60 * 60 * 24 * 3, true, leagueSource(league), true);
+        const content = await requestSDV('adv_player_usage', query, undefined, 60 * 60 * 24 * 3, true, leagueSource(league), true, SEASON_SPLITS_TIMEOUT_MS);
         if (!Array.isArray(content?.data)) throw new Error(`no data array for pos_team_id=${teamId}`);
         if (content.next || content.data.length >= SEASON_USAGE_LIMIT) throw new Error(`more rows than one ${SEASON_USAGE_LIMIT}-row page`);
         return content.data;

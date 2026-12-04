@@ -9,7 +9,9 @@ export default async (page, base) => {
   if ((await panel.count()) !== 1) throw new Error(`expected one Target Share panel, found ${await panel.count()}`);
   await panel.scrollIntoViewIfNeeded();
   await page.waitForTimeout(1500);
-  for (const [value, label] of [['?games=nofcs', 'vs FBS: 14 games.'], ['?games=last4', 'Last 4 Games: 4 games.'], ['?games=all', 'All Games: 15 games.']]) {
+  for (const [set, label] of [['nofcs', 'vs FBS: 14 games.'], ['last4', 'Last 4 Games: 4 games.'], ['all', 'All Games: 15 games.']]) {
+    // each option reloads at the panel (the #fragment), not the top of the page
+    const value = `?games=${set}#season-target-tree-panel`;
     await Promise.all([page.waitForURL(`**${value}`, { timeout: 90_000 }), page.locator('#season-target-tree-select').selectOption(value)]);
     await page.waitForLoadState('networkidle');
     const sub = (await page.locator('#season-target-tree-panel .panel-title p').textContent()).trim();
