@@ -192,7 +192,7 @@ describe('the game page honours the pin', () => {
         // the same read with KV up caches as usual
         vi.mocked(env.ESPN_API_CACHE.get).mockImplementation(read as any);
         const sets2: unknown[] = [];
-        const astro2 = { ...fakeAstro('https://gameonpaper.com/nfl/game/401772944', {}), cache: { set: (v: unknown) => sets2.push(v) } };
+        const astro2 = { ...fakeAstro('https://gameonpaper.com/nfl/game/401772944', { preview: true }), cache: { set: (v: unknown) => sets2.push(v) } };
         await loadGameRoute(astro2, 'nfl');
         expect(sets2).toHaveLength(1);
         expect(sets2[0]).not.toBe(false);

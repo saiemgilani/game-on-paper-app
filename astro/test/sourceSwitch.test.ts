@@ -160,7 +160,7 @@ describe('loadGameRoute', () => {
     test('with the flag on, an id ESPN says does not exist is Game Not Found with no API call', async () => {
         // fetchFailed false and no page: ESPN answered "no such game", which is not an outage
         const { loadGameRoute } = await import('../src/routes/game');
-        const { astro, headers } = fakeAstro('https://gameonpaper.com/nfl/game/999999999', {});
+        const { astro, headers } = fakeAstro('https://gameonpaper.com/nfl/game/999999999', { preview: true });
         const r: any = await loadGameRoute(astro, 'nfl');
         expect(r.espnGame).toBeNull();
         expect(r.game).toBeNull();
