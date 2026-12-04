@@ -1110,8 +1110,10 @@ export async function retrieveDefenseVsPosition(season: number, pin?: SdvPin): P
 /**
  * CFBE-5g, the 'cfb-deserved-wins' board: cfb.team_summaries' Paper Index roll-up as published (cfbfastR-cfb-data
  * #138) -- deserved_wins, luck_wins (wins minus deserved), luck_z, the producer ranks of the two luck columns, the
- * games counted and the season's fit span (train / holdout / out_of_span). The two unranked columns select no
- * `_rank` (retrieveTeamSummaries would ask for one, and an unknown column is a 400). Nothing is computed here.
+ * games counted, the wins over those games (paper_index_wins, #188) and the season's fit span (train / holdout /
+ * out_of_span). The unranked columns select no `_rank` (retrieveTeamSummaries would ask for one, and an unknown column
+ * is a 400). The Data API serves paper_index_wins from sdv-db #291 (2026-12-04); a season whose rows were loaded before
+ * the producer published it carries a null there, which the board prints as the dash. Nothing is computed here.
  */
 export async function retrieveDeservedWins(season: number, pin?: SdvPin): Promise<SDVTeamSummary[]> {
     const columns = Object.keys(SDV_TEAM_METRIC_CATEGORIES['deserved-wins']);

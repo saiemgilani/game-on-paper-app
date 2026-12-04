@@ -75,7 +75,7 @@ const dataset = datasetJsonLd({
     league,
     variables: dvpBoard ? ["EPA per play allowed", "success rate allowed", "yards per carry allowed", "yards per target allowed"]
         : driveBoard ? ["points per drive", "adjusted EPA per drive", "drives per game", "opponent strength faced"]
-        : luckBoard ? ["deserved wins", "wins over deserved", "luck z-score", "games counted"]
+        : luckBoard ? ["wins in games counted", "deserved wins", "wins over deserved", "luck z-score", "games counted"]
         : ["adjusted EPA per play", "EPA per play", "success rate", "explosiveness", "havoc rate"],
 });
 
