@@ -115,9 +115,10 @@ const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFi
 export interface StoryHeader { homeId: number | string; awayId: number | string; homeScore: number | string; awayScore: number | string }
 
 /**
- * True when the story is about the header's teams and ends on the header's score. The processor's story takes its
- * final score from the last running score in the plays (so its `periods_agree` cannot catch a play feed that missed a
- * score or a stat correction); a story that disagrees with the header would name the wrong winner beside the right
+ * True when the story is about the header's teams and ends on the header's score. The football processor's story takes
+ * its final score from the last running score in the plays (so its `periods_agree` cannot catch a play feed that missed
+ * a score or a stat correction); basketball's takes the team box's, the header's own, so there the check guards the
+ * teams and a stale sdv-db row. A story that disagrees with the header would name the wrong winner beside the right
  * score, on a page cached for a year.
  */
 export const storyMatchesHeader = (s: StorySummary, h: StoryHeader): boolean =>
@@ -135,7 +136,11 @@ export const basketballStoryHeader = (g: { home: { team: { id: number | string }
 export function storyView(story: GameStory | null | undefined, epa: boolean, header?: StoryHeader | null): StoryView | null {
     if (!story?.summary) return null;
     const s = story.summary;
-    if (header && !storyMatchesHeader(s, header)) return null;
+    if (header && !storyMatchesHeader(s, header)) {
+        // logged, so a build that disagrees with the header across the board shows up rather than the panel just vanishing
+        console.warn(`game story ${s.game_id ?? '?'} disagrees with the page's header (${s.away_team_id} ${s.away_score} at ${s.home_team_id} ${s.home_score}; header ${header.awayId} ${header.awayScore} at ${header.homeId} ${header.homeScore}): not shown`);
+        return null;
+    }
     const edges = [...(story.edges ?? [])].filter((e) => finite(e.points_worth)).sort((a, b) => a.rank - b.rank).slice(0, STORY_EDGES);
     if (!edges.length) return null;
     const first = s.decided && s.winner_team_id != null ? s.winner_team_id : s.home_team_id;

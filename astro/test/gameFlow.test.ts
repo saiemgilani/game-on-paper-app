@@ -251,7 +251,7 @@ describe('prepareBasketballGame with game-story', () => {
         expect(fn).not.toHaveBeenCalled();
         storyFn.fn = null;
     });
-    test("a row that disagrees with the game's header counts as no row: the processor's story stays, a recent final waits", async () => {
+    test("a row that disagrees with the game's header counts as no row: no story on a Data API final, a recent final waits", async () => {
         for (const row of [borrowed, storyFor(borrowed, { homeId: sides.home_id, awayId: sides.away_id, homeScore: sides.home_score + 2, awayScore: sides.away_score })]) {
             storyFn.fn = async () => row; ingested();
             const a = fakeAstro({ preview: true }); a.astro.locals.flagOverrides = only;

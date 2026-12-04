@@ -14,7 +14,9 @@ import { storyFor } from './helpers/storyFor';
 const GAME_ID = 401772944;
 const apiPayload = gunzipSync(readFileSync(new URL('./fixtures/game-401772944-nfl.json.gz', import.meta.url))).toString();
 // 'game-story' (preview) reads sdv-db's tables for a final: none for these games, never a read
-vi.mock('../src/resources/gameStory', () => ({ retrieveGameStory: async () => null }));
+// (sdvRow.story sets a row for the tests that read one; storyPage resets it)
+const sdvRow = vi.hoisted(() => ({ story: null as any }));
+vi.mock('../src/resources/gameStory', () => ({ retrieveGameStory: async () => sdvRow.story }));
 vi.mock('../src/utils/telemetry', async (orig) => ({
     ...(await orig<typeof import('../src/utils/telemetry')>()),
     wrappedFetch: async (url: string) => {
@@ -138,7 +140,7 @@ describe('the NFL game page carries the same v2 blocks as the CFB page (#243 ali
     // and it no longer restates the result the header (and the box above) already give
     // the borrowed story (401772921, teams 6 and 9) is re-pointed at this page's header (DEN 7 home, LV 13 away) with
     // test/helpers/storyFor, and the header's score set to the case's; a story that disagrees is hidden (below)
-    const storyPage = async (home: number, away: number, story: (h: any) => any) => {
+    const storyPage = async (home: number, away: number, story: (h: any) => any, row?: (h: any) => any) => {
         const { retrieveProcessedGame } = await import('../src/resources/python');
         const game: any = await retrieveProcessedGame(GAME_ID, 30, 'nfl');
         game.header.competitions[0].status.type.completed = true;
@@ -146,7 +148,9 @@ describe('the NFL game page carries the same v2 blocks as the CFB page (#243 ali
         sideOf('home').score = String(home);
         sideOf('away').score = String(away);
         game.paperIndex = { homeShare: 0.62, margins: { success: 0.08, turnovers: 1 } };
-        game.gameStory = story({ homeId: sideOf('home').team.id, awayId: sideOf('away').team.id, homeScore: home, awayScore: away });
+        const h = { homeId: sideOf('home').team.id, awayId: sideOf('away').team.id, homeScore: home, awayScore: away };
+        game.gameStory = story(h);
+        sdvRow.story = row ? row(h) : null;
         const { default: GamePage } = await import('../src/components/game/GamePage.astro');
         return container.renderToString(GamePage, {
             props: { id: GAME_ID, game, league: 'nfl' },
@@ -180,6 +184,19 @@ describe('the NFL game page carries the same v2 blocks as the CFB page (#243 ali
         expect(html).not.toContain('id="game-story-panel"');
         expect(html).not.toContain('href="#game-story-panel"');
         expect(html).toContain('id="paper-index-panel"');
+    }, 60_000);
+    // sdv-db's row is read first; one that disagrees with the header falls back to the processor's story. The two are
+    // told apart by their top performer's name.
+    const named = (name: string, h: any) => { const s = storyFor(borrowed(), h); s.performers[0] = { ...s.performers[0], player_name: name }; return s; };
+    test("'game-story': sdv-db's row is shown when it agrees with the header, and the processor's story when it does not", async () => {
+        const agrees = await storyPage(40, 40, (h) => named('Processor Story', h), (h) => named('Sdv Db Row', h));
+        expect(agrees).toContain('Sdv Db Row');
+        expect(agrees).not.toContain('Processor Story');
+        const disagrees = await storyPage(40, 40, (h) => named('Processor Story', h), (h) => named('Sdv Db Row', { ...h, homeScore: 43 }));
+        expect(disagrees).toContain('id="game-story-panel"');
+        expect(disagrees).toContain('Processor Story');
+        expect(disagrees).not.toContain('Sdv Db Row');
+        sdvRow.story = null;
     }, 60_000);
 
 });
