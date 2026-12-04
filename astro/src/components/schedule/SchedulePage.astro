@@ -6,7 +6,7 @@ import SiteIcons from "../SiteIcons.astro";
 import GameCompactRow from "./GameCompactRow.astro";
 import GameThumb from "./GameThumb.astro";
 import { isFeatureEnabled } from "../../utils/features";
-import { SPICE_LABEL, SpiceLevel } from "../../utils/misc";
+import { nflPlayoffBorder, SPICE_LABEL, SpiceLevel } from "../../utils/misc";
 import ScheduleDropdown from "./ScheduleDropdown.svelte";
 import MyTeamsFilter from "./MyTeamsFilter.astro";
 import TopPerformances from "./TopPerformances.astro";
@@ -120,11 +120,18 @@ const topPerformances = league === 'cfb' && isFeatureEnabled('weekly-leaders', A
 const disagreed = league === 'cfb' && !isScoreboard && isFeatureEnabled('disagreed-results', Astro.locals) && !!seasontype && !!week;
 // calculateSpiceLevel never returns Yellow, Orange or Red for an NFL game (no rankings, no FBS/FCS split), so the NFL
 // legend's spice rows are Gray and Green only (test/scoreboardLegend.render.test.ts). A championship's gold outline
-// is not a spice level; neither legend lists it.
+// is not a spice level; the guide names it only for an NFL postseason page with 'nfl-playoff-borders' on.
 const collegeBorders = league !== 'nfl';
 const SPICE_LEGEND = ([
     ['Green', SpiceLevel.SERRANO], ['Yellow', SpiceLevel.CAYENNE], ['Orange', SpiceLevel.GHOST], ['Red', SpiceLevel.REAPER],
 ] as [string, SpiceLevel][]).filter(([, level]) => collegeBorders || level === SpiceLevel.SERRANO);
+// N7 ('nfl-playoff-borders'): a row for each postseason outline the page's games carry (GameThumb, GameCompactRow).
+// With the flag off the guide names no gold (2021-on title games are gold then too, but were never in the guide).
+const playoffKinds = new Set(league === 'nfl' && isFeatureEnabled('nfl-playoff-borders', Astro.locals)
+    ? games.map((g) => nflPlayoffBorder(g.season, g.competitions[0].notes?.[0]?.headline ?? '')) : []);
+const PLAYOFF_LEGEND = ([
+    ['Red', 'afc', 'AFC playoff game'], ['Blue', 'nfc', 'NFC playoff game'], ['Gold', 'championship', 'Conference championship or Super Bowl'],
+] as const).filter(([, kind]) => playoffKinds.has(kind));
 // TFD-3 'slate-sorts' (preview): the CFB scoreboard's sort row and its "red zone now" row. CFB only: the projection
 // behind three of the four sorts has no NFL fit yet (resources/sdv.ts SDV_RATINGS_PREDICTION_CONFIG). Off, `?sort=` is
 // never read and the page is unchanged.
@@ -333,6 +340,11 @@ if (compactRows && slateSort !== 'live') {
                             </>}
                         </ul>
                         )}
+                        {PLAYOFF_LEGEND.length > 0 && <div data-flag="nfl-playoff-borders">Playoff outline (on a playoff game it takes the place of the border color above{spiceCues && "; a game with a pill keeps it, in its own color and name (a Gray, normal game has none)"}):
+                            <ul>
+                                {PLAYOFF_LEGEND.map(([colour, , label]) => <li><strong>{colour}</strong> - {label}</li>)}
+                            </ul>
+                        </div>}
                     </caption>
                 </div>
             </div>

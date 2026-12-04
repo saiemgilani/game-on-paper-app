@@ -1147,6 +1147,22 @@ export function isChampionshipEvent(gameNote: string): boolean {
     );
 }
 
+export type NflPlayoffBorder = 'afc' | 'nfc' | 'championship';
+
+// N7 ('nfl-playoff-borders'): an NFL postseason game's outline, read from its ESPN note: 'championship' (gold) for the
+// AFC/NFC title games and the Super Bowl, else the conference the note names. ESPN's notes change case by era: 2021 on
+// "AFC Wild Card Playoffs", "NFC Championship", "Super Bowl LX", "Pro Bowl Games"; through 2019 "AFC WILD CARD
+// PLAYOFFS", "AFC CHAMPIONSHIP", "PRO BOWL" (2020 mixes the two; fixtures/README.md), so the match ignores case. A game
+// whose note names no conference gets no outline: the Pro Bowl, a 2002 playoff game (only that Super Bowl has a note)
+// and a placeholder before ESPN sets the matchups ("Wild Card Playoffs"). A regular-season or preseason game gets none.
+export function nflPlayoffBorder(season: { type?: number } | undefined, gameNote: string): NflPlayoffBorder | null {
+    if (season?.type !== 3) return null;
+    if (/\b(super bowl|championship)\b/i.test(gameNote)) return 'championship';
+    if (/\bafc\b/i.test(gameNote)) return 'afc';
+    if (/\bnfc\b/i.test(gameNote)) return 'nfc';
+    return null;
+}
+
 
 
 /**

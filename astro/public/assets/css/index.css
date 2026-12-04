@@ -588,6 +588,16 @@ h1, h2, h3, h4, h5, h6 {
     border-color: #b3a369 !important; /* #eeb211*/
 }
 
+/* N7 ('nfl-playoff-borders'): an NFL postseason game's conference outline. After the spice
+   levels, so it wins over a live spice border the way the championship gold does. */
+.outline-afc {
+    border-color: #d50a0a !important;
+}
+
+.outline-nfc {
+    border-color: #013369 !important;
+}
+
 .text-championship {
     color: #b3a369 !important; /* #eeb211*/
 }

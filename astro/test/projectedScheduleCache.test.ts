@@ -7,7 +7,9 @@ import { PROJ_RETRY_TTL_S, SEASON_PAGE_TTL_S, projectionTtl } from '../src/utils
 vi.setConfig({ testTimeout: 60_000 });
 
 const HOUR = 60 * 60 * 1000;
-const state: { events: unknown[]; seasonRows: unknown[] } = { events: [], seasonRows: [] };
+const state: { events: unknown[]; seasonRows: unknown[]; fail: string | null } = { events: [], seasonRows: [], fail: null };
+// each of the page's other reads answers null on a failure (its retrieve* never rejects); state.fail names the one that fails
+const read = <T>(name: string, value: T) => (state.fail === name ? null : value);
 const game = (o: Record<string, unknown>) => ({
     season: 2026, season_type: 'regular', start_time_tbd: false, conference_game: true, venue_id: 1, venue: 'Stadium', neutral_site: false,
     home_conference: 'SEC', home_division: 'fbs', away_conference: 'SEC', away_division: 'fbs', home_post_win_prob: '', away_post_win_prob: '', ...o,
@@ -32,11 +34,11 @@ vi.mock('../src/resources/sdv', async (orig) => ({
         { game_id: 401, team_id: 2, opponent_id: 61, season_type: 2, week: 1, is_home: false, points_for: 17, points_against: 35, plays: 60, epa_per_play: 0, success_rate: 0.4 },
     ],
     retrieveTeamTendencies: async () => [],
-    retrieveTeamAdjustmentLedger: async () => [],
-    retrieveTeamPassPlays: async () => ({ off: [], def: [] }),
-    retrieveTeamAdjustedBreakdowns: async () => [],
-    retrieveTeamSpecialTeamsPhase: async () => [],
-    retrieveTeamRatingsWeekly: async () => [],
+    retrieveTeamAdjustmentLedger: async () => read('ledger', []),
+    retrieveTeamPassPlays: async () => read('pass plays', { off: [], def: [] }),
+    retrieveTeamAdjustedBreakdowns: async () => read('breakdowns', []),
+    retrieveTeamSpecialTeamsPhase: async () => read('special teams', []),
+    retrieveTeamRatingsWeekly: async () => read('weekly ratings', []),
 }));
 vi.mock('../src/resources/espn', async (orig) => ({
     ...(await orig<typeof import('../src/resources/espn')>()),
@@ -44,19 +46,34 @@ vi.mock('../src/resources/espn', async (orig) => ({
 }));
 
 /** The public page's cache calls (the route config's 3 days applies when there are none). */
-async function cacheCalls(flagOn = true): Promise<unknown[]> {
+async function cacheCalls(flagOn = true, headers = new Headers()): Promise<unknown[]> {
     const calls: unknown[] = [];
     const { loadSeasonTeam } = await import('../src/routes/seasonTeam');
     await loadSeasonTeam({
         params: { year: '2026', id: '61' }, url: new URL('https://gameonpaper.com/year/2026/team/61'),
         locals: (flagOn ? {} : { flagOverrides: { 'cfb-projected-schedule': false } }) as any,
-        cache: { set: (v: unknown) => calls.push(v) }, response: { headers: new Headers() },
+        cache: { set: (v: unknown) => calls.push(v) }, response: { headers },
     } as any, 'cfb');
     return calls;
 }
 
 describe('the public team-season page with a projected game', () => {
-    beforeEach(() => { state.events = [FINAL]; state.seasonRows = RATED; });
+    beforeEach(() => { state.events = [FINAL]; state.seasonRows = RATED; state.fail = null; });
+
+    // Astro's cache.set({ maxAge }) after a set(false) turns the cache back on (and emits CDN-Cache-Control, which
+    // Cloudflare honours over the no-store), so a failed read's render must end on set(false) with no maxAge after it
+    test.each(['ledger', 'pass plays', 'breakdowns', 'special teams', 'weekly ratings'])(
+        'a failed %s read stays uncached, whatever the projection', async (name) => {
+            for (const events of [[FINAL, upcoming(Date.now() + 48 * HOUR)], [FINAL, upcoming(Date.now() + 30 * 24 * HOUR)]]) {
+                for (const seasonRows of [RATED, [row(61, 0.2, 3, 2025)]]) {
+                    state.events = events; state.seasonRows = seasonRows; state.fail = name;
+                    const headers = new Headers();
+                    const calls = await cacheCalls(true, headers);
+                    expect(calls).toEqual([false]);
+                    expect(headers.get('Cache-Control')).toBe('no-store');
+                }
+            }
+        });
 
     test('caches until 4 hours after the next kickoff, tagged season', async () => {
         const kickoff = Date.now() + 48 * HOUR;
