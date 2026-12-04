@@ -39,10 +39,12 @@ const digest = (s: string) => `${createHash('sha256').update(s).digest('hex')} $
 const CONFERENCES_OFF = { 'cfb-conference-ladder': false, 'cfb-conference-hub': false };
 async function withConferenceFlagsPreview<T>(fn: () => Promise<T>): Promise<T> {
     const { FLAGS } = await import('../src/utils/features');
-    const was = [FLAGS['cfb-conference-ladder'], FLAGS['cfb-conference-hub']];
+    // 'cfb-deserved-wins' (on) adds its board to the sitemap, so it goes back to 'preview' here too
+    const was = [FLAGS['cfb-conference-ladder'], FLAGS['cfb-conference-hub'], FLAGS['cfb-deserved-wins']];
     FLAGS['cfb-conference-ladder'] = 'preview';
     FLAGS['cfb-conference-hub'] = 'preview';
-    try { return await fn(); } finally { [FLAGS['cfb-conference-ladder'], FLAGS['cfb-conference-hub']] = was; }
+    FLAGS['cfb-deserved-wins'] = 'preview';
+    try { return await fn(); } finally { [FLAGS['cfb-conference-ladder'], FLAGS['cfb-conference-hub'], FLAGS['cfb-deserved-wins']] = was; }
 }
 
 describe('flag off: what it touches is unchanged', () => {
