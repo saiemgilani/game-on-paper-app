@@ -408,7 +408,7 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     'championship-gold-contrast': {
         leagues: ['cfb', 'nfl'], routes: ['/year/2025/type/3/week/1', '/nfl/year/2025/type/3/week/3', '/playoff', '/game/401729745'], reads: [],
         sources: ['CSS only: public/assets/css/index.css and nav-header.css (the gold-aa class on each gold element), championship.css (gold-aa on the body of each title-game page)'],
-        gates: ['owner-decision'], prs: [636],
+        gates: ['owner-decision'], prs: [636, 648],
         todo: 'owner: is #7d6e31 the right darker gold for championship text in light mode?',
     },
     'cfb-best-deserving': {
