@@ -59,6 +59,16 @@ export async function loadWeek(Astro: AstroGlobal, league: League): Promise<Week
     const weekCleaned = current?.week ?? int(week, 1);
     const seasontype = current?.seasontype ?? int(type, 2);
 
+    // TFD-7 'disagreed-results': the week's Paper Index read is done here, not in the section, because a failed read must
+    // mark the page uncacheable and a component's frontmatter runs after the headers are built. A past week caches for a
+    // year, so a read that failed there would leave the section missing for that long. It starts here, alongside the games
+    // read, so it adds no wait of its own; it never rejects (a failed read is null).
+    const paperIndexRead = league === 'cfb' && isFeatureEnabled('disagreed-results', Astro.locals) && seasontype && weekCleaned
+        ? retrievePaperIndexWeek(season, seasontype, weekCleaned).catch((e): null => {
+            console.error(`ERROR while loading the ${season} type ${seasontype} week ${weekCleaned} Paper Index rows: ${e}`);
+            return null;
+        })
+        : undefined;
     let games: ESPNScheduleEvent[] = [];
     try {
         games = await getRemoteGames(season, seasontype, weekCleaned, group, league);
@@ -75,16 +85,7 @@ export async function loadWeek(Astro: AstroGlobal, league: League): Promise<Week
         // make sure the page still loads
         games = [];
     }
-    // TFD-7 'disagreed-results': the week's Paper Index read is done here, not in the section, because a failed read must
-    // mark the page uncacheable and a component's frontmatter runs after the headers are built. A past week caches for a
-    // year, so a read that failed there would leave the section missing for that long.
-    let paperIndex: PaperIndexGameRow[] | null | undefined;
-    if (league === 'cfb' && isFeatureEnabled('disagreed-results', Astro.locals) && seasontype && weekCleaned) {
-        paperIndex = await retrievePaperIndexWeek(season, seasontype, weekCleaned).catch((e) => {
-            console.error(`ERROR while loading the ${season} type ${seasontype} week ${weekCleaned} Paper Index rows: ${e}`);
-            return null;
-        });
-        if (paperIndex === null) uncacheable(Astro);
-    }
+    const paperIndex: PaperIndexGameRow[] | null | undefined = await paperIndexRead;
+    if (paperIndex === null) uncacheable(Astro);
     return { season, seasontype, week: weekCleaned, group, games, ...(paperIndex !== undefined ? { paperIndex } : {}) };
 }
