@@ -96,8 +96,8 @@ function withoutPhone(html: string): string {
 }
 
 describe('game-phone-layout', () => {
-    test('is on', () => {
-        expect(FLAGS['game-phone-layout']).toBe('on');
+    test('is a preview flag', () => {
+        expect(FLAGS['game-phone-layout']).toBe('preview');
     });
 
     for (const league of Object.keys(CASES) as Case[]) {
