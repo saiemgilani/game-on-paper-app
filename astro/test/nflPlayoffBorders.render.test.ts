@@ -182,17 +182,20 @@ describe('the border colour guide names the outlines on the page', () => {
     // the outline is not a spice level: its rows are a list of their own, after the spice colours, under their own label
     test.each(Object.entries(cues))('%s: the playoff rows are a separate list', async (_, c) => {
         const { default: SchedulePage } = await import('../src/components/schedule/SchedulePage.astro');
+        const want = c === cues['spice-cues on'] ? 'pill' : 'no pill';
         const lists = async (games: any[], locals: Record<string, unknown>) => {
             const html = await container.renderToString(SchedulePage, {
                 props: { season: 2025, seasontype: 3, week: games[0].week.number, isScoreboard: false, games },
                 request: new Request('https://gameonpaper.com/nfl/'), locals: locals as any,
             });
             const guide = html.slice(html.indexOf('Game border color guide'), html.indexOf('</caption>'));
-            return { label: guide.includes('Playoff outline'),
+            // with 'spice-cues' on, a playoff game keeps its spice pill (Green, "Close game late"), so the label says so
+            const label = guide.includes('Playoff outline') && (guide.includes('the pill on the game still shows that color') ? 'pill' : 'no pill');
+            return { label,
                 lists: guide.split('</ul>').slice(0, -1).map((l) => [...l.matchAll(/<strong>([^<]+)<\/strong>/g)].map((m) => m[1])) };
         };
-        expect(await lists(week(P2025, 1), { ...ON, ...c })).toEqual({ label: true, lists: [['Gray', 'Green'], ['Red', 'Blue']] });
-        expect(await lists(week(P2019, 3), { ...ON, ...c })).toEqual({ label: true, lists: [['Gray', 'Green'], ['Gold']] });
+        expect(await lists(week(P2025, 1), { ...ON, ...c })).toEqual({ label: want, lists: [['Gray', 'Green'], ['Red', 'Blue']] });
+        expect(await lists(week(P2019, 3), { ...ON, ...c })).toEqual({ label: want, lists: [['Gray', 'Green'], ['Gold']] });
         expect(await lists(W13, { ...ON, ...c })).toEqual({ label: false, lists: [['Gray', 'Green']] });
         expect(await lists(week(P2025, 1), { ...OFF, ...c })).toEqual({ label: false, lists: [['Gray', 'Green']] });
     });
