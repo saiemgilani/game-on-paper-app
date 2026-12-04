@@ -9,13 +9,16 @@ import GenericPanel from '../../layouts/panel/GenericPanel.astro';
 import TargetTree from '../game/metrics/TargetTree.astro';
 import { GAME_SETS } from '../../utils/gameSet';
 import type { SeasonTargetTree } from '../../utils/seasonTargetTree';
+import type { League } from '../../utils/league';
 
 interface Props {
     tree: SeasonTargetTree,
     teamId: string,
+    league: League,
+    year: number,
 }
 
-const { tree, teamId } = Astro.props;
+const { tree, teamId, league, year } = Astro.props;
 const label = (key: string) => GAME_SETS.find((s) => s.key === key)!.label;
 // a set whose game has no usage rows yet says so, rather than silently counting fewer games than Team Stats
 const games = tree.setGames > tree.games
@@ -35,6 +38,6 @@ const games = tree.setGames > tree.games
     </Fragment>
     )}
     <div slot="panel-body">
-        <TargetTree box={tree.box} teamId={teamId} season />
+        <TargetTree box={tree.box} teamId={teamId} season league={league} year={year} />
     </div>
 </GenericPanel>

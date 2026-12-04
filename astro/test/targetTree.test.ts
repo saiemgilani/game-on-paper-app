@@ -118,6 +118,14 @@ describe('buildTargetTree edge cases', () => {
         expect(buildTargetTree({ player_usage: rows }, 1)!.unnamed).toBe(0);
     });
 
+    test("totalKnown: team_usage carried the team's count (and a season box did not mark it missing)", () => {
+        const rows = [row({ targets: 3 })] as any;
+        expect(buildTargetTree({ player_usage: rows, team_usage: [{ pos_team: 1, targets: 5 }] as any }, 1)!.totalKnown).toBe(true);
+        expect(buildTargetTree({ player_usage: rows }, 1)!.totalKnown).toBe(false);
+        expect(buildTargetTree({ player_usage: rows, team_usage: [{ pos_team: 1, targets: null }] as any }, 1)!.totalKnown).toBe(false);
+        expect(buildTargetTree({ player_usage: rows, team_usage: [{ pos_team: 1, targets: 5, targets_known: false }] as any }, 1)!.totalKnown).toBe(false);
+    });
+
     test('a shared last name gets an initial; a player with an id but no name is Unknown', () => {
         const t = buildTargetTree({
             player_usage: [

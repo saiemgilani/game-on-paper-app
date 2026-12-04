@@ -14,6 +14,8 @@ export interface TreeLeaf {
     label: string
     group: string
     targets: number
+    /** EPA summed over his targets; null when a row lacks it (a payload or row built before the rush / target split) */
+    targetEpa: number | null
     /** of the team's targets, the unnamed ones included (the usage table's Tgt%) */
     share: number
     a0: number
@@ -34,6 +36,8 @@ export interface TargetTree {
     total: number
     /** targets with a receiver row */
     named: number
+    /** whether team_usage carried the team's count: false leaves `total` at the named targets */
+    totalKnown: boolean
     /** targets the play-by-play names no receiver for: an arc of their own, so the shares match the table */
     unnamed: number
     groups: TreeGroup[]
@@ -72,8 +76,11 @@ export function buildTargetTree(box: Partial<ProcessedBoxScore> | null | undefin
         .filter((r) => count(r.targets) > 0 && (r.player_id != null || r.player_name != null));
     const named = rows.reduce((s, r) => s + count(r.targets), 0);
     if (named === 0) return null;
-    const teamTargets = count(teamRows(box?.team_usage as any[] | undefined, teamId)[0]?.targets);
+    const teamRow = teamRows(box?.team_usage as any[] | undefined, teamId)[0];
+    const teamTargets = count(teamRow?.targets);
     const total = Math.max(teamTargets, named);
+    // a season box marks a count with a game's missing (seasonUsageBox); a game box has it or not
+    const totalKnown = teamTargets > 0 && teamRow?.targets_known !== false;
 
     const byGroup = new Map<string, ProcessedPlayerUsage[]>();
     for (const r of rows) {
@@ -106,14 +113,15 @@ export function buildTargetTree(box: Partial<ProcessedBoxScore> | null | undefin
                     const a0 = a;
                     a += (t / total) * TAU;
                     const name = r.player_name ?? 'Unknown';
-                    return { id: r.player_id, name, label: r.player_name ? labelOf(name) : name, group, targets: t, share: t / total, a0, a1: a };
+                    const targetEpa = r.target_epa != null && Number.isFinite(Number(r.target_epa)) ? Number(r.target_epa) : null;
+                    return { id: r.player_id, name, label: r.player_name ? labelOf(name) : name, group, targets: t, targetEpa, share: t / total, a0, a1: a };
                 });
             return { group, targets, share: targets / total, a0: g0, a1: a, leaves };
         });
 
     const hhi = rows.reduce((s, r) => s + (count(r.targets) / named) ** 2, 0);
     return {
-        total, named, unnamed: total - named, groups,
+        total, named, totalKnown, unnamed: total - named, groups,
         rest: total > named ? { a0: a, a1: START + TAU } : null,
         hhi,
     };

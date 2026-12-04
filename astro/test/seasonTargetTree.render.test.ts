@@ -18,7 +18,8 @@ const sets: Record<string, any> = { cfb: gz('team-game-sets-cfb-2025.json.gz'), 
 // `fail`, when set, makes the usage read fail (null)
 // `failSplits` / `noMembership` fail the game-set reads the tree shares with Team Stats
 // `drop`, when set, leaves that game's usage rows out (a game played but not ingested yet)
-const feed: { fail: boolean; failSplits: boolean; noMembership: boolean; drop: number | null; calls: any[] } = { fail: false, failSplits: false, noMembership: false, drop: null, calls: [] };
+// `noEpa`, when set, nulls target_epa on that receiver's rows, or on every row with 'all' (a season not yet carrying it)
+const feed: { fail: boolean; failSplits: boolean; noMembership: boolean; drop: number | null; noEpa: string | null; calls: any[] } = { fail: false, failSplits: false, noMembership: false, drop: null, noEpa: null, calls: [] };
 
 vi.mock('../src/resources/espn', async (orig) => ({
     ...(await orig<typeof import('../src/resources/espn')>()),
@@ -38,9 +39,10 @@ vi.mock('../src/resources/sdv', async (orig) => ({
     retrieveTeamTendencies: async () => [],
     retrieveTeamSummaries: async ({ columns, league = 'cfb' }: any) => (columns && !feed.noMembership ? sets[league].summaries.data : []),
     retrieveSeasonOpponentSplits: async (_season: number, league = 'cfb') => (feed.failSplits ? null : sets[league].splits.data),
-    retrieveTeamSeasonUsage: async (season: number, teamId: string, league = 'cfb') => {
-        feed.calls.push({ season, teamId: String(teamId), league });
-        return feed.fail ? null : usage[league].filter((r) => r.game_id !== feed.drop);
+    retrieveTeamSeasonUsage: async (season: number, teamId: string, league = 'cfb', withTargetEpa = false) => {
+        feed.calls.push({ season, teamId: String(teamId), league, ...(withTargetEpa ? { withTargetEpa } : {}) });
+        return feed.fail ? null : usage[league].filter((r) => r.game_id !== feed.drop)
+            .map((r) => (feed.noEpa === 'all' || r.player_name === feed.noEpa ? { ...r, target_epa: null } : r));
     },
 }));
 
@@ -53,16 +55,19 @@ beforeEach(() => {
     feed.failSplits = false;
     feed.noMembership = false;
     feed.drop = null;
+    feed.noEpa = null;
     feed.calls = [];
 });
 
-async function render(league: 'cfb' | 'nfl', id: string, preview: boolean, query = '') {
+async function render(league: 'cfb' | 'nfl', id: string, preview: boolean, query = '',
+    opts: { year?: string; flagOverrides?: Record<string, boolean> } = {}) {
     const { default: Page } = await import(
         league === 'nfl' ? '../src/pages/nfl/year/[year]/team/[id].astro' : '../src/pages/year/[year]/team/[id].astro');
+    const year = opts.year ?? '2025';
     return container.renderToString(Page, {
-        params: { year: '2025', id },
-        request: new Request(`https://gameonpaper.com${league === 'nfl' ? '/nfl' : ''}/year/2025/team/${id}${query}`),
-        locals: (preview ? { preview: true } : {}) as App.Locals,
+        params: { year, id },
+        request: new Request(`https://gameonpaper.com${league === 'nfl' ? '/nfl' : ''}/year/${year}/team/${id}${query}`),
+        locals: (preview ? { preview: true, ...(opts.flagOverrides ? { flagOverrides: opts.flagOverrides } : {}) } : {}) as App.Locals,
     });
 }
 
@@ -81,7 +86,7 @@ describe('flag off', () => {
 describe('flag on', () => {
     test('?games=nofcs: "vs FBS: 14 games.", the option selected, fewer targets than all games', async () => {
         const html = await render('cfb', '333', true, '?games=nofcs');
-        expect(feed.calls).toEqual([{ season: 2025, teamId: '333', league: 'cfb' }]);
+        expect(feed.calls).toEqual([{ season: 2025, teamId: '333', league: 'cfb', withTargetEpa: true }]);
         expect(html).toContain('data-flag="season-target-tree"');
         expect(subtitle(html)).toBe('vs FBS: 14 games.');
         expect(html).toMatch(/<select id="season-target-tree-select"[\s\S]*?<option value="\?games=nofcs#season-target-tree-panel" selected[^>]*>vs FBS<\/option>/);
@@ -119,6 +124,84 @@ describe('flag on', () => {
         feed.fail = true;
         const html = await render('cfb', '333', true);
         expect(html).not.toContain('id="season-target-tree-panel"');
+    });
+});
+
+// the tree's own markup after its <svg>: the EPA key, or the note saying why the arcs are not coloured
+const afterTree = (html: string) => {
+    const i = html.indexOf('id="season-target-tree-panel"');
+    const j = html.indexOf('</svg>', i);
+    return i < 0 || j < 0 ? '' : html.slice(j, j + 1500);
+};
+const epaKey = (html: string) => afterTree(html).match(/<p[^>]*data-epa-key[^>]*>([\s\S]*?)<\/p>/)?.[1].replace(/<[^>]+>/g, '');
+// a receiver's arc: its class (null for the neutral fill), fill-opacity and <title>
+const arc = (html: string, name: string) => {
+    const m = panel(html).match(new RegExp(`<path [^>]*?(?:class="([^"]*)" )?fill="currentColor" fill-opacity="([\\d.]+)"><title>(${name} \\([^)]*\\):[^<]*)</title>`));
+    return m ? { cls: m[1] ?? null, opacity: Number(m[2]), title: m[3] } : null;
+};
+
+describe("EPA per target ('target-tree-epa', on with every preview flag)", () => {
+    test('cfb 2025: the key, and each arc by its shrunk EPA per target (the real target_epa)', async () => {
+        const html = await render('cfb', '333', true);
+        expect(epaKey(html)).toBe("Receiver colour: EPA per target against the league's 0.30 in 2025, green above and purple below, a shade deeper per 0.05 (up to 4). Each receiver is pulled toward the league figure first, less the more he is targeted: 80 targets weigh as much as the league's.");
+        // Horton: 57 targets, 45.55 target EPA, shrunk 0.51 against 2025's 0.302: four steps above
+        expect(arc(html, 'Isaiah Horton')).toMatchObject({ cls: 'hulk-text-green', opacity: 1 });
+        expect(arc(html, 'Isaiah Horton')!.title).toMatch(/, 0\.80 EPA\/target$/);
+        // Cuevas: 53 / 32.47, two steps; Bernard: 102 / 42.46, one
+        expect(arc(html, 'Josh Cuevas')).toMatchObject({ cls: 'hulk-text-green', opacity: 0.5 });
+        expect(arc(html, 'Germie Bernard')).toMatchObject({ cls: 'hulk-text-green', opacity: 0.25 });
+        // Coleman-Williams: 71 / 24.44, within a step of the league figure, the neutral fill
+        expect(arc(html, 'Ryan Coleman-Williams')!.cls).toBeNull();
+        // Hill: 34 / 1.43, one step below
+        expect(arc(html, 'Daniel Hill')).toMatchObject({ cls: 'hulk-text-purple', opacity: 0.25 });
+        // the flag's root, around its key
+        expect(afterTree(html)).toMatch(/<div data-flag="target-tree-epa">\s*<p[^>]*data-epa-key/);
+    });
+
+    test('the flag off for the request: no key, no colour, no EPA in the titles', async () => {
+        const html = await render('cfb', '333', true, '', { flagOverrides: { 'target-tree-epa': false } });
+        // the read is today's: no target_epa in its select
+        expect(feed.calls).toEqual([{ season: 2025, teamId: '333', league: 'cfb' }]);
+        expect(panel(html)).toContain('Germie Bernard');
+        expect(epaKey(html)).toBeUndefined();
+        expect(afterTree(html)).not.toContain('data-flag="target-tree-epa"');
+        expect(panel(html)).not.toMatch(/hulk-text-(green|purple)/);
+        expect(panel(html)).not.toContain('EPA/target');
+    });
+
+    test('a season after the last measured (2026): the key names the season whose figure it uses', async () => {
+        const html = await render('cfb', '333', true, '', { year: '2026' });
+        expect(epaKey(html)).toMatch(/^Receiver colour: EPA per target against the league's 0\.30 in 2025, the last season measured, green above/);
+    });
+
+    test("a season whose rows don't carry target EPA yet: the note, and no arc coloured", async () => {
+        feed.noEpa = 'all';
+        const html = await render('cfb', '333', true);
+        expect(epaKey(html)).toBe('Receivers are not coloured by EPA per target: these rows do not carry it yet.');
+        expect(panel(html)).not.toMatch(/hulk-text-(green|purple)/);
+    });
+
+    test('one targeted receiver without target EPA: no arc coloured, so a neutral arc never reads as average', async () => {
+        feed.noEpa = 'Kevin Riley';
+        const html = await render('cfb', '333', true);
+        expect(epaKey(html)).toBe('Receivers are not coloured by EPA per target: the rows of a targeted receiver lack it.');
+        expect(panel(html)).not.toMatch(/hulk-text-(green|purple)/);
+        expect(panel(html)).toContain('Kevin Riley');
+    });
+
+    test('a low-attribution season (2024): the note says why, and no arc is coloured', async () => {
+        const html = await render('cfb', '333', true, '', { year: '2024' });
+        expect(epaKey(html)).toBe('Receivers are not coloured by EPA per target in 2024: its play-by-play leaves the receiver off most incompletions, so the targets that name one are mostly catches.');
+        expect(panel(html)).not.toMatch(/hulk-text-(green|purple)/);
+    });
+
+    test('nfl has no league figure yet: no key, no colour', async () => {
+        const html = await render('nfl', '12', true);
+        // and the read never selects target_epa, which the nfl table lacks
+        expect(feed.calls).toEqual([{ season: 2025, teamId: '12', league: 'nfl' }]);
+        expect(panel(html)).toContain('<svg');
+        expect(epaKey(html)).toBeUndefined();
+        expect(panel(html)).not.toMatch(/hulk-text-(green|purple)/);
     });
 });
 

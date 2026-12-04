@@ -747,6 +747,13 @@ export const FLAGS: Record<string, FeatureState> = {
     // with a select of its own (utils/seasonTargetTree.ts, components/team/SeasonTargetTree.astro). Off: no
     // panel and no usage read.
     'season-target-tree': 'preview',
+    // Both target share trees colour each receiver's arc by his EPA per target against the league's that season, green above
+    // and purple below, four steps deep, after a pull toward the league figure (80 targets' worth, fit on cfb
+    // receiver-seasons; utils/targetEpaShade.ts). Only where the league has a figure (cfb), and not in a season whose
+    // play-by-play names few receivers on incompletions (cfb 2004, 2008, 2021-2024), a box with a targeted receiver
+    // lacking target_epa (sportsdataverse-py #1486), one without the team's target count, or one naming a receiver on
+    // under 80% of its targets: a note says which. Off: the arcs keep their grey.
+    'target-tree-epa': 'preview',
 };
 
 /** The flags an admin can flip per request -- what the admin tools list. */

@@ -13,6 +13,11 @@ import type { League } from './league';
 
 /** The columns the tree reads, the `select` of the per-team read. */
 export const SEASON_USAGE_COLUMNS = ['game_id', 'player_id', 'player_name', 'position_group', 'targets', 'team_targets'] as const;
+/**
+ * The column 'target-tree-epa' adds to that read, only where it is on and the league has a target EPA figure:
+ * the nfl table has no target_epa yet, and the Data API refuses a select naming a column it lacks.
+ */
+export const SEASON_USAGE_EPA_COLUMN = 'target_epa';
 
 export interface SeasonUsageRow {
     game_id: number | string
@@ -21,9 +26,22 @@ export interface SeasonUsageRow {
     position_group: string | null
     targets: number | null
     team_targets: number | null
+    /** EPA over his targets that game (sportsdataverse-py #1486); null on a row built before the split */
+    target_epa?: number | null
 }
 
 const count = (v: unknown) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : 0);
+
+/** His target EPA over the rows: null when a row with a target lacks it, so a partial sum never shades an arc. */
+function sumTargetEpa(rs: SeasonUsageRow[]): number | null {
+    let s = 0;
+    for (const r of rs) {
+        if (count(r.targets) === 0) continue;
+        if (r.target_epa == null || !Number.isFinite(Number(r.target_epa))) return null;
+        s += Number(r.target_epa);
+    }
+    return s;
+}
 
 /** The most frequent non-null value, the first alphabetically on a tie: a mid-season position change keeps one group. */
 function mode(values: (string | null | undefined)[]): string | null {
@@ -37,7 +55,7 @@ const surname = (name: string | null | undefined) => (name ?? '').trim().split(/
 
 /**
  * One box from a team's per-game usage rows: a player_usage row per player (keyed on his id, or
- * his name when the row has none) with his targets summed, and team_usage's targets summed once
+ * his name when the row has none) with his targets and target EPA summed, and team_usage's targets summed once
  * per game. An id-less abbreviated row whose surname is that of exactly one of the season's receivers
  * with an id is his (the play-by-play's "M.Brown" for Hollywood Brown); with none or two, it keeps its own
  * name. `pos_team` is the page's team id, which is what buildTargetTree filters on (the table's
@@ -47,6 +65,8 @@ const surname = (name: string | null | undefined) => (name ?? '').trim().split(/
 export function seasonUsageBox(rows: SeasonUsageRow[], teamId: string | number, season: SeasonUsageRow[] = rows): Partial<ProcessedBoxScore> {
     const players = new Map<string, SeasonUsageRow[]>();
     const teamTargets = new Map<string, number>();
+    // games with a named target, and those with the team's count on some row
+    const targeted = new Set<string>(), counted = new Set<string>();
     // surname -> the ids that carry it (a surname two players share folds nothing)
     const bySurname = new Map<string, Set<string>>();
     for (const r of season) if (r.player_id != null && r.player_name) {
@@ -64,6 +84,8 @@ export function seasonUsageBox(rows: SeasonUsageRow[], teamId: string | number, 
         const game = String(r.game_id);
         // every row of a game carries the team's count; the largest guards a row that lacks it
         teamTargets.set(game, Math.max(teamTargets.get(game) ?? 0, count(r.team_targets)));
+        if (count(r.targets) > 0) targeted.add(game);
+        if (count(r.team_targets) > 0) counted.add(game);
         const id = idFor(r);
         const key = id != null ? `id:${id}` : r.player_name ? `name:${r.player_name}` : null;
         if (key) players.set(key, [...(players.get(key) ?? []), r]);
@@ -76,9 +98,12 @@ export function seasonUsageBox(rows: SeasonUsageRow[], teamId: string | number, 
         player_name: mode(rs.map((r) => r.player_name)),
         position_group: mode(rs.map((r) => r.position_group)),
         targets: rs.reduce((s, r) => s + count(r.targets), 0),
+        target_epa: sumTargetEpa(rs),
     }));
     const targets = [...teamTargets.values()].reduce((s, v) => s + v, 0);
-    return { player_usage, team_usage: [{ pos_team, targets }] } as unknown as Partial<ProcessedBoxScore>;
+    // targets_known: false when a game with a named target has no team count, so its targets are missing from the sum
+    const targets_known = [...targeted].every((g) => counted.has(g));
+    return { player_usage, team_usage: [{ pos_team, targets, targets_known }] } as unknown as Partial<ProcessedBoxScore>;
 }
 
 export interface SeasonTargetTree {
