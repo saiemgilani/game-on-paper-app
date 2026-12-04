@@ -6,7 +6,7 @@
 import type { AstroGlobal } from 'astro';
 import { retrieveTeamInformation, type ESPNTeam } from '../resources/espn';
 import {
-    SummaryType, resolveEspnAthleteId, retrievePlayerSummaries,retrieveSeasonOpponentSplits, retrieveTeamAdjustedBreakdowns, retrieveTeamAdjustmentLedger, retrieveTeamOpponentSplits, retrieveTeamPassPlays, retrieveTeamSummaries, retrieveTeamSeasonInformation, retrieveTeamSpecialTeamsPhase, retrieveTeamRatingsWeekly, retrieveTeamTendencies, teamSummaryColumns,
+    SummaryType, resolveEspnAthleteId, retrievePlayerSummaries,retrieveSeasonOpponentSplits, retrieveTeamAdjustedBreakdowns, retrieveTeamAdjustmentLedger, retrieveTeamOpponentSplits, retrieveTeamPassPlays, retrieveTeamSummaries, retrieveTeamSeasonInformation, retrieveTeamSpecialTeamsPhase, retrieveTeamRatingsWeekly, retrieveTeamSeasonUsage, retrieveTeamTendencies, teamSummaryColumns,
     type SDVPassingSummary, type SDVReceivingSummary, type SDVRushingSummary, type SDVTeamSeasonInformation, type SDVTeamSummary, type SDVTeamTendency,
 } from '../resources/sdv';
 import { isFeatureEnabled } from '../utils/features';
@@ -21,6 +21,7 @@ import { PASS_DIRECTION_FIRST_SEASON, type PassPlay } from '../utils/passDirecti
 import { BREAKDOWNS_FIRST_SEASON, type BreakdownRow } from '../utils/adjustedBreakdowns';
 import { SPECIAL_TEAMS_FIRST_SEASON, type SpecialTeamsRow } from '../utils/specialTeamsPhase';
 import type { RatingWeek } from '../utils/ratingTrajectory';
+import { seasonTargetTree, type SeasonTargetTree } from '../utils/seasonTargetTree';
 import { PROJ_RETRY_TTL_S, projectedSchedule, projectionTtl, ratingsByTeam, scoringAverages, type ProjectedSchedule } from '../utils/projectedSchedule';
 
 export interface SeasonTeamData {
@@ -56,6 +57,8 @@ export interface SeasonTeamData {
     ratingWeeks?: RatingWeek[] | null;
     /** 'cfb-projected-schedule' only: the Schedule panel's rows; null with the flag off (no read) or for a team with no rating this season */
     projSchedule?: ProjectedSchedule | null;
+    /** 'season-target-tree' only: the tree's box for `?games=`; null with the flag off (no read), when the usage read failed or the team has no usage rows */
+    targetTree?: SeasonTargetTree | null;
 }
 
 export type SeasonTeamResult = { notFound: true } | SeasonTeamData;
@@ -121,7 +124,10 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     const gameSetOn = isFeatureEnabled('game-set-filter', Astro.locals);
     // the Schedule panel's scoring averages read the same season splits (one URL, one KV entry when both flags are on)
     const projScheduleOn = league === 'cfb' && isFeatureEnabled('cfb-projected-schedule', Astro.locals);
-    const seasonSplits = gameSetOn || projScheduleOn ? retrieveSeasonOpponentSplits(Number(year), league) : undefined;
+    // the season target tree cuts its games by the same sets, from the same splits and membership reads
+    const treeOn = isFeatureEnabled('season-target-tree', Astro.locals);
+    const usageRead = treeOn ? retrieveTeamSeasonUsage(Number(year), id, league) : undefined;
+    const seasonSplits = gameSetOn || projScheduleOn || treeOn ? retrieveSeasonOpponentSplits(Number(year), league) : undefined;
     const opponentSplits = isFeatureEnabled('vs-opponent', Astro.locals) ? await retrieveTeamOpponentSplits(Number(year), id, league) : null;
     // A render around a failed read is never cached: set(false), and an explicit no-store, since set(false) alone emits no
     // header and Workers Caching holds a header-less 200 ~2 h. The reads that return null only on failure (ledger,
@@ -171,7 +177,7 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     // read (one KV entry) serves both when both flags are on.
     const rankNeighbors = isFeatureEnabled('rank-neighbors', Astro.locals);
     // The Schedule panel's ratings and ranks are the same read's net_adj_epa columns.
-    const neighborRows = rankNeighbors || gameSetOn || projScheduleOn
+    const neighborRows = rankNeighbors || gameSetOn || projScheduleOn || treeOn
         ? await retrieveTeamSummaries({ season: Number(year), columns: TEAM_NEIGHBOR_METRICS, league })
         : [];
     const neighborLists = teamNeighborLists(rankNeighbors ? neighborRows : [], id, league, Number(year));
@@ -183,6 +189,12 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     if (gameSetOn && (!splits || neighborRows.length === 0)) {
         dontCache();
     }
+    const usage = usageRead ? await usageRead : null;
+    const targetTree = treeOn ? seasonTargetTree(usage, splits, seasonTeams(neighborRows), id, gameSetOf(Astro.url.searchParams.get('games'), league), league) : null;
+    // a failed usage read drops the panel, a failed splits read leaves it only "All Games", and a failed membership read drops
+    // Conference and vs FBS from its select: keep each out of the cache
+    const treeDegraded = treeOn && (usage == null || !splits || neighborRows.length === 0);
+    if (treeDegraded) dontCache();
     // retrieveTeamSummaries falls back to the season before on a failed read: never project with last season's ratings
     const projRatings = projScheduleOn ? ratingsByTeam(neighborRows.filter((r) => Number(r.season) === Number(year))) : null;
     const projSchedule = projRatings ? projectedSchedule(teamSeason?.events ?? [], id, projRatings, splits ? scoringAverages(splits) : null, Date.now()) : null;
@@ -203,5 +215,5 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
             try { Astro.cache?.set({ maxAge: projectionTtl(projSchedule.remaining, Date.now()), tags: ['season'] }); } catch { /* as above */ }
         }
     }
-    return { league, year, id, team, teamSeason, teamSummaries, passers, rushers, receivers, leaderEspnIds: leaders.ids, opponentSplits, teamTendency, seasonTendencies, neighborLists, gameSet, ledger, passPlays, breakdowns, specialTeams, ratingWeeks, projSchedule };
+    return { league, year, id, team, teamSeason, teamSummaries, passers, rushers, receivers, leaderEspnIds: leaders.ids, opponentSplits, teamTendency, seasonTendencies, neighborLists, gameSet, ledger, passPlays, breakdowns, specialTeams, ratingWeeks, projSchedule, targetTree };
 }

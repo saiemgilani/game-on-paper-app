@@ -715,7 +715,7 @@ def _process_game(league: str, game_id: int, source: str | None = None):
             )
 
         # Game story (how the winner won it): sdv-py's cfb_game_story / nfl_game_story on the same frame, finals
-        # only; the page reads it only under the 'game-story' preview flag. Fail-open like everything else here.
+        # only; the page reads it only where the 'game-story' flag is on. Fail-open like everything else here.
         try:
             completed = bool((((processed_game.get("header") or {}).get("competitions") or [{}])[0].get("status") or {}).get("type", {}).get("completed"))
             with stage(timings, "game_story"):

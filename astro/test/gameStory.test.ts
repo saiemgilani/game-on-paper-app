@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { edgeLabel, isRateEdge, momentSwing, momentText, MOMENT_MAX_CHARS, MOMENT_MIN_SWING, storyFromRows, storyView, STORY_EDGES, type GameStory, type GameStoryRows } from '../src/utils/gameStory';
+import { edgeLabel, isRateEdge, momentSwing, momentText, MOMENT_MAX_CHARS, MOMENT_MIN_SWING, storyFromRows, storyMatchesHeader, storyView, STORY_EDGES, type GameStory, type GameStoryRows } from '../src/utils/gameStory';
 
 // Real games, written by python/game_story.py from sportsdataverse-py's game story (python/tests/fixtures/game_story):
 // a college overtime game, an NFL tie (GB 40, DAL 40) and an NBA game.
@@ -37,6 +37,26 @@ describe('storyView', () => {
         expect(v.unitLabel).toBe('Pts');
         const acct = nba.edges.filter((e) => e.kind === 'accounting').reduce((s, e) => s + (e.points_worth ?? 0), 0);
         expect(acct).toBeCloseTo(nba.summary.margin, 9);
+    });
+
+    it("shows a story only when it agrees with the page's header: both teams, both scores", () => {
+        const s = cfb.summary;
+        const header = { homeId: s.home_team_id, awayId: s.away_team_id, homeScore: s.home_score, awayScore: s.away_score };
+        expect(storyMatchesHeader(s, header)).toBe(true);
+        expect(storyView(cfb, true, header)).toEqual(storyView(cfb, true));
+        // the header's fields are strings on ESPN's payload; no header is no check
+        expect(storyView(cfb, true, { homeId: String(s.home_team_id), awayId: String(s.away_team_id), homeScore: String(s.home_score), awayScore: String(s.away_score) })).not.toBeNull();
+        expect(storyView(cfb, true, null)).not.toBeNull();
+        for (const bad of [
+            { ...header, homeScore: s.home_score + 1 }, // a play feed that missed a score
+            { ...header, awayScore: s.away_score - 1 },
+            { ...header, homeId: s.away_team_id, awayId: s.home_team_id }, // sides swapped
+            { ...header, homeId: 999999 }, // another game's team
+            { ...header, homeScore: '' }, // no score to check against
+        ]) {
+            expect(storyMatchesHeader(s, bad), JSON.stringify(bad)).toBe(false);
+            expect(storyView(cfb, true, bad), JSON.stringify(bad)).toBeNull();
+        }
     });
 
     it('shows nothing without a story or a priced edge', () => {

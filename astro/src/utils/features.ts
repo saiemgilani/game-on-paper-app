@@ -96,7 +96,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // the Data API (resources/gameStory.ts) where they hold the game, else the processor's (python/game_story.py; a Data
     // API-served basketball page without a row has none). The winner's three largest edges in points, the biggest
     // win-probability swing, each side's largest run and top performer. Off: no panel and no story read.
-    'game-story': 'preview',
+    'game-story': 'on',
     // Basketball game link previews (nba/wnba/mbb/wbb, so inside each league's flag), as 'share-card' is for football:
     // a live or final game page's og:image is its 1200x630 card (`/<league>/game/<id>/card.png`, routes/basketball/
     // shareCard.ts, python/share_card.py render_basketball): the score, the teams, the WP line and, on a final, the GEI.
@@ -740,6 +740,11 @@ export const FLAGS: Record<string, FeatureState> = {
     // from the processor's player_usage + team_usage rows (components/game/metrics/TargetTree.astro,
     // utils/targetTree.ts), and its glossary entry. Off: the player sections are unchanged.
     'target-tree': 'on',
+    // The season team page's target share tree (both leagues): the game page's tree over a season, summed from the
+    // Data API's per-game adv_player_usage rows, cut by the Team Stats game sets (`?games=`, "vs FBS" included)
+    // with a select of its own (utils/seasonTargetTree.ts, components/team/SeasonTargetTree.astro). Off: no
+    // panel and no usage read.
+    'season-target-tree': 'preview',
 };
 
 /** The flags an admin can flip per request -- what the admin tools list. */
