@@ -154,6 +154,7 @@ PAGE_COLUMNS = {
         "opportunities",
         "rushes",
         "targets",
+        "target_epa",  # the target share tree colours by it (target-tree-epa; sportsdataverse-py #1486)
         "receptions",
         "target_share",
         "first_down_share",
