@@ -177,8 +177,10 @@ describe('flag gating and sorting', () => {
             locals,
         });
         expect(await render(ON)).toContain('value="deserved-wins"');
-        expect(await render({ league: 'cfb' })).not.toContain('deserved-wins');
-        expect(await render({ league: 'cfb', flagOverrides: { 'cfb-drive-efficiency': true } })).not.toContain('deserved-wins');
+        // the flag is on, so the public render offers it; off is the override
+        expect(await render({ league: 'cfb' })).toContain('value="deserved-wins"');
+        expect(await render({ league: 'cfb', flagOverrides: { 'cfb-deserved-wins': false } })).not.toContain('deserved-wins');
+        expect(await render({ league: 'cfb', flagOverrides: { 'cfb-deserved-wins': false, 'cfb-drive-efficiency': true } })).not.toContain('deserved-wins');
         expect(await render({ league: 'nfl', flagOverrides: { 'cfb-deserved-wins': true } })).not.toContain('deserved-wins');
         const own = await render(ON, CATEGORY, 'luck_wins');
         for (const k of RANKED) expect(own).toContain(`value="${k}"`);
@@ -189,7 +191,8 @@ describe('flag gating and sorting', () => {
         const { prepareTeamCategory } = await import('../src/routes/leaderboards');
         const astro = (locals: any, sort = '') => ({ params: { year: '2025', category: CATEGORY }, url: new URL(`https://gameonpaper.com/year/2025/teams/${CATEGORY}${sort}`), locals }) as any;
         const on = { flagOverrides: { 'cfb-deserved-wins': true } };
-        expect(prepareTeamCategory(astro({}), 'cfb')).toEqual({ notFound: true });
+        expect(prepareTeamCategory(astro({ flagOverrides: { 'cfb-deserved-wins': false } }), 'cfb')).toEqual({ notFound: true });
+        expect(prepareTeamCategory(astro({}), 'cfb')).toEqual({ season: 2025, category: CATEGORY, metric: 'luck_wins' });
         expect(prepareTeamCategory(astro(on), 'cfb')).toEqual({ season: 2025, category: CATEGORY, metric: 'luck_wins' });
         expect(prepareTeamCategory(astro(on, '?sort=luck_z'), 'cfb')).toEqual({ season: 2025, category: CATEGORY, metric: 'luck_z' });
         for (const k of SDV_TEAM_UNRANKED_COLUMNS) expect(prepareTeamCategory(astro(on, `?sort=${k}`), 'cfb')).toEqual({ season: 2025, category: CATEGORY, metric: 'luck_wins' });
@@ -211,14 +214,19 @@ describe('flag gating and sorting', () => {
         expect(others.filter((k) => added.some((re) => re.test(k)))).toEqual([]);
     });
 
-    test('the glossary keeps the flagged terms out while the flag is not on; the help popovers have them, unlinked', () => {
+    test('the glossary keeps the flagged terms out while the flag is not on; the help popovers have them, linked now it is on', async () => {
         const terms = (g: ReturnType<typeof generateGlossaryItems>) => [...g.values()].flat().map((t) => t.term);
         const flagged = ['Deserved wins', 'Luck (wins over deserved)'];
-        for (const t of flagged) expect(terms(generateGlossaryItems())).not.toContain(t);
+        // the glossary reads FLAGS: on (today) it lists them; set back to 'preview', it does not
+        for (const t of flagged) expect(terms(generateGlossaryItems())).toContain(t);
+        const { FLAGS } = await import('../src/utils/features');
+        const was = FLAGS['cfb-deserved-wins'];
+        FLAGS['cfb-deserved-wins'] = 'preview';
+        try { for (const t of flagged) expect(terms(generateGlossaryItems())).not.toContain(t); } finally { FLAGS['cfb-deserved-wins'] = was; }
         for (const t of flagged) expect(terms(generateGlossaryItems(true))).toContain(t);
         for (const k of ['luck_wins', 'luck_z', 'deserved_wins']) {
             expect(metricHelp(k), k).not.toBeNull();
-            expect(metricHelp(k)?.href, k).toBeNull();
+            expect(metricHelp(k)?.href, k).toMatch(/^\/glossary\/#/);
         }
         expect(metricHelp('paper_index_games_n')).toBeNull();
         // the definition says what "deserved" means and that it is a model estimate
