@@ -384,7 +384,7 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     'target-tree-epa': {
         leagues: ['cfb'], routes: ['/year/2025/team/333', '/year/2025/team/333?games=nofcs', '/year/2024/team/333'], reads: [],
         sources: ["target_epa on the season tree's cfb/adv_player_usage read"], requires: ['season-target-tree'],
-        selector: '[data-epa-key]', prs: [642],
+        selector: '[data-epa-key]', prs: [645],
         todo: "the game page's tree colours once the processor's sportsdataverse-py pin carries target_epa (#1486); nfl once its usage rows do",
     },
     'game-phone-layout': {
