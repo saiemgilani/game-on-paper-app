@@ -117,7 +117,7 @@ const topPerformances = league === 'cfb' && isFeatureEnabled('weekly-leaders', A
 const disagreed = league === 'cfb' && !isScoreboard && isFeatureEnabled('disagreed-results', Astro.locals) && !!seasontype && !!week;
 // calculateSpiceLevel never returns Yellow, Orange or Red for an NFL game (no rankings, no FBS/FCS split), so the NFL
 // legend's spice rows are Gray and Green only (test/scoreboardLegend.render.test.ts). A championship's gold outline
-// is not a spice level; neither legend lists it.
+// is not a spice level; the guide names it only for an NFL postseason page with 'nfl-playoff-borders' on.
 const collegeBorders = league !== 'nfl';
 const SPICE_LEGEND = ([
     ['Green', SpiceLevel.SERRANO], ['Yellow', SpiceLevel.CAYENNE], ['Orange', SpiceLevel.GHOST], ['Red', SpiceLevel.REAPER],

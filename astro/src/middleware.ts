@@ -12,7 +12,7 @@ import { PRO_COOKIE, hasPlus, isOpenProPath, isProPath, proAllows, verifyProCook
 import { readEntitlement, readStoredEntitlement } from './resources/pro';
 import { isPlusApiPath, isPlusPath, isSharedSignInPath } from './utils/plus';
 import { ADMIN_COOKIE } from './utils/adminSession';
-import { failBuckets, loginIp, loginLocked, recordLoginFailure, resolveAdminCookie, serviceUser } from './utils/adminAuth';
+import { failBuckets, firstThrottleInWindow, loginIp, loginLocked, recordLoginFailure, resolveAdminCookie, serviceUser } from './utils/adminAuth';
 import { applyAdminView } from './utils/adminView';
 import { legacyCfbTarget, staleRedirectTarget } from './utils/legacyCfb';
 import { FLAGS, isFeatureEnabled } from './utils/features';
@@ -293,7 +293,9 @@ export const onRequest = defineMiddleware(async (context, next) => {
     // or basic auth for scripted callers (the purge workflow curls with -u,
     // which sends its Authorization header proactively -- no 401 challenge
     // needed, so the browser popup is gone for good).
-    const open = url.pathname === '/admin/login' || url.pathname === '/admin/api/login';
+    // Sign-out is open too: it must clear the cookie even when the session can't be verified (KV
+    // down), and logout.ts refuses a cross-site post itself.
+    const open = url.pathname === '/admin/login' || url.pathname === '/admin/api/login' || url.pathname === '/admin/api/logout';
     const adminCookieOk = context.locals.adminAuthed === true;  // verified above, on every path
     const authz = context.request.headers.get('authorization');
     // An answer the gate gives itself still ships its audit rows and request row.
@@ -303,16 +305,21 @@ export const onRequest = defineMiddleware(async (context, next) => {
     const auditBasic = (actor: string, detail: string, ok: boolean) =>
       gopStorage.run(collector, () => auditAdmin({ adminActor: actor }, 'admin-login', detail, ok));
     let basicOk = false;
-    if (authz?.startsWith('Basic ')) {
+    // Only without a session: a signed-in browser that also caches basic credentials must not
+    // spend the limiter, be refused by it, or write a service-account row per request.
+    if (!adminCookieOk && authz?.startsWith('Basic ')) {
       // basic auth is the same ADMIN_PASS the form once took, so it shares the form's per-IP
-      // failure buckets: a guesser can't sidestep the sign-in page by sending headers instead. Not
-      // the per-minute limiter, which counts successes too and would 429 the service account's bursts.
+      // failure buckets: a guesser can't sidestep the sign-in page by sending headers instead. Its
+      // own per-minute limiter (ADMIN_BASIC_RATE) caps a parallel burst the buckets can't see, and
+      // keeps the service account's requests off the form's budget.
       const ip = loginIp(context.request.headers);
       const buckets = await failBuckets(ip);
-      if (await loginLocked(ip, buckets, { burst: false })) {
-        auditBasic('(unknown user)', 'basic auth: throttled', false);
+      const lock = await loginLocked(ip, buckets, { limiter: 'ADMIN_BASIC_RATE' });
+      if (lock) {
+        if (await firstThrottleInWindow(ip, 'basic', 'unknown')) auditBasic('(unknown user)', 'basic auth: throttled', false);
+        // the burst limiter clears within its 60 s period (wrangler.jsonc); a failure window in 15 min
         return early(Response.json({ ok: false, error: 'too many attempts' },
-          { status: 429, headers: { 'Cache-Control': 'no-store', 'Retry-After': '900' } }));
+          { status: 429, headers: { 'Cache-Control': 'no-store', 'Retry-After': lock === 'burst' ? '60' : '900' } }));
       }
       basicOk = checkBasicAuth(authz, getSecret('ADMIN_USER'), getSecret('ADMIN_PASS'));
       if (basicOk) {

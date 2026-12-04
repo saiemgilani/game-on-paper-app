@@ -92,8 +92,11 @@ export function serviceUser(): AdminUser {
 
 // ---- Login throttle ------------------------------------------------------
 // Two layers, both checked before the password, so a correct guess inside a lock gains nothing:
-//  1. ADMIN_LOGIN_RATE, a Workers Rate Limiting binding: 10 attempts a minute per IP, counted
-//     atomically in the colo, so a burst of parallel guesses can't race a counter.
+//  1. A Workers Rate Limiting binding, counted atomically in the colo, so a burst of parallel
+//     guesses can't race a counter: ADMIN_LOGIN_RATE (10 a minute per IP) for the form,
+//     ADMIN_BASIC_RATE (also 10 a minute per IP) for basic auth, whose service-account requests
+//     must not spend the form's budget. Every call counts, successes included. Cloudflare counts
+//     per location and errs permissive, so this caps a burst; the buckets below are the lock.
 //  2. Failed sign-ins in GOP_ADMIN over a fixed 15-minute window: 10 per IP, and 50 per
 //     username (across IPs; higher, so one person spamming a known name can't cheaply keep
 //     its owner out). Each failure is its own key, counted with list(), so parallel failures
@@ -119,20 +122,46 @@ export async function failBuckets(ip: string, username?: string, nowS = Math.flo
     return out;
 }
 
-/** True when this attempt must be refused: the per-minute burst limit, or a full window. */
-// `burst: false` skips the per-minute rate limiter, which counts every call, successes included.
-// Basic auth passes it: the service account's own requests must not spend a sign-in budget, so
-// header guesses are gated by the failure buckets alone (10 per IP per window, before the password).
-export async function loginLocked(ip: string, buckets: FailBucket[], { burst = true }: { burst?: boolean } = {}): Promise<boolean> {
+type Limiter = 'ADMIN_LOGIN_RATE' | 'ADMIN_BASIC_RATE';
+
+/** Why this attempt must be refused, or false: 'burst' for the rate limiter (it clears within its
+ * period), 'window' for a full 15-minute failure window. The failure buckets alone can't stop a
+ * parallel burst (list() runs before any put lands, and is eventually consistent), so both callers
+ * keep an atomic limiter in front: basic auth its own. */
+export async function loginLocked(ip: string, buckets: FailBucket[], { limiter = 'ADMIN_LOGIN_RATE' }: { limiter?: Limiter } = {}): Promise<false | 'burst' | 'window'> {
+    let burst = false;
     try {
-        const rate = (env as unknown as { ADMIN_LOGIN_RATE?: RateLimit }).ADMIN_LOGIN_RATE;
-        if (burst && rate && !(await rate.limit({ key: `admin-login:${ip}` })).success) return true;
+        const rate = (env as unknown as Record<Limiter, RateLimit | undefined>)[limiter];
+        const key = `${limiter === 'ADMIN_BASIC_RATE' ? 'admin-basic' : 'admin-login'}:${ip}`;
+        if (rate && !(await rate.limit({ key })).success) burst = true;
     } catch { /* fail open */ }
+    // the buckets are read even after a limiter refusal, so a full window is never reported as the
+    // shorter burst wait
+    try {
+        const store = kv();
+        if (store) {
+            const lists = await Promise.all(buckets.map((b) => store.list({ prefix: b.prefix, limit: b.limit })));
+            if (lists.some((l, i) => l.keys.length >= buckets[i].limit)) return 'window';
+        }
+    } catch { /* fail open */ }
+    return burst ? 'burst' : false;
+}
+
+/** True for the first refused attempt from this IP on this surface (the form or basic auth),
+ * against this account, in the current window, so a locked-out client hammering the 429 writes one
+ * audit row, not one per request, and an attempt on a real account is never hidden behind an
+ * earlier row for a made-up name. `who` is a known username or 'unknown' (never raw input), so
+ * rows stay bounded at accounts + 1 per IP per window. A get-then-put, so a parallel burst may
+ * write a few rows, never one per request. False on a KV error: the failures that caused the lock
+ * are already audited, and a flood must not reach the log. */
+export async function firstThrottleInWindow(ip: string, surface: 'form' | 'basic', who: string, nowS = Math.floor(Date.now() / 1000)): Promise<boolean> {
     try {
         const store = kv();
         if (!store) return false;
-        const lists = await Promise.all(buckets.map((b) => store.list({ prefix: b.prefix, limit: b.limit })));
-        return lists.some((l, i) => l.keys.length >= buckets[i].limit);
+        const k = `admin:throttled:${surface}:${who}:${ip}:${Math.floor(nowS / LOGIN_LIMIT.windowS)}`;
+        if (await store.get(k)) return false;
+        await store.put(k, '1', { expirationTtl: LOGIN_LIMIT.windowS * 2 });
+        return true;
     } catch { return false; }
 }
 

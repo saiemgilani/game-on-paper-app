@@ -3,7 +3,7 @@ import { getSecret } from 'astro:env/server';
 import {
     ADMIN_COOKIE, ADMIN_SESSION_TTL_S, checkAccountPassword, mintAdminCookie, mintAdminSession, timingSafeEqual,
 } from '../../../utils/adminSession';
-import { adminAuthConfig, failBuckets, loginIp, loginLocked, readSessVer, recordLoginFailure } from '../../../utils/adminAuth';
+import { adminAuthConfig, failBuckets, firstThrottleInWindow, loginIp, loginLocked, readSessVer, recordLoginFailure } from '../../../utils/adminAuth';
 import { sessionCookie } from '../../../utils/preview';
 import { auditAdmin } from '../../../utils/telemetry';
 
@@ -34,9 +34,12 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const audit = (actor: string, detail: string, ok: boolean) =>
         auditAdmin({ ...locals, adminActor: actor }, 'admin-login', detail, ok);
 
-    if (await loginLocked(ip, buckets)) {
-        audit(cfg.mode === 'accounts' && cfg.accounts.some((a) => a.u === u) ? u : '(unknown user)', 'throttled', false);
-        return back('locked');
+    const lock = await loginLocked(ip, buckets);
+    if (lock) {
+        // one row per IP, account and window: a locked-out client hammering the form can't flood the log
+        const known = cfg.mode === 'accounts' && cfg.accounts.some((a) => a.u === u);
+        if (await firstThrottleInWindow(ip, 'form', known ? u : 'unknown')) audit(known ? u : '(unknown user)', 'throttled', false);
+        return back(lock === 'burst' ? 'busy' : 'locked');
     }
 
     let cookie: string | null = null;
