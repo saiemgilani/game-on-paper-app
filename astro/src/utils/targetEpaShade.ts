@@ -52,8 +52,9 @@ export const MIN_NAMED_SHARE = 0.8;
 export const hasTargetEpa = (league: League | undefined): boolean => league != null && TARGET_EPA_BASE[league] != null;
 
 /**
- * Why a tree's arcs are not shaded, or null when they are. `missing`: a targeted receiver has no target EPA (a season
- * whose rows don't carry it yet, or one game's row without it), so a neutral arc would read as average. `totalKnown`
+ * Why a tree's arcs are not shaded, or null when they are. `missing`: a targeted receiver has no target EPA while
+ * others do (one game's row without it), so a neutral arc would read as average; rows that carry none at all never
+ * reach here (TargetTree.astro draws them grey, with no note). `totalKnown`
  * false: the team's target count is missing (for a season, from a game with a named target), so `total` is only the
  * named targets and the share proves nothing.
  */
