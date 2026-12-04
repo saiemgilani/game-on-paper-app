@@ -63,8 +63,6 @@ const namespace = (l: BasketballLeague) => [...new Set([
     ...(COLLEGE.includes(l) ? stats(['schedule', 'shot_coverage', 'team_group_seasons', 'group_seasons'], [l]) : []),
 ])];
 
-const STORY = ['game_story_summary', 'game_story_edges', 'game_story_moment', 'game_story_periods', 'game_story_runs', 'game_story_performers'];
-
 // sample pages: ids from merged PRs' evidence and committed walkthroughs, the game ids checked against ESPN on 2026-12-03
 // (finals unless named otherwise; *_PREGAME are scheduled for 2027 and stay pregame until then)
 const NBA_TEAM = '/nba/team/1610612751?season=2027';
@@ -379,21 +377,6 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     },
 
     // ---- football and shared ----
-    'game-story': {
-        leagues: ['cfb', 'nfl', ...BB], routes: [CFB_FINAL, '/nfl/game/401873094', NBA_FINAL_2, MBB_FINAL],
-        reads: [...STORY.map((t) => `cfb/${t}`), ...STORY.map((t) => `nfl/${t}`), ...games(STORY)],
-        sources: ['processor: python/game_story.py when the Data API has no row'],
-        gates: ['owner-decision'], prs: [518], evidence: [606, 608],
-    },
-    'cfb-deserved-wins': {
-        leagues: ['cfb'], routes: ['/year/2026/teams/deserved-wins', '/year/2025/teams/deserved-wins'], reads: ['cfb/team_summaries'],
-        gates: ['m-luck-review'], prs: [559],
-        todo: 'the actual-wins column (paper_index_wins) is not read yet',
-    },
-    'disagreed-results': {
-        leagues: ['cfb'], routes: ['/year/2026/type/2/week/13', '/year/2025/type/2/week/12'], reads: ['cfb/paper_index_games'],
-        gates: ['m-luck-review'], prs: [565],
-    },
     'cfb-best-deserving': {
         leagues: ['cfb'], routes: ['/playoff'], reads: [],
         sources: ['static: static/cfb_best_deserving.json (scripts/update_best_deserving.py, sportsdataverse-py cfb_resume)'],
