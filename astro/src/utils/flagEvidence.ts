@@ -63,8 +63,6 @@ const namespace = (l: BasketballLeague) => [...new Set([
     ...(COLLEGE.includes(l) ? stats(['schedule', 'shot_coverage', 'team_group_seasons', 'group_seasons'], [l]) : []),
 ])];
 
-const STORY = ['game_story_summary', 'game_story_edges', 'game_story_moment', 'game_story_periods', 'game_story_runs', 'game_story_performers'];
-
 // sample pages: ids from merged PRs' evidence and committed walkthroughs, the game ids checked against ESPN on 2026-12-03
 // (finals unless named otherwise; *_PREGAME are scheduled for 2027 and stay pregame until then)
 const NBA_TEAM = '/nba/team/1610612751?season=2027';
@@ -379,11 +377,9 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     },
 
     // ---- football and shared ----
-    'game-story': {
-        leagues: ['cfb', 'nfl', ...BB], routes: [CFB_FINAL, '/nfl/game/401873094', NBA_FINAL_2, MBB_FINAL],
-        reads: [...STORY.map((t) => `cfb/${t}`), ...STORY.map((t) => `nfl/${t}`), ...games(STORY)],
-        sources: ['processor: python/game_story.py when the Data API has no row'],
-        gates: ['owner-decision'], prs: [518], evidence: [606, 608],
+    'season-target-tree': {
+        leagues: ['cfb', 'nfl'], routes: ['/year/2025/team/333?games=nofcs', '/year/2025/team/333', '/nfl/year/2025/team/12'],
+        reads: ['cfb/adv_player_usage', 'nfl/adv_player_usage', 'cfb/team_opponent_splits', 'nfl/team_opponent_splits'], prs: [631],
     },
     'game-phone-layout': {
         leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401772944'], reads: [], sources: ['the game page\'s own payload'],

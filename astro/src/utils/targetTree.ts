@@ -119,6 +119,11 @@ export function buildTargetTree(box: Partial<ProcessedBoxScore> | null | undefin
     };
 }
 
+/** Whether a box draws a tree: a named receiver was targeted. */
+export function hasTargetTree(box: Partial<ProcessedBoxScore> | null | undefined, teamId: string | number): boolean {
+    return buildTargetTree(box, teamId) !== null;
+}
+
 /** The top receiver, for the chart's summary: most targets, the first by name on a tie. */
 export function topLeaf(tree: TargetTree): TreeLeaf {
     return tree.groups.flatMap((g) => g.leaves)

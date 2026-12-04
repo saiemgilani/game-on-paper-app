@@ -161,7 +161,7 @@ describe('TargetTree.astro', () => {
     test('Alabama: the pill, one arc per group and receiver, the center count', async () => {
         const html = await render(cfb.advBoxScore, 333);
         expect(html).toContain('Target concentration (HHI): 0.15');
-        expect(html).toMatch(/viewBox="-210 -210 420 420"/);
+        expect(html).toMatch(/viewBox="-226 -226 452 452"/);
         expect(html.match(/<path /g)).toHaveLength(3 + 9);
         expect(html).toMatch(/>30<\/text>/);
         expect(html).toContain('Coleman-Wil… 20%');

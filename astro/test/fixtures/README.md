@@ -2215,11 +2215,16 @@ in Python, apart from the code under test.
 
 
 ## `cfb-deserved-wins.json.gz`
-Real rows for the `cfb-deserved-wins` board's render test (CFBE-5g), from the Data API on 2026-12-01 (22:07Z), nothing
+Real rows for the `cfb-deserved-wins` board's render test (CFBE-5g), from the Data API on 2026-12-04 (18:12Z), nothing
 edited, keyed by season (`2009`, `2023`, `2025`, `2026`). `team_summaries` is every FBS team's row with exactly the board's select
-(`select=pos_team,team_id,season,conference,division,fbs_class,paper_index_span,luck_wins,luck_z,deserved_wins,`
-`paper_index_games_n,luck_wins_rank,luck_z_rank`, `limit=150`). The columns are cfbfastR-cfb-data #138's. 136 teams in
-2025 (span `holdout`), 138 in 2026 (span `out_of_span`), 133 in 2023 (span `train`, in-sample; added 22:10Z), 120 in 2009 (span `out_of_span`, never fit or tested; added 22:50Z).
+(`select=pos_team,team_id,season,conference,division,fbs_class,paper_index_span,paper_index_wins,deserved_wins,luck_wins,`
+`luck_z,paper_index_games_n,luck_wins_rank,luck_z_rank`, `limit=150`). The columns are cfbfastR-cfb-data #138's, plus
+`paper_index_wins` (#188), which the Data API serves from sdv-db #291. 136 teams in 2025 (span `holdout`), 138 in 2026
+(span `out_of_span`), 133 in 2023 (span `train`, in-sample), 120 in 2009 (span `out_of_span`, never fit or tested).
+`paper_index_wins` is set on every 2025 and 2026 row, each equal to round(deserved_wins + luck_wins), the producer's
+identity. It is null on every 2009 and 2023 row: sdv-db loaded those seasons before the producer published the column.
+It replaces the 2026-12-01 capture (22:07Z) now that the column is served; every other value is identical to that
+capture's.
 
 ## `cfb-defense-vs-position.json.gz`
 Real rows for the `cfb-defense-vs-position` board's render test (TFD-2g), from the Data API on 2026-12-01
@@ -2284,3 +2289,22 @@ and those fields. No hand edits.
 
 **Used by:** `test/wpGradient.test.ts` (the chart's team-colour gradient through a canvas with no plot area, a resize
 and a lens switch).
+
+## `season-usage-cfb-333-2025.json.gz` / `season-usage-nfl-12-2025.json.gz`
+The rows the season team page's target share tree ('season-target-tree') reads through
+`retrieveTeamSeasonUsage`: `adv_player_usage` for one team's 2025 season, as `{ data }`, columns
+`game_id, season, week, pos_team_id, pos_team, player_id, player_name, position_group, targets, team_targets`.
+Alabama (cfb 333): 176 rows over 15 games. Kansas City (nfl 12): 170 rows over 17 games, one of them an
+id-less receiver ("M.Brown") the tree keys on his name. Every row of a game carries the same `team_targets`.
+
+**Provenance (2026-12-03):** the Data API's own Postgres table (`cfb.adv_player_usage`, `nfl.adv_player_usage`),
+read in a read-only transaction with `season = 2025 and pos_team_id = <id>` and those columns; the API serves
+these rows unchanged. No edits.
+
+**Used by:** `test/seasonTargetTree.test.ts` (season sums, the per-game team total, the game sets with
+`team-game-sets-*`) and `test/seasonTargetTree.render.test.ts` (the panel on `/year/2025/team/333` and
+`/nfl/year/2025/team/12`, `?games=`, the flag gate).
+
+**To regenerate:** `GET /v1/{league}/adv_player_usage?season=2025&pos_team_id=<id>&select=<SEASON_USAGE_COLUMNS plus
+season, week, pos_team_id, pos_team>&limit=2000` and gzip the body; the tests assert on 15 / 17 games and Alabama's
+FCS game (2197).

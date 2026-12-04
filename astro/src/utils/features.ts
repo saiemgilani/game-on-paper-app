@@ -96,7 +96,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // the Data API (resources/gameStory.ts) where they hold the game, else the processor's (python/game_story.py; a Data
     // API-served basketball page without a row has none). The winner's three largest edges in points, the biggest
     // win-probability swing, each side's largest run and top performer. Off: no panel and no story read.
-    'game-story': 'preview',
+    'game-story': 'on',
     // Basketball game link previews (nba/wnba/mbb/wbb, so inside each league's flag), as 'share-card' is for football:
     // a live or final game page's og:image is its 1200x630 card (`/<league>/game/<id>/card.png`, routes/basketball/
     // shareCard.ts, python/share_card.py render_basketball): the score, the teams, the WP line and, on a final, the GEI.
@@ -692,18 +692,19 @@ export const FLAGS: Record<string, FeatureState> = {
     // option, the URL is the site's 404, and the glossary is today's.
     'cfb-defense-vs-position': 'on',
     // CFBE-5g: a "Deserved Wins" category on the college team board (/year/<y>/teams/deserved-wins): each team's
-    // deserved wins (the season sum of its per-game Deserved Win %), its wins over deserved ("luck") and the luck
-    // z-score, read as published from cfb.team_summaries (cfbfastR-cfb-data #138; routes/leaderboards.ts,
-    // resources/sdv.ts retrieveDeservedWins), with the season's fit span (in-sample / holdout / out of sample) shown
-    // on the board, plus their glossary terms (static/glossary.json entries tagged with this flag). Off: no such
-    // option, the URL is the site's 404, and the glossary is today's. On after the M-LUCK review and the CFB refit on the
-    // rebuilt pbp (ClaudeCowork notes/2026-12-02-m-luck-review.md; #637).
+    // wins in the games counted (paper_index_wins, #188), deserved wins (the season sum of its per-game Deserved Win %),
+    // its wins over deserved ("luck") and the luck z-score, read as published from cfb.team_summaries (cfbfastR-cfb-data
+    // #138; routes/leaderboards.ts, resources/sdv.ts retrieveDeservedWins), with the season's fit span (in-sample /
+    // holdout / out of sample) shown on the board, plus their glossary terms (static/glossary.json entries tagged with
+    // this flag). Off: no such option, the URL is the site's 404, and the glossary is today's. On by the owner's go of
+    // 2026-12-04, after the M-LUCK review (PASS-WITH-CONDITIONS, signed off; the refit on the rebuilt pbp was declined
+    // and the weights kept, #641) and the Wins column (#640).
     'cfb-deserved-wins': 'on',
     // TFD-7: "Where the numbers disagreed" under a CFB week page's board (/year/<y>/type/<t>/week/<w>): the page's
     // finals in which a team with a Deserved Win % of at least 60% lost, from the Data API's per-game cfb.paper_index_games
     // (cfbfastR-cfb-data stage 67; resources/disagreedResults.ts, components/schedule/DisagreedResults.astro). A
     // model observation, labelled in-sample for a season the model was fit on. Off: no read and today's page. On
-    // after the M-LUCK review and the CFB refit, as above.
+    // by the same go, after the M-LUCK review, as above.
     'disagreed-results': 'on',
     // CFBE-6: the conference ladder (/conferences, college only): each conference's rank among the Power or the Group
     // conferences, season by season since 2004, by the average of its FBS teams' opponent-adjusted EPA/play, as a
@@ -741,6 +742,11 @@ export const FLAGS: Record<string, FeatureState> = {
     // from the processor's player_usage + team_usage rows (components/game/metrics/TargetTree.astro,
     // utils/targetTree.ts), and its glossary entry. Off: the player sections are unchanged.
     'target-tree': 'on',
+    // The season team page's target share tree (both leagues): the game page's tree over a season, summed from the
+    // Data API's per-game adv_player_usage rows, cut by the Team Stats game sets (`?games=`, "vs FBS" included)
+    // with a select of its own (utils/seasonTargetTree.ts, components/team/SeasonTargetTree.astro). Off: no
+    // panel and no usage read.
+    'season-target-tree': 'preview',
 };
 
 /** The flags an admin can flip per request -- what the admin tools list. */
