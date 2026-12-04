@@ -1,10 +1,10 @@
 {
  "flag": "bball-situational",
- "generated_at": "2026-12-04T02:28:33.179Z",
+ "generated_at": "2026-12-04T03:32:58.569Z",
  "base": "http://127.0.0.1:4321",
- "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+ "commit": "6bdaf9bebff5179c027ce0be74a5a64ba458aa1c",
  "method": "local-build",
- "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of 6bdaf9b served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "manifest": {
   "leagues": [
@@ -235,7 +235,7 @@
   },
   "E2": {
    "status": "fail",
-   "reason": "/nba/team/1610612750?season=2027 @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /nba/team/1610612750?season=2027 @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /nba/players/1630162?season=2027 @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /nba/players/1630162?season=2027 @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /nba/game/401809773 @ mobile: no [data-flag=\"bball-situational\"]; /nba/game/401809773 @ desktop: no [data-flag=\"bball-situational\"]",
+   "reason": "/nba/team/1610612750?season=2027 @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /nba/team/1610612750?season=2027 @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /nba/players/1630162?season=2027 @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /nba/game/401809773 @ mobile: no [data-flag=\"bball-situational\"]; /nba/game/401809773 @ desktop: no [data-flag=\"bball-situational\"]",
    "loads": [
     {
      "route": "/nba/team/1610612750?season=2027",
@@ -277,13 +277,9 @@
      "route": "/nba/players/1630162?season=2027",
      "device": "desktop",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-     ]
+     "ok": true,
+     "problems": [],
+     "errors": []
     },
     {
      "route": "/nba/game/401809773",
@@ -314,7 +310,7 @@
     {
      "route": "/nba/team/1610612750?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 6314.839399999999,
+     "lcp_ms": 6175.571200000001,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -322,7 +318,7 @@
     {
      "route": "/nba/players/1630162?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4667.79905,
+     "lcp_ms": 5861.9041499999985,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -330,9 +326,9 @@
     {
      "route": "/nba/game/401809773",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 10064.769549999995,
+     "lcp_ms": 10072.458199999995,
      "runs": 3,
-     "cls_observed": 0.000005140184493747981,
+     "cls_observed": 0.0003227095699652541,
      "status": "pass"
     }
    ]
@@ -366,8 +362,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47250442310"
+    "sha": "3be5dafd9a7f2efa43c36f97a45742d8beecf6f6",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47260157100"
    }
   },
   "E6": {
@@ -380,7 +376,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-04T02:28:33.179Z"
+   "generated_at": "2026-12-04T03:32:58.569Z"
   },
   "E5": {
    "status": "n/a",

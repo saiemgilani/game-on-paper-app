@@ -1,10 +1,10 @@
 {
  "flag": "bball-league-shots",
- "generated_at": "2026-12-04T02:28:33.179Z",
+ "generated_at": "2026-12-04T03:32:58.569Z",
  "base": "http://127.0.0.1:4321",
- "commit": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
+ "commit": "6bdaf9bebff5179c027ce0be74a5a64ba458aa1c",
  "method": "local-build",
- "method_note": "a production build of 8b4c3ec served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of 6bdaf9b served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "manifest": {
   "leagues": [
@@ -151,17 +151,17 @@
     {
      "route": "/nba/shots",
      "cls": 0.03550262617246123,
-     "lcp_ms": 4515.112999999999,
+     "lcp_ms": 4528.312799999999,
      "runs": 3,
-     "cls_observed": 0.03837122077653934,
+     "cls_observed": 0.038373790868786214,
      "status": "pass"
     },
     {
      "route": "/mbb/shots",
      "cls": 0.02056702249084127,
-     "lcp_ms": 3917.6417,
+     "lcp_ms": 3926.0982999999997,
      "runs": 3,
-     "cls_observed": 0.022760616352755458,
+     "cls_observed": 0.02276318644500233,
      "status": "pass"
     }
    ]
@@ -179,8 +179,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "8b4c3ec160aeae6711dbc3fa1216570884a2a1cf",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47250442310"
+    "sha": "3be5dafd9a7f2efa43c36f97a45742d8beecf6f6",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47260157100"
    }
   },
   "E6": {
@@ -193,7 +193,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-04T02:28:33.179Z"
+   "generated_at": "2026-12-04T03:32:58.569Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,0 +1,191 @@
+{
+ "flag": "ball-spot-strip",
+ "generated_at": "2026-12-04T03:32:58.569Z",
+ "base": "http://127.0.0.1:4321",
+ "commit": "6bdaf9bebff5179c027ce0be74a5a64ba458aa1c",
+ "method": "local-build",
+ "method_note": "a production build of 6bdaf9b served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl"
+  ],
+  "routes": [
+   "/game/401858540",
+   "/nfl/game/401873094"
+  ],
+  "reads": [],
+  "sources": [
+   "the live game's last play (ESPN through the processor)"
+  ],
+  "gates": [
+   "live-game-check"
+  ],
+  "prs": [
+   562
+  ],
+  "todo": "renders only for a live scrimmage down: P3 needs a live game id"
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (the live game's last play (ESPN through the processor))",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/game/401858540 @ mobile: no [data-flag=\"ball-spot-strip\"]; /game/401858540 @ desktop: no [data-flag=\"ball-spot-strip\"]; /nfl/game/401873094 @ mobile: no [data-flag=\"ball-spot-strip\"]; /nfl/game/401873094 @ desktop: no [data-flag=\"ball-spot-strip\"]",
+   "loads": [
+    {
+     "route": "/game/401858540",
+     "device": "mobile",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"ball-spot-strip\"]"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/game/401858540",
+     "device": "desktop",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"ball-spot-strip\"]"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/nfl/game/401873094",
+     "device": "mobile",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"ball-spot-strip\"]"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/nfl/game/401873094",
+     "device": "desktop",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"ball-spot-strip\"]"
+     ],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS within the lines on 2 routes (local build: LCP recorded, not graded)",
+   "routes": [
+    {
+     "route": "/game/401858540",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 14925.095699999994,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/nfl/game/401873094",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 15832.5674,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/ballSpot.test.ts"
+   ],
+   "naming": [
+    "astro/test/ballSpot.byteIdentity.test.ts",
+    "astro/test/ballSpot.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "3be5dafd9a7f2efa43c36f97a45742d8beecf6f6",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47260157100"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    562,
+    613,
+    628,
+    635
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-04T03:32:58.569Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/game/401858540",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/game-401858540/preview-mobile-local.jpg"
+    },
+    {
+     "route": "/game/401858540",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/game-401858540/preview-desktop-local.jpg"
+    },
+    {
+     "route": "/game/401858540",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/game-401858540/public-mobile-local.jpg"
+    },
+    {
+     "route": "/game/401858540",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/game-401858540/public-desktop-local.jpg"
+    },
+    {
+     "route": "/nfl/game/401873094",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-game-401873094/preview-mobile-local.jpg"
+    },
+    {
+     "route": "/nfl/game/401873094",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-game-401873094/preview-desktop-local.jpg"
+    },
+    {
+     "route": "/nfl/game/401873094",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-game-401873094/public-mobile-local.jpg"
+    },
+    {
+     "route": "/nfl/game/401873094",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-game-401873094/public-desktop-local.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "bdb093caba7f453da7b5875c024d02648b47c0255b1d8c8c7c4c05903871f48e"
+}

@@ -1,0 +1,186 @@
+{
+ "flag": "game-phone-layout",
+ "generated_at": "2026-12-04T03:32:58.569Z",
+ "base": "http://127.0.0.1:4321",
+ "commit": "6bdaf9bebff5179c027ce0be74a5a64ba458aa1c",
+ "method": "local-build",
+ "method_note": "a production build of 6bdaf9b served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl"
+  ],
+  "routes": [
+   "/game/401856682",
+   "/nfl/game/401772944"
+  ],
+  "reads": [],
+  "sources": [
+   "the game page's own payload"
+  ],
+  "gates": [
+   "real-phone-check"
+  ],
+  "prs": [
+   570
+  ],
+  "todo": "phone only: the 1280 px load must show no [data-flag] root"
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (the game page's own payload)",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/game/401856682",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/game/401856682",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/game/401772944",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/game/401772944",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS within the lines on 2 routes (local build: LCP recorded, not graded)",
+   "routes": [
+    {
+     "route": "/game/401856682",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 16277.10975,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/nfl/game/401772944",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 15563.590399999983,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "3 tests turn it on",
+   "covering": [
+    "astro/test/boxScoreColumn.render.test.ts",
+    "astro/test/gamePhoneLayout.render.test.ts",
+    "astro/test/playerQuarterFilter.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/boxScoreColumn.render.test.ts",
+    "astro/test/gamePhoneLayout.render.test.ts",
+    "astro/test/playerQuarterFilter.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "3be5dafd9a7f2efa43c36f97a45742d8beecf6f6",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47260157100"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    570,
+    613,
+    628,
+    635
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-04T03:32:58.569Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/game/401856682",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/game-401856682/preview-mobile-local.jpg"
+    },
+    {
+     "route": "/game/401856682",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/game-401856682/preview-desktop-local.jpg"
+    },
+    {
+     "route": "/game/401856682",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/game-401856682/public-mobile-local.jpg"
+    },
+    {
+     "route": "/game/401856682",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/game-401856682/public-desktop-local.jpg"
+    },
+    {
+     "route": "/nfl/game/401772944",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-game-401772944/preview-mobile-local.jpg"
+    },
+    {
+     "route": "/nfl/game/401772944",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-game-401772944/preview-desktop-local.jpg"
+    },
+    {
+     "route": "/nfl/game/401772944",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-game-401772944/public-mobile-local.jpg"
+    },
+    {
+     "route": "/nfl/game/401772944",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-game-401772944/public-desktop-local.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "735788e23e3eca7779830ffb4d44ec0526278d88ebbd3c6fbb0451d8cf756e7e"
+}
