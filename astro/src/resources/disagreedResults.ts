@@ -15,6 +15,7 @@
 import type { ESPNCompetitor, ESPNScheduleEvent } from './espn';
 import { retrieveRowsFrom } from './sdv';
 import { leagueSource } from '../utils/league';
+import { AVAILABLE_SEASONS, CURRENT_YEAR } from '../utils/constants';
 
 const TTL = 60 * 60 * 6;
 /**
@@ -42,8 +43,31 @@ export interface PaperIndexGameRow {
 export interface DisagreedSide { name: string; abbreviation: string; score: string; pct: string }
 export interface DisagreedGame { game_id: string; loser: DisagreedSide; winner: DisagreedSide }
 
-/** The week's rows; strict, so an outage or a timeout throws (the section then shows nothing). */
+/**
+ * The last week of each season type with Paper Index rows. cfb.paper_index_games 2004-2026 (read 2026-12-04): the
+ * regular season (type 2) runs from week 1 to 15 or 16, and every postseason game (type 3, bowls and the playoff alike)
+ * is week 1. ESPN folds a "week 0" into week 1, so no week 0 exists. The regular season keeps one week of room for a
+ * calendar change. Types 4 and 5 hold a stray game or two in a few seasons, on week pages the site never links. A week
+ * URL outside these is not read.
+ */
+export const MAX_PAPER_INDEX_WEEK: Readonly<Record<2 | 3, number>> = { 2: 17, 3: 1 };
+
+/**
+ * Whether a week URL names a CFB week that can have Paper Index rows: a listed season or the one after it (so a season
+ * the producer has started is read before CURRENT_YEAR moves), type 2 (weeks 1-17) or 3 (week 1). Any other season, type or
+ * week in a URL would be a distinct cache key and a distinct Data API read, so it is never read.
+ */
+export function paperIndexWeekReadable(season: number, seasontype: number, week: number): boolean {
+    return (AVAILABLE_SEASONS.includes(season) || season === CURRENT_YEAR + 1) && (seasontype === 2 || seasontype === 3)
+        && Number.isInteger(week) && week >= 1 && week <= MAX_PAPER_INDEX_WEEK[seasontype];
+}
+
+/**
+ * The week's rows; strict, so an outage or a timeout throws (the section then shows nothing). A week that cannot exist
+ * (paperIndexWeekReadable) has no rows and is not read.
+ */
 export function retrievePaperIndexWeek(season: number, seasontype: number, week: number): Promise<PaperIndexGameRow[]> {
+    if (!paperIndexWeekReadable(season, seasontype, week)) return Promise.resolve([]);
     return retrieveRowsFrom<PaperIndexGameRow>(leagueSource('cfb'), 'paper_index_games', {
         season: String(season), week: String(week), season_type: String(seasontype),
         select: 'game_id,team_id,won,paper_share,opp_share,paper_index_span', limit: '1000',

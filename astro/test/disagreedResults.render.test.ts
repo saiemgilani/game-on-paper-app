@@ -259,3 +259,34 @@ describe('M-LUCK review guarantees', () => {
         for (const missing of [null, undefined, '']) expect(paperIndexSpanNote(missing, 2027)[0]).toBe('Fit window not published');
     });
 });
+
+describe('a week URL that cannot exist is never read (any season, type or week in a URL would be its own Data API read)', () => {
+    test('paperIndexWeekReadable: listed seasons and the next; type 2 weeks 1-17, type 3 week 1', async () => {
+        const { paperIndexWeekReadable, MAX_PAPER_INDEX_WEEK } = await import('../src/resources/disagreedResults');
+        const { AVAILABLE_SEASONS, CURRENT_YEAR } = await import('../src/utils/constants');
+        const first = AVAILABLE_SEASONS[0], last = AVAILABLE_SEASONS[AVAILABLE_SEASONS.length - 1];
+        expect(last).toBe(CURRENT_YEAR);
+        for (const [season, type, week] of [[first, 2, 1], [last, 2, 13], [last + 1, 2, 1], [2026, 3, 1], [2024, 2, 16], [2026, 2, MAX_PAPER_INDEX_WEEK[2]], [2026, 3, MAX_PAPER_INDEX_WEEK[3]]]) {
+            expect(paperIndexWeekReadable(season, type, week), `${season}/${type}/${week}`).toBe(true);
+        }
+        for (const [season, type, week] of [[first - 1, 2, 1], [last + 2, 2, 1], [2026, 1, 1], [2026, 4, 1], [2026, 2, 0], [2026, 2, -3], [2026, 2, MAX_PAPER_INDEX_WEEK[2] + 1], [2026, 3, 2], [2026, 3, 0], [2026, 2, 999999], [2026, 2, 1.5], [NaN, 2, 1]]) {
+            expect(paperIndexWeekReadable(season, type, week), `${season}/${type}/${week}`).toBe(false);
+        }
+    });
+
+    test('retrievePaperIndexWeek answers no rows for such a week without reading, and still reads a real one', async () => {
+        const { retrievePaperIndexWeek } = await import('../src/resources/disagreedResults');
+        for (const [season, type, week] of [[1999, 2, 1], [2026, 9, 1], [2026, 2, 0], [2026, 2, 999999]]) {
+            await expect(retrievePaperIndexWeek(season, type, week)).resolves.toEqual([]);
+        }
+        expect(reads).toEqual([]);
+        await retrievePaperIndexWeek(2026, 2, 13);
+        expect(reads).toHaveLength(1);
+    });
+
+    test('a week page for such a week renders with no section and no read (the section\'s own fallback read is guarded too)', async () => {
+        const html = await weekPage(ON, { week: 999999 });
+        expect(section(html)).toBe('');
+        expect(reads).toEqual([]);
+    }, 60_000);
+});
