@@ -6,11 +6,12 @@ import SiteIcons from "../SiteIcons.astro";
 import GameCompactRow from "./GameCompactRow.astro";
 import GameThumb from "./GameThumb.astro";
 import { isFeatureEnabled } from "../../utils/features";
-import { SPICE_LABEL, SpiceLevel } from "../../utils/misc";
+import { nflPlayoffBorder, SPICE_LABEL, SpiceLevel } from "../../utils/misc";
 import ScheduleDropdown from "./ScheduleDropdown.svelte";
 import MyTeamsFilter from "./MyTeamsFilter.astro";
 import TopPerformances from "./TopPerformances.astro";
 import DisagreedResults from "./DisagreedResults.astro";
+import type { PaperIndexGameRow } from "../../resources/disagreedResults";
 import Header from "../Header.astro"
 import Scripts from "../Scripts.astro"
 import { jsonLdScript, websiteJsonLd } from "../../utils/seo"
@@ -30,9 +31,11 @@ interface Props {
   games: ESPNScheduleEvent[]
   /** TFD-3 'slate-sorts': the page's sort and ratings read (routes/scoreboard.ts prepareSlate); absent with the flag off */
   slate?: SlateRead
+  /** TFD-7 'disagreed-results': the week route's Paper Index read (routes/week.ts loadWeek); null when it failed */
+  paperIndex?: PaperIndexGameRow[] | null
 }
 
-const { title, season, seasontype, week, group, isScoreboard, slate } = Astro.props;
+const { title, season, seasontype, week, group, isScoreboard, slate, paperIndex } = Astro.props;
 let { games } = Astro.props;
 const league = Astro.locals.league ?? 'cfb';
 const leagueName = LEAGUES[league].name;
@@ -101,9 +104,6 @@ const allTeamIds = games.map(g => {
 // cards are ~40% of a phone viewport each); the card grid stays the >=768px
 // rendering either way.
 const compactRows = isFeatureEnabled('scoreboard-compact', Astro.locals);
-// 'championship-gold-contrast': the body's gold-aa class darkens the championship gold's text and button in light mode
-// (index.css). Off: no class and no attribute, so the body is today's.
-const goldAA = isFeatureEnabled('championship-gold-contrast', Astro.locals);
 // 'gop-plus': "My teams" over the football scoreboard and week pages, when at least one real team plays on the page.
 // Only the bar is rendered here: the browser reads each game's teams from the logos the cards and phone rows already
 // carry (team-logo-<id>), and builds the dialog from them, so the cards are byte-for-byte the flag-off cards
@@ -120,12 +120,19 @@ const topPerformances = league === 'cfb' && isFeatureEnabled('weekly-leaders', A
 const disagreed = league === 'cfb' && !isScoreboard && isFeatureEnabled('disagreed-results', Astro.locals) && !!seasontype && !!week;
 // calculateSpiceLevel never returns Yellow, Orange or Red for an NFL game (no rankings, no FBS/FCS split), so the NFL
 // legend's spice rows are Gray and Green only (test/scoreboardLegend.render.test.ts). A championship's gold outline
-// is not a spice level; neither legend lists it.
+// is not a spice level; the guide names it only for an NFL postseason page with 'nfl-playoff-borders' on.
 const collegeBorders = league !== 'nfl';
 const SPICE_LEGEND = ([
     ['Green', SpiceLevel.SERRANO], ['Yellow', SpiceLevel.CAYENNE], ['Orange', SpiceLevel.GHOST], ['Red', SpiceLevel.REAPER],
 ] as [string, SpiceLevel][]).filter(([, level]) => collegeBorders || level === SpiceLevel.SERRANO);
-// TFD-3 'slate-sorts' (on): the CFB scoreboard's sort row and its "red zone now" row. CFB only: the projection
+// N7 ('nfl-playoff-borders'): a row for each postseason outline the page's games carry (GameThumb, GameCompactRow).
+// With the flag off the guide names no gold (2021-on title games are gold then too, but were never in the guide).
+const playoffKinds = new Set(league === 'nfl' && isFeatureEnabled('nfl-playoff-borders', Astro.locals)
+    ? games.map((g) => nflPlayoffBorder(g.season, g.competitions[0].notes?.[0]?.headline ?? '')) : []);
+const PLAYOFF_LEGEND = ([
+    ['Red', 'afc', 'AFC playoff game'], ['Blue', 'nfc', 'NFC playoff game'], ['Gold', 'championship', 'Conference championship or Super Bowl'],
+] as const).filter(([, kind]) => playoffKinds.has(kind));
+// TFD-3 'slate-sorts' (preview): the CFB scoreboard's sort row and its "red zone now" row. CFB only: the projection
 // behind three of the four sorts has no NFL fit yet (resources/sdv.ts SDV_RATINGS_PREDICTION_CONFIG). Off, `?sort=` is
 // never read and the page is unchanged.
 // The page reads the sort and its ratings (routes/scoreboard.ts prepareSlate), so a failed ratings read, shown as the
@@ -221,7 +228,7 @@ if (compactRows && slateSort !== 'live') {
         </script>
         <DarkModeLogos teamIds={allTeamIds} />
     </head>
-    <body class={goldAA ? 'gold-aa' : undefined} data-flag={goldAA ? 'championship-gold-contrast' : undefined}>
+    <body>
         <Header />
         <div class="container mt-3">
             <h1 class="visually-hidden">{title || titleText}</h1>
@@ -305,7 +312,7 @@ if (compactRows && slateSort !== 'live') {
                 }
             </div>
             {topPerformances && <TopPerformances season={season} week={week!} isScoreboard={isScoreboard} />}
-            {disagreed && <DisagreedResults season={season} seasontype={seasontype!} week={week!} games={games} />}
+            {disagreed && <DisagreedResults season={season} seasontype={seasontype!} week={week!} games={games} rows={paperIndex} />}
             <div class="row mb-3" hidden={!hasActiveGames}>
                 <div class="col-12">
                     <p class="text-small text-muted">
@@ -333,6 +340,11 @@ if (compactRows && slateSort !== 'live') {
                             </>}
                         </ul>
                         )}
+                        {PLAYOFF_LEGEND.length > 0 && <div data-flag="nfl-playoff-borders">Playoff outline (on a playoff game it takes the place of the border color above{spiceCues && "; a game with a pill keeps it, in its own color and name (a Gray, normal game has none)"}):
+                            <ul>
+                                {PLAYOFF_LEGEND.map(([colour, , label]) => <li><strong>{colour}</strong> - {label}</li>)}
+                            </ul>
+                        </div>}
                     </caption>
                 </div>
             </div>

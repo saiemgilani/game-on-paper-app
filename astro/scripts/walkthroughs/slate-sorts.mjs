@@ -1,6 +1,7 @@
 // CFB scoreboard sorts (TFD-3): / in its live-first order, then each sort from the #slate-sort row (closest projected
-// margin, closest win %, game quality) and back to live first. 'slate-sorts' is on; WALKTHROUGH_COOKIE (see README.md)
-// still starts the flow on the uncacheable /preview surface, so an edge-cached public scoreboard is never what it records.
+// margin, closest win %, game quality) and back to live first. Behind 'slate-sorts': pass WALKTHROUGH_COOKIE (see
+// README.md) or run against a tree with the flags forced on. With the cookie the flow starts on the uncacheable /preview
+// surface, so an edge-cached public scoreboard is never what it records.
 const pre = process.env.WALKTHROUGH_COOKIE ? '/preview' : '';
 export default async (page, base) => {
   const res = await page.goto(`${base}${pre}/`, { waitUntil: 'networkidle', timeout: 90_000 });

@@ -48,7 +48,7 @@ async function render(league: Lg, flag: 'on' | 'off') {
     const html = await container.renderToString(GamePage, {
         props: { id: FIXTURES[league].id, game, league },
         request: new Request(`https://gameonpaper.com/game/${FIXTURES[league].id}`),
-        // off also overrides 'game-phone-layout' (on), whose phone span select marks the sections the same way
+        // off also overrides 'game-phone-layout' (preview), whose phone span select marks the sections the same way
         locals: { league, flagOverrides: { 'player-quarter-filter': flag === 'on', ...(flag === 'on' ? {} : { 'game-phone-layout': false }) } } as any,
     });
     return { game, html };

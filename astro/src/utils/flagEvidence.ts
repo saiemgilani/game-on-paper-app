@@ -385,6 +385,18 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         sources: ['processor: python/game_story.py when the Data API has no row'],
         gates: ['owner-decision'], prs: [518], evidence: [606, 608],
     },
+    'game-phone-layout': {
+        leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401772944'], reads: [], sources: ['the game page\'s own payload'],
+        gates: ['real-phone-check'], prs: [570], todo: 'phone only: the 1280 px load must show no [data-flag] root',
+    },
+    'ball-spot-strip': {
+        leagues: ['cfb', 'nfl'], routes: ['/game/401858540', '/nfl/game/401873094'], reads: [], sources: ['the live game\'s last play (ESPN through the processor)'],
+        gates: ['live-game-check'], prs: [562], todo: 'renders only for a live scrimmage down: P3 needs a live game id',
+    },
+    'slate-sorts': {
+        leagues: ['cfb'], routes: ['/', '/?sort=quality', '/?sort=wp'], reads: ['cfb/team_summaries'],
+        sources: ['ESPN scoreboard'], gates: ['live-game-check'], prs: [568],
+    },
     'cfb-deserved-wins': {
         leagues: ['cfb'], routes: ['/year/2026/teams/deserved-wins', '/year/2025/teams/deserved-wins'], reads: ['cfb/team_summaries'],
         gates: ['m-luck-review'], prs: [559],
@@ -394,9 +406,15 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         leagues: ['cfb'], routes: ['/year/2026/type/2/week/13', '/year/2025/type/2/week/12'], reads: ['cfb/paper_index_games'],
         gates: ['m-luck-review'], prs: [565],
     },
+    'nfl-playoff-borders': {
+        leagues: ['nfl'], routes: ['/nfl/year/2025/type/3/week/1', '/nfl/year/2025/type/3/week/5'], reads: [],
+        sources: ['ESPN schedule (the postseason game notes the cards already carry)'],
+        gates: ['owner-decision'], prs: [629],
+        todo: 'owner: are the AFC/NFC title games gold (as built) or their conference colour?',
+    },
     'championship-gold-contrast': {
         leagues: ['cfb', 'nfl'], routes: ['/year/2025/type/3/week/1', '/nfl/year/2025/type/3/week/3'], reads: [],
-        sources: ['CSS only: public/assets/css/index.css (the body class gold-aa)'],
+        sources: ['CSS only: public/assets/css/index.css and nav-header.css (the gold-aa class on each gold element)'],
         gates: ['owner-decision'], prs: [636],
         todo: 'owner: is #7d6e31 the right darker gold for championship text in light mode?',
     },
@@ -408,6 +426,12 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     'prediction-tracker': {
         leagues: ['cfb'], routes: ['/predictions'], reads: ['cfb/team_summaries'], sources: ['KV: pred:v1: (the 30-minute pregame snapshot)'],
         gates: ['enough-settled-games'], prs: [542],
+    },
+    'source-switch': {
+        leagues: ['cfb', 'nfl', ...BB], routes: [CFB_FINAL, NBA_FINAL], reads: [],
+        sources: ['processor: GET /{league}/{id}/sources and ?source='], selector: null,
+        gates: ['alternate-adapter-check'], prs: [312],
+        todo: 'admin-only control: a preview viewer sees nothing, so the live check has no root to find',
     },
     'about-page': {
         leagues: ['site'], routes: ['/about'], reads: [], sources: ["the page's own copy"], gates: ['all-bios-in'], prs: [376],
