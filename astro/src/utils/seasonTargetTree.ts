@@ -41,14 +41,15 @@ const surname = (name: string | null | undefined) => (name ?? '').trim().split(/
  * per game. An id-less abbreviated row whose surname is that of exactly one of the season's receivers
  * with an id is his (the play-by-play's "M.Brown" for Hollywood Brown); with none or two, it keeps its own
  * name. `pos_team` is the page's team id, which is what buildTargetTree filters on (the table's
- * pos_team is the team's name).
+ * pos_team is the team's name). `season` is every row of the season, whatever `rows` keeps: the
+ * surname match is the season's, so cutting to a set of games never makes a shared surname unique.
  */
-export function seasonUsageBox(rows: SeasonUsageRow[], teamId: string | number): Partial<ProcessedBoxScore> {
+export function seasonUsageBox(rows: SeasonUsageRow[], teamId: string | number, season: SeasonUsageRow[] = rows): Partial<ProcessedBoxScore> {
     const players = new Map<string, SeasonUsageRow[]>();
     const teamTargets = new Map<string, number>();
     // surname -> the ids that carry it (a surname two players share folds nothing)
     const bySurname = new Map<string, Set<string>>();
-    for (const r of rows) if (r.player_id != null && r.player_name) {
+    for (const r of season) if (r.player_id != null && r.player_name) {
         const s = surname(r.player_name);
         bySurname.set(s, (bySurname.get(s) ?? new Set()).add(String(r.player_id)));
     }
@@ -93,8 +94,10 @@ export interface SeasonTargetTree {
 
 /**
  * The tree's box for a game set. `splits` (the season's team_opponent_splits) and `teams` (the
- * FBS / NFL membership) decide which games a set keeps; without them only `all` is offered.
- * Null when the team has no usage rows.
+ * FBS / NFL membership) decide which games a set keeps, as they do for Team Stats. Without splits
+ * only `all` is offered. Without membership, Conference and vs FBS keep no game and are not offered,
+ * and the sets that need none (home, away, wins, losses, last 4) still are. Null when the team has no
+ * usage rows.
  */
 export function seasonTargetTree(
     rows: SeasonUsageRow[] | null | undefined, splits: SDVTeamOpponentSplit[] | null | undefined,
@@ -115,5 +118,5 @@ export function seasonTargetTree(
     const sets = own.length > 0 ? offered.filter((s) => kept(s).size > 0) : ['all' as GameSet];
     const set = sets.includes(requested) ? requested : 'all';
     const games = kept(set);
-    return { set, sets, games: games.size, setGames: new Set(inSet(set)).size, box: seasonUsageBox(rows.filter((r) => games.has(String(r.game_id))), teamId) };
+    return { set, sets, games: games.size, setGames: new Set(inSet(set)).size, box: seasonUsageBox(rows.filter((r) => games.has(String(r.game_id))), teamId, rows) };
 }

@@ -91,6 +91,13 @@ describe('game sets', () => {
         expect(t.set).toBe('all');
     });
 
+    test('no membership (a failed read): Conference and vs FBS keep no game and are not offered; the rest still are', () => {
+        const t = seasonTargetTree(usage.cfb, splits, new Map(), '333', 'home', 'cfb')!;
+        expect(t.sets).toEqual(['all', 'home', 'away', 'wins', 'losses', 'last4']);
+        expect(t.set).toBe('home');
+        expect(seasonTargetTree(usage.cfb, splits, new Map(), '333', 'nofcs', 'cfb')!.set).toBe('all');
+    });
+
     test('no splits (a failed read): only all games, whatever was asked', () => {
         const t = seasonTargetTree(usage.cfb, null, teams, '333', 'nofcs', 'cfb')!;
         expect(t.sets).toEqual(['all']);
@@ -165,6 +172,21 @@ test('an id-less row with no surname match, or one two receivers share, keeps it
     ];
     // a shared surname folds nothing; a full name with no id is someone else
     expect((seasonUsageBox(rows, 5).player_usage as any[]).map((p) => [p.player_id, p.player_name])).toEqual([['7', 'Ann Smith'], ['8', 'Bea Smith'], [null, 'C.Smith'], ['6', 'Dee Jones'], [null, 'Eve Jones']]);
+});
+
+test('a set that drops one of two same-surname receivers does not hand the id-less row to the other', () => {
+    // Ann Smith plays at home, Bea Smith away, "C.Smith" (no id) at home: over the season "Smith" is two players
+    const rows: SeasonUsageRow[] = [
+        { game_id: 1, player_id: 7, player_name: 'Ann Smith', position_group: 'WR', targets: 2, team_targets: 9 },
+        { game_id: 1, player_id: null, player_name: 'C.Smith', position_group: null, targets: 1, team_targets: 9 },
+        { game_id: 2, player_id: 8, player_name: 'Bea Smith', position_group: 'TE', targets: 2, team_targets: 9 },
+    ];
+    const splits = [
+        { team_id: 5, game_id: 1, is_home: true, opponent_id: 1, season_type: 2, week: 1 },
+        { team_id: 5, game_id: 2, is_home: false, opponent_id: 2, season_type: 2, week: 2 },
+    ] as any[];
+    const t = seasonTargetTree(rows, splits, new Map(), '5', 'home', 'cfb')!;
+    expect((t.box.player_usage as any[]).map((p) => [p.player_id, p.player_name, p.targets])).toEqual([['7', 'Ann Smith', 2], [null, 'C.Smith', 1]]);
 });
 
 test('an id-less receiver is keyed on his name, and two such rows merge', () => {
