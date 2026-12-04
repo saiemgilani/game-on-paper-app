@@ -15,6 +15,7 @@
 import type { ESPNCompetitor, ESPNScheduleEvent } from './espn';
 import { retrieveRowsFrom } from './sdv';
 import { leagueSource } from '../utils/league';
+import { AVAILABLE_SEASONS } from '../utils/constants';
 
 const TTL = 60 * 60 * 6;
 /**
@@ -42,8 +43,27 @@ export interface PaperIndexGameRow {
 export interface DisagreedSide { name: string; abbreviation: string; score: string; pct: string }
 export interface DisagreedGame { game_id: string; loser: DisagreedSide; winner: DisagreedSide }
 
-/** The week's rows; strict, so an outage or a timeout throws (the section then shows nothing). */
+/**
+ * The most weeks a CFB season type has used on ESPN, plus room for a calendar change: the regular season has run to
+ * 16 (week 15 and the Army-Navy week), the postseason to 1. A week URL past it is not read.
+ */
+export const MAX_PAPER_INDEX_WEEK = 20;
+
+/**
+ * Whether a week URL names a CFB week that can have Paper Index rows: a listed season, type 2 or 3, week 1 to 20. Any
+ * other season, type or week in a URL would be a distinct cache key and a distinct Data API read, so it is never read.
+ */
+export function paperIndexWeekReadable(season: number, seasontype: number, week: number): boolean {
+    return AVAILABLE_SEASONS.includes(season) && (seasontype === 2 || seasontype === 3)
+        && Number.isInteger(week) && week >= 1 && week <= MAX_PAPER_INDEX_WEEK;
+}
+
+/**
+ * The week's rows; strict, so an outage or a timeout throws (the section then shows nothing). A week that cannot exist
+ * (paperIndexWeekReadable) has no rows and is not read.
+ */
 export function retrievePaperIndexWeek(season: number, seasontype: number, week: number): Promise<PaperIndexGameRow[]> {
+    if (!paperIndexWeekReadable(season, seasontype, week)) return Promise.resolve([]);
     return retrieveRowsFrom<PaperIndexGameRow>(leagueSource('cfb'), 'paper_index_games', {
         season: String(season), week: String(week), season_type: String(seasontype),
         select: 'game_id,team_id,won,paper_share,opp_share,paper_index_span', limit: '1000',

@@ -1114,13 +1114,16 @@ export async function retrieveDefenseVsPosition(season: number, pin?: SdvPin): P
  * out_of_span). The unranked columns select no `_rank` (retrieveTeamSummaries would ask for one, and an unknown column
  * is a 400). The Data API serves paper_index_wins from sdv-db #291 (2026-12-04); a season whose rows were loaded before
  * the producer published it carries a null there, which the board prints as the dash. Nothing is computed here.
+ * The page waits on this read, so a stalled Data API ends it at DESERVED_WINS_TIMEOUT_MS: the board then has no rows,
+ * as on any other failed read, instead of a request left pending.
  */
+export const DESERVED_WINS_TIMEOUT_MS = 8000;
 export async function retrieveDeservedWins(season: number, pin?: SdvPin): Promise<SDVTeamSummary[]> {
     const columns = Object.keys(SDV_TEAM_METRIC_CATEGORIES['deserved-wins']);
     const select = ['pos_team', 'team_id', 'season', 'conference', 'division', 'fbs_class', 'paper_index_span', ...columns,
         ...columns.filter((c) => !SDV_TEAM_UNRANKED_COLUMNS.includes(c)).map((c) => `${c}_rank`)].join(',');
     try {
-        const content: SDVAPIResponse<SDVTeamSummary> = await requestSDV('team_summaries', new URLSearchParams({ season: String(season), select, limit: '150' }), undefined, 60 * 60 * 24 * 3, true, leagueSource('cfb'), false, undefined, pin);
+        const content: SDVAPIResponse<SDVTeamSummary> = await requestSDV('team_summaries', new URLSearchParams({ season: String(season), select, limit: '150' }), undefined, 60 * 60 * 24 * 3, true, leagueSource('cfb'), false, DESERVED_WINS_TIMEOUT_MS, pin);
         return content?.data ?? [];
     } catch (err) {
         console.error(`ERROR while loading deserved wins from SDV: ${err}`);
