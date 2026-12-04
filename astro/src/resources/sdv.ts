@@ -18,6 +18,7 @@ import { FOURTH_DOWN_COLUMNS, type FourthDownRow } from '../utils/fourthDownHist
 import { BREAKDOWN_COLUMNS, type BreakdownRow } from '../utils/adjustedBreakdowns';
 import { SPECIAL_TEAMS_COLUMNS, type SpecialTeamsRow } from '../utils/specialTeamsPhase';
 import { RATING_WEEK_COLUMNS, type RatingWeek } from '../utils/ratingTrajectory';
+import { SEASON_USAGE_COLUMNS, type SeasonUsageRow } from '../utils/seasonTargetTree';
 import { conferenceOptions, type ConferenceOption } from '../utils/conferenceFilter';
 import { LADDER_FIRST_SEASON, LADDER_SELECT, type LadderTeamRow } from '../utils/conferenceLadder';
 
@@ -1645,6 +1646,26 @@ export async function retrieveTeamOpponentSplits(season: number, teamId: string 
         return { team, opponent };
     } catch (e) {
         console.error(`ERROR while loading team_opponent_splits (${league} ${season} ${teamId}): ${e}`);
+        return null;
+    }
+}
+
+/**
+ * 'season-target-tree': one team-season's per-game player usage rows (the usage box's player_usage,
+ * table `adv_player_usage`), the tree's columns only. A season is ~15 games of ~12 rows; a full page
+ * counts as truncated. Null on any failure, so the page drops the panel rather than show a partial sum.
+ */
+const SEASON_USAGE_LIMIT = 2000;
+export async function retrieveTeamSeasonUsage(season: number, teamId: string | number, league: League = 'cfb'): Promise<SeasonUsageRow[] | null> {
+    if (!LEAGUES[league].sdvEnabled) return null;
+    const query = new URLSearchParams({ season: String(season), pos_team_id: String(teamId), select: SEASON_USAGE_COLUMNS.join(','), limit: String(SEASON_USAGE_LIMIT) });
+    try {
+        const content = await requestSDV('adv_player_usage', query, undefined, 60 * 60 * 24 * 3, true, leagueSource(league), true, SEASON_SPLITS_TIMEOUT_MS);
+        if (!Array.isArray(content?.data)) throw new Error(`no data array for pos_team_id=${teamId}`);
+        if (content.next || content.data.length >= SEASON_USAGE_LIMIT) throw new Error(`more rows than one ${SEASON_USAGE_LIMIT}-row page`);
+        return content.data;
+    } catch (e) {
+        console.error(`ERROR while loading adv_player_usage (${league} ${season} ${teamId}): ${e}`);
         return null;
     }
 }

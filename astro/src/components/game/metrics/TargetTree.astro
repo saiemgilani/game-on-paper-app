@@ -14,11 +14,15 @@ import { roundNumber } from '../../../utils/misc';
 interface Props {
     box: Partial<ProcessedBoxScore>,
     teamId: string | number,
+    /** the season team page's tree ('season-target-tree'): its panel titles it, and its root names that flag */
+    season?: boolean,
 }
-const { box, teamId } = Astro.props;
+const { box, teamId, season = false } = Astro.props;
 const tree = buildTargetTree(box, teamId);
 
-const HALF = 210;
+// half the viewBox: room past LABEL (112) for the longest label, a 12-character name and " 100%" (~107 px at 11 px),
+// so a label at 3 or 9 o'clock is not clipped at the edge
+const HALF = 226;
 const G0 = 36, G1 = 70, L0 = 73, L1 = 106, LABEL = 112;
 const PAD = 0.006;
 // radians an arc needs before its label fits: 11px text on the outer ring, a group name on the inner
@@ -43,12 +47,12 @@ const hhi = tree ? roundNumber(tree.hhi, 2, 2) : '';
 const even = tree ? roundNumber(1 / tree.hhi, 1, 1) : '';
 ---
 {tree && (
-<div class="target-tree" data-flag="target-tree">
-    <h3 class="mt-3 mb-2">Target Share</h3>
+<div class="target-tree" data-flag={season ? 'season-target-tree' : 'target-tree'}>
+    {!season && <h3 class="mt-3 mb-2">Target Share</h3>}
     <p class="mb-2">
         <span class="badge bg-secondary" title={`Sum of each receiver's squared share of the targets with a receiver named (targets with none are left out): 1.00 when one receiver gets them all. ${hhi} is as concentrated as ${even} receivers splitting them evenly.`}>Target concentration (HHI): {hhi}</span>
     </p>
-    <div class="mx-auto" style="max-width: 420px;">
+    <div class="mx-auto" style="max-width: 452px;">
         <svg viewBox={`${-HALF} ${-HALF} ${2 * HALF} ${2 * HALF}`} role="img" class="w-100 h-auto d-block">
             {/* the accessible name; an attribute would carry processor text with its < unescaped */}
             <title>{summary}</title>

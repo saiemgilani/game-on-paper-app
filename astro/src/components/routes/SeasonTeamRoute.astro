@@ -18,6 +18,7 @@ import TeamSplitsTable from "../../components/team/TeamSplitsTable.astro";
 import OpponentResults from "../../components/team/OpponentResults.astro";
 import RecordSplitsTable from "../../components/team/RecordSplitsTable.astro";
 import GameSetTable from "../../components/team/GameSetTable.astro";
+import SeasonTargetTree from "../../components/team/SeasonTargetTree.astro";
 import { isFeatureEnabled } from "../../utils/features";
 import TeamPlayerCard from "../../components/team/TeamPlayerCard.astro";
 import FallbackSpinner from '../../components/FallbackSpinner.astro';
@@ -35,11 +36,12 @@ import PassDirectionTable from "../../components/team/PassDirectionTable.astro";
 import RatingTrajectory from "../../components/team/RatingTrajectory.astro";
 import ProjectedSchedule from "../../components/team/ProjectedSchedule.astro";
 import { anyCharted } from "../../utils/passDirection";
+import { hasTargetTree } from "../../utils/targetTree";
 
 // Route component: routes/seasonTeam.ts (per-league page) checked the params,
 // read ESPN + the season tables and made the not-found decision; this renders.
 type Props = SeasonTeamData;
-const { league, year, id, team, teamSeason, teamSummaries, passers, rushers, receivers, leaderEspnIds, opponentSplits, teamTendency, seasonTendencies, neighborLists, gameSet, ledger, passPlays, breakdowns, specialTeams, ratingWeeks, projSchedule } = Astro.props;
+const { league, year, id, team, teamSeason, teamSummaries, passers, rushers, receivers, leaderEspnIds, opponentSplits, teamTendency, seasonTendencies, neighborLists, gameSet, ledger, passPlays, breakdowns, specialTeams, ratingWeeks, projSchedule, targetTree } = Astro.props;
 
 const teamData = teamSummaries.map((t:any) => {
     t.color = team.color
@@ -170,6 +172,12 @@ const breadcrumbs: PageBreadcrumb[] = [
     {gameSet && gameSet.line.games > 0 && (
         <div class="container mb-3" data-flag="game-set-filter">
             <GameSetTable table={gameSet} />
+        </div>
+    )}
+    {/* targetTree is read only with 'season-target-tree' on; a team with no named receiver has no panel */}
+    {targetTree && hasTargetTree(targetTree.box, id) && (
+        <div class="container mb-3">
+            <SeasonTargetTree tree={targetTree} teamId={id} />
         </div>
     )}
     {neighborLists.length > 0 && (
