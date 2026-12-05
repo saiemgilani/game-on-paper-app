@@ -28,6 +28,8 @@ describe('the Resend error log', () => {
             ["reviewer.private'team@example.com", '"owner.secret"@example.com'],
             ['"jack.secret"@example.com', undefined],
             ['a"b.secret@example.com', undefined],
+            // the recipient inside the reply-to: the longer one goes first, so no "private." prefix is left behind
+            ['team@example.com', 'private.team@example.com'],
         ] as const;
         // Resend's error bodies are JSON, so a " in the address comes back escaped; the plain-text body repeats it raw
         for (const json of [true, false]) {
@@ -39,10 +41,10 @@ describe('the Resend error log', () => {
             }
         }
         const lines = err.mock.calls.map((c) => String(c[0]));
-        expect(lines).toHaveLength(6);
+        expect(lines).toHaveLength(8);
         for (const line of lines) expect(line).not.toMatch(/private|secret|a\\?"b/);
         expect(lines[0]).toBe('[pro email] Resend 422: {"statusCode":422,"name":"validation_error","message":"Invalid `to` field: <address>; reply_to <address>"}');
-        expect(lines[3]).toBe('[pro email] Resend 422: Invalid `to` field: <address>; reply_to <address>');
+        expect(lines[4]).toBe('[pro email] Resend 422: Invalid `to` field: <address>; reply_to <address>');
     });
 });
 

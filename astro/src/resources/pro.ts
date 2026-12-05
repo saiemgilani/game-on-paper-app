@@ -214,11 +214,11 @@ export async function sendEmail(msg: { to: string; subject: string; text: string
         // every other status is a failure, a 409 for a reused key included: Resend doesn't say a failed request leaves
         // no key behind, so the 409 can't prove the email went out (the caller retries until the key expires)
         // the envelope's own addresses go first, as written and as a JSON body escapes them (a " comes back as \"):
-        // the generic filter misses a local part with ' or "
+        // the generic filter misses a local part with ' or ". Longest first, so an address inside another one
+        // (team@x.com in saiem.team@x.com) can't leave the longer one's prefix behind.
         let body = await r.text();
-        for (const a of [msg.to, msg.replyTo]) {
-            if (a) for (const form of [JSON.stringify(a).slice(1, -1), a]) body = body.split(form).join('<address>');
-        }
+        const forms = [msg.to, msg.replyTo].flatMap((a) => (a ? [JSON.stringify(a).slice(1, -1), a] : []));
+        for (const form of forms.sort((x, y) => y.length - x.length)) body = body.split(form).join('<address>');
         console.error(`[pro email] Resend ${r.status}: ${redactAddresses(body).slice(0, 300)}`);
         return false;
     } catch (err) {
