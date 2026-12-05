@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import {
-    automatedState, expectedSeason, fallbackReason, gradeLocalStoreLoads, gradeRead, gradeVitals, isChallenge, lighthouseChallenged,
+    automatedState, beaconErrors, expectedSeason, fallbackReason, gradeLocalStoreLoads, gradeRead, gradeVitals, isChallenge, lighthouseChallenged,
     localStores, median, prsFromSubjects, readProbe, splitThrottled, testCoverage, verdictDigest, worst,
 } from '../scripts/lib/flag-evidence-checks.mjs';
 
@@ -199,5 +199,36 @@ describe('splitThrottled', () => {
         // a failed resource kept as an error names its URL: Chrome's text alone does not say which request failed
         expect(splitThrottled([own, js, cdn500, noUrl])).toEqual({
             errors: [`${own.text} ${own.url}`, js.text, `${cdn500.text} ${cdn500.url}`, noUrl.text], throttled: [] });
+    });
+});
+
+describe('beaconErrors', () => {
+    const js = (name: string) => JSON.stringify({ type: 'js_error', name, path: '/nba/players/1', game_id: null });
+
+    test("counts a js_error only the page's beacon saw, and leaves out web vitals and unparsable bodies", () => {
+        const vital = JSON.stringify({ type: 'web_vital', name: 'CLS', value: 0.01 });
+        expect(beaconErrors([vital, 'not json', js('Uncaught TypeError: x is undefined')], [])).toEqual({
+            errors: [{ text: "js error (from the page's error beacon): TypeError: x is undefined", url: '' }], notices: [] });
+    });
+
+    test('does not count an error twice when pageerror already saw it', () => {
+        const seen = [{ text: 'boom-throw', url: '', src: 'pageerror' }, { text: 'boom-rej', url: '', src: 'pageerror' }];
+        expect(beaconErrors([js('Uncaught Error: boom-throw'), js('unhandledrejection: Error: boom-rej')], seen))
+            .toEqual({ errors: [], notices: [] });
+        // a console error or a set-aside 429 is no pageerror: an error that merely contains its text still counts
+        const console_ = [{ text: 'undefined', url: '' }];
+        expect(beaconErrors([js("TypeError: Cannot read properties of undefined (reading 'x')")], console_).errors).toHaveLength(1);
+        // and a pageerror is the same error only by its whole message: a short one never swallows a different error
+        expect(beaconErrors([js('Uncaught TypeError: y is x')], [{ text: 'x', url: '', src: 'pageerror' }]).errors).toHaveLength(1);
+        expect(beaconErrors([js('Uncaught TypeError: x is undefined')], [{ text: 'x is undefined', url: '', src: 'pageerror' }]).errors).toHaveLength(0);
+    });
+
+    test("sets ResizeObserver's loop notice aside by its whole message, with a count, and nothing that merely contains it", () => {
+        const notice = 'ResizeObserver loop completed with undelivered notifications.';
+        const tail = `${notice} TypeError: chart is null`;
+        const r = beaconErrors([js(notice), js(notice), js('ResizeObserver loop limit exceeded'), js('Error: my ResizeObserver loop broke'), js(tail)], []);
+        expect(r.notices).toEqual([{ text: notice, count: 2 }, { text: 'ResizeObserver loop limit exceeded', count: 1 }]);
+        expect(r.errors.map((e) => e.text)).toEqual([
+            "js error (from the page's error beacon): Error: my ResizeObserver loop broke", `js error (from the page's error beacon): ${tail}`]);
     });
 });

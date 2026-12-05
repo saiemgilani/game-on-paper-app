@@ -31,7 +31,7 @@ import { createServer } from 'vite';
 import { launchOptions, loadChromium, slugger } from './lib/browser.mjs';
 import { FIXTURE_EMAIL, SEEDED_SOURCES, mintProCookie } from './lib/local-store-fixtures.mjs';
 import {
-    automatedState, fallbackReason as whyFallBack, flagSummary, gradeLocalStoreLoads, gradeRead, gradeVitals, isChallenge, lighthouseChallenged,
+    automatedState, beaconErrors, fallbackReason as whyFallBack, flagSummary, gradeLocalStoreLoads, gradeRead, gradeVitals, isChallenge, lighthouseChallenged,
     localStores, median, prsFromSubjects, readProbe, splitThrottled, testCoverage, verdictDigest, worst,
 } from './lib/flag-evidence-checks.mjs';
 
@@ -211,6 +211,29 @@ const DEADLINE = Number(process.env.FLAG_EVIDENCE_DEADLINE) * 1000 || Infinity;
 // the layout shifts a phone visitor sees, summed the way the walkthrough and #579 measured them
 const CLS_OBSERVER = `window.__cls = 0; new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: 'layout-shift', buffered: true });`;
 
+// The site's telemetry beacon (/api/client-log, components/Scripts.astro) is kept in the page, never sent. The endpoint
+// allows 60 events a minute per IP and every load of a run shares one IP, so its 429 failed E2 on 19 flags (run
+// 47520204072); and the web-vitals beacons a closing page sends would otherwise land in the site's real-user telemetry.
+// Replacing sendBeacon and fetch for that one URL catches the close-time beacons too, which a network route does not.
+// The kept bodies are read back: a js_error in them is graded (beaconErrors), since Playwright never sees some of them.
+const CLIENT_LOG_KEEPER = `(() => {
+    const kept = (window.__clientLog = []);
+    const pending = (window.__clientLogPending = []); // a Blob or Request body is read asynchronously: the read-back waits
+    const isLog = (u) => { try { const x = new URL(String(u), location.href); return x.origin === location.origin && x.pathname === '/api/client-log'; } catch { return false; } };
+    const later = (p) => pending.push(p.then((t) => kept.push(t), () => {}));
+    const keep = (b) => { try { if (b instanceof Blob) later(b.text()); else if (typeof b === 'string') kept.push(b); } catch {} };
+    if (navigator.sendBeacon) { const send = navigator.sendBeacon.bind(navigator); navigator.sendBeacon = (u, d) => (isLog(u) ? (keep(d), true) : send(u, d)); }
+    const get = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+        const u = typeof input === 'string' || input instanceof URL ? input : input?.url;
+        if (u && isLog(u)) {
+            if (init?.body !== undefined) keep(init.body); else if (input instanceof Request) later(input.clone().text());
+            return Promise.resolve(new Response(null, { status: 204 }));
+        }
+        return get(input, init);
+    };
+})();`;
+
 async function loadPage(browser, route, device, surface) {
     const ctx = await browser.newContext({
         viewport: { width: device.width, height: device.height }, colorScheme: 'light', deviceScaleFactor: 1,
@@ -219,10 +242,11 @@ async function loadPage(browser, route, device, surface) {
     if (jar.length) await ctx.addCookies(jar);
     const page = await ctx.newPage();
     await page.addInitScript(CLS_OBSERVER);
+    await page.addInitScript(CLIENT_LOG_KEEPER);
     const errors = [];
     // with where each came from: a failed resource's message carries the resource's URL (splitThrottled)
     page.on('console', (m) => { if (m.type() === 'error') errors.push({ text: m.text().slice(0, 200), url: m.location()?.url ?? '' }); });
-    page.on('pageerror', (e) => errors.push({ text: String(e.message ?? e).slice(0, 200), url: '' }));
+    page.on('pageerror', (e) => errors.push({ text: String(e.message ?? e).slice(0, 200), url: '', src: 'pageerror' }));
     const url = BASE + (surface === 'preview' ? '/preview' : '') + route;
     const result = { url, device: device.name, surface };
     try {
@@ -269,6 +293,14 @@ async function loadPage(browser, route, device, surface) {
     } catch (e) {
         result.error = String(e?.message ?? e).split('\n')[0];
     } finally {
+        // what the page's own error beacon reported, read before close. At most 5 s: a page still locked up (a goto that
+        // timed out on a busy loop) must not hang the run; ctx.close() then ends the abandoned read.
+        const read = page.evaluate(async () => { await Promise.allSettled(window.__clientLogPending ?? []); return window.__clientLog ?? []; })
+            .catch(() => []);
+        const kept = await Promise.race([read, new Promise((r) => setTimeout(() => r([]), 5_000))]);
+        const beacon = beaconErrors(kept, errors);
+        errors.push(...beacon.errors);
+        if (beacon.notices.length) result.notices = beacon.notices;
         Object.assign(result, splitThrottled(errors));
         await ctx.close();
     }
@@ -380,6 +412,8 @@ async function runBrowser() {
         const profile = join(tmp, 'profile');
         chrome = await chromium.launchPersistentContext(profile, { ...lo, viewport: null, args: [...(lo.args ?? []), '--remote-debugging-port=0'] });
         await chrome.addCookies([previewCookie(), ...bypassCookies(), ...fixtureCookies()]);
+        // the tabs Lighthouse opens keep the telemetry beacon in the page too (CLIENT_LOG_KEEPER): nothing graded reads it here
+        await chrome.addInitScript(CLIENT_LOG_KEEPER);
         const port = Number(readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0]);
         if (!port) throw new Error('Chrome reported no debugging port');
         for (const [k, path] of paths.entries()) {
@@ -427,6 +461,15 @@ function throttledNote(loads) {
     return ` (${urls.length} resources from ${hosts.join(', ')} answered the runner 429 and are not counted)`;
 }
 
+/** names the browser notices a pass did not count (beaconErrors), so the card still shows them */
+function noticeNote(loads) {
+    const noted = loads.filter((x) => x.notices?.length);
+    if (!noted.length) return '';
+    const total = new Map();
+    for (const { text, count } of noted.flatMap((x) => x.notices)) total.set(text, (total.get(text) ?? 0) + count);
+    return ` (${noted.length} loads reported ${[...total].map(([t, n]) => `${t} x${n}`).join('; ')}, not counted)`;
+}
+
 function e2(flag) {
     if (opt['no-browser']) return { status: undefined, reason: 'not run (--no-browser)', loads: [] };
     const sel = selectorOf(flag);
@@ -443,9 +486,11 @@ function e2(flag) {
             if (sel !== null && !root?.present) problems.push(`no ${sel}`);
             if (root?.tables && !root.rows) problems.push('a table with no rows');
         }
-        // kept on the load, not counted: another host's 429 (the runner's, splitThrottled) and a shot Chrome could not take (E5's)
+        // kept on the load, not counted: another host's 429 (the runner's, splitThrottled), ResizeObserver's loop notice
+        // (beaconErrors) and a shot Chrome could not take (E5's)
         return { route: r, device: d.name, http: l.status ?? 0, ok: !problems.length, problems, errors: l.errors ?? [],
-            ...(l.throttled?.length ? { throttled: l.throttled } : {}), ...(l.shot_error ? { shot_error: l.shot_error } : {}) };
+            ...(l.throttled?.length ? { throttled: l.throttled } : {}), ...(l.notices?.length ? { notices: l.notices } : {}),
+            ...(l.shot_error ? { shot_error: l.shot_error } : {}) };
     }));
     const bad = loads.filter((x) => x.ok === false);
     const blocked = loads.filter((x) => x.ok === null);
@@ -460,7 +505,7 @@ function e2(flag) {
         // a real problem fails the flag; a challenged load (on production it falls back first) leaves it incomplete
         status: bad.length ? 'fail' : blocked.length ? undefined : 'pass',
         reason: bad.length ? describe(bad) : blocked.length ? `${blocked.length} of ${loads.length} loads not measured (Cloudflare): ${describe(blocked)}`
-            : `${loads.length} loads clean${onFixtures}${sel === null ? ' (no root to find: selector null)' : ''}${throttledNote(loads)}`,
+            : `${loads.length} loads clean${onFixtures}${sel === null ? ' (no root to find: selector null)' : ''}${throttledNote(loads)}${noticeNote(loads)}`,
         loads,
     };
 }
