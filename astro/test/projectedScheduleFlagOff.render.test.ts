@@ -70,9 +70,9 @@ describe('flag off: the team-season page is byte for byte main\'s', () => {
         // 'cfb-projected-schedule' and 'cfb-rating-trajectory' are public, so the public render turns them off by override
         ['cfb-public', '../src/pages/year/[year]/team/[id].astro', 'https://gameonpaper.com/year/2026/team/61', { flagOverrides: { 'cfb-projected-schedule': false, 'cfb-rating-trajectory': false, 'cfb-conference-ladder': false, 'game-set-filter': false, 'season-target-tree': false } } as unknown as App.Locals],
         // a preview viewer with only this flag overridden off: every other preview panel on
-        ['cfb-preview-flag-off', '../src/pages/year/[year]/team/[id].astro', 'https://gameonpaper.com/year/2026/team/61', { preview: true, flagOverrides: { 'cfb-projected-schedule': false, 'cfb-conference-ladder': false } } as unknown as App.Locals],
+        ['cfb-preview-flag-off', '../src/pages/year/[year]/team/[id].astro', 'https://gameonpaper.com/year/2026/team/61', { preview: true, flagOverrides: { 'cfb-projected-schedule': false, 'cfb-conference-ladder': false, 'image-fallback': false } } as unknown as App.Locals],
         // the NFL twin, flag on: college only, so nothing changes
-        ['nfl-preview', '../src/pages/nfl/year/[year]/team/[id].astro', 'https://gameonpaper.com/nfl/year/2026/team/22', { preview: true } as unknown as App.Locals],
+        ['nfl-preview', '../src/pages/nfl/year/[year]/team/[id].astro', 'https://gameonpaper.com/nfl/year/2026/team/22', { preview: true, flagOverrides: { 'image-fallback': false } } as unknown as App.Locals],
     ];
     for (const [name, path, url, locals] of cases) {
         test(name, async () => {

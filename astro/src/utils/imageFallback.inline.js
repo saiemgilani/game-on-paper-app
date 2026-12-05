@@ -1,0 +1,44 @@
+// ACC-2026-0153 ('image-fallback'): inlined by Footer.astro as `(<this>)(document, FALLBACK_SRC)` (utils/imageFallback.ts
+// imageFallbackScript), so it is plain browser JS, read with ?raw: no imports, no build step, no outer names.
+//
+// An <img> gets the art when it fails to load, or when it loaded ESPN's generic art (default-team-logo, nophoto).
+// Which art comes from its data-fallback ("team" | "player"), else from its URL (an ESPN /teamlogos/ or /headshots/
+// path); any other image is left alone. Each image is swapped at most once: if the art itself fails, the image stays
+// as it is, with no loop. The box keeps its size because the image keeps its width/height and classes, and the art is
+// square with a viewBox, so it centres in any box. Images that failed before this ran (it runs from the Footer, after
+// them) are found by a sweep. It also marks <html data-image-fallback> so canvas code (canvasFallback) knows the art
+// is on.
+(function (doc, art) {
+    var GENERIC = /default-team-logo|\/headshots\/nophoto\.png/;
+    function kindOf(img) {
+        var hint = img.getAttribute('data-fallback');
+        if (hint === 'team' || hint === 'player') return hint;
+        var src = img.getAttribute('src') || '';
+        if (/\/teamlogos\//.test(src)) return 'team';
+        if (/\/headshots\//.test(src)) return 'player';
+        return null;
+    }
+    function swap(img) {
+        if (img.hasAttribute('data-fallback-shown')) return; // the art itself failed: stop here
+        var kind = kindOf(img);
+        if (!kind) return;
+        img.setAttribute('data-fallback-shown', kind);
+        // a srcset or a <picture>'s <source> would win over src
+        img.removeAttribute('srcset');
+        var pic = img.parentElement;
+        if (pic && pic.tagName === 'PICTURE') pic.querySelectorAll('source').forEach(function (s) { s.remove(); });
+        // DarkModeLogos paints a dark logo with `content: url(...)`, which would win over src
+        img.style.setProperty('content', 'normal');
+        img.src = art[kind];
+    }
+    function isImg(t) { return !!t && t.tagName === 'IMG'; }
+    doc.documentElement.setAttribute('data-image-fallback', '');
+    doc.addEventListener('error', function (e) { if (isImg(e.target)) swap(e.target); }, true);
+    doc.addEventListener('load', function (e) {
+        if (isImg(e.target) && GENERIC.test(e.target.getAttribute('src') || '')) swap(e.target);
+    }, true);
+    doc.querySelectorAll('img').forEach(function (img) {
+        var src = img.getAttribute('src') || '';
+        if (src && img.complete && (img.naturalWidth === 0 || GENERIC.test(src))) swap(img);
+    });
+})

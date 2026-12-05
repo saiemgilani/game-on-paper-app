@@ -1,5 +1,6 @@
 import { AVAILABLE_SEASONS, CURRENT_YEAR, SPECIAL_IMAGES, SPECIAL_IMAGES_DARK } from './constants';
 import { wnbaLogoId } from '../nba/data/wnbaTeams';
+import { canvasFallback } from './imageFallback';
 import { FIRST_SEASON as NBA_FIRST_SEASON, LAST_KNOWN_SEASON as NBA_LAST_KNOWN_SEASON, WNBA_FIRST_SEASON, WNBA_LAST_KNOWN_SEASON, MBB_FIRST_SEASON, MBB_LAST_KNOWN_SEASON, WBB_FIRST_SEASON, WBB_LAST_KNOWN_SEASON } from '../nba/seasonRange';
 
 /**
@@ -271,7 +272,11 @@ export function headshotSrc(league: League | undefined, athleteId: string | numb
  * light logo would never match, and a failing one would re-request itself forever.
  */
 export function retryLightLogoOnce(img: { src: string }, light: string, base: string): void {
+    // ACC-2026-0153 ('image-fallback'): when the light one fails too, draw the site's grey shield; if that fails, stop
+    const art = canvasFallback('team');
+    if (art && img.src === new URL(art, base).href) return;
     if (img.src !== new URL(light, base).href) img.src = light;
+    else if (art) img.src = art;
 }
 
 // `nfl.espn_schedule` carries nflverse week numbering, where the postseason

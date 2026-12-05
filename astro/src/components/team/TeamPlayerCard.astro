@@ -4,6 +4,8 @@ import { espnLogoLeague } from '../../utils/league';
 import { cleanLocation } from '../../utils/misc';
 import { LEAGUES } from '../../utils/league';
 import { LEADER_HEADSHOT_FIRST_SEASON } from '../../utils/players';
+import { isFeatureEnabled } from '../../utils/features';
+import { FALLBACK_SRC } from '../../utils/imageFallback';
 
 
 interface Props {
@@ -53,7 +55,7 @@ const HEADSHOT_H = 109;
                                     (p.playerId && p.playerId != "NA" && Number(season) >= LEADER_HEADSHOT_FIRST_SEASON) && (<a href={`https://www.espn.com/${LEAGUES[Astro.locals.league ?? 'cfb'].espnPath}/player/_/id/${p.playerId}`}><img class="img img-fluid img-circle-bg mb-3" width={HEADSHOT_W} height={HEADSHOT_H} alt={`${p.name} headshot`} src={`https://a.espncdn.com/combiner/i?img=/i/headshots/${LEAGUES[Astro.locals.league ?? 'cfb'].espnPath}/players/full/${p.playerId}.png&w=150`} /></a>)
                                 }
                                 {
-                                    (!p.playerId || p.playerId == "NA" || Number(season) < LEADER_HEADSHOT_FIRST_SEASON) && (<img class="img img-fluid img-circle-bg mb-3" width={HEADSHOT_W} height={HEADSHOT_H} alt="" src="https://a.espncdn.com/combiner/i?img=/i/headshots/nophoto.png&w=150&scale=crop" />)
+                                    (!p.playerId || p.playerId == "NA" || Number(season) < LEADER_HEADSHOT_FIRST_SEASON) && (<img class="img img-fluid img-circle-bg mb-3" width={HEADSHOT_W} height={HEADSHOT_H} alt="" src={isFeatureEnabled('image-fallback', Astro.locals) ? FALLBACK_SRC.player : "https://a.espncdn.com/combiner/i?img=/i/headshots/nophoto.png&w=150&scale=crop"} />)
                                 }
                                 <h5>{p.name}</h5>
                                 <p class="mx-2">{p.subtitle}</p>

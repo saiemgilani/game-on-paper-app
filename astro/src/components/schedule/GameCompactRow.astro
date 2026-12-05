@@ -21,6 +21,7 @@ import { espnLogoLeague } from '../../utils/league';
 import { DEFAULT_LEAGUE, leaguePath } from "../../utils/league";
 import { calculateSpiceLevel, cleanAbbreviation, cleanScore, isChampionshipEvent, nflPlayoffBorder, SPICE_LABEL } from "../../utils/misc";
 import { isFeatureEnabled } from "../../utils/features";
+import { FALLBACK_SRC } from "../../utils/imageFallback";
 
 interface Props {
   game: ESPNScheduleEvent;
@@ -66,16 +67,20 @@ const isChamp = noteChamp || playoffBorder === 'championship';
 const conferenceOutline = playoffBorder === 'afc' || playoffBorder === 'nfc' ? `outline-${playoffBorder}` : undefined;
 const playoffRoot = !!conferenceOutline || (isChamp && !noteChamp);
 // A TBD placeholder competitor has no real team id; ESPN's default shield
-// stands in so the row never shows a broken image.
+// stands in so the row never shows a broken image. ACC-2026-0153 ('image-fallback'): the site's grey shield instead,
+// without the team-logo class (DarkModeLogos would paint the placeholder id's missing dark logo over it).
+const fallbackArt = isFeatureEnabled('image-fallback', Astro.locals);
+const isTeam = (c: any) => c.id && String(c.id) !== "0" && c.team?.abbreviation !== "TBD";
 const logoOf = (c: any) =>
-  c.id && String(c.id) !== "0" && c.team?.abbreviation !== "TBD"
+  isTeam(c)
     ? `https://a.espncdn.com/combiner/i?img=/i/teamlogos/${espnLogoLeague(Astro.locals.league)}/500/${c.id}.png&h=80&w=80`
-    : "https://a.espncdn.com/combiner/i?img=/i/teamlogos/default-team-logo-500.png&h=80&w=80";
+    : fallbackArt ? FALLBACK_SRC.team : "https://a.espncdn.com/combiner/i?img=/i/teamlogos/default-team-logo-500.png&h=80&w=80";
 const side = (c: any, score: number, other: number) => ({
   rank: rankOf(c),
   abbr: cleanAbbreviation(c.team),
   id: c.id,
   logo: logoOf(c),
+  logoClass: fallbackArt && !isTeam(c) ? undefined : `team-logo-${c.id}`,
   won: completed && score > other,
   lost: completed && score < other,
   hasBall: live && ballTeamId == c.id,
@@ -99,7 +104,7 @@ const home = side(homeComp, homeScore, awayScore);
 <a class:list={["game-banner border rounded mb-2 py-2 text-reset text-decoration-none", { "outline-championship": isChamp }, conferenceOutline]} data-flag={playoffRoot ? 'nfl-playoff-borders' : undefined} href={leaguePath(Astro.locals.league, `/game/${game.id}`)}>
   <span class="gb-side">
     <span class="gb-logo">
-      <img width="28" height="28" loading="lazy" decoding="async" alt="" class={`team-logo-${away.id}`} src={away.logo} />
+      <img width="28" height="28" loading="lazy" decoding="async" alt="" class={away.logoClass} src={away.logo} />
     </span>
     <span class:list={["gb-abbr", { "fw-bold": away.won, "opacity-50": away.lost }]}>{away.rank != 99 && <span class="gb-rank text-muted">#{away.rank}</span>} {away.abbr}{away.hasBall && <span class:list={["gb-ball ms-1", { "gb-ball-rz": isRedZone }]}><span class="visually-hidden">{away.abbr} has the ball</span></span>}</span>
   </span>
@@ -113,7 +118,7 @@ const home = side(homeComp, homeScore, awayScore);
   <span class="gb-side gb-side-home">
     <span class:list={["gb-abbr", { "fw-bold": home.won, "opacity-50": home.lost }]}>{home.hasBall && <span class:list={["gb-ball me-1", { "gb-ball-rz": isRedZone }]}><span class="visually-hidden">{home.abbr} has the ball</span></span>}{home.rank != 99 && <><span class="gb-rank text-muted">#{home.rank}</span>{" "}</>}{home.abbr}</span>
     <span class="gb-logo">
-      <img width="28" height="28" loading="lazy" decoding="async" alt="" class={`team-logo-${home.id}`} src={home.logo} />
+      <img width="28" height="28" loading="lazy" decoding="async" alt="" class={home.logoClass} src={home.logo} />
     </span>
   </span>
   {spiceLabel ? (

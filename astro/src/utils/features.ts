@@ -763,6 +763,12 @@ export const FLAGS: Record<string, FeatureState> = {
     // under 80% of its targets: a note says which. Rows that carry no target_epa at all (the processor's box before its
     // sportsdataverse-py pin passes #1486) draw the grey tree with no note. Off: the arcs keep their grey.
     'target-tree-epa': 'on',
+    // ACC-2026-0153: a team logo or player headshot that fails to load (a broken-image icon or a gap today), a TBD
+    // playoff slot and ESPN's generic art (default-team-logo, nophoto) show the site's own grey art: a shield for a
+    // team, a silhouette for a player (public/assets/img/fallback/). One capture-phase error listener, inlined by the
+    // Footer (utils/imageFallback.ts), plus the scoreboard's TBD rows, the headshot fallbacks and the win probability
+    // chart's logos. Off: no script, and every page is byte-for-byte today's (test/imageFallback.render.test.ts).
+    'image-fallback': 'preview',
 };
 
 /** The flags an admin can flip per request -- what the admin tools list. */

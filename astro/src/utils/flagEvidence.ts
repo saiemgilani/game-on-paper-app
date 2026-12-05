@@ -422,6 +422,12 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         leagues: ['site'], routes: ['/pro/odds'], reads: [], sources: ['R2: pro/odds/odds.json (gop-pro odds.py)'],
         requires: ['pro'], prs: [516], todo: 'needs a Pro entitlement to render: the preview cookie alone gets the login page',
     },
+    'image-fallback': {
+        leagues: ['cfb', 'nfl', ...BB], routes: ['/year/2026/type/3/week/1', CFB_FINAL, NBA_FINAL], reads: [],
+        sources: ['static: public/assets/img/fallback/{team,player}.svg', "the page's own ESPN logo and headshot URLs"],
+        gates: ['owner-decision'], prs: [657],
+        todo: "the root is the Footer's inline <script data-flag>, on every page; the art shows only where an image fails or a slot is TBD",
+    },
     'gop-plus': {
         leagues: ['cfb', 'nfl'], routes: ['/pricing'], reads: [], sources: ['KV: saved teams', 'the game page\'s payload (CSV export)'],
         gates: ['owner-decision'], prs: [541],
