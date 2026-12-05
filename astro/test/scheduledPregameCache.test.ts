@@ -29,6 +29,7 @@ vi.mock('../src/utils/telemetry', async (orig) => ({
 }));
 
 import { loadGameRoute } from '../src/routes/game';
+import { CURRENT_SEASON_CONFIG } from '../src/utils/config';
 
 const DAY = 60 * 60 * 24;
 const FUTURE = ['game-scheduled-future', 'favorites-enabled'];
@@ -84,14 +85,23 @@ describe('a scheduled game with real teams and no plays yet', () => {
         expect(cached).toEqual([{ maxAge: DAY, tags: FUTURE }]);
     });
 
-    test("the processor's 404 (nothing to build yet) is the same pregame page", async () => {
-        vi.setSystemTime(new Date('2026-12-09T20:00:00Z'));
-        state.status = 404;
-        state.body = JSON.stringify({ status: 'bad', message: 'No data available for this game.' });
+    test('delayed at kickoff with no plays: the pregame page on the live hold', async () => {
+        vi.setSystemTime(new Date('2026-12-12T20:05:00Z'));
+        state.statusName = 'STATUS_DELAYED';
         const { r, cached, headers } = await load('401862844');
         expect(r.pregameState).toBe(true);
         expect(headers.get('Cache-Control')).toBeNull();
-        expect(cached).toEqual([{ maxAge: DAY, tags: FUTURE }]);
+        expect(cached).toEqual([{ maxAge: CURRENT_SEASON_CONFIG.liveGameRefreshRate, swr: CURRENT_SEASON_CONFIG.liveGameRefreshRate * 2, tags: ['game-in-progress', 'favorites-enabled'] }]);
+    });
+
+    test("a processor 404 (a malformed payload, every source failing) is not a pregame page: never cached", async () => {
+        vi.setSystemTime(new Date('2026-12-09T20:00:00Z'));
+        state.status = 404;
+        state.body = JSON.stringify({ status: 'bad', message: 'No source could produce this game.' });
+        const { cached, headers, status } = await load('401862844');
+        expect(status).toBeUndefined();
+        expect(headers.get('Cache-Control')).toBe('no-store');
+        expect(cached).toEqual([false]);
     });
 
     test('a processor outage stays a 503, never cached', async () => {

@@ -111,11 +111,11 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
             try {
                 game = await retrieveProcessedGame(id, read.ttl, league, source, pinned, read.notFoundTtl, read.settled);
             } catch (e) {
-                // no plays yet (a 200 with none, or the processor's 404) before the game starts: the pregame page under
-                // the game's own cache policy, as basketball's. Thrown on, it was no-store, so every view of a scheduled
-                // game re-fetched ESPN and called the processor (401862844, 2026-12-05). An outage still throws.
-                const noPlaysYet = e instanceof NoPlaysError || (e instanceof ProcessorError && e.status === 404);
-                if (!noPlaysYet || !PREGAME_STATUSES.includes(comp0.status?.type?.name ?? '')) throw e;
+                // no plays yet (the processor's 200 with none) before the game starts: the pregame page under the game's
+                // own cache policy. Thrown on, it was no-store, so every view of a scheduled game re-fetched ESPN and called
+                // the processor (401862844, 2026-12-05). Anything else still throws, a 404 included: the processor also
+                // answers 404 for a malformed ESPN payload and for every source failing, which must not be cached.
+                if (!(e instanceof NoPlaysError) || !PREGAME_STATUSES.includes(comp0.status?.type?.name ?? '')) throw e;
             }
         }
 
