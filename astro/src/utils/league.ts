@@ -80,7 +80,9 @@ export const LEAGUES: Record<League, LeagueConfig> = {
         scoreboardQuery: '', defaultGroup: null, scoreboardCacheKey: 'scoreboard:nfl',
         sdvApiBase: 'https://data.sportsdataverse.org/v1/nfl', sdvSchema: 'nfl', sdvEnabled: true, scheduleTable: 'espn_schedule',
         // ESPN play-by-play for the NFL is reliable from the 2002 realignment on
-        get seasons() { return range(2002, CURRENT_YEAR); }, regularSeasonWeeks: 18, postseasonWeeks: 5,
+        get seasons() { return range(2002, CURRENT_YEAR); }, regularSeasonWeeks: 18,
+        // the most any season has; nothing reads it for the NFL: a season's count is nflPostseasonWeeks(season).length
+        postseasonWeeks: 5,
         logoLeague: 'nfl', teamCount: 32, pool: 'NFL',
         // the rbsdm.com measures the nfl-data producer adds to team_summaries
         extraTeamCategories: ['tendencies', 'fourth-downs', 'luck'],
@@ -285,6 +287,23 @@ export const NFL_SEVENTEEN_GAME_SEASON = 2021;
 const NFL_POSTSEASON_ROUNDS = ['Wild Card', 'Divisional', 'Conference Championship', 'Super Bowl'];
 
 /**
+ * ESPN's NFL postseason weeks (seasontype 3, week 1 first) for a season, as its calendar names them: the schedule
+ * dropdown's postseason entries, the sitemap's week pages and `weekLabel` for an ESPN-numbered week. Three eras: the
+ * Pro Bowl came after the Super Bowl through the 2008 season, the week before it from 2009 to 2025, and ESPN's 2026
+ * calendar has no Pro Bowl week, so week 4 is the Super Bowl (ACC-2026-0148). The rounds' names are
+ * NFL_POSTSEASON_ROUNDS, so a round reads the same in the dropdown and in a game log. An unknown season (absent,
+ * blank, 0) is the current era.
+ * ponytail: a static list read off ESPN's calendar on 2026-12-04; if ESPN adds a Pro Bowl week back, add that era.
+ */
+export function nflPostseasonWeeks(season?: number | string | null): string[] {
+    const s = Number(season) || Infinity;
+    const [wildCard, divisional, conference, superBowl] = NFL_POSTSEASON_ROUNDS;
+    if (s < 2009) return [wildCard, divisional, conference, superBowl, 'Pro Bowl'];
+    if (s < 2026) return [wildCard, divisional, conference, 'Pro Bowl', superBowl];
+    return [...NFL_POSTSEASON_ROUNDS];
+}
+
+/**
  * Regular-season weeks in an NFL season: 17 through 2020, 18 from 2021. An
  * unknown season reads as the current era, which is what a live page wants.
  */
@@ -306,7 +325,8 @@ export function weekLabel(
     const postseason = !!seasonType && ((seasonType !== 'regular' && seasonType != 'REG') || /^(post|post-?season|3)$/i.test(String(seasonType ?? '')));
     if (postseason && (league ?? DEFAULT_LEAGUE) === 'nfl' && week != null) {
         const availableWeeks = nflRegularSeasonWeeks(season) 
-        const round = (week >= availableWeeks) ? NFL_POSTSEASON_ROUNDS[week - availableWeeks - 1] : NFL_POSTSEASON_ROUNDS[week - 1];
+        // nflverse continues the regular-season count; ESPN's restarts at 1, with a Pro Bowl week in some seasons
+        const round = (week >= availableWeeks) ? NFL_POSTSEASON_ROUNDS[week - availableWeeks - 1] : nflPostseasonWeeks(season)[week - 1];
         return round ?? 'Postseason';
     } else if (postseason && (league ?? DEFAULT_LEAGUE) !== 'nfl') {
         return 'Postseason'

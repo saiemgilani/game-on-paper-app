@@ -7,7 +7,7 @@ import { type IngestStamps, PURGED_FOR_INGEST_KEY, SUMMARY_PAGE_TAGS } from './u
 import { runProDigest, sendEmail, sweepLoginMarkers } from './resources/pro';
 import { runFlagReadyNotify } from './resources/flagReadyNotify';
 import { flagNotifyDue, flagNotifyLog } from './utils/flagReadyNotify';
-import { keyedRequest } from './utils/cacheKey';
+import { keyedRequest, skipsCache } from './utils/cacheKey';
 import { FLAGS } from './utils/features';
 import { PREDICTION_LEAGUES, shouldSnapshot } from './utils/predictions';
 import { runPredictionSnapshot } from './resources/predictions';
@@ -46,6 +46,8 @@ export class Site extends WorkerEntrypoint<Env> {
 
 export default {
     async fetch(request, env, ctx) {
+        // a signed-in admin's page renders here, uncached, instead of reaching Site's cached copy (utils/cacheKey.ts)
+        if (skipsCache(request)) return handle(keyedRequest(request), env, ctx);
         return ctx.exports.Site.fetch(keyedRequest(request));
     },
     async scheduled(controller, env, ctx) {
