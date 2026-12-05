@@ -27,8 +27,9 @@ export const notifyKey = (flag: string, user: string) => `flagnotify:${flag}:${u
  * night's text never reaches a retry. The bound: a retry more than 24 hours after an attempt whose outcome was
  * unknown (a timeout after Resend accepted it, a run cut short, a record write that failed) can deliver a second
  * copy. That takes the flag leaving the due list for a day (a failing night, a digest flip, a vote later withdrawn)
- * or KV writes failing that long. A changed address (the reviewer's, or the owner's reply-to) between that attempt
- * and its retry gets a new key, so it can deliver a second copy within the day too.
+ * or KV writes failing that long. A changed address (the reviewer's, or the owner's reply-to) or reply policy (the
+ * owner's address removed, VOTE_PAGE_LIVE turned on) between that attempt and its retry gives the retry a new key, so
+ * it can deliver a second copy within the day too.
  */
 export const pendingKey = (flag: string, user: string, digest: string) => `flagnotify-pending:${flag}:${user}:${digest}`;
 /**

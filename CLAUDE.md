@@ -232,7 +232,8 @@ the screenshots, so a card republished incomplete can keep it). Throttle:
   bound: a retry more than 24 hours after an attempt whose outcome was unknown (a timeout after Resend accepted it,
   a run cut short, a record write that failed) can deliver a second copy. That needs the flag to leave the due list
   for a day (a failing night, a digest flip, a vote later withdrawn) or KV writes to fail that long. A changed
-  address, the reviewer's or the owner's reply-to, between that attempt and its retry can do the same within the day.
+  address (the reviewer's, or the owner's reply-to) or reply policy (the owner's address removed, `VOTE_PAGE_LIVE`
+  turned on) between that attempt and its retry can do the same within the day: either gives the retry a new key.
 - A changed address gets a new key, so the email goes to the new address. Any other non-2xx answer, Resend's 409
   for a reused key included, is a failure: Resend's docs don't say a failed request leaves no key, so a 409 can't
   prove the email went out. That email is retried until its key expires.
