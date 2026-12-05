@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
@@ -15,17 +15,29 @@ const step = workflow.match(/\n {6}- name: Purge via the API host\n([\s\S]*?)(?=
 const stepEnv = Object.fromEntries([...(step.match(/\n? {8}env:\n((?: {10}.*\n)+)/)?.[1] ?? '').matchAll(/^ {10}(\w+): (.*)$/gm)].map((m) => [m[1], m[2].trim()]));
 const stepRun = (step.match(/ {8}run: \|\n((?: {10}.*\n?|\n)+)/)?.[1] ?? '').replace(/^ {10}/gm, '');
 
-const bash = spawnSync('bash', ['-c', 'echo ok'], { encoding: 'utf8' }).stdout?.trim() === 'ok';
+// the step pipes the endpoint's answer through jq: ubuntu-latest has both
+const bash = spawnSync('bash', ['-c', 'command -v jq >/dev/null && echo ok'], { encoding: 'utf8' }).stdout?.trim() === 'ok';
+const PURGE_URL = 'https://gameonpaper.com/admin/api/purge-game';
 
-// ssh runs the remote command locally on the stdin it was given; curl records its arguments and answers like the endpoint
+// ssh records its arguments and runs the remote command locally on the stdin it was given; curl records its
+// arguments and answers like the endpoint, with the status line only when asked for one with -w
 const STUBS = {
-    ssh: '#!/usr/bin/env bash\nexec bash -c "${@: -1}"\n',
-    curl: '#!/usr/bin/env bash\nprintf \'%s\\n\' "$@" > "$CURL_ARGS"\nprintf \'{"ok":true}\\n200\'\n',
+    ssh: [
+        '#!/usr/bin/env bash',
+        'printf "%s\\n" "$@" > "$SSH_ARGS"',
+        'exec bash -c "${@: -1}"',
+    ].join('\n'),
+    curl: [
+        '#!/usr/bin/env bash',
+        'printf "%s\\n" "$@" > "$CURL_ARGS"',
+        'printf "%s" \'{"ok":true}\'',
+        'for a in "$@"; do if [ "$a" = -w ]; then printf "\\n200"; fi; done',
+    ].join('\n'),
 };
 
 /**
  * A dispatch as GitHub runs it: an input left out gets its default, and the step sees only what its env block maps in
- * (secrets as placeholders). Returns what curl was asked to send to /admin/api/purge-game.
+ * (secrets as placeholders). Returns what ssh and curl were asked to do.
  */
 function dispatch(given: { tags?: string; game_ids?: string }) {
     const inputs: Record<string, string | undefined> = { tags: given.tags ?? inputDefault('tags'), game_ids: given.game_ids ?? inputDefault('game_ids') };
@@ -38,21 +50,30 @@ function dispatch(given: { tags?: string; game_ids?: string }) {
         else throw new Error(`unexpected env value for ${k}: ${v}`);
     }
     const dir = mkdtempSync(join(tmpdir(), 'gop-purge-'));
-    for (const [name, body] of Object.entries(STUBS)) {
-        writeFileSync(join(dir, name), body);
-        chmodSync(join(dir, name), 0o755);
+    try {
+        for (const [name, body] of Object.entries(STUBS)) {
+            writeFileSync(join(dir, name), `${body}\n`);
+            chmodSync(join(dir, name), 0o755);
+        }
+        const curlFile = join(dir, 'curl-args');
+        const sshFile = join(dir, 'ssh-args');
+        writeFileSync(curlFile, '');
+        writeFileSync(sshFile, '');
+        // nothing from the outer environment may stand in for a variable the step does not map
+        const outer = Object.fromEntries(Object.entries(process.env).filter(([k]) => !(k in stepEnv) && !['TAGS', 'GAME_IDS'].includes(k)));
+        const run = spawnSync('bash', ['-c', `PATH="$(cd "$STUB_DIR" && pwd):$PATH"\n${stepRun}`], {
+            encoding: 'utf8',
+            env: { ...outer, ...env, STUB_DIR: dir, CURL_ARGS: curlFile, SSH_ARGS: sshFile },
+        });
+        const curl = readFileSync(curlFile, 'utf8').split('\n').filter(Boolean);
+        const sent = (p: string) => curl.find((a) => a.startsWith(`${p}=`))?.slice(p.length + 1);
+        return {
+            status: run.status, stderr: run.stderr, tags: sent('tags'), ids: sent('ids'),
+            curl, ssh: readFileSync(sshFile, 'utf8').split('\n').filter(Boolean),
+        };
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
     }
-    const argsFile = join(dir, 'curl-args');
-    writeFileSync(argsFile, '');
-    // nothing from the outer environment may stand in for a variable the step does not map
-    const outer = Object.fromEntries(Object.entries(process.env).filter(([k]) => !(k in stepEnv) && !['TAGS', 'GAME_IDS'].includes(k)));
-    const run = spawnSync('bash', ['-c', `PATH="$(cd "$STUB_DIR" && pwd):$PATH"\n${stepRun}`], {
-        encoding: 'utf8',
-        env: { ...outer, ...env, STUB_DIR: dir, CURL_ARGS: argsFile },
-    });
-    const args = readFileSync(argsFile, 'utf8').split('\n');
-    const sent = (p: string) => args.find((a) => a.startsWith(`${p}=`))?.slice(p.length + 1);
-    return { status: run.status, tags: sent('tags'), ids: sent('ids'), user: args[args.indexOf('-u') + 1], stderr: run.stderr };
 }
 
 describe('purge-game-cache.yml inputs', () => {
@@ -63,7 +84,6 @@ describe('purge-game-cache.yml inputs', () => {
         expect(stepEnv).toMatchObject({ TAGS: '${{ inputs.tags }}', GAME_IDS: '${{ inputs.game_ids }}' });
         expect(stepRun).toMatch(/^set -euo pipefail\n/);
         expect(stepRun).toMatch(/--data-urlencode \\"tags=/);
-        expect(stepRun).toMatch(/admin\/api\/purge-game/);
     });
     test('no input defaults to a tag: an ids-only dispatch must not pick one up', () => {
         expect(inputDefault('tags')).toBe('');
@@ -71,28 +91,36 @@ describe('purge-game-cache.yml inputs', () => {
 });
 
 // a bash spawn takes seconds on a loaded Windows box
-describe.runIf(bash)('what a dispatch asks the endpoint to purge (purge-game-cache.yml)', { timeout: 30_000 }, () => {
-    test('the step runs end to end against the stubs, credentials from the secrets', () => {
+describe.runIf(bash)('what a dispatch asks the endpoint to purge (purge-game-cache.yml)', { timeout: 120_000 }, () => {
+    test('the step runs end to end: ssh to the API host from the secrets, a GET to the endpoint', () => {
         const r = dispatch({ game_ids: '401752759' });
         expect(r.stderr).toBe('');
         expect(r.status).toBe(0);
-        expect(r.user).toBe('secret-admin_user:secret-admin_pass');
+        expect(r.ssh[r.ssh.indexOf('-p') + 1]).toBe('secret-port');
+        expect(r.ssh).toContain('secret-api_username@secret-api_host');
+        expect(r.curl[r.curl.indexOf('-u') + 1]).toBe('secret-admin_user:secret-admin_pass');
+        // the endpoint reads tags and ids from the query string: without --get curl would POST them as a form
+        expect(r.curl).toContain('--get');
+        expect(r.curl).toContain('-w');
+        expect(r.curl.at(-1)).toBe(PURGE_URL);
     });
-    test('game ids alone: only those games, no tag', () => {
-        expect(dispatch({ game_ids: '401752759' })).toMatchObject({ status: 0, tags: '', ids: '401752759' });
-        expect(dispatch({ game_ids: '401752759, 401752738' })).toMatchObject({ status: 0, tags: '', ids: '401752759,401752738' });
-        // the UI's empty tags box, sent explicitly
-        expect(dispatch({ tags: '', game_ids: '401752759' })).toMatchObject({ status: 0, tags: '', ids: '401752759' });
-        expect(dispatch({ tags: ' ', game_ids: '401752759' })).toMatchObject({ status: 0, tags: '', ids: '401752759' });
-    });
-    test('nothing given: every final game, as before', () => {
-        expect(dispatch({})).toMatchObject({ status: 0, tags: 'game-completed', ids: '' });
-        expect(dispatch({ tags: '', game_ids: '' })).toMatchObject({ status: 0, tags: 'game-completed', ids: '' });
-    });
-    test('tags given: exactly those, with or without ids', () => {
-        expect(dispatch({ tags: 'league-flip' })).toMatchObject({ status: 0, tags: 'league-flip', ids: '' });
-        expect(dispatch({ tags: 'game-completed', game_ids: '401752759' })).toMatchObject({ status: 0, tags: 'game-completed', ids: '401752759' });
+    // one dispatch per case: each spawns bash
+    test.each([
+        // game ids alone: only those games, no tag
+        [{ game_ids: '401752759' }, '', '401752759'],
+        [{ game_ids: '401752759, 401752738' }, '', '401752759,401752738'],
+        // the UI's empty or blank tags box, sent explicitly
+        [{ tags: '', game_ids: '401752759' }, '', '401752759'],
+        [{ tags: ' ', game_ids: '401752759' }, '', '401752759'],
+        // nothing given: every final game, as before
+        [{}, 'game-completed', ''],
+        [{ tags: '', game_ids: '' }, 'game-completed', ''],
+        // tags given: exactly those, with or without ids
+        [{ tags: 'league-flip' }, 'league-flip', ''],
+        [{ tags: 'game-completed', game_ids: '401752759' }, 'game-completed', '401752759'],
         // the old workaround for the default still purges ids only
-        expect(dispatch({ tags: ',', game_ids: '401752759' })).toMatchObject({ status: 0, tags: ',', ids: '401752759' });
+        [{ tags: ',', game_ids: '401752759' }, ',', '401752759'],
+    ])('%j sends tags=%j ids=%j', (given, tags, ids) => {
+        expect(dispatch(given)).toMatchObject({ status: 0, tags, ids });
     });
 });

@@ -20,7 +20,7 @@ name: purge-game-cache
 on:
   workflow_dispatch:
     inputs:
-      # no default: GitHub fills an omitted input with its default, so a "game-completed" default
+      # an empty default: GitHub fills an omitted input with its default, so a "game-completed" default
       # turned an ids-only run into a purge of every final game
       tags:
         description: "cache tags to purge (comma-separated). Leave both inputs empty to clear every final game"
