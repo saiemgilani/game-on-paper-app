@@ -119,6 +119,14 @@ jobs:
           args=(--out "$RUNNER_TEMP/flag-evidence" --runs "${RUNS_INPUT:-3}")
           # inputs reach the script as one argument, never as shell words
           if [ -n "$FLAGS_INPUT" ]; then args+=(--flags "$FLAGS_INPUT"); fi
+          # Without the skip rule's key every production load is challenged: Bot Fight Mode (Free plan) can't be
+          # skipped by a rule, so the run goes straight to the local build (ClaudeCowork
+          # notes/2026-12-05-cloudflare-ci-skip-rule.md). Setting the secret brings the production attempt back.
+          if [ -z "$FLAG_EVIDENCE_BYPASS" ]; then
+            echo "fallback=true" >> "$GITHUB_OUTPUT"
+            echo "fallback_reason=local build by design: Cloudflare's Bot Fight Mode challenges GitHub runners and the Free plan cannot skip it, so production is not tried (secret CF_EVIDENCE_BYPASS unset)" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           set +e
           node scripts/flag-evidence.mjs "${args[@]}"
           code=$?
@@ -133,7 +141,7 @@ jobs:
           enable-cache: true
           cache-dependency-glob: python/uv.lock
 
-      - name: Build the evidence on a local build (Cloudflare challenged production)
+      - name: Build the evidence on a local build (production is challenged, or not tried)
         if: steps.production.outputs.fallback == 'true'
         working-directory: astro
         # its deadline is 330 minutes from the job's start, leaving the publish step room under 360
