@@ -176,6 +176,12 @@ const SEEDED = LOCAL && process.env.FLAG_EVIDENCE_SEEDED === '1' && !!process.en
 if (LOCAL && process.env.FLAG_EVIDENCE_SEEDED === '1' && !SEEDED) console.warn('FLAG_EVIDENCE_SEEDED=1 without PRO_COOKIE_SECRET: treating the build as unseeded');
 let proCookie = null;
 let lighthouseDone = false;
+// a gated Pro or Plus page sent to /pricing because the job holds no entitlement: not measured. With the seeded build's
+// Pro cookie the job does hold one, so the same redirect is the page's failure (the cookie check or entitlement broke).
+const unentitled = (route, final) => !proCookie && entitlementRedirect(route, final);
+// a root the flag's own entry says may be absent from its sample page (live only, or a known gap with a todo): its
+// absence is the entry's to explain, never a reason to load the page again
+const rootExpected = (flag) => !entries[flag]?.todo && !(entries[flag]?.gates ?? []).includes('live-game-check');
 
 // as production sets it (src/utils/preview.ts): page scripts never see it
 const previewCookie = () => ({ name: 'gop_preview', value: cookie, url: BASE, httpOnly: true, secure: BASE.startsWith('https:'), sameSite: 'Lax' });
@@ -270,6 +276,8 @@ async function loadPage(browser, route, device, surface) {
         }
         // a blocked load's screenshot is Cloudflare's page: never let it replace the published one (E5 then reads incomplete)
         if (result.blocked) return result;
+        // nor the pricing page a gated route was sent to: it would be published as the flag's page (E5 then reads incomplete)
+        if (unentitled(route, result.final)) { result.shot_error = 'not taken: redirected to /pricing, needs an entitlement the job does not hold'; return result; }
         const dir = join(OUT, 'shots', stem(route));
         mkdirSync(dir, { recursive: true });
         // ponytail: full-page jpeg at 1x, ~0.2 MB a shot; the weekly pr-previews prune bounds the history
@@ -318,13 +326,15 @@ async function loadWithRetry(browser, route, device, surface) {
     let rootRetried = false;
     for (let attempt = 0; ; attempt++) {
         result = await loadPage(browser, route, device, surface);
+        const missing = missingRoots(result.roots).filter(rootExpected);
         if (surface === 'preview' && !rootRetried && result.status === 200 && !result.blocked && !result.error
-            && !entitlementRedirect(route, result.final) && missingRoots(result.roots).length
-            && Date.now() <= DEADLINE - 15 * 60_000) {
+            && !unentitled(route, result.final) && missing.length && Date.now() <= DEADLINE - 15 * 60_000) {
             rootRetried = true;
-            say(`${route} @ ${device.name}: no root for ${missingRoots(result.roots).join(', ')}, loading once more`);
+            say(`${route} @ ${device.name}: no root for ${missing.join(', ')}, loading once more`);
+            const first = result;
             await new Promise((r) => setTimeout(r, 5_000));
-            result = await loadPage(browser, route, device, surface);
+            // the card keeps what the first load missed: a section a visitor can also lose must stay visible
+            result = { ...(await loadPage(browser, route, device, surface)), root_retry: { missing, first_errors: first.errors?.length ?? 0 } };
         }
         const server = result.status >= 500;
         if (!server) loads5xx = 0;
@@ -435,7 +445,7 @@ async function runBrowser() {
             const ownLoads = routes.filter((r) => r.split('#')[0] === path).flatMap((r) => Object.values(pages[r].preview).map((l) => [r, l]));
             // one redirect settles it: a gated route never renders for the job, and a load that failed before landing
             // anywhere must not send Lighthouse to grade the pricing page as the route
-            if (ownLoads.some(([r, l]) => entitlementRedirect(r, l.final))) {
+            if (ownLoads.some(([r, l]) => unentitled(r, l.final))) {
                 measured[path] = { error: 'not measured: needs an entitlement the job does not hold (redirected to /pricing)', runs: 0, entitlement: true };
                 continue;
             }
@@ -473,6 +483,12 @@ async function runBrowser() {
 }
 
 /** names the other hosts that rate-limited the runner, so a pass that set errors aside says so */
+// a load that found the root only when loaded again: passed, and said so, since a visitor's load can miss it the same way
+function retryNote(loads) {
+    const retried = loads.filter((x) => x.root_retry);
+    return retried.length ? ` (${retried.length} loads showed the root only on a second load: ${retried.map((x) => `${x.route} @ ${x.device}`).join(', ')})` : '';
+}
+
 function throttledNote(loads) {
     const urls = [...new Set(loads.flatMap((x) => x.throttled ?? []))];
     if (!urls.length) return '';
@@ -498,7 +514,7 @@ function e2(flag) {
         const problems = [];
         if (l.blocked) return { route: r, device: d.name, http: l.status ?? 0, ok: null, problems: [`not measured: Cloudflare answered HTTP ${l.status}`], errors: [] };
         // a Pro or Plus page without the entitlement is the pricing page: nothing on it speaks for the flag
-        if (!l.error && entitlementRedirect(r, l.final)) {
+        if (!l.error && unentitled(r, l.final)) {
             return { route: r, device: d.name, http: l.status ?? 0, ok: null, problems: [`not measured: needs an entitlement the job does not hold (redirected to ${l.final})`], errors: [] };
         }
         if (l.error) problems.push(`navigation failed: ${l.error}`);
@@ -513,7 +529,8 @@ function e2(flag) {
         // (beaconErrors) and a shot Chrome could not take (E5's)
         return { route: r, device: d.name, http: l.status ?? 0, ok: !problems.length, problems, errors: l.errors ?? [],
             ...(l.throttled?.length ? { throttled: l.throttled } : {}), ...(l.notices?.length ? { notices: l.notices } : {}),
-            ...(l.shot_error ? { shot_error: l.shot_error } : {}) };
+            ...(l.shot_error ? { shot_error: l.shot_error } : {}),
+            ...(l.root_retry?.missing.includes(flag) ? { root_retry: l.root_retry } : {}) };
     }));
     const bad = loads.filter((x) => x.ok === false);
     const blocked = loads.filter((x) => x.ok === null);
@@ -528,7 +545,7 @@ function e2(flag) {
         // a real problem fails the flag; a challenged load (on production it falls back first) leaves it incomplete
         status: bad.length ? 'fail' : blocked.length ? undefined : 'pass',
         reason: bad.length ? describe(bad) : blocked.length ? `${blocked.length} of ${loads.length} loads not measured: ${describe(blocked)}`
-            : `${loads.length} loads clean${onFixtures}${sel === null ? ' (no root to find: selector null)' : ''}${throttledNote(loads)}${noticeNote(loads)}`,
+            : `${loads.length} loads clean${onFixtures}${sel === null ? ' (no root to find: selector null)' : ''}${retryNote(loads)}${throttledNote(loads)}${noticeNote(loads)}`,
         loads,
     };
 }

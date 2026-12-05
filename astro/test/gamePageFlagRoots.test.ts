@@ -15,13 +15,15 @@ const game = fromProcessor(JSON.parse(readFileSync(new URL('./fixtures/nba/game_
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
 const page = (props: Record<string, unknown>) => container.renderToString(NbaGamePage, { props: { game, ...props }, locals: { league: 'nba', preview: true } as App.Locals });
-/** the panel's own markup, from its id to the next panel */
-const panel = (html: string, id: string) => html.split(`id="${id}"`)[1]?.split('class="card')[0] ?? '';
+/** the panel's own markup: from its wrapper (GenericPanel's `<id>-panel`) to the next panel's wrapper */
+const panel = (html: string, id: string) => html.split(`id="${id}-panel"`)[1]?.split('class="panel-group')[0] ?? '';
 
 describe('game page flag roots', () => {
     test('the POE panel carries data-flag="bball-poe", also when its read failed', async () => {
         const html = await page({ poe: null });
         expect(panel(html, 'poe')).toContain('data-flag="bball-poe"');
+        // the slice is the POE panel alone: it ends before the next panel starts
+        expect(panel(html, 'poe')).not.toContain('-panel"');
     });
 
     test('the Situations panel carries data-flag="bball-situational", also when its reads failed', async () => {
