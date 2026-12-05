@@ -449,7 +449,7 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401772944'], reads: [],
         sources: ['public/assets/css/game-lean.css (scripts/lean-css.mjs, from the four sheets it replaces)'],
         // head-only: the page's one stylesheet is the flag's root
-        selector: 'link[rel="stylesheet"][href*="/game-lean."]', prs: [],
+        selector: 'link[rel="stylesheet"][href*="/game-lean."]', prs: [686],
     },
     'target-tree-epa-nfl': {
         leagues: ['nfl'], routes: ['/nfl/game/401772944', '/nfl/year/2025/team/12'], reads: ['nfl/adv_player_usage'],
