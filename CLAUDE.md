@@ -195,7 +195,9 @@ skip it, so with the `CF_EVIDENCE_BYPASS` secret unset (today) the job never tri
 production: it measures a production build of the same commit on the runner, and
 the cards' `fallback_reason` says so. With the secret set it sends it as the
 host-only cookie `gop_evidence` for a WAF skip rule, and falls back to the local
-build when production still challenges a load after retries. Each card's `method` says which
+build when production still challenges a load after retries. While production is not
+tried nothing checks whether Cloudflare still challenges runners: if Bot Fight
+Mode or the plan changes, set the secret to try production again. Each card's `method` says which
 (`production-preview` or `local-build`); a local card grades CLS but not LCP,
 leaves pages that read KV or R2 not measured, and has its own digest.
 A deploy that changes `features.ts` or `flagEvidence.ts` starts a full run (it
