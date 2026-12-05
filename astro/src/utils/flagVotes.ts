@@ -18,7 +18,7 @@
 // - Approval only marks the flag ready to promote. The flip is a reviewed PR the owner opens and merges.
 //
 // Each vote also stores the card's `verdict_digest` as `card_digest`: the ready-to-proof emails
-// (utils/flagReadyNotify.ts) go quiet for a flag once someone has a current vote on its card's digest.
+// (utils/flagReadyNotify.ts) go quiet for a flag once someone has a current vote on its card's digest, or while a block stands.
 
 import { env } from 'cloudflare:workers';
 import type { AdminUser } from './adminSession';
