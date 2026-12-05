@@ -39,7 +39,8 @@ export const SPICE_LABEL: Record<SpiceLevel, string | null> = {
 
 // The scoreboard card's border level (moved verbatim from GameThumb.astro so
 // the legend's claims can be tested; test/spiceLevel.test.ts). One change since:
-// "FCS leading" is strict, so a tied FBS-FCS game is not an FCS upset.
+// "FCS leading" is strict, so a tied FBS-FCS game is not an FCS upset; and since 2026-12-04 "late" is the last 8:00
+// of the 4th quarter or overtime (it was the last 5:00 of either half).
 // The NFL has no rankings and no FBS/FCS split, so a pro game is never Yellow, Orange or Red, whatever ESPN sends: its
 // AFC group id is "8", which FBS_CONFERENCES reads as the SEC. The NFL legend lists Gray and Green only on that rule.
 export function calculateSpiceLevel(g: ESPNScheduleEvent, league?: string): SpiceLevel {
@@ -66,8 +67,9 @@ export function calculateSpiceLevel(g: ESPNScheduleEvent, league?: string): Spic
         || (period == 4 && (Math.abs(homeScore - awayScore) > 22))) {
         return SpiceLevel.BELL; // garbage time
     }
-    //
-    var isLateInHalf = (g.status.type.name.includes("STATUS_IN_PROGRESS") || g.status.type.name.includes("STATUS_HALFTIME")) && (period > 4) || (period == 2 && clock <= 300 && clock > 0) || (period == 4 && clock <= 300 && clock > 0);
+    // Late = overtime, or the last 8:00 of the 4th quarter (owner, 2026-12-04, ACC-2026-0139). The end of the first half
+    // no longer counts: a one-point 2nd quarter was "Close late".
+    var isLateInGame = (g.status.type.name.includes("STATUS_IN_PROGRESS") || g.status.type.name.includes("STATUS_HALFTIME")) && (period > 4) || (period == 4 && clock <= 480 && clock > 0);
     var isMiddleHalf = g.status.type.name.includes("STATUS_IN_PROGRESS") && (period >= 3 && clock <= 450 && clock > 0);
     var isEarlyGame = g.status.type.name.includes("STATUS_IN_PROGRESS") && (period == 1 && clock >= 450);
 
@@ -88,7 +90,7 @@ export function calculateSpiceLevel(g: ESPNScheduleEvent, league?: string): Spic
         return SpiceLevel.REAPER;
     }
     
-    if (isLateInHalf && (oneScorePossibleByTrailingTeam || twoScoresPossibleByTrailingTeam)) {
+    if (isLateInGame && (oneScorePossibleByTrailingTeam || twoScoresPossibleByTrailingTeam)) {
         if (homeRank < 26 && awayRank < 26) {
             return SpiceLevel.GHOST;
         } else {
@@ -96,7 +98,7 @@ export function calculateSpiceLevel(g: ESPNScheduleEvent, league?: string): Spic
         }
     }
     
-    if (isLateInHalf && (Math.abs(homeScore - awayScore) >= 0 && Math.abs(homeScore - awayScore) < 8)) {
+    if (isLateInGame && (Math.abs(homeScore - awayScore) >= 0 && Math.abs(homeScore - awayScore) < 8)) {
         return SpiceLevel.SERRANO;
     }
 

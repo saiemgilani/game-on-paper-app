@@ -125,6 +125,8 @@ const collegeBorders = league !== 'nfl';
 const SPICE_LEGEND = ([
     ['Green', SpiceLevel.SERRANO], ['Yellow', SpiceLevel.CAYENNE], ['Orange', SpiceLevel.GHOST], ['Red', SpiceLevel.REAPER],
 ] as [string, SpiceLevel][]).filter(([, level]) => collegeBorders || level === SpiceLevel.SERRANO);
+// What "late" means for Green (and Orange): calculateSpiceLevel's isLateInGame
+const LATE = ' (last 8:00 of the 4th quarter, or overtime)';
 // N7 ('nfl-playoff-borders'): a row for each postseason outline the page's games carry (GameThumb, GameCompactRow).
 // With the flag off the guide names no gold (2021-on title games are gold then too, but were never in the guide).
 const playoffKinds = new Set(league === 'nfl' && isFeatureEnabled('nfl-playoff-borders', Astro.locals)
@@ -327,12 +329,12 @@ if (compactRows && slateSort !== 'live') {
                         {spiceCues ? (
                             <ul>
                                 <li><strong>Gray</strong> - normal</li>
-                                {SPICE_LEGEND.map(([colour, level]) => <li><strong>{colour}</strong> - {SPICE_LABEL[level]}</li>)}
+                                {SPICE_LEGEND.map(([colour, level]) => <li><strong>{colour}</strong> - {SPICE_LABEL[level]}{level === SpiceLevel.SERRANO && LATE}</li>)}
                             </ul>
                         ) : (
                         <ul>
                             <li><strong>Gray</strong> - normal</li>
-                            <li><strong>Green</strong> - Close game late</li>
+                            <li><strong>Green</strong> - Close game late{LATE}</li>
                             {collegeBorders && <>
                             <li><strong>Yellow</strong> - Upset watch</li>
                             <li><strong>Orange</strong> - Ranked Opponents + close game late</li>
