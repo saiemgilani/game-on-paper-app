@@ -32,13 +32,22 @@ describe('flag evidence checks', () => {
     test('E1 probe: newest season first, or the read\'s own query for an endpoint that refuses order=-season', () => {
         const api = 'https://data.sportsdataverse.org/v1/';
         expect(readProbe(api, 'nba_stats/player_on_off')).toEqual({
-            schema: 'nba_stats', table: 'player_on_off',
+            schema: 'nba_stats', table: 'player_on_off', season: null,
             url: `${api}nba_stats/player_on_off?order=-season&limit=1`, fallback: `${api}nba_stats/player_on_off?limit=1`,
         });
+        expect(readProbe(api, 'nba_stats/player_on_off').season).toBeNull();
         // game_finder answers 400 "unknown stat 'season'" to order=-season; a query read's 400 is its answer, with no fallback
         expect(readProbe(api, 'nba/game_finder?unit=team&order=-game_date')).toEqual({
-            schema: 'nba', table: 'game_finder', url: `${api}nba/game_finder?unit=team&order=-game_date&limit=1`, fallback: null,
+            schema: 'nba', table: 'game_finder', season: null, url: `${api}nba/game_finder?unit=team&order=-game_date&limit=1`, fallback: null,
         });
+        // {season} is the season the schema should hold that day (the WNBA's calendar year, basketball's end year)
+        const q = 'unit=player&season_from={season}&season_to={season}&order=-game_date';
+        expect(readProbe(api, `wnba/game_finder?${q}`, dec)).toMatchObject({
+            season: 2026, url: `${api}wnba/game_finder?unit=player&season_from=2026&season_to=2026&order=-game_date&limit=1`,
+        });
+        expect(readProbe(api, `mbb/game_finder?${q}`, dec).url).toContain('season_from=2027&season_to=2027&');
+        // an empty season is named, not called empty in every season
+        expect(gradeRead('mbb', { status: 200, rows: false, season: 2027 }, dec)).toEqual({ status: 'fail', reason: 'no rows in season 2027' });
     });
 
     test('E3: the spec\'s CLS and LCP lines, and a missing number fails', () => {

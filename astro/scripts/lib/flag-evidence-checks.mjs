@@ -26,23 +26,28 @@ export function expectedSeason(schema, now = new Date()) {
 /**
  * The E1 probe for one manifest read: { schema, table, url } where url asks the Data API for the newest row. A read is
  * '<schema>/<table>' (`?order=-season&limit=1`) or '<schema>/<table>?<query>' for an endpoint that takes its own query
- * and refuses `order=-season` (game_finder): that query, which orders newest first, plus `limit=1`. `fallback` is the
- * `?limit=1` url for a table without a season column, null for a query read (its 400 is the answer).
+ * and refuses `order=-season` (game_finder): that query, which orders newest first, plus `limit=1`. A `{season}` in the
+ * query is the season the schema should hold on `now` (expectedSeason), returned as `season`, so a query read can ask
+ * what its page asks by default (game_finder times out without a season range). `fallback` is the `?limit=1` url for a
+ * table without a season column, null for a query read (its 400 is the answer).
  */
-export function readProbe(api, read) {
+export function readProbe(api, read, now = new Date()) {
     const [path, query] = read.split('?');
     const [schema, table] = path.split('/');
     const base = `${api}${schema}/${table}`;
-    return { schema, table, url: `${base}?${query ? `${query}&` : 'order=-season&'}limit=1`, fallback: query ? null : `${base}?limit=1` };
+    const season = query?.includes('{season}') ? expectedSeason(schema, now) : null;
+    const q = season == null ? query : query.replaceAll('{season}', String(season));
+    return { schema, table, season, url: `${base}?${q ? `${q}&` : 'order=-season&'}limit=1`, fallback: query ? null : `${base}?limit=1` };
 }
 
 /**
  * E1 for one read, from the newest row the Data API returned (readProbe's url, or its fallback for a table without a
- * season column). `res` is { status, rows, newest } where newest is that row's season or undefined.
+ * season column). `res` is { status, rows, newest, season? } where newest is that row's season or undefined, and
+ * season is the one season a query read asked for (readProbe), if any.
  */
 export function gradeRead(schema, res, now = new Date()) {
     if (res.status !== 200) return { status: 'fail', reason: `HTTP ${res.status}` };
-    if (!res.rows) return { status: 'fail', reason: 'no rows in any season' };
+    if (!res.rows) return { status: 'fail', reason: res.season == null ? 'no rows in any season' : `no rows in season ${res.season}` };
     if (res.newest === undefined) return { status: 'pass', reason: 'rows present (no season column)' };
     const want = expectedSeason(schema, now);
     if (res.newest >= want) return { status: 'pass', reason: `newest season ${res.newest}` };

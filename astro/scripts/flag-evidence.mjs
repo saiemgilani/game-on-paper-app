@@ -128,14 +128,14 @@ const meta = (await getJson(`${API}meta`)).body?.datasets ?? {};
 const reads = [...new Set(flags.flatMap((f) => entries[f].reads))].filter((r) => r !== UNKNOWN);
 // two at a time: these are the heaviest reads the job makes (`order=-season` on the largest tables, 4-6 s each)
 const readResults = Object.fromEntries(await pool(reads, 2, async (read) => {
-    const { schema, table, url, fallback } = readProbe(API, read);
+    const { schema, table, url, fallback, season } = readProbe(API, read, now);
     let r = await getJson(url);
     let seasonless = false;
     // a table with no season column answers 400 "unknown order column": read any row instead
     if (fallback && r.status === 400 && /order column/.test(r.text)) { seasonless = true; r = await getJson(fallback); }
     const rows = Array.isArray(r.body?.data) ? r.body.data : [];
     const newest = seasonless || rows[0]?.season == null ? undefined : Number(rows[0].season);
-    const grade = gradeRead(schema, { status: r.status, rows: rows.length > 0, newest }, now);
+    const grade = gradeRead(schema, { status: r.status, rows: rows.length > 0, newest, season }, now);
     return [read, { read, http: r.status, newest_season: newest ?? null, ingested_at: meta[`${schema}.${table}`] ?? null, ...grade }];
 }));
 say(`E1: ${reads.length} reads checked`);

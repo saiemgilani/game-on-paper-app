@@ -57,7 +57,7 @@ describe('flag evidence manifest', () => {
             expect(extra, r).toEqual([]);
             // an endpoint's own query (game_finder): plain key=value pairs that order newest first; the job adds limit=1
             if (query !== undefined) {
-                expect(query, r).toMatch(/^[a-z_]+=[a-z0-9_-]+(&[a-z_]+=[a-z0-9_-]+)*$/);
+                expect(query, r).toMatch(/^[a-z_]+=([a-z0-9_-]+|\{season\})(&[a-z_]+=([a-z0-9_-]+|\{season\}))*$/);
                 expect(query, `${r}: a probe orders newest first`).toMatch(/(^|&)order=-/);
                 expect(query, `${r}: the job adds limit=1`).not.toMatch(/(^|&)limit=/);
             }

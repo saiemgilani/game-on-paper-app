@@ -23,7 +23,8 @@ export interface FlagEvidence {
      * Data API reads as '<schema>/<table>' (GET https://data.sportsdataverse.org/v1/<schema>/<table>), only the
      * reads this flag adds; [] when it adds none (see `sources`); [UNKNOWN] when the code does not say.
      * An endpoint that takes its own query and refuses `order=-season` (game_finder) is '<schema>/<table>?<query>':
-     * the evidence job sends that query with `limit=1`, newest first, and grades the first row's season.
+     * the evidence job sends that query with `limit=1`, newest first, and grades the first row's season. `{season}` in
+     * the query is the season the schema should hold on the day of the run.
      */
     reads: string[];
     /** inputs that are not Data API tables: the processor, ESPN, static files, KV, R2 */
@@ -58,8 +59,11 @@ const stats = (tables: string[], leagues: BasketballLeague[] = BB) =>
 const games = (tables: string[], leagues: BasketballLeague[] = BB) =>
     leagues.flatMap((l) => tables.map((t) => `${BASKETBALL[l].gamesSource.schema}/${t}`));
 
-/** game_finder's probe: team rows, newest game first (the endpoint answers 400 to `order=-season`) */
-const FINDER_PROBE = 'unit=team&order=-game_date';
+/**
+ * game_finder's probe, what the page asks by default (utils/gameFinder.ts finderQuery): player rows in the current
+ * season, newest game first. The endpoint answers 400 to `order=-season`, and times out without a season range.
+ */
+const FINDER_PROBE = 'unit=player&season_from={season}&season_to={season}&order=-game_date';
 
 /** what a league namespace's own pages read: the landing and teams index, a team or player dashboard, a final */
 const namespace = (l: BasketballLeague) => [...new Set([
