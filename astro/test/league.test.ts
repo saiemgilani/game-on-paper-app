@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { LEAGUES, NFL_LOGO_ABBR, headshotSrc, leagueFromLocation, leaguePath, meetingLabel, nflRegularSeasonWeeks, splitLeague, teamLogoSrc, teamLogoUrl, weekLabel } from '../src/utils/league';
+import { LEAGUES, NFL_LOGO_ABBR, headshotSrc, leagueFromLocation, leaguePath, meetingLabel, nflPostseasonWeeks, nflRegularSeasonWeeks, splitLeague, teamLogoSrc, teamLogoUrl, weekLabel } from '../src/utils/league';
 
 describe('splitLeague', () => {
     test('strips the nfl prefix and keeps everything else', () => {
@@ -71,6 +71,29 @@ describe('nflRegularSeasonWeeks', () => {
         expect(nflRegularSeasonWeeks(2025)).toBe(18);
         expect(nflRegularSeasonWeeks('2020')).toBe(17);
         expect(nflRegularSeasonWeeks(undefined)).toBe(18);
+    });
+});
+
+// ACC-2026-0148: the week nav named 2026's postseason week 4 "Pro Bowl" while ESPN files Super Bowl LXI there. Each era
+// below is ESPN's calendar as read on 2026-12-04 (site.api.espn.com .../nfl/scoreboard?dates=<season>&seasontype=3).
+describe('nflPostseasonWeeks', () => {
+    const head = ['Wild Card', 'Divisional', 'Conference Championships'];
+    test('through 2008 the Pro Bowl is week 5, after the Super Bowl', () => {
+        for (const s of [2002, 2008, '2008']) expect(nflPostseasonWeeks(s)).toEqual([...head, 'Super Bowl', 'Pro Bowl']);
+    });
+    test('2009-2025 the Pro Bowl is week 4 and the Super Bowl week 5', () => {
+        for (const s of [2009, 2024, 2025]) expect(nflPostseasonWeeks(s)).toEqual([...head, 'Pro Bowl', 'Super Bowl']);
+    });
+    test('2026 has no Pro Bowl week: week 4 is the Super Bowl and there is no week 5', () => {
+        expect(nflPostseasonWeeks(2026)).toEqual([...head, 'Super Bowl']);
+        expect(nflPostseasonWeeks('2026')).toHaveLength(4);
+    });
+    test("the sitemap lists each season's own postseason weeks", async () => {
+        const { GET: sitemap } = await import('../src/pages/sitemap.xml');
+        const xml = await ((sitemap as any)({} as any) as Response).text();
+        expect(xml).toContain('/nfl/year/2025/type/3/week/5</loc>');
+        expect(xml).toContain('/nfl/year/2026/type/3/week/4</loc>');
+        expect(xml).not.toContain('/nfl/year/2026/type/3/week/5</loc>');
     });
 });
 

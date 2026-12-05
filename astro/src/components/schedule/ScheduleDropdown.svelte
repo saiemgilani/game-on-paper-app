@@ -1,18 +1,17 @@
 <script>
 	import { GLOBAL_SCHEDULE_MAP, groupsForSeason } from '../../resources/schedule';
-	import { NFL_POST_LABELS } from '../../utils/constants';
-	import { LEAGUES, leaguePath, NFL_SEVENTEEN_GAME_SEASON } from '../../utils/league';
+	import { LEAGUES, leaguePath, NFL_SEVENTEEN_GAME_SEASON, nflPostseasonWeeks } from '../../utils/league';
 
 	// `league` is passed from SchedulePage (SSR knows Astro.locals.league);
 	// it defaults to cfb so every existing caller is unchanged.
 	const { season, week, seasontype, group, league = 'cfb' } = $props()
 	const cfg = LEAGUES[league];
 	// cfb weeks come from the static schedule map (bowl/CFP weeks vary by
-	// season); the nfl calendar is fixed: 18 regular + 5 postseason rounds.
+	// season); the nfl's is 17 or 18 regular weeks and ESPN's postseason weeks for the season (nflPostseasonWeeks).
 	function weeksFor(s) {
 		if (league === 'cfb') return GLOBAL_SCHEDULE_MAP[s] || [];
 		const reg = Array.from({ length: (selectedSeason.value >= NFL_SEVENTEEN_GAME_SEASON) ? 18 : 17 }, (_, i) => ({ type: 2, value: i + 1, label: `Week ${i + 1}`, detail: 'Regular Season' }));
-		const post = NFL_POST_LABELS.slice(0, cfg.postseasonWeeks).map((label, i) => ({ type: 3, value: i + 1, label, detail: 'Postseason' }));
+		const post = nflPostseasonWeeks(s).map((label, i) => ({ type: 3, value: i + 1, label, detail: 'Postseason' }));
 		return reg.concat(post);
 	}
 	// svelte-ignore state_referenced_locally
