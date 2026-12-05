@@ -202,15 +202,24 @@ describe('purge-game on Workers stays under the purge rate limit', () => {
         expect(calls[1]).toEqual(calls[0]);
     });
 
-    test('a call still refused after every retry marks only the ids and tags in that call', async () => {
+    test('a call still refused after every retry fails its ids, and the calls left are not made', async () => {
         PURGE_RETRY.delaysMs = [0, 0];
-        // the first call (ids 0-7 and part of 8) succeeds; the second is refused three times
+        // the first call (ids 0-7 and part of 8) succeeds; the second is refused three times, so the bucket is dry
         answers({ success: true }, limited, limited, limited);
         const body = await (await purge(`ids=${ids.join(',')}`)).res.json();
         expect(body.ok).toBe(false);
-        expect(calls).toHaveLength(1 + 3 + 2);
+        expect(calls).toHaveLength(1 + 3);
         expect(body.results[ids[0]]).toBe('purged');
         expect(body.results[ids[10]]).toMatch(/^error: purge failed: .*1134/);
+        expect(body.results[ids[29]]).toMatch(/^error: purge failed: .*1134/);
+    });
+
+    test('a failed call marks the tags it carried and leaves a later call\'s ids purged', async () => {
+        // the tag goes in the first call, with ids 0-7; ids 9 onward are in later calls
+        answers({ success: false, errors: [{ code: 1101, message: 'bad' }] });
+        const body = await (await purge(`tags=playoff&ids=${ids.join(',')}`)).res.json();
+        expect(body.results['tag:playoff']).toMatch(/^error: purge failed: .*bad/);
+        expect(body.results[ids[0]]).toMatch(/^error: purge failed/);
         expect(body.results[ids[29]]).toBe('purged');
     });
 
@@ -218,6 +227,14 @@ describe('purge-game on Workers stays under the purge rate limit', () => {
         PURGE_RETRY.delaysMs = [0, 0];
         answers({ success: false, errors: [{ code: 1101, message: 'bad' }] });
         expect((await (await purge(`ids=${ID}`)).res.json()).ok).toBe(false);
+        expect(calls).toHaveLength(1);
+    });
+
+    test('a purge that throws is an error, not retried', async () => {
+        PURGE_RETRY.delaysMs = [0, 0];
+        calls.length = 0;
+        workersCache.purge = async (o) => { calls.push(o); throw new Error('binding gone'); };
+        expect((await (await purge(`ids=${ID}`)).res.json()).results[ID]).toBe('error: binding gone');
         expect(calls).toHaveLength(1);
     });
 });

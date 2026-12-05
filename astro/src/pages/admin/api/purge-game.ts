@@ -88,23 +88,27 @@ export const PURGE_RETRY = { delaysMs: [15_000, 30_000] };
 
 /**
  * Purge the tags in calls of at most PURGE_MAX_TAGS, one after another, and return each failed call's error by tag.
- * A call refused with 1134 is retried after PURGE_RETRY's waits; any other failure is not. Workers Caching's purge
- * resolves `{ success: false, errors }` instead of rejecting (worker.ts checks it for the cron), and Astro's
- * Cloudflare provider awaits it and drops the result, so this calls it directly: through cache.invalidate a failed
- * purge reads as done.
+ * A call refused with 1134 is retried after PURGE_RETRY's waits; any other failure is not. Once a call is still
+ * rate-limited after every retry, the calls left are not made (each of their tags gets that error), so a drained
+ * bucket holds the request for one call's waits, not every call's. Workers Caching's purge resolves
+ * `{ success: false, errors }` instead of rejecting (worker.ts checks it for the cron), and Astro's Cloudflare
+ * provider awaits it and drops the result, so this calls it directly: through cache.invalidate a failed purge reads
+ * as done.
  */
 async function purgeInCalls(purge: WorkersPurge, tags: string[]): Promise<Map<string, string>> {
     const failed = new Map<string, string>();
+    let drained: string | undefined;
     for (let i = 0; i < tags.length; i += PURGE_MAX_TAGS) {
         const batch = tags.slice(i, i + PURGE_MAX_TAGS);
-        let error: string | undefined;
-        for (let attempt = 0; ; attempt++) {
+        let error = drained;
+        for (let attempt = 0; !drained; attempt++) {
             try {
                 const res = await purge({ tags: batch });
                 if (!res || res.success !== false) { error = undefined; break; }
                 error = `purge failed: ${JSON.stringify(res.errors ?? [])}`;
                 const limited = (res.errors ?? []).some((e: any) => e?.code === RATE_LIMITED);
-                if (!limited || attempt >= PURGE_RETRY.delaysMs.length) break;
+                if (!limited) break;
+                if (attempt >= PURGE_RETRY.delaysMs.length) { drained = error; break; }
             } catch (e: any) {
                 error = e?.message ?? String(e);
                 break;
