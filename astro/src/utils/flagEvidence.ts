@@ -443,7 +443,7 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     },
     'pro-odds': {
         leagues: ['site'], routes: ['/pro/odds'], reads: [], sources: ['R2: pro/odds/odds.json (gop-pro odds.py)'],
-        requires: ['pro'], prs: [516], todo: 'needs a Pro entitlement to render: the preview cookie alone gets the login page',
+        requires: ['pro'], prs: [516], todo: 'needs a Pro entitlement to render: the preview cookie alone is redirected to /pricing, which the job leaves not measured',
     },
     'target-tree-epa-nfl': {
         leagues: ['nfl'], routes: ['/nfl/game/401772944', '/nfl/year/2025/team/12'], reads: ['nfl/adv_player_usage'],
