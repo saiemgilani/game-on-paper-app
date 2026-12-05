@@ -1,11 +1,12 @@
 {
  "flag": "bball-impact-scatter",
- "generated_at": "2026-12-05T01:03:04.268Z",
+ "generated_at": "2026-12-05T08:29:20.303Z",
  "base": "http://127.0.0.1:4321",
- "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+ "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
  "method": "local-build",
- "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+ "summary": "The scatter's impact and team views (BB-G10) on /nba/scatter and /wnba/scatter, inside each league's flag: the player view adds player_impact's RAPM and SPM families (O- and D-RAPM, never the offset o_adj_rapm / d_adj_rapm) to the shooting axes and opens on O-RAPM against D-RAPM with the median crosshair; `?view=teams` plots team_strength's ratings and four factors. Off: no read and the scatter page is today's, byte for byte. College is unchanged either way.",
  "manifest": {
   "leagues": [
    "nba",
@@ -71,7 +72,7 @@
   },
   "E2": {
    "status": "fail",
-   "reason": "/nba/scatter?season=2027 @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /nba/scatter?season=2027 @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /nba/scatter?season=2027&view=teams @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /nba/scatter?season=2027&view=teams @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /wnba/scatter @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /wnba/scatter @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
+   "reason": "/nba/scatter?season=2027 @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /nba/scatter?season=2027 @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
    "loads": [
     {
      "route": "/nba/scatter?season=2027",
@@ -101,49 +102,33 @@
      "route": "/nba/scatter?season=2027&view=teams",
      "device": "mobile",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-     ]
+     "ok": true,
+     "problems": [],
+     "errors": []
     },
     {
      "route": "/nba/scatter?season=2027&view=teams",
      "device": "desktop",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-     ]
+     "ok": true,
+     "problems": [],
+     "errors": []
     },
     {
      "route": "/wnba/scatter",
      "device": "mobile",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-     ]
+     "ok": true,
+     "problems": [],
+     "errors": []
     },
     {
      "route": "/wnba/scatter",
      "device": "desktop",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-     ]
+     "ok": true,
+     "problems": [],
+     "errors": []
     }
    ]
   },
@@ -153,24 +138,24 @@
    "routes": [
     {
      "route": "/nba/scatter?season=2027",
-     "cls": 0.01232162866185105,
-     "lcp_ms": 4664.5366,
+     "cls": 0.01232524079412613,
+     "lcp_ms": 4526.0513,
      "runs": 3,
-     "cls_observed": 0.0206268226867442,
+     "cls_observed": 0.020629392778991073,
      "status": "pass"
     },
     {
      "route": "/nba/scatter?season=2027&view=teams",
      "cls": 0.005591327455672651,
-     "lcp_ms": 3916.3488000000007,
+     "lcp_ms": 3777.33445,
      "runs": 3,
      "cls_observed": 0.012995844225629046,
      "status": "pass"
     },
     {
      "route": "/wnba/scatter",
-     "cls": 0.01232162866185105,
-     "lcp_ms": 4066.5240000000003,
+     "cls": 0.01232524079412613,
+     "lcp_ms": 4227.973,
      "runs": 3,
      "cls_observed": 0.020629392778991073,
      "status": "pass"
@@ -194,8 +179,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "acc5359f6eb1251b1464dbabfb4501935aff8215",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47456392816"
+    "sha": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47498078724"
    }
   },
   "E6": {
@@ -208,7 +193,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T01:03:04.268Z"
+   "generated_at": "2026-12-05T08:29:20.303Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,11 +1,12 @@
 {
  "flag": "bball-play-types",
- "generated_at": "2026-12-05T01:03:04.268Z",
+ "generated_at": "2026-12-05T08:29:20.303Z",
  "base": "http://127.0.0.1:4321",
- "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+ "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
  "method": "local-build",
- "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+ "summary": "The NBA player page's Play types and Defense panels (BB-G19), from 2015-16: his Synergy play types at both ends with stats.nba.com's frequency, PPP and percentile (sdv-db nba_stats.synergy), his hustle line (hustle_player) and, from 2017-18, his matchups by position and the players he guarded most (matchups_rollup, matchups). Off: no read and the player page is today's, byte for byte.",
  "manifest": {
   "leagues": [
    "nba"
@@ -29,71 +30,83 @@
  },
  "checks": {
   "E1": {
-   "status": "pass",
-   "reason": "4 reads current",
+   "status": "fail",
+   "reason": "nba_stats/synergy: HTTP 502; nba_stats/hustle_player: HTTP 502; nba_stats/matchups_rollup: HTTP 502; nba_stats/matchups: HTTP 502",
    "reads": [
     {
      "read": "nba_stats/synergy",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 502,
+     "newest_season": null,
      "ingested_at": "2026-12-04T15:05:46.258801+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 502"
     },
     {
      "read": "nba_stats/hustle_player",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 502,
+     "newest_season": null,
      "ingested_at": "2026-12-04T15:05:08.243886+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 502"
     },
     {
      "read": "nba_stats/matchups_rollup",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 502,
+     "newest_season": null,
      "ingested_at": "2026-12-04T15:05:18.163695+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 502"
     },
     {
      "read": "nba_stats/matchups",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 502,
+     "newest_season": null,
      "ingested_at": "2026-11-21T15:04:26.939170+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 502"
     }
    ],
    "releases": []
   },
   "E2": {
-   "status": "pass",
-   "reason": "4 loads clean",
+   "status": "fail",
+   "reason": "/nba/players/1629029?season=2027 @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /nba/players/1629029?season=2027 @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /nba/players/1629008?season=2026 @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
    "loads": [
     {
      "route": "/nba/players/1629029?season=2027",
      "device": "mobile",
      "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
+     "ok": false,
+     "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
     },
     {
      "route": "/nba/players/1629029?season=2027",
      "device": "desktop",
      "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
+     "ok": false,
+     "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
     },
     {
      "route": "/nba/players/1629008?season=2026",
      "device": "mobile",
      "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
+     "ok": false,
+     "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
     },
     {
      "route": "/nba/players/1629008?season=2026",
@@ -112,7 +125,7 @@
     {
      "route": "/nba/players/1629029?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 5717.9259999999995,
+     "lcp_ms": 6470.2435000000005,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -120,7 +133,7 @@
     {
      "route": "/nba/players/1629008?season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 5941.756050000001,
+     "lcp_ms": 7068.386799999999,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -144,8 +157,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "acc5359f6eb1251b1464dbabfb4501935aff8215",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47456392816"
+    "sha": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47498078724"
    }
   },
   "E6": {
@@ -158,7 +171,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T01:03:04.268Z"
+   "generated_at": "2026-12-05T08:29:20.303Z"
   },
   "E5": {
    "status": "n/a",
@@ -215,6 +228,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "da4f85986ccfb4805ff82aef757b7ec70e552c5906c5a39f45529e3252690ed2"
+ "automated_state": "failing",
+ "verdict_digest": "da740d453606687fa20b61877a6d99d63d032afe41316598d0d96a93401d2fe3"
 }

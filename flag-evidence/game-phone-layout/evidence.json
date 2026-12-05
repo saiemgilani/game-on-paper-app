@@ -1,11 +1,12 @@
 {
  "flag": "game-phone-layout",
- "generated_at": "2026-12-05T01:03:04.268Z",
+ "generated_at": "2026-12-05T08:29:20.303Z",
  "base": "http://127.0.0.1:4321",
- "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+ "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
  "method": "local-build",
- "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+ "summary": "The football game page on phones (#540 review, follow-up 4): under 768px, one sticky \"Show only\" bar drives Team Stats and both teams' player sections, Team Stats becomes a Box Score · Advanced · Drives · Special Teams tab set (Box Score first), and an away/home toggle shows one team's player section at a time (components/game/GamePhoneLayout.astro, SituationalSection.svelte `phoneTabs`). Everything it adds is phone-only: from 768px up the page looks as it does today. Off: the page is byte-for-byte today's.",
  "manifest": {
   "leagues": [
    "cfb",
@@ -79,7 +80,7 @@
     {
      "route": "/game/401856682",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 16601.5538,
+     "lcp_ms": 16169.62525,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -87,7 +88,7 @@
     {
      "route": "/nfl/game/401772944",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 15678.222,
+     "lcp_ms": 15724.705199999997,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -109,8 +110,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "acc5359f6eb1251b1464dbabfb4501935aff8215",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47456392816"
+    "sha": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47498078724"
    }
   },
   "E6": {
@@ -124,7 +125,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T01:03:04.268Z"
+   "generated_at": "2026-12-05T08:29:20.303Z"
   },
   "E5": {
    "status": "n/a",

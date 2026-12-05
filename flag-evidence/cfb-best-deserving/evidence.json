@@ -1,11 +1,12 @@
 {
  "flag": "cfb-best-deserving",
- "generated_at": "2026-12-05T01:03:04.268Z",
+ "generated_at": "2026-12-05T08:29:20.303Z",
  "base": "http://127.0.0.1:4321",
- "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+ "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
  "method": "local-build",
- "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+ "summary": "A \"Best and Most Deserving\" board on /playoff (components/BestDeservingBoard.astro): each FBS team's points rating against its wins above the bubble (sportsdataverse-py cfb_resume, snapshot in static/cfb_best_deserving.json from scripts/update_best_deserving.py), a cut line keeping the top 12 by a weighted blend (a slider sets the weight on Most Deserving), and the committee's field ringed. Off: the playoff page is byte for byte today's (test/bestDeservingFlagOff.render.test.ts).",
  "manifest": {
   "leagues": [
    "cfb"
@@ -58,7 +59,7 @@
     {
      "route": "/playoff",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 5421.540000000001,
+     "lcp_ms": 5570.283977943041,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -76,8 +77,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "acc5359f6eb1251b1464dbabfb4501935aff8215",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47456392816"
+    "sha": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47498078724"
    }
   },
   "E6": {
@@ -89,7 +90,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T01:03:04.268Z"
+   "generated_at": "2026-12-05T08:29:20.303Z"
   },
   "E5": {
    "status": "n/a",

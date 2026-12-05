@@ -1,11 +1,12 @@
 {
  "flag": "wnba",
- "generated_at": "2026-12-05T01:03:04.268Z",
+ "generated_at": "2026-12-05T08:29:20.303Z",
  "base": "http://127.0.0.1:4321",
- "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+ "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
  "method": "local-build",
- "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+ "summary": "The whole WNBA surface (pages/wnba/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off, in a one-line commit as for 'nba': the sitemap then lists /wnba, the Header's pages and the team pages.",
  "manifest": {
   "leagues": [
    "wnba"
@@ -146,8 +147,8 @@
    "releases": []
   },
   "E2": {
-   "status": "pass",
-   "reason": "4 loads clean",
+   "status": "fail",
+   "reason": "/wnba/teams @ mobile: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 (Service Unavailable), no [data-flag=\"wnba\"]; /wnba/teams @ desktop: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 (Service Unavailable), no [data-flag=\"wnba\"]",
    "loads": [
     {
      "route": "/wnba",
@@ -168,18 +169,30 @@
     {
      "route": "/wnba/teams",
      "device": "mobile",
-     "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
+     "http": 503,
+     "ok": false,
+     "problems": [
+      "HTTP 503",
+      "1 console errors: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+      "no [data-flag=\"wnba\"]"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+     ]
     },
     {
      "route": "/wnba/teams",
      "device": "desktop",
-     "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
+     "http": 503,
+     "ok": false,
+     "problems": [
+      "HTTP 503",
+      "1 console errors: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+      "no [data-flag=\"wnba\"]"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+     ]
     }
    ]
   },
@@ -190,15 +203,15 @@
     {
      "route": "/wnba",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3616.8959999999997,
+     "lcp_ms": 3772.0381500000003,
      "runs": 3,
-     "cls_observed": 0,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
      "route": "/wnba/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3618.5583,
+     "lcp_ms": 3916.6144999999997,
      "runs": 3,
      "cls_observed": 0,
      "status": "pass"
@@ -363,8 +376,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "acc5359f6eb1251b1464dbabfb4501935aff8215",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47456392816"
+    "sha": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47498078724"
    }
   },
   "E6": {
@@ -377,7 +390,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T01:03:04.268Z"
+   "generated_at": "2026-12-05T08:29:20.303Z"
   },
   "E5": {
    "status": "n/a",
@@ -434,6 +447,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "5735c7e21a9be17054a5084fee3a8ae6a3002b146cad0a6cc4efa2beaa2b3fb9"
+ "automated_state": "failing",
+ "verdict_digest": "07298cc15dffc5721bcb3b601e031e6c4a60241d9469e7ecc780136b1ac74ee5"
 }

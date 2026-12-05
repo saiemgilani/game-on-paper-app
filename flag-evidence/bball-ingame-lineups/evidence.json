@@ -1,11 +1,12 @@
 {
  "flag": "bball-ingame-lineups",
- "generated_at": "2026-12-05T01:03:04.268Z",
+ "generated_at": "2026-12-05T08:29:20.303Z",
  "base": "http://127.0.0.1:4321",
- "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+ "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
  "method": "local-build",
- "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+ "summary": "BB-G37's in-game lineups inside the game page's Impact box (so only with 'bball-impact-box' on too): every 1- to 5-man unit with a size selector and a small-sample toggle, each player's on/off, and an on/off picker that splits the game by up to five players on or off (sdv-db game_units / game_on_off, BB-D32). Off: no read and the Impact box is BB-G1's.",
  "manifest": {
   "leagues": [
    "nba",
@@ -40,48 +41,48 @@
  },
  "checks": {
   "E1": {
-   "status": "pass",
-   "reason": "12 reads current",
+   "status": "fail",
+   "reason": "nba_stats/game_units: HTTP 502; nba_stats/game_on_off: HTTP 502; nba_stats/team_season_rates: HTTP 0; wnba_stats/game_units: HTTP 502; wnba_stats/game_on_off: HTTP 502; mbb/game_units: HTTP 502; mbb/game_on_off: HTTP 502; wbb/game_units: HTTP 502; wbb/game_on_off: HTTP 502",
    "reads": [
     {
      "read": "nba_stats/game_units",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 502,
+     "newest_season": null,
      "ingested_at": "2026-12-04T19:54:22.092868+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 502"
     },
     {
      "read": "nba_stats/game_on_off",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 502,
+     "newest_season": null,
      "ingested_at": "2026-12-04T19:54:22.379760+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 502"
     },
     {
      "read": "nba_stats/team_season_rates",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 0,
+     "newest_season": null,
      "ingested_at": "2026-12-04T19:52:30.204380+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 0"
     },
     {
      "read": "wnba_stats/game_units",
-     "http": 200,
-     "newest_season": 2026,
+     "http": 502,
+     "newest_season": null,
      "ingested_at": "2026-12-04T19:55:22.937049+00:00",
-     "status": "pass",
-     "reason": "newest season 2026"
+     "status": "fail",
+     "reason": "HTTP 502"
     },
     {
      "read": "wnba_stats/game_on_off",
-     "http": 200,
-     "newest_season": 2026,
+     "http": 502,
+     "newest_season": null,
      "ingested_at": "2026-12-04T19:55:23.230754+00:00",
-     "status": "pass",
-     "reason": "newest season 2026"
+     "status": "fail",
+     "reason": "HTTP 502"
     },
     {
      "read": "wnba_stats/team_season_rates",
@@ -93,19 +94,19 @@
     },
     {
      "read": "mbb/game_units",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 502,
+     "newest_season": null,
      "ingested_at": "2026-12-04T19:58:10.989232+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 502"
     },
     {
      "read": "mbb/game_on_off",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 502,
+     "newest_season": null,
      "ingested_at": "2026-12-04T19:58:11.919085+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 502"
     },
     {
      "read": "mbb/team_season_rates",
@@ -117,19 +118,19 @@
     },
     {
      "read": "wbb/game_units",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 502,
+     "newest_season": null,
      "ingested_at": "2026-12-04T20:01:07.277122+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 502"
     },
     {
      "read": "wbb/game_on_off",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 502,
+     "newest_season": null,
      "ingested_at": "2026-12-04T20:01:08.427950+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 502"
     },
     {
      "read": "wbb/team_season_rates",
@@ -187,7 +188,7 @@
     {
      "route": "/nba/game/401909088",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 10365.2287,
+     "lcp_ms": 10372.534199999998,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "pass"
@@ -195,9 +196,9 @@
     {
      "route": "/mbb/game/401920536",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 9768.616500000004,
+     "lcp_ms": 9772.198749999998,
      "runs": 3,
-     "cls_observed": 0.000005140184493747981,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     }
    ]
@@ -215,8 +216,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "acc5359f6eb1251b1464dbabfb4501935aff8215",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47456392816"
+    "sha": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47498078724"
    }
   },
   "E6": {
@@ -228,7 +229,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T01:03:04.268Z"
+   "generated_at": "2026-12-05T08:29:20.303Z"
   },
   "E5": {
    "status": "n/a",
@@ -285,6 +286,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "752137ae81eaba1ba925696abc462f8b1bab694845a962049335e982c4f04846"
+ "automated_state": "failing",
+ "verdict_digest": "17c775559f415f186cf616957abf4b38f7510c5ce6e1dede2b3afdd1f3c968e5"
 }

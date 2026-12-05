@@ -1,11 +1,12 @@
 {
  "flag": "mbb",
- "generated_at": "2026-12-05T01:03:04.268Z",
+ "generated_at": "2026-12-05T08:29:20.303Z",
  "base": "http://127.0.0.1:4321",
- "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+ "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
  "method": "local-build",
- "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+ "summary": "Men's college basketball (pages/mbb/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off, in a one-line commit: the sitemap then lists /mbb, the Header's pages and the 365 member team pages.",
  "manifest": {
   "leagues": [
    "mbb"
@@ -47,7 +48,7 @@
  "checks": {
   "E1": {
    "status": "fail",
-   "reason": "mbb/pbp: HTTP 503; mbb/player_box: HTTP 503",
+   "reason": "mbb/player_box: HTTP 503",
    "reads": [
     {
      "read": "mbb/schedule",
@@ -59,11 +60,11 @@
     },
     {
      "read": "mbb/pbp",
-     "http": 503,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-12-04T15:03:58.137368+00:00",
-     "status": "fail",
-     "reason": "HTTP 503"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "mbb/team_box",
@@ -173,8 +174,8 @@
    "releases": []
   },
   "E2": {
-   "status": "pass",
-   "reason": "4 loads clean",
+   "status": "fail",
+   "reason": "/mbb/teams @ mobile: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 (Service Unavailable), no [data-flag=\"mbb\"]; /mbb/teams @ desktop: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 (Service Unavailable), no [data-flag=\"mbb\"]",
    "loads": [
     {
      "route": "/mbb",
@@ -195,18 +196,30 @@
     {
      "route": "/mbb/teams",
      "device": "mobile",
-     "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
+     "http": 503,
+     "ok": false,
+     "problems": [
+      "HTTP 503",
+      "1 console errors: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+      "no [data-flag=\"mbb\"]"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+     ]
     },
     {
      "route": "/mbb/teams",
      "device": "desktop",
-     "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
+     "http": 503,
+     "ok": false,
+     "problems": [
+      "HTTP 503",
+      "1 console errors: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+      "no [data-flag=\"mbb\"]"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+     ]
     }
    ]
   },
@@ -217,17 +230,17 @@
     {
      "route": "/mbb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4364.5674,
+     "lcp_ms": 4372.7342,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0,
      "status": "pass"
     },
     {
      "route": "/mbb/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4670.1804,
+     "lcp_ms": 4522.3188,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0,
      "status": "pass"
     }
    ]
@@ -418,8 +431,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "acc5359f6eb1251b1464dbabfb4501935aff8215",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47456392816"
+    "sha": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47498078724"
    }
   },
   "E6": {
@@ -432,7 +445,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T01:03:04.268Z"
+   "generated_at": "2026-12-05T08:29:20.303Z"
   },
   "E5": {
    "status": "n/a",
@@ -490,5 +503,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "aebdd7b3881b56db21c2eff0774c25fab64bbd058f3bdee33adecaa85446b2eb"
+ "verdict_digest": "5d42641ce1e21c371981186d67d029e7f4d77839b0100dcc595b320699605e70"
 }

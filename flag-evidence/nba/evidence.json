@@ -1,11 +1,12 @@
 {
  "flag": "nba",
- "generated_at": "2026-12-05T01:03:04.268Z",
+ "generated_at": "2026-12-05T08:29:20.303Z",
  "base": "http://127.0.0.1:4321",
- "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+ "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
  "method": "local-build",
- "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+ "summary": "The whole NBA surface (pages/nba/**, the Header's league menu entry). Gated once in middleware like 'nfl': a viewer without the preview cookie gets the site's 404 for any /nba path. The Blazing the Nets shooting dashboards, read live from the Data API's nba_stats tables. Promote to 'on' when the design owner signs off: that is the flag flip alone (PR 2 and PR 3 shipped the routes; the Header's league menu and the sitemap react to 'on', see nbaHeaderOn.test.ts and sitemapNbaOn.test.ts).",
  "manifest": {
   "leagues": [
    "nba"
@@ -147,8 +148,8 @@
    "releases": []
   },
   "E2": {
-   "status": "pass",
-   "reason": "4 loads clean",
+   "status": "fail",
+   "reason": "/nba/teams @ mobile: HTTP 503, 2 console errors: Failed to load resource: the server responded with a status of 503 (Service Unavailable), no [data-flag=\"nba\"]; /nba/teams @ desktop: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 (Service Unavailable), no [data-flag=\"nba\"]",
    "loads": [
     {
      "route": "/nba",
@@ -169,18 +170,31 @@
     {
      "route": "/nba/teams",
      "device": "mobile",
-     "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
+     "http": 503,
+     "ok": false,
+     "problems": [
+      "HTTP 503",
+      "2 console errors: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+      "no [data-flag=\"nba\"]"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+     ]
     },
     {
      "route": "/nba/teams",
      "device": "desktop",
-     "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
+     "http": 503,
+     "ok": false,
+     "problems": [
+      "HTTP 503",
+      "1 console errors: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+      "no [data-flag=\"nba\"]"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+     ]
     }
    ]
   },
@@ -191,15 +205,15 @@
     {
      "route": "/nba",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3768.0662,
+     "lcp_ms": 3786.4919,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
      "route": "/nba/teams",
-     "cls": 0,
-     "lcp_ms": 3613.9593999999997,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 3627.8538000000003,
      "runs": 3,
      "cls_observed": 0,
      "status": "pass"
@@ -310,6 +324,7 @@
     "astro/test/espnTimeout.test.ts",
     "astro/test/factorPoints.test.ts",
     "astro/test/finalScore.test.ts",
+    "astro/test/flagReadyNotify.test.ts",
     "astro/test/gameFlow.test.ts",
     "astro/test/gameInfo.test.ts",
     "astro/test/gameLeaders.test.ts",
@@ -434,8 +449,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "acc5359f6eb1251b1464dbabfb4501935aff8215",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47456392816"
+    "sha": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47498078724"
    }
   },
   "E6": {
@@ -450,7 +465,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T01:03:04.268Z"
+   "generated_at": "2026-12-05T08:29:20.303Z"
   },
   "E5": {
    "status": "n/a",
@@ -507,6 +522,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "f74dc3a17e9c6b703eb6a45cbcc1d1caaad0613973b5cbdfcb166b05122c927a"
+ "automated_state": "failing",
+ "verdict_digest": "a1e98ccb7638c0b9df66631afaf4587967369f9806f18b4773ed6f38cd1e1586"
 }

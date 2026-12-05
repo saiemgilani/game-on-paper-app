@@ -1,11 +1,12 @@
 {
  "flag": "bball-hub-tonight",
- "generated_at": "2026-12-05T01:03:04.268Z",
+ "generated_at": "2026-12-05T08:29:20.303Z",
  "base": "http://127.0.0.1:4321",
- "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+ "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
  "method": "local-build",
- "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+ "summary": "BB-G48's \"Tonight\" on that hub (so it shows only where 'bball-hub' is on too): the night's five best games by game score from `{league}.player_box` (the board's day once the nightly has its finals, else the day before), linked to their game pages, and a win-probability sparkline from `{league}.play_wp` on each final's card. Off: the hub of 'bball-hub' alone, byte for byte, with no player_box or play_wp read.",
  "manifest": {
   "leagues": [
    "nba",
@@ -37,7 +38,7 @@
  "checks": {
   "E1": {
    "status": "fail",
-   "reason": "mbb/player_box: HTTP 503; wbb/player_box: HTTP 503",
+   "reason": "mbb/player_box: HTTP 503; wbb/player_box: HTTP 0; wbb/play_wp: HTTP 503",
    "reads": [
     {
      "read": "nba/player_box",
@@ -89,26 +90,26 @@
     },
     {
      "read": "wbb/player_box",
-     "http": 503,
+     "http": 0,
      "newest_season": null,
      "ingested_at": "2026-12-04T15:25:03.660442+00:00",
      "status": "fail",
-     "reason": "HTTP 503"
+     "reason": "HTTP 0"
     },
     {
      "read": "wbb/play_wp",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 503,
+     "newest_season": null,
      "ingested_at": "2026-12-04T18:39:31.158124+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 503"
     }
    ],
    "releases": []
   },
   "E2": {
    "status": "fail",
-   "reason": "/nba @ mobile: no [data-flag=\"bball-hub-tonight\"]; /nba @ desktop: no [data-flag=\"bball-hub-tonight\"]",
+   "reason": "/nba @ mobile: no [data-flag=\"bball-hub-tonight\"]; /nba @ desktop: no [data-flag=\"bball-hub-tonight\"]; /mbb @ mobile: no [data-flag=\"bball-hub-tonight\"]; /mbb @ desktop: no [data-flag=\"bball-hub-tonight\"]",
    "loads": [
     {
      "route": "/nba",
@@ -134,16 +135,20 @@
      "route": "/mbb",
      "device": "mobile",
      "http": 200,
-     "ok": true,
-     "problems": [],
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"bball-hub-tonight\"]"
+     ],
      "errors": []
     },
     {
      "route": "/mbb",
      "device": "desktop",
      "http": 200,
-     "ok": true,
-     "problems": [],
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"bball-hub-tonight\"]"
+     ],
      "errors": []
     }
    ]
@@ -155,7 +160,7 @@
     {
      "route": "/nba",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3768.0662,
+     "lcp_ms": 3786.4919,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -163,9 +168,9 @@
     {
      "route": "/mbb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4364.5674,
+     "lcp_ms": 4372.7342,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0,
      "status": "pass"
     }
    ]
@@ -185,8 +190,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "acc5359f6eb1251b1464dbabfb4501935aff8215",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47456392816"
+    "sha": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47498078724"
    }
   },
   "E6": {
@@ -198,7 +203,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T01:03:04.268Z"
+   "generated_at": "2026-12-05T08:29:20.303Z"
   },
   "E5": {
    "status": "n/a",

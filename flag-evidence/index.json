@@ -1,71 +1,91 @@
 {
- "generated_at": "2026-12-05T01:03:04.268Z",
+ "generated_at": "2026-12-05T08:29:20.303Z",
  "base": "http://127.0.0.1:4321",
- "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+ "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
  "method": "local-build",
- "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "flags": {
   "nba": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
-   "automated_state": "passing",
+   "summary": "The whole NBA surface (pages/nba/**, the Header's league menu entry). Gated once in middleware like 'nfl': a viewer without the preview cookie gets the site's 404 for any /nba path. The Blazing the Nets shooting dashboards, read live from the Data API's nba_stats tables. Promote to 'on' when the design owner signs off: that is the flag flip alone (PR 2 and PR 3 shipped the routes; the Header's league menu and the sitemap react to 'on', see nbaHeaderOn.test.ts and sitemapNbaOn.test.ts).",
+   "routes": [
+    "/nba",
+    "/nba/teams"
+   ],
+   "automated_state": "failing",
    "statuses": {
     "E1": "pass",
-    "E2": "pass",
+    "E2": "fail",
     "E3": "pass",
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "f74dc3a17e9c6b703eb6a45cbcc1d1caaad0613973b5cbdfcb166b05122c927a"
+   "verdict_digest": "a1e98ccb7638c0b9df66631afaf4587967369f9806f18b4773ed6f38cd1e1586"
   },
   "wnba": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
-   "automated_state": "passing",
+   "summary": "The whole WNBA surface (pages/wnba/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off, in a one-line commit as for 'nba': the sitemap then lists /wnba, the Header's pages and the team pages.",
+   "routes": [
+    "/wnba",
+    "/wnba/teams"
+   ],
+   "automated_state": "failing",
    "statuses": {
     "E1": "pass",
-    "E2": "pass",
+    "E2": "fail",
     "E3": "pass",
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "5735c7e21a9be17054a5084fee3a8ae6a3002b146cad0a6cc4efa2beaa2b3fb9"
+   "verdict_digest": "07298cc15dffc5721bcb3b601e031e6c4a60241d9469e7ecc780136b1ac74ee5"
   },
   "mbb": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "Men's college basketball (pages/mbb/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off, in a one-line commit: the sitemap then lists /mbb, the Header's pages and the 365 member team pages.",
+   "routes": [
+    "/mbb",
+    "/mbb/teams"
+   ],
    "automated_state": "failing",
    "statuses": {
     "E1": "fail",
-    "E2": "pass",
+    "E2": "fail",
     "E3": "pass",
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "aebdd7b3881b56db21c2eff0774c25fab64bbd058f3bdee33adecaa85446b2eb"
+   "verdict_digest": "5d42641ce1e21c371981186d67d029e7f4d77839b0100dcc595b320699605e70"
   },
   "wbb": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "Women's college basketball (pages/wbb/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off, in a one-line commit: the sitemap then lists /wbb, the Header's pages and the season's 363 team pages (D38).",
+   "routes": [
+    "/wbb",
+    "/wbb/teams"
+   ],
    "automated_state": "failing",
    "statuses": {
     "E1": "fail",
@@ -79,14 +99,21 @@
    "verdict_digest": "ed54e2d72984fb6533145c35730771498752ea42affcf94d1ccffc527eab6236"
   },
   "bball-hub": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
-   "automated_state": "passing",
+   "summary": "BB-G47's league hub at /nba, /wnba, /mbb and /wbb: today's games (the scoreboard's own read and cards, live first, then upcoming, then final) with the market line and win probability from `{league}.game_lines` (BB-D33) where it has the game, and an index of the league's pages. Off: the landing is today's (the NBA's featured team, the others' teams index), byte for byte, and no game_lines read is made. On, the NBA's Nets landing moves to /nba/roster (Nov 17, #458; /nba?season= redirects there), a new public URL on promotion: smoke it, and purge /nba/roster's cached 404 and the cached /nba landing (tag `nba`, held six hours; the ingest purge does not clear it).",
+   "routes": [
+    "/nba",
+    "/wnba",
+    "/mbb",
+    "/wbb"
+   ],
+   "automated_state": "failing",
    "statuses": {
-    "E1": "pass",
+    "E1": "fail",
     "E2": "pass",
     "E3": "pass",
     "E4": "pass",
@@ -94,14 +121,19 @@
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "cc10d71e38e9951a91bf72101ad03e8f767aa40fcd83b51c6f4bccceec06e2a1"
+   "verdict_digest": "bca2ba0485945f6839e564463104b90e1d781e6f5281bc2b24226e67291ca5b3"
   },
   "bball-hub-tonight": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "BB-G48's \"Tonight\" on that hub (so it shows only where 'bball-hub' is on too): the night's five best games by game score from `{league}.player_box` (the board's day once the nightly has its finals, else the day before), linked to their game pages, and a win-probability sparkline from `{league}.play_wp` on each final's card. Off: the hub of 'bball-hub' alone, byte for byte, with no player_box or play_wp read.",
+   "routes": [
+    "/nba",
+    "/mbb"
+   ],
    "automated_state": "failing",
    "statuses": {
     "E1": "fail",
@@ -115,14 +147,19 @@
    "verdict_digest": "d3fe84f7369838a4ca7bbe5892ca3df2f04d27960b0cd29ad3122e90779b96cd"
   },
   "bball-hub-dashboards": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
-   "automated_state": "passing",
+   "summary": "BB-G49's dashboards on that hub (again only where 'bball-hub' is on): the season's top 25 by WAR from player_war (the league's stats schema) and \"follow a team\", a picker whose choice the browser keeps (localStorage, no account, no new route) and whose card is the team's last and next game, record and rank from `{league}.schedule`. Off: no such section, byte for byte, and no player_war or schedule read.",
+   "routes": [
+    "/nba?follow=25",
+    "/mbb?follow=150"
+   ],
+   "automated_state": "failing",
    "statuses": {
-    "E1": "pass",
+    "E1": "fail",
     "E2": "pass",
     "E3": "pass",
     "E4": "pass",
@@ -130,17 +167,22 @@
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "e91cd4e0bd8949281c85e1c874adc35c7fb53c5a92753faae356472ada371788"
+   "verdict_digest": "8f6fd97433d0e228e95c5cb3c9d3582531217706a07b1034cc0b7abf89fc588f"
   },
   "bball-best-games": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
-   "automated_state": "passing",
+   "summary": "The Best Games board (BB-G29): /<league>/best-games and its Header entry, inside each league's flag. sdv-db's `{lg}.game_excitement` by season, day range and team. Its own flag, so promoting the game pages' GEI line does not ship the board. Off: the board is the site's 404 and the Header is today's.",
+   "routes": [
+    "/nba/best-games",
+    "/mbb/best-games"
+   ],
+   "automated_state": "failing",
    "statuses": {
-    "E1": "pass",
+    "E1": "fail",
     "E2": "pass",
     "E3": "pass",
     "E4": "pass",
@@ -148,14 +190,19 @@
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "da4f85986ccfb4805ff82aef757b7ec70e552c5906c5a39f45529e3252690ed2"
+   "verdict_digest": "a4484cba78729723bc9859588d88b340c3a3d75036fbe5f87ebfbcbcfaee6bba"
   },
   "bball-bracketology": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "College bracketology (BB-G22): /mbb/bracketology and /wbb/bracketology and their Header entry, inside each league's flag. sdv-db's daily college snapshots (season_sims, bracketology, team_resume): the projected field on the CFP page's bracket component, the bubble, conference standings with projections and the team sheets. Off: the pages are the site's 404 and the Header is today's.",
+   "routes": [
+    "/mbb/bracketology",
+    "/wbb/bracketology"
+   ],
    "automated_state": "passing",
    "statuses": {
     "E1": "pass",
@@ -169,11 +216,16 @@
    "verdict_digest": "6788fc81ab44647e002265fa4552b790651c5ab7e48818ee5172fdd3ddf3e5d2"
   },
   "bball-playoff-picture": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "Pro standings and playoff picture (BB-G23): /nba/standings and /wnba/standings and their Header entry, inside each league's flag. sdv-db's daily pro season snapshots (season_sims, season_standings, lottery_odds): the official standings with playoff / play-in / lottery odds, the seed distribution (with each team's top-6 / playoff change since the Monday snapshot), the NBA's divisions, the first round on the CFP page's bracket component and the draft lottery. Off: the pages are the site's 404 and the Header is today's.",
+   "routes": [
+    "/nba/standings",
+    "/wnba/standings"
+   ],
    "automated_state": "passing",
    "statuses": {
     "E1": "warn",
@@ -187,11 +239,17 @@
    "verdict_digest": "b498bae94ec75997fb93b853da8ce21bda51ef3f10ade13faf10f0723adc42ea"
   },
   "bball-nba-cup": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "The NBA Cup (BB-G30): /nba/cup inside 'nba', linked from /nba/standings and, in the Cup window (November and December, utils/nbaCup.ts isCupWindow), from the NBA Header. sdv-db's daily Cup snapshots (cup_standings, cup_sims): the six groups in the Cup's tiebreak order, the wild-card race, the knockout on the CFP page's bracket component and the odds to advance and win. Off: the page is the site's 404, and the standings page and the Header have no link.",
+   "routes": [
+    "/nba/cup",
+    "/nba/cup?view=odds",
+    "/nba/standings"
+   ],
    "automated_state": "passing",
    "statuses": {
     "E1": "pass",
@@ -205,14 +263,19 @@
    "verdict_digest": "86c79244e30776d35930d04f2fbb3ba95560d28756f4c2bd080be77a72c552b9"
   },
   "bball-leaderboards-v2": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
-   "automated_state": "passing",
+   "summary": "The basketball leaderboards (BB-G8): /<league>/leaderboards inside each league's flag, with the Impact, Teams and Lineups boards; basis, qualified and Values/Percentiles selects; the NBA Impact board's Season vs Current view adds current_impact (BB-D39). sdv-db's player_impact / ncaa_rapm, team_season_rates, team_strength, team_season_flow and lineup_seasons: every value, rank and percentile is the producer's. Off: the page is the site's 404, and no other page links to it.",
+   "routes": [
+    "/nba/leaderboards?season=2027",
+    "/mbb/leaderboards?season=2027"
+   ],
+   "automated_state": "failing",
    "statuses": {
-    "E1": "warn",
+    "E1": "fail",
     "E2": "pass",
     "E3": "pass",
     "E4": "pass",
@@ -220,17 +283,22 @@
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "b621ebe69f83c4cf34a9569dde36a75cf817126b4a94939f0684f9ac73510a83"
+   "verdict_digest": "17c775559f415f186cf616957abf4b38f7510c5ce6e1dede2b3afdd1f3c968e5"
   },
   "bball-war-boards": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
-   "automated_state": "passing",
+   "summary": "BB-G27's boards inside 'bball-leaderboards-v2': \"Players: WAR and VORP\" (sdv-db's player_war, BB-D26; WAR always with its 90% interval) and \"Players: Points over expected\" (shot_quality_season, BB-D9); the impact board keeps player_impact's WAR. Off: the board select and every board are today's, byte for byte.",
+   "routes": [
+    "/nba/leaderboards?season=2027&board=value",
+    "/mbb/leaderboards?season=2027&board=poe"
+   ],
+   "automated_state": "failing",
    "statuses": {
-    "E1": "pass",
+    "E1": "fail",
     "E2": "pass",
     "E3": "pass",
     "E4": "pass",
@@ -238,14 +306,19 @@
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "11bb9d9e9d25d047e1ffa6e8da1ca90cf38c2aabaf121a40d0f05b19a4df4048"
+   "verdict_digest": "a6e8326dd25885ace0666c4f0bd31c6f1f6ace6fe5781b92cfc6cc1b64c6554c"
   },
   "bball-metric-help": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "The basketball leaderboards' metric help: a \"?\" beside each column the glossary defines, opening the entry in a popover on tap, as the football boards' 'metric-help' does (utils/metricHelp.ts BASKETBALL_METRIC_GLOSSARY_TERMS, components/routes/BasketballLeaderboardsRoute.astro). Off: the boards are unchanged.",
+   "routes": [
+    "/mbb/leaderboards?season=2026",
+    "/nba/leaderboards?season=2027"
+   ],
    "automated_state": "failing",
    "statuses": {
     "E1": "n/a",
@@ -259,11 +332,17 @@
    "verdict_digest": "3915c4aa7f45ac031894f14a634c7f5102e56d858e34ff373c8eb73384bae49d"
   },
   "bball-impact-scatter": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "The scatter's impact and team views (BB-G10) on /nba/scatter and /wnba/scatter, inside each league's flag: the player view adds player_impact's RAPM and SPM families (O- and D-RAPM, never the offset o_adj_rapm / d_adj_rapm) to the shooting axes and opens on O-RAPM against D-RAPM with the median crosshair; `?view=teams` plots team_strength's ratings and four factors. Off: no read and the scatter page is today's, byte for byte. College is unchanged either way.",
+   "routes": [
+    "/nba/scatter?season=2027",
+    "/nba/scatter?season=2027&view=teams",
+    "/wnba/scatter"
+   ],
    "automated_state": "failing",
    "statuses": {
     "E1": "pass",
@@ -277,11 +356,16 @@
    "verdict_digest": "b36deae71dd92d5fa325f04a0b13b98ffe87120745950258b5bf67056f9cad7d"
   },
   "bball-league-shots": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "League shot charts (BB-G16): /<league>/shots for the NBA, WNBA, MBB and WBB, every team's square chart as small multiples, coloured against sdv-db's exact league squares (shot_league_context kind='square', #191). College shows one conference at a time. Linked from /<league>/teams (no Header entry). Off: the page is the site's 404 and the teams index has no link.",
+   "routes": [
+    "/nba/shots",
+    "/mbb/shots"
+   ],
    "automated_state": "passing",
    "statuses": {
     "E1": "pass",
@@ -295,11 +379,17 @@
    "verdict_digest": "da4f85986ccfb4805ff82aef757b7ec70e552c5906c5a39f45529e3252690ed2"
   },
   "bball-rolling-movers": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "Rolling leaders' improvers and decliners (BB-G11): a \"Most declined\" board beside \"Most improved\" on /<league>/leaders (nba, wnba, mbb, wbb), the same change (window eFG% minus the season eFG%) ranked from the largest drop, and the change's definition on the page. Off: the boards, the island's props and the page are today's.",
+   "routes": [
+    "/nba/leaders",
+    "/wnba/leaders",
+    "/mbb/leaders"
+   ],
    "automated_state": "passing",
    "statuses": {
     "E1": "n/a",
@@ -313,11 +403,16 @@
    "verdict_digest": "570c59e761b35b566e4a06667dcd954ca5d2532d5052914f0d54d22339b29620"
   },
   "bball-coaches": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "Head-coach boards (BB-G9): /nba/coaches and /wnba/coaches and their Header entry, inside each league's flag. Football's coach boards on sdv-db's coach_seasons / coach_careers: Career or a season, Ratings or Four Factors, the producer's ranks and percentiles, with the partial-coverage notice. College waits on an NCAA coach release. Off: the pages are the site's 404 and the Header is today's.",
+   "routes": [
+    "/nba/coaches",
+    "/wnba/coaches?season=2025"
+   ],
    "automated_state": "passing",
    "statuses": {
     "E1": "pass",
@@ -331,11 +426,17 @@
    "verdict_digest": "da4f85986ccfb4805ff82aef757b7ec70e552c5906c5a39f45529e3252690ed2"
   },
   "bball-series": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "BB-G59: /<league>/series (a season's playoff series by round) and /<league>/series/<id> (one series: the game strip with the series score after each game, both teams' totals, each player's per-game line and his shift from the regular season), NBA and WNBA, read from sdv-db's playoff_series_games / _teams / _players (sdv-py BB-D43). Off: both routes are the site's 404. MBB / WBB: /<league>/tournaments (a season's tournaments, each with its teams' runs) and /<league>/tournaments/<run_id> (one team's run in the NCAA tournament, a conference tournament, the NIT ...), from tournament_run_games / _teams / _players.",
+   "routes": [
+    "/nba/series?season=2025",
+    "/nba/series/2025-11-25",
+    "/mbb/tournaments?season=2025"
+   ],
    "automated_state": "passing",
    "statuses": {
     "E1": "warn",
@@ -349,11 +450,17 @@
    "verdict_digest": "e0b39e107b29c3d0b23a8e717eb78868accb423880f388b8be58182318f7d687"
   },
   "bball-game-finder": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "BB-G57: /<league>/games/find?unit=&pts=&reb=&...&from=&to=&type=&ha=&res=, the game finder: every player (or team) game with at least the given stats over a season range, home / away, result and season type, the \"how many N+ games\" table and the game rows linking to their game pages, all from one read of sdv-db's /v1/<league>/game_finder (BB-D41: the totals and counts are the route's). Off: the route is the site's 404.",
+   "routes": [
+    "/nba/games/find",
+    "/wnba/games/find",
+    "/mbb/games/find"
+   ],
    "automated_state": "failing",
    "statuses": {
     "E1": "fail",
@@ -367,50 +474,42 @@
    "verdict_digest": "ebf6802e97395643eb448700bd2b4c1af3189928dcbd5b717644693848eea13a"
   },
   "bball-team-compare": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
-   "automated_state": "passing",
-   "statuses": {
-    "E1": "pass",
-    "E2": "pass",
-    "E3": "pass",
-    "E4": "pass",
-    "E6": "n/a",
-    "E10": "pass",
-    "E5": "n/a"
-   },
-   "verdict_digest": "acd192ad25c6c79df613f30f022f4adc22d98150a11f2f072c4799b879bf53b4"
-  },
-  "bball-compare": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
-   "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
-   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
-   "automated_state": "passing",
-   "statuses": {
-    "E1": "n/a",
-    "E2": "pass",
-    "E3": "pass",
-    "E4": "pass",
-    "E6": "n/a",
-    "E10": "pass",
-    "E5": "n/a"
-   },
-   "verdict_digest": "b85cf89e7e17357a54dc98a95f5e325a07224796389cdb87f97df379d152133a"
-  },
-  "bball-team-season": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
-   "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
-   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "BB-G60: /<league>/teams/compare?ids=&season=, two to four teams' season blocks side by side (the player compare page's layout): each team's team_season_rates all split and team_strength rows, the team page's reads, with the producer's ranks and percentiles. Off: the route is the site's 404.",
+   "routes": [
+    "/nba/teams/compare?ids=1610612751,1610612738&season=2027",
+    "/mbb/teams/compare?ids=150,153&season=2027"
+   ],
    "automated_state": "failing",
    "statuses": {
-    "E1": "pass",
+    "E1": "fail",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "88a71fe5a216a0faa6c11f40d502db25708da270d4c9507632be5e632e7582a5"
+  },
+  "bball-compare": {
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
+   "method": "local-build",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "Basketball player compare (BB-G13) inside each league's flag: /<league>/players/compare?ids=a,b&season=N, football's compare page ('player-compare', #359) with up to four cards of the Impact, Value and shooting rows the player page reads, plus the Compare button on /<league>/players/[id]. Off: the page is the site's 404 and the player page is today's, byte for byte.",
+   "routes": [
+    "/nba/players/compare?ids=1629008,1641730&season=2026",
+    "/nba/players/1629029?season=2027"
+   ],
+   "automated_state": "failing",
+   "statuses": {
+    "E1": "n/a",
     "E2": "fail",
     "E3": "pass",
     "E4": "pass",
@@ -418,14 +517,43 @@
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "b36deae71dd92d5fa325f04a0b13b98ffe87120745950258b5bf67056f9cad7d"
+   "verdict_digest": "952bf535630342d38ceeaf65c15817ad1dc52bc846c3684295a85e701a043b3d"
+  },
+  "bball-team-season": {
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
+   "method": "local-build",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "The team season block (BB-G5) on /<league>/team/[id], inside each league's flag: the record, the season rates with ranks, the all / home / away / close / clutch splits and the schedule with each game's four factors (sdv-db's team_season_rates, team_strength and game_team_rates); college adds adjusted efficiency margin and tempo. Off: no read and the team page is today's, byte for byte.",
+   "routes": [
+    "/nba/team/1610612751?season=2027",
+    "/mbb/team/150?season=2027",
+    "/wnba/team/1611661328?season=2026"
+   ],
+   "automated_state": "failing",
+   "statuses": {
+    "E1": "fail",
+    "E2": "fail",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "da740d453606687fa20b61877a6d99d63d032afe41316598d0d96a93401d2fe3"
   },
   "bball-team-strength": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "Team strength (BB-G24) inside the season block, so it needs 'bball-team-season' too: adjusted net rating, strength of schedule, strength of victory and pace, each with its league rank (sdv-db's team_strength, BB-D19). Off: the block is BB-G5's, byte for byte.",
+   "routes": [
+    "/nba/team/1610612751?season=2027",
+    "/mbb/team/150?season=2027"
+   ],
    "automated_state": "failing",
    "statuses": {
     "E1": "pass",
@@ -439,29 +567,41 @@
    "verdict_digest": "bf4857c0e6975a433fbfd7482a88ca6e29a33b1e795f654256a07405a33e0324"
   },
   "bball-game-set": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "BB-G14: the game-set filter (?games=all|home|away|close|clutch|conference|playoffs|wins|losses|last5|last10|last20) on /<league>/team/[id], inside 'bball-team-season' (All / Home / Away / Close / Clutch are that block's producer split rows; Wins / Losses / last N / college Conference games sum the team's team_game_possessions rows, read only for those sets), and on /<league>/players/[id] over the page's own per-game shot rows (no extra read; the explorer starts from the set). Off: ?games= is never read, the pages and their requests are unchanged.",
+   "routes": [
+    "/nba/team/1610612751?season=2027&games=last5",
+    "/mbb/team/150?season=2027&games=conference",
+    "/nba/players/1629008?season=2026&games=last5"
+   ],
    "automated_state": "failing",
    "statuses": {
-    "E1": "pass",
-    "E2": "fail",
+    "E1": "fail",
+    "E2": "pass",
     "E3": "pass",
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "b36deae71dd92d5fa325f04a0b13b98ffe87120745950258b5bf67056f9cad7d"
+   "verdict_digest": "a4484cba78729723bc9859588d88b340c3a3d75036fbe5f87ebfbcbcfaee6bba"
   },
   "bball-game-logs": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "BB-G50: advanced game logs. /<league>/players/[id]: each game's box with TS%, usage, on-court possessions, +/- and ratings, points over expected and EPV added (game_player_rates, shot_quality_game, game_player_impact, epv_player_games; college reaches the last two through ncaa_player_crosswalk). /<league>/team/[id], inside 'bball-team-season': each game's four factors and ratings plus game_flow. Cells shaded against the season, a consistency line, and under 'bball-game-set' the chosen set's games. Off: no read and both pages unchanged.",
+   "routes": [
+    "/nba/team/1610612751?season=2027",
+    "/nba/players/1642962?season=2026",
+    "/mbb/team/150?season=2027"
+   ],
    "automated_state": "failing",
    "statuses": {
     "E1": "fail",
@@ -475,11 +615,16 @@
    "verdict_digest": "da740d453606687fa20b61877a6d99d63d032afe41316598d0d96a93401d2fe3"
   },
   "bball-schedule-context": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "BB-G53: schedule context and rotation on /<league>/team/[id], inside 'bball-team-season'. The schedule gains each game's rest (back-to-back, third in four nights), road-trip position, opponent strength (team_strength) and closing line with the ATS result (game_lines, where lines exist), plus the ATS and back-to-back records; a Rotation section adds a minutes strip (players x games, starts marked) from player_box. Off: none of the three reads and the page unchanged.",
+   "routes": [
+    "/nba/team/1610612751?season=2027",
+    "/mbb/team/150?season=2027"
+   ],
    "automated_state": "failing",
    "statuses": {
     "E1": "fail",
@@ -493,65 +638,63 @@
    "verdict_digest": "da740d453606687fa20b61877a6d99d63d032afe41316598d0d96a93401d2fe3"
   },
   "bball-team-trend": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
-   "automated_state": "passing",
+   "summary": "ACC-2026-0067: the trend board and the starting-five split on /<league>/team/[id], inside 'bball-team-season'. The board plots every team's win% against its margin per game with the producer's Pythagorean expectation (team_luck, BB-D22; college shows the team's conference, ?trend=d1 all of Division I); the split, under the Rotation strip (so with 'bball-schedule-context' on too), is the team's possession-weighted ratings before and after its latest starting-five change, with the season's changes on expand. Off: no team_luck read, and neither panel renders.",
+   "routes": [
+    "/nba/team/1610612738?season=2027#trend",
+    "/mbb/team/150?season=2027#trend",
+    "/mbb/team/150?season=2027&trend=d1#trend"
+   ],
+   "automated_state": "failing",
    "statuses": {
-    "E1": "pass",
-    "E2": "pass",
+    "E1": "fail",
+    "E2": "fail",
     "E3": "pass",
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "9c28a15392e3f013f3ccbe5eec2db8f818185ab5e22322cd92f51813aab2b5aa"
+   "verdict_digest": "55c89461af3ee30964f3b76795c2212fe1338e384f50069a827816d56cb61920"
   },
   "bball-factor-points": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
-   "automated_state": "passing",
+   "summary": "BB-G58: four-factor point accounting, inside 'bball-team-season' (the season block's factor-points table) and 'bball-lineups' (a Four-factor points basis): the net rating per 100 split into eFG, turnover, rebounding and free-throw points against the league average, for offense and defense, read from sdv-db's team_season_rates and lineup_seasons (sdv-py BB-D42; the parts add up to the net rating). Off: the block and tab are unchanged.",
+   "routes": [
+    "/nba/team/1610612751?season=2027",
+    "/nba/team/1610612750?season=2026&basis=points#lineups"
+   ],
+   "automated_state": "failing",
    "statuses": {
-    "E1": "pass",
-    "E2": "pass",
+    "E1": "fail",
+    "E2": "fail",
     "E3": "pass",
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "bf3b533fa8cbf4a641984be907c9e743f647d6d4890542eade961f891db3a813"
+   "verdict_digest": "94880db84544c47a635c718fddead150f7a923dca66da89bff134545114ec359"
   },
   "bball-lineups": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
-   "automated_state": "passing",
-   "statuses": {
-    "E1": "pass",
-    "E2": "pass",
-    "E3": "pass",
-    "E4": "pass",
-    "E6": "n/a",
-    "E10": "pass",
-    "E5": "n/a"
-   },
-   "verdict_digest": "da4f85986ccfb4805ff82aef757b7ec70e552c5906c5a39f45529e3252690ed2"
-  },
-  "bball-on-off": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
-   "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
-   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "The team page's Lineups tab (BB-G3) on /<league>/team/[id], inside each league's flag: the team's 5-, 3- and 2-man units over a possession gate, per 100 possessions or in totals (sdv-db's lineup_seasons). Off: no read and the team page is today's, byte for byte.",
+   "routes": [
+    "/nba/team/1610612750?season=2027#lineups",
+    "/mbb/team/150?season=2027&unit=2&basis=zones"
+   ],
    "automated_state": "failing",
    "statuses": {
     "E1": "fail",
@@ -564,30 +707,64 @@
    },
    "verdict_digest": "da740d453606687fa20b61877a6d99d63d032afe41316598d0d96a93401d2fe3"
   },
-  "bball-lineup-shotchart": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+  "bball-on-off": {
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "The team page's On/Off and WOWY section (BB-G4) on /<league>/team/[id], inside each league's flag: each player's team on and off the floor and one player's teammate pairs (sdv-db's player_on_off and player_wowy). Off: no read and the team page is today's, byte for byte.",
+   "routes": [
+    "/nba/team/1610612750?season=2027",
+    "/mbb/team/150?season=2027"
+   ],
    "automated_state": "failing",
    "statuses": {
-    "E1": "pass",
-    "E2": "fail",
+    "E1": "fail",
+    "E2": "pass",
     "E3": "pass",
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "21d09b25bc16e9064732f4dac7ba94fb363dc94eef21d765a20bbe8fc0c67cf9"
+   "verdict_digest": "a4484cba78729723bc9859588d88b340c3a3d75036fbe5f87ebfbcbcfaee6bba"
+  },
+  "bball-lineup-shotchart": {
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
+   "method": "local-build",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "The team page's lineup shot chart (BB-G52) on /<league>/team/[id], inside each league's flag: the team's offense or defense season shots with up to five of its players on or off the floor, by square or zone against the league (sdv-db's shot_lineups, filtered in the route). Off: no read and the team page is today's, byte for byte.",
+   "routes": [
+    "/nba/team/1610612751?season=2027&p=1629008&s=on",
+    "/wbb/team/36?season=2027",
+    "/mbb/team/150?season=2027"
+   ],
+   "automated_state": "failing",
+   "statuses": {
+    "E1": "fail",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "c1c8190c5a7a754fda8e60b8a40532473ef393cd65bff689c82a2e35c311d03c"
   },
   "bball-rank-neighbors": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "Nearby ranks on the basketball team pages (BB-G12, football's 'rank-neighbors'), inside each league's flag: for each of twelve measures, the teams ranked within five places, the page's own row marked, by team_strength's ranks (all four leagues). Player lists wait for a producer-ranked player table with a minimum. Off: no read, the page is today's.",
+   "routes": [
+    "/nba/team/1610612751?season=2027",
+    "/mbb/team/150?season=2027"
+   ],
    "automated_state": "failing",
    "statuses": {
     "E1": "pass",
@@ -601,14 +778,19 @@
    "verdict_digest": "b36deae71dd92d5fa325f04a0b13b98ffe87120745950258b5bf67056f9cad7d"
   },
   "bball-depth-ladder": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "BB-G61: a Depth ladder section on /<league>/team/[id]: the team's players on the producer's WAR tiers (sdv-db's roster_tiers: Star, Starter, Rotation, Bench, Fringe by WAR percentile among the players over a possession floor, a traded player on each of his teams; sdv-py BB-G61; college ?tiers=d1|conference) beside the league's median players per team in each tier (roster_tier_shape). No tier, no rung; a season with no ladder yet has no section. Off: no read, no section.",
+   "routes": [
+    "/nba/team/1610612751?season=2027",
+    "/mbb/team/150?season=2027&tiers=d1"
+   ],
    "automated_state": "failing",
    "statuses": {
-    "E1": "pass",
+    "E1": "fail",
     "E2": "fail",
     "E3": "pass",
     "E4": "pass",
@@ -616,17 +798,23 @@
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "946ae74ae03ef3f69556dbc2071baba3f31208ef815ab568aaf9895f8041a619"
+   "verdict_digest": "a0fbfca803c12464b5d542676c1f7d322be2f5a1e36c6fd08cd51ce56d4180eb"
   },
   "bball-shot-profile": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "The player and team pages' Shot profile (BB-G51) inside each league's flag: rim / mid-range / corner 3 / above-the-break 3 attempts, share, FG% and assisted share with the producer's ranks, from sdv-db's player_shot_zones / team_shot_zones (BB-D35), the team's allowed side, and where the points come from. Off: no read, today's pages byte for byte.",
+   "routes": [
+    "/nba/team/1610612751?season=2027",
+    "/nba/players/1629029?season=2027",
+    "/mbb/team/150?season=2027"
+   ],
    "automated_state": "failing",
    "statuses": {
-    "E1": "pass",
+    "E1": "fail",
     "E2": "fail",
     "E3": "pass",
     "E4": "pass",
@@ -634,32 +822,43 @@
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "b36deae71dd92d5fa325f04a0b13b98ffe87120745950258b5bf67056f9cad7d"
+   "verdict_digest": "da740d453606687fa20b61877a6d99d63d032afe41316598d0d96a93401d2fe3"
   },
   "bball-play-styles": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
-   "automated_state": "passing",
+   "summary": "Play-style archetype chips (BB-G17) inside each league's flag, from sdv-db's player_play_styles / team_play_styles (BB-D20): offense and defense on /nba/players/[id], one box-based style on the college player pages, defense with its runner-up on /nba/team/[id]. No WNBA table and no team offense archetype. Off: no read and both pages are today's, byte for byte.",
+   "routes": [
+    "/nba/team/1610612751?season=2027",
+    "/nba/players/1629029?season=2027"
+   ],
+   "automated_state": "failing",
    "statuses": {
-    "E1": "pass",
-    "E2": "pass",
+    "E1": "fail",
+    "E2": "fail",
     "E3": "pass",
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "da4f85986ccfb4805ff82aef757b7ec70e552c5906c5a39f45529e3252690ed2"
+   "verdict_digest": "da740d453606687fa20b61877a6d99d63d032afe41316598d0d96a93401d2fe3"
   },
   "bball-poe": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "Points over expected (BB-G15) inside each league's flag: a table in the game page's Four factors panel (each team), a section on /<league>/team/[id] (the team and its shooters) and a line on /<league>/players/[id], from sdv-db's shot_quality_game / shot_quality_season (BB-D9). Off: no read and the three pages are today's, byte for byte.",
+   "routes": [
+    "/nba/team/1610612751?season=2027",
+    "/nba/players/1629029?season=2027",
+    "/nba/game/401811022"
+   ],
    "automated_state": "failing",
    "statuses": {
     "E1": "pass",
@@ -673,11 +872,62 @@
    "verdict_digest": "b36deae71dd92d5fa325f04a0b13b98ffe87120745950258b5bf67056f9cad7d"
   },
   "bball-situational": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "The Situations sections (BB-G25) on /<league>/team/[id] and /<league>/players/[id], inside each league's flag: one Situation select of URLs (All / Clutch / by period / Leading / Tied / Trailing / Home / Away / Transition / Half court / Garbage time out / vs top N) over the team, its players and its five-man units, or over the player's own rows (sdv-db's situational_team / _player / _lineup); and on /<league>/game/[id] for a final, a Situations panel over both teams' rows in the game (situational_team_games). Off: no read and the pages are today's, byte for byte.",
+   "routes": [
+    "/nba/team/1610612750?season=2027",
+    "/nba/players/1630162?season=2027",
+    "/nba/game/401809773"
+   ],
+   "automated_state": "failing",
+   "statuses": {
+    "E1": "fail",
+    "E2": "fail",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "da740d453606687fa20b61877a6d99d63d032afe41316598d0d96a93401d2fe3"
+  },
+  "bball-impact": {
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
+   "method": "local-build",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "The player page's Impact panel (BB-G6) inside each league's flag: RAPM, adjusted RAPM, SPM, BPM, BOBAN and WAR with their possessions from sdv-db's player_impact (NBA/WNBA). Off: no read and the player page is today's, byte for byte. player_impact's <m>_rank / <m>_pct have shipped (#408, landed in #470): nba 2026 and 2027 and wnba 2026 each carry 16 _rank columns with _pct twins, so the Rank columns and shading render with no GOP change. The flag is still held at 'preview' pending promotion. College's panel: RAPM (ncaa_rapm, through ncaa_player_crosswalk) and box BPM.",
+   "routes": [
+    "/nba/players/1629029?season=2027",
+    "/nba/players/1629008?season=2026"
+   ],
+   "automated_state": "failing",
+   "statuses": {
+    "E1": "fail",
+    "E2": "fail",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "dc23f35b6c251b09993717810795f1f5da9263d5bf02e3030e12dddbced2947b"
+  },
+  "bball-current-impact": {
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
+   "method": "local-build",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "Season impact and Current impact (BB-G56) as two rows of the NBA player page's Impact table, inside 'nba': the season's prior-informed RAPM (player_impact's reml_rapm, BB-D38) beside his expected impact as of the season's latest weekly date (current_impact, BB-D39), each with its prior in the hover and Current impact's date in the table caption. NBA from 2006-07 only. Off: no read and the player page is today's, byte for byte.",
+   "routes": [
+    "/nba/players/1629029?season=2027"
+   ],
    "automated_state": "failing",
    "statuses": {
     "E1": "pass",
@@ -688,122 +938,111 @@
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "b36deae71dd92d5fa325f04a0b13b98ffe87120745950258b5bf67056f9cad7d"
-  },
-  "bball-impact": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
-   "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
-   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
-   "automated_state": "passing",
-   "statuses": {
-    "E1": "warn",
-    "E2": "pass",
-    "E3": "pass",
-    "E4": "pass",
-    "E6": "n/a",
-    "E10": "pass",
-    "E5": "n/a"
-   },
-   "verdict_digest": "3a5dd40aa3fb20f3d41365f42c8271f7ab0980919120a2d711c8caf8fdeccba1"
-  },
-  "bball-current-impact": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
-   "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
-   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
-   "automated_state": "passing",
-   "statuses": {
-    "E1": "pass",
-    "E2": "pass",
-    "E3": "pass",
-    "E4": "pass",
-    "E6": "n/a",
-    "E10": "pass",
-    "E5": "n/a"
-   },
-   "verdict_digest": "11bb9d9e9d25d047e1ffa6e8da1ca90cf38c2aabaf121a40d0f05b19a4df4048"
+   "verdict_digest": "bb1250be90fe78dfb223fdd83692ffe3f9a59ac207cba27f889680576b35518a"
   },
   "bball-war": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
-   "automated_state": "passing",
+   "summary": "WAR, VORP and EPV added (BB-G27) inside each league's flag: the player page's Value block, WAR always with its 90% interval, from sdv-db's player_war (BB-D26) and, from 2021-22, epv_player_seasons (sdv-db #223); it closes the Impact panel (a section of its own with 'bball-impact' off), whose own WAR then reads \"Impact WAR\". Off: no read and the player page is today's, byte for byte.",
+   "routes": [
+    "/nba/players/1629029?season=2027",
+    "/nba/players/1629008?season=2026"
+   ],
+   "automated_state": "failing",
    "statuses": {
-    "E1": "pass",
-    "E2": "pass",
+    "E1": "fail",
+    "E2": "fail",
     "E3": "pass",
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "da4f85986ccfb4805ff82aef757b7ec70e552c5906c5a39f45529e3252690ed2"
+   "verdict_digest": "da740d453606687fa20b61877a6d99d63d032afe41316598d0d96a93401d2fe3"
   },
   "bball-career": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
-   "automated_state": "passing",
+   "summary": "The player page's Career panel (BB-G54) inside each league's flag: one row per season of sdv-db's player_war (rating, WAR, VORP; all four leagues) and, for the NBA/WNBA, player_impact's RAPM and BPM. A click on a ranked number opens its producer rank, cohort, percentile and sample; the foot row is his percentile by season. Off: no read, today's page.",
+   "routes": [
+    "/nba/players/1629029?season=2027",
+    "/nba/players/1629008?season=2026"
+   ],
+   "automated_state": "failing",
    "statuses": {
-    "E1": "pass",
-    "E2": "pass",
+    "E1": "fail",
+    "E2": "fail",
     "E3": "pass",
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "da4f85986ccfb4805ff82aef757b7ec70e552c5906c5a39f45529e3252690ed2"
+   "verdict_digest": "da740d453606687fa20b61877a6d99d63d032afe41316598d0d96a93401d2fe3"
   },
   "bball-player-on-off": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
-   "automated_state": "passing",
+   "summary": "The player page's On/Off section (BB-G7) on /<league>/players/[id], inside each league's flag: his team on and off the floor and his top teammates with and without him (sdv-db's player_on_off and player_wowy). College's rows are keyed by stats.ncaa.org ids and go through ncaa_player_crosswalk (BB-D37). Off: no read and the player page is today's, byte for byte.",
+   "routes": [
+    "/nba/players/1629029?season=2027",
+    "/nba/players/1629008?season=2026"
+   ],
+   "automated_state": "failing",
    "statuses": {
-    "E1": "pass",
-    "E2": "pass",
+    "E1": "fail",
+    "E2": "fail",
     "E3": "pass",
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "da4f85986ccfb4805ff82aef757b7ec70e552c5906c5a39f45529e3252690ed2"
+   "verdict_digest": "da740d453606687fa20b61877a6d99d63d032afe41316598d0d96a93401d2fe3"
   },
   "bball-play-types": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
-   "automated_state": "passing",
+   "summary": "The NBA player page's Play types and Defense panels (BB-G19), from 2015-16: his Synergy play types at both ends with stats.nba.com's frequency, PPP and percentile (sdv-db nba_stats.synergy), his hustle line (hustle_player) and, from 2017-18, his matchups by position and the players he guarded most (matchups_rollup, matchups). Off: no read and the player page is today's, byte for byte.",
+   "routes": [
+    "/nba/players/1629029?season=2027",
+    "/nba/players/1629008?season=2026"
+   ],
+   "automated_state": "failing",
    "statuses": {
-    "E1": "pass",
-    "E2": "pass",
+    "E1": "fail",
+    "E2": "fail",
     "E3": "pass",
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "da4f85986ccfb4805ff82aef757b7ec70e552c5906c5a39f45529e3252690ed2"
+   "verdict_digest": "da740d453606687fa20b61877a6d99d63d032afe41316598d0d96a93401d2fe3"
   },
   "bball-gei": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "The game excitement index on the basketball game pages (nba/wnba/mbb/wbb, so inside each league's flag): the processor's GEI (python/nba_game.py, sdv-py game_excitement) on the WP chart's line, as football prints it for a final, with its lead changes and biggest WP swing beside it. Off: the chart island's props are today's. A Data API-served game page still has no GEI (resources/nbaGame.ts fromDataApi).",
+   "routes": [
+    "/nba/game/401909088",
+    "/mbb/game/401920536"
+   ],
    "automated_state": "failing",
    "statuses": {
     "E1": "n/a",
@@ -817,32 +1056,44 @@
    "verdict_digest": "fcfc4f01c866b56b1642e5efa8e5a551f560a5496af72151101c27f4b1f1f556"
   },
   "bball-share-card": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
-   "automated_state": "passing",
+   "summary": "Basketball game link previews (nba/wnba/mbb/wbb, so inside each league's flag), as 'share-card' is for football: a live or final game page's og:image is its 1200x630 card (`/<league>/game/<id>/card.png`, routes/basketball/ shareCard.ts, python/share_card.py render_basketball): the score, the teams, the WP line and, on a final, the GEI. G-R5: the player and team pages too: og:image is the season card (`/<league>/players/<id>/card.png`, `/<league>/team/<id>/card.png`, routes/basketball/statCard.ts, render_basketball_stats) from the producer's shot_season_players / team_strength row and its ranks, plus a Share button beside the season select. A game page's ?spoilers=off shares the spoiler-free card (variant=spoilerfree: the matchup, Final or Live, the date, a final's GEI; no score, detail or WP line) and a head with no score. With 'bball-series', a series page's og:image is the series card (`/<league>/series/<id>/card.png`, routes/basketball/seriesCard.ts, render_basketball_series), its ?spoilers=off variant the matchup and round only. Off: the heads and pages are today's, byte for byte. The card endpoints are not gated (a crawler carries no cookie).",
+   "routes": [
+    "/nba/game/401909088",
+    "/mbb/game/401920536",
+    "/nba/players/1629029?season=2027",
+    "/nba/team/1610612751?season=2027"
+   ],
+   "automated_state": "failing",
    "statuses": {
     "E1": "pass",
-    "E2": "pass",
+    "E2": "fail",
     "E3": "pass",
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "34918cc1b157f50f00d30f8a7a704ec9ae5bfcafdf05f3de4e8c09816eb49d9c"
+   "verdict_digest": "806e3a3a21b00a015c3a68869a3971fc5f4267617dad4d71993518f6790d114d"
   },
   "bball-pregame-projection": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
-   "automated_state": "passing",
+   "summary": "BB-G18's pregame projection: on /<league>/game/[id] before tip, a Projection card (the favourite, the expected margin and its win chance) read as published from the game's {lg}.rated_priors row (sdv-py#1193, sdv-db#229; the pros' rated prior, the wp_prior_* columns, sdv-db#236); no card when the row is missing or its prediction is null. The bracketology bracket keeps its bid chances. Off: no read, and the pregame page is today's, byte for byte.",
+   "routes": [
+    "/nba/game/401910696",
+    "/mbb/game/401926127"
+   ],
+   "automated_state": "failing",
    "statuses": {
-    "E1": "pass",
+    "E1": "fail",
     "E2": "pass",
     "E3": "pass",
     "E4": "pass",
@@ -850,17 +1101,22 @@
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "5d8d77cc83bb313ee8a79b955ba286c948eca4f3ce0de29acdd67ead225d6473"
+   "verdict_digest": "beb289b092a83b9d389cf1baa3c64b588ff74ba1512f6b982bdf369f881341c9"
   },
   "bball-impact-box": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
-   "automated_state": "passing",
+   "summary": "The game page's Impact box and Lineups used (BB-G1) on /<league>/game/[id] for a final, inside each league's flag: each side's on-court minutes, possessions, +/- and ratings and its five most-used units (sdv-db's game_player_impact and game_lineups_used, BB-D6). Names link to player pages: a pro's stats id is his page's id; college maps through ncaa_player_crosswalk (BB-D37) and leaves a player with no pair unlinked. Off: no read and the game page is today's, byte for byte.",
+   "routes": [
+    "/nba/game/401909088",
+    "/mbb/game/401920536"
+   ],
+   "automated_state": "failing",
    "statuses": {
-    "E1": "pass",
+    "E1": "fail",
     "E2": "pass",
     "E3": "pass",
     "E4": "pass",
@@ -868,17 +1124,22 @@
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "752137ae81eaba1ba925696abc462f8b1bab694845a962049335e982c4f04846"
+   "verdict_digest": "17c775559f415f186cf616957abf4b38f7510c5ce6e1dede2b3afdd1f3c968e5"
   },
   "bball-ingame-lineups": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
-   "automated_state": "passing",
+   "summary": "BB-G37's in-game lineups inside the game page's Impact box (so only with 'bball-impact-box' on too): every 1- to 5-man unit with a size selector and a small-sample toggle, each player's on/off, and an on/off picker that splits the game by up to five players on or off (sdv-db game_units / game_on_off, BB-D32). Off: no read and the Impact box is BB-G1's.",
+   "routes": [
+    "/nba/game/401909088",
+    "/mbb/game/401920536"
+   ],
+   "automated_state": "failing",
    "statuses": {
-    "E1": "pass",
+    "E1": "fail",
     "E2": "pass",
     "E3": "pass",
     "E4": "pass",
@@ -886,14 +1147,19 @@
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "752137ae81eaba1ba925696abc462f8b1bab694845a962049335e982c4f04846"
+   "verdict_digest": "17c775559f415f186cf616957abf4b38f7510c5ce6e1dede2b3afdd1f3c968e5"
   },
   "bball-garbage-time": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "BB-G2's garbage-time toggle on /<league>/game/[id] for a final, beside the Impact box (so only with 'bball-impact-box' on too): `?garbage=out` re-shows the four factors, the pros' team box rows and the Impact box from the game's possession log without the producer's garbage-time possessions (BB-D7's is_garbage_time; bigballR's in college). No toggle when the log has no flag (a release from before BB-D7) or no garbage time. Off: no read, `?garbage=` is ignored, and the game page is today's, byte for byte.",
+   "routes": [
+    "/nba/game/401909088?garbage=out",
+    "/wbb/game/401911741?garbage=out"
+   ],
    "automated_state": "failing",
    "statuses": {
     "E1": "fail",
@@ -907,14 +1173,19 @@
    "verdict_digest": "de7e6f18df0dded58cb742c8519656a09219e267740d36c35df4f6c3ff2b2945"
   },
   "bball-game-flow": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "BB-G28's Game flow: on /<league>/game/[id] for a final, the panel in football's drive-chart slot (a lead chart from the play-by-play with its lead changes and 10-0 runs, and sdv-db's game_flow totals: time leading, runs, droughts, stops, kills, game control). The season board is the leaderboards' Teams board (BB-G8). Off: no read and the game page is today's.",
+   "routes": [
+    "/nba/game/401909834",
+    "/mbb/game/401920536"
+   ],
    "automated_state": "incomplete",
    "statuses": {
-    "E1": "pass",
+    "E1": "fail",
     "E2": "fail",
     "E3": "pass",
     "E4": "pass",
@@ -922,14 +1193,19 @@
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "59905369d57f4c8d21fd6922a625a1fb4f44458fb9d900c6f07a4dccb8a67e56"
+   "verdict_digest": "de7e6f18df0dded58cb742c8519656a09219e267740d36c35df4f6c3ff2b2945"
   },
   "bball-game-shooting": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "BB-G39's shooting signature and FG% distance bars beside each team's shot chart on /<league>/game/[id] for a final: the game's shots by distance against the season's league curve (sdv-db's shot_league_context, BB-D1), linked to the shot chart (hover or click a distance and the shots outside it fade). Off: no read and the game page is today's.",
+   "routes": [
+    "/nba/game/401909088",
+    "/mbb/game/401920536"
+   ],
    "automated_state": "passing",
    "statuses": {
     "E1": "pass",
@@ -943,14 +1219,19 @@
    "verdict_digest": "752137ae81eaba1ba925696abc462f8b1bab694845a962049335e982c4f04846"
   },
   "bball-shift-chart": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
-   "automated_state": "passing",
+   "summary": "BB-G36's shift chart on a final's /<league>/game/[id]: a row per player, a bar per stint on the floor coloured by its +/- with its clock, score and possessions on hover (sdv-db's game_stints, BB-D32); `?shift_on=<ESPN ids>` highlights a unit and its shared minutes (BB-G37's link). Off: no read and the game page is today's.",
+   "routes": [
+    "/nba/game/401909088",
+    "/mbb/game/401920536"
+   ],
+   "automated_state": "failing",
    "statuses": {
-    "E1": "pass",
+    "E1": "fail",
     "E2": "pass",
     "E3": "pass",
     "E4": "pass",
@@ -958,17 +1239,22 @@
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "752137ae81eaba1ba925696abc462f8b1bab694845a962049335e982c4f04846"
+   "verdict_digest": "17c775559f415f186cf616957abf4b38f7510c5ce6e1dede2b3afdd1f3c968e5"
   },
   "bball-shot-filters": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
-   "automated_state": "passing",
+   "summary": "BB-G38's shot filters on /<league>/game/[id], live or final: one bar over both teams' shot charts (team, player, period, made/missed, zone, shot type, the pros' shot move, assisted/unassisted makes, and for a final with sdv-db's game_stints, BB-D32, shots while a chosen player was on or off the floor), kept in the URL (`?shot_*=`), with the filtered set's FG line; with 'bball-game-shooting' the signature and distance bars follow the team and shooter menus only (a chosen player's whole game). Off: no read and the game page is today's, byte for byte.",
+   "routes": [
+    "/nba/game/401909088",
+    "/mbb/game/401920536"
+   ],
+   "automated_state": "failing",
    "statuses": {
-    "E1": "pass",
+    "E1": "fail",
     "E2": "pass",
     "E3": "pass",
     "E4": "pass",
@@ -976,17 +1262,22 @@
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "752137ae81eaba1ba925696abc462f8b1bab694845a962049335e982c4f04846"
+   "verdict_digest": "17c775559f415f186cf616957abf4b38f7510c5ce6e1dede2b3afdd1f3c968e5"
   },
   "bball-epv": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
-   "automated_state": "passing",
+   "summary": "BB-G26's EPV box: on /<league>/game/[id] for a final from 2021-22 on, each side's EPV added with the ball and allowed and each player's EPV added on their own events and on-court EPV +/- (sdv-db's epv_player_games / epv_team_games, BB-D24). All four leagues (BB-G46 added the WNBA and college). Off: no read and the game page is today's, byte for byte.",
+   "routes": [
+    "/nba/game/401909088",
+    "/mbb/game/401920536"
+   ],
+   "automated_state": "failing",
    "statuses": {
-    "E1": "pass",
+    "E1": "fail",
     "E2": "pass",
     "E3": "pass",
     "E4": "pass",
@@ -994,17 +1285,22 @@
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "752137ae81eaba1ba925696abc462f8b1bab694845a962049335e982c4f04846"
+   "verdict_digest": "17c775559f415f186cf616957abf4b38f7510c5ce6e1dede2b3afdd1f3c968e5"
   },
   "bball-wp-lenses": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
-   "automated_state": "passing",
+   "summary": "BB-G45's WP lenses and game-flow extras on /<league>/game/[id]: the WP chart switches between our model, a score-and-clock model (prior 0.5) and a market-anchored one (closing-line prior), both sdv-db play_wp variants (sdv-db #217) read for a final, each lens shown only when it covers every play; a margin line under the WP line (hover reads a moment, click pins it, drag reads a stretch); and under the chart the 8-0 runs, the longest drought, the last 5:00, each side's peak WP, the largest swing and the winner's lowest WP. Off: no read, and the game page is today's, byte for byte.",
+   "routes": [
+    "/nba/game/401909088",
+    "/mbb/game/401920536"
+   ],
+   "automated_state": "failing",
    "statuses": {
-    "E1": "pass",
+    "E1": "fail",
     "E2": "pass",
     "E3": "pass",
     "E4": "pass",
@@ -1012,17 +1308,22 @@
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "752137ae81eaba1ba925696abc462f8b1bab694845a962049335e982c4f04846"
+   "verdict_digest": "17c775559f415f186cf616957abf4b38f7510c5ce6e1dede2b3afdd1f3c968e5"
   },
   "bball-game-leaders": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "BB-G35's Leaders panel on /<league>/game/[id], live or final: each side's leader by category (from the box), the assist web (who assisted whom, from the play-by-play's assister on made shots; assisted and unassisted points by zone) and, for a final, the players over and under their season scoring average (player_season_stats). Off: no read, no panel, and the game page is today's, byte for byte.",
+   "routes": [
+    "/nba/game/401909834",
+    "/mbb/game/401920536"
+   ],
    "automated_state": "incomplete",
    "statuses": {
-    "E1": "pass",
+    "E1": "fail",
     "E2": "fail",
     "E3": "pass",
     "E4": "pass",
@@ -1030,17 +1331,22 @@
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "59905369d57f4c8d21fd6922a625a1fb4f44458fb9d900c6f07a4dccb8a67e56"
+   "verdict_digest": "de7e6f18df0dded58cb742c8519656a09219e267740d36c35df4f6c3ff2b2945"
   },
   "bball-team-grid": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
-   "automated_state": "passing",
+   "summary": "BB-G32's team stats grid on /<league>/game/[id], live or final: the four factors and the team box in one panel, two columns at lg; the better side tinted with the gap printed, sdv-py's counted possessions (BB-D31, the processor only) beside the box estimate, each team's season rates under its game's (sdv-db team_season_rates, split all) and the four-factor point accounting against that season's league average. Off: no read, the game page is today's, byte for byte. `?garbage=out` keeps BB-G2's split tables.",
+   "routes": [
+    "/nba/game/401909088",
+    "/mbb/game/401920536"
+   ],
+   "automated_state": "failing",
    "statuses": {
-    "E1": "pass",
+    "E1": "fail",
     "E2": "pass",
     "E3": "pass",
     "E4": "pass",
@@ -1048,17 +1354,22 @@
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "752137ae81eaba1ba925696abc462f8b1bab694845a962049335e982c4f04846"
+   "verdict_digest": "17c775559f415f186cf616957abf4b38f7510c5ce6e1dede2b3afdd1f3c968e5"
   },
   "bball-situational-box": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
-   "automated_state": "passing",
+   "summary": "BB-G33's possession factors on /<league>/game/[id], live or final: one panel of sdv-py's BB-D31 team splits for both teams (situations with possessions, share and PPP; shot zones with corner vs above-the-break threes and eFG%; live vs dead-ball turnovers and the points off each, shot mix, bench, leads, runs), the better side tinted. The splits come with the processor payload, so no read; a Data API final has no splits until {lg}.game_team_splits is published. BB-D40's expected points (situation and zone points over expected, zone xPPP, expected TS% and DRtg) come with the processor payload too (priced against the league's shot cells, python/shot_cells.py); a Data API final reads one {lg}.game_team_expected row a team. A season not built, or no cells, hides the expected columns with a note. Off: no read, the game page is today's, byte for byte. Hidden beside `?garbage=out`.",
+   "routes": [
+    "/nba/game/401909088",
+    "/mbb/game/401920536"
+   ],
+   "automated_state": "failing",
    "statuses": {
-    "E1": "pass",
+    "E1": "fail",
     "E2": "pass",
     "E3": "pass",
     "E4": "pass",
@@ -1066,17 +1377,22 @@
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "752137ae81eaba1ba925696abc462f8b1bab694845a962049335e982c4f04846"
+   "verdict_digest": "17c775559f415f186cf616957abf4b38f7510c5ce6e1dede2b3afdd1f3c968e5"
   },
   "bball-player-box-views": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
-   "automated_state": "passing",
+   "summary": "BB-G34's player box views on /<league>/game/[id], live or final: Basic / Advanced / Shooting / Vs average, each cell shaded against everyone who played. Advanced's possession columns and Shooting come from sdv-py's BB-D31 player splits (the processor only); Vs average reads sdv-db player_season_stats. Also the box's visual fixes (no wrapped made-attempted cells, a visible bench rule, short names on phones, the teams stacked rather than overflowing two up). Off: no read, the game page is today's, byte for byte.",
+   "routes": [
+    "/nba/game/401909088",
+    "/mbb/game/401920536"
+   ],
+   "automated_state": "failing",
    "statuses": {
-    "E1": "pass",
+    "E1": "fail",
     "E2": "pass",
     "E3": "pass",
     "E4": "pass",
@@ -1084,14 +1400,19 @@
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "752137ae81eaba1ba925696abc462f8b1bab694845a962049335e982c4f04846"
+   "verdict_digest": "17c775559f415f186cf616957abf4b38f7510c5ce6e1dede2b3afdd1f3c968e5"
   },
   "bball-game-info": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "BB-G42's Game info on /<league>/game/[id], pregame, live and final: the officiating crew with each official's season profile (official_seasons, BB-D34) against the league's games-weighted average, and availability: the pros' injury report (ESPN's, pregame and live; the day's espn_injuries snapshot for a final) and the box's DNPs with their reasons. Off: no read, and the pregame and game pages are today's.",
+   "routes": [
+    "/nba/game/401909834",
+    "/mbb/game/401920536"
+   ],
    "automated_state": "incomplete",
    "statuses": {
     "E1": "fail",
@@ -1105,65 +1426,84 @@
    "verdict_digest": "de7e6f18df0dded58cb742c8519656a09219e267740d36c35df4f6c3ff2b2945"
   },
   "bball-props": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
-   "automated_state": "passing",
-   "statuses": {
-    "E1": "pass",
-    "E2": "pass",
-    "E3": "pass",
-    "E4": "pass",
-    "E6": "n/a",
-    "E10": "pass",
-    "E5": "n/a"
-   },
-   "verdict_digest": "752137ae81eaba1ba925696abc462f8b1bab694845a962049335e982c4f04846"
-  },
-  "bball-lines": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
-   "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
-   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
-   "automated_state": "passing",
-   "statuses": {
-    "E1": "pass",
-    "E2": "pass",
-    "E3": "pass",
-    "E4": "pass",
-    "E6": "n/a",
-    "E10": "pass",
-    "E5": "n/a"
-   },
-   "verdict_digest": "7b5b03b5988c879b4e8ece630b15ee73fe2fcb631dd3b388df0e0a3bed1383bd"
-  },
-  "bball-pbp-controls": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
-   "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
-   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "BB-G44's player props panel on /<league>/game/[id] for a final or live nba/wnba/mbb game (women's college has no props upstream: no read, no panel): each player's closing line per stat with the no-vig over probability (sdv-db's player_props, BB-D33), beside the box score's count, O / U after the final and progress toward the line live. No panel when the game has no matched lines. Off: no read and the game page is today's, byte for byte.",
+   "routes": [
+    "/nba/game/401909088",
+    "/mbb/game/401920536"
+   ],
    "automated_state": "failing",
    "statuses": {
-    "E1": "n/a",
-    "E2": "fail",
+    "E1": "fail",
+    "E2": "pass",
     "E3": "pass",
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "ec84a4627f50cd6bf9eff4685c5a3b2fc1c1188574a13e164ba29587e255083a"
+   "verdict_digest": "17c775559f415f186cf616957abf4b38f7510c5ce6e1dede2b3afdd1f3c968e5"
+  },
+  "bball-lines": {
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
+   "method": "local-build",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "BB-G43's Lines and markets on /<league>/game/[id], pregame, live and final: the game's open and close spread, total and moneylines with the no-vig market win % (sdv-db game_lines, BB-D33) side by side with ours (the game's rated_priors row, BB-G18's number, #459); a final's cover, total and upset; a live game's \"at this pace\" projection against the line. A game with no row (the current season is mostly unmapped) gets no panel. Off: no read, and the pregame and game pages are today's.",
+   "routes": [
+    "/nba/game/401909088",
+    "/mbb/game/401920536"
+   ],
+   "automated_state": "failing",
+   "statuses": {
+    "E1": "fail",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "3eeebf70e4ae1ac0e3a4ec4ecf068f94aaf5d9e17b14385b86a43b250b9fee88"
+  },
+  "bball-pbp-controls": {
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
+   "method": "local-build",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "BB-G40's play-by-play controls on /<league>/game/[id]: filters (event type, team, period, player, big WP swings only), a points column and WPA beside home WP, and a sort toggle kept in `?order=` (newest first while live, oldest first otherwise). Off: `?order=` is ignored and the plays table is today's, byte for byte.",
+   "routes": [
+    "/nba/game/401909088",
+    "/mbb/game/401920536?order=desc"
+   ],
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "n/a",
+    "E2": "pass",
+    "E3": "pass",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "ed355e6e6a3e1fead418b2ddfba38c0b3da69597fbd5c6fc5e0f806422e5f216"
   },
   "bball-latest-strip": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "BB-G41's Latest strip on /<league>/game/[id] for a live game only (in progress, halftime, end of a period): the last five plays newest first with their WP change, beside a half court drawing the last few located shots with the older ones faded. No read: it is the page's own plays, and while live a script refetches the page every 30 s to swap the strip in, stopping at the final. Off, or a final: the game page is today's, byte for byte.",
+   "routes": [
+    "/nba/game/401909088"
+   ],
    "automated_state": "failing",
    "statuses": {
     "E1": "n/a",
@@ -1177,11 +1517,16 @@
    "verdict_digest": "9246fd2724cc0d3b6729d4f7c8ca7a98de4620ba064b3e61162fed30f71ab8c5"
   },
   "game-phone-layout": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "The football game page on phones (#540 review, follow-up 4): under 768px, one sticky \"Show only\" bar drives Team Stats and both teams' player sections, Team Stats becomes a Box Score · Advanced · Drives · Special Teams tab set (Box Score first), and an away/home toggle shows one team's player section at a time (components/game/GamePhoneLayout.astro, SituationalSection.svelte `phoneTabs`). Everything it adds is phone-only: from 768px up the page looks as it does today. Off: the page is byte-for-byte today's.",
+   "routes": [
+    "/game/401856682",
+    "/nfl/game/401772944"
+   ],
    "automated_state": "passing",
    "statuses": {
     "E1": "n/a",
@@ -1195,14 +1540,20 @@
    "verdict_digest": "735788e23e3eca7779830ffb4d44ec0526278d88ebbd3c6fbb0451d8cf756e7e"
   },
   "slate-sorts": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
-   "automated_state": "passing",
+   "summary": "TFD-3: the CFB scoreboard gets a sort row (live first, the default; closest projected margin; closest win %, live for games in progress; a game-quality index, from current ratings) and a \"red zone now\" row of the games in progress with the ball inside the 20 (utils/slateSort.ts, components/schedule/SchedulePage.astro). CFB only until the NFL has a projection fit. Off: `?sort=` is never read and the scoreboard is unchanged.",
+   "routes": [
+    "/",
+    "/?sort=quality",
+    "/?sort=wp"
+   ],
+   "automated_state": "failing",
    "statuses": {
-    "E1": "pass",
+    "E1": "fail",
     "E2": "pass",
     "E3": "pass",
     "E4": "pass",
@@ -1210,14 +1561,19 @@
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "9668bc96db71083fadc4228b65196c781e9353983ac73aef1ac7dcab89ad6d03"
+   "verdict_digest": "52fb06aeadae237f10ff206d752589b2bb636c69635f6dd9d0662eef1dcca5a2"
   },
   "nfl-playoff-borders": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "N7 (ACC-2026-0140): NFL postseason cards and phone rows get an outline by conference, AFC red and NFC blue, and the AFC/NFC title games and the Super Bowl the championship gold in every season (ESPN's pre-2020 notes are upper case, which the public \"Championship\" test misses); the border guide adds a row for each outline the page's games carry (utils/misc.ts nflPlayoffBorder). NFL only. Off: every new branch is behind the flag, so the cards and guide are today's (test/nflPlayoffBorders.render.test.ts pins the flag-off classes, roots and guide rows).",
+   "routes": [
+    "/nfl/year/2025/type/3/week/1",
+    "/nfl/year/2025/type/3/week/5"
+   ],
    "automated_state": "passing",
    "statuses": {
     "E1": "n/a",
@@ -1231,11 +1587,15 @@
    "verdict_digest": "0fe060d084051b0cfca7fdc4105c0161be0b4d1125a8591e5678799217641fb3"
   },
   "cfb-best-deserving": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "A \"Best and Most Deserving\" board on /playoff (components/BestDeservingBoard.astro): each FBS team's points rating against its wins above the bubble (sportsdataverse-py cfb_resume, snapshot in static/cfb_best_deserving.json from scripts/update_best_deserving.py), a cut line keeping the top 12 by a weighted blend (a slider sets the weight on Most Deserving), and the committee's field ringed. Off: the playoff page is byte for byte today's (test/bestDeservingFlagOff.render.test.ts).",
+   "routes": [
+    "/playoff"
+   ],
    "automated_state": "passing",
    "statuses": {
     "E1": "n/a",
@@ -1249,14 +1609,18 @@
    "verdict_digest": "a8ad3fafb71f600525459eece50acb83586e06b2ddf070f37d33da502ef4ae52"
   },
   "prediction-tracker": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "The model prediction tracker: /predictions (college football; the NFL pregame page has no projection to track), the pregame page's projection (Net Adj EPA/play margin and win probability, GameEssentials) for every scheduled game, recorded before kickoff by a 30-minute cron snapshot (resources/predictions.ts, worker.ts) and scored once final: accuracy, Brier score, margin error and a calibration chart by season and week. The snapshot runs while this is 'preview' too, so the page has data when it is promoted; it writes only KV keys under pred:v1:. Nothing is backfilled, so tracking starts from the deploy. The Header's Tools menu links it. Off: the snapshot does not run, the page is the site's 404 and Tools has no link.",
+   "routes": [
+    "/predictions"
+   ],
    "automated_state": "incomplete",
    "statuses": {
-    "E1": "pass",
+    "E1": "fail",
     "E2": null,
     "E3": "pass",
     "E4": "pass",
@@ -1264,14 +1628,19 @@
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "2424f89b91cdc8892bff5955ec9d267d60f4569f7fd41ef06f5ffa9886572031"
+   "verdict_digest": "304be83e16625531e0a10d184448d6e7badad6028092340d02f1de02de31ead0"
   },
   "source-switch": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "The play processor's source switch (football-sources Stage 4): the game page may ask the API to process a game from an alternate feed (?source=shield|cbs|yahoo|fox|ncaa, the sportsdataverse-py contract's registry) and renders from the API's own header when ESPN's cdn is down. Nothing public changes while this is 'preview': only this path sends `?source=` to the API, so the request, its cache key and the response are exactly what they are today for every other viewer. Promote to 'on' once an alternate adapter is trusted end to end. The basketball game pages (nba/wnba/mbb/wbb, routes/basketball/game.ts) take the same `?source=` under the same flag and admin session, with no header fallback.",
+   "routes": [
+    "/game/401856682",
+    "/nba/game/401909088"
+   ],
    "automated_state": "passing",
    "statuses": {
     "E1": "n/a",
@@ -1285,11 +1654,15 @@
    "verdict_digest": "cab13007edc75e461e9aea000161d3b71df17b2e3ecafc5e208dac5c977c433f"
   },
   "about-page": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "The About page (/about): who builds the site, with each person's bio. Stays in preview until all three bios are in; promote to 'on' to publish the URL and the footer link.",
+   "routes": [
+    "/about"
+   ],
    "automated_state": "passing",
    "statuses": {
     "E1": "n/a",
@@ -1303,11 +1676,16 @@
    "verdict_digest": "3b4c675fa3652b03b1a66e488ea01072f33faf5b98ee4ae336e442f25fa29a91"
   },
   "agent-demo": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "/for/agents: a guided tour of the free player and team pages with talking points for a player's representatives (the TBA call). Links follow ?player=&season=&team=. No reads, no header link.",
+   "routes": [
+    "/for/agents",
+    "/for/agents?player=4428993&season=2025"
+   ],
    "automated_state": "passing",
    "statuses": {
     "E1": "n/a",
@@ -1321,11 +1699,15 @@
    "verdict_digest": "c51ecf1ce5bf2494d252a572fdaae732dea42744ee869e31ceccbabfacda00e2"
   },
   "pro": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "Game on Paper Pro: /pro/** (the paid player profiles, portal board and their files), /pricing, the \"Pro profile\" link on the free player page and the header's Pro entry. Gated in middleware like 'nfl': without the preview cookie every one of those paths is the site's 404. Behind the flag, /pro/** also needs a live entitlement (utils/pro.ts, resources/pro.ts) except login, auth, logout and methodology. Promote to 'on' at launch.",
+   "routes": [
+    "/pricing"
+   ],
    "automated_state": "incomplete",
    "statuses": {
     "E1": "fail",
@@ -1339,11 +1721,15 @@
    "verdict_digest": "c0ebbb87a4d4e53672009d53f0eb1278e0091a6a78eeaac4a8af15041aa033d3"
   },
   "pro-odds": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "The Pro odds board (/pro/odds, ACC-2026-0066): every book's moneyline per upcoming game, its hold and no-vig fair %, the consensus and the best price per side, read from gop-pro odds.py's pro/odds/odds.json. Inside 'pro' (and its entitlement); off, the page is the site's 404 and ProNav has no Odds link. Promote once reviewed.",
+   "routes": [
+    "/pro/odds"
+   ],
    "automated_state": "incomplete",
    "statuses": {
     "E1": "n/a",
@@ -1357,11 +1743,15 @@
    "verdict_digest": "9b1702dbebaf2097ff87acefedd7e4297295b3ac27a20ef843ea72751e2b3c69"
   },
   "gop-plus": {
-   "generated_at": "2026-12-05T01:03:04.268Z",
-   "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
+   "generated_at": "2026-12-05T08:29:20.303Z",
+   "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
    "method": "local-build",
-   "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+   "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
    "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+   "summary": "Game on Paper Plus, the consumer tier (utils/plus.ts, resources/plus.ts): /plus/** (the subscriber page, the game page's CSV exports, the saved-teams API and the fourth-down decision history), the Plus card on /pricing, the game header's \"Download CSV\" line, and \"My teams\" on the CFB and NFL scoreboards (localStorage, synced to KV for a subscriber). A `plus` entitlement row is written from /admin like Pro's and signs in through /pro/login; every Pro tier includes Plus, and a Plus row opens nothing under /pro. Gated in middleware like 'pro': off, /plus/** is the site's 404, the admin form has no `plus` tier and every page is today's.",
+   "routes": [
+    "/pricing"
+   ],
    "automated_state": "incomplete",
    "statuses": {
     "E1": "n/a",
