@@ -20,6 +20,7 @@ import { LEAGUES, leaguePath, teamLogoUrl } from '../../utils/league';
 import { BASKETBALL, seasonLabelFor } from '../../basketball/config';
 import { teamHrefFromEspn, withParams } from '../../nba/links';
 import { isFeatureEnabled } from '../../utils/features';
+import { assetUrl } from '../../utils/assetUrl';
 
 interface Props { data: PlayoffPictureParams }
 const { league, seasons, current, pick, data, view, week } = Astro.props.data;
@@ -89,7 +90,7 @@ const standingsCols = nba ? 10 : 8;
 const shownIds = teams.map(key);
 ---
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={url({})}>
-  <link href="/assets/css/sticky-table.css" rel="stylesheet">
+  <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
   <div class="container my-4" data-flag="bball-playoff-picture">
     <div class="row mb-2">
       <div class="col-12 d-flex flex-wrap align-items-center justify-content-between gap-2">

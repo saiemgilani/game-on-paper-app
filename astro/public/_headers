@@ -1,0 +1,14 @@
+# Cache-Control for public/ files (Workers Static Assets). The Cloudflare adapter appends its own rule for
+# the hashed /_astro/* files at build time, so no rule here may match /_astro/*.
+#
+# Content-hashed copies of assets/css and assets/js (integrations/versioned-assets.mjs): a change is a new name.
+/assets/css-v/*
+  Cache-Control: public, max-age=31536000, immutable
+/assets/js-v/*
+  Cache-Control: public, max-age=31536000, immutable
+# Fonts and images keep their names, so a change has to reach browsers without a rename: a browser reuses its
+# copy for a day (images) or a week (fonts), then serves it while it refetches in the background.
+/assets/fonts/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+/assets/img/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
