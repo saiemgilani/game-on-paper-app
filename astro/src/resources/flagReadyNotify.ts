@@ -8,7 +8,7 @@
 import { parseAdminAccounts } from '../utils/adminSession';
 import type { FeatureState } from '../utils/features';
 import {
-    BASELINE_KEY, baselineDigests, composeReadyEmail, DIGESTS_KEPT, FLAG_EVIDENCE_BASE, hasCurrentVote, mailedDigests, MAX_EMAILS_PER_RUN,
+    BASELINE_KEY, baselineDigests, composeReadyEmail, DIGESTS_KEPT, backingOff, downKey, FAILED_BACKOFF_MS, FLAG_EVIDENCE_BASE, hasCurrentVote, mailedDigests, MAX_EMAILS_PER_RUN,
     notifyKey, parseReviewerEmails, PENDING_TTL_S, pendingKey, previewFlags, previewShots, readyFlags, reusablePending, voteKeyPrefix,
     type EvidenceIndex, type PendingMail,
 } from '../utils/flagReadyNotify';
@@ -86,8 +86,10 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
     // never overwritten: a rewrite would swallow every change since the cutover
     if (!baseline) return { sent: 0, failed: 0, skipped: `${BASELINE_KEY} is unreadable: delete it to record a new baseline`, ...(ignored.length ? { ignored } : {}) };
     let sent = 0, failed = 0;
-    // a reviewer whose send failed is not tried again this run, so one bad address costs one attempt an hour
-    const down = new Set<string>();
+    // a reviewer whose send failed is not tried again this run, nor for FAILED_BACKOFF_MS after (downKey): a bad
+    // address that sorts first can't take the run's sends from the reviewers after it
+    const down = new Set<string>((await Promise.all(reviewers.map(async (r) => backingOff(await kv.get(downKey(r.user)), now) ? r.user : null)))
+        .filter((u): u is string => u != null));
     for (const { flag, digest, entry } of ready) {
         if (sent + failed >= max) break;
         try {
@@ -133,6 +135,8 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
                     await kv.put(notifyKey(flag, reviewer.user), JSON.stringify([digest, ...before].slice(0, DIGESTS_KEPT)));
                 } else {
                     failed++; down.add(reviewer.user);
+                    await kv.put(downKey(reviewer.user), String(now), { expirationTtl: FAILED_BACKOFF_MS / 1000 })
+                        .catch((err) => console.error(`flag-ready ${reviewer.user}: backoff not recorded (${err})`));
                 }
             }
         } catch (err) {

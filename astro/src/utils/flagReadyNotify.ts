@@ -8,7 +8,7 @@
 // JSON object of account name to address, e.g. {"saiem":"...","jack":"..."}. No address is ever in code; an unset
 // secret means no email at all, so setting it with the owner's address alone is the staged first send.
 
-import type { AdminAccount, AdminRole } from './adminSession';
+import { ADMIN_USERNAME_RE, type AdminAccount, type AdminRole } from './adminSession';
 import type { FeatureState } from './features';
 import { isEmail } from './pro';
 
@@ -29,6 +29,18 @@ export const notifyKey = (flag: string, user: string) => `flagnotify:${flag}:${u
  * failing for a day) is sent once more.
  */
 export const pendingKey = (flag: string, user: string) => `flagnotify-pending:${flag}:${user}`;
+/**
+ * A reviewer whose send failed is skipped for FAILED_BACKOFF_MS: `flagnotify-down:<account>` = the failed run's time
+ * (ms), with a TTL to clean it up. One bad address then costs an attempt every few hours, and the reviewers after it
+ * in order still get the run's sends instead of the same failing ones taking the cap each hour.
+ */
+export const downKey = (user: string) => `flagnotify-down:${user}`;
+export const FAILED_BACKOFF_MS = 3 * 3_600_000;
+/** whether a downKey value is a failure inside the backoff (an unreadable one is not) */
+export function backingOff(value: unknown, now: number): boolean {
+    const at = typeof value === 'string' ? Number(value) : NaN;
+    return Number.isFinite(at) && now - at < FAILED_BACKOFF_MS;
+}
 /** a pending email expires after a week: it is never deleted, so a KV error can't strand it */
 export const PENDING_TTL_S = 7 * 86_400;
 export type PendingMail = { digest: string; at: number; key: string; subject: string; text: string };
@@ -89,7 +101,8 @@ export type Reviewer = { user: string; name: string; role: AdminRole; email: str
 
 /**
  * FLAG_REVIEW_EMAILS, kept to the named accounts. Never throws; a malformed secret is an `error` naming the problem
- * (never an address), and an address for a name that has no account is listed in `ignored`, never mailed.
+ * (never an address), and an address for a name that has no account is listed in `ignored`, never mailed. `ignored` is
+ * logged, so a key that is not account-name-shaped (an address pasted as a key) is listed as `(not an account name)`.
  */
 export function parseReviewerEmails(raw: string | undefined | null, accounts: AdminAccount[]):
     { reviewers: Reviewer[]; ignored: string[]; error?: string } {
@@ -105,7 +118,7 @@ export function parseReviewerEmails(raw: string | undefined | null, accounts: Ad
     for (const [user, value] of Object.entries(obj as Record<string, unknown>)) {
         const account = byUser.get(user);
         const email = typeof value === 'string' ? value.trim().toLowerCase() : '';
-        if (!account || !isEmail(email)) { ignored.push(user); continue; }
+        if (!account || !isEmail(email)) { ignored.push(ADMIN_USERNAME_RE.test(user) ? user : '(not an account name)'); continue; }
         reviewers.push({ user, name: account.name, role: account.role, email });
     }
     // owner first, then by account name: a stable order, so a capped run always reaches the same people first
@@ -157,7 +170,7 @@ export function mailedDigests(value: unknown): string[] {
  * digest with the gates' and notes' real state (scripts/flag-evidence.mjs), which can differ from the index's, so a vote
  * also stores the index's `verdict_digest` it was cast against as `card_digest`, and that is what counts here (a vote
  * without one is read on `digest`). A vote on other evidence, a withdrawn one, or one older than 14 days (spec §3) is
- * not current, and the reviewers hear about the flag again.
+ * not current, and the reviewers hear about the flag again. So is one with no readable `ts`: its age is unknown.
  */
 export function hasCurrentVote(votes: unknown[], digest: string, now: number): boolean {
     return votes.some((v) => {
@@ -166,7 +179,7 @@ export function hasCurrentVote(votes: unknown[], digest: string, now: number): b
         if (typeof decision !== 'string' || !VOTE_DECISIONS.has(decision)) return false;
         if ((typeof cd === 'string' ? cd : d) !== digest) return false;
         const at = typeof ts === 'number' ? ts : typeof ts === 'string' ? Date.parse(ts) : NaN;
-        return !Number.isFinite(at) || now - at <= VOTE_STALE_MS;
+        return Number.isFinite(at) && now - at <= VOTE_STALE_MS;
     });
 }
 
@@ -187,13 +200,14 @@ export function previewUrl(origin: string, route: unknown): string | null {
 /** what the email quotes of a flag's summary: whole sentences up to `max` characters, the rest left to the comment */
 export function briefSummary(summary: string, max = 400): { text: string; cut: boolean } {
     const sentences = summary.split(/(?<=[.!?])\s+(?=[A-Z`'"(])/);
+    // only a first sentence longer than `max` makes `text` outgrow it
+    const clip = (t: string) => ({ text: t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t, cut: true });
     let text = '';
     for (const s of sentences) {
-        if (text && text.length + 1 + s.length > max) return { text, cut: true };
+        if (text && text.length + 1 + s.length > max) return clip(text);
         text = text ? `${text} ${s}` : s;
     }
-    if (text.length > max) return { text: `${text.slice(0, max - 1).trimEnd()}…`, cut: true };
-    return { text, cut: false };
+    return text.length > max ? clip(text) : { text, cut: false };
 }
 
 const needsPro = (entry: EvidenceIndexEntry) => Array.isArray(entry.requires) && entry.requires.includes('pro');

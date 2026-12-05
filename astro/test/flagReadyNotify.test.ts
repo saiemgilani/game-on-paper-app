@@ -12,7 +12,7 @@ import { pbkdf2, type AdminAccount } from '../src/utils/adminSession';
 import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
 import { FLAGS, type FeatureState } from '../src/utils/features';
 import {
-    BASELINE_KEY, briefSummary, composeReadyEmail, DIGESTS_KEPT, FLAG_EVIDENCE_BASE, flagNotifyDue, flagNotifyLog, hasCurrentVote, MAX_EMAILS_PER_RUN, notifyKey,
+    backingOff, BASELINE_KEY, briefSummary, composeReadyEmail, DIGESTS_KEPT, downKey, FAILED_BACKOFF_MS, FLAG_EVIDENCE_BASE, flagNotifyDue, flagNotifyLog, hasCurrentVote, MAX_EMAILS_PER_RUN, notifyKey,
     parseReviewerEmails, PENDING_TTL_S, pendingKey, previewFlags, previewShots, previewUrl, readyFlags, VOTE_STALE_MS, voteKeyPrefix, type EvidenceIndex,
 } from '../src/utils/flagReadyNotify';
 
@@ -110,6 +110,10 @@ describe('who gets mail', () => {
         const r = parseReviewerEmails(JSON.stringify({ jack: ' Jack@Example.com', saiem: 'owner@example.com', ghost: 'g@example.com', akshay: 'not-an-address' }), ACCOUNTS);
         expect(r.reviewers.map((x) => [x.user, x.email, x.role])).toEqual([['saiem', 'owner@example.com', 'owner'], ['jack', 'jack@example.com', 'reviewer']]);
         expect(r.ignored.sort()).toEqual(['akshay', 'ghost']);
+        // ignored is logged: a key that is not an account name (an address pasted as a key) is never listed as is
+        const pasted = parseReviewerEmails(JSON.stringify({ 'private.person@example.com': 'jack', Jack: 'jack@example.com', saiem: 'owner@example.com' }), ACCOUNTS);
+        expect(pasted.ignored).toEqual(['(not an account name)', '(not an account name)']);
+        expect(JSON.stringify(pasted)).not.toContain('private.person');
         expect(r.error).toBeUndefined();
     });
     test('unset is nobody; a malformed secret is an error that names no address', () => {
@@ -142,12 +146,15 @@ describe('which flags are ready', () => {
     });
     test('a vote counts only on the evidence it was cast on, as a verdict, for 14 days', () => {
         const now = Date.UTC(2026, 11, 5);
-        expect(hasCurrentVote([{ decision: 'approve', digest: DIGEST }], DIGEST, now)).toBe(true);
-        expect(hasCurrentVote([{ decision: 'approve', digest: 'f'.repeat(64) }, null, 'x'], DIGEST, now)).toBe(false);
+        expect(hasCurrentVote([{ decision: 'approve', digest: DIGEST, ts: now }], DIGEST, now)).toBe(true);
+        // a vote with no readable ts has an unknown age, so it is not current
+        expect(hasCurrentVote([{ decision: 'approve', digest: DIGEST }], DIGEST, now)).toBe(false);
+        expect(hasCurrentVote([{ decision: 'approve', digest: DIGEST, ts: 'soon' }], DIGEST, now)).toBe(false);
+        expect(hasCurrentVote([{ decision: 'approve', digest: 'f'.repeat(64), ts: now }, null, 'x'], DIGEST, now)).toBe(false);
         // the Flags tab's own digest differs from the index's: the vote's card_digest is the one compared
-        expect(hasCurrentVote([{ decision: 'block', digest: 'e'.repeat(64), card_digest: DIGEST }], DIGEST, now)).toBe(true);
-        expect(hasCurrentVote([{ decision: 'block', digest: DIGEST, card_digest: 'e'.repeat(64) }], DIGEST, now)).toBe(false);
-        expect(hasCurrentVote([{ decision: 'withdraw', digest: DIGEST }], DIGEST, now)).toBe(false);
+        expect(hasCurrentVote([{ decision: 'block', digest: 'e'.repeat(64), card_digest: DIGEST, ts: now }], DIGEST, now)).toBe(true);
+        expect(hasCurrentVote([{ decision: 'block', digest: DIGEST, card_digest: 'e'.repeat(64), ts: now }], DIGEST, now)).toBe(false);
+        expect(hasCurrentVote([{ decision: 'withdraw', digest: DIGEST, ts: now }], DIGEST, now)).toBe(false);
         expect(hasCurrentVote([{ decision: 'abstain', digest: DIGEST, ts: now - VOTE_STALE_MS }], DIGEST, now)).toBe(true);
         expect(hasCurrentVote([{ decision: 'abstain', digest: DIGEST, ts: new Date(now - VOTE_STALE_MS - 1).toISOString() }], DIGEST, now)).toBe(false);
     });
@@ -193,6 +200,9 @@ describe('what the email says', () => {
         expect(m.text).toContain(`What it does:\n${b.text} (more in the comment above 'nba' in astro/src/utils/features.ts)\n`);
         expect(briefSummary('One. Two.')).toEqual({ text: 'One. Two.', cut: false });
         expect(briefSummary('x'.repeat(500))).toEqual({ text: `${'x'.repeat(399)}…`, cut: true });
+        // a first sentence over the limit is cut too, though more sentences follow
+        expect(briefSummary(`${'x'.repeat(401)}. Next.`)).toEqual({ text: `${'x'.repeat(399)}…`, cut: true });
+        expect(briefSummary(`${'x'.repeat(399)}. Next.`)).toEqual({ text: `${'x'.repeat(399)}.`, cut: true });
     });
     test('the preview pages, the phone and desktop shots, the card and the vote link', () => {
         const [owner, , jack] = reviewers();
@@ -329,17 +339,17 @@ describe('the hourly run', () => {
     });
     test('a vote on this evidence stops the emails; a stale vote, or a vote on another flag, does not', async () => {
         const voted = fakeKv(); const box = mailbox();
-        voted.m.set(`${voteKeyPrefix('slate-sorts')}jack`, JSON.stringify({ decision: 'approve', digest: DIGEST }));
+        voted.m.set(`${voteKeyPrefix('slate-sorts')}jack`, JSON.stringify({ decision: 'approve', digest: DIGEST, ts: Date.now() }));
         expect(await runFlagReadyNotify(deps({ kv: asKv(voted), send: box.send }))).toMatchObject({ sent: 0 });
         expect(box.sent).toEqual([]);
 
         const stale = fakeKv();
-        stale.m.set(`${voteKeyPrefix('slate-sorts')}jack`, JSON.stringify({ decision: 'approve', digest: 'f'.repeat(64) }));
+        stale.m.set(`${voteKeyPrefix('slate-sorts')}jack`, JSON.stringify({ decision: 'approve', digest: 'f'.repeat(64), ts: Date.now() }));
         expect(await runFlagReadyNotify(deps({ kv: asKv(stale), send: box.send }))).toMatchObject({ sent: 3 });
 
         // slate-sorts-2's vote is not slate-sorts's (the prefix ends at the colon)
         const other = fakeKv();
-        other.m.set('flagvote:slate-sorts-2:jack', JSON.stringify({ decision: 'approve', digest: DIGEST }));
+        other.m.set('flagvote:slate-sorts-2:jack', JSON.stringify({ decision: 'approve', digest: DIGEST, ts: Date.now() }));
         expect(await runFlagReadyNotify(deps({ kv: asKv(other), send: mailbox().send }))).toMatchObject({ sent: 3 });
 
         // a vote over 14 days old on the run's clock is stale; the Flags tab's card_digest is what is compared
@@ -353,8 +363,8 @@ describe('the hourly run', () => {
     });
     test('every page of votes is read: a current vote past the first page still stops the emails', async () => {
         const kv = fakeKv({ page: 10 });
-        for (let i = 0; i < 10; i++) kv.m.set(`${voteKeyPrefix('slate-sorts')}u${i}`, JSON.stringify({ decision: 'approve', digest: 'f'.repeat(64) }));
-        kv.m.set(`${voteKeyPrefix('slate-sorts')}zed`, JSON.stringify({ decision: 'approve', digest: DIGEST }));
+        for (let i = 0; i < 10; i++) kv.m.set(`${voteKeyPrefix('slate-sorts')}u${i}`, JSON.stringify({ decision: 'approve', digest: 'f'.repeat(64), ts: Date.now() }));
+        kv.m.set(`${voteKeyPrefix('slate-sorts')}zed`, JSON.stringify({ decision: 'approve', digest: DIGEST, ts: Date.now() }));
         expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send: mailbox().send }))).toMatchObject({ sent: 0 });
         expect(kv.lists).toBe(2);
     });
@@ -469,21 +479,41 @@ describe('the hourly run', () => {
         expect(await runFlagReadyNotify(d)).toEqual({ sent: 1, failed: 0, ready: 1 });
         expect(box.sent.map((m) => m.to)).toEqual(['owner@example.com', 'akshay@example.com', 'dana@example.com', 'jack@example.com']);
     });
+    test('reviewers whose sends keep failing do not take the cap from the one after them', async () => {
+        const kv = fakeKv(); const box = mailbox((to) => to !== 'jack@example.com');
+        const t0 = Date.UTC(2026, 11, 5, 3, 25);
+        const d = deps({ kv: asKv(kv), send: box.send, maxEmails: 2, now: t0 });
+        expect(await runFlagReadyNotify(d)).toEqual({ sent: 0, failed: 2, ready: 1 });
+        expect(box.tried).toEqual(['owner@example.com', 'akshay@example.com']);
+        expect(kv.opts.get(downKey('saiem'))).toEqual({ expirationTtl: FAILED_BACKOFF_MS / 1000 });
+        expect(await runFlagReadyNotify({ ...d, now: t0 + 3_600_000 })).toEqual({ sent: 1, failed: 0, ready: 1 });
+        expect(box.tried.slice(2)).toEqual(['jack@example.com']);
+        expect(mailedDigestsOf(kv, 'jack')).toEqual([DIGEST]);
+    });
+    test('a backoff record is a time inside FAILED_BACKOFF_MS; anything else is none', () => {
+        const now = Date.UTC(2026, 11, 5);
+        expect(backingOff(String(now - FAILED_BACKOFF_MS + 1), now)).toBe(true);
+        expect(backingOff(String(now - FAILED_BACKOFF_MS), now)).toBe(false);
+        for (const v of [null, '', 'x', '1e3', ' 5', now]) expect(backingOff(v, now)).toBe(false);
+    });
     test('a failed send counts toward the cap, is not recorded, and that reviewer is not tried again that run', async () => {
         const kv = fakeKv(); let down = true; const box = mailbox((to) => down && to === 'akshay@example.com');
         const two = indexOf({ 'slate-sorts': {}, nba: {} });
         const fetchFn = fakeFetch(two);
-        const d = deps({ kv: asKv(kv), send: box.send, fetchFn, flags: { 'slate-sorts': 'preview', nba: 'preview' }, maxEmails: 3 });
+        const t0 = Date.UTC(2026, 11, 5, 3, 25);
+        const d = deps({ kv: asKv(kv), send: box.send, fetchFn, flags: { 'slate-sorts': 'preview', nba: 'preview' }, maxEmails: 3, now: t0 });
         expect(await runFlagReadyNotify(d)).toEqual({ sent: 2, failed: 1, ready: 2 });
         expect(box.tried).toEqual(['owner@example.com', 'akshay@example.com', 'jack@example.com']);
         // the cap was spent, so the run stopped before reading the next flag's card
         expect(fetchFn.urls).toEqual([`${FLAG_EVIDENCE_BASE}index.json`, `${FLAG_EVIDENCE_BASE}slate-sorts/evidence.json`]);
-        // next run: akshay fails once on slate-sorts and is then skipped for nba, so the others still hear about nba
-        expect(await runFlagReadyNotify(d)).toEqual({ sent: 2, failed: 1, ready: 2 });
-        expect(box.tried.slice(3)).toEqual(['akshay@example.com', 'owner@example.com', 'jack@example.com']);
+        // the next runs inside the backoff skip akshay: the others hear about nba, and akshay is not tried
+        expect(await runFlagReadyNotify({ ...d, now: t0 + 3_600_000 })).toEqual({ sent: 2, failed: 0, ready: 2 });
+        expect(box.tried.slice(3)).toEqual(['owner@example.com', 'jack@example.com']);
+        expect(await runFlagReadyNotify({ ...d, now: t0 + FAILED_BACKOFF_MS - 1 })).toEqual({ sent: 0, failed: 0, ready: 2 });
+        // once it ends, akshay is tried again on both flags
         down = false;
-        expect(await runFlagReadyNotify(d)).toEqual({ sent: 2, failed: 0, ready: 2 });
-        expect(box.tried.slice(6)).toEqual(['akshay@example.com', 'akshay@example.com']);
+        expect(await runFlagReadyNotify({ ...d, now: t0 + FAILED_BACKOFF_MS })).toEqual({ sent: 2, failed: 0, ready: 2 });
+        expect(box.tried.slice(5)).toEqual(['akshay@example.com', 'akshay@example.com']);
         expect(mailedDigestsOf(kv, 'akshay', 'nba')).toEqual([INDEX.flags!.nba.verdict_digest]);
     });
     test('the same email retried keeps its idempotency key; a new night of the same evidence is a new key', async () => {
@@ -666,7 +696,7 @@ describe('the hourly run', () => {
         const kv = fakeKv(); const box = mailbox();
         const send = async (m: any) => {
             await box.send(m);
-            kv.m.set(`${voteKeyPrefix('slate-sorts')}saiem`, JSON.stringify({ decision: 'approve', digest: DIGEST }));
+            kv.m.set(`${voteKeyPrefix('slate-sorts')}saiem`, JSON.stringify({ decision: 'approve', digest: DIGEST, ts: Date.now() }));
             return true;
         };
         expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send }))).toEqual({ sent: 1, failed: 0, ready: 1 });

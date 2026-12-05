@@ -207,7 +207,7 @@ set to the preview build's own.
 (`resources/flagReadyNotify.ts`, logic in `utils/flagReadyNotify.ts`) reads the published
 `flag-evidence/index.json` and mails each named reviewer about every flag whose card is `passing`, whose
 flag is still `'preview'` in the deployed `FLAGS` and that has no current vote. A vote under
-`flagvote:<flag>:` in `GOP_ADMIN` counts when it is approve, abstain or block, is at most 14 days old, and
+`flagvote:<flag>:` in `GOP_ADMIN` counts when it is approve, abstain or block, is at most 14 days old by its `ts` (a vote with no readable `ts` does not count), and
 names the index's `verdict_digest` as its `card_digest` (or, lacking one, `digest`). The Flags tab
 (P4/P5, not built) must store that `card_digest`, because its own digest adds the gates' and notes' real
 state. The email holds:
@@ -228,7 +228,9 @@ It waits until the card at `<flag>/evidence.json` carries the index's digest. Th
   retry. The one duplicate left is a send that went out but stayed unrecorded for more than a day (KV writes
   failing all that time), which goes out once more. Resend's 409 for a key reused with another body (an address
   changed between attempts) counts as sent, since Resend keeps only keys that succeeded.
-- At most 2 emails a run, at most 48 a day, because Resend's free 100 a day also carries Pro sign-ins.
+- At most 2 emails a run, at most 48 a day, because Resend's free 100 a day also carries Pro sign-ins. A reviewer
+  whose send failed is skipped for 3 hours (`flagnotify-down:<account>` = the run's time), so failing addresses
+  that sort first can't take every run's sends from the reviewers after them.
 - No backlog (owner, 2026-12-04): the first run with reviewers writes `flagnotify-baseline` =
   `{at, index_at, flags: {<flag>: digest}}` for every preview flag on the index, passing or not, and sends nothing.
   A flag is mailed only for a digest other than its baseline one. A reviewer added later is mailed only for evidence
