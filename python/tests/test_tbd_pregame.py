@@ -16,6 +16,7 @@ from pathlib import Path
 
 import pytest
 from sportsdataverse.cfb import CFBPlayProcess
+from sportsdataverse.errors import NoDataError
 
 from tests.test_usage_box_route import _auth
 
@@ -50,3 +51,15 @@ def test_tbd_vs_tbd_bowl_is_a_404_not_a_500(app_mod):
     # ESPN answered (the processor, not the fetch, found nothing to build): one upstream row, never a second
     upstream = [row for table, row in app_mod._pushed if table == "upstream_log"]
     assert [(u["status"], u["ok"]) for u in upstream] == [(200, True)]
+
+
+def test_espn_having_no_game_is_a_404_with_one_upstream_row(app_mod, monkeypatch):
+    # NoDataError from the fetch itself (before the success row): the 404, and the row that says ESPN answered
+    def no_game(self, summary=None, **kwargs):
+        raise NoDataError("ESPN 404")
+
+    monkeypatch.setattr(_CapturedTBD, "espn_cfb_pbp", no_game)
+    r = app_mod.app.test_client().get("/cfb/401874403/process", headers=_auth())
+    assert r.status_code == 404, r.get_data(as_text=True)[:300]
+    upstream = [row for table, row in app_mod._pushed if table == "upstream_log"]
+    assert [(u["status"], u["ok"]) for u in upstream] == [(404, True)]

@@ -30,7 +30,7 @@ describe('a TBD-vs-TBD bowl', () => {
         expect(processable({ ...comp, competitors: [{ team: { id: '2' } }, { team: { id: '61' } }] })).toBe(true);
     });
 
-    test('renders the pregame preview, 200 and cached, without asking the processor', async () => {
+    test('renders the pregame preview, 200 and cached for an hour, without asking the processor', async () => {
         processed.calls = 0;
         const headers = new Headers();
         const cached: unknown[] = [];
@@ -42,8 +42,8 @@ describe('a TBD-vs-TBD bowl', () => {
         expect(headers.get('Retry-After')).toBeNull();
         expect(r.pregameState).toBe(true);
         expect(r.game).toBeNull();
-        expect(cached).toHaveLength(1);
-        expect(cached[0]).not.toBe(false);
+        // held an hour at most, whatever the scheduled-game policy says, so named teams show up within the hour
+        expect(cached).toEqual([expect.objectContaining({ maxAge: 60 * 60 })]);
     });
 
     test("Plus's export reads it as a game the page does not process", async () => {

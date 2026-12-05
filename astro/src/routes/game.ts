@@ -153,8 +153,9 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
             Astro.cache.set(false);
             Astro.response.headers.set("Cache-Control", "no-store");
         } else {
-            // the shortest hold that applies; none: the game's own policy
-            const holds = [olderCopyAge, firstFinalFailed ? 5 * 60 : null, firstFinalPending ? 60 * 60 : null].filter((n): n is number => n !== null);
+            // the shortest hold that applies; none: the game's own policy. A TBD team: an hour, not a scheduled game's
+            // day, so the preview shows the teams within the hour of ESPN naming them (bowl selections)
+            const holds = [olderCopyAge, firstFinalFailed ? 5 * 60 : null, firstFinalPending ? 60 * 60 : null, hasPlaceholderCompetitor(comp0) ? 60 * 60 : null].filter((n): n is number => n !== null);
             Astro.cache.set(holds.length ? { ...config, maxAge: Math.min(...holds) } : config);
             // 'share-card': keep this game's played card in KV, drawn from the game
             // just processed, after the page is sent (routes/shareCard.ts); never from an older copy, which a kept
@@ -231,8 +232,12 @@ export async function retrieveProcessedGameAsPage(id: string, league: League, so
  * without the call (401874403, 2026-12-05: every TBD-vs-TBD bowl was a 503).
  */
 export function processable(comp: any): boolean {
-    if (ESPN_INVALID_GAME_STATUS_NAMES.includes(comp?.status?.type?.name ?? '')) return false;
-    return !(comp?.competitors ?? []).some((c: any) => String(c?.team?.id ?? '').trim().startsWith('-'));
+    return !ESPN_INVALID_GAME_STATUS_NAMES.includes(comp?.status?.type?.name ?? '') && !hasPlaceholderCompetitor(comp);
+}
+
+/** ESPN's stand-in for a team not known yet: a negative team id (sportsdataverse-py's own test for it). */
+export function hasPlaceholderCompetitor(comp: any): boolean {
+    return (comp?.competitors ?? []).some((c: any) => String(c?.team?.id ?? '').trim().startsWith('-'));
 }
 
 /** A final that kicked off two days ago or more. Its processed payload is kept for good (resources/python.ts retrieveProcessedGame). */

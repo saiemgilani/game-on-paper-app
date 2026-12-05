@@ -860,6 +860,19 @@ def _process_game(league: str, game_id: int, source: str | None = None):
         # before a bowl's teams are set. A clean 404, as the basketball route's; a 500 here is a 503
         # game page (routes/game.ts), and a TBD-vs-TBD bowl preview is not an outage.
         logging.getLogger("root").info(f"{league} {game_id}: no data to process: {e}")
+        if not locals().get("espn_logged"):  # raised by the fetch itself: ESPN answered, with no game
+            TEL.push(
+                "upstream_log",
+                {
+                    "service": "python",
+                    "target": "espn_pbp",
+                    "status": 404,
+                    "duration_ms": timings.get("espn_fetch_ms", timings.get("source_dispatch_ms")),
+                    "ok": True,
+                    "game_id": str(game_id),
+                    "error": None,
+                },
+            )
         g.gop_meta = {**getattr(g, "gop_meta", {}), "render_outcome": "failed"}
         return jsonify({"status": "bad", "message": "No data available for this game."}), 404
     except Exception as e:
