@@ -1,11 +1,9 @@
 {
  "flag": "bball-impact-box",
- "generated_at": "2026-12-05T13:59:51.961Z",
- "base": "http://127.0.0.1:4321",
- "commit": "c1d3fe0526da7c71b2d97050ef2ced0df8a4a35f",
- "method": "local-build",
- "method_note": "a production build of c1d3fe0 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 were seeded with synthetic fixtures only (3 CFB predictions, a Pro entitlement for a test viewer and a one-game pro/odds/odds.json); a page whose manifest sources are all among KV: pred:v1: (the 30-minute pregame snapshot); R2: pro/odds/odds.json (gop-pro odds.py) is graded, and E2 is not measured on one that reads any other KV or R2 source; CLS is graded, LCP is not",
- "fallback_reason": "local build by design: Cloudflare's Bot Fight Mode challenges GitHub runners and the Free plan cannot skip it, so production is not tried (secret CF_EVIDENCE_BYPASS unset)",
+ "generated_at": "2026-12-05T16:06:06.662Z",
+ "base": "https://gameonpaper.com",
+ "commit": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+ "method": "production-preview",
  "summary": "The game page's Impact box and Lineups used (BB-G1) on /<league>/game/[id] for a final, inside each league's flag: each side's on-court minutes, possessions, +/- and ratings and its five most-used units (sdv-db's game_player_impact and game_lineups_used, BB-D6). Names link to player pages: a pro's stats id is his page's id; college maps through ncaa_player_crosswalk (BB-D37) and leaves a player with no pair unlinked. Off: no read and the game page is today's, byte for byte.",
  "manifest": {
   "leagues": [
@@ -69,7 +67,7 @@
      "read": "nba_stats/shot_season_players",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T15:33:18.038984+00:00",
+     "ingested_at": "2026-12-05T15:33:45.746791+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -93,7 +91,7 @@
      "read": "wnba_stats/shot_season_players",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-04T15:53:04.666902+00:00",
+     "ingested_at": "2026-12-05T15:57:12.069662+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -149,7 +147,7 @@
      "read": "nba_stats/player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-03T15:10:03.049755+00:00",
+     "ingested_at": "2026-12-05T15:06:29.046168+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -165,7 +163,7 @@
      "read": "nba/schedule_crosswalk",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T15:04:56.391349+00:00",
+     "ingested_at": "2026-12-05T15:05:50.863795+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -181,7 +179,7 @@
      "read": "mbb/ncaa_player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T15:02:56.530021+00:00",
+     "ingested_at": "2026-12-05T15:03:36.658742+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -197,7 +195,7 @@
      "read": "wbb/ncaa_player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T15:23:43.911772+00:00",
+     "ingested_at": "2026-12-05T15:23:25.779761+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -214,7 +212,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "4 loads clean",
+   "reason": "4 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x4, not counted)",
    "loads": [
     {
      "route": "/nba/game/401909088",
@@ -222,7 +220,13 @@
      "http": 200,
      "ok": true,
      "problems": [],
-     "errors": []
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
     },
     {
      "route": "/nba/game/401909088",
@@ -230,7 +234,13 @@
      "http": 200,
      "ok": true,
      "problems": [],
-     "errors": []
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
     },
     {
      "route": "/mbb/game/401920536",
@@ -238,7 +248,13 @@
      "http": 200,
      "ok": true,
      "problems": [],
-     "errors": []
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
     },
     {
      "route": "/mbb/game/401920536",
@@ -246,29 +262,35 @@
      "http": 200,
      "ok": true,
      "problems": [],
-     "errors": []
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
     }
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS within the lines on 2 routes (local build: LCP recorded, not graded)",
+   "status": "warn",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 3061 ms; /mbb/game/401920536: CLS 0.000, LCP 2989 ms",
    "routes": [
     {
      "route": "/nba/game/401909088",
-     "cls": 0.000007224264550159739,
-     "lcp_ms": 10371.835849999998,
+     "cls": 0,
+     "lcp_ms": 3061.2907999999998,
      "runs": 3,
-     "cls_observed": 0.000005140184493747981,
-     "status": "pass"
+     "cls_observed": 0.0003536309923104568,
+     "status": "warn"
     },
     {
      "route": "/mbb/game/401920536",
-     "cls": 0.000007224264550159739,
-     "lcp_ms": 9771.4626,
+     "cls": 0,
+     "lcp_ms": 2988.950099999999,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "cls_observed": 0.000005140184493747981,
+     "status": "warn"
     }
    ]
   },
@@ -291,8 +313,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e20bfddbc38613de92782a3c0afa1215f420a4cc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47526414234"
+    "sha": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47539864764"
    }
   },
   "E6": {
@@ -304,7 +326,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T13:59:51.961Z"
+   "generated_at": "2026-12-05T16:06:06.662Z"
   },
   "E5": {
    "status": "n/a",
@@ -314,53 +336,53 @@
      "route": "/nba/game/401909088",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/nba-game-401909088/preview-mobile-local.jpg"
+     "path": "shots/nba-game-401909088/preview-mobile.jpg"
     },
     {
      "route": "/nba/game/401909088",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/nba-game-401909088/preview-desktop-local.jpg"
+     "path": "shots/nba-game-401909088/preview-desktop.jpg"
     },
     {
      "route": "/nba/game/401909088",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/nba-game-401909088/public-mobile-local.jpg"
+     "path": "shots/nba-game-401909088/public-mobile.jpg"
     },
     {
      "route": "/nba/game/401909088",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/nba-game-401909088/public-desktop-local.jpg"
+     "path": "shots/nba-game-401909088/public-desktop.jpg"
     },
     {
      "route": "/mbb/game/401920536",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/mbb-game-401920536/preview-mobile-local.jpg"
+     "path": "shots/mbb-game-401920536/preview-mobile.jpg"
     },
     {
      "route": "/mbb/game/401920536",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/mbb-game-401920536/preview-desktop-local.jpg"
+     "path": "shots/mbb-game-401920536/preview-desktop.jpg"
     },
     {
      "route": "/mbb/game/401920536",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/mbb-game-401920536/public-mobile-local.jpg"
+     "path": "shots/mbb-game-401920536/public-mobile.jpg"
     },
     {
      "route": "/mbb/game/401920536",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/mbb-game-401920536/public-desktop-local.jpg"
+     "path": "shots/mbb-game-401920536/public-desktop.jpg"
     }
    ]
   }
  },
  "automated_state": "passing",
- "verdict_digest": "752137ae81eaba1ba925696abc462f8b1bab694845a962049335e982c4f04846"
+ "verdict_digest": "cdb9bce47a0bab60bacdb513324e36e4868ad0f0e2f0946e182889fe75c18e43"
 }

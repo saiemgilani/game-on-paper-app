@@ -1,11 +1,9 @@
 {
  "flag": "source-switch",
- "generated_at": "2026-12-05T13:59:51.961Z",
- "base": "http://127.0.0.1:4321",
- "commit": "c1d3fe0526da7c71b2d97050ef2ced0df8a4a35f",
- "method": "local-build",
- "method_note": "a production build of c1d3fe0 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 were seeded with synthetic fixtures only (3 CFB predictions, a Pro entitlement for a test viewer and a one-game pro/odds/odds.json); a page whose manifest sources are all among KV: pred:v1: (the 30-minute pregame snapshot); R2: pro/odds/odds.json (gop-pro odds.py) is graded, and E2 is not measured on one that reads any other KV or R2 source; CLS is graded, LCP is not",
- "fallback_reason": "local build by design: Cloudflare's Bot Fight Mode challenges GitHub runners and the Free plan cannot skip it, so production is not tried (secret CF_EVIDENCE_BYPASS unset)",
+ "generated_at": "2026-12-05T16:06:06.662Z",
+ "base": "https://gameonpaper.com",
+ "commit": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+ "method": "production-preview",
  "summary": "The play processor's source switch (football-sources Stage 4): the game page may ask the API to process a game from an alternate feed (?source=shield|cbs|yahoo|fox|ncaa, the sportsdataverse-py contract's registry) and renders from the API's own header when ESPN's cdn is down. Nothing public changes while this is 'preview': only this path sends `?source=` to the API, so the request, its cache key and the response are exactly what they are today for every other viewer. Promote to 'on' once an alternate adapter is trusted end to end. The basketball game pages (nba/wnba/mbb/wbb, routes/basketball/game.ts) take the same `?source=` under the same flag and admin session, with no header fallback.",
  "manifest": {
   "leagues": [
@@ -42,7 +40,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "4 loads clean (no root to find: selector null)",
+   "reason": "4 loads clean (no root to find: selector null) (2 loads reported ResizeObserver loop completed with undelivered notifications. x2, not counted)",
    "loads": [
     {
      "route": "/game/401856682",
@@ -66,7 +64,13 @@
      "http": 200,
      "ok": true,
      "problems": [],
-     "errors": []
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
     },
     {
      "route": "/nba/game/401909088",
@@ -74,29 +78,35 @@
      "http": 200,
      "ok": true,
      "problems": [],
-     "errors": []
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
     }
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS within the lines on 2 routes (local build: LCP recorded, not graded)",
+   "status": "fail",
+   "reason": "/game/401856682: CLS 0.000, LCP 4303 ms; /nba/game/401909088: CLS 0.000, LCP 3061 ms",
    "routes": [
     {
      "route": "/game/401856682",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 16114.146950000006,
+     "cls": 0,
+     "lcp_ms": 4302.596799999999,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "fail"
     },
     {
      "route": "/nba/game/401909088",
-     "cls": 0.000007224264550159739,
-     "lcp_ms": 10371.835849999998,
+     "cls": 0,
+     "lcp_ms": 3061.2907999999998,
      "runs": 3,
-     "cls_observed": 0.000005140184493747981,
-     "status": "pass"
+     "cls_observed": 0.0003536309923104568,
+     "status": "warn"
     }
    ]
   },
@@ -117,8 +127,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e20bfddbc38613de92782a3c0afa1215f420a4cc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47526414234"
+    "sha": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47539864764"
    }
   },
   "E6": {
@@ -135,7 +145,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T13:59:51.961Z"
+   "generated_at": "2026-12-05T16:06:06.662Z"
   },
   "E5": {
    "status": "n/a",
@@ -145,53 +155,53 @@
      "route": "/game/401856682",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/game-401856682/preview-mobile-local.jpg"
+     "path": "shots/game-401856682/preview-mobile.jpg"
     },
     {
      "route": "/game/401856682",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/game-401856682/preview-desktop-local.jpg"
+     "path": "shots/game-401856682/preview-desktop.jpg"
     },
     {
      "route": "/game/401856682",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/game-401856682/public-mobile-local.jpg"
+     "path": "shots/game-401856682/public-mobile.jpg"
     },
     {
      "route": "/game/401856682",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/game-401856682/public-desktop-local.jpg"
+     "path": "shots/game-401856682/public-desktop.jpg"
     },
     {
      "route": "/nba/game/401909088",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/nba-game-401909088/preview-mobile-local.jpg"
+     "path": "shots/nba-game-401909088/preview-mobile.jpg"
     },
     {
      "route": "/nba/game/401909088",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/nba-game-401909088/preview-desktop-local.jpg"
+     "path": "shots/nba-game-401909088/preview-desktop.jpg"
     },
     {
      "route": "/nba/game/401909088",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/nba-game-401909088/public-mobile-local.jpg"
+     "path": "shots/nba-game-401909088/public-mobile.jpg"
     },
     {
      "route": "/nba/game/401909088",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/nba-game-401909088/public-desktop-local.jpg"
+     "path": "shots/nba-game-401909088/public-desktop.jpg"
     }
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "cab13007edc75e461e9aea000161d3b71df17b2e3ecafc5e208dac5c977c433f"
+ "automated_state": "failing",
+ "verdict_digest": "70e02d7115030ad75316edf88463f4ae902e06bafe80ba9a56191fe948b53909"
 }

@@ -1,11 +1,9 @@
 {
  "flag": "bball-hub-tonight",
- "generated_at": "2026-12-05T13:59:51.961Z",
- "base": "http://127.0.0.1:4321",
- "commit": "c1d3fe0526da7c71b2d97050ef2ced0df8a4a35f",
- "method": "local-build",
- "method_note": "a production build of c1d3fe0 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 were seeded with synthetic fixtures only (3 CFB predictions, a Pro entitlement for a test viewer and a one-game pro/odds/odds.json); a page whose manifest sources are all among KV: pred:v1: (the 30-minute pregame snapshot); R2: pro/odds/odds.json (gop-pro odds.py) is graded, and E2 is not measured on one that reads any other KV or R2 source; CLS is graded, LCP is not",
- "fallback_reason": "local build by design: Cloudflare's Bot Fight Mode challenges GitHub runners and the Free plan cannot skip it, so production is not tried (secret CF_EVIDENCE_BYPASS unset)",
+ "generated_at": "2026-12-05T16:06:06.662Z",
+ "base": "https://gameonpaper.com",
+ "commit": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+ "method": "production-preview",
  "summary": "BB-G48's \"Tonight\" on that hub (so it shows only where 'bball-hub' is on too): the night's five best games by game score from `{league}.player_box` (the board's day once the nightly has its finals, else the day before), linked to their game pages, and a win-probability sparkline from `{league}.play_wp` on each final's card. Off: the hub of 'bball-hub' alone, byte for byte, with no player_box or play_wp read.",
  "manifest": {
   "leagues": [
@@ -44,7 +42,7 @@
      "read": "nba/player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-02T15:04:26.988193+00:00",
+     "ingested_at": "2026-12-05T15:05:41.860402+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -52,7 +50,7 @@
      "read": "nba/play_wp",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T15:52:50.724132+00:00",
+     "ingested_at": "2026-12-05T15:56:57.854584+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -60,7 +58,7 @@
      "read": "wnba/player_box",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-01T15:47:26.073312+00:00",
+     "ingested_at": "2026-12-05T15:25:43.001961+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -68,7 +66,7 @@
      "read": "wnba/play_wp",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-04T15:56:31.846329+00:00",
+     "ingested_at": "2026-12-05T16:01:31.879820+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -76,7 +74,7 @@
      "read": "mbb/player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T15:04:02.290940+00:00",
+     "ingested_at": "2026-12-05T15:04:40.581711+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -92,7 +90,7 @@
      "read": "wbb/player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T15:25:03.660442+00:00",
+     "ingested_at": "2026-12-05T15:25:07.065350+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -108,27 +106,23 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/nba @ mobile: no [data-flag=\"bball-hub-tonight\"]; /nba @ desktop: no [data-flag=\"bball-hub-tonight\"]",
+   "status": "pass",
+   "reason": "4 loads clean",
    "loads": [
     {
      "route": "/nba",
      "device": "mobile",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "no [data-flag=\"bball-hub-tonight\"]"
-     ],
+     "ok": true,
+     "problems": [],
      "errors": []
     },
     {
      "route": "/nba",
      "device": "desktop",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "no [data-flag=\"bball-hub-tonight\"]"
-     ],
+     "ok": true,
+     "problems": [],
      "errors": []
     },
     {
@@ -151,20 +145,20 @@
   },
   "E3": {
    "status": "pass",
-   "reason": "phone CLS within the lines on 2 routes (local build: LCP recorded, not graded)",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/nba",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3774.3489,
+     "lcp_ms": 2342.8671999999997,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0,
      "status": "pass"
     },
     {
      "route": "/mbb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4367.6133,
+     "lcp_ms": 2424.37205,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -186,8 +180,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e20bfddbc38613de92782a3c0afa1215f420a4cc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47526414234"
+    "sha": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47539864764"
    }
   },
   "E6": {
@@ -199,7 +193,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T13:59:51.961Z"
+   "generated_at": "2026-12-05T16:06:06.662Z"
   },
   "E5": {
    "status": "n/a",
@@ -209,53 +203,53 @@
      "route": "/nba",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/nba/preview-mobile-local.jpg"
+     "path": "shots/nba/preview-mobile.jpg"
     },
     {
      "route": "/nba",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/nba/preview-desktop-local.jpg"
+     "path": "shots/nba/preview-desktop.jpg"
     },
     {
      "route": "/nba",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/nba/public-mobile-local.jpg"
+     "path": "shots/nba/public-mobile.jpg"
     },
     {
      "route": "/nba",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/nba/public-desktop-local.jpg"
+     "path": "shots/nba/public-desktop.jpg"
     },
     {
      "route": "/mbb",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/mbb/preview-mobile-local.jpg"
+     "path": "shots/mbb/preview-mobile.jpg"
     },
     {
      "route": "/mbb",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/mbb/preview-desktop-local.jpg"
+     "path": "shots/mbb/preview-desktop.jpg"
     },
     {
      "route": "/mbb",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/mbb/public-mobile-local.jpg"
+     "path": "shots/mbb/public-mobile.jpg"
     },
     {
      "route": "/mbb",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/mbb/public-desktop-local.jpg"
+     "path": "shots/mbb/public-desktop.jpg"
     }
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "44892732054dfbfdef6017932a58013bd64a6a4955ad58e66e00aaeab59bbbd6"
+ "automated_state": "passing",
+ "verdict_digest": "91264f645c8187b720450660b89556712b59f575e29fc09bebe754f79443a515"
 }

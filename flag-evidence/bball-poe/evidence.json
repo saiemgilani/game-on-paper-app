@@ -1,11 +1,9 @@
 {
  "flag": "bball-poe",
- "generated_at": "2026-12-05T13:59:51.961Z",
- "base": "http://127.0.0.1:4321",
- "commit": "c1d3fe0526da7c71b2d97050ef2ced0df8a4a35f",
- "method": "local-build",
- "method_note": "a production build of c1d3fe0 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 were seeded with synthetic fixtures only (3 CFB predictions, a Pro entitlement for a test viewer and a one-game pro/odds/odds.json); a page whose manifest sources are all among KV: pred:v1: (the 30-minute pregame snapshot); R2: pro/odds/odds.json (gop-pro odds.py) is graded, and E2 is not measured on one that reads any other KV or R2 source; CLS is graded, LCP is not",
- "fallback_reason": "local build by design: Cloudflare's Bot Fight Mode challenges GitHub runners and the Free plan cannot skip it, so production is not tried (secret CF_EVIDENCE_BYPASS unset)",
+ "generated_at": "2026-12-05T16:06:06.662Z",
+ "base": "https://gameonpaper.com",
+ "commit": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+ "method": "production-preview",
  "summary": "Points over expected (BB-G15) inside each league's flag: a table in the game page's Four factors panel (each team), a section on /<league>/team/[id] (the team and its shooters) and a line on /<league>/players/[id], from sdv-db's shot_quality_game / shot_quality_season (BB-D9). Off: no read and the three pages are today's, byte for byte.",
  "manifest": {
   "leagues": [
@@ -110,7 +108,7 @@
   },
   "E2": {
    "status": "fail",
-   "reason": "/nba/players/1629029?season=2027 @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests) http://127.0.0.1:4321/api/client-log; /nba/game/401811022 @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests) http://127.0.0.1:4321/api/client-log, no [data-flag=\"bball-poe\"]; /nba/game/401811022 @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests) http://127.0.0.1:4321/api/client-log, no [data-flag=\"bball-poe\"]",
+   "reason": "/nba/game/401811022 @ mobile: no [data-flag=\"bball-poe\"]; /nba/game/401811022 @ desktop: no [data-flag=\"bball-poe\"]",
    "loads": [
     {
      "route": "/nba/team/1610612751?season=2027",
@@ -118,7 +116,13 @@
      "http": 200,
      "ok": true,
      "problems": [],
-     "errors": []
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 2
+      }
+     ]
     },
     {
      "route": "/nba/team/1610612751?season=2027",
@@ -126,18 +130,26 @@
      "http": 200,
      "ok": true,
      "problems": [],
-     "errors": []
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
     },
     {
      "route": "/nba/players/1629029?season=2027",
      "device": "mobile",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests) http://127.0.0.1:4321/api/client-log"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 429 (Too Many Requests) http://127.0.0.1:4321/api/client-log"
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
      ]
     },
     {
@@ -146,7 +158,13 @@
      "http": 200,
      "ok": true,
      "problems": [],
-     "errors": []
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
     },
     {
      "route": "/nba/game/401811022",
@@ -154,11 +172,14 @@
      "http": 200,
      "ok": false,
      "problems": [
-      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests) http://127.0.0.1:4321/api/client-log",
       "no [data-flag=\"bball-poe\"]"
      ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 429 (Too Many Requests) http://127.0.0.1:4321/api/client-log"
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
      ]
     },
     {
@@ -167,42 +188,45 @@
      "http": 200,
      "ok": false,
      "problems": [
-      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests) http://127.0.0.1:4321/api/client-log",
       "no [data-flag=\"bball-poe\"]"
      ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 429 (Too Many Requests) http://127.0.0.1:4321/api/client-log"
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
      ]
     }
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS within the lines on 3 routes (local build: LCP recorded, not graded)",
+   "status": "warn",
+   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2724 ms; /nba/players/1629029?season=2027: CLS 0.000, LCP 3475 ms; /nba/game/401811022: CLS 0.000, LCP 2945 ms",
    "routes": [
     {
      "route": "/nba/team/1610612751?season=2027",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 6167.435799999998,
+     "cls": 0,
+     "lcp_ms": 2724.456999999999,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/nba/players/1629029?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 6313.8893,
+     "lcp_ms": 3474.8746499999997,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/nba/game/401811022",
-     "cls": 0.000007224264550159739,
-     "lcp_ms": 8871.04835,
+     "cls": 0,
+     "lcp_ms": 2945.3968,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
-     "status": "pass"
+     "status": "warn"
     }
    ]
   },
@@ -243,8 +267,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e20bfddbc38613de92782a3c0afa1215f420a4cc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47526414234"
+    "sha": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47539864764"
    }
   },
   "E6": {
@@ -257,7 +281,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T13:59:51.961Z"
+   "generated_at": "2026-12-05T16:06:06.662Z"
   },
   "E5": {
    "status": "n/a",
@@ -267,77 +291,77 @@
      "route": "/nba/team/1610612751?season=2027",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/nba-team-1610612751_season_2027/preview-mobile-local.jpg"
+     "path": "shots/nba-team-1610612751_season_2027/preview-mobile.jpg"
     },
     {
      "route": "/nba/team/1610612751?season=2027",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/nba-team-1610612751_season_2027/preview-desktop-local.jpg"
+     "path": "shots/nba-team-1610612751_season_2027/preview-desktop.jpg"
     },
     {
      "route": "/nba/team/1610612751?season=2027",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/nba-team-1610612751_season_2027/public-mobile-local.jpg"
+     "path": "shots/nba-team-1610612751_season_2027/public-mobile.jpg"
     },
     {
      "route": "/nba/team/1610612751?season=2027",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/nba-team-1610612751_season_2027/public-desktop-local.jpg"
+     "path": "shots/nba-team-1610612751_season_2027/public-desktop.jpg"
     },
     {
      "route": "/nba/players/1629029?season=2027",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/nba-players-1629029_season_2027/preview-mobile-local.jpg"
+     "path": "shots/nba-players-1629029_season_2027/preview-mobile.jpg"
     },
     {
      "route": "/nba/players/1629029?season=2027",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/nba-players-1629029_season_2027/preview-desktop-local.jpg"
+     "path": "shots/nba-players-1629029_season_2027/preview-desktop.jpg"
     },
     {
      "route": "/nba/players/1629029?season=2027",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/nba-players-1629029_season_2027/public-mobile-local.jpg"
+     "path": "shots/nba-players-1629029_season_2027/public-mobile.jpg"
     },
     {
      "route": "/nba/players/1629029?season=2027",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/nba-players-1629029_season_2027/public-desktop-local.jpg"
+     "path": "shots/nba-players-1629029_season_2027/public-desktop.jpg"
     },
     {
      "route": "/nba/game/401811022",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/nba-game-401811022/preview-mobile-local.jpg"
+     "path": "shots/nba-game-401811022/preview-mobile.jpg"
     },
     {
      "route": "/nba/game/401811022",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/nba-game-401811022/preview-desktop-local.jpg"
+     "path": "shots/nba-game-401811022/preview-desktop.jpg"
     },
     {
      "route": "/nba/game/401811022",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/nba-game-401811022/public-mobile-local.jpg"
+     "path": "shots/nba-game-401811022/public-mobile.jpg"
     },
     {
      "route": "/nba/game/401811022",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/nba-game-401811022/public-desktop-local.jpg"
+     "path": "shots/nba-game-401811022/public-desktop.jpg"
     }
    ]
   }
  },
  "automated_state": "failing",
- "verdict_digest": "b36deae71dd92d5fa325f04a0b13b98ffe87120745950258b5bf67056f9cad7d"
+ "verdict_digest": "cec4afc95ea416c63c2c8da319af216738b0d134dbaf18c03fcfa6bb62a81461"
 }

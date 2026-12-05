@@ -1,11 +1,9 @@
 {
  "flag": "prediction-tracker",
- "generated_at": "2026-12-05T13:59:51.961Z",
- "base": "http://127.0.0.1:4321",
- "commit": "c1d3fe0526da7c71b2d97050ef2ced0df8a4a35f",
- "method": "local-build",
- "method_note": "a production build of c1d3fe0 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 were seeded with synthetic fixtures only (3 CFB predictions, a Pro entitlement for a test viewer and a one-game pro/odds/odds.json); a page whose manifest sources are all among KV: pred:v1: (the 30-minute pregame snapshot); R2: pro/odds/odds.json (gop-pro odds.py) is graded, and E2 is not measured on one that reads any other KV or R2 source; CLS is graded, LCP is not",
- "fallback_reason": "local build by design: Cloudflare's Bot Fight Mode challenges GitHub runners and the Free plan cannot skip it, so production is not tried (secret CF_EVIDENCE_BYPASS unset)",
+ "generated_at": "2026-12-05T16:06:06.662Z",
+ "base": "https://gameonpaper.com",
+ "commit": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+ "method": "production-preview",
  "summary": "The model prediction tracker: /predictions (college football; the NFL pregame page has no projection to track), the pregame page's projection (Net Adj EPA/play margin and win probability, GameEssentials) for every scheduled game, recorded before kickoff by a 30-minute cron snapshot (resources/predictions.ts, worker.ts) and scored once final: accuracy, Brier score, margin error and a calibration chart by season and week. The snapshot runs while this is 'preview' too, so the page has data when it is promoted; it writes only KV keys under pred:v1:. Nothing is backfilled, so tracking starts from the deploy. The Header's Tools menu links it. Off: the snapshot does not run, the page is the site's 404 and Tools has no link.",
  "manifest": {
   "leagues": [
@@ -36,7 +34,7 @@
      "read": "cfb/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-04T20:06:14.323785+00:00",
+     "ingested_at": "2026-12-05T15:02:33.700843+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -45,7 +43,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "2 loads clean (against synthetic store fixtures)",
+   "reason": "2 loads clean",
    "loads": [
     {
      "route": "/predictions",
@@ -67,12 +65,12 @@
   },
   "E3": {
    "status": "pass",
-   "reason": "phone CLS within the lines on 1 routes (local build: LCP recorded, not graded)",
+   "reason": "phone CLS and LCP within the lines on 1 routes",
    "routes": [
     {
      "route": "/predictions",
-     "cls": 0,
-     "lcp_ms": 3615.578200000001,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2172.1578,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -93,8 +91,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e20bfddbc38613de92782a3c0afa1215f420a4cc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47526414234"
+    "sha": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47539864764"
    }
   },
   "E6": {
@@ -107,7 +105,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T13:59:51.961Z"
+   "generated_at": "2026-12-05T16:06:06.662Z"
   },
   "E5": {
    "status": "n/a",
@@ -117,29 +115,29 @@
      "route": "/predictions",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/predictions/preview-mobile-local.jpg"
+     "path": "shots/predictions/preview-mobile.jpg"
     },
     {
      "route": "/predictions",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/predictions/preview-desktop-local.jpg"
+     "path": "shots/predictions/preview-desktop.jpg"
     },
     {
      "route": "/predictions",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/predictions/public-mobile-local.jpg"
+     "path": "shots/predictions/public-mobile.jpg"
     },
     {
      "route": "/predictions",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/predictions/public-desktop-local.jpg"
+     "path": "shots/predictions/public-desktop.jpg"
     }
    ]
   }
  },
  "automated_state": "passing",
- "verdict_digest": "b66d8f4ef043597149bdc2b4f26e28e25adaafda60c296fa52ed9ca9e3b81d5c"
+ "verdict_digest": "0e3a7bef3c793b292183169276b1a92c9de7037fc863afd07f583409484f899f"
 }

@@ -1,11 +1,9 @@
 {
  "flag": "bball-war-boards",
- "generated_at": "2026-12-05T13:59:51.961Z",
- "base": "http://127.0.0.1:4321",
- "commit": "c1d3fe0526da7c71b2d97050ef2ced0df8a4a35f",
- "method": "local-build",
- "method_note": "a production build of c1d3fe0 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 were seeded with synthetic fixtures only (3 CFB predictions, a Pro entitlement for a test viewer and a one-game pro/odds/odds.json); a page whose manifest sources are all among KV: pred:v1: (the 30-minute pregame snapshot); R2: pro/odds/odds.json (gop-pro odds.py) is graded, and E2 is not measured on one that reads any other KV or R2 source; CLS is graded, LCP is not",
- "fallback_reason": "local build by design: Cloudflare's Bot Fight Mode challenges GitHub runners and the Free plan cannot skip it, so production is not tried (secret CF_EVIDENCE_BYPASS unset)",
+ "generated_at": "2026-12-05T16:06:06.662Z",
+ "base": "https://gameonpaper.com",
+ "commit": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+ "method": "production-preview",
  "summary": "BB-G27's boards inside 'bball-leaderboards-v2': \"Players: WAR and VORP\" (sdv-db's player_war, BB-D26; WAR always with its 90% interval) and \"Players: Points over expected\" (shot_quality_season, BB-D9); the impact board keeps player_impact's WAR. Off: the board select and every board are today's, byte for byte.",
  "manifest": {
   "leagues": [
@@ -64,7 +62,7 @@
      "read": "nba_stats/shot_season_players",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T15:33:18.038984+00:00",
+     "ingested_at": "2026-12-05T15:33:45.746791+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -88,7 +86,7 @@
      "read": "wnba_stats/shot_season_players",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-04T15:53:04.666902+00:00",
+     "ingested_at": "2026-12-05T15:57:12.069662+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -183,20 +181,20 @@
   },
   "E3": {
    "status": "pass",
-   "reason": "phone CLS within the lines on 2 routes (local build: LCP recorded, not graded)",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/nba/leaderboards?season=2027&board=value",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3614.3032000000003,
+     "lcp_ms": 2034.1837499999997,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
      "route": "/mbb/leaderboards?season=2027&board=poe",
-     "cls": 0.00001192577005105735,
-     "lcp_ms": 3767.0928,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2343.3964,
      "runs": 3,
      "cls_observed": 0.000005852899150444129,
      "status": "pass"
@@ -220,8 +218,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e20bfddbc38613de92782a3c0afa1215f420a4cc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47526414234"
+    "sha": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47539864764"
    }
   },
   "E6": {
@@ -232,7 +230,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T13:59:51.961Z"
+   "generated_at": "2026-12-05T16:06:06.662Z"
   },
   "E5": {
    "status": "n/a",
@@ -242,53 +240,53 @@
      "route": "/nba/leaderboards?season=2027&board=value",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/nba-leaderboards_season_2027_board_value/preview-mobile-local.jpg"
+     "path": "shots/nba-leaderboards_season_2027_board_value/preview-mobile.jpg"
     },
     {
      "route": "/nba/leaderboards?season=2027&board=value",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/nba-leaderboards_season_2027_board_value/preview-desktop-local.jpg"
+     "path": "shots/nba-leaderboards_season_2027_board_value/preview-desktop.jpg"
     },
     {
      "route": "/nba/leaderboards?season=2027&board=value",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/nba-leaderboards_season_2027_board_value/public-mobile-local.jpg"
+     "path": "shots/nba-leaderboards_season_2027_board_value/public-mobile.jpg"
     },
     {
      "route": "/nba/leaderboards?season=2027&board=value",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/nba-leaderboards_season_2027_board_value/public-desktop-local.jpg"
+     "path": "shots/nba-leaderboards_season_2027_board_value/public-desktop.jpg"
     },
     {
      "route": "/mbb/leaderboards?season=2027&board=poe",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/mbb-leaderboards_season_2027_board_poe/preview-mobile-local.jpg"
+     "path": "shots/mbb-leaderboards_season_2027_board_poe/preview-mobile.jpg"
     },
     {
      "route": "/mbb/leaderboards?season=2027&board=poe",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/mbb-leaderboards_season_2027_board_poe/preview-desktop-local.jpg"
+     "path": "shots/mbb-leaderboards_season_2027_board_poe/preview-desktop.jpg"
     },
     {
      "route": "/mbb/leaderboards?season=2027&board=poe",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/mbb-leaderboards_season_2027_board_poe/public-mobile-local.jpg"
+     "path": "shots/mbb-leaderboards_season_2027_board_poe/public-mobile.jpg"
     },
     {
      "route": "/mbb/leaderboards?season=2027&board=poe",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/mbb-leaderboards_season_2027_board_poe/public-desktop-local.jpg"
+     "path": "shots/mbb-leaderboards_season_2027_board_poe/public-desktop.jpg"
     }
    ]
   }
  },
  "automated_state": "passing",
- "verdict_digest": "11bb9d9e9d25d047e1ffa6e8da1ca90cf38c2aabaf121a40d0f05b19a4df4048"
+ "verdict_digest": "bb1ee6b9a80633ed20c1b571077999a0bf326f09803d74192a86a1728e4778da"
 }

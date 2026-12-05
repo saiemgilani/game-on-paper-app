@@ -1,11 +1,9 @@
 {
  "flag": "gop-plus",
- "generated_at": "2026-12-05T13:59:51.961Z",
- "base": "http://127.0.0.1:4321",
- "commit": "c1d3fe0526da7c71b2d97050ef2ced0df8a4a35f",
- "method": "local-build",
- "method_note": "a production build of c1d3fe0 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 were seeded with synthetic fixtures only (3 CFB predictions, a Pro entitlement for a test viewer and a one-game pro/odds/odds.json); a page whose manifest sources are all among KV: pred:v1: (the 30-minute pregame snapshot); R2: pro/odds/odds.json (gop-pro odds.py) is graded, and E2 is not measured on one that reads any other KV or R2 source; CLS is graded, LCP is not",
- "fallback_reason": "local build by design: Cloudflare's Bot Fight Mode challenges GitHub runners and the Free plan cannot skip it, so production is not tried (secret CF_EVIDENCE_BYPASS unset)",
+ "generated_at": "2026-12-05T16:06:06.662Z",
+ "base": "https://gameonpaper.com",
+ "commit": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+ "method": "production-preview",
  "summary": "Game on Paper Plus, the consumer tier (utils/plus.ts, resources/plus.ts): /plus/** (the subscriber page, the game page's CSV exports, the saved-teams API and the fourth-down decision history), the Plus card on /pricing, the game header's \"Download CSV\" line, and \"My teams\" on the CFB and NFL scoreboards (localStorage, synced to KV for a subscriber). A `plus` entitlement row is written from /admin like Pro's and signs in through /pro/login; every Pro tier includes Plus, and a Plus row opens nothing under /pro. Gated in middleware like 'pro': off, /plus/** is the site's 404, the admin form has no `plus` tier and every page is today's.",
  "manifest": {
   "leagues": [
@@ -35,7 +33,8 @@
    "releases": []
   },
   "E2": {
-   "reason": "not measured: the page reads KV: saved teams, empty in a local build",
+   "status": "pass",
+   "reason": "2 loads clean",
    "loads": [
     {
      "route": "/pricing",
@@ -57,12 +56,12 @@
   },
   "E3": {
    "status": "pass",
-   "reason": "phone CLS within the lines on 1 routes (local build: LCP recorded, not graded)",
+   "reason": "phone CLS and LCP within the lines on 1 routes",
    "routes": [
     {
      "route": "/pricing",
-     "cls": 0,
-     "lcp_ms": 3467.2341,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2172.1623,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -88,8 +87,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e20bfddbc38613de92782a3c0afa1215f420a4cc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47526414234"
+    "sha": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47539864764"
    }
   },
   "E6": {
@@ -102,7 +101,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T13:59:51.961Z"
+   "generated_at": "2026-12-05T16:06:06.662Z"
   },
   "E5": {
    "status": "n/a",
@@ -112,29 +111,29 @@
      "route": "/pricing",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/pricing/preview-mobile-local.jpg"
+     "path": "shots/pricing/preview-mobile.jpg"
     },
     {
      "route": "/pricing",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/pricing/preview-desktop-local.jpg"
+     "path": "shots/pricing/preview-desktop.jpg"
     },
     {
      "route": "/pricing",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/pricing/public-mobile-local.jpg"
+     "path": "shots/pricing/public-mobile.jpg"
     },
     {
      "route": "/pricing",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/pricing/public-desktop-local.jpg"
+     "path": "shots/pricing/public-desktop.jpg"
     }
    ]
   }
  },
- "automated_state": "incomplete",
- "verdict_digest": "15c4f941c46378fb88cdbed8c42276a6598947a78a8fbdf4064454f4239ff276"
+ "automated_state": "passing",
+ "verdict_digest": "272dfc1125fd94340c5e82242dc897a419ee9a9d54864a4dda3a75b0661292c8"
 }

@@ -1,11 +1,9 @@
 {
  "flag": "bball-series",
- "generated_at": "2026-12-05T13:59:51.961Z",
- "base": "http://127.0.0.1:4321",
- "commit": "c1d3fe0526da7c71b2d97050ef2ced0df8a4a35f",
- "method": "local-build",
- "method_note": "a production build of c1d3fe0 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 were seeded with synthetic fixtures only (3 CFB predictions, a Pro entitlement for a test viewer and a one-game pro/odds/odds.json); a page whose manifest sources are all among KV: pred:v1: (the 30-minute pregame snapshot); R2: pro/odds/odds.json (gop-pro odds.py) is graded, and E2 is not measured on one that reads any other KV or R2 source; CLS is graded, LCP is not",
- "fallback_reason": "local build by design: Cloudflare's Bot Fight Mode challenges GitHub runners and the Free plan cannot skip it, so production is not tried (secret CF_EVIDENCE_BYPASS unset)",
+ "generated_at": "2026-12-05T16:06:06.662Z",
+ "base": "https://gameonpaper.com",
+ "commit": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+ "method": "production-preview",
  "summary": "BB-G59: /<league>/series (a season's playoff series by round) and /<league>/series/<id> (one series: the game strip with the series score after each game, both teams' totals, each player's per-game line and his shift from the regular season), NBA and WNBA, read from sdv-db's playoff_series_games / _teams / _players (sdv-py BB-D43). Off: both routes are the site's 404. MBB / WBB: /<league>/tournaments (a season's tournaments, each with its teams' runs) and /<league>/tournaments/<run_id> (one team's run in the NCAA tournament, a conference tournament, the NIT ...), from tournament_run_games / _teams / _players.",
  "manifest": {
   "leagues": [
@@ -200,20 +198,20 @@
   },
   "E3": {
    "status": "pass",
-   "reason": "phone CLS within the lines on 3 routes (local build: LCP recorded, not graded)",
+   "reason": "phone CLS and LCP within the lines on 3 routes",
    "routes": [
     {
      "route": "/nba/series?season=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3466.4738,
+     "lcp_ms": 2165.6841000000004,
      "runs": 3,
-     "cls_observed": 0,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
      "route": "/nba/series/2025-11-25",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3769.3918000000003,
+     "lcp_ms": 2320.8567,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -221,7 +219,7 @@
     {
      "route": "/mbb/tournaments?season=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4221.3529,
+     "lcp_ms": 2315.4766,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -247,8 +245,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e20bfddbc38613de92782a3c0afa1215f420a4cc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47526414234"
+    "sha": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47539864764"
    }
   },
   "E6": {
@@ -262,7 +260,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T13:59:51.961Z"
+   "generated_at": "2026-12-05T16:06:06.662Z"
   },
   "E5": {
    "status": "n/a",
@@ -272,77 +270,77 @@
      "route": "/nba/series?season=2025",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/nba-series_season_2025/preview-mobile-local.jpg"
+     "path": "shots/nba-series_season_2025/preview-mobile.jpg"
     },
     {
      "route": "/nba/series?season=2025",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/nba-series_season_2025/preview-desktop-local.jpg"
+     "path": "shots/nba-series_season_2025/preview-desktop.jpg"
     },
     {
      "route": "/nba/series?season=2025",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/nba-series_season_2025/public-mobile-local.jpg"
+     "path": "shots/nba-series_season_2025/public-mobile.jpg"
     },
     {
      "route": "/nba/series?season=2025",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/nba-series_season_2025/public-desktop-local.jpg"
+     "path": "shots/nba-series_season_2025/public-desktop.jpg"
     },
     {
      "route": "/nba/series/2025-11-25",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/nba-series-2025-11-25/preview-mobile-local.jpg"
+     "path": "shots/nba-series-2025-11-25/preview-mobile.jpg"
     },
     {
      "route": "/nba/series/2025-11-25",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/nba-series-2025-11-25/preview-desktop-local.jpg"
+     "path": "shots/nba-series-2025-11-25/preview-desktop.jpg"
     },
     {
      "route": "/nba/series/2025-11-25",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/nba-series-2025-11-25/public-mobile-local.jpg"
+     "path": "shots/nba-series-2025-11-25/public-mobile.jpg"
     },
     {
      "route": "/nba/series/2025-11-25",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/nba-series-2025-11-25/public-desktop-local.jpg"
+     "path": "shots/nba-series-2025-11-25/public-desktop.jpg"
     },
     {
      "route": "/mbb/tournaments?season=2025",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/mbb-tournaments_season_2025/preview-mobile-local.jpg"
+     "path": "shots/mbb-tournaments_season_2025/preview-mobile.jpg"
     },
     {
      "route": "/mbb/tournaments?season=2025",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/mbb-tournaments_season_2025/preview-desktop-local.jpg"
+     "path": "shots/mbb-tournaments_season_2025/preview-desktop.jpg"
     },
     {
      "route": "/mbb/tournaments?season=2025",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/mbb-tournaments_season_2025/public-mobile-local.jpg"
+     "path": "shots/mbb-tournaments_season_2025/public-mobile.jpg"
     },
     {
      "route": "/mbb/tournaments?season=2025",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/mbb-tournaments_season_2025/public-desktop-local.jpg"
+     "path": "shots/mbb-tournaments_season_2025/public-desktop.jpg"
     }
    ]
   }
  },
  "automated_state": "passing",
- "verdict_digest": "e0b39e107b29c3d0b23a8e717eb78868accb423880f388b8be58182318f7d687"
+ "verdict_digest": "8bb76745bda4221db9bf74dc5164e82e0311da3b14306b265afcda852f690b72"
 }

@@ -1,11 +1,9 @@
 {
  "flag": "bball-garbage-time",
- "generated_at": "2026-12-05T13:59:51.961Z",
- "base": "http://127.0.0.1:4321",
- "commit": "c1d3fe0526da7c71b2d97050ef2ced0df8a4a35f",
- "method": "local-build",
- "method_note": "a production build of c1d3fe0 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 were seeded with synthetic fixtures only (3 CFB predictions, a Pro entitlement for a test viewer and a one-game pro/odds/odds.json); a page whose manifest sources are all among KV: pred:v1: (the 30-minute pregame snapshot); R2: pro/odds/odds.json (gop-pro odds.py) is graded, and E2 is not measured on one that reads any other KV or R2 source; CLS is graded, LCP is not",
- "fallback_reason": "local build by design: Cloudflare's Bot Fight Mode challenges GitHub runners and the Free plan cannot skip it, so production is not tried (secret CF_EVIDENCE_BYPASS unset)",
+ "generated_at": "2026-12-05T16:06:06.662Z",
+ "base": "https://gameonpaper.com",
+ "commit": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+ "method": "production-preview",
  "summary": "BB-G2's garbage-time toggle on /<league>/game/[id] for a final, beside the Impact box (so only with 'bball-impact-box' on too): `?garbage=out` re-shows the four factors, the pros' team box rows and the Impact box from the game's possession log without the producer's garbage-time possessions (BB-D7's is_garbage_time; bigballR's in college). No toggle when the log has no flag (a release from before BB-D7) or no garbage time. Off: no read, `?garbage=` is ignored, and the game page is today's, byte for byte.",
  "manifest": {
   "leagues": [
@@ -46,7 +44,7 @@
      "read": "nba_stats/possessions",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T15:05:38.628392+00:00",
+     "ingested_at": "2026-12-05T15:06:47.806556+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -78,7 +76,7 @@
      "read": "nba/schedule_crosswalk",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T15:04:56.391349+00:00",
+     "ingested_at": "2026-12-05T15:05:50.863795+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -94,7 +92,7 @@
      "read": "mbb/ncaa_possessions",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T15:03:04.169186+00:00",
+     "ingested_at": "2026-12-05T15:03:44.025428+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -102,7 +100,7 @@
      "read": "mbb/ncaa_team_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T15:03:10.500604+00:00",
+     "ingested_at": "2026-12-05T15:03:52.505941+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -110,7 +108,7 @@
      "read": "wbb/ncaa_possessions",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T15:23:52.078407+00:00",
+     "ingested_at": "2026-12-05T15:23:35.507805+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -118,7 +116,7 @@
      "read": "wbb/ncaa_team_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T15:23:58.023485+00:00",
+     "ingested_at": "2026-12-05T15:23:43.139428+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -127,7 +125,7 @@
   },
   "E2": {
    "status": "fail",
-   "reason": "/nba/game/401909088?garbage=out @ mobile: no [data-flag=\"bball-garbage-time\"]; /nba/game/401909088?garbage=out @ desktop: no [data-flag=\"bball-garbage-time\"]; /wbb/game/401911741?garbage=out @ mobile: no [data-flag=\"bball-garbage-time\"]; /wbb/game/401911741?garbage=out @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests) http://127.0.0.1:4321/api/client-log, no [data-flag=\"bball-garbage-time\"]",
+   "reason": "/nba/game/401909088?garbage=out @ mobile: no [data-flag=\"bball-garbage-time\"]; /nba/game/401909088?garbage=out @ desktop: no [data-flag=\"bball-garbage-time\"]; /wbb/game/401911741?garbage=out @ mobile: no [data-flag=\"bball-garbage-time\"]; /wbb/game/401911741?garbage=out @ desktop: no [data-flag=\"bball-garbage-time\"]",
    "loads": [
     {
      "route": "/nba/game/401909088?garbage=out",
@@ -137,7 +135,13 @@
      "problems": [
       "no [data-flag=\"bball-garbage-time\"]"
      ],
-     "errors": []
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
     },
     {
      "route": "/nba/game/401909088?garbage=out",
@@ -147,7 +151,13 @@
      "problems": [
       "no [data-flag=\"bball-garbage-time\"]"
      ],
-     "errors": []
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
     },
     {
      "route": "/wbb/game/401911741?garbage=out",
@@ -157,7 +167,13 @@
      "problems": [
       "no [data-flag=\"bball-garbage-time\"]"
      ],
-     "errors": []
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
     },
     {
      "route": "/wbb/game/401911741?garbage=out",
@@ -165,34 +181,37 @@
      "http": 200,
      "ok": false,
      "problems": [
-      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests) http://127.0.0.1:4321/api/client-log",
       "no [data-flag=\"bball-garbage-time\"]"
      ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 429 (Too Many Requests) http://127.0.0.1:4321/api/client-log"
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
      ]
     }
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS within the lines on 2 routes (local build: LCP recorded, not graded)",
+   "status": "warn",
+   "reason": "/nba/game/401909088?garbage=out: CLS 0.000, LCP 3063 ms; /wbb/game/401911741?garbage=out: CLS 0.000, LCP 2797 ms",
    "routes": [
     {
      "route": "/nba/game/401909088?garbage=out",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 10373.865100000003,
+     "lcp_ms": 3063.0229999999997,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/wbb/game/401911741?garbage=out",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 8570.4133,
+     "lcp_ms": 2796.561600000001,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "cls_observed": 0.000005140184493747981,
+     "status": "warn"
     }
    ]
   },
@@ -211,8 +230,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e20bfddbc38613de92782a3c0afa1215f420a4cc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47526414234"
+    "sha": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47539864764"
    }
   },
   "E6": {
@@ -224,7 +243,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T13:59:51.961Z"
+   "generated_at": "2026-12-05T16:06:06.662Z"
   },
   "E5": {
    "status": "n/a",
@@ -234,53 +253,53 @@
      "route": "/nba/game/401909088?garbage=out",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/nba-game-401909088_garbage_out/preview-mobile-local.jpg"
+     "path": "shots/nba-game-401909088_garbage_out/preview-mobile.jpg"
     },
     {
      "route": "/nba/game/401909088?garbage=out",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/nba-game-401909088_garbage_out/preview-desktop-local.jpg"
+     "path": "shots/nba-game-401909088_garbage_out/preview-desktop.jpg"
     },
     {
      "route": "/nba/game/401909088?garbage=out",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/nba-game-401909088_garbage_out/public-mobile-local.jpg"
+     "path": "shots/nba-game-401909088_garbage_out/public-mobile.jpg"
     },
     {
      "route": "/nba/game/401909088?garbage=out",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/nba-game-401909088_garbage_out/public-desktop-local.jpg"
+     "path": "shots/nba-game-401909088_garbage_out/public-desktop.jpg"
     },
     {
      "route": "/wbb/game/401911741?garbage=out",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/wbb-game-401911741_garbage_out/preview-mobile-local.jpg"
+     "path": "shots/wbb-game-401911741_garbage_out/preview-mobile.jpg"
     },
     {
      "route": "/wbb/game/401911741?garbage=out",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/wbb-game-401911741_garbage_out/preview-desktop-local.jpg"
+     "path": "shots/wbb-game-401911741_garbage_out/preview-desktop.jpg"
     },
     {
      "route": "/wbb/game/401911741?garbage=out",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/wbb-game-401911741_garbage_out/public-mobile-local.jpg"
+     "path": "shots/wbb-game-401911741_garbage_out/public-mobile.jpg"
     },
     {
      "route": "/wbb/game/401911741?garbage=out",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/wbb-game-401911741_garbage_out/public-desktop-local.jpg"
+     "path": "shots/wbb-game-401911741_garbage_out/public-desktop.jpg"
     }
    ]
   }
  },
  "automated_state": "failing",
- "verdict_digest": "59905369d57f4c8d21fd6922a625a1fb4f44458fb9d900c6f07a4dccb8a67e56"
+ "verdict_digest": "75b52415c28d26a646c7a80c4333b424f142415a38e0a9c2f380ce3dbc53e3bf"
 }

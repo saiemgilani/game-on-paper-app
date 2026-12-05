@@ -1,11 +1,9 @@
 {
  "flag": "bball-leaderboards-v2",
- "generated_at": "2026-12-05T13:59:51.961Z",
- "base": "http://127.0.0.1:4321",
- "commit": "c1d3fe0526da7c71b2d97050ef2ced0df8a4a35f",
- "method": "local-build",
- "method_note": "a production build of c1d3fe0 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 were seeded with synthetic fixtures only (3 CFB predictions, a Pro entitlement for a test viewer and a one-game pro/odds/odds.json); a page whose manifest sources are all among KV: pred:v1: (the 30-minute pregame snapshot); R2: pro/odds/odds.json (gop-pro odds.py) is graded, and E2 is not measured on one that reads any other KV or R2 source; CLS is graded, LCP is not",
- "fallback_reason": "local build by design: Cloudflare's Bot Fight Mode challenges GitHub runners and the Free plan cannot skip it, so production is not tried (secret CF_EVIDENCE_BYPASS unset)",
+ "generated_at": "2026-12-05T16:06:06.662Z",
+ "base": "https://gameonpaper.com",
+ "commit": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+ "method": "production-preview",
  "summary": "The basketball leaderboards (BB-G8): /<league>/leaderboards inside each league's flag, with the Impact, Teams and Lineups boards; basis, qualified and Values/Percentiles selects; the NBA Impact board's Season vs Current view adds current_impact (BB-D39). sdv-db's player_impact / ncaa_rapm, team_season_rates, team_strength, team_season_flow and lineup_seasons: every value, rank and percentile is the producer's. Off: the page is the site's 404, and no other page links to it.",
  "manifest": {
   "leagues": [
@@ -56,7 +54,7 @@
      "read": "nba/player_impact",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T15:04:52.643768+00:00",
+     "ingested_at": "2026-12-05T15:05:46.305706+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -224,7 +222,7 @@
      "read": "nba_stats/shot_season_players",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T15:33:18.038984+00:00",
+     "ingested_at": "2026-12-05T15:33:45.746791+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -232,7 +230,7 @@
      "read": "wnba_stats/shot_season_players",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-04T15:53:04.666902+00:00",
+     "ingested_at": "2026-12-05T15:57:12.069662+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -279,22 +277,22 @@
   },
   "E3": {
    "status": "pass",
-   "reason": "phone CLS within the lines on 2 routes (local build: LCP recorded, not graded)",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/nba/leaderboards?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3613.6308,
+     "lcp_ms": 2190.2568,
      "runs": 3,
-     "cls_observed": 0,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
      "route": "/mbb/leaderboards?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3619.379,
+     "lcp_ms": 2196.4292,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0,
      "status": "pass"
     }
    ]
@@ -318,8 +316,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e20bfddbc38613de92782a3c0afa1215f420a4cc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47526414234"
+    "sha": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47539864764"
    }
   },
   "E6": {
@@ -331,7 +329,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T13:59:51.961Z"
+   "generated_at": "2026-12-05T16:06:06.662Z"
   },
   "E5": {
    "status": "n/a",
@@ -341,53 +339,53 @@
      "route": "/nba/leaderboards?season=2027",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/nba-leaderboards_season_2027/preview-mobile-local.jpg"
+     "path": "shots/nba-leaderboards_season_2027/preview-mobile.jpg"
     },
     {
      "route": "/nba/leaderboards?season=2027",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/nba-leaderboards_season_2027/preview-desktop-local.jpg"
+     "path": "shots/nba-leaderboards_season_2027/preview-desktop.jpg"
     },
     {
      "route": "/nba/leaderboards?season=2027",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/nba-leaderboards_season_2027/public-mobile-local.jpg"
+     "path": "shots/nba-leaderboards_season_2027/public-mobile.jpg"
     },
     {
      "route": "/nba/leaderboards?season=2027",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/nba-leaderboards_season_2027/public-desktop-local.jpg"
+     "path": "shots/nba-leaderboards_season_2027/public-desktop.jpg"
     },
     {
      "route": "/mbb/leaderboards?season=2027",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/mbb-leaderboards_season_2027/preview-mobile-local.jpg"
+     "path": "shots/mbb-leaderboards_season_2027/preview-mobile.jpg"
     },
     {
      "route": "/mbb/leaderboards?season=2027",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/mbb-leaderboards_season_2027/preview-desktop-local.jpg"
+     "path": "shots/mbb-leaderboards_season_2027/preview-desktop.jpg"
     },
     {
      "route": "/mbb/leaderboards?season=2027",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/mbb-leaderboards_season_2027/public-mobile-local.jpg"
+     "path": "shots/mbb-leaderboards_season_2027/public-mobile.jpg"
     },
     {
      "route": "/mbb/leaderboards?season=2027",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/mbb-leaderboards_season_2027/public-desktop-local.jpg"
+     "path": "shots/mbb-leaderboards_season_2027/public-desktop.jpg"
     }
    ]
   }
  },
  "automated_state": "passing",
- "verdict_digest": "b621ebe69f83c4cf34a9569dde36a75cf817126b4a94939f0684f9ac73510a83"
+ "verdict_digest": "90c5976eba36cc75e1982355c6db215be6aa2901acc80254b7531c0b990c2d25"
 }

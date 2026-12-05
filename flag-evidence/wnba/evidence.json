@@ -1,11 +1,9 @@
 {
  "flag": "wnba",
- "generated_at": "2026-12-05T13:59:51.961Z",
- "base": "http://127.0.0.1:4321",
- "commit": "c1d3fe0526da7c71b2d97050ef2ced0df8a4a35f",
- "method": "local-build",
- "method_note": "a production build of c1d3fe0 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 were seeded with synthetic fixtures only (3 CFB predictions, a Pro entitlement for a test viewer and a one-game pro/odds/odds.json); a page whose manifest sources are all among KV: pred:v1: (the 30-minute pregame snapshot); R2: pro/odds/odds.json (gop-pro odds.py) is graded, and E2 is not measured on one that reads any other KV or R2 source; CLS is graded, LCP is not",
- "fallback_reason": "local build by design: Cloudflare's Bot Fight Mode challenges GitHub runners and the Free plan cannot skip it, so production is not tried (secret CF_EVIDENCE_BYPASS unset)",
+ "generated_at": "2026-12-05T16:06:06.662Z",
+ "base": "https://gameonpaper.com",
+ "commit": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+ "method": "production-preview",
  "summary": "The whole WNBA surface (pages/wnba/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off, in a one-line commit as for 'nba': the sitemap then lists /wnba, the Header's pages and the team pages.",
  "manifest": {
   "leagues": [
@@ -59,7 +57,7 @@
      "read": "wnba/pbp",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-01T15:47:24.776642+00:00",
+     "ingested_at": "2026-12-05T15:25:42.139117+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -67,7 +65,7 @@
      "read": "wnba/team_box",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-01T15:47:32.091719+00:00",
+     "ingested_at": "2026-12-05T15:25:51.633620+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -75,7 +73,7 @@
      "read": "wnba/player_box",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-01T15:47:26.073312+00:00",
+     "ingested_at": "2026-12-05T15:25:43.001961+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -83,7 +81,7 @@
      "read": "wnba/play_wp",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-04T15:56:31.846329+00:00",
+     "ingested_at": "2026-12-05T16:01:31.879820+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -91,7 +89,7 @@
      "read": "wnba/game_team_rates",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-04T15:56:31.941356+00:00",
+     "ingested_at": "2026-12-05T16:01:31.982324+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -99,7 +97,7 @@
      "read": "wnba/game_player_rates",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-04T15:56:32.084331+00:00",
+     "ingested_at": "2026-12-05T16:01:32.161696+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -115,7 +113,7 @@
      "read": "wnba_stats/shot_player_games",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-04T15:53:06.892578+00:00",
+     "ingested_at": "2026-12-05T15:57:14.251864+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -123,7 +121,7 @@
      "read": "wnba_stats/shot_season_players",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-04T15:53:04.666902+00:00",
+     "ingested_at": "2026-12-05T15:57:12.069662+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -131,7 +129,7 @@
      "read": "wnba_stats/shot_team_context",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-04T15:53:09.178995+00:00",
+     "ingested_at": "2026-12-05T15:57:16.631983+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -139,7 +137,7 @@
      "read": "wnba_stats/shot_league_context",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-04T15:52:58.854707+00:00",
+     "ingested_at": "2026-12-05T15:57:06.843697+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -186,12 +184,12 @@
   },
   "E3": {
    "status": "pass",
-   "reason": "phone CLS within the lines on 2 routes (local build: LCP recorded, not graded)",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/wnba",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3617.7499999999995,
+     "lcp_ms": 2335.4791999999993,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -199,9 +197,9 @@
     {
      "route": "/wnba/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3615.6592,
+     "lcp_ms": 2190.9183999999996,
      "runs": 3,
-     "cls_observed": 0,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     }
    ]
@@ -364,8 +362,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e20bfddbc38613de92782a3c0afa1215f420a4cc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47526414234"
+    "sha": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47539864764"
    }
   },
   "E6": {
@@ -378,7 +376,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T13:59:51.961Z"
+   "generated_at": "2026-12-05T16:06:06.662Z"
   },
   "E5": {
    "status": "n/a",
@@ -388,53 +386,53 @@
      "route": "/wnba",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/wnba/preview-mobile-local.jpg"
+     "path": "shots/wnba/preview-mobile.jpg"
     },
     {
      "route": "/wnba",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/wnba/preview-desktop-local.jpg"
+     "path": "shots/wnba/preview-desktop.jpg"
     },
     {
      "route": "/wnba",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/wnba/public-mobile-local.jpg"
+     "path": "shots/wnba/public-mobile.jpg"
     },
     {
      "route": "/wnba",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/wnba/public-desktop-local.jpg"
+     "path": "shots/wnba/public-desktop.jpg"
     },
     {
      "route": "/wnba/teams",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/wnba-teams/preview-mobile-local.jpg"
+     "path": "shots/wnba-teams/preview-mobile.jpg"
     },
     {
      "route": "/wnba/teams",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/wnba-teams/preview-desktop-local.jpg"
+     "path": "shots/wnba-teams/preview-desktop.jpg"
     },
     {
      "route": "/wnba/teams",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/wnba-teams/public-mobile-local.jpg"
+     "path": "shots/wnba-teams/public-mobile.jpg"
     },
     {
      "route": "/wnba/teams",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/wnba-teams/public-desktop-local.jpg"
+     "path": "shots/wnba-teams/public-desktop.jpg"
     }
    ]
   }
  },
  "automated_state": "passing",
- "verdict_digest": "5735c7e21a9be17054a5084fee3a8ae6a3002b146cad0a6cc4efa2beaa2b3fb9"
+ "verdict_digest": "6e08f8731409ef4c6295510b2a9df57b455c2d1a04e35b34eae7d8e3e7943b51"
 }

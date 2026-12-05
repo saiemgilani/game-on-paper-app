@@ -1,11 +1,9 @@
 {
  "flag": "bball-hub",
- "generated_at": "2026-12-05T13:59:51.961Z",
- "base": "http://127.0.0.1:4321",
- "commit": "c1d3fe0526da7c71b2d97050ef2ced0df8a4a35f",
- "method": "local-build",
- "method_note": "a production build of c1d3fe0 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 were seeded with synthetic fixtures only (3 CFB predictions, a Pro entitlement for a test viewer and a one-game pro/odds/odds.json); a page whose manifest sources are all among KV: pred:v1: (the 30-minute pregame snapshot); R2: pro/odds/odds.json (gop-pro odds.py) is graded, and E2 is not measured on one that reads any other KV or R2 source; CLS is graded, LCP is not",
- "fallback_reason": "local build by design: Cloudflare's Bot Fight Mode challenges GitHub runners and the Free plan cannot skip it, so production is not tried (secret CF_EVIDENCE_BYPASS unset)",
+ "generated_at": "2026-12-05T16:06:06.662Z",
+ "base": "https://gameonpaper.com",
+ "commit": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+ "method": "production-preview",
  "summary": "BB-G47's league hub at /nba, /wnba, /mbb and /wbb: today's games (the scoreboard's own read and cards, live first, then upcoming, then final) with the market line and win probability from `{league}.game_lines` (BB-D33) where it has the game, and an index of the league's pages. Off: the landing is today's (the NBA's featured team, the others' teams index), byte for byte, and no game_lines read is made. On, the NBA's Nets landing moves to /nba/roster (Nov 17, #458; /nba?season= redirects there), a new public URL on promotion: smoke it, and purge /nba/roster's cached 404 and the cached /nba landing (tag `nba`, held six hours; the ingest purge does not clear it).",
  "manifest": {
   "leagues": [
@@ -44,7 +42,7 @@
      "read": "nba/schedule",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-02T15:04:33.865518+00:00",
+     "ingested_at": "2026-12-05T15:05:49.962912+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -52,7 +50,7 @@
      "read": "nba/game_lines",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T15:29:41.820035+00:00",
+     "ingested_at": "2026-12-05T15:30:06.893286+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -68,7 +66,7 @@
      "read": "wnba/game_lines",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-04T15:29:43.238884+00:00",
+     "ingested_at": "2026-12-05T15:30:09.256935+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -76,7 +74,7 @@
      "read": "mbb/schedule",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T15:04:14.936441+00:00",
+     "ingested_at": "2026-12-05T15:04:53.724686+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -84,7 +82,7 @@
      "read": "mbb/game_lines",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T15:29:47.444912+00:00",
+     "ingested_at": "2026-12-05T15:30:16.534847+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -92,7 +90,7 @@
      "read": "wbb/schedule",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T15:25:16.626017+00:00",
+     "ingested_at": "2026-12-05T15:25:20.592997+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -100,7 +98,7 @@
      "read": "wbb/game_lines",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T15:29:50.592654+00:00",
+     "ingested_at": "2026-12-05T15:30:20.644017+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -179,20 +177,20 @@
   },
   "E3": {
    "status": "pass",
-   "reason": "phone CLS within the lines on 4 routes (local build: LCP recorded, not graded)",
+   "reason": "phone CLS and LCP within the lines on 4 routes",
    "routes": [
     {
      "route": "/nba",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3774.3489,
+     "lcp_ms": 2342.8671999999997,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0,
      "status": "pass"
     },
     {
      "route": "/wnba",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3617.7499999999995,
+     "lcp_ms": 2335.4791999999993,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -200,7 +198,7 @@
     {
      "route": "/mbb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4367.6133,
+     "lcp_ms": 2424.37205,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -208,7 +206,7 @@
     {
      "route": "/wbb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4366.0776,
+     "lcp_ms": 2334.95265,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -240,8 +238,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e20bfddbc38613de92782a3c0afa1215f420a4cc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47526414234"
+    "sha": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47539864764"
    }
   },
   "E6": {
@@ -254,7 +252,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T13:59:51.961Z"
+   "generated_at": "2026-12-05T16:06:06.662Z"
   },
   "E5": {
    "status": "n/a",
@@ -264,101 +262,101 @@
      "route": "/nba",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/nba/preview-mobile-local.jpg"
+     "path": "shots/nba/preview-mobile.jpg"
     },
     {
      "route": "/nba",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/nba/preview-desktop-local.jpg"
+     "path": "shots/nba/preview-desktop.jpg"
     },
     {
      "route": "/nba",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/nba/public-mobile-local.jpg"
+     "path": "shots/nba/public-mobile.jpg"
     },
     {
      "route": "/nba",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/nba/public-desktop-local.jpg"
+     "path": "shots/nba/public-desktop.jpg"
     },
     {
      "route": "/wnba",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/wnba/preview-mobile-local.jpg"
+     "path": "shots/wnba/preview-mobile.jpg"
     },
     {
      "route": "/wnba",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/wnba/preview-desktop-local.jpg"
+     "path": "shots/wnba/preview-desktop.jpg"
     },
     {
      "route": "/wnba",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/wnba/public-mobile-local.jpg"
+     "path": "shots/wnba/public-mobile.jpg"
     },
     {
      "route": "/wnba",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/wnba/public-desktop-local.jpg"
+     "path": "shots/wnba/public-desktop.jpg"
     },
     {
      "route": "/mbb",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/mbb/preview-mobile-local.jpg"
+     "path": "shots/mbb/preview-mobile.jpg"
     },
     {
      "route": "/mbb",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/mbb/preview-desktop-local.jpg"
+     "path": "shots/mbb/preview-desktop.jpg"
     },
     {
      "route": "/mbb",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/mbb/public-mobile-local.jpg"
+     "path": "shots/mbb/public-mobile.jpg"
     },
     {
      "route": "/mbb",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/mbb/public-desktop-local.jpg"
+     "path": "shots/mbb/public-desktop.jpg"
     },
     {
      "route": "/wbb",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/wbb/preview-mobile-local.jpg"
+     "path": "shots/wbb/preview-mobile.jpg"
     },
     {
      "route": "/wbb",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/wbb/preview-desktop-local.jpg"
+     "path": "shots/wbb/preview-desktop.jpg"
     },
     {
      "route": "/wbb",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/wbb/public-mobile-local.jpg"
+     "path": "shots/wbb/public-mobile.jpg"
     },
     {
      "route": "/wbb",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/wbb/public-desktop-local.jpg"
+     "path": "shots/wbb/public-desktop.jpg"
     }
    ]
   }
  },
  "automated_state": "passing",
- "verdict_digest": "cc10d71e38e9951a91bf72101ad03e8f767aa40fcd83b51c6f4bccceec06e2a1"
+ "verdict_digest": "bdf9ea408ded47ed6d0215e87c8d7f2e175a588018f36ff670feda1ad20b7acc"
 }

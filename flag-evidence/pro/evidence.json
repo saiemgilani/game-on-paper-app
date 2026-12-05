@@ -1,11 +1,9 @@
 {
  "flag": "pro",
- "generated_at": "2026-12-05T13:59:51.961Z",
- "base": "http://127.0.0.1:4321",
- "commit": "c1d3fe0526da7c71b2d97050ef2ced0df8a4a35f",
- "method": "local-build",
- "method_note": "a production build of c1d3fe0 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 were seeded with synthetic fixtures only (3 CFB predictions, a Pro entitlement for a test viewer and a one-game pro/odds/odds.json); a page whose manifest sources are all among KV: pred:v1: (the 30-minute pregame snapshot); R2: pro/odds/odds.json (gop-pro odds.py) is graded, and E2 is not measured on one that reads any other KV or R2 source; CLS is graded, LCP is not",
- "fallback_reason": "local build by design: Cloudflare's Bot Fight Mode challenges GitHub runners and the Free plan cannot skip it, so production is not tried (secret CF_EVIDENCE_BYPASS unset)",
+ "generated_at": "2026-12-05T16:06:06.662Z",
+ "base": "https://gameonpaper.com",
+ "commit": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+ "method": "production-preview",
  "summary": "Game on Paper Pro: /pro/** (the paid player profiles, portal board and their files), /pricing, the \"Pro profile\" link on the free player page and the header's Pro entry. Gated in middleware like 'nfl': without the preview cookie every one of those paths is the site's 404. Behind the flag, /pro/** also needs a live entitlement (utils/pro.ts, resources/pro.ts) except login, auth, logout and methodology. Promote to 'on' at launch.",
  "manifest": {
   "leagues": [
@@ -37,7 +35,8 @@
    "releases": []
   },
   "E2": {
-   "reason": "not measured: the page reads R2: PRO_BUCKET (gop-pro files); KV: entitlements, empty in a local build",
+   "status": "pass",
+   "reason": "2 loads clean",
    "loads": [
     {
      "route": "/pricing",
@@ -59,12 +58,12 @@
   },
   "E3": {
    "status": "pass",
-   "reason": "phone CLS within the lines on 1 routes (local build: LCP recorded, not graded)",
+   "reason": "phone CLS and LCP within the lines on 1 routes",
    "routes": [
     {
      "route": "/pricing",
-     "cls": 0,
-     "lcp_ms": 3467.2341,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2172.1623,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -91,8 +90,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e20bfddbc38613de92782a3c0afa1215f420a4cc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47526414234"
+    "sha": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47539864764"
    }
   },
   "E6": {
@@ -105,7 +104,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T13:59:51.961Z"
+   "generated_at": "2026-12-05T16:06:06.662Z"
   },
   "E5": {
    "status": "n/a",
@@ -115,29 +114,29 @@
      "route": "/pricing",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/pricing/preview-mobile-local.jpg"
+     "path": "shots/pricing/preview-mobile.jpg"
     },
     {
      "route": "/pricing",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/pricing/preview-desktop-local.jpg"
+     "path": "shots/pricing/preview-desktop.jpg"
     },
     {
      "route": "/pricing",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/pricing/public-mobile-local.jpg"
+     "path": "shots/pricing/public-mobile.jpg"
     },
     {
      "route": "/pricing",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/pricing/public-desktop-local.jpg"
+     "path": "shots/pricing/public-desktop.jpg"
     }
    ]
   }
  },
- "automated_state": "incomplete",
- "verdict_digest": "c0ebbb87a4d4e53672009d53f0eb1278e0091a6a78eeaac4a8af15041aa033d3"
+ "automated_state": "failing",
+ "verdict_digest": "d230deaf19791c2d732063b0db9a2e102ab1cf64be1d994f47a35b4be0e5aefc"
 }

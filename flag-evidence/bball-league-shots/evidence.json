@@ -1,11 +1,9 @@
 {
  "flag": "bball-league-shots",
- "generated_at": "2026-12-05T13:59:51.961Z",
- "base": "http://127.0.0.1:4321",
- "commit": "c1d3fe0526da7c71b2d97050ef2ced0df8a4a35f",
- "method": "local-build",
- "method_note": "a production build of c1d3fe0 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 were seeded with synthetic fixtures only (3 CFB predictions, a Pro entitlement for a test viewer and a one-game pro/odds/odds.json); a page whose manifest sources are all among KV: pred:v1: (the 30-minute pregame snapshot); R2: pro/odds/odds.json (gop-pro odds.py) is graded, and E2 is not measured on one that reads any other KV or R2 source; CLS is graded, LCP is not",
- "fallback_reason": "local build by design: Cloudflare's Bot Fight Mode challenges GitHub runners and the Free plan cannot skip it, so production is not tried (secret CF_EVIDENCE_BYPASS unset)",
+ "generated_at": "2026-12-05T16:06:06.662Z",
+ "base": "https://gameonpaper.com",
+ "commit": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+ "method": "production-preview",
  "summary": "League shot charts (BB-G16): /<league>/shots for the NBA, WNBA, MBB and WBB, every team's square chart as small multiples, coloured against sdv-db's exact league squares (shot_league_context kind='square', #191). College shows one conference at a time. Linked from /<league>/teams (no Header entry). Off: the page is the site's 404 and the teams index has no link.",
  "manifest": {
   "leagues": [
@@ -44,7 +42,7 @@
      "read": "nba_stats/shot_league_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T15:31:39.707705+00:00",
+     "ingested_at": "2026-12-05T15:31:58.412689+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -52,7 +50,7 @@
      "read": "nba_stats/shot_team_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T15:37:02.650880+00:00",
+     "ingested_at": "2026-12-05T15:37:17.264258+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -60,7 +58,7 @@
      "read": "wnba_stats/shot_league_context",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-04T15:52:58.854707+00:00",
+     "ingested_at": "2026-12-05T15:57:06.843697+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -68,7 +66,7 @@
      "read": "wnba_stats/shot_team_context",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-04T15:53:09.178995+00:00",
+     "ingested_at": "2026-12-05T15:57:16.631983+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -109,7 +107,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "4 loads clean",
+   "reason": "4 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x4, not counted)",
    "loads": [
     {
      "route": "/nba/shots",
@@ -117,7 +115,13 @@
      "http": 200,
      "ok": true,
      "problems": [],
-     "errors": []
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
     },
     {
      "route": "/nba/shots",
@@ -125,7 +129,13 @@
      "http": 200,
      "ok": true,
      "problems": [],
-     "errors": []
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
     },
     {
      "route": "/mbb/shots",
@@ -133,7 +143,13 @@
      "http": 200,
      "ok": true,
      "problems": [],
-     "errors": []
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
     },
     {
      "route": "/mbb/shots",
@@ -141,28 +157,34 @@
      "http": 200,
      "ok": true,
      "problems": [],
-     "errors": []
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
     }
    ]
   },
   "E3": {
    "status": "pass",
-   "reason": "phone CLS within the lines on 2 routes (local build: LCP recorded, not graded)",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/nba/shots",
      "cls": 0.03550262617246123,
-     "lcp_ms": 4521.5625,
+     "lcp_ms": 2488.901499999999,
      "runs": 3,
-     "cls_observed": 0.03837122077653934,
+     "cls_observed": 0.038373790868786214,
      "status": "pass"
     },
     {
      "route": "/mbb/shots",
      "cls": 0.02056702249084127,
-     "lcp_ms": 3920.6571,
+     "lcp_ms": 2343.8582,
      "runs": 3,
-     "cls_observed": 0.022374223321002647,
+     "cls_observed": 0.02276318644500233,
      "status": "pass"
     }
    ]
@@ -180,8 +202,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e20bfddbc38613de92782a3c0afa1215f420a4cc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47526414234"
+    "sha": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47539864764"
    }
   },
   "E6": {
@@ -194,7 +216,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T13:59:51.961Z"
+   "generated_at": "2026-12-05T16:06:06.662Z"
   },
   "E5": {
    "status": "n/a",
@@ -204,53 +226,53 @@
      "route": "/nba/shots",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/nba-shots/preview-mobile-local.jpg"
+     "path": "shots/nba-shots/preview-mobile.jpg"
     },
     {
      "route": "/nba/shots",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/nba-shots/preview-desktop-local.jpg"
+     "path": "shots/nba-shots/preview-desktop.jpg"
     },
     {
      "route": "/nba/shots",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/nba-shots/public-mobile-local.jpg"
+     "path": "shots/nba-shots/public-mobile.jpg"
     },
     {
      "route": "/nba/shots",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/nba-shots/public-desktop-local.jpg"
+     "path": "shots/nba-shots/public-desktop.jpg"
     },
     {
      "route": "/mbb/shots",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/mbb-shots/preview-mobile-local.jpg"
+     "path": "shots/mbb-shots/preview-mobile.jpg"
     },
     {
      "route": "/mbb/shots",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/mbb-shots/preview-desktop-local.jpg"
+     "path": "shots/mbb-shots/preview-desktop.jpg"
     },
     {
      "route": "/mbb/shots",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/mbb-shots/public-mobile-local.jpg"
+     "path": "shots/mbb-shots/public-mobile.jpg"
     },
     {
      "route": "/mbb/shots",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/mbb-shots/public-desktop-local.jpg"
+     "path": "shots/mbb-shots/public-desktop.jpg"
     }
    ]
   }
  },
  "automated_state": "passing",
- "verdict_digest": "da4f85986ccfb4805ff82aef757b7ec70e552c5906c5a39f45529e3252690ed2"
+ "verdict_digest": "03317f86145a6e6dc5245dfd09cdcd1e8298de3016d1bcd6bf65cfd5effd87e5"
 }

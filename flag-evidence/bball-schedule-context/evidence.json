@@ -1,11 +1,9 @@
 {
  "flag": "bball-schedule-context",
- "generated_at": "2026-12-05T13:59:51.961Z",
- "base": "http://127.0.0.1:4321",
- "commit": "c1d3fe0526da7c71b2d97050ef2ced0df8a4a35f",
- "method": "local-build",
- "method_note": "a production build of c1d3fe0 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 were seeded with synthetic fixtures only (3 CFB predictions, a Pro entitlement for a test viewer and a one-game pro/odds/odds.json); a page whose manifest sources are all among KV: pred:v1: (the 30-minute pregame snapshot); R2: pro/odds/odds.json (gop-pro odds.py) is graded, and E2 is not measured on one that reads any other KV or R2 source; CLS is graded, LCP is not",
- "fallback_reason": "local build by design: Cloudflare's Bot Fight Mode challenges GitHub runners and the Free plan cannot skip it, so production is not tried (secret CF_EVIDENCE_BYPASS unset)",
+ "generated_at": "2026-12-05T16:06:06.662Z",
+ "base": "https://gameonpaper.com",
+ "commit": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+ "method": "production-preview",
  "summary": "BB-G53: schedule context and rotation on /<league>/team/[id], inside 'bball-team-season'. The schedule gains each game's rest (back-to-back, third in four nights), road-trip position, opponent strength (team_strength) and closing line with the ATS result (game_lines, where lines exist), plus the ATS and back-to-back records; a Rotation section adds a minutes strip (players x games, starts marked) from player_box. Off: none of the three reads and the page unchanged.",
  "manifest": {
   "leagues": [
@@ -87,7 +85,7 @@
      "read": "nba/game_lines",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T15:29:41.820035+00:00",
+     "ingested_at": "2026-12-05T15:30:06.893286+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -95,7 +93,7 @@
      "read": "nba/player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-02T15:04:26.988193+00:00",
+     "ingested_at": "2026-12-05T15:05:41.860402+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -111,7 +109,7 @@
      "read": "wnba/game_lines",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-04T15:29:43.238884+00:00",
+     "ingested_at": "2026-12-05T15:30:09.256935+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -119,7 +117,7 @@
      "read": "wnba/player_box",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-01T15:47:26.073312+00:00",
+     "ingested_at": "2026-12-05T15:25:43.001961+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -135,7 +133,7 @@
      "read": "mbb/game_lines",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T15:29:47.444912+00:00",
+     "ingested_at": "2026-12-05T15:30:16.534847+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -143,7 +141,7 @@
      "read": "mbb/player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T15:04:02.290940+00:00",
+     "ingested_at": "2026-12-05T15:04:40.581711+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -159,7 +157,7 @@
      "read": "wbb/game_lines",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T15:29:50.592654+00:00",
+     "ingested_at": "2026-12-05T15:30:20.644017+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -167,7 +165,7 @@
      "read": "wbb/player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T15:25:03.660442+00:00",
+     "ingested_at": "2026-12-05T15:25:07.065350+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -184,7 +182,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "4 loads clean",
+   "reason": "4 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x5, not counted)",
    "loads": [
     {
      "route": "/nba/team/1610612751?season=2027",
@@ -192,7 +190,13 @@
      "http": 200,
      "ok": true,
      "problems": [],
-     "errors": []
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 2
+      }
+     ]
     },
     {
      "route": "/nba/team/1610612751?season=2027",
@@ -200,7 +204,13 @@
      "http": 200,
      "ok": true,
      "problems": [],
-     "errors": []
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
     },
     {
      "route": "/mbb/team/150?season=2027",
@@ -208,7 +218,13 @@
      "http": 200,
      "ok": true,
      "problems": [],
-     "errors": []
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
     },
     {
      "route": "/mbb/team/150?season=2027",
@@ -216,28 +232,34 @@
      "http": 200,
      "ok": true,
      "problems": [],
-     "errors": []
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
     }
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS within the lines on 2 routes (local build: LCP recorded, not graded)",
+   "status": "warn",
+   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2724 ms",
    "routes": [
     {
      "route": "/nba/team/1610612751?season=2027",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 6167.435799999998,
+     "cls": 0,
+     "lcp_ms": 2724.456999999999,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/mbb/team/150?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4968.1234,
+     "lcp_ms": 2489.8516,
      "runs": 3,
-     "cls_observed": 0.00033688523501441845,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     }
    ]
@@ -253,8 +275,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e20bfddbc38613de92782a3c0afa1215f420a4cc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47526414234"
+    "sha": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47539864764"
    }
   },
   "E6": {
@@ -267,7 +289,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T13:59:51.961Z"
+   "generated_at": "2026-12-05T16:06:06.662Z"
   },
   "E5": {
    "status": "n/a",
@@ -277,53 +299,53 @@
      "route": "/nba/team/1610612751?season=2027",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/nba-team-1610612751_season_2027/preview-mobile-local.jpg"
+     "path": "shots/nba-team-1610612751_season_2027/preview-mobile.jpg"
     },
     {
      "route": "/nba/team/1610612751?season=2027",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/nba-team-1610612751_season_2027/preview-desktop-local.jpg"
+     "path": "shots/nba-team-1610612751_season_2027/preview-desktop.jpg"
     },
     {
      "route": "/nba/team/1610612751?season=2027",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/nba-team-1610612751_season_2027/public-mobile-local.jpg"
+     "path": "shots/nba-team-1610612751_season_2027/public-mobile.jpg"
     },
     {
      "route": "/nba/team/1610612751?season=2027",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/nba-team-1610612751_season_2027/public-desktop-local.jpg"
+     "path": "shots/nba-team-1610612751_season_2027/public-desktop.jpg"
     },
     {
      "route": "/mbb/team/150?season=2027",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/mbb-team-150_season_2027/preview-mobile-local.jpg"
+     "path": "shots/mbb-team-150_season_2027/preview-mobile.jpg"
     },
     {
      "route": "/mbb/team/150?season=2027",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/mbb-team-150_season_2027/preview-desktop-local.jpg"
+     "path": "shots/mbb-team-150_season_2027/preview-desktop.jpg"
     },
     {
      "route": "/mbb/team/150?season=2027",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/mbb-team-150_season_2027/public-mobile-local.jpg"
+     "path": "shots/mbb-team-150_season_2027/public-mobile.jpg"
     },
     {
      "route": "/mbb/team/150?season=2027",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/mbb-team-150_season_2027/public-desktop-local.jpg"
+     "path": "shots/mbb-team-150_season_2027/public-desktop.jpg"
     }
    ]
   }
  },
  "automated_state": "passing",
- "verdict_digest": "da4f85986ccfb4805ff82aef757b7ec70e552c5906c5a39f45529e3252690ed2"
+ "verdict_digest": "46893363316560d2a367be733a400ff1e46a2973340a4c149930b1becbcd3e9a"
 }

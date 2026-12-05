@@ -1,11 +1,9 @@
 {
  "flag": "bball-game-set",
- "generated_at": "2026-12-05T13:59:51.961Z",
- "base": "http://127.0.0.1:4321",
- "commit": "c1d3fe0526da7c71b2d97050ef2ced0df8a4a35f",
- "method": "local-build",
- "method_note": "a production build of c1d3fe0 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 were seeded with synthetic fixtures only (3 CFB predictions, a Pro entitlement for a test viewer and a one-game pro/odds/odds.json); a page whose manifest sources are all among KV: pred:v1: (the 30-minute pregame snapshot); R2: pro/odds/odds.json (gop-pro odds.py) is graded, and E2 is not measured on one that reads any other KV or R2 source; CLS is graded, LCP is not",
- "fallback_reason": "local build by design: Cloudflare's Bot Fight Mode challenges GitHub runners and the Free plan cannot skip it, so production is not tried (secret CF_EVIDENCE_BYPASS unset)",
+ "generated_at": "2026-12-05T16:06:06.662Z",
+ "base": "https://gameonpaper.com",
+ "commit": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+ "method": "production-preview",
  "summary": "BB-G14: the game-set filter (?games=all|home|away|close|clutch|conference|playoffs|wins|losses|last5|last10|last20) on /<league>/team/[id], inside 'bball-team-season' (All / Home / Away / Close / Clutch are that block's producer split rows; Wins / Losses / last N / college Conference games sum the team's team_game_possessions rows, read only for those sets), and on /<league>/players/[id] over the page's own per-game shot rows (no extra read; the explorer starts from the set). Off: ?games= is never read, the pages and their requests are unchanged.",
  "manifest": {
   "leagues": [
@@ -83,7 +81,7 @@
      "read": "nba/schedule_crosswalk",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T15:04:56.391349+00:00",
+     "ingested_at": "2026-12-05T15:05:50.863795+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -99,7 +97,7 @@
      "read": "mbb/ncaa_team_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T15:03:10.500604+00:00",
+     "ingested_at": "2026-12-05T15:03:52.505941+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -107,7 +105,7 @@
      "read": "wbb/ncaa_team_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T15:23:58.023485+00:00",
+     "ingested_at": "2026-12-05T15:23:43.139428+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -115,7 +113,7 @@
      "read": "mbb/schedule",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T15:04:14.936441+00:00",
+     "ingested_at": "2026-12-05T15:04:53.724686+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -123,7 +121,7 @@
      "read": "wbb/schedule",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T15:25:16.626017+00:00",
+     "ingested_at": "2026-12-05T15:25:20.592997+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -131,8 +129,8 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/nba/players/1629008?season=2026&games=last5 @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests) http://127.0.0.1:4321/api/client-log",
+   "status": "pass",
+   "reason": "6 loads clean (6 loads reported ResizeObserver loop completed with undelivered notifications. x7, not counted)",
    "loads": [
     {
      "route": "/nba/team/1610612751?season=2027&games=last5",
@@ -140,7 +138,13 @@
      "http": 200,
      "ok": true,
      "problems": [],
-     "errors": []
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
     },
     {
      "route": "/nba/team/1610612751?season=2027&games=last5",
@@ -148,7 +152,13 @@
      "http": 200,
      "ok": true,
      "problems": [],
-     "errors": []
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
     },
     {
      "route": "/mbb/team/150?season=2027&games=conference",
@@ -156,7 +166,13 @@
      "http": 200,
      "ok": true,
      "problems": [],
-     "errors": []
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
     },
     {
      "route": "/mbb/team/150?season=2027&games=conference",
@@ -164,7 +180,13 @@
      "http": 200,
      "ok": true,
      "problems": [],
-     "errors": []
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 2
+      }
+     ]
     },
     {
      "route": "/nba/players/1629008?season=2026&games=last5",
@@ -172,38 +194,46 @@
      "http": 200,
      "ok": true,
      "problems": [],
-     "errors": []
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
     },
     {
      "route": "/nba/players/1629008?season=2026&games=last5",
      "device": "desktop",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests) http://127.0.0.1:4321/api/client-log"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 429 (Too Many Requests) http://127.0.0.1:4321/api/client-log"
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
      ]
     }
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS within the lines on 3 routes (local build: LCP recorded, not graded)",
+   "status": "warn",
+   "reason": "/nba/team/1610612751?season=2027&games=last5: CLS 0.000, LCP 2644 ms; /nba/players/1629008?season=2026&games=last5: CLS 0.000, LCP 3624 ms",
    "routes": [
     {
      "route": "/nba/team/1610612751?season=2027&games=last5",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 6022.6248,
+     "cls": 0,
+     "lcp_ms": 2644.2483500000003,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "cls_observed": 0,
+     "status": "warn"
     },
     {
      "route": "/mbb/team/150?season=2027&games=conference",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 5419.9154,
+     "cls": 0,
+     "lcp_ms": 2489.028500000001,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -211,10 +241,10 @@
     {
      "route": "/nba/players/1629008?season=2026&games=last5",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 6768.066399999998,
+     "lcp_ms": 3624.2009999999996,
      "runs": 3,
-     "cls_observed": 0.00033688523501441845,
-     "status": "pass"
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
     }
    ]
   },
@@ -233,8 +263,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e20bfddbc38613de92782a3c0afa1215f420a4cc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47526414234"
+    "sha": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47539864764"
    }
   },
   "E6": {
@@ -247,7 +277,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T13:59:51.961Z"
+   "generated_at": "2026-12-05T16:06:06.662Z"
   },
   "E5": {
    "status": "n/a",
@@ -257,77 +287,77 @@
      "route": "/nba/team/1610612751?season=2027&games=last5",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/nba-team-1610612751_season_2027_games_last5/preview-mobile-local.jpg"
+     "path": "shots/nba-team-1610612751_season_2027_games_last5/preview-mobile.jpg"
     },
     {
      "route": "/nba/team/1610612751?season=2027&games=last5",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/nba-team-1610612751_season_2027_games_last5/preview-desktop-local.jpg"
+     "path": "shots/nba-team-1610612751_season_2027_games_last5/preview-desktop.jpg"
     },
     {
      "route": "/nba/team/1610612751?season=2027&games=last5",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/nba-team-1610612751_season_2027_games_last5/public-mobile-local.jpg"
+     "path": "shots/nba-team-1610612751_season_2027_games_last5/public-mobile.jpg"
     },
     {
      "route": "/nba/team/1610612751?season=2027&games=last5",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/nba-team-1610612751_season_2027_games_last5/public-desktop-local.jpg"
+     "path": "shots/nba-team-1610612751_season_2027_games_last5/public-desktop.jpg"
     },
     {
      "route": "/mbb/team/150?season=2027&games=conference",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/mbb-team-150_season_2027_games_conference/preview-mobile-local.jpg"
+     "path": "shots/mbb-team-150_season_2027_games_conference/preview-mobile.jpg"
     },
     {
      "route": "/mbb/team/150?season=2027&games=conference",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/mbb-team-150_season_2027_games_conference/preview-desktop-local.jpg"
+     "path": "shots/mbb-team-150_season_2027_games_conference/preview-desktop.jpg"
     },
     {
      "route": "/mbb/team/150?season=2027&games=conference",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/mbb-team-150_season_2027_games_conference/public-mobile-local.jpg"
+     "path": "shots/mbb-team-150_season_2027_games_conference/public-mobile.jpg"
     },
     {
      "route": "/mbb/team/150?season=2027&games=conference",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/mbb-team-150_season_2027_games_conference/public-desktop-local.jpg"
+     "path": "shots/mbb-team-150_season_2027_games_conference/public-desktop.jpg"
     },
     {
      "route": "/nba/players/1629008?season=2026&games=last5",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/nba-players-1629008_season_2026_games_last5/preview-mobile-local.jpg"
+     "path": "shots/nba-players-1629008_season_2026_games_last5/preview-mobile.jpg"
     },
     {
      "route": "/nba/players/1629008?season=2026&games=last5",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/nba-players-1629008_season_2026_games_last5/preview-desktop-local.jpg"
+     "path": "shots/nba-players-1629008_season_2026_games_last5/preview-desktop.jpg"
     },
     {
      "route": "/nba/players/1629008?season=2026&games=last5",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/nba-players-1629008_season_2026_games_last5/public-mobile-local.jpg"
+     "path": "shots/nba-players-1629008_season_2026_games_last5/public-mobile.jpg"
     },
     {
      "route": "/nba/players/1629008?season=2026&games=last5",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/nba-players-1629008_season_2026_games_last5/public-desktop-local.jpg"
+     "path": "shots/nba-players-1629008_season_2026_games_last5/public-desktop.jpg"
     }
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "b36deae71dd92d5fa325f04a0b13b98ffe87120745950258b5bf67056f9cad7d"
+ "automated_state": "passing",
+ "verdict_digest": "46893363316560d2a367be733a400ff1e46a2973340a4c149930b1becbcd3e9a"
 }

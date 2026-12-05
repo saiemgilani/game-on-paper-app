@@ -1,11 +1,9 @@
 {
  "flag": "bball-pregame-projection",
- "generated_at": "2026-12-05T13:59:51.961Z",
- "base": "http://127.0.0.1:4321",
- "commit": "c1d3fe0526da7c71b2d97050ef2ced0df8a4a35f",
- "method": "local-build",
- "method_note": "a production build of c1d3fe0 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 were seeded with synthetic fixtures only (3 CFB predictions, a Pro entitlement for a test viewer and a one-game pro/odds/odds.json); a page whose manifest sources are all among KV: pred:v1: (the 30-minute pregame snapshot); R2: pro/odds/odds.json (gop-pro odds.py) is graded, and E2 is not measured on one that reads any other KV or R2 source; CLS is graded, LCP is not",
- "fallback_reason": "local build by design: Cloudflare's Bot Fight Mode challenges GitHub runners and the Free plan cannot skip it, so production is not tried (secret CF_EVIDENCE_BYPASS unset)",
+ "generated_at": "2026-12-05T16:06:06.662Z",
+ "base": "https://gameonpaper.com",
+ "commit": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+ "method": "production-preview",
  "summary": "BB-G18's pregame projection: on /<league>/game/[id] before tip, a Projection card (the favourite, the expected margin and its win chance) read as published from the game's {lg}.rated_priors row (sdv-py#1193, sdv-db#229; the pros' rated prior, the wp_prior_* columns, sdv-db#236); no card when the row is missing or its prediction is null. The bracketology bracket keeps its bid chances. Off: no read, and the pregame page is today's, byte for byte.",
  "manifest": {
   "leagues": [
@@ -70,8 +68,8 @@
    "releases": []
   },
   "E2": {
-   "status": "pass",
-   "reason": "4 loads clean",
+   "status": "fail",
+   "reason": "/mbb/game/401926127 @ mobile: no [data-flag=\"bball-pregame-projection\"]",
    "loads": [
     {
      "route": "/nba/game/401910696",
@@ -93,8 +91,10 @@
      "route": "/mbb/game/401926127",
      "device": "mobile",
      "http": 200,
-     "ok": true,
-     "problems": [],
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"bball-pregame-projection\"]"
+     ],
      "errors": []
     },
     {
@@ -108,24 +108,24 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS within the lines on 2 routes (local build: LCP recorded, not graded)",
+   "status": "warn",
+   "reason": "/nba/game/401910696: CLS 0.000, LCP 3325 ms; /mbb/game/401926127: CLS 0.000, LCP 2876 ms",
    "routes": [
     {
      "route": "/nba/game/401910696",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4968.94225,
+     "lcp_ms": 3325.2128999999995,
      "runs": 3,
-     "cls_observed": 0,
-     "status": "pass"
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
     },
     {
      "route": "/mbb/game/401926127",
-     "cls": 0,
-     "lcp_ms": 3917.6647000000003,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2875.8871000000004,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "warn"
     }
    ]
   },
@@ -150,8 +150,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e20bfddbc38613de92782a3c0afa1215f420a4cc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47526414234"
+    "sha": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47539864764"
    }
   },
   "E6": {
@@ -164,7 +164,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T13:59:51.961Z"
+   "generated_at": "2026-12-05T16:06:06.662Z"
   },
   "E5": {
    "status": "n/a",
@@ -174,53 +174,53 @@
      "route": "/nba/game/401910696",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/nba-game-401910696/preview-mobile-local.jpg"
+     "path": "shots/nba-game-401910696/preview-mobile.jpg"
     },
     {
      "route": "/nba/game/401910696",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/nba-game-401910696/preview-desktop-local.jpg"
+     "path": "shots/nba-game-401910696/preview-desktop.jpg"
     },
     {
      "route": "/nba/game/401910696",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/nba-game-401910696/public-mobile-local.jpg"
+     "path": "shots/nba-game-401910696/public-mobile.jpg"
     },
     {
      "route": "/nba/game/401910696",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/nba-game-401910696/public-desktop-local.jpg"
+     "path": "shots/nba-game-401910696/public-desktop.jpg"
     },
     {
      "route": "/mbb/game/401926127",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/mbb-game-401926127/preview-mobile-local.jpg"
+     "path": "shots/mbb-game-401926127/preview-mobile.jpg"
     },
     {
      "route": "/mbb/game/401926127",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/mbb-game-401926127/preview-desktop-local.jpg"
+     "path": "shots/mbb-game-401926127/preview-desktop.jpg"
     },
     {
      "route": "/mbb/game/401926127",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/mbb-game-401926127/public-mobile-local.jpg"
+     "path": "shots/mbb-game-401926127/public-mobile.jpg"
     },
     {
      "route": "/mbb/game/401926127",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/mbb-game-401926127/public-desktop-local.jpg"
+     "path": "shots/mbb-game-401926127/public-desktop.jpg"
     }
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "5d8d77cc83bb313ee8a79b955ba286c948eca4f3ce0de29acdd67ead225d6473"
+ "automated_state": "failing",
+ "verdict_digest": "dd46b0974c32edd5c34564909a06d17313434c82906af8a51e6b48db2bdbea86"
 }

@@ -1,11 +1,9 @@
 {
  "flag": "bball-team-compare",
- "generated_at": "2026-12-05T13:59:51.961Z",
- "base": "http://127.0.0.1:4321",
- "commit": "c1d3fe0526da7c71b2d97050ef2ced0df8a4a35f",
- "method": "local-build",
- "method_note": "a production build of c1d3fe0 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 were seeded with synthetic fixtures only (3 CFB predictions, a Pro entitlement for a test viewer and a one-game pro/odds/odds.json); a page whose manifest sources are all among KV: pred:v1: (the 30-minute pregame snapshot); R2: pro/odds/odds.json (gop-pro odds.py) is graded, and E2 is not measured on one that reads any other KV or R2 source; CLS is graded, LCP is not",
- "fallback_reason": "local build by design: Cloudflare's Bot Fight Mode challenges GitHub runners and the Free plan cannot skip it, so production is not tried (secret CF_EVIDENCE_BYPASS unset)",
+ "generated_at": "2026-12-05T16:06:06.662Z",
+ "base": "https://gameonpaper.com",
+ "commit": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+ "method": "production-preview",
  "summary": "BB-G60: /<league>/teams/compare?ids=&season=, two to four teams' season blocks side by side (the player compare page's layout): each team's team_season_rates all split and team_strength rows, the team page's reads, with the producer's ranks and percentiles. Off: the route is the site's 404.",
  "manifest": {
   "leagues": [
@@ -147,20 +145,20 @@
   },
   "E3": {
    "status": "pass",
-   "reason": "phone CLS within the lines on 2 routes (local build: LCP recorded, not graded)",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/nba/teams/compare?ids=1610612751,1610612738&season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3765.8639000000003,
+     "lcp_ms": 2189.8723999999997,
      "runs": 3,
-     "cls_observed": 0,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
      "route": "/mbb/teams/compare?ids=150,153&season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3764.56045,
+     "lcp_ms": 2320.5108,
      "runs": 3,
      "cls_observed": 0,
      "status": "pass"
@@ -178,8 +176,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e20bfddbc38613de92782a3c0afa1215f420a4cc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47526414234"
+    "sha": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47539864764"
    }
   },
   "E6": {
@@ -192,7 +190,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T13:59:51.961Z"
+   "generated_at": "2026-12-05T16:06:06.662Z"
   },
   "E5": {
    "status": "n/a",
@@ -202,53 +200,53 @@
      "route": "/nba/teams/compare?ids=1610612751,1610612738&season=2027",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/nba-teams-compare_ids_1610612751_1610612738_season_2027/preview-mobile-local.jpg"
+     "path": "shots/nba-teams-compare_ids_1610612751_1610612738_season_2027/preview-mobile.jpg"
     },
     {
      "route": "/nba/teams/compare?ids=1610612751,1610612738&season=2027",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/nba-teams-compare_ids_1610612751_1610612738_season_2027/preview-desktop-local.jpg"
+     "path": "shots/nba-teams-compare_ids_1610612751_1610612738_season_2027/preview-desktop.jpg"
     },
     {
      "route": "/nba/teams/compare?ids=1610612751,1610612738&season=2027",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/nba-teams-compare_ids_1610612751_1610612738_season_2027/public-mobile-local.jpg"
+     "path": "shots/nba-teams-compare_ids_1610612751_1610612738_season_2027/public-mobile.jpg"
     },
     {
      "route": "/nba/teams/compare?ids=1610612751,1610612738&season=2027",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/nba-teams-compare_ids_1610612751_1610612738_season_2027/public-desktop-local.jpg"
+     "path": "shots/nba-teams-compare_ids_1610612751_1610612738_season_2027/public-desktop.jpg"
     },
     {
      "route": "/mbb/teams/compare?ids=150,153&season=2027",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/mbb-teams-compare_ids_150_153_season_2027/preview-mobile-local.jpg"
+     "path": "shots/mbb-teams-compare_ids_150_153_season_2027/preview-mobile.jpg"
     },
     {
      "route": "/mbb/teams/compare?ids=150,153&season=2027",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/mbb-teams-compare_ids_150_153_season_2027/preview-desktop-local.jpg"
+     "path": "shots/mbb-teams-compare_ids_150_153_season_2027/preview-desktop.jpg"
     },
     {
      "route": "/mbb/teams/compare?ids=150,153&season=2027",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/mbb-teams-compare_ids_150_153_season_2027/public-mobile-local.jpg"
+     "path": "shots/mbb-teams-compare_ids_150_153_season_2027/public-mobile.jpg"
     },
     {
      "route": "/mbb/teams/compare?ids=150,153&season=2027",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/mbb-teams-compare_ids_150_153_season_2027/public-desktop-local.jpg"
+     "path": "shots/mbb-teams-compare_ids_150_153_season_2027/public-desktop.jpg"
     }
    ]
   }
  },
  "automated_state": "passing",
- "verdict_digest": "acd192ad25c6c79df613f30f022f4adc22d98150a11f2f072c4799b879bf53b4"
+ "verdict_digest": "cd67e8181ee689220aa6506af38b312792323acfa23263c042ac0d569455b253"
 }

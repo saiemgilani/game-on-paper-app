@@ -1,11 +1,9 @@
 {
  "flag": "bball-career",
- "generated_at": "2026-12-05T13:59:51.961Z",
- "base": "http://127.0.0.1:4321",
- "commit": "c1d3fe0526da7c71b2d97050ef2ced0df8a4a35f",
- "method": "local-build",
- "method_note": "a production build of c1d3fe0 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 were seeded with synthetic fixtures only (3 CFB predictions, a Pro entitlement for a test viewer and a one-game pro/odds/odds.json); a page whose manifest sources are all among KV: pred:v1: (the 30-minute pregame snapshot); R2: pro/odds/odds.json (gop-pro odds.py) is graded, and E2 is not measured on one that reads any other KV or R2 source; CLS is graded, LCP is not",
- "fallback_reason": "local build by design: Cloudflare's Bot Fight Mode challenges GitHub runners and the Free plan cannot skip it, so production is not tried (secret CF_EVIDENCE_BYPASS unset)",
+ "generated_at": "2026-12-05T16:06:06.662Z",
+ "base": "https://gameonpaper.com",
+ "commit": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+ "method": "production-preview",
  "summary": "The player page's Career panel (BB-G54) inside each league's flag: one row per season of sdv-db's player_war (rating, WAR, VORP; all four leagues) and, for the NBA/WNBA, player_impact's RAPM and BPM. A click on a ranked number opens its producer rank, cohort, percentile and sample; the foot row is his percentile by season. Off: no read, today's page.",
  "manifest": {
   "leagues": [
@@ -74,7 +72,7 @@
      "read": "nba/player_impact",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T15:04:52.643768+00:00",
+     "ingested_at": "2026-12-05T15:05:46.305706+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -90,19 +88,21 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/nba/players/1629029?season=2027 @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests) http://127.0.0.1:4321/api/client-log; /nba/players/1629008?season=2026 @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests) http://127.0.0.1:4321/api/client-log; /nba/players/1629008?season=2026 @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests) http://127.0.0.1:4321/api/client-log",
+   "status": "pass",
+   "reason": "4 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x4, not counted)",
    "loads": [
     {
      "route": "/nba/players/1629029?season=2027",
      "device": "mobile",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests) http://127.0.0.1:4321/api/client-log"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 429 (Too Many Requests) http://127.0.0.1:4321/api/client-log"
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
      ]
     },
     {
@@ -111,53 +111,63 @@
      "http": 200,
      "ok": true,
      "problems": [],
-     "errors": []
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
     },
     {
      "route": "/nba/players/1629008?season=2026",
      "device": "mobile",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests) http://127.0.0.1:4321/api/client-log"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 429 (Too Many Requests) http://127.0.0.1:4321/api/client-log"
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
      ]
     },
     {
      "route": "/nba/players/1629008?season=2026",
      "device": "desktop",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests) http://127.0.0.1:4321/api/client-log"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 429 (Too Many Requests) http://127.0.0.1:4321/api/client-log"
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
      ]
     }
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS within the lines on 2 routes (local build: LCP recorded, not graded)",
+   "status": "warn",
+   "reason": "/nba/players/1629029?season=2027: CLS 0.000, LCP 3475 ms; /nba/players/1629008?season=2026: CLS 0.000, LCP 3625 ms",
    "routes": [
     {
      "route": "/nba/players/1629029?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 6313.8893,
+     "lcp_ms": 3474.8746499999997,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/nba/players/1629008?season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 7070.849999999999,
+     "lcp_ms": 3624.5082999999995,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "warn"
     }
    ]
   },
@@ -184,8 +194,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e20bfddbc38613de92782a3c0afa1215f420a4cc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47526414234"
+    "sha": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47539864764"
    }
   },
   "E6": {
@@ -198,7 +208,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T13:59:51.961Z"
+   "generated_at": "2026-12-05T16:06:06.662Z"
   },
   "E5": {
    "status": "n/a",
@@ -208,53 +218,53 @@
      "route": "/nba/players/1629029?season=2027",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/nba-players-1629029_season_2027/preview-mobile-local.jpg"
+     "path": "shots/nba-players-1629029_season_2027/preview-mobile.jpg"
     },
     {
      "route": "/nba/players/1629029?season=2027",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/nba-players-1629029_season_2027/preview-desktop-local.jpg"
+     "path": "shots/nba-players-1629029_season_2027/preview-desktop.jpg"
     },
     {
      "route": "/nba/players/1629029?season=2027",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/nba-players-1629029_season_2027/public-mobile-local.jpg"
+     "path": "shots/nba-players-1629029_season_2027/public-mobile.jpg"
     },
     {
      "route": "/nba/players/1629029?season=2027",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/nba-players-1629029_season_2027/public-desktop-local.jpg"
+     "path": "shots/nba-players-1629029_season_2027/public-desktop.jpg"
     },
     {
      "route": "/nba/players/1629008?season=2026",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/nba-players-1629008_season_2026/preview-mobile-local.jpg"
+     "path": "shots/nba-players-1629008_season_2026/preview-mobile.jpg"
     },
     {
      "route": "/nba/players/1629008?season=2026",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/nba-players-1629008_season_2026/preview-desktop-local.jpg"
+     "path": "shots/nba-players-1629008_season_2026/preview-desktop.jpg"
     },
     {
      "route": "/nba/players/1629008?season=2026",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/nba-players-1629008_season_2026/public-mobile-local.jpg"
+     "path": "shots/nba-players-1629008_season_2026/public-mobile.jpg"
     },
     {
      "route": "/nba/players/1629008?season=2026",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/nba-players-1629008_season_2026/public-desktop-local.jpg"
+     "path": "shots/nba-players-1629008_season_2026/public-desktop.jpg"
     }
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "b36deae71dd92d5fa325f04a0b13b98ffe87120745950258b5bf67056f9cad7d"
+ "automated_state": "passing",
+ "verdict_digest": "46893363316560d2a367be733a400ff1e46a2973340a4c149930b1becbcd3e9a"
 }

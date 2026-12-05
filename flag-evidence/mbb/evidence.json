@@ -1,11 +1,9 @@
 {
  "flag": "mbb",
- "generated_at": "2026-12-05T13:59:51.961Z",
- "base": "http://127.0.0.1:4321",
- "commit": "c1d3fe0526da7c71b2d97050ef2ced0df8a4a35f",
- "method": "local-build",
- "method_note": "a production build of c1d3fe0 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 were seeded with synthetic fixtures only (3 CFB predictions, a Pro entitlement for a test viewer and a one-game pro/odds/odds.json); a page whose manifest sources are all among KV: pred:v1: (the 30-minute pregame snapshot); R2: pro/odds/odds.json (gop-pro odds.py) is graded, and E2 is not measured on one that reads any other KV or R2 source; CLS is graded, LCP is not",
- "fallback_reason": "local build by design: Cloudflare's Bot Fight Mode challenges GitHub runners and the Free plan cannot skip it, so production is not tried (secret CF_EVIDENCE_BYPASS unset)",
+ "generated_at": "2026-12-05T16:06:06.662Z",
+ "base": "https://gameonpaper.com",
+ "commit": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+ "method": "production-preview",
  "summary": "Men's college basketball (pages/mbb/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off, in a one-line commit: the sitemap then lists /mbb, the Header's pages and the 365 member team pages.",
  "manifest": {
   "leagues": [
@@ -54,7 +52,7 @@
      "read": "mbb/schedule",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T15:04:14.936441+00:00",
+     "ingested_at": "2026-12-05T15:04:53.724686+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -62,7 +60,7 @@
      "read": "mbb/pbp",
      "http": 503,
      "newest_season": null,
-     "ingested_at": "2026-12-04T15:03:58.137368+00:00",
+     "ingested_at": "2026-12-05T15:04:35.794036+00:00",
      "status": "fail",
      "reason": "HTTP 503"
     },
@@ -70,7 +68,7 @@
      "read": "mbb/team_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T15:04:23.060392+00:00",
+     "ingested_at": "2026-12-05T15:05:01.727978+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -78,7 +76,7 @@
      "read": "mbb/player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T15:04:02.290940+00:00",
+     "ingested_at": "2026-12-05T15:04:40.581711+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -213,12 +211,12 @@
   },
   "E3": {
    "status": "pass",
-   "reason": "phone CLS within the lines on 2 routes (local build: LCP recorded, not graded)",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/mbb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4367.6133,
+     "lcp_ms": 2424.37205,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -226,7 +224,7 @@
     {
      "route": "/mbb/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4513.200700000001,
+     "lcp_ms": 2321.3385,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -419,8 +417,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e20bfddbc38613de92782a3c0afa1215f420a4cc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47526414234"
+    "sha": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47539864764"
    }
   },
   "E6": {
@@ -433,7 +431,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T13:59:51.961Z"
+   "generated_at": "2026-12-05T16:06:06.662Z"
   },
   "E5": {
    "status": "n/a",
@@ -443,53 +441,53 @@
      "route": "/mbb",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/mbb/preview-mobile-local.jpg"
+     "path": "shots/mbb/preview-mobile.jpg"
     },
     {
      "route": "/mbb",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/mbb/preview-desktop-local.jpg"
+     "path": "shots/mbb/preview-desktop.jpg"
     },
     {
      "route": "/mbb",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/mbb/public-mobile-local.jpg"
+     "path": "shots/mbb/public-mobile.jpg"
     },
     {
      "route": "/mbb",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/mbb/public-desktop-local.jpg"
+     "path": "shots/mbb/public-desktop.jpg"
     },
     {
      "route": "/mbb/teams",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/mbb-teams/preview-mobile-local.jpg"
+     "path": "shots/mbb-teams/preview-mobile.jpg"
     },
     {
      "route": "/mbb/teams",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/mbb-teams/preview-desktop-local.jpg"
+     "path": "shots/mbb-teams/preview-desktop.jpg"
     },
     {
      "route": "/mbb/teams",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/mbb-teams/public-mobile-local.jpg"
+     "path": "shots/mbb-teams/public-mobile.jpg"
     },
     {
      "route": "/mbb/teams",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/mbb-teams/public-desktop-local.jpg"
+     "path": "shots/mbb-teams/public-desktop.jpg"
     }
    ]
   }
  },
  "automated_state": "failing",
- "verdict_digest": "aebdd7b3881b56db21c2eff0774c25fab64bbd058f3bdee33adecaa85446b2eb"
+ "verdict_digest": "e96b7d0e65d71e742aa21a1dd4772750be9226061e348103f919d25dd7db6a11"
 }

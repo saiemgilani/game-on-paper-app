@@ -1,11 +1,9 @@
 {
  "flag": "about-page",
- "generated_at": "2026-12-05T13:59:51.961Z",
- "base": "http://127.0.0.1:4321",
- "commit": "c1d3fe0526da7c71b2d97050ef2ced0df8a4a35f",
- "method": "local-build",
- "method_note": "a production build of c1d3fe0 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 were seeded with synthetic fixtures only (3 CFB predictions, a Pro entitlement for a test viewer and a one-game pro/odds/odds.json); a page whose manifest sources are all among KV: pred:v1: (the 30-minute pregame snapshot); R2: pro/odds/odds.json (gop-pro odds.py) is graded, and E2 is not measured on one that reads any other KV or R2 source; CLS is graded, LCP is not",
- "fallback_reason": "local build by design: Cloudflare's Bot Fight Mode challenges GitHub runners and the Free plan cannot skip it, so production is not tried (secret CF_EVIDENCE_BYPASS unset)",
+ "generated_at": "2026-12-05T16:06:06.662Z",
+ "base": "https://gameonpaper.com",
+ "commit": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+ "method": "production-preview",
  "summary": "The About page (/about): who builds the site, with each person's bio. Stays in preview until all three bios are in; promote to 'on' to publish the URL and the footer link.",
  "manifest": {
   "leagues": [
@@ -56,12 +54,12 @@
   },
   "E3": {
    "status": "pass",
-   "reason": "phone CLS within the lines on 1 routes (local build: LCP recorded, not graded)",
+   "reason": "phone CLS and LCP within the lines on 1 routes",
    "routes": [
     {
      "route": "/about",
-     "cls": 0,
-     "lcp_ms": 3614.3844,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2044.2602000000002,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -85,8 +83,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e20bfddbc38613de92782a3c0afa1215f420a4cc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47526414234"
+    "sha": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47539864764"
    }
   },
   "E6": {
@@ -98,7 +96,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T13:59:51.961Z"
+   "generated_at": "2026-12-05T16:06:06.662Z"
   },
   "E5": {
    "status": "n/a",
@@ -108,29 +106,29 @@
      "route": "/about",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/about/preview-mobile-local.jpg"
+     "path": "shots/about/preview-mobile.jpg"
     },
     {
      "route": "/about",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/about/preview-desktop-local.jpg"
+     "path": "shots/about/preview-desktop.jpg"
     },
     {
      "route": "/about",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/about/public-mobile-local.jpg"
+     "path": "shots/about/public-mobile.jpg"
     },
     {
      "route": "/about",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/about/public-desktop-local.jpg"
+     "path": "shots/about/public-desktop.jpg"
     }
    ]
   }
  },
  "automated_state": "passing",
- "verdict_digest": "3b4c675fa3652b03b1a66e488ea01072f33faf5b98ee4ae336e442f25fa29a91"
+ "verdict_digest": "e01f025a8a0a45bc363f1884e5fe43e11d8fee6cb6480ad6f0bd1ef372b06bbd"
 }

@@ -1,11 +1,9 @@
 {
  "flag": "game-phone-layout",
- "generated_at": "2026-12-05T13:59:51.961Z",
- "base": "http://127.0.0.1:4321",
- "commit": "c1d3fe0526da7c71b2d97050ef2ced0df8a4a35f",
- "method": "local-build",
- "method_note": "a production build of c1d3fe0 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 were seeded with synthetic fixtures only (3 CFB predictions, a Pro entitlement for a test viewer and a one-game pro/odds/odds.json); a page whose manifest sources are all among KV: pred:v1: (the 30-minute pregame snapshot); R2: pro/odds/odds.json (gop-pro odds.py) is graded, and E2 is not measured on one that reads any other KV or R2 source; CLS is graded, LCP is not",
- "fallback_reason": "local build by design: Cloudflare's Bot Fight Mode challenges GitHub runners and the Free plan cannot skip it, so production is not tried (secret CF_EVIDENCE_BYPASS unset)",
+ "generated_at": "2026-12-05T16:06:06.662Z",
+ "base": "https://gameonpaper.com",
+ "commit": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+ "method": "production-preview",
  "summary": "The football game page on phones (#540 review, follow-up 4): under 768px, one sticky \"Show only\" bar drives Team Stats and both teams' player sections, Team Stats becomes a Box Score · Advanced · Drives · Special Teams tab set (Box Score first), and an away/home toggle shows one team's player section at a time (components/game/GamePhoneLayout.astro, SituationalSection.svelte `phoneTabs`). Everything it adds is phone-only: from 768px up the page looks as it does today. Off: the page is byte-for-byte today's.",
  "manifest": {
   "leagues": [
@@ -74,24 +72,24 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS within the lines on 2 routes (local build: LCP recorded, not graded)",
+   "status": "fail",
+   "reason": "/game/401856682: CLS 0.000, LCP 4303 ms; /nfl/game/401772944: CLS 0.000, LCP 4246 ms",
    "routes": [
     {
      "route": "/game/401856682",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 16114.146950000006,
+     "cls": 0,
+     "lcp_ms": 4302.596799999999,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "fail"
     },
     {
      "route": "/nfl/game/401772944",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 15734.289799999997,
+     "cls": 0,
+     "lcp_ms": 4246.239475000001,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "fail"
     }
    ]
   },
@@ -110,8 +108,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e20bfddbc38613de92782a3c0afa1215f420a4cc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47526414234"
+    "sha": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47539864764"
    }
   },
   "E6": {
@@ -125,7 +123,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T13:59:51.961Z"
+   "generated_at": "2026-12-05T16:06:06.662Z"
   },
   "E5": {
    "status": "n/a",
@@ -135,53 +133,53 @@
      "route": "/game/401856682",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/game-401856682/preview-mobile-local.jpg"
+     "path": "shots/game-401856682/preview-mobile.jpg"
     },
     {
      "route": "/game/401856682",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/game-401856682/preview-desktop-local.jpg"
+     "path": "shots/game-401856682/preview-desktop.jpg"
     },
     {
      "route": "/game/401856682",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/game-401856682/public-mobile-local.jpg"
+     "path": "shots/game-401856682/public-mobile.jpg"
     },
     {
      "route": "/game/401856682",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/game-401856682/public-desktop-local.jpg"
+     "path": "shots/game-401856682/public-desktop.jpg"
     },
     {
      "route": "/nfl/game/401772944",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/nfl-game-401772944/preview-mobile-local.jpg"
+     "path": "shots/nfl-game-401772944/preview-mobile.jpg"
     },
     {
      "route": "/nfl/game/401772944",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/nfl-game-401772944/preview-desktop-local.jpg"
+     "path": "shots/nfl-game-401772944/preview-desktop.jpg"
     },
     {
      "route": "/nfl/game/401772944",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/nfl-game-401772944/public-mobile-local.jpg"
+     "path": "shots/nfl-game-401772944/public-mobile.jpg"
     },
     {
      "route": "/nfl/game/401772944",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/nfl-game-401772944/public-desktop-local.jpg"
+     "path": "shots/nfl-game-401772944/public-desktop.jpg"
     }
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "735788e23e3eca7779830ffb4d44ec0526278d88ebbd3c6fbb0451d8cf756e7e"
+ "automated_state": "failing",
+ "verdict_digest": "619c3dc68817bdc2eb77e0fc4630a8c0f6975c14b6c086178bf254636624c1ce"
 }

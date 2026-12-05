@@ -1,11 +1,9 @@
 {
  "flag": "nfl-playoff-borders",
- "generated_at": "2026-12-05T13:59:51.961Z",
- "base": "http://127.0.0.1:4321",
- "commit": "c1d3fe0526da7c71b2d97050ef2ced0df8a4a35f",
- "method": "local-build",
- "method_note": "a production build of c1d3fe0 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 were seeded with synthetic fixtures only (3 CFB predictions, a Pro entitlement for a test viewer and a one-game pro/odds/odds.json); a page whose manifest sources are all among KV: pred:v1: (the 30-minute pregame snapshot); R2: pro/odds/odds.json (gop-pro odds.py) is graded, and E2 is not measured on one that reads any other KV or R2 source; CLS is graded, LCP is not",
- "fallback_reason": "local build by design: Cloudflare's Bot Fight Mode challenges GitHub runners and the Free plan cannot skip it, so production is not tried (secret CF_EVIDENCE_BYPASS unset)",
+ "generated_at": "2026-12-05T16:06:06.662Z",
+ "base": "https://gameonpaper.com",
+ "commit": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+ "method": "production-preview",
  "summary": "N7 (ACC-2026-0140): NFL postseason cards and phone rows get an outline by conference, AFC red and NFC blue, and the AFC/NFC title games and the Super Bowl the championship gold in every season (ESPN's pre-2020 notes are upper case, which the public \"Championship\" test misses); the border guide adds a row for each outline the page's games carry (utils/misc.ts nflPlayoffBorder). NFL only. Off: every new branch is behind the flag, so the cards and guide are today's (test/nflPlayoffBorders.render.test.ts pins the flag-off classes, roots and guide rows).",
  "manifest": {
   "leagues": [
@@ -73,21 +71,21 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS within the lines on 2 routes (local build: LCP recorded, not graded)",
+   "status": "warn",
+   "reason": "/nfl/year/2025/type/3/week/1: CLS 0.000, LCP 2580 ms",
    "routes": [
     {
      "route": "/nfl/year/2025/type/3/week/1",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3621.4611999999997,
+     "lcp_ms": 2579.9273,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "cls_observed": 0,
+     "status": "warn"
     },
     {
      "route": "/nfl/year/2025/type/3/week/5",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3619.2852000000007,
+     "lcp_ms": 2173.266,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -105,8 +103,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "e20bfddbc38613de92782a3c0afa1215f420a4cc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47526414234"
+    "sha": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47539864764"
    }
   },
   "E6": {
@@ -117,7 +115,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T13:59:51.961Z"
+   "generated_at": "2026-12-05T16:06:06.662Z"
   },
   "E5": {
    "status": "n/a",
@@ -127,53 +125,53 @@
      "route": "/nfl/year/2025/type/3/week/1",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/nfl-year-2025-type-3-week-1/preview-mobile-local.jpg"
+     "path": "shots/nfl-year-2025-type-3-week-1/preview-mobile.jpg"
     },
     {
      "route": "/nfl/year/2025/type/3/week/1",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/nfl-year-2025-type-3-week-1/preview-desktop-local.jpg"
+     "path": "shots/nfl-year-2025-type-3-week-1/preview-desktop.jpg"
     },
     {
      "route": "/nfl/year/2025/type/3/week/1",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/nfl-year-2025-type-3-week-1/public-mobile-local.jpg"
+     "path": "shots/nfl-year-2025-type-3-week-1/public-mobile.jpg"
     },
     {
      "route": "/nfl/year/2025/type/3/week/1",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/nfl-year-2025-type-3-week-1/public-desktop-local.jpg"
+     "path": "shots/nfl-year-2025-type-3-week-1/public-desktop.jpg"
     },
     {
      "route": "/nfl/year/2025/type/3/week/5",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/nfl-year-2025-type-3-week-5/preview-mobile-local.jpg"
+     "path": "shots/nfl-year-2025-type-3-week-5/preview-mobile.jpg"
     },
     {
      "route": "/nfl/year/2025/type/3/week/5",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/nfl-year-2025-type-3-week-5/preview-desktop-local.jpg"
+     "path": "shots/nfl-year-2025-type-3-week-5/preview-desktop.jpg"
     },
     {
      "route": "/nfl/year/2025/type/3/week/5",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/nfl-year-2025-type-3-week-5/public-mobile-local.jpg"
+     "path": "shots/nfl-year-2025-type-3-week-5/public-mobile.jpg"
     },
     {
      "route": "/nfl/year/2025/type/3/week/5",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/nfl-year-2025-type-3-week-5/public-desktop-local.jpg"
+     "path": "shots/nfl-year-2025-type-3-week-5/public-desktop.jpg"
     }
    ]
   }
  },
  "automated_state": "passing",
- "verdict_digest": "0fe060d084051b0cfca7fdc4105c0161be0b4d1125a8591e5678799217641fb3"
+ "verdict_digest": "c9400fff8c776f868674ca86f3cf0f250ad519d73ab995e83d1b060bd18863d8"
 }
