@@ -93,7 +93,8 @@ export function calculateSpiceLevel(g: ESPNScheduleEvent, league?: string): Spic
     }
     
     if (isLateInGame && (oneScorePossibleByTrailingTeam || twoScoresPossibleByTrailingTeam)) {
-        if (homeRank < 26 && awayRank < 26) {
+        // Orange is the 4th quarter's only (the legend says so): an overtime is Green, ranked or not, whatever clock it sends
+        if (homeRank < 26 && awayRank < 26 && period == 4) {
             return SpiceLevel.GHOST;
         } else {
             return SpiceLevel.SERRANO;

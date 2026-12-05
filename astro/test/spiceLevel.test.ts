@@ -105,8 +105,9 @@ describe('Green - close game late', () => {
         }
     });
 
-    test('a college overtime (no clock) between two ranked teams is Green, not Orange: Orange needs a minute left', () => {
+    test('an overtime between two ranked teams is Green, not Orange (Orange is the 4th quarter only), whatever its clock', () => {
         expect(calculateSpiceLevel(game({ period: 5, clock: 0, home: { score: 24, rank: 4 }, away: { score: 21, rank: 11 } }))).toBe(SpiceLevel.SERRANO);
+        expect(calculateSpiceLevel(game({ period: 6, clock: 5 * MIN, home: { score: 24, rank: 4 }, away: { score: 21, rank: 11 } }))).toBe(SpiceLevel.SERRANO);
     });
 
     test('the end of regulation (Q4 0:00) is not late, as before', () => {
