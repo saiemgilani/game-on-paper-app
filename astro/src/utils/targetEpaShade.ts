@@ -4,6 +4,7 @@
  * red), with up to four steps of depth on the house ramp. Each receiver is pulled toward the league figure
  * first, by a weight fit on cfb receiver-seasons (SHRINK_TARGETS), so a few lucky targets do not paint him deep green.
  */
+import { isFeatureEnabled } from './features';
 import type { League } from './league';
 
 /**
@@ -12,12 +13,23 @@ import type { League } from './league';
  * play-by-play names the receiver on an incompletion (56-73% of them in 2005-2020, 86% in 2025), so each season
  * is measured against its own figure. The low-attribution seasons below have none. A season after the last one
  * measured uses that one's (2026: 2025's, whose attribution it shares: a receiver named on 97% of 2026's
- * targets). nfl has no figures until its usage rows carry target_epa.
+ * targets).
+ *
+ * nfl: the same ratio from the play-by-play the usage box is built from (the NFL usage release has no target_epa yet):
+ * every target that stood and names a receiver (by id or name, as the box keys him) in espn_nfl_pbp (assets updated
+ * 2026-12-04T18:58Z to 2026-12-05T01:08Z), franchise teams only (no Pro Bowl), measured by python/tools/target_epa_base.py.
+ * Only the team-games the tree shades count (a named share of MIN_NAMED_SHARE or more): 2008's first seven weeks name a
+ * receiver only on catches, as 2002-2007 do (LOW_ATTRIBUTION_SEASONS), and its later games name 98-99%; the games that
+ * pass give 2008 a figure beside 2009's (named targets 62% caught). From 2009 the filter moves a figure 0.002 at most.
  */
 export const TARGET_EPA_BASE: Partial<Record<League, Readonly<Record<number, number>>>> = {
     cfb: {
         2005: 0.436, 2006: 0.382, 2007: 0.355, 2009: 0.400, 2010: 0.416, 2011: 0.379, 2012: 0.355, 2013: 0.371,
         2014: 0.372, 2015: 0.376, 2016: 0.397, 2017: 0.388, 2018: 0.405, 2019: 0.403, 2020: 0.420, 2025: 0.302,
+    },
+    nfl: {
+        2008: 0.125, 2009: 0.130, 2010: 0.144, 2011: 0.153, 2012: 0.165, 2013: 0.166, 2014: 0.168, 2015: 0.175, 2016: 0.192,
+        2017: 0.160, 2018: 0.198, 2019: 0.201, 2020: 0.217, 2021: 0.180, 2022: 0.158, 2023: 0.153, 2024: 0.196, 2025: 0.176,
     },
 };
 
@@ -26,10 +38,16 @@ export const TARGET_EPA_BASE: Partial<Record<League, Readonly<Record<number, num
  * targets, 2005-2025 less the low-attribution seasons, 42,066 receivers): (EPA per target - season figure)^2 =
  * tau^2 + s^2 / targets gives one target's spread s ~ 1.55 against a true spread tau ~ 0.17-0.20, so k = s^2 / tau^2
  * at 58-135 by specification, ~80 at its centre (ClaudeCowork notes/2026-12-04-cfb-usage-epa-rebuild-diff.md). A
- * receiver needs 80 targets before his own figure weighs as much as the league's.
+ * receiver needs 80 targets before his own figure weighs as much as the league's. nfl shares it: the same fit on its
+ * 2008-2025 receiver-seasons (9,917, keyed as the box keys them; python/tools/target_epa_base.py) is unstable below 10
+ * targets (tau^2 <= 0 or k 266-928) and from 10 up gives s ~ 1.33-1.59 against tau ~ 0.11-0.16, k 68-209 (centre
+ * ~105). 80 is at the low end of that: an nfl receiver is pulled a little less than his own league's fit would pull him.
  */
 export const SHRINK_TARGETS = 80;
-/** EPA per target from the league figure per step of shade: a quarter of tau, so four steps reach about one tau. */
+/**
+ * EPA per target from the league figure per step of shade: a quarter of cfb's tau, so four steps reach about one tau.
+ * nfl's tau is smaller (0.11-0.16), so its four steps reach 1.2-1.8 tau: its deepest shades are rarer.
+ */
 export const STEP_EPA = 0.05;
 export const MAX_STEP = 4;
 /**
@@ -37,19 +55,40 @@ export const MAX_STEP = 4;
  * are mostly catches and every receiver's EPA per target runs high (the season figure is 0.47-1.06 in these). cfb
  * (espn_cfb_adv_player_usage, 2026-12-04 rebuild): incompletions naming a receiver 0.3% in 2004, 49.8% in 2008,
  * 54.1% in 2021, 19-47% in 2022-2024, against 56-73% in the other seasons to 2020 and 86% in 2025; named targets
- * 74-100% caught in these, 65-71% in the rest. Not shaded.
+ * 74-100% caught in these, 65-71% in the rest. nfl (espn_nfl_pbp, assets updated 2026-12-04/05), by that catch rate: named targets
+ * 100% caught in 2002-2007 (none of their incompletions names a receiver), 61-68% from 2008. 2005's release holds 17
+ * games and is unmeasured; it is listed with the seasons either side of it. Not shaded.
  */
-export const LOW_ATTRIBUTION_SEASONS: Partial<Record<League, readonly number[]>> = { cfb: [2004, 2008, 2021, 2022, 2023, 2024] };
+export const LOW_ATTRIBUTION_SEASONS: Partial<Record<League, readonly number[]>> = {
+    cfb: [2004, 2008, 2021, 2022, 2023, 2024],
+    nfl: [2002, 2003, 2004, 2005, 2006, 2007],
+};
 /**
  * The share of the team's targets that must name a receiver before the arcs are shaded, for one game whose
  * play-by-play lost its receivers. Some targets never have one (a throwaway, a spike): a 2019 cfb team season,
  * whose named targets are 68% caught, names 83-93% (10th-90th percentile); 2025 92-97%; a 2026 game 90% or more
- * in 95 of 100.
+ * in 95 of 100. An nfl team-game names 89-96% or more (10th percentile) from 2009; 2008's run from 2% to 100%.
  */
 export const MIN_NAMED_SHARE = 0.8;
 
 /** Whether the league has target EPA figures at all (the read selects target_epa only then). */
 export const hasTargetEpa = (league: League | undefined): boolean => league != null && TARGET_EPA_BASE[league] != null;
+
+/**
+ * Leagues whose Data API adv_player_usage carries target_epa, so the season tree may select it. nfl's does not until
+ * the NFL usage release is rebuilt with it (the select would answer 400 and be read again without it).
+ */
+export const SEASON_TARGET_EPA: readonly League[] = ['cfb'];
+
+/** A league whose colouring has a preview flag of its own beside 'target-tree-epa' (which is on for cfb). */
+export const TARGET_EPA_LEAGUE_FLAG: Partial<Record<League, string>> = { nfl: 'target-tree-epa-nfl' };
+
+/** Whether the trees colour this league's receivers for this viewer: 'target-tree-epa', the league's own flag, figures. */
+export function targetEpaEnabled(league: League | undefined, locals: Parameters<typeof isFeatureEnabled>[1]): boolean {
+    if (!hasTargetEpa(league) || !isFeatureEnabled('target-tree-epa', locals)) return false;
+    const own = TARGET_EPA_LEAGUE_FLAG[league!];
+    return own == null || isFeatureEnabled(own, locals);
+}
 
 /**
  * Why a tree's arcs are not shaded, or null when they are. `missing`: a targeted receiver has no target EPA while

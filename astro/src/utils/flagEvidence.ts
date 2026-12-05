@@ -427,6 +427,11 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         leagues: ['site'], routes: ['/pro/odds'], reads: [], sources: ['R2: pro/odds/odds.json (gop-pro odds.py)'],
         requires: ['pro'], prs: [516], todo: 'needs a Pro entitlement to render: the preview cookie alone gets the login page',
     },
+    'target-tree-epa-nfl': {
+        leagues: ['nfl'], routes: ['/nfl/game/401772944'], reads: [], sources: ["the game page's own payload (the processor's player_usage target_epa)"],
+        requires: ['target-tree-epa'], gates: ['owner-decision'], prs: [665],
+        todo: 'game page only: the season tree stays grey until nfl/adv_player_usage carries target_epa',
+    },
     'image-fallback': {
         leagues: ['cfb', 'nfl', ...BB], routes: ['/year/2026/type/3/week/1', CFB_FINAL, NBA_FINAL], reads: [],
         sources: ['static: public/assets/img/fallback/{team,player}.svg', "the page's own ESPN logo and headshot URLs"],
