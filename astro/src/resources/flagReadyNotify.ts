@@ -9,7 +9,7 @@
 import { parseAdminAccounts } from '../utils/adminSession';
 import type { FeatureState } from '../utils/features';
 import {
-    composeReadyEmail, DIGESTS_KEPT, FLAG_EVIDENCE_BASE, hasCurrentVote, KEY_WRITE_GAP_MS, mailedDigests, MAX_EMAILS_PER_RUN,
+    BASELINE_KEY, baselineDigests, composeReadyEmail, DIGESTS_KEPT, FLAG_EVIDENCE_BASE, hasCurrentVote, KEY_WRITE_GAP_MS, mailedDigests, MAX_EMAILS_PER_RUN,
     notifyKey, parseReviewerEmails, previewShots, readyFlags, RETRY_KEY_PREFIX, retryKey, voteKeyPrefix, type EvidenceIndex,
 } from '../utils/flagReadyNotify';
 
@@ -33,7 +33,7 @@ export interface FlagNotifyDeps {
     now?: number;
 }
 
-export interface FlagNotifyResult { sent: number; failed: number; skipped?: string; ignored?: string[]; ready?: number }
+export interface FlagNotifyResult { sent: number; failed: number; skipped?: string; ignored?: string[]; ready?: number; baselined?: number }
 
 type Card = { verdict_digest?: unknown; summary?: unknown; manifest?: { routes?: unknown; requires?: unknown } };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -77,6 +77,13 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
     };
 
     const ready = readyFlags(await getJson(fetchFn, `${FLAG_EVIDENCE_BASE}index.json`) as EvidenceIndex, d.flags);
+    // the cutover: the first run with reviewers counts every flag ready now as mailed at its current evidence, and
+    // sends nothing (BASELINE_KEY). Written once; a run that can't write it sends nothing, and the next one tries again.
+    const baseline = baselineDigests(await kv.get(BASELINE_KEY, 'json'));
+    if (!baseline) {
+        await kv.put(BASELINE_KEY, JSON.stringify({ at: new Date(now).toISOString(), flags: Object.fromEntries(ready.map((r) => [r.flag, r.digest])) }));
+        return { sent: 0, failed: 0, ready: ready.length, baselined: ready.length, ...(ignored.length ? { ignored } : {}) };
+    }
     // claims a failed send could not release (retryKey): one list a run, almost always empty
     const retry = new Map<string, unknown>();
     if (ready.length) {
@@ -96,7 +103,7 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
             const mailed = new Map(await Promise.all(reviewers.filter((r) => !down.has(r.user)).map(
                 async (r) => [r.user, mailedDigests(await kv.get(notifyKey(flag, r.user), 'json'))] as const)));
             const due = reviewers.filter((r) => mailed.has(r.user)
-                && (!mailed.get(r.user)!.includes(digest) || retry.get(retryKey(flag, r.user)) === digest));
+                && ((!mailed.get(r.user)!.includes(digest) && baseline[flag] !== digest) || retry.get(retryKey(flag, r.user)) === digest));
             if (!due.length) continue;
             // read only when an email is due, to keep KV list calls few
             if (await voted(flag, digest)) continue;

@@ -24,6 +24,17 @@ export const notifyKey = (flag: string, user: string) => `flagnotify:${flag}:${u
  * its own, so the next run mails the reviewer again although their record says mailed; a sent email deletes it.
  */
 export const RETRY_KEY_PREFIX = 'flagnotify-retry:';
+/**
+ * The owner's cutover (2026-12-04): no backlog. The first run with reviewers records `{at, flags: {<flag>: digest}}` for
+ * every flag ready then and sends nothing; a flag is mailed only for evidence other than its baseline digest (a flag
+ * that becomes ready later has none, so it is mailed). Written once, never by a later run; deleting it re-baselines.
+ */
+export const BASELINE_KEY = 'flagnotify-baseline';
+/** the baseline's digests, or null when it is missing or unreadable */
+export function baselineDigests(value: unknown): Record<string, unknown> | null {
+    const flags = (value as { flags?: unknown } | null)?.flags;
+    return flags && typeof flags === 'object' && !Array.isArray(flags) ? flags as Record<string, unknown> : null;
+}
 export const retryKey = (flag: string, user: string) => `${RETRY_KEY_PREFIX}${flag}:${user}`;
 /** KV's limit: one write a second to the same key (a claim and its release are two) */
 export const KEY_WRITE_GAP_MS = 1100;

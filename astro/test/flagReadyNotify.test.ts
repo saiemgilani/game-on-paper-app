@@ -12,7 +12,7 @@ import { pbkdf2, type AdminAccount } from '../src/utils/adminSession';
 import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
 import { FLAGS, type FeatureState } from '../src/utils/features';
 import {
-    briefSummary, composeReadyEmail, DIGESTS_KEPT, FLAG_EVIDENCE_BASE, flagNotifyDue, flagNotifyLog, hasCurrentVote, MAX_EMAILS_PER_RUN, notifyKey,
+    BASELINE_KEY, briefSummary, composeReadyEmail, DIGESTS_KEPT, FLAG_EVIDENCE_BASE, flagNotifyDue, flagNotifyLog, hasCurrentVote, MAX_EMAILS_PER_RUN, notifyKey,
     parseReviewerEmails, previewShots, previewUrl, readyFlags, retryKey, VOTE_STALE_MS, voteKeyPrefix, type EvidenceIndex,
 } from '../src/utils/flagReadyNotify';
 
@@ -41,10 +41,12 @@ const FOUR = JSON.stringify({ saiem: 'owner@example.com', jack: 'jack@example.co
 
 /**
  * An in-memory KV. `failWrite(key, n)` throws on a key's n-th write attempt (1-based), as a KV error or a 429 would;
- * `page` is how many keys a list returns before handing back a cursor.
+ * `page` is how many keys a list returns before handing back a cursor. It holds an empty baseline (every ready flag
+ * is new) unless `baseline: false` leaves it out, as before the first run with reviewers.
  */
-function fakeKv(o: { failWrite?: (k: string, n: number) => boolean; page?: number } = {}) {
+function fakeKv(o: { failWrite?: (k: string, n: number) => boolean; page?: number; baseline?: false } = {}) {
     const m = new Map<string, string>();
+    if (o.baseline !== false) m.set(BASELINE_KEY, JSON.stringify({ at: '2026-12-05T03:25:00.000Z', flags: {} }));
     const tries = new Map<string, number>();
     const attempt = (k: string) => {
         const n = (tries.get(k) ?? 0) + 1; tries.set(k, n);
@@ -355,6 +357,60 @@ describe('the hourly run', () => {
         expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send: mailbox().send }))).toMatchObject({ sent: 0 });
         // one list for retry markers, then the two pages of votes
         expect(kv.lists).toBe(3);
+    });
+    describe('the cutover baseline (owner, 2026-12-04: no backlog)', () => {
+        const READY = readyFlags(INDEX, PINNED);
+        const baselineOf = (kv: ReturnType<typeof fakeKv>) => JSON.parse(kv.m.get(BASELINE_KEY)!).flags;
+        test('the first run records every ready flag at its evidence and mails nobody; later reviewers are not mailed them either', async () => {
+            const kv = fakeKv({ baseline: false }); const box = mailbox(); const fetchFn = fakeFetch();
+            const d = deps({ kv: asKv(kv), send: box.send, fetchFn, flags: PINNED, now: Date.UTC(2026, 11, 5, 3, 25) });
+            expect(READY.length).toBe(48);
+            expect(await runFlagReadyNotify(d)).toEqual({ sent: 0, failed: 0, ready: 48, baselined: 48 });
+            expect(baselineOf(kv)).toEqual(Object.fromEntries(READY.map((r) => [r.flag, r.digest])));
+            expect(JSON.parse(kv.m.get(BASELINE_KEY)!).at).toBe('2026-12-05T03:25:00.000Z');
+            // no card is read and nothing is claimed
+            expect(fetchFn.urls).toEqual([`${FLAG_EVIDENCE_BASE}index.json`]);
+            expect(kv.writes.map((w) => w.k)).toEqual([BASELINE_KEY]);
+            // the next run, with a fourth reviewer added, still sends nothing, and the baseline is never rewritten
+            expect(await runFlagReadyNotify({ ...d, emailsRaw: FOUR })).toEqual({ sent: 0, failed: 0, ready: 48 });
+            expect(box.tried).toEqual([]);
+            expect(kv.writes.filter((w) => w.k === BASELINE_KEY).length).toBe(1);
+        });
+        test("new evidence for a baselined flag is mailed, and only that flag's", async () => {
+            const kv = fakeKv({ baseline: false }); const box = mailbox();
+            const d = deps({ kv: asKv(kv), send: box.send, flags: PINNED, fetchFn: fakeFetch() });
+            await runFlagReadyNotify(d);
+            const B = 'f'.repeat(64);
+            const moved: EvidenceIndex = { ...INDEX, flags: { ...INDEX.flags, 'slate-sorts': { ...SLATE, verdict_digest: B } } };
+            expect(await runFlagReadyNotify({ ...d, fetchFn: fakeFetch(moved) })).toEqual({ sent: 3, failed: 0, ready: 48 });
+            expect(new Set(box.sent.map((m) => m.subject))).toEqual(new Set(['Ready to proof: slate-sorts']));
+            expect(mailedDigestsOf(kv, 'jack')).toEqual([B]);
+            // back to the baseline evidence: nobody is mailed for it
+            expect(await runFlagReadyNotify(d)).toEqual({ sent: 0, failed: 0, ready: 48 });
+        });
+        test('a flag that becomes ready after the baseline is mailed', async () => {
+            const kv = fakeKv({ baseline: false }); const box = mailbox();
+            const withoutNba: EvidenceIndex = { ...INDEX, flags: Object.fromEntries(Object.entries(INDEX.flags!).filter(([f]) => f !== 'nba')) };
+            const d = deps({ kv: asKv(kv), send: box.send, flags: PINNED });
+            expect(await runFlagReadyNotify({ ...d, fetchFn: fakeFetch(withoutNba) })).toMatchObject({ sent: 0, baselined: 47 });
+            expect(await runFlagReadyNotify({ ...d, fetchFn: fakeFetch() })).toEqual({ sent: 3, failed: 0, ready: 48 });
+            expect(new Set(box.sent.map((m) => m.subject))).toEqual(new Set(['Ready to proof: nba']));
+        });
+        test('a baseline that cannot be written sends nothing; the next run writes it', async () => {
+            let down = true;
+            const kv = fakeKv({ baseline: false, failWrite: (k) => down && k === BASELINE_KEY }); const box = mailbox();
+            const d = deps({ kv: asKv(kv), send: box.send, flags: PINNED, fetchFn: fakeFetch() });
+            await expect(runFlagReadyNotify(d)).rejects.toThrow('KV write failed');
+            down = false;
+            expect(await runFlagReadyNotify(d)).toMatchObject({ sent: 0, baselined: 48 });
+            expect(box.tried).toEqual([]);
+        });
+        test('an unreadable baseline is treated as missing: re-recorded, nobody mailed', async () => {
+            const kv = fakeKv(); const box = mailbox();
+            kv.m.set(BASELINE_KEY, JSON.stringify({ flags: ['slate-sorts'] }));
+            expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send: box.send }))).toMatchObject({ sent: 0, baselined: 1 });
+            expect(box.tried).toEqual([]);
+        });
     });
     test('a flag turned on gets no email', async () => {
         const box = mailbox();

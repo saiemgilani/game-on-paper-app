@@ -226,6 +226,10 @@ It waits until the card at `<flag>/evidence.json` carries the index's digest. Th
   `Idempotency-Key` (flag, account, digest and a hash of the text), so a retried timeout that did go out is
   not sent twice.
 - At most 2 emails a run, at most 48 a day, because Resend's free 100 a day also carries Pro sign-ins.
+- No backlog (owner, 2026-12-04): the first run with reviewers writes `flagnotify-baseline` = `{at, flags: {<flag>: digest}}`
+  for every flag ready then and sends nothing. A flag is mailed only for evidence other than its baseline digest, so
+  a flag that becomes ready later is mailed, and a reviewer added later isn't mailed the old ones. Written once;
+  deleting the key makes the next run baseline again.
 
 Recipients are `ADMIN_ACCOUNTS` names with an address in the `FLAG_REVIEW_EMAILS` secret, a JSON object of
 account name to address; no address lives in code. Unset, nothing is read, sent or logged. A misconfigured
@@ -234,8 +238,8 @@ the Flags tab takes votes (`VOTE_PAGE_LIVE`), the email asks for the verdict by 
 owner when the owner has an address.
 
 Rollout:
-1. Dispatch `flag-evidence` (so the cards carry summaries).
-2. Set the secret with the owner's address alone.
+1. Dispatch `flag-evidence` (so the cards carry summaries), and let it finish.
+2. Set the secret with the owner's address alone. The next :25 run records the baseline and sends nothing.
 3. Add the reviewers.
 
 After the deploy that turns on a league's flag (or any flag that changes the
