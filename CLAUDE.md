@@ -221,7 +221,10 @@ It waits until the card at `<flag>/evidence.json` carries the index's digest. Th
 - One email per reviewer per digest, in `flagnotify:<flag>:<account>` = [the last 8 digests mailed]. One key
   per reviewer, since KV takes one write a second to a key.
 - Each send is claimed before it goes out and released if it fails (after that second has passed), so a
-  failed send retries next hour.
+  failed send retries next hour. A claim KV refuses to release twice leaves `flagnotify-retry:<flag>:<account>` =
+  the digest, which makes that reviewer due again until an email goes out. Each send carries Resend's
+  `Idempotency-Key` (flag, account, digest and a hash of the text), so a retried timeout that did go out is
+  not sent twice.
 - At most 2 emails a run, at most 48 a day, because Resend's free 100 a day also carries Pro sign-ins.
 
 Recipients are `ADMIN_ACCOUNTS` names with an address in the `FLAG_REVIEW_EMAILS` secret, a JSON object of

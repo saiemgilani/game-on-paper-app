@@ -13,7 +13,7 @@ import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
 import { FLAGS, type FeatureState } from '../src/utils/features';
 import {
     briefSummary, composeReadyEmail, DIGESTS_KEPT, FLAG_EVIDENCE_BASE, flagNotifyDue, flagNotifyLog, hasCurrentVote, MAX_EMAILS_PER_RUN, notifyKey,
-    parseReviewerEmails, previewShots, previewUrl, readyFlags, VOTE_STALE_MS, voteKeyPrefix, type EvidenceIndex,
+    parseReviewerEmails, previewShots, previewUrl, readyFlags, retryKey, VOTE_STALE_MS, voteKeyPrefix, type EvidenceIndex,
 } from '../src/utils/flagReadyNotify';
 
 const INDEX: EvidenceIndex = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/flag-evidence/index-2026-12-04.json.gz', import.meta.url))).toString());
@@ -91,7 +91,7 @@ function fakeFetch(index: EvidenceIndex = INDEX, cards?: Record<string, unknown>
 }
 
 function mailbox(fail: (to: string) => boolean = () => false) {
-    const sent: { to: string; subject: string; text: string; replyTo?: string }[] = [];
+    const sent: { to: string; subject: string; text: string; replyTo?: string; idempotencyKey?: string }[] = [];
     const tried: string[] = [];
     const send = async (m: (typeof sent)[number]) => { tried.push(m.to); if (fail(m.to)) return false; sent.push(m); return true; };
     return { sent, tried, send };
@@ -295,6 +295,10 @@ describe('the hourly run', () => {
         expect(box.sent[0].text).toContain('(no description yet');
         // one key per reviewer, each written once: KV takes one write a second to a key
         for (const u of ['saiem', 'akshay', 'jack']) expect(mailedDigestsOf(kv, u)).toEqual([DIGEST]);
+        // Resend's idempotency key: per flag, reviewer, digest and email text, so a retried timeout is sent once
+        expect(box.sent.map((m) => m.idempotencyKey?.replace(/[0-9a-f]{16}$/, 'H'))).toEqual(
+            ['saiem', 'akshay', 'jack'].map((u) => `flag-ready/slate-sorts/${u}/${DIGEST}/H`));
+        expect(new Set(box.sent.map((m) => m.idempotencyKey)).size).toBe(3);
         expect(kv.writes.map((w) => w.k)).toEqual(['saiem', 'akshay', 'jack'].map((u) => notifyKey('slate-sorts', u)));
 
         expect(await runFlagReadyNotify(d)).toEqual({ sent: 0, failed: 0, ready: 1 });
@@ -347,7 +351,8 @@ describe('the hourly run', () => {
         for (let i = 0; i < 10; i++) kv.m.set(`${voteKeyPrefix('slate-sorts')}u${i}`, JSON.stringify({ decision: 'approve', digest: 'f'.repeat(64) }));
         kv.m.set(`${voteKeyPrefix('slate-sorts')}zed`, JSON.stringify({ decision: 'approve', digest: DIGEST }));
         expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send: mailbox().send }))).toMatchObject({ sent: 0 });
-        expect(kv.lists).toBe(2);
+        // one list for retry markers, then the two pages of votes
+        expect(kv.lists).toBe(3);
     });
     test('a flag turned on gets no email', async () => {
         const box = mailbox();
@@ -369,10 +374,11 @@ describe('the hourly run', () => {
             runs.push(box.sent.slice(before).map((m) => `${m.subject.replace('Ready to proof: ', '')} ${m.to.split('@')[0]}`));
         }
         expect(runs).toEqual([['nba owner', 'nba akshay'], ['nba jack', 'slate-sorts owner'], ['slate-sorts akshay', 'slate-sorts jack']]);
-        // a flag everyone has been mailed about costs a KV read per reviewer: no vote list, no card fetch
+        // a flag everyone has been mailed about costs a KV read per reviewer: no vote list (the run's one list is the
+        // retry markers'), no card fetch
         const lists = kv.lists; const urls = fetchFn.urls.length;
         expect(await runFlagReadyNotify(d)).toEqual({ sent: 0, failed: 0, ready: 2 });
-        expect(kv.lists).toBe(lists);
+        expect(kv.lists).toBe(lists + 1);
         expect(fetchFn.urls.slice(urls)).toEqual([`${FLAG_EVIDENCE_BASE}index.json`]);
     });
     test('the cap can stop a run part way through a flag; the next run mails only who is left', async () => {
@@ -415,6 +421,37 @@ describe('the hourly run', () => {
         expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send: box.send }))).toEqual({ sent: 2, failed: 1, ready: 1 });
         expect(kv.m.has(key)).toBe(false);
         expect(kv.writes.filter((x) => x.k === key).length).toBe(2);
+    });
+    test('the same email retried keeps its idempotency key; a new night of the same evidence is a new key', async () => {
+        const keyOf = async (index: EvidenceIndex) => {
+            const box = mailbox();
+            await runFlagReadyNotify(deps({ send: box.send, fetchFn: fakeFetch(index), emailsRaw: JSON.stringify({ saiem: 'owner@example.com' }) }));
+            return box.sent[0].idempotencyKey;
+        };
+        const first = await keyOf(INDEX);
+        expect(await keyOf(INDEX)).toBe(first);
+        // a later run's card with the same verdict: the email names the new run, so Resend must not see the old key
+        const later = await keyOf(indexOf({ 'slate-sorts': { generated_at: '2026-12-05T07:10:00Z' } }));
+        expect(later).not.toBe(first);
+        expect(later!.slice(0, -16)).toBe(first!.slice(0, -16));
+    });
+    test('a claim KV will not release is marked for retry on its own key; the next run mails that reviewer once', async () => {
+        const key = notifyKey('slate-sorts', 'akshay');
+        let kvDown = true; let mailDown = true;
+        const kv = fakeKv({ failWrite: (k, n) => kvDown && k === key && n >= 2 });
+        const box = mailbox((to) => mailDown && to === 'akshay@example.com');
+        const d = deps({ kv: asKv(kv), send: box.send });
+        expect(await runFlagReadyNotify(d)).toEqual({ sent: 2, failed: 1, ready: 1 });
+        // both releases refused: the claim stays, and the marker says to try again
+        expect(mailedDigestsOf(kv, 'akshay')).toEqual([DIGEST]);
+        expect(JSON.parse(kv.m.get(retryKey('slate-sorts', 'akshay'))!)).toBe(DIGEST);
+        kvDown = false; mailDown = false;
+        expect(await runFlagReadyNotify(d)).toEqual({ sent: 1, failed: 0, ready: 1 });
+        expect(box.sent.map((m) => m.to)).toEqual(['owner@example.com', 'jack@example.com', 'akshay@example.com']);
+        // the digest is in the record once, and the marker is gone
+        expect(mailedDigestsOf(kv, 'akshay')).toEqual([DIGEST]);
+        expect(kv.m.has(retryKey('slate-sorts', 'akshay'))).toBe(false);
+        expect(await runFlagReadyNotify(d)).toEqual({ sent: 0, failed: 0, ready: 1 });
     });
     test('a KV failure on one flag is logged, sends nothing for it, and the next flag still goes out', async () => {
         const kv = fakeKv({ failWrite: (k) => k === notifyKey('slate-sorts', 'saiem') });

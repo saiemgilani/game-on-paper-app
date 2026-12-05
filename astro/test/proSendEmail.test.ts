@@ -1,4 +1,5 @@
-// sendEmail's error log (resources/pro.ts) never carries an address, even one the 300-character cut runs through.
+// sendEmail (resources/pro.ts): its error log never carries an address, even one the 300-character cut runs through,
+// and an idempotency key goes to Resend as the Idempotency-Key header.
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
 vi.mock('cloudflare:workers', () => ({ env: { RESEND_API_KEY: 'test-key' }, WorkerEntrypoint: class {} }));
@@ -20,5 +21,22 @@ describe('the Resend error log', () => {
         expect(line).toContain('[pro email] Resend 422: ');
         expect(line).not.toContain('reviewer.private');
         expect(line).toContain(`${'x'.repeat(284)} <address> is n`);
+    });
+});
+
+describe('the Resend request', () => {
+    const request = async (msg: Parameters<typeof sendEmail>[0]) => {
+        const fetchFn = vi.fn(async (_url: string, _init?: RequestInit) => new Response('{"id":"x"}'));
+        vi.stubGlobal('fetch', fetchFn);
+        expect(await sendEmail(msg)).toBe(true);
+        return new Headers(fetchFn.mock.calls[0][1]!.headers);
+    };
+    test('an idempotency key is sent as the Idempotency-Key header', async () => {
+        const h = await request({ to: 'a@example.com', subject: 's', text: 't', idempotencyKey: 'flag-ready/nba/jack/abc' });
+        expect(h.get('Idempotency-Key')).toBe('flag-ready/nba/jack/abc');
+        expect(h.get('Authorization')).toBe('Bearer test-key');
+    });
+    test('without one, no header', async () => {
+        expect((await request({ to: 'a@example.com', subject: 's', text: 't' })).has('Idempotency-Key')).toBe(false);
     });
 });

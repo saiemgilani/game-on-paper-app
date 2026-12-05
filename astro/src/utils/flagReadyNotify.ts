@@ -19,6 +19,12 @@ export const FLAG_EVIDENCE_BASE = 'https://raw.githubusercontent.com/saiemgilani
  * One key per reviewer because KV takes one write a second to a key, and a run writes each reviewer's record in turn.
  */
 export const notifyKey = (flag: string, user: string) => `flagnotify:${flag}:${user}`;
+/**
+ * A failed send whose claim could not be released (KV refused both writes) leaves `retryKey` = that digest, on a key of
+ * its own, so the next run mails the reviewer again although their record says mailed; a sent email deletes it.
+ */
+export const RETRY_KEY_PREFIX = 'flagnotify-retry:';
+export const retryKey = (flag: string, user: string) => `${RETRY_KEY_PREFIX}${flag}:${user}`;
 /** KV's limit: one write a second to the same key (a claim and its release are two) */
 export const KEY_WRITE_GAP_MS = 1100;
 /** the votes spec's key prefix (ClaudeCowork specs/2026-12-03-gop-flag-approval-votes-design.md §4): one key per voter */
