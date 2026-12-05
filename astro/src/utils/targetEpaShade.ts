@@ -75,7 +75,7 @@ export const MIN_NAMED_SHARE = 0.8;
 export const hasTargetEpa = (league: League | undefined): boolean => league != null && TARGET_EPA_BASE[league] != null;
 
 /**
- * Leagues whose Data API adv_player_usage carries target_epa, so the season tree may select it. nfl's comes from the
+ * Leagues whose season tree selects target_epa from the Data API's adv_player_usage. nfl's column comes from the
  * espn_nfl_adv_player_usage release's rev16 rebuild (assets updated 2026-12-05); its colouring stays behind
  * 'target-tree-epa-nfl'. Where the table has not been reloaded with the column yet, the select answers 400 and
  * retrieveTeamSeasonUsage reads again without it: the grey tree, as with the flag off.

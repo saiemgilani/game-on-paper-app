@@ -2320,7 +2320,8 @@ id-less receiver ("M.Brown") the tree keys on his name. Every row of a game carr
 
 **Provenance (2026-12-03):** the Data API's own Postgres table (`cfb.adv_player_usage`, `nfl.adv_player_usage`),
 read in a read-only transaction with `season = 2025 and pos_team_id = <id>` and those columns; the API serves
-these rows unchanged. No edits.
+these rows unchanged. No edits, except the nfl file's `target_epa` (2026-12-05), joined from the release parquet as
+above because `nfl.adv_player_usage` had no such column yet.
 
 **Used by:** `test/seasonTargetTree.test.ts` (season sums, the per-game team total, the game sets with
 `team-game-sets-*`) and `test/seasonTargetTree.render.test.ts` (the panel on `/year/2025/team/333` and
