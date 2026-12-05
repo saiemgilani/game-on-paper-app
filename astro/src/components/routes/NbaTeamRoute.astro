@@ -34,6 +34,7 @@ import { basketball, seasonLabelFor } from '../../basketball/config';
 import { basketballTeamJsonLd } from '../../basketball/jsonLd';
 import { dashboardScope, isNcaaDashboards, NCAA_USAGE_NOTE } from '../../basketball/dashboards';
 import { LEAGUES, leaguePath } from '../../utils/league';
+import { assetUrl } from '../../utils/assetUrl';
 
 interface Props { data: NbaTeamParams }
 const { season, seasons, current, q, team, line, roster, dashboard, sort, dir, mode, coverage, empty, noPlayers, seasonBlock, poe, lineups, situations, onOff, lineupShots, playStyles, shotZones, gameSet, gameSetCounts, teamFlow, scheduleContext, neighbors, depthLadder, depthLadderView, trend } = Astro.props.data;
@@ -64,7 +65,7 @@ const fiveSplit = isFeatureEnabled('bball-team-trend', Astro.locals);
 const shareImage = shareCard ? statShareImage('team', league, team.team_id, season, team.name) : undefined;
 ---
 <GenericPage title={title} subtitle={description} slug={basePath} breadcrumbs={breadcrumbs} description={description} canonicalPath={canonical} image={shareImage} jsonLd={[jsonLd]}>
-  <link href="/assets/css/sticky-table.css" rel="stylesheet">
+  <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
   <div class="container">
     <div class="row mb-3 align-items-start">
       <div class="col-auto"><span aria-hidden="true" class="nba-team-bar rounded d-block" style={`background: ${team.color}; height: 5rem`}></span></div>

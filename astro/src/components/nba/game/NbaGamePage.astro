@@ -53,6 +53,7 @@ import type { GameSituationsTab } from '../../../utils/situations';
 import NbaLatest from './NbaLatest.astro';
 import { latestStrip } from '../../../basketball/latest';
 import { basketballShareImage } from '../../../basketball/shareCard';
+import { assetUrl } from '../../../utils/assetUrl';
 
 interface Props {
   game: NbaGame;
@@ -137,7 +138,7 @@ const boxViews = isFeatureEnabled('bball-player-box-views', Astro.locals);
 const shareImage = isFeatureEnabled('bball-share-card', Astro.locals) ? basketballShareImage(game, league, Date.now(), spoilerFree) : undefined;
 ---
 <GenericPage title={title} subtitle={description} slug={gameHref(league, game.id)} breadcrumbs={breadcrumbs} description={description} jsonLd={spoilerFree ? [] : [jsonLd]} image={shareImage} canonicalPath={spoilerFree ? `${gameHref(league, game.id)}?spoilers=off` : undefined}>
-  <link href="/assets/css/sticky-table.css" rel="stylesheet">
+  <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
   <div class="container">
     <NbaGameHeader game={game} />{sourceTools && <NbaAdminSourceTools game={game} tools={sourceTools} />}{info && !game.status.completed && <NbaGameInfo info={info} home={game.home.team} away={game.away.team} season={game.season} part="summary" />}
     <div class="game-nav-sticky py-1 mb-3 border-top border-bottom"><NavScroller items={items} /></div>

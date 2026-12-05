@@ -20,6 +20,7 @@ import { carryAdminParams } from "../../utils/adminView"
 import { SLATE_SORTS, redZoneNow, slateMetrics, sortSlate } from "../../utils/slateSort"
 import type { SlateRead } from "../../routes/scoreboard"
 import "../../styles/bootstrap-icons-subset.css";
+import { assetUrl } from '../../utils/assetUrl';
 
 interface Props {
   title?: string;
@@ -221,9 +222,9 @@ if (compactRows && slateSort !== 'live') {
         <meta name="twitter:title" content={title || titleText}>
         <meta name="twitter:description" content={pageDescription}>
         {isScoreboard && <script type="application/ld+json" set:html={jsonLdScript([websiteJsonLd(league)])} />}
-        <link href="/assets/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
-        <link href="/assets/css/index.css" rel="stylesheet">
-        <link href="/assets/css/dark-index.css" rel="stylesheet">
+        <link href={assetUrl('/assets/css/bootstrap.min.css')} rel="stylesheet" crossorigin="anonymous">
+        <link href={assetUrl('/assets/css/index.css')} rel="stylesheet">
+        <link href={assetUrl('/assets/css/dark-index.css')} rel="stylesheet">
         <!-- Privacy-friendly analytics by Plausible -->
         <script is:inline async src="https://plausible.io/js/pa-Gf0VImJGO-MTdGnypPP3i.js"></script>
         <script is:inline>
@@ -357,7 +358,7 @@ if (compactRows && slateSort !== 'live') {
         <Scripts />
         {
             (hasActiveGames) && (
-                <script is:inline src="/assets/js/auto-update.js" />
+                <script is:inline src={assetUrl('/assets/js/auto-update.js')} />
             )
         }
     <script>

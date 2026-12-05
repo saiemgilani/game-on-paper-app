@@ -12,6 +12,7 @@ import { roundNumber } from '../../utils/misc';
 import { LEAGUES, leaguePath, teamLogoUrl } from '../../utils/league';
 import { seasonLabelFor } from '../../basketball/config';
 import { gameHref, withParams } from '../../nba/links';
+import { assetUrl } from '../../utils/assetUrl';
 
 interface Props { data: BestGamesParams }
 const { league, seasons, current, season, fallback, currentTotal, filter, teams, games, matched, total, days } = Astro.props.data;
@@ -32,7 +33,7 @@ const won = (g: BestGame, t: BestGameTeam) => t.score != null && t.score > ((t =
 const shownIds = [...new Set(games.flatMap((g) => [g.home.id, g.away.id]).filter(Boolean))];
 ---
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={canonical}>
-  <link href="/assets/css/sticky-table.css" rel="stylesheet">
+  <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
   <div class="container my-4" data-flag="bball-best-games">
     <div class="row mb-2">
       <div class="col-12 d-flex flex-wrap align-items-center justify-content-between gap-2">

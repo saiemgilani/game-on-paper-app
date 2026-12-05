@@ -9,6 +9,7 @@ import { LEAGUES, leaguePath } from '../../utils/league';
 import { seasonLabelFor } from '../../basketball/config';
 import { gameHref, playerHref, seasonQuery, teamHrefFromEspn } from '../../nba/links';
 import { roundNumber } from '../../utils/misc';
+import { assetUrl } from '../../utils/assetUrl';
 
 interface Props { data: GameFinderParams }
 const { league, seasons, current, filter, body } = Astro.props.data;
@@ -36,7 +37,7 @@ const playerLink = (espnId: number | undefined, statsId: string | null | undefin
 };
 ---
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={canonical}>
-  <link href="/assets/css/sticky-table.css" rel="stylesheet">
+  <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
   <div class="container my-4" data-flag="bball-game-finder">
     <h1 class="fs-3">{title}</h1>
     {/* a GET form on the page's own path; empty fields and the season selects left on the current season (data-default) stay out of

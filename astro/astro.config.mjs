@@ -4,12 +4,13 @@ import { defineConfig } from 'astro/config';
 import cloudflare from '@astrojs/cloudflare';
 import svelte from '@astrojs/svelte';
 import { cacheCloudflare } from '@astrojs/cloudflare/cache';
+import versionedAssets from './integrations/versioned-assets.mjs';
 
 // https://astro.build/config
 export default defineConfig({
     output: 'server',
     adapter: cloudflare(),
-    integrations: [svelte()],
+    integrations: [svelte(), versionedAssets()],
     // Legacy /cfb/* URLs are resolved in middleware (utils/legacyCfb.ts), not
     // here. This map pointed "/cfb" and "/cfb/game" at "/index", which is not a
     // route, so the site's most-shared URL answered 404; the dynamic entries

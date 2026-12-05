@@ -73,7 +73,7 @@ describe('team logos reserve their box before the image loads', () => {
 
     test('the board layout and the game pages (their play, drive and box-score logos) link base.css', () => {
         for (const file of ['../src/layouts/GenericPage.astro', '../src/components/game/GamePage.astro', '../src/components/game/PreGamePage.astro']) {
-            expect(readFileSync(new URL(file, import.meta.url), 'utf8'), file).toContain('<link href="/assets/css/base.css" rel="stylesheet">');
+            expect(readFileSync(new URL(file, import.meta.url), 'utf8'), file).toContain(`<link href={assetUrl('/assets/css/base.css')} rel="stylesheet">`);
         }
     });
 

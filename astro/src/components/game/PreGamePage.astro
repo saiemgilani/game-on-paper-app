@@ -21,6 +21,7 @@ import GameEssentials from './GameEssentials.astro';
 import PlayersToWatch from './PlayersToWatch.astro';
 import RecentForm from './RecentForm.astro';
 import { isFeatureEnabled } from '../../utils/features';
+import { assetUrl } from '../../utils/assetUrl';
 
 interface Props {
     id: string | number
@@ -163,11 +164,11 @@ const gameColors = isFeatureEnabled('game-colours', Astro.locals) ? pickGameColo
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <SiteIcons />
-        <link href="/assets/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
-        <link href="/assets/css/base.css" rel="stylesheet">
-        <link href="/assets/css/nav-header.css" rel="stylesheet">
-        <link href="/assets/css/dark-game.css" rel="stylesheet">
-        { (isChampEvent) && (<link href="/assets/css/championship.css" rel="stylesheet" />) }
+        <link href={assetUrl('/assets/css/bootstrap.min.css')} rel="stylesheet" crossorigin="anonymous">
+        <link href={assetUrl('/assets/css/base.css')} rel="stylesheet">
+        <link href={assetUrl('/assets/css/nav-header.css')} rel="stylesheet">
+        <link href={assetUrl('/assets/css/dark-game.css')} rel="stylesheet">
+        { (isChampEvent) && (<link href={assetUrl('/assets/css/championship.css')} rel="stylesheet" />) }
 
         <meta http-equiv="content-type" content="text/html; charset=UTF-8">
         <meta http-equiv="x-ua-compatible" content="IE=edge,chrome=1">
