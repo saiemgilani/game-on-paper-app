@@ -125,8 +125,10 @@ const collegeBorders = league !== 'nfl';
 const SPICE_LEGEND = ([
     ['Green', SpiceLevel.SERRANO], ['Yellow', SpiceLevel.CAYENNE], ['Orange', SpiceLevel.GHOST], ['Red', SpiceLevel.REAPER],
 ] as [string, SpiceLevel][]).filter(([, level]) => collegeBorders || level === SpiceLevel.SERRANO);
-// What "late" means in the Green and Orange rows: calculateSpiceLevel's isLateInGame
+// What "late" means in the Green and Orange rows: calculateSpiceLevel's isLateInGame. Orange needs a minute left to
+// score, so a college overtime (no clock) is Green, never Orange: its row names the 4th quarter only.
 const LATE = ' (last 8:00 of the 4th quarter, or overtime)';
+const LATE_RANKED = ' (last 8:00 of the 4th quarter)';
 // N7 ('nfl-playoff-borders'): a row for each postseason outline the page's games carry (GameThumb, GameCompactRow).
 // With the flag off the guide names no gold (2021-on title games are gold then too, but were never in the guide).
 const playoffKinds = new Set(league === 'nfl' && isFeatureEnabled('nfl-playoff-borders', Astro.locals)
@@ -329,7 +331,7 @@ if (compactRows && slateSort !== 'live') {
                         {spiceCues ? (
                             <ul>
                                 <li><strong>Gray</strong> - normal</li>
-                                {SPICE_LEGEND.map(([colour, level]) => <li><strong>{colour}</strong> - {SPICE_LABEL[level]}{(level === SpiceLevel.SERRANO || level === SpiceLevel.GHOST) && LATE}</li>)}
+                                {SPICE_LEGEND.map(([colour, level]) => <li><strong>{colour}</strong> - {SPICE_LABEL[level]}{level === SpiceLevel.SERRANO ? LATE : level === SpiceLevel.GHOST ? LATE_RANKED : ''}</li>)}
                             </ul>
                         ) : (
                         <ul>
@@ -337,7 +339,7 @@ if (compactRows && slateSort !== 'live') {
                             <li><strong>Green</strong> - Close game late{LATE}</li>
                             {collegeBorders && <>
                             <li><strong>Yellow</strong> - Upset watch</li>
-                            <li><strong>Orange</strong> - Ranked Opponents + close game late{LATE}</li>
+                            <li><strong>Orange</strong> - Ranked Opponents + close game late{LATE_RANKED}</li>
                             <li><strong>Red</strong> - FCS Upset</li>
                             </>}
                         </ul>

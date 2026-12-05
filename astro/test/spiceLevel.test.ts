@@ -95,6 +95,22 @@ describe('Green - close game late', () => {
         expect(calculateSpiceLevel(game({ period: 7, clock: 0, home: { score: 36 }, away: { score: 38 } }))).toBe(SpiceLevel.SERRANO);
         expect(calculateSpiceLevel(game({ period: 6, clock: 10 * MIN, home: { score: 23 }, away: { score: 20 } }))).toBe(SpiceLevel.SERRANO);
         expect(calculateSpiceLevel(game({ period: 7, clock: 9 * MIN, home: { score: 30 }, away: { score: 27, rank: 4 } }))).toBe(SpiceLevel.SERRANO);
+        // an NFL overtime, mid-period
+        expect(calculateSpiceLevel(game({ period: 5, clock: 6 * MIN, home: { score: 20 }, away: { score: 17 } }), 'nfl')).toBe(SpiceLevel.SERRANO);
+    });
+
+    test('an overtime between periods or delayed is still late (any overtime period, whatever its status)', () => {
+        for (const name of ['STATUS_END_PERIOD', 'STATUS_DELAYED']) {
+            expect(calculateSpiceLevel(game({ period: 6, clock: 0, name, home: { score: 31 }, away: { score: 31 } }))).toBe(SpiceLevel.SERRANO);
+        }
+    });
+
+    test('a college overtime (no clock) between two ranked teams is Green, not Orange: Orange needs a minute left', () => {
+        expect(calculateSpiceLevel(game({ period: 5, clock: 0, home: { score: 24, rank: 4 }, away: { score: 21, rank: 11 } }))).toBe(SpiceLevel.SERRANO);
+    });
+
+    test('the end of regulation (Q4 0:00) is not late, as before', () => {
+        expect(calculateSpiceLevel(game({ period: 4, clock: 0, name: 'STATUS_END_PERIOD', home: { score: 24 }, away: { score: 24 } }))).toBe(SpiceLevel.BELL);
     });
 
     test('the 8:00 line: 8:01 left in the 4th is not late, 8:00 is', () => {
