@@ -42,10 +42,10 @@ const bar = spans.length > 0;
             .container-fluid:has(> .gp-phone) > .row:has(#paper-index-panel, #game-story-panel) { order: 1; }
             .container-fluid:has(> .gp-phone) > .gp-phone ~ * { order: 2; }
             .gp-phone #team-stats .row > div:has(> .d-md-none[data-ptab="box"]) { display: flex; flex-direction: column; }
-            .gp-phone #team-stats .d-md-none[data-ptab="box"] { order: 1; }
+            .gp-phone #team-stats .row > div > [data-ptab="box"]:not(.d-md-none) { order: -1; }
             /* ACC-2026-0145: the fourth-down explainer starts folded (DecisionSummary.astro's toggle) */
             .gp-phone table:has(+ [data-gp-explain][aria-expanded="false"]) > caption { display: none; }
-            .gp-phone [data-gp-explain] { min-height: 44px; }
+            .gp-phone [data-gp-explain] { min-height: 44px; display: inline-flex; align-items: center; }
             /* ACC-2026-0146 ("still a bit busy"): spacing and separation only -- a wider gap between the page's
                sections, a hairline over each section's heading and a little air under it */
             .container-fluid:has(> .gp-phone) { --gp-line: var(--bs-border-color, #dee2e6); }
@@ -77,7 +77,7 @@ const bar = spans.length > 0;
             .gp-phone [data-ptab], .gp-phone #player-stats > div:not(.gp-teams) { display: block !important; }
             .gp-has-bar label[for="span-stats"], .gp-has-bar #span-stats, .gp-has-bar [data-player-span-bar], .gp-has-bar #team-stats div:has(> #span-stats) { display: flex !important; }
             /* and the fourth-down explainer stays open, with no toggle to work it */
-            .gp-phone table > caption { display: table-caption !important; }
+            .gp-phone table:has(+ [data-gp-explain]) > caption { display: table-caption !important; }
             .gp-phone [data-gp-explain] { display: none !important; }
         }
     </style></noscript>
@@ -130,7 +130,8 @@ const bar = spans.length > 0;
             const keyboardIn = () => nav.contains(document.activeElement) && !!document.activeElement?.matches(':focus-visible');
             const onScroll = () => {
                 queued = false;
-                const y = scrollY;
+                // an overscroll bounce (iOS) past either end reads as a scroll; clamp it to the page
+                const y = Math.max(0, Math.min(scrollY, document.documentElement.scrollHeight - innerHeight));
                 const rest = (header?.getBoundingClientRect().bottom ?? 0) + y + nav.offsetHeight;
                 if (!phone.matches || y <= rest || keyboardIn()) { setHidden(false); lastY = y; return; }
                 // ponytail: an 8px dead band against jitter; slow scrolls add up until they pass it

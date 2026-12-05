@@ -109,7 +109,7 @@ describe('game-phone-layout', () => {
         const spans = !league.endsWith('nospans');
         test(`[${league}] off: nothing of it renders`, async () => {
             const off = await render(league, false);
-            for (const needle of ['data-gp-phone', 'gp-phone', 'gp-bar', 'gp-tabs', 'gp-teams', 'data-gp-tab', 'data-gp-team', 'data-ptab', 'phoneTabs', 'id="gp-span"', 'GamePhoneBlock']) {
+            for (const needle of ['data-gp-phone', 'gp-phone', 'gp-bar', 'gp-tabs', 'gp-teams', 'data-gp-tab', 'data-gp-team', 'data-ptab', 'phoneTabs', 'id="gp-span"', 'GamePhoneBlock', 'data-gp-explain', 'decision-summary-explainer']) {
                 expect(off, needle).not.toContain(needle);
             }
         });
@@ -202,7 +202,8 @@ describe('game-phone-layout', () => {
             expect(css).toContain('.container-fluid:has(> .gp-phone) { display: flex; flex-direction: column; }');
             expect(css).toContain('.container-fluid:has(> .gp-phone) > .row:has(#paper-index-panel, #game-story-panel) { order: 1; }');
             expect(css).toContain('.container-fluid:has(> .gp-phone) > .gp-phone ~ * { order: 2; }');
-            expect(css).toContain('.gp-phone #team-stats .d-md-none[data-ptab="box"] { order: 1; }');
+            // the Overall box is lifted, so with or without the script it leads ESPN's Box Score copy and the rest
+            expect(css).toContain('.gp-phone #team-stats .row > div > [data-ptab="box"]:not(.d-md-none) { order: -1; }');
             // what those rules move is where they expect it: the block is a child of the container the charts are in,
             // Deserved Win % (when shown) a row of that container, and in the Box Score tab the phone Box Score copy
             // shares a column with the Overall (Binion) box
@@ -213,8 +214,9 @@ describe('game-phone-layout', () => {
             const paper = doc.querySelector('#paper-index-panel');
             if (paper) expect(paper.closest('.container-fluid > .row')?.parentElement).toBe(container);
             const phoneBox = block.querySelector('#team-stats .d-md-none[data-ptab="box"]')!;
-            const overall = [...phoneBox.parentElement!.querySelectorAll(':scope > [data-ptab="box"]')].find((t) => t.querySelector('a[href*="robert_binion"]'));
-            expect(overall).toBeDefined();
+            const lifted = [...phoneBox.parentElement!.querySelectorAll(':scope > [data-ptab="box"]:not(.d-md-none)')];
+            expect(lifted).toHaveLength(1);
+            expect(lifted[0].querySelector('a[href*="robert_binion"]')).not.toBeNull();
         });
     }
 
@@ -322,6 +324,8 @@ describe('game-phone-layout', () => {
         const scrollTo = (to: number) => { y = to; w.dispatchEvent(new w.Event('scroll')); };
         // jsdom lays nothing out: the header ends 100px down the page (and the nav is 0 tall), so the nav stays until 100
         (nav.previousElementSibling as HTMLElement).getBoundingClientRect = () => ({ bottom: 100 - y } as DOMRect);
+        // a page that scrolls to 3000
+        Object.defineProperty(html, 'scrollHeight', { get: () => 3000 + w.innerHeight, configurable: true });
         scrollTo(0);
         expect(html.classList.contains('gp-nav-hidden')).toBe(false);
         scrollTo(90);
@@ -340,6 +344,10 @@ describe('game-phone-layout', () => {
         nav.dispatchEvent(new w.FocusEvent('focusin', { bubbles: true }));
         expect(html.classList.contains('gp-nav-hidden')).toBe(false);
         scrollTo(1500);
+        expect(html.classList.contains('gp-nav-hidden')).toBe(true);
+        // an overscroll bounce past the end (iOS) is not a scroll up
+        scrollTo(3100);
+        scrollTo(3000);
         expect(html.classList.contains('gp-nav-hidden')).toBe(true);
         // leaving phone width shows it, and scrolling there never hides it
         media.matches = false;

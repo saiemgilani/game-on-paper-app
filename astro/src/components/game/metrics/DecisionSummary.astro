@@ -57,8 +57,7 @@ const allNearTies = withinLabel != null && rows.length > 0 && rows.every((r) => 
                     </tr>
                 ))}
             </tbody>
-        </table>
-        {phoneToggle && <button type="button" class="btn btn-link btn-sm p-0 text-small d-md-none" aria-expanded="false" aria-controls="decision-summary-explainer" data-gp-explain>How these are counted</button>}
+        </table>{phoneToggle && <button type="button" class="btn btn-link btn-sm p-0 text-small d-md-none" aria-expanded="false" aria-controls="decision-summary-explainer" data-gp-explain>How these are counted</button>}
         {allNearTies && <p class="text-muted text-small mb-0" id="decision-summary-all-near-ties">Every fourth down was a near-tie: no option was {nearTieWpPoints}% WP better than the next, so none counts as a decision.</p>}
     </div>
 </Panel>
