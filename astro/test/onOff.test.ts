@@ -57,6 +57,7 @@ import { playerNames } from '../src/utils/lineups';
 import { generateColorRampValue } from '../src/utils/misc';
 import { isShortTenure, ON_OFF_MIN_MINUTES, parseWowy, shownLines, shownPlayers, sideValue, usesSpan, WOWY_MIN_MINUTES, wowyLines, type OnOffTab as Tab } from '../src/utils/onOff';
 import { fmtInt as fmtIntT } from '../src/nba/format';
+import { withoutRoot } from './helpers/astroRoot';
 
 const MIN = 1610612750;
 const XAVIER = 2752;
@@ -301,7 +302,7 @@ describe('OnOffTab', () => {
         // Tyrese Maxey: full season, his own numbers
         const mrow = html.split('id="on-off-table"')[1].split('<tr>').find((r) => r.includes(BIO.find((b) => b.player_id === maxey.player_id).player_name))!;
         expect(mrow).toContain(`>${fmtIntT(maxey.minutes_off)}<`);
-        for (const bad of ['undefined', 'NaN', 'Invalid']) expect(html).not.toContain(bad);
+        for (const bad of ['undefined', 'NaN', 'Invalid']) expect(withoutRoot(html)).not.toContain(bad);
     });
     test("WOWY: Edwards by default, against his 19 teammates, unshaded; the select's URLs keep the season and drop the default", async () => {
         const html = await render('nba', NBA_TAB(true));

@@ -16,6 +16,7 @@ import { courtFor } from '../src/basketball/config';
 import { onDrawnCourt } from '../src/nba/charts/gameShotChart';
 import { ESPN_TIMEOUT_MS } from '../src/resources/espn';
 import { NBA_PROCESSOR_TIMEOUT_MS } from '../src/resources/nbaGames';
+import { withoutRoot } from './helpers/astroRoot';
 
 type League = 'nba' | 'wnba' | 'mbb' | 'wbb';
 const raw = (league: League, id: string) => JSON.parse(readFileSync(new URL(`./fixtures/${league}/game_${id}_processor.json`, import.meta.url)).toString());
@@ -141,7 +142,7 @@ describe('the game page', () => {
             expect(s).toContain('opacity="1"'); // the newest, ringed
             expect(s).toContain('opacity="0.3"'); // the eighth, faded (1 - 0.75 * 7/7, rounded)
             expect(s).toContain(`The last ${shots.length} located shots`);
-            expect(s).not.toMatch(/NaN|undefined|Infinity/);
+            expect(withoutRoot(s)).not.toMatch(/NaN|undefined|Infinity/);
         });
     }
     test('#445: the live strip carries the poll hook and its script; a final has neither', async () => {

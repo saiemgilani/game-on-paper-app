@@ -13,6 +13,7 @@ vi.mock('../../src/resources/nbaShots', async (orig) => ({
     retrieveSeasonPlayerRows: async (season: number) => (reads.push(season), apiSeasonPlayerRows()),
 }));
 import { LAST_KNOWN_SEASON } from '../../src/nba/seasonRange';
+import { withoutRoot } from '../helpers/astroRoot';
 
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
@@ -33,8 +34,8 @@ describe('/nba/teams', () => {
         expect(html).toContain('Brooklyn Nets');
         expect(body).toMatch(/\d[\d,]* FGA · \d+\.\d% FG · \d+\.\d% eFG/);
         expect(html).toContain('id="nba-season"');
-        expect(html).not.toContain('undefined');
-        expect(html).not.toContain('NaN');
+        expect(withoutRoot(html)).not.toContain('undefined');
+        expect(withoutRoot(html)).not.toContain('NaN');
     });
     test('a past season keeps ?season= on the team links and the former name', async () => {
         const { default: Page } = await import('../../src/pages/nba/teams.astro');

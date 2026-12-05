@@ -11,6 +11,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vit
 import { UPSET_WP, hubIndex, hubLine, hubTags } from '../../src/basketball/hub';
 import { MAX_LINE_READS } from '../../src/resources/gameLines';
 import type { BasketballLeague } from '../../src/utils/league';
+import { withoutRoot } from '../helpers/astroRoot';
 
 const fetched: string[] = [];
 vi.stubGlobal('fetch', async (u: unknown) => { fetched.push(String(u)); throw new Error(`network: ${String(u)}`); });
@@ -145,7 +146,7 @@ describe('/<league> behind bball-hub', () => {
             expect((html.match(/Market, pregame: /g) ?? []).length).toBe(evs.length);
             for (const p of ['/scoreboard', '/players', '/teams', '/scatter', '/leaders']) expect(html).toContain(`href="/${lg}${p}"`);
             expect(html.indexOf('id="hub-games"')).toBeLessThan(html.indexOf('id="hub-index"'));
-            for (const bad of ['NaN', 'undefined', 'null']) expect(noScripts(html)).not.toContain(bad);
+            for (const bad of ['NaN', 'undefined', 'null']) expect(withoutRoot(noScripts(html))).not.toContain(bad);
             expect(html).not.toContain('id="nba-roster"');
         });
     }

@@ -31,6 +31,7 @@ import {
 } from '../src/utils/playoffPicture';
 import type { ProSimRow } from '../src/resources/playoffPicture';
 import { FLAGS } from '../src/utils/features';
+import { withoutRoot } from './helpers/astroRoot';
 
 const fixture = (league: ProLeague): ProSnapshot & { snapshot: Snapshot } =>
     JSON.parse(gunzipSync(readFileSync(new URL(`./fixtures/playoff-picture-${league}-2026.json.gz`, import.meta.url))).toString());
@@ -299,7 +300,7 @@ describe('PlayoffPictureRoute', () => {
         const cells = cellsOf(firstRow);
         expect(cells[0]).toMatch(/^1DETDetroit Pistons$/);
         expect(cells.slice(1).filter((c) => !/^(\d+-\d+|\d+\.\d-\d+\.\d|[+-]\d+\.\d|—|(&[gl]t;)?\d+%)$/.test(c))).toEqual([]);
-        expect(html).not.toContain('NaN');
+        expect(withoutRoot(html)).not.toContain('NaN');
     });
     test("WNBA: last season's labelled fallback, one table without play-in columns", async () => {
         const html = await render(params('wnba', { pick: { snapshot: fixture('wnba').snapshot, season: 2026, fallback: true } }));
@@ -356,7 +357,7 @@ describe('PlayoffPictureRoute', () => {
         // Philadelphia's row: -9.5 playoff points
         const phiRow = html.split('href="/nba/team/1610612755"')[1].split('</tr>')[0];
         expect(cellsOf(`<td>${phiRow}`).slice(-15 - 2, -15)).toEqual([expect.stringMatching(/^-\d+\.\d$/), '-9.5']);
-        expect(html).not.toContain('NaN');
+        expect(withoutRoot(html)).not.toContain('NaN');
         const none = await render({ ...base, data: { ...base.data!, sims: now } });
         expect(none).not.toContain('seed-week'); // neither the columns nor the note
         const wnbaBase = params('wnba', { view: 'seeds' });

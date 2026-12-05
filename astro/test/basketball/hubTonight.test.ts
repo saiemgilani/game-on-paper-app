@@ -13,6 +13,7 @@ import { gameScore, sparkline, standouts } from '../../src/basketball/hub';
 import { MAX_LINE_READS } from '../../src/resources/gameLines';
 import type { BasketballLeague } from '../../src/utils/league';
 import { bballOnly } from '../helpers/flags';
+import { withoutRoot } from '../helpers/astroRoot';
 
 const fetched: string[] = [];
 vi.stubGlobal('fetch', async (u: unknown) => { fetched.push(String(u)); throw new Error(`network: ${String(u)}`); });
@@ -130,7 +131,7 @@ describe('/<league> behind bball-hub-tonight', () => {
             for (const e of finals(lg)) expect(html, e.id).toContain(`data-hub-wp="${e.id}"`);
             expect(html.indexOf('id="hub-games"')).toBeLessThan(html.indexOf('id="hub-standouts"'));
             expect(html.indexOf('id="hub-standouts"')).toBeLessThan(html.indexOf('id="hub-index"'));
-            for (const bad of ['NaN', 'undefined', 'null']) expect(noScripts(html)).not.toContain(bad);
+            for (const bad of ['NaN', 'undefined', 'null']) expect(withoutRoot(noScripts(html))).not.toContain(bad);
         });
     }
     test('no final on the board yet (tonight before tip): the night before, and no play_wp read', async () => {

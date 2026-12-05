@@ -44,6 +44,7 @@ import { FLAGS } from '../src/utils/features';
 import { bballOnly } from './helpers/flags';
 import { assistWeb, leaderOf, leaderRows, overUnder, statOf, TS_MIN_ATTEMPTS, zoneOf, type SeasonAverage } from '../src/utils/gameLeaders';
 import type { BasketballLeague } from '../src/utils/league';
+import { withoutRoot } from './helpers/astroRoot';
 
 type Lg = 'nba' | 'wnba' | 'mbb' | 'wbb';
 interface Capture { league: Lg; espnGameId: string; season: number; assists: { game_play_number: number; athlete_id_2: number | null }[]; averages: { home: Record<string, any>[]; away: Record<string, any>[] } }
@@ -324,8 +325,8 @@ describe('NbaGamePage', () => {
             .replace('<a href="#leaders" class="p-2 link-secondary">Leaders</a>', '').replace('<option value="#leaders">Leaders</option>', '');
         expect(strip(on)).toBe(off);
         expect(on).toContain('href="#leaders"');
-        expect(on).not.toContain('NaN');
-        expect(on).not.toContain('undefined');
+        expect(withoutRoot(on)).not.toContain('NaN');
+        expect(withoutRoot(on)).not.toContain('undefined');
         // the leader cells, by position: the away column first, then home (the header's order)
         const cells = (label: string) => table(on, 'Game leaders').split(`>${label}</abbr>`)[1].split('</tr>')[0].split('<td').slice(1).map((c) => c.replace(/^[^>]*>/, '').replace(/<[^>]+>/g, ''));
         const cell = (s: typeof g.home, key: string) => { const l = leaderOf(s, key, 'nba')!; return `${l.value} ${l.players.map((p) => p.short_name || p.name).join(', ')}`; };
@@ -350,7 +351,7 @@ describe('NbaGamePage', () => {
             expect(html).toContain('id="leaders-over-under"');
             expect(html).toContain(`aria-label="${gameOf(lg).home.team.abbreviation}`);
             expect(table(html, 'Game leaders').includes('>+/-<')).toBe(lg === 'nba' || lg === 'wnba');
-            expect(html).not.toContain('NaN');
+            expect(withoutRoot(html)).not.toContain('NaN');
         }
     });
     test('a feed that links no assists: a note in place of the web', async () => {

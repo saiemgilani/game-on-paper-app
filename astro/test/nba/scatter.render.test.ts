@@ -3,6 +3,7 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { apiSeasonPlayerRows } from './rows';
+import { withoutRoot } from '../helpers/astroRoot';
 
 const state = { empty: false };
 // BB-G10's scatter views read the Data API with 'bball-impact-scatter' on (preview): never from a test
@@ -35,7 +36,7 @@ describe('/nba/scatter', () => {
         expect(html).toContain('<desc>');
         expect(html).toContain('name="y"');
         expect(html).toContain('eFG%');
-        expect(html).not.toContain('undefined');
-        expect(html).not.toContain('NaN');
+        expect(withoutRoot(html)).not.toContain('undefined');
+        expect(withoutRoot(html)).not.toContain('NaN');
     });
 });

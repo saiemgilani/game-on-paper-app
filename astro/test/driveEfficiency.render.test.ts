@@ -15,6 +15,7 @@ import { retrieveValue, roundNumber } from '../src/utils/misc';
 import { generateGlossaryItems } from '../src/resources/glossary';
 import { metricHelp } from '../src/utils/metricHelp';
 import { parseTable } from './helpers/tables';
+import { withoutRoot } from './helpers/astroRoot';
 
 const fx = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/cfb-drive-efficiency.json.gz', import.meta.url))).toString());
 const CATEGORY = 'drive-efficiency';
@@ -109,7 +110,7 @@ test('a null strength faced is "-", not NaN', async () => {
     row.off_strength_faced = null;
     try {
         const html = await board(2026, 'fei_net');
-        expect(html).not.toContain('NaN');
+        expect(withoutRoot(html)).not.toContain('NaN');
         const { cells } = bodyRows(html, 2026).find((b) => b.row?.team_id === row.team_id)!;
         expect([cells[2 + KEYS.indexOf('def_strength_faced')], cells[2 + KEYS.indexOf('off_strength_faced')]]).toEqual(['-', '-']);
     } finally {

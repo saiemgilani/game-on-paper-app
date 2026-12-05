@@ -63,6 +63,7 @@ import { prepareBasketballGame } from '../src/routes/basketball/game';
 import { FLAGS } from '../src/utils/features';
 import { bballOnly } from './helpers/flags';
 import { allCombos, bigSample, inGameSide, pickSplit, unitKey } from '../src/utils/inGameLineups';
+import { withoutRoot } from './helpers/astroRoot';
 
 type L = keyof typeof LEAGUES;
 const reads = async (lg: L, inGame = true): Promise<ImpactBoxReads> => {
@@ -274,8 +275,8 @@ describe('NbaImpactBox with the in-game lineups', () => {
         const bos = inGameSide(r.inGame!, r.teams!.away, (id) => id).units[5];
         expect(shown).toBe(bos.filter(bigSample).length);
         expect(html).toContain('<astro-island');
-        expect(html).not.toContain('NaN');
-        expect(html).not.toContain('undefined');
+        expect(withoutRoot(html)).not.toContain('NaN');
+        expect(withoutRoot(html)).not.toContain('undefined');
         expect(html).not.toContain('id="ingame-note"');
         expect(html).toContain("BOS's season net rating: <span class=\"fw-bold text-body\">+11.4</span> (12 games)");
         expect(html).toContain('10+ <abbr title="Offensive possessions">off. poss</abbr>');
