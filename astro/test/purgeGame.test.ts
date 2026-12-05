@@ -174,44 +174,61 @@ describe('purge-game on Workers stays under the purge rate limit', () => {
     const calls: Array<{ tags: string[] }> = [];
     const ids = Array.from({ length: 30 }, (_, i) => String(401772900 + i));
     const saved = [...PURGE_RETRY.delaysMs];
-    afterEach(() => { workersCache.purge = undefined; PURGE_RETRY.delaysMs = saved; });
+    afterEach(() => { workersCache.purge = undefined; PURGE_RETRY.delaysMs = saved; vi.useRealTimers(); });
     /** answer each call from the list, then success */
     const answers = (...rs: unknown[]) => { calls.length = 0; workersCache.purge = async (o) => { calls.push(o); return rs.shift() ?? { success: true }; }; };
     const limited = { success: false, errors: [{ code: 1134, message: 'Unable to purge, rate limit reached' }] };
+    const pathTags = (id: string) => ['', '/nfl', '/nba', '/wnba', '/mbb', '/wbb']
+        .flatMap((p) => [`astro-path:${p}/game/${id}`, `astro-path:${p}/game/${id}/card.png`]);
 
-    test('30 ids purge in calls of at most 100 tags, every page and card included', async () => {
+    test('30 ids purge in calls of at most 100 tags, every page and card of every id included', async () => {
         answers();
         const body = await (await purge(`ids=${ids.join(',')}`)).res.json();
         expect(body.ok).toBe(true);
-        expect(calls.length).toBe(Math.ceil((30 * 12) / PURGE_MAX_TAGS));
-        for (const c of calls) expect(c.tags.length).toBeLessThanOrEqual(PURGE_MAX_TAGS);
-        const sent = calls.flatMap((c) => c.tags);
-        expect(new Set(sent).size).toBe(30 * 12);
-        for (const id of ids) {
-            expect(sent).toContain(`astro-path:/nfl/game/${id}`);
-            expect(sent).toContain(`astro-path:/mbb/game/${id}/card.png`);
-        }
+        // the purge API's own cap, not the module's constant: raising PURGE_MAX_TAGS past it must fail here
+        expect(PURGE_MAX_TAGS).toBeLessThanOrEqual(100);
+        expect(calls.length).toBe(Math.ceil((30 * 12) / 100));
+        for (const c of calls) expect(c.tags.length).toBeLessThanOrEqual(100);
+        expect(calls.flatMap((c) => c.tags).sort()).toEqual(ids.flatMap(pathTags).sort());
     });
 
-    test('a call refused with 1134 is retried after a wait, and succeeds', async () => {
-        PURGE_RETRY.delaysMs = [0, 0];
+    test('a call refused with 1134 waits 15 s before its retry, then succeeds', async () => {
+        vi.useFakeTimers({ toFake: ['setTimeout'] });
         answers(limited);
-        const body = await (await purge(`ids=${ID}`)).res.json();
+        const pending = purge(`ids=${ID}`);
+        await vi.advanceTimersByTimeAsync(14_999);
+        expect(calls).toHaveLength(1);
+        await vi.advanceTimersByTimeAsync(1);
+        const body = await (await pending).res.json();
         expect(body).toEqual({ ok: true, results: { [ID]: 'purged' } });
         expect(calls).toHaveLength(2);
         expect(calls[1]).toEqual(calls[0]);
     });
 
-    test('a call still refused after every retry fails its ids, and the calls left are not made', async () => {
+    test('the second retry waits 30 s more, and then the request gives up', async () => {
+        vi.useFakeTimers({ toFake: ['setTimeout'] });
+        answers(limited, limited, limited);
+        const pending = purge(`ids=${ID}`);
+        await vi.advanceTimersByTimeAsync(15_000);
+        expect(calls).toHaveLength(2);
+        await vi.advanceTimersByTimeAsync(29_999);
+        expect(calls).toHaveLength(2);
+        await vi.advanceTimersByTimeAsync(1);
+        expect((await (await pending).res.json()).results[ID]).toMatch(/^error: purge failed: .*1134/);
+        expect(calls).toHaveLength(3);
+    });
+
+    test('a call still refused after every retry fails every id it or a later call carried, and the calls left are not made', async () => {
         PURGE_RETRY.delaysMs = [0, 0];
         // the first call (ids 0-7 and part of 8) succeeds; the second is refused three times, so the bucket is dry
         answers({ success: true }, limited, limited, limited);
         const body = await (await purge(`ids=${ids.join(',')}`)).res.json();
         expect(body.ok).toBe(false);
         expect(calls).toHaveLength(1 + 3);
-        expect(body.results[ids[0]]).toBe('purged');
-        expect(body.results[ids[10]]).toMatch(/^error: purge failed: .*1134/);
-        expect(body.results[ids[29]]).toMatch(/^error: purge failed: .*1134/);
+        for (const id of ids.slice(0, 8)) expect(body.results[id], id).toBe('purged');
+        for (const id of ids.slice(8)) expect(body.results[id], id).toMatch(/^error: (not attempted: )?purge failed: .*1134/);
+        // ids 17 on are only in the calls never made
+        for (const id of ids.slice(17)) expect(body.results[id], id).toMatch(/^error: not attempted: /);
     });
 
     test('a failed call marks the tags it carried and leaves a later call\'s ids purged', async () => {
@@ -230,12 +247,28 @@ describe('purge-game on Workers stays under the purge rate limit', () => {
         expect(calls).toHaveLength(1);
     });
 
-    test('a purge that throws is an error, not retried', async () => {
+    test('a purge that throws is an error, not retried, even with an empty message', async () => {
         PURGE_RETRY.delaysMs = [0, 0];
         calls.length = 0;
         workersCache.purge = async (o) => { calls.push(o); throw new Error('binding gone'); };
         expect((await (await purge(`ids=${ID}`)).res.json()).results[ID]).toBe('error: binding gone');
         expect(calls).toHaveLength(1);
+        workersCache.purge = async () => { throw new Error(''); };
+        expect((await (await purge(`ids=${ID}`)).res.json()).results[ID]).toMatch(/^error: \S/);
+    });
+
+    // a page purged while its settled copy still sat in R2 could re-render from it during a later call or a retry wait
+    test("every league's mark and settled copy are deleted before the first purge call", async () => {
+        const marks = [`gamestate:${ID}`, ...LEAGUES.slice(1).map((lg) => `gamestate:${lg}:${ID}`)];
+        for (const k of marks) await ESPN_API_CACHE.put(k, '{}');
+        for (const lg of LEAGUES) await PRO_BUCKET.put(settledKey(lg, ID), '{}');
+        let left: number | undefined;
+        workersCache.purge = async () => {
+            left = (await Promise.all(marks.map((k) => ESPN_API_CACHE.get(k)))).filter((v) => v !== null).length + PRO_BUCKET.m.size;
+            return { success: true };
+        };
+        expect((await (await purge(`ids=${ID}`)).res.json()).ok).toBe(true);
+        expect(left).toBe(0);
     });
 });
 

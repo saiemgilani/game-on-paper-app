@@ -89,8 +89,9 @@ export const PURGE_RETRY = { delaysMs: [15_000, 30_000] };
 /**
  * Purge the tags in calls of at most PURGE_MAX_TAGS, one after another, and return each failed call's error by tag.
  * A call refused with 1134 is retried after PURGE_RETRY's waits; any other failure is not. Once a call is still
- * rate-limited after every retry, the calls left are not made (each of their tags gets that error), so a drained
- * bucket holds the request for one call's waits, not every call's. Workers Caching's purge resolves
+ * rate-limited after every retry, the calls left are not made (each of their tags gets that error, marked not
+ * attempted). A call that succeeds on a retry does not stop the run, so a long id list can wait once per call past
+ * the bucket (about 15 s each). Workers Caching's purge resolves
  * `{ success: false, errors }` instead of rejecting (worker.ts checks it for the cron), and Astro's Cloudflare
  * provider awaits it and drops the result, so this calls it directly: through cache.invalidate a failed purge reads
  * as done.
@@ -100,7 +101,7 @@ async function purgeInCalls(purge: WorkersPurge, tags: string[]): Promise<Map<st
     let drained: string | undefined;
     for (let i = 0; i < tags.length; i += PURGE_MAX_TAGS) {
         const batch = tags.slice(i, i + PURGE_MAX_TAGS);
-        let error = drained;
+        let error = drained && `not attempted: ${drained}`;
         for (let attempt = 0; !drained; attempt++) {
             try {
                 const res = await purge({ tags: batch });
@@ -110,7 +111,8 @@ async function purgeInCalls(purge: WorkersPurge, tags: string[]): Promise<Map<st
                 if (!limited) break;
                 if (attempt >= PURGE_RETRY.delaysMs.length) { drained = error; break; }
             } catch (e: any) {
-                error = e?.message ?? String(e);
+                // a rejection with an empty message is still a failure
+                error = e?.message || String(e) || 'purge threw';
                 break;
             }
             await new Promise((r) => setTimeout(r, PURGE_RETRY.delaysMs[attempt]));
@@ -158,6 +160,22 @@ async function purge(context: Parameters<APIRoute>[0]): Promise<Response> {
     // what failed for each result key (`tag:<t>` or an id); every step runs even when one fails, so one league's
     // error leaves no other stale
     const errors = new Map<string, Set<string>>([...tags.map((t) => `tag:${t}`), ...ids].map((k) => [k, new Set<string>()] as [string, Set<string>]));
+    // The KV marks and R2 settled copies go first: a page purged before its settled copy was gone could re-render from
+    // that copy, during a later purge call or a retry wait, and cache the stale game again (a final caches for a year).
+    for (const id of ids) {
+        const steps = [
+            // A forced refresh also resets the regression guard's high-water mark (resources/espn.ts,
+            // gamestate:<league:>id): a stale or inflated mark makes every honest payload "regress", which renders
+            // the page uncached on every request.
+            ...GAME_LEAGUES.map((lg) => () => env.ESPN_API_CACHE.delete(`gamestate:${lg === 'cfb' ? '' : `${lg}:`}${id}`)),
+            // and a settled final's processed payload, which no deploy re-keys (resources/python.ts settledKey).
+            // Only football keeps one today; the basketball keys are a harmless miss that keeps a future one covered.
+            () => (env as any).PRO_BUCKET?.delete(GAME_LEAGUES.map((lg) => settledKey(lg, id))),
+        ];
+        for (const r of await Promise.allSettled(steps.map(async (s) => s()))) {
+            if (r.status === 'rejected') errors.get(id)!.add(r.reason?.message ?? String(r.reason));
+        }
+    }
     const purge = workersPurge();
     if (purge) {
         // One purge for the tags and every id's paths (as the provider's `astro-path:` tags), in calls of at most
@@ -183,20 +201,6 @@ async function purge(context: Parameters<APIRoute>[0]): Promise<Response> {
             for (const r of await Promise.allSettled(paths.map(async (path) => context.cache.invalidate({ path })))) {
                 if (r.status === 'rejected') errors.get(id)!.add(r.reason?.message ?? String(r.reason));
             }
-        }
-    }
-    for (const id of ids) {
-        const steps = [
-            // A forced refresh also resets the regression guard's high-water mark (resources/espn.ts,
-            // gamestate:<league:>id): a stale or inflated mark makes every honest payload "regress", which renders
-            // the page uncached on every request.
-            ...GAME_LEAGUES.map((lg) => () => env.ESPN_API_CACHE.delete(`gamestate:${lg === 'cfb' ? '' : `${lg}:`}${id}`)),
-            // and a settled final's processed payload, which no deploy re-keys (resources/python.ts settledKey).
-            // Only football keeps one today; the basketball keys are a harmless miss that keeps a future one covered.
-            () => (env as any).PRO_BUCKET?.delete(GAME_LEAGUES.map((lg) => settledKey(lg, id))),
-        ];
-        for (const r of await Promise.allSettled(steps.map(async (s) => s()))) {
-            if (r.status === 'rejected') errors.get(id)!.add(r.reason?.message ?? String(r.reason));
         }
     }
     const results: Record<string, string> = Object.fromEntries(
