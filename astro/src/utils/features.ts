@@ -358,6 +358,10 @@ export const FLAGS: Record<string, FeatureState> = {
     // games that move it most, every game's line (raw, schedule, adjusted, and its schedule share of the season value), and the
     // weights beside the number. Off: no read, and the page is today's.
     'cfb-schedule-effect': 'on',
+    // N2.3 on the NFL team-season page: the same Schedule Effect panel, from nfl-data's nfl_team_adjustment_ledger (served
+    // as nfl/team_adjustment_ledger; the season Adj EPA/Play of the NFL team summaries, regular season only). Its own flag,
+    // so the NFL panel is promoted on its own. Off: no read, and the page is today's.
+    'nfl-schedule-effect': 'preview',
     // The college football team-season page's Adjusted Breakdowns table, from the producer's adjusted_breakdowns release
     // (sdv-py cfb_adjusted_breakdowns): EPA/play and success rate by play type, down, half and quarter for offense and
     // defense, shrunk toward the national average by sample size, each marked Adjusted (opponent-adjusted) or Raw (where

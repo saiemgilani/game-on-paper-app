@@ -1,14 +1,16 @@
 /**
- * B2/B3, behind 'cfb-schedule-effect': the team-season page's "Schedule effect" panel, from the producer's per-game
+ * B2/B3, behind 'cfb-schedule-effect' (college) and 'nfl-schedule-effect' (NFL): the team-season page's "Schedule effect" panel, from the producer's per-game
  * decomposition of the season Adj EPA/Play (sdv-py `cfb_adjusted_epa_ledger`, served as `team_adjustment_ledger`).
  * The season value is the sum of each game's contribution, and each contribution is a raw part (the team's own net
  * EPA/play on the fit's plays) plus a schedule part (the opponent's fitted strengths), so the panel only adds rows up.
  */
 import type { SDVGame } from '../resources/sdv';
+import type { League } from './league';
 
 /** One team-game row of the ledger (the columns the panel reads). */
 export interface LedgerRow {
-    game_id: string | number;
+    /** the ESPN event id; null on an NFL row before 2002 (nfl-raw has no ESPN library there), so no game link */
+    game_id: string | number | null;
     week?: number | null;
     season_type?: number | null;
     team_id: string | number;
@@ -55,10 +57,20 @@ export interface ScheduleEffect {
 /** Rows that do not add up to their own season value (to 1e-6) are not shown: the panel would contradict the number. */
 export const SUM_TOLERANCE = 1e-6;
 
-const opponentName = (row: LedgerRow, byGame: Map<string, SDVGame>): string => {
+const sideName = (g: SDVGame, teamId: string): string | undefined =>
+    (String(g.home_id) === teamId ? g.home_team : String(g.away_id) === teamId ? g.away_team : undefined) || undefined;
+
+// the game's own row first; else any schedule row with the opponent in it. An NFL row whose game_id is null (some
+// 1999 games) or not the schedule's id for that game (13 games 2003-2010, where nfl-raw's ESPN id and nflverse's differ,
+// and nflverse repeats some ids across games) still gets a name rather than a bare team id.
+const opponentName = (row: LedgerRow, byGame: Map<string, SDVGame>, events: readonly SDVGame[]): string => {
+    const id = String(row.opponent_id);
     const g = byGame.get(String(row.game_id));
-    if (!g) return String(row.opponent_id);
-    return String(g.home_id) === String(row.opponent_id) ? (g.home_team ?? String(row.opponent_id)) : (g.away_team ?? String(row.opponent_id));
+    for (const e of g ? [g, ...events] : events) {
+        const name = sideName(e, id);
+        if (name) return name;
+    }
+    return id;
 };
 
 export function scheduleEffect(rows: readonly LedgerRow[] | null | undefined, events: readonly SDVGame[] = []): ScheduleEffect | null {
@@ -73,7 +85,7 @@ export function scheduleEffect(rows: readonly LedgerRow[] | null | undefined, ev
     if (!rows.every((r) => r.net_adj_epa === adjusted && Math.abs(r.raw_contribution + r.schedule_contribution - r.contribution) <= SUM_TOLERANCE)) return null;
     const byGame = new Map(events.map((g) => [String(g.game_id), g]));
     const games: LedgerGame[] = rows
-        .map((r) => ({ ...r, opponent: opponentName(r, byGame) }))
+        .map((r) => ({ ...r, opponent: opponentName(r, byGame, events) }))
         .toSorted((a, b) => (a.season_type ?? 0) - (b.season_type ?? 0) || (a.week ?? 0) - (b.week ?? 0) || String(a.game_id).localeCompare(String(b.game_id)));
     return {
         raw,
@@ -108,8 +120,8 @@ export function effectSentence(team: string, e: ScheduleEffect): string {
     return `${team}'s schedule ${verb} ${Math.abs(schedule).toFixed(3)} EPA/play: raw ${fmtEpa(e.raw)}, adjusted ${fmtEpa(e.adjusted)}.`;
 }
 
-/** B3: the weights beside the number. */
-export function weightsCaption(e: ScheduleEffect): string {
+/** B3: the weights beside the number. The fit's games: FBS vs FBS in college, the regular season in the NFL. */
+export function weightsCaption(e: ScheduleEffect, league: League = 'cfb'): string {
     const partial = e.oneSided === 0 ? '' : ` (${e.oneSided} with fit plays on one side only, counted on that side)`;
-    return `Averaged over ${e.games} FBS games${partial}; ${e.offPlays} offensive and ${e.defPlays} defensive plays in the fit. No preseason prior.`;
+    return `Averaged over ${e.games} ${league === 'nfl' ? 'regular-season' : 'FBS'} games${partial}; ${e.offPlays} offensive and ${e.defPlays} defensive plays in the fit. No preseason prior.`;
 }
