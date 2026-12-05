@@ -61,8 +61,9 @@ const firstFinal = Astro.locals.firstFinal ?? null;
 // two before it, which would show a stale spot until the next refresh. Sort by sequence if that shows up live.
 const homeSide = espnComp.competitors.find((c) => c.homeAway === 'home');
 const awaySide = espnComp.competitors.find((c) => c.homeAway === 'away');
-const spot = isFeatureEnabled('ball-spot-strip', Astro.locals) && gameStatus.type.state === 'in' && !spotBreak(gameStatus) && homeSide && awaySide
-    ? ballSpot(latestSpotPlay(game?.plays), homeSide.team.id, awaySide.team.id) : null;
+const spotPlay = latestSpotPlay(game?.plays);
+const spot = isFeatureEnabled('ball-spot-strip', Astro.locals) && gameStatus.type.state === 'in' && !spotBreak(gameStatus, spotPlay) && homeSide && awaySide
+    ? ballSpot(spotPlay, homeSide.team.id, awaySide.team.id) : null;
 // LocalDate is client:only (it shows the viewer's time zone), so its fallback is the same line formatted on the server,
 // invisible: it wraps like the real one on a narrow phone, and the header does not grow when it mounts (phone CLS).
 const serverDate = DateTime.fromISO(gameDate).toLocaleString(DateTime.DATETIME_FULL);

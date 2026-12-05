@@ -69,7 +69,7 @@ async function nflScoreboard(locals: Record<string, unknown>) {
 }
 
 // the class attribute of every element that carries a gold class
-const goldTags = (html: string) => [...html.matchAll(/<[a-z]+ [^>]*class="([^"]*(?:text|btn-outline)-championship[^"]*)"[^>]*>/g)].map((m) => m[0]);
+const goldTags = (html: string) => [...html.matchAll(/<[a-z][a-z0-9]* [^>]*class="([^"]*(?:text|btn-outline)-championship[^"]*)"[^>]*>/g)].map((m) => m[0]);
 
 // cards: the page draws title-game cards (each its own root); liveRow: its phone rows take the spice-cue note branch
 const CASES = [

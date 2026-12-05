@@ -163,10 +163,53 @@ describe('ball-spot-strip at a break', () => {
             expect(strips(await header(league, atBreak(game, 2, 'STATUS_END_PERIOD'), true)), league).toBe(0);
         }
     });
-    test('the end of the 1st period carries the spot over: the strip stays', async () => {
-        const i = lastOfPeriod(cfb, 1);
-        const spot = ballSpot(latestSpotPlay(cfb.plays.slice(0, i + 1)), CFB.home, CFB.away);
-        expect(strips(await header('cfb', atBreak(cfb, 1, 'STATUS_END_PERIOD'), true))).toBe(spot ? 1 : 0);
-        expect(spot).not.toBeNull();
+    test('spotBreak: a new period whose first play is not processed yet, after a restart', () => {
+        const live = (period: number) => ({ period, type: { name: 'STATUS_IN_PROGRESS' } });
+        // the 3rd period is on, the last play is the 2nd's (the kickoff is not in yet); college OT's period 5 after the 4th
+        expect(spotBreak(live(3), { period: { number: 2 } })).toBe(true);
+        expect(spotBreak(live(5), { period: 4 })).toBe(true);
+        expect(spotBreak(live(3), { period: 1 })).toBe(true); // spans halftime
+        // the breaks that carry the spot over, and a play of the current period
+        expect(spotBreak(live(2), { period: { number: 1 } })).toBe(false);
+        expect(spotBreak(live(4), { period: 3 })).toBe(false);
+        expect(spotBreak(live(3), { period: 3 })).toBe(false);
+        expect(spotBreak(live(3), null)).toBe(false);
+        expect(spotBreak(live(3), { period: 'x' })).toBe(false);
+    });
+    test('the end of regulation: no strip (real fixtures)', async () => {
+        for (const [league, game, ids] of [['nfl', nfl, NFL], ['cfb', cfb, CFB]] as const) {
+            // the last snap with a down in the 4th period, cut there, at the end of the period
+            const i = game.plays.findLastIndex((p: any, k: number) => k <= lastOfPeriod(game, 4) && ballSpot(p, ids.home, ids.away) && !/timeout/i.test(p.type?.text ?? ''));
+            expect(i, league).toBeGreaterThan(lastOfPeriod(game, 3));
+            const g = liveAt(game, i);
+            const st = g.header.competitions[0].status;
+            g.header.competitions[0].status = { ...st, period: 4, type: { ...st.type, name: 'STATUS_END_PERIOD', state: 'in', description: 'End of Period' } };
+            expect(strips(await header(league, g, true)), league).toBe(0);
+        }
+    });
+    test('the 3rd period is on, its kickoff not processed yet: no strip from the 2nd period', async () => {
+        for (const [league, game, ids] of [['nfl', nfl, NFL], ['cfb', cfb, CFB]] as const) {
+            const g = liveAt(game, lastOfPeriod(game, 2));
+            expect(ballSpot(latestSpotPlay(g.plays), ids.home, ids.away), league).not.toBeNull();
+            const st = g.header.competitions[0].status;
+            g.header.competitions[0].status = { ...st, period: 3, type: { ...st.type, name: 'STATUS_IN_PROGRESS', state: 'in', description: 'In Progress' } };
+            expect(strips(await header(league, g, true)), league).toBe(0);
+        }
+    });
+    test('the ends of the 1st and 3rd periods carry the spot over: the strip stays', async () => {
+        let carried = 0;
+        for (const [league, game, ids] of [['nfl', nfl, NFL], ['cfb', cfb, CFB]] as const) {
+            for (const period of [1, 3]) {
+                const spot = ballSpot(latestSpotPlay(game.plays.slice(0, lastOfPeriod(game, period) + 1)), ids.home, ids.away);
+                if (!spot) continue; // the period ended on a score or a kickoff: no down to carry
+                expect(strips(await header(league, atBreak(game, period, 'STATUS_END_PERIOD'), true)), `${league} ${period}`).toBe(1);
+                // and once the next period is on, before its first play
+                const g = atBreak(game, period, 'STATUS_END_PERIOD');
+                g.header.competitions[0].status = { ...g.header.competitions[0].status, period: period + 1, type: { ...g.header.competitions[0].status.type, name: 'STATUS_IN_PROGRESS' } };
+                expect(strips(await header(league, g, true)), `${league} ${period + 1}`).toBe(1);
+                carried++;
+            }
+        }
+        expect(carried).toBeGreaterThanOrEqual(2);
     });
 });
