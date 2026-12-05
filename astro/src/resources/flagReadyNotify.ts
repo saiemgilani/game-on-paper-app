@@ -3,7 +3,9 @@
 // who has not been mailed about the card's verdict digest. GOP_ADMIN keeps `flagnotify:<flag>:<account>` =
 // [digests mailed, newest first], written once Resend has accepted the email. The email itself is kept first under
 // pendingKey, and every retry until the record says mailed resends it as it was, under the same idempotency key: a
-// reviewer gets one email per digest whether an attempt failed, timed out or was cut short by the run.
+// reviewer gets one email per digest whether an attempt failed, timed out or was cut short by the run, as long as the
+// retry comes within Resend's 24 hours and no address or reply policy changed in between (each makes a new key; the
+// bound is spelled out at pendingKey).
 
 import { parseAdminAccounts } from '../utils/adminSession';
 import type { FeatureState } from '../utils/features';
@@ -110,9 +112,10 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
         const pKey = pendingKey(flag, reviewer.user, digest);
         const fresh = composeReadyEmail({ flag, entry: about, shots, reviewer, owner, origin });
         // an earlier attempt at this digest (failed, timed out, or cut short by its run) is resent exactly as it was, so
-        // Resend sees the same key and the same body and sends it once; otherwise this email is kept before its first
-        // attempt. A kept email whose reply instruction no longer matches (the owner's address removed, or the Flags
-        // tab gone live) is written again. The addresses always come from the secret, never from KV.
+        // Resend sees the same key and the same body and sends it once within its 24 hours; otherwise this email is
+        // kept before its first attempt. A kept email whose reply instruction no longer matches (the owner's address
+        // removed, or the Flags tab gone live) is written again, and that, like a changed address, makes a new key: the
+        // duplicate bound at pendingKey. The addresses always come from the secret, never from KV.
         const reply = replyInstruction(reviewer, owner);
         let pending = reusablePending(await kv.get(pKey, 'json'), digest, reply);
         if (!pending) {
