@@ -113,26 +113,27 @@ export function splitThrottled(errors) {
  * Errors only the page's own error beacon saw. The site reports a window `error` or an unhandled rejection to
  * /api/client-log (components/Scripts.astro); the evidence browser keeps those beacons instead of sending them. Some
  * of what a window `error` reports never reaches Playwright's pageerror or the console, so this is the only record.
- * `bodies` are the beacons' JSON texts; `seen` the load's { text } errors so far. A js_error already seen as a
- * pageerror is not counted twice. ResizeObserver's loop notice is set aside by name as a notice: the browser reports
- * it for a resize it deferred to the next frame, never logs it to the console, and nothing on the page broke.
- * Returns { errors: { text, url }[], notices: string[] }.
+ * `bodies` are the beacons' JSON texts; `seen` the load's { text, src } errors so far. A js_error already recorded by
+ * pageerror (src 'pageerror') is not counted twice. ResizeObserver's loop notice, the whole message and nothing more,
+ * is set aside as a notice: the browser reports it for a resize it deferred to the next frame and never logs it to the
+ * console. Each notice keeps its count, so a loop that fires every frame stays visible on the card.
+ * Returns { errors: { text, url }[], notices: { text, count }[] }.
  */
-const RESIZE_OBSERVER_NOTICE = /^ResizeObserver loop (completed with undelivered notifications|limit exceeded)/;
+const RESIZE_OBSERVER_NOTICE = /^ResizeObserver loop (completed with undelivered notifications|limit exceeded)\.?$/;
 export function beaconErrors(bodies, seen = []) {
-    const known = seen.map((e) => e.text).filter(Boolean);
+    const known = seen.filter((e) => e.src === 'pageerror').map((e) => e.text).filter(Boolean);
     const errors = [];
-    const notices = new Set();
+    const notices = new Map();
     for (const body of bodies) {
         let ev;
         try { ev = JSON.parse(body); } catch { continue; }
         if (ev?.type !== 'js_error') continue;
         const name = String(ev.name ?? '').replace(/^Uncaught /, '');
-        if (RESIZE_OBSERVER_NOTICE.test(name)) { notices.add(name); continue; }
+        if (RESIZE_OBSERVER_NOTICE.test(name)) { notices.set(name, (notices.get(name) ?? 0) + 1); continue; }
         if (known.some((k) => name.includes(k))) continue;
         errors.push({ text: `js error (from the page's error beacon): ${name}`.slice(0, 200), url: '' });
     }
-    return { errors, notices: [...notices] };
+    return { errors, notices: [...notices].map(([text, count]) => ({ text, count })) };
 }
 
 /** Lighthouse's refusal of a non-2xx document ("... (Status code: 403)") when Cloudflare sent it */

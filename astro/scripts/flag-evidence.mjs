@@ -218,13 +218,18 @@ const CLS_OBSERVER = `window.__cls = 0; new PerformanceObserver((l) => { for (co
 // The kept bodies are read back: a js_error in them is graded (beaconErrors), since Playwright never sees some of them.
 const CLIENT_LOG_KEEPER = `(() => {
     const kept = (window.__clientLog = []);
+    const pending = (window.__clientLogPending = []); // a Blob or Request body is read asynchronously: the read-back waits
     const isLog = (u) => { try { const x = new URL(String(u), location.href); return x.origin === location.origin && x.pathname === '/api/client-log'; } catch { return false; } };
-    const keep = (b) => { try { if (b instanceof Blob) b.text().then((t) => kept.push(t), () => {}); else if (typeof b === 'string') kept.push(b); } catch {} };
+    const later = (p) => pending.push(p.then((t) => kept.push(t), () => {}));
+    const keep = (b) => { try { if (b instanceof Blob) later(b.text()); else if (typeof b === 'string') kept.push(b); } catch {} };
     if (navigator.sendBeacon) { const send = navigator.sendBeacon.bind(navigator); navigator.sendBeacon = (u, d) => (isLog(u) ? (keep(d), true) : send(u, d)); }
     const get = window.fetch.bind(window);
     window.fetch = (input, init) => {
         const u = typeof input === 'string' || input instanceof URL ? input : input?.url;
-        if (u && isLog(u)) { keep(init?.body); return Promise.resolve(new Response(null, { status: 204 })); }
+        if (u && isLog(u)) {
+            if (init?.body !== undefined) keep(init.body); else if (input instanceof Request) later(input.clone().text());
+            return Promise.resolve(new Response(null, { status: 204 }));
+        }
         return get(input, init);
     };
 })();`;
@@ -241,7 +246,7 @@ async function loadPage(browser, route, device, surface) {
     const errors = [];
     // with where each came from: a failed resource's message carries the resource's URL (splitThrottled)
     page.on('console', (m) => { if (m.type() === 'error') errors.push({ text: m.text().slice(0, 200), url: m.location()?.url ?? '' }); });
-    page.on('pageerror', (e) => errors.push({ text: String(e.message ?? e).slice(0, 200), url: '' }));
+    page.on('pageerror', (e) => errors.push({ text: String(e.message ?? e).slice(0, 200), url: '', src: 'pageerror' }));
     const url = BASE + (surface === 'preview' ? '/preview' : '') + route;
     const result = { url, device: device.name, surface };
     try {
@@ -288,8 +293,11 @@ async function loadPage(browser, route, device, surface) {
     } catch (e) {
         result.error = String(e?.message ?? e).split('\n')[0];
     } finally {
-        // what the page's own error beacon reported, read before close (a closing page's beacons are web vitals only)
-        const kept = await page.evaluate(() => window.__clientLog ?? []).catch(() => []);
+        // what the page's own error beacon reported, read before close. At most 5 s: a page still locked up (a goto that
+        // timed out on a busy loop) must not hang the run; ctx.close() then ends the abandoned read.
+        const read = page.evaluate(async () => { await Promise.allSettled(window.__clientLogPending ?? []); return window.__clientLog ?? []; })
+            .catch(() => []);
+        const kept = await Promise.race([read, new Promise((r) => setTimeout(() => r([]), 5_000))]);
         const beacon = beaconErrors(kept, errors);
         errors.push(...beacon.errors);
         if (beacon.notices.length) result.notices = beacon.notices;
@@ -457,7 +465,9 @@ function throttledNote(loads) {
 function noticeNote(loads) {
     const noted = loads.filter((x) => x.notices?.length);
     if (!noted.length) return '';
-    return ` (${noted.length} loads reported ${[...new Set(noted.flatMap((x) => x.notices))].join('; ')}, not counted)`;
+    const total = new Map();
+    for (const { text, count } of noted.flatMap((x) => x.notices)) total.set(text, (total.get(text) ?? 0) + count);
+    return ` (${noted.length} loads reported ${[...total].map(([t, n]) => `${t} x${n}`).join('; ')}, not counted)`;
 }
 
 function e2(flag) {

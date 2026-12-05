@@ -212,15 +212,20 @@ describe('beaconErrors', () => {
     });
 
     test('does not count an error twice when pageerror already saw it', () => {
-        const seen = [{ text: 'boom-throw', url: '' }, { text: 'boom-rej', url: '' }];
+        const seen = [{ text: 'boom-throw', url: '', src: 'pageerror' }, { text: 'boom-rej', url: '', src: 'pageerror' }];
         expect(beaconErrors([js('Uncaught Error: boom-throw'), js('unhandledrejection: Error: boom-rej')], seen))
             .toEqual({ errors: [], notices: [] });
+        // a console error or a set-aside 429 is no pageerror: an error that merely contains its text still counts
+        const console_ = [{ text: 'undefined', url: '' }];
+        expect(beaconErrors([js("TypeError: Cannot read properties of undefined (reading 'x')")], console_).errors).toHaveLength(1);
     });
 
-    test("sets ResizeObserver's loop notice aside by name, once, and nothing that merely mentions it", () => {
+    test("sets ResizeObserver's loop notice aside by its whole message, with a count, and nothing that merely contains it", () => {
         const notice = 'ResizeObserver loop completed with undelivered notifications.';
-        const r = beaconErrors([js(notice), js(notice), js('ResizeObserver loop limit exceeded'), js('Error: my ResizeObserver loop broke')], []);
-        expect(r.notices).toEqual([notice, 'ResizeObserver loop limit exceeded']);
-        expect(r.errors.map((e) => e.text)).toEqual(["js error (from the page's error beacon): Error: my ResizeObserver loop broke"]);
+        const tail = `${notice} TypeError: chart is null`;
+        const r = beaconErrors([js(notice), js(notice), js('ResizeObserver loop limit exceeded'), js('Error: my ResizeObserver loop broke'), js(tail)], []);
+        expect(r.notices).toEqual([{ text: notice, count: 2 }, { text: 'ResizeObserver loop limit exceeded', count: 1 }]);
+        expect(r.errors.map((e) => e.text)).toEqual([
+            "js error (from the page's error beacon): Error: my ResizeObserver loop broke", `js error (from the page's error beacon): ${tail}`]);
     });
 });
