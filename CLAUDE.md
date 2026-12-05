@@ -193,9 +193,10 @@ screenshots, PRs) and publishes them to `pr-previews` under `flag-evidence/`.
 The zone is on Cloudflare Pro, and Super Bot Fight Mode challenges GitHub runners.
 The job sends the `CF_EVIDENCE_BYPASS` secret (set since 2026-12-05) as the
 host-only cookie `gop_evidence`, and the first WAF custom rule, *GOP flag-evidence CI*,
-skips Super Bot Fight Mode, the other custom rules, browser integrity and security
-level for a request carrying it. It falls back to a production build of the same
-commit on the runner when production still challenges a load after retries, and the
+skips Super Bot Fight Mode, the other custom rules, browser integrity, security
+level and the rate-limit and managed-rules phases for a request carrying it. It falls back to a production build of the same
+commit on the runner when production still challenges a page load, or every
+Lighthouse run of a path, after retries, and the
 cards' `fallback_reason` says why. With the secret unset the job never tries
 production and measures that local build. To rotate the secret, change the rule's
 expression and the repo secret together (ClaudeCowork
