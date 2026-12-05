@@ -509,6 +509,20 @@ describe('the hourly run', () => {
         expect(box.tried).toEqual(['akshay@example.com', 'jack@example.com', 'owner@example.com']);
         expect(kv.m.has(downKey('saiem'))).toBe(false);
     });
+    test('reviewers with a failure on record share one attempt a run, so they cannot take the cap from a later flag', async () => {
+        // owner and akshay failed hours ago (past the backoff) and still fail; jack has the first flag already and is due
+        // on the second. Without the shared attempt, both failures spend the cap on nba and jack is never mailed.
+        const kv = fakeKv(); const box = mailbox((to) => to !== 'jack@example.com');
+        const t0 = Date.UTC(2026, 11, 5, 3, 25);
+        kv.m.set(downKey('saiem'), String(t0 - 5 * 3_600_000));
+        kv.m.set(downKey('akshay'), String(t0 - 4 * 3_600_000));
+        kv.m.set(notifyKey('nba', 'jack'), JSON.stringify([INDEX.flags!.nba.verdict_digest]));
+        const fetchFn = fakeFetch(indexOf({ nba: {}, 'slate-sorts': {} }));
+        const d = deps({ kv: asKv(kv), send: box.send, fetchFn, flags: { nba: 'preview', 'slate-sorts': 'preview' }, maxEmails: 2, now: t0 });
+        expect(await runFlagReadyNotify(d)).toEqual({ sent: 1, failed: 1, ready: 2 });
+        expect(box.tried).toEqual(['owner@example.com', 'jack@example.com']);
+        expect(mailedDigestsOf(kv, 'jack')).toEqual([DIGEST]);
+    });
     test('a backoff record is a time inside FAILED_BACKOFF_MS; anything else is none', () => {
         const now = Date.UTC(2026, 11, 5);
         expect(backingOff(String(now - FAILED_BACKOFF_MS + 1), now)).toBe(true);
@@ -678,6 +692,19 @@ describe('the hourly run', () => {
             expect(moved2.text).toBe(old.text);
             expect(rs.to('akshay@new.example.com')).toHaveLength(1);
             expect(mailedDigestsOf(kv, 'akshay')).toEqual([DIGEST]);
+        });
+        test('the bound, again: the owner\'s address (the reply-to) changed between a lost answer and its retry delivers a second copy', async () => {
+            const kv = fakeKv();
+            const rs = resend(() => false, (m) => rs.delivered.filter((x) => x.to === m.to).length === 1 && m.to === AK);
+            const d = deps({ kv: asKv(kv), send: rs.send });
+            rs.clock.now = T0;
+            expect(await runFlagReadyNotify({ ...d, now: T0 })).toEqual({ sent: 2, failed: 1, ready: 1 });
+            const later = T0 + 3 * 3_600_000; rs.clock.now = later;
+            const moved = JSON.stringify({ ...JSON.parse(EMAILS), saiem: 'owner@new.example.com' });
+            expect(await runFlagReadyNotify({ ...d, emailsRaw: moved, now: later })).toEqual({ sent: 1, failed: 0, ready: 1 });
+            const [first, retry] = rs.tried.filter((m) => m.to === AK);
+            expect(retry.idempotencyKey).not.toBe(first.idempotencyKey);
+            expect(rs.to(AK)).toHaveLength(2);
         });
         test('a send delivered but reported failed (a timeout) is retried after the backoff under its key: one delivery', async () => {
             let lose = true;

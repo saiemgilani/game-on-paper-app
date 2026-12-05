@@ -95,6 +95,9 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
     }
     const backedOff = down.size;
     const order = failedFirst(reviewers, lastFailed);
+    // the reviewers with a failure on record share one attempt a run, on whichever flag comes first: the rest of the
+    // cap stays for working addresses, on this flag or a later one
+    let retried = false;
     for (const { flag, digest, entry } of ready) {
         if (sent + failed >= max) break;
         try {
@@ -119,6 +122,7 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
             const shots = previewShots(card);
             for (const reviewer of due) {
                 if (sent + failed >= max) break;
+                if (lastFailed.has(reviewer.user)) { if (retried) continue; retried = true; }
                 if (sent + failed > 0 && pauseMs > 0) await new Promise((r) => setTimeout(r, pauseMs));
                 // a vote cast since this flag's check stops the rest of its emails
                 if (await voted(flag, digest)) break;

@@ -228,14 +228,16 @@ It waits until the card at `<flag>/evidence.json` carries the index's digest. Th
   within the day. The kept email has no age limit, so a later night's evidence time never reaches a retry. The
   bound: a retry more than 24 hours after an attempt whose outcome was unknown (a timeout after Resend accepted it,
   a run cut short, a record write that failed) can deliver a second copy. That needs the flag to leave the due list
-  for a day (a failing night, a digest flip, a vote later withdrawn) or KV writes to fail that long.
+  for a day (a failing night, a digest flip, a vote later withdrawn) or KV writes to fail that long. A changed
+  address, the reviewer's or the owner's reply-to, between that attempt and its retry can do the same within the day.
 - A changed address gets a new key, so the email goes to the new address. Any other non-2xx answer, Resend's 409
   for a reused key included, is a failure: Resend's docs don't say a failed request leaves no key, so a 409 can't
   prove the email went out. That email is retried until its key expires.
 - At most 2 emails a run, at most 48 a day, because Resend's free 100 a day also carries Pro sign-ins. A reviewer
   whose send failed is skipped for just under 3 hours (`flagnotify-down:<account>` = the run's scheduled time,
   kept a week), and the reviewers with no failure on record are tried first, the failing ones after them, the
-  longest-ago failure first. Working addresses always get the run's sends, however many fail. A send that works
+  longest-ago failure first. The reviewers with a failure on record share one attempt a run, across every flag, so
+  working addresses always get the rest of the run's sends, however many fail. A send that works
   clears the record. The run's result counts the reviewers it skipped (`backedOff`).
 - The records are per account name: renaming an account in `ADMIN_ACCOUNTS` and `FLAG_REVIEW_EMAILS` makes it a new
   reviewer, mailed about every ready flag newer than the baseline. A vote's `ts` is epoch milliseconds or an ISO
