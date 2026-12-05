@@ -65,7 +65,8 @@ const gop = gopStorage.getStore();
 if (gop) gop.game_id = String(id);
 const verdict = evaluateManifest(GAME_PAGE_MANIFEST, game);
 if (gop) {
-    gop.render_outcome = verdict.outcome;
+    // never lowered: the route may already have marked the render degraded (an older copy, a stale ESPN payload)
+    gop.render_outcome = gop.render_outcome === 'degraded' && verdict.outcome === 'ok' ? 'degraded' : verdict.outcome;
     gop.missing_datasets = verdict.missingNames.length ? verdict.missingNames : null;
 }
 // Components cannot Astro.rewrite() -- doing so aborts the stream and the
@@ -89,6 +90,9 @@ const homeTeam = homeComp.team;
 const awayTeam = awayComp.team;
 const gameNote = game.header?.gameNote ?? "";
 const isChampEvent = isChampionshipEvent(gameNote);
+// 'championship-gold-contrast' (on): on a title game's page, gold-aa on the body darkens championship.css's gold
+// text in light mode (its links, outline buttons and note). Off, the body is today's.
+const goldAA = isChampEvent && isFeatureEnabled('championship-gold-contrast', Astro.locals);
 const gameStatus = game.header.competitions[0].status;
 // One colour decision for the whole page ('game-colours'): a light and a dark
 // pair, and every chart paints the one for the theme in effect. Off, each chart
@@ -149,6 +153,7 @@ const latestPlays = gameStatus.type.completed === true ? [] : fullGamePlays.slic
 const periodsPlayed = [...new Set(game.plays.map((p: any) => Number(p.period)).filter(Number.isFinite).filter(x => x > 0))].sort((a, b) => a - b);
 // 'player-quarter-filter' (preview): each team's player section gets the Team Stats "Show only" select.
 const playerSpans = isFeatureEnabled('player-quarter-filter', Astro.locals) ? (game.advBoxScoreSpans ?? null) : null;
+const targetTree = isFeatureEnabled('target-tree', Astro.locals);
 const officialTeam = isFeatureEnabled('official-team-box', Astro.locals)
     ? officialTeamBox(game.advBoxScore, [game.teamInfo.away.id, game.teamInfo.home.id], league, game.season.year)
     : null;
@@ -169,14 +174,17 @@ const quarterEpaRows = isFeatureEnabled('quarter-epa', Astro.locals) && gameStat
     : null;
 const quarterEpaTeams = sides.map((c: any) => c?.team);
 // 'decision-summary' (on): the Fourth Down Bot cards summed per team, away first; no panel when no play has a card
-// 'game-story' (preview): a final's game story, sdv-db's tables through the Data API (resources/gameStory.ts) where
+// 'game-story' (on): a final's game story, sdv-db's tables through the Data API (resources/gameStory.ts) where
 // they hold the game, else the processor's (python/game_story.py); a failed read falls back too, and an admin's ?source=
 // render keeps the processor's (the tables are ESPN's). A failed read cannot reach the cache headers from a component;
 // the page it renders is the processor's story, a whole page. null hides the panel
 const storyOn = isFeatureEnabled('game-story', Astro.locals) && gameStatus.type.completed == true;
 const apiStory = storyOn && !game.provenance ? await retrieveGameStory(leagueSource(league), String(id)).catch((e) => { console.error(`ERROR while loading the ${league} game story for ${id}: ${e}`); return null; }) : null;
 // G21: the panel follows Deserved Win %, so the WP, EP and Deserved Win % charts read together
-const storyPanel = storyOn ? (storyView(apiStory, true) ?? storyView(game.gameStory, true)) : null;
+// a story whose teams or final score differ from the header's is not shown (utils/gameStory storyMatchesHeader): the
+// sdv-db one falls back to the processor's, and the processor's to no panel
+const storyHeader = sides[0] && sides[1] ? { homeId: sides[1].team.id, awayId: sides[0].team.id, homeScore: sides[1].score, awayScore: sides[0].score } : null;
+const storyPanel = storyOn ? (storyView(apiStory, true, storyHeader) ?? storyView(game.gameStory, true, storyHeader)) : null;
 const storyAbbr = storyPanel ? { [String(homeTeam.id)]: cleanAbbreviation(homeTeam), [String(awayTeam.id)]: cleanAbbreviation(awayTeam) } : {};
 // 'decision-near-ties' (on): decisions within NEAR_TIE_WP_POINTS of WP are counted apart; a game of only those
 // still gets the panel, so none is hidden
@@ -322,7 +330,7 @@ const wpNoSpreadNote = wpPlays.length > 0 && !wpPlays[wpPlays.length - 1].gameSp
         </script>
         <DarkModeLogos teamIds={[game.teamInfo.home.id, game.teamInfo.away.id]} />
     </head>
-    <body>
+    <body class={goldAA ? 'gold-aa' : undefined} data-flag={goldAA ? 'championship-gold-contrast' : undefined}>
         <PlayMarkSprite />
         <div class="container-fluid">
             <GameHeader game={game} />
@@ -415,7 +423,7 @@ const wpNoSpreadNote = wpPlays.length > 0 && !wpPlays[wpPlays.length - 1].gameSp
             {decisionSummary && (
                 <div class="row mb-3">
                     <div class="col-md-12 ms-sm-auto col-lg-12 px-md-4">
-                        <DecisionSummary rows={decisionRows} teams={[awayTeam, homeTeam]} season={game.season.year} nearTieWpPoints={nearTieWpPoints} />
+                        <DecisionSummary rows={decisionRows} teams={[awayTeam, homeTeam]} season={game.season.year} nearTieWpPoints={nearTieWpPoints} {...(phoneLayout ? { phoneToggle: true } : {})} />
                     </div>
                 </div>
             )}
@@ -423,12 +431,12 @@ const wpNoSpreadNote = wpPlays.length > 0 && !wpPlays[wpPlays.length - 1].gameSp
                 {phoneLayout && <GamePhoneTeams away={awayTeam} home={homeTeam} />}
                 <div class="col-lg-6 ms-sm-auto px-md-4">
                     <TeamPanel id="away-stats-panel" season={game.season.year} team={awayTeam} show={false}>
-                        <TeamPlayerStats slot="panel-body" box={game.advBoxScore} plays={game.plays} teamId={parseInt(awayTeam.id)} season={game.season?.year} spans={playerSpans} league={league} />
+                        <TeamPlayerStats slot="panel-body" box={game.advBoxScore} plays={game.plays} teamId={parseInt(awayTeam.id)} season={game.season?.year} spans={playerSpans} league={league} targetTree={targetTree} />
                     </TeamPanel>
                 </div>
                 <div class="col-lg-6 ms-sm-auto px-md-4">
                     <TeamPanel id="home-stats-panel" season={game.season.year} team={homeTeam} show={false}>
-                        <TeamPlayerStats slot="panel-body" box={game.advBoxScore} plays={game.plays} teamId={parseInt(homeTeam.id)} season={game.season?.year} spans={playerSpans} league={league} />
+                        <TeamPlayerStats slot="panel-body" box={game.advBoxScore} plays={game.plays} teamId={parseInt(homeTeam.id)} season={game.season?.year} spans={playerSpans} league={league} targetTree={targetTree} />
                     </TeamPanel>
                 </div>
             </div>

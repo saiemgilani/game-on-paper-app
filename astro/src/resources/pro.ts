@@ -174,13 +174,16 @@ export async function writeFilters(email: string, f: BoardFilters | null): Promi
     else await kv().delete(`pro:filters:${email}`);
 }
 
+/** every email address in a text, replaced with `<address>` (for logs) */
+export const redactAddresses = (text: string) => text.replace(/[^\s"'<>,;:]+@[^\s"'<>,;]+/g, '<address>');
+
 /**
  * Send one plain-text email through Resend's HTTP API when RESEND_API_KEY is set;
  * otherwise, locally, log it (the magic link appears in the dev terminal). A deployed
  * Worker without the key logs only that it could not send: a login link in the
  * Worker logs would be a credential anyone with log access could use. Never throws.
  */
-export async function sendEmail(msg: { to: string; subject: string; text: string; replyTo?: string }): Promise<boolean> {
+export async function sendEmail(msg: { to: string; subject: string; text: string; replyTo?: string; idempotencyKey?: string }): Promise<boolean> {
     const key = (env as any).RESEND_API_KEY as string | undefined;
     if (!key) {
         if (LOCAL) {
@@ -193,7 +196,11 @@ export async function sendEmail(msg: { to: string; subject: string; text: string
     try {
         const r = await fetch('https://api.resend.com/emails', {
             method: 'POST',
-            headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+            headers: {
+                Authorization: `Bearer ${key}`, 'Content-Type': 'application/json',
+                // Resend sends a repeated key's request once (24 hours), so a retry after a timeout can't mail twice
+                ...(msg.idempotencyKey ? { 'Idempotency-Key': msg.idempotencyKey } : {}),
+            },
             body: JSON.stringify({
                 from: (env as any).PRO_EMAIL_FROM || 'Game on Paper <pro@gameonpaper.com>',
                 to: [msg.to], subject: msg.subject, text: msg.text,
@@ -201,8 +208,19 @@ export async function sendEmail(msg: { to: string; subject: string; text: string
             }),
             signal: AbortSignal.timeout(10_000),
         });
-        if (!r.ok) console.error(`[pro email] Resend ${r.status}: ${(await r.text()).slice(0, 300)}`);
-        return r.ok;
+        // a validation error can echo the address back: the log keeps the status and the message, never an address
+        // (redacted before the cut, so a cut can never leave the local part of one behind)
+        if (r.ok) return true;
+        // every other status is a failure, a 409 for a reused key included: Resend doesn't say a failed request leaves
+        // no key behind, so the 409 can't prove the email went out (the caller retries until the key expires)
+        // the envelope's own addresses go first, as written and as a JSON body escapes them (a " comes back as \"):
+        // the generic filter misses a local part with ' or ". Longest first, so an address inside another one
+        // (team@x.com in saiem.team@x.com) can't leave the longer one's prefix behind.
+        let body = await r.text();
+        const forms = [msg.to, msg.replyTo].flatMap((a) => (a ? [JSON.stringify(a).slice(1, -1), a] : []));
+        for (const form of forms.sort((x, y) => y.length - x.length)) body = body.split(form).join('<address>');
+        console.error(`[pro email] Resend ${r.status}: ${redactAddresses(body).slice(0, 300)}`);
+        return false;
     } catch (err) {
         console.error(`[pro email] ${err}`);
         return false;

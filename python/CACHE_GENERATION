@@ -3,4 +3,7 @@
 # 2 (2026-12-02): settled-final copies kept in R2 before the 2026-12-01 retrained CFB models
 # (sportsdataverse-py #1448/#1449; NFL #1443/#1450 too) kept the old EPA / WP / Deserved Win %, unlike the
 # republished season data. A final that cannot be processed again renders from its g1 copy (python.ts).
-2
+# 3 (2026-12-04): settled-final copies first kept in R2 between #583 (2026-12-02 07:04Z) and the first processor
+# image with sportsdataverse-py #1486 (live 2026-12-04 ~02:21Z) have no target_epa in the usage box, so their target
+# share tree drew grey after 'target-tree-epa' went on (#646). A final that cannot be processed again renders from its newest older copy (g2, else g1).
+3

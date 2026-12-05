@@ -58,9 +58,9 @@ const shownFactors = factorRows.filter((r) => sides.some(({ s }) => val(s, 'all'
 const wins = (r: Row<SplitRates>, mine: number | null, theirs: number | null) => r.better !== 'none' && mine != null && theirs != null && (r.better === 'high' ? mine > theirs : mine < theirs);
 const excludedText = `${view.excluded} of ${view.total} possessions`;
 ---
-{part === 'toggle' && view.unavailable && (<p class="text-muted small" id="garbage-unavailable">The garbage-time split is temporarily unavailable: these are the whole game's numbers.</p>)}
+{part === 'toggle' && view.unavailable && (<p class="text-muted small" id="garbage-unavailable" data-flag="bball-garbage-time">The garbage-time split is temporarily unavailable: these are the whole game's numbers.</p>)}
 {(part === 'toggle' || part === 'select') && !view.unavailable && (
-<div class="d-flex flex-wrap align-items-center gap-2 mb-2" id={part === 'select' ? 'garbage-toggle-factors' : 'garbage-toggle'}>
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2" id={part === 'select' ? 'garbage-toggle-factors' : 'garbage-toggle'} data-flag="bball-garbage-time">
   <label class="small text-muted mb-0" for={selectId}>Possessions</label>
   <select id={selectId} class="form-select form-select-sm w-auto" onchange="window.location.href = this.value">
     <option value={selectAll} selected={!view.out}>All</option>

@@ -22,7 +22,7 @@ const href = (key: string) => `${withParams(basePath, { season: String(season), 
 const team = reads ? teamRows(reads.team, situation) : [];
 const sit = situation.label;
 ---
-<section id="situations" aria-label={`${label} situations`} class="mb-4">
+<section id="situations" aria-label={`${label} situations`} class="mb-4" data-flag="bball-situational">
   <h2 class="h5">Situations</h2>
   <SituationSelect options={options} situation={situation} href={href} />
   <p class="small text-muted mb-2" id="situation-note">{situation.note} Each possession counts for the players on the floor when it starts.</p>

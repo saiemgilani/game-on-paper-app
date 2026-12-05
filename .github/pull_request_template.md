@@ -1,6 +1,10 @@
 ## Summary
 <!-- What changed and why. Link the issue if there is one. -->
 
+<!-- Answers site feedback? Name it (the admin changelog links it): one or more #gop-inbox Discord
+     thread ids or URLs and/or intake ids, e.g. `Feedback: 1577315760563429449, ACC-2026-0124`. Else delete the line. -->
+Feedback:
+
 ## Tests
 <!-- `cd astro && npx vitest run` / `cd python && pytest` results, plus anything exercised by hand. -->
 

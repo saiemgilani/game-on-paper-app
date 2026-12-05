@@ -1,0 +1,166 @@
+// The verdict rules of the nightly flag evidence job (scripts/flag-evidence.mjs), kept free of I/O so
+// test/flagEvidenceChecks.test.ts can pin them. Spec: ClaudeCowork specs/2026-12-03-gop-flag-approval-votes-design.md
+// §2.3; thresholds are the owner's answers to Q3 (2026-12-03).
+import { createHash } from 'node:crypto';
+
+export const CLS = { pass: 0.05, warn: 0.1 };
+export const LCP_MS = { pass: 2500, warn: 4000 };
+const RANK = { 'n/a': -1, pass: 0, warn: 1, fail: 2 };
+
+/** the worst of several statuses ('n/a' only when every one is 'n/a', or there are none) */
+export const worst = (statuses) => statuses.reduce((w, s) => (RANK[s] > RANK[w] ? s : w), 'n/a');
+
+/**
+ * The season a Data API schema should hold rows for on `now`, in the producers' naming: football by the year the
+ * season starts (cfb, nfl), basketball by the year it ends (2026-27 is 2027), the WNBA by its calendar year.
+ * ponytail: a fixed calendar per sport; a season that starts late reads as a one-season lag (warn), never a fail.
+ */
+export function expectedSeason(schema, now = new Date()) {
+    const y = now.getUTCFullYear();
+    const m = now.getUTCMonth() + 1;
+    if (schema === 'cfb' || schema === 'nfl') return m >= 8 ? y : y - 1;
+    if (schema === 'wnba' || schema === 'wnba_stats') return m >= 5 ? y : y - 1;
+    return m >= 10 ? y + 1 : y; // nba, nba_stats, mbb, wbb
+}
+
+/**
+ * E1 for one read, from the newest row the Data API returned (`?order=-season&limit=1`, or `?limit=1` for a table
+ * without a season column). `res` is { status, rows, newest } where newest is that row's season or undefined.
+ */
+export function gradeRead(schema, res, now = new Date()) {
+    if (res.status !== 200) return { status: 'fail', reason: `HTTP ${res.status}` };
+    if (!res.rows) return { status: 'fail', reason: 'no rows in any season' };
+    if (res.newest === undefined) return { status: 'pass', reason: 'rows present (no season column)' };
+    const want = expectedSeason(schema, now);
+    if (res.newest >= want) return { status: 'pass', reason: `newest season ${res.newest}` };
+    const behind = want - res.newest;
+    return { status: 'warn', reason: `newest season ${res.newest}, ${behind} behind ${want} (a producer lag needs a caveat naming the producer and date)` };
+}
+
+/**
+ * E3 for one route: CLS and LCP (ms) graded on the spec's lines; a missing number is a fail, not a pass. On a local
+ * build (`local`) LCP is the runner's server and network, not a visitor's: it is recorded, and CLS alone is graded.
+ */
+export function gradeVitals(cls, lcp, { local = false } = {}) {
+    const g = (v, t) => (v == null || !Number.isFinite(v) ? 'fail' : v <= t.pass ? 'pass' : v <= t.warn ? 'warn' : 'fail');
+    return local ? g(cls, CLS) : worst([g(cls, CLS), g(lcp, LCP_MS)]);
+}
+
+// ---------------------------------------------------------------- Cloudflare and the local-build fallback
+/** Cloudflare's own block page (a WAF block, a browser-signature ban: a 403 without cf-mitigated) */
+const CF_BLOCK_PAGE = /Cloudflare Ray ID|cf-error-details|Attention Required! \| Cloudflare/i;
+
+/**
+ * Whether a response is Cloudflare's, not the site's: its verification page (cf-mitigated), a rate limit (429), or a
+ * 403 whose body is Cloudflare's block page. The site's own 403s (an entitlement check) are the page's answer.
+ * `headers` has lower-cased names, as Playwright gives them.
+ */
+export function isChallenge({ status, headers = {}, body = '' }) {
+    return 'cf-mitigated' in headers || status === 429 || (status === 403 && CF_BLOCK_PAGE.test(body));
+}
+
+/** Lighthouse's refusal of a non-2xx document ("... (Status code: 403)") when Cloudflare sent it */
+export const lighthouseChallenged = (message = '') => /Status code: (403|429)\b/.test(message);
+
+/** the manifest sources a local build has empty (its KV and R2 bindings are local and unfilled) */
+export const localStores = (entry) => (entry.sources ?? []).filter((s) => /^(KV|R2):/.test(s));
+
+/**
+ * E2 on a local build for a page that reads KV or R2. A failed navigation, a non-200 answer or a redirect off the
+ * preview surface fails it, as anywhere. What the page shows cannot be judged (an empty store can render a clean
+ * empty state or a missing root), so the rest is not measured, never a pass.
+ */
+export function gradeLocalStoreLoads(loads, stores) {
+    const hard = loads.filter((l) => l.ok === false && l.problems.some((p) => /^(HTTP \d|left the preview surface|navigation failed)/.test(p)));
+    const where = (xs) => xs.map((x) => `${x.route} @ ${x.device}: ${x.problems.join(', ')}`).join('; ');
+    if (hard.length) return { status: 'fail', reason: where(hard) };
+    const soft = loads.filter((l) => l.ok === false);
+    return { status: undefined, reason: `not measured: the page reads ${stores.join('; ')}, empty in a local build${soft.length ? `. Seen: ${where(soft)}` : ''}` };
+}
+
+/**
+ * Why a production run moves to the local build, or null when it does not. One method per run: any page load still
+ * challenged after its retries, or any Lighthouse path whose every run was challenged, sends the whole run there.
+ * `loads` are page-phase loads ({ url, status, blocked }); `paths` maps a Lighthouse path to { blocked, status }.
+ */
+export function fallbackReason({ loads = [], paths = {}, bypass = false }) {
+    const how = bypass ? 'even with the bypass cookie' : 'and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)';
+    const name = (xs) => xs.slice(0, 3).join(', ') + (xs.length > 3 ? `, +${xs.length - 3} more` : '');
+    const blocked = loads.filter((l) => l.blocked);
+    if (blocked.length) {
+        const statuses = [...new Set(blocked.map((l) => l.status))].join('/');
+        return `Cloudflare challenged ${blocked.length} of ${loads.length} page loads (HTTP ${statuses}: ${name(blocked.map((l) => new URL(l.url).pathname))}) ${how}`;
+    }
+    const lh = Object.entries(paths).filter(([, m]) => m.blocked);
+    if (lh.length) return `Cloudflare challenged every Lighthouse run on ${lh.length} of ${Object.keys(paths).length} paths (${name(lh.map(([p]) => p))}) ${how}`;
+    return null;
+}
+
+/** the median of the finite numbers, or null */
+export function median(xs) {
+    const v = xs.filter(Number.isFinite).sort((a, b) => a - b);
+    if (!v.length) return null;
+    const mid = v.length >> 1;
+    return v.length % 2 ? v[mid] : (v[mid - 1] + v[mid]) / 2;
+}
+
+/**
+ * E4: a test covers a flag when it names it and turns flags on (a preview or override switch); a test that only
+ * names it is a warn. The manifest's own test names every flag through FLAGS, never as a literal, so it never counts.
+ */
+export function testCoverage(flag, files) {
+    const named = new RegExp(`['"\`]${flag.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&')}['"\`]`);
+    // how the suite turns flags on: render locals (preview / flagOverrides), a features mock, or withFlags
+    const turnsOn = /flagOverrides|preview:\s*true|locals\.preview\s*=\s*true|withFlags\(|vi\.mock\([^)]*utils\/features/;
+    const naming = files.filter((f) => named.test(f.text));
+    return { covering: naming.filter((f) => turnsOn.test(f.text)).map((f) => f.path), naming: naming.map((f) => f.path) };
+}
+
+/** PR numbers from squash-merge subjects ("feat(x): thing (#613)") */
+export const prsFromSubjects = (subjects) =>
+    [...new Set(subjects.flatMap((s) => [...s.matchAll(/\(#(\d+)\)\s*$/g)].map((m) => Number(m[1]))))].sort((a, b) => a - b);
+
+/**
+ * What the automated checks say before any human input: 'incomplete' when a check never ran or a screenshot is
+ * missing, 'failing' on any blocking fail (E1, E2, E3, E4), else 'passing'. Gates (E8) and notes (E9) live in the
+ * admin store and are joined in by the Flags tab.
+ */
+export function automatedState(checks, shotsComplete) {
+    const blocking = ['E1', 'E2', 'E3', 'E4'];
+    if (!shotsComplete || blocking.some((k) => !checks[k]?.status)) return 'incomplete';
+    return blocking.some((k) => checks[k].status === 'fail') ? 'failing' : 'passing';
+}
+
+/**
+ * What a flag does, in its own words: the first paragraph of the `//` comment directly above its `'<flag>': ...` entry
+ * in features.ts (a bare `//` line ends a paragraph; later ones are notes such as a promotion checklist), joined into
+ * one line. The ready-to-proof email quotes it. null when the entry has no comment above it.
+ */
+export function flagSummary(featuresSrc, flag) {
+    const lines = featuresSrc.replace(/\r\n/g, '\n').split('\n');
+    const at = lines.findIndex((l) => l.trimStart().startsWith(`'${flag}':`));
+    if (at < 0) return null;
+    let top = at;
+    while (top > 0 && lines[top - 1].trimStart().startsWith('//')) top--;
+    const first = [];
+    for (const l of lines.slice(top, at).map((x) => x.trim().replace(/^\/\/\s?/, ''))) {
+        if (!l.trim()) { if (first.length) break; continue; }
+        first.push(l);
+    }
+    const text = first.join(' ').replace(/\s+/g, ' ').trim();
+    return text || null;
+}
+
+/**
+ * The verdict digest: SHA-256 over each check's status, the sorted PR list, the caveat-note revision and the gates'
+ * state. Raw numbers stay out, so CLS 0.010 -> 0.012 keeps a vote; a pass becoming a warn does not. A card from a
+ * local build (`method` 'local-build') grades less (no LCP, no KV/R2 pages), so its digest differs from a production
+ * card with the same statuses: a vote cast on one never carries to the other. A production card's digest is unchanged.
+ */
+export function verdictDigest(checks, prs, noteRev = null, gates = {}, method = 'production-preview') {
+    const statuses = Object.fromEntries(Object.keys(checks).sort().map((k) => [k, checks[k].status]));
+    const g = Object.fromEntries(Object.keys(gates).sort().map((k) => [k, gates[k]]));
+    const body = JSON.stringify({ statuses, prs: [...new Set(prs)].sort((a, b) => a - b), noteRev, gates: g,
+        ...(method && method !== 'production-preview' ? { method } : {}) });
+    return createHash('sha256').update(body).digest('hex');
+}

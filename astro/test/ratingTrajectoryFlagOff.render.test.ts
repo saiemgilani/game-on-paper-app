@@ -5,6 +5,8 @@ import { beforeAll, describe, expect, test, vi } from 'vitest';
 // 'cfb-rating-trajectory' off: the team-season page is byte for byte main's and makes no ratings_weekly read.
 // The snapshots under __rating_trajectory_byte_identity__/ were written by main's code (4c1a33411), before this change, and
 // refreshed only for the Profile radar's CLS slot (SeasonTeamRoute.astro's season-radar-cq / season-radar-slot wrapper).
+// All three were refreshed for the leaders card's team logo, width="50px" -> width="50" height="50" (TeamPlayerCard.astro,
+// which reserves its images' size), the only byte difference.
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const reads: unknown[][] = [];

@@ -1,5 +1,6 @@
 import base64
 import importlib
+import json
 
 import pytest
 
@@ -126,6 +127,17 @@ def client(monkeypatch):
 
 def auth(tok="secret"):
     return {"Authorization": "Bearer " + base64.b64encode(tok.encode()).decode()}
+
+
+def test_a_game_without_a_frame_logs_no_span_summaries_stage(client, monkeypatch):
+    import app as app_mod
+
+    pushes = []
+    monkeypatch.setattr(app_mod.TEL, "push", lambda kind, row: pushes.append((kind, row)))
+    assert client.get("/nfl/401772944/process", headers=auth()).status_code == 200
+    stages = json.loads([r for k, r in pushes if k == "request_log"][-1]["stage_ms"])
+    assert "pipeline" in stages
+    assert "span_summaries" not in stages  # _FakeNFL has no plays_frame: the window loop never ran
 
 
 def test_nfl_route_requires_token(client):

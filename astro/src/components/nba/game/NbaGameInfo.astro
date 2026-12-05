@@ -57,7 +57,7 @@ const detail = (r: InjuryEntry) => [r.status, r.injury, ret(r.returnDate)].filte
 const outs = sides.map((s) => ({ abbr: cleanAbbreviation(s.team), rows: outFor(info?.injuries?.rows ?? [], Number(s.team.id)) }));
 ---
 {part === 'summary' ? (info?.injuries && (
-<p class="small mb-2" id="availability-summary"><span class="fw-semibold">Out:</span> {outs.map((s) => `${s.abbr} ${s.rows.length ? s.rows.map((r) => r.name).join(', ') : 'no one out'}`).join(' · ')} · <a href="#info">Game info</a></p>
+<p class="small mb-2" id="availability-summary" data-flag="bball-game-info"><span class="fw-semibold">Out:</span> {outs.map((s) => `${s.abbr} ${s.rows.length ? s.rows.map((r) => r.name).join(', ') : 'no one out'}`).join(' · ')} · <a href="#info">Game info</a></p>
 )) : info === null ? (<p class="small text-muted mb-0" id="game-info-unavailable">The crew and the injury report could not be loaded right now.</p>) : (
 <Fragment>
 <h3 class="h6">Officials</h3>

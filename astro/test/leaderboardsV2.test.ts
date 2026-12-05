@@ -502,3 +502,46 @@ describe('Season vs Current impact (#463 Q18): two producer reads joined by play
         expect(html).not.toContain('Season vs Current');
     });
 });
+
+describe("'bball-metric-help': a ? on each column the glossary defines", () => {
+    test('on (preview): a button beside each defined column, none beside a counting one, one popover per term', async () => {
+        const { basketballHelpKey, metricHelp } = await import('../src/utils/metricHelp');
+        const { data, html } = await board('mbb', '?season=2026');
+        const helped = new Set([...html.matchAll(/data-col="([a-z0-9_]+)">[^<]*<\/a> <button[^>]*popovertarget="help-[a-z0-9-]+"/g)].map((m) => m[1]));
+        expect(helped.size).toBeGreaterThan(0);
+        for (const c of data.spec.cols) expect(helped.has(c.key), c.key).toBe(!!metricHelp(basketballHelpKey(c.key, data.controls.basis, data.controls.board), 'basketball'));
+        const pops = [...html.matchAll(/<div id="help-([a-z0-9-]+)" popover/g)].map((m) => m[1]);
+        expect(new Set(pops).size).toBe(pops.length);
+        for (const m of html.matchAll(/popovertarget="help-([a-z0-9-]+)"/g)) expect(pops).toContain(m[1]);
+    });
+    test('off: no button and no popover', async () => {
+        const A = fakeAstro('mbb', '?season=2026');
+        const data = await prepareLeaderboards(A, 'mbb');
+        const html = await container.renderToString(BasketballLeaderboardsRoute, { props: { data }, locals: { league: 'mbb', preview: true, flagOverrides: { 'bball-metric-help': false } } as unknown as App.Locals });
+        expect(html).not.toContain('metric-help-btn');
+        expect(html).not.toContain(' popover class="metric-help');
+    });
+});
+
+describe("'bball-metric-help' on the teams board: ORtg, DRtg and Net help only per 100 possessions", () => {
+    const helpOn = (html: string, key: string) => new RegExp(`data-col="${key}">[^<]*</a> <button`).test(html);
+    test.each([['per100', true], ['per75', false], ['pergame', false]] as const)('basis %s', async (basis, shown) => {
+        sdv.rows.mockImplementation(async (lg: string, table: string) => { if (`${lg}:${table}` !== 'wnba:team_season_rates') throw new Error(`no capture for ${lg}:${table}`); return BX.wnbaRates; });
+        const { data, html } = await board('wnba', `?board=teams&basis=${basis}`);
+        expect(data.controls.basis).toBe(basis);
+        expect(html).toContain('data-col="pace"'); // the table rendered
+        for (const k of ['off', 'def', 'net']) expect(helpOn(html, k), `${basis} ${k}`).toBe(shown);
+        expect(helpOn(html, 'pace')).toBe(true);
+        expect(helpOn(html, 'poss')).toBe(false); // the entry counts a player's or a lineup's possessions
+    });
+});
+
+describe("'bball-metric-help' through the component: a remapped column opens its own entry", () => {
+    test("the NBA Impact board's WAR opens Impact ratings, not the Value block's WAR", async () => {
+        const { data, html } = await board('nba', '?season=2026');
+        expect(data.controls.board).toBe('impact');
+        const target = html.match(/data-col="war">[^<]*<\/a> <button[^>]*popovertarget="(help-[a-z0-9-]+)"/)?.[1];
+        expect(target).toBe('help-impact-ratings-rapm-spm-bpm-boban');
+        expect(html).toContain(`<div id="${target}" popover`);
+    });
+});

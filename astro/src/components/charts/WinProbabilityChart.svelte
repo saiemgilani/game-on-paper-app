@@ -586,7 +586,7 @@ if (document.readyState !== 'loading') {
             Odds: {printSpread()}, O/U {roundNumber(parseFloat(overUnder), 2, 1)}
             {:else if showGei && !gameInProgress}
             <!-- basketball ('bball-gei'): the GEI alone; no season percentiles to ramp it against yet -->
-            <a href="https://www.opensourcefootball.com/posts/2020-08-21-game-excitement-and-win-probability-in-the-nfl/" title="Measures 'game excitement' by absolute changes in win probability. May not match eye-test in games with heavy favorites.">Game Excitement Index:</a> <span class="px-1">{ roundNumber(geiVal, 2, 2) }</span>
+            <a data-flag="bball-gei" href="https://www.opensourcefootball.com/posts/2020-08-21-game-excitement-and-win-probability-in-the-nfl/" title="Measures 'game excitement' by absolute changes in win probability. May not match eye-test in games with heavy favorites.">Game Excitement Index:</a> <span class="px-1">{ roundNumber(geiVal, 2, 2) }</span>
             {#if geiExtras}
             <!-- Nov 17 decisions (#391): the processor's lead changes and largest single-play WP swing beside it, labelled as football's share card -->
             | Lead changes: {geiExtras.leadChanges} | <span title="The largest single-play change in win probability">Biggest WP swing:</span> {geiExtras.maxSwingPts == null ? '—' : `${roundNumber(geiExtras.maxSwingPts, 0, 0)}%`}
@@ -598,7 +598,7 @@ if (document.readyState !== 'loading') {
             {(showOdds || gameInProgress || showGei) ? '| ' : ''}<a id="wp-download" download={`game-wp-${id}.png`} href="#">Download Chart</a>
         </p>
         {#if lenses}
-        <div class="btn-group btn-group-sm mb-2 flex-wrap" role="group" aria-label="Win probability lens">
+        <div data-flag="bball-wp-lenses" class="btn-group btn-group-sm mb-2 flex-wrap" role="group" aria-label="Win probability lens">
             {#each lenses as l (l.key)}
             <input type="radio" class="btn-check" name={`wp-lens-${id}`} id={`wp-lens-${id}-${l.key}`} value={l.key} checked={lens === l.key} onchange={() => setLens(l.key)} />
             <label class="btn btn-outline-secondary" for={`wp-lens-${id}-${l.key}`}>{l.label}</label>

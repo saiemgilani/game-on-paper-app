@@ -81,7 +81,7 @@ if (proOn && Astro.request.method === 'POST') {
     breadcrumbs={proOn ? [{ title: 'Pro', url: '/pro', active: false }, { title: 'Pricing', active: true }] : [{ title: 'Home', url: '/', active: false }, { title: 'Pricing', active: true }]}
     heading={proOn ? "Game on Paper Pro pricing" : "Game on Paper Plus pricing"}>
     {plusOn && (
-    <div class="container mb-4" id="plus">
+    <div class="container mb-4" id="plus" data-flag="gop-plus">
         <h2 class="fs-3">Game on Paper Plus</h2>
         <p>For fans who want the numbers to keep. Already subscribed? <a href="/pro/login">Sign in</a>.</p>
         <div class="table-responsive">
@@ -115,7 +115,7 @@ if (proOn && Astro.request.method === 'POST') {
     </div>
     )}
     {proOn && (
-    <div class="container mb-4">
+    <div class="container mb-4" data-flag="pro">
         <h1 class="fs-3">Game on Paper Pro</h1>
         <p>
             Player profiles with percentile bands, PFF grades, the transfer portal board, scouting reports, and player and roster

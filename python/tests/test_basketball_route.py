@@ -57,6 +57,29 @@ def test_nba_payload_carries_regulation_from_the_summary(monkeypatch):
     assert row["target"] == "espn_nba_pbp"
 
 
+def test_the_request_row_carries_every_basketball_stage(monkeypatch):
+    pushes = []
+    app_mod = _app(monkeypatch, _summary(), pushes=pushes)
+    assert app_mod.app.test_client().get("/nba/401585607/process", headers=AUTH).status_code == 200
+    row = [row for kind, row in pushes if kind == "request_log"][-1]
+    stages = json.loads(row["stage_ms"])
+    assert set(stages) == {"espn_fetch", "parse", "process", "payload", "serialize"}
+    assert all(v >= 0 for v in stages.values())
+    assert stages["process"] > 0  # sportsdataverse-py frames a recorded game: never free
+    assert row["render_outcome"] == "ok"
+
+
+def test_a_failed_render_still_logs_the_stages_it_reached(monkeypatch):
+    pushes = []
+    summary = _summary()
+    summary["plays"] = []  # tip-off not yet: 404 after the fetch
+    app_mod = _app(monkeypatch, summary, pushes=pushes)
+    assert app_mod.app.test_client().get("/nba/401585607/process", headers=AUTH).status_code == 404
+    row = [row for kind, row in pushes if kind == "request_log"][-1]
+    assert set(json.loads(row["stage_ms"])) == {"espn_fetch"}
+    assert row["render_outcome"] == "failed"
+
+
 def test_nba_payload_carries_the_game_excitement_of_its_own_wp(monkeypatch):
     body = _app(monkeypatch, _summary()).app.test_client().get("/nba/401585607/process", headers=AUTH).get_json()
     ex = body["excitement"]

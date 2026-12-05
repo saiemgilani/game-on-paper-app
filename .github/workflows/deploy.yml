@@ -51,6 +51,15 @@ jobs:
           v="$(git rev-parse --short=12 HEAD:python)-${SDV_SHA:0:12}"
           echo "PROCESSOR_VERSION=$v" >> "$GITHUB_ENV"  # env, not a step output: no secret redaction
           echo "processor version $v"
+      # /admin/changelog's data (scripts/admin-changelog.mjs): merged PRs from GitHub, written before the
+      # build reads it. Never blocks a deploy: on failure the page says it was not generated.
+      - name: Admin changelog data
+        continue-on-error: true
+        timeout-minutes: 5
+        working-directory: astro
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/admin-changelog.mjs
       - uses: cloudflare/wrangler-action@v4
         env:
           PYTHON_HTTP_TOKEN: ${{ secrets.PYTHON_HTTP_TOKEN }}
@@ -224,6 +233,15 @@ jobs:
               [ $i -eq 36 ] && { echo "API not healthy after 180s"; docker compose -f docker-compose.yml logs --tail 50; exit 1; }
               sleep 5
             done
+            # The health check above runs inside the container, so it passes even if the
+            # published port is wrong. Check the path nginx uses: 127.0.0.1:3000, loopback only.
+            pub=$(docker compose -f docker-compose.yml port python 5000)
+            [ "$pub" = "127.0.0.1:3000" ] || { echo "python published on '$pub', nginx expects 127.0.0.1:3000"; exit 1; }
+            curl -fsS -m 10 -o /dev/null http://127.0.0.1:3000/healthcheck || { echo "127.0.0.1:3000 not answering"; exit 1; }
+            # restart: unless-stopped resets health to "starting" after a crash, so a container that
+            # crashed once and then came up healthy would pass the loop above. Fail on any restart.
+            rc=$(docker inspect -f '{{.RestartCount}}' "$cid")
+            [ "$rc" = 0 ] || { echo "::error::the new API is live but restarted $rc times during the deploy; deploy-web is skipped"; docker compose -f docker-compose.yml logs --tail 50; exit 1; }
             # The previous image is unreferenced now; drop it too.
             docker image prune -af
             echo "disk after: $(df -h / | tail -1)"

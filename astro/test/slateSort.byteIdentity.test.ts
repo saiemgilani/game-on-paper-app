@@ -2,7 +2,8 @@
 // main's, with a `?sort=` on the URL or not (the parameter is never read). The snapshots in __slate_sort_byte_identity__/
 // were written by main's code (af0b1854a, this branch's base), before the flag existed, from the real slates below
 // (fixtures/README.md); this file imports nothing from src/ that the change added, so with its test helper
-// (helpers/liveSlate.ts) it runs unchanged on both.
+// (helpers/liveSlate.ts) it runs unchanged on both. nfl.html was refreshed once, for the border legend's NFL rows
+// (Gray and Green only; test/scoreboardLegend.render.test.ts), the only byte difference.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
@@ -49,8 +50,9 @@ async function scoreboard(league: 'cfb' | 'nfl', games: any[], path: string, loc
     return normalize(html);
 }
 
-// 'cfb-conference-ladder' is public and adds a Conferences entry to the college header, so main's page turns it off by override
-const MAIN = { flagOverrides: { 'cfb-conference-ladder': false } };
+// 'cfb-conference-ladder' is public and adds a Conferences entry to the college header, and 'championship-gold-contrast'
+// (on) marks the title games' gold, so main's page turns both off by override
+const MAIN = { flagOverrides: { 'cfb-conference-ladder': false, 'championship-gold-contrast': false } };
 describe('slate-sorts off: the scoreboards are main\'s, byte for byte', () => {
     test('[cfb] pregame slate, no parameter', async () => {
         await expect(await scoreboard('cfb', CFB, '/', MAIN)).toMatchFileSnapshot('./__slate_sort_byte_identity__/cfb-pre.html');

@@ -140,6 +140,10 @@ const switchHref = (lg: League) => carryAdminParams(leaguePath(lg, "/"), Astro.u
                             {league === 'cfb' && isFeaturePublic("pro", Astro.locals) && (<li><a href="/pro" class="dropdown-item">Game on Paper Pro</a></li>)}
                         </ul>
                     </li>
+                    {/* only in a render the middleware authenticated with the gop_admin cookie, which it forces
+                        out of Workers Caching (withPreviewCacheGuard): no cached public copy ever carries it, and an
+                        admin reaching a clean URL through a cache HIT sees the public header. test/adminNavLink */}
+                    {Astro.locals.adminAuthed === true && (<li><a href="/admin" class="nav-link px-2 link-danger" id="nav-admin">Admin</a></li>)}
                 </ul>
                 {others.length === 1 && (
                     <form class="col-auto mb-3 mt-1 mb-lg-0 me-lg-3">

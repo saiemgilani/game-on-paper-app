@@ -146,7 +146,7 @@ const statMinimum = (week !== undefined ? WEEKLY_MINIMUMS[weekCategory].label : 
             <div class="ms-auto col-lg-6 col-xs-12">
                 <PlayerMetricDropdown client:idle season={season} category={category} metric={metric} league={league} {...(isFeatureEnabled('all-time-leaderboards', Astro.locals) ? { allTime: true } : {})} {...(dropdownFilter ? { filter: dropdownFilter } : {})} {...(week !== undefined ? { weekly: { week, metrics: WEEKLY_METRICS[weekCategory] } } : {})} {...(consistency ? { consistency: true } : {})} {...(playerClass ? { classSearch: `&class=${playerClass}` } : {})} />
                 {classOn && (
-                    <form class="mb-0 mb-sm-3 d-flex justify-content-xs-start justify-content-md-end">
+                    <form class="mb-0 mb-sm-3 d-flex justify-content-xs-start justify-content-md-end" data-flag="leaderboard-class-filter">
                         <div class="row">
                             <div class="col-auto mb-3 mb-sm-0">
                                 <select id="lb-class" class="form-select form-select-md" aria-label="Class" onchange={CLASS_NAV}>

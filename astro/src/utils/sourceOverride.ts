@@ -54,6 +54,22 @@ export function effectiveSource(explicit: string | null | undefined, override: S
 
 /** `effectiveSource` with the pin read from KV, or undefined without a KV read when the flag is off. */
 export async function gameSource(league: League, id: string | number, enabled: boolean, explicit?: string | null): Promise<string | undefined> {
-    if (!enabled) return undefined;
-    return effectiveSource(explicit, explicit ? null : await readSourceOverride(league, id));
+    return (await gameSourceRead(league, id, enabled, explicit)).source;
+}
+
+/**
+ * `gameSource`, plus `unknown`: the pin could not be read (KV failed), so the
+ * source is the default as a guess. A render or card from that guess must not
+ * be cached, or a pinned game would serve the default source for its whole TTL.
+ */
+export async function gameSourceRead(league: League, id: string | number, enabled: boolean, explicit?: string | null): Promise<{ source: string | undefined; unknown: boolean }> {
+    if (!enabled) return { source: undefined, unknown: false };
+    if (explicit) return { source: effectiveSource(explicit, null), unknown: false };
+    try {
+        const pin = await env.ESPN_API_CACHE.get(overrideKey(league, id), 'json') as SourceOverride | null;
+        return { source: effectiveSource(null, pin), unknown: false };
+    } catch (e) {
+        console.warn(`source override: KV read failed for ${league} ${id}: ${e}`);
+        return { source: undefined, unknown: true };
+    }
 }

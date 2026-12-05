@@ -1,0 +1,117 @@
+---
+/**
+ * One team's target share as a radial tree ('target-tree' flag): position groups on the inner ring,
+ * receivers on the outer, each arc sized by its share of the team's targets, and a target concentration
+ * (HHI) pill. Drawn server-side in currentColor, as RatingTrajectory.astro is, so it follows dark mode
+ * with no palette of its own, and its viewBox fixes the height before paint (no layout shift).
+ * The usage table above it carries every number; arcs too narrow for a label keep it in their <title>.
+ * Behind 'target-tree-epa', a receiver's arc takes the site's green / purple text colour by his EPA per
+ * target against the league's (utils/targetEpaShade.ts), when the rows carry target EPA and name a receiver
+ * on nearly every target.
+ */
+import type { ProcessedBoxScore } from '../../../resources/python';
+import { arcMid, arcPath, buildTargetTree, radialLabel, topLeaf } from '../../../utils/targetTree';
+import { pct } from '../../../utils/usage';
+import { roundNumber } from '../../../utils/misc';
+import { isFeatureEnabled } from '../../../utils/features';
+import type { League } from '../../../utils/league';
+import { MAX_STEP, SHRINK_TARGETS, STEP_EPA, hasTargetEpa, shadeBlock, stepFill, targetEpaFigure, targetEpaStep } from '../../../utils/targetEpaShade';
+
+interface Props {
+    box: Partial<ProcessedBoxScore>,
+    teamId: string | number,
+    /** the season team page's tree ('season-target-tree'): its panel titles it, and its root names that flag */
+    season?: boolean,
+    league?: League,
+    /** the season the rows are from: a season whose play-by-play names few receivers on incompletions is not coloured */
+    year?: number,
+}
+const { box, teamId, season = false, league = 'cfb', year } = Astro.props;
+const tree = buildTargetTree(box, teamId);
+
+// receiver colour: the flag, a league with target EPA and rows that carry it (a box from a processor or a season
+// without the column draws today's grey tree, with no note); then not in a season, or a box, whose named targets are
+// mostly catches or that lacks a targeted receiver's EPA (a neutral arc would read as average), and against the
+// season's own league figure (utils/targetEpaShade.ts)
+const leaves = tree ? tree.groups.flatMap((g) => g.leaves) : [];
+const noneCarry = leaves.every((l) => l.targetEpa == null);
+const epaOn = isFeatureEnabled('target-tree-epa', Astro.locals) && hasTargetEpa(league) && tree != null && !noneCarry;
+const block = epaOn ? shadeBlock(league, year, tree!.named, tree!.total, tree!.totalKnown, leaves.some((l) => l.targetEpa == null)) : null;
+const figure = epaOn && block == null ? targetEpaFigure(league, year) : null;
+const base = figure?.base ?? null;
+const shade = base != null;
+const epa = (n: number) => roundNumber(n, 2, 2);
+
+// half the viewBox: room past LABEL (112) for the longest label, a 12-character name and " 100%" (~107 px at 11 px),
+// so a label at 3 or 9 o'clock is not clipped at the edge
+const HALF = 226;
+const G0 = 36, G1 = 70, L0 = 73, L1 = 106, LABEL = 112;
+const PAD = 0.006;
+// radians an arc needs before its label fits: 11px text on the outer ring, a group name on the inner
+const LEAF_LABEL_MIN = 0.1, GROUP_LABEL_MIN = 0.42;
+const FILL = [0.3, 0.2, 0.13, 0.08];
+const fillOf = (i: number) => FILL[Math.min(i, FILL.length - 1)];
+const clip = (s: string, n = 12) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+const tgt = (n: number) => `${n} target${n === 1 ? '' : 's'}`;
+
+// labels placed here so the markup stays flat
+const groups = (tree?.groups ?? []).map((g, i) => ({
+    ...g,
+    fill: fillOf(i),
+    mid: g.a1 - g.a0 >= GROUP_LABEL_MIN ? arcMid((G0 + G1) / 2, g.a0, g.a1) : null,
+    leaves: g.leaves.map((l) => ({
+        ...l,
+        at: l.a1 - l.a0 >= LEAF_LABEL_MIN ? radialLabel(LABEL, (l.a0 + l.a1) / 2) : null,
+        tint: shade ? stepFill(targetEpaStep(l.targetEpa, l.targets, base)) : null,
+        perTarget: shade && l.targetEpa != null ? `, ${epa(l.targetEpa / l.targets)} EPA/target` : '',
+    })),
+}));
+const top = tree ? topLeaf(tree) : null;
+const summary = tree && top
+    ? `Target share: ${tree.groups.map((g) => `${g.group} ${pct(g.share, 0)}`).join(', ')}; most targeted ${top.name}, ${pct(top.share, 0)}.`
+    : '';
+const hhi = tree ? roundNumber(tree.hhi, 2, 2) : '';
+const even = tree ? roundNumber(1 / tree.hhi, 1, 1) : '';
+---
+{tree && (
+<div class="target-tree" data-flag={season ? 'season-target-tree' : 'target-tree'}>
+    {!season && <h3 class="mt-3 mb-2">Target Share</h3>}
+    <p class="mb-2">
+        <span class="badge bg-secondary" title={`Sum of each receiver's squared share of the targets with a receiver named (targets with none are left out): 1.00 when one receiver gets them all. ${hhi} is as concentrated as ${even} receivers splitting them evenly.`}>Target concentration (HHI): {hhi}</span>
+    </p>
+    <div class="mx-auto" style="max-width: 452px;">
+        <svg viewBox={`${-HALF} ${-HALF} ${2 * HALF} ${2 * HALF}`} role="img" class="w-100 h-auto d-block">
+            {/* the accessible name; an attribute would carry processor text with its < unescaped */}
+            <title>{summary}</title>
+            {groups.map((g) => (
+                <g>
+                    <path d={arcPath(G0, G1, g.a0, g.a1, PAD)} fill="currentColor" fill-opacity={g.fill}><title>{`${g.group}: ${tgt(g.targets)}, ${pct(g.share, 0)}`}</title></path>
+                    {g.mid && <text x={g.mid.x} y={g.mid.y} dy="0.32em" text-anchor="middle" font-size="11" font-weight="bold" fill="currentColor" aria-hidden="true">{g.group}</text>}
+                    {g.leaves.map((l) => (
+                        <path d={arcPath(L0, L1, l.a0, l.a1, PAD)} class={l.tint?.cls} fill="currentColor" fill-opacity={l.tint?.opacity ?? g.fill + 0.15}><title>{`${l.name} (${g.group}): ${tgt(l.targets)}, ${pct(l.share, 0)}${l.perTarget}`}</title></path>
+                    ))}
+                    {g.leaves.map((l) => l.at && (
+                        <text transform={l.at.transform} text-anchor={l.at.anchor} dy="0.32em" font-size="11" fill="currentColor" aria-hidden="true">{clip(l.label)} {pct(l.share, 0)}</text>
+                    ))}
+                </g>
+            ))}
+            {tree.rest && (
+                <path d={arcPath(G0, L1, tree.rest.a0, tree.rest.a1, PAD)} fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-dasharray="3 3"><title>{`No receiver named: ${tgt(tree.unnamed)}, ${pct(tree.unnamed / tree.total, 0)}`}</title></path>
+            )}
+            <text y="-2" text-anchor="middle" font-size="20" font-weight="bold" fill="currentColor" aria-hidden="true">{tree.total}</text>
+            <text y="14" text-anchor="middle" font-size="11" fill="currentColor" aria-hidden="true">targets</text>
+        </svg>
+    </div>
+    <p class="text-small text-muted mt-1">Inner ring: position group. Outer ring: receiver. Each arc is its share of the team's targets{tree.unnamed > 0 ? `; the dashed arc is the ${tgt(tree.unnamed)} with no receiver named` : ''}.</p>
+    {/* the flag's root: rendered only when the flag colours the arcs or says why not */}
+    {(shade || block) && (
+    <div data-flag="target-tree-epa">
+        {shade && <p class="text-small text-muted mb-0" data-epa-key>Receiver colour: EPA per target against the league's {epa(base!)} in {figure!.season}{figure!.season !== year ? ', the last season measured' : ''}, <span class="hulk-text-green">green</span> above and <span class="hulk-text-purple">purple</span> below, a shade deeper per {STEP_EPA} (up to {MAX_STEP}). Each receiver is pulled toward the league figure first, less the more he is targeted: {SHRINK_TARGETS} targets weigh as much as the league's.</p>}
+        {block === 'season' && <p class="text-small text-muted mb-0" data-epa-key>Receivers are not coloured by EPA per target in {year}: its play-by-play leaves the receiver off most incompletions, so the targets that name one are mostly catches.</p>}
+        {block === 'missing' && <p class="text-small text-muted mb-0" data-epa-key>Receivers are not coloured by EPA per target: the rows of a targeted receiver lack it.</p>}
+        {block === 'total' && <p class="text-small text-muted mb-0" data-epa-key>Receivers are not coloured by EPA per target: the team's target count is missing, so the share that names a receiver can't be checked.</p>}
+        {block === 'named' && <p class="text-small text-muted mb-0" data-epa-key>Receivers are not coloured by EPA per target: a receiver is named on only {pct(tree!.named / tree!.total, 0)} of these targets.</p>}
+    </div>
+    )}
+</div>
+)}

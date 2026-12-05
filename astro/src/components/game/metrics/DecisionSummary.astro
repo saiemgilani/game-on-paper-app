@@ -18,9 +18,11 @@ interface Props {
     season: number
     /** the threshold the rows were built with ('decision-near-ties'); unset, the panel is the one without it */
     nearTieWpPoints?: number
+    /** 'game-phone-layout': a phone-only toggle folds the explainer (GamePhoneBlock.astro); omitted, the markup is unchanged */
+    phoneToggle?: boolean
 }
 
-const { rows, teams, season, nearTieWpPoints } = Astro.props;
+const { rows, teams, season, nearTieWpPoints, phoneToggle = false } = Astro.props;
 const withinLabel = nearTieWpPoints != null ? `Within ${nearTieWpPoints}%` : null;
 // with the near-ties left out a row can have no decision at all (a decided game: every option within the line);
 // a 0 there reads as "agreed with nothing", so those cells are a dash and a sentence says why
@@ -29,7 +31,7 @@ const allNearTies = withinLabel != null && rows.length > 0 && rows.every((r) => 
 <Panel id="decision-summary" title="Fourth Down Decisions" show={true}>
     <div class="table-responsive" slot="panel-body">
         <table class="table table-sm" style="width: auto;">
-            <caption class="text-muted text-small">Decisions count the snap that stands: a run or pass the defense's penalty made a first down is a go; kneels, penalties on punts and field goals, and snaps a penalty wiped out are left out. WP Lost: the bot's win probability for its pick minus the team's choice, summed over the disagreements.{withinLabel && ` Decisions where the bot's pick was less than ${nearTieWpPoints}% WP ahead of the next-best option are left out and counted under ${withinLabel}.`}</caption>
+            <caption id={phoneToggle ? 'decision-summary-explainer' : undefined} class="text-muted text-small">Decisions count the snap that stands: a run or pass the defense's penalty made a first down is a go; kneels, penalties on punts and field goals, and snaps a penalty wiped out are left out. WP Lost: the bot's win probability for its pick minus the team's choice, summed over the disagreements.{withinLabel && ` Decisions where the bot's pick was less than ${nearTieWpPoints}% WP ahead of the next-best option are left out and counted under ${withinLabel}.`}</caption>
             <thead>
                 <tr>
                     <th class="box-heading">Team</th>
@@ -55,7 +57,7 @@ const allNearTies = withinLabel != null && rows.length > 0 && rows.every((r) => 
                     </tr>
                 ))}
             </tbody>
-        </table>
+        </table>{phoneToggle && <button type="button" class="btn btn-link btn-sm p-0 text-small d-md-none" aria-expanded="false" aria-controls="decision-summary-explainer" data-gp-explain>How these are counted</button>}
         {allNearTies && <p class="text-muted text-small mb-0" id="decision-summary-all-near-ties">Every fourth down was a near-tie: no option was {nearTieWpPoints}% WP better than the next, so none counts as a decision.</p>}
     </div>
 </Panel>

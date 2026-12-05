@@ -4,8 +4,9 @@ import { env } from 'cloudflare:workers';
 import { isFeatureEnabled } from '../../../utils/features';
 import {
     discordFailure, discordPayload, feedbackErrorFor, FEEDBACK_IMAGE_TYPES, FEEDBACK_LIMITS, imageFilename, pageRoute, parseFeedbackFields,
-    notForum, rateKey, sniffImage, tagsRejected, webhookUrl,
+    notForum, rateKey, readCapped, sniffImage, tagsRejected, webhookUrl,
 } from '../../../utils/feedback';
+import { recordReport } from '../../../utils/feedbackTracker';
 import { auditAdmin } from '../../../utils/telemetry';
 
 export const prerender = false;
@@ -15,8 +16,12 @@ export const prerender = false;
 // /admin/api route (admin cookie or basic auth), and checked again here.
 //
 // The webhook URL lives only in the DISCORD_INBOX_WEBHOOK_URL secret: it is never logged, never
-// echoed, never sent to the browser, and it is the only URL this route fetches (nothing in the
-// request picks a host). Plain fetch on purpose: wrappedFetch/timedFetch log or record the URL.
+// echoed, never sent to the browser, and nothing in the request picks a host: the only other URL
+// fetched is the fixed Data API mirror (utils/feedbackTracker.ts). Plain fetch on purpose:
+// wrappedFetch/timedFetch log or record the URL.
+//
+// A report Discord took is also written to the feedback tracker (/admin?tab=feedback), keyed by
+// its thread id: fail-open, the Discord post is what counts.
 //
 // CSRF: multipart/form-data is a form type, which Astro's checkOrigin (on by default) refuses
 // cross-origin, and the admin cookie is SameSite=Lax. The Origin check below holds on its own
@@ -102,23 +107,23 @@ export const POST: APIRoute = async (context) => {
         if (image) body.append('files[0]', new Blob([image.buf], { type: image.type }), imageFilename(image.type));
         try {
             const res = await fetch(`${hook}?wait=true`, { method: 'POST', body, signal: AbortSignal.timeout(15000) });
-            if (res.ok) return { status: res.status, why: null };
+            if (res.ok) return { status: res.status, why: null, msg: await res.json().catch(() => null) as { id?: string; channel_id?: string } | null };
             const why = discordFailure(await res.text().catch(() => ''));
             // Discord's code, message and field names only: never the URL or the report
             console.error(`feedback: Discord webhook answered ${res.status} code=${why.code ?? 'none'} message="${why.message}" fields=[${why.fields.join(',')}]`);
-            return { status: res.status, why };
+            return { status: res.status, why, msg: null };
         } catch (e: any) {
             // the name only: a fetch error's message can carry the URL
             console.error(`feedback: Discord webhook unreachable (${e?.name ?? 'error'})`);
-            return { status: 0, why: null };
+            return { status: 0, why: null, msg: null };
         }
     };
-    let { status, why } = await send();
+    let { status, why, msg } = await send();
     // a report is never lost to a setup mismatch: a tag Discord won't take is retried without applied_tags (the
     // type in the text); a webhook that is not on a forum is retried as a plain message (title and type in bold)
     let mode: 'untagged' | 'plain' | undefined;
-    if (status === 400 && why !== null && tagsRejected(why)) { mode = 'untagged'; ({ status, why } = await send(mode)); }
-    if (status === 400 && why !== null && notForum(why)) { mode = 'plain'; ({ status, why } = await send(mode)); }
+    if (status === 400 && why !== null && tagsRejected(why)) { mode = 'untagged'; ({ status, why, msg } = await send(mode)); }
+    if (status === 400 && why !== null && notForum(why)) { mode = 'plain'; ({ status, why, msg } = await send(mode)); }
     if (mode && status >= 200 && status < 300) {
         console.error(mode === 'plain'
             ? 'feedback: webhook is not on a forum channel; posted as a plain message'
@@ -132,23 +137,14 @@ export const POST: APIRoute = async (context) => {
             : "Discord didn't answer. Check #gop-inbox before sending again: the report may have posted." });
     }
     auditAdmin(locals, 'feedback', mode ? `${detail} (sent ${mode})` : detail, true);
+    // a forum post's thread id is its channel_id; a plain message (no forum) has only its own id
+    const threadId = mode === 'plain' ? msg?.id : msg?.channel_id ?? msg?.id;
+    // the tracker entry (and its Data API copy) after the reply: Discord has the report, so the sender never
+    // waits on it. Fail-open either way; awaited only where there is no waitUntil (tests)
+    const recorded = recordReport((env as { GOP_ADMIN?: KVNamespace }).GOP_ADMIN, getSecret('SDV_ADMIN_TOKEN'), String(threadId ?? ''),
+        { ...fields, actor: input.actor });
+    const waitUntil = (locals as any).cfContext?.waitUntil;
+    if (typeof waitUntil === 'function') waitUntil.call((locals as any).cfContext, recorded);
+    else await recorded;
     return reply(200, { ok: true });
 };
-
-/** The whole body, or null as soon as it passes `max` bytes (the rest is never read). */
-async function readCapped(stream: ReadableStream<Uint8Array>, max: number): Promise<Uint8Array<ArrayBuffer> | null> {
-    const reader = stream.getReader();
-    const chunks: Uint8Array[] = [];
-    let total = 0;
-    for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        total += value.byteLength;
-        if (total > max) { await reader.cancel().catch(() => {}); return null; }
-        chunks.push(value);
-    }
-    const out = new Uint8Array(total);
-    let at = 0;
-    for (const c of chunks) { out.set(c, at); at += c.byteLength; }
-    return out;
-}

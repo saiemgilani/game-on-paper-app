@@ -6,6 +6,10 @@ import { beforeAll, describe, expect, test, vi } from 'vitest';
 // and ratings for both teams, so the panel WOULD draw with the flag on (the flag is public: drop an override and the snapshots go red).
 // The snapshots under __projected_schedule_byte_identity__/ were written by main's code (6d1dd4153), before this change, and
 // refreshed only for the Profile radar's CLS slot (SeasonTeamRoute.astro's season-radar-cq / season-radar-slot wrapper).
+// cfb-preview-flag-off was refreshed once more for the Team Stats container's data-flag="game-set-filter" (the evidence
+// manifest's root, utils/flagEvidence.ts), the only byte difference.
+// All three were refreshed for the leaders card's team logo, width="50px" -> width="50" height="50" (TeamPlayerCard.astro,
+// which reserves its images' size), the only byte difference.
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const splitReads: unknown[][] = [];
@@ -64,7 +68,7 @@ describe('flag off: the team-season page is byte for byte main\'s', () => {
     const cases: [string, string, string, App.Locals][] = [
         // a public viewer: every 'preview' flag off, so no season splits read (the season summaries are rank-neighbors', already public).
         // 'cfb-projected-schedule' and 'cfb-rating-trajectory' are public, so the public render turns them off by override
-        ['cfb-public', '../src/pages/year/[year]/team/[id].astro', 'https://gameonpaper.com/year/2026/team/61', { flagOverrides: { 'cfb-projected-schedule': false, 'cfb-rating-trajectory': false, 'cfb-conference-ladder': false } } as unknown as App.Locals],
+        ['cfb-public', '../src/pages/year/[year]/team/[id].astro', 'https://gameonpaper.com/year/2026/team/61', { flagOverrides: { 'cfb-projected-schedule': false, 'cfb-rating-trajectory': false, 'cfb-conference-ladder': false, 'game-set-filter': false, 'season-target-tree': false } } as unknown as App.Locals],
         // a preview viewer with only this flag overridden off: every other preview panel on
         ['cfb-preview-flag-off', '../src/pages/year/[year]/team/[id].astro', 'https://gameonpaper.com/year/2026/team/61', { preview: true, flagOverrides: { 'cfb-projected-schedule': false, 'cfb-conference-ladder': false } } as unknown as App.Locals],
         // the NFL twin, flag on: college only, so nothing changes

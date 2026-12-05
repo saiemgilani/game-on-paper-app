@@ -19,10 +19,15 @@ describe('glossary term slugs', () => {
         const ld = definedTermSetJsonLd(terms, '/glossary/');
         expect(ld.hasDefinedTerm.map((t) => t.url)).toEqual([...slugs.values()].map((s) => `https://gameonpaper.com/glossary/#${s}`));
     });
+    test('every fixed slug, held entries included, is well-formed: it goes into ids and popover attributes', () => {
+        const fixed = [...generateGlossaryItems(true).values()].flat().filter((e) => e.slug).map((e) => e.slug!);
+        expect(fixed.length).toBeGreaterThan(0);
+        for (const s of fixed) expect(s).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+    });
     test('every live term: unique, well-formed, never a letter-section id', () => {
         const live = [...generateGlossaryItems().values()].flat();
         const slugs = [...termSlugs(live).values()];
-        expect(slugs).toEqual(live.map((e) => termSlug(e.term)));
+        expect(slugs).toEqual(live.map((e) => e.slug ?? termSlug(e.term))); // a fixed slug where a name is in both sports
         expect(slugs.length).toBeGreaterThanOrEqual(41);
         expect(new Set(slugs).size).toBe(slugs.length);
         for (const s of slugs) {

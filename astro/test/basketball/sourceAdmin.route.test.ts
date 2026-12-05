@@ -12,7 +12,7 @@ import { mockLive, procJson } from './liveSource';
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const sched = vi.fn(), rows = vi.fn(), proc = vi.fn(), espn = vi.fn(), sources = vi.fn();
-// 'game-story' (preview) reads sdv-db's tables for a final: none for these games, never a read
+// 'game-story' (on) reads sdv-db's tables for a final: none for these games, never a read
 vi.mock('../../src/resources/gameStory', () => ({ retrieveGameStory: async () => null }));
 vi.mock('../../src/resources/nbaGames', async (orig) => ({ ...(await orig<typeof import('../../src/resources/nbaGames')>()), retrieveNbaSchedule: (...a: unknown[]) => sched(...a), retrieveNbaGameRows: (...a: unknown[]) => rows(...a), retrieveNbaProcessedGame: (...a: unknown[]) => proc(...a) }));
 vi.mock('../../src/resources/espn', async (orig) => ({ ...(await orig<typeof import('../../src/resources/espn')>()), retrieveGamePageGuarded: (...a: unknown[]) => espn(...a) }));
@@ -70,7 +70,7 @@ beforeEach(() => {
 
 describe('prepareBasketballGame: the gate', () => {
     test.each([
-        ['flag off, admin', { adminAuthed: true }],
+        ['flag off, admin', { adminAuthed: true, flagOverrides: { 'source-switch': false } }],
         ['flag on (preview), no admin session', { preview: true }],
     ])('%s: ?source= is never read; an ingested final is the Data API, no processor, no tool', async (_n, locals) => {
         sched.mockResolvedValueOnce(api().schedule[0]); rows.mockResolvedValueOnce(api());
@@ -81,7 +81,7 @@ describe('prepareBasketballGame: the gate', () => {
         expect(proc).not.toHaveBeenCalled(); expect(sources).not.toHaveBeenCalled();
     });
     test.each([
-        ['flag off, admin', { adminAuthed: true }],
+        ['flag off, admin', { adminAuthed: true, flagOverrides: { 'source-switch': false } }],
         ['flag on (preview), no admin session', { preview: true }],
     ])('%s: a processor render sends today\'s request (no source argument)', async (_n, locals) => {
         sched.mockResolvedValueOnce(null); espn.mockResolvedValueOnce(finalPage()); procBySource();

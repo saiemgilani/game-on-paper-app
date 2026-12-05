@@ -32,7 +32,7 @@ const sideText = (t: Props['homeTeam'], rating: number | null, rank: number | nu
 const edge = p.neutral_site ? 'neutral site, no home edge' : `home court ${signed(p.hfa)} pts`;
 ---
 <DarkModeLogos teamIds={[fav.id]} />
-<div class="row my-3">
+<div class="row my-3" data-flag="bball-pregame-projection">
     <div class="col-lg-2 d-none d-lg-block"></div>
     <div class="col-lg-8 col-md-12 margin-override">
         <div class="card border rounded">

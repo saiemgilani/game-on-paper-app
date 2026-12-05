@@ -82,7 +82,7 @@ describe('each term carries its sport and leagues', () => {
                     expect(sports, `${e.term}: ${lg}`).toContain(LEAGUES[lg as League].sport);
                 }
                 // metric help and the JSON-LD show the definition alone: it must not point at the notes
-                if (e.leagueNotes) expect(e.definition, e.term).not.toMatch(/\b(below|by league)\b/);
+                if (e.leagueNotes) expect(e.definition, e.term).not.toMatch(/\bnotes?\b|\b(see|listed|shown|minutes) below\b|by league(?! percentile)/i); // any pointer to notes the popover omits ("below the break" is court geography)
             }
         }
     });
@@ -131,7 +131,7 @@ describe('the page', { timeout: 30_000 }, () => {
         expect(html).not.toMatch(/<button[^>]*data-glossary-sport=/);
         expect(html).not.toMatch(/class="[^"]*glossary-sport-badge/);
         // the box and the letter wrappers carry no d-* class: Bootstrap's !important utilities would beat [hidden]
-        expect(html).toMatch(/<div id="glossary-filter" hidden>/);
+        expect(html).toMatch(/<div id="glossary-filter" data-flag="glossary-filter" hidden>/);
         expect([...html.matchAll(/<span class="([^"]*)" data-glossary-letter=/g)].every((m) => !/\bd-/.test(m[1]))).toBe(true);
     });
 
@@ -198,7 +198,8 @@ describe('the filter, run on the rendered page', { timeout: 30_000 }, () => {
     test('a link to something the search hides clears the search, so it lands', async () => {
         const { dom, d, visible } = await browse(await page(['nfl']));
         const input = d.getElementById('glossary-search') as HTMLInputElement;
-        input.value = 'havoc';
+        // 'havoc rate', not 'havoc': the public Deserved wins entry names havoc among its margins
+        input.value = 'havoc rate';
         input.dispatchEvent(new dom.window.Event('input'));
         expect(visible()).toHaveLength(1);
         // the A-Z nav's A links to a section the search has emptied
@@ -217,7 +218,7 @@ describe('the filter, run on the rendered page', { timeout: 30_000 }, () => {
         const { dom, d, visible } = await browse(await page(ALL_BB));
         const input = d.getElementById('glossary-search') as HTMLInputElement;
         const type = (v: string) => { input.value = v; input.dispatchEvent(new dom.window.Event('input')); };
-        type('HAVOC');
+        type('HAVOC RATE');
         expect(visible()).toHaveLength(1);
         expect(d.getElementById('glossary-count')!.textContent).toMatch(/^1 of \d+ terms$/);
         // every basketball term carries a "Basketball" badge: the search must not match on it

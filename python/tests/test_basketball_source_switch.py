@@ -128,6 +128,8 @@ def test_a_registered_source_dispatches_and_stamps_provenance(monkeypatch):
     assert [row["target"] for kind, row in pushes if kind == "upstream_log"] == [
         "live_nba_pbp"
     ]
+    # no espn_fetch stage on this path: the duration is the dispatch's
+    assert [row["duration_ms"] for kind, row in pushes if kind == "upstream_log"][0] is not None
 
 
 def test_espn_stays_the_terminal_fallback_and_says_so(monkeypatch):

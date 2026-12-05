@@ -588,8 +588,38 @@ h1, h2, h3, h4, h5, h6 {
     border-color: #b3a369 !important; /* #eeb211*/
 }
 
+/* N7 ('nfl-playoff-borders'): an NFL postseason game's conference outline. After the spice
+   levels, so it wins over a live spice border the way the championship gold does. */
+.outline-afc {
+    border-color: #d50a0a !important;
+}
+
+.outline-nfc {
+    border-color: #013369 !important;
+}
+
 .text-championship {
     color: #b3a369 !important; /* #eeb211*/
+}
+
+/* 'championship-gold-contrast' (on; the gold-aa class on each gold element): #b3a369 is 2.5:1 on white, under WCAG AA's 4.5:1
+   for text. #7d6e31, a darker gold, is 5.1:1 on white and 4.8:1 on #f8f9fa. Light mode only: on the dark card
+   #b3a369 already reads (dark-index.css keeps it). The card and row outlines keep #b3a369 (they are not text); the button's
+   own border darkens with its text. The hover's white text is 5.1:1 on #7d6e31 (the site's #e8e6e3 would be 4.1:1). */
+@media not all and (prefers-color-scheme: dark) {
+    .gold-aa.text-championship,
+    .gold-aa.btn-outline-championship {
+        color: #7d6e31 !important;
+    }
+    .gold-aa.btn-outline-championship {
+        border-color: #7d6e31 !important;
+    }
+    .gold-aa.btn-outline-championship:hover,
+    .gold-aa.btn-outline-championship::selection {
+        background-color: #7d6e31 !important;
+        border-color: #7d6e31 !important;
+        color: #ffffff !important;
+    }
 }
 
 .btn-favorite {

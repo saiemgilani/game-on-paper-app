@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { retrieveAllTeams } from '../utils/teams';
 import { AVAILABLE_SEASONS, CFB_FLAGGED_TEAM_CATEGORIES, CURRENT_YEAR, METRIC_YEAR, teamCategoryFirstSeason } from '../utils/constants';
-import { BASKETBALL_LEAGUES, LEAGUES, leaguePath, teamCategoriesFor } from '../utils/league';
+import { BASKETBALL_LEAGUES, LEAGUES, leaguePath, nflPostseasonWeeks, teamCategoriesFor } from '../utils/league';
 import { LEADERBOARD_CATEGORIES, PLAYER_LEADERBOARD_CATEGORIES } from '../utils/seo';
 import { FLAGS } from '../utils/features';
 import { BASKETBALL, hasTeamPages } from '../basketball/config';
@@ -76,7 +76,7 @@ function buildEntries(): SitemapEntry[] {
         // week 18 arrived with the 17-game schedule in 2021
         const regWeeks = year <= 2020 ? 17 : nfl.regularSeasonWeeks;
         for (let w = 1; w <= regWeeks; w++) out.push({ loc: `/nfl/year/${year}/type/2/week/${w}`, lastmod, changefreq: freq, priority: '0.4' });
-        for (let w = 1; w <= nfl.postseasonWeeks; w++) out.push({ loc: `/nfl/year/${year}/type/3/week/${w}`, lastmod, changefreq: freq, priority: '0.4' });
+        for (let w = 1; w <= nflPostseasonWeeks(year).length; w++) out.push({ loc: `/nfl/year/${year}/type/3/week/${w}`, lastmod, changefreq: freq, priority: '0.4' });
     }
 
     // Each basketball league's fixed pages (its landing plus the Header's pages) and team pages, once its flag is
