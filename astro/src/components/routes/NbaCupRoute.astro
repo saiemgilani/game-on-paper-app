@@ -14,11 +14,14 @@ import { oddsShade, pct, type BracketSlot } from '../../utils/playoff';
 import { generateMarginalString, roundNumber } from '../../utils/misc';
 import { leaguePath, teamLogoUrl } from '../../utils/league';
 import { BASKETBALL, seasonLabelFor } from '../../basketball/config';
+import { isFeatureEnabled } from '../../utils/features';
 import { teamHrefFromEspn, withParams } from '../../nba/links';
 
 interface Props { data: NbaCupParams }
 const { seasons, current, pick, data, failed, view } = Astro.props.data;
 const lp = (p: string) => leaguePath('nba', p);
+// /nba/standings is behind 'bball-playoff-picture': link it only where that page answers
+const standingsOn = isFeatureEnabled('bball-playoff-picture', Astro.locals);
 const path = lp('/cup');
 const label = seasonLabelFor('nba', pick.season);
 const title = `NBA Cup Groups, Wild Cards and Knockout, ${label}`;
@@ -98,7 +101,7 @@ const shownIds = teams.map(key);
       <p class="text-muted" id="cup-empty">There are no NBA Cup projections for {label}. They start after the season's first game and end the day after the Cup final.</p>
     )}
     {pick.snapshot && !pick.fallback && (
-      <p class="small text-muted">As of {day}: Group Play games before that day count. {n.toLocaleString()} simulated Cups. See also the <a href={lp('/standings')}>standings and playoff picture</a>.</p>
+      <p class="small text-muted">As of {day}: Group Play games before that day count. {n.toLocaleString()} simulated Cups.{standingsOn && (<Fragment> See also the <a href={lp('/standings')}>standings and playoff picture</a>.</Fragment>)}</p>
     )}
 
     {data && view === 'groups' && conferences.map((c) => (
