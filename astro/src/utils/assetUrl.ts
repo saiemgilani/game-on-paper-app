@@ -27,6 +27,6 @@ export function currentAssetFor(pathname: string, map: Record<string, string> = 
 export function staleAssetResponse(pathname: string, map: Record<string, string> = ASSET_MAP): Response {
     const to = currentAssetFor(pathname, map);
     if (!to) return new Response('Not found', { status: 404, headers: { 'cache-control': 'no-store' } });
-    // short: the target changes with the next deploy that changes the file
-    return new Response(null, { status: 302, headers: { location: to, 'cache-control': 'public, max-age=300' } });
+    // never kept: the next deploy that changes the file removes the copy it points to
+    return new Response(null, { status: 302, headers: { location: to, 'cache-control': 'no-store' } });
 }

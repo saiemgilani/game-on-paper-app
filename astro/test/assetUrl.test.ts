@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -19,8 +20,12 @@ describe('versionedAssetMap', () => {
         expect(Object.keys(map).some((k) => k.endsWith('.map'))).toBe(false);
     });
 
-    it('hashes the content, so the same files give the same names', () => {
-        expect(versionedAssetMap(PUBLIC)).toEqual(map);
+    it('names each copy by the sha256 of that file, so a changed file gets a new name', () => {
+        for (const [from, to] of Object.entries(map)) {
+            const digest = createHash('sha256').update(readFileSync(`${PUBLIC}${from}`)).digest('hex').slice(0, 12);
+            expect(to, from).toContain(`.${digest}.`);
+        }
+        expect(new Set(Object.values(map)).size).toBe(Object.keys(map).length);
     });
 });
 
@@ -40,7 +45,7 @@ describe('currentAssetFor / staleAssetResponse', () => {
         const r = staleAssetResponse('/assets/css-v/base.0123456789ab.css', map);
         expect(r.status).toBe(302);
         expect(r.headers.get('location')).toBe(current);
-        expect(r.headers.get('cache-control')).toBe('public, max-age=300');
+        expect(r.headers.get('cache-control')).toBe('no-store');
     });
 
     it('is reachable: the 404 page stays server-rendered', () => {
