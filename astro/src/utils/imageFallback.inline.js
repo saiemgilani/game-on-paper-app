@@ -33,33 +33,34 @@
         img.src = art[kind];
     }
     function isImg(t) { return !!t && t.tagName === 'IMG'; }
+    // A logo can be painted by DarkModeLogos' `content: url(...)` (the dark logo, or a SPECIAL_IMAGES logo in either
+    // scheme); a 404 there fires no event on the <img>. Load each such URL once per image: if it fails, drop the
+    // content so the src shows (and if that fails too, the error listener puts the art in). Run for the page's logos
+    // now, for a logo an island adds later when it loads, and again when the viewer switches to dark, since the dark
+    // rules only apply then.
+    var win = doc.defaultView;
+    function probe(img) {
+        if (!win || !win.getComputedStyle || !kindOf(img)) return;
+        var m = /^url\("?(.*?)"?\)$/.exec(win.getComputedStyle(img).content || '');
+        if (!m || img.__fallbackProbed === m[1]) return;
+        img.__fallbackProbed = m[1];
+        var test = new win.Image();
+        test.onerror = function () { img.style.setProperty('content', 'normal', 'important'); };
+        test.src = m[1];
+    }
+    function probeAll() { doc.querySelectorAll('img').forEach(probe); }
     doc.documentElement.setAttribute('data-image-fallback', '');
     doc.addEventListener('error', function (e) { if (isImg(e.target)) swap(e.target); }, true);
     doc.addEventListener('load', function (e) {
-        if (isImg(e.target) && GENERIC.test(e.target.getAttribute('src') || '')) swap(e.target);
+        if (!isImg(e.target)) return;
+        if (GENERIC.test(e.target.getAttribute('src') || '')) swap(e.target);
+        else probe(e.target);
     }, true);
     doc.querySelectorAll('img').forEach(function (img) {
         var src = img.getAttribute('src') || '';
         if (src && img.complete && (img.naturalWidth === 0 || GENERIC.test(src))) swap(img);
     });
-    // A logo can be painted by DarkModeLogos' `content: url(...)` (the dark logo, or a SPECIAL_IMAGES logo in either
-    // scheme); a 404 there fires no event on the <img>. Load each such URL: if it fails, drop the content so the src
-    // shows (and if that fails too, the error listener has already put the art in). Again when the viewer switches to
-    // dark, since the dark rules only apply then.
-    var win = doc.defaultView;
-    function probeContent() {
-        doc.querySelectorAll('img').forEach(function (img) {
-            if (!kindOf(img)) return;
-            var m = /^url\("?(.*?)"?\)$/.exec(win.getComputedStyle(img).content || '');
-            if (!m) return;
-            var probe = new win.Image();
-            probe.onerror = function () { img.style.setProperty('content', 'normal', 'important'); };
-            probe.src = m[1];
-        });
-    }
-    if (win && win.getComputedStyle) {
-        probeContent();
-        var dark = win.matchMedia && win.matchMedia('(prefers-color-scheme: dark)');
-        if (dark && dark.addEventListener) dark.addEventListener('change', function (e) { if (e.matches) probeContent(); });
-    }
+    probeAll();
+    var dark = win && win.matchMedia && win.matchMedia('(prefers-color-scheme: dark)');
+    if (dark && dark.addEventListener) dark.addEventListener('change', function (e) { if (e.matches) probeAll(); });
 })

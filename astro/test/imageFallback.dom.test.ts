@@ -159,7 +159,7 @@ describe("a logo painted by DarkModeLogos' content: url()", () => {
         w.Image = class { onerror: (() => void) | null = null; set src(v: string) { probed.push(v); if (v.includes('/333.png')) queueMicrotask(() => this.onerror?.()); } };
         w.eval(imageFallbackScript(INSTALL));
         const toDark = () => { dark = true; onChange?.({ matches: true }); };
-        return { missing, fine, special, probed, toDark };
+        return { missing, fine, special, probed, toDark, mk, w };
     };
 
     test('dark: only the logos are probed; the missing dark one falls back to its light src, the rest keep theirs', async () => {
@@ -175,10 +175,20 @@ describe("a logo painted by DarkModeLogos' content: url()", () => {
         expect(run(false).probed).toEqual(['/assets/img/ennui-uga.png']);
     });
 
+    test('a logo an island adds later is probed when it loads, once', async () => {
+        const { probed, mk, w } = run(true);
+        const late = mk('333');
+        late.dispatchEvent(new w.Event('load'));
+        late.dispatchEvent(new w.Event('load'));
+        expect(probed).toHaveLength(4);
+        await flush();
+        expect(late.style.getPropertyPriority('content')).toBe('important');
+    });
+
     test('a switch to dark probes the dark logos then; the missing one falls back to its light src', async () => {
         const { missing, fine, probed, toDark } = run(false);
         toDark();
-        expect(probed).toHaveLength(4);
+        expect(probed).toHaveLength(3); // the special logo's URL did not change: not probed twice
         await flush();
         expect(missing.style.getPropertyPriority('content')).toBe('important');
         expect(fine.style.getPropertyValue('content')).toBe('');
