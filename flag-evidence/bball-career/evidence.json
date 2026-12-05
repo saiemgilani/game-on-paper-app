@@ -1,10 +1,10 @@
 {
  "flag": "bball-career",
- "generated_at": "2026-12-04T23:48:01.936Z",
+ "generated_at": "2026-12-05T01:03:04.268Z",
  "base": "http://127.0.0.1:4321",
- "commit": "724aaa4dfbf7e33f909fac5948955aed8733d487",
+ "commit": "dbfd187dbc7987cb5cc55f48a70506e308567fdf",
  "method": "local-build",
- "method_note": "a production build of 724aaa4 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of dbfd187 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "manifest": {
   "leagues": [
@@ -133,7 +133,7 @@
     {
      "route": "/nba/players/1629029?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 5127.285,
+     "lcp_ms": 5717.9259999999995,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -141,7 +141,7 @@
     {
      "route": "/nba/players/1629008?season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 7073.230199999999,
+     "lcp_ms": 5941.756050000001,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -171,8 +171,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "724aaa4dfbf7e33f909fac5948955aed8733d487",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47446761309"
+    "sha": "acc5359f6eb1251b1464dbabfb4501935aff8215",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47456392816"
    }
   },
   "E6": {
@@ -185,7 +185,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-04T23:48:01.936Z"
+   "generated_at": "2026-12-05T01:03:04.268Z"
   },
   "E5": {
    "status": "n/a",
