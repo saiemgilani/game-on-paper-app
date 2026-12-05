@@ -2004,7 +2004,8 @@ N2.3's NFL Schedule Effect panel: the 2024 rows of Kansas City (ESPN team 12) an
 (`python/nfl_team_summaries/ledger.py`, `build_ledger`) writes them for the `nfl_team_adjustment_ledger` release, built on
 nfl-data's committed `nfl/model_pbp/model_pbp_2024.parquet` with the real nfl-raw ESPN game crosswalk, so `game_id` is
 the ESPN event id. Only the panel's columns. The schedule rows (`events`) are not a Data API read: they are rebuilt
-the way sdv-db's `nfl_espn.SCHEDULE_SELECT` builds `nfl.espn_schedule`, from the 2024 nflverse schedule (`game_id` =
+the way sdv-db's `nfl_espn.SCHEDULE_SELECT` builds `nfl.espn_schedule` (a subset of its columns, regular season only:
+the ledger has no playoff rows), from the 2024 nflverse schedule (`game_id` =
 its `espn` column) and nfl-raw's `nfl/espn/crosswalk/teams.json` (`home_id` / `away_id` = `espn_team_id`, `home_team` /
 `away_team` = `name`, e.g. `Buffalo Bills`, plus `espn_abbr`). For 2024 the schedule's `espn` ids and the ledger's
 (nfl-raw's game crosswalk) agree on every game; they differ on 13 games in 2003-2010, which is why the panel can name an

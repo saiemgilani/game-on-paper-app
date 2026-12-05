@@ -58,16 +58,15 @@ export interface ScheduleEffect {
 export const SUM_TOLERANCE = 1e-6;
 
 const sideName = (g: SDVGame, teamId: string): string | undefined =>
-    (String(g.home_id) === teamId ? g.home_team : String(g.away_id) === teamId ? g.away_team : undefined) ?? undefined;
+    (String(g.home_id) === teamId ? g.home_team : String(g.away_id) === teamId ? g.away_team : undefined) || undefined;
 
 // the game's own row first; else any schedule row with the opponent in it. An NFL row whose game_id is null (some
-// 1999 games) or not the schedule's id for that game (13 games 2003-2010, where nfl-raw's ESPN id and nflverse's differ)
-// still gets a name rather than a bare team id.
+// 1999 games) or not the schedule's id for that game (13 games 2003-2010, where nfl-raw's ESPN id and nflverse's differ,
+// and nflverse repeats some ids across games) still gets a name rather than a bare team id.
 const opponentName = (row: LedgerRow, byGame: Map<string, SDVGame>, events: readonly SDVGame[]): string => {
     const id = String(row.opponent_id);
     const g = byGame.get(String(row.game_id));
-    if (g) return sideName(g, id) ?? id;
-    for (const e of events) {
+    for (const e of g ? [g, ...events] : events) {
         const name = sideName(e, id);
         if (name) return name;
     }

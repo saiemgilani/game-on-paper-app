@@ -394,7 +394,7 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     'nfl-schedule-effect': {
         leagues: ['nfl'], routes: ['/nfl/year/2025/team/12', '/nfl/year/2024/team/2'], reads: ['nfl/team_adjustment_ledger'],
         releases: ['nfl_team_adjustment_ledger'], prs: [663],
-        todo: 'the Data API serves nfl/team_adjustment_ledger once sdv-db loads it (sdv-db#295 + its schema-snapshot PR)',
+        todo: 'the Data API serves nfl/team_adjustment_ledger once sdv-db loads it (sdv-db#295 + its schema-snapshot PR); until then a preview NFL team page makes the read, gets nothing and is not cached',
     },
     'cfb-best-deserving': {
         leagues: ['cfb'], routes: ['/playoff'], reads: [],

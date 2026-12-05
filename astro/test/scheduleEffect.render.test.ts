@@ -135,6 +135,13 @@ describe('the ScheduleEffect panel', () => {
         const e = scheduleEffect(rows, nflFixture.events)!;
         const named = scheduleEffect(nflRowsOf('12'), nflFixture.events)!.rows.find((r) => r.game_id === nflRowsOf('12')[0].game_id)!.opponent;
         expect(e.rows.find((r) => r.game_id === 999)!.opponent).toBe(named);
+        // an id the schedule has, but for another game (nflverse repeats some ids): still the right opponent
+        const first = nflRowsOf('12')[0];
+        const elsewhere = nflRowsOf('12').find((r) => String(r.opponent_id) !== String(first.opponent_id))!;
+        const crossed = nflRowsOf('12').map((r, i) => (i === 0 ? { ...r, game_id: elsewhere.game_id } : r));
+        const ce = scheduleEffect(crossed, nflFixture.events)!;
+        expect(ce.rows.filter((r) => r.game_id === elsewhere.game_id).map((r) => r.opponent).sort())
+            .toEqual([named, ce.rows.find((r) => r.opponent_id === elsewhere.opponent_id)!.opponent].sort());
     });
 
     test('renders the split, three drivers and one table row per game', async () => {
