@@ -75,7 +75,8 @@ describe('flag evidence manifest', () => {
     test('pro-only reads are listed for the pro leagues only', () => {
         // resources/gameInfo.ts reads espn_injuries for a pro final; routes/basketball/team.ts reads player_bio to name a
         // pro with no season row. mbb/wbb have neither table, so listing them failed both cards on a read no page makes.
-        const college = (flag: string) => FLAG_EVIDENCE[flag].reads.filter((r) => /^(mbb|wbb)\//.test(r));
+        // the table path, without any probe query
+        const college = (flag: string) => FLAG_EVIDENCE[flag].reads.map((r) => r.split('?')[0]).filter((r) => /^(mbb|wbb)\//.test(r));
         expect(college('bball-game-info').filter((r) => r.endsWith('/espn_injuries'))).toEqual([]);
         expect(college('bball-on-off').filter((r) => r.endsWith('/player_bio'))).toEqual([]);
         expect(FLAG_EVIDENCE['bball-game-info'].reads).toEqual(expect.arrayContaining(['nba/espn_injuries', 'wnba/espn_injuries']));
