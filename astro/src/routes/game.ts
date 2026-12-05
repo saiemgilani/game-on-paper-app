@@ -12,7 +12,7 @@ import type { AstroGlobal } from 'astro';
 import { GAME_PAGE_MANIFEST, evaluateManifest } from '../utils/manifest';
 import { ESPN_INVALID_GAME_STATUS_NAMES, retrieveGamePageGuarded, type ESPNPlayByPlayResponse } from '../resources/espn';
 import { gopStorage } from '../utils/telemetry';
-import { isOlderCopy, ProcessorError, retrieveProcessedGame, type ProcessedGame } from '../resources/python';
+import { olderCopyMaxAge, ProcessorError, retrieveProcessedGame, type ProcessedGame } from '../resources/python';
 import { getGameCacheConfig } from '../utils/config';
 import { isFeatureEnabled } from '../utils/features';
 import { isArchiveGame, setNoindex } from '../utils/seo';
@@ -131,10 +131,11 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
         }
 
         // the processor call failed and the page renders a final's copy from an older generation (resources/python.ts
-        // retrieveProcessedGame): kept for the final-game TTL, that old copy would outlive the failure by a year. Five
-        // minutes, as a failed first-final lookup: the next view asks the processor again, and a busy processor is not
-        // asked on every view.
-        const olderCopy = isOlderCopy(game);
+        // retrieveProcessedGame): kept for the final-game TTL, that old copy would outlive the failure by a year. Kept as
+        // long as the failure's hold (5 minutes for a busy processor, olderCopyHold), so the next view after it asks the
+        // processor again, and a busy processor is not asked on every view.
+        const olderCopyAge = olderCopyMaxAge(game);
+        const olderCopy = olderCopyAge !== null;
         if (olderCopy) {
             const gop = gopStorage.getStore();
             if (gop) {
@@ -152,7 +153,9 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
             Astro.cache.set(false);
             Astro.response.headers.set("Cache-Control", "no-store");
         } else {
-            Astro.cache.set(olderCopy || firstFinalFailed ? { ...config, maxAge: 5 * 60 } : firstFinalPending ? { ...config, maxAge: 60 * 60 } : config);
+            // the shortest hold that applies; none: the game's own policy
+            const holds = [olderCopyAge, firstFinalFailed ? 5 * 60 : null, firstFinalPending ? 60 * 60 : null].filter((n): n is number => n !== null);
+            Astro.cache.set(holds.length ? { ...config, maxAge: Math.min(...holds) } : config);
             // 'share-card': keep this game's played card in KV, drawn from the game
             // just processed, after the page is sent (routes/shareCard.ts); never from an older copy, which a kept
             // card would outlive

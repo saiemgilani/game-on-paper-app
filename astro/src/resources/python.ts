@@ -1215,11 +1215,25 @@ function cleanUpBoxScores(baseData: any[], pbp: ProcessedGame): any[] {
     return baseData
 }
 
-// Payloads retrieveProcessedGame served from an older generation's copy because the processor call failed (a busy
-// processor, a 5xx, a game that no longer processes). Whatever renders one must keep it briefly (routes/game.ts): a page
-// cached for the final-game TTL would keep the old copy for a year, after the failure had passed.
-const OLDER_COPY = new WeakSet<object>();
-export const isOlderCopy = (game: ProcessedGame | null | undefined): boolean => game != null && OLDER_COPY.has(game);
+// Payloads retrieveProcessedGame served from an older generation's copy because today's processing failed, with how long
+// a page rendered from one may be kept (routes/game.ts): cached for the final-game TTL, the old copy would outlive the
+// failure by a year. How long depends on why it failed (olderCopyHold).
+const OLDER_COPY = new WeakMap<object, number>();
+/** seconds a page rendered from `game` may be cached, when it is an older generation's copy; null when it is not one */
+export const olderCopyMaxAge = (game: ProcessedGame | null | undefined): number | null => (game != null ? OLDER_COPY.get(game) ?? null : null);
+
+/**
+ * How long a page rendered from an older copy is kept, by why today's processing failed. A busy, timed-out or unreachable
+ * processor passes: asked again in 5 minutes. Another 5xx may be this game crashing the processor every time: an hour, so
+ * a crawl does not send it to the processor every 5 minutes for good. A game that no longer processes (a 4xx, or an answer
+ * the page cannot shape, such as one without plays) is asked again in a day.
+ */
+export function olderCopyHold(answered: boolean, e: unknown): number {
+    if (answered) return 24 * 60 * 60;
+    if (!(e instanceof ProcessorError)) return 5 * 60;
+    if (e.status === 503 || e.status === 504) return 5 * 60;
+    return e.status >= 500 ? 60 * 60 : 24 * 60 * 60;
+}
 
 /**
  * `fallbackOnRetired`: `source` is a pin (utils/sourceOverride.ts), so a 400 falls back to ESPN; see requestProcess.
@@ -1241,13 +1255,15 @@ export async function retrieveProcessedGame(gameId: string | number, cacheTTL: n
     }
     let content: string;
     let pbp: ProcessedGame;
+    let answered = false;
     try {
         content = await requestProcess(gameId, cacheTTL, league, source, fallbackOnRetired, notFoundTtl);
+        answered = true;
         pbp = shapeProcessedGame(parsePlays(gameId, content));
     } catch (e) {
         // A re-key (a CACHE_GENERATION bump) must not cost a page its last good copy: a final ESPN no longer serves,
         // or that no longer processes, renders from the previous generation's copy. It is served, never carried
-        // forward, and marked (isOlderCopy) so the page that renders it is cached briefly: the next render asks the
+        // forward, and marked (olderCopyMaxAge) so the page that renders it is cached briefly: the next render asks the
         // processor again.
         // Newest first, and only while R2 answers: a read that failed is not a missing copy, so walking past it could
         // serve an older generation's numbers (the ones its bump replaced) when a newer copy exists. Stopping there also
@@ -1259,7 +1275,7 @@ export async function retrieveProcessedGame(gameId: string | number, cacheTTL: n
             try {
                 const fallback = shapeProcessedGame(parsePlays(gameId, old));
                 console.warn(`settled-final ${key} could not be processed again, serving ${previous}: ${e}`);
-                OLDER_COPY.add(fallback);
+                OLDER_COPY.set(fallback, olderCopyHold(answered, e));
                 return fallback;
             } catch { /* this old copy is no better: try an older one, else the original error stands */ }
         }

@@ -65,7 +65,8 @@ const gop = gopStorage.getStore();
 if (gop) gop.game_id = String(id);
 const verdict = evaluateManifest(GAME_PAGE_MANIFEST, game);
 if (gop) {
-    gop.render_outcome = verdict.outcome;
+    // never lowered: the route may already have marked the render degraded (an older copy, a stale ESPN payload)
+    gop.render_outcome = gop.render_outcome === 'degraded' && verdict.outcome === 'ok' ? 'degraded' : verdict.outcome;
     gop.missing_datasets = verdict.missingNames.length ? verdict.missingNames : null;
 }
 // Components cannot Astro.rewrite() -- doing so aborts the stream and the
