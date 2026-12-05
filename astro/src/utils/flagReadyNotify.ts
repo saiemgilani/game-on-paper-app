@@ -203,13 +203,14 @@ export function mailedDigests(value: unknown): string[] {
  * A block is the exception (spec §3, owner 2026-12-05): it stands until its author withdraws or replaces it, or the
  * owner overrides it, whatever its age or the evidence under it, and while it stands nobody is asked to proof the flag.
  * `overrides` are the flag's `flagoverride:` records; one lifts the block it names by the vote's `id` (`block_ts` for a
- * block cast before votes had ids), as the Flags tab's tally does.
+ * block cast before votes had ids), as the Flags tab's tally does, and never lifts a block by the owner account
+ * (`owner`, the ADMIN_ACCOUNTS owner's name; without one, a vote whose role is owner).
  */
-export function hasCurrentVote(votes: unknown[], digest: string, now: number, overrides: unknown[] = []): boolean {
-    const lifted = (v: Record<string, unknown>) => overrides.some((o) => {
+export function hasCurrentVote(votes: unknown[], digest: string, now: number, overrides: unknown[] = [], owner?: string): boolean {
+    const lifted = (v: Record<string, unknown>) => !(owner ? v.user === owner : v.role === 'owner') && overrides.some((o) => {
         if (!o || typeof o !== 'object') return false;
         const x = o as Record<string, unknown>;
-        return x.user === v.user && (typeof x.block_id === 'string' ? x.block_id === v.id : x.block_ts === v.ts);
+        return x.user === v.user && (x.block_id ? x.block_id === v.id : x.block_ts === v.ts);
     });
     return votes.some((v) => {
         if (!v || typeof v !== 'object') return false;
@@ -308,7 +309,7 @@ export function composeReadyEmail(o: {
     const reply = replyInstruction(reviewer, owner);
     if (reply) lines.push(reply);
     const replyToOwner = replyGoesToOwner(reviewer, owner);
-    lines.push('', 'You get one email per flag each time its evidence changes, and none once the flag is on or has a vote on its current evidence.');
+    lines.push('', 'You get one email per flag each time its evidence changes, and none once the flag is on, has a vote on its current evidence or has a block that stands.');
     return {
         to: reviewer.email,
         subject: `Ready to proof: ${flag}`,

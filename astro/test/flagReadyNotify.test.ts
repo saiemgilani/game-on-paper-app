@@ -170,6 +170,12 @@ describe('which flags are ready', () => {
         // and never a newer block, nor someone else's
         expect(hasCurrentVote([{ ...old, id: 'b2' }], DIGEST, now, [{ user: 'jack', block_id: 'b1', block_ts: old.ts }])).toBe(true);
         expect(hasCurrentVote([old], DIGEST, now, [{ user: 'kim', block_id: 'b1' }, null, 'x'])).toBe(true);
+        // an empty block_id falls back to block_ts, as tally's truthy check does
+        expect(hasCurrentVote([old], DIGEST, now, [{ user: 'jack', block_id: '', block_ts: old.ts }])).toBe(false);
+        // the owner's own block is never lifted by an override (tally's isOwnerVote): by account name, else by role
+        expect(hasCurrentVote([{ ...old, user: 'saiem' }], DIGEST, now, [{ user: 'saiem', block_id: 'b1' }], 'saiem')).toBe(true);
+        expect(hasCurrentVote([{ ...old, role: 'owner' }], DIGEST, now, [{ user: 'jack', block_id: 'b1' }])).toBe(true);
+        expect(hasCurrentVote([{ ...old, role: 'owner' }], DIGEST, now, [{ user: 'jack', block_id: 'b1' }], 'saiem')).toBe(false);
     });
     test('the cron logs every run but the unset secret, and never an address', () => {
         expect(flagNotifyLog({ sent: 0, failed: 0, skipped: 'no reviewer addresses (FLAG_REVIEW_EMAILS)' })).toBeNull();
@@ -243,6 +249,7 @@ describe('what the email says', () => {
         // the Flags tab takes votes (VOTE_PAGE_LIVE): nobody is asked to reply, and nothing says it is not live
         expect(m.replyTo).toBeUndefined();
         expect(m.text).not.toMatch(/reply|not live/i);
+        expect(m.text).toContain('or has a block that stands');
     });
     test('only paths on the site become links, on the uncached preview surface, query and fragment kept', () => {
         expect(previewUrl(ORIGIN, '/nba/game/401?season=2025#lineups')).toBe('https://gameonpaper.com/preview/nba/game/401?season=2025#lineups');

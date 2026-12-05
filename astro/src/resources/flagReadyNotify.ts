@@ -60,6 +60,7 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
 
     // a vote on this evidence, or a block that stands, means the flag is past "ready to proof" (votes are one key per
     // voter, spec §4); every page of them: the accounts are not capped, so a current vote can sit past the first page
+    const ownerUser = parsed.accounts.find((a) => a.role === 'owner')?.u;
     const voted = async (flag: string, digest: string) => {
         // ponytail: one page of overrides; there is at most one per blocker, and the accounts are a handful
         const ov = await kv.list({ prefix: overrideKeyPrefix(flag) });
@@ -67,7 +68,7 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
         let cursor: string | undefined;
         do {
             const page = await kv.list({ prefix: voteKeyPrefix(flag), ...(cursor ? { cursor } : {}) });
-            if (page.keys.length && hasCurrentVote(await Promise.all(page.keys.map((k) => kv.get(k.name, 'json'))), digest, now, overrides)) return true;
+            if (page.keys.length && hasCurrentVote(await Promise.all(page.keys.map((k) => kv.get(k.name, 'json'))), digest, now, overrides, ownerUser)) return true;
             cursor = page.list_complete ? undefined : page.cursor;
         } while (cursor);
         return false;
