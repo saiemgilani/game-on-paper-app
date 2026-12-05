@@ -12,7 +12,8 @@ jobs:
       # (NaN, undefined, Infinity, null, and "n/a" from `-n/astro`). A Container render
       # carries the checkout's absolute paths, so a check that reads them passed here
       # and failed in a local worktree named `wfrn` (gameInfo.test.ts, 2026-12-05).
-      # test/helpers/stableRender.ts keeps the path out; this keeps it out for good.
+      # Those checks run on withoutRoot(html) (test/helpers/astroRoot.ts); this folder
+      # name makes a new check that reads the path fail here, not only on a laptop.
       - uses: actions/checkout@v7
         with:
           path: NaN-undefined-Infinity-null-n
