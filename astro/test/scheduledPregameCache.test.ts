@@ -13,12 +13,13 @@ const SUMMARIES: Record<string, any> = {
     '401873109': summary('nfl_summary_401873109.json.gz'), // MIN at NE, kickoff 2026-12-11T01:15Z
 };
 
-const state = vi.hoisted(() => ({ status: 200, body: '', statusName: null as string | null }));
+const state = vi.hoisted(() => ({ status: 200, body: '', statusName: null as string | null, statusState: null as string | null }));
 vi.mock('../src/resources/espn', async (orig) => ({
     ...(await orig<typeof import('../src/resources/espn')>()),
     retrieveGamePageGuarded: async (id: string) => {
         const s = structuredClone(SUMMARIES[id]);
         if (state.statusName) s.header.competitions[0].status.type.name = state.statusName;
+        if (state.statusState) s.header.competitions[0].status.type.state = state.statusState;
         return { page: { gameId: Number(id), gamepackageJSON: s }, regressed: false, reason: null };
     },
 }));
@@ -47,6 +48,7 @@ beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     state.status = 200;
     state.statusName = null;
+    state.statusState = null;
     // the processor's 200 for a game with no plays yet: everything but plays is beside the point here
     state.body = JSON.stringify({ gameId: 401862844, plays: [] });
 });
@@ -92,6 +94,15 @@ describe('a scheduled game with real teams and no plays yet', () => {
         expect(r.pregameState).toBe(true);
         expect(headers.get('Cache-Control')).toBeNull();
         expect(cached).toEqual([{ maxAge: CURRENT_SEASON_CONFIG.liveGameRefreshRate, swr: CURRENT_SEASON_CONFIG.liveGameRefreshRate * 2, tags: ['game-in-progress', 'favorites-enabled'] }]);
+    });
+
+    test('delayed mid-game (state in) with no plays: never cached', async () => {
+        vi.setSystemTime(new Date('2026-12-12T21:30:00Z'));
+        state.statusName = 'STATUS_DELAYED';
+        state.statusState = 'in';
+        const { cached, headers } = await load('401862844');
+        expect(headers.get('Cache-Control')).toBe('no-store');
+        expect(cached).toEqual([false]);
     });
 
     test("a processor 404 (a malformed payload, every source failing) is not a pregame page: never cached", async () => {

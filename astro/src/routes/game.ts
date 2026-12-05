@@ -114,8 +114,10 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
                 // no plays yet (the processor's 200 with none) before the game starts: the pregame page under the game's
                 // own cache policy. Thrown on, it was no-store, so every view of a scheduled game re-fetched ESPN and called
                 // the processor (401862844, 2026-12-05). Anything else still throws, a 404 included: the processor also
-                // answers 404 for a malformed ESPN payload and for every source failing, which must not be cached.
-                if (!(e instanceof NoPlaysError) || !PREGAME_STATUSES.includes(comp0.status?.type?.name ?? '')) throw e;
+                // answers 404 for a malformed ESPN payload and for every source failing, which must not be cached. ESPN's
+                // state 'pre' keeps a mid-game delay (STATUS_DELAYED, state 'in') out.
+                const notStarted = PREGAME_STATUSES.includes(comp0.status?.type?.name ?? '') && comp0.status?.type?.state === 'pre';
+                if (!(e instanceof NoPlaysError) || !notStarted) throw e;
             }
         }
 

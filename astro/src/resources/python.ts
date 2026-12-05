@@ -1574,7 +1574,7 @@ export class ProcessorError extends Error {
     }
 }
 
-/** The processor answered 200 with no plays: a game not started yet (routes/game.ts renders its pregame page). */
+/** The processor's payload had no plays. The caller decides what that means (routes/game.ts: before kickoff, the pregame page). */
 export class NoPlaysError extends Error {
     constructor(message: string) {
         super(message);
