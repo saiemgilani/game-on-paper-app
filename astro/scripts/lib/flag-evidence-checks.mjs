@@ -70,15 +70,14 @@ const RUNNER_THROTTLED_HOSTS = /(^|\.)espncdn\.com$/;
 /**
  * Split a load's console errors into the page's own and a third-party CDN's rate limit. Chrome logs a failed resource
  * as "Failed to load resource: ... status of 429", with the resource's URL as the message's location. Only a 429 from
- * a RUNNER_THROTTLED_HOSTS host is set aside; every other error stays the page's. `base` is the site under test, kept
- * for the caller's symmetry. `errors` are { text, url } (url may be empty); returns { errors: text[], throttled: url[] }.
- * A failed resource kept as an error names its URL (Chrome's text does not), so the card says which request failed.
+ * a RUNNER_THROTTLED_HOSTS host is set aside; every other error stays the page's. `errors` are { text, url } (url may
+ * be empty); returns { errors: text[], throttled: url[] }. A failed resource kept as an error names its URL (Chrome's
+ * text does not), so the card says which request failed.
  */
-export function splitThrottled(errors, base) {
-    const own = new URL(base).hostname;
+export function splitThrottled(errors) {
     const host = (u) => { try { return new URL(u).hostname; } catch { return ''; } };
     const failedLoad = (e) => /^Failed to load resource: /.test(e.text);
-    const throttled = errors.filter((e) => failedLoad(e) && /status of 429\b/.test(e.text) && host(e.url) !== own && RUNNER_THROTTLED_HOSTS.test(host(e.url)));
+    const throttled = errors.filter((e) => failedLoad(e) && /status of 429\b/.test(e.text) && RUNNER_THROTTLED_HOSTS.test(host(e.url)));
     return {
         errors: errors.filter((e) => !throttled.includes(e)).map((e) => (failedLoad(e) && e.url ? `${e.text} ${e.url}` : e.text)),
         throttled: throttled.map((e) => e.url),

@@ -151,9 +151,9 @@ describe('splitThrottled', () => {
     const base = 'http://127.0.0.1:4321';
     const e429 = (url: string) => ({ text: 'Failed to load resource: the server responded with a status of 429 (Too Many Requests)', url });
 
-    test("another host's 429 is set aside, with its URL", () => {
+    test("ESPN's image CDN's 429 is set aside, with its URL", () => {
         const img = 'https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/1.png';
-        expect(splitThrottled([e429(img)], base)).toEqual({ errors: [], throttled: [img] });
+        expect(splitThrottled([e429(img)])).toEqual({ errors: [], throttled: [img] });
     });
 
     test("a first-party API on another host or port, and any message that is not a failed resource, stay the page's", () => {
@@ -161,7 +161,7 @@ describe('splitThrottled', () => {
         const processor = e429('http://127.0.0.1:5177/nba/401811022/process');
         const text = { text: 'fetch failed: status of 429', url: 'https://a.espncdn.com/x.png' };
         const e4290 = { text: 'Failed to load resource: the server responded with a status of 4290 ()', url: 'https://a.espncdn.com/x.png' };
-        const r = splitThrottled([api, processor, text, e4290], base);
+        const r = splitThrottled([api, processor, text, e4290]);
         expect(r.throttled).toEqual([]);
         expect(r.errors).toHaveLength(4);
     });
@@ -172,7 +172,7 @@ describe('splitThrottled', () => {
         const cdn500 = { text: 'Failed to load resource: the server responded with a status of 500 ()', url: 'https://a.espncdn.com/x.png' };
         const noUrl = e429('');
         // a failed resource kept as an error names its URL: Chrome's text alone does not say which request failed
-        expect(splitThrottled([own, js, cdn500, noUrl], base)).toEqual({
+        expect(splitThrottled([own, js, cdn500, noUrl])).toEqual({
             errors: [`${own.text} ${own.url}`, js.text, `${cdn500.text} ${cdn500.url}`, noUrl.text], throttled: [] });
     });
 });

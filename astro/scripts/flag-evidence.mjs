@@ -50,8 +50,8 @@ const BYPASS = LOCAL ? '' : (process.env.FLAG_EVIDENCE_BYPASS ?? '').trim();
 const FALLBACK_EXIT = 3;
 const RUNS = Math.max(1, Number(opt.runs) || 3);
 const POOL = Math.max(1, Number(process.env.FLAG_EVIDENCE_CONCURRENCY) || 2);
-/** the tallest full-page screenshot taken after Chrome failed to encode the whole page */
-const SHOT_MAX_PX = 12_000;
+/** the tallest shot taken after Chrome failed to encode the whole page: JPEG stops at 65,535 px a side */
+const SHOT_MAX_PX = 65_000;
 const REPO = process.env.GITHUB_REPOSITORY ?? 'saiemgilani/game-on-paper-app';
 const say = (m) => console.log(`[flag-evidence] ${m}`);
 const now = new Date();
@@ -185,10 +185,6 @@ async function loadPage(browser, route, device, surface) {
     });
     const jar = [...bypassCookies(), ...(surface === 'preview' ? [previewCookie()] : [])];
     if (jar.length) await ctx.addCookies(jar);
-    // The page's telemetry beacons are answered here, never sent: every load in a run comes from one IP (and, on a local
-    // build, one isolate), so the site's own limit on /api/client-log (60 a minute an IP) answered 429, which Chrome logs
-    // as a console error (about 20 basketball flags failed E2 on it, 2026-12-05); an evidence load is no visitor either.
-    await ctx.route('**/api/client-log', (r) => r.fulfill({ status: 204 }));
     const page = await ctx.newPage();
     await page.addInitScript(CLS_OBSERVER);
     const errors = [];
@@ -224,14 +220,15 @@ async function loadPage(browser, route, device, surface) {
         // per method: a partial local run must never replace the shots a production card of another flag points at
         result.shot = `shots/${stem(route)}/${surface}-${device.name}${LOCAL ? '-local' : ''}.jpg`;
         // A screenshot is E5's, not the page's: one Chrome cannot encode (a page taller than its encoder takes) is
-        // retried cut to SHOT_MAX_PX, and one that still fails leaves the shot missing (E5 incomplete), never E2 failed.
+        // retried cut to SHOT_MAX_PX (shot_cut: the page's full height, when the cut dropped any of it), and one that still
+        // fails leaves the shot missing (E5 incomplete), never E2 failed.
         try {
             await page.screenshot({ path: join(OUT, result.shot), fullPage: true, type: 'jpeg', quality: 60 });
         } catch {
             try {
-                const height = Math.min(SHOT_MAX_PX, await page.evaluate(() => document.documentElement.scrollHeight));
-                await page.screenshot({ path: join(OUT, result.shot), fullPage: true, clip: { x: 0, y: 0, width: device.width, height }, type: 'jpeg', quality: 60 });
-                result.shot_cut = height;
+                const full = await page.evaluate(() => document.documentElement.scrollHeight);
+                await page.screenshot({ path: join(OUT, result.shot), fullPage: true, clip: { x: 0, y: 0, width: device.width, height: Math.min(SHOT_MAX_PX, full) }, type: 'jpeg', quality: 60 });
+                if (full > SHOT_MAX_PX) result.shot_cut = full;
             } catch (e) {
                 result.shot_error = String(e?.message ?? e).split('\n')[0];
                 delete result.shot;
@@ -240,7 +237,7 @@ async function loadPage(browser, route, device, surface) {
     } catch (e) {
         result.error = String(e?.message ?? e).split('\n')[0];
     } finally {
-        Object.assign(result, splitThrottled(errors, BASE));
+        Object.assign(result, splitThrottled(errors));
         await ctx.close();
     }
     return result;
@@ -380,7 +377,7 @@ async function runBrowser() {
 
 /** names the other hosts that rate-limited the runner, so a pass that set errors aside says so */
 function throttledNote(loads) {
-    const urls = loads.flatMap((x) => x.throttled ?? []);
+    const urls = [...new Set(loads.flatMap((x) => x.throttled ?? []))];
     if (!urls.length) return '';
     const hosts = [...new Set(urls.map((u) => { try { return new URL(u).host; } catch { return u; } }))];
     return ` (${urls.length} resources from ${hosts.join(', ')} answered the runner 429 and are not counted)`;
@@ -446,7 +443,7 @@ function e3(flag) {
 function e5(flag) {
     const shots = entries[flag].routes.flatMap((r) => ['preview', 'public'].flatMap((s) => DEVICES.map((d) => {
         const l = pages[r]?.[s]?.[d.name];
-        // a shot clipped to its first SHOT_MAX_PX says so (cut: the page's height), and a missing one says why (error)
+        // a shot cut to its first SHOT_MAX_PX says so (cut: the page's full height), and a missing one says why (error)
         return { route: r, surface: s, device: d.name, path: l?.shot && existsSync(join(OUT, l.shot)) ? l.shot : null,
             ...(l?.shot_cut ? { cut: l.shot_cut } : {}), ...(l?.shot_error ? { error: l.shot_error } : {}) };
     })));
