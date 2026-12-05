@@ -132,6 +132,8 @@ describe('/nba/team/[id]', () => {
         expect(oppLine).toMatch(/^>\s*opponent .+ on: \d/);
         expect(opp).toMatch(new RegExp(`<option value="${y}" selected`));
         expect(opp).toContain('Opponent player 1');
+        expect(withoutRoot(all)).not.toContain('undefined');
+        expect(withoutRoot(all)).not.toContain('NaN');
         expect(withoutRoot(off)).not.toContain('undefined');
         expect(withoutRoot(off)).not.toContain('NaN');
         expect(withoutRoot(opp)).not.toContain('undefined');
