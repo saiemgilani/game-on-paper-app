@@ -189,3 +189,17 @@ def test_allowed_sources_come_from_the_contract_registry(app_mod):
     # pinned sportsdataverse-py, ?source=shield is accepted with no GOP change
     assert "shield" in app_mod._SOURCE_ORDER["nfl"]
     assert app_mod._SOURCE_ORDER["nfl"][0] == "espn"
+
+
+@pytest.mark.parametrize("compose", ["docker-compose.yml", "docker-compose.do.yml"])
+def test_compose_points_dispatch_at_the_id_map(compose):
+    """Without these the contract resolves no id-map row, so every non-ESPN source raises
+    "no <id> in the id map" and the game falls back to ESPN (production, 2026-12-04)."""
+    from pathlib import Path
+
+    from sportsdataverse.football.sources.dispatch import IDMAP_BASE_URL_ENV
+    from sportsdataverse.football.sources.idmap import API_KEY_ENV
+
+    text = (Path(__file__).resolve().parents[2] / compose).read_text(encoding="utf-8")
+    assert f"- {IDMAP_BASE_URL_ENV}=${{{IDMAP_BASE_URL_ENV}:-https://data.sportsdataverse.org}}" in text
+    assert f"- {API_KEY_ENV}=${{SDV_AUTH_TOKEN:-}}" in text

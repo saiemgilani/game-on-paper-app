@@ -18,6 +18,10 @@ services:
       - GOP_INGEST_KEY=${GOP_INGEST_KEY:-}
       # the Data API read key: the league's shot cells for the live expected points (python/shot_cells.py); unset = no read
       - SDV_AUTH_TOKEN=${SDV_AUTH_TOKEN:-}
+      # the 'source-switch' path (an admin's ?source= or a pin): sportsdataverse-py reads each game's id-map row
+      # (native CBS/Fox/Yahoo/Shield/NCAA ids) from the Data API with this key; unset, every alternate source falls back to ESPN
+      - SDV_DATA_API_URL=${SDV_DATA_API_URL:-https://data.sportsdataverse.org}
+      - SDV_DATA_API_KEY=${SDV_AUTH_TOKEN:-}
       - TELEMETRY_ENABLED=${TELEMETRY_ENABLED:-1}
       # sdv-py's site.api <-> site.web.api 403 swap (download() and /espn/proxy); 0 turns it off
       - SDV_PY_ESPN_TWIN=${SDV_PY_ESPN_TWIN:-1}
