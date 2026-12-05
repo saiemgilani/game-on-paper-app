@@ -1,15 +1,14 @@
 // The "ready to proof" run (utils/flagReadyNotify.ts says who and what): once an hour from the Worker's cron, read the
 // published evidence index, and for each ready flag nobody has voted on (on this evidence), mail every named reviewer
-// who has not been mailed about the card's verdict digest. GOP_ADMIN keeps `flagnotify:<flag>` =
-// {<account>: [digests mailed, newest first]}. A send is claimed in that record before it goes out and released if it
-// fails, so a reviewer gets at most one email per digest even when a run stops part way; a failed send is retried
-// next hour.
+// who has not been mailed about the card's verdict digest. GOP_ADMIN keeps `flagnotify:<flag>:<account>` =
+// [digests mailed, newest first]. A send is claimed in that record before it goes out and released if it fails, so a
+// reviewer gets at most one email per digest even when a run stops part way; a failed send is retried next hour.
 
 import { parseAdminAccounts } from '../utils/adminSession';
 import type { FeatureState } from '../utils/features';
 import {
-    composeReadyEmail, DIGESTS_KEPT, FLAG_EVIDENCE_BASE, hasCurrentVote, mailedDigests, MAX_EMAILS_PER_RUN, notifyKey,
-    parseReviewerEmails, previewShots, readyFlags, voteKeyPrefix, type EvidenceIndex,
+    composeReadyEmail, DIGESTS_KEPT, FLAG_EVIDENCE_BASE, hasCurrentVote, KEY_WRITE_GAP_MS, mailedDigests, MAX_EMAILS_PER_RUN,
+    notifyKey, parseReviewerEmails, previewShots, readyFlags, voteKeyPrefix, type EvidenceIndex,
 } from '../utils/flagReadyNotify';
 
 type Mail = { to: string; subject: string; text: string; replyTo?: string };
@@ -26,11 +25,16 @@ export interface FlagNotifyDeps {
     maxEmails?: number;
     /** a pause between sends: Resend takes about two requests a second */
     pauseMs?: number;
+    /** the least time between a claim and its release, which write the same key (KEY_WRITE_GAP_MS) */
+    keyGapMs?: number;
+    /** the run's clock, for a vote's age */
+    now?: number;
 }
 
 export interface FlagNotifyResult { sent: number; failed: number; skipped?: string; ignored?: string[]; ready?: number }
 
-type Card = { verdict_digest?: unknown; summary?: unknown; manifest?: { routes?: unknown; leagues?: unknown; requires?: unknown } };
+type Card = { verdict_digest?: unknown; summary?: unknown; manifest?: { routes?: unknown; requires?: unknown } };
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function getJson(fetchFn: typeof fetch, url: string): Promise<unknown> {
     const r = await fetchFn(url, { signal: AbortSignal.timeout(10_000) });
@@ -43,6 +47,8 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
     const origin = d.origin ?? 'https://gameonpaper.com';
     const max = d.maxEmails ?? MAX_EMAILS_PER_RUN;
     const pauseMs = d.pauseMs ?? 600;
+    const keyGapMs = d.keyGapMs ?? KEY_WRITE_GAP_MS;
+    const now = d.now ?? Date.now();
     const kv = d.kv;
     if (!kv) return { sent: 0, failed: 0, skipped: 'the GOP_ADMIN KV namespace is not bound' };
     const parsed = parseAdminAccounts(d.accountsRaw);
@@ -55,7 +61,7 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
     // a vote on this evidence means the flag is past "ready to proof" (votes are one key per voter, spec §4)
     const voted = async (flag: string, digest: string) => {
         const keys = (await kv.list({ prefix: voteKeyPrefix(flag), limit: 10 })).keys;
-        return keys.length > 0 && hasCurrentVote(await Promise.all(keys.map((k) => kv.get(k.name, 'json'))), digest);
+        return keys.length > 0 && hasCurrentVote(await Promise.all(keys.map((k) => kv.get(k.name, 'json'))), digest, now);
     };
 
     const ready = readyFlags(await getJson(fetchFn, `${FLAG_EVIDENCE_BASE}index.json`) as EvidenceIndex, d.flags);
@@ -65,8 +71,9 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
     for (const { flag, digest, entry } of ready) {
         if (sent + failed >= max) break;
         try {
-            const record = (await kv.get<Record<string, unknown>>(notifyKey(flag), 'json')) ?? {};
-            const due = reviewers.filter((r) => !down.has(r.user) && !mailedDigests(record, r.user).includes(digest));
+            const mailed = new Map(await Promise.all(reviewers.filter((r) => !down.has(r.user)).map(
+                async (r) => [r.user, mailedDigests(await kv.get(notifyKey(flag, r.user), 'json'))] as const)));
+            const due = reviewers.filter((r) => mailed.has(r.user) && !mailed.get(r.user)!.includes(digest));
             if (!due.length) continue;
             // read only when an email is due, to keep KV list calls few
             if (await voted(flag, digest)) continue;
@@ -80,7 +87,6 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
                 ...entry,
                 summary: entry.summary ?? (typeof card.summary === 'string' ? card.summary : null),
                 routes: card.manifest?.routes ?? entry.routes,
-                leagues: card.manifest?.leagues,
                 requires: card.manifest?.requires,
             };
             const shots = previewShots(card);
@@ -89,17 +95,19 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
                 if (sent + failed > 0 && pauseMs > 0) await new Promise((r) => setTimeout(r, pauseMs));
                 // a vote cast since this flag's check stops the rest of its emails
                 if (await voted(flag, digest)) break;
-                const before = mailedDigests(record, reviewer.user);
+                const key = notifyKey(flag, reviewer.user);
+                const before = mailed.get(reviewer.user)!;
                 // claimed before the send: a run that stops after it can never mail this reviewer again for this digest
-                record[reviewer.user] = [digest, ...before].slice(0, DIGESTS_KEPT);
-                await kv.put(notifyKey(flag), JSON.stringify(record));
+                await kv.put(key, JSON.stringify([digest, ...before].slice(0, DIGESTS_KEPT)));
+                const claimedAt = Date.now();
                 if (await d.send(composeReadyEmail({ flag, entry: about, shots, reviewer, owner, origin }))) {
                     sent++;
                 } else {
                     failed++; down.add(reviewer.user);
-                    // released, so the next run retries it
-                    if (before.length) record[reviewer.user] = before; else delete record[reviewer.user];
-                    await kv.put(notifyKey(flag), JSON.stringify(record));
+                    // released, so the next run retries it; a second write to the key waits out KV's one a second
+                    const wait = keyGapMs - (Date.now() - claimedAt);
+                    if (wait > 0) await sleep(wait);
+                    if (before.length) await kv.put(key, JSON.stringify(before)); else await kv.delete(key);
                 }
             }
         } catch (err) {

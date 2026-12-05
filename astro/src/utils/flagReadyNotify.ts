@@ -14,12 +14,24 @@ import { isEmail } from './pro';
 
 /** where the nightly flag-evidence job publishes (the pr-previews branch; .github/workflows/flag-evidence.yml) */
 export const FLAG_EVIDENCE_BASE = 'https://raw.githubusercontent.com/saiemgilani/game-on-paper-app/pr-previews/flag-evidence/';
-/** the throttle record per flag in GOP_ADMIN: {<account>: [the verdict digests already emailed to it, newest first]} */
-export const notifyKey = (flag: string) => `flagnotify:${flag}`;
+/**
+ * The throttle record in GOP_ADMIN, one key per flag and reviewer: [the verdict digests already emailed, newest first].
+ * One key per reviewer because KV takes one write a second to a key, and a run writes each reviewer's record in turn.
+ */
+export const notifyKey = (flag: string, user: string) => `flagnotify:${flag}:${user}`;
+/** KV's limit: one write a second to the same key (a claim and its release are two) */
+export const KEY_WRITE_GAP_MS = 1100;
 /** the votes spec's key prefix (ClaudeCowork specs/2026-12-03-gop-flag-approval-votes-design.md §4): one key per voter */
 export const voteKeyPrefix = (flag: string) => `flagvote:${flag}:`;
-/** at most this many send attempts per run: hourly, that keeps a backlog under Resend's free 100 a day with room for sign-ins */
-export const MAX_EMAILS_PER_RUN = 3;
+/**
+ * At most this many send attempts per run. Resend's free 100 a day is shared with Pro sign-in links, the pricing
+ * contact form and the Pro digest; 2 an hour is at most 48 a day, so a backlog never crowds out a sign-in.
+ */
+export const MAX_EMAILS_PER_RUN = 2;
+/** a vote older than this is stale (spec §3(b)), and the reviewers hear about the flag again */
+export const VOTE_STALE_MS = 14 * 24 * 60 * 60 * 1000;
+/** the decisions that are a verdict; a withdrawn vote is not one */
+const VOTE_DECISIONS = new Set(['approve', 'abstain', 'block']);
 /**
  * Digests remembered per reviewer and flag. A card made from a local build hashes differently from a production one
  * with the same statuses, so a runner Cloudflare challenges every other night flips the digest A, B, A: remembering
@@ -80,8 +92,7 @@ export interface EvidenceIndexEntry {
     verdict_digest?: string;
     summary?: string | null;
     routes?: unknown;
-    /** from the card's manifest: the leagues it renders on and the other flags it needs on */
-    leagues?: unknown;
+    /** from the card's manifest: the other flags (or 'pro') it needs */
     requires?: unknown;
 }
 export interface EvidenceIndex { generated_at?: string; flags?: Record<string, EvidenceIndexEntry> }
@@ -103,44 +114,56 @@ export function readyFlags(index: EvidenceIndex | null | undefined, flags: Recor
     return out;
 }
 
-/** the digests a reviewer has been mailed about for a flag (an older record held one string) */
-export function mailedDigests(record: Record<string, unknown> | null | undefined, user: string): string[] {
-    const v = record?.[user];
-    return Array.isArray(v) ? v.filter((d): d is string => typeof d === 'string') : typeof v === 'string' ? [v] : [];
+/** the digests in a reviewer's throttle record for a flag (a list; one string reads as a list of one) */
+export function mailedDigests(value: unknown): string[] {
+    return Array.isArray(value) ? value.filter((d): d is string => typeof d === 'string') : typeof value === 'string' ? [value] : [];
 }
 
 /**
- * Has someone voted on this evidence? Votes are `{decision, digest, ...}` (spec §4); a vote cast on another digest
- * is stale (spec §3), so the card has changed since and the reviewers hear about it again.
+ * Has someone voted on this evidence? Votes are `{decision, digest, ts, ...}` (spec §4). The Flags tab recomputes its
+ * digest with the gates' and notes' real state (scripts/flag-evidence.mjs), which can differ from the index's, so a vote
+ * also stores the index's `verdict_digest` it was cast against as `card_digest`, and that is what counts here (a vote
+ * without one is read on `digest`). A vote on other evidence, a withdrawn one, or one older than 14 days (spec §3) is
+ * not current, and the reviewers hear about the flag again.
  */
-export function hasCurrentVote(votes: unknown[], digest: string): boolean {
-    return votes.some((v) => !!v && typeof v === 'object' && (v as { digest?: unknown }).digest === digest);
+export function hasCurrentVote(votes: unknown[], digest: string, now: number): boolean {
+    return votes.some((v) => {
+        if (!v || typeof v !== 'object') return false;
+        const { decision, digest: d, card_digest: cd, ts } = v as Record<string, unknown>;
+        if (typeof decision !== 'string' || !VOTE_DECISIONS.has(decision)) return false;
+        if ((typeof cd === 'string' ? cd : d) !== digest) return false;
+        const at = typeof ts === 'number' ? ts : typeof ts === 'string' ? Date.parse(ts) : NaN;
+        return !Number.isFinite(at) || now - at <= VOTE_STALE_MS;
+    });
 }
 
-/** the basketball league namespaces, each its own flag (middleware gates /nba/** etc. on it) */
-const NAMESPACE_FLAGS = new Set(['nba', 'wnba', 'mbb', 'wbb']);
-
 /**
- * A site route as a signed-in admin opens it with the flag on (utils/adminView.ts): ?view=preview (every preview flag
- * on). A route that already uses `view` for its own content (/nba/cup?view=odds) keeps it, and gets ?flags= with
- * `flagsOn` instead. null for anything that is not a path on the site (the routes come from published JSON).
+ * A site route on the preview surface, /preview/<path> (utils/preview.ts): every preview flag on, the route's own
+ * query kept (/nba/cup?view=odds), and never cached. A plain URL with ?view=preview would not do: Workers Caching
+ * keys on `view`, and an anonymous render of it (the reviewer before signing in, or a mail scanner) would be served
+ * to the reviewer from cache. null for anything that is not a path on the site (the routes come from published JSON).
  */
-export function previewUrl(origin: string, route: unknown, flagsOn: string[] = []): string | null {
+export function previewUrl(origin: string, route: unknown): string | null {
     if (typeof route !== 'string' || !route.startsWith('/') || route.startsWith('//') || route.includes('\\')) return null;
     let u: URL;
     try { u = new URL(route, origin); } catch { return null; }
     if (u.origin !== new URL(origin).origin) return null;
-    if (u.searchParams.has('view') && flagsOn.length) u.searchParams.set('flags', flagsOn.map((f) => `${f}:on`).join(','));
-    else if (!u.searchParams.has('view')) u.searchParams.set('view', 'preview');
-    else return null;
-    return u.href;
+    return `${u.origin}/preview${u.pathname === '/' ? '' : u.pathname}${u.search}${u.hash}`;
 }
 
-/** the flags a route needs on to show this one: itself, the flags its manifest requires, its basketball namespaces */
-export function flagsNeeded(flag: string, entry: Pick<EvidenceIndexEntry, 'leagues' | 'requires'>): string[] {
-    const list = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && /^[a-z0-9-]+$/.test(x)) : []);
-    return [...new Set([flag, ...list(entry.requires), ...list(entry.leagues).filter((l) => NAMESPACE_FLAGS.has(l))])];
+/** what the email quotes of a flag's summary: whole sentences up to `max` characters, the rest left to the comment */
+export function briefSummary(summary: string, max = 400): { text: string; cut: boolean } {
+    const sentences = summary.split(/(?<=[.!?])\s+(?=[A-Z`'"(])/);
+    let text = '';
+    for (const s of sentences) {
+        if (text && text.length + 1 + s.length > max) return { text, cut: true };
+        text = text ? `${text} ${s}` : s;
+    }
+    if (text.length > max) return { text: `${text.slice(0, max - 1).trimEnd()}…`, cut: true };
+    return { text, cut: false };
 }
+
+const needsPro = (entry: EvidenceIndexEntry) => Array.isArray(entry.requires) && entry.requires.includes('pro');
 
 export interface EvidenceShot { route: string; surface: string; device: string; path: string }
 
@@ -158,23 +181,24 @@ export function composeReadyEmail(o: {
     flag: string; entry: EvidenceIndexEntry; shots: EvidenceShot[]; reviewer: Reviewer; owner: Reviewer | undefined; origin: string;
 }): { to: string; subject: string; text: string; replyTo?: string } {
     const { flag, entry, shots, reviewer, owner, origin } = o;
-    const needed = flagsNeeded(flag, entry);
-    const pages = (Array.isArray(entry.routes) ? entry.routes : []).map((r) => previewUrl(origin, r, needed)).filter((u): u is string => !!u).slice(0, 4);
+    const pages = (Array.isArray(entry.routes) ? entry.routes : []).map((r) => previewUrl(origin, r)).filter((u): u is string => !!u).slice(0, 4);
     const when = typeof entry.generated_at === 'string' ? entry.generated_at.slice(0, 16).replace('T', ' ') + ' UTC' : 'the latest run';
+    const comment = `the comment above '${flag}' in astro/src/utils/features.ts`;
+    const summary = typeof entry.summary === 'string' && entry.summary.trim() ? briefSummary(entry.summary.trim()) : null;
     const lines = [
         `Hi ${reviewer.name},`,
         '',
         `The preview flag ${flag} passed its automated evidence checks (${when}) and is ready for you to proof before it goes live.`,
         '',
         'What it does:',
-        (typeof entry.summary === 'string' && entry.summary.trim()) || `(no description yet: see the comment above '${flag}' in astro/src/utils/features.ts)`,
+        summary ? (summary.cut ? `${summary.text} (more in ${comment})` : summary.text) : `(no description yet: see ${comment})`,
         '',
     ];
     if (pages.length) {
-        lines.push(`Pages to check (sign in at ${origin}/admin first; ?view=preview or ?flags= shows them with the flag on):`,
+        lines.push(`Pages to check, on the preview surface (turn preview on from ${origin}/admin first; without it these open the public page):`,
             ...pages.map((u) => `- ${u}`));
-        // a Pro page renders for an entitled viewer only: an admin session alone gets its sign-in page
-        if (needed.includes('pro')) lines.push('These are Pro pages: they also need a Pro entitlement on your address (set one from /admin).');
+        // a Pro page renders for an entitled viewer only: preview alone gets its sign-in page
+        if (needsPro(entry)) lines.push('These are Pro pages: they also need a Pro entitlement on your address (set one from /admin).');
         lines.push('');
     }
     lines.push(`Evidence screenshots${entry.method === 'local-build' ? ' (a production build of the same commit, run on the CI runner)' : ''}:`);

@@ -206,22 +206,34 @@ set to the preview build's own.
 **Ready-to-proof emails** (ACC-2026-0143): at :25 past each hour the Worker's cron
 (`resources/flagReadyNotify.ts`, logic in `utils/flagReadyNotify.ts`) reads the published
 `flag-evidence/index.json` and mails each named reviewer about every flag whose card is `passing`, whose
-flag is still `'preview'` in the deployed `FLAGS` and that has no vote on its current evidence
-(`flagvote:<flag>:` in `GOP_ADMIN` with that `digest`). The email holds what the flag does (the first
-paragraph of its comment in `features.ts`, which the evidence job copies onto each card and index entry),
-up to 4 of its routes for a signed-in admin (`?view=preview`, or `?flags=<flag>:on,...` with the flags
-it needs when the route uses `view` itself; a Pro route says it also needs an entitlement), the preview
-screenshots, the card and the vote link. It waits for the card at `<flag>/evidence.json` to carry the
-index's `verdict_digest`, so it never mails a card from another run. One email per reviewer per digest:
-`flagnotify:<flag>` = {account: [the last 8 digests mailed]}, claimed before the send and released if
-the send fails (retried next hour), so a run that stops part way never mails twice and a flag that flips
-back to old evidence is not mailed again. At most 3 emails a run (~46 hours to drain the 46 ready
-flags of 2026-12-04). Recipients are `ADMIN_ACCOUNTS` names with an address in the `FLAG_REVIEW_EMAILS`
-secret (a JSON object of account name to address; no address lives in code). Unset, nothing is read or
-sent and nothing is logged, so setting it with the owner's address alone is the staged first send; a
-misconfigured value is logged by name, never by address. It sends through `sendEmail` (Resend,
-`RESEND_API_KEY`). Until the Flags tab takes votes (`VOTE_PAGE_LIVE`), the email asks for the verdict by
-reply, which goes to the owner when the owner has an address.
+flag is still `'preview'` in the deployed `FLAGS` and that has no current vote. A vote under
+`flagvote:<flag>:` in `GOP_ADMIN` counts when it is approve, abstain or block, is at most 14 days old, and
+names the index's `verdict_digest` as its `card_digest` (or, lacking one, `digest`). The Flags tab
+(P4/P5, not built) must store that `card_digest`, because its own digest adds the gates' and notes' real
+state. The email holds:
+- what the flag does: whole sentences, up to 400 characters, of the first paragraph of its comment in
+  `features.ts`, which the evidence job copies onto each card and index entry;
+- up to 4 of its routes on the uncached `/preview/<path>` surface, never `?view=preview`, which Workers
+  Caching keys and could serve from an anonymous render; a Pro route also says it needs an entitlement;
+- the preview screenshots, the card and the vote link.
+
+It waits until the card at `<flag>/evidence.json` carries the index's digest. Throttle:
+- One email per reviewer per digest, in `flagnotify:<flag>:<account>` = [the last 8 digests mailed]. One key
+  per reviewer, since KV takes one write a second to a key.
+- Each send is claimed before it goes out and released if it fails (after that second has passed), so a
+  failed send retries next hour.
+- At most 2 emails a run, at most 48 a day, because Resend's free 100 a day also carries Pro sign-ins.
+
+Recipients are `ADMIN_ACCOUNTS` names with an address in the `FLAG_REVIEW_EMAILS` secret, a JSON object of
+account name to address; no address lives in code. Unset, nothing is read, sent or logged. A misconfigured
+value is logged by name, never by address. It sends through `sendEmail` (Resend, `RESEND_API_KEY`). Until
+the Flags tab takes votes (`VOTE_PAGE_LIVE`), the email asks for the verdict by reply, which goes to the
+owner when the owner has an address.
+
+Rollout:
+1. Dispatch `flag-evidence` (so the cards carry summaries).
+2. Set the secret with the owner's address alone.
+3. Add the reviewers.
 
 After the deploy that turns on a league's flag (or any flag that changes the
 Header) has fully rolled out, run the `purge-game-cache` workflow with
