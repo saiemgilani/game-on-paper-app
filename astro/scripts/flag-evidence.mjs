@@ -95,23 +95,29 @@ async function pool(items, n, fn) {
 
 // ---------------------------------------------------------------- E1: Data API and release support
 const auth = process.env.SDV_AUTH_TOKEN ? { Authorization: `Bearer ${process.env.SDV_AUTH_TOKEN}` } : {};
+// A 5xx or a dropped connection is retried after 10 s, then 30 s: the Data API answered 502/503 to most reads for a few
+// minutes on 2026-12-05 (08:22Z) and every read graded fail, where the same reads answered 200 an hour later. One that
+// still fails after the waits is graded on that answer.
+const READ_RETRY_MS = [10_000, 30_000];
 async function getJson(url, headers = auth) {
-    for (let attempt = 1; ; attempt++) {
+    for (let attempt = 0; ; attempt++) {
+        let out;
         try {
             const r = await fetch(url, { headers, signal: AbortSignal.timeout(60_000) });
             const text = await r.text();
-            if (r.status >= 500 && attempt < 2) continue;
             let body = null; try { body = JSON.parse(text); } catch { /* not JSON */ }
-            return { status: r.status, body, text: text.slice(0, 300) };
+            out = { status: r.status, body, text: text.slice(0, 300) };
         } catch (e) {
-            if (attempt < 2) continue;
-            return { status: 0, body: null, text: String(e?.message ?? e) };
+            out = { status: 0, body: null, text: String(e?.message ?? e) };
         }
+        if ((out.status !== 0 && out.status < 500) || attempt >= READ_RETRY_MS.length) return out;
+        await new Promise((r) => setTimeout(r, READ_RETRY_MS[attempt]));
     }
 }
 const meta = (await getJson(`${API}meta`)).body?.datasets ?? {};
 const reads = [...new Set(flags.flatMap((f) => entries[f].reads))].filter((r) => r !== UNKNOWN);
-const readResults = Object.fromEntries(await pool(reads, 4, async (read) => {
+// two at a time: these are the heaviest reads the job makes (`order=-season` on the largest tables, 4-6 s each)
+const readResults = Object.fromEntries(await pool(reads, 2, async (read) => {
     const [schema, table] = read.split('/');
     let r = await getJson(`${API}${schema}/${table}?order=-season&limit=1`);
     let seasonless = false;
@@ -243,11 +249,13 @@ async function loadPage(browser, route, device, surface) {
     return result;
 }
 
+// A challenged load, or a 5xx answer (the site's server-side Data API read failing for a moment, as on 2026-12-05 08:22Z),
+// is retried in a fresh context after a backoff; one still challenged or 5xx after the retries counts as it is.
 async function loadWithRetry(browser, route, device, surface) {
     let result;
     for (let attempt = 0; ; attempt++) {
         result = await loadPage(browser, route, device, surface);
-        if (!result.blocked || attempt >= RETRIES) return { ...result, attempts: attempt + 1 };
+        if ((!result.blocked && !(result.status >= 500)) || attempt >= RETRIES) return { ...result, attempts: attempt + 1 };
         await backoff(attempt);
     }
 }
