@@ -1,6 +1,5 @@
-// With the basketball flags still 'preview': a public football Header stays the cfb/nfl switch, an admin's
-// ?flags=nba:on override shows the NBA entry, and a preview viewer (cookie or ?view=preview) sees every
-// enabled league in the switch -- nba, wnba, mbb and wbb beside the nfl (BB-G31).
+// With the basketball league flags 'on': every viewer's football Header carries the league switch with nba, wnba, mbb
+// and wbb beside the nfl, and an admin's ?flags=<league>:off override still hides one for that request (BB-G31).
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
@@ -14,16 +13,16 @@ beforeAll(async () => { container = await AstroContainer.create({ renderers: awa
 const render = (locals: object) => container.renderToString(Header, { locals: locals as App.Locals });
 const BASKETBALL = ['nba', 'wnba', 'mbb', 'wbb'] as const;
 
-describe('Header with the basketball flags in preview', () => {
-    test('the flags are still preview', () => {
-        for (const lg of BASKETBALL) expect(FLAGS[lg]).toBe('preview');
+describe('Header with the basketball league flags public', () => {
+    test('the flags are public', () => {
+        for (const lg of BASKETBALL) expect(FLAGS[lg]).toBe('on');
     });
-    test('a public cfb viewer sees no basketball league', async () => {
+    test('a public cfb viewer sees every basketball league', async () => {
         const html = await render({ league: 'cfb' });
-        for (const lg of BASKETBALL) expect(html).not.toContain(`href="/${lg}"`);
+        for (const lg of BASKETBALL) expect(html).toContain(`href="/${lg}"`);
     });
-    test('a cfb viewer with an admin nba:on override sees the NBA entry', async () => {
-        expect(await render({ league: 'cfb', flagOverrides: { nba: true } })).toContain('href="/nba"');
+    test('a cfb viewer with an admin nba:off override loses the NBA entry', async () => {
+        expect(await render({ league: 'cfb', flagOverrides: { nba: false } })).not.toContain('href="/nba"');
     });
     test('a cfb viewer in preview mode sees all four basketball leagues and the NFL in the dropdown', async () => {
         const html = await render({ league: 'cfb', preview: true });

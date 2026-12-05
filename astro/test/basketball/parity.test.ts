@@ -68,15 +68,6 @@ describe('basketballEventJsonLd', () => {
 });
 
 describe('the glossary', () => {
-    test('basketball terms stay out while the NBA pages are in preview', async () => {
-        vi.resetModules();
-        const { generateGlossaryItems } = await import('../../src/resources/glossary');
-        const terms = [...generateGlossaryItems().values()].flat().map((t) => t.term);
-        // no basketball term (each carries its sport now, not a "(basketball)" suffix)
-        expect([...generateGlossaryItems().values()].flat().some((t) => t.sports?.includes('basketball'))).toBe(false);
-        expect(terms).not.toContain('Four factors');
-        expect(terms).toContain('Expected points added (EPA)');
-    });
     test('and join, in order, once they are public', async () => {
         vi.resetModules();
         vi.doMock('../../src/utils/features', async (orig) => {

@@ -22,9 +22,9 @@ async function run(path: string, cookie: string | null) {
 const PAGES = ['/wnba', '/wnba/players', '/wnba/players/1643428', '/wnba/teams?season=2003', '/wnba/team/1611661328', '/wnba/scatter', '/wnba/leaders?season=2003'];
 
 describe('the WNBA shooting pages behind the wnba flag', () => {
-    test('still a preview feature', () => expect(FLAGS['wnba']).toBe('preview'));
-    test('a public viewer gets the 404 on every shooting page', async () => {
-        for (const p of PAGES) expect(await run(p, null), p).toBe('/404');
+    test('public', () => expect(FLAGS['wnba']).toBe('on'));
+    test('a public viewer reaches every shooting page', async () => {
+        for (const p of PAGES) expect(await run(p, null), p).not.toBe('/404');
     });
     test('a preview viewer reaches them', async () => {
         const cookie = await mintPreviewCookie('test-secret');

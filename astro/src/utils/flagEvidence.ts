@@ -8,7 +8,6 @@
 // rather than passing on a guess.
 
 import { BASKETBALL } from '../basketball/config';
-import { shotsTable } from '../basketball/dashboards';
 import { LEAGUES, type BasketballLeague, type League } from './league';
 
 /** A read the code does not make plain yet: the Data API check fails an entry that carries it. */
@@ -56,13 +55,6 @@ const stats = (tables: string[], leagues: BasketballLeague[] = BB) =>
 const games = (tables: string[], leagues: BasketballLeague[] = BB) =>
     leagues.flatMap((l) => tables.map((t) => `${BASKETBALL[l].gamesSource.schema}/${t}`));
 
-/** what a league namespace's own pages read: the landing and teams index, a team or player dashboard, a final */
-const namespace = (l: BasketballLeague) => [...new Set([
-    ...games(['schedule', 'pbp', 'team_box', 'player_box', 'play_wp', 'game_team_rates', 'game_player_rates'], [l]),
-    ...stats([shotsTable(l), 'shot_player_games', 'shot_season_players', 'shot_team_context', 'shot_league_context'], [l]),
-    ...(COLLEGE.includes(l) ? stats(['schedule', 'shot_coverage', 'team_group_seasons', 'group_seasons'], [l]) : []),
-])];
-
 // sample pages: ids from merged PRs' evidence and committed walkthroughs, the game ids checked against ESPN on 2026-12-03
 // (finals unless named otherwise; *_PREGAME are scheduled for 2027 and stay pregame until then)
 const NBA_TEAM = '/nba/team/1610612751?season=2027';
@@ -79,32 +71,7 @@ const NBA_PREGAME = '/nba/game/401910696'; // 2027-03-10
 const MBB_PREGAME = '/mbb/game/401926127'; // 2027-02-13
 const CFB_FINAL = '/game/401856682';
 
-const BASKETBALL_SIGNOFF = 'design-owner-signoff';
-
 export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
-    // ---- the four basketball leagues (namespaces gated in middleware) ----
-    'nba': {
-        // the root (data-flag={league}) is on the landing and the teams index; team, player and game pages read through it
-        leagues: ['nba'], routes: ['/nba', '/nba/teams'], reads: namespace('nba'),
-        sources: ['processor: GET /nba/<id>/process (games not in the Data API)'],
-        gates: [BASKETBALL_SIGNOFF], prs: [312], evidence: [595, 597],
-    },
-    'wnba': {
-        leagues: ['wnba'], routes: ['/wnba', '/wnba/teams'], reads: namespace('wnba'),
-        sources: ['processor: GET /wnba/<id>/process'],
-        gates: [BASKETBALL_SIGNOFF], prs: [332], evidence: [595],
-    },
-    'mbb': {
-        leagues: ['mbb'], routes: ['/mbb', '/mbb/teams'], reads: namespace('mbb'),
-        sources: ['processor: GET /mbb/<id>/process'],
-        gates: [BASKETBALL_SIGNOFF], prs: [341], evidence: [595],
-    },
-    'wbb': {
-        leagues: ['wbb'], routes: ['/wbb', '/wbb/teams'], reads: namespace('wbb'),
-        sources: ['processor: GET /wbb/<id>/process'],
-        gates: [BASKETBALL_SIGNOFF], prs: [343], evidence: [595],
-    },
-
     // ---- basketball hub ----
     'bball-hub': {
         leagues: BB, routes: ['/nba', '/wnba', '/mbb', '/wbb'], reads: games(['schedule', 'game_lines']),

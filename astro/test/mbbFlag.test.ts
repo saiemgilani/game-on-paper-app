@@ -22,13 +22,13 @@ async function run(path: string, cookie: string | null) {
 const MBB_PATHS = ['/mbb', '/mbb/', '/mbb/scoreboard', '/mbb/scoreboard?date=2025-02-22&group=all', '/mbb/game/401820775'];
 
 describe('the mbb flag', () => {
-    test('is a preview feature until promoted', () => {
-        expect(FLAGS['mbb']).toBe('preview');
-        expect(isFeatureEnabled('mbb', {})).toBe(false);
+    test('is public', () => {
+        expect(FLAGS['mbb']).toBe('on');
+        expect(isFeatureEnabled('mbb', {})).toBe(true);
         expect(isFeatureEnabled('mbb', { preview: true })).toBe(true);
     });
-    test('a public viewer gets the 404 for every /mbb route, and only those', async () => {
-        for (const p of MBB_PATHS) expect(await run(p, null), p).toBe('/404');
+    test('a public viewer reaches every /mbb route', async () => {
+        for (const p of MBB_PATHS) expect(await run(p, null), p).not.toBe('/404');
         for (const p of ['/', '/teams', '/mbbx', '/game/401752746']) expect(await run(p, null), p).not.toBe('/404');
     });
     test('a preview viewer reaches the routes', async () => {

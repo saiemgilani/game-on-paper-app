@@ -22,9 +22,9 @@ async function run(path: string, cookie: string | null) {
 const PAGES = ['/mbb', '/mbb/players', '/mbb/players?team=251', '/mbb/players/4433134', '/mbb/teams', '/mbb/teams?season=2019', '/mbb/team/251', '/mbb/team/42', '/mbb/scatter', '/mbb/leaders', '/mbb/leaders?season=2019'];
 
 describe('the MBB shooting pages behind the mbb flag', () => {
-    test('still a preview feature', () => expect(FLAGS['mbb']).toBe('preview'));
-    test('a public viewer gets the 404 on every shooting page', async () => {
-        for (const p of PAGES) expect(await run(p, null), p).toBe('/404');
+    test('public', () => expect(FLAGS['mbb']).toBe('on'));
+    test('a public viewer reaches every shooting page', async () => {
+        for (const p of PAGES) expect(await run(p, null), p).not.toBe('/404');
     });
     test('a preview viewer reaches them', async () => {
         const cookie = await mintPreviewCookie('test-secret');

@@ -16,7 +16,7 @@ describe('footer About link', () => {
             const html = await footer({ league });
             expect(html).not.toContain('/about');
             // Footer's scoped styles add a data-astro-cid-* attribute to every tag
-            expect(html).toMatch(/our <a href="\/glossary"[^>]*>Glossary<\/a>\.<\/p>\s*<p[^>]*>See the current/);
+            expect(html).toMatch(/our <a href="\/glossary[^"]*"[^>]*>Glossary<\/a>\.<\/p>\s*<p[^>]*>See the current/); // #sport=football once basketball is public
         });
         test(`[${league}] preview: one link to /about, after the Glossary line`, async () => {
             const html = await footer({ league, preview: true });
