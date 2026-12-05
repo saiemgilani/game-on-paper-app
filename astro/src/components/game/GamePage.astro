@@ -89,6 +89,9 @@ const homeTeam = homeComp.team;
 const awayTeam = awayComp.team;
 const gameNote = game.header?.gameNote ?? "";
 const isChampEvent = isChampionshipEvent(gameNote);
+// 'championship-gold-contrast' (on): on a title game's page, gold-aa on the body darkens championship.css's gold
+// text in light mode (its links, outline buttons and note). Off, the body is today's.
+const goldAA = isChampEvent && isFeatureEnabled('championship-gold-contrast', Astro.locals);
 const gameStatus = game.header.competitions[0].status;
 // One colour decision for the whole page ('game-colours'): a light and a dark
 // pair, and every chart paints the one for the theme in effect. Off, each chart
@@ -326,7 +329,7 @@ const wpNoSpreadNote = wpPlays.length > 0 && !wpPlays[wpPlays.length - 1].gameSp
         </script>
         <DarkModeLogos teamIds={[game.teamInfo.home.id, game.teamInfo.away.id]} />
     </head>
-    <body>
+    <body class={goldAA ? 'gold-aa' : undefined} data-flag={goldAA ? 'championship-gold-contrast' : undefined}>
         <PlayMarkSprite />
         <div class="container-fluid">
             <GameHeader game={game} />

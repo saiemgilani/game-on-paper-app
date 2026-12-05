@@ -215,3 +215,46 @@ describe('radar percentiles scale to the league', () => {
         expect(generateRadarPercentiles({ EPAplay_off_rank: 32 }, 'Offensive', 'nfl').find(p => p.title === 'EPA/Play')!.percentile).toBe(0);
     });
 });
+
+// 'championship-gold-contrast' (on) on a scheduled title game: championship.css loads, and with the flag on the body
+// carries gold-aa and the flag root so the sheet darkens its gold text in light mode (championshipGoldGamePage.render.test.ts
+// covers a finished game's page). The CFB fixture is a regular-season game, so its note is set to a playoff game's.
+describe('PreGamePage: championship-gold-contrast on a title game', () => {
+    const page = async (gameNote: string, flagOverrides: Record<string, boolean>, preview = true) => {
+        const espnGame = structuredClone(payloads.cfb.playbyplay);
+        espnGame.gamepackageJSON.header.gameNote = gameNote;
+        const { default: PreGamePage } = await import('../src/components/game/PreGamePage.astro');
+        return container.renderToString(PreGamePage, {
+            props: { id: FIXTURES.cfb.id, espnGame, league: 'cfb' },
+            request: new Request(`https://gameonpaper.com/game/${FIXTURES.cfb.id}`),
+            locals: { league: 'cfb', preview, flagOverrides },
+        });
+    };
+    const body = (html: string) => html.match(/<body[^>]*>/)?.[0];
+    const TITLE = 'College Football Playoff Semifinal at the Cotton Bowl';
+
+    test('flag on: championship.css loads and the body carries gold-aa and the flag root', async () => {
+        const html = await page(TITLE, {});
+        expect(html).toContain('<link href="/assets/css/championship.css" rel="stylesheet">');
+        expect(body(html)).toBe('<body class="gold-aa" data-flag="championship-gold-contrast">');
+        expect(html.split('gold-aa').length - 1).toBe(1);
+    }, 60_000);
+
+    test("'on': a public viewer gets it too", async () => {
+        expect(body(await page(TITLE, {}, false))).toBe('<body class="gold-aa" data-flag="championship-gold-contrast">');
+    }, 60_000);
+
+    test('flag off (the override, for a preview or a public viewer): the body is bare', async () => {
+        for (const html of [await page(TITLE, { 'championship-gold-contrast': false }), await page(TITLE, { 'championship-gold-contrast': false }, false)]) {
+            expect(html).toContain('championship.css');
+            expect(body(html)).toBe('<body>');
+            expect(html).not.toContain('gold-aa');
+        }
+    }, 120_000);
+
+    test('a game that is not a title game: no championship.css and a bare body, flag on', async () => {
+        const html = await page('', {});
+        expect(html).not.toContain('championship.css');
+        expect(body(html)).toBe('<body>');
+    }, 60_000);
+});
