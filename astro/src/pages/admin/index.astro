@@ -50,26 +50,29 @@ const subtitle = "Operational dashboards for Game on Paper";
     <li class="nav-item"><button class="nav-link" data-t="system">System</button></li>
     <li class="nav-item"><button class="nav-link" data-t="staleness">Staleness</button></li>
     <li class="nav-item"><a class="nav-link" href="/admin/changelog">Changelog</a></li>
+    <li class="nav-item"><a class="nav-link" href="/admin/flags">Flags</a></li>
   </ul>
   <section id="overview" class="on">
     <div class="tiles mb-3" id="ov-tiles"></div>
     <div class="grid2 mb-2">
       <div class="card"><h6 class="admin-label mt-0">Deployed versions</h6><div id="ops-version" class="admin-muted">loading…</div></div>
       <div class="card"><h6 class="admin-label mt-0">Purge cached game pages</h6>
-        <form id="ops-purge" class="d-flex flex-wrap gap-2 align-items-center">
+        {/* no tag by default, and back to no tag after every purge (the handler below): ids alone purge only those
+            games, never every final game. autocomplete off, so a browser can't restore a tag picked before a reload */}
+        <form id="ops-purge" class="d-flex flex-wrap gap-2 align-items-center" autocomplete="off">
           <select class="form-select form-select-sm w-auto" id="purge-tag">
-            <option value="">no tag</option>
-            <option value="game-completed" selected>game-completed</option>
+            <option value="" selected>no tag</option>
+            <option value="game-completed">game-completed</option>
             <option value="game-in-progress">game-in-progress</option>
             <option value="game-scheduled-today">game-scheduled-today</option>
             <option value="scoreboard">scoreboard</option>
             <option value="matchup">matchup</option>
           </select>
-          <input class="form-control form-control-sm w-auto" id="purge-ids" placeholder="game ids, comma-separated (optional)" size="34" />
+          <input class="form-control form-control-sm w-auto" id="purge-ids" placeholder="game ids, comma-separated" size="34" />
           <button class="btn btn-sm btn-outline-danger" type="submit">Purge</button>
           <span class="small admin-muted" id="purge-result"></span>
         </form>
-        <p class="small admin-muted mb-0 mt-1">Purging ids also resets each game's regression-guard mark. The API-layer cache is keyed on the deploy and needs no purge.</p>
+        <p class="small admin-muted mb-0 mt-1">Pick game-completed to clear every final game page (after a parser fix). Purging ids also resets each game's regression-guard mark. The API-layer cache is keyed on the deploy and needs no purge.</p>
       </div>
     </div>
     {/* Game on Paper Pro entitlements, entered by hand after payment (pages/admin/api/pro-entitlement.ts) */}
@@ -356,6 +359,8 @@ const subtitle = "Operational dashboards for Game on Paper";
     const ids = document.getElementById('purge-ids').value.replace(/\s/g, '');
     const out = document.getElementById('purge-result');
     if (!tag && !ids) { out.textContent = 'pick a tag or give ids'; return; }
+    // a tag is for this purge only: the next one starts on no tag, so ids typed later never purge a tag left showing
+    document.getElementById('purge-tag').value = '';
     out.textContent = 'purging…';
     try {
       const d = await fetch(`/admin/api/purge-game?tags=${encodeURIComponent(tag)}&ids=${encodeURIComponent(ids)}`, { method: 'POST' }).then((r) => r.json());

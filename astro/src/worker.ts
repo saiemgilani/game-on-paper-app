@@ -4,7 +4,9 @@ import { getCurrentScoreboard } from './resources/espn';
 import { sdvPurgeTarget } from './resources/sdv';
 import { CURRENT_SEASON_CONFIG } from './utils/config';
 import { type IngestStamps, PURGED_FOR_INGEST_KEY, SUMMARY_PAGE_TAGS } from './utils/pagePurge';
-import { runProDigest, sweepLoginMarkers } from './resources/pro';
+import { runProDigest, sendEmail, sweepLoginMarkers } from './resources/pro';
+import { runFlagReadyNotify } from './resources/flagReadyNotify';
+import { flagNotifyDue, flagNotifyLog } from './utils/flagReadyNotify';
 import { keyedRequest, skipsCache } from './utils/cacheKey';
 import { FLAGS } from './utils/features';
 import { PREDICTION_LEAGUES, shouldSnapshot } from './utils/predictions';
@@ -90,6 +92,17 @@ export default {
             ctx.waitUntil(sweepLoginMarkers()
                 .then((n) => console.info(`Pro sign-in markers swept: ${n}`))
                 .catch((err) => console.error(`ERROR sweeping Pro sign-in markers: ${err}`)));
+        }
+        // "Ready to proof" emails (resources/flagReadyNotify.ts), at :25 past each hour: a passing evidence card for a
+        // 'preview' flag nobody has voted on, once per reviewer per verdict digest. Nothing is sent until the owner sets
+        // FLAG_REVIEW_EMAILS (account name to address) beside ADMIN_ACCOUNTS.
+        if (flagNotifyDue(controller.scheduledTime)) {
+            ctx.waitUntil(runFlagReadyNotify({
+                kv: (env as any).GOP_ADMIN, accountsRaw: (env as any).ADMIN_ACCOUNTS, emailsRaw: (env as any).FLAG_REVIEW_EMAILS,
+                flags: FLAGS, send: sendEmail, now: controller.scheduledTime,
+            })
+                .then((r) => { const line = flagNotifyLog(r); if (line) console.info(line); })
+                .catch((err) => console.error(`ERROR in flag-ready emails: ${err}`)));
         }
         if ((env as any).PRO_DIGEST_ENABLED === '1' && at.getUTCHours() === 12 && at.getUTCMinutes() === 0) {
             const today = at.toISOString().slice(0, 10);

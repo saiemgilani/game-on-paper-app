@@ -49,6 +49,14 @@ describe('purge-game ?ids=', () => {
         expect(invalidated).toHaveLength(11);
     });
 
+    // what /admin's purge form sends with "no tag" selected, and the workflow's ids-only dispatch: no tag is purged
+    test.each([`tags=&ids=${ID}`, `tags=,&ids=${ID}`])('%s purges only the game, no tag', async (q) => {
+        const { res, invalidated } = await purge(q);
+        expect(res.status).toBe(200);
+        expect(invalidated).toContainEqual({ path: `/game/${ID}` });
+        expect(invalidated.filter((o: any) => 'tags' in o)).toEqual([]);
+    });
+
     test("deletes every league's settled-final copy in R2 (#484)", async () => {
         for (const lg of LEAGUES) await PRO_BUCKET.put(settledKey(lg, ID), '{}');
         await purge(`ids=${ID}`);
