@@ -11,7 +11,7 @@
 // the like at runtime). A class built from a prefix at runtime (`pi-${kind}`) is not a token, so SAFELIST keeps each prefix
 // the four sheets style. A new class used on the game page needs a regenerate; the test fails until it has one.
 // Inputs and output are LF, so a Windows checkout (CRLF) writes the same bytes as CI.
-import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PurgeCSS } from 'purgecss';
@@ -79,7 +79,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
         }
         console.log(`${OUTPUT} is current.`);
     } else {
-        writeFileSync(path, css);
+        // a temp file renamed over the sheet: an interrupted run leaves the old sheet whole, never a truncated one
+        writeFileSync(`${path}.tmp`, css);
+        renameSync(`${path}.tmp`, path);
         console.log(`wrote ${OUTPUT} (${css.length} bytes)`);
     }
 }
