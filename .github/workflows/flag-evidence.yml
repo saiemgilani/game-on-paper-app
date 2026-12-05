@@ -175,9 +175,10 @@ jobs:
             c.vars = { ...(c.vars ?? {}), PYTHON_HTTP_URL: "http://127.0.0.1:5177" };
             c.compatibility_flags = (c.compatibility_flags ?? []).filter((x) => x !== "global_fetch_strictly_public");
             fs.writeFileSync(f, JSON.stringify(c, null, 2));'
-          # synthetic KV and R2 rows (scripts/lib/local-store-fixtures.mjs), local only, before the preview reads its stores
-          node scripts/seed-local-stores.mjs
-          export FLAG_EVIDENCE_SEEDED=1
+          # synthetic KV and R2 rows (scripts/lib/local-store-fixtures.mjs), local only, before the preview reads its stores.
+          # Best effort: a failed seed leaves the store-reading pages not measured, as before, and never stops the run.
+          if node scripts/seed-local-stores.mjs; then export FLAG_EVIDENCE_SEEDED=1
+          else echo "::warning::local store seed failed; the pages that read KV or R2 stay not measured"; fi
           rm -f .astro/preview.json
           setsid node node_modules/astro/bin/astro.mjs preview --host 127.0.0.1 --port 4321 > "$RUNNER_TEMP/preview.log" 2>&1 &
           pids+=($!)

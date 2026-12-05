@@ -4,7 +4,8 @@
 //   node scripts/seed-local-stores.mjs      (from astro/, after the build: it reads dist/server/wrangler.json)
 // Local only: every write is `wrangler ... --local` into .wrangler/state, the directory `astro preview` persists its
 // bindings to (@cloudflare/vite-plugin's default), and the child gets no Cloudflare credentials, so nothing here can
-// reach a deployed namespace or bucket.
+// reach a deployed namespace or bucket. Every write is read back; any failure exits non-zero, and the workflow then
+// leaves FLAG_EVIDENCE_SEEDED unset, so the store-reading pages stay not measured instead of failing on a bad seed.
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -18,11 +19,12 @@ if (!season) throw new Error('CURRENT_YEAR not found in src/utils/constants.ts')
 const bucket = JSON.parse(readFileSync(CONFIG, 'utf8')).r2_buckets?.find((b) => b.binding === 'PRO_BUCKET')?.bucket_name;
 if (!bucket) throw new Error(`no PRO_BUCKET in ${CONFIG}`);
 
-const env = { ...process.env };
-for (const k of Object.keys(env)) if (/^CLOUDFLARE_|^CF_/.test(k)) delete env[k];
+// an allowlist, not a scrub: the child gets what node and wrangler need to run, and no token of the job's
+const KEEP = /^(PATH|Path|HOME|USERPROFILE|TMPDIR|TEMP|TMP|SystemRoot|SYSTEMROOT|ComSpec|APPDATA|LOCALAPPDATA|XDG_[A-Z_]+|NODE_[A-Z_]+|LANG|LC_[A-Z]+)$/;
+const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => KEEP.test(k)));
 env.WRANGLER_SEND_METRICS = 'false';
 const wrangler = (...args) => execFileSync(process.execPath, ['node_modules/wrangler/bin/wrangler.js', ...args,
-    '--local', '--persist-to', PERSIST, '--config', CONFIG], { env, stdio: ['ignore', 'ignore', 'inherit'] });
+    '--local', '--persist-to', PERSIST, '--config', CONFIG], { env, stdio: ['ignore', 'pipe', 'inherit'] }).toString();
 
 const { kv, r2 } = localStoreFixtures(season);
 const tmp = mkdtempSync(join(tmpdir(), 'seed-local-stores-'));
@@ -32,6 +34,12 @@ try {
     for (const [i, o] of r2.entries()) {
         writeFileSync(join(tmp, `r2-${i}`), o.body);
         wrangler('r2', 'object', 'put', `${bucket}/${o.key}`, '--file', join(tmp, `r2-${i}`), '--content-type', 'application/json');
+        // wrangler's local put does not check its own write, so read it back
+        wrangler('r2', 'object', 'get', `${bucket}/${o.key}`, '--file', join(tmp, `r2-${i}.back`));
+        if (readFileSync(join(tmp, `r2-${i}.back`), 'utf8') !== o.body) throw new Error(`R2 ${o.key} did not read back`);
+    }
+    for (const e of kv) {
+        if (wrangler('kv', 'key', 'get', e.key, '--binding', 'SESSION', '--text').trim() !== e.value) throw new Error(`KV ${e.key} did not read back`);
     }
 } finally {
     rmSync(tmp, { recursive: true, force: true });

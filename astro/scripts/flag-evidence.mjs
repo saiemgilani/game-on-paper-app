@@ -535,7 +535,8 @@ const generated_at = now.toISOString();
 // on a local build: what was measured, and why production was not (the workflow passes the production run's reason)
 const methodNote = LOCAL ? {
     method_note: `a production build of ${commit.slice(0, 7)} served on the runner at ${BASE}, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; `
-        + (SEEDED ? `KV and R2 hold synthetic fixtures for ${SEEDED_SOURCES.join('; ')}, and are empty otherwise (E2 not measured on pages that read an empty one)`
+        + (SEEDED ? 'KV and R2 hold only synthetic fixtures (3 CFB predictions, a Pro entitlement and a Plus saved-teams row for a test viewer, and a one-game pro/odds/odds.json); '
+            + `a page whose manifest sources are all among ${SEEDED_SOURCES.join('; ')} is graded, and E2 is not measured on one that reads any other KV or R2 source`
             : 'KV and R2 are empty (E2 not measured on pages that read them)') + '; CLS is graded, LCP is not',
     fallback_reason: process.env.FLAG_EVIDENCE_FALLBACK_REASON?.trim() || null,
 } : {};

@@ -18,7 +18,8 @@ export const FIXTURE_EMAIL = 'flag-evidence@example.test';
 export const SEEDED_SOURCES = [
     'KV: pred:v1: (the 30-minute pregame snapshot)',
     'R2: pro/odds/odds.json (gop-pro odds.py)',
-    // 'pro's own route is /pricing, which reads neither store; /pro/odds reads the odds file and the entitlement row
+    // 'pro's route is /pricing, which reads neither store, so its grade needs no fixture; the bucket holds only
+    // pro/odds/odds.json. A 'pro' route that reads another gop-pro file needs that file seeded before this entry stays.
     'R2: PRO_BUCKET (gop-pro files)',
     'KV: entitlements',
     'KV: saved teams',
@@ -26,31 +27,49 @@ export const SEEDED_SOURCES = [
 
 const DAY = 86_400_000;
 
+// margin and pHome agree as the site's own buildPrediction makes them: pHome = calculatePredictedWinProb(margin, 'cfb'),
+// the normal CDF at margin / 17.1504 (test/localStoreFixtures.test.ts checks it), so the tracker's pick and its Brier
+// score read the same game
+const PICKS = { 1: { margin: 7, pHome: 0.6584 }, 2: { margin: -3, pHome: 0.4306 }, 3: { margin: 3.5, pHome: 0.5809 } };
+
 function prediction(now, season, n, { settled }) {
     const kickoff = now + (settled ? -2 : 2) * DAY + n * 3_600_000;
     return {
         v: 1, league: 'cfb', season, seasonType: 2, week: 14, gameId: String(900_000_000 + n),
         kickoff: new Date(kickoff).toISOString(),
         home: { id: String(n * 2 + 1), abbr: `HM${n}` }, away: { id: String(n * 2 + 2), abbr: `AW${n}` }, neutral: false,
-        margin: 3.5 - n, pHome: 0.6 - n * 0.05, basis: season, at: kickoff - DAY,
+        ...PICKS[n], basis: season, at: kickoff - DAY,
         ...(settled ? { final: { home: 24 + n, away: 20, at: kickoff + 4 * 3_600_000 } } : {}),
     };
 }
 
+// utils/proOdds.ts implied(): American odds -> the book's implied chance, margin included
+const implied = (price) => (price > 0 ? 100 / (price + 100) : -price / (-price + 100));
+const hold = (away, home) => implied(away) + implied(home) - 1;
+const fair = (away, home) => implied(away) / (implied(away) + implied(home));
+
 function oddsBoard(now) {
-    const book = (name, away, home) => ({
+    // every derived number (hold, fair, consensus, edge) comes from the prices, by utils/proOdds.ts's definitions
+    const prices = [['Book A', 150, -175], ['Book B', 140, -160]];
+    const books = prices.map(([name, away, home]) => ({
         book: name, updated: new Date(now - 3_600_000).toISOString(), away_price: away, home_price: home,
-        hold: 0.045, away_fair: 0.38, home_fair: 0.62, note: null,
-    });
+        hold: hold(away, home), away_fair: fair(away, home), home_fair: 1 - fair(away, home), note: null,
+    }));
+    const cAway = books.reduce((s, b) => s + b.away_fair, 0) / books.length;
+    const bestAway = books.reduce((a, b) => (implied(b.away_price) < implied(a.away_price) ? b : a));
+    const bestHome = books.reduce((a, b) => (implied(b.home_price) < implied(a.home_price) ? b : a));
     return {
         snapshot: new Date(now - 3_600_000).toISOString(), rendered: new Date(now).toISOString(),
         headlines: ['Fixture board for the flag evidence job'], limits: ['Synthetic prices, not a market'],
         leagues: [{
             key: 'cfb', name: 'College Football', games: [{
                 id: 'fixture-1', start: new Date(now + 2 * DAY).toISOString(), away: 'Away Fixture', home: 'Home Fixture',
-                consensus: { away: 0.38, home: 0.62 },
-                best: { away: { book: 'Book A', price: 150, edge: 0.02 }, home: { book: 'Book B', price: -160, edge: -0.005 } },
-                best_hold: 0.035, crossed: false, books: [book('Book A', 150, -175), book('Book B', 140, -160)],
+                consensus: { away: cAway, home: 1 - cAway },
+                best: {
+                    away: { book: bestAway.book, price: bestAway.away_price, edge: cAway - implied(bestAway.away_price) },
+                    home: { book: bestHome.book, price: bestHome.home_price, edge: 1 - cAway - implied(bestHome.home_price) },
+                },
+                best_hold: hold(bestAway.away_price, bestHome.home_price), crossed: hold(bestAway.away_price, bestHome.home_price) < 0, books,
             }],
         }],
     };
