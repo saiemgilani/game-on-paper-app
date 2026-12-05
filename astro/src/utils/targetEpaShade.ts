@@ -18,10 +18,10 @@ import type { League } from './league';
  * nfl: the same ratio from the play-by-play the usage box is built from (the NFL usage release has no target_epa yet):
  * every target that stood and names a receiver in espn_nfl_pbp (the 2026-12-04 rebuild), Pro Bowls dropped, measured by
  * python/tools/target_epa_base.py. 2009-2025; the seasons before name no receiver on 61-100% of incompletions
- * (LOW_ATTRIBUTION_SEASONS). From 2014 the play-by-play names a receiver by initial ("C.Olave") on 3.5-5.6% of
- * targets, mostly interceptions, and spells the rest out, so the usage box keys those targets to another "player" and a
+ * (LOW_ATTRIBUTION_SEASONS). From 2014 the play-by-play names a receiver by initial ("C.Olave") on 2.1-2.4% of
+ * targets, nearly all of them interceptions, and spells the rest out, so the usage box keys those targets to another "player" and a
  * receiver's own row lacks them. These figures count them, as a usage_players sum would, so until sportsdataverse-py
- * keys them to one receiver a 2014-2025 receiver's own EPA per target runs about 0.08-0.12 above his season's figure
+ * keys them to one receiver a 2014-2025 receiver's own EPA per target runs about 0.09-0.11 above his season's figure
  * (the script's full_name_figure): 'target-tree-epa-nfl' stays preview until then.
  */
 export const TARGET_EPA_BASE: Partial<Record<League, Readonly<Record<number, number>>>> = {
@@ -41,9 +41,9 @@ export const TARGET_EPA_BASE: Partial<Record<League, Readonly<Record<number, num
  * tau^2 + s^2 / targets gives one target's spread s ~ 1.55 against a true spread tau ~ 0.17-0.20, so k = s^2 / tau^2
  * at 58-135 by specification, ~80 at its centre (ClaudeCowork notes/2026-12-04-cfb-usage-epa-rebuild-diff.md). A
  * receiver needs 80 targets before his own figure weighs as much as the league's. nfl shares it: the same fit on its
- * 2009-2013 receiver-seasons (the seasons that name every receiver one way, so one row each; python/tools/
- * target_epa_base.py) gives s ~ 1.6 against tau ~ 0.11-0.16, k 74-228, so nfl's own fit pulls harder than 80. Refit it
- * on 2009-2025 once the initial-named targets join their receivers (TARGET_EPA_BASE).
+ * 2009-2011 and 2013 receiver-seasons (2,117; the seasons that name 99% of their receivers one way, so one row each;
+ * python/tools/target_epa_base.py) gives s ~ 1.41-1.70 against tau ~ 0.09-0.17, k 68-122 in all but one specification
+ * (349: 10+ targets, unweighted). Refit it on 2009-2025 once the initial-named targets join their receivers.
  */
 export const SHRINK_TARGETS = 80;
 /** EPA per target from the league figure per step of shade: a quarter of tau, so four steps reach about one tau. */
