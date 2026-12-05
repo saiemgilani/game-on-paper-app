@@ -21,6 +21,8 @@ test('the purge form starts on no tag, so ids alone purge only those games', asy
         selected: /(?:^|\s)selected(?=[\s=/]|$)/.test(attrs),
     }));
     expect(options.map((o) => o.value)).toContain('game-completed');
+    // a scheduled game more than a day out carries only game-scheduled-future (utils/config getGameCacheConfig)
+    expect(options.map((o) => o.value)).toContain('game-scheduled-future');
     expect(options.filter((o) => o.selected).length).toBeLessThanOrEqual(1);
     // what a browser shows: the option marked selected, else the first
     const shown = options.find((o) => o.selected) ?? options[0];

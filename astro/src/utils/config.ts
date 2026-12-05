@@ -32,9 +32,8 @@ export const CACHE_TTL_MULTIPLIER = 2;
 export const NBA_SCOREBOARD_REFRESH = 60;
 
 export function getGameCacheConfig(date: string, status: ESPNStatus): CacheOptions {
-    const gameDate = DateTime.fromISO(date);
-    const todayPlusOneDay = DateTime.now().plus({ days: 1 })
-    const isGameWithinOneDay = gameDate.diff(todayPlusOneDay).days < 1;
+    // the unit is required: a unitless luxon diff is milliseconds only, so `.days` read 0 and every scheduled game got the hour
+    const isGameWithinOneDay = DateTime.fromISO(date).diff(DateTime.now(), 'hours').hours < 24;
 
     if (status.type.completed) {
         // cache one year for completed games

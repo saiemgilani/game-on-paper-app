@@ -172,14 +172,16 @@ describe('prepareBasketballGame: the pregame card', () => {
         api.rows['wbb.2027.401911739'] = [{ ...g, home_team_id: g.away_team_id, away_team_id: g.home_team_id }];
         expect((await prep('wbb', '401911739', FX.pages['401911739'])).r.projection).toBeNull();
     });
-    test("on, a day-out game keeps the pregame's hold, which is inside the table's 6 h window", async () => {
-        // utils/config getGameCacheConfig holds every scheduled game an hour, so the card is never older than the row it
-        // reads; if that ever grows past the table's window, this test is the reminder to cap the pregame page
+    test.each([
+        ['2026-11-08T16:00:00Z', 6 * 60 * 60], // days out: getGameCacheConfig's day, capped to the row's 6 h window
+        ['2026-11-11T12:00:00Z', 60 * 60], // inside a day: the hour, already under the cap
+    ])("on, now %s: the pregame page holds no longer than the table's 6 h read", async (now, maxAge) => {
+        // the page's hold is capped at the rated_priors read's 6 h TTL (MARQ at MICH tips 2026-11-12T00:00Z)
         vi.useFakeTimers({ toFake: ['Date'] });
-        vi.setSystemTime(new Date('2026-11-08T16:00:00Z')); // MARQ at MICH tips 2026-11-11
+        vi.setSystemTime(new Date(now));
         try {
             const { cache } = await prep('mbb', '401909524', FX.pages['401909524']);
-            expect(cache.map((c: any) => c.maxAge)).toEqual([60 * 60]);
+            expect(cache.map((c: any) => c.maxAge)).toEqual([maxAge]);
         } finally { vi.useRealTimers(); }
     });
     test('on, a failed read: no card, never held', async () => {

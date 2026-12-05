@@ -20,7 +20,7 @@ import { retrieveGameFlow, type GameFlowReads } from '../../resources/gameFlow';
 import { retrieveGameStory } from '../../resources/gameStory';
 import { basketballStoryHeader, storyMatchesHeader, storyView } from '../../utils/gameStory';
 import { hasEpv, retrieveEpvBox, type EpvBoxReads } from '../../resources/epvBox';
-import { retrieveRatedPrior, type RatedPrior } from '../../resources/pregameProjection';
+import { RATED_PRIOR_TTL, retrieveRatedPrior, type RatedPrior } from '../../resources/pregameProjection';
 import { retrieveGarbageTime, type GarbageReads } from '../../resources/garbageTime';
 import { leagueContextFromRows } from '../../nba/adapters';
 import type { LeagueContext } from '../../nba/dashboard';
@@ -435,9 +435,10 @@ async function prepareGame(Astro: AstroGlobal, league: BasketballLeague): Promis
     const config = getBasketballGameCacheConfig(comp.date, comp.status, cfg.scoreboardRefresh, league);
     const espnCompleted = comp.status.type.completed === true;
     // a regressed payload is rendered (nothing fresher exists) but never held
-    const cache = () => (regressed ? uncacheable(Astro) : setCache(Astro, config as any));
+    const cache = (c = config) => (regressed ? uncacheable(Astro) : setCache(Astro, c as any));
     if (['STATUS_SCHEDULED', 'STATUS_DELAYED'].includes(comp.status.type.name) || ESPN_INVALID_GAME_STATUS_NAMES.includes(comp.status.type.name)) {
-        cache();
+        // the pregame card reads a rated_priors row held 6 h: a day-out page (a day's hold) must not outlive it
+        cache({ ...config, maxAge: Math.min(config.maxAge ?? RATED_PRIOR_TTL, RATED_PRIOR_TTL) });
         return { pregame: true, espnGame };
     }
 
