@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import {
     automatedState, expectedSeason, fallbackReason, gradeLocalStoreLoads, gradeRead, gradeVitals, isChallenge, lighthouseChallenged,
-    localStores, median, prsFromSubjects, splitThrottled, testCoverage, verdictDigest, worst,
+    localStores, median, prsFromSubjects, readProbe, splitThrottled, testCoverage, verdictDigest, worst,
 } from '../scripts/lib/flag-evidence-checks.mjs';
 
 // The nightly flag evidence job's verdict rules (scripts/flag-evidence.mjs); thresholds are the owner's Q3 answers.
@@ -27,6 +27,18 @@ describe('flag evidence checks', () => {
         expect(gradeRead('mbb', { status: 200, rows: true, newest: 2026 }, dec)).toMatchObject({ status: 'warn' });
         expect(gradeRead('mbb', { status: 200, rows: true, newest: 2026 }, dec).reason).toMatch(/caveat/);
         expect(gradeRead('nba', { status: 200, rows: true }, dec).status).toBe('pass');
+    });
+
+    test('E1 probe: newest season first, or the read\'s own query for an endpoint that refuses order=-season', () => {
+        const api = 'https://data.sportsdataverse.org/v1/';
+        expect(readProbe(api, 'nba_stats/player_on_off')).toEqual({
+            schema: 'nba_stats', table: 'player_on_off',
+            url: `${api}nba_stats/player_on_off?order=-season&limit=1`, fallback: `${api}nba_stats/player_on_off?limit=1`,
+        });
+        // game_finder answers 400 "unknown stat 'season'" to order=-season; a query read's 400 is its answer, with no fallback
+        expect(readProbe(api, 'nba/game_finder?unit=team&order=-game_date')).toEqual({
+            schema: 'nba', table: 'game_finder', url: `${api}nba/game_finder?unit=team&order=-game_date&limit=1`, fallback: null,
+        });
     });
 
     test('E3: the spec\'s CLS and LCP lines, and a missing number fails', () => {

@@ -21,7 +21,9 @@ export interface FlagEvidence {
     routes: string[];
     /**
      * Data API reads as '<schema>/<table>' (GET https://data.sportsdataverse.org/v1/<schema>/<table>), only the
-     * reads this flag adds; [] when it adds none (see `sources`); [UNKNOWN] when the code does not say
+     * reads this flag adds; [] when it adds none (see `sources`); [UNKNOWN] when the code does not say.
+     * An endpoint that takes its own query and refuses `order=-season` (game_finder) is '<schema>/<table>?<query>':
+     * the evidence job sends that query with `limit=1`, newest first, and grades the first row's season.
      */
     reads: string[];
     /** inputs that are not Data API tables: the processor, ESPN, static files, KV, R2 */
@@ -55,6 +57,9 @@ const stats = (tables: string[], leagues: BasketballLeague[] = BB) =>
 /** reads from a league's ESPN-keyed games source (BASKETBALL[league].gamesSource: nba, wnba, mbb, wbb) */
 const games = (tables: string[], leagues: BasketballLeague[] = BB) =>
     leagues.flatMap((l) => tables.map((t) => `${BASKETBALL[l].gamesSource.schema}/${t}`));
+
+/** game_finder's probe: team rows, newest game first (the endpoint answers 400 to `order=-season`) */
+const FINDER_PROBE = 'unit=team&order=-game_date';
 
 /** what a league namespace's own pages read: the landing and teams index, a team or player dashboard, a final */
 const namespace = (l: BasketballLeague) => [...new Set([
@@ -173,7 +178,8 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         prs: [506], evidence: [596],
     },
     'bball-game-finder': {
-        leagues: BB, routes: ['/nba/games/find', '/wnba/games/find', '/mbb/games/find'], reads: games(['game_finder']), prs: [507], evidence: [596],
+        leagues: BB, routes: ['/nba/games/find', '/wnba/games/find', '/mbb/games/find'], reads: games(['game_finder']).map((r) => `${r}?${FINDER_PROBE}`),
+        prs: [507], evidence: [596],
     },
     'bball-team-compare': {
         leagues: BB, routes: ['/nba/teams/compare?ids=1610612751,1610612738&season=2027', '/mbb/teams/compare?ids=150,153&season=2027'],
@@ -225,7 +231,8 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         reads: [...stats(['lineup_seasons']), ...stats(['ncaa_player_box', 'ncaa_player_crosswalk'], COLLEGE)], prs: [470], evidence: [596],
     },
     'bball-on-off': {
-        leagues: BB, routes: ['/nba/team/1610612750?season=2027', MBB_TEAM], reads: stats(['player_on_off', 'player_wowy', 'player_bio']), prs: [470], evidence: [596],
+        leagues: BB, routes: ['/nba/team/1610612750?season=2027', MBB_TEAM], // player_bio names a pro with no season row (routes/basketball/team.ts); college never reads it
+        reads: [...stats(['player_on_off', 'player_wowy']), ...stats(['player_bio'], PRO)], prs: [470], evidence: [596],
     },
     'bball-lineup-shotchart': {
         leagues: BB, routes: ['/nba/team/1610612751?season=2027&p=1629008&s=on', '/wbb/team/36?season=2027', MBB_TEAM],
@@ -359,7 +366,8 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     },
     'bball-game-info': {
         leagues: BB, routes: [NBA_FINAL_2, MBB_FINAL],
-        reads: [...stats(['official_seasons']), ...games(['officials', 'espn_injuries'])], sources: ['ESPN: the game summary\'s injuries (pregame, live)'],
+        // espn_injuries is read for a pro final only (resources/gameInfo.ts); a college game has no injury list
+        reads: [...stats(['official_seasons']), ...games(['officials']), ...games(['espn_injuries'], PRO)], sources: ['ESPN: the game summary\'s injuries (pregame, live)'],
         prs: [470],
     },
     'bball-props': {
