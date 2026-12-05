@@ -88,7 +88,8 @@ describe('shadeBlock', () => {
         // another league's list is its own
         expect(shadeBlock('nfl', 2024, 10, 10)).toBeNull();
         expect(shadeBlock('cfb', 2006, 10, 10)).toBeNull();
-        for (const year of [2002, 2005, 2008]) expect(shadeBlock('nfl', year, 10, 10)).toBe('season');
+        for (const year of [2002, 2005, 2007]) expect(shadeBlock('nfl', year, 10, 10)).toBe('season');
+        expect(shadeBlock('nfl', 2008, 10, 10)).toBeNull();
     });
 
     test('a box with a targeted receiver missing his target EPA is not shaded: a neutral arc would read as average', () => {
@@ -141,8 +142,9 @@ describe('the nfl figures', () => {
         expect(targetEpaStep(30, 100, targetEpaBase('cfb', 2025))).toBe(0); // (30 + 80 * 0.302) / 180 - 0.302 = -0.001
     });
 
-    test('none before 2009, whose play-by-play names no receiver on most incompletions', () => {
-        for (const year of [2002, 2005, 2008]) expect(targetEpaFigure('nfl', year), String(year)).toBeNull();
+    test('none before 2008, whose play-by-play names a receiver only on catches; 2008 has its own', () => {
+        for (const year of [2002, 2005, 2007]) expect(targetEpaFigure('nfl', year), String(year)).toBeNull();
+        expect(targetEpaFigure('nfl', 2008)).toEqual({ base: 0.193, season: 2008 });
     });
 });
 

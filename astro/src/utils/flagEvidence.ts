@@ -425,7 +425,7 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     'target-tree-epa-nfl': {
         leagues: ['nfl'], routes: ['/nfl/game/401772944'], reads: [], sources: ["the game page's own payload (the processor's player_usage target_epa)"],
         requires: ['target-tree-epa'], gates: ['owner-decision'], prs: [665],
-        todo: 'sportsdataverse-py must key initial-named targets (mostly interceptions) to the receiver first; the season tree needs nfl/adv_player_usage to carry target_epa',
+        todo: 'game page only: the season tree stays grey until nfl/adv_player_usage carries target_epa',
     },
     'image-fallback': {
         leagues: ['cfb', 'nfl', ...BB], routes: ['/year/2026/type/3/week/1', CFB_FINAL, NBA_FINAL], reads: [],

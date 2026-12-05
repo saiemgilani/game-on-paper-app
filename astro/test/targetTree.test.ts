@@ -265,6 +265,21 @@ describe("TargetTree.astro: 'target-tree-epa-nfl' on an nfl game page", () => {
         expect(html).not.toMatch(/hulk-text-(green|purple)"? fill/);
         expect(html).toContain('0.18 EPA/target');
     });
+
+    test("a preview viewer's receiver well above 2025's nfl figure is green", async () => {
+        const container = await AstroContainer.create();
+        const { default: Tree } = await import('../src/components/game/metrics/TargetTree.astro');
+        const rows = box().player_usage;
+        const top = rows.filter((r: any) => r.pos_team === 27 && r.targets > 0).sort((a: any, b: any) => b.targets - a.targets)[0];
+        // 2.0 a target: far enough above 0.176 that even the pull toward it leaves at least one step
+        const html = await container.renderToString(Tree, {
+            props: { box: { ...box(), player_usage: rows.map((r: any) => (r === top ? { ...r, target_epa: r.targets * 2 } : r)) }, teamId: 27, league: 'nfl', year: 2025 },
+            locals: { preview: true } as any,
+        });
+        expect(html).toMatch(/hulk-text-green"? fill/);
+        expect(html).not.toMatch(/hulk-text-purple"? fill/);
+        expect(html).toContain('2.00 EPA/target');
+    });
 });
 
 test('the HHI tooltip says unnamed targets are left out', async () => {
