@@ -53,15 +53,19 @@ async function run() {
     const astro: any = { params: { id: String(game.header.id) }, locals, url: new URL('https://gameonpaper.com/'), response: { headers },
         cache: { set: (v: unknown) => cacheCalls.push(v) }, redirect: (l: string) => l };
     const { loadGameRoute } = await import('../src/routes/game');
-    const r: any = await loadGameRoute(astro, 'cfb');
+    const { createCollector, gopStorage } = await import('../src/utils/telemetry');
+    const gop = createCollector();
+    const r: any = await gopStorage.run(gop, () => loadGameRoute(astro, 'cfb'));
     await Promise.allSettled(waited);
-    return { r, id: String(game.header.id), game, cache: cacheCalls.at(-1) as any, noStore: headers.get('Cache-Control') === 'no-store', warmed: waited.length };
+    return { r, id: String(game.header.id), game, gop, cache: cacheCalls.at(-1) as any, noStore: headers.get('Cache-Control') === 'no-store', warmed: waited.length };
 }
 
 describe('a settled final rendered from an older generation', () => {
     test('processed today: the final-game policy, and its share card is warmed', async () => {
-        const { r, cache, noStore, warmed } = await run();
+        const { r, gop, cache, noStore, warmed } = await run();
         expect(r.game).toBeTruthy();
+        expect(gop.render_outcome).not.toBe('degraded');
+        expect(gop.events.filter((e: any) => e.table === 'error_log')).toEqual([]);
         expect(cache.maxAge).toBe(YEAR);
         expect(noStore).toBe(false);
         expect(warmed).toBe(1);
@@ -72,8 +76,12 @@ describe('a settled final rendered from an older generation', () => {
         const game = loadGzJson(FIXTURE);
         bucket.set(`processed/g${Number(CACHE_GENERATION) - 1}/cfb/${game.header.id}.json.gz`, await gz(game));
         net.status = 500;
-        const { r, cache, noStore, warmed } = await run();
+        const { r, id, gop, cache, noStore, warmed } = await run();
         expect(r.game?.plays?.length, 'the older copy rendered').toBeGreaterThan(0);
+        // recorded, so these renders can be found in the Data API's error_log
+        expect(gop.render_outcome).toBe('degraded');
+        expect(gop.events.filter((e: any) => e.table === 'error_log').map((e: any) => [e.row.game_id, e.row.path, e.row.level]))
+            .toEqual([[id, `/game/${id}`, 'warn']]);
         expect(r.gameRenderable).toBe(true);
         expect(cache.maxAge).toBe(5 * 60);
         // still a final's tags, so a game-completed purge reaches it
