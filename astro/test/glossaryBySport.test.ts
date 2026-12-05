@@ -73,6 +73,10 @@ describe('each term carries its sport and leagues', () => {
         for (const t of ['Playoff series', 'Playoff shift', 'Tournament run']) expect(terms).not.toContain(t);
     });
 
+    test("'Depth ladder' waits for 'bball-depth-ladder'", async () => {
+        expect(termsOf((await withLeagues(ALL_BB)).generateGlossaryItems())).not.toContain('Depth ladder');
+    });
+
     test('metric help (withFlagged) reads the basketball terms while their leagues are in preview', async () => {
         const g = await withLeagues(['nfl']);
         expect(termsOf(g.generateGlossaryItems(true))).toEqual(expect.arrayContaining(['Four factors', 'Usage rate (USG%)', 'Tournament run']));
