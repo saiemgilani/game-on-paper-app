@@ -1,10 +1,10 @@
 {
  "flag": "bball-game-finder",
- "generated_at": "2026-12-05T09:52:23.819Z",
+ "generated_at": "2026-12-05T11:01:53.466Z",
  "base": "http://127.0.0.1:4321",
- "commit": "da3551b08b334e31f1d220e9eb161bbea09e6db2",
+ "commit": "fbdde94143a152b5baff9d8b2310c61ae67db400",
  "method": "local-build",
- "method_note": "a production build of da3551b served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of fbdde94 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "summary": "BB-G57: /<league>/games/find?unit=&pts=&reb=&...&from=&to=&type=&ha=&res=, the game finder: every player (or team) game with at least the given stats over a season range, home / away, result and season type, the \"how many N+ games\" table and the game rows linking to their game pages, all from one read of sdv-db's /v1/<league>/game_finder (BB-D41: the totals and counts are the route's). Off: the route is the site's 404.",
  "manifest": {
@@ -133,25 +133,25 @@
     {
      "route": "/nba/games/find",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3615.2624,
-     "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
-    },
-    {
-     "route": "/wnba/games/find",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 3613.5668000000005,
+     "lcp_ms": 3622.8689999999997,
      "runs": 3,
      "cls_observed": 0.00033688523501441845,
      "status": "pass"
     },
     {
-     "route": "/mbb/games/find",
+     "route": "/wnba/games/find",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3616.734,
+     "lcp_ms": 3617.5449000000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/mbb/games/find",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 3621.1797,
+     "runs": 3,
+     "cls_observed": 0,
      "status": "pass"
     }
    ]
@@ -169,8 +169,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "d203d3d1cf98a8029fcb2377bf54704c4ff0d11a",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47506145455"
+    "sha": "0922383f2df232bc930e3b073c77fb0bbbb5ec55",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47512060144"
    }
   },
   "E6": {
@@ -183,7 +183,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T09:52:23.819Z"
+   "generated_at": "2026-12-05T11:01:53.466Z"
   },
   "E5": {
    "status": "n/a",

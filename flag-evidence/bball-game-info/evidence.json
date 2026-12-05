@@ -1,10 +1,10 @@
 {
  "flag": "bball-game-info",
- "generated_at": "2026-12-05T09:52:23.819Z",
+ "generated_at": "2026-12-05T11:01:53.466Z",
  "base": "http://127.0.0.1:4321",
- "commit": "da3551b08b334e31f1d220e9eb161bbea09e6db2",
+ "commit": "fbdde94143a152b5baff9d8b2310c61ae67db400",
  "method": "local-build",
- "method_note": "a production build of da3551b served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of fbdde94 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "summary": "BB-G42's Game info on /<league>/game/[id], pregame, live and final: the officiating crew with each official's season profile (official_seasons, BB-D34) against the league's games-weighted average, and availability: the pros' injury report (ESPN's, pregame and live; the day's espn_injuries snapshot for a final) and the box's DNPs with their reasons. Off: no read, and the pregame and game pages are today's.",
  "manifest": {
@@ -145,7 +145,7 @@
   },
   "E2": {
    "status": "fail",
-   "reason": "/nba/game/401909834 @ mobile: navigation failed: page.screenshot: Protocol error (Page.captureScreenshot): Unable to encode screenshot; /mbb/game/401920536 @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /mbb/game/401920536 @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
+   "reason": "/nba/game/401909834 @ mobile: navigation failed: page.screenshot: Protocol error (Page.captureScreenshot): Unable to encode screenshot; /mbb/game/401920536 @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
    "loads": [
     {
      "route": "/nba/game/401909834",
@@ -169,13 +169,9 @@
      "route": "/mbb/game/401920536",
      "device": "mobile",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-     ]
+     "ok": true,
+     "problems": [],
+     "errors": []
     },
     {
      "route": "/mbb/game/401920536",
@@ -198,15 +194,15 @@
     {
      "route": "/nba/game/401909834",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 9918.899400000002,
+     "lcp_ms": 9924.091600000003,
      "runs": 3,
-     "cls_observed": 0.00033688523501441845,
+     "cls_observed": 0.000005140184493747981,
      "status": "pass"
     },
     {
      "route": "/mbb/game/401920536",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 9770.1005,
+     "lcp_ms": 9773.30595,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "pass"
@@ -228,8 +224,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "d203d3d1cf98a8029fcb2377bf54704c4ff0d11a",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47506145455"
+    "sha": "0922383f2df232bc930e3b073c77fb0bbbb5ec55",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47512060144"
    }
   },
   "E6": {
@@ -241,7 +237,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T09:52:23.819Z"
+   "generated_at": "2026-12-05T11:01:53.466Z"
   },
   "E5": {
    "status": "n/a",

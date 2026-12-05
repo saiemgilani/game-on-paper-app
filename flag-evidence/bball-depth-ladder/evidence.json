@@ -1,10 +1,10 @@
 {
  "flag": "bball-depth-ladder",
- "generated_at": "2026-12-05T09:52:23.819Z",
+ "generated_at": "2026-12-05T11:01:53.466Z",
  "base": "http://127.0.0.1:4321",
- "commit": "da3551b08b334e31f1d220e9eb161bbea09e6db2",
+ "commit": "fbdde94143a152b5baff9d8b2310c61ae67db400",
  "method": "local-build",
- "method_note": "a production build of da3551b served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of fbdde94 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "summary": "BB-G61: a Depth ladder section on /<league>/team/[id]: the team's players on the producer's WAR tiers (sdv-db's roster_tiers: Star, Starter, Rotation, Bench, Fringe by WAR percentile among the players over a possession floor, a traded player on each of his teams; sdv-py BB-G61; college ?tiers=d1|conference) beside the league's median players per team in each tier (roster_tier_shape). No tier, no rung; a season with no ladder yet has no section. Off: no read, no section.",
  "manifest": {
@@ -109,31 +109,23 @@
   },
   "E2": {
    "status": "fail",
-   "reason": "/nba/team/1610612751?season=2027 @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /nba/team/1610612751?season=2027 @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /mbb/team/150?season=2027&tiers=d1 @ mobile: no [data-flag=\"bball-depth-ladder\"]; /mbb/team/150?season=2027&tiers=d1 @ desktop: no [data-flag=\"bball-depth-ladder\"]",
+   "reason": "/mbb/team/150?season=2027&tiers=d1 @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests), no [data-flag=\"bball-depth-ladder\"]; /mbb/team/150?season=2027&tiers=d1 @ desktop: no [data-flag=\"bball-depth-ladder\"]",
    "loads": [
     {
      "route": "/nba/team/1610612751?season=2027",
      "device": "mobile",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-     ]
+     "ok": true,
+     "problems": [],
+     "errors": []
     },
     {
      "route": "/nba/team/1610612751?season=2027",
      "device": "desktop",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-     ]
+     "ok": true,
+     "problems": [],
+     "errors": []
     },
     {
      "route": "/mbb/team/150?season=2027&tiers=d1",
@@ -141,9 +133,12 @@
      "http": 200,
      "ok": false,
      "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
       "no [data-flag=\"bball-depth-ladder\"]"
      ],
-     "errors": []
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
     },
     {
      "route": "/mbb/team/150?season=2027&tiers=d1",
@@ -164,7 +159,7 @@
     {
      "route": "/nba/team/1610612751?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 6168.0538,
+     "lcp_ms": 6173.293800000001,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -172,7 +167,7 @@
     {
      "route": "/mbb/team/150?season=2027&tiers=d1",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 5341.362300000001,
+     "lcp_ms": 5271.366700000001,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -192,8 +187,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "d203d3d1cf98a8029fcb2377bf54704c4ff0d11a",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47506145455"
+    "sha": "0922383f2df232bc930e3b073c77fb0bbbb5ec55",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47512060144"
    }
   },
   "E6": {
@@ -206,7 +201,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T09:52:23.819Z"
+   "generated_at": "2026-12-05T11:01:53.466Z"
   },
   "E5": {
    "status": "n/a",

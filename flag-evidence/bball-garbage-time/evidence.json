@@ -1,10 +1,10 @@
 {
  "flag": "bball-garbage-time",
- "generated_at": "2026-12-05T09:52:23.819Z",
+ "generated_at": "2026-12-05T11:01:53.466Z",
  "base": "http://127.0.0.1:4321",
- "commit": "da3551b08b334e31f1d220e9eb161bbea09e6db2",
+ "commit": "fbdde94143a152b5baff9d8b2310c61ae67db400",
  "method": "local-build",
- "method_note": "a production build of da3551b served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of fbdde94 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "summary": "BB-G2's garbage-time toggle on /<league>/game/[id] for a final, beside the Impact box (so only with 'bball-impact-box' on too): `?garbage=out` re-shows the four factors, the pros' team box rows and the Impact box from the game's possession log without the producer's garbage-time possessions (BB-D7's is_garbage_time; bigballR's in college). No toggle when the log has no flag (a release from before BB-D7) or no garbage time. Off: no read, `?garbage=` is ignored, and the game page is today's, byte for byte.",
  "manifest": {
@@ -127,7 +127,7 @@
   },
   "E2": {
    "status": "fail",
-   "reason": "/nba/game/401909088?garbage=out @ mobile: no [data-flag=\"bball-garbage-time\"]; /nba/game/401909088?garbage=out @ desktop: no [data-flag=\"bball-garbage-time\"]; /wbb/game/401911741?garbage=out @ mobile: no [data-flag=\"bball-garbage-time\"]; /wbb/game/401911741?garbage=out @ desktop: no [data-flag=\"bball-garbage-time\"]",
+   "reason": "/nba/game/401909088?garbage=out @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests), no [data-flag=\"bball-garbage-time\"]; /nba/game/401909088?garbage=out @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests), no [data-flag=\"bball-garbage-time\"]; /wbb/game/401911741?garbage=out @ mobile: no [data-flag=\"bball-garbage-time\"]; /wbb/game/401911741?garbage=out @ desktop: no [data-flag=\"bball-garbage-time\"]",
    "loads": [
     {
      "route": "/nba/game/401909088?garbage=out",
@@ -135,9 +135,12 @@
      "http": 200,
      "ok": false,
      "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
       "no [data-flag=\"bball-garbage-time\"]"
      ],
-     "errors": []
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
     },
     {
      "route": "/nba/game/401909088?garbage=out",
@@ -145,9 +148,12 @@
      "http": 200,
      "ok": false,
      "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
       "no [data-flag=\"bball-garbage-time\"]"
      ],
-     "errors": []
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
     },
     {
      "route": "/wbb/game/401911741?garbage=out",
@@ -178,17 +184,17 @@
     {
      "route": "/nba/game/401909088?garbage=out",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 10371.82845,
+     "lcp_ms": 10375.0432,
      "runs": 3,
-     "cls_observed": 0.000005140184493747981,
+     "cls_observed": 0.00033688523501441845,
      "status": "pass"
     },
     {
      "route": "/wbb/game/401911741?garbage=out",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 8573.943699999998,
+     "lcp_ms": 8571.912099999998,
      "runs": 3,
-     "cls_observed": 0.00033688523501441845,
+     "cls_observed": 0.000005140184493747981,
      "status": "pass"
     }
    ]
@@ -208,8 +214,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "d203d3d1cf98a8029fcb2377bf54704c4ff0d11a",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47506145455"
+    "sha": "0922383f2df232bc930e3b073c77fb0bbbb5ec55",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47512060144"
    }
   },
   "E6": {
@@ -221,7 +227,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T09:52:23.819Z"
+   "generated_at": "2026-12-05T11:01:53.466Z"
   },
   "E5": {
    "status": "n/a",

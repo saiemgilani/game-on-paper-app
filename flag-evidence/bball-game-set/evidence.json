@@ -1,10 +1,10 @@
 {
  "flag": "bball-game-set",
- "generated_at": "2026-12-05T09:52:23.819Z",
+ "generated_at": "2026-12-05T11:01:53.466Z",
  "base": "http://127.0.0.1:4321",
- "commit": "da3551b08b334e31f1d220e9eb161bbea09e6db2",
+ "commit": "fbdde94143a152b5baff9d8b2310c61ae67db400",
  "method": "local-build",
- "method_note": "a production build of da3551b served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of fbdde94 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "summary": "BB-G14: the game-set filter (?games=all|home|away|close|clutch|conference|playoffs|wins|losses|last5|last10|last20) on /<league>/team/[id], inside 'bball-team-season' (All / Home / Away / Close / Clutch are that block's producer split rows; Wins / Losses / last N / college Conference games sum the team's team_game_possessions rows, read only for those sets), and on /<league>/players/[id] over the page's own per-game shot rows (no extra read; the explorer starts from the set). Off: ?games= is never read, the pages and their requests are unchanged.",
  "manifest": {
@@ -131,40 +131,57 @@
    "releases": []
   },
   "E2": {
-   "status": "pass",
-   "reason": "6 loads clean",
+   "status": "fail",
+   "reason": "/nba/team/1610612751?season=2027&games=last5 @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /nba/team/1610612751?season=2027&games=last5 @ desktop: 2 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /mbb/team/150?season=2027&games=conference @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /mbb/team/150?season=2027&games=conference @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
    "loads": [
     {
      "route": "/nba/team/1610612751?season=2027&games=last5",
      "device": "mobile",
      "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
+     "ok": false,
+     "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
     },
     {
      "route": "/nba/team/1610612751?season=2027&games=last5",
      "device": "desktop",
      "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
+     "ok": false,
+     "problems": [
+      "2 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
     },
     {
      "route": "/mbb/team/150?season=2027&games=conference",
      "device": "mobile",
      "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
+     "ok": false,
+     "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
     },
     {
      "route": "/mbb/team/150?season=2027&games=conference",
      "device": "desktop",
      "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
+     "ok": false,
+     "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
     },
     {
      "route": "/nba/players/1629008?season=2026&games=last5",
@@ -191,7 +208,7 @@
     {
      "route": "/nba/team/1610612751?season=2027&games=last5",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 5867.958050000001,
+     "lcp_ms": 6016.9695999999985,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -199,7 +216,7 @@
     {
      "route": "/mbb/team/150?season=2027&games=conference",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 5414.062000000002,
+     "lcp_ms": 5417.330999999998,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -207,7 +224,7 @@
     {
      "route": "/nba/players/1629008?season=2026&games=last5",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 6616.163799999998,
+     "lcp_ms": 6765.7973999999995,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -229,8 +246,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "d203d3d1cf98a8029fcb2377bf54704c4ff0d11a",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47506145455"
+    "sha": "0922383f2df232bc930e3b073c77fb0bbbb5ec55",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47512060144"
    }
   },
   "E6": {
@@ -243,7 +260,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T09:52:23.819Z"
+   "generated_at": "2026-12-05T11:01:53.466Z"
   },
   "E5": {
    "status": "n/a",
@@ -324,6 +341,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "da4f85986ccfb4805ff82aef757b7ec70e552c5906c5a39f45529e3252690ed2"
+ "automated_state": "failing",
+ "verdict_digest": "b36deae71dd92d5fa325f04a0b13b98ffe87120745950258b5bf67056f9cad7d"
 }

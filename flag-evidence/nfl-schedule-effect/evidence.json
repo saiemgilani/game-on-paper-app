@@ -1,0 +1,194 @@
+{
+ "flag": "nfl-schedule-effect",
+ "generated_at": "2026-12-05T11:01:53.466Z",
+ "base": "http://127.0.0.1:4321",
+ "commit": "fbdde94143a152b5baff9d8b2310c61ae67db400",
+ "method": "local-build",
+ "method_note": "a production build of fbdde94 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+ "summary": "N2.3 on the NFL team-season page: the same Schedule Effect panel, from nfl-data's nfl_team_adjustment_ledger (served as nfl/team_adjustment_ledger; the season Adj EPA/Play of the NFL team summaries, regular season only). Its own flag, so the NFL panel is promoted on its own. Off: no read, and the page is today's.",
+ "manifest": {
+  "leagues": [
+   "nfl"
+  ],
+  "routes": [
+   "/nfl/year/2025/team/12",
+   "/nfl/year/2024/team/2"
+  ],
+  "reads": [
+   "nfl/team_adjustment_ledger"
+  ],
+  "releases": [
+   "nfl_team_adjustment_ledger"
+  ],
+  "prs": [
+   663
+  ],
+  "todo": "the Data API serves nfl/team_adjustment_ledger once sdv-db loads it (sdv-db#295 + its schema-snapshot PR); until then a preview NFL team page makes the read, gets nothing and is not cached"
+ },
+ "checks": {
+  "E1": {
+   "status": "fail",
+   "reason": "nfl/team_adjustment_ledger: HTTP 404",
+   "reads": [
+    {
+     "read": "nfl/team_adjustment_ledger",
+     "http": 404,
+     "newest_season": null,
+     "ingested_at": null,
+     "status": "fail",
+     "reason": "HTTP 404"
+    }
+   ],
+   "releases": [
+    {
+     "tag": "nfl_team_adjustment_ledger",
+     "status": "pass",
+     "reason": "89 assets"
+    }
+   ]
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/nfl/year/2025/team/12",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/year/2025/team/12",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/year/2024/team/2",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/year/2024/team/2",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS within the lines on 2 routes (local build: LCP recorded, not graded)",
+   "routes": [
+    {
+     "route": "/nfl/year/2025/team/12",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 4967.1287999999995,
+     "runs": 3,
+     "cls_observed": 0.00003495665165070473,
+     "status": "pass"
+    },
+    {
+     "route": "/nfl/year/2024/team/2",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 4966.9432,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/scheduleEffect.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/scheduleEffect.render.test.ts",
+    "astro/test/teamAdjustmentLedger.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "0922383f2df232bc930e3b073c77fb0bbbb5ec55",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47512060144"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    663
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-05T11:01:53.466Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nfl/year/2025/team/12",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-team-12/preview-mobile-local.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/team/12",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-team-12/preview-desktop-local.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/team/12",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-team-12/public-mobile-local.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/team/12",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-team-12/public-desktop-local.jpg"
+    },
+    {
+     "route": "/nfl/year/2024/team/2",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-year-2024-team-2/preview-mobile-local.jpg"
+    },
+    {
+     "route": "/nfl/year/2024/team/2",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-year-2024-team-2/preview-desktop-local.jpg"
+    },
+    {
+     "route": "/nfl/year/2024/team/2",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-year-2024-team-2/public-mobile-local.jpg"
+    },
+    {
+     "route": "/nfl/year/2024/team/2",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-year-2024-team-2/public-desktop-local.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "170243cbae5c3232b9ec4f16feeb6519ff47fa1d10324bbeec6cf69afe628bcc"
+}

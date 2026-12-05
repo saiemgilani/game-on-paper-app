@@ -1,10 +1,10 @@
 {
  "flag": "source-switch",
- "generated_at": "2026-12-05T09:52:23.819Z",
+ "generated_at": "2026-12-05T11:01:53.466Z",
  "base": "http://127.0.0.1:4321",
- "commit": "da3551b08b334e31f1d220e9eb161bbea09e6db2",
+ "commit": "fbdde94143a152b5baff9d8b2310c61ae67db400",
  "method": "local-build",
- "method_note": "a production build of da3551b served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of fbdde94 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "summary": "The play processor's source switch (football-sources Stage 4): the game page may ask the API to process a game from an alternate feed (?source=shield|cbs|yahoo|fox|ncaa, the sportsdataverse-py contract's registry) and renders from the API's own header when ESPN's cdn is down. Nothing public changes while this is 'preview': only this path sends `?source=` to the API, so the request, its cache key and the response are exactly what they are today for every other viewer. Promote to 'on' once an alternate adapter is trusted end to end. The basketball game pages (nba/wnba/mbb/wbb, routes/basketball/game.ts) take the same `?source=` under the same flag and admin session, with no header fallback.",
  "manifest": {
@@ -42,7 +42,7 @@
   },
   "E2": {
    "status": "fail",
-   "reason": "/nba/game/401909088 @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /nba/game/401909088 @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
+   "reason": "/nba/game/401909088 @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
    "loads": [
     {
      "route": "/game/401856682",
@@ -64,13 +64,9 @@
      "route": "/nba/game/401909088",
      "device": "mobile",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-     ]
+     "ok": true,
+     "problems": [],
+     "errors": []
     },
     {
      "route": "/nba/game/401909088",
@@ -93,15 +89,15 @@
     {
      "route": "/game/401856682",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 16099.766400000004,
+     "lcp_ms": 16169.741325000012,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.3692064649410621,
      "status": "pass"
     },
     {
      "route": "/nba/game/401909088",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 10369.180100000007,
+     "lcp_ms": 10371.1427,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "pass"
@@ -125,8 +121,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "d203d3d1cf98a8029fcb2377bf54704c4ff0d11a",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47506145455"
+    "sha": "0922383f2df232bc930e3b073c77fb0bbbb5ec55",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47512060144"
    }
   },
   "E6": {
@@ -143,7 +139,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T09:52:23.819Z"
+   "generated_at": "2026-12-05T11:01:53.466Z"
   },
   "E5": {
    "status": "n/a",
