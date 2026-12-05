@@ -1,10 +1,10 @@
 {
  "flag": "bball-team-compare",
- "generated_at": "2026-12-05T08:29:20.303Z",
+ "generated_at": "2026-12-05T09:52:23.819Z",
  "base": "http://127.0.0.1:4321",
- "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
+ "commit": "da3551b08b334e31f1d220e9eb161bbea09e6db2",
  "method": "local-build",
- "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of da3551b served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "summary": "BB-G60: /<league>/teams/compare?ids=&season=, two to four teams' season blocks side by side (the player compare page's layout): each team's team_season_rates all split and team_strength rows, the team page's reads, with the producer's ranks and percentiles. Off: the route is the site's 404.",
  "manifest": {
@@ -37,16 +37,16 @@
  },
  "checks": {
   "E1": {
-   "status": "fail",
-   "reason": "nba_stats/team_season_rates: HTTP 0",
+   "status": "pass",
+   "reason": "8 reads current",
    "reads": [
     {
      "read": "nba_stats/team_season_rates",
-     "http": 0,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-12-04T19:52:30.204380+00:00",
-     "status": "fail",
-     "reason": "HTTP 0"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "nba_stats/team_strength",
@@ -152,15 +152,15 @@
     {
      "route": "/nba/teams/compare?ids=1610612751,1610612738&season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3626.5523999999996,
+     "lcp_ms": 3763.6998999999996,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0,
      "status": "pass"
     },
     {
      "route": "/mbb/teams/compare?ids=150,153&season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3771.2706000000003,
+     "lcp_ms": 3766.1598000000004,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -178,8 +178,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47498078724"
+    "sha": "d203d3d1cf98a8029fcb2377bf54704c4ff0d11a",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47506145455"
    }
   },
   "E6": {
@@ -192,7 +192,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T08:29:20.303Z"
+   "generated_at": "2026-12-05T09:52:23.819Z"
   },
   "E5": {
    "status": "n/a",
@@ -249,6 +249,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "88a71fe5a216a0faa6c11f40d502db25708da270d4c9507632be5e632e7582a5"
+ "automated_state": "passing",
+ "verdict_digest": "acd192ad25c6c79df613f30f022f4adc22d98150a11f2f072c4799b879bf53b4"
 }

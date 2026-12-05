@@ -1,10 +1,10 @@
 {
  "flag": "bball-team-trend",
- "generated_at": "2026-12-05T08:29:20.303Z",
+ "generated_at": "2026-12-05T09:52:23.819Z",
  "base": "http://127.0.0.1:4321",
- "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
+ "commit": "da3551b08b334e31f1d220e9eb161bbea09e6db2",
  "method": "local-build",
- "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of da3551b served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "summary": "ACC-2026-0067: the trend board and the starting-five split on /<league>/team/[id], inside 'bball-team-season'. The board plots every team's win% against its margin per game with the producer's Pythagorean expectation (team_luck, BB-D22; college shows the team's conference, ?trend=d1 all of Division I); the split, under the Rotation strip (so with 'bball-schedule-context' on too), is the team's possession-weighted ratings before and after its latest starting-five change, with the season's changes on expand. Off: no team_luck read, and neither panel renders.",
  "manifest": {
@@ -38,47 +38,47 @@
  },
  "checks": {
   "E1": {
-   "status": "fail",
-   "reason": "nba_stats/team_luck: HTTP 502; wnba_stats/team_luck: HTTP 502; mbb/team_luck: HTTP 502; wbb/team_luck: HTTP 502",
+   "status": "pass",
+   "reason": "4 reads current",
    "reads": [
     {
      "read": "nba_stats/team_luck",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-12-04T19:52:31.060019+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "wnba_stats/team_luck",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2026,
      "ingested_at": "2026-12-04T19:54:44.181311+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2026"
     },
     {
      "read": "mbb/team_luck",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-12-04T19:55:59.551605+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "wbb/team_luck",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-12-04T19:58:46.958165+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2027"
     }
    ],
    "releases": []
   },
   "E2": {
    "status": "fail",
-   "reason": "/nba/team/1610612738?season=2027#trend @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /mbb/team/150?season=2027#trend @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /mbb/team/150?season=2027#trend @ desktop: 2 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /mbb/team/150?season=2027&trend=d1#trend @ mobile: 2 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /mbb/team/150?season=2027&trend=d1#trend @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
+   "reason": "/mbb/team/150?season=2027&trend=d1#trend @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /mbb/team/150?season=2027&trend=d1#trend @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
    "loads": [
     {
      "route": "/nba/team/1610612738?season=2027#trend",
@@ -92,38 +92,25 @@
      "route": "/nba/team/1610612738?season=2027#trend",
      "device": "desktop",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-     ]
+     "ok": true,
+     "problems": [],
+     "errors": []
     },
     {
      "route": "/mbb/team/150?season=2027#trend",
      "device": "mobile",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-     ]
+     "ok": true,
+     "problems": [],
+     "errors": []
     },
     {
      "route": "/mbb/team/150?season=2027#trend",
      "device": "desktop",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "2 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
-      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-     ]
+     "ok": true,
+     "problems": [],
+     "errors": []
     },
     {
      "route": "/mbb/team/150?season=2027&trend=d1#trend",
@@ -131,10 +118,9 @@
      "http": 200,
      "ok": false,
      "problems": [
-      "2 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
      ],
      "errors": [
-      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
       "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
      ]
     },
@@ -159,7 +145,7 @@
     {
      "route": "/nba/team/1610612738?season=2027#trend",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 6323.6916,
+     "lcp_ms": 6317.7155999999995,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -167,15 +153,15 @@
     {
      "route": "/mbb/team/150?season=2027#trend",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 5273.191650000001,
+     "lcp_ms": 5418.1132,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
      "route": "/mbb/team/150?season=2027&trend=d1#trend",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 5723.629,
+     "cls": 0.0003398609299689685,
+     "lcp_ms": 5719.3405,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -193,8 +179,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47498078724"
+    "sha": "d203d3d1cf98a8029fcb2377bf54704c4ff0d11a",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47506145455"
    }
   },
   "E6": {
@@ -207,7 +193,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T08:29:20.303Z"
+   "generated_at": "2026-12-05T09:52:23.819Z"
   },
   "E5": {
    "status": "n/a",
@@ -289,5 +275,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "55c89461af3ee30964f3b76795c2212fe1338e384f50069a827816d56cb61920"
+ "verdict_digest": "e87749519dec1f0a233ea1d2422d97696ddbc549a3456d92128780686287fdd8"
 }

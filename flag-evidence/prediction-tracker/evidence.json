@@ -1,10 +1,10 @@
 {
  "flag": "prediction-tracker",
- "generated_at": "2026-12-05T08:29:20.303Z",
+ "generated_at": "2026-12-05T09:52:23.819Z",
  "base": "http://127.0.0.1:4321",
- "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
+ "commit": "da3551b08b334e31f1d220e9eb161bbea09e6db2",
  "method": "local-build",
- "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of da3551b served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "summary": "The model prediction tracker: /predictions (college football; the NFL pregame page has no projection to track), the pregame page's projection (Net Adj EPA/play margin and win probability, GameEssentials) for every scheduled game, recorded before kickoff by a 30-minute cron snapshot (resources/predictions.ts, worker.ts) and scored once final: accuracy, Brier score, margin error and a calibration chart by season and week. The snapshot runs while this is 'preview' too, so the page has data when it is promoted; it writes only KV keys under pred:v1:. Nothing is backfilled, so tracking starts from the deploy. The Header's Tools menu links it. Off: the snapshot does not run, the page is the site's 404 and Tools has no link.",
  "manifest": {
@@ -29,16 +29,16 @@
  },
  "checks": {
   "E1": {
-   "status": "fail",
-   "reason": "cfb/team_summaries: HTTP 502",
+   "status": "pass",
+   "reason": "1 reads current",
    "reads": [
     {
      "read": "cfb/team_summaries",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2026,
      "ingested_at": "2026-12-04T20:06:14.323785+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2026"
     }
    ],
    "releases": []
@@ -71,7 +71,7 @@
     {
      "route": "/predictions",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3470.7436499999994,
+     "lcp_ms": 3466.0358499999993,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -91,8 +91,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47498078724"
+    "sha": "d203d3d1cf98a8029fcb2377bf54704c4ff0d11a",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47506145455"
    }
   },
   "E6": {
@@ -105,7 +105,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T08:29:20.303Z"
+   "generated_at": "2026-12-05T09:52:23.819Z"
   },
   "E5": {
    "status": "n/a",
@@ -139,5 +139,5 @@
   }
  },
  "automated_state": "incomplete",
- "verdict_digest": "304be83e16625531e0a10d184448d6e7badad6028092340d02f1de02de31ead0"
+ "verdict_digest": "2424f89b91cdc8892bff5955ec9d267d60f4569f7fd41ef06f5ffa9886572031"
 }

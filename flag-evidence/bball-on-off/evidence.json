@@ -1,10 +1,10 @@
 {
  "flag": "bball-on-off",
- "generated_at": "2026-12-05T08:29:20.303Z",
+ "generated_at": "2026-12-05T09:52:23.819Z",
  "base": "http://127.0.0.1:4321",
- "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
+ "commit": "da3551b08b334e31f1d220e9eb161bbea09e6db2",
  "method": "local-build",
- "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of da3551b served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "summary": "The team page's On/Off and WOWY section (BB-G4) on /<league>/team/[id], inside each league's flag: each player's team on and off the floor and one player's teammate pairs (sdv-db's player_on_off and player_wowy). Off: no read and the team page is today's, byte for byte.",
  "manifest": {
@@ -42,118 +42,122 @@
  "checks": {
   "E1": {
    "status": "fail",
-   "reason": "nba_stats/player_on_off: HTTP 502; nba_stats/player_wowy: HTTP 502; nba_stats/player_bio: HTTP 502; wnba_stats/player_on_off: HTTP 502; wnba_stats/player_wowy: HTTP 502; wnba_stats/player_bio: HTTP 502; mbb/player_on_off: HTTP 502; mbb/player_wowy: HTTP 502; mbb/player_bio: HTTP 502; wbb/player_on_off: HTTP 502; wbb/player_wowy: HTTP 502; wbb/player_bio: HTTP 502",
+   "reason": "mbb/player_bio: HTTP 404; wbb/player_bio: HTTP 404",
    "reads": [
     {
      "read": "nba_stats/player_on_off",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-12-04T19:53:50.295212+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "nba_stats/player_wowy",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-12-04T19:53:50.498071+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "nba_stats/player_bio",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-12-04T15:05:24.660717+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "wnba_stats/player_on_off",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2026,
      "ingested_at": "2026-12-04T19:54:56.529561+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2026"
     },
     {
      "read": "wnba_stats/player_wowy",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2026,
      "ingested_at": "2026-12-04T19:54:56.682313+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2026"
     },
     {
      "read": "wnba_stats/player_bio",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2026,
      "ingested_at": "2026-10-31T15:16:45.921278+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2026"
     },
     {
      "read": "mbb/player_on_off",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-12-04T19:57:06.139062+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "mbb/player_wowy",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-12-04T19:57:07.113395+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "mbb/player_bio",
-     "http": 502,
+     "http": 404,
      "newest_season": null,
      "ingested_at": null,
      "status": "fail",
-     "reason": "HTTP 502"
+     "reason": "HTTP 404"
     },
     {
      "read": "wbb/player_on_off",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-12-04T19:59:49.916748+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "wbb/player_wowy",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-12-04T19:59:50.673081+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "wbb/player_bio",
-     "http": 502,
+     "http": 404,
      "newest_season": null,
      "ingested_at": null,
      "status": "fail",
-     "reason": "HTTP 502"
+     "reason": "HTTP 404"
     }
    ],
    "releases": []
   },
   "E2": {
-   "status": "pass",
-   "reason": "4 loads clean",
+   "status": "fail",
+   "reason": "/nba/team/1610612750?season=2027 @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /mbb/team/150?season=2027 @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /mbb/team/150?season=2027 @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
    "loads": [
     {
      "route": "/nba/team/1610612750?season=2027",
      "device": "mobile",
      "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
+     "ok": false,
+     "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
     },
     {
      "route": "/nba/team/1610612750?season=2027",
@@ -167,17 +171,25 @@
      "route": "/mbb/team/150?season=2027",
      "device": "mobile",
      "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
+     "ok": false,
+     "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
     },
     {
      "route": "/mbb/team/150?season=2027",
      "device": "desktop",
      "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
+     "ok": false,
+     "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
     }
    ]
   },
@@ -188,7 +200,7 @@
     {
      "route": "/nba/team/1610612750?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 6171.544,
+     "lcp_ms": 6319.280199999998,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -196,7 +208,7 @@
     {
      "route": "/mbb/team/150?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 5273.191650000001,
+     "lcp_ms": 5418.1132,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -226,8 +238,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47498078724"
+    "sha": "d203d3d1cf98a8029fcb2377bf54704c4ff0d11a",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47506145455"
    }
   },
   "E6": {
@@ -240,7 +252,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T08:29:20.303Z"
+   "generated_at": "2026-12-05T09:52:23.819Z"
   },
   "E5": {
    "status": "n/a",
@@ -298,5 +310,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "a4484cba78729723bc9859588d88b340c3a3d75036fbe5f87ebfbcbcfaee6bba"
+ "verdict_digest": "da740d453606687fa20b61877a6d99d63d032afe41316598d0d96a93401d2fe3"
 }

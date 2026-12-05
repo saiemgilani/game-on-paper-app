@@ -1,10 +1,10 @@
 {
  "flag": "bball-situational",
- "generated_at": "2026-12-05T08:29:20.303Z",
+ "generated_at": "2026-12-05T09:52:23.819Z",
  "base": "http://127.0.0.1:4321",
- "commit": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
+ "commit": "da3551b08b334e31f1d220e9eb161bbea09e6db2",
  "method": "local-build",
- "method_note": "a production build of b79b0c5 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of da3551b served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "summary": "The Situations sections (BB-G25) on /<league>/team/[id] and /<league>/players/[id], inside each league's flag: one Situation select of URLs (All / Clutch / by period / Leading / Tied / Trailing / Home / Away / Transition / Half court / Garbage time out / vs top N) over the team, its players and its five-man units, or over the player's own rows (sdv-db's situational_team / _player / _lineup); and on /<league>/game/[id] for a final, a Situations panel over both teams' rows in the game (situational_team_games). Off: no read and the pages are today's, byte for byte.",
  "manifest": {
@@ -52,136 +52,136 @@
  },
  "checks": {
   "E1": {
-   "status": "fail",
-   "reason": "nba_stats/situational_team: HTTP 502; nba_stats/situational_player: HTTP 502; nba_stats/situational_lineup: HTTP 502; nba_stats/situational_team_games: HTTP 502; wnba_stats/situational_team: HTTP 502; wnba_stats/situational_player: HTTP 502; wnba_stats/situational_lineup: HTTP 502; wnba_stats/situational_team_games: HTTP 502; mbb/situational_team: HTTP 502; mbb/situational_player: HTTP 502; mbb/situational_lineup: HTTP 502; mbb/situational_team_games: HTTP 502; wbb/situational_team: HTTP 502; wbb/situational_player: HTTP 502; wbb/situational_lineup: HTTP 502; wbb/situational_team_games: HTTP 502; wbb/ncaa_player_crosswalk: HTTP 502",
+   "status": "pass",
+   "reason": "22 reads current",
    "reads": [
     {
      "read": "nba_stats/situational_team",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-12-04T19:53:55.050546+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "nba_stats/situational_player",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-12-04T19:53:55.269579+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "nba_stats/situational_lineup",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-12-04T19:53:55.503369+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "nba_stats/situational_team_games",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-12-04T19:53:55.724535+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "wnba_stats/situational_team",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2026,
      "ingested_at": "2026-12-04T19:55:00.784246+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2026"
     },
     {
      "read": "wnba_stats/situational_player",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2026,
      "ingested_at": "2026-12-04T19:55:00.959881+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2026"
     },
     {
      "read": "wnba_stats/situational_lineup",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2026,
      "ingested_at": "2026-12-04T19:55:01.190284+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2026"
     },
     {
      "read": "wnba_stats/situational_team_games",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2026,
      "ingested_at": "2026-12-04T19:55:01.473364+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2026"
     },
     {
      "read": "mbb/situational_team",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-12-04T19:57:25.812757+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "mbb/situational_player",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-12-04T19:57:26.847915+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "mbb/situational_lineup",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-12-04T19:57:27.207127+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "mbb/situational_team_games",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-12-04T19:57:27.882411+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "wbb/situational_team",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-12-04T20:00:12.932657+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "wbb/situational_player",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-12-04T20:00:14.197035+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "wbb/situational_lineup",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-12-04T20:00:14.673305+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "wbb/situational_team_games",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-12-04T20:00:15.505394+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "mbb/ncaa_team_box",
@@ -209,11 +209,11 @@
     },
     {
      "read": "wbb/ncaa_player_crosswalk",
-     "http": 502,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-11-30T15:21:34.780532+00:00",
-     "status": "fail",
-     "reason": "HTTP 502"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "nba/schedule_crosswalk",
@@ -236,15 +236,19 @@
   },
   "E2": {
    "status": "fail",
-   "reason": "/nba/players/1630162?season=2027 @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /nba/players/1630162?season=2027 @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /nba/game/401809773 @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests), no [data-flag=\"bball-situational\"]; /nba/game/401809773 @ desktop: no [data-flag=\"bball-situational\"]",
+   "reason": "/nba/team/1610612750?season=2027 @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /nba/game/401809773 @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests), no [data-flag=\"bball-situational\"]; /nba/game/401809773 @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests), no [data-flag=\"bball-situational\"]",
    "loads": [
     {
      "route": "/nba/team/1610612750?season=2027",
      "device": "mobile",
      "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
+     "ok": false,
+     "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
     },
     {
      "route": "/nba/team/1610612750?season=2027",
@@ -258,25 +262,17 @@
      "route": "/nba/players/1630162?season=2027",
      "device": "mobile",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-     ]
+     "ok": true,
+     "problems": [],
+     "errors": []
     },
     {
      "route": "/nba/players/1630162?season=2027",
      "device": "desktop",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-     ]
+     "ok": true,
+     "problems": [],
+     "errors": []
     },
     {
      "route": "/nba/game/401809773",
@@ -297,9 +293,12 @@
      "http": 200,
      "ok": false,
      "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
       "no [data-flag=\"bball-situational\"]"
      ],
-     "errors": []
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
     }
    ]
   },
@@ -310,7 +309,7 @@
     {
      "route": "/nba/team/1610612750?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 6171.544,
+     "lcp_ms": 6319.280199999998,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -318,7 +317,7 @@
     {
      "route": "/nba/players/1630162?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 5563.1355,
+     "lcp_ms": 4670.812716384149,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -326,7 +325,7 @@
     {
      "route": "/nba/game/401809773",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 10076.1286,
+     "lcp_ms": 10073.465349999995,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "pass"
@@ -362,8 +361,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b79b0c5bbb65f7e6440f1aeb807326b9f3d5bf6a",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47498078724"
+    "sha": "d203d3d1cf98a8029fcb2377bf54704c4ff0d11a",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47506145455"
    }
   },
   "E6": {
@@ -376,7 +375,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T08:29:20.303Z"
+   "generated_at": "2026-12-05T09:52:23.819Z"
   },
   "E5": {
    "status": "n/a",
@@ -458,5 +457,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "da740d453606687fa20b61877a6d99d63d032afe41316598d0d96a93401d2fe3"
+ "verdict_digest": "b36deae71dd92d5fa325f04a0b13b98ffe87120745950258b5bf67056f9cad7d"
 }

@@ -1,0 +1,269 @@
+{
+ "flag": "image-fallback",
+ "generated_at": "2026-12-05T09:52:23.819Z",
+ "base": "http://127.0.0.1:4321",
+ "commit": "da3551b08b334e31f1d220e9eb161bbea09e6db2",
+ "method": "local-build",
+ "method_note": "a production build of da3551b served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+ "summary": "ACC-2026-0153: a team logo or player headshot that fails to load (a broken-image icon or a gap today), a TBD playoff slot and ESPN's generic art (default-team-logo, nophoto) show the site's own grey art: a shield for a team, a silhouette for a player (public/assets/img/fallback/). One inline script from the Footer (utils/imageFallback.inline.js: capture-phase error/load listeners, a sweep, a check of DarkModeLogos' content: url() logos), plus the scoreboard's TBD rows, the headshot fallbacks and the win probability chart's logos. Off: no script, and every page's markup is byte-for-byte today's (test/imageFallback.render.test.ts); client chunks that import utils/league.ts change hash, not behaviour.",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl",
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/year/2026/type/3/week/1",
+   "/game/401856682",
+   "/nba/game/401909088"
+  ],
+  "reads": [],
+  "sources": [
+   "static: public/assets/img/fallback/{team,player}.svg",
+   "the page's own ESPN logo and headshot URLs"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   658
+  ],
+  "todo": "the root is the Footer's inline <script data-flag>, on every page; the art shows only where an image fails or a slot is TBD"
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (static: public/assets/img/fallback/{team,player}.svg; the page's own ESPN logo and headshot URLs)",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/nba/game/401909088 @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests); /nba/game/401909088 @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
+   "loads": [
+    {
+     "route": "/year/2026/type/3/week/1",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/year/2026/type/3/week/1",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/game/401856682",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/game/401856682",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nba/game/401909088",
+     "device": "mobile",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
+    },
+    {
+     "route": "/nba/game/401909088",
+     "device": "desktop",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS within the lines on 3 routes (local build: LCP recorded, not graded)",
+   "routes": [
+    {
+     "route": "/year/2026/type/3/week/1",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 4523.635400000001,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/game/401856682",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 16099.766400000004,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/nba/game/401909088",
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 10369.180100000007,
+     "runs": 3,
+     "cls_observed": 0.000005140184493747981,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "14 tests turn it on",
+   "covering": [
+    "astro/test/bestDeservingFlagOff.render.test.ts",
+    "astro/test/classFilter.byteIdentity.test.ts",
+    "astro/test/disagreedResults.render.test.ts",
+    "astro/test/imageFallback.render.test.ts",
+    "astro/test/leaderboardConsistency.render.test.ts",
+    "astro/test/pregameProjectionOff.test.ts",
+    "astro/test/projectedScheduleFlagOff.render.test.ts",
+    "astro/test/ratingTrajectoryFlagOff.render.test.ts",
+    "astro/test/scoreboard.render.test.ts",
+    "astro/test/weeklyLeaders.render.test.ts",
+    "astro/test/mbb/scoreboard.render.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/scoreboardDay.render.test.ts",
+    "astro/test/wnba/pages.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/bestDeservingFlagOff.render.test.ts",
+    "astro/test/classFilter.byteIdentity.test.ts",
+    "astro/test/disagreedResults.render.test.ts",
+    "astro/test/imageFallback.dom.test.ts",
+    "astro/test/imageFallback.render.test.ts",
+    "astro/test/leaderboardConsistency.render.test.ts",
+    "astro/test/pregameProjectionOff.test.ts",
+    "astro/test/projectedScheduleFlagOff.render.test.ts",
+    "astro/test/ratingTrajectoryFlagOff.render.test.ts",
+    "astro/test/scoreboard.render.test.ts",
+    "astro/test/weeklyLeaders.render.test.ts",
+    "astro/test/mbb/scoreboard.render.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/scoreboardDay.render.test.ts",
+    "astro/test/wnba/pages.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "d203d3d1cf98a8029fcb2377bf54704c4ff0d11a",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47506145455"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    658
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-05T09:52:23.819Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/year/2026/type/3/week/1",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/year-2026-type-3-week-1/preview-mobile-local.jpg"
+    },
+    {
+     "route": "/year/2026/type/3/week/1",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/year-2026-type-3-week-1/preview-desktop-local.jpg"
+    },
+    {
+     "route": "/year/2026/type/3/week/1",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/year-2026-type-3-week-1/public-mobile-local.jpg"
+    },
+    {
+     "route": "/year/2026/type/3/week/1",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/year-2026-type-3-week-1/public-desktop-local.jpg"
+    },
+    {
+     "route": "/game/401856682",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/game-401856682/preview-mobile-local.jpg"
+    },
+    {
+     "route": "/game/401856682",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/game-401856682/preview-desktop-local.jpg"
+    },
+    {
+     "route": "/game/401856682",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/game-401856682/public-mobile-local.jpg"
+    },
+    {
+     "route": "/game/401856682",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/game-401856682/public-desktop-local.jpg"
+    },
+    {
+     "route": "/nba/game/401909088",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-game-401909088/preview-mobile-local.jpg"
+    },
+    {
+     "route": "/nba/game/401909088",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-game-401909088/preview-desktop-local.jpg"
+    },
+    {
+     "route": "/nba/game/401909088",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-game-401909088/public-mobile-local.jpg"
+    },
+    {
+     "route": "/nba/game/401909088",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-game-401909088/public-desktop-local.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "32e34db8c972c4936320f638fdde07ad8d7fea8b5c36267c763b856e5fbfce52"
+}
