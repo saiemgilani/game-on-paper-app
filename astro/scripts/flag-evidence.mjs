@@ -185,6 +185,10 @@ async function loadPage(browser, route, device, surface) {
     });
     const jar = [...bypassCookies(), ...(surface === 'preview' ? [previewCookie()] : [])];
     if (jar.length) await ctx.addCookies(jar);
+    // The page's telemetry beacons are answered here, never sent: every load in a run comes from one IP (and, on a local
+    // build, one isolate), so the site's own limit on /api/client-log (60 a minute an IP) answered 429, which Chrome logs
+    // as a console error (about 20 basketball flags failed E2 on it, 2026-12-05); an evidence load is no visitor either.
+    await ctx.route('**/api/client-log', (r) => r.fulfill({ status: 204 }));
     const page = await ctx.newPage();
     await page.addInitScript(CLS_OBSERVER);
     const errors = [];
