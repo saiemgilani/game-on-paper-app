@@ -1,8 +1,8 @@
 {
  "flag": "bball-league-shots",
- "generated_at": "2026-12-05T16:06:06.662Z",
+ "generated_at": "2026-12-05T19:55:01.247Z",
  "base": "https://gameonpaper.com",
- "commit": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+ "commit": "660b50b54e0ce9e09abcbefea630674c010e0ec1",
  "method": "production-preview",
  "summary": "League shot charts (BB-G16): /<league>/shots for the NBA, WNBA, MBB and WBB, every team's square chart as small multiples, coloured against sdv-db's exact league squares (shot_league_context kind='square', #191). College shows one conference at a time. Linked from /<league>/teams (no Header entry). Off: the page is the site's 404 and the teams index has no link.",
  "manifest": {
@@ -74,7 +74,7 @@
      "read": "mbb/shot_league_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T18:41:31.232534+00:00",
+     "ingested_at": "2026-12-05T19:20:15.546147+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -82,7 +82,7 @@
      "read": "mbb/shot_team_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T18:50:56.059062+00:00",
+     "ingested_at": "2026-12-05T19:29:18.565478+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -90,7 +90,7 @@
      "read": "wbb/shot_league_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T18:53:11.036271+00:00",
+     "ingested_at": "2026-12-05T19:31:30.059300+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -98,7 +98,7 @@
      "read": "wbb/shot_team_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T19:02:29.983912+00:00",
+     "ingested_at": "2026-12-05T19:39:35.224140+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -173,8 +173,8 @@
    "routes": [
     {
      "route": "/nba/shots",
-     "cls": 0.03550262617246123,
-     "lcp_ms": 2488.901499999999,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2452.2726,
      "runs": 3,
      "cls_observed": 0.038373790868786214,
      "status": "pass"
@@ -182,7 +182,7 @@
     {
      "route": "/mbb/shots",
      "cls": 0.02056702249084127,
-     "lcp_ms": 2343.8582,
+     "lcp_ms": 2305.3453499999996,
      "runs": 3,
      "cls_observed": 0.02276318644500233,
      "status": "pass"
@@ -202,8 +202,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47539864764"
+    "sha": "660b50b54e0ce9e09abcbefea630674c010e0ec1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47561907023"
    }
   },
   "E6": {
@@ -216,7 +216,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T16:06:06.662Z"
+   "generated_at": "2026-12-05T19:55:01.247Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,8 +1,8 @@
 {
  "flag": "bball-game-info",
- "generated_at": "2026-12-05T16:06:06.662Z",
+ "generated_at": "2026-12-05T19:55:01.247Z",
  "base": "https://gameonpaper.com",
- "commit": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+ "commit": "660b50b54e0ce9e09abcbefea630674c010e0ec1",
  "method": "production-preview",
  "summary": "BB-G42's Game info on /<league>/game/[id], pregame, live and final: the officiating crew with each official's season profile (official_seasons, BB-D34) against the league's games-weighted average, and availability: the pros' injury report (ESPN's, pregame and live; the day's espn_injuries snapshot for a final) and the box's DNPs with their reasons. Off: no read, and the pregame and game pages are today's.",
  "manifest": {
@@ -186,23 +186,23 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/nba/game/401909834: CLS 0.000, LCP 3139 ms; /mbb/game/401920536: CLS 0.000, LCP 2989 ms",
+   "status": "fail",
+   "reason": "/nba/game/401909834: CLS 0.000, LCP 4420 ms; /mbb/game/401920536: CLS 0.000, LCP 2773 ms",
    "routes": [
     {
      "route": "/nba/game/401909834",
-     "cls": 0,
-     "lcp_ms": 3139.4638999999997,
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 4420.050450000002,
      "runs": 3,
-     "cls_observed": 0.0003227095699652541,
-     "status": "warn"
+     "cls_observed": 0.000005140184493747981,
+     "status": "fail"
     },
     {
      "route": "/mbb/game/401920536",
-     "cls": 0,
-     "lcp_ms": 2988.950099999999,
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 2773.0058,
      "runs": 3,
-     "cls_observed": 0.000005140184493747981,
+     "cls_observed": 0.0003536309923104568,
      "status": "warn"
     }
    ]
@@ -222,8 +222,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47539864764"
+    "sha": "660b50b54e0ce9e09abcbefea630674c010e0ec1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47561907023"
    }
   },
   "E6": {
@@ -235,7 +235,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T16:06:06.662Z"
+   "generated_at": "2026-12-05T19:55:01.247Z"
   },
   "E5": {
    "status": "n/a",
@@ -293,6 +293,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "cdb9bce47a0bab60bacdb513324e36e4868ad0f0e2f0946e182889fe75c18e43"
+ "automated_state": "failing",
+ "verdict_digest": "38f19ca77618010e0de0af7df9532488c69fe00625e430288fd53d2345b98a42"
 }

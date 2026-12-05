@@ -1,8 +1,8 @@
 {
  "flag": "bball-situational-box",
- "generated_at": "2026-12-05T16:06:06.662Z",
+ "generated_at": "2026-12-05T19:55:01.247Z",
  "base": "https://gameonpaper.com",
- "commit": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+ "commit": "660b50b54e0ce9e09abcbefea630674c010e0ec1",
  "method": "production-preview",
  "summary": "BB-G33's possession factors on /<league>/game/[id], live or final: one panel of sdv-py's BB-D31 team splits for both teams (situations with possessions, share and PPP; shot zones with corner vs above-the-break threes and eFG%; live vs dead-ball turnovers and the points off each, shot mix, bench, leads, runs), the better side tinted. The splits come with the processor payload, so no read; a Data API final has no splits until {lg}.game_team_splits is published. BB-D40's expected points (situation and zone points over expected, zone xPPP, expected TS% and DRtg) come with the processor payload too (priced against the league's shot cells, python/shot_cells.py); a Data API final reads one {lg}.game_team_expected row a team. A season not built, or no cells, hides the expected columns with a note. Off: no read, the game page is today's, byte for byte. Hidden beside `?garbage=out`.",
  "manifest": {
@@ -51,7 +51,7 @@
      "read": "nba/game_team_expected",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T19:16:59.477948+00:00",
+     "ingested_at": "2026-12-05T19:49:55.618666+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -59,7 +59,7 @@
      "read": "wnba/game_team_expected",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-04T19:17:54.493616+00:00",
+     "ingested_at": "2026-12-05T19:50:56.552586+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -241,23 +241,23 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/nba/game/401909088: CLS 0.000, LCP 3061 ms; /mbb/game/401920536: CLS 0.000, LCP 2989 ms",
+   "status": "fail",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 4364 ms; /mbb/game/401920536: CLS 0.000, LCP 2773 ms",
    "routes": [
     {
      "route": "/nba/game/401909088",
-     "cls": 0,
-     "lcp_ms": 3061.2907999999998,
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 4363.9539,
      "runs": 3,
-     "cls_observed": 0.0003536309923104568,
-     "status": "warn"
+     "cls_observed": 0.000005140184493747981,
+     "status": "fail"
     },
     {
      "route": "/mbb/game/401920536",
-     "cls": 0,
-     "lcp_ms": 2988.950099999999,
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 2773.0058,
      "runs": 3,
-     "cls_observed": 0.000005140184493747981,
+     "cls_observed": 0.0003536309923104568,
      "status": "warn"
     }
    ]
@@ -277,8 +277,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47539864764"
+    "sha": "660b50b54e0ce9e09abcbefea630674c010e0ec1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47561907023"
    }
   },
   "E6": {
@@ -290,7 +290,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T16:06:06.662Z"
+   "generated_at": "2026-12-05T19:55:01.247Z"
   },
   "E5": {
    "status": "n/a",
@@ -347,6 +347,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "cdb9bce47a0bab60bacdb513324e36e4868ad0f0e2f0946e182889fe75c18e43"
+ "automated_state": "failing",
+ "verdict_digest": "38f19ca77618010e0de0af7df9532488c69fe00625e430288fd53d2345b98a42"
 }

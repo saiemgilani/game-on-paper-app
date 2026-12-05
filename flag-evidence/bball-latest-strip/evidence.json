@@ -1,8 +1,8 @@
 {
  "flag": "bball-latest-strip",
- "generated_at": "2026-12-05T16:06:06.662Z",
+ "generated_at": "2026-12-05T19:55:01.247Z",
  "base": "https://gameonpaper.com",
- "commit": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+ "commit": "660b50b54e0ce9e09abcbefea630674c010e0ec1",
  "method": "production-preview",
  "summary": "BB-G41's Latest strip on /<league>/game/[id] for a live game only (in progress, halftime, end of a period): the last five plays newest first with their WP change, beside a half court drawing the last few located shots with the older ones faded. No read: it is the page's own plays, and while live a script refetches the page every 30 s to swap the strip in, stopping at the final. Off, or a final: the game page is today's, byte for byte.",
  "manifest": {
@@ -73,16 +73,16 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/nba/game/401909088: CLS 0.000, LCP 3061 ms",
+   "status": "fail",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 4364 ms",
    "routes": [
     {
      "route": "/nba/game/401909088",
-     "cls": 0,
-     "lcp_ms": 3061.2907999999998,
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 4363.9539,
      "runs": 3,
-     "cls_observed": 0.0003536309923104568,
-     "status": "warn"
+     "cls_observed": 0.000005140184493747981,
+     "status": "fail"
     }
    ]
   },
@@ -97,8 +97,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47539864764"
+    "sha": "660b50b54e0ce9e09abcbefea630674c010e0ec1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47561907023"
    }
   },
   "E6": {
@@ -111,7 +111,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T16:06:06.662Z"
+   "generated_at": "2026-12-05T19:55:01.247Z"
   },
   "E5": {
    "status": "n/a",
@@ -145,5 +145,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "077632be2b8e00fcd5d33990873e257b95172103b377bdaad8389eed03e7204f"
+ "verdict_digest": "6176bd9d22aa670ce2016c5914702c534609a5d2794dfc1a18ad27be8429c4e7"
 }

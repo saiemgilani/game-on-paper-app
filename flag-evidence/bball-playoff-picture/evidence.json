@@ -1,8 +1,8 @@
 {
  "flag": "bball-playoff-picture",
- "generated_at": "2026-12-05T16:06:06.662Z",
+ "generated_at": "2026-12-05T19:55:01.247Z",
  "base": "https://gameonpaper.com",
- "commit": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
+ "commit": "660b50b54e0ce9e09abcbefea630674c010e0ec1",
  "method": "production-preview",
  "summary": "Pro standings and playoff picture (BB-G23): /nba/standings and /wnba/standings and their Header entry, inside each league's flag. sdv-db's daily pro season snapshots (season_sims, season_standings, lottery_odds): the official standings with playoff / play-in / lottery odds, the seed distribution (with each team's top-6 / playoff change since the Monday snapshot), the NBA's divisions, the first round on the CFP page's bracket component and the draft lottery. Off: the pages are the site's 404 and the Header is today's.",
  "manifest": {
@@ -124,24 +124,24 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/nba/standings: CLS 0.000, LCP 4075 ms; /wnba/standings: CLS 0.000, LCP 5580 ms",
+   "status": "warn",
+   "reason": "/nba/standings: CLS 0.000, LCP 3784 ms; /wnba/standings: CLS 0.000, LCP 2909 ms",
    "routes": [
     {
      "route": "/nba/standings",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4075.3006070743713,
+     "lcp_ms": 3784.307704355648,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "fail"
+     "status": "warn"
     },
     {
      "route": "/wnba/standings",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 5579.7978,
+     "cls": 0,
+     "lcp_ms": 2909.0164,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "fail"
+     "status": "warn"
     }
    ]
   },
@@ -158,8 +158,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "2e8fc06b7e59fd187a79a94dd2f1e7ee6883a479",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47539864764"
+    "sha": "660b50b54e0ce9e09abcbefea630674c010e0ec1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47561907023"
    }
   },
   "E6": {
@@ -172,7 +172,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T16:06:06.662Z"
+   "generated_at": "2026-12-05T19:55:01.247Z"
   },
   "E5": {
    "status": "n/a",
@@ -229,6 +229,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "cf70e4defc643b8fd228ca63d27d91a1a192b56e1623d116812c16f5fd99bbc0"
+ "automated_state": "passing",
+ "verdict_digest": "056e29d315f36d98bd9e715717676fcc1d1d6ad1cea13042c3c9b79403cefb7d"
 }
