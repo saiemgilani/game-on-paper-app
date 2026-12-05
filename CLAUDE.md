@@ -301,6 +301,27 @@ marker (holding its rev) that the next write retries, 50 at a time, and *Resync*
 A copy clears a marker only up to the rev it sent. Logic and tests:
 `utils/feedbackTracker.ts`, `utils/adminFeedback.ts`, `test/feedbackTracker.test.ts`.
 
+**Flags tab** (`/admin/flags`, `/admin/flags/<flag>`; an admin tool with no flag; spec ACC-2026-0134 §3-§5):
+each `'preview'` flag's evidence card (the published `flag-evidence` index and cards, 5-minute cache), joined
+with what people add in `GOP_ADMIN`: gate clearances (E8, `flaggate:<flag>:<gate>`), the caveat and backfill
+note (E9, `flagnote:<flag>` plus a `flagnote:<flag>:<rev>` copy per revision, with an optional known-lag
+caveat), votes (`flagvote:<flag>:<user>`, one per account) and owner overrides (`flagoverride:<flag>:<user>`).
+Every write also goes to the append-only `flagvote-log:<id>` and to `auditAdmin` under the account's name.
+Writes go through `POST /admin/api/flag-vote` from a named owner or reviewer account only. The service account
+and the shared login can read the tab but not write.
+- **Votes** are approve (with a spot-check line), abstain or block (with a reason), or withdraw. A vote stores the
+  tab's `digest` (the card's `verdict_digest` plus the note revision and each gate's state) and the card's
+  `card_digest`, which the ready-to-proof emails read.
+- **Staleness:** a vote is stale when the digest moves or it is 14 days old. While the card is `incomplete`,
+  its votes are held, not stale.
+- **Approval:** the checks pass, the owner (the `ADMIN_ACCOUNTS` owner) approves, and no other person's block
+  stands unless the owner overrode it in writing.
+  - The checks are E1-E4, complete evidence, an E1 warn only with a known lag, a card under 48 h, every gate
+    cleared and every `before` backfill item done.
+  - An approve is refused while they fail.
+- **What approval does:** it only shows "ready to promote". The flip stays a reviewed PR that the owner opens.
+Logic and tests: `utils/flagVotes.ts`, `test/flagVotes.test.ts`.
+
 ## Guardrails
 - Branch + PR, never push `main`. Stage explicit paths. One logical change per PR.
 - After merging a GOP PR, the deploy runs on push to `main`; smoke the deployed

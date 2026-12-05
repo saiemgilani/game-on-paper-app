@@ -1,0 +1,270 @@
+---
+// One preview flag's evidence card, its gates and note, the votes on it and the outcome (spec ACC-2026-0134 §2-§5).
+// Admin-only like every /admin path (middleware.ts) and never cached. Writes go to /admin/api/flag-vote.
+import GenericPage from "../../../layouts/GenericPage.astro";
+import { FLAGS } from "../../../utils/features";
+import { FLAG_EVIDENCE } from "../../../utils/flagEvidence";
+import { adminAuthConfig } from "../../../utils/adminAuth";
+import { FEEDBACK_STATUS_LABELS, listEntries, OPEN_STATUSES } from "../../../utils/feedbackTracker";
+import {
+  adminStore, basisOf, canVote, EVIDENCE_BASE, feedbackForFlag, gateStates, isOwner, loadCard, readFlag, readLog, tabDigest, tally,
+  whatChanged, type FlagStore, type LogEntry,
+} from "../../../utils/flagVotes";
+
+export const prerender = false;
+
+const flag = Astro.params.flag ?? "";
+const manifest = FLAG_EVIDENCE[flag];
+if (FLAGS[flag] !== "preview" || !manifest) return new Response("Not a preview flag in the evidence manifest", { status: 404, headers: { "Cache-Control": "no-store" } });
+
+const me = Astro.locals.adminUser;
+const voter = canVote(me);
+const kv = adminStore();
+const cfg = adminAuthConfig();
+const owner = cfg.mode === "accounts" ? cfg.accounts.find((a) => a.role === "owner")?.u ?? null : null;
+const now = Date.now();
+const gateNames = manifest.gates ?? [];
+const [card, store, log, feedback] = await Promise.all([
+  loadCard(flag),
+  kv ? readFlag(kv, flag, gateNames).catch(() => null) : Promise.resolve(null),
+  kv ? readLog(kv, flag).catch(() => [] as LogEntry[]) : Promise.resolve([] as LogEntry[]),
+  kv ? listEntries(kv).catch(() => []) : Promise.resolve([]),
+]);
+const s: FlagStore = store ?? { votes: [], overrides: [], gates: {}, note: null };
+const gates = gateStates(gateNames, s.gates);
+const digest = card ? await tabDigest(card.verdict_digest, s.note?.rev ?? 0, gates) : "";
+const t = tally({ card, digest, gates, note: s.note, votes: s.votes, overrides: s.overrides, owner, now });
+const basisNow = card ? basisOf(card, gates, s.note) : null;
+const mine = t.votes.find((v) => v.user === me?.user);
+const prs = (card?.checks.E6?.prs as number[] | undefined) ?? manifest.prs;
+const fb = feedbackForFlag(feedback, prs, manifest.routes, OPEN_STATUSES);
+const shots = (Array.isArray(card?.checks.E5?.shots) ? card!.checks.E5.shots : []) as { route: string; surface: string; device: string; path: string }[];
+const safeShot = (p: string) => /^shots\/[\w./-]+$/.test(p) && !p.includes("..");
+const ageH = card ? Math.round((now - Date.parse(card.generated_at)) / 3_600_000) : null;
+const previewHref = (r: string) => (r.startsWith("/") && !r.startsWith("//") ? `/preview${r === "/" ? "" : r}` : null);
+
+const BADGE: Record<string, string> = { pass: "bg-success", warn: "bg-warning text-dark", fail: "bg-danger", "n/a": "bg-secondary" };
+const badge = (st: string | null | undefined) => BADGE[st ?? ""] ?? "bg-light text-body-secondary border";
+const STATE_BADGE: Record<string, string> = { incomplete: "bg-secondary", failing: "bg-danger", "ready for votes": "bg-info text-dark", approved: "bg-success" };
+const VOTE_BADGE: Record<string, string> = { approve: "bg-success", abstain: "bg-secondary", block: "bg-danger", withdraw: "bg-light text-body border" };
+const when = (iso: string) => new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
+const check = (k: string) => card?.checks[k];
+const reads = (check("E1")?.reads ?? []) as { read: string; status: string; reason?: string; http?: number }[];
+const loads = ((check("E2")?.loads ?? []) as { route: string; device: string; http: number; ok: boolean; problems?: string[]; errors?: string[] }[]).filter((l) => !l.ok);
+const vitals = (check("E3")?.routes ?? []) as { route: string; cls: number | null; lcp_ms: number | null; status: string }[];
+const covering = (check("E4")?.covering ?? []) as string[];
+const describe = (e: LogEntry) => e.kind === "vote" ? `${e.decision}${e.reason ? `: ${e.reason}` : e.spotcheck ? `: ${e.spotcheck}` : ""}`
+  : e.kind === "override" ? `overrode ${e.user}'s block: ${e.reason}` : e.kind === "gate" ? `gate ${e.gate} ${e.cleared ? "cleared" : "reopened"}${e.note ? `: ${e.note}` : ""}`
+  : `edited the note (rev ${e.rev})`;
+const backfillRows = [...(s.note?.backfill ?? []), { item: "", when: "before" as const, done: false }];
+---
+<GenericPage title={`${flag} | Flags | Admin | Game on Paper`} subtitle="A preview flag's evidence, votes and approval" slug="admin-flag" breadcrumbs={[
+    { title: "Home", url: "/", active: false },
+    { title: "Admin", url: "/admin", active: false },
+    { title: "Flags", url: "/admin/flags", active: false },
+    { title: flag, active: true },
+]}>
+<div class="container pb-5" id="admin-flag" data-flag-name={flag} data-digest={digest}>
+  <div class="d-flex align-items-center flex-wrap gap-2 mb-1">
+    <h2 class="mb-0 fl-name">{flag}</h2>
+    <span class="badge bg-danger text-white text-uppercase">admin</span>
+    <span class="small text-body-secondary">{manifest.leagues.join(", ").toUpperCase()} · preview · {card ? `evidence ${ageH} h old${card.method === "local-build" ? " (local build)" : ""}` : "no evidence card yet"}</span>
+    <span class={`badge ms-auto ${STATE_BADGE[t.state]}`} id="fl-state">{t.state}</span>
+  </div>
+  <a class="small" href="/admin/flags">All flags</a>
+  {!kv && <div class="alert alert-warning py-2 small mt-2" role="status">Votes aren't set up yet: the GOP_ADMIN KV namespace is not bound.</div>}
+  {kv && !store && <div class="alert alert-warning py-2 small mt-2" role="status">The vote store could not be read; votes, gates and notes are missing from this view.</div>}
+
+  <p class="mt-2 mb-1 fl-summary">{card?.summary ?? "No summary on this card yet: the next evidence run copies it from the flag's comment in features.ts."}</p>
+  <div class="small mb-3">Pages (preview surface): {manifest.routes.map((r) => { const h = previewHref(r); return h ? <a class="me-2" href={h}>{r}</a> : <code class="me-2">{r}</code>; })}</div>
+
+  {t.state === "approved" && (
+    <div class="alert alert-success small" id="fl-ready">
+      <b>Approved: ready to promote.</b> The owner opens a PR that changes <code>'{flag}': 'preview'</code> to <code>'on'</code> in <code>astro/src/utils/features.ts</code>, merges it, then deploys, purges and smokes as usual. Nothing turns on from this page.
+      {(s.note?.backfill ?? []).some((b) => b.when === "after") && <div class="mt-1">Carry into the PR body (after promotion): {(s.note?.backfill ?? []).filter((b) => b.when === "after").map((b) => b.item).join("; ")}</div>}
+    </div>
+  )}
+
+  <div class="row g-3">
+    <div class="col-lg-7">
+      <h3 class="h6 text-uppercase text-body-secondary">Evidence</h3>
+      <dl class="fl-checks mb-0">
+        <dt>E1 Data API</dt><dd><span class={`badge ${badge(check("E1")?.status)}`}>{check("E1")?.status ?? "not run"}</span> {check("E1")?.reason}
+          {reads.length > 0 && <ul class="small mb-0">{reads.map((r) => <li><code>{r.read}</code> {r.status}{r.reason ? `: ${r.reason}` : ""}</li>)}</ul>}</dd>
+        <dt>E2 Live</dt><dd><span class={`badge ${badge(check("E2")?.status)}`}>{check("E2")?.status ?? "not run"}</span> {check("E2")?.reason}
+          {loads.length > 0 && <ul class="small mb-0">{loads.map((l) => <li>{l.route} {l.device}: HTTP {l.http} {[...(l.problems ?? []), ...(l.errors ?? [])].join("; ")}</li>)}</ul>}</dd>
+        <dt>E3 Phone vitals</dt><dd><span class={`badge ${badge(check("E3")?.status)}`}>{check("E3")?.status ?? "not run"}</span> {check("E3")?.reason}
+          {vitals.length > 0 && <ul class="small mb-0">{vitals.map((v) => <li>{v.route}: CLS {v.cls === null ? "-" : v.cls.toFixed(3)} · LCP {v.lcp_ms === null ? "-" : `${(v.lcp_ms / 1000).toFixed(1)} s`} ({v.status})</li>)}</ul>}</dd>
+        <dt>E4 Tests</dt><dd><span class={`badge ${badge(check("E4")?.status)}`}>{check("E4")?.status ?? "not run"}</span> {check("E4")?.reason}
+          {covering.length > 0 && <ul class="small mb-0">{covering.map((c) => <li><code>{c.replace(/^astro\//, "")}</code></li>)}</ul>}</dd>
+        <dt>E5 Screenshots</dt><dd>{shots.length === 0 ? <span class="badge bg-light text-body-secondary border">none</span> : (
+          <div class="fl-shots">{shots.filter((x) => safeShot(x.path)).map((x) => (
+            <a href={EVIDENCE_BASE + x.path} target="_blank" rel="noopener" title={`${x.route} · ${x.surface} · ${x.device}`}>
+              <img src={EVIDENCE_BASE + x.path} alt={`${x.route}, ${x.surface === "public" ? "public view" : "preview"}, ${x.device === "mobile" ? "phone" : x.device}`} loading="lazy" decoding="async" class={x.device === "mobile" ? "fl-phone" : "fl-desk"} />
+              <span class="small d-block">{x.route} · {x.surface === "public" ? "before" : "after"} · {x.device === "mobile" ? "phone" : "desktop"}</span>
+            </a>
+          ))}</div>)}</dd>
+        <dt>E6 PRs</dt><dd class="small">{prs.length ? prs.map((n) => <span class="me-2"><a href={`https://github.com/saiemgilani/game-on-paper-app/pull/${n}`}>#{n}</a> <a class="text-body-secondary" href={`/admin/changelog#pr-${n}`}>(changelog)</a></span>) : "none found"}</dd>
+        <dt>E7 Feedback</dt><dd class="small">{fb.length === 0 ? "none linked" : (
+          <ul class="mb-0">{fb.map((e) => <li><span class={OPEN_STATUSES.includes(e.status) ? "badge bg-warning text-dark" : "badge bg-light text-body border"}>{FEEDBACK_STATUS_LABELS[e.status]}</span> {e.title}</li>)}</ul>)}</dd>
+        <dt>E8 Gates</dt><dd>{gateNames.length === 0 ? <span class="small">none</span> : (
+          <ul class="list-unstyled mb-0">{gateNames.map((g) => { const rec = s.gates[g]; return (
+            <li class="mb-2">
+              <span class={`badge ${gates[g] ? "bg-success" : "bg-warning text-dark"}`}>{gates[g] ? "cleared" : "not cleared"}</span> <code>{g}</code>
+              {rec && <span class="small text-body-secondary"> · {rec.by}, {when(rec.ts)}{rec.note ? `: ${rec.note}` : ""} {rec.link && <a href={rec.link} rel="noopener noreferrer">link</a>}</span>}
+              {voter && kv && (
+                <form class="fl-form d-flex flex-wrap gap-1 mt-1" data-op="gate">
+                  <input type="hidden" name="gate" value={g} />
+                  <input type="hidden" name="cleared" value={gates[g] ? "false" : "true"} />
+                  <input class="form-control form-control-sm fl-grow" name="note" maxlength="500" placeholder={gates[g] ? "why reopen (optional)" : "what was checked (required)"} aria-label={`Note for gate ${g}`} />
+                  {!gates[g] && <input class="form-control form-control-sm fl-grow" name="link" maxlength="500" placeholder="https link (optional)" aria-label={`Link for gate ${g}`} />}
+                  <button class="btn btn-sm btn-outline-secondary" type="submit">{gates[g] ? "Reopen" : "Mark cleared"}</button>
+                </form>
+              )}
+            </li>); })}</ul>)}</dd>
+        <dt>E9 Notes</dt><dd>
+          <div class="small">{s.note ? `rev ${s.note.rev} by ${s.note.by}, ${when(s.note.ts)}` : "none yet"}{manifest.todo ? <span class="d-block text-body-secondary">Manifest todo: {manifest.todo}</span> : null}</div>
+          {s.note?.text && <p class="small mb-1 fl-pre">{s.note.text}</p>}
+          {s.note?.lag && <div class="small">Known lag: {s.note.lag.producer}, expected {s.note.lag.expected}</div>}
+          {(s.note?.backfill ?? []).length > 0 && <ul class="small mb-1">{s.note!.backfill.map((b) => <li>{b.done ? "[x]" : "[ ]"} {b.item} ({b.when} promotion)</li>)}</ul>}
+          {voter && kv && (
+            <details class="mt-1"><summary class="small">Edit the note</summary>
+              <form class="fl-form mt-2" data-op="note">
+                <input type="hidden" name="rev" value={String(s.note?.rev ?? 0)} />
+                <label class="small d-block">Caveat<textarea class="form-control form-control-sm" name="text" rows="3" maxlength="4000">{s.note?.text ?? ""}</textarea></label>
+                <div class="small mt-1">Known lag (only when E1 warns: the producer and the date its data is expected)</div>
+                <div class="d-flex flex-wrap gap-1">
+                  <input class="form-control form-control-sm fl-grow" name="producer" maxlength="100" value={s.note?.lag?.producer ?? ""} placeholder="producer, e.g. cfb-data nightly" aria-label="Lag producer" />
+                  <input class="form-control form-control-sm w-auto" type="date" name="expected" value={s.note?.lag?.expected ?? ""} aria-label="Expected date" />
+                </div>
+                <div class="small mt-1">Backfill items</div>
+                {backfillRows.map((b) => (
+                  <div class="d-flex flex-wrap gap-1 mb-1" data-backfill>
+                    <input class="form-control form-control-sm fl-grow" name="item" maxlength="200" value={b.item} placeholder="add an item" aria-label="Backfill item" />
+                    <select class="form-select form-select-sm w-auto" name="when" aria-label="When"><option value="before" selected={b.when === "before"}>before promotion</option><option value="after" selected={b.when === "after"}>after promotion</option></select>
+                    <label class="small d-inline-flex align-items-center gap-1"><input class="form-check-input mt-0" type="checkbox" name="done" checked={b.done} /> done</label>
+                  </div>
+                ))}
+                <button class="btn btn-sm btn-outline-secondary" type="submit">Save note</button>
+              </form>
+            </details>
+          )}
+        </dd>
+        <dt>E10 Card age</dt><dd><span class={`badge ${ageH !== null && ageH <= 48 ? "bg-success" : "bg-danger"}`}>{ageH === null ? "no card" : ageH <= 48 ? "pass" : "fail"}</span> {card ? `${card.generated_at.slice(0, 16).replace("T", " ")} UTC` : ""}{card?.method_note ? <span class="d-block small text-body-secondary">{card.method_note}</span> : null}</dd>
+      </dl>
+    </div>
+
+    <div class="col-lg-5">
+      <h3 class="h6 text-uppercase text-body-secondary">Votes</h3>
+      {(t.blockers.length > 0 || t.waiting.length > 0) && t.state !== "approved" && (
+        <div class="small mb-2" id="fl-why"><div class="fw-semibold">Not approved yet:</div><ul class="mb-0">{[...t.blockers, ...t.waiting].map((b) => <li>{b}</li>)}</ul></div>
+      )}
+      {t.votes.length === 0 ? <p class="small">No votes yet.</p> : (
+        <ul class="list-unstyled" id="fl-votes">
+          {t.votes.map((v) => (
+            <li class={`border-bottom py-2 ${v.status !== "current" ? "fl-stale" : ""}`} data-vote={v.user}>
+              <div><b>{v.name}</b> <span class="small text-body-secondary">({v.user === owner || (!owner && v.role === "owner") ? "owner" : v.role})</span> <span class={`badge ${VOTE_BADGE[v.decision]}`}>{v.decision}</span>
+                {v.status !== "current" && <span class="badge bg-light text-body-secondary border ms-1">{v.status}</span>}
+                {v.override && <span class="badge bg-info text-dark ms-1">overridden</span>}
+                <span class="small text-body-secondary"> · {when(v.ts)}</span></div>
+              {(v.reason || v.spotcheck) && <div class="small">{v.spotcheck ? `Spot-check: ${v.spotcheck}` : v.reason}</div>}
+              {v.override && <div class="small">Overridden by {v.override.by}: {v.override.reason}</div>}
+              {v.status === "stale" && basisNow && v.decision !== "withdraw" && <div class="small text-body-secondary">What changed: {whatChanged(v, basisNow, now).join("; ")}</div>}
+              {v.status === "held" && <div class="small text-body-secondary">Held: the card is incomplete. It counts again when a complete card matches it.</div>}
+              {voter && v.user === me?.user && v.status === "stale" && v.decision !== "withdraw" && t.state !== "incomplete" && (
+                <form class="fl-form mt-1" data-op="vote">
+                  <input type="hidden" name="decision" value={v.decision} /><input type="hidden" name="reason" value={v.reason} /><input type="hidden" name="spotcheck" value={v.spotcheck} />
+                  <button class="btn btn-sm btn-outline-secondary" type="submit">Re-confirm on this evidence</button>
+                </form>
+              )}
+              {isOwner(me) && v.decision === "block" && v.status === "current" && !v.override && v.user !== me?.user && (
+                <form class="fl-form d-flex gap-1 mt-1" data-op="override">
+                  <input type="hidden" name="user" value={v.user} />
+                  <input class="form-control form-control-sm" name="reason" maxlength="500" required placeholder="why the block is overridden (required)" aria-label={`Override reason for ${v.name}'s block`} />
+                  <button class="btn btn-sm btn-outline-danger" type="submit">Override</button>
+                </form>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {voter && kv && card && (
+        <form class="fl-form card p-2 mt-2" data-op="vote" id="vote">
+          <div class="fw-semibold small mb-1">{mine && mine.status === "current" ? `Your vote: ${mine.decision}. Change it:` : "Your vote"}</div>
+          <label class="d-flex gap-2 small align-items-start mb-1"><input class="form-check-input" type="radio" name="decision" value="approve" disabled={t.blockers.length > 0} required />
+            <span>Approve{t.blockers.length > 0 ? " (the checks don't allow it yet)" : ""}<input class="form-control form-control-sm mt-1" name="spotcheck" maxlength="500" placeholder="spot-check: what you compared, against which source, how many" aria-label="Spot-check" /></span></label>
+          <label class="d-flex gap-2 small align-items-start mb-1"><input class="form-check-input" type="radio" name="decision" value="abstain" /> <span>Abstain</span></label>
+          <label class="d-flex gap-2 small align-items-start mb-1"><input class="form-check-input" type="radio" name="decision" value="block" /> <span>Block</span></label>
+          {mine && mine.decision !== "withdraw" && <label class="d-flex gap-2 small align-items-start mb-1"><input class="form-check-input" type="radio" name="decision" value="withdraw" /> <span>Withdraw my vote</span></label>}
+          <input class="form-control form-control-sm mb-2" name="reason" maxlength="500" placeholder="reason (required for abstain and block)" aria-label="Reason" />
+          <button class="btn btn-sm btn-primary align-self-start" type="submit">Cast vote</button>
+        </form>
+      )}
+      {!voter && <p class="small text-body-secondary">Only a named owner or reviewer account can vote{me?.role === "service" ? "; the service account reads only" : ""}.</p>}
+      <p class="small text-danger mt-2 mb-0" id="fl-error" role="alert" hidden></p>
+
+      {log.length > 0 && (
+        <details class="mt-3"><summary class="small">History ({log.length})</summary>
+          <ul class="small list-unstyled mt-1">{log.map((e) => <li class="mb-1">{when(e.ts)} · {e.actor} · {describe(e)}</li>)}</ul>
+        </details>
+      )}
+    </div>
+  </div>
+  {voter && kv && card && <div class="d-lg-none fl-bar"><a class="btn btn-primary btn-sm" href="#vote">Vote</a></div>}
+</div>
+</GenericPage>
+
+<style>
+  #admin-flag .fl-name,#admin-flag .fl-summary{overflow-wrap:anywhere}
+  #admin-flag .fl-summary{max-width:75ch}
+  #admin-flag .fl-checks dt{font-size:.875rem;margin-top:.6rem}
+  #admin-flag .fl-checks dd{margin-bottom:0;overflow-wrap:anywhere}
+  #admin-flag .fl-pre{white-space:pre-wrap}
+  #admin-flag .fl-grow{flex:1 1 12rem;min-width:0}
+  #admin-flag .fl-stale{opacity:.6}
+  #admin-flag .fl-shots{display:flex;flex-wrap:wrap;gap:.5rem}
+  #admin-flag .fl-shots a{text-decoration:none;max-width:100%}
+  #admin-flag .fl-shots img{display:block;border:1px solid var(--bs-border-color,#dee2e6);border-radius:4px;height:auto}
+  #admin-flag .fl-shots .fl-phone{width:96px}
+  #admin-flag .fl-shots .fl-desk{width:240px;max-width:100%}
+  #admin-flag .fl-bar{position:sticky;bottom:0;padding:.5rem 0;text-align:center;background:var(--bs-body-bg,#fff);border-top:1px solid var(--bs-border-color,#dee2e6)}
+  #admin-flag #vote{scroll-margin-top:1rem}
+</style>
+
+<script>
+  const root = document.getElementById('admin-flag');
+  const err = document.getElementById('fl-error');
+  for (const form of document.querySelectorAll<HTMLFormElement>('#admin-flag form.fl-form')) {
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const fd = new FormData(form);
+      const op = form.dataset.op;
+      const body: Record<string, unknown> = { op, flag: root?.dataset.flagName, digest: root?.dataset.digest };
+      if (op === 'note') {
+        body.rev = Number(fd.get('rev'));
+        body.text = fd.get('text');
+        body.lag = { producer: fd.get('producer'), expected: fd.get('expected') };
+        body.backfill = [...form.querySelectorAll<HTMLElement>('[data-backfill]')].map((row) => ({
+          item: row.querySelector<HTMLInputElement>('[name=item]')!.value,
+          when: row.querySelector<HTMLSelectElement>('[name=when]')!.value,
+          done: row.querySelector<HTMLInputElement>('[name=done]')!.checked,
+        }));
+      } else {
+        for (const [k, v] of fd) body[k] = v;
+        if (op === 'gate') body.cleared = fd.get('cleared') === 'true';
+      }
+      const btn = form.querySelector('button[type=submit]') as HTMLButtonElement | null;
+      if (btn) btn.disabled = true;
+      try {
+        const r = await fetch('/admin/api/flag-vote', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+        const j = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+        if (r.ok && j.ok) { location.reload(); return; }
+        if (err) { err.textContent = j.error ?? `Failed (HTTP ${r.status})`; err.hidden = false; err.scrollIntoView({ block: 'nearest' }); }
+      } catch {
+        if (err) { err.textContent = 'Network error: nothing was saved.'; err.hidden = false; }
+      }
+      if (btn) btn.disabled = false;
+    });
+  }
+</script>
