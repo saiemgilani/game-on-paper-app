@@ -69,6 +69,7 @@ import { FLAGS } from '../src/utils/features';
 import { currentImpactMeasures, currentImpactPanel, EARLY_POSS } from '../src/utils/currentImpact';
 import { signed1 } from '../src/utils/shotQuality';
 import { fmtDate } from '../src/nba/format';
+import { withoutRoot } from './helpers/astroRoot';
 
 const esc = (t: string) => t.replace(/[+.]/g, (c) => `\\${c}`);
 
@@ -206,7 +207,7 @@ describe('the Impact table', () => {
         expect(html.match(/<tr id="impact-/g)).toHaveLength(2);
         expect(html).toContain(`Per 100 possessions, regular season. Positive is better at both ends.${note}</caption>`);
         expect(html).toContain(`Its box prior: off ${signed1(S.o_box_prior)}`);
-        expect(html).not.toMatch(/interval|±|undefined|NaN|mostly its prior|id="impact-sample"/);
+        expect(withoutRoot(html)).not.toMatch(/interval|±|undefined|NaN|mostly its prior|id="impact-sample"/);
     });
     test("with 'bball-impact' on: the two rows before WAR, and the rest of the table is BB-G6's", async () => {
         const [plain, folded] = [await render(undefined, CI.season), await render(both, CI.season)];

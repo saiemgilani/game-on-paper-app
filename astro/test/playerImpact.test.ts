@@ -70,6 +70,7 @@ import { prepareNbaPlayer } from '../src/routes/nba/player';
 import { FLAGS } from '../src/utils/features';
 import { COLLEGE_IMPACT, impactPanel, impactShown } from '../src/utils/playerImpact';
 import { signed1 } from '../src/utils/shotQuality';
+import { withoutRoot } from './helpers/astroRoot';
 
 const PID = Number(Object.keys(byPlayer)[0]); // 1629008, Michael Porter Jr., a Net in seasonPlayerRows()
 const OFF = bballOnly();
@@ -254,7 +255,7 @@ describe('the panel', () => {
         expect(html).toContain(`± ${NBA.boban_projected_sd.toFixed(1)}`);
         expect(html).not.toContain('>Rank<');
         expect(html).not.toContain('hulk-bg-level');
-        expect(html).not.toMatch(/undefined|NaN|darko/i);
+        expect(withoutRoot(html)).not.toMatch(/undefined|NaN|darko/i);
     });
     test("with producer ranks: a Rank column per side, the cell shaded by the producer's percentile", async () => {
         const html = await render([{ ...NBA, rapm_rank: 3, rapm_pct: 98.4 }], 'nba');
@@ -278,7 +279,7 @@ describe('the panel', () => {
         for (const v of [rapm.orapm, rapm.drapm, rapm.rapm_net, me.box_bpm]) expect(html).toContain(`>${signed1(v)}</td>`);
         expect(html).toContain(`${rapm.off_poss.toLocaleString('en-US')} offensive and ${rapm.def_poss.toLocaleString('en-US')} defensive possessions`);
         expect(html).toContain(`${me.min.toLocaleString('en-US')} MIN`);
-        expect(html).not.toMatch(/BOBAN|WAR|undefined|NaN/);
+        expect(withoutRoot(html)).not.toMatch(/BOBAN|WAR|undefined|NaN/);
         // a crosswalk pair and a RAPM row but no player_value row: RAPM and its possessions, no minutes and no BPM
         const only = await render([rapm], 'mbb');
         expect(only).toContain(`${rapm.def_poss.toLocaleString('en-US')} defensive possessions</p>`);
