@@ -1,7 +1,7 @@
 // Open a season team page, scroll to the Target Share tree, pick vs FBS, then Last 4 Games, then
 // All Games from its select (each a navigation to ?games=), and check the subtitle names the set and
-// its game count. The evidence build forces every 'preview' flag on (lighthouse-compare.mjs), so the
-// clean URL renders the panel.
+// its game count. 'season-target-tree' is on, so the
+// clean URL renders the panel for every visitor.
 export default async (page, base) => {
   await page.goto(base + '/year/2025/team/333', { waitUntil: 'networkidle', timeout: 90_000 });
   const panel = page.locator('#season-target-tree-panel');

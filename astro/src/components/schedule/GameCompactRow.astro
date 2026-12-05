@@ -90,7 +90,7 @@ const side = (c: any, score: number, other: number) => ({
 // border here, its fill is the only place the row shows the border's colour.
 const spiceLevel = calculateSpiceLevel(game, Astro.locals.league);
 const spiceLabel = isFeatureEnabled('spice-cues', Astro.locals) ? SPICE_LABEL[spiceLevel] : null;
-// 'championship-gold-contrast' (preview): the gold note gets gold-aa, which darkens it in light mode (index.css)
+// 'championship-gold-contrast' (on): the gold note gets gold-aa, which darkens it in light mode (index.css)
 const goldAA = isFeatureEnabled('championship-gold-contrast', Astro.locals) ? 'gold-aa' : undefined;
 const goldRoot = noteChamp && goldAA ? 'championship-gold-contrast' : undefined;
 const away = side(awayComp, awayScore, homeScore);

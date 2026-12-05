@@ -300,7 +300,7 @@
         },
         {
             "term": "Target Concentration (HHI)",
-            "definition": "How evenly a team spreads its targets: the sum of each receiver's squared share of the targets thrown to a named receiver (a Herfindahl-Hirschman index). It runs from 1.00, one receiver getting every target, down toward 0; 1 divided by it is the number of receivers who, splitting the targets evenly, would be as concentrated (0.20 is like 5). Shown on the game page with the target share tree.",
+            "definition": "How evenly a team spreads its targets: the sum of each receiver's squared share of the targets thrown to a named receiver (a Herfindahl-Hirschman index). It runs from 1.00, one receiver getting every target, down toward 0; 1 divided by it is the number of receivers who, splitting the targets evenly, would be as concentrated (0.20 is like 5). Shown with the target share tree on the game page and the season team page.",
             "source": "",
             "flag": "target-tree"
         }

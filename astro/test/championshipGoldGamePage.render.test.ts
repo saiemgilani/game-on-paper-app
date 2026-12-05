@@ -5,7 +5,7 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 
-// 'championship-gold-contrast' (preview) on a title game's own page. The page loads championship.css, whose gold
+// 'championship-gold-contrast' (on) on a title game's own page. The page loads championship.css, whose gold
 // (#b3a369, 2.5:1 on white) colours its links, outline buttons and note. With the flag on, the body carries gold-aa
 // (and the flag root), and championship.css darkens that gold text to #7d6e31 in light mode only. Off, the page is
 // today's byte for byte. The game is a real title game: 401729745, the FCS Championship second round
@@ -61,8 +61,14 @@ describe('a title game\'s page', () => {
         expect(html.split('data-flag="championship-gold-contrast"').length - 1).toBe(1);
     }, 60_000);
 
-    test('flag off (a public viewer, the override): the body is bare and gold-aa appears nowhere', async () => {
-        for (const locals of [undefined, { league: 'cfb', preview: false }, OFF_OVERRIDE]) {
+    test("'on': a public viewer gets it too", async () => {
+        for (const locals of [undefined, { league: 'cfb', preview: false }]) {
+            expect(body(await page(locals))).toBe('<body class="gold-aa" data-flag="championship-gold-contrast">');
+        }
+    }, 120_000);
+
+    test('flag off (the override, for a public or a preview viewer): the body is bare and gold-aa appears nowhere', async () => {
+        for (const locals of [{ league: 'cfb', preview: false, flagOverrides: { 'championship-gold-contrast': false } }, OFF_OVERRIDE]) {
             const html = await page(locals);
             expect(body(html)).toBe('<body>');
             expect(html).not.toContain('gold-aa');

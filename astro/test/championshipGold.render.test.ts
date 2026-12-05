@@ -9,7 +9,7 @@ import type { PlayoffProjection } from '../src/resources/playoff';
 import { buildBracket } from '../src/utils/playoff';
 import { calculatePredictedPointMargin, calculatePredictedWinProb } from '../src/resources/sdv';
 
-// 'championship-gold-contrast' (preview): the championship gold's text and outline button are #b3a369, 2.5:1 on white,
+// 'championship-gold-contrast' (on): the championship gold's text and outline button are #b3a369, 2.5:1 on white,
 // under WCAG AA's 4.5:1. With the flag on, each gold element (the scoreboard's title-game cards and phone rows, the
 // bracket's champion) carries gold-aa, and the two stylesheets darken it in light mode only. The class sits on the
 // element, not the body, so a flag-off render (and every other preview render) is byte for byte today's.
@@ -18,7 +18,9 @@ import { calculatePredictedPointMargin, calculatePredictedWinProb } from '../src
 const CCG = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/scoreboard-cfb-2026-ccg.json.gz', import.meta.url))).toString());
 const PROJ: PlayoffProjection = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/playoff-projection-2026.json.gz', import.meta.url))).toString());
 const ON = { league: 'cfb', preview: true };
-const OFF = [{ league: 'cfb', preview: false }, { league: 'cfb', preview: true, flagOverrides: { 'championship-gold-contrast': false } }];
+// the flag is on for everyone, so off is the override: for a public viewer and for a preview one
+const OFF = [{ league: 'cfb', flagOverrides: { 'championship-gold-contrast': false } }, { league: 'cfb', preview: true, flagOverrides: { 'championship-gold-contrast': false } }];
+const PUBLIC = { league: 'cfb' };
 
 let container: AstroContainer;
 beforeAll(async () => {
@@ -67,7 +69,7 @@ async function nflScoreboard(locals: Record<string, unknown>) {
 }
 
 // the class attribute of every element that carries a gold class
-const goldTags = (html: string) => [...html.matchAll(/<[a-z]+ [^>]*class="([^"]*(?:text|btn-outline)-championship[^"]*)"[^>]*>/g)].map((m) => m[0]);
+const goldTags = (html: string) => [...html.matchAll(/<[a-z][a-z0-9]* [^>]*class="([^"]*(?:text|btn-outline)-championship[^"]*)"[^>]*>/g)].map((m) => m[0]);
 
 // cards: the page draws title-game cards (each its own root); liveRow: its phone rows take the spice-cue note branch
 const CASES = [
@@ -97,7 +99,15 @@ describe.each(CASES)('%s', (_, render, want) => {
         expect(html.split('gold-aa').length - 1).toBe(tags.length);
         expect(html).not.toMatch(/<body[^>]*gold-aa/);
     });
-    test('flag off (a public viewer, or the override): no gold-aa and no flag root', async () => {
+    test("'on': a public viewer gets gold-aa on every gold element", async () => {
+        const html = await render(PUBLIC);
+        const tags = goldTags(html);
+        expect(tags.length).toBeGreaterThan(0);
+        for (const t of tags) expect(t).toMatch(/class="[^"]*\bgold-aa\b/);
+        // and only there
+        expect(html.split('gold-aa').length - 1).toBe(tags.length);
+    });
+    test('flag off (the override, for a public or a preview viewer): no gold-aa and no flag root', async () => {
         for (const locals of OFF) {
             const html = await render(locals);
             expect(goldTags(html).length).toBeGreaterThan(0);

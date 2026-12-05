@@ -67,7 +67,7 @@ async function render(league: 'cfb' | 'nfl', id: string, preview: boolean, query
     return container.renderToString(Page, {
         params: { year, id },
         request: new Request(`https://gameonpaper.com${league === 'nfl' ? '/nfl' : ''}/year/${year}/team/${id}${query}`),
-        locals: (preview ? { preview: true, ...(opts.flagOverrides ? { flagOverrides: opts.flagOverrides } : {}) } : {}) as App.Locals,
+        locals: { ...(preview ? { preview: true } : {}), ...(opts.flagOverrides ? { flagOverrides: opts.flagOverrides } : {}) } as App.Locals,
     });
 }
 
@@ -77,9 +77,21 @@ const total = (html: string) => panel(html).match(/<text y="-2"[^>]*>(\d+)<\/tex
 
 describe('flag off', () => {
     test('no panel and no usage read', async () => {
-        const html = await render('cfb', '333', false, '?games=nofcs');
+        const html = await render('cfb', '333', false, '?games=nofcs', { flagOverrides: { 'season-target-tree': false } });
         expect(html).not.toContain('season-target-tree');
         expect(feed.calls).toEqual([]);
+    });
+});
+
+describe('on for every viewer', () => {
+    test("both flags are 'on': an anonymous render reads target_epa and colours the tree", async () => {
+        const { FLAGS } = await import('../src/utils/features');
+        expect([FLAGS['season-target-tree'], FLAGS['target-tree-epa']]).toEqual(['on', 'on']);
+        const html = await render('cfb', '333', false);
+        expect(feed.calls).toEqual([{ season: 2025, teamId: '333', league: 'cfb', withTargetEpa: true }]);
+        expect(html).toContain('data-flag="season-target-tree"');
+        expect(arc(html, 'Isaiah Horton')).toMatchObject({ cls: 'hulk-text-green', opacity: 1 });
+        expect(epaKey(html)).toMatch(/^Receiver colour: EPA per target against the league's 0\.30 in 2025,/);
     });
 });
 
@@ -140,7 +152,7 @@ const arc = (html: string, name: string) => {
     return m ? { cls: m[1] ?? null, opacity: Number(m[2]), title: m[3] } : null;
 };
 
-describe("EPA per target ('target-tree-epa', on with every preview flag)", () => {
+describe("EPA per target ('target-tree-epa')", () => {
     test('cfb 2025: the key, and each arc by its shrunk EPA per target (the real target_epa)', async () => {
         const html = await render('cfb', '333', true);
         expect(epaKey(html)).toBe("Receiver colour: EPA per target against the league's 0.30 in 2025, green above and purple below, a shade deeper per 0.05 (up to 4). Each receiver is pulled toward the league figure first, less the more he is targeted: 80 targets weigh as much as the league's.");
@@ -174,11 +186,14 @@ describe("EPA per target ('target-tree-epa', on with every preview flag)", () =>
         expect(epaKey(html)).toMatch(/^Receiver colour: EPA per target against the league's 0\.30 in 2025, the last season measured, green above/);
     });
 
-    test("a season whose rows don't carry target EPA yet: the note, and no arc coloured", async () => {
+    test("a season whose rows don't carry target EPA: the grey tree, with no note and no flag root", async () => {
         feed.noEpa = 'all';
         const html = await render('cfb', '333', true);
-        expect(epaKey(html)).toBe('Receivers are not coloured by EPA per target: these rows do not carry it yet.');
+        expect(panel(html)).toContain('Germie Bernard');
+        expect(epaKey(html)).toBeUndefined();
+        expect(afterTree(html)).not.toContain('data-flag="target-tree-epa"');
         expect(panel(html)).not.toMatch(/hulk-text-(green|purple)/);
+        expect(panel(html)).not.toContain('EPA/target');
     });
 
     test('one targeted receiver without target EPA: no arc coloured, so a neutral arc never reads as average', async () => {

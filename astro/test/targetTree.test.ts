@@ -203,6 +203,39 @@ describe('TargetTree.astro escaping', () => {
     });
 });
 
+describe("TargetTree.astro: 'target-tree-epa' on the game page", () => {
+    test('is on', () => {
+        expect(FLAGS['target-tree-epa']).toBe('on');
+    });
+
+    // the processor's box before its sportsdataverse-py pin passes #1486: no row carries target_epa
+    test('rows without target_epa: the grey tree, with no note, no key and no flag root', async () => {
+        const container = await AstroContainer.create();
+        const { default: Tree } = await import('../src/components/game/metrics/TargetTree.astro');
+        const rows = cfb.advBoxScore.player_usage.filter((r: any) => r.pos_team === 333 && r.targets > 0);
+        expect(rows.some((r: any) => 'target_epa' in r)).toBe(false);
+        const html = await container.renderToString(Tree, { props: { box: cfb.advBoxScore, teamId: 333, league: 'cfb', year: 2025 } });
+        expect(html).toContain('class="target-tree"');
+        expect(html).not.toContain('data-flag="target-tree-epa"');
+        expect(html).not.toContain('data-epa-key');
+        expect(html).not.toContain('Receivers are not coloured');
+        expect(html).not.toMatch(/hulk-text-(green|purple)/);
+        expect(html).not.toContain('EPA/target');
+    });
+
+    // the same box once rows carry it: each receiver at exactly 2025's league figure (0.302 a target), so the key
+    // renders and every arc keeps the neutral fill
+    test('rows with target_epa: the key renders', async () => {
+        const container = await AstroContainer.create();
+        const { default: Tree } = await import('../src/components/game/metrics/TargetTree.astro');
+        const box = { ...cfb.advBoxScore, player_usage: cfb.advBoxScore.player_usage.map((r: any) => ({ ...r, target_epa: r.targets * 0.302 })) };
+        const html = await container.renderToString(Tree, { props: { box, teamId: 333, league: 'cfb', year: 2025 } });
+        expect(html).toMatch(/<div data-flag="target-tree-epa">\s*<p[^>]*data-epa-key[^>]*>Receiver colour: EPA per target against the league's 0\.30 in 2025/);
+        expect(html).not.toMatch(/hulk-text-(green|purple)"? fill/);
+        expect(html).toContain('0.30 EPA/target');
+    });
+});
+
 test('the HHI tooltip says unnamed targets are left out', async () => {
     const container = await AstroContainer.create();
     const { default: Tree } = await import('../src/components/game/metrics/TargetTree.astro');

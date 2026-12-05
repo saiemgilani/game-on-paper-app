@@ -36,7 +36,7 @@ const name = (id: string) => names[id] ?? id;
 const abbr = (id: string) => abbrs[id] ?? name(id);
 const isTeam = (s: Slot): s is BracketSlot => !('label' in s);
 const TITLE = `Chance to win the title, if ${field} holds`;
-// 'championship-gold-contrast' (preview): the champion's gold text gets gold-aa, which darkens it in light mode (nav-header.css)
+// 'championship-gold-contrast' (on): the champion's gold text gets gold-aa, which darkens it in light mode (nav-header.css)
 const goldAA = isFeatureEnabled('championship-gold-contrast', Astro.locals) ? 'gold-aa' : undefined;
 const goldRoot = goldAA ? 'championship-gold-contrast' : undefined;
 // the CFP's four rounds keep the stylesheet's column count; any other bracket sets its own

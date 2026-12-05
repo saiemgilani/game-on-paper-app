@@ -216,7 +216,7 @@ describe('radar percentiles scale to the league', () => {
     });
 });
 
-// 'championship-gold-contrast' (preview) on a scheduled title game: championship.css loads, and with the flag on the body
+// 'championship-gold-contrast' (on) on a scheduled title game: championship.css loads, and with the flag on the body
 // carries gold-aa and the flag root so the sheet darkens its gold text in light mode (championshipGoldGamePage.render.test.ts
 // covers a finished game's page). The CFB fixture is a regular-season game, so its note is set to a playoff game's.
 describe('PreGamePage: championship-gold-contrast on a title game', () => {
@@ -240,8 +240,12 @@ describe('PreGamePage: championship-gold-contrast on a title game', () => {
         expect(html.split('gold-aa').length - 1).toBe(1);
     }, 60_000);
 
-    test('flag off (the override, or a public viewer): the body is bare', async () => {
-        for (const html of [await page(TITLE, { 'championship-gold-contrast': false }), await page(TITLE, {}, false)]) {
+    test("'on': a public viewer gets it too", async () => {
+        expect(body(await page(TITLE, {}, false))).toBe('<body class="gold-aa" data-flag="championship-gold-contrast">');
+    }, 60_000);
+
+    test('flag off (the override, for a preview or a public viewer): the body is bare', async () => {
+        for (const html of [await page(TITLE, { 'championship-gold-contrast': false }), await page(TITLE, { 'championship-gold-contrast': false }, false)]) {
             expect(html).toContain('championship.css');
             expect(body(html)).toBe('<body>');
             expect(html).not.toContain('gold-aa');

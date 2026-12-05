@@ -1,8 +1,8 @@
 // Open Alabama's 2025 season page at the Target Share tree with receivers coloured by EPA per target
 // ('target-tree-epa'): check the key and that some arcs are green and some purple, hover the deepest green arc
 // so its <title> (targets, share, EPA per target) shows, then open 2024, whose play-by-play names few receivers on
-// incompletions, and check the tree says it is not coloured. The evidence build forces every 'preview' flag on
-// (lighthouse-compare.mjs), so the clean URL renders it.
+// incompletions, and check the tree says it is not coloured. Both flags are on, so
+// the clean URL renders it for every visitor.
 export default async (page, base) => {
   await page.goto(base + '/year/2025/team/333', { waitUntil: 'networkidle', timeout: 90_000 });
   const panel = page.locator('#season-target-tree-panel');

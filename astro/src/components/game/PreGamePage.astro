@@ -40,7 +40,7 @@ const homeTeam = homeComp.team;
 const awayTeam = awayComp.team;
 const gameNote = espnGame.gamepackageJSON.header.gameNote ?? "";
 const isChampEvent = isChampionshipEvent(gameNote);
-// 'championship-gold-contrast' (preview): on a title game's page, gold-aa on the body darkens championship.css's gold
+// 'championship-gold-contrast' (on): on a title game's page, gold-aa on the body darkens championship.css's gold
 // text in light mode (its links, outline buttons and note). Off, the body is today's.
 const goldAA = isChampEvent && isFeatureEnabled('championship-gold-contrast', Astro.locals);
 

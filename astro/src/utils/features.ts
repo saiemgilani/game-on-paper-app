@@ -534,7 +534,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // read by championship.css (its links, outline buttons and note, and the button's hover and pressed fill under its text; --bs-primary
     // and its other fills keep #b3a369). Off: no element gets it and the page is today's byte for byte.
     // The colour is the design owner's call.
-    'championship-gold-contrast': 'preview',
+    'championship-gold-contrast': 'on',
     // The team profile as a history hub (/team/<id> and the /nfl twin): Best Seasons, Head Coaches and,
     // CFB only, Conference History tables under Seasons. Only this path reads the team's
     // coach_tendencies rows; the other two pivot the team_summaries rows the page already reads.
@@ -566,7 +566,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // TFD-15: a live game's header gets a field strip under the score: both end zones, the ball's spot, the
     // direction of play, the down and distance, and a red-zone chip (components/game/BallSpotStrip.astro, spot from
     // utils/ballSpot.ts). Off, or no scrimmage down to show: nothing rendered, the header is unchanged.
-    'ball-spot-strip': 'preview',
+    'ball-spot-strip': 'on',
     // G9: each team's player section on the v2 game page gets the Team Stats "Show only"
     // select (Game, quarters, halves, OT when played), each window pre-rendered from
     // advBoxScoreSpans (game/metrics/TeamPlayerStats.astro). Off: the section is unchanged.
@@ -754,14 +754,15 @@ export const FLAGS: Record<string, FeatureState> = {
     // Data API's per-game adv_player_usage rows, cut by the Team Stats game sets (`?games=`, "vs FBS" included)
     // with a select of its own (utils/seasonTargetTree.ts, components/team/SeasonTargetTree.astro). Off: no
     // panel and no usage read.
-    'season-target-tree': 'preview',
+    'season-target-tree': 'on',
     // Both target share trees colour each receiver's arc by his EPA per target against the league's that season, green above
     // and purple below, four steps deep, after a pull toward the league figure (80 targets' worth, fit on cfb
     // receiver-seasons; utils/targetEpaShade.ts). Only where the league has a figure (cfb), and not in a season whose
     // play-by-play names few receivers on incompletions (cfb 2004, 2008, 2021-2024), a box with a targeted receiver
     // lacking target_epa (sportsdataverse-py #1486), one without the team's target count, or one naming a receiver on
-    // under 80% of its targets: a note says which. Off: the arcs keep their grey.
-    'target-tree-epa': 'preview',
+    // under 80% of its targets: a note says which. Rows that carry no target_epa at all (the processor's box before its
+    // sportsdataverse-py pin passes #1486) draw the grey tree with no note. Off: the arcs keep their grey.
+    'target-tree-epa': 'on',
 };
 
 /** The flags an admin can flip per request -- what the admin tools list. */

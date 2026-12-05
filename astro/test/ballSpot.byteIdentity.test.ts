@@ -1,4 +1,4 @@
-// TFD-15: with 'ball-spot-strip' off (its default for the public), the game header renders byte for byte as
+// TFD-15: with 'ball-spot-strip' off (now the admin override; the flag is on), the game header renders byte for byte as
 // main's, live or final. The snapshots in __ball_spot_byte_identity__/ were written by main's code (6d1dd4153),
 // before the flag existed, from the real /process payloads below (fixtures/README.md); this file imports nothing
 // the change added under src/, so it runs unchanged on both.
@@ -29,7 +29,9 @@ const normalize = (html: string) => html.replaceAll(ROOT, '<astro-root>').replac
 
 async function header(league: 'cfb' | 'nfl', game: any, locals: Record<string, unknown> = {}) {
     const { default: GameHeader } = await import('../src/components/game/GameHeader.astro');
-    return normalize(await container.renderToString(GameHeader, { props: { game }, locals: { league, ...locals } as any }));
+    return normalize(await container.renderToString(GameHeader, {
+        props: { game }, locals: { league, flagOverrides: { 'ball-spot-strip': false }, ...locals } as any,
+    }));
 }
 
 describe('ball-spot-strip off: the game header is main\'s, byte for byte', () => {
