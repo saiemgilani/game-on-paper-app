@@ -460,6 +460,8 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         sources: ["the game page's own processor read (the settled-final copy), again from /game/<id>/spans.json"],
         // the Team Stats island whose props name spans.json
         selector: 'astro-island[props*="spansUrl"]', prs: [687],
+        todo: 'after promotion a final game page is cached for a year naming spans.json: demoting the flag or removing the '
+            + 'route then needs the game pages purged (purge-game-cache, tags=html), or their span picks fall back to the Game box',
     },
     'target-tree-epa-nfl': {
         leagues: ['nfl'], routes: ['/nfl/game/401772944', '/nfl/year/2025/team/12'], reads: ['nfl/adv_player_usage'],

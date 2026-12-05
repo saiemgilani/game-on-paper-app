@@ -1,4 +1,5 @@
 <script lang="ts">
+import { untrack } from 'svelte';
 import { parseSpan } from '../../../utils/span';
 import TeamMetricsTable from './TeamMetricsTable.svelte';
 import BinionBoxScore from './BinionBoxScore.svelte';
@@ -74,9 +75,18 @@ async function onChangeSpan(e: Event) {
 $effect(() => {
     if (!phoneTabs) return;
     const follow = (span: unknown) => {
-        if (typeof span === 'string' && (span === 'all' || spans[span] || (spansUrl && spanKeys?.includes(span)))) pick(span);
+        if (typeof span !== 'string' || !(span === 'all' || spans[span] || (spansUrl && spanKeys?.includes(span)))) return;
+        pick(span).then((ok) => {
+            // a span that could not load: the bar (and the player windows it drives) go back to what Team Stats shows
+            const bar = document.getElementById('gp-span') as HTMLSelectElement | null;
+            if (!ok && wanted === span && bar && bar.value === span) {
+                bar.value = selectedSpan;
+                bar.dispatchEvent(new Event('change'));
+            }
+        });
     };
-    follow((window as any).gopSpan);
+    // untracked: a span load reassigns `spans`, which must not re-run this effect and re-apply an old bar pick
+    untrack(() => follow((window as any).gopSpan));
     const onSpan = (e: Event) => follow((e as CustomEvent).detail);
     document.addEventListener('gop:span', onSpan);
     return () => document.removeEventListener('gop:span', onSpan);

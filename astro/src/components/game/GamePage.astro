@@ -40,7 +40,7 @@ import { NEAR_TIE_WP_POINTS, fourthDownSummary } from '../../utils/fourthDown';
 import { withoutUsageSections } from '../../utils/usage';
 import { firstRenderSpans, ladderOnly } from '../../utils/leanGameHtml';
 import { isSettledFinal } from '../../routes/game';
-import { SOURCE_PARAM } from '../../utils/adminView';
+import { FLAGS_PARAM, SOURCE_PARAM, VIEW_PARAM } from '../../utils/adminView';
 import { officialTeamBox } from '../../utils/officialBox';
 import { wpExportTitle, type WpExportMeta } from '../../utils/chartExport';
 import { footballWpLenses } from '../../utils/wpLenses';
@@ -210,7 +210,10 @@ const phoneProps = phoneLayout ? { phoneTabs: true } : {};
 const teamStatsSpans = withoutUsageSections(game.advBoxScoreSpans);
 const leanHtml = isFeatureEnabled('lean-game-html', Astro.locals) && isSettledFinal(game.header.competitions[0]) && !Astro.url.searchParams.has(SOURCE_PARAM);
 const leanSpans = leanHtml ? firstRenderSpans(teamStatsSpans) : null;
-const leanProps = leanSpans ? { spanKeys: leanSpans.spanKeys, spansUrl: leaguePath(league, `/game/${id}/spans.json`) } : {};
+// an admin's ?view= / ?flags= travel with spans.json, so it sees the flag state this render did (the middleware reads
+// them for an admin only; for anyone else the query is empty)
+const adminQuery = new URLSearchParams([...Astro.url.searchParams].filter(([k]) => k === VIEW_PARAM || k === FLAGS_PARAM)).toString();
+const leanProps = leanSpans ? { spanKeys: leanSpans.spanKeys, spansUrl: leaguePath(league, `/game/${id}/spans.json`) + (adminQuery ? `?${adminQuery}` : '') } : {};
 const lastPlay: any = game.plays.at(-1);
 const gameState = game.header.competitions[0].status?.type?.state;
 const latestSubtitle = latestDriveSubtitle(game.drives, lastPlay, gameState);

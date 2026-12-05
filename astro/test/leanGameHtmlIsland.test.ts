@@ -2,7 +2,7 @@
 // 'lean-game-html': the Team Stats island holds the Game box only and loads the other spans from spansUrl on the first
 // pick: one request, the picked span shown once it lands, the select put back when it fails.
 import { flushSync, mount, unmount } from 'svelte';
-import { afterEach, expect, test, vi } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import SituationalSection from '../src/components/game/metrics/SituationalSection.svelte';
 
 const box = (epa: number) => ({
@@ -66,4 +66,89 @@ test('without spansUrl every span is already there and nothing is fetched', asyn
     await settle();
     expect(fetchMock).not.toHaveBeenCalled();
     expect(target.textContent).toContain('0.78');
+});
+
+test('a later pick wins over a load still pending: q1, then h1, then the load lands', async () => {
+    let land!: (r: Response) => void;
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((r) => { land = r; })));
+    const { target, select, choose } = render();
+    await choose('q1');
+    await choose('h1');
+    land(new Response(JSON.stringify({ q1: box(0.777), h1: box(0.555) }), { status: 200 }));
+    await settle();
+    expect(select.value).toBe('h1');
+    expect(target.textContent).toContain('0.56');
+    expect(target.textContent).not.toContain('0.78');
+});
+
+test('back to Game while a load is pending stays on Game', async () => {
+    let land!: (r: Response) => void;
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((r) => { land = r; })));
+    const { target, select, choose } = render();
+    await choose('q1');
+    await choose('all');
+    land(new Response(JSON.stringify({ q1: box(0.777), h1: box(0.555) }), { status: 200 }));
+    await settle();
+    expect(select.value).toBe('all');
+    expect(target.textContent).toContain('0.11');
+    expect(target.textContent).not.toContain('0.78');
+});
+
+describe('the phone bar (phoneTabs)', () => {
+    // the bar as GamePhoneBlock.astro builds it: a select whose change sets window.gopSpan and announces gop:span
+    function bar() {
+        const s = document.body.appendChild(document.createElement('select'));
+        s.id = 'gp-span';
+        for (const v of ['all', 'q1', 'h1']) s.appendChild(new Option(v, v));
+        s.addEventListener('change', () => { (window as any).gopSpan = s.value; document.dispatchEvent(new CustomEvent('gop:span', { detail: s.value })); });
+        return s;
+    }
+    const mountPhone = () => {
+        const target = document.body.appendChild(document.createElement('div'));
+        app = mount(SituationalSection, { target, props: { ...props, phoneTabs: true } });
+        flushSync();
+        return target;
+    };
+    afterEach(() => { delete (window as any).gopSpan; });
+
+    test('a pick made before hydration (window.gopSpan) loads and shows that span', async () => {
+        const fetchMock = vi.fn(async () => new Response(JSON.stringify({ q1: box(0.777), h1: box(0.555) }), { status: 200 }));
+        vi.stubGlobal('fetch', fetchMock);
+        (window as any).gopSpan = 'h1';
+        const target = mountPhone();
+        await settle();
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(target.textContent).toContain('0.56');
+    });
+
+    test('a bar pick loads once; the load does not re-apply an older bar pick', async () => {
+        const fetchMock = vi.fn(async () => new Response(JSON.stringify({ q1: box(0.777), h1: box(0.555) }), { status: 200 }));
+        vi.stubGlobal('fetch', fetchMock);
+        const s = bar();
+        const target = mountPhone();
+        s.value = 'q1';
+        s.dispatchEvent(new Event('change'));
+        await settle();
+        expect(target.textContent).toContain('0.78');
+        // the island's own select, then: the stale window.gopSpan ('q1') must not come back
+        const select = target.querySelector('#span-stats') as HTMLSelectElement;
+        select.value = 'h1';
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+        await settle();
+        expect(target.textContent).toContain('0.56');
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    test('a bar pick that cannot load puts the bar back on what Team Stats shows', async () => {
+        vi.stubGlobal('fetch', vi.fn(async () => new Response('no', { status: 503 })));
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const s = bar();
+        const target = mountPhone();
+        s.value = 'q1';
+        s.dispatchEvent(new Event('change'));
+        await settle();
+        expect(s.value).toBe('all');
+        expect((window as any).gopSpan).toBe('all');
+        expect(target.textContent).toContain('0.11');
+    });
 });
