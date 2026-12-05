@@ -97,14 +97,25 @@ test('back to Game while a load is pending stays on Game', async () => {
 });
 
 describe('the phone bar (phoneTabs)', () => {
-    // the bar as GamePhoneBlock.astro builds it: a select whose change sets window.gopSpan and announces gop:span
+    // the bar as GamePhoneBlock.astro builds it: a select whose change (apply()) sets window.gopSpan, announces gop:span,
+    // and shows only the player window of that span
     function bar() {
         const s = document.body.appendChild(document.createElement('select'));
         s.id = 'gp-span';
-        for (const v of ['all', 'q1', 'h1']) s.appendChild(new Option(v, v));
-        s.addEventListener('change', () => { (window as any).gopSpan = s.value; document.dispatchEvent(new CustomEvent('gop:span', { detail: s.value })); });
+        for (const v of ['all', 'q1', 'h1']) {
+            s.appendChild(new Option(v, v));
+            const w = document.body.appendChild(document.createElement('div'));
+            w.dataset.playerSpan = v;
+            w.hidden = v !== 'all';
+        }
+        s.addEventListener('change', () => {
+            (window as any).gopSpan = s.value;
+            document.dispatchEvent(new CustomEvent('gop:span', { detail: s.value }));
+            for (const w of document.querySelectorAll<HTMLElement>('[data-player-span]')) w.hidden = w.dataset.playerSpan !== s.value;
+        });
         return s;
     }
+    const shownWindow = () => [...document.querySelectorAll<HTMLElement>('[data-player-span]')].filter((w) => !w.hidden).map((w) => w.dataset.playerSpan);
     const mountPhone = () => {
         const target = document.body.appendChild(document.createElement('div'));
         app = mount(SituationalSection, { target, props: { ...props, phoneTabs: true } });
@@ -159,8 +170,9 @@ describe('the phone bar (phoneTabs)', () => {
         expect(target.textContent).not.toContain('0.78');
     });
 
-    test('a bar pick that cannot load puts the bar back on what Team Stats shows', async () => {
-        vi.stubGlobal('fetch', vi.fn(async () => new Response('no', { status: 503 })));
+    test('a bar pick that cannot load puts the bar and the player windows back on what Team Stats shows; the same pick then retries', async () => {
+        const fetchMock = vi.fn(async () => new Response('no', { status: 503 }));
+        vi.stubGlobal('fetch', fetchMock);
         vi.spyOn(console, 'warn').mockImplementation(() => {});
         const s = bar();
         const target = mountPhone();
@@ -169,6 +181,16 @@ describe('the phone bar (phoneTabs)', () => {
         await settle();
         expect(s.value).toBe('all');
         expect((window as any).gopSpan).toBe('all');
+        expect(shownWindow()).toEqual(['all']);
         expect(target.textContent).toContain('0.11');
+        // the endpoint is back: the same bar pick loads and everything follows it
+        fetchMock.mockImplementation(async () => new Response(JSON.stringify({ q1: box(0.777), h1: box(0.555) }), { status: 200 }));
+        s.value = 'q1';
+        s.dispatchEvent(new Event('change'));
+        await settle();
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+        expect(s.value).toBe('q1');
+        expect(shownWindow()).toEqual(['q1']);
+        expect(target.textContent).toContain('0.78');
     });
 });
