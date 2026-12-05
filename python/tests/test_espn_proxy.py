@@ -182,6 +182,16 @@ def test_a_twin_that_fails_to_connect_leaves_the_original_403(client, espn):
     assert seen == [SITE_API, SITE_WEB]
 
 
+def test_a_fetch_that_fails_to_connect_is_a_503_with_retry_after(client, espn):
+    # 503, not 502: nginx would swap a 502's body for its own "backend unavailable" 503
+    answers, seen = espn
+    answers[SITE_API] = espn_proxy.requests.ConnectionError("reset")
+    r = client.get("/espn/proxy", query_string={"url": SITE_API}, headers=auth())
+    assert r.status_code == 503 and r.headers["Retry-After"] == "5"
+    assert r.get_json() == {"status": "bad", "message": "upstream fetch failed"}
+    assert seen == [SITE_API]
+
+
 @pytest.mark.parametrize("status", [200, 404, 429, 500, 503])
 def test_a_non_403_is_relayed_without_a_swap(client, espn, status):
     answers, seen = espn

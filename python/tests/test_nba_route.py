@@ -141,7 +141,8 @@ def test_nba_espn_404_is_clean_404(monkeypatch):
     assert row["ok"] is True and row["status"] == 404  # the fetch succeeded; nothing there
 
 
-def test_nba_espn_outage_is_502_without_error_row(monkeypatch):
+def test_nba_espn_outage_is_503_retry_after_without_error_row(monkeypatch):
+    # 503, not 502: nginx swaps a 502 for its own "backend unavailable" body, and the Worker retries only a 503
     from sportsdataverse.errors import AssetFetchError
 
     pushes = []
@@ -149,7 +150,9 @@ def test_nba_espn_outage_is_502_without_error_row(monkeypatch):
     logged = []
     monkeypatch.setattr(app_mod.TEL, "log_error", lambda *a, **k: logged.append(a))
     r = c.get("/nba/401585607/process", headers=auth())
-    assert r.status_code == 502 and logged == []
+    assert r.status_code == 503 and logged == []
+    assert r.headers["Retry-After"] == "5"
+    assert r.get_json() == {"status": "bad", "message": "ESPN is unavailable. Try again shortly."}
     row = [r for k, r in pushes if k == "upstream_log"][-1]
     assert row["target"] == "espn_nba_pbp" and row["ok"] is False
 
