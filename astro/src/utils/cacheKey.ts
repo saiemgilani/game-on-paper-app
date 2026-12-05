@@ -9,7 +9,9 @@
  * that ignores it only costs that route the miss it already had. test/cacheKey.test.ts scans src/ for every
  * literal searchParams read and fails when one is missing here.
  */
+import { ADMIN_COOKIE } from './adminSession';
 import { FINDER_STATS } from './gameFinder';
+import { readCookie } from './preview';
 import { STAT_FILTERS } from './statSearch';
 
 export const CACHE_KEY_PARAMS: ReadonlySet<string> = new Set([
@@ -66,4 +68,18 @@ export function keyedRequest(request: Request): Request {
     const kept = [...url.searchParams].filter(([k]) => CACHE_KEY_PARAMS.has(k)).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
     url.search = new URLSearchParams(kept).toString();
     return new Request(url, request);
+}
+
+/**
+ * A page request from a browser holding the admin session cookie skips Workers Caching (worker.ts renders it in the
+ * uncached default entrypoint). A cache HIT never runs the middleware, so it served a signed-in admin the public copy:
+ * no Feedback button, no admin tools (ACC-2026-0147, /nfl/year/2026/type/3/week/4). The middleware still verifies the
+ * cookie, and its render is still marked uncacheable (withPreviewCacheGuard); a forged cookie gets the public page,
+ * rendered rather than cached, which any kept query value already allows. The UNKEYED trees stay in Site: they are
+ * never cached anyway, and /admin's purge endpoints must run there (a purge reaches only its caller's entrypoint).
+ */
+export function skipsCache(request: Request): boolean {
+    if (request.method !== 'GET' && request.method !== 'HEAD') return false;
+    if (UNKEYED.test(new URL(request.url).pathname)) return false;
+    return !!readCookie(request.headers.get('cookie'), ADMIN_COOKIE);
 }

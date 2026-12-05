@@ -5,8 +5,8 @@
 // Renders ONLY for a request the middleware authenticated with the gop_admin cookie, with the
 // flag on. That render is forced uncacheable (middleware.ts withPreviewCacheGuard), so no copy in
 // Workers Caching -- the one every other viewer gets -- ever carries the button or this script.
-// The flip side: a clean URL an admin reaches through a cache HIT never runs the Worker and shows
-// no button; /preview/<path> and /admin always render it.
+// An admin never gets that cached copy either: a request with the session cookie skips the cache
+// and renders (worker.ts, utils/cacheKey.ts skipsCache), so the button is on every page for them.
 //
 // Native <dialog> with showModal(): it traps focus, makes the page inert, closes on Escape and
 // gives focus back to the button. The script is inline so it ships only in an admin's render.
