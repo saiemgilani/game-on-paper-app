@@ -35,6 +35,15 @@ export const VOTE_PAGE_LIVE = false;
 /** the cron runs every minute; the emails go at :25 past each hour (of the scheduled time, never the delivery time) */
 export const flagNotifyDue = (scheduledTime: number) => new Date(scheduledTime).getUTCMinutes() === 25;
 
+/**
+ * What the cron logs for a run: nothing while FLAG_REVIEW_EMAILS is unset (the expected state until the owner sets it),
+ * a line for everything else, a misconfigured secret or names it ignored included. Names only, never an address.
+ */
+export function flagNotifyLog(r: { sent: number; failed: number; skipped?: string; ignored?: string[]; ready?: number }): string | null {
+    if (r.skipped === 'no reviewer addresses (FLAG_REVIEW_EMAILS)' && !r.ignored?.length) return null;
+    return `flag-ready emails: ${JSON.stringify(r)}`;
+}
+
 export type Reviewer = { user: string; name: string; role: AdminRole; email: string };
 
 /**
@@ -71,6 +80,9 @@ export interface EvidenceIndexEntry {
     verdict_digest?: string;
     summary?: string | null;
     routes?: unknown;
+    /** from the card's manifest: the leagues it renders on and the other flags it needs on */
+    leagues?: unknown;
+    requires?: unknown;
 }
 export interface EvidenceIndex { generated_at?: string; flags?: Record<string, EvidenceIndexEntry> }
 
@@ -105,17 +117,29 @@ export function hasCurrentVote(votes: unknown[], digest: string): boolean {
     return votes.some((v) => !!v && typeof v === 'object' && (v as { digest?: unknown }).digest === digest);
 }
 
+/** the basketball league namespaces, each its own flag (middleware gates /nba/** etc. on it) */
+const NAMESPACE_FLAGS = new Set(['nba', 'wnba', 'mbb', 'wbb']);
+
 /**
- * A site route with ?view=preview added, so a signed-in admin sees it with every preview flag on (utils/adminView.ts);
- * null for anything that is not a path on the site (the routes come from published JSON).
+ * A site route as a signed-in admin opens it with the flag on (utils/adminView.ts): ?view=preview (every preview flag
+ * on). A route that already uses `view` for its own content (/nba/cup?view=odds) keeps it, and gets ?flags= with
+ * `flagsOn` instead. null for anything that is not a path on the site (the routes come from published JSON).
  */
-export function previewUrl(origin: string, route: unknown): string | null {
+export function previewUrl(origin: string, route: unknown, flagsOn: string[] = []): string | null {
     if (typeof route !== 'string' || !route.startsWith('/') || route.startsWith('//') || route.includes('\\')) return null;
     let u: URL;
     try { u = new URL(route, origin); } catch { return null; }
     if (u.origin !== new URL(origin).origin) return null;
-    u.searchParams.set('view', 'preview');
+    if (u.searchParams.has('view') && flagsOn.length) u.searchParams.set('flags', flagsOn.map((f) => `${f}:on`).join(','));
+    else if (!u.searchParams.has('view')) u.searchParams.set('view', 'preview');
+    else return null;
     return u.href;
+}
+
+/** the flags a route needs on to show this one: itself, the flags its manifest requires, its basketball namespaces */
+export function flagsNeeded(flag: string, entry: Pick<EvidenceIndexEntry, 'leagues' | 'requires'>): string[] {
+    const list = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && /^[a-z0-9-]+$/.test(x)) : []);
+    return [...new Set([flag, ...list(entry.requires), ...list(entry.leagues).filter((l) => NAMESPACE_FLAGS.has(l))])];
 }
 
 export interface EvidenceShot { route: string; surface: string; device: string; path: string }
@@ -134,7 +158,8 @@ export function composeReadyEmail(o: {
     flag: string; entry: EvidenceIndexEntry; shots: EvidenceShot[]; reviewer: Reviewer; owner: Reviewer | undefined; origin: string;
 }): { to: string; subject: string; text: string; replyTo?: string } {
     const { flag, entry, shots, reviewer, owner, origin } = o;
-    const pages = (Array.isArray(entry.routes) ? entry.routes : []).map((r) => previewUrl(origin, r)).filter((u): u is string => !!u).slice(0, 4);
+    const needed = flagsNeeded(flag, entry);
+    const pages = (Array.isArray(entry.routes) ? entry.routes : []).map((r) => previewUrl(origin, r, needed)).filter((u): u is string => !!u).slice(0, 4);
     const when = typeof entry.generated_at === 'string' ? entry.generated_at.slice(0, 16).replace('T', ' ') + ' UTC' : 'the latest run';
     const lines = [
         `Hi ${reviewer.name},`,
@@ -146,23 +171,30 @@ export function composeReadyEmail(o: {
         '',
     ];
     if (pages.length) {
-        lines.push(`Pages to check (sign in at ${origin}/admin first; ?view=preview shows them with the flag on):`,
-            ...pages.map((u) => `- ${u}`), '');
+        lines.push(`Pages to check (sign in at ${origin}/admin first; ?view=preview or ?flags= shows them with the flag on):`,
+            ...pages.map((u) => `- ${u}`));
+        // a Pro page renders for an entitled viewer only: an admin session alone gets its sign-in page
+        if (needed.includes('pro')) lines.push('These are Pro pages: they also need a Pro entitlement on your address (set one from /admin).');
+        lines.push('');
     }
     lines.push(`Evidence screenshots${entry.method === 'local-build' ? ' (a production build of the same commit, run on the CI runner)' : ''}:`);
     if (shots.length) lines.push(...shots.map((s) => `- ${s.route}, ${s.device === 'mobile' ? 'phone' : s.device}: ${FLAG_EVIDENCE_BASE}${s.path}`));
     lines.push(`- the full card: ${FLAG_EVIDENCE_BASE}${flag}/evidence.json`, '');
     lines.push(`Vote: ${origin}/admin/flags/${flag}`);
-    const replyToOwner = !VOTE_PAGE_LIVE && owner && owner.email !== reviewer.email;
+    // until the Flags tab takes votes, a reviewer's verdict goes to the owner by reply; with no owner address listed
+    // (or to the owner), the email only says the tab is not live, never "reply" to the no-reply sender
+    const replyToOwner = !VOTE_PAGE_LIVE && !!owner && owner.email !== reviewer.email;
     if (!VOTE_PAGE_LIVE) {
-        lines.push(`The Flags tab that takes votes is not live yet. Until it is, reply to this email with approve, abstain or block`
-            + ` and one line on what you checked${replyToOwner ? `; the reply goes to ${owner.name}` : ''}.`);
+        lines.push(replyToOwner
+            ? `The Flags tab that takes votes is not live yet. Until it is, reply to this email with approve, abstain or block`
+                + ` and one line on what you checked; the reply goes to ${owner!.name}.`
+            : 'The Flags tab that takes votes is not live yet.');
     }
     lines.push('', 'You get one email per flag each time its evidence changes, and none once the flag is on or has a vote on its current evidence.');
     return {
         to: reviewer.email,
         subject: `Ready to proof: ${flag}`,
         text: lines.join('\n'),
-        ...(replyToOwner ? { replyTo: owner.email } : {}),
+        ...(replyToOwner ? { replyTo: owner!.email } : {}),
     };
 }

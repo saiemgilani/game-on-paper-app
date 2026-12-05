@@ -6,7 +6,7 @@ import { CURRENT_SEASON_CONFIG } from './utils/config';
 import { type IngestStamps, PURGED_FOR_INGEST_KEY, SUMMARY_PAGE_TAGS } from './utils/pagePurge';
 import { runProDigest, sendEmail, sweepLoginMarkers } from './resources/pro';
 import { runFlagReadyNotify } from './resources/flagReadyNotify';
-import { flagNotifyDue } from './utils/flagReadyNotify';
+import { flagNotifyDue, flagNotifyLog } from './utils/flagReadyNotify';
 import { keyedRequest } from './utils/cacheKey';
 import { FLAGS } from './utils/features';
 import { PREDICTION_LEAGUES, shouldSnapshot } from './utils/predictions';
@@ -99,7 +99,7 @@ export default {
                 kv: (env as any).GOP_ADMIN, accountsRaw: (env as any).ADMIN_ACCOUNTS, emailsRaw: (env as any).FLAG_REVIEW_EMAILS,
                 flags: FLAGS, send: sendEmail,
             })
-                .then((r) => { if (!r.skipped || r.skipped.includes('JSON')) console.info(`flag-ready emails: ${JSON.stringify(r)}`); })
+                .then((r) => { const line = flagNotifyLog(r); if (line) console.info(line); })
                 .catch((err) => console.error(`ERROR in flag-ready emails: ${err}`)));
         }
         if ((env as any).PRO_DIGEST_ENABLED === '1' && at.getUTCHours() === 12 && at.getUTCMinutes() === 0) {

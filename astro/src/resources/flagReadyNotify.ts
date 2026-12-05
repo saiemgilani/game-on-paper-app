@@ -1,8 +1,9 @@
 // The "ready to proof" run (utils/flagReadyNotify.ts says who and what): once an hour from the Worker's cron, read the
 // published evidence index, and for each ready flag nobody has voted on (on this evidence), mail every named reviewer
 // who has not been mailed about the card's verdict digest. GOP_ADMIN keeps `flagnotify:<flag>` =
-// {<account>: [digests mailed, newest first]}, written after each successful send, so a failed send is retried next
-// hour and a sent one is never repeated for the same evidence.
+// {<account>: [digests mailed, newest first]}. A send is claimed in that record before it goes out and released if it
+// fails, so a reviewer gets at most one email per digest even when a run stops part way; a failed send is retried
+// next hour.
 
 import { parseAdminAccounts } from '../utils/adminSession';
 import type { FeatureState } from '../utils/features';
@@ -29,6 +30,8 @@ export interface FlagNotifyDeps {
 
 export interface FlagNotifyResult { sent: number; failed: number; skipped?: string; ignored?: string[]; ready?: number }
 
+type Card = { verdict_digest?: unknown; summary?: unknown; manifest?: { routes?: unknown; leagues?: unknown; requires?: unknown } };
+
 async function getJson(fetchFn: typeof fetch, url: string): Promise<unknown> {
     const r = await fetchFn(url, { signal: AbortSignal.timeout(10_000) });
     if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
@@ -49,6 +52,12 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
     if (!reviewers.length) return { sent: 0, failed: 0, skipped: 'no reviewer addresses (FLAG_REVIEW_EMAILS)', ignored };
     const owner = reviewers.find((r) => r.role === 'owner');
 
+    // a vote on this evidence means the flag is past "ready to proof" (votes are one key per voter, spec §4)
+    const voted = async (flag: string, digest: string) => {
+        const keys = (await kv.list({ prefix: voteKeyPrefix(flag), limit: 10 })).keys;
+        return keys.length > 0 && hasCurrentVote(await Promise.all(keys.map((k) => kv.get(k.name, 'json'))), digest);
+    };
+
     const ready = readyFlags(await getJson(fetchFn, `${FLAG_EVIDENCE_BASE}index.json`) as EvidenceIndex, d.flags);
     let sent = 0, failed = 0;
     // a reviewer whose send failed is not tried again this run, so one bad address costs one attempt an hour
@@ -59,28 +68,39 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
             const record = (await kv.get<Record<string, unknown>>(notifyKey(flag), 'json')) ?? {};
             const due = reviewers.filter((r) => !down.has(r.user) && !mailedDigests(record, r.user).includes(digest));
             if (!due.length) continue;
-            // a vote on this evidence means it is past "ready to proof"; read only when an email is due, to keep KV calls few
-            const keys = (await kv.list({ prefix: voteKeyPrefix(flag), limit: 10 })).keys;
-            if (keys.length && hasCurrentVote(await Promise.all(keys.map((k) => kv.get(k.name, 'json'))), digest)) continue;
-            // the card: its screenshots, and its routes and summary where the index predates carrying them
-            let card: { summary?: unknown; manifest?: { routes?: unknown } } | null = null;
-            try { card = await getJson(fetchFn, `${FLAG_EVIDENCE_BASE}${flag}/evidence.json`) as typeof card; }
-            catch (err) { console.error(`flag-ready ${flag}: no card (${err})`); }
-            const shots = previewShots(card);
+            // read only when an email is due, to keep KV list calls few
+            if (await voted(flag, digest)) continue;
+            // the card must be the one the index describes: the branch moves, and a card from another run (or none
+            // yet) would show evidence for a different state. Wait for the next hour rather than mail without it.
+            let card: Card | null = null;
+            try { card = await getJson(fetchFn, `${FLAG_EVIDENCE_BASE}${flag}/evidence.json`) as Card; }
+            catch (err) { console.error(`flag-ready ${flag}: no card yet (${err})`); continue; }
+            if (card?.verdict_digest !== digest) { console.info(`flag-ready ${flag}: the card and the index differ; next run`); continue; }
             const about = {
                 ...entry,
-                summary: entry.summary ?? (typeof card?.summary === 'string' ? card.summary : null),
-                routes: entry.routes ?? card?.manifest?.routes,
+                summary: entry.summary ?? (typeof card.summary === 'string' ? card.summary : null),
+                routes: card.manifest?.routes ?? entry.routes,
+                leagues: card.manifest?.leagues,
+                requires: card.manifest?.requires,
             };
+            const shots = previewShots(card);
             for (const reviewer of due) {
                 if (sent + failed >= max) break;
                 if (sent + failed > 0 && pauseMs > 0) await new Promise((r) => setTimeout(r, pauseMs));
+                // a vote cast since this flag's check stops the rest of its emails
+                if (await voted(flag, digest)) break;
+                const before = mailedDigests(record, reviewer.user);
+                // claimed before the send: a run that stops after it can never mail this reviewer again for this digest
+                record[reviewer.user] = [digest, ...before].slice(0, DIGESTS_KEPT);
+                await kv.put(notifyKey(flag), JSON.stringify(record));
                 if (await d.send(composeReadyEmail({ flag, entry: about, shots, reviewer, owner, origin }))) {
                     sent++;
-                    record[reviewer.user] = [digest, ...mailedDigests(record, reviewer.user)].slice(0, DIGESTS_KEPT);
-                    // after each send, so a later failure or a stopped run never mails this reviewer again for it
+                } else {
+                    failed++; down.add(reviewer.user);
+                    // released, so the next run retries it
+                    if (before.length) record[reviewer.user] = before; else delete record[reviewer.user];
                     await kv.put(notifyKey(flag), JSON.stringify(record));
-                } else { failed++; down.add(reviewer.user); }
+                }
             }
         } catch (err) {
             // one flag's bad data or a KV error never stops the flags after it
