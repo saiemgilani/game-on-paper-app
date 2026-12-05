@@ -90,9 +90,9 @@ export interface BasketballTeamParams {
     scheduleContext?: ScheduleContextReads;
     /** BB-G12, only with 'bball-rank-neighbors' on: the nearby-rank lists; null when the read failed (the section says so) */
     neighbors?: NeighborList[] | null;
-    /** BB-G61, only with 'bball-depth-ladder' on and a season with a ladder: the team's tiered players and the league shape; null when a read failed */
+    /** BB-G61, only with the ladder on (`depthLadderOn`: college also needs 'bball-depth-ladder-college') and a season with a ladder: the team's tiered players and the league shape; null when a read failed */
     depthLadder?: DepthLadderReads | null;
-    /** BB-G61, college with the ladder: the ?tiers= view (Division I or the team's conference) */
+    /** BB-G61, college with the ladder (both flags): the ?tiers= view (Division I or the team's conference) */
     depthLadderView?: TierView;
     /** ACC-2026-0067, only with 'bball-team-trend' on too: the trend board; absent when the team has no row or the read failed */
     trend?: TrendView;

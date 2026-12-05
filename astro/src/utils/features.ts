@@ -217,7 +217,7 @@ export const FLAGS: Record<string, FeatureState> = {
     'bball-factor-points': 'on',
     // BB-G61: a Depth ladder section on /<league>/team/[id]: the team's players on the producer's WAR tiers (sdv-db's
     // roster_tiers: Star, Starter, Rotation, Bench, Fringe by WAR percentile among the players over a possession floor, a traded
-    // player on each of his teams; sdv-py BB-G61; college ?tiers=d1|conference) beside the league's
+    // player on each of his teams; sdv-py BB-G61; college ?tiers=d1|conference, behind 'bball-depth-ladder-college' too) beside the league's
     // median players per team in each tier (roster_tier_shape). No tier, no rung; a season with no ladder yet has no section.
     // Off: no read, no section.
     'bball-depth-ladder': 'on',
@@ -225,6 +225,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // The owner promoted the ladder for the NBA and WNBA only (2026-12-05): the 2026-27 roster_tiers covers 90 MBB and
     // 105 WBB teams, so most Division I team pages would have no ladder. Promote this once roster_tiers covers all of
     // Division I. Off: a college team page reads no tiers and renders no section, as with 'bball-depth-ladder' off.
+    //
     // On promotion, add mbb and wbb to the "Depth ladder" glossary term's leagues and give it back its college sentence:
     // "College team pages also offer conference tiers: the same ladder among the players of the team's conference,
     // beside the conference median."

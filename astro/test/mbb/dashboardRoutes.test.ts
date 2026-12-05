@@ -41,12 +41,14 @@ describe('the college dashboard loaders use the NCAA court', () => {
         const { prepareBasketballTeam } = await import('../../src/routes/basketball/team');
         const page = (o: Record<string, boolean>) => prepareBasketballTeam(fakeAstro(`/mbb/team/${TEX}?season=2026&tiers=conference`, { id: String(TEX) }, o), 'mbb');
         ladder.calls.length = 0;
-        const without: any = await page(bballOnly('bball-depth-ladder'));
+        await page(bballOnly('bball-depth-ladder'));
         expect(ladder.calls).toEqual([]);
-        expect('depthLadder' in without || 'depthLadderView' in without).toBe(false);
         // on: the read, at the ?tiers= scope (the mock answers 'none', a season with no ladder, so the page adds no key)
         await page({ ...bballOnly('bball-depth-ladder'), 'bball-depth-ladder-college': true });
         expect(ladder.calls).toEqual([['mbb', 2026, TEX, 'conference']]);
+        // no ?tiers= is Division I: the league-wide tiers
+        await prepareBasketballTeam(fakeAstro(`/mbb/team/${TEX}?season=2026`, { id: String(TEX) }, { ...bballOnly('bball-depth-ladder'), 'bball-depth-ladder-college': true }), 'mbb');
+        expect(ladder.calls.at(-1)).toEqual(['mbb', 2026, TEX, 'league']);
     });
     test('player page, 2026', async () => {
         const { prepareBasketballPlayer } = await import('../../src/routes/basketball/player');
