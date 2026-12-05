@@ -783,6 +783,13 @@ export const FLAGS: Record<string, FeatureState> = {
     // logos. Off: no script, and every page's markup is byte-for-byte the pre-flag page's
     // (test/imageFallback.render.test.ts); client chunks that import utils/league.ts change hash, not behaviour.
     'image-fallback': 'on',
+    // Phone LCP step 1 (ClaudeCowork specs/2026-12-05-gop-render-blocking-css-design.md): the game page links one
+    // stylesheet, public/assets/css/game-lean.css, in place of bootstrap.min, base, nav-header and dark-game. It holds
+    // those four sheets' rules in the same order, less the rules no file the page renders can match
+    // (scripts/lean-css.mjs, a PurgeCSS token scan; test/leanCss.test.ts fails when it is stale, and the deploy
+    // regenerates it). 261 KB of render-blocking CSS becomes 93 KB; on the wire about 46 KB becomes about 21 KB.
+    // Off: the four links, and the page is byte-for-byte main's. Before promotion, see the flag's todo in flagEvidence.ts.
+    'lean-game-css': 'preview',
     // Phone LCP step 2 (ClaudeCowork specs/2026-12-05-gop-render-blocking-css-design.md): on a settled final, the Team
     // Stats island's props carry the Game box, the span keys and the percentile columns the Overall box ranks against;
     // the quarter, half and overtime boxes load from /game/<id>/spans.json the first time a span is picked

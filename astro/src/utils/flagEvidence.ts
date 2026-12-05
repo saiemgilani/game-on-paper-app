@@ -445,6 +445,16 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         leagues: ['site'], routes: ['/pro/odds'], reads: [], sources: ['R2: pro/odds/odds.json (gop-pro odds.py)'],
         requires: ['pro'], prs: [516], todo: 'needs a Pro entitlement to render: the preview cookie alone is redirected to /pricing, which the job leaves not measured',
     },
+    'lean-game-css': {
+        leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401772944'], reads: [],
+        sources: ['public/assets/css/game-lean.css (scripts/lean-css.mjs, from the four sheets it replaces)'],
+        // head-only: the page's one stylesheet is the flag's root
+        selector: 'link[rel="stylesheet"][href*="/game-lean."]', prs: [686],
+        todo: 'before promotion: (1) a final game page caches for a year and an old game-lean hash is answered with the '
+            + 'current sheet, so a later regenerate that drops a rule an old cached page still uses unstyles it: make the '
+            + 'generator only add (prune with a cache purge) or purge html whenever its hash changes; (2) measure a warm '
+            + 'navigation (scoreboard, then game): today the four shared sheets are already cached there, the lean sheet is not',
+    },
     'lean-game-html': {
         leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401772944'], reads: [],
         sources: ["the game page's own processor read (the settled-final copy), again from /game/<id>/spans.json"],

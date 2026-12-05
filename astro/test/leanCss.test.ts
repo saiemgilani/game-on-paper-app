@@ -1,0 +1,127 @@
+import { gunzipSync } from 'node:zlib';
+import { readFileSync } from 'node:fs';
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { loadRenderers } from 'astro:container';
+import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
+import { beforeAll, describe, expect, test, vi } from 'vitest';
+// @ts-expect-error: a plain .mjs build script, no types
+import { buildLeanCss, OUTPUT, SAFELIST, SHEETS } from '../scripts/lean-css.mjs';
+
+// 'lean-game-css' (preview): the game page links public/assets/css/game-lean.css in place of the four sheets
+// scripts/lean-css.mjs builds it from. Off, the head is today's: the four links, in order, nothing between them.
+const GAME_ID = 401729745;
+const apiPayload = gunzipSync(readFileSync(new URL('./fixtures/game-401729745.json.gz', import.meta.url))).toString();
+vi.mock('../src/utils/telemetry', async (orig) => ({
+    ...(await orig<typeof import('../src/utils/telemetry')>()),
+    wrappedFetch: async (url: string) => {
+        if (!String(url).includes(`/cfb/${GAME_ID}/process`)) throw new Error(`unexpected fetch in test: ${url}`);
+        return new Response(apiPayload, { status: 200, headers: { 'content-type': 'application/json' } });
+    },
+}));
+vi.mock('../src/resources/sdv', async (orig) => ({
+    ...(await orig<typeof import('../src/resources/sdv')>()),
+    retrievePercentiles: async () => [],
+    retrieveTeamSummaries: async () => [],
+    retrieveTeamSeasonInformation: async () => null,
+    retrieveMatchupHistory: async () => [],
+}));
+
+const FOUR = '<link href="/assets/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">'
+    + '<link href="/assets/css/base.css" rel="stylesheet">'
+    + '<link href="/assets/css/nav-header.css" rel="stylesheet">'
+    + '<link href="/assets/css/dark-game.css" rel="stylesheet">';
+const LEAN = '<link href="/assets/css/game-lean.css" rel="stylesheet">';
+
+describe('game-lean.css', () => {
+    test('the committed sheet is what scripts/lean-css.mjs builds today (run `node scripts/lean-css.mjs` if not)', async () => {
+        const committed = readFileSync(new URL(`../${OUTPUT}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+        expect(committed === (await buildLeanCss())).toBe(true);
+    }, 120_000);
+
+    test('it keeps the sheets in order, their fonts, the dark-mode rules, and each runtime-built class family', () => {
+        const css = readFileSync(new URL(`../${OUTPUT}`, import.meta.url), 'utf8');
+        // bootstrap first (its @charset must be the file's first bytes), then the others, each after a marker
+        expect(css.startsWith('@charset "UTF-8";')).toBe(true);
+        const at = SHEETS.slice(1).map((s: string) => css.indexOf(`/* ${s} */`));
+        expect(at.every((i: number, n: number) => i > 0 && (n === 0 || i > at[n - 1]))).toBe(true);
+        expect(css).toContain("url('../fonts/chivo/Chivo-Regular.woff2')");
+        expect(css).toContain('@media (prefers-color-scheme: dark)');
+        expect(css).not.toContain('sourceMappingURL');
+        const safe = (name: string) => SAFELIST.some((r: RegExp | string) => (typeof r === 'string' ? r === name : r.test(name)));
+        for (const cls of ['hulk-bg-level-9', 'pi-td', 'play-marks']) {
+            expect(safe(cls)).toBe(true);
+            expect(css).toContain(`.${cls}`);
+        }
+        // what browser extensions inject, which dark-game.css darkens
+        for (const id of ['bit-notification-bar-iframe', 'edge-translate-panel-body']) {
+            expect(safe(id)).toBe(true);
+            expect(css).toContain(`#${id}`);
+        }
+    });
+});
+
+let container: AstroContainer;
+let game: any;
+beforeAll(async () => {
+    container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
+    const { retrieveProcessedGame } = await import('../src/resources/python');
+    game = await retrieveProcessedGame(GAME_ID, 30);
+}, 60_000);
+
+async function page(locals: Record<string, unknown> | undefined) {
+    const { default: GamePage } = await import('../src/components/game/GamePage.astro');
+    return container.renderToString(GamePage, {
+        props: { id: GAME_ID, game },
+        request: new Request(`https://gameonpaper.com/game/${GAME_ID}`),
+        ...(locals ? { locals: locals as any } : {}),
+    });
+}
+
+describe("the game page's stylesheets", () => {
+    test('preview: one link, to game-lean.css, where the four were', async () => {
+        const html = await page({ league: 'cfb', preview: true });
+        expect(html).toContain(LEAN);
+        for (const s of SHEETS) expect(html).not.toContain(`/assets/css/${s}`);
+    }, 60_000);
+
+    test('public (and the flag overridden off): the four links, in order and adjacent, and no game-lean', async () => {
+        for (const locals of [undefined, { league: 'cfb', preview: true, flagOverrides: { 'lean-game-css': false } }]) {
+            const html = await page(locals);
+            expect(html).toContain(FOUR);
+            expect(html).not.toContain('game-lean');
+        }
+    }, 120_000);
+
+    test('every selector of the four sheets whose classes, tags and ids all sit on the rendered page is still in game-lean.css', async () => {
+        // a class that reaches the page some way the token scan can't see (server data, an unscanned script) fails here.
+        // Selectors are the innermost `selector{...}` blocks (inside @media too), split on commas the same way for both files.
+        const selectors = (css: string) => [...css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\r\n/g, '\n')
+            .matchAll(/([^{}]+)\{[^{}]*\}/g)].map((m) => m[1].trim()).filter((s) => !s.startsWith('@'))
+            .flatMap((s) => s.split(',').map((x) => x.trim().replace(/\s+/g, ' ')));
+        const classes = (sel: string) => [...sel.replace(/url\([^)]*\)/g, '').matchAll(/\.(-?[_a-zA-Z][\w-]*)/g)].map((m) => m[1]);
+        // element names: a lower-case word that starts a compound (`fieldset:disabled .btn`), not a class, id, pseudo or a
+        // pseudo's argument (`:nth-of-type(odd)`, `:not(caption)`)
+        const bare = (sel: string) => { let s = sel.replace(/\[[^\]]*\]/g, ''); while (/\([^()]*\)/.test(s)) s = s.replace(/\([^()]*\)/g, ''); return s; };
+        const tags = (sel: string) => [...bare(sel).matchAll(/(?:^|[\s>+~])([a-z][a-z0-9]*)(?![\w-])/g)].map((m) => m[1]);
+        const ids = (sel: string) => [...bare(sel).matchAll(/#(-?[_a-zA-Z][\w-]*)/g)].map((m) => m[1]);
+        const sheet = (f: string) => readFileSync(new URL(`../public/assets/css/${f}`, import.meta.url), 'utf8');
+        const lean = new Set(selectors(readFileSync(new URL(`../${OUTPUT}`, import.meta.url), 'utf8')));
+        const html = await page({ league: 'cfb', preview: true });
+        const used = new Set([...html.matchAll(/\sclass="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/)).filter(Boolean));
+        const needed = [...new Set(SHEETS.flatMap((s: string) => selectors(sheet(s))))]
+            .filter((sel) => {
+                const c = classes(sel), t = tags(sel), i = ids(sel);
+                return c.length + t.length > 0 && c.every((x) => used.has(x)) && t.every((x) => new RegExp(`<${x}[\\s>/]`).test(html))
+                    && i.every((x) => html.includes(`id="${x}"`));
+            });
+        expect(needed.length).toBeGreaterThan(200);
+        expect(needed.filter((sel) => !lean.has(sel))).toEqual([]);
+    }, 60_000);
+
+    test('on and off differ only in those links', async () => {
+        const on = await page({ league: 'cfb', preview: true });
+        const off = await page({ league: 'cfb', preview: true, flagOverrides: { 'lean-game-css': false } });
+        const norm = (h: string) => h.replace(/astro-island uid="[^"]*"/g, '').replace(/uid="[^"]*"/g, '');
+        expect(norm(on.replace(LEAN, FOUR))).toBe(norm(off));
+    }, 120_000);
+});
