@@ -1,10 +1,10 @@
 {
  "flag": "bball-team-compare",
- "generated_at": "2026-12-04T22:32:01.117Z",
+ "generated_at": "2026-12-04T23:48:01.936Z",
  "base": "http://127.0.0.1:4321",
- "commit": "ced39c097cd8db568b98108045f3339ccdda7360",
+ "commit": "724aaa4dfbf7e33f909fac5948955aed8733d487",
  "method": "local-build",
- "method_note": "a production build of ced39c0 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of 724aaa4 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "manifest": {
   "leagues": [
@@ -151,17 +151,17 @@
     {
      "route": "/nba/teams/compare?ids=1610612751,1610612738&season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3623.3068000000003,
+     "lcp_ms": 3620.9726,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0,
      "status": "pass"
     },
     {
      "route": "/mbb/teams/compare?ids=150,153&season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3768.0234,
+     "lcp_ms": 3772.4835000000003,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0,
      "status": "pass"
     }
    ]
@@ -177,8 +177,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "ced39c097cd8db568b98108045f3339ccdda7360",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47437288506"
+    "sha": "724aaa4dfbf7e33f909fac5948955aed8733d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47446761309"
    }
   },
   "E6": {
@@ -191,7 +191,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-04T22:32:01.117Z"
+   "generated_at": "2026-12-04T23:48:01.936Z"
   },
   "E5": {
    "status": "n/a",

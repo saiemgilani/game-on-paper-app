@@ -1,10 +1,10 @@
 {
  "flag": "target-tree-epa",
- "generated_at": "2026-12-04T22:32:01.117Z",
+ "generated_at": "2026-12-04T23:48:01.936Z",
  "base": "http://127.0.0.1:4321",
- "commit": "ced39c097cd8db568b98108045f3339ccdda7360",
+ "commit": "724aaa4dfbf7e33f909fac5948955aed8733d487",
  "method": "local-build",
- "method_note": "a production build of ced39c0 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of 724aaa4 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "manifest": {
   "leagues": [
@@ -95,7 +95,7 @@
     {
      "route": "/year/2025/team/333",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 5271.3609,
+     "lcp_ms": 5195.461099999999,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -103,7 +103,7 @@
     {
      "route": "/year/2025/team/333?games=nofcs",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 5277.980100000001,
+     "lcp_ms": 5116.601899999999,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -111,7 +111,7 @@
     {
      "route": "/year/2024/team/333",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4966.12885,
+     "lcp_ms": 4977.14505,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -131,8 +131,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "ced39c097cd8db568b98108045f3339ccdda7360",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47437288506"
+    "sha": "724aaa4dfbf7e33f909fac5948955aed8733d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47446761309"
    }
   },
   "E6": {
@@ -143,7 +143,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-04T22:32:01.117Z"
+   "generated_at": "2026-12-04T23:48:01.936Z"
   },
   "E5": {
    "status": "n/a",

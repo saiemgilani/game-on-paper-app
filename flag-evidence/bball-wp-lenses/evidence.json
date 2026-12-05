@@ -1,10 +1,10 @@
 {
  "flag": "bball-wp-lenses",
- "generated_at": "2026-12-04T22:32:01.117Z",
+ "generated_at": "2026-12-04T23:48:01.936Z",
  "base": "http://127.0.0.1:4321",
- "commit": "ced39c097cd8db568b98108045f3339ccdda7360",
+ "commit": "724aaa4dfbf7e33f909fac5948955aed8733d487",
  "method": "local-build",
- "method_note": "a production build of ced39c0 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
+ "method_note": "a production build of 724aaa4 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
  "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
  "manifest": {
   "leagues": [
@@ -29,8 +29,8 @@
  },
  "checks": {
   "E1": {
-   "status": "pass",
-   "reason": "4 reads current",
+   "status": "fail",
+   "reason": "mbb/play_wp: HTTP 503",
    "reads": [
     {
      "read": "nba/play_wp",
@@ -50,11 +50,11 @@
     },
     {
      "read": "mbb/play_wp",
-     "http": 200,
-     "newest_season": 2027,
+     "http": 503,
+     "newest_season": null,
      "ingested_at": "2026-12-04T17:24:32.691733+00:00",
-     "status": "pass",
-     "reason": "newest season 2027"
+     "status": "fail",
+     "reason": "HTTP 503"
     },
     {
      "read": "wbb/play_wp",
@@ -112,7 +112,7 @@
     {
      "route": "/nba/game/401909088",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 10381.610850000006,
+     "lcp_ms": 10377.781800000002,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "pass"
@@ -120,9 +120,9 @@
     {
      "route": "/mbb/game/401920536",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 9779.076399999998,
+     "lcp_ms": 9776.166799999999,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.000005140184493747981,
      "status": "pass"
     }
    ]
@@ -146,8 +146,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "ced39c097cd8db568b98108045f3339ccdda7360",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47437288506"
+    "sha": "724aaa4dfbf7e33f909fac5948955aed8733d487",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47446761309"
    }
   },
   "E6": {
@@ -159,7 +159,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-04T22:32:01.117Z"
+   "generated_at": "2026-12-04T23:48:01.936Z"
   },
   "E5": {
    "status": "n/a",
@@ -216,6 +216,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "752137ae81eaba1ba925696abc462f8b1bab694845a962049335e982c4f04846"
+ "automated_state": "failing",
+ "verdict_digest": "17c775559f415f186cf616957abf4b38f7510c5ce6e1dede2b3afdd1f3c968e5"
 }
