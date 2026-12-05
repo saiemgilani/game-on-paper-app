@@ -1,0 +1,69 @@
+// @vitest-environment jsdom
+// 'lean-game-html': the Team Stats island holds the Game box only and loads the other spans from spansUrl on the first
+// pick: one request, the picked span shown once it lands, the select put back when it fails.
+import { flushSync, mount, unmount } from 'svelte';
+import { afterEach, expect, test, vi } from 'vitest';
+import SituationalSection from '../src/components/game/metrics/SituationalSection.svelte';
+
+const box = (epa: number) => ({
+    defensive: [], drives: [], pass: [], receiver: [], rush: [], situational: [], turnover: [],
+    team: [{ pos_team: 1, EPA_per_play: epa, EPA_plays: 50 }, { pos_team: 2, EPA_per_play: -epa, EPA_plays: 50 }],
+});
+const props = { season: 2025, league: 'cfb', percentiles: [], teamIds: [1, 2], advBoxScoreSpans: { all: box(0.111) }, spanKeys: ['q1', 'h1', 'all'], spansUrl: '/game/1/spans.json' };
+const settle = async () => { for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0)); flushSync(); };
+
+let app: any;
+afterEach(() => { if (app) unmount(app); app = null; document.body.innerHTML = ''; vi.unstubAllGlobals(); });
+
+function render() {
+    const target = document.body.appendChild(document.createElement('div'));
+    app = mount(SituationalSection, { target, props });
+    flushSync();
+    const select = target.querySelector('#span-stats') as HTMLSelectElement;
+    const choose = async (v: string) => { select.value = v; select.dispatchEvent(new Event('change', { bubbles: true })); await settle(); };
+    return { target, select, choose };
+}
+
+test('the select lists every span; the first pick loads spans.json once and shows the span', async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ q1: box(0.777), h1: box(0.555) }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const { target, select, choose } = render();
+    expect([...select.options].map((o) => o.value)).toEqual(['all', 'q1', 'h1']);
+    expect(target.textContent).toContain('0.11');
+    await choose('q1');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][0]).toBe('/game/1/spans.json');
+    expect(target.textContent).toContain('0.78');
+    await choose('h1');
+    await choose('all');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(target.textContent).toContain('0.11');
+});
+
+test('a failed load leaves the Game box shown and the select on Game, and the next pick tries again', async () => {
+    const fetchMock = vi.fn(async () => new Response('no', { status: 503 }));
+    vi.stubGlobal('fetch', fetchMock);
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { target, select, choose } = render();
+    await choose('q1');
+    expect(select.value).toBe('all');
+    expect(target.textContent).toContain('0.11');
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify({ q1: box(0.777), h1: box(0.555) }), { status: 200 }));
+    await choose('q1');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(target.textContent).toContain('0.78');
+});
+
+test('without spansUrl every span is already there and nothing is fetched', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const target = document.body.appendChild(document.createElement('div'));
+    app = mount(SituationalSection, { target, props: { season: 2025, league: 'cfb', percentiles: [], teamIds: [1, 2], advBoxScoreSpans: { q1: box(0.777), all: box(0.111) } } });
+    flushSync();
+    const select = target.querySelector('#span-stats') as HTMLSelectElement;
+    select.value = 'q1';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    await settle();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(target.textContent).toContain('0.78');
+});

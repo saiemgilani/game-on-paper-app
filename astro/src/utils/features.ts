@@ -783,6 +783,12 @@ export const FLAGS: Record<string, FeatureState> = {
     // logos. Off: no script, and every page's markup is byte-for-byte the pre-flag page's
     // (test/imageFallback.render.test.ts); client chunks that import utils/league.ts change hash, not behaviour.
     'image-fallback': 'on',
+    // Phone LCP step 2 (ClaudeCowork specs/2026-12-05-gop-render-blocking-css-design.md): on a settled final, the Team
+    // Stats island's props carry the Game box, the span keys and the percentile columns the Overall box ranks against;
+    // the quarter, half and overtime boxes load from /game/<id>/spans.json the first time a span is picked
+    // (utils/leanGameHtml.ts, routes/gameSpans.ts). About 500 KB less HTML on /game/401856682. A live game or an
+    // admin's ?source= render keeps every span inline. Off: the island's props are byte-for-byte today's and spans.json is 404.
+    'lean-game-html': 'preview',
 };
 
 /** The flags an admin can flip per request -- what the admin tools list. */

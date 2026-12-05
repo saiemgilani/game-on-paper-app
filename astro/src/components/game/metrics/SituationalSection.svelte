@@ -19,22 +19,54 @@ const EMPTY_PROCESSED_BOX_SCORE = {
 // nonGarbage: the full-game box without garbage time and runRows: the Overall box's run rows (both 'non-garbage-stats')
 // phoneTabs: 'game-phone-layout' (components/game/GamePhoneLayout.astro) -- each table names its phone tab and the
 // page's sticky "Show only" bar drives the span; omitted, the markup is unchanged
-const { season, advBoxScoreSpans, league, percentiles, teamIds, officialTeam = null, nonGarbage = null, runRows = false, phoneTabs = false } = $props();
+// spanKeys, spansUrl: 'lean-game-html' (utils/leanGameHtml.ts) -- advBoxScoreSpans holds the Game box only, spanKeys
+// every span's key, and the rest load from spansUrl on the first pick; omitted, every span is in advBoxScoreSpans
+const { season, advBoxScoreSpans, league, percentiles, teamIds, officialTeam = null, nonGarbage = null, runRows = false, phoneTabs = false, spanKeys = null, spansUrl = null } = $props();
 const tab = (t: string) => (phoneTabs ? t : undefined);
-const availableSpans = Object.keys(advBoxScoreSpans).map(parseSpan).filter(p => !!p)
+const availableSpans = ((spanKeys ?? Object.keys(advBoxScoreSpans)) as string[]).map(parseSpan).filter(p => !!p)
+let spans: Record<string, any> = $state.raw(advBoxScoreSpans);
 let selectedSpan = $state("all");
 // the toggle is the full game's only: a window shows every play in it
 let garbageOut = $state(false);
 const showingNonGarbage = $derived(!!nonGarbage && garbageOut && selectedSpan == "all");
-let selectedBoxScore = $derived((showingNonGarbage ? nonGarbage : advBoxScoreSpans[selectedSpan]) || EMPTY_PROCESSED_BOX_SCORE)
+let selectedBoxScore = $derived((showingNonGarbage ? nonGarbage : spans[selectedSpan]) || EMPTY_PROCESSED_BOX_SCORE)
+
+// one request for every missing span; a failed one is retried on the next pick
+let loading: Promise<void> | null = null;
+function loadSpans(): Promise<void> {
+    loading ??= fetch(spansUrl).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`spans.json ${r.status}`))))
+        .then((more) => { spans = { ...more, ...spans }; })
+        .catch((e) => { loading = null; throw e; });
+    return loading;
+}
+// the span last asked for: a slow load never overrides a later pick
+let wanted = "all";
+/** Show `span`, loading it first if this page left it out. False when it could not be shown. */
+async function pick(span: string): Promise<boolean> {
+    wanted = span;
+    if (span !== "all" && !spans[span]) {
+        if (!spansUrl || !availableSpans.some((s) => s!.key === span)) return false;
+        try {
+            await loadSpans();
+        } catch (e) {
+            console.warn(e);
+            return false;
+        }
+        if (wanted !== span || !spans[span]) return false;
+    }
+    selectedSpan = span;
+    return true;
+}
 
 // ESPN's college box counts a sack as a rush (attempt and lost yards, the NCAA convention) where
 // the advanced box counts it as a dropback, so the two tables' rushes and rush yards differ;
 // the caption says why. The NFL box keeps sacks out of rushing, so its caption stays bare.
 const espnCaption = $derived(league === 'cfb' ? "From ESPN's box score, which counts sacks as rushes." : "From ESPN's box score.");
 
-function onChangeSpan(e: Event) {
-    selectedSpan = (e.target as HTMLSelectElement).value
+async function onChangeSpan(e: Event) {
+    const select = e.target as HTMLSelectElement;
+    // a span that could not load: the select goes back to what the tables show
+    if (!(await pick(select.value)) && wanted === select.value) select.value = selectedSpan;
 }
 
 // the phone bar (GamePhoneLayout.astro) owns the span on phones: it announces each pick, and one made before this
@@ -42,7 +74,7 @@ function onChangeSpan(e: Event) {
 $effect(() => {
     if (!phoneTabs) return;
     const follow = (span: unknown) => {
-        if (typeof span === 'string' && (span === 'all' || advBoxScoreSpans[span])) selectedSpan = span;
+        if (typeof span === 'string' && (span === 'all' || spans[span] || (spansUrl && spanKeys?.includes(span)))) pick(span);
     };
     follow((window as any).gopSpan);
     const onSpan = (e: Event) => follow((e as CustomEvent).detail);
