@@ -17,6 +17,8 @@ export default async (page, base) => {
     isVisible: () => page.locator(`#team-stats .table-responsive[data-ptab="${tab}"]`)
       .evaluateAll((ts) => ts.some((t) => t.getClientRects().length > 0 && getComputedStyle(t).visibility !== 'hidden')),
   });
+  // the fourth-down explainer is folded by a visually-hidden caption (1px wide and clipped, so isVisible() would say yes)
+  const explainerOpen = () => page.locator('#decision-summary-explainer').evaluate((e) => e.getBoundingClientRect().width > 2);
   const awayCol = page.locator('#player-stats > div', { has: page.locator('#away-stats-panel') });
   const homeCol = page.locator('#player-stats > div', { has: page.locator('#home-stats-panel') });
 
@@ -24,8 +26,16 @@ export default async (page, base) => {
     for (const sel of ['.gp-bar', '.gp-tabs', '.gp-teams']) if (await page.locator(sel).isVisible()) fail(`${sel} shows on desktop`);
     for (const tab of ['box', 'advanced', 'drives', 'st']) if (!(await table(tab).isVisible())) fail(`desktop hides the ${tab} tables`);
     if (!(await awayCol.isVisible()) || !(await homeCol.isVisible())) fail('desktop hides a team section');
+    // ACC-2026-0145/0146 are phone-only: the explainer is open with no toggle, and scrolling never hides the nav
+    if (await page.locator('#decision-summary-panel').count()) {
+      if (await page.locator('[data-gp-explain]').isVisible()) fail('the explainer toggle shows on desktop');
+      if (!(await explainerOpen())) fail('the fourth-down explainer is folded on desktop');
+    }
     await page.locator('#team-stats-panel').scrollIntoViewIfNeeded();
-    await page.waitForTimeout(2500);
+    await page.mouse.wheel(0, 1200);
+    await page.waitForTimeout(800);
+    if (await page.evaluate(() => document.documentElement.classList.contains('gp-nav-hidden'))) fail('the section nav hid on desktop');
+    await page.waitForTimeout(1700);
     return;
   }
 
@@ -66,6 +76,12 @@ export default async (page, base) => {
     await tabs.getByRole('tab', { name: label }).click();
     await shows(tab, label);
     await page.waitForTimeout(1200);
+    // a switch made with the strip stuck lands at the section's top with the new tab's first rows below the strip
+    // (the jump back up must not bring the section nav back and re-stick the strip lower, over them)
+    const first = await page.locator(`#team-stats .table-responsive[data-ptab="${tab}"]`)
+      .evaluateAll((ts) => ts.filter((t) => t.getClientRects().length > 0).map((t) => t.getBoundingClientRect().top)[0]);
+    const under = await tabs.boundingBox();
+    if (first !== undefined && under && first < under.y + under.height - 2) fail(`${label}: the first table starts under the stuck tabs (${first} < ${under.y + under.height})`);
     if (tab === 'advanced') {
       // read down the tab: the bar and the tabs stay stuck under the section nav
       await page.mouse.wheel(0, 900);
@@ -87,12 +103,14 @@ export default async (page, base) => {
 
   // ACC-2026-0145: the fourth-down explainer starts folded and opens from its toggle
   const explain = page.locator('[data-gp-explain]');
-  if (await explain.count()) {
+  if (await page.locator('#decision-summary-panel').count()) {
+    if ((await explain.count()) !== 1) fail('the fourth-down panel has no explainer toggle');
     await explain.scrollIntoViewIfNeeded();
-    if (await page.locator('#decision-summary-explainer').isVisible()) fail('the fourth-down explainer starts open');
+    if (await explainerOpen()) fail('the fourth-down explainer starts open');
     await explain.click();
-    await page.locator('#decision-summary-explainer').waitFor({ state: 'visible', timeout: 3000 });
-    await page.waitForTimeout(1200);
+    await page.waitForTimeout(300);
+    if (!(await explainerOpen()) || (await explain.getAttribute('aria-expanded')) !== 'true') fail('the explainer toggle did not open it');
+    await page.waitForTimeout(900);
   }
 
   const teams = page.locator('.gp-teams');

@@ -44,7 +44,7 @@ const bar = spans.length > 0;
             .gp-phone #team-stats .row > div:has(> .d-md-none[data-ptab="box"]) { display: flex; flex-direction: column; }
             .gp-phone #team-stats .row > div > [data-ptab="box"]:not(.d-md-none) { order: -1; }
             /* ACC-2026-0145: the fourth-down explainer starts folded (DecisionSummary.astro's toggle) */
-            .gp-phone table:has(+ [data-gp-explain][aria-expanded="false"]) > caption { display: none; }
+            .gp-phone table:has(+ [data-gp-explain][aria-expanded="false"]) > caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
             .gp-phone [data-gp-explain] { min-height: 44px; display: inline-flex; align-items: center; }
             /* ACC-2026-0146 ("still a bit busy"): spacing and separation only -- a wider gap between the page's
                sections, a hairline over each section's heading and a little air under it. Values from Bootstrap's
@@ -117,13 +117,15 @@ const bar = spans.length > 0;
         addEventListener('resize', measure);
 
         const phone = matchMedia('(max-width: 767.98px)');
+        // the last scroll position the nav logic saw; backToTop sets it to its own target, so that jump is not read as
+        // the reader scrolling up (which would bring the nav back and push the strips down over the new content)
+        let lastY = scrollY;
 
         // ACC-2026-0146: on a phone the section nav hides while reading down and comes back on any scroll up. It stays
         // until the reader is past its own resting place, and while keyboard focus is in it (focusing it brings it
         // back), so every link stays reachable. A transform (CSS above): the page under it never moves.
         if (nav) {
             const header = nav.previousElementSibling;
-            let lastY = scrollY;
             let queued = false;
             const setHidden = (hide: boolean) => {
                 if (hide === navHidden()) return;
@@ -206,9 +208,14 @@ const bar = spans.length > 0;
         const backToTop = (strip: HTMLElement) => {
             const anchor = strip.parentElement;
             if (!anchor) return;
-            const stuckAt = parseFloat(getComputedStyle(strip).top) || 0;
+            // where the strip sticks (CSS above), from the measured heights: its computed top lags mid-transition
+            const px = (name: string) => parseFloat(root.style.getPropertyValue(name)) || 0;
+            const stuckAt = px('--gp-nav-h') + px('--gp-bar-h');
             const top = anchor.getBoundingClientRect().top;
-            if (top < stuckAt) scrollTo({ top: scrollY + top - stuckAt });
+            if (top < stuckAt) {
+                lastY = Math.max(0, scrollY + top - stuckAt);
+                scrollTo({ top: lastY, behavior: 'instant' }); // one step: a smooth one would read as the reader scrolling up
+            }
         };
         // the chosen team's section opens: picking a team is asking to read it (one tap, not toggle + [show/hide])
         const openTeam = (side: string) => {

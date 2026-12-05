@@ -356,6 +356,13 @@ describe('game-phone-layout', () => {
         scrollTo(3100);
         scrollTo(3000);
         expect(html.classList.contains('gp-nav-hidden')).toBe(true);
+        // a tab switch with the strip stuck jumps back up to the section's top: that jump is not a reader's scroll up, so
+        // the nav stays away and the strips stay at the top instead of re-sticking lower over the new tab's first rows
+        w.scrollTo = (o: ScrollToOptions) => scrollTo(o.top!);
+        (root.querySelector('.gp-tabs')!.parentElement as HTMLElement).getBoundingClientRect = () => ({ top: -500 } as DOMRect);
+        root.querySelector<HTMLElement>('[data-gp-tab="drives"]')!.click();
+        expect(y).toBe(2500);
+        expect(html.classList.contains('gp-nav-hidden')).toBe(true);
         // leaving phone width shows it, and scrolling there never hides it
         media.matches = false;
         for (const f of media.listeners) f();
