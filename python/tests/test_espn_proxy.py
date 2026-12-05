@@ -192,6 +192,15 @@ def test_a_fetch_that_fails_to_connect_is_a_503_with_retry_after(client, espn):
     assert seen == [SITE_API]
 
 
+@pytest.mark.parametrize("port", ["abc", "99999"])
+def test_an_unparseable_port_is_a_400_not_a_retryable_503(client, port):
+    # the real requests.get: an InvalidURL is raised while preparing, before any connection
+    url = f"https://site.api.espn.com:{port}/apis/site/v2/x"
+    r = client.get("/espn/proxy", query_string={"url": url}, headers=auth())
+    assert r.status_code == 400 and "Retry-After" not in r.headers
+    assert r.get_json() == {"status": "bad", "message": "invalid url"}
+
+
 @pytest.mark.parametrize("status", [200, 404, 429, 500, 503])
 def test_a_non_403_is_relayed_without_a_swap(client, espn, status):
     answers, seen = espn

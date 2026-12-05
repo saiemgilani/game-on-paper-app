@@ -73,7 +73,7 @@ def _twin_of(url: str) -> str | None:
         return None
     try:
         pair = _espn_twin_order(url)
-    except ValueError:  # an unparseable port: no twin, the fetch itself answers 503
+    except ValueError:  # an unparseable port: no twin, the fetch itself answers 400
         return None
     return next((u for u in pair if u and u != url), None)
 
@@ -87,6 +87,8 @@ def espn_proxy():
         return jsonify({"status": "bad", "message": "url not allowed"}), 400
     try:
         r = requests.get(url, headers={"User-Agent": ESPN_UA}, timeout=TIMEOUT_S)
+    except requests.exceptions.InvalidURL:  # e.g. an unparseable port: the caller's error, not retryable
+        return jsonify({"status": "bad", "message": "invalid url"}), 400
     except requests.RequestException as e:
         log.error(f"espn proxy: {url} failed: {e}")
         # 503 + Retry-After, not 502: nginx would swap a 502's body for its own "backend unavailable" 503
