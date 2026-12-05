@@ -192,7 +192,7 @@ const storyAbbr = storyPanel ? { [String(homeTeam.id)]: cleanAbbreviation(homeTe
 const nearTieWpPoints = isFeatureEnabled('decision-near-ties', Astro.locals) ? NEAR_TIE_WP_POINTS : undefined;
 const decisionRows = isFeatureEnabled('decision-summary', Astro.locals) ? fourthDownSummary(game.plays, [awayTeam.id, homeTeam.id], { nearTieWpPoints }) : [];
 const decisionSummary = decisionRows.some((r) => r.decisions > 0 || r.nearTies > 0);
-// 'game-phone-layout' (preview): Team Stats as tabs, one sticky span bar and an away/home player toggle on phones
+// 'game-phone-layout' (on): Team Stats as tabs, one sticky span bar and an away/home player toggle on phones
 // (GamePhoneLayout.astro). Off, none of it renders and the island's props carry no extra key.
 const phoneLayout = isFeatureEnabled('game-phone-layout', Astro.locals);
 // the bar's options are the Team Stats select's (SituationalSection.svelte): the payload's key order, known spans only

@@ -389,10 +389,6 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     },
 
     // ---- football and shared ----
-    'game-phone-layout': {
-        leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401772944'], reads: [], sources: ['the game page\'s own payload'],
-        gates: ['real-phone-check'], prs: [570], todo: 'phone only: the 1280 px load must show no [data-flag] root',
-    },
     'slate-sorts': {
         leagues: ['cfb'], routes: ['/', '/?sort=quality', '/?sort=wp'], reads: ['cfb/team_summaries'],
         sources: ['ESPN scoreboard'], gates: ['live-game-check'], prs: [568],
