@@ -15,7 +15,14 @@ test('the purge form starts on no tag, so ids alone purge only those games', asy
         locals: { adminAuthed: true } as any,
     });
     const select = html.match(/<select[^>]*id="purge-tag"[^>]*>([\s\S]*?)<\/select>/)?.[1] ?? '';
-    const options = [...select.matchAll(/<option value="([^"]*)"([^>]*)>/g)].map((m) => ({ value: m[1], selected: /\bselected\b/.test(m[2]) }));
+    // each option's value and whether it carries the `selected` attribute itself (not data-selected or the like)
+    const options = [...select.matchAll(/<option\b([^>]*)>/g)].map(([, attrs]) => ({
+        value: attrs.match(/(?:^|\s)value="([^"]*)"/)?.[1],
+        selected: /(?:^|\s)selected(?=[\s=/]|$)/.test(attrs),
+    }));
     expect(options.map((o) => o.value)).toContain('game-completed');
-    expect(options.filter((o) => o.selected)).toEqual([{ value: '', selected: true }]);
+    expect(options.filter((o) => o.selected).length).toBeLessThanOrEqual(1);
+    // what a browser shows: the option marked selected, else the first
+    const shown = options.find((o) => o.selected) ?? options[0];
+    expect(shown?.value).toBe('');
 }, 60_000);
