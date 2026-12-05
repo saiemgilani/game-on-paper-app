@@ -10,6 +10,9 @@ A target here is what sportsdataverse-py's usage box counts as one (football/usa
 id or name. Its EPA is the play's `EPA`, a null counting 0. A receiver is keyed as the box keys
 him, coalesce(receiver_player_id, receiver_player_name). Only franchise teams' plays count (ESPN
 ids 1-30, 33, 34, as in fit_paper_index.py): the Pro Bowl squads are 31/32 and, 2013-2015, 35/36.
+The figure counts only the team-games the tree shades, whose share of targets naming a receiver is
+at least MIN_NAMED_SHARE (targetEpaShade.ts): 2008's first seven weeks name a receiver only on
+catches (like 2002-2007), and those games would otherwise lift the season's figure by 0.07.
 
 It also prints what the shared constants were checked against:
 - attribution: the share of incompletions naming a receiver and the named targets' catch rate. A
@@ -37,6 +40,8 @@ MIN_GAMES = 250
 # cfb's low-attribution seasons have named targets 74-100% caught against 65-71% in the rest
 # (targetEpaShade.ts LOW_ATTRIBUTION_SEASONS): a season at or above this gets no figure
 LOW_ATTRIBUTION_CAUGHT = 0.72
+# targetEpaShade.ts MIN_NAMED_SHARE: a team-game under it is not shaded, so it does not count
+MIN_NAMED_SHARE = 0.8
 COLUMNS = [
     "game_id",
     "pos_team_id",
@@ -114,7 +119,7 @@ def main() -> None:
     low: list[int] = []
     receivers = []
     print(
-        "season games named_targets named_share incompletions_named named_caught figure game_named_p10/p50/p90"
+        "season games named_targets named_share incompletions_named named_caught figure(shaded games) shaded_targets game_named_p10/p50/p90"
     )
     for season in range(args.start, args.end + 1):
         path = pathlib.Path(args.pbp_dir) / f"play_by_play_{season}.parquet"
@@ -128,21 +133,26 @@ def main() -> None:
         named = t.filter(pl.col("named"))
         incompletions_named = t.filter(~pl.col("caught"))["named"].mean()
         caught = named["caught"].mean()
-        figure = named["epa"].sum() / named.height
-        share = t.group_by("game_id", "pos_team_id").agg(pl.col("named").mean())[
-            "named"
-        ]
+        games_share = t.group_by("game_id", "pos_team_id").agg(pl.col("named").mean())
+        share = games_share["named"]
+        shaded = named.join(
+            games_share.filter(pl.col("named") >= MIN_NAMED_SHARE).select(
+                "game_id", "pos_team_id"
+            ),
+            on=["game_id", "pos_team_id"],
+        )
+        figure = shaded["epa"].sum() / shaded.height if shaded.height else float("nan")
         p = "/".join(f"{share.quantile(q):.3f}" for q in (0.1, 0.5, 0.9))
         print(
             f"{season} {games} {named.height} {named.height / t.height:.3f} "
-            f"{incompletions_named:.3f} {caught:.3f} {figure:.4f} {p}"
+            f"{incompletions_named:.3f} {caught:.3f} {figure:.4f} {shaded.height} {p}"
         )
         if caught >= LOW_ATTRIBUTION_CAUGHT:
             low.append(season)
             continue
         figures[season] = round(figure, 3)
         receivers.append(
-            named.group_by("receiver")
+            shaded.group_by("receiver")
             .agg(n=pl.len(), epa=pl.col("epa").sum())
             .with_columns(dev2=(pl.col("epa") / pl.col("n") - figure) ** 2)
         )

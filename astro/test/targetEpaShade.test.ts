@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { MAX_STEP, SHRINK_TARGETS, STEP_EPA, hasTargetEpa, shadeBlock, shrunkEpaPerTarget, stepFill, targetEpaBase, targetEpaEnabled, targetEpaFigure, targetEpaStep } from '../src/utils/targetEpaShade';
+import { LOW_ATTRIBUTION_SEASONS, MAX_STEP, SHRINK_TARGETS, STEP_EPA, TARGET_EPA_BASE, hasTargetEpa, shadeBlock, shrunkEpaPerTarget, stepFill, targetEpaBase, targetEpaEnabled, targetEpaFigure, targetEpaStep } from '../src/utils/targetEpaShade';
 
 // Alabama's 2025 receivers, from espn_cfb_usage_players (usage_players_2025.parquet, the 2026-12-04 rebuild):
 // [name, targets, target_epa, the step worked by hand from (target_epa + 80 * 0.302) / (targets + 80) - 0.302, 2025's
@@ -144,7 +144,15 @@ describe('the nfl figures', () => {
 
     test('none before 2008, whose play-by-play names a receiver only on catches; 2008 has its own', () => {
         for (const year of [2002, 2005, 2007]) expect(targetEpaFigure('nfl', year), String(year)).toBeNull();
-        expect(targetEpaFigure('nfl', 2008)).toEqual({ base: 0.193, season: 2008 });
+        expect(targetEpaFigure('nfl', 2008)).toEqual({ base: 0.125, season: 2008 });
+    });
+
+    test('adding nfl leaves every cfb figure and low-attribution season as it was', () => {
+        expect(TARGET_EPA_BASE.cfb).toEqual({
+            2005: 0.436, 2006: 0.382, 2007: 0.355, 2009: 0.400, 2010: 0.416, 2011: 0.379, 2012: 0.355, 2013: 0.371,
+            2014: 0.372, 2015: 0.376, 2016: 0.397, 2017: 0.388, 2018: 0.405, 2019: 0.403, 2020: 0.420, 2025: 0.302,
+        });
+        expect(LOW_ATTRIBUTION_SEASONS.cfb).toEqual([2004, 2008, 2021, 2022, 2023, 2024]);
     });
 });
 

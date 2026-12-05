@@ -18,8 +18,9 @@ import type { League } from './league';
  * nfl: the same ratio from the play-by-play the usage box is built from (the NFL usage release has no target_epa yet):
  * every target that stood and names a receiver (by id or name, as the box keys him) in espn_nfl_pbp (assets updated
  * 2026-12-04T18:58Z to 2026-12-05T01:08Z), franchise teams only (no Pro Bowl), measured by python/tools/target_epa_base.py.
- * 2008-2025; before 2008 the targets that name a receiver are all catches (LOW_ATTRIBUTION_SEASONS). 2008 names one on
- * 63% of targets, its named targets caught at 2009's rate (62%); its games that name few go unshaded by MIN_NAMED_SHARE.
+ * Only the team-games the tree shades count (a named share of MIN_NAMED_SHARE or more): 2008's first seven weeks name a
+ * receiver only on catches, as 2002-2007 do (LOW_ATTRIBUTION_SEASONS), and its later games name 98-99%; the games that
+ * pass give 2008 a figure beside 2009's (named targets 62% caught). From 2009 the filter moves a figure 0.002 at most.
  */
 export const TARGET_EPA_BASE: Partial<Record<League, Readonly<Record<number, number>>>> = {
     cfb: {
@@ -27,8 +28,8 @@ export const TARGET_EPA_BASE: Partial<Record<League, Readonly<Record<number, num
         2014: 0.372, 2015: 0.376, 2016: 0.397, 2017: 0.388, 2018: 0.405, 2019: 0.403, 2020: 0.420, 2025: 0.302,
     },
     nfl: {
-        2008: 0.193, 2009: 0.130, 2010: 0.143, 2011: 0.153, 2012: 0.167, 2013: 0.167, 2014: 0.168, 2015: 0.175, 2016: 0.192,
-        2017: 0.160, 2018: 0.198, 2019: 0.201, 2020: 0.217, 2021: 0.180, 2022: 0.157, 2023: 0.152, 2024: 0.195, 2025: 0.176,
+        2008: 0.125, 2009: 0.130, 2010: 0.144, 2011: 0.153, 2012: 0.165, 2013: 0.166, 2014: 0.168, 2015: 0.175, 2016: 0.192,
+        2017: 0.160, 2018: 0.198, 2019: 0.201, 2020: 0.217, 2021: 0.180, 2022: 0.158, 2023: 0.153, 2024: 0.196, 2025: 0.176,
     },
 };
 
@@ -38,14 +39,14 @@ export const TARGET_EPA_BASE: Partial<Record<League, Readonly<Record<number, num
  * tau^2 + s^2 / targets gives one target's spread s ~ 1.55 against a true spread tau ~ 0.17-0.20, so k = s^2 / tau^2
  * at 58-135 by specification, ~80 at its centre (ClaudeCowork notes/2026-12-04-cfb-usage-epa-rebuild-diff.md). A
  * receiver needs 80 targets before his own figure weighs as much as the league's. nfl shares it: the same fit on its
- * 2008-2025 receiver-seasons (9,946, keyed as the box keys them; python/tools/target_epa_base.py) is unstable below 10
- * targets (tau^2 <= 0 or k 284-1535) and from 10 up gives s ~ 1.34-1.60 against tau ~ 0.11-0.16, k 70-210 (centre
+ * 2008-2025 receiver-seasons (9,917, keyed as the box keys them; python/tools/target_epa_base.py) is unstable below 10
+ * targets (tau^2 <= 0 or k 266-928) and from 10 up gives s ~ 1.33-1.59 against tau ~ 0.11-0.16, k 68-209 (centre
  * ~105). 80 is at the low end of that: an nfl receiver is pulled a little less than his own league's fit would pull him.
  */
 export const SHRINK_TARGETS = 80;
 /**
  * EPA per target from the league figure per step of shade: a quarter of cfb's tau, so four steps reach about one tau.
- * nfl's tau is smaller (0.11-0.16), so its four steps reach 1.3-1.8 tau: its deepest shades are rarer.
+ * nfl's tau is smaller (0.11-0.16), so its four steps reach 1.2-1.8 tau: its deepest shades are rarer.
  */
 export const STEP_EPA = 0.05;
 export const MAX_STEP = 4;
@@ -54,7 +55,7 @@ export const MAX_STEP = 4;
  * are mostly catches and every receiver's EPA per target runs high (the season figure is 0.47-1.06 in these). cfb
  * (espn_cfb_adv_player_usage, 2026-12-04 rebuild): incompletions naming a receiver 0.3% in 2004, 49.8% in 2008,
  * 54.1% in 2021, 19-47% in 2022-2024, against 56-73% in the other seasons to 2020 and 86% in 2025; named targets
- * 74-100% caught in these, 65-71% in the rest. nfl (espn_nfl_pbp, 2026-12-04 rebuild), by that catch rate: named targets
+ * 74-100% caught in these, 65-71% in the rest. nfl (espn_nfl_pbp, assets updated 2026-12-04/05), by that catch rate: named targets
  * 100% caught in 2002-2007 (none of their incompletions names a receiver), 61-68% from 2008. 2005's release holds 17
  * games and is unmeasured; it is listed with the seasons either side of it. Not shaded.
  */
