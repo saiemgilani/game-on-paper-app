@@ -15,7 +15,7 @@ import { BASKETBALL } from '../basketball/config';
 import { PRO_LEAGUES, type BasketballLeague } from '../utils/league';
 
 /** The producer rebuilds the table nightly: the season products' window. */
-const TTL = 6 * 60 * 60;
+export const RATED_PRIOR_TTL = 6 * 60 * 60;
 
 /** One `rated_priors` row: the columns the card reads (the pros also carry pace, college the raw rating and prior_games). */
 export interface RatedPrior {
@@ -63,7 +63,7 @@ export const servedPrior = (r: RatedPrior): RatedPrior => ({
 /** The game's row, or null when the producer has none (a preseason game, a non-D-I opponent). */
 export async function retrieveRatedPrior(league: BasketballLeague, season: number, gameId: string): Promise<RatedPrior | null> {
     const rows = await retrieveRowsFrom<RatedPrior>(BASKETBALL[league].gamesSource, 'rated_priors', { season: String(season), game_id: gameId, limit: '1' },
-        TTL, true, NBA_READ_TIMEOUT_MS);
+        RATED_PRIOR_TTL, true, NBA_READ_TIMEOUT_MS);
     const row = rows[0] ?? null;
     return row && PRO_LEAGUES.includes(league) ? servedPrior(row) : row;
 }
