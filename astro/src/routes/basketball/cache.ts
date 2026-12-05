@@ -16,7 +16,7 @@ export const playerCache = (league: BasketballLeague) => ({ maxAge: 60 * 60, swr
 const decided = new WeakMap<object, number | false>();
 
 /**
- * Astro's cache.set is last-write-wins, and any set but false re-enables a disabled cache. A loader's panels each set the
+ * Astro's cache.set keeps the last maxAge and swr (tags accumulate), and any set but false re-enables a disabled cache. A loader's panels each set the
  * policy, so a later panel's season window would undo an earlier failed read's uncacheable, or lengthen a shorter hold.
  * Here an uncacheable decision sticks for the request, and a later set keeps the shortest maxAge so far.
  */

@@ -5,10 +5,12 @@ import { ProcessorError } from '../../src/resources/python';
 const sched = vi.fn(), rows = vi.fn(), proc = vi.fn(), espn = vi.fn();
 vi.mock('../../src/resources/nbaGames', () => ({ retrieveNbaSchedule: (...a: unknown[]) => sched(...a), retrieveNbaGameRows: (...a: unknown[]) => rows(...a), retrieveNbaProcessedGame: (...a: unknown[]) => proc(...a) }));
 vi.mock('../../src/resources/espn', async (orig) => ({ ...(await orig<typeof import('../../src/resources/espn')>()), retrieveGamePageGuarded: (...a: unknown[]) => espn(...a) }));
-const poe = vi.fn(), info = vi.fn(), story = vi.fn();
+const poe = vi.fn(), info = vi.fn(), story = vi.fn(), situational = vi.fn(), expectedPts = vi.fn();
 vi.mock('../../src/resources/shotQuality', async (orig) => ({ ...(await orig<typeof import('../../src/resources/shotQuality')>()), retrieveGameShotQuality: (...a: unknown[]) => poe(...a) }));
 vi.mock('../../src/resources/gameInfo', async (orig) => ({ ...(await orig<typeof import('../../src/resources/gameInfo')>()), retrieveGameInfo: (...a: unknown[]) => info(...a) }));
 vi.mock('../../src/resources/gameStory', async (orig) => ({ ...(await orig<typeof import('../../src/resources/gameStory')>()), retrieveGameStory: (...a: unknown[]) => story(...a) }));
+vi.mock('../../src/resources/teamGrid', async (orig) => ({ ...(await orig<typeof import('../../src/resources/teamGrid')>()), retrieveTeamGridGame: (...a: unknown[]) => situational(...a) }));
+vi.mock('../../src/resources/gameExpected', async (orig) => ({ ...(await orig<typeof import('../../src/resources/gameExpected')>()), retrieveGameExpected: (...a: unknown[]) => expectedPts(...a) }));
 const pushed: any[] = [];
 let store: any;
 vi.mock('../../src/utils/telemetry', async (orig) => ({ ...(await orig<typeof import('../../src/utils/telemetry')>()), gopStorage: { getStore: () => store } }));
@@ -24,7 +26,7 @@ function fakeAstro(id: string, flags: Record<string, boolean> = {}) {
 }
 const espnPage = (name: string, completed: boolean, regressed = false) => ({ page: { gameId: 401766458, gamepackageJSON: { header: { competitions: [{ date: '2025-04-15T23:30Z', status: { type: { name, completed } }, competitors: [] }] } } }, regressed, reason: 'older' });
 
-beforeEach(() => { [sched, rows, proc, espn, poe, info, story].forEach((f) => f.mockReset()); pushed.length = 0; store = { events: pushed, render_outcome: 'ok' }; });
+beforeEach(() => { [sched, rows, proc, espn, poe, info, story, situational, expectedPts].forEach((f) => f.mockReset()); pushed.length = 0; store = { events: pushed, render_outcome: 'ok' }; });
 
 describe('prepareNbaGame', () => {
     test('an ingested final renders from the Data API with no ESPN call at all', async () => {
@@ -233,19 +235,29 @@ describe('final review', () => {
 });
 
 describe('a failed decorative read stays uncacheable', () => {
-    // an ingested final with Game info and the game story on: each later panel sets the season window (Game info always; the
-    // story for a recent final with no row), which must not re-enable a page the failed POE read made uncacheable
+    // an ingested final with Game info and the game story on: a later panel's season window (the story's, for a recent final
+    // with no row; Game info's, on paths its `failed` check cannot see) must not re-enable a page a failed read made uncacheable
     const panels = { 'bball-poe': true, 'bball-game-info': true, 'game-story': true };
     const recent = () => vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2025-04-16T03:00Z') });
     afterEach(() => vi.useRealTimers());
     const ingested = () => { sched.mockResolvedValueOnce(api().schedule[0]); rows.mockResolvedValueOnce(api()); info.mockResolvedValueOnce({}); story.mockResolvedValueOnce(null); };
-    test('a failed POE read is no-store even after Game info and the story set the season window', async () => {
+    test('a failed POE read is no-store even after the story sets the season window', async () => {
         recent(); ingested(); poe.mockRejectedValueOnce(new Error('timeout'));
         const { prepareNbaGame } = await import('../../src/routes/nba/game');
         const { astro, cache, headers } = fakeAstro('401766458', panels);
         const r = await prepareNbaGame(astro);
         expect('game' in r && r.game.source === 'data_api').toBe(true);
-        expect(info).toHaveBeenCalled(); expect(story).toHaveBeenCalled();
+        expect(story).toHaveBeenCalled();
+        expect(cache.at(-1)).toBe(false); expect(headers.get('Cache-Control')).toBe('no-store');
+    });
+    test('a failed situational-rows read is no-store even after Game info sets the season window', async () => {
+        // `counted` never reaches the prep, so Game info's `failed` check cannot see this null and sets the season window
+        recent(); ingested(); poe.mockResolvedValueOnce([]);
+        situational.mockRejectedValueOnce(new Error('timeout')); expectedPts.mockResolvedValueOnce({ home: null, away: null });
+        const { prepareNbaGame } = await import('../../src/routes/nba/game');
+        const { astro, cache, headers } = fakeAstro('401766458', { ...panels, 'game-story': false, 'bball-situational-box': true });
+        expect('game' in (await prepareNbaGame(astro))).toBe(true);
+        expect(situational).toHaveBeenCalled(); expect(info).toHaveBeenCalled();
         expect(cache.at(-1)).toBe(false); expect(headers.get('Cache-Control')).toBe('no-store');
     });
     test('a POE read that worked keeps the season window', async () => {
