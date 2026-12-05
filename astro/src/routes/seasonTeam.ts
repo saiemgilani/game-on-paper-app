@@ -46,7 +46,7 @@ export interface SeasonTeamData {
     seasonTendencies?: SDVTeamTendency[];
     /** 'game-set-filter' only: the Team Stats panel for `?games=`; null with the flag off (no read, `?games=` unread) or when the season read failed */
     gameSet: GameSetTable | null;
-    /** 'cfb-schedule-effect' only: the team-season's ledger rows; null with the flag off (no read) or when the read failed */
+    /** 'cfb-schedule-effect' / 'nfl-schedule-effect' only: the team-season's ledger rows; null with the flag off (no read) or when the read failed */
     ledger?: LedgerRow[] | null;
     /** 'team-pass-direction' only: the team-season's pass attempts, its own and its opponents'; null with the flag off (no read) or when either read failed */
     passPlays?: { off: PassPlay[], def: PassPlay[] } | null;
@@ -145,7 +145,8 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
         try { Astro.cache?.set(false); } catch { /* as above */ }
         try { Astro.response?.headers?.set('Cache-Control', 'no-store'); } catch { /* as above */ }
     };
-    const ledgerOn = league === 'cfb' && isFeatureEnabled('cfb-schedule-effect', Astro.locals);
+    const ledgerOn = (league === 'cfb' && isFeatureEnabled('cfb-schedule-effect', Astro.locals))
+        || (league === 'nfl' && isFeatureEnabled('nfl-schedule-effect', Astro.locals));
     const ledger = ledgerOn ? await retrieveTeamAdjustmentLedger(Number(year), id, league) : null;
     // a failed ledger read drops the panel: keep that render out of the cache, as the game-set read below does
     if (ledgerOn && ledger == null) {

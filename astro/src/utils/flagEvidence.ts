@@ -391,6 +391,11 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         gates: ['owner-decision'], prs: [629],
         todo: 'owner: are the AFC/NFC title games gold (as built) or their conference colour?',
     },
+    'nfl-schedule-effect': {
+        leagues: ['nfl'], routes: ['/nfl/year/2025/team/12', '/nfl/year/2024/team/2'], reads: ['nfl/team_adjustment_ledger'],
+        releases: ['nfl_team_adjustment_ledger'], prs: [0],
+        todo: 'the Data API serves nfl/team_adjustment_ledger once sdv-db loads it (sdv-db#295 + its schema-snapshot PR)',
+    },
     'cfb-best-deserving': {
         leagues: ['cfb'], routes: ['/playoff'], reads: [],
         sources: ['static: static/cfb_best_deserving.json (scripts/update_best_deserving.py, sportsdataverse-py cfb_resume)'],

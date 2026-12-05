@@ -2,7 +2,8 @@ import { gunzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
-import { effectSentence, fmtEpa, scheduleEffect, shownSchedule, type LedgerRow } from '../src/utils/scheduleEffect';
+import { effectSentence, fmtEpa, scheduleEffect, shownSchedule, weightsCaption, type LedgerRow } from '../src/utils/scheduleEffect';
+import { adjustedNote } from '../src/utils/methodNotes';
 
 // B2/B3, 'cfb-schedule-effect': the Schedule Effect panel on real 2025 ledger rows (fixtures/README.md:
 // team-adjustment-ledger-2025.json.gz). The season values the panel adds up to are checked against the published
@@ -11,6 +12,22 @@ vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 const fixture = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/team-adjustment-ledger-2025.json.gz', import.meta.url))).toString());
 const rowsOf = (team: string): LedgerRow[] => fixture.rows.filter((r: LedgerRow) => String(r.team_id) === team);
 const PUBLISHED = { '99': 0.139188, '61': 0.342839 }; // cfb_team_summaries_2025 net_adj_epa, 6 dp
+// N2.3, 'nfl-schedule-effect': nfl-data stage 10's 2024 rows (fixtures/README.md: nfl-team-adjustment-ledger-2024.json.gz)
+const nflFixture = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/nfl-team-adjustment-ledger-2024.json.gz', import.meta.url))).toString());
+const nflRowsOf = (team: string): LedgerRow[] => nflFixture.rows.filter((r: LedgerRow) => String(r.team_id) === team);
+const NFL_PUBLISHED = { '12': 0.066978, '2': 0.222031 }; // nfl-data team_summaries_2024 net_adj_epa, 6 dp
+
+describe('scheduleEffect on real NFL ledger rows (nfl-data stage 10, 2024)', () => {
+    test.each(Object.entries(NFL_PUBLISHED))('team %s: raw + schedule is the published season Adj EPA/Play', (team, published) => {
+        const e = scheduleEffect(nflRowsOf(team), nflFixture.events)!;
+        expect(e.adjusted).toBeCloseTo(published, 6);
+        expect(e.raw + e.schedule).toBeCloseTo(published, 6);
+        expect(e.games).toBe(17);
+        // opponents resolve through the schedule rows, never fall back to a bare team id
+        expect(e.rows.every((r) => /^[A-Z]{2,3}$/.test(r.opponent))).toBe(true);
+        expect(weightsCaption(e, 'nfl')).toContain('17 regular-season games');
+    });
+});
 
 describe('scheduleEffect on real ledger rows', () => {
     test.each(Object.entries(PUBLISHED))('team %s: raw + schedule is the published season Adj EPA/Play', (team, published) => {
@@ -60,6 +77,36 @@ describe('the ScheduleEffect panel', () => {
         const { default: Panel } = await import('../src/components/team/ScheduleEffect.astro');
         return container.renderToString(Panel, { props: { team: 'LSU', rows, events: fixture.events } });
     };
+    const renderNfl = async (rows: LedgerRow[]) => {
+        const { default: Panel } = await import('../src/components/team/ScheduleEffect.astro');
+        return container.renderToString(Panel, { props: { team: 'Kansas City', rows, events: nflFixture.events, league: 'nfl' } });
+    };
+
+    test('the college panel is the same with league="cfb" as with no league (the NFL change leaves it alone)', async () => {
+        const { default: Panel } = await import('../src/components/team/ScheduleEffect.astro');
+        const props = { team: 'LSU', rows: rowsOf('99'), events: fixture.events };
+        expect(await container.renderToString(Panel, { props: { ...props, league: 'cfb' } })).toBe(await container.renderToString(Panel, { props }));
+    });
+
+    test('NFL: regular-season games, NFL game links and the NFL method note', async () => {
+        const html = await renderNfl(nflRowsOf('12'));
+        expect(html).toContain(`Averaged over ${nflRowsOf('12').length} regular-season games`);
+        expect(html).not.toContain('FBS');
+        expect(html).toContain(adjustedNote('nfl').slice(0, 30));
+        const games = [...html.matchAll(/href="([^"]*\/game\/[^"]*)"/g)].map((m) => m[1]);
+        // the three drivers and one link per table row, all to NFL game pages
+        expect(games.length).toBe(3 + nflRowsOf('12').length);
+        expect(games.every((h) => h.startsWith('/nfl/game/'))).toBe(true);
+    });
+
+    test('NFL: a row with no ESPN event id (some 1999 games) names the opponent without a link', async () => {
+        const rows = nflRowsOf('12').map((r, i) => (i === 0 ? { ...r, game_id: null } : r));
+        const html = await renderNfl(rows);
+        const body = html.slice(html.indexOf('<tbody>'), html.indexOf('</tbody>'));
+        expect((body.match(/<tr>/g) ?? []).length).toBe(rows.length);
+        expect((body.match(/href=/g) ?? []).length).toBe(rows.length - 1);
+        expect(body).not.toContain('/game/null');
+    });
 
     test('renders the split, three drivers and one table row per game', async () => {
         const html = await render(rowsOf('99'));
@@ -115,8 +162,9 @@ vi.mock('../src/resources/espn', async (orig) => ({
     ...(await orig<typeof import('../src/resources/espn')>()),
     retrieveTeamInformation: async (id: string) => ({ id, location: 'LSU', name: 'Tigers', abbreviation: 'LSU', color: '461d7c', alternateColor: 'fdd023' }),
 }));
-const fakeAstro = (flag: boolean) => ({
-    params: { year: '2025', id: '99' }, locals: { flagOverrides: { 'cfb-schedule-effect': flag } } as any,
+const fakeAstro = (flag: boolean, nflFlag?: boolean) => ({
+    params: { year: '2025', id: '99' },
+    locals: { flagOverrides: { 'cfb-schedule-effect': flag, ...(nflFlag === undefined ? {} : { 'nfl-schedule-effect': nflFlag }) } } as any,
     url: new URL('https://gameonpaper.com/year/2025/team/99'), cache: { set: () => {} },
 }) as any;
 
@@ -133,5 +181,19 @@ describe('loadSeasonTeam behind cfb-schedule-effect', () => {
         expect(ledgerReads).toEqual([]);
         expect(off.ledger).toBeNull();
         expect(nfl.ledger).toBeNull();
+    });
+
+    test('NFL: one read with nfl-schedule-effect on; none with it off, whatever the college flag says', async () => {
+        const { loadSeasonTeam } = await import('../src/routes/seasonTeam');
+        ledgerReads.length = 0;
+        const on: any = await loadSeasonTeam(fakeAstro(false, true), 'nfl');
+        expect(ledgerReads).toEqual([[2025, '99', 'nfl']]);
+        expect(on.ledger).not.toBeNull();
+        ledgerReads.length = 0;
+        const off: any = await loadSeasonTeam(fakeAstro(true, false), 'nfl');
+        const cfb: any = await loadSeasonTeam(fakeAstro(false, true), 'cfb');
+        expect(ledgerReads).toEqual([]);
+        expect(off.ledger).toBeNull();
+        expect(cfb.ledger).toBeNull();
     });
 });

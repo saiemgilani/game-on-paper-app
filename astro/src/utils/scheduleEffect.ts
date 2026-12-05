@@ -5,10 +5,12 @@
  * EPA/play on the fit's plays) plus a schedule part (the opponent's fitted strengths), so the panel only adds rows up.
  */
 import type { SDVGame } from '../resources/sdv';
+import type { League } from './league';
 
 /** One team-game row of the ledger (the columns the panel reads). */
 export interface LedgerRow {
-    game_id: string | number;
+    /** the ESPN event id; null on an NFL row before 2002 (nfl-raw has no ESPN library there), so no game link */
+    game_id: string | number | null;
     week?: number | null;
     season_type?: number | null;
     team_id: string | number;
@@ -108,8 +110,8 @@ export function effectSentence(team: string, e: ScheduleEffect): string {
     return `${team}'s schedule ${verb} ${Math.abs(schedule).toFixed(3)} EPA/play: raw ${fmtEpa(e.raw)}, adjusted ${fmtEpa(e.adjusted)}.`;
 }
 
-/** B3: the weights beside the number. */
-export function weightsCaption(e: ScheduleEffect): string {
+/** B3: the weights beside the number. The fit's games: FBS vs FBS in college, the regular season in the NFL. */
+export function weightsCaption(e: ScheduleEffect, league: League = 'cfb'): string {
     const partial = e.oneSided === 0 ? '' : ` (${e.oneSided} with fit plays on one side only, counted on that side)`;
-    return `Averaged over ${e.games} FBS games${partial}; ${e.offPlays} offensive and ${e.defPlays} defensive plays in the fit. No preseason prior.`;
+    return `Averaged over ${e.games} ${league === 'nfl' ? 'regular-season' : 'FBS'} games${partial}; ${e.offPlays} offensive and ${e.defPlays} defensive plays in the fit. No preseason prior.`;
 }

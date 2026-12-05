@@ -144,10 +144,11 @@ const breadcrumbs: PageBreadcrumb[] = [
             <ProjectedSchedule team={cleanLocation(team)} schedule={projSchedule} />
         </div>
     )}
-    {/* ledger is read only with 'cfb-schedule-effect' on; rows that do not add up to their season value draw nothing */}
+    {/* ledger is read only with 'cfb-schedule-effect' (or, on the NFL page, 'nfl-schedule-effect') on; rows that do not add
+        up to their season value draw nothing */}
     {ledger && ledger.length > 0 && (
-        <div class="container mb-3">
-            <ScheduleEffect team={cleanLocation(team)} rows={ledger} events={teamSeason?.events ?? []} />
+        <div class="container mb-3" data-flag={league === 'nfl' ? 'nfl-schedule-effect' : undefined}>
+            <ScheduleEffect team={cleanLocation(team)} rows={ledger} events={teamSeason?.events ?? []} league={league} />
         </div>
     )}
     {/* no summary row, no panel: fifteen dashes say nothing */}

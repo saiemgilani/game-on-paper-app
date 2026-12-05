@@ -1999,6 +1999,15 @@ rows are `load_cfb_schedule([2025])`. Written 2026-11-26. The ledger's per-team 
 `cfb_team_summaries_2025` `net_adj_epa` for all 136 rated teams (max difference 2e-16, checked the same day): LSU 0.139188,
 Georgia 0.342839. Nothing is edited.
 
+## `nfl-team-adjustment-ledger-2024.json.gz`
+N2.3's NFL Schedule Effect panel: the 2024 rows of Kansas City (ESPN team 12) and Buffalo (2) as nfl-data stage 10
+(`python/nfl_team_summaries/ledger.py`, `build_ledger`) writes them for the `nfl_team_adjustment_ledger` release, built on
+nfl-data's committed `nfl/model_pbp/model_pbp_2024.parquet` with the real nfl-raw ESPN game crosswalk, so `game_id` is
+the ESPN event id. Only the panel's columns. The schedule rows (`game_id`, `week`, home / away ESPN id) are derived from
+the ledger's own rows, with each team's nflverse abbreviation (the ledger's `pos_team`) as its name. Written 2026-12-05.
+Each team's contributions sum to nfl-data's committed `nfl/team_summaries/team_summaries_2024.parquet` `net_adj_epa`
+(stage 10's gate, 1e-9): Kansas City 0.066978, Buffalo 0.222031. 17 games each, 33 distinct games. Nothing is edited.
+
 **Used by:** `test/scheduleEffect.render.test.ts`.
 
 ## `pass-plays-cfb-{2025,2026}-333-{off,def}.json.gz`
