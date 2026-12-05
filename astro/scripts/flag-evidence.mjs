@@ -32,7 +32,7 @@ import { launchOptions, loadChromium, slugger } from './lib/browser.mjs';
 import { FIXTURE_EMAIL, SEEDED_SOURCES, mintProCookie } from './lib/local-store-fixtures.mjs';
 import {
     automatedState, fallbackReason as whyFallBack, flagSummary, gradeLocalStoreLoads, gradeRead, gradeVitals, isChallenge, lighthouseChallenged,
-    localStores, median, prsFromSubjects, splitThrottled, testCoverage, verdictDigest, worst,
+    localStores, median, prsFromSubjects, readProbe, splitThrottled, testCoverage, verdictDigest, worst,
 } from './lib/flag-evidence-checks.mjs';
 
 const ASTRO = fileURLToPath(new URL('..', import.meta.url));
@@ -128,14 +128,17 @@ const meta = (await getJson(`${API}meta`)).body?.datasets ?? {};
 const reads = [...new Set(flags.flatMap((f) => entries[f].reads))].filter((r) => r !== UNKNOWN);
 // two at a time: these are the heaviest reads the job makes (`order=-season` on the largest tables, 4-6 s each)
 const readResults = Object.fromEntries(await pool(reads, 2, async (read) => {
-    const [schema, table] = read.split('/');
-    let r = await getJson(`${API}${schema}/${table}?order=-season&limit=1`);
+    const { schema, table, url, lagUrl, fallback, season } = readProbe(API, read, now);
+    let r = await getJson(url);
     let seasonless = false;
+    let asked = season;
     // a table with no season column answers 400 "unknown order column": read any row instead
-    if (r.status === 400 && /order column/.test(r.text)) { seasonless = true; r = await getJson(`${API}${schema}/${table}?limit=1`); }
+    if (fallback && r.status === 400 && /order column/.test(r.text)) { seasonless = true; r = await getJson(fallback); }
+    // a season-bounded read whose season is empty (not started yet): the season before grades it as a lag
+    if (lagUrl && r.status === 200 && !(r.body?.data?.length > 0)) { asked = season - 1; r = await getJson(lagUrl); }
     const rows = Array.isArray(r.body?.data) ? r.body.data : [];
     const newest = seasonless || rows[0]?.season == null ? undefined : Number(rows[0].season);
-    const grade = gradeRead(schema, { status: r.status, rows: rows.length > 0, newest }, now);
+    const grade = gradeRead(schema, { status: r.status, rows: rows.length > 0, newest, season: asked }, now);
     return [read, { read, http: r.status, newest_season: newest ?? null, ingested_at: meta[`${schema}.${table}`] ?? null, ...grade }];
 }));
 say(`E1: ${reads.length} reads checked`);

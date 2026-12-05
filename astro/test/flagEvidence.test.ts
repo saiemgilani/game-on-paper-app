@@ -51,8 +51,16 @@ describe('flag evidence manifest', () => {
         }
         for (const r of e.reads) {
             if (r === UNKNOWN) { expect(e.todo, `${flag} reads ${UNKNOWN} without a todo`).toBeTruthy(); continue; }
-            const [schema, table, ...rest] = r.split('/');
+            const [path, query, ...extra] = r.split('?');
+            const [schema, table, ...rest] = path.split('/');
             expect(rest, r).toEqual([]);
+            expect(extra, r).toEqual([]);
+            // an endpoint's own query (game_finder): plain key=value pairs that order newest first; the job adds limit=1
+            if (query !== undefined) {
+                expect(query, r).toMatch(/^[a-z_]+=([a-z0-9_-]+|\{season\})(&[a-z_]+=([a-z0-9_-]+|\{season\}))*$/);
+                expect(query, `${r}: a probe orders newest first`).toMatch(/(^|&)order=-/);
+                expect(query, `${r}: the job adds limit=1`).not.toMatch(/(^|&)limit=/);
+            }
             expect(SCHEMAS.has(schema), `${r}: no Data API schema ${schema}`).toBe(true);
             expect(table, r).toMatch(/^[a-z][a-z0-9_]*$/);
             expect(new RegExp(`['"\`/]${table}['"\`?]`).test(code), `${r}: no code names the table ${table}`).toBe(true);
@@ -62,6 +70,17 @@ describe('flag evidence manifest', () => {
         if (e.reads.length === 0) expect(e.sources?.length, `${flag}: no reads and no sources`).toBeGreaterThan(0);
         for (const r of e.requires ?? []) expect(r in FLAGS, `${flag} requires unknown flag ${r}`).toBe(true);
         expect(e.prs.length).toBeGreaterThan(0);
+    });
+
+    test('pro-only reads are listed for the pro leagues only', () => {
+        // resources/gameInfo.ts reads espn_injuries for a pro final; routes/basketball/team.ts reads player_bio to name a
+        // pro with no season row. mbb/wbb have neither table, so listing them failed both cards on a read no page makes.
+        // the table path, without any probe query
+        const college = (flag: string) => FLAG_EVIDENCE[flag].reads.map((r) => r.split('?')[0]).filter((r) => /^(mbb|wbb)\//.test(r));
+        expect(college('bball-game-info').filter((r) => r.endsWith('/espn_injuries'))).toEqual([]);
+        expect(college('bball-on-off').filter((r) => r.endsWith('/player_bio'))).toEqual([]);
+        expect(FLAG_EVIDENCE['bball-game-info'].reads).toEqual(expect.arrayContaining(['nba/espn_injuries', 'wnba/espn_injuries']));
+        expect(FLAG_EVIDENCE['bball-on-off'].reads).toEqual(expect.arrayContaining(['nba_stats/player_bio', 'wnba_stats/player_bio']));
     });
 
     test.each(entries.filter((f) => FLAG_EVIDENCE[f].selector === undefined))('%s: the source carries its data-flag root', (flag) => {

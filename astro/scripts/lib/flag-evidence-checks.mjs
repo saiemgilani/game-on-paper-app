@@ -24,12 +24,37 @@ export function expectedSeason(schema, now = new Date()) {
 }
 
 /**
- * E1 for one read, from the newest row the Data API returned (`?order=-season&limit=1`, or `?limit=1` for a table
- * without a season column). `res` is { status, rows, newest } where newest is that row's season or undefined.
+ * The E1 probe for one manifest read: { schema, table, url } where url asks the Data API for the newest row. A read is
+ * '<schema>/<table>' (`?order=-season&limit=1`) or '<schema>/<table>?<query>' for an endpoint that takes its own query
+ * and refuses `order=-season` (game_finder): that query, which orders newest first, plus `limit=1`. A `{season}` in the
+ * query is the season the schema should hold on `now` (expectedSeason), returned as `season`, so a query read can ask
+ * what its page asks by default (game_finder times out without a season range); `lagUrl` asks the same of the season
+ * before, read when that season is empty, so a season that starts late warns as a one-season lag like any other read.
+ * `fallback` is the `?limit=1` url for a table without a season column, null for a query read (its 400 is the answer).
+ */
+export function readProbe(api, read, now = new Date()) {
+    const [path, query] = read.split('?');
+    const [schema, table] = path.split('/');
+    const base = `${api}${schema}/${table}`;
+    const season = query?.includes('{season}') ? expectedSeason(schema, now) : null;
+    const withSeason = (s) => `${base}?${query.replaceAll('{season}', String(s))}&limit=1`;
+    return {
+        schema, table, season,
+        url: season != null ? withSeason(season) : `${base}?${query ? `${query}&` : 'order=-season&'}limit=1`,
+        lagUrl: season != null ? withSeason(season - 1) : null,
+        fallback: query ? null : `${base}?limit=1`,
+    };
+}
+
+/**
+ * E1 for one read, from the newest row the Data API returned (readProbe's url, or its fallback for a table without a
+ * season column, or its lagUrl when a season-bounded read's season is empty). `res` is { status, rows, newest,
+ * season? } where newest is that row's season or undefined, and season is the last season a season-bounded read asked
+ * for (readProbe), if any.
  */
 export function gradeRead(schema, res, now = new Date()) {
     if (res.status !== 200) return { status: 'fail', reason: `HTTP ${res.status}` };
-    if (!res.rows) return { status: 'fail', reason: 'no rows in any season' };
+    if (!res.rows) return { status: 'fail', reason: res.season == null ? 'no rows in any season' : `no rows in season ${res.season}` };
     if (res.newest === undefined) return { status: 'pass', reason: 'rows present (no season column)' };
     const want = expectedSeason(schema, now);
     if (res.newest >= want) return { status: 'pass', reason: `newest season ${res.newest}` };
