@@ -132,6 +132,26 @@ export function automatedState(checks, shotsComplete) {
 }
 
 /**
+ * What a flag does, in its own words: the first paragraph of the `//` comment directly above its `'<flag>': ...` entry
+ * in features.ts (a bare `//` line ends a paragraph; later ones are notes such as a promotion checklist), joined into
+ * one line. The ready-to-proof email quotes it. null when the entry has no comment above it.
+ */
+export function flagSummary(featuresSrc, flag) {
+    const lines = featuresSrc.replace(/\r\n/g, '\n').split('\n');
+    const at = lines.findIndex((l) => l.trimStart().startsWith(`'${flag}':`));
+    if (at < 0) return null;
+    let top = at;
+    while (top > 0 && lines[top - 1].trimStart().startsWith('//')) top--;
+    const first = [];
+    for (const l of lines.slice(top, at).map((x) => x.trim().replace(/^\/\/\s?/, ''))) {
+        if (!l.trim()) { if (first.length) break; continue; }
+        first.push(l);
+    }
+    const text = first.join(' ').replace(/\s+/g, ' ').trim();
+    return text || null;
+}
+
+/**
  * The verdict digest: SHA-256 over each check's status, the sorted PR list, the caveat-note revision and the gates'
  * state. Raw numbers stay out, so CLS 0.010 -> 0.012 keeps a vote; a pass becoming a warn does not. A card from a
  * local build (`method` 'local-build') grades less (no LCP, no KV/R2 pages), so its digest differs from a production

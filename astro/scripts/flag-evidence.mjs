@@ -29,7 +29,7 @@ import { parseArgs } from 'node:util';
 import { createServer } from 'vite';
 import { launchOptions, loadChromium, slugger } from './lib/browser.mjs';
 import {
-    automatedState, fallbackReason as whyFallBack, gradeLocalStoreLoads, gradeRead, gradeVitals, isChallenge, lighthouseChallenged,
+    automatedState, fallbackReason as whyFallBack, flagSummary, gradeLocalStoreLoads, gradeRead, gradeVitals, isChallenge, lighthouseChallenged,
     localStores, median, prsFromSubjects, testCoverage, verdictDigest, worst,
 } from './lib/flag-evidence-checks.mjs';
 
@@ -66,6 +66,8 @@ try {
     API = new URL('.', (await vite.ssrLoadModule('/src/utils/league.ts')).LEAGUES.cfb.sdvApiBase).toString();
 } finally { await vite.close(); }
 
+// each flag's own comment in features.ts, carried on its card and index entry (what the ready-to-proof email says it does)
+const FEATURES_SRC = readFileSync(join(ASTRO, 'src/utils/features.ts'), 'utf8');
 const wanted = opt.flags ? opt.flags.split(',').map((s) => s.trim()).filter(Boolean) : Object.keys(FLAG_EVIDENCE);
 const missing = wanted.filter((f) => !FLAG_EVIDENCE[f]);
 if (missing.length) { console.error(`not in the manifest: ${missing.join(', ')}`); process.exit(2); }
@@ -473,7 +475,7 @@ for (const flag of flags) {
     checks.E5 = E5;
     const gates = Object.fromEntries((entries[flag].gates ?? []).map((g) => [g, 'open']));
     const card = {
-        flag, generated_at, base: BASE, commit, method: METHOD, ...methodNote, manifest: entries[flag], checks,
+        flag, generated_at, base: BASE, commit, method: METHOD, ...methodNote, summary: flagSummary(FEATURES_SRC, flag), manifest: entries[flag], checks,
         automated_state: automatedState(checks, E5.complete),
         // the admin Flags tab recomputes this with the gates' and notes' real state (verdictDigest)
         verdict_digest: verdictDigest(checks, checks.E6.prs, null, gates, METHOD),
@@ -482,7 +484,7 @@ for (const flag of flags) {
     writeFileSync(join(OUT, flag, 'evidence.json'), JSON.stringify(card, null, 1) + '\n');
     // per flag, so a partial run's merged index never makes an untouched flag look fresh
     // method, note and reason per flag: a partial run merges these entries into an index other runs wrote
-    index.flags[flag] = { generated_at, commit, method: METHOD, ...methodNote, automated_state: card.automated_state, statuses: Object.fromEntries(Object.entries(checks).map(([k, v]) => [k, v.status ?? null])), verdict_digest: card.verdict_digest };
+    index.flags[flag] = { generated_at, commit, method: METHOD, ...methodNote, summary: card.summary, routes: entries[flag].routes, automated_state: card.automated_state, statuses: Object.fromEntries(Object.entries(checks).map(([k, v]) => [k, v.status ?? null])), verdict_digest: card.verdict_digest };
 }
 writeFileSync(join(OUT, 'index.json'), JSON.stringify(index, null, 1) + '\n');
 }

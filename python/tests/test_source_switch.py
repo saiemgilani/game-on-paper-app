@@ -189,3 +189,50 @@ def test_allowed_sources_come_from_the_contract_registry(app_mod):
     # pinned sportsdataverse-py, ?source=shield is accepted with no GOP change
     assert "shield" in app_mod._SOURCE_ORDER["nfl"]
     assert app_mod._SOURCE_ORDER["nfl"][0] == "espn"
+
+
+@pytest.mark.parametrize("compose", ["docker-compose.yml", "docker-compose.do.yml"])
+def test_compose_points_dispatch_at_the_id_map(compose):
+    """Without these the contract resolves no id-map row, so every non-ESPN source that needs a native
+    id raises "no <id> in the id map" and falls through (production, 2026-12-04)."""
+    import re
+    from pathlib import Path
+
+    from sportsdataverse.football.sources.dispatch import IDMAP_BASE_URL_ENV
+    from sportsdataverse.football.sources.idmap import API_KEY_ENV
+
+    text = (Path(__file__).resolve().parents[2] / compose).read_text(encoding="utf-8")
+    # anchored: a commented-out line must not pass
+    for line in (
+        f"- {IDMAP_BASE_URL_ENV}=${{{IDMAP_BASE_URL_ENV}:-https://data.sportsdataverse.org}}",
+        f"- {API_KEY_ENV}=${{SDV_AUTH_TOKEN:-}}",
+    ):
+        assert re.search(rf"^\s+{re.escape(line)}\s*$", text, re.M), line
+
+
+@pytest.mark.parametrize(("key", "kept"), [("tok", True), ("", False), ("  ", False), (None, False)])
+def test_no_key_turns_the_id_map_off(key, kept, monkeypatch):
+    """An empty key would send unauthenticated id-map reads, each a strike on the Data API's per-IP throttle."""
+    monkeypatch.setenv("PYTHON_HTTP_TOKEN", "secret")
+    monkeypatch.setenv("SDV_DATA_API_URL", "https://data.sportsdataverse.org")
+    if key is None:
+        monkeypatch.delenv("SDV_DATA_API_KEY", raising=False)
+    else:
+        monkeypatch.setenv("SDV_DATA_API_KEY", key)
+    import os
+
+    import app as mod
+
+    importlib.reload(mod)
+    assert ("SDV_DATA_API_URL" in os.environ) is kept
+
+
+@pytest.mark.parametrize(("served", "emitted"), [("shield", False), ("espn", True)])
+def test_only_an_espn_render_feeds_the_dq_baseline(client, app_mod, monkeypatch, served, emitted):
+    """The DQ tables keep the latest rows per game: an alternate source's render must not replace ESPN's."""
+    monkeypatch.setattr(app_mod, "_SOURCE_ORDER", {"nfl": ("espn", "shield")})
+    monkeypatch.setattr(app_mod, "_dispatch_game", _dispatch_stub(served, served != "shield"))
+    calls = []
+    monkeypatch.setattr(app_mod, "_emit_dq", lambda *a, **k: calls.append(a))
+    assert client.get("/nfl/401772944/process?source=shield", headers=auth()).status_code == 200
+    assert bool(calls) is emitted
