@@ -156,7 +156,7 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
             // the shortest hold that applies; none: the game's own policy. A TBD team: an hour, not a scheduled game's
             // day, so the preview shows the teams within the hour of ESPN naming them (bowl selections)
             const holds = [olderCopyAge, firstFinalFailed ? 5 * 60 : null, firstFinalPending ? 60 * 60 : null, hasPlaceholderCompetitor(comp0) ? 60 * 60 : null].filter((n): n is number => n !== null);
-            Astro.cache.set(holds.length ? { ...config, maxAge: Math.min(...holds) } : config);
+            Astro.cache.set(holds.length ? { ...config, maxAge: Math.min(config.maxAge ?? Infinity, ...holds) } : config); // a hold only shortens
             // 'share-card': keep this game's played card in KV, drawn from the game
             // just processed, after the page is sent (routes/shareCard.ts); never from an older copy, which a kept
             // card would outlive
