@@ -97,20 +97,28 @@ async function pool(items, n, fn) {
 const auth = process.env.SDV_AUTH_TOKEN ? { Authorization: `Bearer ${process.env.SDV_AUTH_TOKEN}` } : {};
 // A 5xx or a dropped connection is retried after 10 s, then 30 s: the Data API answered 502/503 to most reads for a few
 // minutes on 2026-12-05 (08:22Z) and every read graded fail, where the same reads answered 200 an hour later. One that
-// still fails after the waits is graded on that answer.
+// still fails after the waits is graded on that answer. The waits are bounded: a timed-out read (60 s) is not retried,
+// none is retried within 15 minutes of FLAG_EVIDENCE_DEADLINE, and once 3 reads in a row fail after every retry the API
+// counts as down and later reads get one try each, so an outage costs the run minutes, not its cards.
 const READ_RETRY_MS = [10_000, 30_000];
+const nearDeadline = () => Date.now() > (Number(process.env.FLAG_EVIDENCE_DEADLINE) * 1000 || Infinity) - 15 * 60_000;
+let readsExhausted = 0;
 async function getJson(url, headers = auth) {
     for (let attempt = 0; ; attempt++) {
         let out;
+        let timedOut = false;
         try {
             const r = await fetch(url, { headers, signal: AbortSignal.timeout(60_000) });
             const text = await r.text();
             let body = null; try { body = JSON.parse(text); } catch { /* not JSON */ }
             out = { status: r.status, body, text: text.slice(0, 300) };
         } catch (e) {
+            timedOut = e?.name === 'TimeoutError';
             out = { status: 0, body: null, text: String(e?.message ?? e) };
         }
-        if ((out.status !== 0 && out.status < 500) || attempt >= READ_RETRY_MS.length) return out;
+        if (out.status !== 0 && out.status < 500) { readsExhausted = 0; return out; }
+        if (attempt >= READ_RETRY_MS.length) { readsExhausted++; return out; }
+        if (timedOut || readsExhausted >= 3 || nearDeadline()) return out;
         await new Promise((r) => setTimeout(r, READ_RETRY_MS[attempt]));
     }
 }
@@ -250,12 +258,21 @@ async function loadPage(browser, route, device, surface) {
 }
 
 // A challenged load, or a 5xx answer (the site's server-side Data API read failing for a moment, as on 2026-12-05 08:22Z),
-// is retried in a fresh context after a backoff; one still challenged or 5xx after the retries counts as it is.
+// is retried in a fresh context after a backoff; one still challenged or 5xx after the retries counts as it is. Like
+// getJson: no retry within 15 minutes of the deadline, and once 3 loads in a row stay 5xx, later 5xx loads get one try.
+let loads5xx = 0;
 async function loadWithRetry(browser, route, device, surface) {
     let result;
     for (let attempt = 0; ; attempt++) {
         result = await loadPage(browser, route, device, surface);
-        if ((!result.blocked && !(result.status >= 500)) || attempt >= RETRIES) return { ...result, attempts: attempt + 1 };
+        const server = result.status >= 500;
+        if (!server) loads5xx = 0;
+        const done = (!result.blocked && !server) || attempt >= RETRIES || Date.now() > DEADLINE - 15 * 60_000
+            || (server && !result.blocked && loads5xx >= 3);
+        if (done) {
+            if (server && attempt >= RETRIES) loads5xx++;
+            return { ...result, attempts: attempt + 1 };
+        }
         await backoff(attempt);
     }
 }
