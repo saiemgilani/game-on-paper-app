@@ -45,6 +45,7 @@ const { values: opt } = parseArgs({
 if (!opt.out) { console.error('usage: node scripts/flag-evidence.mjs --out <dir> [--flags a,b] [--base url] [--runs 3] [--no-browser]'); process.exit(2); }
 const OUT = resolve(opt.out);
 const BASE = opt.base.replace(/\/+$/, '');
+const ORIGIN = new URL(BASE).origin;
 const LOCAL = ['localhost', '127.0.0.1', '[::1]'].includes(new URL(BASE).hostname);
 // which surface produced the cards: production's /preview, or a production build of this commit served on this machine
 const METHOD = LOCAL ? 'local-build' : 'production-preview';
@@ -217,6 +218,11 @@ async function loadPage(browser, route, device, surface) {
     });
     const jar = [...bypassCookies(), ...fixtureCookies(), ...(surface === 'preview' ? [previewCookie()] : [])];
     if (jar.length) await ctx.addCookies(jar);
+    // The site's telemetry beacon (/api/client-log, components/Scripts.astro) is answered here, never sent: the endpoint
+    // allows 60 events a minute per IP, and every load of a run shares one IP, so its 429 failed E2 on 19 flags (run
+    // 47520204072) for no fault of theirs. It also keeps evidence loads out of the site's real-user telemetry. A JS error
+    // the beacon would report still reaches E2 through pageerror.
+    await ctx.route((u) => u.origin === ORIGIN && u.pathname === '/api/client-log', (r) => r.fulfill({ status: 204 }));
     const page = await ctx.newPage();
     await page.addInitScript(CLS_OBSERVER);
     const errors = [];
