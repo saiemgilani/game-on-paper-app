@@ -334,15 +334,22 @@ describe('game-phone-layout', () => {
         expect(html.classList.contains('gp-nav-hidden')).toBe(true);
         // the strips under it take the top of the screen
         expect(root.style.getPropertyValue('--gp-nav-h')).toBe('0px');
-        scrollTo(404); // inside the dead band: no change
-        expect(html.classList.contains('gp-nav-hidden')).toBe(true);
-        scrollTo(300);
+        // any scroll up shows it, even a small one
+        scrollTo(398);
+        expect(html.classList.contains('gp-nav-hidden')).toBe(false);
+        scrollTo(404); // a downward step inside the dead band: no change
         expect(html.classList.contains('gp-nav-hidden')).toBe(false);
         scrollTo(900);
         expect(html.classList.contains('gp-nav-hidden')).toBe(true);
-        // keyboard focus in the nav brings it back
-        nav.dispatchEvent(new w.FocusEvent('focusin', { bubbles: true }));
+        // keyboard focus in the nav brings it back and keeps it while scrolling down
+        const control = nav.querySelector<HTMLElement>('select, a[href]')!;
+        w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Tab' }));
+        control.focus();
         expect(html.classList.contains('gp-nav-hidden')).toBe(false);
+        scrollTo(1200);
+        expect(html.classList.contains('gp-nav-hidden')).toBe(false);
+        // a tap (pointer) after that is not keyboard focus, even though focus is still in the nav: it hides again
+        w.dispatchEvent(new w.Event('pointerdown'));
         scrollTo(1500);
         expect(html.classList.contains('gp-nav-hidden')).toBe(true);
         // an overscroll bounce past the end (iOS) is not a scroll up

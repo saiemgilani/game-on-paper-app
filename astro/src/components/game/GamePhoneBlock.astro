@@ -47,11 +47,12 @@ const bar = spans.length > 0;
             .gp-phone table:has(+ [data-gp-explain][aria-expanded="false"]) > caption { display: none; }
             .gp-phone [data-gp-explain] { min-height: 44px; display: inline-flex; align-items: center; }
             /* ACC-2026-0146 ("still a bit busy"): spacing and separation only -- a wider gap between the page's
-               sections, a hairline over each section's heading and a little air under it */
+               sections, a hairline over each section's heading and a little air under it. Values from Bootstrap's
+               spacer scale (mb-4, pt-3, mb-2, mt-4); not utility classes, which would change the flag-off markup */
             .container-fluid:has(> .gp-phone) { --gp-line: var(--bs-border-color, #dee2e6); }
             .container-fluid:has(> .gp-phone) > .row, .gp-phone > .row { margin-bottom: 1.5rem !important; }
             .container-fluid:has(> .gp-phone) > .row > div > .panel-group,
-            .gp-phone > .row > div > .panel-group { border-top: 1px solid var(--gp-line); padding-top: .75rem; }
+            .gp-phone > .row > div > .panel-group { border-top: 1px solid var(--gp-line); padding-top: 1rem; }
             /* the "Show only" bar opens Team Stats: its bottom border is that section's line */
             .gp-has-bar #team-stats-panel { border-top: 0; padding-top: 0; }
             .container-fluid:has(> .gp-phone) .panel-heading { margin-bottom: .5rem; }
@@ -59,6 +60,8 @@ const bar = spans.length > 0;
             /* ACC-2026-0146 (owner): the section nav slides away while reading down and back on any scroll up (the
                script sets html.gp-nav-hidden); a transform, so nothing below it moves */
             html.gp-nav-hidden .game-nav-sticky { transform: translateY(-100%); }
+            /* and a jump made while it is away lands at the top, not under the room base.css keeps for it */
+            html.gp-nav-hidden { scroll-padding-top: 0; }
         }
         @media (max-width: 767.98px) and (prefers-reduced-motion: no-preference) {
             .game-nav-sticky { transition: transform .2s ease; }
@@ -127,16 +130,22 @@ const bar = spans.length > 0;
                 document.documentElement.classList.toggle('gp-nav-hidden', hide);
                 measure();
             };
-            const keyboardIn = () => nav.contains(document.activeElement) && !!document.activeElement?.matches(':focus-visible');
+            // kept shown only for keyboard focus: a tapped "Navigate to..." select also matches :focus-visible, and would
+            // pin the nav after every jump, so the last input decides
+            let keyboard = false;
+            addEventListener('keydown', () => { keyboard = true; }, { capture: true, passive: true });
+            addEventListener('pointerdown', () => { keyboard = false; }, { capture: true, passive: true });
+            const keyboardIn = () => keyboard && nav.contains(document.activeElement);
             const onScroll = () => {
                 queued = false;
                 // an overscroll bounce (iOS) past either end reads as a scroll; clamp it to the page
                 const y = Math.max(0, Math.min(scrollY, document.documentElement.scrollHeight - innerHeight));
                 const rest = (header?.getBoundingClientRect().bottom ?? 0) + y + nav.offsetHeight;
                 if (!phone.matches || y <= rest || keyboardIn()) { setHidden(false); lastY = y; return; }
-                // ponytail: an 8px dead band against jitter; slow scrolls add up until they pass it
-                if (Math.abs(y - lastY) < 8) return;
-                setHidden(y > lastY);
+                // any scroll up shows it; hiding waits out an 8px dead band against jitter (slow scrolls add up)
+                if (y < lastY) setHidden(false);
+                else if (y - lastY >= 8) setHidden(true);
+                else return;
                 lastY = y;
             };
             addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(onScroll); } }, { passive: true });
