@@ -195,9 +195,10 @@ secret as the host-only cookie `gop_evidence` for the owner's WAF skip rule, and
 when production still challenges a load after retries it measures a production
 build of the same commit on the runner instead. Each card's `method` says which
 (`production-preview` or `local-build`); a local card grades CLS but not LCP,
-and has its own digest. Its KV and R2 hold only synthetic fixtures (`scripts/lib/local-store-fixtures.mjs`,
-written by `scripts/seed-local-stores.mjs` before the preview serves): a page reading only seeded sources
-(`SEEDED_SOURCES`) is graded, and one reading any other KV or R2 source is left not measured.
+and has its own digest. Its KV and R2 start empty, apart from synthetic fixtures (`scripts/lib/local-store-fixtures.mjs`,
+written by `scripts/seed-local-stores.mjs` before the preview serves; a failed seed leaves them empty and the
+run unseeded): a page reading only seeded sources (`SEEDED_SOURCES`) is graded, its E2 reason saying it ran
+against fixtures, and one reading any other KV or R2 source is left not measured.
 A deploy that changes `features.ts` or `flagEvidence.ts` starts a full run (it
 waits for a running one, never cancels it); for one flag's card sooner, run it
 by hand with a flag list (`workflow_dispatch`).

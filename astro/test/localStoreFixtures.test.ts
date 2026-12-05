@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest';
-import { FIXTURE_EMAIL, SEEDED_SOURCES, localStoreFixtures } from '../scripts/lib/local-store-fixtures.mjs';
+import { FIXTURE_EMAIL, SEEDED_SOURCES, localStoreFixtures, mintProCookie } from '../scripts/lib/local-store-fixtures.mjs';
 import { localStores } from '../scripts/lib/flag-evidence-checks.mjs';
 import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
-import { activeEntitlement, proAllows } from '../src/utils/pro';
+import { activeEntitlement, proAllows, verifyProCookie } from '../src/utils/pro';
 import { predictionKey } from '../src/utils/predictions';
 import { implied, pickLeague } from '../src/utils/proOdds';
 import { calculatePredictedWinProb } from '../src/resources/sdv';
@@ -20,11 +20,20 @@ describe('local-build store fixtures', () => {
         for (const s of SEEDED_SOURCES) expect(sources, s).toContain(s);
     });
 
-    test('the four store-reading flags read only seeded sources, so a seeded local build grades them', () => {
-        for (const flag of ['prediction-tracker', 'pro-odds', 'pro', 'gop-plus']) {
+    test('a seeded local build grades the tracker and the odds board, and leaves the unseeded sources not measured', () => {
+        for (const flag of ['prediction-tracker', 'pro-odds']) {
             expect(localStores(FLAG_EVIDENCE[flag], SEEDED_SOURCES), flag).toEqual([]);
             expect(localStores(FLAG_EVIDENCE[flag]).length, flag).toBeGreaterThan(0);
         }
+        // only odds.json is in the bucket and only a test viewer's row in entitlements; saved teams are not seeded
+        for (const flag of ['pro', 'gop-plus']) expect(localStores(FLAG_EVIDENCE[flag], SEEDED_SOURCES).length, flag).toBeGreaterThan(0);
+    });
+
+    test("the fixture viewer's cookie is one the site's own verifyProCookie accepts", async () => {
+        const nowS = Math.floor(now / 1000);
+        const c = mintProCookie(FIXTURE_EMAIL, 'test-secret', nowS);
+        expect(await verifyProCookie(c, 'test-secret', nowS)).toBe(FIXTURE_EMAIL);
+        expect(await verifyProCookie(c, 'other-secret', nowS)).toBeNull();
     });
 
     test('the predictions are this season\'s records, keyed as the tracker lists them, one still to play', () => {

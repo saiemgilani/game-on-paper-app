@@ -1,28 +1,32 @@
 // What a local build's KV and R2 hold for the flag evidence job (scripts/flag-evidence.mjs): synthetic rows, written by
 // scripts/seed-local-stores.mjs into the local preview's own stores before it serves, so the pages that read them
-// (the prediction tracker, the Pro odds board, a Pro and Plus sign-in) render content and are graded instead of left
-// not measured. Fixtures only: made up here from the clock and fixed strings, never read from production KV or R2,
+// (the prediction tracker and the Pro odds board, read by a fixture Pro viewer) render content and are graded instead
+// of left not measured. Fixtures only: made up here from the clock and fixed strings, never read from production KV or R2,
 // and no real person (the address is on the reserved .test domain). The formats are the site's own:
 //   SESSION    pred:v1:<league>:<season>:<id>   metadata = utils/predictions.ts PredictionRecord
 //   SESSION    pro:ent:<email>                  utils/pro.ts StoredEntitlement
-//   SESSION    plus:teams:<email>:<league>      resources/plus.ts, ESPN team ids
 //   PRO_BUCKET pro/odds/odds.json               utils/proOdds.ts OddsBoard
+
+import { createHmac } from 'node:crypto';
 
 /** the fixture viewer: flag-evidence.mjs mints its gop_pro cookie on a local build */
 export const FIXTURE_EMAIL = 'flag-evidence@example.test';
 
+/** src/utils/pro.ts mintProCookie, in node: `v1.<expiry>.<b64url email>.<hmac>` (test/localStoreFixtures.test.ts) */
+export function mintProCookie(email, secret, nowS = Math.floor(Date.now() / 1000), ttlS = 6 * 60 * 60) {
+    const expiry = nowS + ttlS;
+    return `v1.${expiry}.${Buffer.from(email).toString('base64url')}.${createHmac('sha256', secret).update(`gop-pro:${expiry}:${email}`).digest('hex')}`;
+}
+
 /**
- * The manifest sources (src/utils/flagEvidence.ts `sources`) the fixtures fill: a local build grades a page that reads
- * only these like any other (flag-evidence-checks.mjs localStores). Each must match a manifest entry's text exactly.
+ * The manifest sources (src/utils/flagEvidence.ts `sources`) the fixtures fill, and only those: a local build grades a
+ * page that reads only these like any other (flag-evidence-checks.mjs localStores). Each must match a manifest entry's
+ * text exactly. Not listed, so still not measured: 'R2: PRO_BUCKET (gop-pro files)' (only odds.json is seeded),
+ * 'KV: entitlements' (one test viewer's row is not every viewer's) and 'KV: saved teams' (not seeded).
  */
 export const SEEDED_SOURCES = [
     'KV: pred:v1: (the 30-minute pregame snapshot)',
     'R2: pro/odds/odds.json (gop-pro odds.py)',
-    // 'pro's route is /pricing, which reads neither store, so its grade needs no fixture; the bucket holds only
-    // pro/odds/odds.json. A 'pro' route that reads another gop-pro file needs that file seeded before this entry stays.
-    'R2: PRO_BUCKET (gop-pro files)',
-    'KV: entitlements',
-    'KV: saved teams',
 ];
 
 const DAY = 86_400_000;
@@ -85,7 +89,6 @@ export function localStoreFixtures(season, now = Date.now()) {
         kv: [
             ...preds.map((r) => ({ key: `pred:v1:cfb:${season}:${r.gameId}`, value: JSON.stringify(r), metadata: r })),
             { key: `pro:ent:${FIXTURE_EMAIL}`, value: JSON.stringify({ tier: 'pro', expires: new Date(now + 30 * DAY).toISOString() }) },
-            { key: `plus:teams:${FIXTURE_EMAIL}:cfb`, value: JSON.stringify(['1', '2']) },
         ],
         r2: [{ key: 'pro/odds/odds.json', body: JSON.stringify(oddsBoard(now)) }],
     };

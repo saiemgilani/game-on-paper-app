@@ -3,8 +3,9 @@
 // `astro preview` serves it: the flag-evidence workflow's local-build step runs this after `astro build`.
 //   node scripts/seed-local-stores.mjs      (from astro/, after the build: it reads dist/server/wrangler.json)
 // Local only: every write is `wrangler ... --local` into .wrangler/state, the directory `astro preview` persists its
-// bindings to (@cloudflare/vite-plugin's default), and the child gets no Cloudflare credentials, so nothing here can
-// reach a deployed namespace or bucket. Every write is read back; any failure exits non-zero, and the workflow then
+// bindings to (@cloudflare/vite-plugin's default), so nothing here reaches a deployed namespace or bucket. `--local`
+// is what guarantees that: the child's env is an allowlist (no CLOUDFLARE_* or job token), but a developer's own
+// `wrangler login` under HOME would still be readable to it. Every write is read back; any failure exits non-zero, and the workflow then
 // leaves FLAG_EVIDENCE_SEEDED unset, so the store-reading pages stay not measured instead of failing on a bad seed.
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -20,11 +21,11 @@ const bucket = JSON.parse(readFileSync(CONFIG, 'utf8')).r2_buckets?.find((b) => 
 if (!bucket) throw new Error(`no PRO_BUCKET in ${CONFIG}`);
 
 // an allowlist, not a scrub: the child gets what node and wrangler need to run, and no token of the job's
-const KEEP = /^(PATH|Path|HOME|USERPROFILE|TMPDIR|TEMP|TMP|SystemRoot|SYSTEMROOT|ComSpec|APPDATA|LOCALAPPDATA|XDG_[A-Z_]+|NODE_[A-Z_]+|LANG|LC_[A-Z]+)$/;
+const KEEP = /^(PATH|Path|HOME|USERPROFILE|TMPDIR|TEMP|TMP|SystemRoot|SYSTEMROOT|ComSpec|APPDATA|LOCALAPPDATA|XDG_[A-Z_]+|NODE_PATH|NODE_OPTIONS|LANG|LC_[A-Z]+)$/;
 const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => KEEP.test(k)));
 env.WRANGLER_SEND_METRICS = 'false';
 const wrangler = (...args) => execFileSync(process.execPath, ['node_modules/wrangler/bin/wrangler.js', ...args,
-    '--local', '--persist-to', PERSIST, '--config', CONFIG], { env, stdio: ['ignore', 'pipe', 'inherit'] }).toString();
+    '--local', '--persist-to', PERSIST, '--config', CONFIG], { env, stdio: ['ignore', 'pipe', 'inherit'], timeout: 120_000 }).toString();
 
 const { kv, r2 } = localStoreFixtures(season);
 const tmp = mkdtempSync(join(tmpdir(), 'seed-local-stores-'));
@@ -40,6 +41,12 @@ try {
     }
     for (const e of kv) {
         if (wrangler('kv', 'key', 'get', e.key, '--binding', 'SESSION', '--text').trim() !== e.value) throw new Error(`KV ${e.key} did not read back`);
+    }
+    // the tracker lists predictions by prefix and reads only each key's metadata, so check the listing too
+    const listed = JSON.parse(wrangler('kv', 'key', 'list', '--binding', 'SESSION', '--prefix', `pred:v1:cfb:${season}:`));
+    for (const e of kv.filter((x) => x.metadata)) {
+        const got = listed.find((k) => k.name === e.key)?.metadata;
+        if (JSON.stringify(got) !== JSON.stringify(e.metadata)) throw new Error(`KV ${e.key} metadata did not list back`);
     }
 } finally {
     rmSync(tmp, { recursive: true, force: true });
