@@ -19,8 +19,14 @@ vi.mock('../../src/resources/nbaShots', async (orig) => ({
     retrieveConferenceRows: async (s: number) => ({ teams: conferences(s as 2019 | 2021 | 2026), groups: [] }),
     retrieveScheduleTeamRows: async (s: number) => scheduleTeams(s as 2019 | 2021 | 2026),
 }));
-const fakeAstro = (path: string, params: Record<string, string>) =>
-    ({ params, url: new URL(`https://gameonpaper.com${path}`), locals: { flagOverrides: bballOnly() } as any, cache: { set: () => {} }, response: { headers: new Headers() } }) as any;
+// BB-G61's read, counted: the college ladder waits for 'bball-depth-ladder-college' as well as 'bball-depth-ladder'
+const ladder = vi.hoisted(() => ({ calls: [] as unknown[][] }));
+vi.mock('../../src/resources/depthLadder', async (orig) => ({
+    ...(await orig<typeof import('../../src/resources/depthLadder')>()),
+    retrieveDepthLadder: async (...a: unknown[]) => { ladder.calls.push(a); return 'none'; },
+}));
+const fakeAstro = (path: string, params: Record<string, string>, flagOverrides: Record<string, boolean> = bballOnly()) =>
+    ({ params, url: new URL(`https://gameonpaper.com${path}`), locals: { flagOverrides } as any, cache: { set: () => {} }, response: { headers: new Headers() } }) as any;
 
 describe('the college dashboard loaders use the NCAA court', () => {
     test('team page, 2019 and 2026', async () => {
@@ -30,6 +36,17 @@ describe('the college dashboard loaders use the NCAA court', () => {
             expect(r.dashboard.hex.court, String(season)).toBe(courtFor('mbb', season));
             expect(r.line.attempts, String(season)).toBe(texShots(season as 2019 | 2026).length); // every placed shot, attributed or not
         }
+    });
+    test("the depth ladder: no read on a college team page until 'bball-depth-ladder-college' is on too", async () => {
+        const { prepareBasketballTeam } = await import('../../src/routes/basketball/team');
+        const page = (o: Record<string, boolean>) => prepareBasketballTeam(fakeAstro(`/mbb/team/${TEX}?season=2026&tiers=conference`, { id: String(TEX) }, o), 'mbb');
+        ladder.calls.length = 0;
+        const without: any = await page(bballOnly('bball-depth-ladder'));
+        expect(ladder.calls).toEqual([]);
+        expect('depthLadder' in without || 'depthLadderView' in without).toBe(false);
+        // on: the read, at the ?tiers= scope (the mock answers 'none', a season with no ladder, so the page adds no key)
+        await page({ ...bballOnly('bball-depth-ladder'), 'bball-depth-ladder-college': true });
+        expect(ladder.calls).toEqual([['mbb', 2026, TEX, 'conference']]);
     });
     test('player page, 2026', async () => {
         const { prepareBasketballPlayer } = await import('../../src/routes/basketball/player');

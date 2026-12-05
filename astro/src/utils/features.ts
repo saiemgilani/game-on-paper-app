@@ -225,6 +225,9 @@ export const FLAGS: Record<string, FeatureState> = {
     // The owner promoted the ladder for the NBA and WNBA only (2026-12-05): the 2026-27 roster_tiers covers 90 MBB and
     // 105 WBB teams, so most Division I team pages would have no ladder. Promote this once roster_tiers covers all of
     // Division I. Off: a college team page reads no tiers and renders no section, as with 'bball-depth-ladder' off.
+    // On promotion, add mbb and wbb to the "Depth ladder" glossary term's leagues and give it back its college sentence:
+    // "College team pages also offer conference tiers: the same ladder among the players of the team's conference,
+    // beside the conference median."
     'bball-depth-ladder-college': 'preview',
     // BB-G14: the game-set filter (?games=all|home|away|close|clutch|conference|playoffs|wins|losses|last5|last10|last20) on
     // /<league>/team/[id], inside 'bball-team-season' (All / Home / Away / Close / Clutch are that block's producer split
