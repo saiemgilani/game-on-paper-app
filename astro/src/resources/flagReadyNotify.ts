@@ -1,5 +1,5 @@
 // The "ready to proof" run (utils/flagReadyNotify.ts says who and what): once an hour from the Worker's cron, read the
-// published evidence index, and for each ready flag nobody has voted on (on this evidence), mail every named reviewer
+// published evidence index, and for each ready flag nobody has voted on (on this evidence) and no block stands on, mail every named reviewer
 // who has not been mailed about the card's verdict digest. GOP_ADMIN keeps `flagnotify:<flag>:<account>` =
 // [digests mailed, newest first], written once Resend has accepted the email. The email itself is kept first under
 // pendingKey, and every retry until the record says mailed resends it as it was, under the same idempotency key: a
@@ -59,19 +59,24 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
     const owner = reviewers.find((r) => r.role === 'owner');
 
     // a vote on this evidence, or a block that stands, means the flag is past "ready to proof" (votes are one key per
-    // voter, spec §4); every page of them: the accounts are not capped, so a current vote can sit past the first page
+    // voter, spec §4), and the overrides that lift blocks (one per blocked account): every page of both, since the
+    // accounts are not capped, so a current vote or a lifting override can sit past the first page
     const ownerUser = parsed.accounts.find((a) => a.role === 'owner')?.u;
-    const voted = async (flag: string, digest: string) => {
-        // ponytail: one page of overrides; there is at most one per blocker, and the accounts are a handful
-        const ov = await kv.list({ prefix: overrideKeyPrefix(flag) });
-        const overrides = await Promise.all(ov.keys.map((k) => kv.get(k.name, 'json')));
+    const readAll = async (prefix: string) => {
+        const values: unknown[] = [];
         let cursor: string | undefined;
         do {
-            const page = await kv.list({ prefix: voteKeyPrefix(flag), ...(cursor ? { cursor } : {}) });
-            if (page.keys.length && hasCurrentVote(await Promise.all(page.keys.map((k) => kv.get(k.name, 'json'))), digest, now, overrides, ownerUser)) return true;
+            const page = await kv.list({ prefix, ...(cursor ? { cursor } : {}) });
+            values.push(...await Promise.all(page.keys.map((k) => kv.get(k.name, 'json'))));
             cursor = page.list_complete ? undefined : page.cursor;
         } while (cursor);
-        return false;
+        return values;
+    };
+    const voted = async (flag: string, digest: string) => {
+        const votes = await readAll(voteKeyPrefix(flag));
+        // overrides only matter under a block; skipping the list otherwise spares KV's daily list budget
+        const blocked = votes.some((v) => (v as { decision?: unknown } | null)?.decision === 'block');
+        return hasCurrentVote(votes, digest, now, blocked ? await readAll(overrideKeyPrefix(flag)) : [], ownerUser);
     };
 
     const index = await getJson(fetchFn, `${FLAG_EVIDENCE_BASE}index.json`) as EvidenceIndex;

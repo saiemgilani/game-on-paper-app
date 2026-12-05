@@ -47,9 +47,9 @@ describe('the Flags tab renders data of the wrong shape', () => {
         expect(html).toContain('unknown time');
         expect(html).not.toContain('>approved<');
         // a local build grades CLS only, so the approver is told to check LCP on a phone (owner, 2026-12-05)
-        expect(html).toMatch(/data-lcp-unmeasured[^>]*><b[^>]*>LCP not measured<\/b>/);
+        expect(html).toMatch(/data-lcp-unmeasured[^>]*><b[^>]*>LCP not graded<\/b>/);
         store.card = { ...(store.card as object), method: 'production-preview' };
-        expect(await container.renderToString(Page, { params: { flag: PLAIN }, locals })).not.toContain('LCP not measured');
+        expect(await container.renderToString(Page, { params: { flag: PLAIN }, locals })).not.toContain('LCP not graded');
     });
     test('list page: index entries of the wrong shape render as no card, and the stale block is named', async () => {
         store.index = { flags: { [PLAIN]: { verdict_digest: 'b'.repeat(64), automated_state: 'passing', statuses: 'junk' } } };

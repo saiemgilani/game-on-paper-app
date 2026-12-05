@@ -102,7 +102,7 @@ const backfillRows = [...(s.note?.backfill ?? []), ...((s.note?.backfill ?? []).
           {loads.length > 0 && <ul class="small mb-0">{loads.map((l) => <li>{l.route} {l.device}: HTTP {l.http} {[...arr<unknown>(l.problems), ...arr<unknown>(l.errors)].map(String).join("; ")}</li>)}</ul>}</dd>
         <dt class="small mt-2">E3 Phone vitals</dt><dd><span class={`badge ${badge(check("E3")?.status)}`}>{check("E3")?.status ?? "not run"}</span> {check("E3")?.reason}
           {vitals.length > 0 && <ul class="small mb-0">{vitals.map((v) => <li>{v.route}: CLS {v.cls} · LCP {v.lcp} ({v.status})</li>)}</ul>}
-          {card?.method === "local-build" && <p class="small mb-0" data-lcp-unmeasured><b>LCP not measured</b> (a local build grades CLS only): check it on a phone before you approve.</p>}</dd>
+          {card?.method === "local-build" && <p class="small mb-0" data-lcp-unmeasured><b>LCP not graded</b>: a local build grades CLS only, and its LCP is not a phone's. Check it on a phone before you approve.</p>}</dd>
         <dt class="small mt-2">E4 Tests</dt><dd><span class={`badge ${badge(check("E4")?.status)}`}>{check("E4")?.status ?? "not run"}</span> {check("E4")?.reason}
           {covering.length > 0 && <ul class="small mb-0">{covering.map((c) => <li><code>{c.replace(/^astro\//, "")}</code></li>)}</ul>}</dd>
         <dt class="small mt-2">E5 Screenshots</dt><dd>{shots.length === 0 ? <span class="badge bg-light text-body-secondary border">none</span> : (

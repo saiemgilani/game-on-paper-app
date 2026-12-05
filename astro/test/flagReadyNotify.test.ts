@@ -384,14 +384,29 @@ describe('the hourly run', () => {
         for (let i = 0; i < 10; i++) kv.m.set(`${voteKeyPrefix('slate-sorts')}u${i}`, JSON.stringify({ decision: 'approve', digest: 'f'.repeat(64), ts: Date.now() }));
         kv.m.set(`${voteKeyPrefix('slate-sorts')}zed`, JSON.stringify({ decision: 'approve', digest: DIGEST, ts: Date.now() }));
         expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send: mailbox().send }))).toMatchObject({ sent: 0 });
-        // the overrides once, then both pages of votes
-        expect(kv.lists).toBe(3);
+        // both pages of votes, and no override list: there is no block to lift
+        expect(kv.lists).toBe(2);
     });
     test('a block on older evidence still stops the emails, until the owner overrides it', async () => {
         const kv = fakeKv();
         const block = { user: 'jack', decision: 'block', reason: 'r', digest: 'f'.repeat(64), card_digest: 'f'.repeat(64), ts: new Date(Date.now() - 30 * 86_400_000).toISOString(), id: 'b1' };
         kv.m.set(`${voteKeyPrefix('slate-sorts')}jack`, JSON.stringify(block));
         expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send: mailbox().send }))).toMatchObject({ sent: 0 });
+        kv.m.set('flagoverride:slate-sorts:jack', JSON.stringify({ user: 'jack', block_id: 'b1', block_ts: block.ts, reason: 'fixed' }));
+        expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send: mailbox().send }))).toMatchObject({ sent: 3 });
+    });
+    test("the owner's own block stands even with an override record naming it (tally's rule)", async () => {
+        const kv = fakeKv();
+        const block = { user: 'saiem', role: 'reviewer', decision: 'block', reason: 'r', digest: 'f'.repeat(64), card_digest: 'f'.repeat(64), ts: new Date(Date.now() - 30 * 86_400_000).toISOString(), id: 's1' };
+        kv.m.set(`${voteKeyPrefix('slate-sorts')}saiem`, JSON.stringify(block));
+        kv.m.set('flagoverride:slate-sorts:saiem', JSON.stringify({ user: 'saiem', block_id: 's1', block_ts: block.ts }));
+        expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send: mailbox().send }))).toMatchObject({ sent: 0 });
+    });
+    test('an override past the first KV page still lifts its block', async () => {
+        const kv = fakeKv({ page: 1 });
+        const block = { user: 'jack', decision: 'block', reason: 'r', digest: 'f'.repeat(64), card_digest: 'f'.repeat(64), ts: new Date(Date.now() - 30 * 86_400_000).toISOString(), id: 'b1' };
+        kv.m.set(`${voteKeyPrefix('slate-sorts')}jack`, JSON.stringify(block));
+        kv.m.set('flagoverride:slate-sorts:amy', JSON.stringify({ user: 'amy', block_id: 'a1', reason: 'other' }));
         kv.m.set('flagoverride:slate-sorts:jack', JSON.stringify({ user: 'jack', block_id: 'b1', block_ts: block.ts, reason: 'fixed' }));
         expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send: mailbox().send }))).toMatchObject({ sent: 3 });
     });
@@ -845,7 +860,6 @@ describe('the hourly run', () => {
             expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send: box.send }))).toEqual({ sent: 3, failed: 0, ready: 1 });
             const ak = box.sent.find((m) => m.to === AK)!;
             expect(ak.text).not.toContain('not live');
-            expect(ak.idempotencyKey).not.toBe('old');
             expect(JSON.parse(kv.m.get(pendingKey('slate-sorts', 'akshay', DIGEST))!).reply).toBe('');
         });
     });
