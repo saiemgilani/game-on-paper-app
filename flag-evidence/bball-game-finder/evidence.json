@@ -1,11 +1,11 @@
 {
  "flag": "bball-game-finder",
- "generated_at": "2026-12-05T11:01:53.466Z",
+ "generated_at": "2026-12-05T13:59:51.961Z",
  "base": "http://127.0.0.1:4321",
- "commit": "fbdde94143a152b5baff9d8b2310c61ae67db400",
+ "commit": "c1d3fe0526da7c71b2d97050ef2ced0df8a4a35f",
  "method": "local-build",
- "method_note": "a production build of fbdde94 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
- "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+ "method_note": "a production build of c1d3fe0 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 were seeded with synthetic fixtures only (3 CFB predictions, a Pro entitlement for a test viewer and a one-game pro/odds/odds.json); a page whose manifest sources are all among KV: pred:v1: (the 30-minute pregame snapshot); R2: pro/odds/odds.json (gop-pro odds.py) is graded, and E2 is not measured on one that reads any other KV or R2 source; CLS is graded, LCP is not",
+ "fallback_reason": "local build by design: Cloudflare's Bot Fight Mode challenges GitHub runners and the Free plan cannot skip it, so production is not tried (secret CF_EVIDENCE_BYPASS unset)",
  "summary": "BB-G57: /<league>/games/find?unit=&pts=&reb=&...&from=&to=&type=&ha=&res=, the game finder: every player (or team) game with at least the given stats over a season range, home / away, result and season type, the \"how many N+ games\" table and the game rows linking to their game pages, all from one read of sdv-db's /v1/<league>/game_finder (BB-D41: the totals and counts are the route's). Off: the route is the site's 404.",
  "manifest": {
   "leagues": [
@@ -20,10 +20,10 @@
    "/mbb/games/find"
   ],
   "reads": [
-   "nba/game_finder",
-   "wnba/game_finder",
-   "mbb/game_finder",
-   "wbb/game_finder"
+   "nba/game_finder?unit=player&season_from={season}&season_to={season}&order=-game_date",
+   "wnba/game_finder?unit=player&season_from={season}&season_to={season}&order=-game_date",
+   "mbb/game_finder?unit=player&season_from={season}&season_to={season}&order=-game_date",
+   "wbb/game_finder?unit=player&season_from={season}&season_to={season}&order=-game_date"
   ],
   "prs": [
    507
@@ -34,40 +34,40 @@
  },
  "checks": {
   "E1": {
-   "status": "fail",
-   "reason": "nba/game_finder: HTTP 400; wnba/game_finder: HTTP 400; mbb/game_finder: HTTP 400; wbb/game_finder: HTTP 400",
+   "status": "pass",
+   "reason": "4 reads current",
    "reads": [
     {
-     "read": "nba/game_finder",
-     "http": 400,
-     "newest_season": null,
+     "read": "nba/game_finder?unit=player&season_from={season}&season_to={season}&order=-game_date",
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": null,
-     "status": "fail",
-     "reason": "HTTP 400"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
-     "read": "wnba/game_finder",
-     "http": 400,
-     "newest_season": null,
+     "read": "wnba/game_finder?unit=player&season_from={season}&season_to={season}&order=-game_date",
+     "http": 200,
+     "newest_season": 2026,
      "ingested_at": null,
-     "status": "fail",
-     "reason": "HTTP 400"
+     "status": "pass",
+     "reason": "newest season 2026"
     },
     {
-     "read": "mbb/game_finder",
-     "http": 400,
-     "newest_season": null,
+     "read": "mbb/game_finder?unit=player&season_from={season}&season_to={season}&order=-game_date",
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": null,
-     "status": "fail",
-     "reason": "HTTP 400"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
-     "read": "wbb/game_finder",
-     "http": 400,
-     "newest_season": null,
+     "read": "wbb/game_finder?unit=player&season_from={season}&season_to={season}&order=-game_date",
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": null,
-     "status": "fail",
-     "reason": "HTTP 400"
+     "status": "pass",
+     "reason": "newest season 2027"
     }
    ],
    "releases": []
@@ -133,7 +133,7 @@
     {
      "route": "/nba/games/find",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3622.8689999999997,
+     "lcp_ms": 3615.4548,
      "runs": 3,
      "cls_observed": 0.00033688523501441845,
      "status": "pass"
@@ -141,7 +141,7 @@
     {
      "route": "/wnba/games/find",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3617.5449000000003,
+     "lcp_ms": 3617.1603,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -149,9 +149,9 @@
     {
      "route": "/mbb/games/find",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3621.1797,
+     "lcp_ms": 3614.7266,
      "runs": 3,
-     "cls_observed": 0,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     }
    ]
@@ -169,8 +169,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "0922383f2df232bc930e3b073c77fb0bbbb5ec55",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47512060144"
+    "sha": "e20bfddbc38613de92782a3c0afa1215f420a4cc",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47526414234"
    }
   },
   "E6": {
@@ -183,7 +183,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T11:01:53.466Z"
+   "generated_at": "2026-12-05T13:59:51.961Z"
   },
   "E5": {
    "status": "n/a",
@@ -264,6 +264,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "ebf6802e97395643eb448700bd2b4c1af3189928dcbd5b717644693848eea13a"
+ "automated_state": "passing",
+ "verdict_digest": "a53a965e4acc6db823fddaa9fca2282a954b421576c93a6e2d01101752b0141b"
 }

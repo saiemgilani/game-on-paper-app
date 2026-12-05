@@ -1,11 +1,11 @@
 {
  "flag": "bball-best-games",
- "generated_at": "2026-12-05T11:01:53.466Z",
+ "generated_at": "2026-12-05T13:59:51.961Z",
  "base": "http://127.0.0.1:4321",
- "commit": "fbdde94143a152b5baff9d8b2310c61ae67db400",
+ "commit": "c1d3fe0526da7c71b2d97050ef2ced0df8a4a35f",
  "method": "local-build",
- "method_note": "a production build of fbdde94 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
- "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+ "method_note": "a production build of c1d3fe0 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 were seeded with synthetic fixtures only (3 CFB predictions, a Pro entitlement for a test viewer and a one-game pro/odds/odds.json); a page whose manifest sources are all among KV: pred:v1: (the 30-minute pregame snapshot); R2: pro/odds/odds.json (gop-pro odds.py) is graded, and E2 is not measured on one that reads any other KV or R2 source; CLS is graded, LCP is not",
+ "fallback_reason": "local build by design: Cloudflare's Bot Fight Mode challenges GitHub runners and the Free plan cannot skip it, so production is not tried (secret CF_EVIDENCE_BYPASS unset)",
  "summary": "The Best Games board (BB-G29): /<league>/best-games and its Header entry, inside each league's flag. sdv-db's `{lg}.game_excitement` by season, day range and team. Its own flag, so promoting the game pages' GEI line does not ship the board. Off: the board is the site's 404 and the Header is today's.",
  "manifest": {
   "leagues": [
@@ -152,7 +152,7 @@
     {
      "route": "/nba/best-games",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 5864.681800000002,
+     "lcp_ms": 5284.651849999999,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -160,7 +160,7 @@
     {
      "route": "/mbb/best-games",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 5569.599300000001,
+     "lcp_ms": 4674.0261,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -180,8 +180,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "0922383f2df232bc930e3b073c77fb0bbbb5ec55",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47512060144"
+    "sha": "e20bfddbc38613de92782a3c0afa1215f420a4cc",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47526414234"
    }
   },
   "E6": {
@@ -194,7 +194,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T11:01:53.466Z"
+   "generated_at": "2026-12-05T13:59:51.961Z"
   },
   "E5": {
    "status": "n/a",

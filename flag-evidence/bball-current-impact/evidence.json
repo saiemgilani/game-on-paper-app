@@ -1,11 +1,11 @@
 {
  "flag": "bball-current-impact",
- "generated_at": "2026-12-05T11:01:53.466Z",
+ "generated_at": "2026-12-05T13:59:51.961Z",
  "base": "http://127.0.0.1:4321",
- "commit": "fbdde94143a152b5baff9d8b2310c61ae67db400",
+ "commit": "c1d3fe0526da7c71b2d97050ef2ced0df8a4a35f",
  "method": "local-build",
- "method_note": "a production build of fbdde94 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
- "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+ "method_note": "a production build of c1d3fe0 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 were seeded with synthetic fixtures only (3 CFB predictions, a Pro entitlement for a test viewer and a one-game pro/odds/odds.json); a page whose manifest sources are all among KV: pred:v1: (the 30-minute pregame snapshot); R2: pro/odds/odds.json (gop-pro odds.py) is graded, and E2 is not measured on one that reads any other KV or R2 source; CLS is graded, LCP is not",
+ "fallback_reason": "local build by design: Cloudflare's Bot Fight Mode challenges GitHub runners and the Free plan cannot skip it, so production is not tried (secret CF_EVIDENCE_BYPASS unset)",
  "summary": "Season impact and Current impact (BB-G56) as two rows of the NBA player page's Impact table, inside 'nba': the season's prior-informed RAPM (player_impact's reml_rapm, BB-D38) beside his expected impact as of the season's latest weekly date (current_impact, BB-D39), each with its prior in the hover and Current impact's date in the table caption. NBA from 2006-07 only. Off: no read and the player page is today's, byte for byte.",
  "manifest": {
   "leagues": [
@@ -48,16 +48,20 @@
    "releases": []
   },
   "E2": {
-   "status": "pass",
-   "reason": "2 loads clean",
+   "status": "fail",
+   "reason": "/nba/players/1629029?season=2027 @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests) http://127.0.0.1:4321/api/client-log",
    "loads": [
     {
      "route": "/nba/players/1629029?season=2027",
      "device": "mobile",
      "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
+     "ok": false,
+     "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests) http://127.0.0.1:4321/api/client-log"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests) http://127.0.0.1:4321/api/client-log"
+     ]
     },
     {
      "route": "/nba/players/1629029?season=2027",
@@ -76,7 +80,7 @@
     {
      "route": "/nba/players/1629029?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 6467.7372,
+     "lcp_ms": 6313.8893,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -98,8 +102,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "0922383f2df232bc930e3b073c77fb0bbbb5ec55",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47512060144"
+    "sha": "e20bfddbc38613de92782a3c0afa1215f420a4cc",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47526414234"
    }
   },
   "E6": {
@@ -110,7 +114,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T11:01:53.466Z"
+   "generated_at": "2026-12-05T13:59:51.961Z"
   },
   "E5": {
    "status": "n/a",
@@ -143,6 +147,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "11bb9d9e9d25d047e1ffa6e8da1ca90cf38c2aabaf121a40d0f05b19a4df4048"
+ "automated_state": "failing",
+ "verdict_digest": "bb1250be90fe78dfb223fdd83692ffe3f9a59ac207cba27f889680576b35518a"
 }

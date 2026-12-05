@@ -1,11 +1,11 @@
 {
  "flag": "bball-garbage-time",
- "generated_at": "2026-12-05T11:01:53.466Z",
+ "generated_at": "2026-12-05T13:59:51.961Z",
  "base": "http://127.0.0.1:4321",
- "commit": "fbdde94143a152b5baff9d8b2310c61ae67db400",
+ "commit": "c1d3fe0526da7c71b2d97050ef2ced0df8a4a35f",
  "method": "local-build",
- "method_note": "a production build of fbdde94 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not",
- "fallback_reason": "Cloudflare challenged 1 of 1 page loads (HTTP 403: /preview/nba) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)",
+ "method_note": "a production build of c1d3fe0 served on the runner at http://127.0.0.1:4321, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; KV and R2 were seeded with synthetic fixtures only (3 CFB predictions, a Pro entitlement for a test viewer and a one-game pro/odds/odds.json); a page whose manifest sources are all among KV: pred:v1: (the 30-minute pregame snapshot); R2: pro/odds/odds.json (gop-pro odds.py) is graded, and E2 is not measured on one that reads any other KV or R2 source; CLS is graded, LCP is not",
+ "fallback_reason": "local build by design: Cloudflare's Bot Fight Mode challenges GitHub runners and the Free plan cannot skip it, so production is not tried (secret CF_EVIDENCE_BYPASS unset)",
  "summary": "BB-G2's garbage-time toggle on /<league>/game/[id] for a final, beside the Impact box (so only with 'bball-impact-box' on too): `?garbage=out` re-shows the four factors, the pros' team box rows and the Impact box from the game's possession log without the producer's garbage-time possessions (BB-D7's is_garbage_time; bigballR's in college). No toggle when the log has no flag (a release from before BB-D7) or no garbage time. Off: no read, `?garbage=` is ignored, and the game page is today's, byte for byte.",
  "manifest": {
   "leagues": [
@@ -39,8 +39,8 @@
  },
  "checks": {
   "E1": {
-   "status": "fail",
-   "reason": "mbb/ncaa_possessions: HTTP 503",
+   "status": "pass",
+   "reason": "10 reads current",
    "reads": [
     {
      "read": "nba_stats/possessions",
@@ -92,11 +92,11 @@
     },
     {
      "read": "mbb/ncaa_possessions",
-     "http": 503,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2027,
      "ingested_at": "2026-12-04T15:03:04.169186+00:00",
-     "status": "fail",
-     "reason": "HTTP 503"
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "mbb/ncaa_team_box",
@@ -127,7 +127,7 @@
   },
   "E2": {
    "status": "fail",
-   "reason": "/nba/game/401909088?garbage=out @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests), no [data-flag=\"bball-garbage-time\"]; /nba/game/401909088?garbage=out @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests), no [data-flag=\"bball-garbage-time\"]; /wbb/game/401911741?garbage=out @ mobile: no [data-flag=\"bball-garbage-time\"]; /wbb/game/401911741?garbage=out @ desktop: no [data-flag=\"bball-garbage-time\"]",
+   "reason": "/nba/game/401909088?garbage=out @ mobile: no [data-flag=\"bball-garbage-time\"]; /nba/game/401909088?garbage=out @ desktop: no [data-flag=\"bball-garbage-time\"]; /wbb/game/401911741?garbage=out @ mobile: no [data-flag=\"bball-garbage-time\"]; /wbb/game/401911741?garbage=out @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests) http://127.0.0.1:4321/api/client-log, no [data-flag=\"bball-garbage-time\"]",
    "loads": [
     {
      "route": "/nba/game/401909088?garbage=out",
@@ -135,12 +135,9 @@
      "http": 200,
      "ok": false,
      "problems": [
-      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
       "no [data-flag=\"bball-garbage-time\"]"
      ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-     ]
+     "errors": []
     },
     {
      "route": "/nba/game/401909088?garbage=out",
@@ -148,12 +145,9 @@
      "http": 200,
      "ok": false,
      "problems": [
-      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
       "no [data-flag=\"bball-garbage-time\"]"
      ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-     ]
+     "errors": []
     },
     {
      "route": "/wbb/game/401911741?garbage=out",
@@ -171,9 +165,12 @@
      "http": 200,
      "ok": false,
      "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 429 (Too Many Requests) http://127.0.0.1:4321/api/client-log",
       "no [data-flag=\"bball-garbage-time\"]"
      ],
-     "errors": []
+     "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests) http://127.0.0.1:4321/api/client-log"
+     ]
     }
    ]
   },
@@ -184,17 +181,17 @@
     {
      "route": "/nba/game/401909088?garbage=out",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 10375.0432,
+     "lcp_ms": 10373.865100000003,
      "runs": 3,
-     "cls_observed": 0.00033688523501441845,
+     "cls_observed": 0.000005140184493747981,
      "status": "pass"
     },
     {
      "route": "/wbb/game/401911741?garbage=out",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 8571.912099999998,
+     "lcp_ms": 8570.4133,
      "runs": 3,
-     "cls_observed": 0.000005140184493747981,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     }
    ]
@@ -214,8 +211,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "0922383f2df232bc930e3b073c77fb0bbbb5ec55",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47512060144"
+    "sha": "e20bfddbc38613de92782a3c0afa1215f420a4cc",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47526414234"
    }
   },
   "E6": {
@@ -227,7 +224,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T11:01:53.466Z"
+   "generated_at": "2026-12-05T13:59:51.961Z"
   },
   "E5": {
    "status": "n/a",
@@ -285,5 +282,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "de7e6f18df0dded58cb742c8519656a09219e267740d36c35df4f6c3ff2b2945"
+ "verdict_digest": "59905369d57f4c8d21fd6922a625a1fb4f44458fb9d900c6f07a4dccb8a67e56"
 }
