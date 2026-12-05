@@ -58,8 +58,9 @@ const subtitle = "Operational dashboards for Game on Paper";
       <div class="card"><h6 class="admin-label mt-0">Purge cached game pages</h6>
         <form id="ops-purge" class="d-flex flex-wrap gap-2 align-items-center">
           <select class="form-select form-select-sm w-auto" id="purge-tag">
-            <option value="">no tag</option>
-            <option value="game-completed" selected>game-completed</option>
+            <!-- no tag by default: ids alone purge only those games, never every final game -->
+            <option value="" selected>no tag</option>
+            <option value="game-completed">game-completed</option>
             <option value="game-in-progress">game-in-progress</option>
             <option value="game-scheduled-today">game-scheduled-today</option>
             <option value="scoreboard">scoreboard</option>
