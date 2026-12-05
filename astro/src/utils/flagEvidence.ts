@@ -138,6 +138,14 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         sources: ['static: glossary.json'], requires: ['bball-leaderboards-v2'], prs: [605],
     },
 
+    // ---- basketball team page sections ----
+    'bball-depth-ladder-college': {
+        // two covered teams; Duke (150) is one of the uncovered, and renders no section
+        leagues: COLLEGE, routes: ['/mbb/team/163?season=2027&tiers=d1', '/wbb/team/52?season=2027&tiers=conference'],
+        reads: stats(['roster_tiers', 'roster_tier_shape'], COLLEGE), selector: '[data-flag="bball-depth-ladder"]', prs: [505], evidence: [596],
+        todo: 'the 2026-27 roster_tiers covers 90 MBB and 105 WBB teams (2026-12-05); promote once it covers all of Division I',
+    },
+
     // ---- basketball player page sections ----
     'bball-impact': {
         leagues: BB, routes: [NBA_PLAYER, NBA_PLAYER_2026],

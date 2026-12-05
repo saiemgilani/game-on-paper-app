@@ -61,7 +61,8 @@ vi.mock('../src/resources/nbaShots', async (orig) => ({
 
 import TeamDepthLadder from '../src/components/nba/TeamDepthLadder.astro';
 import { retrieveDepthLadder, type DepthLadderReads } from '../src/resources/depthLadder';
-import { prepareBasketballTeam } from '../src/routes/basketball/team';
+import { depthLadderOn, prepareBasketballTeam } from '../src/routes/basketball/team';
+import type { BasketballLeague } from '../src/utils/league';
 import { bandOf, depthLadder, parseTierView } from '../src/utils/depthLadder';
 import { FLAGS } from '../src/utils/features';
 import { bballOnly } from './helpers/flags';
@@ -152,6 +153,14 @@ describe('the team page', () => {
         const t = ok(await prepareBasketballTeam(fakeAstro(`/nba/team/${NETS}?season=2025`, String(NETS), OFF).astro, 'nba'));
         expect('depthLadder' in t).toBe(false);
         expect(calls).toEqual([]);
+    });
+    test("college also waits for 'bball-depth-ladder-college' (roster_tiers does not cover all of Division I); the pros do not", () => {
+        expect(FLAGS['bball-depth-ladder-college']).toBe('preview');
+        const on = (league: BasketballLeague, o: Record<string, boolean>) => depthLadderOn(league, { flagOverrides: o } as App.Locals);
+        expect((['nba', 'wnba', 'mbb', 'wbb'] as const).map((l) => on(l, ON))).toEqual([true, true, false, false]);
+        expect((['nba', 'wnba', 'mbb', 'wbb'] as const).map((l) => on(l, { ...ON, 'bball-depth-ladder-college': true }))).toEqual([true, true, true, true]);
+        // the college flag alone shows nothing: the ladder's own flag still gates every league
+        expect((['nba', 'mbb'] as const).map((l) => on(l, { ...OFF, 'bball-depth-ladder': false, 'bball-depth-ladder-college': true }))).toEqual([false, false]);
     });
     test('on: the reads, cached with the page; the pros ignore ?tiers=', async () => {
         const tt = fakeAstro(`/nba/team/${NETS}?season=2025&tiers=conference`, String(NETS), ON);

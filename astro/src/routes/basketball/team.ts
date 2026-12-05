@@ -173,7 +173,7 @@ export async function prepareBasketballTeam(Astro: AstroGlobal, league: Basketba
     const poeOn = isFeatureEnabled('bball-poe', Astro.locals); // BB-G15
     const stylesOn = isFeatureEnabled('bball-play-styles', Astro.locals) && league === 'nba'; // BB-G17: only the NBA has team styles
     const zonesOn = isFeatureEnabled('bball-shot-profile', Astro.locals); // BB-G51
-    const ladderOn = isFeatureEnabled('bball-depth-ladder', Astro.locals); // BB-G61
+    const ladderOn = depthLadderOn(league, Astro.locals); // BB-G61
     // college pages pick Division I or conference tiers; the pros' ladder is league-wide only and never reads ?tiers=
     const ladderView = ladderOn && isNcaaDashboards(league) ? parseTierView(Astro.url.searchParams.get('tiers')) : undefined;
     // ACC-2026-0067: the trend board's one read rides inside the season block's flag; college reads ?trend=
@@ -368,6 +368,14 @@ async function readTeamPlayStyles(season: number, teamId: number): Promise<PlayS
         console.error(`ERROR while loading the nba ${season} play style for team ${teamId}: ${e}, ${e?.stack}`);
         return null;
     }
+}
+
+/**
+ * BB-G61: whether this league's team page shows the depth ladder. College also needs 'bball-depth-ladder-college' until
+ * roster_tiers covers all of Division I (the owner promoted the ladder for the NBA and WNBA only, 2026-12-05).
+ */
+export function depthLadderOn(league: BasketballLeague, locals: App.Locals): boolean {
+    return isFeatureEnabled('bball-depth-ladder', locals) && (!isNcaaDashboards(league) || isFeatureEnabled('bball-depth-ladder-college', locals));
 }
 
 /** BB-G61's reads, keyed like the season tables (resources/depthLadder.ts: 'none' / 'pending' are no section); null when a read failed. */
