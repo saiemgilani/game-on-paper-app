@@ -12,7 +12,7 @@ import type { AstroGlobal } from 'astro';
 import { GAME_PAGE_MANIFEST, evaluateManifest } from '../utils/manifest';
 import { ESPN_INVALID_GAME_STATUS_NAMES, retrieveGamePageGuarded, type ESPNPlayByPlayResponse } from '../resources/espn';
 import { gopStorage } from '../utils/telemetry';
-import { ProcessorError, retrieveProcessedGame, type ProcessedGame } from '../resources/python';
+import { isOlderCopy, ProcessorError, retrieveProcessedGame, type ProcessedGame } from '../resources/python';
 import { getGameCacheConfig } from '../utils/config';
 import { isFeatureEnabled } from '../utils/features';
 import { isArchiveGame, setNoindex } from '../utils/seo';
@@ -130,6 +130,21 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
             }
         }
 
+        // the processor call failed and the page renders a final's copy from an older generation (resources/python.ts
+        // retrieveProcessedGame): kept for the final-game TTL, that old copy would outlive the failure by a year. Five
+        // minutes, as a failed first-final lookup: the next view asks the processor again, and a busy processor is not
+        // asked on every view.
+        const olderCopy = isOlderCopy(game);
+        if (olderCopy) {
+            const gop = gopStorage.getStore();
+            if (gop) {
+                gop.render_outcome = 'degraded';
+                gop.events.push({ table: 'error_log', row: {
+                    service: 'astro', level: 'warn', message: 'settled final served from an older generation copy',
+                    stack: null, path: leaguePath(league, `/game/${id}`), game_id: String(id), context: null } });
+            }
+        }
+
         if (guarded.regressed || headerFallback || pinUnknown) {
             // Astro.cache.set(false) emits NO header, and Workers Caching treats a
             // header-less 200 as cacheable for a heuristic two hours -- longer than any
@@ -137,10 +152,11 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
             Astro.cache.set(false);
             Astro.response.headers.set("Cache-Control", "no-store");
         } else {
-            Astro.cache.set(firstFinalFailed ? { ...config, maxAge: 5 * 60 } : firstFinalPending ? { ...config, maxAge: 60 * 60 } : config);
+            Astro.cache.set(olderCopy || firstFinalFailed ? { ...config, maxAge: 5 * 60 } : firstFinalPending ? { ...config, maxAge: 60 * 60 } : config);
             // 'share-card': keep this game's played card in KV, drawn from the game
-            // just processed, after the page is sent (routes/shareCard.ts)
-            if (game && isFeatureEnabled('share-card', Astro.locals)) {
+            // just processed, after the page is sent (routes/shareCard.ts); never from an older copy, which a kept
+            // card would outlive
+            if (game && !olderCopy && isFeatureEnabled('share-card', Astro.locals)) {
                 (Astro.locals as any).cfContext?.waitUntil?.(warmShareCards(id, league, espnGame.gamepackageJSON.header, game, source));
             }
         }

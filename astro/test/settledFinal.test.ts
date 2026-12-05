@@ -89,6 +89,18 @@ describe('after a re-key (CACHE_GENERATION bump)', () => {
         expect(processorCalls).toHaveLength(1);
         expect(bucket.has(`processed/g${GEN}/cfb/252810255.json.gz`)).toBe(false);
     });
+    test('only a payload served from an older copy is marked as one (routes/game.ts caches its page briefly)', async () => {
+        const { retrieveProcessedGame, isOlderCopy } = await import('../src/resources/python');
+        bucket.set(`processed/g${GEN - 1}/cfb/252810262.json.gz`, { body: await gz({ ...payload, plays: [{ id: 7, winProbability: {} }] }), meta: {} });
+        payload.plays = [];
+        expect(isOlderCopy(await retrieveProcessedGame('252810262', 60, 'cfb', undefined, false, 600, true))).toBe(true);
+        // processed fresh, then read back from the current generation: neither is
+        payload.plays = [{ id: 1, winProbability: {} }];
+        expect(isOlderCopy(await retrieveProcessedGame('252810263', 60, 'cfb', undefined, false, 600, true))).toBe(false);
+        expect(isOlderCopy(await retrieveProcessedGame('252810263', 60, 'cfb', undefined, false, 600, true))).toBe(false);
+        expect(reads.at(-1)).toBe(`processed/g${GEN}/cfb/252810263.json.gz`);
+        expect(isOlderCopy(null)).toBe(false);
+    });
     test('it walks back past a generation that has no copy: a final last kept two bumps ago still renders', async () => {
         const { retrieveProcessedGame } = await import('../src/resources/python');
         const old = { ...payload, plays: [{ id: 9, winProbability: {} }] };

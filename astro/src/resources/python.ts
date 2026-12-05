@@ -1215,6 +1215,12 @@ function cleanUpBoxScores(baseData: any[], pbp: ProcessedGame): any[] {
     return baseData
 }
 
+// Payloads retrieveProcessedGame served from an older generation's copy because the processor call failed (a busy
+// processor, a 5xx, a game that no longer processes). Whatever renders one must keep it briefly (routes/game.ts): a page
+// cached for the final-game TTL would keep the old copy for a year, after the failure had passed.
+const OLDER_COPY = new WeakSet<object>();
+export const isOlderCopy = (game: ProcessedGame | null | undefined): boolean => game != null && OLDER_COPY.has(game);
+
 /**
  * `fallbackOnRetired`: `source` is a pin (utils/sourceOverride.ts), so a 400 falls back to ESPN; see requestProcess.
  * `notFoundTtl`: how long the edge holds a processor 404 (requestProcessor).
@@ -1241,7 +1247,8 @@ export async function retrieveProcessedGame(gameId: string | number, cacheTTL: n
     } catch (e) {
         // A re-key (a CACHE_GENERATION bump) must not cost a page its last good copy: a final ESPN no longer serves,
         // or that no longer processes, renders from the previous generation's copy. It is served, never carried
-        // forward, so the next render asks the processor again.
+        // forward, and marked (isOlderCopy) so the page that renders it is cached briefly: the next render asks the
+        // processor again.
         // Newest first, and only while R2 answers: a read that failed is not a missing copy, so walking past it could
         // serve an older generation's numbers (the ones its bump replaced) when a newer copy exists. Stopping there also
         // keeps a stalled R2 to one wait here, however many generations there are.
@@ -1252,6 +1259,7 @@ export async function retrieveProcessedGame(gameId: string | number, cacheTTL: n
             try {
                 const fallback = shapeProcessedGame(parsePlays(gameId, old));
                 console.warn(`settled-final ${key} could not be processed again, serving ${previous}: ${e}`);
+                OLDER_COPY.add(fallback);
                 return fallback;
             } catch { /* this old copy is no better: try an older one, else the original error stands */ }
         }
