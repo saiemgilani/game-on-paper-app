@@ -161,14 +161,16 @@ describe('the leaders card', () => {
         });
         expect(html).toContain('/i/headshots/nfl/players/full/3139477.png');
         expect(html).toContain('https://www.espn.com/nfl/player/_/id/3139477');
-        expect(html).toContain('/i/headshots/nophoto.png');
+        // 'image-fallback' (ACC-2026-0153, on): the no-photo stand-in is the site's grey silhouette, not ESPN's nophoto
+        expect(html).toContain('/assets/img/fallback/player.svg');
+        expect(html).not.toContain('/i/headshots/nophoto.png');
         expect(html).not.toMatch(/00-00\d{5}/);
         // both headshots (the player's and the no-photo stand-in) reserve ESPN's 150x109 box, and the logo its 50x50, so
         // nothing under them shifts when they load
         const imgs = [...html.matchAll(/<img [^>]*>/g)].map((m) => m[0]);
         // each attribute on its own, in whatever order the serializer writes them
         const size = (img: string | undefined) => ({ width: img?.match(/ width="([^"]*)"/)?.[1], height: img?.match(/ height="([^"]*)"/)?.[1] });
-        const shots = imgs.filter((i) => i.includes('/i/headshots/'));
+        const shots = imgs.filter((i) => i.includes('/i/headshots/') || i.includes('/assets/img/fallback/player.svg'));
         expect(shots).toHaveLength(2);
         for (const i of shots) expect(size(i)).toEqual({ width: '150', height: '109' });
         expect(size(imgs.find((i) => i.includes('/i/teamlogos/')))).toEqual({ width: '50', height: '50' });

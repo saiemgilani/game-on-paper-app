@@ -1,4 +1,4 @@
-// ACC-2026-0153 ('image-fallback', preview): a team logo or player headshot that fails to load, a TBD playoff slot,
+// ACC-2026-0153 ('image-fallback', on): a team logo or player headshot that fails to load, a TBD playoff slot,
 // and ESPN's own generic art show the site's grey art instead (public/assets/img/fallback/{team,player}.svg, light
 // and dark inside the SVG): a shield for a team, a silhouette for a player. Instead of a fallback per component,
 // Footer.astro (rendered by every page shell) inlines imageFallback.inline.js once when the flag is on

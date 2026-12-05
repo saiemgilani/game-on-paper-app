@@ -257,7 +257,80 @@
     <td class="text-center hulk-bg-level-9" colspan="1">0.30</td>
     
     <td class="text-center hulk-bg-level-9" colspan="1">53.7%</td>
-    </tr></tbody></table></div><div id="help-expected-points-added-epa" popover class="metric-help border rounded p-2 small bg-body text-body"><a href="/glossary/#expected-points-added-epa"><strong>Expected points added (EPA)</strong></a><div>The change in <i>expected points</i> caused by one play. Before every snap, Game on Paper's model estimates how many points the offense can expect to score next, given down, distance, field position, time remaining and score. After the play it estimates again; the difference is EPA. A 40-yard completion on 3rd-and-10 adds several points of expectation; a sack that forces a punt subtracts. Touchdowns and turnovers swing it hardest. EPA is the unit every other Game on Paper stat is built from — summed it is a player's total EPA, averaged it is <b>EPA per play</b>. The model is the college version of the nflfastR approach linked here, trained on FBS play-by-play. See the <a href='/year/2026/players/passing'>passing</a>, <a href='/year/2026/players/rushing'>rushing</a> and <a href='/year/2026/players/receiving'>receiving</a> EPA leaders.</div></div><div id="help-epa-per-play-epa-play" popover class="metric-help border rounded p-2 small bg-body text-body"><a href="/glossary/#epa-per-play-epa-play"><strong>EPA per play (EPA/play)</strong></a><div>Total expected points added divided by plays. It is the fairest way to compare units that ran a different number of snaps: a team that adds 30 EPA on 60 plays (+0.50 per play) was far more efficient than one that added 30 on 90. On Game on Paper, offensive EPA/play counts every offensive snap in FBS vs FBS games; defensive EPA/play is what a defense <i>allowed</i>, so lower (more negative) is better. Per-dropback and per-rush versions split it by play type. EPA/play is <b>not</b> adjusted for opponent: for that, use <a href='/glossary/#glossary-section-A'>Adjusted EPA/Play</a>. Rankings: <a href='/year/2026/teams/offensive'>offense</a>, <a href='/year/2026/teams/defensive'>defense</a>.</div></div><div id="help-successful-play-success-rate" popover class="metric-help border rounded p-2 small bg-body text-body"><a href="/glossary/#successful-play-success-rate"><strong>Successful play / Success Rate</strong></a><div>On Game on Paper, a successful play is any play with positive EPA — the offense left the field in a better scoring position than it started. Success rate is the share of plays that were successful, and it measures <i>consistency</i>: an offense that gains four yards every snap has a high success rate but few explosive plays, and the two together describe how a unit moves the ball. Success rate is shown for offense and defense (where lower is better) and split by passing and rushing on the <a href='/year/2026/teams/offensive'>offensive</a> and <a href='/year/2026/teams/defensive'>defensive</a> leaderboards. Other sites define success by yardage instead of EPA, as follows: <table class='table table-sm table-responsive'><thead><tr><th>Down</th><th>Success Criteria</th></tr></thead><tbody><tr><td>1</td><td>50%+ of distance </td></tr><tr><td>2</td><td>70+% of distance</td></tr><tr><td>3+</td><td>100% of distance</td></tr></tbody></table></div></div></div></div></div><div class="container-fluid border-top py-3" data-astro-cid-x><div class="row text-center" data-astro-cid-x><div class="col-12 text-muted small" data-astro-cid-x><p data-astro-cid-x>Built by <a href="https://github.com/akeaswaran/" data-astro-cid-x>Akshay Easwaran</a>, <a href="https://github.com/saiemgilani" data-astro-cid-x>Saiem Gilani</a>, and others. Data from <a href="https://espn.com/college-football" data-astro-cid-x>ESPN.com</a>, <a href="https://www.sportsdataverse.org" data-astro-cid-x>Sportsdataverse.org</a>, and <a href="https://collegefootballdata.com" data-astro-cid-x>collegefootballdata.com</a>.</p><p data-astro-cid-x>Please note: some box score values may be estimated due to data availability. Learn more about the stats used in our <a href="/glossary" data-astro-cid-x>Glossary</a>.</p><p data-astro-cid-x>See the current <a href="/rankings" data-astro-cid-x>Top 25 rankings</a> and <a href="/standings" data-astro-cid-x>conference standings</a>.</p><p data-astro-cid-x>Contribute on <a href="https://github.com/saiemgilani/game-on-paper-app" data-astro-cid-x>GitHub</a>. Follow the site on <a href="https://bsky.app/profile/gameonpaper.com" data-astro-cid-x>Bluesky</a>. Love the site? Support us on <a href="https://ko-fi.com/G2G0KJ588" data-astro-cid-x>Ko-fi</a>!</p><p data-astro-cid-x>App version: </p><p data-astro-cid-x><a href="#" data-astro-cid-x>Back to top</a></p></div></div></div><!-- Floating back-to-top: shared by the game, pre-game and scoreboard pages via
+    </tr></tbody></table></div><div id="help-expected-points-added-epa" popover class="metric-help border rounded p-2 small bg-body text-body"><a href="/glossary/#expected-points-added-epa"><strong>Expected points added (EPA)</strong></a><div>The change in <i>expected points</i> caused by one play. Before every snap, Game on Paper's model estimates how many points the offense can expect to score next, given down, distance, field position, time remaining and score. After the play it estimates again; the difference is EPA. A 40-yard completion on 3rd-and-10 adds several points of expectation; a sack that forces a punt subtracts. Touchdowns and turnovers swing it hardest. EPA is the unit every other Game on Paper stat is built from — summed it is a player's total EPA, averaged it is <b>EPA per play</b>. The model is the college version of the nflfastR approach linked here, trained on FBS play-by-play. See the <a href='/year/2026/players/passing'>passing</a>, <a href='/year/2026/players/rushing'>rushing</a> and <a href='/year/2026/players/receiving'>receiving</a> EPA leaders.</div></div><div id="help-epa-per-play-epa-play" popover class="metric-help border rounded p-2 small bg-body text-body"><a href="/glossary/#epa-per-play-epa-play"><strong>EPA per play (EPA/play)</strong></a><div>Total expected points added divided by plays. It is the fairest way to compare units that ran a different number of snaps: a team that adds 30 EPA on 60 plays (+0.50 per play) was far more efficient than one that added 30 on 90. On Game on Paper, offensive EPA/play counts every offensive snap in FBS vs FBS games; defensive EPA/play is what a defense <i>allowed</i>, so lower (more negative) is better. Per-dropback and per-rush versions split it by play type. EPA/play is <b>not</b> adjusted for opponent: for that, use <a href='/glossary/#glossary-section-A'>Adjusted EPA/Play</a>. Rankings: <a href='/year/2026/teams/offensive'>offense</a>, <a href='/year/2026/teams/defensive'>defense</a>.</div></div><div id="help-successful-play-success-rate" popover class="metric-help border rounded p-2 small bg-body text-body"><a href="/glossary/#successful-play-success-rate"><strong>Successful play / Success Rate</strong></a><div>On Game on Paper, a successful play is any play with positive EPA — the offense left the field in a better scoring position than it started. Success rate is the share of plays that were successful, and it measures <i>consistency</i>: an offense that gains four yards every snap has a high success rate but few explosive plays, and the two together describe how a unit moves the ball. Success rate is shown for offense and defense (where lower is better) and split by passing and rushing on the <a href='/year/2026/teams/offensive'>offensive</a> and <a href='/year/2026/teams/defensive'>defensive</a> leaderboards. Other sites define success by yardage instead of EPA, as follows: <table class='table table-sm table-responsive'><thead><tr><th>Down</th><th>Success Criteria</th></tr></thead><tbody><tr><td>1</td><td>50%+ of distance </td></tr><tr><td>2</td><td>70+% of distance</td></tr><tr><td>3+</td><td>100% of distance</td></tr></tbody></table></div></div></div></div></div><script data-flag="image-fallback">(function (doc, art) {
+    var GENERIC = /default-team-logo|\/headshots\/nophoto\.png/;
+    var win = doc.defaultView;
+    var seen = Object.create(null); // url -> true | false | [callbacks while it loads]
+    function kindOf(img) {
+        var hint = img.getAttribute('data-fallback');
+        if (hint === 'team' || hint === 'player') return hint;
+        var src = img.getAttribute('src') || '';
+        if (/\/teamlogos\/|\/assets\/img\/wnba\//.test(src)) return 'team';
+        if (/\/headshots\//.test(src)) return 'player';
+        return null;
+    }
+    function contentUrl(img) {
+        if (!win || !win.getComputedStyle) return null;
+        var m = /^url\("?(.*?)"?\)$/.exec(win.getComputedStyle(img).content || '');
+        return m && m[1];
+    }
+    function check(url, cb) {
+        if (!url) return cb(false);
+        var s = seen[url];
+        if (s === true || s === false) return cb(s);
+        if (s) return s.push(cb);
+        seen[url] = [cb];
+        var test = new win.Image();
+        function done(ok) { var cbs = seen[url]; seen[url] = ok; cbs.forEach(function (f) { f(ok); }); }
+        test.onload = function () { done(true); };
+        test.onerror = function () { done(false); };
+        test.src = url;
+    }
+    function probe(img) {
+        var url = kindOf(img) && contentUrl(img);
+        if (url) check(url, function (ok) { if (!ok) img.style.setProperty('content', 'normal', 'important'); });
+    }
+    function swap(img) {
+        var kind = kindOf(img);
+        if (!kind || img.getAttribute('src') === art[kind]) return; // the art itself failed: stop here
+        check(contentUrl(img), function (ok) {
+            img.__fallbackSrcFailed = ok; // its content: url() logo shows and loaded: try again if the scheme changes
+            if (ok) return;
+            img.setAttribute('data-fallback-shown', kind);
+            img.removeAttribute('srcset');
+            var pic = img.parentElement;
+            if (pic && pic.tagName === 'PICTURE') pic.querySelectorAll('source').forEach(function (s) { s.remove(); });
+            img.style.setProperty('content', 'normal', 'important');
+            img.src = art[kind];
+        });
+    }
+    function isImg(t) { return !!t && t.tagName === 'IMG'; }
+    function probeAll() { doc.querySelectorAll('img').forEach(probe); }
+    doc.documentElement.setAttribute('data-image-fallback', '');
+    doc.addEventListener('error', function (e) { if (isImg(e.target)) swap(e.target); }, true);
+    doc.addEventListener('load', function (e) {
+        var img = e.target;
+        if (!isImg(img)) return;
+        var src = img.getAttribute('src') || '';
+        var shown = img.getAttribute('data-fallback-shown');
+        if (shown && src !== art[shown]) { // an island gave this <img> another team or player, and it loaded
+            img.removeAttribute('data-fallback-shown');
+            img.style.removeProperty('content');
+        }
+        if (GENERIC.test(src)) swap(img);
+        else probe(img);
+    }, true);
+    doc.querySelectorAll('img').forEach(function (img) {
+        var src = img.getAttribute('src') || '';
+        if (src && img.complete && (img.naturalWidth === 0 || GENERIC.test(src))) swap(img);
+    });
+    probeAll();
+    var dark = win && win.matchMedia && win.matchMedia('(prefers-color-scheme: dark)');
+    if (dark && dark.addEventListener) dark.addEventListener('change', function (e) {
+        if (e.matches) probeAll();
+        doc.querySelectorAll('img').forEach(function (img) { if (img.__fallbackSrcFailed) swap(img); });
+    });
+})(document, {"team":"/assets/img/fallback/team.svg","player":"/assets/img/fallback/player.svg"});</script><div class="container-fluid border-top py-3" data-astro-cid-x><div class="row text-center" data-astro-cid-x><div class="col-12 text-muted small" data-astro-cid-x><p data-astro-cid-x>Built by <a href="https://github.com/akeaswaran/" data-astro-cid-x>Akshay Easwaran</a>, <a href="https://github.com/saiemgilani" data-astro-cid-x>Saiem Gilani</a>, and others. Data from <a href="https://espn.com/college-football" data-astro-cid-x>ESPN.com</a>, <a href="https://www.sportsdataverse.org" data-astro-cid-x>Sportsdataverse.org</a>, and <a href="https://collegefootballdata.com" data-astro-cid-x>collegefootballdata.com</a>.</p><p data-astro-cid-x>Please note: some box score values may be estimated due to data availability. Learn more about the stats used in our <a href="/glossary" data-astro-cid-x>Glossary</a>.</p><p data-astro-cid-x>See the current <a href="/rankings" data-astro-cid-x>Top 25 rankings</a> and <a href="/standings" data-astro-cid-x>conference standings</a>.</p><p data-astro-cid-x>Contribute on <a href="https://github.com/saiemgilani/game-on-paper-app" data-astro-cid-x>GitHub</a>. Follow the site on <a href="https://bsky.app/profile/gameonpaper.com" data-astro-cid-x>Bluesky</a>. Love the site? Support us on <a href="https://ko-fi.com/G2G0KJ588" data-astro-cid-x>Ko-fi</a>!</p><p data-astro-cid-x>App version: </p><p data-astro-cid-x><a href="#" data-astro-cid-x>Back to top</a></p></div></div></div><!-- Floating back-to-top: shared by the game, pre-game and scoreboard pages via
      this footer. Hidden until the reader has scrolled a screen's worth, bottom-right
      so it never covers the play table's left-aligned text; 44px touch target. --><button id="back-to-top" class="btn btn-secondary shadow" type="button" aria-label="Back to top" title="Back to top" hidden data-astro-cid-x><i class="bi bi-arrow-up" aria-hidden="true" data-astro-cid-x></i></button><script>
   (function () {
