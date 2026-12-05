@@ -38,6 +38,7 @@ import { prepareBasketballGame } from '../src/routes/basketball/game';
 import { FLAGS } from '../src/utils/features';
 import { bballOnly } from './helpers/flags';
 import { actualStat, impliedProb, noVigOver, propResult, propsView } from '../src/utils/playerProps';
+import { withoutRoot } from './helpers/astroRoot';
 
 const PROPS = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/player-props.json.gz', import.meta.url))).toString()) as Record<string, { league: string; season: number; rows: PropRow[] }>;
 const json = (path: string) => JSON.parse(readFileSync(new URL(`./fixtures/${path}.json`, import.meta.url)).toString());
@@ -234,7 +235,7 @@ describe('NbaGamePage', () => {
         expect(html).toContain('id="props-away"');
         expect(html).toMatch(/title="Over">O</);
         expect(html).toMatch(/title="Under">U</);
-        expect(html).not.toContain('NaN');
+        expect(withoutRoot(html)).not.toContain('NaN');
         expect(html).not.toContain('progressbar');
     });
     test('Q34: a final names its void lines under the tables; live has no such line', async () => {

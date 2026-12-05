@@ -21,6 +21,7 @@ import { NCAA_USAGE_NOTE, defaultScatterConference } from '../../src/basketball/
 import { leagueContextFromRows, shotsFromRows } from '../../src/nba/adapters';
 import { describeHex } from '../../src/nba/charts/hexShotChart';
 import { buildDashboard } from '../../src/nba/dashboard';
+import { withoutRoot } from '../helpers/astroRoot';
 import {
     NOLA, SC, conferenceNames, conferences, coverage, leadersGames2026, leadersLatest2026, leagueContext, p26, player2019Games, player2026Games,
     nolaShots2026, player2026Seasons, player2026Shots, scShots, scheduleTeams, seasonPlayers, type Season,
@@ -89,7 +90,7 @@ function wbbPage(html: string, label: string) {
     expect(html).not.toContain('no charted shots');                                              // Decision 8
     expect(html).not.toMatch(/>2017-18</);                                                        // the picker starts at 2018-19
     expect(html).toContain('id="nba-coverage"');                                                 // D24: the season's coverage note on every page
-    for (const bad of ['NaN', 'undefined']) expect(noScripts(html)).not.toContain(bad);
+    for (const bad of ['NaN', 'undefined']) expect(withoutRoot(noScripts(html))).not.toContain(bad);
 }
 const hexDesc = (shots: any[], season: Season) =>
     describeHex(buildDashboard(shotsFromRows(shots), leagueContextFromRows(leagueContext(season)), courtFor('wbb', season)).hex);

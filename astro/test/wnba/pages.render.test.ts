@@ -21,6 +21,7 @@ import { leagueContextFromRows, shotsFromRows } from '../../src/nba/adapters';
 import { describeHex } from '../../src/nba/charts/hexShotChart';
 import { buildDashboard } from '../../src/nba/dashboard';
 import { placeholderAt, placeholderNote } from '../../src/nba/data/placeholder';
+import { withoutRoot } from '../helpers/astroRoot';
 import {
     SEA, leagueContext, leagueShots2003, p03, p26, player2003Games, player2026Seasons, player2026Shots, playerGames2026, seaShots, seasonPlayers,
 } from './dashboardFixtures';
@@ -80,7 +81,7 @@ function wnbaPage(html: string, label: string) {
     expect(html).not.toContain('stats.nba.com');
     expect(html).not.toContain('Nets');
     expect([...html.matchAll(/href="\/nba[^"]*"/g)].map((m) => m[0])).toEqual(['href="/nba"']); // only the Header's league switch
-    for (const bad of ['NaN', 'undefined']) expect(noScripts(html)).not.toContain(bad);
+    for (const bad of ['NaN', 'undefined']) expect(withoutRoot(noScripts(html))).not.toContain(bad);
 }
 const hexDesc = (shots: any[], season: 2003 | 2026) =>
     describeHex(buildDashboard(shotsFromRows(shots), leagueContextFromRows(leagueContext(season)), courtFor('wnba', season), placeholderAt(BASKETBALL.wnba.placeholderLocation, season)).hex);

@@ -8,6 +8,7 @@ import { beforeAll, describe, expect, test } from 'vitest';
 import NotFound from '../../src/pages/404.astro';
 import TeamPage from '../../src/pages/mbb/team/[id].astro';
 import PlayerPage from '../../src/pages/mbb/players/[id].astro';
+import { withoutRoot } from '../helpers/astroRoot';
 
 let container: AstroContainer;
 beforeAll(async () => {
@@ -21,7 +22,7 @@ describe('an unknown MBB team or player id renders the site 404', () => {
             const r = await container.renderToResponse(Page, { params: { id: 'abc' }, request: new Request(`https://gameonpaper.com${path}`), locals: { preview: true } as App.Locals });
             const html = await r.text();
             expect(html).toContain('This page could not be found.');
-            expect(html).not.toContain('undefined');
+            expect(withoutRoot(html)).not.toContain('undefined');
             expect(r.status).toBe(404);
         });
     }

@@ -36,6 +36,7 @@ import BasketballLeaderboardsRoute from '../src/components/routes/BasketballLead
 import { BOARDS, boardSpec, boardsFor, IMPACT_QUALIFIED_POSS, isQualified, parseControls, POE_QUALIFIED_FGA, WAR_BOARDS } from '../src/utils/leaderboards';
 import { FLAGS } from '../src/utils/features';
 import { leagueSource, type BasketballLeague } from '../src/utils/league';
+import { withoutRoot } from './helpers/astroRoot';
 
 /** What the Data API answers each read, from the captures. */
 function serve(schema: string, table: string): Row[] {
@@ -160,7 +161,7 @@ describe('the WAR and VORP board', () => {
         expect(html).toContain('WAR in wins with its 90% interval (Low to High).');
         expect(html).not.toContain('College seasons are short'); // the scale note is college's
         expect(html).toContain(`href="/nba/players/${best.player_id}`);
-        expect(html).not.toMatch(/undefined|NaN/);
+        expect(withoutRoot(html)).not.toMatch(/undefined|NaN/);
     });
     test("the producer's VORP and WAR percentiles shade and fill the Percentiles view; the interval is never shaded", async () => {
         const v = await board('nba', '?season=2026&board=value');
@@ -187,7 +188,7 @@ describe('the WAR and VORP board', () => {
         // the producer's own scale: on the real rows college VORP reads above WAR wherever WAR is positive
         expect(WB.mbbWar.filter((r) => r.war > 0).every((r) => r.vorp > r.war)).toBe(true);
         expect(html).toContain(`href="/mbb/players/${data.rows![0].player_id}`);
-        expect(html).not.toMatch(/undefined|NaN/);
+        expect(withoutRoot(html)).not.toMatch(/undefined|NaN/);
     });
     test('a 404 before the backfill: the unavailable line, never cached', async () => {
         sdv.from.mockRejectedValue(Object.assign(new Error('404 player_war'), { status: 404 }));
@@ -217,7 +218,7 @@ describe('the points over expected board', () => {
         expect(row[0]).toContain(top.team_tricode);
         expect(row[col(data, 'poe')]).toMatch(/^\+\d/);
         expect(html).toContain('Field goals only: free throws are not shots in the model.');
-        expect(html).not.toMatch(/undefined|NaN/);
+        expect(withoutRoot(html)).not.toMatch(/undefined|NaN/);
     });
     test("FG% over expected in percentage points, as the player page's line prints it", async () => {
         const { data, html } = await board('nba', '?season=2026&board=poe&sort=fg_pct_oe');

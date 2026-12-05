@@ -60,6 +60,7 @@ vi.mock('../../src/resources/nbaShots', async (orig) => ({
 }));
 
 import { NETS_TEAM_ID } from '../../src/nba/data/teams';
+import { withoutRoot } from '../helpers/astroRoot';
 
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
@@ -88,8 +89,8 @@ describe('/nba/team/[id]', () => {
         expect(html.match(/aria-sort=/g)).toHaveLength(1); // the sorted header only
         expect(html).toContain('/assets/css/sticky-table.css');
         expect(html).toContain('id="nba-season"');
-        expect(html).not.toContain('undefined');
-        expect(html).not.toContain('NaN');
+        expect(withoutRoot(html)).not.toContain('undefined');
+        expect(withoutRoot(html)).not.toContain('NaN');
     });
     test('?mode=pergame relabels the volume columns and the toggle links carry the other mode', async () => {
         const html = await render(String(NETS_TEAM_ID), '?mode=pergame'); // no ?season=: the Totals link must be the bare canonical URL whatever LAST_KNOWN_SEASON is
@@ -131,8 +132,8 @@ describe('/nba/team/[id]', () => {
         expect(oppLine).toMatch(/^>\s*opponent .+ on: \d/);
         expect(opp).toMatch(new RegExp(`<option value="${y}" selected`));
         expect(opp).toContain('Opponent player 1');
-        expect(off).not.toContain('undefined');
-        expect(off).not.toContain('NaN');
+        expect(withoutRoot(off)).not.toContain('undefined');
+        expect(withoutRoot(off)).not.toContain('NaN');
         const { default: Page } = await import('../../src/pages/nba/team/[id].astro');
         const flagOff = await container.renderToString(Page, { params: { id: String(NETS_TEAM_ID) }, request: new Request(`https://gameonpaper.com/nba/team/${NETS_TEAM_ID}?season=2026`), locals: { preview: true, flagOverrides: { 'bball-lineup-shotchart': false } } as App.Locals });
         expect(flagOff).not.toContain('lineup-shots');

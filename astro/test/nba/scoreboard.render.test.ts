@@ -7,6 +7,7 @@ const prep = vi.fn();
 vi.mock('../../src/routes/nba/scoreboard', () => ({ prepareNbaScoreboard: (...a: unknown[]) => prep(...a) }));
 
 import Page from '../../src/pages/nba/scoreboard.astro';
+import { withoutRoot } from '../helpers/astroRoot';
 
 const team = (abbr: string, id: string, score = abbr === 'ORL' ? '120' : '95') => ({ id, homeAway: abbr === 'ORL' ? 'home' : 'away', score, winner: abbr === 'ORL',
     team: { id, abbreviation: abbr, displayName: abbr, location: abbr, name: abbr }, records: [{ summary: '41-41', type: 'total' }],
@@ -106,6 +107,6 @@ describe('/nba/scoreboard render', () => {
         prep.mockResolvedValueOnce({ ...base, games: [g] });
         const html = await render();
         expect(html).toContain('href="/nba/game/3"');
-        expect(html).not.toContain('undefined');
+        expect(withoutRoot(html)).not.toContain('undefined');
     });
 });

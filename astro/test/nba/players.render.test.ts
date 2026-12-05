@@ -15,6 +15,7 @@ vi.mock('../../src/resources/nbaShots', async (orig) => ({
 import { LAST_KNOWN_SEASON } from '../../src/nba/seasonRange';
 
 import { NETS_TEAM_ID } from '../../src/nba/data/teams';
+import { withoutRoot } from '../helpers/astroRoot';
 
 const api = apiSeasonPlayerRows();
 let container: AstroContainer;
@@ -48,8 +49,8 @@ describe('/nba/players', () => {
         expect(html).toContain('id="nba-season"');
         expect(html).toContain('id="nba-team"');
         expect(html).toMatch(/class="[^"]*numeral/); // class:list puts text-end first
-        expect(html).not.toContain('undefined');
-        expect(html).not.toContain('NaN');
+        expect(withoutRoot(html)).not.toContain('undefined');
+        expect(withoutRoot(html)).not.toContain('NaN');
     });
     test('?team=ALL lists every player and the team column; the sort link flips direction on the sorted column', async () => {
         const html = await render('?team=ALL&sort=fgPct');

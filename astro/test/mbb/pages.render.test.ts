@@ -22,6 +22,7 @@ import { NCAA_USAGE_NOTE, defaultScatterConference, withSeasonMembers } from '..
 import { leagueContextFromRows, shotsFromRows } from '../../src/nba/adapters';
 import { describeHex } from '../../src/nba/charts/hexShotChart';
 import { buildDashboard } from '../../src/nba/dashboard';
+import { withoutRoot } from '../helpers/astroRoot';
 import {
     TEX, conferenceNames, conferences, coverage, leadersGames2026, leadersLatest2026, leagueContext, p26, player2019Games, player2026Games,
     player2026Seasons, player2026Shots, scheduleTeams, seasonPlayers, texShots,
@@ -92,7 +93,7 @@ function mbbPage(html: string, label: string) {
     expect(plain(html)).not.toMatch(/\bPIE\b(?! is not shown)/);                                 // D25: only the usage note names it
     expect(html).not.toContain('no recorded location');                                          // D29: no placeholder in stats.ncaa.org shots
     expect(html).not.toMatch(/>2017-18</);                                                        // the picker starts at 2018-19
-    for (const bad of ['NaN', 'undefined']) expect(noScripts(html)).not.toContain(bad);
+    for (const bad of ['NaN', 'undefined']) expect(withoutRoot(noScripts(html))).not.toContain(bad);
 }
 const hexDesc = (shots: any[], season: 2019 | 2026) =>
     describeHex(buildDashboard(shotsFromRows(shots), leagueContextFromRows(leagueContext(season)), courtFor('mbb', season)).hex);
