@@ -83,6 +83,25 @@ def wls_moments(rs: pl.DataFrame, weighted: bool) -> tuple[float, float]:
     return (s11 * t0 - s01 * t1) / det, (s00 * t1 - s01 * t0) / det
 
 
+def print_shrinkage(rs: pl.DataFrame, seasons: list[int]) -> None:
+    """The binned deviations and the moment fit of k over the receiver-seasons of `seasons`."""
+    print(
+        f"\nshrinkage over {seasons}, {rs.height} receiver-seasons (keyed by team and name)"
+    )
+    for lo, hi in ((1, 4), (5, 14), (15, 29), (30, 59), (60, 10_000)):
+        b = rs.filter(pl.col("n").is_between(lo, hi))
+        print(
+            f"  {lo}-{hi if hi < 10_000 else ''} targets: {b.height} receiver-seasons, mean squared deviation {b['dev2'].mean():.3f}"
+        )
+    for min_n in (1, 5, 10, 20, 30):
+        for weighted in (False, True):
+            tau2, s2 = wls_moments(rs.filter(pl.col("n") >= min_n), weighted)
+            k = f"{s2 / tau2:.0f}" if tau2 > 0 else "n/a (tau^2 <= 0)"
+            print(
+                f"  min_n {min_n:>2}, weights {'n' if weighted else '1'}: tau^2 {tau2:.4f} s {s2**0.5:.3f} k {k}"
+            )
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -136,22 +155,12 @@ def main() -> None:
                 .with_columns(dev2=(pl.col("epa") / pl.col("n") - figure) ** 2)
             )
 
-    rs = pl.concat(receivers)
-    print(
-        f"\nshrinkage over {consistent}, {rs.height} receiver-seasons (keyed by team and name)"
-    )
-    for lo, hi in ((1, 4), (5, 14), (15, 29), (30, 59), (60, 10_000)):
-        b = rs.filter(pl.col("n").is_between(lo, hi))
+    if receivers:
+        print_shrinkage(pl.concat(receivers), consistent)
+    else:
         print(
-            f"  {lo}-{hi if hi < 10_000 else ''} targets: {b.height} receiver-seasons, mean squared deviation {b['dev2'].mean():.3f}"
+            "\nno season in the range names its receivers one way: no shrinkage check"
         )
-    for min_n in (1, 5, 10, 20, 30):
-        for weighted in (False, True):
-            tau2, s2 = wls_moments(rs.filter(pl.col("n") >= min_n), weighted)
-            k = f"{s2 / tau2:.0f}" if tau2 > 0 else "n/a (tau^2 <= 0)"
-            print(
-                f"  min_n {min_n:>2}, weights {'n' if weighted else '1'}: tau^2 {tau2:.4f} s {s2**0.5:.3f} k {k}"
-            )
     print(
         f"\nlow attribution (incompletions naming a receiver <= {LOW_ATTRIBUTION:.0%}): {low}"
     )
