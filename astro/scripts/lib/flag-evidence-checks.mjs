@@ -75,7 +75,7 @@ const RUNNER_THROTTLED_HOSTS = /(^|\.)espncdn\.com$/;
  * text does not), so the card says which request failed.
  */
 export function splitThrottled(errors) {
-    const host = (u) => { try { return new URL(u).hostname; } catch { return ''; } };
+    const host = (u) => { try { return new URL(u).host; } catch { return ''; } }; // host, with any port: only the CDN's default ports match
     const failedLoad = (e) => /^Failed to load resource: /.test(e.text);
     const throttled = errors.filter((e) => failedLoad(e) && /status of 429\b/.test(e.text) && RUNNER_THROTTLED_HOSTS.test(host(e.url)));
     return {
