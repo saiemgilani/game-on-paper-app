@@ -202,6 +202,32 @@ describe('cache lifetimes and read shape', () => {
         expect(all.filter((p) => p.ttl === YEAR)).toHaveLength(6);
         expect(all.find((p) => p.k === solo[0].k)?.ttl).toBe(HOUR);
     });
+    test("'bball-gei' reads game_excitement apart: one narrowed row, held a year, an empty read an hour, a failed read null", async () => {
+        const { retrieveGameExcitement } = await import('../../src/resources/nbaGames');
+        const row = { gei: 4.75344117462204, lead_changes: 16, max_swing_pts: 16.832822561264038, completed: true };
+        const answer = (data: unknown[]) => (x: string) => (x.includes('/game_excitement?') ? new Response(JSON.stringify({ data }), { status: 200 }) : undefined);
+        respond = answer([row]);
+        urls.length = 0; putTtls.length = 0;
+        await expect(retrieveGameExcitement('401909088', 'nba')).resolves.toEqual([row]);
+        const u = new URL(urls.find((x) => x.includes('/v1/nba/game_excitement?'))!);
+        expect([u.searchParams.get('game_id'), u.searchParams.get('select'), u.searchParams.get('limit')]).toEqual(['401909088', 'gei,lead_changes,max_swing_pts,completed', '1']);
+        expect(putTtls.filter((p) => p.k !== 'sdv-meta:datasets').map((p) => p.ttl)).toEqual([YEAR]);
+        // a season whose excitement step failed has no row: re-read hourly, never held a year
+        // as is a row the page draws no GEI from (no lead changes, no index, not taken to the result): a repaired row must not wait a year
+        for (const [id, data] of [['401909089', []], ['401909091', [{ ...row, lead_changes: null }]], ['401909092', [{ ...row, gei: null }]], ['401909093', [{ ...row, completed: false }]], ['401909094', [{ ...row, completed: 'False' }]]] as const) {
+            respond = answer([...data]);
+            putTtls.length = 0;
+            await expect(retrieveGameExcitement(id, 'nba')).resolves.toEqual(data);
+            expect(putTtls.filter((p) => p.k !== 'sdv-meta:datasets').map((p) => p.ttl)).toEqual([HOUR]);
+        }
+        // decorative: an outage, or a bad id, answers null and never throws
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        respond = (x) => (x.includes('/game_excitement?') ? new Response('down', { status: 503 }) : undefined);
+        await expect(retrieveGameExcitement('401909090', 'nba')).resolves.toBeNull();
+        urls.length = 0;
+        await expect(retrieveGameExcitement('../v1/meta', 'nba')).resolves.toBeNull();
+        expect(urls).toEqual([]);
+    });
     test('pbp and play_wp ask for limit=5000, ordered', async () => {
         const { retrieveNbaGameRows } = await import('../../src/resources/nbaGames');
         urls.length = 0;

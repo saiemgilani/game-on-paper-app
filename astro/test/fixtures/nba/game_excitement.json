@@ -1,0 +1,32 @@
+{
+  "nba/401766458": [
+    {
+      "game_id": 401766458,
+      "season": 2025,
+      "gei": 2.9206783403607113,
+      "lead_changes": 7,
+      "max_swing_pts": 10.351753234863281,
+      "completed": true
+    }
+  ],
+  "nba/401909088": [
+    {
+      "game_id": 401909088,
+      "season": 2027,
+      "gei": 4.75344117462204,
+      "lead_changes": 16,
+      "max_swing_pts": 16.832822561264038,
+      "completed": true
+    }
+  ],
+  "mbb/401920536": [
+    {
+      "game_id": 401920536,
+      "season": 2027,
+      "gei": 1.0126793338964293,
+      "lead_changes": 0,
+      "max_swing_pts": 5.790628492832184,
+      "completed": true
+    }
+  ]
+}

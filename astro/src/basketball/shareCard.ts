@@ -32,7 +32,7 @@ export interface BasketballCardBody {
     date: string
     regulation: number
     plays: [number, number, number | null][]
-    /** the game excitement index, a final's only; null on a live game and without the processor's excitement */
+    /** the game excitement index, a final's only; null on a live game and without excitement (the processor's or the Data API's) */
     gei: number | null
 }
 
