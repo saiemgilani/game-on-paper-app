@@ -1,0 +1,305 @@
+// "Ready to proof" emails (ACC-2026-0143): when a 'preview' flag's nightly evidence card passes and nobody has voted on
+// that evidence yet, each named reviewer gets one email for that flag, and another only when the card's verdict digest
+// becomes one they have not been mailed about. The pure half: who gets mail, which flags are ready, what the email says.
+// resources/flagReadyNotify.ts reads the published index, keeps the per-flag throttle in GOP_ADMIN and sends through
+// the site's Resend sender.
+//
+// Recipients are the named admin accounts (ADMIN_ACCOUNTS) that have an address in the FLAG_REVIEW_EMAILS secret, a
+// JSON object of account name to address, e.g. {"saiem":"...","jack":"..."}. No address is ever in code; an unset
+// secret means no email at all, so setting it with the owner's address alone is the staged first send.
+
+import { ADMIN_USERNAME_RE, type AdminAccount, type AdminRole } from './adminSession';
+import type { FeatureState } from './features';
+import { isEmail } from './pro';
+
+/** where the nightly flag-evidence job publishes (the pr-previews branch; .github/workflows/flag-evidence.yml) */
+export const FLAG_EVIDENCE_BASE = 'https://raw.githubusercontent.com/saiemgilani/game-on-paper-app/pr-previews/flag-evidence/';
+/**
+ * The throttle record in GOP_ADMIN, one key per flag and reviewer: [the verdict digests emailed, newest first], written
+ * only after Resend accepted the email. One key per reviewer: KV takes one write a second to a key.
+ */
+export const notifyKey = (flag: string, user: string) => `flagnotify:${flag}:${user}`;
+/**
+ * The email being sent to a reviewer about one digest, written before its first attempt: `{digest, at, subject, text}`
+ * (`at` for diagnosis; no address: those come from the secret each time). One per digest, so a newer digest never
+ * replaces it. Until the record says mailed, every retry resends exactly this subject and text under
+ * readyIdempotencyKey, and Resend sends a repeated key and body once in 24 hours. It has no age limit, so a later
+ * night's text never reaches a retry. The bound: a retry more than 24 hours after an attempt whose outcome was
+ * unknown (a timeout after Resend accepted it, a run cut short, a record write that failed) can deliver a second
+ * copy. That takes the flag leaving the due list for a day (a failing night, a digest flip, a vote later withdrawn)
+ * or KV writes failing that long. A changed address (the reviewer's, or the owner's reply-to) or reply policy (the
+ * owner's address removed, VOTE_PAGE_LIVE turned on) between that attempt and its retry gives the retry a new key, so
+ * it can deliver a second copy within the day too.
+ */
+export const pendingKey = (flag: string, user: string, digest: string) => `flagnotify-pending:${flag}:${user}:${digest}`;
+/**
+ * A reviewer whose send failed is skipped for FAILED_BACKOFF_MS: `flagnotify-down:<account>` = the failed run's time
+ * (ms), with a TTL to clean it up. One bad address then costs an attempt every few hours, and the reviewers after it
+ * in order still get the run's sends instead of the same failing ones taking the cap each hour.
+ */
+export const downKey = (user: string) => `flagnotify-down:${user}`;
+/** just under three hours, so the third hourly run after a failure tries again even if it starts a little early */
+export const FAILED_BACKOFF_MS = 3 * 3_600_000 - 300_000;
+/** the record outlives the backoff: the last failure's time also decides which failing reviewer gets the run's retry, for a week */
+export const FAILED_KEPT_S = 7 * 86_400;
+/** the time a downKey value records, or null for none or an unreadable one */
+export function failedAt(value: unknown): number | null {
+    const at = typeof value === 'string' ? Number(value) : NaN;
+    return Number.isFinite(at) ? at : null;
+}
+/** whether a downKey value is a failure inside the backoff (an unreadable one is not) */
+export function backingOff(value: unknown, now: number): boolean {
+    const at = failedAt(value);
+    return at != null && now - at < FAILED_BACKOFF_MS;
+}
+/**
+ * The Idempotency-Key for a ready email: the flag, account and digest, and a hash of the recipient, reply-to, subject
+ * and text. Resend sends a repeated key and body once in 24 hours; a changed address makes a new key rather than
+ * reusing one with another body (Resend's 409, which counts as failed: its docs don't say a failed request leaves no
+ * key, so the 409 can't prove an email went out).
+ */
+export async function readyIdempotencyKey(flag: string, user: string, digest: string, m: { to: string; replyTo?: string; subject: string; text: string }): Promise<string> {
+    const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode([m.to, m.replyTo ?? '', m.subject, m.text].join('\n'))));
+    return `flag-ready/${flag}/${user}/${digest}/${[...bytes.slice(0, 8)].map((b) => b.toString(16).padStart(2, '0')).join('')}`;
+}
+/** a pending email expires after a week: it is never deleted, so a KV error can't strand it */
+export const PENDING_TTL_S = 7 * 86_400;
+/** `reply` is the email's reply instruction (replyInstruction) when it was written */
+export type PendingMail = { digest: string; at: number; reply: string; subject: string; text: string };
+/**
+ * The kept email for this digest, or null when there is none, it is for other evidence, it is unreadable, or its reply
+ * instruction is not the one that would be written now: its text must not tell a reviewer to reply to an owner the
+ * envelope no longer names, or say the Flags tab is not live once it is.
+ */
+export function reusablePending(value: unknown, digest: string, reply: string): PendingMail | null {
+    const p = value as Partial<PendingMail> | null;
+    if (!p || p.digest !== digest || p.reply !== reply || typeof p.subject !== 'string' || typeof p.text !== 'string') return null;
+    return p as PendingMail;
+}
+/**
+ * The owner's cutover (2026-12-04): no backlog. The first run with reviewers records `{at, index_at, flags: {<flag>:
+ * digest}}` for every preview flag on the index then, passing or not, and sends nothing; a flag is mailed only for
+ * evidence other than its baseline digest (a flag that becomes ready later with new evidence, or one added later, is).
+ * Written only while the key is missing, and never from an index with no preview flags; deleting it re-baselines.
+ */
+export const BASELINE_KEY = 'flagnotify-baseline';
+/** the baseline's digests, or null when it is missing or unreadable */
+export function baselineDigests(value: unknown): Record<string, unknown> | null {
+    const flags = (value as { flags?: unknown } | null)?.flags;
+    return flags && typeof flags === 'object' && !Array.isArray(flags) ? flags as Record<string, unknown> : null;
+}
+/** the votes spec's key prefix (ClaudeCowork specs/2026-12-03-gop-flag-approval-votes-design.md §4): one key per voter */
+export const voteKeyPrefix = (flag: string) => `flagvote:${flag}:`;
+/**
+ * At most this many send attempts per run. Resend's free 100 a day is shared with Pro sign-in links, the pricing
+ * contact form and the Pro digest; 2 an hour is at most 48 a day, so a backlog never crowds out a sign-in.
+ */
+export const MAX_EMAILS_PER_RUN = 2;
+/** a vote older than this is stale (spec §3(b)), and the reviewers hear about the flag again */
+export const VOTE_STALE_MS = 14 * 24 * 60 * 60 * 1000;
+/** the decisions that are a verdict; a withdrawn vote is not one */
+const VOTE_DECISIONS = new Set(['approve', 'abstain', 'block']);
+/**
+ * Digests remembered per reviewer and flag. A card made from a local build hashes differently from a production one
+ * with the same statuses, so a runner Cloudflare challenges every other night flips the digest A, B, A: remembering
+ * the last few keeps that from mailing anyone again.
+ */
+export const DIGESTS_KEPT = 8;
+/**
+ * The admin Flags tab, where a vote is cast (spec phases P4/P5), is not built yet. While this is false the email still
+ * names the page, says it is not live, and asks for the verdict by reply (the reply goes to the owner).
+ */
+export const VOTE_PAGE_LIVE = false;
+
+/** the cron runs every minute; the emails go at :25 past each hour (of the scheduled time, never the delivery time) */
+export const flagNotifyDue = (scheduledTime: number) => new Date(scheduledTime).getUTCMinutes() === 25;
+
+/**
+ * What the cron logs for a run: nothing while FLAG_REVIEW_EMAILS is unset (the expected state until the owner sets it),
+ * a line for everything else, a misconfigured secret or names it ignored included. Names only, never an address.
+ */
+export function flagNotifyLog(r: { sent: number; failed: number; skipped?: string; ignored?: string[]; ready?: number }): string | null {
+    if (r.skipped === 'no reviewer addresses (FLAG_REVIEW_EMAILS)' && !r.ignored?.length) return null;
+    return `flag-ready emails: ${JSON.stringify(r)}`;
+}
+
+export type Reviewer = { user: string; name: string; role: AdminRole; email: string };
+
+/**
+ * FLAG_REVIEW_EMAILS, kept to the named accounts. Never throws; a malformed secret is an `error` naming the problem
+ * (never an address), and an address for a name that has no account is listed in `ignored`, never mailed. `ignored` is
+ * logged, so a key that is not account-name-shaped (an address pasted as a key) is listed as `(not an account name)`.
+ */
+export function parseReviewerEmails(raw: string | undefined | null, accounts: AdminAccount[]):
+    { reviewers: Reviewer[]; ignored: string[]; error?: string } {
+    if (!raw || !raw.trim()) return { reviewers: [], ignored: [] };
+    let obj: unknown;
+    try { obj = JSON.parse(raw); } catch { return { reviewers: [], ignored: [], error: 'FLAG_REVIEW_EMAILS is not valid JSON' }; }
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
+        return { reviewers: [], ignored: [], error: 'FLAG_REVIEW_EMAILS must be a JSON object of account name to address' };
+    }
+    const byUser = new Map(accounts.map((a) => [a.u, a]));
+    const reviewers: Reviewer[] = [];
+    const ignored: string[] = [];
+    for (const [user, value] of Object.entries(obj as Record<string, unknown>)) {
+        const account = byUser.get(user);
+        const email = typeof value === 'string' ? value.trim().toLowerCase() : '';
+        if (!account || !isEmail(email)) { ignored.push(ADMIN_USERNAME_RE.test(user) ? user : '(not an account name)'); continue; }
+        reviewers.push({ user, name: account.name, role: account.role, email });
+    }
+    // owner first, then by account name: a stable order, so a capped run always reaches the same people first
+    reviewers.sort((a, b) => (a.role === 'owner' ? 0 : 1) - (b.role === 'owner' ? 0 : 1) || a.user.localeCompare(b.user));
+    return { reviewers, ignored };
+}
+
+/** one flag's entry in the published index.json (scripts/flag-evidence.mjs) */
+export interface EvidenceIndexEntry {
+    generated_at?: string;
+    method?: string;
+    automated_state?: string;
+    verdict_digest?: string;
+    summary?: string | null;
+    routes?: unknown;
+    /** from the card's manifest: the other flags (or 'pro') it needs */
+    requires?: unknown;
+}
+export interface EvidenceIndex { generated_at?: string; flags?: Record<string, EvidenceIndexEntry> }
+
+export interface ReadyFlag { flag: string; digest: string; entry: EvidenceIndexEntry }
+
+/**
+ * The flags still 'preview' in the deployed FLAGS (a flag turned on since the card was made is not) with a
+ * well-formed digest, whatever their card says, in the index's order: what the baseline records.
+ */
+export function previewFlags(index: EvidenceIndex | null | undefined, flags: Record<string, FeatureState>): ReadyFlag[] {
+    const out: ReadyFlag[] = [];
+    for (const [flag, entry] of Object.entries(index?.flags ?? {})) {
+        if (flags[flag] !== 'preview' || !entry) continue;
+        const digest = entry.verdict_digest ?? '';
+        if (!/^[0-9a-f]{64}$/.test(digest)) continue;
+        out.push({ flag, digest, entry });
+    }
+    return out;
+}
+/** the flags ready to proof: previewFlags whose card is passing */
+export function readyFlags(index: EvidenceIndex | null | undefined, flags: Record<string, FeatureState>): ReadyFlag[] {
+    return previewFlags(index, flags).filter((r) => r.entry.automated_state === 'passing');
+}
+
+/** the digests in a reviewer's throttle record for a flag (a list; one string reads as a list of one) */
+export function mailedDigests(value: unknown): string[] {
+    return Array.isArray(value) ? value.filter((d): d is string => typeof d === 'string') : typeof value === 'string' ? [value] : [];
+}
+
+/**
+ * Has someone voted on this evidence? Votes are `{decision, digest, ts, ...}` (spec §4). The Flags tab recomputes its
+ * digest with the gates' and notes' real state (scripts/flag-evidence.mjs), which can differ from the index's, so a vote
+ * also stores the index's `verdict_digest` it was cast against as `card_digest`, and that is what counts here (a vote
+ * without one is read on `digest`). A vote on other evidence, a withdrawn one, or one older than 14 days (spec §3) is
+ * not current, and the reviewers hear about the flag again. So is one with no readable `ts`: its age is unknown.
+ */
+export function hasCurrentVote(votes: unknown[], digest: string, now: number): boolean {
+    return votes.some((v) => {
+        if (!v || typeof v !== 'object') return false;
+        const { decision, digest: d, card_digest: cd, ts } = v as Record<string, unknown>;
+        if (typeof decision !== 'string' || !VOTE_DECISIONS.has(decision)) return false;
+        if ((typeof cd === 'string' ? cd : d) !== digest) return false;
+        const at = typeof ts === 'number' ? ts : typeof ts === 'string' ? Date.parse(ts) : NaN;
+        return Number.isFinite(at) && now - at <= VOTE_STALE_MS;
+    });
+}
+
+/**
+ * A site route on the preview surface, /preview/<path> (utils/preview.ts): every preview flag on, the route's own
+ * query kept (/nba/cup?view=odds), and never cached. A plain URL with ?view=preview would not do: Workers Caching
+ * keys on `view`, and an anonymous render of it (the reviewer before signing in, or a mail scanner) would be served
+ * to the reviewer from cache. null for anything that is not a path on the site (the routes come from published JSON).
+ */
+export function previewUrl(origin: string, route: unknown): string | null {
+    if (typeof route !== 'string' || !route.startsWith('/') || route.startsWith('//') || route.includes('\\')) return null;
+    let u: URL;
+    try { u = new URL(route, origin); } catch { return null; }
+    if (u.origin !== new URL(origin).origin) return null;
+    return `${u.origin}/preview${u.pathname === '/' ? '' : u.pathname}${u.search}${u.hash}`;
+}
+
+/** what the email quotes of a flag's summary: whole sentences up to `max` characters, the rest left to the comment */
+export function briefSummary(summary: string, max = 400): { text: string; cut: boolean } {
+    const sentences = summary.split(/(?<=[.!?])\s+(?=[A-Z`'"(])/);
+    // only a first sentence longer than `max` makes `text` outgrow it
+    // (never half of a surrogate pair at the cut)
+    const clip = (t: string) => ({ text: t.length > max ? `${t.slice(0, max - 1).replace(/[\uD800-\uDBFF]$/, '').trimEnd()}…` : t, cut: true });
+    let text = '';
+    for (const s of sentences) {
+        if (text && text.length + 1 + s.length > max) return clip(text);
+        text = text ? `${text} ${s}` : s;
+    }
+    return text.length > max ? clip(text) : { text, cut: false };
+}
+
+const needsPro = (entry: EvidenceIndexEntry) => Array.isArray(entry.requires) && entry.requires.includes('pro');
+
+export interface EvidenceShot { route: string; surface: string; device: string; path: string }
+
+/** the preview surface's phone and desktop shots from a card's E5, at most `max` */
+export function previewShots(card: unknown, max = 8): EvidenceShot[] {
+    const shots = (card as { checks?: { E5?: { shots?: unknown } } } | null)?.checks?.E5?.shots;
+    if (!Array.isArray(shots)) return [];
+    return shots
+        .filter((s): s is EvidenceShot => !!s && typeof s.path === 'string' && typeof s.route === 'string'
+            && s.surface === 'preview' && /^shots\/[\w./-]+$/.test(s.path) && !s.path.includes('..'))
+        .slice(0, max);
+}
+
+// until the Flags tab takes votes, a reviewer's verdict goes to the owner by reply; with no owner address listed (or to
+// the owner), the email only says the tab is not live, never "reply" to the no-reply sender
+const replyGoesToOwner = (reviewer: Reviewer, owner: Reviewer | undefined): owner is Reviewer =>
+    !VOTE_PAGE_LIVE && !!owner && owner.email !== reviewer.email;
+/** the email's reply line ('' once the Flags tab takes votes); a kept email is reused only while it is unchanged */
+export function replyInstruction(reviewer: Reviewer, owner: Reviewer | undefined): string {
+    if (VOTE_PAGE_LIVE) return '';
+    return replyGoesToOwner(reviewer, owner)
+        ? `The Flags tab that takes votes is not live yet. Until it is, reply to this email with approve, abstain or block`
+            + ` and one line on what you checked; the reply goes to ${owner.name}.`
+        : 'The Flags tab that takes votes is not live yet.';
+}
+
+export function composeReadyEmail(o: {
+    flag: string; entry: EvidenceIndexEntry; shots: EvidenceShot[]; reviewer: Reviewer; owner: Reviewer | undefined; origin: string;
+}): { to: string; subject: string; text: string; replyTo?: string } {
+    const { flag, entry, shots, reviewer, owner, origin } = o;
+    const pages = (Array.isArray(entry.routes) ? entry.routes : []).map((r) => previewUrl(origin, r)).filter((u): u is string => !!u).slice(0, 4);
+    const when = typeof entry.generated_at === 'string' ? entry.generated_at.slice(0, 16).replace('T', ' ') + ' UTC' : 'the latest run';
+    const comment = `the comment above '${flag}' in astro/src/utils/features.ts`;
+    const summary = typeof entry.summary === 'string' && entry.summary.trim() ? briefSummary(entry.summary.trim()) : null;
+    const lines = [
+        `Hi ${reviewer.name},`,
+        '',
+        `The preview flag ${flag} passed its automated evidence checks (${when}) and is ready for you to proof before it goes live.`,
+        '',
+        'What it does:',
+        summary ? (summary.cut ? `${summary.text} (more in ${comment})` : summary.text) : `(no description yet: see ${comment})`,
+        '',
+    ];
+    if (pages.length) {
+        lines.push(`Pages to check, on the preview surface (turn preview on from ${origin}/admin first; without it these open the public page):`,
+            ...pages.map((u) => `- ${u}`));
+        // a Pro page renders for an entitled viewer only: preview alone gets its sign-in page
+        if (needsPro(entry)) lines.push('These are Pro pages: they also need a Pro entitlement on your address (set one from /admin).');
+        lines.push('');
+    }
+    lines.push(`Evidence screenshots${entry.method === 'local-build' ? ' (a production build of the same commit, run on the CI runner)' : ''}:`);
+    if (shots.length) lines.push(...shots.map((s) => `- ${s.route}, ${s.device === 'mobile' ? 'phone' : s.device}: ${FLAG_EVIDENCE_BASE}${s.path}`));
+    lines.push(`- the full card: ${FLAG_EVIDENCE_BASE}${flag}/evidence.json`, '');
+    lines.push(`Vote: ${origin}/admin/flags/${flag}`);
+    const reply = replyInstruction(reviewer, owner);
+    if (reply) lines.push(reply);
+    const replyToOwner = replyGoesToOwner(reviewer, owner);
+    lines.push('', 'You get one email per flag each time its evidence changes, and none once the flag is on or has a vote on its current evidence.');
+    return {
+        to: reviewer.email,
+        subject: `Ready to proof: ${flag}`,
+        text: lines.join('\n'),
+        ...(replyToOwner ? { replyTo: owner.email } : {}),
+    };
+}

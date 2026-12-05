@@ -203,6 +203,69 @@ Locally: `node astro/scripts/flag-evidence.mjs --out <dir> --flags a,b
 --base http://localhost:4321` against `npm run preview`, with `ADMIN_PASS`
 set to the preview build's own.
 
+**Ready-to-proof emails** (ACC-2026-0143): at :25 past each hour the Worker's cron
+(`resources/flagReadyNotify.ts`, logic in `utils/flagReadyNotify.ts`) reads the published
+`flag-evidence/index.json` and mails each named reviewer about every flag whose card is `passing`, whose
+flag is still `'preview'` in the deployed `FLAGS` and that has no current vote. A vote under
+`flagvote:<flag>:` in `GOP_ADMIN` counts when it is approve, abstain or block, is at most 14 days old by its `ts` (a vote with no readable `ts` does not count), and
+names the index's `verdict_digest` as its `card_digest` (or, lacking one, `digest`). The Flags tab
+(P4/P5, not built) must store that `card_digest`, because its own digest adds the gates' and notes' real
+state. The email holds:
+- what the flag does: whole sentences, up to 400 characters, of the first paragraph of its comment in
+  `features.ts`, which the evidence job copies onto each card and index entry;
+- up to 4 of its routes on the uncached `/preview/<path>` surface, never `?view=preview`, which Workers
+  Caching keys and could serve from an anonymous render; a Pro route also says it needs an entitlement;
+- the preview screenshots, the card and the vote link.
+
+It waits until the card at `<flag>/evidence.json` carries the index's digest and says `passing` (the digest leaves out
+the screenshots, so a card republished incomplete can keep it). Throttle:
+- One email per reviewer per digest, in `flagnotify:<flag>:<account>` = [the last 8 digests mailed], written
+  only after Resend accepts the email. One key per reviewer, since KV takes one write a second to a key.
+- Before its first attempt the email is kept as `flagnotify-pending:<flag>:<account>:<digest>` = `{digest, at,
+  reply, subject, text}` (no address; a week's TTL, never deleted; one per digest, so a newer digest never replaces it).
+  `reply` is the email's reply line: a kept email whose line no longer matches (the owner's address removed, the
+  Flags tab live) is written again, so its text never asks for a reply the envelope can't take.
+  Until the record says mailed, every retry resends that subject and text, under an `Idempotency-Key` of the flag,
+  account, digest and a hash of recipient, reply-to, subject and text. Resend sends a repeated key and body once in
+  24 hours, so a send that failed, timed out, or went out before its run stopped is delivered once if it is retried
+  within the day. The kept email has no age limit, so a later night's evidence time never reaches a retry. The
+  bound: a retry more than 24 hours after an attempt whose outcome was unknown (a timeout after Resend accepted it,
+  a run cut short, a record write that failed) can deliver a second copy. That needs the flag to leave the due list
+  for a day (a failing night, a digest flip, a vote later withdrawn) or KV writes to fail that long. A changed
+  address (the reviewer's, or the owner's reply-to) or reply policy (the owner's address removed, `VOTE_PAGE_LIVE`
+  turned on) between that attempt and its retry can do the same within the day: either gives the retry a new key.
+- A changed address gets a new key, so the email goes to the new address. Any other non-2xx answer, Resend's 409
+  for a reused key included, is a failure: Resend's docs don't say a failed request leaves no key, so a 409 can't
+  prove the email went out. That email is retried until its key expires.
+- At most 2 emails a run, at most 48 a day, because Resend's free 100 a day also carries Pro sign-ins. A reviewer
+  whose send failed is skipped for just under 3 hours (`flagnotify-down:<account>` = the run's scheduled time,
+  kept a week). A reviewer with a failure on record (past its backoff) is left out of the flag loop, so working
+  addresses get the run's sends first, however many fail. Then the failing ones get one retry between them: the
+  longest-ago failure, on the first flag it is due, and its other due flags once a send works. A failure moves it to
+  the back, so failing reviewers take turns whichever flags they are due on. A send that works clears the record. The run's result counts the reviewers it skipped (`backedOff`).
+- The records are per account name: renaming an account in `ADMIN_ACCOUNTS` and `FLAG_REVIEW_EMAILS` makes it a new
+  reviewer, mailed about every ready flag newer than the baseline. A vote's `ts` is epoch milliseconds or an ISO
+  time: anything else (epoch seconds included) reads as stale or unknown, and the flag is mailed again.
+- No backlog (owner, 2026-12-04): the first run with reviewers writes `flagnotify-baseline` =
+  `{at, index_at, flags: {<flag>: digest}}` for every preview flag on the index, passing or not, and sends nothing.
+  A flag is mailed only for a digest other than its baseline one. A reviewer added later is mailed only for evidence
+  newer than the baseline. The key is written only while it is missing, never from an index with no preview flags.
+  An unreadable value (a stored `null` or text that is not JSON included) is never overwritten: the run sends
+  nothing and says so. Deleting the key re-baselines on the
+  next run. The digest includes the card's `method`, so if the job switches between `local-build` and
+  `production-preview` cards, every flag counts as new evidence once.
+
+Recipients are `ADMIN_ACCOUNTS` names with an address in the `FLAG_REVIEW_EMAILS` secret, a JSON object of
+account name to address; no address lives in code. Unset, nothing is read, sent or logged. A misconfigured
+value is logged by name, never by address. It sends through `sendEmail` (Resend, `RESEND_API_KEY`). Until
+the Flags tab takes votes (`VOTE_PAGE_LIVE`), the email asks for the verdict by reply, which goes to the
+owner when the owner has an address.
+
+Rollout:
+1. Dispatch `flag-evidence` (so the cards carry summaries), and let it finish.
+2. Set the secret with the owner's address alone. The next :25 run records the baseline and sends nothing.
+3. Add the reviewers.
+
 After the deploy that turns on a league's flag (or any flag that changes the
 Header) has fully rolled out, run the `purge-game-cache` workflow with
 `tags=league-flip` (a request the old version serves after the purge would cache
