@@ -174,6 +174,9 @@ export async function writeFilters(email: string, f: BoardFilters | null): Promi
     else await kv().delete(`pro:filters:${email}`);
 }
 
+/** every email address in a text, replaced with `<address>` (for logs) */
+export const redactAddresses = (text: string) => text.replace(/[^\s"'<>,;:]+@[^\s"'<>,;]+/g, '<address>');
+
 /**
  * Send one plain-text email through Resend's HTTP API when RESEND_API_KEY is set;
  * otherwise, locally, log it (the magic link appears in the dev terminal). A deployed
@@ -202,7 +205,8 @@ export async function sendEmail(msg: { to: string; subject: string; text: string
             signal: AbortSignal.timeout(10_000),
         });
         // a validation error can echo the address back: the log keeps the status and the message, never an address
-        if (!r.ok) console.error(`[pro email] Resend ${r.status}: ${(await r.text()).slice(0, 300).replace(/[^\s"'<>,;:]+@[^\s"'<>,;]+/g, '<address>')}`);
+        // (redacted before the cut, so a cut can never leave the local part of one behind)
+        if (!r.ok) console.error(`[pro email] Resend ${r.status}: ${redactAddresses(await r.text()).slice(0, 300)}`);
         return r.ok;
     } catch (err) {
         console.error(`[pro email] ${err}`);

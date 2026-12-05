@@ -39,19 +39,33 @@ beforeAll(async () => {
 const EMAILS = JSON.stringify({ saiem: 'owner@example.com', jack: 'Jack@Example.com ', akshay: 'akshay@example.com' });
 const FOUR = JSON.stringify({ saiem: 'owner@example.com', jack: 'jack@example.com', akshay: 'akshay@example.com', dana: 'dana@example.com' });
 
-function fakeKv(o: { failPut?: (k: string) => boolean } = {}) {
+/**
+ * An in-memory KV. `failWrite(key, n)` throws on a key's n-th write attempt (1-based), as a KV error or a 429 would;
+ * `page` is how many keys a list returns before handing back a cursor.
+ */
+function fakeKv(o: { failWrite?: (k: string, n: number) => boolean; page?: number } = {}) {
     const m = new Map<string, string>();
+    const tries = new Map<string, number>();
+    const attempt = (k: string) => {
+        const n = (tries.get(k) ?? 0) + 1; tries.set(k, n);
+        if (o.failWrite?.(k, n)) throw new Error('KV write failed (429)');
+        kv.writes.push({ k, t: Date.now() });
+    };
     const kv = {
         m,
         lists: 0,
-        /** every write, with its time, for KV's one-write-a-second-per-key limit */
+        /** every write that landed, with its time, for KV's one-write-a-second-per-key limit */
         writes: [] as { k: string; t: number }[],
         async get(k: string, t?: string) { const v = m.get(k); return v == null ? null : t === 'json' ? JSON.parse(v) : v; },
-        async put(k: string, v: string) { if (o.failPut?.(k)) throw new Error('KV put failed'); kv.writes.push({ k, t: Date.now() }); m.set(k, v); },
-        async delete(k: string) { kv.writes.push({ k, t: Date.now() }); m.delete(k); },
-        async list({ prefix, limit }: { prefix: string; limit?: number }) {
+        async put(k: string, v: string) { attempt(k); m.set(k, v); },
+        async delete(k: string) { attempt(k); m.delete(k); },
+        async list({ prefix, limit, cursor }: { prefix: string; limit?: number; cursor?: string }) {
             kv.lists++;
-            return { keys: [...m.keys()].filter((k) => k.startsWith(prefix)).slice(0, limit ?? 1000).map((name) => ({ name })) };
+            const all = [...m.keys()].filter((k) => k.startsWith(prefix));
+            const from = cursor ? Number(cursor) : 0;
+            const to = from + Math.min(limit ?? 1000, o.page ?? 1000);
+            const done = to >= all.length;
+            return { keys: all.slice(from, to).map((name) => ({ name })), list_complete: done, ...(done ? {} : { cursor: String(to) }) };
         },
     };
     return kv;
@@ -328,6 +342,13 @@ describe('the hourly run', () => {
         tab.m.set(`${voteKeyPrefix('slate-sorts')}jack`, JSON.stringify({ decision: 'approve', digest: 'e'.repeat(64), card_digest: DIGEST, ts: now }));
         expect(await runFlagReadyNotify(deps({ kv: asKv(tab), send: mailbox().send, now }))).toMatchObject({ sent: 0 });
     });
+    test('every page of votes is read: a current vote past the first page still stops the emails', async () => {
+        const kv = fakeKv({ page: 10 });
+        for (let i = 0; i < 10; i++) kv.m.set(`${voteKeyPrefix('slate-sorts')}u${i}`, JSON.stringify({ decision: 'approve', digest: 'f'.repeat(64) }));
+        kv.m.set(`${voteKeyPrefix('slate-sorts')}zed`, JSON.stringify({ decision: 'approve', digest: DIGEST }));
+        expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send: mailbox().send }))).toMatchObject({ sent: 0 });
+        expect(kv.lists).toBe(2);
+    });
     test('a flag turned on gets no email', async () => {
         const box = mailbox();
         expect(await runFlagReadyNotify(deps({ send: box.send, flags: { 'slate-sorts': 'on' } }))).toMatchObject({ sent: 0, ready: 0 });
@@ -387,8 +408,16 @@ describe('the hourly run', () => {
         expect(w[1].t - w[0].t).toBeGreaterThanOrEqual(75);
         expect(kv.m.has(key)).toBe(false);
     });
+    test('a throttled release is tried once more, so a failed send is never left claimed', async () => {
+        const key = notifyKey('slate-sorts', 'akshay');
+        const kv = fakeKv({ failWrite: (k, n) => k === key && n === 2 });
+        const box = mailbox((to) => to === 'akshay@example.com');
+        expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send: box.send }))).toEqual({ sent: 2, failed: 1, ready: 1 });
+        expect(kv.m.has(key)).toBe(false);
+        expect(kv.writes.filter((x) => x.k === key).length).toBe(2);
+    });
     test('a KV failure on one flag is logged, sends nothing for it, and the next flag still goes out', async () => {
-        const kv = fakeKv({ failPut: (k) => k === notifyKey('slate-sorts', 'saiem') });
+        const kv = fakeKv({ failWrite: (k) => k === notifyKey('slate-sorts', 'saiem') });
         const box = mailbox();
         const two = indexOf({ 'slate-sorts': {}, nba: {} });
         const d = deps({ kv: asKv(kv), send: box.send, fetchFn: fakeFetch(two), flags: { 'slate-sorts': 'preview', nba: 'preview' }, maxEmails: 10 });

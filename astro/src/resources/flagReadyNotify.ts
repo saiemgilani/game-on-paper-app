@@ -59,9 +59,15 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
     const owner = reviewers.find((r) => r.role === 'owner');
 
     // a vote on this evidence means the flag is past "ready to proof" (votes are one key per voter, spec §4)
+    // every page of them: the accounts are not capped, so a current vote can sit past the first page
     const voted = async (flag: string, digest: string) => {
-        const keys = (await kv.list({ prefix: voteKeyPrefix(flag), limit: 10 })).keys;
-        return keys.length > 0 && hasCurrentVote(await Promise.all(keys.map((k) => kv.get(k.name, 'json'))), digest, now);
+        let cursor: string | undefined;
+        do {
+            const page = await kv.list({ prefix: voteKeyPrefix(flag), ...(cursor ? { cursor } : {}) });
+            if (page.keys.length && hasCurrentVote(await Promise.all(page.keys.map((k) => kv.get(k.name, 'json'))), digest, now)) return true;
+            cursor = page.list_complete ? undefined : page.cursor;
+        } while (cursor);
+        return false;
     };
 
     const ready = readyFlags(await getJson(fetchFn, `${FLAG_EVIDENCE_BASE}index.json`) as EvidenceIndex, d.flags);
@@ -107,7 +113,10 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
                     // released, so the next run retries it; a second write to the key waits out KV's one a second
                     const wait = keyGapMs - (Date.now() - claimedAt);
                     if (wait > 0) await sleep(wait);
-                    if (before.length) await kv.put(key, JSON.stringify(before)); else await kv.delete(key);
+                    const release = () => (before.length ? kv.put(key, JSON.stringify(before)) : kv.delete(key));
+                    // a throttled release (429) is tried once more a second later; a claim left behind would skip
+                    // this reviewer for this evidence for good
+                    try { await release(); } catch { await sleep(keyGapMs); await release(); }
                 }
             }
         } catch (err) {
