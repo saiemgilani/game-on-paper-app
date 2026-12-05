@@ -48,9 +48,10 @@ const badge = (s: string | null | undefined) => BADGE[s ?? ""] ?? "bg-light text
 const label = (s: string | null | undefined) => (s === "pass" ? "ok" : s ?? "-");
 const STATE_BADGE: Record<string, string> = { incomplete: "bg-secondary", failing: "bg-danger", "ready for votes": "bg-info text-dark", approved: "bg-success" };
 const voteLine = (t: Tally) => {
-  const cur = t.votes.filter((v) => v.status === "current");
-  const other = t.votes.length - cur.length;
-  const parts = cur.map((v) => `${v.name} ${v.decision}${v.override ? " (overridden)" : ""}`);
+  // a block that went stale still stands (utils/flagVotes.ts tally), so it is named here too
+  const shown = t.votes.filter((v) => v.status === "current" || (v.decision === "block" && !v.override));
+  const other = t.votes.length - shown.length;
+  const parts = shown.map((v) => `${v.name} ${v.decision}${v.override ? " (overridden)" : v.status !== "current" ? " (stale, still blocks)" : ""}`);
   return [...parts, ...(other ? [`${other} stale or held`] : [])].join(", ") || "-";
 };
 ---

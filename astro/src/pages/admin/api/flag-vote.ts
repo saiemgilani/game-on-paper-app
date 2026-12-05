@@ -114,7 +114,7 @@ export const POST: APIRoute = async ({ locals, request }) => {
         if (!target || target.decision !== 'block' || target.user === user.user) {
             return bad('there is no block by someone else to override', 400, 'flag-override');
         }
-        const rec: Override = { flag, user: target.user, by: user.name, reason, block_ts: target.ts, ts };
+        const rec: Override = { flag, user: target.user, by: user.name, reason, block_ts: target.ts, ...(target.id ? { block_id: target.id } : {}), ts };
         await appendLog(kv, { kind: 'override', flag, actor: user.user, ts, user: target.user, reason, digest });
         await kv.put(overrideKey(flag, target.user), JSON.stringify(rec));
         auditAdmin(locals, 'flag-override', `${flag}: overrode ${target.user}'s block: ${reason}`, true);
@@ -129,7 +129,7 @@ export const POST: APIRoute = async ({ locals, request }) => {
         if (blockers.length) return bad(`the checks don't allow an approve yet: ${blockers.join('; ')}`, 409);
     }
     const vote: Vote = {
-        flag, user: user.user, name: user.name, role: user.role, ...v, digest, card_digest: card.verdict_digest, ts,
+        flag, user: user.user, name: user.name, role: user.role, ...v, digest, card_digest: card.verdict_digest, ts, id: crypto.randomUUID(),
         basis: basisOf(card, gates, store.note),
     };
     await appendLog(kv, { kind: 'vote', flag, actor: user.user, ts, decision: v.decision, reason: v.reason, spotcheck: v.spotcheck, digest, card_digest: card.verdict_digest });

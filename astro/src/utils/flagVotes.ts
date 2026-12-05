@@ -32,6 +32,9 @@ export const DECISIONS = ['approve', 'abstain', 'block', 'withdraw'] as const;
 export type Decision = (typeof DECISIONS)[number];
 /** the checks a card carries from the nightly job; E7 (feedback), E8 (gates) and E9 (notes) are joined in here */
 export const BLOCKING_AUTOMATED = ['E1', 'E2', 'E3', 'E4'] as const;
+const KNOWN_STATES: readonly string[] = ['passing', 'failing', 'incomplete'];
+/** E3 and E4 warn are shown, not blocking (spec §2.2); E1 warn needs a known-lag caveat; E2 has no warn */
+const KNOWN_STATUSES: readonly string[] = ['pass', 'warn', 'fail', 'n/a'];
 
 export const voteKey = (flag: string, user: string) => `flagvote:${flag}:${user}`;
 export const votePrefix = (flag: string) => `flagvote:${flag}:`;
@@ -53,8 +56,11 @@ export interface Vote {
     /** the card's verdict_digest: what the ready-to-proof emails compare */
     card_digest: string;
     ts: string; basis: VoteBasis;
+    /** unique per cast vote: an override names the block it lifts by this (votes before it had none) */
+    id?: string;
 }
-export interface Override { flag: string; user: string; by: string; reason: string; block_ts: string; ts: string }
+/** `block_id` names the block it lifts; `block_ts` is the fallback for a block cast before votes had ids */
+export interface Override { flag: string; user: string; by: string; reason: string; block_ts: string; block_id?: string; ts: string }
 export interface Gate { cleared: boolean; note: string; link: string; by: string; ts: string }
 export interface BackfillItem { item: string; when: 'before' | 'after'; done: boolean }
 export interface Note { rev: number; text: string; lag: { producer: string; expected: string } | null; backfill: BackfillItem[]; by: string; ts: string }
@@ -90,7 +96,7 @@ export const gateStates = (gates: string[], stored: Record<string, Gate | null>)
  * changes the digest, so an approval never silently rests on gate evidence that was replaced under it.
  */
 export const gateStamps = (gates: string[], stored: Record<string, Gate | null>): Record<string, string | false> =>
-    Object.fromEntries(gates.map((g) => [g, stored[g]?.cleared === true ? stored[g]!.ts : false]));
+    Object.fromEntries(gates.map((g) => { const r = stored[g]; return [g, r?.cleared === true ? JSON.stringify([r.ts, r.note, r.link]) : false]; }));
 
 /** The tab's digest: the card's own plus what people changed here (note revision, gates). Sorted keys, so stable. */
 export function tabDigest(cardDigest: string, noteRev: number, gates: Record<string, string | boolean>): Promise<string> {
@@ -136,6 +142,11 @@ export function checkBlockers(card: Pick<Card, 'automated_state' | 'checks' | 'g
                               gates: Record<string, boolean>, note: Note | null, now: number): string[] {
     if (!card) return ['no evidence card yet'];
     const out: string[] = [];
+    if (!KNOWN_STATES.includes(card.automated_state)) out.push(`evidence state not recognised: ${String(card.automated_state)}`);
+    // the nightly job's statuses; anything else (or none) is a check that was not measured
+    for (const k of BLOCKING_AUTOMATED) if (!KNOWN_STATUSES.includes(card.checks[k]?.status as string)) out.push(`${k} not measured`);
+    // E2 has no warn in the spec (pass or fail, and it blocks): a warn there is not a pass
+    if (card.checks.E2?.status === 'warn') out.push('E2 warn: the live check must pass');
     if (card.automated_state === 'incomplete') out.push('evidence incomplete (a check was not measured or a screenshot is missing)');
     for (const k of BLOCKING_AUTOMATED) if (card.checks[k]?.status === 'fail') out.push(`${k} failing${card.checks[k]?.reason ? `: ${card.checks[k].reason}` : ''}`);
     if (card.automated_state === 'failing' && !out.some((s) => / failing/.test(s))) out.push('the automated checks are failing');
@@ -171,7 +182,7 @@ export function tally(o: {
     const isOwnerVote = (v: Vote) => (o.owner ? v.user === o.owner : v.role === 'owner');
     const votes = o.votes.map((v) => {
         const status = voteStatus(v, o.digest, o.card?.automated_state, o.now);
-        const ov = o.overrides.find((x) => x.user === v.user && x.block_ts === v.ts);
+        const ov = o.overrides.find((x) => x.user === v.user && (x.block_id ? x.block_id === v.id : x.block_ts === v.ts));
         return { ...v, status, ...(ov && v.decision === 'block' && !isOwnerVote(v) ? { override: ov } : {}) };
     });
     const current = votes.filter((v) => v.status === 'current');
@@ -239,7 +250,8 @@ export function parseVote(b: Record<string, unknown>): { decision: Decision; rea
 export function parseGate(b: Record<string, unknown>, gates: string[]): { gate: string; cleared: boolean; note: string; link: string } | string {
     const gate = str(b.gate, 60);
     if (!gates.includes(gate)) return `gate must be one of this flag's gates: ${gates.join(', ') || 'none'}`;
-    const cleared = b.cleared === true;
+    if (typeof b.cleared !== 'boolean') return 'cleared must be true or false';
+    const cleared = b.cleared;
     const note = str(b.note, LIMITS.gateNote);
     const link = str(b.link, LIMITS.link);
     if (cleared && !note) return 'clearing a gate needs a note: what was checked';
@@ -248,20 +260,21 @@ export function parseGate(b: Record<string, unknown>, gates: string[]): { gate: 
 }
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+/** a real calendar day: Date.parse would roll 2026-02-31 over into March */
+const isCalendarDay = (s: string) => ISO_DAY.test(s) && !Number.isNaN(Date.parse(s)) && new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s;
 export function parseNote(b: Record<string, unknown>): Omit<Note, 'rev' | 'by' | 'ts'> | string {
     const text = str(b.text, LIMITS.note);
     let lag: Note['lag'] = null;
     if (b.lag && typeof b.lag === 'object') {
         const l = b.lag as Record<string, unknown>;
         const producer = str(l.producer, LIMITS.producer);
-        const expected = str(l.expected, 10);
+        const expected = str(l.expected, 20);
         if (producer || expected) {
-            if (!producer || !ISO_DAY.test(expected) || Number.isNaN(Date.parse(expected))) return 'a known-lag caveat needs the producer and the expected date (YYYY-MM-DD)';
+            if (!producer || !isCalendarDay(expected)) return 'a known-lag caveat needs the producer and the expected date (YYYY-MM-DD)';
             lag = { producer, expected };
         }
     }
-    const raw = Array.isArray(b.backfill) ? b.backfill : [];
-    if (raw.length > LIMITS.backfill) return `at most ${LIMITS.backfill} backfill items`;
+    const raw = Array.isArray(b.backfill) ? b.backfill.slice(0, 200) : [];
     const backfill: BackfillItem[] = [];
     for (const r of raw) {
         const x = (r && typeof r === 'object' ? r : {}) as Record<string, unknown>;
@@ -270,6 +283,8 @@ export function parseNote(b: Record<string, unknown>): Omit<Note, 'rev' | 'by' |
         if (x.when !== 'before' && x.when !== 'after') return 'each backfill item is before or after promotion';
         backfill.push({ item, when: x.when, done: x.done === true });
     }
+    // counted after blank rows are dropped: the editor always sends one blank row to add an item
+    if (backfill.length > LIMITS.backfill) return `at most ${LIMITS.backfill} backfill items`;
     return { text, lag, backfill };
 }
 

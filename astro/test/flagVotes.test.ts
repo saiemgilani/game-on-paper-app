@@ -28,7 +28,7 @@ import { POST } from '../src/pages/admin/api/flag-vote';
 import { FLAGS } from '../src/utils/features';
 import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
 import {
-    checkBlockers, EVIDENCE_BASE, feedbackForFlag, gateKey, gateStamps, gateStates, gopPrNumbers, parseNote, readFlag, tabDigest, tally, voteKey, voteStatus,
+    checkBlockers, EVIDENCE_BASE, feedbackForFlag, gateKey, gateStamps, gateStates, gopPrNumbers, parseGate, parseNote, readFlag, tabDigest, tally, voteKey, voteStatus,
     whatChanged, WRITE_LIMIT,
     type Card, type Note, type Override, type Vote,
 } from '../src/utils/flagVotes';
@@ -150,6 +150,47 @@ describe('who decides', () => {
         const own = vote({ decision: 'block', reason: 'not yet', spotcheck: '' });
         const ov: Override = { flag: 'x', user: 'saiem', by: 'Saiem', reason: 'x', block_ts: own.ts, ts: own.ts };
         expect(tally({ ...base, votes: [own], overrides: [ov] }).state).toBe('ready for votes');
+    });
+});
+
+describe('what counts as measured evidence (Sourcery review)', () => {
+    test('an unknown state, a missing status or an E2 warn blocks; E3 and E4 warn do not', () => {
+        expect(checkBlockers(card({ automated_state: 'green' }), {}, null, NOW)).toEqual(['evidence state not recognised: green']);
+        const missing = card();
+        delete missing.checks.E3;
+        expect(checkBlockers(missing, {}, null, NOW)).toEqual(['E3 not measured']);
+        const e2 = card();
+        e2.checks.E2 = { status: 'warn' };
+        expect(checkBlockers(e2, {}, null, NOW)).toEqual(['E2 warn: the live check must pass']);
+        const soft = card();
+        soft.checks.E3 = { status: 'warn' };
+        soft.checks.E4 = { status: 'warn' };
+        expect(checkBlockers(soft, {}, null, NOW)).toEqual([]);
+    });
+    test('a gate write needs a real boolean', () => {
+        expect(parseGate({ gate: 'g', cleared: 'true', note: 'n' }, ['g'])).toMatch(/true or false/);
+        expect(parseGate({ gate: 'g', cleared: false }, ['g'])).toMatchObject({ cleared: false });
+    });
+    test('a known-lag date is a real calendar day, checked before any truncation', () => {
+        for (const expected of ['2026-02-31', '2026-12-081', '2026-13-01', '12/08/2026']) {
+            expect(parseNote({ lag: { producer: 'p', expected } })).toMatch(/expected date/);
+        }
+        expect(parseNote({ lag: { producer: 'p', expected: '2028-02-29' } })).toMatchObject({ lag: { expected: '2028-02-29' } });
+    });
+    test('twenty backfill items save with the blank row the editor adds; twenty-one do not', () => {
+        const items = (n: number) => Array.from({ length: n }, (_, i) => ({ item: `i${i}`, when: 'after' }));
+        expect(parseNote({ backfill: [...items(20), { item: '', when: 'before' }] })).toMatchObject({ backfill: expect.any(Array) });
+        expect(parseNote({ backfill: items(21) })).toMatch(/at most 20/);
+    });
+    test('an override lifts the block it names by id, not a new block cast in the same millisecond', () => {
+        const block = vote({ user: 'jack', name: 'Jack', role: 'reviewer', decision: 'block', reason: 'r', spotcheck: '', id: 'b1' });
+        const ov: Override = { flag: 'x', user: 'jack', by: 'Saiem', reason: 'ok', block_ts: block.ts, block_id: 'b1', ts: block.ts };
+        expect(tally({ ...base, votes: [vote({}), block], overrides: [ov] }).state).toBe('approved');
+        expect(tally({ ...base, votes: [vote({}), { ...block, id: 'b2' }], overrides: [ov] }).state).toBe('ready for votes');
+    });
+    test("a gate's note and link are in the digest, not only when it was cleared", async () => {
+        const g = (note: string) => ({ g: { cleared: true, note, link: '', by: 'J', ts: '2026-12-05T00:00:00.000Z' } });
+        expect(await tabDigest(CARD_DIGEST, 0, gateStamps(['g'], g('a')))).not.toBe(await tabDigest(CARD_DIGEST, 0, gateStamps(['g'], g('b'))));
     });
 });
 
@@ -285,7 +326,9 @@ describe('POST /admin/api/flag-vote', () => {
         expect((await call(OWNER, { op: 'override', flag: PLAIN, user: 'jack', digest })).res.status).toBe(400);
         expect((await call(OWNER, { op: 'override', flag: PLAIN, user: 'saiem', reason: 'x', digest })).res.status).toBe(400);
         expect((await call(OWNER, { op: 'override', flag: PLAIN, user: 'jack', reason: 'fixed in #660', digest })).res.status).toBe(200);
-        expect(JSON.parse(kv.get(`flagoverride:${PLAIN}:jack`)!)).toMatchObject({ by: 'Saiem', reason: 'fixed in #660', block_ts: JSON.parse(kv.get(voteKey(PLAIN, 'jack'))!).ts });
+        const jackVote = JSON.parse(kv.get(voteKey(PLAIN, 'jack'))!);
+        expect(jackVote.id).toMatch(/^[0-9a-f-]{36}$/);
+        expect(JSON.parse(kv.get(`flagoverride:${PLAIN}:jack`)!)).toMatchObject({ by: 'Saiem', reason: 'fixed in #660', block_ts: jackVote.ts, block_id: jackVote.id });
         expect(audit.map((a) => a.action)).toContain('flag-override');
     });
 

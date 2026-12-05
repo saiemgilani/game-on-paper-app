@@ -7,7 +7,7 @@ import { FLAG_EVIDENCE } from "../../../utils/flagEvidence";
 import { adminAuthConfig } from "../../../utils/adminAuth";
 import { FEEDBACK_STATUS_LABELS, listEntries, OPEN_STATUSES } from "../../../utils/feedbackTracker";
 import {
-  adminStore, basisOf, canVote, CARD_MAX_AGE_MS, EVIDENCE_BASE, feedbackForFlag, gateStamps, gateStates, isOwner, loadCard, readFlag, readLog, tabDigest, tally,
+  adminStore, basisOf, canVote, CARD_MAX_AGE_MS, EVIDENCE_BASE, feedbackForFlag, gateStamps, LIMITS, gateStates, isOwner, loadCard, readFlag, readLog, tabDigest, tally,
   whatChanged, type FlagStore, type LogEntry,
 } from "../../../utils/flagVotes";
 
@@ -61,7 +61,7 @@ const covering = arr<unknown>(check("E4")?.covering).filter((c): c is string => 
 const describe = (e: LogEntry) => e.kind === "vote" ? `${e.decision}${e.reason ? `: ${e.reason}` : e.spotcheck ? `: ${e.spotcheck}` : ""}`
   : e.kind === "override" ? `overrode ${e.user}'s block: ${e.reason}` : e.kind === "gate" ? `gate ${e.gate} ${e.cleared ? "cleared" : "reopened"}${e.note ? `: ${e.note}` : ""}`
   : `edited the note (rev ${e.rev})`;
-const backfillRows = [...(s.note?.backfill ?? []), { item: "", when: "before" as const, done: false }];
+const backfillRows = [...(s.note?.backfill ?? []), ...((s.note?.backfill ?? []).length < LIMITS.backfill ? [{ item: "", when: "before" as const, done: false }] : [])];
 ---
 <GenericPage title={`${flag} | Flags | Admin | Game on Paper`} subtitle="A preview flag's evidence, votes and approval" slug="admin-flag" breadcrumbs={[
     { title: "Home", url: "/", active: false },
@@ -93,26 +93,26 @@ const backfillRows = [...(s.note?.backfill ?? []), { item: "", when: "before" as
   <div class="row g-3">
     <div class="col-lg-7">
       <h3 class="h6 text-uppercase text-body-secondary">Evidence</h3>
-      <dl class="fl-checks mb-0">
-        <dt>E1 Data API</dt><dd><span class={`badge ${badge(check("E1")?.status)}`}>{check("E1")?.status ?? "not run"}</span> {check("E1")?.reason}
+      <dl class="mb-0">
+        <dt class="small mt-2">E1 Data API</dt><dd><span class={`badge ${badge(check("E1")?.status)}`}>{check("E1")?.status ?? "not run"}</span> {check("E1")?.reason}
           {reads.length > 0 && <ul class="small mb-0">{reads.map((r) => <li><code>{r.read}</code> {r.status}{r.reason ? `: ${r.reason}` : ""}</li>)}</ul>}</dd>
-        <dt>E2 Live</dt><dd><span class={`badge ${badge(check("E2")?.status)}`}>{check("E2")?.status ?? "not run"}</span> {check("E2")?.reason}
+        <dt class="small mt-2">E2 Live</dt><dd><span class={`badge ${badge(check("E2")?.status)}`}>{check("E2")?.status ?? "not run"}</span> {check("E2")?.reason}
           {loads.length > 0 && <ul class="small mb-0">{loads.map((l) => <li>{l.route} {l.device}: HTTP {l.http} {[...arr<unknown>(l.problems), ...arr<unknown>(l.errors)].map(String).join("; ")}</li>)}</ul>}</dd>
-        <dt>E3 Phone vitals</dt><dd><span class={`badge ${badge(check("E3")?.status)}`}>{check("E3")?.status ?? "not run"}</span> {check("E3")?.reason}
+        <dt class="small mt-2">E3 Phone vitals</dt><dd><span class={`badge ${badge(check("E3")?.status)}`}>{check("E3")?.status ?? "not run"}</span> {check("E3")?.reason}
           {vitals.length > 0 && <ul class="small mb-0">{vitals.map((v) => <li>{v.route}: CLS {v.cls} · LCP {v.lcp} ({v.status})</li>)}</ul>}</dd>
-        <dt>E4 Tests</dt><dd><span class={`badge ${badge(check("E4")?.status)}`}>{check("E4")?.status ?? "not run"}</span> {check("E4")?.reason}
+        <dt class="small mt-2">E4 Tests</dt><dd><span class={`badge ${badge(check("E4")?.status)}`}>{check("E4")?.status ?? "not run"}</span> {check("E4")?.reason}
           {covering.length > 0 && <ul class="small mb-0">{covering.map((c) => <li><code>{c.replace(/^astro\//, "")}</code></li>)}</ul>}</dd>
-        <dt>E5 Screenshots</dt><dd>{shots.length === 0 ? <span class="badge bg-light text-body-secondary border">none</span> : (
-          <div class="fl-shots">{shots.filter((x) => safeShot(x.path)).map((x) => (
+        <dt class="small mt-2">E5 Screenshots</dt><dd>{shots.length === 0 ? <span class="badge bg-light text-body-secondary border">none</span> : (
+          <div class="fl-shots d-flex flex-wrap gap-2">{shots.filter((x) => safeShot(x.path)).map((x) => (
             <a href={EVIDENCE_BASE + x.path} target="_blank" rel="noopener" title={`${x.route} · ${x.surface} · ${x.device}`}>
               <img src={EVIDENCE_BASE + x.path} alt={`${x.route}, ${x.surface === "public" ? "public view" : "preview"}, ${x.device === "mobile" ? "phone" : x.device}`} loading="lazy" decoding="async" class={x.device === "mobile" ? "fl-phone" : "fl-desk"} />
               <span class="small d-block">{x.route} · {x.surface === "public" ? "before" : "after"} · {x.device === "mobile" ? "phone" : "desktop"}</span>
             </a>
           ))}</div>)}</dd>
-        <dt>E6 PRs</dt><dd class="small">{prs.length ? prs.map((n) => <span class="me-2"><a href={`https://github.com/saiemgilani/game-on-paper-app/pull/${n}`}>#{n}</a> <a class="text-body-secondary" href={`/admin/changelog#pr-${n}`}>(changelog)</a></span>) : "none found"}</dd>
-        <dt>E7 Feedback</dt><dd class="small">{fb.length === 0 ? "none linked" : (
+        <dt class="small mt-2">E6 PRs</dt><dd class="small">{prs.length ? prs.map((n) => <span class="me-2"><a href={`https://github.com/saiemgilani/game-on-paper-app/pull/${n}`}>#{n}</a> <a class="text-body-secondary" href={`/admin/changelog#pr-${n}`}>(changelog)</a></span>) : "none found"}</dd>
+        <dt class="small mt-2">E7 Feedback</dt><dd class="small">{fb.length === 0 ? "none linked" : (
           <ul class="mb-0">{fb.map((e) => <li><span class={OPEN_STATUSES.includes(e.status) ? "badge bg-warning text-dark" : "badge bg-light text-body border"}>{FEEDBACK_STATUS_LABELS[e.status]}</span> {e.title}</li>)}</ul>)}</dd>
-        <dt>E8 Gates</dt><dd>{gateNames.length === 0 ? <span class="small">none</span> : (
+        <dt class="small mt-2">E8 Gates</dt><dd>{gateNames.length === 0 ? <span class="small">none</span> : (
           <ul class="list-unstyled mb-0">{gateNames.map((g) => { const rec = s.gates[g]; return (
             <li class="mb-2">
               <span class={`badge ${gates[g] ? "bg-success" : "bg-warning text-dark"}`}>{gates[g] ? "cleared" : "not cleared"}</span> <code>{g}</code>
@@ -127,7 +127,7 @@ const backfillRows = [...(s.note?.backfill ?? []), { item: "", when: "before" as
                 </form>
               )}
             </li>); })}</ul>)}</dd>
-        <dt>E9 Notes</dt><dd>
+        <dt class="small mt-2">E9 Notes</dt><dd>
           <div class="small">{s.note ? `rev ${s.note.rev} by ${s.note.by}, ${when(s.note.ts)}` : "none yet"}{manifest.todo ? <span class="d-block text-body-secondary">Manifest todo: {manifest.todo}</span> : null}</div>
           {s.note?.text && <p class="small mb-1 fl-pre">{s.note.text}</p>}
           {s.note?.lag && <div class="small">Known lag: {s.note.lag.producer}, expected {s.note.lag.expected}</div>}
@@ -155,7 +155,7 @@ const backfillRows = [...(s.note?.backfill ?? []), { item: "", when: "before" as
             </details>
           )}
         </dd>
-        <dt>E10 Card age</dt><dd><span class={`badge ${fresh ? "bg-success" : "bg-danger"}`}>{!card ? "no card" : fresh ? "pass" : "fail"}</span> {card ? `${card.generated_at.slice(0, 16).replace("T", " ")} UTC` : ""}{card?.method_note ? <span class="d-block small text-body-secondary">{card.method_note}</span> : null}</dd>
+        <dt class="small mt-2">E10 Card age</dt><dd><span class={`badge ${fresh ? "bg-success" : "bg-danger"}`}>{!card ? "no card" : fresh ? "pass" : "fail"}</span> {card ? `${card.generated_at.slice(0, 16).replace("T", " ")} UTC` : ""}{card?.method_note ? <span class="d-block small text-body-secondary">{card.method_note}</span> : null}</dd>
       </dl>
     </div>
 
@@ -212,35 +212,34 @@ const backfillRows = [...(s.note?.backfill ?? []), { item: "", when: "before" as
       {log === null && <p class="small text-danger mt-3 mb-0">The history could not be read.</p>}
       {log && log.length > 0 && (
         <details class="mt-3"><summary class="small">History ({log.length})</summary>
+          <p class="small text-body-secondary mb-1">Each entry is written just before its change is saved, so a save that failed can still be listed.</p>
           <ul class="small list-unstyled mt-1">{log.map((e) => <li class="mb-1">{when(e.ts)} · {e.actor} · {describe(e)}</li>)}</ul>
         </details>
       )}
     </div>
   </div>
-  {voter && kv && card && <div class="d-lg-none fl-bar"><a class="btn btn-primary btn-sm" href="#vote">Vote</a></div>}
+  {voter && kv && card && <div class="d-lg-none sticky-bottom py-2 text-center bg-body border-top"><a class="btn btn-primary btn-sm" href="#vote">Vote</a></div>}
 </div>
 </GenericPage>
 
 <style>
   #admin-flag .fl-name,#admin-flag .fl-summary{overflow-wrap:anywhere}
   #admin-flag .fl-summary{max-width:75ch}
-  #admin-flag .fl-checks dt{font-size:.875rem;margin-top:.6rem}
-  #admin-flag .fl-checks dd{margin-bottom:0;overflow-wrap:anywhere}
+  #admin-flag dd{margin-bottom:0;overflow-wrap:anywhere}
   #admin-flag .fl-pre{white-space:pre-wrap}
   #admin-flag .fl-grow{flex:1 1 12rem;min-width:0}
   #admin-flag .fl-stale{opacity:.6}
-  #admin-flag .fl-shots{display:flex;flex-wrap:wrap;gap:.5rem}
   #admin-flag .fl-shots a{text-decoration:none;max-width:100%}
   #admin-flag .fl-shots img{display:block;border:1px solid var(--bs-border-color,#dee2e6);border-radius:4px;height:auto}
   #admin-flag .fl-shots .fl-phone{width:96px}
   #admin-flag .fl-shots .fl-desk{width:240px;max-width:100%}
-  #admin-flag .fl-bar{position:sticky;bottom:0;padding:.5rem 0;text-align:center;background:var(--bs-body-bg,#fff);border-top:1px solid var(--bs-border-color,#dee2e6)}
   #admin-flag #vote{scroll-margin-top:1rem}
 </style>
 
 <script>
   const root = document.getElementById('admin-flag');
   const err = document.getElementById('fl-error');
+  let busy = false;
   for (const form of document.querySelectorAll<HTMLFormElement>('#admin-flag form.fl-form')) {
     form.addEventListener('submit', async (ev) => {
       ev.preventDefault();
@@ -260,6 +259,9 @@ const backfillRows = [...(s.note?.backfill ?? []), { item: "", when: "before" as
         for (const [k, v] of fd) body[k] = v;
         if (op === 'gate') body.cleared = fd.get('cleared') === 'true';
       }
+      // one write at a time from this page: two quick votes must not land in the wrong order
+      if (busy) return;
+      busy = true;
       const btn = form.querySelector('button[type=submit]') as HTMLButtonElement | null;
       if (btn) btn.disabled = true;
       try {
@@ -271,6 +273,7 @@ const backfillRows = [...(s.note?.backfill ?? []), { item: "", when: "before" as
         if (err) { err.textContent = 'Network error: nothing was saved.'; err.hidden = false; }
       }
       if (btn) btn.disabled = false;
+      busy = false;
     });
   }
 </script>
