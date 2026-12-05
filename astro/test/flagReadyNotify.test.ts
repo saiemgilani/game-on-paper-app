@@ -1,6 +1,7 @@
 // "Ready to proof" emails (ACC-2026-0143): utils/flagReadyNotify.ts and resources/flagReadyNotify.ts, run against the
-// evidence index and the slate-sorts card the nightly job published on 2026-12-04 (fixtures/flag-evidence/), with the
-// FLAGS this tree deploys.
+// evidence index and the slate-sorts card the nightly job published on 2026-12-04 (fixtures/flag-evidence/). The runs
+// use the flag states of that day (PINNED: every flag on the index in preview, but season-target-tree, which #646
+// turned on), so a later promotion never moves these tests; one test reads the FLAGS this tree deploys.
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { beforeAll, describe, expect, test } from 'vitest';
@@ -9,14 +10,17 @@ import { runFlagReadyNotify } from '../src/resources/flagReadyNotify';
 import { pbkdf2, type AdminAccount } from '../src/utils/adminSession';
 import { FLAGS, type FeatureState } from '../src/utils/features';
 import {
-    composeReadyEmail, FLAG_EVIDENCE_BASE, MAX_EMAILS_PER_RUN, notifyKey, parseReviewerEmails, previewShots, previewUrl,
-    readyFlags, voteKeyPrefix, type EvidenceIndex,
+    composeReadyEmail, DIGESTS_KEPT, FLAG_EVIDENCE_BASE, flagNotifyDue, hasCurrentVote, MAX_EMAILS_PER_RUN, notifyKey,
+    parseReviewerEmails, previewShots, previewUrl, readyFlags, voteKeyPrefix, type EvidenceIndex,
 } from '../src/utils/flagReadyNotify';
 
 const INDEX: EvidenceIndex = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/flag-evidence/index-2026-12-04.json.gz', import.meta.url))).toString());
 const CARD = JSON.parse(readFileSync(new URL('./fixtures/flag-evidence/slate-sorts-2026-12-04.json', import.meta.url), 'utf8'));
 const FEATURES_SRC = readFileSync(new URL('../src/utils/features.ts', import.meta.url), 'utf8');
 const ORIGIN = 'https://gameonpaper.com';
+const PINNED = Object.fromEntries(Object.keys(INDEX.flags!).map((f) => [f, f === 'season-target-tree' ? 'on' : 'preview'])) as Record<string, FeatureState>;
+const SLATE = INDEX.flags!['slate-sorts'];
+const DIGEST = SLATE.verdict_digest!;
 
 let ACCOUNTS: AdminAccount[];
 let ACCOUNTS_RAW: string;
@@ -25,18 +29,20 @@ beforeAll(async () => {
         const salt = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
         return { u, name, role, salt, hash: await pbkdf2('pw-' + u, salt, 100_000), iter: 100_000 };
     };
-    ACCOUNTS = [await make('jack', 'Jack', 'reviewer'), await make('saiem', 'Saiem', 'owner'), await make('akshay', 'Akshay', 'reviewer')];
+    ACCOUNTS = [await make('jack', 'Jack', 'reviewer'), await make('saiem', 'Saiem', 'owner'), await make('akshay', 'Akshay', 'reviewer'),
+        await make('dana', 'Dana', 'reviewer')];
     ACCOUNTS_RAW = JSON.stringify(ACCOUNTS);
 });
 const EMAILS = JSON.stringify({ saiem: 'owner@example.com', jack: 'Jack@Example.com ', akshay: 'akshay@example.com' });
+const FOUR = JSON.stringify({ saiem: 'owner@example.com', jack: 'jack@example.com', akshay: 'akshay@example.com', dana: 'dana@example.com' });
 
-function fakeKv() {
+function fakeKv(o: { failPut?: (k: string) => boolean } = {}) {
     const m = new Map<string, string>();
     const kv = {
         m,
         lists: 0,
         async get(k: string, t?: string) { const v = m.get(k); return v == null ? null : t === 'json' ? JSON.parse(v) : v; },
-        async put(k: string, v: string) { m.set(k, v); },
+        async put(k: string, v: string) { if (o.failPut?.(k)) throw new Error('KV put failed'); m.set(k, v); },
         async list({ prefix, limit }: { prefix: string; limit?: number }) {
             kv.lists++;
             return { keys: [...m.keys()].filter((k) => k.startsWith(prefix)).slice(0, limit ?? 1000).map((name) => ({ name })) };
@@ -45,13 +51,13 @@ function fakeKv() {
     return kv;
 }
 
-/** serves the published index and the slate-sorts card; every other card is a 404, as a pruned one would be */
-function fakeFetch(index: EvidenceIndex = INDEX) {
+/** serves an index (the published one by default) and the slate-sorts card; every other card is a 404, as a pruned one is */
+function fakeFetch(index: EvidenceIndex = INDEX, card: unknown = CARD) {
     const urls: string[] = [];
     const fn = (async (url: string) => {
         urls.push(String(url));
         if (url === `${FLAG_EVIDENCE_BASE}index.json`) return new Response(JSON.stringify(index));
-        if (url === `${FLAG_EVIDENCE_BASE}slate-sorts/evidence.json`) return new Response(JSON.stringify(CARD));
+        if (url === `${FLAG_EVIDENCE_BASE}slate-sorts/evidence.json`) return new Response(JSON.stringify(card));
         return new Response('not found', { status: 404 });
     }) as unknown as typeof fetch;
     return Object.assign(fn, { urls });
@@ -59,9 +65,14 @@ function fakeFetch(index: EvidenceIndex = INDEX) {
 
 function mailbox(fail: (to: string) => boolean = () => false) {
     const sent: { to: string; subject: string; text: string; replyTo?: string }[] = [];
-    const send = async (m: (typeof sent)[number]) => { if (fail(m.to)) return false; sent.push(m); return true; };
-    return { sent, send };
+    const tried: string[] = [];
+    const send = async (m: (typeof sent)[number]) => { tried.push(m.to); if (fail(m.to)) return false; sent.push(m); return true; };
+    return { sent, tried, send };
 }
+
+/** an index holding only these flags' entries from the published one, with any field overridden */
+const indexOf = (entries: Record<string, Partial<typeof SLATE>>): EvidenceIndex =>
+    ({ flags: Object.fromEntries(Object.entries(entries).map(([f, e]) => [f, { ...(INDEX.flags![f] ?? SLATE), ...e }])) });
 
 describe('who gets mail', () => {
     test('named accounts with an address only, owner first, addresses lowercased', () => {
@@ -81,42 +92,53 @@ describe('who gets mail', () => {
 
 describe('which flags are ready', () => {
     test('a passing card of a flag still in preview, in the index order', () => {
-        const ready = readyFlags(INDEX, FLAGS);
-        const passingInIndex = Object.entries(INDEX.flags!).filter(([, e]) => e.automated_state === 'passing').map(([f]) => f);
-        expect(ready.length).toBeGreaterThan(0);
-        expect(ready.map((r) => r.flag)).toEqual(passingInIndex.filter((f) => FLAGS[f] === 'preview'));
-        expect(ready.map((r) => r.flag)).toContain('slate-sorts');
+        const ready = readyFlags(INDEX, PINNED);
+        const passing = Object.entries(INDEX.flags!).filter(([, e]) => e.automated_state === 'passing').map(([f]) => f);
+        expect(passing.length).toBe(49);
+        expect(ready.map((r) => r.flag)).toEqual(passing.filter((f) => f !== 'season-target-tree'));
         for (const r of ready) expect(r.digest).toBe(INDEX.flags![r.flag].verdict_digest);
     });
-    test('a flag turned on since its card was made is not ready (season-target-tree went on in #646)', () => {
+    test("a flag the deployed FLAGS turned on since its card was made is not ready (season-target-tree, #646)", () => {
         expect(INDEX.flags!['season-target-tree'].automated_state).toBe('passing');
         expect(FLAGS['season-target-tree']).toBe('on');
         expect(readyFlags(INDEX, FLAGS).map((r) => r.flag)).not.toContain('season-target-tree');
     });
     test('failing, incomplete and malformed cards are not ready', () => {
-        const flags = Object.fromEntries(Object.keys(INDEX.flags!).map((f) => [f, 'preview'])) as Record<string, FeatureState>;
-        const states = new Set(readyFlags(INDEX, flags).map((r) => INDEX.flags![r.flag].automated_state));
-        expect([...states]).toEqual(['passing']);
-        const bad = { flags: { 'slate-sorts': { ...INDEX.flags!['slate-sorts'], verdict_digest: 'abc' } } };
-        expect(readyFlags(bad, FLAGS)).toEqual([]);
-        expect(readyFlags(null, FLAGS)).toEqual([]);
+        const all = Object.fromEntries(Object.keys(INDEX.flags!).map((f) => [f, 'preview'])) as Record<string, FeatureState>;
+        expect([...new Set(readyFlags(INDEX, all).map((r) => INDEX.flags![r.flag].automated_state))]).toEqual(['passing']);
+        expect(readyFlags(indexOf({ 'slate-sorts': { verdict_digest: 'abc' } }), PINNED)).toEqual([]);
+        expect(readyFlags(null, PINNED)).toEqual([]);
+    });
+    test('a vote counts only on the evidence it was cast on', () => {
+        expect(hasCurrentVote([{ decision: 'approve', digest: DIGEST }], DIGEST)).toBe(true);
+        expect(hasCurrentVote([{ decision: 'approve', digest: 'f'.repeat(64) }, null, 'x'], DIGEST)).toBe(false);
+    });
+    test('the cron fires at :25 of the scheduled minute', () => {
+        expect(flagNotifyDue(Date.UTC(2026, 11, 5, 3, 25))).toBe(true);
+        expect(flagNotifyDue(Date.UTC(2026, 11, 5, 3, 25, 59))).toBe(true);
+        expect(flagNotifyDue(Date.UTC(2026, 11, 5, 3, 24, 59))).toBe(false);
+        expect(flagNotifyDue(Date.UTC(2026, 11, 5, 3, 26))).toBe(false);
     });
 });
 
 describe('what the email says', () => {
     const reviewers = () => parseReviewerEmails(EMAILS, ACCOUNTS).reviewers;
-    const about = () => ({ ...INDEX.flags!['slate-sorts'], summary: flagSummary(FEATURES_SRC, 'slate-sorts'), routes: CARD.manifest.routes });
+    const about = () => ({ ...SLATE, summary: flagSummary(FEATURES_SRC, 'slate-sorts'), routes: CARD.manifest.routes });
 
-    test("the flag's own comment from features.ts is the summary", () => {
+    test("the first paragraph of the flag's own comment in features.ts is the summary", () => {
         const s = flagSummary(FEATURES_SRC, 'slate-sorts')!;
         expect(s.startsWith('TFD-3: the CFB scoreboard gets a sort row')).toBe(true);
         expect(s).toContain('Off: `?sort=` is never read and the scoreboard is unchanged.');
         expect(s).not.toMatch(/\/\/|\n/);
-        expect(flagSummary(FEATURES_SRC, 'no-such-flag')).toBeNull();
         expect(flagSummary(FEATURES_SRC.replace(/\n/g, '\r\n'), 'slate-sorts')).toBe(s);
+        // nba's comment has a promotion checklist after a bare `//`: that is a note for whoever flips it, not what it does
+        const nba = flagSummary(FEATURES_SRC, 'nba')!;
+        expect(nba.startsWith('The whole NBA surface')).toBe(true);
+        expect(nba).not.toContain('Promotion checklist');
+        expect(flagSummary(FEATURES_SRC, 'no-such-flag')).toBeNull();
     });
     test('the preview pages, the phone and desktop shots, the card and the vote link', () => {
-        const [owner, , jack] = [reviewers()[0], reviewers()[1], reviewers()[2]];
+        const [owner, , jack] = reviewers();
         expect(jack.user).toBe('jack');
         const shots = previewShots(CARD);
         const m = composeReadyEmail({ flag: 'slate-sorts', entry: about(), shots, reviewer: jack, owner, origin: ORIGIN });
@@ -142,8 +164,19 @@ describe('what the email says', () => {
         expect(own.replyTo).toBeUndefined();
         expect(own.text).not.toContain('the reply goes to');
     });
-    test('a route with a fragment keeps it after the view parameter; a shot path that leaves shots/ is dropped', () => {
+    test('only paths on the site become links; a fragment stays after the view parameter', () => {
         expect(previewUrl(ORIGIN, '/nba/game/401?season=2025#lineups')).toBe('https://gameonpaper.com/nba/game/401?season=2025&view=preview#lineups');
+        for (const bad of ['//evil.example/x', 'https://evil.example/x', 'http://', '/\\evil.example', 'nba', 42, null]) {
+            expect(previewUrl(ORIGIN, bad)).toBeNull();
+        }
+        const [owner] = reviewers();
+        const m = composeReadyEmail({ flag: 'slate-sorts', entry: { ...SLATE, routes: ['//evil.example/x', '/?sort=wp'] }, shots: [], reviewer: owner, owner, origin: ORIGIN });
+        expect(m.text).not.toContain('evil');
+        expect(m.text).toContain('- https://gameonpaper.com/?sort=wp&view=preview\n');
+        // routes that are not a list at all: no pages section, still an email
+        expect(composeReadyEmail({ flag: 'slate-sorts', entry: { ...SLATE, routes: '/' }, shots: [], reviewer: owner, owner, origin: ORIGIN }).text).not.toContain('Pages to check');
+    });
+    test('a shot path that leaves shots/ is dropped', () => {
         const card = { checks: { E5: { shots: [
             { route: '/', surface: 'preview', device: 'mobile', path: 'shots/../../main/x.jpg' },
             { route: '/', surface: 'preview', device: 'mobile', path: 'https://evil.example/x.jpg' },
@@ -165,55 +198,110 @@ describe('the hourly run', () => {
     const ONLY = { 'slate-sorts': 'preview' } as Record<string, FeatureState>;
     const deps = (o: Partial<Parameters<typeof runFlagReadyNotify>[0]> = {}) => ({
         kv: fakeKv() as unknown as KVNamespace, accountsRaw: ACCOUNTS_RAW, emailsRaw: EMAILS, flags: ONLY,
-        send: mailbox().send, fetchFn: fakeFetch(), ...o,
+        send: mailbox().send, fetchFn: fakeFetch(), pauseMs: 0, ...o,
     });
+    const asKv = (kv: ReturnType<typeof fakeKv>) => kv as unknown as KVNamespace;
 
     test('one email per reviewer per verdict digest: a second run sends nothing, a new digest sends again', async () => {
         const kv = fakeKv(); const box = mailbox();
-        const d = deps({ kv: kv as unknown as KVNamespace, send: box.send });
+        const d = deps({ kv: asKv(kv), send: box.send });
         expect(await runFlagReadyNotify(d)).toEqual({ sent: 3, failed: 0, ready: 1 });
         expect(box.sent.map((m) => m.to)).toEqual(['owner@example.com', 'akshay@example.com', 'jack@example.com']);
         // the 12-04 index and card predate carrying routes and a summary: the routes come from the card's manifest
         expect(box.sent[0].text).toContain('- https://gameonpaper.com/?sort=wp&view=preview\n');
         expect(box.sent[0].text).toContain('(no description yet');
-        const digest = INDEX.flags!['slate-sorts'].verdict_digest!;
-        expect(JSON.parse(kv.m.get(notifyKey('slate-sorts'))!)).toEqual({ saiem: digest, akshay: digest, jack: digest });
+        expect(JSON.parse(kv.m.get(notifyKey('slate-sorts'))!)).toEqual({ saiem: [DIGEST], akshay: [DIGEST], jack: [DIGEST] });
 
         expect(await runFlagReadyNotify(d)).toEqual({ sent: 0, failed: 0, ready: 1 });
         expect(box.sent.length).toBe(3);
 
-        const changed = { flags: { 'slate-sorts': { ...INDEX.flags!['slate-sorts'], verdict_digest: 'f'.repeat(64) } } };
-        expect(await runFlagReadyNotify({ ...d, fetchFn: fakeFetch(changed) })).toMatchObject({ sent: 3 });
+        const B = 'f'.repeat(64);
+        expect(await runFlagReadyNotify({ ...d, fetchFn: fakeFetch(indexOf({ 'slate-sorts': { verdict_digest: B } })) })).toMatchObject({ sent: 3 });
+        expect(box.sent.length).toBe(6);
+        expect(JSON.parse(kv.m.get(notifyKey('slate-sorts'))!).jack).toEqual([B, DIGEST]);
+        // ...and back to A (a local-build card, then a production one, then local again): nobody is mailed a third time
+        expect(await runFlagReadyNotify(d)).toMatchObject({ sent: 0 });
         expect(box.sent.length).toBe(6);
     });
-    test('a flag with a vote, or turned on, gets no email', async () => {
+    test(`the record keeps the last ${DIGESTS_KEPT} digests, and reads the one-string form`, async () => {
         const kv = fakeKv(); const box = mailbox();
-        kv.m.set(`${voteKeyPrefix('slate-sorts')}jack`, '{"decision":"approve"}');
-        expect(await runFlagReadyNotify(deps({ kv: kv as unknown as KVNamespace, send: box.send }))).toMatchObject({ sent: 0 });
+        const old = Array.from({ length: DIGESTS_KEPT }, (_, i) => String(i).repeat(64));
+        kv.m.set(notifyKey('slate-sorts'), JSON.stringify({ saiem: old, akshay: DIGEST, jack: DIGEST }));
+        expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send: box.send }))).toMatchObject({ sent: 1 });
+        expect(box.sent.map((m) => m.to)).toEqual(['owner@example.com']);
+        expect(JSON.parse(kv.m.get(notifyKey('slate-sorts'))!).saiem).toEqual([DIGEST, ...old.slice(0, DIGESTS_KEPT - 1)]);
+    });
+    test('a vote on this evidence stops the emails; a stale vote, or a vote on another flag, does not', async () => {
+        const voted = fakeKv(); const box = mailbox();
+        voted.m.set(`${voteKeyPrefix('slate-sorts')}jack`, JSON.stringify({ decision: 'approve', digest: DIGEST }));
+        expect(await runFlagReadyNotify(deps({ kv: asKv(voted), send: box.send }))).toMatchObject({ sent: 0 });
+        expect(box.sent).toEqual([]);
+
+        const stale = fakeKv();
+        stale.m.set(`${voteKeyPrefix('slate-sorts')}jack`, JSON.stringify({ decision: 'approve', digest: 'f'.repeat(64) }));
+        expect(await runFlagReadyNotify(deps({ kv: asKv(stale), send: box.send }))).toMatchObject({ sent: 3 });
+
+        // slate-sorts-2's vote is not slate-sorts's (the prefix ends at the colon)
+        const other = fakeKv();
+        other.m.set('flagvote:slate-sorts-2:jack', JSON.stringify({ decision: 'approve', digest: DIGEST }));
+        expect(await runFlagReadyNotify(deps({ kv: asKv(other), send: mailbox().send }))).toMatchObject({ sent: 3 });
+    });
+    test('a flag turned on gets no email', async () => {
+        const box = mailbox();
         expect(await runFlagReadyNotify(deps({ send: box.send, flags: { 'slate-sorts': 'on' } }))).toMatchObject({ sent: 0, ready: 0 });
         expect(box.sent).toEqual([]);
     });
     test(`at most ${MAX_EMAILS_PER_RUN} emails a run, so a backlog drains a flag an hour`, async () => {
-        const kv = fakeKv(); const box = mailbox(); const fetchFn = fakeFetch();
-        const d = deps({ kv: kv as unknown as KVNamespace, send: box.send, fetchFn, flags: FLAGS });
-        const ready = readyFlags(INDEX, FLAGS).map((r) => r.flag);
+        const kv = fakeKv(); const box = mailbox();
+        const d = deps({ kv: asKv(kv), send: box.send, flags: PINNED });
+        const ready = readyFlags(INDEX, PINNED).map((r) => r.flag);
         await runFlagReadyNotify(d);
         expect(box.sent.length).toBe(MAX_EMAILS_PER_RUN);
         expect(new Set(box.sent.map((m) => m.subject))).toEqual(new Set([`Ready to proof: ${ready[0]}`]));
         await runFlagReadyNotify(d);
-        expect(box.sent.slice(3).every((m) => m.subject === `Ready to proof: ${ready[1]}`)).toBe(true);
+        expect(box.sent.slice(3).map((m) => m.subject)).toEqual(Array(3).fill(`Ready to proof: ${ready[1]}`));
         // a flag already mailed costs one KV read, no vote list
         const lists = kv.lists;
         await runFlagReadyNotify(d);
         expect(kv.lists).toBe(lists + 1);
     });
-    test('a failed send is not recorded, so the next run retries only that reviewer', async () => {
-        const kv = fakeKv(); let down = true; const box = mailbox((to) => down && to === 'jack@example.com');
-        const d = deps({ kv: kv as unknown as KVNamespace, send: box.send });
-        expect(await runFlagReadyNotify(d)).toEqual({ sent: 2, failed: 1, ready: 1 });
-        down = false;
+    test('the cap can stop a run part way through a flag; the next run mails only who is left', async () => {
+        const kv = fakeKv(); const box = mailbox();
+        const d = deps({ kv: asKv(kv), send: box.send, emailsRaw: FOUR });
+        expect(await runFlagReadyNotify(d)).toEqual({ sent: 3, failed: 0, ready: 1 });
         expect(await runFlagReadyNotify(d)).toEqual({ sent: 1, failed: 0, ready: 1 });
-        expect(box.sent.map((m) => m.to)).toEqual(['owner@example.com', 'akshay@example.com', 'jack@example.com']);
+        expect(box.sent.map((m) => m.to)).toEqual(['owner@example.com', 'akshay@example.com', 'dana@example.com', 'jack@example.com']);
+    });
+    test('a failed send counts toward the cap, is not recorded, and that reviewer is not tried again that run', async () => {
+        const kv = fakeKv(); let down = true; const box = mailbox((to) => down && to === 'akshay@example.com');
+        const two = indexOf({ 'slate-sorts': {}, nba: {} });
+        const fetchFn = fakeFetch(two);
+        const d = deps({ kv: asKv(kv), send: box.send, fetchFn, flags: { 'slate-sorts': 'preview', nba: 'preview' } });
+        expect(await runFlagReadyNotify(d)).toEqual({ sent: 2, failed: 1, ready: 2 });
+        expect(box.tried).toEqual(['owner@example.com', 'akshay@example.com', 'jack@example.com']);
+        // the cap was spent, so the run stopped before reading the next flag's card
+        expect(fetchFn.urls).toEqual([`${FLAG_EVIDENCE_BASE}index.json`, `${FLAG_EVIDENCE_BASE}slate-sorts/evidence.json`]);
+        // next run: akshay fails once on slate-sorts and is then skipped for nba, so the others still hear about nba
+        expect(await runFlagReadyNotify(d)).toEqual({ sent: 2, failed: 1, ready: 2 });
+        expect(box.tried.slice(3)).toEqual(['akshay@example.com', 'owner@example.com', 'jack@example.com']);
+        down = false;
+        expect(await runFlagReadyNotify(d)).toEqual({ sent: 2, failed: 0, ready: 2 });
+        expect(box.tried.slice(6)).toEqual(['akshay@example.com', 'akshay@example.com']);
+    });
+    test('a KV failure on one flag is logged and the next flag still goes out', async () => {
+        const kv = fakeKv({ failPut: (k) => k === notifyKey('slate-sorts') && kv.m.has('armed') });
+        kv.m.set('armed', '1');
+        const box = mailbox();
+        const two = indexOf({ 'slate-sorts': {}, nba: {} });
+        const d = deps({ kv: asKv(kv), send: box.send, fetchFn: fakeFetch(two), flags: { 'slate-sorts': 'preview', nba: 'preview' }, maxEmails: 10 });
+        expect(await runFlagReadyNotify(d)).toEqual({ sent: 4, failed: 0, ready: 2 });
+        expect(box.sent.map((m) => m.subject)).toEqual(['Ready to proof: slate-sorts', 'Ready to proof: nba', 'Ready to proof: nba', 'Ready to proof: nba']);
+    });
+    test('a card that cannot be read still sends, with the index alone', async () => {
+        const box = mailbox();
+        const d = deps({ send: box.send, fetchFn: fakeFetch(INDEX, undefined), flags: { nba: 'preview' } });
+        expect(await runFlagReadyNotify(d)).toMatchObject({ sent: 3 });
+        expect(box.sent[0].text).toContain(`- the full card: ${FLAG_EVIDENCE_BASE}nba/evidence.json`);
     });
     test('nothing is read or sent until FLAG_REVIEW_EMAILS is set, or without named accounts or the namespace', async () => {
         const fetchFn = fakeFetch();

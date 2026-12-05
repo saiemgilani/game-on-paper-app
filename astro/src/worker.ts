@@ -6,6 +6,7 @@ import { CURRENT_SEASON_CONFIG } from './utils/config';
 import { type IngestStamps, PURGED_FOR_INGEST_KEY, SUMMARY_PAGE_TAGS } from './utils/pagePurge';
 import { runProDigest, sendEmail, sweepLoginMarkers } from './resources/pro';
 import { runFlagReadyNotify } from './resources/flagReadyNotify';
+import { flagNotifyDue } from './utils/flagReadyNotify';
 import { keyedRequest } from './utils/cacheKey';
 import { FLAGS } from './utils/features';
 import { PREDICTION_LEAGUES, shouldSnapshot } from './utils/predictions';
@@ -93,7 +94,7 @@ export default {
         // "Ready to proof" emails (resources/flagReadyNotify.ts), at :25 past each hour: a passing evidence card for a
         // 'preview' flag nobody has voted on, once per reviewer per verdict digest. Nothing is sent until the owner sets
         // FLAG_REVIEW_EMAILS (account name to address) beside ADMIN_ACCOUNTS.
-        if (at.getUTCMinutes() === 25) {
+        if (flagNotifyDue(controller.scheduledTime)) {
             ctx.waitUntil(runFlagReadyNotify({
                 kv: (env as any).GOP_ADMIN, accountsRaw: (env as any).ADMIN_ACCOUNTS, emailsRaw: (env as any).FLAG_REVIEW_EMAILS,
                 flags: FLAGS, send: sendEmail,

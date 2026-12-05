@@ -201,7 +201,8 @@ export async function sendEmail(msg: { to: string; subject: string; text: string
             }),
             signal: AbortSignal.timeout(10_000),
         });
-        if (!r.ok) console.error(`[pro email] Resend ${r.status}: ${(await r.text()).slice(0, 300)}`);
+        // a validation error can echo the address back: the log keeps the status and the message, never an address
+        if (!r.ok) console.error(`[pro email] Resend ${r.status}: ${(await r.text()).slice(0, 300).replace(/[^\s"'<>,;:]+@[^\s"'<>,;]+/g, '<address>')}`);
         return r.ok;
     } catch (err) {
         console.error(`[pro email] ${err}`);
