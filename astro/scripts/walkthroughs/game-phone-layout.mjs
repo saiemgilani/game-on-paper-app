@@ -4,7 +4,7 @@
 // opening its section. Team Stats follows the EPA chart with the Overall box leading, the section nav hides reading down
 // and returns on a scroll up, and the fourth-down explainer starts folded (ACC-2026-0144..0146).
 // On desktop none of it shows: every Team Stats table and both team sections are on the page, as before.
-// The evidence build forces every 'preview' flag on, so the clean URL renders the flag-on page.
+// The flag is on, so the clean URL renders the flag-on page for every visitor.
 export default async (page, base) => {
   await page.goto(base + '/game/401856682', { waitUntil: 'networkidle', timeout: 90_000 });
   // the Team Stats island hydrates on load; a span event before that is read from window.gopSpan, but wait anyway so
