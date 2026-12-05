@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import {
     automatedState, expectedSeason, fallbackReason, gradeLocalStoreLoads, gradeRead, gradeVitals, isChallenge, lighthouseChallenged,
-    localStores, median, prsFromSubjects, testCoverage, verdictDigest, worst,
+    localStores, median, prsFromSubjects, splitThrottled, testCoverage, verdictDigest, worst,
 } from '../scripts/lib/flag-evidence-checks.mjs';
 
 // The nightly flag evidence job's verdict rules (scripts/flag-evidence.mjs); thresholds are the owner's Q3 answers.
@@ -142,5 +142,38 @@ describe('Cloudflare and the local-build fallback', () => {
         expect(fallbackReason({ paths: { '/nba': { cls: 0.01, runs: 1 }, '/mbb': { blocked: true, runs: 0 } } }))
             .toBe('Cloudflare challenged every Lighthouse run on 1 of 2 paths (/mbb) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)');
         expect(fallbackReason({ paths: { '/nba': { cls: 0.01, runs: 2 } } })).toBeNull();
+    });
+});
+
+// Every load comes from one runner, so an image CDN can answer it 429 where a visitor never sees one (2026-12-05: about
+// 20 basketball flags failed E2 on "Failed to load resource: ... status of 429" alone).
+describe('splitThrottled', () => {
+    const base = 'http://127.0.0.1:4321';
+    const e429 = (url: string) => ({ text: 'Failed to load resource: the server responded with a status of 429 (Too Many Requests)', url });
+
+    test("ESPN's image CDN's 429 is set aside, with its URL", () => {
+        const img = 'https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/1.png';
+        expect(splitThrottled([e429(img)])).toEqual({ errors: [], throttled: [img] });
+    });
+
+    test("a first-party API on another host or port, the CDN on a non-default port, and any message that is not a failed resource, stay the page's", () => {
+        const api = e429('https://api.sportsdataverse.org/v1/nba_stats/shot_zones');
+        const processor = e429('http://127.0.0.1:5177/nba/401811022/process');
+        const text = { text: 'fetch failed: status of 429', url: 'https://a.espncdn.com/x.png' };
+        const port = e429('https://a.espncdn.com:8443/x.png');
+        const e4290 = { text: 'Failed to load resource: the server responded with a status of 4290 ()', url: 'https://a.espncdn.com/x.png' };
+        const r = splitThrottled([api, processor, text, e4290, port]);
+        expect(r.throttled).toEqual([]);
+        expect(r.errors).toHaveLength(5);
+    });
+
+    test("the site's own 429, a 429 with no URL, and every other error stay the page's", () => {
+        const own = e429(`${base}/api/client-log`);
+        const js = { text: 'TypeError: x is undefined', url: '' };
+        const cdn500 = { text: 'Failed to load resource: the server responded with a status of 500 ()', url: 'https://a.espncdn.com/x.png' };
+        const noUrl = e429('');
+        // a failed resource kept as an error names its URL: Chrome's text alone does not say which request failed
+        expect(splitThrottled([own, js, cdn500, noUrl])).toEqual({
+            errors: [`${own.text} ${own.url}`, js.text, `${cdn500.text} ${cdn500.url}`, noUrl.text], throttled: [] });
     });
 });

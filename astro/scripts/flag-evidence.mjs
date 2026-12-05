@@ -30,7 +30,7 @@ import { createServer } from 'vite';
 import { launchOptions, loadChromium, slugger } from './lib/browser.mjs';
 import {
     automatedState, fallbackReason as whyFallBack, flagSummary, gradeLocalStoreLoads, gradeRead, gradeVitals, isChallenge, lighthouseChallenged,
-    localStores, median, prsFromSubjects, testCoverage, verdictDigest, worst,
+    localStores, median, prsFromSubjects, splitThrottled, testCoverage, verdictDigest, worst,
 } from './lib/flag-evidence-checks.mjs';
 
 const ASTRO = fileURLToPath(new URL('..', import.meta.url));
@@ -50,6 +50,8 @@ const BYPASS = LOCAL ? '' : (process.env.FLAG_EVIDENCE_BYPASS ?? '').trim();
 const FALLBACK_EXIT = 3;
 const RUNS = Math.max(1, Number(opt.runs) || 3);
 const POOL = Math.max(1, Number(process.env.FLAG_EVIDENCE_CONCURRENCY) || 2);
+/** the tallest shot taken after Chrome failed to encode the whole page: JPEG stops at 65,535 px a side */
+const SHOT_MAX_PX = 65_000;
 const REPO = process.env.GITHUB_REPOSITORY ?? 'saiemgilani/game-on-paper-app';
 const say = (m) => console.log(`[flag-evidence] ${m}`);
 const now = new Date();
@@ -93,23 +95,37 @@ async function pool(items, n, fn) {
 
 // ---------------------------------------------------------------- E1: Data API and release support
 const auth = process.env.SDV_AUTH_TOKEN ? { Authorization: `Bearer ${process.env.SDV_AUTH_TOKEN}` } : {};
+// A 5xx or a dropped connection is retried after 10 s, then 30 s: the Data API answered 502/503 to most reads for a few
+// minutes on 2026-12-05 (08:22Z) and every read graded fail, where the same reads answered 200 an hour later. One that
+// still fails after the waits is graded on that answer. The waits are bounded: a timed-out read (60 s) is not retried,
+// none is retried within 15 minutes of FLAG_EVIDENCE_DEADLINE, and once 3 reads in a row fail after every retry the API
+// counts as down and later reads get one try each, so an outage costs the run minutes, not its cards.
+const READ_RETRY_MS = [10_000, 30_000];
+const nearDeadline = () => Date.now() > (Number(process.env.FLAG_EVIDENCE_DEADLINE) * 1000 || Infinity) - 15 * 60_000;
+let readsExhausted = 0;
 async function getJson(url, headers = auth) {
-    for (let attempt = 1; ; attempt++) {
+    for (let attempt = 0; ; attempt++) {
+        let out;
+        let timedOut = false;
         try {
             const r = await fetch(url, { headers, signal: AbortSignal.timeout(60_000) });
             const text = await r.text();
-            if (r.status >= 500 && attempt < 2) continue;
             let body = null; try { body = JSON.parse(text); } catch { /* not JSON */ }
-            return { status: r.status, body, text: text.slice(0, 300) };
+            out = { status: r.status, body, text: text.slice(0, 300) };
         } catch (e) {
-            if (attempt < 2) continue;
-            return { status: 0, body: null, text: String(e?.message ?? e) };
+            timedOut = e?.name === 'TimeoutError';
+            out = { status: 0, body: null, text: String(e?.message ?? e) };
         }
+        if (out.status !== 0 && out.status < 500) { readsExhausted = 0; return out; }
+        if (attempt >= READ_RETRY_MS.length) { readsExhausted++; return out; }
+        if (timedOut || readsExhausted >= 3 || nearDeadline()) return out;
+        await new Promise((r) => setTimeout(r, READ_RETRY_MS[attempt]));
     }
 }
 const meta = (await getJson(`${API}meta`)).body?.datasets ?? {};
 const reads = [...new Set(flags.flatMap((f) => entries[f].reads))].filter((r) => r !== UNKNOWN);
-const readResults = Object.fromEntries(await pool(reads, 4, async (read) => {
+// two at a time: these are the heaviest reads the job makes (`order=-season` on the largest tables, 4-6 s each)
+const readResults = Object.fromEntries(await pool(reads, 2, async (read) => {
     const [schema, table] = read.split('/');
     let r = await getJson(`${API}${schema}/${table}?order=-season&limit=1`);
     let seasonless = false;
@@ -186,8 +202,9 @@ async function loadPage(browser, route, device, surface) {
     const page = await ctx.newPage();
     await page.addInitScript(CLS_OBSERVER);
     const errors = [];
-    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 200)); });
-    page.on('pageerror', (e) => errors.push(String(e.message ?? e).slice(0, 200)));
+    // with where each came from: a failed resource's message carries the resource's URL (splitThrottled)
+    page.on('console', (m) => { if (m.type() === 'error') errors.push({ text: m.text().slice(0, 200), url: m.location()?.url ?? '' }); });
+    page.on('pageerror', (e) => errors.push({ text: String(e.message ?? e).slice(0, 200), url: '' }));
     const url = BASE + (surface === 'preview' ? '/preview' : '') + route;
     const result = { url, device: device.name, surface };
     try {
@@ -198,7 +215,6 @@ async function loadPage(browser, route, device, surface) {
         result.blocked = isChallenge({ status: result.status, headers: res?.headers() ?? {}, body });
         await page.waitForTimeout(2_000); // islands hydrate after load
         result.final = new URL(page.url()).pathname;
-        result.errors = errors;
         result.cls_observed = await page.evaluate(() => window.__cls ?? null);
         result.roots = {};
         for (const f of flagsOn[route]) {
@@ -217,20 +233,46 @@ async function loadPage(browser, route, device, surface) {
         // ponytail: full-page jpeg at 1x, ~0.2 MB a shot; the weekly pr-previews prune bounds the history
         // per method: a partial local run must never replace the shots a production card of another flag points at
         result.shot = `shots/${stem(route)}/${surface}-${device.name}${LOCAL ? '-local' : ''}.jpg`;
-        await page.screenshot({ path: join(OUT, result.shot), fullPage: true, type: 'jpeg', quality: 60 });
+        // A screenshot is E5's, not the page's: one Chrome cannot encode (a page taller than its encoder takes) is
+        // retried cut to SHOT_MAX_PX (shot_cut: the page's full height, when the cut dropped any of it), and one that still
+        // fails leaves the shot missing (E5 incomplete), never E2 failed.
+        try {
+            await page.screenshot({ path: join(OUT, result.shot), fullPage: true, type: 'jpeg', quality: 60 });
+        } catch {
+            try {
+                const full = await page.evaluate(() => document.documentElement.scrollHeight);
+                await page.screenshot({ path: join(OUT, result.shot), fullPage: true, clip: { x: 0, y: 0, width: device.width, height: Math.min(SHOT_MAX_PX, full) }, type: 'jpeg', quality: 60 });
+                if (full > SHOT_MAX_PX) result.shot_cut = full;
+            } catch (e) {
+                result.shot_error = String(e?.message ?? e).split('\n')[0];
+                delete result.shot;
+            }
+        }
     } catch (e) {
         result.error = String(e?.message ?? e).split('\n')[0];
     } finally {
+        Object.assign(result, splitThrottled(errors));
         await ctx.close();
     }
     return result;
 }
 
+// A challenged load, or a 5xx answer (the site's server-side Data API read failing for a moment, as on 2026-12-05 08:22Z),
+// is retried in a fresh context after a backoff; one still challenged or 5xx after the retries counts as it is. Like
+// getJson: no retry within 15 minutes of the deadline, and once 3 loads in a row stay 5xx, later 5xx loads get one try.
+let loads5xx = 0;
 async function loadWithRetry(browser, route, device, surface) {
     let result;
     for (let attempt = 0; ; attempt++) {
         result = await loadPage(browser, route, device, surface);
-        if (!result.blocked || attempt >= RETRIES) return { ...result, attempts: attempt + 1 };
+        const server = result.status >= 500;
+        if (!server) loads5xx = 0;
+        const done = (!result.blocked && !server) || attempt >= RETRIES || Date.now() > DEADLINE - 15 * 60_000
+            || (server && !result.blocked && loads5xx >= 3);
+        if (done) {
+            if (server && attempt >= RETRIES) loads5xx++;
+            return { ...result, attempts: attempt + 1 };
+        }
         await backoff(attempt);
     }
 }
@@ -358,6 +400,14 @@ async function runBrowser() {
     lighthouseDone = true;
 }
 
+/** names the other hosts that rate-limited the runner, so a pass that set errors aside says so */
+function throttledNote(loads) {
+    const urls = [...new Set(loads.flatMap((x) => x.throttled ?? []))];
+    if (!urls.length) return '';
+    const hosts = [...new Set(urls.map((u) => { try { return new URL(u).host; } catch { return u; } }))];
+    return ` (${urls.length} resources from ${hosts.join(', ')} answered the runner 429 and are not counted)`;
+}
+
 function e2(flag) {
     if (opt['no-browser']) return { status: undefined, reason: 'not run (--no-browser)', loads: [] };
     const sel = selectorOf(flag);
@@ -374,7 +424,9 @@ function e2(flag) {
             if (sel !== null && !root?.present) problems.push(`no ${sel}`);
             if (root?.tables && !root.rows) problems.push('a table with no rows');
         }
-        return { route: r, device: d.name, http: l.status ?? 0, ok: !problems.length, problems, errors: l.errors ?? [] };
+        // kept on the load, not counted: another host's 429 (the runner's, splitThrottled) and a shot Chrome could not take (E5's)
+        return { route: r, device: d.name, http: l.status ?? 0, ok: !problems.length, problems, errors: l.errors ?? [],
+            ...(l.throttled?.length ? { throttled: l.throttled } : {}), ...(l.shot_error ? { shot_error: l.shot_error } : {}) };
     }));
     const bad = loads.filter((x) => x.ok === false);
     const blocked = loads.filter((x) => x.ok === null);
@@ -386,7 +438,7 @@ function e2(flag) {
         // a real problem fails the flag; a challenged load (on production it falls back first) leaves it incomplete
         status: bad.length ? 'fail' : blocked.length ? undefined : 'pass',
         reason: bad.length ? describe(bad) : blocked.length ? `${blocked.length} of ${loads.length} loads not measured (Cloudflare): ${describe(blocked)}`
-            : `${loads.length} loads clean${sel === null ? ' (no root to find: selector null)' : ''}`,
+            : `${loads.length} loads clean${sel === null ? ' (no root to find: selector null)' : ''}${throttledNote(loads)}`,
         loads,
     };
 }
@@ -416,7 +468,9 @@ function e3(flag) {
 function e5(flag) {
     const shots = entries[flag].routes.flatMap((r) => ['preview', 'public'].flatMap((s) => DEVICES.map((d) => {
         const l = pages[r]?.[s]?.[d.name];
-        return { route: r, surface: s, device: d.name, path: l?.shot && existsSync(join(OUT, l.shot)) ? l.shot : null };
+        // a shot cut to its first SHOT_MAX_PX says so (cut: the page's full height), and a missing one says why (error)
+        return { route: r, surface: s, device: d.name, path: l?.shot && existsSync(join(OUT, l.shot)) ? l.shot : null,
+            ...(l?.shot_cut ? { cut: l.shot_cut } : {}), ...(l?.shot_error ? { error: l.shot_error } : {}) };
     })));
     return { status: 'n/a', complete: !opt['no-browser'] && shots.every((s) => s.path), shots };
 }
