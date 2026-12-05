@@ -27,8 +27,8 @@
         img.removeAttribute('srcset');
         var pic = img.parentElement;
         if (pic && pic.tagName === 'PICTURE') pic.querySelectorAll('source').forEach(function (s) { s.remove(); });
-        // DarkModeLogos paints a dark logo with `content: url(...)`, which would win over src
-        img.style.setProperty('content', 'normal');
+        // DarkModeLogos paints a dark logo with `content: url(...)` (!important for SPECIAL_IMAGES), which would win
+        img.style.setProperty('content', 'normal', 'important');
         img.src = art[kind];
     }
     function isImg(t) { return !!t && t.tagName === 'IMG'; }
@@ -41,4 +41,18 @@
         var src = img.getAttribute('src') || '';
         if (src && img.complete && (img.naturalWidth === 0 || GENERIC.test(src))) swap(img);
     });
+    // In dark mode a logo can be painted by DarkModeLogos' `content: url(<dark logo>)`; a 404 there fires no event
+    // on the <img>. Load each such URL once: if it fails, drop the content so the light src shows (and if that fails
+    // too, the error listener has already put the art in).
+    var win = doc.defaultView;
+    if (win && win.matchMedia && win.matchMedia('(prefers-color-scheme: dark)').matches) {
+        doc.querySelectorAll('img').forEach(function (img) {
+            if (!kindOf(img)) return;
+            var m = /^url\("?(.*?)"?\)$/.exec(win.getComputedStyle(img).content || '');
+            if (!m) return;
+            var probe = new win.Image();
+            probe.onerror = function () { img.style.setProperty('content', 'normal', 'important'); };
+            probe.src = m[1];
+        });
+    }
 })

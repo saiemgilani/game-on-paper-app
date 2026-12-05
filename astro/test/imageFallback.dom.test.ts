@@ -2,6 +2,7 @@
 // ACC-2026-0153 ('image-fallback'): the Footer's inline script, run in a DOM exactly as the page runs it
 // (imageFallbackScript(INSTALL)). A failed ESPN logo or headshot gets the grey art once; a failed art stops there (no loop);
 // other images are left alone. Synthetic <img>s: the events are dispatched by hand, nothing loads.
+import { JSDOM } from 'jsdom';
 import { beforeAll, describe, expect, test } from 'vitest';
 import { canvasFallback, FALLBACK_SRC, imageFallbackScript } from '../src/utils/imageFallback';
 import { retryLightLogoOnce } from '../src/utils/league';
@@ -18,7 +19,7 @@ const img = (src: string, attrs: Record<string, string> = {}, loaded: 'pending' 
     el.setAttribute('src', src);
     Object.defineProperty(el, 'complete', { value: loaded !== 'pending' });
     Object.defineProperty(el, 'naturalWidth', { value: loaded === 'ok' ? 80 : 0 });
-    document.body.append(el);
+    document.body.appendChild(el);
     return el;
 };
 /** how many times its src was written */
@@ -46,7 +47,8 @@ describe('the swap', () => {
         expect(el.getAttribute('src')).toBe(FALLBACK_SRC.team);
         expect(el.getAttribute('data-fallback-shown')).toBe('team');
         expect([el.getAttribute('width'), el.getAttribute('height'), el.alt, el.className]).toEqual(['28', '28', 'Texas A&M', 'team-logo-333']);
-        expect(el.style.getPropertyValue('content')).toBe('normal'); // DarkModeLogos' content: url() no longer wins
+        // DarkModeLogos' content: url() no longer wins, even its !important SPECIAL_IMAGES rules
+        expect([el.style.getPropertyValue('content'), el.style.getPropertyPriority('content')]).toEqual(['normal', 'important']);
     });
 
     test('a failed headshot gets the silhouette; data-fallback beats the URL', () => {
@@ -81,9 +83,9 @@ describe('the swap', () => {
     test('a srcset and a <picture>\'s sources no longer win over the art', () => {
         const pic = document.createElement('picture');
         pic.innerHTML = `<source media="(prefers-color-scheme: dark)" srcset="${LOGO.replace('/500/', '/500-dark/')}">`;
-        document.body.append(pic);
+        document.body.appendChild(pic);
         const el = img(LOGO, { srcset: `${LOGO} 2x` });
-        pic.append(el);
+        pic.appendChild(el);
         fail(el);
         expect(el.hasAttribute('srcset')).toBe(false);
         expect(pic.querySelector('source')).toBeNull();
@@ -120,5 +122,42 @@ describe('canvas logos (the win probability chart, the sprite atlas)', () => {
         const light = 'https://a.espncdn.com/i/teamlogos/ncaa/500/333.png';
         for (let i = 0; i < 4; i++) retryLightLogoOnce(el, light, location.href);
         expect(writes).toEqual([light, FALLBACK_SRC.team]);
+    });
+});
+
+describe("dark mode: a dark logo painted by DarkModeLogos' content: url()", () => {
+    // its 404 fires no event on the <img>; the script loads each such URL once and drops the content if it fails
+    const run = (dark: boolean) => {
+        const dom = new JSDOM('<!doctype html><body></body>', { runScripts: 'outside-only', url: 'https://gameonpaper.com/' });
+        const w = dom.window as any;
+        const mk = (id: string) => {
+            const el = w.document.createElement('img');
+            el.setAttribute('src', `https://a.espncdn.com/i/teamlogos/ncaa/500/${id}.png`);
+            el.className = `team-logo-${id}`;
+            w.document.body.appendChild(el);
+            return el;
+        };
+        const [missing, fine, other] = [mk('333'), mk('99'), w.document.createElement('img')];
+        other.setAttribute('src', '/assets/img/favicon.svg');
+        w.document.body.appendChild(other);
+        const probed: string[] = [];
+        w.matchMedia = (q: string) => ({ matches: dark && q.includes('dark') });
+        w.getComputedStyle = (el: Element) => ({ content: /team-logo-(\d+)/.test(el.className) ? `url("https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500-dark/${el.className.slice(10)}.png&h=120&w=120")` : 'normal' });
+        w.Image = class { onerror: (() => void) | null = null; set src(v: string) { probed.push(v); if (v.includes('/333.png')) queueMicrotask(() => this.onerror?.()); } };
+        w.eval(imageFallbackScript(INSTALL));
+        return { missing, fine, probed };
+    };
+
+    test('dark: only the logos are probed; the missing dark one falls back to its light src, the rest keep theirs', async () => {
+        const { missing, fine, probed } = run(true);
+        expect(probed).toHaveLength(2);
+        await flush();
+        expect([missing.style.getPropertyValue('content'), missing.style.getPropertyPriority('content')]).toEqual(['normal', 'important']);
+        expect(missing.getAttribute('src')).toBe('https://a.espncdn.com/i/teamlogos/ncaa/500/333.png');
+        expect(fine.style.getPropertyValue('content')).toBe('');
+    });
+
+    test('light: nothing is probed', () => {
+        expect(run(false).probed).toEqual([]);
     });
 });
