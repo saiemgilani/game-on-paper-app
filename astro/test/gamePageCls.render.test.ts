@@ -107,7 +107,8 @@ describe('game page: the client:only islands reserve their final height', () => 
         for (const src of [WP_SRC, EP_SRC]) {
             expect(src).toContain('responsive: true');
             expect(src).not.toMatch(/(aspectRatio|maintainAspectRatio)\s*:/);
-            expect(src).toMatch(/<div class="row">\s*<div>\s*(?:\{#if showOdds\}\s*)?<h2 class="mb-0">/);
+            // ('static-wp-line' wraps the WP chart's head in {#if !staticHead}: the page renders it then)
+            expect(src).toMatch(/<div class="row">\s*<div>\s*(?:\{#if !staticHead\}\s*)?(?:\{#if showOdds\}\s*)?<h2 class="mb-0">/);
         }
         // and the canvas is 2:1 from the moment the island mounts: waitForElement sleeps a tick before Chart.js sizes it,
         // and a bare canvas painted at its default 150px in between (a 39px drop and rise under it on a phone)

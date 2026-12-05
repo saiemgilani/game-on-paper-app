@@ -1,0 +1,136 @@
+// 'static-wp-line' (preview): a final game's Win Probability heading, no-odds note and GEI / odds / Download line render
+// with the page (WinProbabilityHead.astro); the client:only chart gets staticHead and leaves them out. The server copy
+// must read exactly as the chart's own: this mounts the real chart and compares the two.
+import { gunzipSync } from 'node:zlib';
+import { readFileSync } from 'node:fs';
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { loadRenderers } from 'astro:container';
+import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
+import { beforeAll, describe, expect, test, vi } from 'vitest';
+import { geiRamp } from '../src/utils/geiRamp';
+
+const GAME_ID = 401729745;
+const apiPayload = gunzipSync(readFileSync('test/fixtures/game-401729745.json.gz')).toString();
+vi.mock('../src/utils/telemetry', async (orig) => ({
+    ...(await orig<typeof import('../src/utils/telemetry')>()),
+    wrappedFetch: async (url: string) => {
+        if (!String(url).includes(`/cfb/${GAME_ID}/process`)) throw new Error(`unexpected fetch in test: ${url}`);
+        return new Response(apiPayload, { status: 200, headers: { 'content-type': 'application/json' } });
+    },
+}));
+// a GEI ladder, so the chip gets a colour class and a %ile title
+const LADDER = Array.from({ length: 100 }, (_, i) => ({ season: 2024, pctile: (i + 1) / 100, GEI: i / 10 }));
+vi.mock('../src/resources/sdv', async (orig) => ({
+    ...(await orig<typeof import('../src/resources/sdv')>()),
+    retrievePercentiles: async () => LADDER,
+    retrieveTeamSummaries: async () => [],
+    retrieveTeamSeasonInformation: async () => null,
+    retrieveMatchupHistory: async () => [],
+}));
+
+describe('geiRamp', () => {
+    test('the ladder step, its colour class (none in the middle two), and the range', () => {
+        expect(geiRamp([], 3)).toEqual({ pctl: null, ramp_class: null, min: null, mid: null, max: null });
+        expect(geiRamp(LADDER, 0.05).ramp_class).toBe(' hulk-bg-level-0');
+        expect(geiRamp(LADDER, 4.5).ramp_class).toBeNull();
+        expect(geiRamp(LADDER, 9.95)).toMatchObject({ pctl: 100, ramp_class: ' hulk-bg-level-9' });
+        expect(geiRamp(LADDER, 7)).toMatchObject({ pctl: 71, ramp_class: ' hulk-bg-level-7' });
+    });
+});
+
+let container: AstroContainer;
+let game: any;
+beforeAll(async () => {
+    container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
+    const { retrieveProcessedGame } = await import('../src/resources/python');
+    game = await retrieveProcessedGame(GAME_ID, 30);
+}, 60_000);
+
+async function page(locals: Record<string, unknown> | undefined) {
+    const { default: GamePage } = await import('../src/components/game/GamePage.astro');
+    return container.renderToString(GamePage, { props: { id: GAME_ID, game }, request: new Request(`https://gameonpaper.com/game/${GAME_ID}`), ...(locals ? { locals: locals as any } : {}) });
+}
+const decode = (s: string) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+const wpIsland = (html: string) => html.match(/<astro-island[^>]*component-url="[^"]*WinProbabilityChart[^"]*"[^>]*>[\s\S]*?<\/astro-island>/)![0];
+const wpProps = (html: string) => JSON.parse(decode(wpIsland(html).match(/ props="([^"]*)"/)![1]));
+
+describe('the game page', () => {
+    test('preview, a final: the head renders with the page, the chart is told staticHead, its fallback keeps no copy', async () => {
+        const html = await page({ league: 'cfb', preview: true });
+        const head = html.indexOf('data-flag="static-wp-line"');
+        expect(head).toBeGreaterThan(0);
+        // directly above the chart, inside the same section
+        const section = html.indexOf('id="wp-section"');
+        expect(section).toBeGreaterThan(0);
+        expect(head).toBeGreaterThan(section);
+        expect(head).toBeLessThan(html.indexOf(wpIsland(html)));
+        expect(wpProps(html).staticHead).toEqual([0, true]);
+        const island = wpIsland(html);
+        expect(island).not.toContain('Win Probability</h2>');
+        expect(island).not.toContain('Game Excitement Index');
+        // one Download Chart link on the page, outside the chart, where the chart's script finds it by id
+        expect(html.split('id="wp-download"').length - 1).toBe(1);
+        expect(island).not.toContain('id="wp-download"');
+    }, 60_000);
+
+    test('public, or the flag overridden off: no static head, no staticHead prop, the fallback keeps its invisible copy', async () => {
+        for (const locals of [undefined, { league: 'cfb', preview: true, flagOverrides: { 'static-wp-line': false } }]) {
+            const html = await page(locals);
+            expect(html).not.toContain('data-flag="static-wp-line"');
+            expect(wpProps(html)).not.toHaveProperty('staticHead');
+            expect(wpIsland(html)).toContain('Win Probability</h2>');
+        }
+    }, 120_000);
+});
+
+describe('the server copy against the chart', () => {
+    test('heading, note and line read the same, with the same GEI class and title and the same Download link', async () => {
+        const html = await page({ league: 'cfb', preview: true });
+        // Astro's island props: [0, value] (objects encoded member by member) or [1, [encoded items]]
+        const un = (v: any): any => (Array.isArray(v) ? (v[0] === 1 ? v[1].map(un) : v[0] === 0 && v[1] && typeof v[1] === 'object' && !Array.isArray(v[1]) ? Object.fromEntries(Object.entries(v[1]).map(([k, x]) => [k, un(x)])) : v[1]) : v);
+        const props = Object.fromEntries(Object.entries(wpProps(html)).map(([k, v]) => [k, un(v)]));
+        delete props.staticHead; // the chart as it renders today
+        // the chart's script touches window and document at the top level; it is client:only, so stand them in
+        vi.stubGlobal('window', { matchMedia: () => ({ matches: false, addEventListener() {} }), devicePixelRatio: 1 });
+        vi.stubGlobal('document', { readyState: 'loading', addEventListener() {} });
+        const { render } = await import('svelte/server');
+        const { default: WinProbabilityChart } = await import('../src/components/charts/WinProbabilityChart.svelte');
+        let chartHtml: string;
+        try {
+            chartHtml = render(WinProbabilityChart, { props }).body;
+        } finally {
+            vi.unstubAllGlobals();
+        }
+        const { JSDOM } = await import('jsdom');
+        const dom = (h: string) => new JSDOM(`<!DOCTYPE html><body>${h}</body>`).window.document.body;
+        const server = dom(html.match(/<div class="row" data-flag="static-wp-line">[\s\S]*?<\/div>\s*<\/div>/)![0]);
+        const norm = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
+        const pick = (root: Element) => ({
+            h2: norm(root.querySelector('h2')?.textContent),
+            note: norm(root.querySelector('p.m-0.text-muted.text-small')?.textContent),
+            noteHidden: root.querySelector('p.m-0.text-muted.text-small')?.hasAttribute('hidden'),
+            line: norm(root.querySelector('p.text-small:not(.m-0)')?.textContent),
+            chipClass: norm(root.querySelector('p.text-small:not(.m-0) span')?.getAttribute('class')),
+            chipTitle: root.querySelector('p.text-small:not(.m-0) span')?.getAttribute('title'),
+            helpHref: root.querySelector('p.text-small:not(.m-0) a')?.getAttribute('href'),
+            helpTitle: root.querySelector('p.text-small:not(.m-0) a')?.getAttribute('title'),
+            download: root.querySelector('#wp-download')?.getAttribute('download'),
+        });
+        const chart = pick(dom(chartHtml));
+        expect(chart.line).toContain('Game Excitement Index:');
+        expect(chart.line).toContain('Download Chart');
+        expect(chart.chipClass).toContain('hulk-bg-level-');
+        expect(pick(server)).toEqual(chart);
+        // and with staticHead the chart renders none of it
+        vi.stubGlobal('window', { matchMedia: () => ({ matches: false, addEventListener() {} }), devicePixelRatio: 1 });
+        vi.stubGlobal('document', { readyState: 'loading', addEventListener() {} });
+        try {
+            const bare = render(WinProbabilityChart, { props: { ...props, staticHead: true } }).body;
+            expect(bare).not.toContain('Win Probability</h2>');
+            expect(bare).not.toContain('wp-download');
+            expect(bare).toContain('id="wpChart"');
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    }, 60_000);
+});
