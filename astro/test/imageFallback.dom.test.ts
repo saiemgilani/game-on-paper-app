@@ -225,6 +225,47 @@ describe("a logo painted by DarkModeLogos' content: url()", () => {
         expect(el.getAttribute('src')).toBe(FALLBACK_SRC.team);
     });
 
+    test('a failed src whose dark logo is still loading when the viewer switches to light gets the art once it loads', async () => {
+        const { toLight, mk, w } = run(true);
+        const el = mk('555');
+        el.dispatchEvent(new w.Event('error'));
+        toLight(); // before the dark logo's check answers: the content: url() it was checking no longer applies
+        await flush();
+        expect(el.getAttribute('src')).toBe(FALLBACK_SRC.team);
+    });
+
+    test('a failed src whose dark logo never answers gets the art when a switch to light uncovers it', () => {
+        const { toLight, mk, w } = run(true);
+        const el = mk('777'); // its dark logo's check never answers
+        el.dispatchEvent(new w.Event('error'));
+        toLight();
+        expect(el.getAttribute('src')).toBe(FALLBACK_SRC.team);
+    });
+
+    test('an island that re-uses the <img> while its old check is pending: the late answer does not judge the new team', async () => {
+        const { mk, w } = run(true);
+        const el = mk('555');
+        el.dispatchEvent(new w.Event('error')); // 555's dark logo is checked; it answers on a later microtask
+        el.className = 'team-logo-333'; // now another team, whose src loads but whose dark logo is missing
+        el.setAttribute('src', 'https://a.espncdn.com/i/teamlogos/ncaa/500/333.png');
+        el.dispatchEvent(new w.Event('load'));
+        await flush();
+        expect(el.getAttribute('src')).toBe('https://a.espncdn.com/i/teamlogos/ncaa/500/333.png');
+        expect(el.hasAttribute('data-fallback-shown')).toBe(false);
+    });
+
+    test('an island that re-uses a once-failed <img> for a logo that loads: a switch to light leaves it alone', async () => {
+        const { toLight, mk, w } = run(true);
+        const el = mk('555');
+        el.dispatchEvent(new w.Event('error'));
+        await flush(); // 555's dark logo loaded: it covers the failed src
+        el.className = 'team-logo-99';
+        el.setAttribute('src', 'https://a.espncdn.com/i/teamlogos/ncaa/500/99.png');
+        el.dispatchEvent(new w.Event('load'));
+        toLight();
+        expect(el.getAttribute('src')).toBe('https://a.espncdn.com/i/teamlogos/ncaa/500/99.png');
+    });
+
     test('a switch to dark probes the dark logos then; the missing one falls back to its light src', async () => {
         const { missing, fine, probed, toDark } = run(false);
         toDark();

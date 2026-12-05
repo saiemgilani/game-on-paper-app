@@ -12,7 +12,7 @@ const preview = Astro.locals.preview === true;
 // the league's sport, once the glossary holds two (utils/glossaryNav.ts glossaryNavHref)
 const glossaryHref = glossaryNavHref(Astro.locals.league ?? 'cfb');
 ---
-{/* 'image-fallback' (ACC-2026-0153): the grey art for a team logo or headshot that fails to load; off, not a byte */}
+{/* 'image-fallback' (ACC-2026-0153): the grey art for a team logo or headshot that fails to load (on); off, not a byte */}
 {isFeatureEnabled('image-fallback', Astro.locals) && <script is:inline data-flag="image-fallback" set:html={imageFallbackScript(IMAGE_FALLBACK)}></script>}
 {preview && (
   <div style="position:fixed;left:1rem;bottom:1.25rem;z-index:1030" class="badge bg-warning text-dark" title="Admin preview mode: unreleased features are visible and nothing you load is cached. Turn off in /admin.">PREVIEW</div>

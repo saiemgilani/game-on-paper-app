@@ -433,12 +433,6 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         requires: ['target-tree-epa', 'season-target-tree'], gates: ['owner-decision'], prs: [665, 670],
         todo: 'the season tree stays grey until nfl.adv_player_usage is reloaded with target_epa (the rev16 release carries it)',
     },
-    'image-fallback': {
-        leagues: ['cfb', 'nfl', ...BB], routes: ['/year/2026/type/3/week/1', CFB_FINAL, NBA_FINAL], reads: [],
-        sources: ['static: public/assets/img/fallback/{team,player}.svg', "the page's own ESPN logo and headshot URLs"],
-        gates: ['owner-decision'], prs: [658],
-        todo: "the root is the Footer's inline <script data-flag>, on every page; the art shows only where an image fails or a slot is TBD",
-    },
     'gop-plus': {
         leagues: ['cfb', 'nfl'], routes: ['/pricing'], reads: [], sources: ['KV: saved teams', 'the game page\'s payload (CSV export)'],
         gates: ['owner-decision'], prs: [541],

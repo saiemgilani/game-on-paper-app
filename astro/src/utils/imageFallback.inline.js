@@ -51,7 +51,14 @@
     function swap(img) {
         var kind = kindOf(img);
         if (!kind || img.getAttribute('src') === art[kind]) return; // the art itself failed: stop here
-        check(contentUrl(img), function (ok) {
+        var src = img.getAttribute('src');
+        var url = contentUrl(img);
+        img.__fallbackPending = true; // a scheme change before the check answers decides again (it may never answer)
+        check(url, function (ok) {
+            if (img.getAttribute('src') !== src) return; // an island gave it another src (or the art) meanwhile
+            // the scheme changed while that logo loaded, so it may no longer cover the failed src: decide again
+            if (contentUrl(img) !== url) return swap(img);
+            img.__fallbackPending = false;
             img.__fallbackSrcFailed = ok; // its content: url() logo shows and loaded: try again if the scheme changes
             if (ok) return;
             img.setAttribute('data-fallback-shown', kind);
@@ -73,6 +80,7 @@
         if (!isImg(img)) return;
         var src = img.getAttribute('src') || '';
         var shown = img.getAttribute('data-fallback-shown');
+        img.__fallbackSrcFailed = img.__fallbackPending = false; // this src loaded: an earlier failure is not its own
         if (shown && src !== art[shown]) { // an island gave this <img> another team or player, and it loaded
             img.removeAttribute('data-fallback-shown');
             img.style.removeProperty('content');
@@ -88,6 +96,6 @@
     var dark = win && win.matchMedia && win.matchMedia('(prefers-color-scheme: dark)');
     if (dark && dark.addEventListener) dark.addEventListener('change', function (e) {
         if (e.matches) probeAll();
-        doc.querySelectorAll('img').forEach(function (img) { if (img.__fallbackSrcFailed) swap(img); });
+        doc.querySelectorAll('img').forEach(function (img) { if (img.__fallbackSrcFailed || img.__fallbackPending) swap(img); });
     });
 })

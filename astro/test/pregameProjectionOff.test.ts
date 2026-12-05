@@ -39,7 +39,7 @@ afterAll(() => vi.useRealTimers());
 describe("flag off: today's pages", () => {
     test('the pregame page (MARQ at MICH, a real scheduled capture)', async () => {
         const espnGame = gz('pregame-projection').pages['401909524'];
-        const html = await container.renderToString(NbaPreGamePage, { props: { espnGame }, locals: { league: 'mbb' } as App.Locals });
+        const html = await container.renderToString(NbaPreGamePage, { props: { espnGame }, locals: { league: 'mbb', flagOverrides: { 'image-fallback': false } } as App.Locals });
         await expect(normalize(html)).toMatchFileSnapshot(snap('pregame-off-mbb'));
     });
     test("the bracketology bracket (the 2025-26 men's final snapshot)", async () => {

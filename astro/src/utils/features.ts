@@ -773,14 +773,14 @@ export const FLAGS: Record<string, FeatureState> = {
     // nfl.adv_player_usage target_epa (utils/targetEpaShade.ts SEASON_TARGET_EPA); until that table carries the column,
     // it stays grey. Off: NFL arcs keep their grey and the season read selects no target_epa, as today.
     'target-tree-epa-nfl': 'preview',
-    // ACC-2026-0153: a team logo or player headshot that fails to load (a broken-image icon or a gap today), a TBD
+    // ACC-2026-0153 (on; owner 2026-12-05): a team logo or player headshot that fails to load (a broken-image icon or a gap today), a TBD
     // playoff slot and ESPN's generic art (default-team-logo, nophoto) show the site's own grey art: a shield for a
     // team, a silhouette for a player (public/assets/img/fallback/). One inline script from the Footer
     // (utils/imageFallback.inline.js: capture-phase error/load listeners, a sweep, a check of DarkModeLogos'
     // content: url() logos), plus the scoreboard's TBD rows, the headshot fallbacks and the win probability chart's
-    // logos. Off: no script, and every page's markup is byte-for-byte today's
+    // logos. Off: no script, and every page's markup is byte-for-byte the pre-flag page's
     // (test/imageFallback.render.test.ts); client chunks that import utils/league.ts change hash, not behaviour.
-    'image-fallback': 'preview',
+    'image-fallback': 'on',
 };
 
 /** The flags an admin can flip per request -- what the admin tools list. */
