@@ -430,7 +430,7 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     'target-tree-epa-nfl': {
         leagues: ['nfl'], routes: ['/nfl/game/401772944', '/nfl/year/2025/team/12'], reads: ['nfl/adv_player_usage'],
         sources: ["the game page's own payload (the processor's player_usage target_epa)"], releases: ['espn_nfl_adv_player_usage'],
-        requires: ['target-tree-epa', 'season-target-tree'], gates: ['owner-decision'], prs: [665],
+        requires: ['target-tree-epa', 'season-target-tree'], gates: ['owner-decision'], prs: [665, 670],
         todo: 'the season tree stays grey until nfl.adv_player_usage is reloaded with target_epa (the rev16 release carries it)',
     },
     'image-fallback': {
