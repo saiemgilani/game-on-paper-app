@@ -37,6 +37,8 @@ export interface FlagNotifyResult { sent: number; failed: number; skipped?: stri
 
 type Card = { verdict_digest?: unknown; summary?: unknown; manifest?: { routes?: unknown; requires?: unknown } };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** how long a retry marker lasts: a week of hourly runs */
+export const RETRY_TTL_S = 7 * 86_400;
 const sha256 = async (s: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))]
     .map((b) => b.toString(16).padStart(2, '0')).join('');
 
@@ -119,13 +121,15 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
                 const key = notifyKey(flag, reviewer.user);
                 const rKey = retryKey(flag, reviewer.user);
                 const before = mailed.get(reviewer.user)!;
+                // built before the claim, so nothing between the claim and the send can leave it claimed unsent
+                const mail = composeReadyEmail({ flag, entry: about, shots, reviewer, owner, origin });
+                // a send that timed out may still have gone out: its retry carries the same key, and Resend sends a
+                // key's request once (24 hours). The key changes with the email, so a new night's text (its run time)
+                // is a new email rather than a 409 every hour until the key expires.
+                const idempotencyKey = `flag-ready/${flag}/${reviewer.user}/${digest}/${(await sha256(JSON.stringify(mail))).slice(0, 16)}`;
                 // claimed before the send: a run that stops after it can never mail this reviewer again for this digest
                 await kv.put(key, JSON.stringify([digest, ...before.filter((x) => x !== digest)].slice(0, DIGESTS_KEPT)));
                 const claimedAt = Date.now();
-                const mail = composeReadyEmail({ flag, entry: about, shots, reviewer, owner, origin });
-                // a send that timed out may still have gone out: its retry carries the same key, and Resend sends a
-                // key's request once. The key changes with the email, so a new night's text is a new email, not a 409.
-                const idempotencyKey = `flag-ready/${flag}/${reviewer.user}/${digest}/${(await sha256(JSON.stringify(mail))).slice(0, 16)}`;
                 if (await d.send({ ...mail, idempotencyKey })) {
                     sent++;
                     if (retry.has(rKey)) {
@@ -143,8 +147,9 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
                         await sleep(keyGapMs);
                         try { await release(); } catch (err) {
                             // left claimed, it would skip this reviewer for this evidence for good: a marker on a key of
-                            // its own makes them due again next run
-                            try { await kv.put(rKey, JSON.stringify(digest)); retry.set(rKey, digest); }
+                            // its own makes them due again next run. It expires in a week, so one left by a flag that
+                            // moved on (promoted, voted, new evidence) is not read every run forever.
+                            try { await kv.put(rKey, JSON.stringify(digest), { expirationTtl: RETRY_TTL_S }); retry.set(rKey, digest); }
                             catch { console.error(`flag-ready ${flag}: ${key} left claimed and ${rKey} not written (${err}); delete ${key} to retry`); }
                         }
                     }

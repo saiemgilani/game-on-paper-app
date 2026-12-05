@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { beforeAll, describe, expect, test } from 'vitest';
 import { flagSummary } from '../scripts/lib/flag-evidence-checks.mjs';
-import { runFlagReadyNotify } from '../src/resources/flagReadyNotify';
+import { RETRY_TTL_S, runFlagReadyNotify } from '../src/resources/flagReadyNotify';
 import { pbkdf2, type AdminAccount } from '../src/utils/adminSession';
 import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
 import { FLAGS, type FeatureState } from '../src/utils/features';
@@ -56,8 +56,10 @@ function fakeKv(o: { failWrite?: (k: string, n: number) => boolean; page?: numbe
         lists: 0,
         /** every write that landed, with its time, for KV's one-write-a-second-per-key limit */
         writes: [] as { k: string; t: number }[],
+        /** each key's last put options (expirationTtl) */
+        opts: new Map<string, unknown>(),
         async get(k: string, t?: string) { const v = m.get(k); return v == null ? null : t === 'json' ? JSON.parse(v) : v; },
-        async put(k: string, v: string) { attempt(k); m.set(k, v); },
+        async put(k: string, v: string, opt?: unknown) { attempt(k); m.set(k, v); if (opt) kv.opts.set(k, opt); },
         async delete(k: string) { attempt(k); m.delete(k); },
         async list({ prefix, limit, cursor }: { prefix: string; limit?: number; cursor?: string }) {
             kv.lists++;
@@ -435,23 +437,38 @@ describe('the hourly run', () => {
         expect(later).not.toBe(first);
         expect(later!.slice(0, -16)).toBe(first!.slice(0, -16));
     });
-    test('a claim KV will not release is marked for retry on its own key; the next run mails that reviewer once', async () => {
-        const key = notifyKey('slate-sorts', 'akshay');
+    test('a claim KV will not release is marked for retry on its own key, until an email goes out, with the same idempotency key', async () => {
+        const key = notifyKey('slate-sorts', 'akshay'); const rKey = retryKey('slate-sorts', 'akshay');
         let kvDown = true; let mailDown = true;
         const kv = fakeKv({ failWrite: (k, n) => kvDown && k === key && n >= 2 });
-        const box = mailbox((to) => mailDown && to === 'akshay@example.com');
-        const d = deps({ kv: asKv(kv), send: box.send });
+        const tried: { to: string; idempotencyKey?: string }[] = [];
+        const send = async (m: { to: string; idempotencyKey?: string }) => { tried.push(m); return !(mailDown && m.to === 'akshay@example.com'); };
+        const d = deps({ kv: asKv(kv), send });
         expect(await runFlagReadyNotify(d)).toEqual({ sent: 2, failed: 1, ready: 1 });
-        // both releases refused: the claim stays, and the marker says to try again
+        // both releases refused: the claim stays, and the marker (a week's TTL) says to try again
         expect(mailedDigestsOf(kv, 'akshay')).toEqual([DIGEST]);
-        expect(JSON.parse(kv.m.get(retryKey('slate-sorts', 'akshay'))!)).toBe(DIGEST);
-        kvDown = false; mailDown = false;
+        expect(JSON.parse(kv.m.get(rKey)!)).toBe(DIGEST);
+        expect(kv.opts.get(rKey)).toEqual({ expirationTtl: RETRY_TTL_S });
+        // KV is back but the send fails again: released to the record that has the digest, so the marker stays
+        kvDown = false;
+        expect(await runFlagReadyNotify(d)).toEqual({ sent: 0, failed: 1, ready: 1 });
+        expect(kv.m.has(rKey)).toBe(true);
+        mailDown = false;
         expect(await runFlagReadyNotify(d)).toEqual({ sent: 1, failed: 0, ready: 1 });
-        expect(box.sent.map((m) => m.to)).toEqual(['owner@example.com', 'jack@example.com', 'akshay@example.com']);
-        // the digest is in the record once, and the marker is gone
+        // the digest is in the record once, the marker is gone, and every attempt carried the first one's key
         expect(mailedDigestsOf(kv, 'akshay')).toEqual([DIGEST]);
-        expect(kv.m.has(retryKey('slate-sorts', 'akshay'))).toBe(false);
+        expect(kv.m.has(rKey)).toBe(false);
+        const keys = tried.filter((m) => m.to === 'akshay@example.com').map((m) => m.idempotencyKey);
+        expect(keys.length).toBe(3);
+        expect(new Set(keys).size).toBe(1);
         expect(await runFlagReadyNotify(d)).toEqual({ sent: 0, failed: 0, ready: 1 });
+    });
+    test("a marker for other evidence than the flag's current digest mails nobody", async () => {
+        const kv = fakeKv(); const box = mailbox();
+        for (const u of ['saiem', 'akshay', 'jack']) kv.m.set(notifyKey('slate-sorts', u), JSON.stringify([DIGEST]));
+        kv.m.set(retryKey('slate-sorts', 'akshay'), JSON.stringify('f'.repeat(64)));
+        expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send: box.send }))).toEqual({ sent: 0, failed: 0, ready: 1 });
+        expect(box.sent).toEqual([]);
     });
     test('a KV failure on one flag is logged, sends nothing for it, and the next flag still goes out', async () => {
         const kv = fakeKv({ failWrite: (k) => k === notifyKey('slate-sorts', 'saiem') });
