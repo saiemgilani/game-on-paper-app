@@ -32,10 +32,10 @@ let garbageOut = $state(false);
 const showingNonGarbage = $derived(!!nonGarbage && garbageOut && selectedSpan == "all");
 let selectedBoxScore = $derived((showingNonGarbage ? nonGarbage : spans[selectedSpan]) || EMPTY_PROCESSED_BOX_SCORE)
 
-// one request for every missing span; a failed one is retried on the next pick
+// one request for every missing span; a failed one, or one still pending after 15 s, is retried on the next pick
 let loading: Promise<void> | null = null;
 function loadSpans(): Promise<void> {
-    loading ??= fetch(spansUrl).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`spans.json ${r.status}`))))
+    loading ??= fetch(spansUrl, { signal: AbortSignal.timeout(15_000) }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`spans.json ${r.status}`))))
         .then((more) => { spans = { ...more, ...spans }; })
         .catch((e) => { loading = null; throw e; });
     return loading;
@@ -66,8 +66,9 @@ const espnCaption = $derived(league === 'cfb' ? "From ESPN's box score, which co
 
 async function onChangeSpan(e: Event) {
     const select = e.target as HTMLSelectElement;
-    // a span that could not load: the select goes back to what the tables show
-    if (!(await pick(select.value)) && wanted === select.value) select.value = selectedSpan;
+    const asked = select.value;
+    // a span that could not load: the select goes back to what the tables show, unless a later pick has taken over
+    if (!(await pick(asked)) && wanted === asked && select.value === asked) select.value = selectedSpan;
 }
 
 // the phone bar (GamePhoneLayout.astro) owns the span on phones: it announces each pick, and one made before this

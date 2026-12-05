@@ -35,6 +35,8 @@ test('the select lists every span; the first pick loads spans.json once and show
     expect(fetchMock.mock.calls[0][0]).toBe('/game/1/spans.json');
     expect(target.textContent).toContain('0.78');
     await choose('h1');
+    expect(select.value).toBe('h1');
+    expect(target.textContent).toContain('0.56');
     await choose('all');
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(target.textContent).toContain('0.11');

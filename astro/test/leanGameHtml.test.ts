@@ -46,7 +46,7 @@ describe('leanGameHtml', () => {
         const [row] = ladderOnly(LADDER as any);
         expect(Object.keys(row).sort()).toEqual([...LADDER_FIELDS].filter((f) => f in LADDER[0]).sort());
         for (const col of Object.values(BOX_PERCENTILE_KEYS)) expect(LADDER_FIELDS).toContain(col);
-        expect((row as any).EPAplay).toBe(LADDER[0].EPAplay);
+        for (const [k, v] of Object.entries(row)) expect(v).toBe((LADDER[0] as any)[k]);
         expect(row).not.toHaveProperty('GEI');
         expect(row).not.toHaveProperty('pctile');
     });
@@ -123,10 +123,10 @@ describe('spans.json', () => {
         return gameSpansRoute('cfb')({ params: { id }, locals } as any);
     };
 
-    test('flag on: every span but the Game box, as the page had them, private', async () => {
+    test('flag on: every span but the Game box, as the page had them, never stored', async () => {
         const res = await call({ league: 'cfb', preview: true });
         expect(res.status).toBe(200);
-        expect(res.headers.get('cache-control')).toBe('private, max-age=86400');
+        expect(res.headers.get('cache-control')).toBe('no-store');
         const body = await res.json();
         const { withoutUsageSections } = await import('../src/utils/usage');
         const all = withoutUsageSections(game.advBoxScoreSpans);
@@ -145,6 +145,19 @@ describe('spans.json', () => {
         processed.game = null;
         try {
             expect((await call({ league: 'cfb', preview: true })).status).toBe(404);
+        } finally {
+            processed.game = saved;
+        }
+    });
+
+    test('a game that is not a settled final (yesterday\'s, or live): 404, as the page keeps its spans inline', async () => {
+        const saved = processed.game;
+        const comp = saved.header.competitions[0];
+        try {
+            for (const c of [{ ...comp, date: new Date(Date.now() - 86_400_000).toISOString() }, { ...comp, status: { ...comp.status, type: { ...comp.status.type, completed: false } } }]) {
+                processed.game = { ...saved, header: { ...saved.header, competitions: [c] } };
+                expect((await call({ league: 'cfb', preview: true })).status).toBe(404);
+            }
         } finally {
             processed.game = saved;
         }
