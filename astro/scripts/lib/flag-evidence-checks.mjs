@@ -60,18 +60,25 @@ export function isChallenge({ status, headers = {}, body = '' }) {
 }
 
 /**
- * Split a load's console errors into the page's own and another host's rate limit. Every load comes from one runner,
- * so an image CDN (ESPN's combiner) can answer it 429 where a visitor's browser never would: Chrome logs that as
- * "Failed to load resource: ... status of 429", with the resource's URL as the message's location. Only a 429 from a
- * host other than `base`'s is set aside; the site's own 429s, and every other error, stay the page's.
- * `errors` are { text, url } (url may be empty); returns { errors: text[], throttled: url[] }. A failed resource kept
- * as an error names its URL (Chrome's text does not), so the card says which request failed.
+ * Third-party asset hosts whose 429 is the runner's, not the page's: every load comes from one runner IP, which an image
+ * CDN can rate-limit where a visitor's browser never is. Named, not "any other host": a first-party API on another host
+ * (the Data API, the processor) answering 429 leaves an island empty, and that stays the page's fault.
+ * ponytail: one CDN today; a new one fails E2 with its URL named, and goes here once it is seen to be the runner's.
+ */
+const RUNNER_THROTTLED_HOSTS = /(^|\.)espncdn\.com$/;
+
+/**
+ * Split a load's console errors into the page's own and a third-party CDN's rate limit. Chrome logs a failed resource
+ * as "Failed to load resource: ... status of 429", with the resource's URL as the message's location. Only a 429 from
+ * a RUNNER_THROTTLED_HOSTS host is set aside; every other error stays the page's. `base` is the site under test, kept
+ * for the caller's symmetry. `errors` are { text, url } (url may be empty); returns { errors: text[], throttled: url[] }.
+ * A failed resource kept as an error names its URL (Chrome's text does not), so the card says which request failed.
  */
 export function splitThrottled(errors, base) {
-    const own = new URL(base).host;
-    const host = (u) => { try { return new URL(u).host; } catch { return ''; } };
+    const own = new URL(base).hostname;
+    const host = (u) => { try { return new URL(u).hostname; } catch { return ''; } };
     const failedLoad = (e) => /^Failed to load resource: /.test(e.text);
-    const throttled = errors.filter((e) => failedLoad(e) && /status of 429\b/.test(e.text) && host(e.url) && host(e.url) !== own);
+    const throttled = errors.filter((e) => failedLoad(e) && /status of 429\b/.test(e.text) && host(e.url) !== own && RUNNER_THROTTLED_HOSTS.test(host(e.url)));
     return {
         errors: errors.filter((e) => !throttled.includes(e)).map((e) => (failedLoad(e) && e.url ? `${e.text} ${e.url}` : e.text)),
         throttled: throttled.map((e) => e.url),

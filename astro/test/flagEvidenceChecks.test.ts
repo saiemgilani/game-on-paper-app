@@ -156,6 +156,16 @@ describe('splitThrottled', () => {
         expect(splitThrottled([e429(img)], base)).toEqual({ errors: [], throttled: [img] });
     });
 
+    test("a first-party API on another host or port, and any message that is not a failed resource, stay the page's", () => {
+        const api = e429('https://api.sportsdataverse.org/v1/nba_stats/shot_zones');
+        const processor = e429('http://127.0.0.1:5177/nba/401811022/process');
+        const text = { text: 'fetch failed: status of 429', url: 'https://a.espncdn.com/x.png' };
+        const e4290 = { text: 'Failed to load resource: the server responded with a status of 4290 ()', url: 'https://a.espncdn.com/x.png' };
+        const r = splitThrottled([api, processor, text, e4290], base);
+        expect(r.throttled).toEqual([]);
+        expect(r.errors).toHaveLength(4);
+    });
+
     test("the site's own 429, a 429 with no URL, and every other error stay the page's", () => {
         const own = e429(`${base}/api/client-log`);
         const js = { text: 'TypeError: x is undefined', url: '' };

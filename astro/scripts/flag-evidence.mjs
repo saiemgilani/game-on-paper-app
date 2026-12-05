@@ -446,7 +446,9 @@ function e3(flag) {
 function e5(flag) {
     const shots = entries[flag].routes.flatMap((r) => ['preview', 'public'].flatMap((s) => DEVICES.map((d) => {
         const l = pages[r]?.[s]?.[d.name];
-        return { route: r, surface: s, device: d.name, path: l?.shot && existsSync(join(OUT, l.shot)) ? l.shot : null };
+        // a shot clipped to its first SHOT_MAX_PX says so (cut: the page's height), and a missing one says why (error)
+        return { route: r, surface: s, device: d.name, path: l?.shot && existsSync(join(OUT, l.shot)) ? l.shot : null,
+            ...(l?.shot_cut ? { cut: l.shot_cut } : {}), ...(l?.shot_error ? { error: l.shot_error } : {}) };
     })));
     return { status: 'n/a', complete: !opt['no-browser'] && shots.every((s) => s.path), shots };
 }
