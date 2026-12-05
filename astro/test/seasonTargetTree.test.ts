@@ -244,8 +244,31 @@ describe("target_epa ('target-tree-epa')", () => {
         expect(byName(seasonUsageBox([...rows, extra], '333'), 'Isaiah Horton').target_epa).toBeCloseTo(45.550483, 5);
     });
 
-    test('nfl rows carry no target_epa yet: null for every receiver with a target', () => {
-        const withTargets = (seasonUsageBox(usage.nfl, '12').player_usage as any[]).filter((p) => p.targets > 0);
+    test('nfl rows (the rev16 release): each receiver his game rows summed (Kansas City 2025: Kelce 108 targets, 36.41)', () => {
+        const box = seasonUsageBox(usage.nfl, '12');
+        expect(byName(box, 'Travis Kelce')).toMatchObject({ targets: 108 });
+        expect(byName(box, 'Travis Kelce').target_epa).toBeCloseTo(36.405275, 5);
+        const withTargets = (box.player_usage as any[]).filter((p) => p.targets > 0);
+        // 18 receivers by id: the id-less "M.Brown" rows fold into Hollywood Brown's (the only Brown with an id)
+        expect(withTargets.length).toBe(18);
+        expect(withTargets.every((p) => p.player_id != null)).toBe(true);
+        const targeted = usage.nfl.filter((r: any) => Number(r.targets) > 0);
+        const epaOf = (rs: any[]) => rs.reduce((s: number, r: any) => s + Number(r.target_epa), 0);
+        const folded = targeted.filter((r: any) => r.player_id == null);
+        expect(folded.map((r: any) => r.player_name)).toEqual(['M.Brown', 'M.Brown']);
+        // every receiver: the sum over his own targeted rows, plus the folded rows for Brown
+        for (const p of withTargets) {
+            const own = targeted.filter((r: any) => String(r.player_id) === String(p.player_id));
+            const expected = epaOf(own) + (p.player_name === 'Hollywood Brown' ? epaOf(folded) : 0);
+            expect(p.target_epa, p.player_name).toBeCloseTo(expected, 9);
+        }
+        // and nothing lost or counted twice: the box's EPA is every targeted row's
+        expect(withTargets.reduce((s, p) => s + p.target_epa, 0)).toBeCloseTo(epaOf(targeted), 9);
+    });
+
+    test('nfl rows read without the column (a table not yet reloaded): null for every receiver with a target', () => {
+        const without = usage.nfl.map(({ target_epa: _, ...r }: any) => r);
+        const withTargets = (seasonUsageBox(without, '12').player_usage as any[]).filter((p) => p.targets > 0);
         expect(withTargets.length).toBeGreaterThan(0);
         expect(withTargets.every((p) => p.target_epa == null)).toBe(true);
     });

@@ -15,7 +15,7 @@ import type { League } from './league';
  * measured uses that one's (2026: 2025's, whose attribution it shares: a receiver named on 97% of 2026's
  * targets).
  *
- * nfl: the same ratio from the play-by-play the usage box is built from (the NFL usage release has no target_epa yet):
+ * nfl: the same ratio from the play-by-play the usage box is built from (measured before the NFL usage release carried target_epa):
  * every target that stood and names a receiver (by id or name, as the box keys him) in espn_nfl_pbp (assets updated
  * 2026-12-04T18:58Z to 2026-12-05T01:08Z), franchise teams only (no Pro Bowl), measured by python/tools/target_epa_base.py.
  * Only the team-games the tree shades count (a named share of MIN_NAMED_SHARE or more): 2008's first seven weeks name a
@@ -75,10 +75,12 @@ export const MIN_NAMED_SHARE = 0.8;
 export const hasTargetEpa = (league: League | undefined): boolean => league != null && TARGET_EPA_BASE[league] != null;
 
 /**
- * Leagues whose Data API adv_player_usage carries target_epa, so the season tree may select it. nfl's does not until
- * the NFL usage release is rebuilt with it (the select would answer 400 and be read again without it).
+ * Leagues whose season tree selects target_epa from the Data API's adv_player_usage. nfl's column comes from the
+ * espn_nfl_adv_player_usage release's rev16 rebuild (assets updated 2026-12-05); its colouring stays behind
+ * 'target-tree-epa-nfl'. Where the table has not been reloaded with the column yet, the select answers 400 and
+ * retrieveTeamSeasonUsage reads again without it: the grey tree, as with the flag off.
  */
-export const SEASON_TARGET_EPA: readonly League[] = ['cfb'];
+export const SEASON_TARGET_EPA: readonly League[] = ['cfb', 'nfl'];
 
 /** A league whose colouring has a preview flag of its own beside 'target-tree-epa' (which is on for cfb). */
 export const TARGET_EPA_LEAGUE_FLAG: Partial<Record<League, string>> = { nfl: 'target-tree-epa-nfl' };

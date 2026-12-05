@@ -14,9 +14,9 @@ import type { League } from './league';
 /** The columns the tree reads, the `select` of the per-team read. */
 export const SEASON_USAGE_COLUMNS = ['game_id', 'player_id', 'player_name', 'position_group', 'targets', 'team_targets'] as const;
 /**
- * The column 'target-tree-epa' adds to that read, only where it is on and the league's usage table carries it
- * (targetEpaShade.ts SEASON_TARGET_EPA): the nfl table has no target_epa yet, and the Data API refuses a select naming a
- * column it lacks.
+ * The column 'target-tree-epa' (and the league's own flag) adds to that read, only for a league whose usage table carries
+ * it (targetEpaShade.ts SEASON_TARGET_EPA). The Data API refuses a select naming a column it lacks, so a table not yet
+ * reloaded with it is read again without it (retrieveTeamSeasonUsage).
  */
 export const SEASON_USAGE_EPA_COLUMN = 'target_epa';
 

@@ -2311,12 +2311,17 @@ The rows the season team page's target share tree ('season-target-tree') reads t
 plus `target_epa` on the cfb file ('target-tree-epa'): each row's value from the `espn_cfb_adv_player_usage`
 release's `adv_player_usage_2025.parquet` (rebuilt 2026-12-04), joined on game, player id and name, all 176 rows
 matched with equal `targets`; after the 2026-12-04 reload all 176 equal `cfb.adv_player_usage`'s `target_epa`
-(read-only, max difference 0). Alabama (cfb 333): 176 rows over 15 games. Kansas City (nfl 12): 170 rows over 17 games, one of them an
+(read-only, max difference 0). The nfl file carries `target_epa` too ('target-tree-epa-nfl', added 2026-12-05): each
+row's value from the `espn_nfl_adv_player_usage` release's `adv_player_usage_2025.parquet` (rev16 rebuild, asset updated
+2026-12-05T01:09Z), joined on game, player id and name, all 170 rows matched with equal `targets`, every one of the 139
+targeted rows with a value; the Data API's `nfl.adv_player_usage` did not carry the column yet (a select naming it
+answered 400 on 2026-12-05). Alabama (cfb 333): 176 rows over 15 games. Kansas City (nfl 12): 170 rows over 17 games, one of them an
 id-less receiver ("M.Brown") the tree keys on his name. Every row of a game carries the same `team_targets`.
 
 **Provenance (2026-12-03):** the Data API's own Postgres table (`cfb.adv_player_usage`, `nfl.adv_player_usage`),
 read in a read-only transaction with `season = 2025 and pos_team_id = <id>` and those columns; the API serves
-these rows unchanged. No edits.
+these rows unchanged. No edits, except the nfl file's `target_epa` (2026-12-05), joined from the release parquet as
+above because `nfl.adv_player_usage` had no such column yet.
 
 **Used by:** `test/seasonTargetTree.test.ts` (season sums, the per-game team total, the game sets with
 `team-game-sets-*`) and `test/seasonTargetTree.render.test.ts` (the panel on `/year/2025/team/333` and
@@ -2324,5 +2329,6 @@ these rows unchanged. No edits.
 
 **To regenerate:** `GET /v1/{league}/adv_player_usage?season=2025&pos_team_id=<id>&select=<SEASON_USAGE_COLUMNS plus
 season, week, pos_team_id, pos_team>&limit=2000` and gzip the body, adding `SEASON_USAGE_EPA_COLUMN` (`target_epa`) to the
-cfb select only (the nfl table has no such column, and the Data API refuses a select that names one); the tests assert on
-15 / 17 games, Alabama's FCS game (2197) and its receivers' `target_epa`.
+select (the Data API refuses a select naming a column its table lacks: until `nfl.adv_player_usage` is reloaded with it,
+join the release parquet's `target_epa` as above); the tests assert on 15 / 17 games, Alabama's FCS game (2197) and the
+two teams' receivers' `target_epa`.

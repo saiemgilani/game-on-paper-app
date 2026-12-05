@@ -428,9 +428,10 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         requires: ['pro'], prs: [516], todo: 'needs a Pro entitlement to render: the preview cookie alone gets the login page',
     },
     'target-tree-epa-nfl': {
-        leagues: ['nfl'], routes: ['/nfl/game/401772944'], reads: [], sources: ["the game page's own payload (the processor's player_usage target_epa)"],
-        requires: ['target-tree-epa'], gates: ['owner-decision'], prs: [665],
-        todo: 'game page only: the season tree stays grey until nfl/adv_player_usage carries target_epa',
+        leagues: ['nfl'], routes: ['/nfl/game/401772944', '/nfl/year/2025/team/12'], reads: ['nfl/adv_player_usage'],
+        sources: ["the game page's own payload (the processor's player_usage target_epa)"], releases: ['espn_nfl_adv_player_usage'],
+        requires: ['target-tree-epa', 'season-target-tree'], gates: ['owner-decision'], prs: [665, 670],
+        todo: 'the season tree stays grey until nfl.adv_player_usage is reloaded with target_epa (the rev16 release carries it)',
     },
     'image-fallback': {
         leagues: ['cfb', 'nfl', ...BB], routes: ['/year/2026/type/3/week/1', CFB_FINAL, NBA_FINAL], reads: [],

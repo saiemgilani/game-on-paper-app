@@ -761,7 +761,7 @@ export const FLAGS: Record<string, FeatureState> = {
     'season-target-tree': 'on',
     // Both target share trees colour each receiver's arc by his EPA per target against the league's that season, green above
     // and purple below, four steps deep, after a pull toward the league figure (80 targets' worth, fit on cfb
-    // receiver-seasons; utils/targetEpaShade.ts). Only where the league has a figure (cfb), and not in a season whose
+    // receiver-seasons; utils/targetEpaShade.ts). Only where the league has a figure (cfb; nfl's behind 'target-tree-epa-nfl'), and not in a season whose
     // play-by-play names few receivers on incompletions (cfb 2004, 2008, 2021-2024), a box with a targeted receiver
     // lacking target_epa (sportsdataverse-py #1486), one without the team's target count, or one naming a receiver on
     // under 80% of its targets: a note says which. Rows that carry no target_epa at all (the processor's box before its
@@ -769,8 +769,9 @@ export const FLAGS: Record<string, FeatureState> = {
     'target-tree-epa': 'on',
     // The same receiver colouring on the NFL's game-page tree, against NFL figures for 2008-2025 measured from
     // espn_nfl_pbp (python/tools/target_epa_base.py), not in 2002-2007, whose play-by-play names a receiver only on
-    // catches. Needs 'target-tree-epa' too. The season team page's tree stays grey until the NFL usage release carries
-    // target_epa (utils/targetEpaShade.ts SEASON_TARGET_EPA). Off: NFL arcs keep their grey, as today.
+    // catches. Needs 'target-tree-epa' too. The season team page's tree is coloured the same way, from the Data API's
+    // nfl.adv_player_usage target_epa (utils/targetEpaShade.ts SEASON_TARGET_EPA); until that table carries the column,
+    // it stays grey. Off: NFL arcs keep their grey and the season read selects no target_epa, as today.
     'target-tree-epa-nfl': 'preview',
     // ACC-2026-0153: a team logo or player headshot that fails to load (a broken-image icon or a gap today), a TBD
     // playoff slot and ESPN's generic art (default-team-logo, nophoto) show the site's own grey art: a shield for a

@@ -49,14 +49,27 @@ describe('retrieveTeamSeasonUsage', () => {
         expect(puts.map((p) => p.ttl)).toEqual([60 * 60 * 24 * 3]);
     });
 
-    test("'target-tree-epa': target_epa is selected only when asked for (the nfl table lacks it)", async () => {
+    test("'target-tree-epa': target_epa is selected only when asked for, in either league", async () => {
         const sdv = await import('../src/resources/sdv');
         const { SEASON_USAGE_COLUMNS } = await import('../src/utils/seasonTargetTree');
         await sdv.retrieveTeamSeasonUsage(2025, '333', 'cfb', true);
         await sdv.retrieveTeamSeasonUsage(2025, '12', 'nfl');
+        await sdv.retrieveTeamSeasonUsage(2025, '12', 'nfl', true);
         const selects = seen.map((s) => decodeURIComponent(new URL(s).searchParams.get('select')!).split(','));
-        expect(selects).toEqual([[...SEASON_USAGE_COLUMNS, 'target_epa'], [...SEASON_USAGE_COLUMNS]]);
+        expect(selects).toEqual([[...SEASON_USAGE_COLUMNS, 'target_epa'], [...SEASON_USAGE_COLUMNS], [...SEASON_USAGE_COLUMNS, 'target_epa']]);
+        expect(new URL(seen[2]).pathname).toBe('/v1/nfl/adv_player_usage');
         expect(SEASON_USAGE_COLUMNS).not.toContain('target_epa');
+    });
+
+    test("nfl's table before its reload with target_epa (400): read again without it, the tree uncoloured", async () => {
+        const sdv = await import('../src/resources/sdv');
+        const { SEASON_USAGE_COLUMNS } = await import('../src/utils/seasonTargetTree');
+        const selectOf = (s: string) => decodeURIComponent(new URL(s).searchParams.get('select')!).split(',');
+        respond = () => selectOf(seen[seen.length - 1]).includes('target_epa')
+            ? new Response(JSON.stringify({ detail: "unknown select column(s) ['target_epa']" }), { status: 400 })
+            : new Response(JSON.stringify({ data: [{ game_id: 8 }], next: null }), { status: 200 });
+        expect(await sdv.retrieveTeamSeasonUsage(2025, '12', 'nfl', true)).toEqual([{ game_id: 8 }]);
+        expect(seen.map(selectOf)).toEqual([[...SEASON_USAGE_COLUMNS, 'target_epa'], [...SEASON_USAGE_COLUMNS]]);
     });
 
     test("an API that refuses target_epa (400): the season read again without it, so the tree still draws", async () => {
