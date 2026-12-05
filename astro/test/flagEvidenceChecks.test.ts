@@ -218,6 +218,9 @@ describe('beaconErrors', () => {
         // a console error or a set-aside 429 is no pageerror: an error that merely contains its text still counts
         const console_ = [{ text: 'undefined', url: '' }];
         expect(beaconErrors([js("TypeError: Cannot read properties of undefined (reading 'x')")], console_).errors).toHaveLength(1);
+        // and a pageerror is the same error only by its whole message: a short one never swallows a different error
+        expect(beaconErrors([js('Uncaught TypeError: y is x')], [{ text: 'x', url: '', src: 'pageerror' }]).errors).toHaveLength(1);
+        expect(beaconErrors([js('Uncaught TypeError: x is undefined')], [{ text: 'x is undefined', url: '', src: 'pageerror' }]).errors).toHaveLength(0);
     });
 
     test("sets ResizeObserver's loop notice aside by its whole message, with a count, and nothing that merely contains it", () => {

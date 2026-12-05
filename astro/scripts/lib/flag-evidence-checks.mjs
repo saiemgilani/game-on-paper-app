@@ -119,9 +119,12 @@ export function splitThrottled(errors) {
  * console. Each notice keeps its count, so a loop that fires every frame stays visible on the card.
  * Returns { errors: { text, url }[], notices: { text, count }[] }.
  */
+// an error's identity: its message without the prefixes the beacon adds (Uncaught, unhandledrejection:, TypeError: ...),
+// cut as pageerror's text is, so a beacon and a pageerror report of one error compare equal and two errors never do
+const errorIdentity = (t) => String(t).replace(/^Uncaught /, '').replace(/^unhandledrejection: /, '').replace(/^[A-Za-z]*Error: /, '').slice(0, 200).trim();
 const RESIZE_OBSERVER_NOTICE = /^ResizeObserver loop (completed with undelivered notifications|limit exceeded)\.?$/;
 export function beaconErrors(bodies, seen = []) {
-    const known = seen.filter((e) => e.src === 'pageerror').map((e) => e.text).filter(Boolean);
+    const known = new Set(seen.filter((e) => e.src === 'pageerror').map((e) => errorIdentity(e.text)).filter(Boolean));
     const errors = [];
     const notices = new Map();
     for (const body of bodies) {
@@ -130,7 +133,7 @@ export function beaconErrors(bodies, seen = []) {
         if (ev?.type !== 'js_error') continue;
         const name = String(ev.name ?? '').replace(/^Uncaught /, '');
         if (RESIZE_OBSERVER_NOTICE.test(name)) { notices.set(name, (notices.get(name) ?? 0) + 1); continue; }
-        if (known.some((k) => name.includes(k))) continue;
+        if (known.has(errorIdentity(name))) continue;
         errors.push({ text: `js error (from the page's error beacon): ${name}`.slice(0, 200), url: '' });
     }
     return { errors, notices: [...notices].map(([text, count]) => ({ text, count })) };
