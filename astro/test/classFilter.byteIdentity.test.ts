@@ -59,7 +59,7 @@ const normalize = (html: string) => html.replaceAll(ROOT, '<astro-root>').replac
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
 
-const BB = { 'bball-leaderboards-v2': true, 'bball-war-boards': true, 'leaderboard-class-filter': false, 'bball-metric-help': false };
+const BB = { 'bball-leaderboards-v2': true, 'bball-war-boards': true, 'leaderboard-class-filter': false, 'bball-metric-help': false, 'image-fallback': false };
 async function mbb(query: string) {
     const A = { params: {}, url: new URL(`https://gameonpaper.com/mbb/leaderboards${query}`), locals: { preview: true, flagOverrides: BB }, cache: { set: vi.fn() }, response: { headers: new Headers() } } as any;
     const data = await prepareLeaderboards(A, 'mbb');
@@ -89,7 +89,7 @@ describe("flag off: the boards are byte for byte main's, ?class=fr included", ()
             await expect(normalize(await cfb(metric, `?sort=${metric}&class=fr`, { flagOverrides: { 'leaderboard-class-filter': false, 'metric-help-above': false, 'cfb-conference-ladder': false } }))).toMatchFileSnapshot(`./__class_filter_byte_identity__/cfb-2026-passing-${metric}.html`);
         });
         test(`CFB 2026 passing ?sort=${metric}, preview viewer with the flag overridden off`, async () => {
-            await expect(normalize(await cfb(metric, `?sort=${metric}&class=fr`, { preview: true, flagOverrides: { 'leaderboard-class-filter': false, 'cfb-conference-ladder': false } }))).toMatchFileSnapshot(`./__class_filter_byte_identity__/preview-cfb-2026-passing-${metric}.html`);
+            await expect(normalize(await cfb(metric, `?sort=${metric}&class=fr`, { preview: true, flagOverrides: { 'leaderboard-class-filter': false, 'cfb-conference-ladder': false, 'image-fallback': false } }))).toMatchFileSnapshot(`./__class_filter_byte_identity__/preview-cfb-2026-passing-${metric}.html`);
         });
     }
 });

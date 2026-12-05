@@ -62,7 +62,7 @@ const OTHERS = { 'weekly-leaders': false, 'scoreboard-compact': false, 'gop-plus
 /** a public viewer, and a preview viewer with every flag on this page overridden off */
 // 'weekly-leaders' is public ('on'), so the public render turns it off by override, as the preview one does; so is
 // 'cfb-conference-ladder' (the college header's Conferences entry), off in both; and 'disagreed-results' itself, now on
-const OFF = { public: { flagOverrides: { 'weekly-leaders': false, 'cfb-conference-ladder': false, 'disagreed-results': false } }, 'preview-off': { preview: true, flagOverrides: { ...OTHERS, 'disagreed-results': false, 'cfb-conference-ladder': false } } };
+const OFF = { public: { flagOverrides: { 'weekly-leaders': false, 'cfb-conference-ladder': false, 'disagreed-results': false } }, 'preview-off': { preview: true, flagOverrides: { ...OTHERS, 'disagreed-results': false, 'cfb-conference-ladder': false, 'image-fallback': false } } };
 const ON = { flagOverrides: { ...OTHERS, 'disagreed-results': true } };
 
 const section = (html: string) => html.match(/<section aria-labelledby="disagreed-results-heading"[\s\S]*?<\/section>/)?.[0] ?? '';

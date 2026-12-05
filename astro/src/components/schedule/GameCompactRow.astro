@@ -21,6 +21,7 @@ import { espnLogoLeague } from '../../utils/league';
 import { DEFAULT_LEAGUE, leaguePath } from "../../utils/league";
 import { calculateSpiceLevel, cleanAbbreviation, cleanScore, isChampionshipEvent, nflPlayoffBorder, SPICE_LABEL } from "../../utils/misc";
 import { isFeatureEnabled } from "../../utils/features";
+import { FALLBACK_SRC } from "../../utils/imageFallback";
 
 interface Props {
   game: ESPNScheduleEvent;
@@ -66,11 +67,14 @@ const isChamp = noteChamp || playoffBorder === 'championship';
 const conferenceOutline = playoffBorder === 'afc' || playoffBorder === 'nfc' ? `outline-${playoffBorder}` : undefined;
 const playoffRoot = !!conferenceOutline || (isChamp && !noteChamp);
 // A TBD placeholder competitor has no real team id; ESPN's default shield
-// stands in so the row never shows a broken image.
+// stands in so the row never shows a broken image. ACC-2026-0153 ('image-fallback'): the site's grey shield instead;
+// the team-logo class stays (My Teams finds a game by it, utils/myTeams.ts), and id 0 gets no dark-logo CSS (SchedulePage).
+const fallbackArt = isFeatureEnabled('image-fallback', Astro.locals);
+const isTeam = (c: any) => c.id && String(c.id) !== "0" && c.team?.abbreviation !== "TBD";
 const logoOf = (c: any) =>
-  c.id && String(c.id) !== "0" && c.team?.abbreviation !== "TBD"
+  isTeam(c)
     ? `https://a.espncdn.com/combiner/i?img=/i/teamlogos/${espnLogoLeague(Astro.locals.league)}/500/${c.id}.png&h=80&w=80`
-    : "https://a.espncdn.com/combiner/i?img=/i/teamlogos/default-team-logo-500.png&h=80&w=80";
+    : fallbackArt ? FALLBACK_SRC.team : "https://a.espncdn.com/combiner/i?img=/i/teamlogos/default-team-logo-500.png&h=80&w=80";
 const side = (c: any, score: number, other: number) => ({
   rank: rankOf(c),
   abbr: cleanAbbreviation(c.team),

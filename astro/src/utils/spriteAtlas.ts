@@ -6,9 +6,11 @@
  * viewer's browser and republishes no ESPN pixels, the same posture as today's hotlinked `<img>`.
  *
  * Twin of sportsdataverse-web `frontend/lib/platform/spriteAtlas.ts` (same `packFrames` / `buildAtlas`, including
- * its cols guard and its `defineProperty` frame write). Only `buildAtlas` touches the DOM. Nothing imports this yet:
- * S4 adopts it behind its own flag.
+ * its cols guard and its `defineProperty` frame write; the 'image-fallback' art is GOP's own, so there the twins
+ * differ). Only `buildAtlas` touches the DOM. Nothing imports this yet: S4 adopts it behind its own flag.
  */
+
+import { canvasFallback, type FallbackKind } from './imageFallback';
 
 export type Frame = { x: number; y: number; w: number; h: number };
 
@@ -37,11 +39,13 @@ const IN_FLIGHT = 16;
  * Browser-only. Loads every `src` with `crossOrigin="anonymous"`, IN_FLIGHT at a time, and draws them into a
  * `packFrames` grid (`cols = ceil(sqrt(n))`) on one canvas. Each image keeps its aspect, scaled down only if it
  * overflows the cell. An image that fails to load is dropped from `frames` (the consumer draws a dot for it); its
- * cell stays an empty hole.
+ * cell stays an empty hole. With 'image-fallback' on the page (ACC-2026-0153), it gets the `kind`'s grey art instead,
+ * and is dropped only if the art fails too.
  */
 export async function buildAtlas(
     entries: { id: string; src: string }[],
     cell: number,
+    kind: FallbackKind = 'team',
 ): Promise<{ canvas: HTMLCanvasElement; frames: Record<string, Frame> }> {
     const cols = Math.max(1, Math.ceil(Math.sqrt(entries.length)));
     const frames = packFrames(entries.map((e) => e.id), cell, cols);
@@ -52,12 +56,13 @@ export async function buildAtlas(
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('no 2d canvas context');
 
-    const load = (src: string) =>
-        new Promise<HTMLImageElement | null>((resolve) => {
+    const art = canvasFallback(kind);
+    const load = (src: string): Promise<HTMLImageElement | null> =>
+        new Promise((resolve) => {
             const img = new Image();
             img.crossOrigin = 'anonymous';
             img.onload = () => resolve(img);
-            img.onerror = () => resolve(null);
+            img.onerror = () => resolve(art && src !== art ? load(art) : null);
             img.src = src;
         });
 
