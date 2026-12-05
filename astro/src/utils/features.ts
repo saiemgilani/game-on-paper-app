@@ -783,6 +783,12 @@ export const FLAGS: Record<string, FeatureState> = {
     // logos. Off: no script, and every page's markup is byte-for-byte the pre-flag page's
     // (test/imageFallback.render.test.ts); client chunks that import utils/league.ts change hash, not behaviour.
     'image-fallback': 'on',
+    // Phone LCP step 1 (ClaudeCowork specs/2026-12-05-gop-render-blocking-css-design.md): the game page links one
+    // stylesheet, public/assets/css/game-lean.css, in place of bootstrap.min, base, nav-header and dark-game. It holds
+    // those four sheets' rules in the same order, less the rules no file the page renders can match
+    // (scripts/lean-css.mjs, a PurgeCSS token scan; test/leanCss.test.ts fails when it is stale). 48 KB of
+    // render-blocking CSS becomes about 17 KB (brotli). Every element's computed style is unchanged. Off: the four links, byte-for-byte.
+    'lean-game-css': 'preview',
 };
 
 /** The flags an admin can flip per request -- what the admin tools list. */

@@ -1,0 +1,93 @@
+import { gunzipSync } from 'node:zlib';
+import { readFileSync } from 'node:fs';
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { loadRenderers } from 'astro:container';
+import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
+import { beforeAll, describe, expect, test, vi } from 'vitest';
+// @ts-expect-error: a plain .mjs build script, no types
+import { buildLeanCss, OUTPUT, SAFELIST, SHEETS } from '../scripts/lean-css.mjs';
+
+// 'lean-game-css' (preview): the game page links public/assets/css/game-lean.css in place of the four sheets
+// scripts/lean-css.mjs builds it from. Off, the head is today's: the four links, in order, nothing between them.
+const GAME_ID = 401729745;
+const apiPayload = gunzipSync(readFileSync(new URL('./fixtures/game-401729745.json.gz', import.meta.url))).toString();
+vi.mock('../src/utils/telemetry', async (orig) => ({
+    ...(await orig<typeof import('../src/utils/telemetry')>()),
+    wrappedFetch: async (url: string) => {
+        if (!String(url).includes(`/cfb/${GAME_ID}/process`)) throw new Error(`unexpected fetch in test: ${url}`);
+        return new Response(apiPayload, { status: 200, headers: { 'content-type': 'application/json' } });
+    },
+}));
+vi.mock('../src/resources/sdv', async (orig) => ({
+    ...(await orig<typeof import('../src/resources/sdv')>()),
+    retrievePercentiles: async () => [],
+    retrieveTeamSummaries: async () => [],
+    retrieveTeamSeasonInformation: async () => null,
+    retrieveMatchupHistory: async () => [],
+}));
+
+const FOUR = '<link href="/assets/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">'
+    + '<link href="/assets/css/base.css" rel="stylesheet">'
+    + '<link href="/assets/css/nav-header.css" rel="stylesheet">'
+    + '<link href="/assets/css/dark-game.css" rel="stylesheet">';
+const LEAN = '<link href="/assets/css/game-lean.css" rel="stylesheet">';
+
+describe('game-lean.css', () => {
+    test('the committed sheet is what scripts/lean-css.mjs builds today (run `node scripts/lean-css.mjs` if not)', async () => {
+        const committed = readFileSync(new URL(`../${OUTPUT}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+        expect(committed === (await buildLeanCss())).toBe(true);
+    }, 120_000);
+
+    test('it keeps the sheets in order, their fonts, the dark-mode rules, and each runtime-built class family', () => {
+        const css = readFileSync(new URL(`../${OUTPUT}`, import.meta.url), 'utf8');
+        const at = SHEETS.map((s: string) => css.indexOf(`/* ${s} */`));
+        expect(at.every((i: number, n: number) => i > 0 && (n === 0 || i > at[n - 1]))).toBe(true);
+        expect(css).toContain("url('../fonts/chivo/Chivo-Regular.woff2')");
+        expect(css).toContain('@media (prefers-color-scheme: dark)');
+        expect(css).not.toContain('sourceMappingURL');
+        for (const cls of ['bs-tooltip-top', 'hulk-bg-level-9', 'pi-td', 'play-marks']) {
+            expect(SAFELIST.some((r: RegExp) => r.test(cls))).toBe(true);
+            expect(css).toContain(`.${cls}`);
+        }
+    });
+});
+
+let container: AstroContainer;
+let game: any;
+beforeAll(async () => {
+    container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
+    const { retrieveProcessedGame } = await import('../src/resources/python');
+    game = await retrieveProcessedGame(GAME_ID, 30);
+}, 60_000);
+
+async function page(locals: Record<string, unknown> | undefined) {
+    const { default: GamePage } = await import('../src/components/game/GamePage.astro');
+    return container.renderToString(GamePage, {
+        props: { id: GAME_ID, game },
+        request: new Request(`https://gameonpaper.com/game/${GAME_ID}`),
+        ...(locals ? { locals: locals as any } : {}),
+    });
+}
+
+describe("the game page's stylesheets", () => {
+    test('preview: one link, to game-lean.css, where the four were', async () => {
+        const html = await page({ league: 'cfb', preview: true });
+        expect(html).toContain(LEAN);
+        for (const s of SHEETS) expect(html).not.toContain(`/assets/css/${s}`);
+    }, 60_000);
+
+    test('public (and the flag overridden off): the four links, in order and adjacent, and no game-lean', async () => {
+        for (const locals of [undefined, { league: 'cfb', preview: true, flagOverrides: { 'lean-game-css': false } }]) {
+            const html = await page(locals);
+            expect(html).toContain(FOUR);
+            expect(html).not.toContain('game-lean');
+        }
+    }, 120_000);
+
+    test('on and off differ only in those links', async () => {
+        const on = await page({ league: 'cfb', preview: true });
+        const off = await page({ league: 'cfb', preview: true, flagOverrides: { 'lean-game-css': false } });
+        const norm = (h: string) => h.replace(/astro-island uid="[^"]*"/g, '').replace(/uid="[^"]*"/g, '');
+        expect(norm(on.replace(LEAN, FOUR))).toBe(norm(off));
+    }, 120_000);
+});

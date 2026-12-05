@@ -94,6 +94,8 @@ const isChampEvent = isChampionshipEvent(gameNote);
 // 'championship-gold-contrast' (on): on a title game's page, gold-aa on the body darkens championship.css's gold
 // text in light mode (its links, outline buttons and note). Off, the body is today's.
 const goldAA = isChampEvent && isFeatureEnabled('championship-gold-contrast', Astro.locals);
+// 'lean-game-css' (preview): one stylesheet, the four below less the rules this page can't match (scripts/lean-css.mjs)
+const leanCss = isFeatureEnabled('lean-game-css', Astro.locals);
 const gameStatus = game.header.competitions[0].status;
 // One colour decision for the whole page ('game-colours'): a light and a dark
 // pair, and every chart paints the one for the theme in effect. Off, each chart
@@ -292,10 +294,12 @@ const wpNoSpreadNote = wpPlays.length > 0 && !wpPlays[wpPlays.length - 1].gameSp
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <SiteIcons />
+        { leanCss ? (<link href={assetUrl('/assets/css/game-lean.css')} rel="stylesheet">) : (<Fragment>
         <link href={assetUrl('/assets/css/bootstrap.min.css')} rel="stylesheet" crossorigin="anonymous">
         <link href={assetUrl('/assets/css/base.css')} rel="stylesheet">
         <link href={assetUrl('/assets/css/nav-header.css')} rel="stylesheet">
         <link href={assetUrl('/assets/css/dark-game.css')} rel="stylesheet">
+        </Fragment>) }
         { (isChampEvent) && (<link href={assetUrl('/assets/css/championship.css')} rel="stylesheet" />) }
 
         <meta http-equiv="content-type" content="text/html; charset=UTF-8">
