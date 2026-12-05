@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import {
-    automatedState, expectedSeason, fallbackReason, gradeLocalStoreLoads, gradeRead, gradeVitals, isChallenge, lighthouseChallenged,
+    automatedState, beaconErrors, expectedSeason, fallbackReason, gradeLocalStoreLoads, gradeRead, gradeVitals, isChallenge, lighthouseChallenged,
     localStores, median, prsFromSubjects, readProbe, splitThrottled, testCoverage, verdictDigest, worst,
 } from '../scripts/lib/flag-evidence-checks.mjs';
 
@@ -199,5 +199,28 @@ describe('splitThrottled', () => {
         // a failed resource kept as an error names its URL: Chrome's text alone does not say which request failed
         expect(splitThrottled([own, js, cdn500, noUrl])).toEqual({
             errors: [`${own.text} ${own.url}`, js.text, `${cdn500.text} ${cdn500.url}`, noUrl.text], throttled: [] });
+    });
+});
+
+describe('beaconErrors', () => {
+    const js = (name: string) => JSON.stringify({ type: 'js_error', name, path: '/nba/players/1', game_id: null });
+
+    test("counts a js_error only the page's beacon saw, and leaves out web vitals and unparsable bodies", () => {
+        const vital = JSON.stringify({ type: 'web_vital', name: 'CLS', value: 0.01 });
+        expect(beaconErrors([vital, 'not json', js('Uncaught TypeError: x is undefined')], [])).toEqual({
+            errors: [{ text: "js error (from the page's error beacon): TypeError: x is undefined", url: '' }], notices: [] });
+    });
+
+    test('does not count an error twice when pageerror already saw it', () => {
+        const seen = [{ text: 'boom-throw', url: '' }, { text: 'boom-rej', url: '' }];
+        expect(beaconErrors([js('Uncaught Error: boom-throw'), js('unhandledrejection: Error: boom-rej')], seen))
+            .toEqual({ errors: [], notices: [] });
+    });
+
+    test("sets ResizeObserver's loop notice aside by name, once, and nothing that merely mentions it", () => {
+        const notice = 'ResizeObserver loop completed with undelivered notifications.';
+        const r = beaconErrors([js(notice), js(notice), js('ResizeObserver loop limit exceeded'), js('Error: my ResizeObserver loop broke')], []);
+        expect(r.notices).toEqual([notice, 'ResizeObserver loop limit exceeded']);
+        expect(r.errors.map((e) => e.text)).toEqual(["js error (from the page's error beacon): Error: my ResizeObserver loop broke"]);
     });
 });
