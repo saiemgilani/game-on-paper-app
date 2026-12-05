@@ -30,7 +30,7 @@ import { createServer } from 'vite';
 import { launchOptions, loadChromium, slugger } from './lib/browser.mjs';
 import {
     automatedState, fallbackReason as whyFallBack, flagSummary, gradeLocalStoreLoads, gradeRead, gradeVitals, isChallenge, lighthouseChallenged,
-    localStores, median, prsFromSubjects, testCoverage, verdictDigest, worst,
+    localStores, median, prsFromSubjects, splitThrottled, testCoverage, verdictDigest, worst,
 } from './lib/flag-evidence-checks.mjs';
 
 const ASTRO = fileURLToPath(new URL('..', import.meta.url));
@@ -50,6 +50,8 @@ const BYPASS = LOCAL ? '' : (process.env.FLAG_EVIDENCE_BYPASS ?? '').trim();
 const FALLBACK_EXIT = 3;
 const RUNS = Math.max(1, Number(opt.runs) || 3);
 const POOL = Math.max(1, Number(process.env.FLAG_EVIDENCE_CONCURRENCY) || 2);
+/** the tallest full-page screenshot taken after Chrome failed to encode the whole page */
+const SHOT_MAX_PX = 12_000;
 const REPO = process.env.GITHUB_REPOSITORY ?? 'saiemgilani/game-on-paper-app';
 const say = (m) => console.log(`[flag-evidence] ${m}`);
 const now = new Date();
@@ -186,8 +188,9 @@ async function loadPage(browser, route, device, surface) {
     const page = await ctx.newPage();
     await page.addInitScript(CLS_OBSERVER);
     const errors = [];
-    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 200)); });
-    page.on('pageerror', (e) => errors.push(String(e.message ?? e).slice(0, 200)));
+    // with where each came from: a failed resource's message carries the resource's URL (splitThrottled)
+    page.on('console', (m) => { if (m.type() === 'error') errors.push({ text: m.text().slice(0, 200), url: m.location()?.url ?? '' }); });
+    page.on('pageerror', (e) => errors.push({ text: String(e.message ?? e).slice(0, 200), url: '' }));
     const url = BASE + (surface === 'preview' ? '/preview' : '') + route;
     const result = { url, device: device.name, surface };
     try {
@@ -198,7 +201,6 @@ async function loadPage(browser, route, device, surface) {
         result.blocked = isChallenge({ status: result.status, headers: res?.headers() ?? {}, body });
         await page.waitForTimeout(2_000); // islands hydrate after load
         result.final = new URL(page.url()).pathname;
-        result.errors = errors;
         result.cls_observed = await page.evaluate(() => window.__cls ?? null);
         result.roots = {};
         for (const f of flagsOn[route]) {
@@ -217,10 +219,24 @@ async function loadPage(browser, route, device, surface) {
         // ponytail: full-page jpeg at 1x, ~0.2 MB a shot; the weekly pr-previews prune bounds the history
         // per method: a partial local run must never replace the shots a production card of another flag points at
         result.shot = `shots/${stem(route)}/${surface}-${device.name}${LOCAL ? '-local' : ''}.jpg`;
-        await page.screenshot({ path: join(OUT, result.shot), fullPage: true, type: 'jpeg', quality: 60 });
+        // A screenshot is E5's, not the page's: one Chrome cannot encode (a page taller than its encoder takes) is
+        // retried cut to SHOT_MAX_PX, and one that still fails leaves the shot missing (E5 incomplete), never E2 failed.
+        try {
+            await page.screenshot({ path: join(OUT, result.shot), fullPage: true, type: 'jpeg', quality: 60 });
+        } catch {
+            try {
+                const height = Math.min(SHOT_MAX_PX, await page.evaluate(() => document.documentElement.scrollHeight));
+                await page.screenshot({ path: join(OUT, result.shot), fullPage: true, clip: { x: 0, y: 0, width: device.width, height }, type: 'jpeg', quality: 60 });
+                result.shot_cut = height;
+            } catch (e) {
+                result.shot_error = String(e?.message ?? e).split('\n')[0];
+                delete result.shot;
+            }
+        }
     } catch (e) {
         result.error = String(e?.message ?? e).split('\n')[0];
     } finally {
+        Object.assign(result, splitThrottled(errors, BASE));
         await ctx.close();
     }
     return result;
@@ -358,6 +374,14 @@ async function runBrowser() {
     lighthouseDone = true;
 }
 
+/** names the other hosts that rate-limited the runner, so a pass that set errors aside says so */
+function throttledNote(loads) {
+    const urls = loads.flatMap((x) => x.throttled ?? []);
+    if (!urls.length) return '';
+    const hosts = [...new Set(urls.map((u) => { try { return new URL(u).host; } catch { return u; } }))];
+    return ` (${urls.length} resources from ${hosts.join(', ')} answered the runner 429 and are not counted)`;
+}
+
 function e2(flag) {
     if (opt['no-browser']) return { status: undefined, reason: 'not run (--no-browser)', loads: [] };
     const sel = selectorOf(flag);
@@ -374,7 +398,9 @@ function e2(flag) {
             if (sel !== null && !root?.present) problems.push(`no ${sel}`);
             if (root?.tables && !root.rows) problems.push('a table with no rows');
         }
-        return { route: r, device: d.name, http: l.status ?? 0, ok: !problems.length, problems, errors: l.errors ?? [] };
+        // kept on the load, not counted: another host's 429 (the runner's, splitThrottled) and a shot Chrome could not take (E5's)
+        return { route: r, device: d.name, http: l.status ?? 0, ok: !problems.length, problems, errors: l.errors ?? [],
+            ...(l.throttled?.length ? { throttled: l.throttled } : {}), ...(l.shot_error ? { shot_error: l.shot_error } : {}) };
     }));
     const bad = loads.filter((x) => x.ok === false);
     const blocked = loads.filter((x) => x.ok === null);
@@ -386,7 +412,7 @@ function e2(flag) {
         // a real problem fails the flag; a challenged load (on production it falls back first) leaves it incomplete
         status: bad.length ? 'fail' : blocked.length ? undefined : 'pass',
         reason: bad.length ? describe(bad) : blocked.length ? `${blocked.length} of ${loads.length} loads not measured (Cloudflare): ${describe(blocked)}`
-            : `${loads.length} loads clean${sel === null ? ' (no root to find: selector null)' : ''}`,
+            : `${loads.length} loads clean${sel === null ? ' (no root to find: selector null)' : ''}${throttledNote(loads)}`,
         loads,
     };
 }

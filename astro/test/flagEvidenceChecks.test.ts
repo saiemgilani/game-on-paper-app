@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import {
     automatedState, expectedSeason, fallbackReason, gradeLocalStoreLoads, gradeRead, gradeVitals, isChallenge, lighthouseChallenged,
-    localStores, median, prsFromSubjects, testCoverage, verdictDigest, worst,
+    localStores, median, prsFromSubjects, splitThrottled, testCoverage, verdictDigest, worst,
 } from '../scripts/lib/flag-evidence-checks.mjs';
 
 // The nightly flag evidence job's verdict rules (scripts/flag-evidence.mjs); thresholds are the owner's Q3 answers.
@@ -142,5 +142,27 @@ describe('Cloudflare and the local-build fallback', () => {
         expect(fallbackReason({ paths: { '/nba': { cls: 0.01, runs: 1 }, '/mbb': { blocked: true, runs: 0 } } }))
             .toBe('Cloudflare challenged every Lighthouse run on 1 of 2 paths (/mbb) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)');
         expect(fallbackReason({ paths: { '/nba': { cls: 0.01, runs: 2 } } })).toBeNull();
+    });
+});
+
+// Every load comes from one runner, so an image CDN can answer it 429 where a visitor never sees one (2026-12-05: about
+// 20 basketball flags failed E2 on "Failed to load resource: ... status of 429" alone).
+describe('splitThrottled', () => {
+    const base = 'http://127.0.0.1:4321';
+    const e429 = (url: string) => ({ text: 'Failed to load resource: the server responded with a status of 429 (Too Many Requests)', url });
+
+    test("another host's 429 is set aside, with its URL", () => {
+        const img = 'https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/1.png';
+        expect(splitThrottled([e429(img)], base)).toEqual({ errors: [], throttled: [img] });
+    });
+
+    test("the site's own 429, a 429 with no URL, and every other error stay the page's", () => {
+        const own = e429(`${base}/api/client-log`);
+        const js = { text: 'TypeError: x is undefined', url: '' };
+        const cdn500 = { text: 'Failed to load resource: the server responded with a status of 500 ()', url: 'https://a.espncdn.com/x.png' };
+        const noUrl = e429('');
+        // a failed resource kept as an error names its URL: Chrome's text alone does not say which request failed
+        expect(splitThrottled([own, js, cdn500, noUrl], base)).toEqual({
+            errors: [`${own.text} ${own.url}`, js.text, `${cdn500.text} ${cdn500.url}`, noUrl.text], throttled: [] });
     });
 });

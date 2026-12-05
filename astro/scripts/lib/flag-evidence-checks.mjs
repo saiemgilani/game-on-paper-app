@@ -59,6 +59,25 @@ export function isChallenge({ status, headers = {}, body = '' }) {
     return 'cf-mitigated' in headers || status === 429 || (status === 403 && CF_BLOCK_PAGE.test(body));
 }
 
+/**
+ * Split a load's console errors into the page's own and another host's rate limit. Every load comes from one runner,
+ * so an image CDN (ESPN's combiner) can answer it 429 where a visitor's browser never would: Chrome logs that as
+ * "Failed to load resource: ... status of 429", with the resource's URL as the message's location. Only a 429 from a
+ * host other than `base`'s is set aside; the site's own 429s, and every other error, stay the page's.
+ * `errors` are { text, url } (url may be empty); returns { errors: text[], throttled: url[] }. A failed resource kept
+ * as an error names its URL (Chrome's text does not), so the card says which request failed.
+ */
+export function splitThrottled(errors, base) {
+    const own = new URL(base).host;
+    const host = (u) => { try { return new URL(u).host; } catch { return ''; } };
+    const failedLoad = (e) => /^Failed to load resource: /.test(e.text);
+    const throttled = errors.filter((e) => failedLoad(e) && /status of 429\b/.test(e.text) && host(e.url) && host(e.url) !== own);
+    return {
+        errors: errors.filter((e) => !throttled.includes(e)).map((e) => (failedLoad(e) && e.url ? `${e.text} ${e.url}` : e.text)),
+        throttled: throttled.map((e) => e.url),
+    };
+}
+
 /** Lighthouse's refusal of a non-2xx document ("... (Status code: 403)") when Cloudflare sent it */
 export const lighthouseChallenged = (message = '') => /Status code: (403|429)\b/.test(message);
 
