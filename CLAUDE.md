@@ -198,7 +198,10 @@ level and the rate-limit and managed-rules phases for a request carrying it. It 
 commit on the runner when production still challenges a page load, or every
 Lighthouse run of a path, after retries, and the
 cards' `fallback_reason` says why. With the secret unset the job never tries
-production and measures that local build. To rotate the secret, change the rule's
+production and measures that local build. The second rule, *GOP Worker subrequests to the API*,
+skips the same checks for `api.gameonpaper.com` requests whose `cf.worker.upstream_zone`
+is `gameonpaper.com`: without it Super Bot Fight Mode challenges the Worker's own calls to
+the Python API (`/gop/ingest`, `/<league>/<id>/process`, `/espn/proxy`). To rotate the secret, change the rule's
 expression and the repo secret together (ClaudeCowork
 `notes/2026-12-05-cloudflare-ci-skip-rule.md`). Each card's `method` says which
 (`production-preview` or `local-build`); a local card grades CLS but not LCP,
