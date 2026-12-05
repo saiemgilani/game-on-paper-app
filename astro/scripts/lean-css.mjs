@@ -1,7 +1,8 @@
 // The game page's one stylesheet for the 'lean-game-css' flag: bootstrap.min.css, base.css, nav-header.css and
 // dark-game.css, in that order, without the rules whose selectors name a class, id or tag that no file the page
-// can render mentions. The page then makes one render-blocking request instead of four: 48 KB of brotli CSS
-// becomes about 17 KB (ClaudeCowork specs/2026-12-05-gop-render-blocking-css-design.md).
+// can render mentions. The page then makes one render-blocking request instead of four: 261 KB of CSS becomes 93 KB,
+// and on the wire (production's brotli) about 46 KB becomes about 21 KB
+// (ClaudeCowork specs/2026-12-05-gop-render-blocking-css-design.md).
 //
 //   node scripts/lean-css.mjs          writes public/assets/css/game-lean.css
 //   node scripts/lean-css.mjs --check  exits 1 when that file is stale (test/leanCss.test.ts runs the same check)
@@ -9,9 +10,12 @@
 // "Mentions" is PurgeCSS's token scan over every file GamePage.astro reaches through relative imports (`?raw` ones
 // too), plus every public/assets/js script those files link (Bootstrap's bundle adds show, collapsing, tooltip and
 // the like at runtime). A class built from a prefix at runtime (`pi-${kind}`) is not a token, so SAFELIST keeps each prefix
-// the four sheets style. A new class used on the game page needs a regenerate; the test fails until it has one.
+// the four sheets style. Whole-line comments in the scanned source are skipped, so prose in a comment (a flag's
+// description in features.ts) neither keeps a rule nor makes the sheet stale.
+// A new class used on the game page needs a regenerate; the test fails until it has one, and the deploy regenerates
+// before it builds (.github/workflows/deploy.yml), so main never ships a stale sheet.
 // Inputs and output are LF, so a Windows checkout (CRLF) writes the same bytes as CI.
-import { existsSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PurgeCSS } from 'purgecss';
@@ -21,10 +25,14 @@ const ASTRO = dirname(dirname(fileURLToPath(import.meta.url)));
 export const SHEETS = ['bootstrap.min.css', 'base.css', 'nav-header.css', 'dark-game.css'];
 export const OUTPUT = 'public/assets/css/game-lean.css';
 const ENTRY = 'src/components/game/GamePage.astro';
-// class prefixes the page builds at runtime that the four sheets style
-export const SAFELIST = [/^bs-(tooltip|popover)-/, /^hulk-bg-level-/, /^pi-/, /^play-/];
+// class prefixes the page builds at runtime that the four sheets style; and the elements browser extensions inject
+// that dark-game.css darkens (iframes, an iframe notification bar, Edge Translate's panel)
+export const SAFELIST = [/^hulk-bg-level-/, /^pi-/, /^play-/, 'iframe', 'bit-notification-bar-iframe', 'edge-translate-panel-body'];
 
 const lf = (s) => s.replace(/\r\n/g, '\n');
+// whole-line comments (`//`, `/*`, a block comment's `*` lines) and HTML comments; a comment after code on the same
+// line stays, so no token on a code line is ever lost
+const withoutComments = (s) => s.replace(/<!--[\s\S]*?-->/g, '').split('\n').filter((l) => !/^\s*(\/\/|\/\*|\*)/.test(l)).join('\n');
 
 /** Every .astro/.svelte/.ts/.js/.mjs file reachable from `entries` through relative imports. */
 export function reachableFiles(entries) {
@@ -56,8 +64,10 @@ export function pageScripts(astro, files) {
 /** The sheet's text, LF. */
 export async function buildLeanCss(astro = ASTRO) {
     const files = reachableFiles([join(astro, ENTRY)]);
-    const content = [...files, ...pageScripts(astro, files)]
-        .map((f) => ({ raw: lf(readFileSync(f, 'utf8')), extension: f.split('.').pop() }));
+    const content = [
+        ...files.map((f) => ({ raw: withoutComments(lf(readFileSync(f, 'utf8'))), extension: f.split('.').pop() })),
+        ...pageScripts(astro, files).map((f) => ({ raw: lf(readFileSync(f, 'utf8')), extension: 'js' })),
+    ];
     let out = '';
     for (const sheet of SHEETS) {
         const raw = lf(readFileSync(join(astro, 'public/assets/css', sheet), 'utf8')).replace(/\/\*# sourceMappingURL=[^*]*\*\/\s*/g, '');
@@ -80,8 +90,14 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
         console.log(`${OUTPUT} is current.`);
     } else {
         // a temp file renamed over the sheet: an interrupted run leaves the old sheet whole, never a truncated one
+        // (public/ ships as is, so a failed rename removes the temp file rather than leave it to deploy)
         writeFileSync(`${path}.tmp`, css);
-        renameSync(`${path}.tmp`, path);
+        try {
+            renameSync(`${path}.tmp`, path);
+        } catch (e) {
+            rmSync(`${path}.tmp`, { force: true });
+            throw e;
+        }
         console.log(`wrote ${OUTPUT} (${css.length} bytes)`);
     }
 }

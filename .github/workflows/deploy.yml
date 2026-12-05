@@ -90,8 +90,11 @@ jobs:
           vars: |
             APP_VERSION
             PROCESSOR_VERSION
+          # lean-css.mjs regenerates the game page's lean stylesheet ('lean-game-css') from the merged tree, so two PRs
+          # that each kept it current can't ship a stale one
           preCommands: |
             npm ci
+            node scripts/lean-css.mjs
             npm run build
       # - name: Check that web is live
       #   uses: jtalk/url-health-check-action@v5

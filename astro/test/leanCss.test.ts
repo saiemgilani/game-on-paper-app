@@ -47,9 +47,15 @@ describe('game-lean.css', () => {
         expect(css).toContain("url('../fonts/chivo/Chivo-Regular.woff2')");
         expect(css).toContain('@media (prefers-color-scheme: dark)');
         expect(css).not.toContain('sourceMappingURL');
-        for (const cls of ['bs-tooltip-top', 'hulk-bg-level-9', 'pi-td', 'play-marks']) {
-            expect(SAFELIST.some((r: RegExp) => r.test(cls))).toBe(true);
+        const safe = (name: string) => SAFELIST.some((r: RegExp | string) => (typeof r === 'string' ? r === name : r.test(name)));
+        for (const cls of ['hulk-bg-level-9', 'pi-td', 'play-marks']) {
+            expect(safe(cls)).toBe(true);
             expect(css).toContain(`.${cls}`);
+        }
+        // what browser extensions inject, which dark-game.css darkens
+        for (const id of ['bit-notification-bar-iframe', 'edge-translate-panel-body']) {
+            expect(safe(id)).toBe(true);
+            expect(css).toContain(`#${id}`);
         }
     });
 });
@@ -86,25 +92,29 @@ describe("the game page's stylesheets", () => {
         }
     }, 120_000);
 
-    test('every selector of the four sheets whose classes and tags all sit on the rendered page is still in game-lean.css', async () => {
+    test('every selector of the four sheets whose classes, tags and ids all sit on the rendered page is still in game-lean.css', async () => {
         // a class that reaches the page some way the token scan can't see (server data, an unscanned script) fails here.
         // Selectors are the innermost `selector{...}` blocks (inside @media too), split on commas the same way for both files.
         const selectors = (css: string) => [...css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\r\n/g, '\n')
             .matchAll(/([^{}]+)\{[^{}]*\}/g)].map((m) => m[1].trim()).filter((s) => !s.startsWith('@'))
             .flatMap((s) => s.split(',').map((x) => x.trim().replace(/\s+/g, ' ')));
         const classes = (sel: string) => [...sel.replace(/url\([^)]*\)/g, '').matchAll(/\.(-?[_a-zA-Z][\w-]*)/g)].map((m) => m[1]);
-        // element names: a lower-case word that starts a compound (`fieldset:disabled .btn`), not a class, id or pseudo
-        const tags = (sel: string) => [...sel.replace(/\[[^\]]*\]/g, '').matchAll(/(?:^|[\s>+~(])([a-z][a-z0-9]*)(?![\w-])/g)].map((m) => m[1]);
+        // element names: a lower-case word that starts a compound (`fieldset:disabled .btn`), not a class, id, pseudo or a
+        // pseudo's argument (`:nth-of-type(odd)`, `:not(caption)`)
+        const bare = (sel: string) => { let s = sel.replace(/\[[^\]]*\]/g, ''); while (/\([^()]*\)/.test(s)) s = s.replace(/\([^()]*\)/g, ''); return s; };
+        const tags = (sel: string) => [...bare(sel).matchAll(/(?:^|[\s>+~])([a-z][a-z0-9]*)(?![\w-])/g)].map((m) => m[1]);
+        const ids = (sel: string) => [...bare(sel).matchAll(/#(-?[_a-zA-Z][\w-]*)/g)].map((m) => m[1]);
         const sheet = (f: string) => readFileSync(new URL(`../public/assets/css/${f}`, import.meta.url), 'utf8');
         const lean = new Set(selectors(readFileSync(new URL(`../${OUTPUT}`, import.meta.url), 'utf8')));
         const html = await page({ league: 'cfb', preview: true });
         const used = new Set([...html.matchAll(/\sclass="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/)).filter(Boolean));
         const needed = [...new Set(SHEETS.flatMap((s: string) => selectors(sheet(s))))]
             .filter((sel) => {
-                const c = classes(sel);
-                return c.length > 0 && c.every((x) => used.has(x)) && tags(sel).every((t) => html.includes(`<${t}`));
+                const c = classes(sel), t = tags(sel), i = ids(sel);
+                return c.length + t.length > 0 && c.every((x) => used.has(x)) && t.every((x) => new RegExp(`<${x}[\\s>/]`).test(html))
+                    && i.every((x) => html.includes(`id="${x}"`));
             });
-        expect(needed.length).toBeGreaterThan(150);
+        expect(needed.length).toBeGreaterThan(200);
         expect(needed.filter((sel) => !lean.has(sel))).toEqual([]);
     }, 60_000);
 
