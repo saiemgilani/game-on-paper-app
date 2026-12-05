@@ -63,7 +63,9 @@ jobs:
       - uses: cloudflare/wrangler-action@v4
         env:
           PYTHON_HTTP_TOKEN: ${{ secrets.PYTHON_HTTP_TOKEN }}
-          SDV_AUTH_TOKEN: ${{ secrets.SDV_AUTH_TOKEN }}
+          # Per-caller Data API keys (sdv-db runbook leaked-key-cutover): falls back to the
+          # shared key while the per-caller secret is unset, never to an empty value.
+          SDV_AUTH_TOKEN: ${{ secrets.SDV_AUTH_TOKEN_WORKER || secrets.SDV_AUTH_TOKEN }}
           ADMIN_USER: ${{ secrets.ADMIN_USER }}
           ADMIN_PASS: ${{ secrets.ADMIN_PASS }}
           GOP_INGEST_KEY: ${{ secrets.GOP_INGEST_KEY }}
@@ -177,7 +179,7 @@ jobs:
           GOP_PG_DSN: ${{ secrets.GOP_PG_DSN }}
           GOP_PG_DSN_RO: ${{ secrets.GOP_PG_DSN_RO }}
           GOP_INGEST_KEY: ${{ secrets.GOP_INGEST_KEY }}
-          SDV_AUTH_TOKEN: ${{ secrets.SDV_AUTH_TOKEN }}
+          SDV_AUTH_TOKEN: ${{ secrets.SDV_AUTH_TOKEN_API || secrets.SDV_AUTH_TOKEN }}
           TELEMETRY_ENABLED: ${{ secrets.TELEMETRY_ENABLED }}
         run: |
           # Build the compose env file on the runner from real env vars (never
