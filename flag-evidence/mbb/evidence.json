@@ -1,8 +1,8 @@
 {
  "flag": "mbb",
- "generated_at": "2026-12-05T19:55:01.247Z",
+ "generated_at": "2026-12-05T21:03:17.498Z",
  "base": "https://gameonpaper.com",
- "commit": "660b50b54e0ce9e09abcbefea630674c010e0ec1",
+ "commit": "d1abe02e6caf615afdaab77f55845f5d7c4790b8",
  "method": "production-preview",
  "summary": "Men's college basketball (pages/mbb/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off, in a one-line commit: the sitemap then lists /mbb, the Header's pages and the 365 member team pages.",
  "manifest": {
@@ -15,7 +15,7 @@
   ],
   "reads": [
    "mbb/schedule",
-   "mbb/pbp",
+   "mbb/pbp?season={season}",
    "mbb/team_box",
    "mbb/player_box",
    "mbb/play_wp",
@@ -57,10 +57,10 @@
      "reason": "newest season 2027"
     },
     {
-     "read": "mbb/pbp",
+     "read": "mbb/pbp?season={season}",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-05T15:04:35.794036+00:00",
+     "ingested_at": "2026-12-05T21:00:17.798926+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -216,7 +216,7 @@
     {
      "route": "/mbb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2299.8031,
+     "lcp_ms": 2303.1828,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -224,7 +224,7 @@
     {
      "route": "/mbb/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2308.2901,
+     "lcp_ms": 2314.6009999999997,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -417,8 +417,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "660b50b54e0ce9e09abcbefea630674c010e0ec1",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47561907023"
+    "sha": "d1abe02e6caf615afdaab77f55845f5d7c4790b8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47566029411"
    }
   },
   "E6": {
@@ -431,7 +431,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T19:55:01.247Z"
+   "generated_at": "2026-12-05T21:03:17.498Z"
   },
   "E5": {
    "status": "n/a",

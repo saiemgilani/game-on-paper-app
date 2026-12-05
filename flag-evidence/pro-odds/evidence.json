@@ -1,8 +1,8 @@
 {
  "flag": "pro-odds",
- "generated_at": "2026-12-05T19:55:01.247Z",
+ "generated_at": "2026-12-05T21:03:17.498Z",
  "base": "https://gameonpaper.com",
- "commit": "660b50b54e0ce9e09abcbefea630674c010e0ec1",
+ "commit": "d1abe02e6caf615afdaab77f55845f5d7c4790b8",
  "method": "production-preview",
  "summary": "The Pro odds board (/pro/odds, ACC-2026-0066): every book's moneyline per upcoming game, its hold and no-vig fair %, the consensus and the best price per side, read from gop-pro odds.py's pro/odds/odds.json. Inside 'pro' (and its entitlement); off, the page is the site's 404 and ProNav has no Odds link. Promote once reviewed.",
  "manifest": {
@@ -22,7 +22,7 @@
   "prs": [
    516
   ],
-  "todo": "needs a Pro entitlement to render: the preview cookie alone gets the login page"
+  "todo": "needs a Pro entitlement to render: the preview cookie alone is redirected to /pricing, which the job leaves not measured"
  },
  "checks": {
   "E1": {
@@ -32,16 +32,15 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/pro/odds @ mobile: no [data-flag=\"pro-odds\"]; /pro/odds @ desktop: no [data-flag=\"pro-odds\"]",
+   "reason": "2 of 2 loads not measured: /pro/odds @ mobile: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /pro/odds @ desktop: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)",
    "loads": [
     {
      "route": "/pro/odds",
      "device": "mobile",
      "http": 200,
-     "ok": false,
+     "ok": null,
      "problems": [
-      "no [data-flag=\"pro-odds\"]"
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
      ],
      "errors": []
     },
@@ -49,25 +48,23 @@
      "route": "/pro/odds",
      "device": "desktop",
      "http": 200,
-     "ok": false,
+     "ok": null,
      "problems": [
-      "no [data-flag=\"pro-odds\"]"
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
      ],
      "errors": []
     }
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 1 routes",
+   "reason": "/pro/odds: not measured: needs an entitlement the job does not hold (redirected to /pricing)",
    "routes": [
     {
      "route": "/pro/odds",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2170.76395,
-     "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "error": "not measured: needs an entitlement the job does not hold (redirected to /pricing)"
     }
    ]
   },
@@ -84,8 +81,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "660b50b54e0ce9e09abcbefea630674c010e0ec1",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47561907023"
+    "sha": "d1abe02e6caf615afdaab77f55845f5d7c4790b8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47566029411"
    }
   },
   "E6": {
@@ -97,23 +94,25 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T19:55:01.247Z"
+   "generated_at": "2026-12-05T21:03:17.498Z"
   },
   "E5": {
    "status": "n/a",
-   "complete": true,
+   "complete": false,
    "shots": [
     {
      "route": "/pro/odds",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/pro-odds/preview-mobile.jpg"
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
     },
     {
      "route": "/pro/odds",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/pro-odds/preview-desktop.jpg"
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
     },
     {
      "route": "/pro/odds",
@@ -130,6 +129,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "702d0042fa8b5ab6c3e4d90da401ff431fffc34b643964c9ad94a7b7bdeebb64"
+ "automated_state": "incomplete",
+ "verdict_digest": "9a4da4e05d09c4176d0cba1751357e74e6ddeeaf880c5352d88d69c6bfc812b4"
 }

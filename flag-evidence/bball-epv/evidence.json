@@ -1,8 +1,8 @@
 {
  "flag": "bball-epv",
- "generated_at": "2026-12-05T19:55:01.247Z",
+ "generated_at": "2026-12-05T21:03:17.498Z",
  "base": "https://gameonpaper.com",
- "commit": "660b50b54e0ce9e09abcbefea630674c010e0ec1",
+ "commit": "d1abe02e6caf615afdaab77f55845f5d7c4790b8",
  "method": "production-preview",
  "summary": "BB-G26's EPV box: on /<league>/game/[id] for a final from 2021-22 on, each side's EPV added with the ball and allowed and each player's EPV added on their own events and on-court EPV +/- (sdv-db's epv_player_games / epv_team_games, BB-D24). All four leagues (BB-G46 added the WNBA and college). Off: no read and the game page is today's, byte for byte.",
  "manifest": {
@@ -52,7 +52,7 @@
      "read": "nba_stats/epv_player_games",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T19:54:11.819083+00:00",
+     "ingested_at": "2026-12-05T20:37:04.101933+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -60,7 +60,7 @@
      "read": "nba_stats/epv_team_games",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T19:54:12.140573+00:00",
+     "ingested_at": "2026-12-05T20:37:04.415881+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -76,7 +76,7 @@
      "read": "wnba_stats/epv_player_games",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-04T19:55:12.891886+00:00",
+     "ingested_at": "2026-12-05T20:38:45.000558+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -84,7 +84,7 @@
      "read": "wnba_stats/epv_team_games",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-04T19:55:13.260066+00:00",
+     "ingested_at": "2026-12-05T20:38:45.250161+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -100,7 +100,7 @@
      "read": "mbb/epv_player_games",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T20:03:05.548057+00:00",
+     "ingested_at": "2026-12-05T20:51:23.264416+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -108,7 +108,7 @@
      "read": "mbb/epv_team_games",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T20:03:06.529627+00:00",
+     "ingested_at": "2026-12-05T20:51:24.142048+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -124,7 +124,7 @@
      "read": "wbb/epv_player_games",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T20:04:40.123850+00:00",
+     "ingested_at": "2026-12-05T20:54:11.800263+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -132,7 +132,7 @@
      "read": "wbb/epv_team_games",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T20:04:40.967927+00:00",
+     "ingested_at": "2026-12-05T20:54:12.480520+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -148,7 +148,7 @@
      "read": "nba_stats/epv_plays",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T19:54:11.596082+00:00",
+     "ingested_at": "2026-12-05T20:37:03.824069+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -283,12 +283,12 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/nba/game/401909088: CLS 0.000, LCP 4364 ms; /mbb/game/401920536: CLS 0.000, LCP 2773 ms",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 4276 ms; /mbb/game/401920536: CLS 0.000, LCP 2776 ms",
    "routes": [
     {
      "route": "/nba/game/401909088",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 4363.9539,
+     "lcp_ms": 4275.530499999998,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "fail"
@@ -296,9 +296,9 @@
     {
      "route": "/mbb/game/401920536",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 2773.0058,
+     "lcp_ms": 2775.6476000000002,
      "runs": 3,
-     "cls_observed": 0.0003536309923104568,
+     "cls_observed": 0.000005140184493747981,
      "status": "warn"
     }
    ]
@@ -318,8 +318,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "660b50b54e0ce9e09abcbefea630674c010e0ec1",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47561907023"
+    "sha": "d1abe02e6caf615afdaab77f55845f5d7c4790b8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47566029411"
    }
   },
   "E6": {
@@ -331,7 +331,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T19:55:01.247Z"
+   "generated_at": "2026-12-05T21:03:17.498Z"
   },
   "E5": {
    "status": "n/a",

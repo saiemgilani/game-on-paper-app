@@ -1,8 +1,8 @@
 {
  "flag": "prediction-tracker",
- "generated_at": "2026-12-05T19:55:01.247Z",
+ "generated_at": "2026-12-05T21:03:17.498Z",
  "base": "https://gameonpaper.com",
- "commit": "660b50b54e0ce9e09abcbefea630674c010e0ec1",
+ "commit": "d1abe02e6caf615afdaab77f55845f5d7c4790b8",
  "method": "production-preview",
  "summary": "The model prediction tracker: /predictions (college football; the NFL pregame page has no projection to track), the pregame page's projection (Net Adj EPA/play margin and win probability, GameEssentials) for every scheduled game, recorded before kickoff by a 30-minute cron snapshot (resources/predictions.ts, worker.ts) and scored once final: accuracy, Brier score, margin error and a calibration chart by season and week. The snapshot runs while this is 'preview' too, so the page has data when it is promoted; it writes only KV keys under pred:v1:. Nothing is backfilled, so tracking starts from the deploy. The Header's Tools menu links it. Off: the snapshot does not run, the page is the site's 404 and Tools has no link.",
  "manifest": {
@@ -70,9 +70,9 @@
     {
      "route": "/predictions",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2058.8388000000004,
+     "lcp_ms": 2061.1922,
      "runs": 3,
-     "cls_observed": 0.0003227095699652541,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     }
    ]
@@ -91,8 +91,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "660b50b54e0ce9e09abcbefea630674c010e0ec1",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47561907023"
+    "sha": "d1abe02e6caf615afdaab77f55845f5d7c4790b8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47566029411"
    }
   },
   "E6": {
@@ -105,7 +105,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T19:55:01.247Z"
+   "generated_at": "2026-12-05T21:03:17.498Z"
   },
   "E5": {
    "status": "n/a",

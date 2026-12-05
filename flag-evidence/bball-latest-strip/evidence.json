@@ -1,8 +1,8 @@
 {
  "flag": "bball-latest-strip",
- "generated_at": "2026-12-05T19:55:01.247Z",
+ "generated_at": "2026-12-05T21:03:17.498Z",
  "base": "https://gameonpaper.com",
- "commit": "660b50b54e0ce9e09abcbefea630674c010e0ec1",
+ "commit": "d1abe02e6caf615afdaab77f55845f5d7c4790b8",
  "method": "production-preview",
  "summary": "BB-G41's Latest strip on /<league>/game/[id] for a live game only (in progress, halftime, end of a period): the last five plays newest first with their WP change, beside a half court drawing the last few located shots with the older ones faded. No read: it is the page's own plays, and while live a script refetches the page every 30 s to swap the strip in, stopping at the final. Off, or a final: the game page is today's, byte for byte.",
  "manifest": {
@@ -74,12 +74,12 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/nba/game/401909088: CLS 0.000, LCP 4364 ms",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 4276 ms",
    "routes": [
     {
      "route": "/nba/game/401909088",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 4363.9539,
+     "lcp_ms": 4275.530499999998,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "fail"
@@ -97,8 +97,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "660b50b54e0ce9e09abcbefea630674c010e0ec1",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47561907023"
+    "sha": "d1abe02e6caf615afdaab77f55845f5d7c4790b8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47566029411"
    }
   },
   "E6": {
@@ -111,7 +111,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T19:55:01.247Z"
+   "generated_at": "2026-12-05T21:03:17.498Z"
   },
   "E5": {
    "status": "n/a",

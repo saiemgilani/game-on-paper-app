@@ -1,8 +1,8 @@
 {
  "flag": "bball-poe",
- "generated_at": "2026-12-05T19:55:01.247Z",
+ "generated_at": "2026-12-05T21:03:17.498Z",
  "base": "https://gameonpaper.com",
- "commit": "660b50b54e0ce9e09abcbefea630674c010e0ec1",
+ "commit": "d1abe02e6caf615afdaab77f55845f5d7c4790b8",
  "method": "production-preview",
  "summary": "Points over expected (BB-G15) inside each league's flag: a table in the game page's Four factors panel (each team), a section on /<league>/team/[id] (the team and its shooters) and a line on /<league>/players/[id], from sdv-db's shot_quality_game / shot_quality_season (BB-D9). Off: no read and the three pages are today's, byte for byte.",
  "manifest": {
@@ -107,8 +107,8 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/nba/game/401811022 @ mobile: no [data-flag=\"bball-poe\"]; /nba/game/401811022 @ desktop: no [data-flag=\"bball-poe\"]",
+   "status": "pass",
+   "reason": "6 loads clean (6 loads reported ResizeObserver loop completed with undelivered notifications. x6, not counted)",
    "loads": [
     {
      "route": "/nba/team/1610612751?season=2027",
@@ -120,7 +120,7 @@
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 2
+       "count": 1
       }
      ]
     },
@@ -170,10 +170,8 @@
      "route": "/nba/game/401811022",
      "device": "mobile",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "no [data-flag=\"bball-poe\"]"
-     ],
+     "ok": true,
+     "problems": [],
      "errors": [],
      "notices": [
       {
@@ -186,10 +184,8 @@
      "route": "/nba/game/401811022",
      "device": "desktop",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "no [data-flag=\"bball-poe\"]"
-     ],
+     "ok": true,
+     "problems": [],
      "errors": [],
      "notices": [
       {
@@ -202,12 +198,12 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2603 ms; /nba/players/1629029?season=2027: CLS 0.000, LCP 3549 ms; /nba/game/401811022: CLS 0.000, LCP 4380 ms",
+   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2603 ms; /nba/game/401811022: CLS 0.000, LCP 4352 ms",
    "routes": [
     {
      "route": "/nba/team/1610612751?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2602.9077,
+     "lcp_ms": 2602.53105,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -215,25 +211,26 @@
     {
      "route": "/nba/players/1629029?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3548.8897500000003,
+     "lcp_ms": 2322.859,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/nba/game/401811022",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 4379.635949999999,
+     "lcp_ms": 4352.379500000001,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.000005140184493747981,
      "status": "fail"
     }
    ]
   },
   "E4": {
    "status": "pass",
-   "reason": "14 tests turn it on",
+   "reason": "15 tests turn it on",
    "covering": [
+    "astro/test/gamePageFlagRoots.test.ts",
     "astro/test/shotQuality.test.ts",
     "astro/test/teamSeason.test.ts",
     "astro/test/basketball/sourceAdmin.route.test.ts",
@@ -250,6 +247,7 @@
     "astro/test/wnba/pages.render.test.ts"
    ],
    "naming": [
+    "astro/test/gamePageFlagRoots.test.ts",
     "astro/test/shotQuality.test.ts",
     "astro/test/teamSeason.test.ts",
     "astro/test/basketball/sourceAdmin.route.test.ts",
@@ -267,8 +265,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "660b50b54e0ce9e09abcbefea630674c010e0ec1",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47561907023"
+    "sha": "d1abe02e6caf615afdaab77f55845f5d7c4790b8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47566029411"
    }
   },
   "E6": {
@@ -276,12 +274,13 @@
    "prs": [
     470,
     596,
-    613
+    613,
+    683
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T19:55:01.247Z"
+   "generated_at": "2026-12-05T21:03:17.498Z"
   },
   "E5": {
    "status": "n/a",
@@ -363,5 +362,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "a2ce622ef0b5223448abe6d5f7874cef05d39822d9a4b49370e12a3a37ff5310"
+ "verdict_digest": "7657f751e5216290d3ad075965d2f7e137f7e1677afcc93a8a14eb051b01b0bc"
 }

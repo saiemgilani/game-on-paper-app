@@ -1,8 +1,8 @@
 {
  "flag": "bball-team-season",
- "generated_at": "2026-12-05T19:55:01.247Z",
+ "generated_at": "2026-12-05T21:03:17.498Z",
  "base": "https://gameonpaper.com",
- "commit": "660b50b54e0ce9e09abcbefea630674c010e0ec1",
+ "commit": "d1abe02e6caf615afdaab77f55845f5d7c4790b8",
  "method": "production-preview",
  "summary": "The team season block (BB-G5) on /<league>/team/[id], inside each league's flag: the record, the season rates with ranks, the all / home / away / close / clutch splits and the schedule with each game's four factors (sdv-db's team_season_rates, team_strength and game_team_rates); college adds adjusted efficiency margin and tempo. Off: no read and the team page is today's, byte for byte.",
  "manifest": {
@@ -51,7 +51,7 @@
      "read": "nba_stats/team_season_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T19:52:30.204380+00:00",
+     "ingested_at": "2026-12-05T20:34:51.355971+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -59,7 +59,7 @@
      "read": "nba_stats/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T19:52:30.684872+00:00",
+     "ingested_at": "2026-12-05T20:34:52.213701+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -67,7 +67,7 @@
      "read": "wnba_stats/team_season_rates",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-04T19:54:43.489519+00:00",
+     "ingested_at": "2026-12-05T20:37:53.497789+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -75,7 +75,7 @@
      "read": "wnba_stats/team_strength",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-04T19:54:43.900016+00:00",
+     "ingested_at": "2026-12-05T20:37:54.257059+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -83,7 +83,7 @@
      "read": "mbb/team_season_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T19:55:53.066938+00:00",
+     "ingested_at": "2026-12-05T20:39:44.897991+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -91,7 +91,7 @@
      "read": "mbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T19:55:58.375154+00:00",
+     "ingested_at": "2026-12-05T20:40:01.039940+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -99,7 +99,7 @@
      "read": "wbb/team_season_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T19:58:40.786995+00:00",
+     "ingested_at": "2026-12-05T20:44:37.693016+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -107,7 +107,7 @@
      "read": "wbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T19:58:45.920014+00:00",
+     "ingested_at": "2026-12-05T20:44:46.125664+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -180,7 +180,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "6 loads clean (6 loads reported ResizeObserver loop completed with undelivered notifications. x7, not counted)",
+   "reason": "6 loads clean (6 loads reported ResizeObserver loop completed with undelivered notifications. x6, not counted)",
    "loads": [
     {
      "route": "/nba/team/1610612751?season=2027",
@@ -192,7 +192,7 @@
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 2
+       "count": 1
       }
      ]
     },
@@ -270,20 +270,20 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2603 ms; /mbb/team/150?season=2027: CLS 0.000, LCP 2621 ms; /wnba/team/1611661328?season=2026: CLS 0.000, LCP 2727 ms",
+   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2603 ms; /mbb/team/150?season=2027: CLS 0.000, LCP 2604 ms; /wnba/team/1611661328?season=2026: CLS 0.000, LCP 2732 ms",
    "routes": [
     {
      "route": "/nba/team/1610612751?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2602.9077,
+     "lcp_ms": 2602.53105,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/mbb/team/150?season=2027",
-     "cls": 0,
-     "lcp_ms": 2621.0072499999997,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2603.921250000001,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -291,7 +291,7 @@
     {
      "route": "/wnba/team/1611661328?season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2727.1484,
+     "lcp_ms": 2732.420863731689,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -335,8 +335,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "660b50b54e0ce9e09abcbefea630674c010e0ec1",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47561907023"
+    "sha": "d1abe02e6caf615afdaab77f55845f5d7c4790b8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47566029411"
    }
   },
   "E6": {
@@ -349,7 +349,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T19:55:01.247Z"
+   "generated_at": "2026-12-05T21:03:17.498Z"
   },
   "E5": {
    "status": "n/a",

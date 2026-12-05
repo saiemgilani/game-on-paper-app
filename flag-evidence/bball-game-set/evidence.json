@@ -1,8 +1,8 @@
 {
  "flag": "bball-game-set",
- "generated_at": "2026-12-05T19:55:01.247Z",
+ "generated_at": "2026-12-05T21:03:17.498Z",
  "base": "https://gameonpaper.com",
- "commit": "660b50b54e0ce9e09abcbefea630674c010e0ec1",
+ "commit": "d1abe02e6caf615afdaab77f55845f5d7c4790b8",
  "method": "production-preview",
  "summary": "BB-G14: the game-set filter (?games=all|home|away|close|clutch|conference|playoffs|wins|losses|last5|last10|last20) on /<league>/team/[id], inside 'bball-team-season' (All / Home / Away / Close / Clutch are that block's producer split rows; Wins / Losses / last N / college Conference games sum the team's team_game_possessions rows, read only for those sets), and on /<league>/players/[id] over the page's own per-game shot rows (no extra read; the explorer starts from the set). Off: ?games= is never read, the pages and their requests are unchanged.",
  "manifest": {
@@ -49,7 +49,7 @@
      "read": "nba_stats/team_game_possessions",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T19:54:25.071695+00:00",
+     "ingested_at": "2026-12-05T20:37:25.371306+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -57,7 +57,7 @@
      "read": "wnba_stats/team_game_possessions",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-04T19:55:25.966788+00:00",
+     "ingested_at": "2026-12-05T20:39:02.242742+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -65,7 +65,7 @@
      "read": "mbb/team_game_possessions",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T19:58:26.148134+00:00",
+     "ingested_at": "2026-12-05T20:44:14.321156+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -73,7 +73,7 @@
      "read": "wbb/team_game_possessions",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T20:01:21.775777+00:00",
+     "ingested_at": "2026-12-05T20:48:14.375907+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -220,12 +220,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612751?season=2027&games=last5: CLS 0.000, LCP 2727 ms; /mbb/team/150?season=2027&games=conference: CLS 0.000, LCP 2603 ms; /nba/players/1629008?season=2026&games=last5: CLS 0.000, LCP 3703 ms",
+   "reason": "/nba/team/1610612751?season=2027&games=last5: CLS 0.000, LCP 2606 ms; /mbb/team/150?season=2027&games=conference: CLS 0.000, LCP 2622 ms; /nba/players/1629008?season=2026&games=last5: CLS 0.000, LCP 3250 ms",
    "routes": [
     {
      "route": "/nba/team/1610612751?season=2027&games=last5",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2727.447585498046,
+     "lcp_ms": 2606.1731999999997,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -233,7 +233,7 @@
     {
      "route": "/mbb/team/150?season=2027&games=conference",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2602.9587000000006,
+     "lcp_ms": 2622.3225999999995,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -241,7 +241,7 @@
     {
      "route": "/nba/players/1629008?season=2026&games=last5",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3702.6638000000003,
+     "lcp_ms": 3249.6262,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -263,8 +263,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "660b50b54e0ce9e09abcbefea630674c010e0ec1",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47561907023"
+    "sha": "d1abe02e6caf615afdaab77f55845f5d7c4790b8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47566029411"
    }
   },
   "E6": {
@@ -277,7 +277,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T19:55:01.247Z"
+   "generated_at": "2026-12-05T21:03:17.498Z"
   },
   "E5": {
    "status": "n/a",

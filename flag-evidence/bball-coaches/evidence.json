@@ -1,8 +1,8 @@
 {
  "flag": "bball-coaches",
- "generated_at": "2026-12-05T19:55:01.247Z",
+ "generated_at": "2026-12-05T21:03:17.498Z",
  "base": "https://gameonpaper.com",
- "commit": "660b50b54e0ce9e09abcbefea630674c010e0ec1",
+ "commit": "d1abe02e6caf615afdaab77f55845f5d7c4790b8",
  "method": "production-preview",
  "summary": "Head-coach boards (BB-G9): /nba/coaches and /wnba/coaches and their Header entry, inside each league's flag. Football's coach boards on sdv-db's coach_seasons / coach_careers: Career or a season, Ratings or Four Factors, the producer's ranks and percentiles, with the partial-coverage notice. College waits on an NCAA coach release. Off: the pages are the site's 404 and the Header is today's.",
  "manifest": {
@@ -36,7 +36,7 @@
      "read": "nba_stats/coach_careers",
      "http": 200,
      "newest_season": null,
-     "ingested_at": "2026-12-04T19:53:46.469903+00:00",
+     "ingested_at": "2026-12-05T20:36:22.095783+00:00",
      "status": "pass",
      "reason": "rows present (no season column)"
     },
@@ -44,7 +44,7 @@
      "read": "nba_stats/coach_seasons",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-04T19:53:45.870733+00:00",
+     "ingested_at": "2026-12-05T20:36:21.352694+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -52,7 +52,7 @@
      "read": "wnba_stats/coach_careers",
      "http": 200,
      "newest_season": null,
-     "ingested_at": "2026-12-04T19:54:53.396876+00:00",
+     "ingested_at": "2026-12-05T20:38:11.420874+00:00",
      "status": "pass",
      "reason": "rows present (no season column)"
     },
@@ -60,7 +60,7 @@
      "read": "wnba_stats/coach_seasons",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-04T19:54:52.829859+00:00",
+     "ingested_at": "2026-12-05T20:38:10.618767+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -106,13 +106,13 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/wnba/coaches?season=2025: CLS 0.000, LCP 4378 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/nba/coaches",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2150.8629,
+     "lcp_ms": 2155.5237,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -120,10 +120,10 @@
     {
      "route": "/wnba/coaches?season=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4378.0025,
+     "lcp_ms": 2428.8749000000003,
      "runs": 3,
-     "cls_observed": 0,
-     "status": "fail"
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
     }
    ]
   },
@@ -140,8 +140,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "660b50b54e0ce9e09abcbefea630674c010e0ec1",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47561907023"
+    "sha": "d1abe02e6caf615afdaab77f55845f5d7c4790b8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47566029411"
    }
   },
   "E6": {
@@ -154,7 +154,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T19:55:01.247Z"
+   "generated_at": "2026-12-05T21:03:17.498Z"
   },
   "E5": {
    "status": "n/a",
@@ -211,6 +211,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "099264ad36f4925f5987cf219720c63abdb60c9a97b70c84a65d555f17e958c7"
+ "automated_state": "passing",
+ "verdict_digest": "03317f86145a6e6dc5245dfd09cdcd1e8298de3016d1bcd6bf65cfd5effd87e5"
 }

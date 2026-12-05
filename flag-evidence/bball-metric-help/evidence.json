@@ -1,8 +1,8 @@
 {
  "flag": "bball-metric-help",
- "generated_at": "2026-12-05T19:55:01.247Z",
+ "generated_at": "2026-12-05T21:03:17.498Z",
  "base": "https://gameonpaper.com",
- "commit": "660b50b54e0ce9e09abcbefea630674c010e0ec1",
+ "commit": "d1abe02e6caf615afdaab77f55845f5d7c4790b8",
  "method": "production-preview",
  "summary": "The basketball leaderboards' metric help: a \"?\" beside each column the glossary defines, opening the entry in a popover on tap, as the football boards' 'metric-help' does (utils/metricHelp.ts BASKETBALL_METRIC_GLOSSARY_TERMS, components/routes/BasketballLeaderboardsRoute.astro). Off: the boards are unchanged.",
  "manifest": {
@@ -14,7 +14,7 @@
   ],
   "routes": [
    "/mbb/leaderboards?season=2026",
-   "/nba/leaderboards?season=2027"
+   "/nba/leaderboards?season=2027&qualified=all"
   ],
   "reads": [],
   "sources": [
@@ -35,8 +35,8 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/nba/leaderboards?season=2027 @ mobile: no [data-flag=\"bball-metric-help\"]; /nba/leaderboards?season=2027 @ desktop: no [data-flag=\"bball-metric-help\"]",
+   "status": "pass",
+   "reason": "4 loads clean",
    "loads": [
     {
      "route": "/mbb/leaderboards?season=2026",
@@ -55,23 +55,19 @@
      "errors": []
     },
     {
-     "route": "/nba/leaderboards?season=2027",
+     "route": "/nba/leaderboards?season=2027&qualified=all",
      "device": "mobile",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "no [data-flag=\"bball-metric-help\"]"
-     ],
+     "ok": true,
+     "problems": [],
      "errors": []
     },
     {
-     "route": "/nba/leaderboards?season=2027",
+     "route": "/nba/leaderboards?season=2027&qualified=all",
      "device": "desktop",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "no [data-flag=\"bball-metric-help\"]"
-     ],
+     "ok": true,
+     "problems": [],
      "errors": []
     }
    ]
@@ -83,17 +79,17 @@
     {
      "route": "/mbb/leaderboards?season=2026",
      "cls": 0.000008198966910101925,
-     "lcp_ms": 2317.9624000000003,
+     "lcp_ms": 2320.8907499999996,
      "runs": 3,
      "cls_observed": 0.00000421149569865906,
      "status": "pass"
     },
     {
-     "route": "/nba/leaderboards?season=2027",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2002.74585,
+     "route": "/nba/leaderboards?season=2027&qualified=all",
+     "cls": 0.000008198966910101925,
+     "lcp_ms": 2302.5741,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.000005852899150444129,
      "status": "pass"
     }
    ]
@@ -111,8 +107,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "660b50b54e0ce9e09abcbefea630674c010e0ec1",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47561907023"
+    "sha": "d1abe02e6caf615afdaab77f55845f5d7c4790b8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47566029411"
    }
   },
   "E6": {
@@ -124,7 +120,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T19:55:01.247Z"
+   "generated_at": "2026-12-05T21:03:17.498Z"
   },
   "E5": {
    "status": "n/a",
@@ -155,32 +151,32 @@
      "path": "shots/mbb-leaderboards_season_2026/public-desktop.jpg"
     },
     {
-     "route": "/nba/leaderboards?season=2027",
+     "route": "/nba/leaderboards?season=2027&qualified=all",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/nba-leaderboards_season_2027/preview-mobile.jpg"
+     "path": "shots/nba-leaderboards_season_2027_qualified_all/preview-mobile.jpg"
     },
     {
-     "route": "/nba/leaderboards?season=2027",
+     "route": "/nba/leaderboards?season=2027&qualified=all",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/nba-leaderboards_season_2027/preview-desktop.jpg"
+     "path": "shots/nba-leaderboards_season_2027_qualified_all/preview-desktop.jpg"
     },
     {
-     "route": "/nba/leaderboards?season=2027",
+     "route": "/nba/leaderboards?season=2027&qualified=all",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/nba-leaderboards_season_2027/public-mobile.jpg"
+     "path": "shots/nba-leaderboards_season_2027_qualified_all/public-mobile.jpg"
     },
     {
-     "route": "/nba/leaderboards?season=2027",
+     "route": "/nba/leaderboards?season=2027&qualified=all",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/nba-leaderboards_season_2027/public-desktop.jpg"
+     "path": "shots/nba-leaderboards_season_2027_qualified_all/public-desktop.jpg"
     }
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "64c28d6e82aaa170608d6ef06281a741cc13241b6de39a5a265c28d8a867c39f"
+ "automated_state": "passing",
+ "verdict_digest": "dd782a7ab38059c46adaeeb773253a342856ffcb49f64a22161ad986d34ce509"
 }
