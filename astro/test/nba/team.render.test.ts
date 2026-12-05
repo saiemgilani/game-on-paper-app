@@ -134,6 +134,8 @@ describe('/nba/team/[id]', () => {
         expect(opp).toContain('Opponent player 1');
         expect(withoutRoot(off)).not.toContain('undefined');
         expect(withoutRoot(off)).not.toContain('NaN');
+        expect(withoutRoot(opp)).not.toContain('undefined');
+        expect(withoutRoot(opp)).not.toContain('NaN');
         const { default: Page } = await import('../../src/pages/nba/team/[id].astro');
         const flagOff = await container.renderToString(Page, { params: { id: String(NETS_TEAM_ID) }, request: new Request(`https://gameonpaper.com/nba/team/${NETS_TEAM_ID}?season=2026`), locals: { preview: true, flagOverrides: { 'bball-lineup-shotchart': false } } as App.Locals });
         expect(flagOff).not.toContain('lineup-shots');
