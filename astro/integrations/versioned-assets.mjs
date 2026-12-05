@@ -6,10 +6,11 @@
 // to /assets/<kind>-v/<name>.<hash><ext>, pages link that copy through `assetUrl()` (src/utils/assetUrl.ts),
 // and public/_headers caches the -v directories immutably. A changed file gets a new hash, so a new deploy
 // is picked up at once. A page cached before a deploy links a hash that no longer exists: that request
-// falls through to the Worker, which redirects it to the current copy (src/pages/assets/{css,js}-v/).
+// falls through to the Worker, which answers it with the current file (src/pages/assets/{css,js}-v/), so a
+// cached page gets today's styles, as it did when it linked the plain path.
 // The -v directories sit beside css/ and js/, so a stylesheet's relative url('../fonts/...') still resolves.
 import { createHash } from 'node:crypto';
-import { copyFileSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -33,6 +34,13 @@ export function versionedAssetMap(publicDir) {
         }
     }
     return map;
+}
+
+/** Point a relative `sourceMappingURL` at the map's plain path in `dir` (e.g. `/assets/css/`); other bytes untouched. */
+export function withPlainSourceMap(buf, dir) {
+    const text = buf.toString('latin1');
+    const out = text.replace(/(sourceMappingURL=)(?![a-z]+:|\/)([^\s*]+)/g, (_, k, file) => k + dir + file);
+    return out === text ? buf : Buffer.from(out, 'latin1');
 }
 
 export default function versionedAssets() {
@@ -60,8 +68,10 @@ export default function versionedAssets() {
                         mkdirSync(destDir, { recursive: true });
                         made.add(destDir);
                     }
-                    // no source maps: under their own names they'd be cached immutably and never update
-                    copyFileSync(join(publicDir, from), dest);
+                    // A source map stays at its plain path, beside the original (no immutable copy that would never
+                    // update): a relative sourceMappingURL is pointed back there.
+                    const kindDir = from.slice(0, from.lastIndexOf('/') + 1);
+                    writeFileSync(dest, withPlainSourceMap(readFileSync(join(publicDir, from)), kindDir));
                 }
                 logger.info(`Wrote ${Object.keys(map).length} content-hashed copies under /assets/{css,js}-v.`);
             },

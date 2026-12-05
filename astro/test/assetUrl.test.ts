@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { versionedAssetMap } from '../integrations/versioned-assets.mjs';
+import { versionedAssetMap, withPlainSourceMap } from '../integrations/versioned-assets.mjs';
 import { assetUrl, currentAssetFor, staleAssetResponse } from '../src/utils/assetUrl';
 
 const PUBLIC = fileURLToPath(new URL('../public', import.meta.url));
@@ -29,6 +29,17 @@ describe('versionedAssetMap', () => {
     });
 });
 
+describe('withPlainSourceMap', () => {
+    it('points a relative source map at its plain path, and leaves everything else alone', () => {
+        const css = (t: string) => withPlainSourceMap(Buffer.from(t, 'latin1'), '/assets/css/').toString('latin1');
+        expect(css('a{}\n/*# sourceMappingURL=bootstrap.min.css.map */')).toBe('a{}\n/*# sourceMappingURL=/assets/css/bootstrap.min.css.map */');
+        expect(css('//# sourceMappingURL=x.js.map')).toBe('//# sourceMappingURL=/assets/css/x.js.map');
+        for (const t of ['/*# sourceMappingURL=/abs.map */', '//# sourceMappingURL=https://cdn.example/x.map', 'a{}']) expect(css(t)).toBe(t);
+        const plain = Buffer.from('a{}');
+        expect(withPlainSourceMap(plain, '/assets/css/')).toBe(plain);
+    });
+});
+
 describe('assetUrl', () => {
     it('returns the versioned copy from the build map, and the plain path outside a build', () => {
         expect(assetUrl('/assets/css/base.css', map)).toBe(map['/assets/css/base.css']);
@@ -40,25 +51,44 @@ describe('assetUrl', () => {
 describe('currentAssetFor / staleAssetResponse', () => {
     const current = map['/assets/css/base.css'];
 
-    it('sends an old hash of a file to its current copy', () => {
+    const BASE = 'https://gameonpaper.com';
+    const served: string[] = [];
+    const assets = async (u: URL) => {
+        served.push(u.href);
+        return u.pathname === current
+            ? new Response('body{}', { headers: { 'content-type': 'text/css; charset=utf-8', 'cache-control': 'public, max-age=31536000, immutable' } })
+            : new Response('', { status: 404 });
+    };
+
+    it('answers an old hash of a file with the current copy, in one round trip, kept an hour', async () => {
         expect(currentAssetFor('/assets/css-v/base.0123456789ab.css', map)).toBe(current);
-        const r = staleAssetResponse('/assets/css-v/base.0123456789ab.css', map);
-        expect(r.status).toBe(302);
-        expect(r.headers.get('location')).toBe(current);
-        expect(r.headers.get('cache-control')).toBe('no-store');
+        served.length = 0;
+        const r = await staleAssetResponse(new URL(`${BASE}/assets/css-v/base.0123456789ab.css`), assets, map);
+        expect(served).toEqual([`${BASE}${current}`]);
+        expect(r.status).toBe(200);
+        expect(await r.text()).toBe('body{}');
+        expect(r.headers.get('content-type')).toBe('text/css; charset=utf-8');
+        expect(r.headers.get('cache-control')).toBe('public, max-age=3600');
+    });
+
+    it('answers 404 when the static assets lack the current copy', async () => {
+        const r = await staleAssetResponse(new URL(`${BASE}/assets/css-v/base.0123456789ab.css`), async () => new Response('', { status: 404 }), map);
+        expect(r.status).toBe(404);
     });
 
     it('is reachable: the 404 page stays server-rendered', () => {
         // With not_found_handling "404-page", a built 404.html would answer every unmatched asset request
-        // itself, so an old hash on a year-cached page would never reach the redirect.
+        // itself, so an old hash on a year-cached page would never reach the Worker.
         const page = readFileSync(fileURLToPath(new URL('../src/pages/404.astro', import.meta.url)), 'utf8');
         expect(page).not.toMatch(/prerender\s*=\s*true/);
     });
 
-    it('answers 404 for anything that is not an old copy of a known file', () => {
+    it('answers 404 for anything that is not an old copy of a known file', async () => {
         for (const p of [current, '/assets/css-v/nope.0123456789ab.css', '/assets/css-v/base.css', '/assets/css/base.css', '/assets/css-v/base.0123456789ab.js']) {
             expect(currentAssetFor(p, map)).toBeNull();
-            expect(staleAssetResponse(p, map).status).toBe(404);
+            served.length = 0;
+            expect((await staleAssetResponse(new URL(BASE + p), assets, map)).status).toBe(404);
+            expect(served).toEqual([]);
         }
     });
 });
