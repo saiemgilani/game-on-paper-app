@@ -225,6 +225,15 @@ describe("a logo painted by DarkModeLogos' content: url()", () => {
         expect(el.getAttribute('src')).toBe(FALLBACK_SRC.team);
     });
 
+    test('a failed src whose dark logo is still loading when the viewer switches to light gets the art once it loads', async () => {
+        const { toLight, mk, w } = run(true);
+        const el = mk('555');
+        el.dispatchEvent(new w.Event('error'));
+        toLight(); // before the dark logo's check answers: the content: url() it was checking no longer applies
+        await flush();
+        expect(el.getAttribute('src')).toBe(FALLBACK_SRC.team);
+    });
+
     test('a switch to dark probes the dark logos then; the missing one falls back to its light src', async () => {
         const { missing, fine, probed, toDark } = run(false);
         toDark();

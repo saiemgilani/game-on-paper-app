@@ -51,7 +51,10 @@
     function swap(img) {
         var kind = kindOf(img);
         if (!kind || img.getAttribute('src') === art[kind]) return; // the art itself failed: stop here
-        check(contentUrl(img), function (ok) {
+        var url = contentUrl(img);
+        check(url, function (ok) {
+            // the scheme changed while that logo loaded, so it may no longer cover the failed src: decide again
+            if (ok && contentUrl(img) !== url) return swap(img);
             img.__fallbackSrcFailed = ok; // its content: url() logo shows and loaded: try again if the scheme changes
             if (ok) return;
             img.setAttribute('data-fallback-shown', kind);
