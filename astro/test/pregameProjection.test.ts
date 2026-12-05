@@ -175,8 +175,8 @@ describe('prepareBasketballGame: the pregame card', () => {
     test.each([
         ['2026-11-08T16:00:00Z', 6 * 60 * 60], // days out: getGameCacheConfig's day, capped to the row's 6 h window
         ['2026-11-11T12:00:00Z', 60 * 60], // inside a day: the hour, already under the cap
-    ])("on, now %s: the pregame hold never outlives the table's 6 h window", async (now, maxAge) => {
-        // the card is never older than the rated_priors row it reads (MARQ at MICH tips 2026-11-11)
+    ])("on, now %s: the pregame page holds no longer than the table's 6 h read", async (now, maxAge) => {
+        // the page's hold is capped at the rated_priors read's 6 h TTL (MARQ at MICH tips 2026-11-12T00:00Z)
         vi.useFakeTimers({ toFake: ['Date'] });
         vi.setSystemTime(new Date(now));
         try {
