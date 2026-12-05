@@ -11,7 +11,11 @@ const fakeKv = {
     get: async (k: string, t?: string | { type?: string }) => { const v = kv.get(k) ?? null; return v && (typeof t === 'string' ? t : t?.type) === 'json' ? JSON.parse(v) : v; },
     put: async (k: string, v: string) => { kv.set(k, v); },
     delete: async (k: string) => { kv.delete(k); },
-    list: async ({ prefix }: { prefix: string }) => ({ keys: [...kv.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })), list_complete: true }),
+    // KV lists keys in lexicographic order, `limit` at a time
+    list: async ({ prefix, limit = 1000 }: { prefix: string; limit?: number }) => {
+        const all = [...kv.keys()].filter((k) => k.startsWith(prefix)).sort();
+        return { keys: all.slice(0, limit).map((name) => ({ name })), list_complete: all.length <= limit };
+    },
 };
 const bindings = vi.hoisted(() => ({}) as Record<string, unknown>);
 vi.mock('cloudflare:workers', () => ({ env: bindings }));
@@ -45,12 +49,12 @@ const base = { card: card(), digest: 'd1', gates: {}, note: null, votes: [] as V
 
 describe('the digest a vote is cast on', () => {
     test('stable for the same inputs, and moves with the card, the note revision or a gate', async () => {
-        const d = await tabDigest(CARD_DIGEST, 0, { 'live-game-check': false });
+        const d = await tabDigest(CARD_DIGEST, 0, { [GATE]: false });
         expect(d).toMatch(/^[0-9a-f]{64}$/);
-        expect(await tabDigest(CARD_DIGEST, 0, { 'live-game-check': false })).toBe(d);
-        expect(await tabDigest('b'.repeat(64), 0, { 'live-game-check': false })).not.toBe(d);
-        expect(await tabDigest(CARD_DIGEST, 1, { 'live-game-check': false })).not.toBe(d);
-        expect(await tabDigest(CARD_DIGEST, 0, { 'live-game-check': true })).not.toBe(d);
+        expect(await tabDigest(CARD_DIGEST, 0, { [GATE]: false })).toBe(d);
+        expect(await tabDigest('b'.repeat(64), 0, { [GATE]: false })).not.toBe(d);
+        expect(await tabDigest(CARD_DIGEST, 1, { [GATE]: false })).not.toBe(d);
+        expect(await tabDigest(CARD_DIGEST, 0, { [GATE]: true })).not.toBe(d);
         // key order never matters
         expect(await tabDigest(CARD_DIGEST, 0, { a: true, b: false })).toBe(await tabDigest(CARD_DIGEST, 0, { b: false, a: true }));
     });
@@ -65,6 +69,18 @@ describe('staleness', () => {
         // a blocked night (incomplete card) never stales a vote: it waits for a complete card that matches it
         expect(voteStatus(vote({}), 'd2', 'incomplete', NOW)).toBe('held');
         expect(voteStatus(vote({ decision: 'withdraw' }), 'd1', 'passing', NOW)).toBe('stale');
+    });
+    test('held votes on an incomplete card neither approve nor block, and count again on a matching complete card', () => {
+        const inc = card({ automated_state: 'incomplete' });
+        const block = vote({ user: 'jack', name: 'Jack', role: 'reviewer', decision: 'block', reason: 'r', spotcheck: '' });
+        const t = tally({ ...base, card: inc, digest: 'd-other', votes: [vote({}), block] });
+        expect(t.votes.map((v) => v.status)).toEqual(['held', 'held']);
+        expect(t.ownerApproved).toBe(false);
+        expect(t.openBlocks).toEqual([]);
+        expect(tally({ ...base, votes: [vote({})] }).state).toBe('approved');
+    });
+    test('a withdrawn vote counts for nothing', () => {
+        expect(tally({ ...base, votes: [vote({ decision: 'withdraw', spotcheck: '' })] }).state).toBe('ready for votes');
     });
     test('a stale vote says what changed', () => {
         const v = vote({});
@@ -150,7 +166,8 @@ describe('notes and feedback', () => {
 
 // ---------------------------------------------------------------- the API
 
-const GATED = 'slate-sorts';
+const GATED = Object.keys(FLAG_EVIDENCE).find((f) => FLAGS[f] === 'preview' && (FLAG_EVIDENCE[f].gates ?? []).length === 1)!;
+const GATE = FLAG_EVIDENCE[GATED].gates![0];
 const PLAIN = Object.keys(FLAG_EVIDENCE).find((f) => FLAGS[f] === 'preview' && !(FLAG_EVIDENCE[f].gates ?? []).length)!;
 const OWNER = { adminAuthed: true, adminActor: 'saiem', adminUser: { user: 'saiem', name: 'Saiem', role: 'owner' } };
 const JACK = { adminAuthed: true, adminActor: 'jack', adminUser: { user: 'jack', name: 'Jack', role: 'reviewer' } };
@@ -219,23 +236,23 @@ describe('POST /admin/api/flag-vote', () => {
     });
 
     test('the rules on the body: approve needs a spot-check and passing checks; block and abstain need a reason', async () => {
-        const digest = await digestFor(GATED, 0, { 'live-game-check': false });
+        const digest = await digestFor(GATED, 0, { [GATE]: false });
         expect((await call(OWNER, { op: 'vote', flag: GATED, decision: 'approve', digest })).json.error).toMatch(/spot-check/);
         expect((await call(OWNER, { op: 'vote', flag: GATED, decision: 'block', digest })).json.error).toMatch(/reason/);
         // its gate is not cleared, so an approve is refused; a block is still taken
         const refused = await call(OWNER, { op: 'vote', flag: GATED, decision: 'approve', spotcheck: 's', digest });
         expect(refused.res.status).toBe(409);
-        expect(refused.json.error).toMatch(/gate live-game-check not cleared/);
+        expect(refused.json.error).toMatch(new RegExp(`gate ${GATE} not cleared`));
         expect((await call(OWNER, { op: 'vote', flag: GATED, decision: 'block', reason: 'wait for Saturday', digest })).res.status).toBe(200);
     });
 
     test('clearing a gate needs a note and stales the votes cast before it', async () => {
-        const before = await digestFor(GATED, 0, { 'live-game-check': false });
+        const before = await digestFor(GATED, 0, { [GATE]: false });
         await call(JACK, { op: 'vote', flag: GATED, decision: 'abstain', reason: 'r', digest: before });
-        expect((await call(JACK, { op: 'gate', flag: GATED, gate: 'live-game-check', cleared: true })).json.error).toMatch(/note/);
+        expect((await call(JACK, { op: 'gate', flag: GATED, gate: GATE, cleared: true })).json.error).toMatch(/note/);
         expect((await call(JACK, { op: 'gate', flag: GATED, gate: 'nope', cleared: true, note: 'n' })).res.status).toBe(400);
-        expect((await call(JACK, { op: 'gate', flag: GATED, gate: 'live-game-check', cleared: true, note: 'watched Iowa-Nebraska', link: 'https://x.test/a' })).res.status).toBe(200);
-        const after = await digestFor(GATED, 0, { 'live-game-check': true });
+        expect((await call(JACK, { op: 'gate', flag: GATED, gate: GATE, cleared: true, note: 'watched Iowa-Nebraska', link: 'https://x.test/a' })).res.status).toBe(200);
+        const after = await digestFor(GATED, 0, { [GATE]: true });
         const v = JSON.parse(kv.get(voteKey(GATED, 'jack'))!);
         expect(voteStatus(v, after, 'passing', Date.now())).toBe('stale');
         // and now the owner can approve
@@ -260,5 +277,49 @@ describe('POST /admin/api/flag-vote', () => {
         expect((await call(OWNER, { op: 'override', flag: PLAIN, user: 'jack', reason: 'fixed in #660', digest })).res.status).toBe(200);
         expect(JSON.parse(kv.get(`flagoverride:${PLAIN}:jack`)!)).toMatchObject({ by: 'Saiem', reason: 'fixed in #660', block_ts: JSON.parse(kv.get(voteKey(PLAIN, 'jack'))!).ts });
         expect(audit.map((a) => a.action)).toContain('flag-override');
+    });
+
+    test('a gate link must be https; the service account cannot clear a gate or edit a note', async () => {
+        for (const link of ['javascript:alert(1)', 'http://x.test/a', 'data:text/html,x']) {
+            expect((await call(JACK, { op: 'gate', flag: GATED, gate: GATE, cleared: true, note: 'n', link })).json.error).toMatch(/https/);
+        }
+        expect((await call(SERVICE, { op: 'gate', flag: GATED, gate: GATE, cleared: true, note: 'n' })).res.status).toBe(403);
+        expect((await call(SERVICE, { op: 'note', flag: PLAIN, rev: 0, text: 'x' })).res.status).toBe(403);
+        expect(kv.size).toBe(0);
+    });
+
+    test('content type and size are checked before anything is read', async () => {
+        const url = 'https://gameonpaper.com/admin/api/flag-vote';
+        const text = await (POST as any)({ locals: OWNER, request: new Request(url, { method: 'POST', body: '{}', headers: { 'content-type': 'text/plain' } }), url: new URL(url) });
+        expect(text.status).toBe(415);
+        const big = await call(OWNER, { op: 'note', flag: PLAIN, rev: 0, text: 'x'.repeat(70 * 1024) });
+        expect(big.res.status).toBe(413);
+    });
+
+    test('a withdraw is stored, is no longer a verdict, and the owner cannot override a block that went stale', async () => {
+        const digest = await digestFor(PLAIN);
+        await call(JACK, { op: 'vote', flag: PLAIN, decision: 'block', reason: 'wrong totals', digest });
+        expect((await call(JACK, { op: 'vote', flag: PLAIN, decision: 'withdraw', digest })).res.status).toBe(200);
+        expect(JSON.parse(kv.get(voteKey(PLAIN, 'jack'))!).decision).toBe('withdraw');
+        expect((await call(OWNER, { op: 'override', flag: PLAIN, user: 'jack', reason: 'x', digest })).res.status).toBe(400);
+    });
+
+    test('an E1 warn approve is refused until the note names the producer and the date', async () => {
+        cards[PLAIN].checks.E1 = { status: 'warn', reason: 'current season empty' };
+        let digest = await digestFor(PLAIN);
+        expect((await call(OWNER, { op: 'vote', flag: PLAIN, decision: 'approve', spotcheck: 's', digest })).json.error).toMatch(/known-lag caveat/);
+        await call(OWNER, { op: 'note', flag: PLAIN, rev: 0, text: 'lag', lag: { producer: 'cfb-data nightly', expected: '2026-12-08' } });
+        digest = await digestFor(PLAIN, 1);
+        expect((await call(OWNER, { op: 'vote', flag: PLAIN, decision: 'approve', spotcheck: 's', digest })).res.status).toBe(200);
+    });
+
+    test('the history is per flag, newest first, and keeps each note revision in full', async () => {
+        await call(JACK, { op: 'note', flag: PLAIN, rev: 0, text: 'one' });
+        await new Promise((r) => setTimeout(r, 5));
+        await call(JACK, { op: 'note', flag: PLAIN, rev: 1, text: 'two' });
+        await call(JACK, { op: 'note', flag: GATED, rev: 0, text: 'other flag' });
+        const { readLog } = await import('../src/utils/flagVotes');
+        const log = await readLog(fakeKv as unknown as KVNamespace, PLAIN);
+        expect(log.map((e) => e.text)).toEqual(['two', 'one']);
     });
 });

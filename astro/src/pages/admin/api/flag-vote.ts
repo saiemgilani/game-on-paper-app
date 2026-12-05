@@ -21,7 +21,7 @@ export const prerender = false;
 //   POST {op:'gate', flag, gate, cleared, note?, link?}   mark one of the manifest's gates (E8) cleared or open
 //   POST {op:'note', flag, rev, text, lag?, backfill?}   the caveat and backfill note (E9); 409 on a stale `rev`
 //
-// Every write keeps a copy in the append-only log and lands in the admin action log under the account's name.
+// Every write is logged first (an orphan log line is harmless, a missing one is not) in the append-only log, then stored, and lands in the admin action log under the account's name.
 // CSRF: a JSON body needs a CORS preflight this route never answers, and the Origin check holds on its own.
 const NO_STORE = { 'Cache-Control': 'no-store' };
 const reply = (status: number, body: Record<string, unknown>) => Response.json(body, { status, headers: NO_STORE });
@@ -59,8 +59,8 @@ export const POST: APIRoute = async ({ locals, request }) => {
         const g = parseGate(body, gateNames);
         if (typeof g === 'string') return bad(g, 400, 'flag-gate');
         const rec: Gate = { cleared: g.cleared, note: g.note, link: g.link, by: user.name, ts };
-        await kv.put(gateKey(flag, g.gate), JSON.stringify(rec));
         await appendLog(kv, { kind: 'gate', flag, actor: user.user, ts, gate: g.gate, cleared: g.cleared, note: g.note, link: g.link });
+        await kv.put(gateKey(flag, g.gate), JSON.stringify(rec));
         auditAdmin(locals, 'flag-gate', `${flag} ${g.gate} ${g.cleared ? 'cleared' : 'reopened'}: ${g.note}`, true);
         return reply(200, { ok: true });
     }
@@ -71,9 +71,9 @@ export const POST: APIRoute = async ({ locals, request }) => {
         const n = parseNote(body);
         if (typeof n === 'string') return bad(n, 400, 'flag-note');
         const rec: Note = { ...n, rev: have + 1, by: user.name, ts };
+        await appendLog(kv, { kind: 'note', flag, actor: user.user, ts, rev: rec.rev, text: rec.text, lag: rec.lag, backfill: rec.backfill });
         await kv.put(noteRevKey(flag, rec.rev), JSON.stringify(rec));
         await kv.put(noteKey(flag), JSON.stringify(rec));
-        await appendLog(kv, { kind: 'note', flag, actor: user.user, ts, rev: rec.rev });
         auditAdmin(locals, 'flag-note', `${flag} rev ${rec.rev}`, true);
         return reply(200, { ok: true, rev: rec.rev });
     }
@@ -97,8 +97,8 @@ export const POST: APIRoute = async ({ locals, request }) => {
             return bad("there is no current block by someone else to override", 400, 'flag-override');
         }
         const rec: Override = { flag, user: target.user, by: user.name, reason, block_ts: target.ts, ts };
-        await kv.put(overrideKey(flag, target.user), JSON.stringify(rec));
         await appendLog(kv, { kind: 'override', flag, actor: user.user, ts, user: target.user, reason, digest });
+        await kv.put(overrideKey(flag, target.user), JSON.stringify(rec));
         auditAdmin(locals, 'flag-override', `${flag}: overrode ${target.user}'s block: ${reason}`, true);
         return reply(200, { ok: true });
     }
@@ -114,8 +114,8 @@ export const POST: APIRoute = async ({ locals, request }) => {
         flag, user: user.user, name: user.name, role: user.role, ...v, digest, card_digest: card.verdict_digest, ts,
         basis: basisOf(card, gates, store.note),
     };
-    await kv.put(voteKey(flag, user.user), JSON.stringify(vote));
     await appendLog(kv, { kind: 'vote', flag, actor: user.user, ts, decision: v.decision, reason: v.reason, spotcheck: v.spotcheck, digest, card_digest: card.verdict_digest });
+    await kv.put(voteKey(flag, user.user), JSON.stringify(vote));
     auditAdmin(locals, 'flag-vote', `${flag} ${v.decision}${v.reason ? `: ${v.reason}` : v.spotcheck ? `: ${v.spotcheck}` : ''}`, true);
     return reply(200, { ok: true, vote });
 };

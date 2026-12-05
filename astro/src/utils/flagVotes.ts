@@ -35,7 +35,8 @@ export const BLOCKING_AUTOMATED = ['E1', 'E2', 'E3', 'E4'] as const;
 
 export const voteKey = (flag: string, user: string) => `flagvote:${flag}:${user}`;
 export const votePrefix = (flag: string) => `flagvote:${flag}:`;
-export const logKey = (id: string) => `flagvote-log:${id}`;
+/** the append-only history, per flag, newest first in key order (see logId) */
+export const logKey = (flag: string, id: string) => `flagvote-log:${flag}:${id}`;
 export const overrideKey = (flag: string, user: string) => `flagoverride:${flag}:${user}`;
 export const overridePrefix = (flag: string) => `flagoverride:${flag}:`;
 export const gateKey = (flag: string, gate: string) => `flaggate:${flag}:${gate}`;
@@ -267,7 +268,10 @@ export function parseNote(b: Record<string, unknown>): Omit<Note, 'rev' | 'by' |
 
 /** optional until the owner binds it (wrangler.jsonc): the pages say so instead of failing */
 export const adminStore = (): KVNamespace | undefined => (env as { GOP_ADMIN?: KVNamespace }).GOP_ADMIN;
-// ponytail: KV's lowest read cacheTtl; a vote can take up to a minute to show in another location (spec §4)
+// ponytail: KV's lowest read cacheTtl. A vote can take up to a minute to show in another location (spec §4), and a read
+// right after a write may still be served the old value for up to 30 s, as in the feedback tracker: two note edits
+// that close may both save as the same rev (each edit's full text is in the log, so none is lost). A Durable Object
+// per flag closes it, if that ever matters.
 const READ = { type: 'json', cacheTtl: 30 } as const;
 
 async function listNames(kv: KVNamespace, prefix: string): Promise<string[]> {
@@ -319,21 +323,22 @@ export async function readAll(kv: KVNamespace, flags: { flag: string; gates: str
     return Object.fromEntries(rows);
 }
 
-/** a sortable, unique id for the append-only log: time in base 36, then 8 random hex */
+/** newest first in key order: an inverted time in base 36, then 8 random hex (unique within a millisecond) */
 export function logId(now = Date.now()): string {
     const r = [...crypto.getRandomValues(new Uint8Array(4))].map((b) => b.toString(16).padStart(2, '0')).join('');
-    return `${now.toString(36).padStart(9, '0')}-${r}`;
+    return `${(9_999_999_999_999 - now).toString(36).padStart(9, '0')}-${r}`;
 }
 
 /** an entry in the append-only history; `mirrored` stays false until the sdv-db mirror exists (spec §4) */
 type LogBase = { kind: 'vote' | 'override' | 'gate' | 'note'; flag: string; actor: string; ts: string };
 export type LogEntry = LogBase & { mirrored: false } & Record<string, unknown>;
-export const appendLog = (kv: KVNamespace, e: LogBase & Record<string, unknown>) => kv.put(logKey(logId(Date.parse(e.ts))), JSON.stringify({ ...e, mirrored: false }));
+export const appendLog = (kv: KVNamespace, e: LogBase & Record<string, unknown>) =>
+    kv.put(logKey(e.flag, logId(Date.parse(e.ts))), JSON.stringify({ ...e, mirrored: false }));
 
-/** a flag's history, newest first (one list of the whole log; it grows by a few entries a day) */
+/** a flag's newest `max` history entries: one list page of that flag's prefix, a get per entry */
 export async function readLog(kv: KVNamespace, flag: string, max = 50): Promise<LogEntry[]> {
-    const all = await getAll<LogEntry>(kv, await listNames(kv, 'flagvote-log:'));
-    return all.filter((e) => e.flag === flag).sort((a, b) => b.ts.localeCompare(a.ts)).slice(0, max);
+    const page = await kv.list({ prefix: `flagvote-log:${flag}:`, limit: max });
+    return getAll<LogEntry>(kv, page.keys.map((k) => k.name));
 }
 
 // ---------------------------------------------------------------- the published evidence

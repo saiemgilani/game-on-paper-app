@@ -7,7 +7,7 @@ import { FLAG_EVIDENCE } from "../../../utils/flagEvidence";
 import { adminAuthConfig } from "../../../utils/adminAuth";
 import { FEEDBACK_STATUS_LABELS, listEntries, OPEN_STATUSES } from "../../../utils/feedbackTracker";
 import {
-  adminStore, basisOf, canVote, EVIDENCE_BASE, feedbackForFlag, gateStates, isOwner, loadCard, readFlag, readLog, tabDigest, tally,
+  adminStore, basisOf, canVote, CARD_MAX_AGE_MS, EVIDENCE_BASE, feedbackForFlag, gateStates, isOwner, loadCard, readFlag, readLog, tabDigest, tally,
   whatChanged, type FlagStore, type LogEntry,
 } from "../../../utils/flagVotes";
 
@@ -27,7 +27,7 @@ const gateNames = manifest.gates ?? [];
 const [card, store, log, feedback] = await Promise.all([
   loadCard(flag),
   kv ? readFlag(kv, flag, gateNames).catch(() => null) : Promise.resolve(null),
-  kv ? readLog(kv, flag).catch(() => [] as LogEntry[]) : Promise.resolve([] as LogEntry[]),
+  kv ? readLog(kv, flag).catch(() => null) : Promise.resolve([] as LogEntry[]),
   kv ? listEntries(kv).catch(() => []) : Promise.resolve([]),
 ]);
 const s: FlagStore = store ?? { votes: [], overrides: [], gates: {}, note: null };
@@ -36,11 +36,12 @@ const digest = card ? await tabDigest(card.verdict_digest, s.note?.rev ?? 0, gat
 const t = tally({ card, digest, gates, note: s.note, votes: s.votes, overrides: s.overrides, owner, now });
 const basisNow = card ? basisOf(card, gates, s.note) : null;
 const mine = t.votes.find((v) => v.user === me?.user);
-const prs = (card?.checks.E6?.prs as number[] | undefined) ?? manifest.prs;
+const prs = (Array.isArray(card?.checks.E6?.prs) ? card!.checks.E6.prs as unknown[] : manifest.prs).filter((n): n is number => Number.isInteger(n) && (n as number) > 0);
 const fb = feedbackForFlag(feedback, prs, manifest.routes, OPEN_STATUSES);
 const shots = (Array.isArray(card?.checks.E5?.shots) ? card!.checks.E5.shots : []) as { route: string; surface: string; device: string; path: string }[];
 const safeShot = (p: string) => /^shots\/[\w./-]+$/.test(p) && !p.includes("..");
 const ageH = card ? Math.round((now - Date.parse(card.generated_at)) / 3_600_000) : null;
+const fresh = !!card && now - Date.parse(card.generated_at) <= CARD_MAX_AGE_MS;
 const previewHref = (r: string) => (r.startsWith("/") && !r.startsWith("//") ? `/preview${r === "/" ? "" : r}` : null);
 
 const BADGE: Record<string, string> = { pass: "bg-success", warn: "bg-warning text-dark", fail: "bg-danger", "n/a": "bg-secondary" };
@@ -150,7 +151,7 @@ const backfillRows = [...(s.note?.backfill ?? []), { item: "", when: "before" as
             </details>
           )}
         </dd>
-        <dt>E10 Card age</dt><dd><span class={`badge ${ageH !== null && ageH <= 48 ? "bg-success" : "bg-danger"}`}>{ageH === null ? "no card" : ageH <= 48 ? "pass" : "fail"}</span> {card ? `${card.generated_at.slice(0, 16).replace("T", " ")} UTC` : ""}{card?.method_note ? <span class="d-block small text-body-secondary">{card.method_note}</span> : null}</dd>
+        <dt>E10 Card age</dt><dd><span class={`badge ${fresh ? "bg-success" : "bg-danger"}`}>{!card ? "no card" : fresh ? "pass" : "fail"}</span> {card ? `${card.generated_at.slice(0, 16).replace("T", " ")} UTC` : ""}{card?.method_note ? <span class="d-block small text-body-secondary">{card.method_note}</span> : null}</dd>
       </dl>
     </div>
 
@@ -204,7 +205,8 @@ const backfillRows = [...(s.note?.backfill ?? []), { item: "", when: "before" as
       {!voter && <p class="small text-body-secondary">Only a named owner or reviewer account can vote{me?.role === "service" ? "; the service account reads only" : ""}.</p>}
       <p class="small text-danger mt-2 mb-0" id="fl-error" role="alert" hidden></p>
 
-      {log.length > 0 && (
+      {log === null && <p class="small text-danger mt-3 mb-0">The history could not be read.</p>}
+      {log && log.length > 0 && (
         <details class="mt-3"><summary class="small">History ({log.length})</summary>
           <ul class="small list-unstyled mt-1">{log.map((e) => <li class="mb-1">{when(e.ts)} · {e.actor} · {describe(e)}</li>)}</ul>
         </details>
