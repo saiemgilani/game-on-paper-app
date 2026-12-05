@@ -22,19 +22,21 @@ export const notifyKey = (flag: string, user: string) => `flagnotify:${flag}:${u
 /**
  * The email being sent to a reviewer, written before its first attempt: `{digest, at, key, subject, text}` (no address:
  * those come from the secret each time). Until the record says mailed, every retry resends exactly this subject and
- * text under this idempotency key, so Resend sends it once however the attempts end (a timeout, a run cut short). It is
- * reused for PENDING_REUSE_MS, inside Resend's 24 hours; after that the email is composed again under a new key.
+ * text under this idempotency key, so Resend sends it once however the attempts end (a timeout, a run cut short). It
+ * has no age limit: the kept email and key are reused, unchanged, until the record says mailed or the entry expires
+ * (PENDING_TTL_S), so a retry never carries a new body under an old key or a new key for an email that went out. The
+ * one remaining duplicate: a send that went out but stayed unrecorded past Resend's 24-hour key window (KV writes
+ * failing for a day) is sent once more.
  */
 export const pendingKey = (flag: string, user: string) => `flagnotify-pending:${flag}:${user}`;
-export const PENDING_REUSE_MS = 23 * 3_600_000;
-/** a pending email outlives its use by days, then expires: it is never deleted, so a KV error can't strand it */
+/** a pending email expires after a week: it is never deleted, so a KV error can't strand it */
 export const PENDING_TTL_S = 7 * 86_400;
 export type PendingMail = { digest: string; at: number; key: string; subject: string; text: string };
-/** a pending email for this digest still inside its reuse window, or null */
-export function reusablePending(value: unknown, digest: string, now: number): PendingMail | null {
+/** the kept email for this digest, or null when there is none, it is for other evidence, or it is unreadable */
+export function reusablePending(value: unknown, digest: string): PendingMail | null {
     const p = value as Partial<PendingMail> | null;
     if (!p || p.digest !== digest || typeof p.key !== 'string' || typeof p.subject !== 'string' || typeof p.text !== 'string') return null;
-    return typeof p.at === 'number' && now - p.at < PENDING_REUSE_MS ? p as PendingMail : null;
+    return p as PendingMail;
 }
 /**
  * The owner's cutover (2026-12-04): no backlog. The first run with reviewers records `{at, index_at, flags: {<flag>:

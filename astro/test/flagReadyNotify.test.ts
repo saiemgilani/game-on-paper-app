@@ -13,7 +13,7 @@ import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
 import { FLAGS, type FeatureState } from '../src/utils/features';
 import {
     BASELINE_KEY, briefSummary, composeReadyEmail, DIGESTS_KEPT, FLAG_EVIDENCE_BASE, flagNotifyDue, flagNotifyLog, hasCurrentVote, MAX_EMAILS_PER_RUN, notifyKey,
-    parseReviewerEmails, PENDING_REUSE_MS, PENDING_TTL_S, pendingKey, previewFlags, previewShots, previewUrl, readyFlags, VOTE_STALE_MS, voteKeyPrefix, type EvidenceIndex,
+    parseReviewerEmails, PENDING_TTL_S, pendingKey, previewFlags, previewShots, previewUrl, readyFlags, VOTE_STALE_MS, voteKeyPrefix, type EvidenceIndex,
 } from '../src/utils/flagReadyNotify';
 
 const INDEX: EvidenceIndex = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/flag-evidence/index-2026-12-04.json.gz', import.meta.url))).toString());
@@ -556,19 +556,83 @@ describe('the hourly run', () => {
             const [first, again] = box.of('owner@example.com');
             expect(again.idempotencyKey).toBe(first.idempotencyKey);
         });
-        test("past Resend's window the email is composed again, under a new key", async () => {
-            const kv = fakeKv(); let down = true;
-            const box = recorder((m) => !(down && m.to === AK));
-            const t0 = Date.UTC(2026, 11, 5, 3, 25);
-            const d = deps({ kv: asKv(kv), send: box.send, now: t0 });
-            await runFlagReadyNotify(d);
-            down = false;
-            const night = fakeFetch(indexOf({ 'slate-sorts': { generated_at: '2026-12-06T07:10:00Z' } }));
-            expect(await runFlagReadyNotify({ ...d, fetchFn: night, now: t0 + PENDING_REUSE_MS })).toEqual({ sent: 1, failed: 0, ready: 1 });
-            const [first, later] = box.of(AK);
-            expect(later.idempotencyKey).not.toBe(first.idempotencyKey);
-            expect(later.text).toContain('2026-12-06 07:10');
-            expect(PENDING_REUSE_MS).toBeLessThan(24 * 3_600_000);
+        /**
+         * A stand-in for Resend's idempotency, as sendEmail sees it: a key that succeeded is kept 24 hours; the same key
+         * and body replay (true, nothing delivered); the same key with another body is the 409 sendEmail counts as sent
+         * (true, nothing delivered); a failed request keeps nothing. `delivered` is what reached an inbox.
+         */
+        const resend = (down: (m: { to: string }) => boolean) => {
+            type M = { to: string; subject: string; text: string; replyTo?: string; idempotencyKey?: string };
+            const keys = new Map<string, { body: string; at: number }>();
+            const delivered: M[] = []; const tried: M[] = [];
+            const clock = { now: 0 };
+            const send = async (m: M) => {
+                tried.push(m);
+                if (down(m)) return false;
+                const body = JSON.stringify([m.to, m.replyTo ?? null, m.subject, m.text]);
+                const kept = m.idempotencyKey ? keys.get(m.idempotencyKey) : undefined;
+                if (kept && clock.now - kept.at < 24 * 3_600_000) return true;
+                if (m.idempotencyKey) keys.set(m.idempotencyKey, { body, at: clock.now });
+                delivered.push(m);
+                return true;
+            };
+            return { send, tried, delivered, clock, to: (a: string) => delivered.filter((m) => m.to === a) };
+        };
+        const T0 = Date.UTC(2026, 11, 5, 3, 25);
+        for (const hours of [23, 25]) {
+            test(`a retry ${hours} hours later, after a new night of the same evidence, resends the first email under its key`, async () => {
+                const kv = fakeKv(); let down = true;
+                const rs = resend((m) => down && m.to === AK);
+                const d = deps({ kv: asKv(kv), send: rs.send });
+                rs.clock.now = T0;
+                expect(await runFlagReadyNotify({ ...d, now: T0 })).toEqual({ sent: 2, failed: 1, ready: 1 });
+                down = false;
+                const later = T0 + hours * 3_600_000; rs.clock.now = later;
+                const night = fakeFetch(indexOf({ 'slate-sorts': { generated_at: '2026-12-06T07:10:00Z' } }));
+                expect(await runFlagReadyNotify({ ...d, fetchFn: night, now: later })).toEqual({ sent: 1, failed: 0, ready: 1 });
+                const [first, retry] = rs.tried.filter((m) => m.to === AK);
+                expect(retry.idempotencyKey).toBe(first.idempotencyKey);
+                expect(retry.text).toBe(first.text);
+                expect(retry.text).not.toContain('2026-12-06 07:10');
+                expect(rs.to(AK)).toHaveLength(1);
+                expect(mailedDigestsOf(kv, 'akshay')).toEqual([DIGEST]);
+            });
+        }
+        test('an address changed between attempts: the email that went out counts, and nothing more is delivered', async () => {
+            let kvDown = true;
+            const kv = fakeKv({ failWrite: (k) => kvDown && k === notifyKey('slate-sorts', 'akshay') });
+            const rs = resend(() => false);
+            const d = deps({ kv: asKv(kv), send: rs.send });
+            rs.clock.now = T0;
+            await runFlagReadyNotify({ ...d, now: T0 });
+            expect(rs.to(AK)).toHaveLength(1);
+            kvDown = false;
+            const moved = JSON.stringify({ ...JSON.parse(EMAILS), akshay: 'akshay@new.example.com' });
+            rs.clock.now = T0 + 3_600_000;
+            await runFlagReadyNotify({ ...d, emailsRaw: moved, now: T0 + 3_600_000 });
+            expect(rs.to('akshay@new.example.com')).toHaveLength(0);
+            expect(rs.delivered.filter((m) => m.to.startsWith('akshay'))).toHaveLength(1);
+            expect(mailedDigestsOf(kv, 'akshay')).toEqual([DIGEST]);
+        });
+        test('the one duplicate left: a send that went out and stayed unrecorded for more than a day goes out once more', async () => {
+            let kvDown = true;
+            const kv = fakeKv({ failWrite: (k) => kvDown && k === notifyKey('slate-sorts', 'akshay') });
+            const rs = resend(() => false);
+            const d = deps({ kv: asKv(kv), send: rs.send });
+            rs.clock.now = T0;
+            await runFlagReadyNotify({ ...d, now: T0 });
+            // inside Resend's 24 hours the retry is a replay
+            rs.clock.now = T0 + 23 * 3_600_000;
+            await runFlagReadyNotify({ ...d, now: rs.clock.now });
+            expect(rs.to(AK)).toHaveLength(1);
+            kvDown = false;
+            rs.clock.now = T0 + 25 * 3_600_000;
+            await runFlagReadyNotify({ ...d, now: rs.clock.now });
+            const [a, b] = rs.to(AK);
+            expect(rs.to(AK)).toHaveLength(2);
+            expect(b.idempotencyKey).toBe(a.idempotencyKey);
+            expect(b.text).toBe(a.text);
+            expect(mailedDigestsOf(kv, 'akshay')).toEqual([DIGEST]);
         });
         test('a kept email for other evidence, or an unreadable one, is not reused', async () => {
             const kv = fakeKv(); const box = mailbox();

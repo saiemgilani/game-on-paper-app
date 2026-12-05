@@ -120,7 +120,7 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
                 // an earlier attempt at this digest (failed, timed out, or cut short by its run) is resent exactly as
                 // it was, so Resend sees the same key and the same body and sends it once; otherwise this email is
                 // kept before its first attempt. The addresses always come from the secret, never from KV.
-                let pending = reusablePending(await kv.get(pKey, 'json'), digest, now);
+                let pending = reusablePending(await kv.get(pKey, 'json'), digest);
                 if (!pending) {
                     const key = `flag-ready/${flag}/${reviewer.user}/${digest}/${(await sha256(fresh.subject + '\n' + fresh.text)).slice(0, 16)}`;
                     pending = { digest, at: now, key, subject: fresh.subject, text: fresh.text } satisfies PendingMail;
