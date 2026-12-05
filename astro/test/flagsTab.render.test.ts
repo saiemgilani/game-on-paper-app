@@ -37,7 +37,7 @@ beforeEach(async () => {
 describe('the Flags tab renders data of the wrong shape', () => {
     test('detail page: a malformed card renders, and a block on older evidence still stands', async () => {
         store.card = {
-            flag: PLAIN, verdict_digest: 'a'.repeat(64), automated_state: 'passing', generated_at: 'not a date',
+            flag: PLAIN, verdict_digest: 'a'.repeat(64), automated_state: 'passing', generated_at: 'not a date', method: 'local-build',
             checks: { E3: { status: 'pass', vitals: 'oops' }, E5: { status: 'pass', shots: [null, 5, { path: 1 }] }, E6: { prs: ['x', -1, 3] } },
         };
         const { default: Page } = await import('../src/pages/admin/flags/[flag].astro');
@@ -46,6 +46,10 @@ describe('the Flags tab renders data of the wrong shape', () => {
         expect(html).toContain('totals wrong');
         expect(html).toContain('unknown time');
         expect(html).not.toContain('>approved<');
+        // a local build grades CLS only, so the approver is told to check LCP on a phone (owner, 2026-12-05)
+        expect(html).toMatch(/data-lcp-unmeasured[^>]*><b[^>]*>LCP not measured<\/b>/);
+        store.card = { ...(store.card as object), method: 'production-preview' };
+        expect(await container.renderToString(Page, { params: { flag: PLAIN }, locals })).not.toContain('LCP not measured');
     });
     test('list page: index entries of the wrong shape render as no card, and the stale block is named', async () => {
         store.index = { flags: { [PLAIN]: { verdict_digest: 'b'.repeat(64), automated_state: 'passing', statuses: 'junk' } } };

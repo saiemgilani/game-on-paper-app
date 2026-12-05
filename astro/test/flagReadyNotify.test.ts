@@ -153,11 +153,23 @@ describe('which flags are ready', () => {
         expect(hasCurrentVote([{ decision: 'approve', digest: DIGEST, ts: 'soon' }], DIGEST, now)).toBe(false);
         expect(hasCurrentVote([{ decision: 'approve', digest: 'f'.repeat(64), ts: now }, null, 'x'], DIGEST, now)).toBe(false);
         // the Flags tab's own digest differs from the index's: the vote's card_digest is the one compared
-        expect(hasCurrentVote([{ decision: 'block', digest: 'e'.repeat(64), card_digest: DIGEST, ts: now }], DIGEST, now)).toBe(true);
-        expect(hasCurrentVote([{ decision: 'block', digest: DIGEST, card_digest: 'e'.repeat(64), ts: now }], DIGEST, now)).toBe(false);
+        expect(hasCurrentVote([{ decision: 'abstain', digest: 'e'.repeat(64), card_digest: DIGEST, ts: now }], DIGEST, now)).toBe(true);
+        expect(hasCurrentVote([{ decision: 'abstain', digest: DIGEST, card_digest: 'e'.repeat(64), ts: now }], DIGEST, now)).toBe(false);
         expect(hasCurrentVote([{ decision: 'withdraw', digest: DIGEST, ts: now }], DIGEST, now)).toBe(false);
         expect(hasCurrentVote([{ decision: 'abstain', digest: DIGEST, ts: now - VOTE_STALE_MS }], DIGEST, now)).toBe(true);
         expect(hasCurrentVote([{ decision: 'abstain', digest: DIGEST, ts: new Date(now - VOTE_STALE_MS - 1).toISOString() }], DIGEST, now)).toBe(false);
+    });
+    test('a block stands until withdrawn or overridden, on any evidence and at any age (spec §3, owner 2026-12-05)', () => {
+        const now = Date.UTC(2026, 11, 5);
+        const old = { user: 'jack', decision: 'block', digest: 'e'.repeat(64), card_digest: 'e'.repeat(64), ts: new Date(now - 3 * VOTE_STALE_MS).toISOString(), id: 'b1' };
+        expect(hasCurrentVote([old], DIGEST, now)).toBe(true);
+        expect(hasCurrentVote([{ ...old, decision: 'withdraw' }], DIGEST, now)).toBe(false);
+        // an override lifts the block it names: by id, or by time for a block cast before votes had ids
+        expect(hasCurrentVote([old], DIGEST, now, [{ user: 'jack', block_id: 'b1', block_ts: old.ts }])).toBe(false);
+        expect(hasCurrentVote([{ ...old, id: undefined }], DIGEST, now, [{ user: 'jack', block_ts: old.ts }])).toBe(false);
+        // and never a newer block, nor someone else's
+        expect(hasCurrentVote([{ ...old, id: 'b2' }], DIGEST, now, [{ user: 'jack', block_id: 'b1', block_ts: old.ts }])).toBe(true);
+        expect(hasCurrentVote([old], DIGEST, now, [{ user: 'kim', block_id: 'b1' }, null, 'x'])).toBe(true);
     });
     test('the cron logs every run but the unset secret, and never an address', () => {
         expect(flagNotifyLog({ sent: 0, failed: 0, skipped: 'no reviewer addresses (FLAG_REVIEW_EMAILS)' })).toBeNull();
@@ -228,12 +240,9 @@ describe('what the email says', () => {
         expect(m.text).not.toContain('public-');
         expect(m.text).toContain(`- the full card: ${FLAG_EVIDENCE_BASE}slate-sorts/evidence.json`);
         expect(m.text).toContain('Vote: https://gameonpaper.com/admin/flags/slate-sorts');
-        // the Flags tab is not live, so the verdict comes back by reply, to the owner
-        expect(m.text).toContain('the reply goes to Saiem');
-        expect(m.replyTo).toBe('owner@example.com');
-        const own = composeReadyEmail({ flag: 'slate-sorts', entry: about(), shots, reviewer: owner, owner, origin: ORIGIN });
-        expect(own.replyTo).toBeUndefined();
-        expect(own.text).not.toContain('the reply goes to');
+        // the Flags tab takes votes (VOTE_PAGE_LIVE): nobody is asked to reply, and nothing says it is not live
+        expect(m.replyTo).toBeUndefined();
+        expect(m.text).not.toMatch(/reply|not live/i);
     });
     test('only paths on the site become links, on the uncached preview surface, query and fragment kept', () => {
         expect(previewUrl(ORIGIN, '/nba/game/401?season=2025#lineups')).toBe('https://gameonpaper.com/preview/nba/game/401?season=2025#lineups');
@@ -265,12 +274,11 @@ describe('what the email says', () => {
         const m = composeReadyEmail({ flag: 'pro-odds', entry: { ...SLATE, routes: pro.routes, requires: pro.requires }, shots: [], reviewer: owner, owner, origin: ORIGIN });
         expect(m.text).toContain('- https://gameonpaper.com/preview/pro/odds\nThese are Pro pages: they also need a Pro entitlement');
     });
-    test('with no owner address listed, nobody is asked to reply (the reply would reach the sender)', () => {
+    test('with no owner address listed, nobody is asked to reply either', () => {
         const [jack] = parseReviewerEmails(JSON.stringify({ jack: 'jack@example.com' }), ACCOUNTS).reviewers;
         const m = composeReadyEmail({ flag: 'slate-sorts', entry: about(), shots: [], reviewer: jack, owner: undefined, origin: ORIGIN });
         expect(m.replyTo).toBeUndefined();
-        expect(m.text).not.toMatch(/reply/i);
-        expect(m.text).toContain('The Flags tab that takes votes is not live yet.\n');
+        expect(m.text).not.toMatch(/reply|not live/i);
     });
     test('a shot path that leaves shots/ is dropped', () => {
         const card = { checks: { E5: { shots: [
@@ -369,7 +377,16 @@ describe('the hourly run', () => {
         for (let i = 0; i < 10; i++) kv.m.set(`${voteKeyPrefix('slate-sorts')}u${i}`, JSON.stringify({ decision: 'approve', digest: 'f'.repeat(64), ts: Date.now() }));
         kv.m.set(`${voteKeyPrefix('slate-sorts')}zed`, JSON.stringify({ decision: 'approve', digest: DIGEST, ts: Date.now() }));
         expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send: mailbox().send }))).toMatchObject({ sent: 0 });
-        expect(kv.lists).toBe(2);
+        // the overrides once, then both pages of votes
+        expect(kv.lists).toBe(3);
+    });
+    test('a block on older evidence still stops the emails, until the owner overrides it', async () => {
+        const kv = fakeKv();
+        const block = { user: 'jack', decision: 'block', reason: 'r', digest: 'f'.repeat(64), card_digest: 'f'.repeat(64), ts: new Date(Date.now() - 30 * 86_400_000).toISOString(), id: 'b1' };
+        kv.m.set(`${voteKeyPrefix('slate-sorts')}jack`, JSON.stringify(block));
+        expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send: mailbox().send }))).toMatchObject({ sent: 0 });
+        kv.m.set('flagoverride:slate-sorts:jack', JSON.stringify({ user: 'jack', block_id: 'b1', block_ts: block.ts, reason: 'fixed' }));
+        expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send: mailbox().send }))).toMatchObject({ sent: 3 });
     });
     describe('the cutover baseline (owner, 2026-12-04: no backlog)', () => {
         const READY = readyFlags(INDEX, PINNED);
@@ -726,7 +743,7 @@ describe('the hourly run', () => {
             expect(rs.to('akshay@new.example.com')).toHaveLength(1);
             expect(mailedDigestsOf(kv, 'akshay')).toEqual([DIGEST]);
         });
-        test('the bound, again: the owner\'s address (the reply-to) changed between a lost answer and its retry delivers a second copy', async () => {
+        test('the owner\'s address is not in the email any more, so a retry after it changed keeps its key: one delivery', async () => {
             const kv = fakeKv();
             const rs = resend(() => false, (m) => rs.delivered.filter((x) => x.to === m.to).length === 1 && m.to === AK);
             const d = deps({ kv: asKv(kv), send: rs.send });
@@ -736,8 +753,8 @@ describe('the hourly run', () => {
             const moved = JSON.stringify({ ...JSON.parse(EMAILS), saiem: 'owner@new.example.com' });
             expect(await runFlagReadyNotify({ ...d, emailsRaw: moved, now: later })).toEqual({ sent: 1, failed: 0, ready: 1 });
             const [first, retry] = rs.tried.filter((m) => m.to === AK);
-            expect(retry.idempotencyKey).not.toBe(first.idempotencyKey);
-            expect(rs.to(AK)).toHaveLength(2);
+            expect(retry.idempotencyKey).toBe(first.idempotencyKey);
+            expect(rs.to(AK)).toHaveLength(1);
         });
         test('a send delivered but reported failed (a timeout) is retried after the backoff under its key: one delivery', async () => {
             let lose = true;
@@ -814,24 +831,15 @@ describe('the hourly run', () => {
             expect(box.sent.every((m) => m.idempotencyKey!.startsWith('flag-ready/'))).toBe(true);
             expect(JSON.parse(kv.m.get(pendingKey('slate-sorts', 'saiem', DIGEST))!).digest).toBe(DIGEST);
         });
-        test("a kept email whose reply instruction no longer matches (the owner's address removed) is written again", async () => {
-            let down = true;
-            const kv = fakeKv(); const rs = resend((m) => down && m.to === AK);
-            const d = deps({ kv: asKv(kv), send: rs.send });
-            rs.clock.now = T0;
-            expect(await runFlagReadyNotify({ ...d, now: T0 })).toEqual({ sent: 2, failed: 1, ready: 1 });
-            const [first] = rs.tried.filter((m) => m.to === AK);
-            expect(first.replyTo).toBe('owner@example.com');
-            expect(first.text).toContain('reply to this email');
-            down = false;
-            const noOwner = JSON.stringify({ ...JSON.parse(EMAILS), saiem: undefined });
-            const later = T0 + 3 * 3_600_000; rs.clock.now = later;
-            expect(await runFlagReadyNotify({ ...d, emailsRaw: noOwner, now: later })).toEqual({ sent: 1, failed: 0, ready: 1 });
-            const retry = rs.tried.filter((m) => m.to === AK)[1];
-            expect(retry.replyTo).toBeUndefined();
-            expect(retry.text).not.toContain('reply to this email');
-            expect(retry.text).toContain('The Flags tab that takes votes is not live yet.');
-            expect(JSON.parse(kv.m.get(pendingKey('slate-sorts', 'akshay', DIGEST))!).reply).toBe('The Flags tab that takes votes is not live yet.');
+        test('a kept email written before the Flags tab took votes is written again, without its "not live" line', async () => {
+            const kv = fakeKv(); const box = mailbox();
+            const NOT_LIVE = 'The Flags tab that takes votes is not live yet.';
+            kv.m.set(pendingKey('slate-sorts', 'akshay', DIGEST), JSON.stringify({ digest: DIGEST, at: Date.now(), key: 'old', reply: NOT_LIVE, subject: 'Ready to proof: slate-sorts', text: `old\n${NOT_LIVE}` }));
+            expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send: box.send }))).toEqual({ sent: 3, failed: 0, ready: 1 });
+            const ak = box.sent.find((m) => m.to === AK)!;
+            expect(ak.text).not.toContain('not live');
+            expect(ak.idempotencyKey).not.toBe('old');
+            expect(JSON.parse(kv.m.get(pendingKey('slate-sorts', 'akshay', DIGEST))!).reply).toBe('');
         });
     });
     test('a KV failure on one flag is logged, sends nothing for it, and the next flag still goes out', async () => {

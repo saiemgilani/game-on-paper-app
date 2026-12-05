@@ -11,7 +11,7 @@ import { parseAdminAccounts } from '../utils/adminSession';
 import type { FeatureState } from '../utils/features';
 import {
     BASELINE_KEY, baselineDigests, composeReadyEmail, DIGESTS_KEPT, backingOff, downKey, FAILED_KEPT_S, failedAt, FLAG_EVIDENCE_BASE, hasCurrentVote, mailedDigests, MAX_EMAILS_PER_RUN,
-    notifyKey, parseReviewerEmails, PENDING_TTL_S, pendingKey, previewFlags, previewShots, readyFlags, readyIdempotencyKey, replyInstruction, reusablePending, voteKeyPrefix,
+    notifyKey, parseReviewerEmails, PENDING_TTL_S, pendingKey, previewFlags, previewShots, readyFlags, readyIdempotencyKey, overrideKeyPrefix, replyInstruction, reusablePending, voteKeyPrefix,
     type EvidenceIndex, type PendingMail,
 } from '../utils/flagReadyNotify';
 
@@ -58,13 +58,16 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
     if (!reviewers.length) return { sent: 0, failed: 0, skipped: 'no reviewer addresses (FLAG_REVIEW_EMAILS)', ignored };
     const owner = reviewers.find((r) => r.role === 'owner');
 
-    // a vote on this evidence means the flag is past "ready to proof" (votes are one key per voter, spec §4)
-    // every page of them: the accounts are not capped, so a current vote can sit past the first page
+    // a vote on this evidence, or a block that stands, means the flag is past "ready to proof" (votes are one key per
+    // voter, spec §4); every page of them: the accounts are not capped, so a current vote can sit past the first page
     const voted = async (flag: string, digest: string) => {
+        // ponytail: one page of overrides; there is at most one per blocker, and the accounts are a handful
+        const ov = await kv.list({ prefix: overrideKeyPrefix(flag) });
+        const overrides = await Promise.all(ov.keys.map((k) => kv.get(k.name, 'json')));
         let cursor: string | undefined;
         do {
             const page = await kv.list({ prefix: voteKeyPrefix(flag), ...(cursor ? { cursor } : {}) });
-            if (page.keys.length && hasCurrentVote(await Promise.all(page.keys.map((k) => kv.get(k.name, 'json'))), digest, now)) return true;
+            if (page.keys.length && hasCurrentVote(await Promise.all(page.keys.map((k) => kv.get(k.name, 'json'))), digest, now, overrides)) return true;
             cursor = page.list_complete ? undefined : page.cursor;
         } while (cursor);
         return false;

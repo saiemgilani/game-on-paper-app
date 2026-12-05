@@ -25,6 +25,7 @@ vi.mock('../src/utils/telemetry', () => ({
 }));
 
 import { POST } from '../src/pages/admin/api/flag-vote';
+import { hasCurrentVote } from '../src/utils/flagReadyNotify';
 import { FLAGS } from '../src/utils/features';
 import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
 import {
@@ -273,6 +274,30 @@ beforeEach(() => {
         const flag = String(u).replace(EVIDENCE_BASE, '').replace('/evidence.json', '');
         return cards[flag] ? Response.json(cards[flag]) : new Response('nope', { status: 404 });
     }));
+});
+
+describe('the ready-to-proof emails read what this API stores (utils/flagReadyNotify.ts hasCurrentVote)', () => {
+    const stored = (prefix: string) => [...kv.keys()].filter((k) => k.startsWith(prefix)).map((k) => JSON.parse(kv.get(k)!));
+    const silenced = (now = Date.now()) => hasCurrentVote(stored(`flagvote:${PLAIN}:`), CARD_DIGEST, now, stored(`flagoverride:${PLAIN}:`));
+    test('a vote silences them for 14 days; a withdraw, or a vote on other evidence, does not', async () => {
+        expect(silenced()).toBe(false);
+        await call(OWNER, { op: 'vote', flag: PLAIN, decision: 'approve', spotcheck: 'ok', digest: await digestFor(PLAIN) });
+        expect(silenced()).toBe(true);
+        expect(silenced(Date.now() + 15 * DAY)).toBe(false);
+        await call(OWNER, { op: 'vote', flag: PLAIN, decision: 'withdraw', digest: await digestFor(PLAIN) });
+        expect(silenced()).toBe(false);
+        await call(OWNER, { op: 'vote', flag: PLAIN, decision: 'abstain', reason: 'r', digest: await digestFor(PLAIN) });
+        expect(hasCurrentVote(stored(`flagvote:${PLAIN}:`), 'e'.repeat(64), Date.now())).toBe(false);
+    });
+    test('a block silences them at any age, until the owner overrides it', async () => {
+        await call(JACK, { op: 'vote', flag: PLAIN, decision: 'block', reason: 'wrong totals', digest: await digestFor(PLAIN) });
+        expect(silenced(Date.now() + 60 * DAY)).toBe(true);
+        expect(hasCurrentVote(stored(`flagvote:${PLAIN}:`), 'e'.repeat(64), Date.now())).toBe(true);
+        expect((await call(OWNER, { op: 'override', flag: PLAIN, user: 'jack', reason: 'fixed', digest: await digestFor(PLAIN) })).res.status).toBe(200);
+        // overridden, it is an ordinary vote again: it counts on this evidence for 14 days, then no longer
+        expect(silenced()).toBe(true);
+        expect(silenced(Date.now() + 15 * DAY)).toBe(false);
+    });
 });
 
 describe('POST /admin/api/flag-vote', () => {

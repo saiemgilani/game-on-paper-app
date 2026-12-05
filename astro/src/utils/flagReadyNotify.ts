@@ -90,6 +90,8 @@ export function baselineDigests(value: unknown): Record<string, unknown> | null 
 }
 /** the votes spec's key prefix (ClaudeCowork specs/2026-12-03-gop-flag-approval-votes-design.md §4): one key per voter */
 export const voteKeyPrefix = (flag: string) => `flagvote:${flag}:`;
+/** the owner's written overrides of a block (utils/flagVotes.ts overrideKey), one per blocker */
+export const overrideKeyPrefix = (flag: string) => `flagoverride:${flag}:`;
 /**
  * At most this many send attempts per run. Resend's free 100 a day is shared with Pro sign-in links, the pricing
  * contact form and the Pro digest; 2 an hour is at most 48 a day, so a backlog never crowds out a sign-in.
@@ -106,10 +108,10 @@ const VOTE_DECISIONS = new Set(['approve', 'abstain', 'block']);
  */
 export const DIGESTS_KEPT = 8;
 /**
- * The admin Flags tab, where a vote is cast (spec phases P4/P5), is not built yet. While this is false the email still
- * names the page, says it is not live, and asks for the verdict by reply (the reply goes to the owner).
+ * The admin Flags tab takes votes (GOP #659). Set false only if it is taken down: the email then says it is not live
+ * and asks for the verdict by reply (the reply goes to the owner).
  */
-export const VOTE_PAGE_LIVE = false;
+export const VOTE_PAGE_LIVE = true;
 
 /** the cron runs every minute; the emails go at :25 past each hour (of the scheduled time, never the delivery time) */
 export const flagNotifyDue = (scheduledTime: number) => new Date(scheduledTime).getUTCMinutes() === 25;
@@ -197,11 +199,22 @@ export function mailedDigests(value: unknown): string[] {
  * also stores the index's `verdict_digest` it was cast against as `card_digest`, and that is what counts here (a vote
  * without one is read on `digest`). A vote on other evidence, a withdrawn one, or one older than 14 days (spec §3) is
  * not current, and the reviewers hear about the flag again. So is one with no readable `ts`: its age is unknown.
+ *
+ * A block is the exception (spec §3, owner 2026-12-05): it stands until its author withdraws or replaces it, or the
+ * owner overrides it, whatever its age or the evidence under it, and while it stands nobody is asked to proof the flag.
+ * `overrides` are the flag's `flagoverride:` records; one lifts the block it names by the vote's `id` (`block_ts` for a
+ * block cast before votes had ids), as the Flags tab's tally does.
  */
-export function hasCurrentVote(votes: unknown[], digest: string, now: number): boolean {
+export function hasCurrentVote(votes: unknown[], digest: string, now: number, overrides: unknown[] = []): boolean {
+    const lifted = (v: Record<string, unknown>) => overrides.some((o) => {
+        if (!o || typeof o !== 'object') return false;
+        const x = o as Record<string, unknown>;
+        return x.user === v.user && (typeof x.block_id === 'string' ? x.block_id === v.id : x.block_ts === v.ts);
+    });
     return votes.some((v) => {
         if (!v || typeof v !== 'object') return false;
         const { decision, digest: d, card_digest: cd, ts } = v as Record<string, unknown>;
+        if (decision === 'block' && !lifted(v as Record<string, unknown>)) return true;
         if (typeof decision !== 'string' || !VOTE_DECISIONS.has(decision)) return false;
         if ((typeof cd === 'string' ? cd : d) !== digest) return false;
         const at = typeof ts === 'number' ? ts : typeof ts === 'string' ? Date.parse(ts) : NaN;
