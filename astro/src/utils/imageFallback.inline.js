@@ -14,7 +14,7 @@
 // and the <img> then shows that file, not its src. A 404 there fires no event on the <img>, so each such URL is loaded
 // once (`check`): if it fails, the content is dropped so the src shows. That runs for the page's logos now, for a logo
 // as it loads (an island's included), and again when the viewer switches to dark, since the dark rules only apply then.
-// A logo whose src fails while its content: url() loads keeps showing that content.
+// A logo whose src fails while its content: url() loads keeps showing that content, until a scheme change drops it.
 (function (doc, art) {
     var GENERIC = /default-team-logo|\/headshots\/nophoto\.png/;
     var win = doc.defaultView;
@@ -52,7 +52,8 @@
         var kind = kindOf(img);
         if (!kind || img.getAttribute('src') === art[kind]) return; // the art itself failed: stop here
         check(contentUrl(img), function (ok) {
-            if (ok) return; // the content: url() logo is what shows, and it loaded
+            img.__fallbackSrcFailed = ok; // its content: url() logo shows and loaded: try again if the scheme changes
+            if (ok) return;
             img.setAttribute('data-fallback-shown', kind);
             // a srcset or a <picture>'s <source> would win over src
             img.removeAttribute('srcset');
@@ -85,5 +86,8 @@
     });
     probeAll();
     var dark = win && win.matchMedia && win.matchMedia('(prefers-color-scheme: dark)');
-    if (dark && dark.addEventListener) dark.addEventListener('change', function (e) { if (e.matches) probeAll(); });
+    if (dark && dark.addEventListener) dark.addEventListener('change', function (e) {
+        if (e.matches) probeAll();
+        doc.querySelectorAll('img').forEach(function (img) { if (img.__fallbackSrcFailed) swap(img); });
+    });
 })

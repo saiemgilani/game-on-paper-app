@@ -166,19 +166,20 @@ describe("a logo painted by DarkModeLogos' content: url()", () => {
             if (id === '61') return { content: 'url("/assets/img/ennui-uga.png")' };
             return { content: id && dark ? `url("https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500-dark/${id}.png&h=120&w=120")` : 'normal' };
         };
-        // 333 and 444's dark logos are missing, the special logo loads, the rest never answer
+        // 333 and 444's dark logos are missing, 555's and the special logo load, the rest never answer
         w.Image = class {
             onerror: (() => void) | null = null;
             onload: (() => void) | null = null;
             set src(v: string) {
                 probed.push(v);
                 if (/\/(333|444)\.png/.test(v)) queueMicrotask(() => this.onerror?.());
-                else if (v.includes('ennui')) queueMicrotask(() => this.onload?.());
+                else if (/ennui|\/555\.png/.test(v)) queueMicrotask(() => this.onload?.());
             }
         };
         w.eval(imageFallbackScript(INSTALL));
         const toDark = () => { dark = true; onChange?.({ matches: true }); };
-        return { missing, fine, special, probed, toDark, mk, w };
+        const toLight = () => { dark = false; onChange?.({ matches: false }); };
+        return { missing, fine, special, probed, toDark, toLight, mk, w };
     };
 
     test('dark: only the logos are probed; the missing dark one falls back to its light src, the rest keep theirs', async () => {
@@ -212,6 +213,16 @@ describe("a logo painted by DarkModeLogos' content: url()", () => {
         expect(special.getAttribute('src')).toBe('https://a.espncdn.com/i/teamlogos/ncaa/500/61.png');
         expect(special.hasAttribute('data-fallback-shown')).toBe(false);
         expect(missing.getAttribute('src')).toBe(FALLBACK_SRC.team);
+    });
+
+    test('a failed src hidden by a dark logo that loads gets the art once a switch to light uncovers it', async () => {
+        const { toLight, mk, w } = run(true);
+        const el = mk('555');
+        el.dispatchEvent(new w.Event('error'));
+        await flush();
+        expect(el.getAttribute('src')).toBe('https://a.espncdn.com/i/teamlogos/ncaa/500/555.png');
+        toLight();
+        expect(el.getAttribute('src')).toBe(FALLBACK_SRC.team);
     });
 
     test('a switch to dark probes the dark logos then; the missing one falls back to its light src', async () => {
