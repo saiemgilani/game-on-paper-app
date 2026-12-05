@@ -1574,6 +1574,14 @@ export class ProcessorError extends Error {
     }
 }
 
+/** The processor answered 200 with no plays: a game not started yet (routes/game.ts renders its pregame page). */
+export class NoPlaysError extends Error {
+    constructor(message: string) {
+        super(message);
+        this.name = 'NoPlaysError';
+    }
+}
+
 /**
  * GET `${PYTHON_HTTP_URL}/${path}[?query]` with the processor's auth and the Workers cache block;
  * returns the body text. `query` is a bare query string (no `?`); the cache key carries it after
@@ -1714,12 +1722,12 @@ function parsePlays(gameId: string | number, content: string): ProcessedGame {
     try {
         const resp: ProcessedGame = JSON.parse(content);
         if (resp.plays.length == 0) {
-            throw new Error(`Game ID ${gameId} has no PBP`)
+            throw new NoPlaysError(`Game ID ${gameId} has no PBP`)
         }
         return resp;
     } catch (e: any) {
         console.error(`ERROR while processing game ${gameId} plays: ${e}`)
-        if (!e.message.includes("no PBP")) {
+        if (!(e instanceof NoPlaysError)) {
             console.error(`HTML content: ${content}`)
         }
         throw e;
