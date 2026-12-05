@@ -1,6 +1,8 @@
 ---
 import type { ESPNCompetitor, ESPNStatus } from "../../resources/espn";
 import { teamLogoUrl } from '../../utils/league';
+import { isFeatureEnabled } from '../../utils/features';
+import { FALLBACK_SRC } from '../../utils/imageFallback';
 import { cleanScore, getRecordString, cleanAbbreviation, cleanLocation, cx, escapeHtml } from "../../utils/misc";
 
 interface Props {
@@ -40,10 +42,14 @@ const rank = comp.curatedRank?.current || 99;
 // for every league except the WNBA, whose logos ESPN serves by abbreviation. ESPN's combiner resizes only its own files,
 // so a site-hosted logo (a defunct WNBA franchise's, root-relative) is used as it is. The logo is decorative (the
 // team's name sits beside it), so its alt is empty and a screen reader skips it.
+// ACC-2026-0153 ('image-fallback'): a placeholder gets the site's grey shield; the team-logo class stays (My Teams
+// finds a game by it, utils/myTeams.ts).
 const logo = teamLogoUrl(Astro.locals.league, comp.id, false, season);
-const logoSrc = comp.id && String(comp.id) !== "0" && comp.team?.abbreviation !== "TBD"
+const isTeam = comp.id && String(comp.id) !== "0" && comp.team?.abbreviation !== "TBD";
+const fallbackArt = !isTeam && isFeatureEnabled('image-fallback', Astro.locals);
+const logoSrc = isTeam
     ? (logo.startsWith('/') ? logo : `https://a.espncdn.com/combiner/i?img=${logo.replace('https://a.espncdn.com', '')}&h=80&w=80`)
-    : "https://a.espncdn.com/combiner/i?img=/i/teamlogos/default-team-logo-500.png&h=80&w=80";
+    : fallbackArt ? FALLBACK_SRC.team : "https://a.espncdn.com/combiner/i?img=/i/teamlogos/default-team-logo-500.png&h=80&w=80";
 const possessionClass = isRedZone ? "text-danger" : "text-primary";
 const possessionMarker = hasBall ? `<span class="ms-1 ${possessionClass}">&#8226;</span>` : ''
 const abbr = formatScore(cleanAbbreviation(comp.team), winner, completed);

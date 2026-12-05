@@ -57,7 +57,7 @@ describe("flag off: the playoff page is byte for byte main's", () => {
         ['public', { flagOverrides: { 'cfb-conference-ladder': false, 'championship-gold-contrast': false } } as unknown as App.Locals],
         // a preview viewer with only this flag overridden off: every other preview flag on (the ladder off, as above, and
         // 'championship-gold-contrast', which marks the bracket champion's gold cells)
-        ['preview-flag-off', { preview: true, flagOverrides: { 'cfb-best-deserving': false, 'cfb-conference-ladder': false, 'championship-gold-contrast': false } } as unknown as App.Locals],
+        ['preview-flag-off', { preview: true, flagOverrides: { 'cfb-best-deserving': false, 'cfb-conference-ladder': false, 'championship-gold-contrast': false, 'image-fallback': false } } as unknown as App.Locals],
     ];
     for (const [name, locals] of cases) {
         test(name, async () => {

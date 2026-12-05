@@ -94,7 +94,7 @@ export default {
                 .catch((err) => console.error(`ERROR sweeping Pro sign-in markers: ${err}`)));
         }
         // "Ready to proof" emails (resources/flagReadyNotify.ts), at :25 past each hour: a passing evidence card for a
-        // 'preview' flag nobody has voted on, once per reviewer per verdict digest. Nothing is sent until the owner sets
+        // 'preview' flag nobody has voted on and no block stands on, once per reviewer per verdict digest. Nothing is sent until the owner sets
         // FLAG_REVIEW_EMAILS (account name to address) beside ADMIN_ACCOUNTS.
         if (flagNotifyDue(controller.scheduledTime)) {
             ctx.waitUntil(runFlagReadyNotify({

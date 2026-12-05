@@ -30,7 +30,7 @@ const finalCard = (h: string, id: string) => {
 const plain = (h: string) => h.replace(/<[^>]+>/g, '');
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
-const render = (q: string) => container.renderToString(Page, { request: new Request(`https://gameonpaper.com/wbb/scoreboard${q}`), locals: { preview: true, league: 'wbb' } as App.Locals });
+const render = (q: string) => container.renderToString(Page, { request: new Request(`https://gameonpaper.com/wbb/scoreboard${q}`), locals: { preview: true, league: 'wbb', flagOverrides: { 'image-fallback': false } } as App.Locals });
 
 /**
  * Owner ruling D36 (as plan #8's mbb/scoreboard_budget.json): the busiest real WBB day's rendered HTML length and its budget (x 1.2,
@@ -54,7 +54,7 @@ describe('D35: an empty Top 25 day falls back to all of Division I with a note (
         days = { '20250402': { top25: board('20250402-top25'), all: board('20250402-all') } };
         allDegraded = true;
         try {
-            const res = await container.renderToResponse(Page, { request: new Request('https://gameonpaper.com/wbb/scoreboard?date=2025-04-02'), locals: { preview: true, league: 'wbb' } as App.Locals });
+            const res = await container.renderToResponse(Page, { request: new Request('https://gameonpaper.com/wbb/scoreboard?date=2025-04-02'), locals: { preview: true, league: 'wbb', flagOverrides: { 'image-fallback': false } } as App.Locals });
             const html = await res.text();
             expect(res.headers.get('Cache-Control')).toBe('no-store');
             expect(html).toContain('The scoreboard is unavailable right now.');

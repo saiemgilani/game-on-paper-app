@@ -49,7 +49,7 @@ async function render(category: string, metric: string, locals: Record<string, u
 
 // weekly-leaders (on) is off too: these renders are main's boards before either, not boards whose week read came back empty
 // 'cfb-conference-ladder' is public and adds a Conferences entry to the college header: off in main's boards
-const OFF = { 'leaderboard-consistency': false, 'leaderboard-class-filter': false, 'weekly-leaders': false, 'cfb-conference-ladder': false };
+const OFF = { 'leaderboard-consistency': false, 'leaderboard-class-filter': false, 'weekly-leaders': false, 'cfb-conference-ladder': false, 'image-fallback': false };
 const ON = { 'leaderboard-consistency': true };
 
 describe('flag off: the boards are byte for byte main\'s', () => {
@@ -69,7 +69,7 @@ describe('flag off: the boards are byte for byte main\'s', () => {
         });
     }
     test('the NFL board ignores the flag', async () => {
-        const html = await render('passing', 'TEPA', { preview: true, flagOverrides: ON }, 'nfl', 2025);
+        const html = await render('passing', 'TEPA', { preview: true, flagOverrides: { ...ON, 'image-fallback': false } }, 'nfl', 2025);
         await expect(normalize(html)).toMatchFileSnapshot('./__consistency_byte_identity__/nfl-passing-TEPA.html');
     });
 });

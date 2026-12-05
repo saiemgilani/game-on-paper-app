@@ -14,6 +14,7 @@ import NbaTeamsRoute from '../../src/components/routes/NbaTeamsRoute.astro';
 import { MBB_MEMBER_SEASONS, MBB_MEMBER_SEASONS_THROUGH } from '../../src/nba/data/mbbMemberSeasons';
 import { MBB_LAST_KNOWN_SEASON } from '../../src/nba/seasonRange';
 import { TEX, conferenceNames, conferences, coverage, leagueContext, scheduleTeams, seasonPlayers, texShots } from './dashboardFixtures';
+import { bballOnly } from '../helpers/flags';
 
 const state = vi.hoisted(() => ({ dropTex: false, dropTexPlayers: false, failMembership: false, emptySeason: false }));
 vi.mock('../../src/resources/nbaShots', async (orig) => ({
@@ -31,7 +32,7 @@ vi.mock('../../src/resources/nbaShots', async (orig) => ({
 }));
 const fakeAstro = (path: string, params: Record<string, string> = {}) => {
     const cache: unknown[] = [];
-    return { cache, a: { params, url: new URL(`https://gameonpaper.com${path}`), locals: {} as any, cache: { set: (v: unknown) => cache.push(v) }, response: { headers: new Headers() } } as any };
+    return { cache, a: { params, url: new URL(`https://gameonpaper.com${path}`), locals: { flagOverrides: bballOnly() } as any, cache: { set: (v: unknown) => cache.push(v) }, response: { headers: new Headers() } } as any };
 };
 const STMN = 2900; // St. Thomas (mbbTeams.ts): Division I from 2021-22
 let container: AstroContainer;

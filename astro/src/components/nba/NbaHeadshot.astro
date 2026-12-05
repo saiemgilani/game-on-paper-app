@@ -1,10 +1,20 @@
 ---
 // ESPN headshot (350x254), or ESPN's own no-photo image when the row has none or the file fails
 // to load, never the browser's broken-image icon. `decorative` when the name is already next to it.
+// ACC-2026-0153 ('image-fallback'): the site's grey silhouette instead of ESPN's no-photo image, and the Footer's
+// shared listener (utils/imageFallback.ts) handles a failed load, so there is no inline onerror.
+import { isFeatureEnabled } from '../../utils/features';
+import { FALLBACK_SRC } from '../../utils/imageFallback';
 interface Props { src: string | null; name: string; size?: number; decorative?: boolean; class?: string }
 const { src, name, size = 96, decorative = false, class: className } = Astro.props;
 const NOPHOTO = 'https://a.espncdn.com/combiner/i?img=/i/headshots/nophoto.png&w=150&scale=crop';
 const h = Math.round((size * 254) / 350);
+const art = isFeatureEnabled('image-fallback', Astro.locals);
 ---
+{art ? (
+<img src={src ?? FALLBACK_SRC.player} alt={decorative ? '' : name} width={size} height={h} loading="lazy"
+     class:list={['nba-headshot', 'rounded', className]} data-fallback="player" />
+) : (
 <img src={src ?? NOPHOTO} alt={decorative ? '' : name} width={size} height={h} loading="lazy"
      class:list={['nba-headshot', 'rounded', className]} onerror={`this.onerror=null;this.src='${NOPHOTO}'`} />
+)}

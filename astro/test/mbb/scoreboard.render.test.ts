@@ -13,7 +13,7 @@ const events = (n: string) => JSON.parse(readFileSync(new URL(`../fixtures/mbb/s
 const day = (iso: string, n: string, group: string, groupLabel: string) => ({ day: iso, isLive: false, degraded: false, stale: false, nav: dayNav(iso), today: '2026-10-12', games: events(n), group, groupLabel });
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
-const render = (q: string) => container.renderToString(Page, { request: new Request(`https://gameonpaper.com/mbb/scoreboard${q}`), locals: { preview: true, league: 'mbb' } as App.Locals });
+const render = (q: string) => container.renderToString(Page, { request: new Request(`https://gameonpaper.com/mbb/scoreboard${q}`), locals: { preview: true, league: 'mbb', flagOverrides: { 'image-fallback': false } } as App.Locals });
 
 describe('/mbb/scoreboard render (real days)', () => {
     test('2025-02-22 Top 25: 15 cards, ranks, MBB links, the selector on Top 25, day links without a group', async () => {
@@ -102,13 +102,13 @@ describe('/mbb/scoreboard render (real days)', () => {
     });
     test('a bad group is a 400 that says what the groups are', async () => {
         prep.mockResolvedValueOnce({ badDate: 'group' });
-        const res = await container.renderToResponse(Page, { request: new Request('https://gameonpaper.com/mbb/scoreboard?group=99'), locals: { preview: true, league: 'mbb' } as App.Locals });
+        const res = await container.renderToResponse(Page, { request: new Request('https://gameonpaper.com/mbb/scoreboard?group=99'), locals: { preview: true, league: 'mbb', flagOverrides: { 'image-fallback': false } } as App.Locals });
         expect(res.status).toBe(400);
         expect(await res.text()).toContain('Use ?group=top25, all, or a conference from the menu.');
     });
     test('a date before 2002-11-14 is a 400 that names the floor month', async () => {
         prep.mockResolvedValueOnce({ badDate: 'range' });
-        const res = await container.renderToResponse(Page, { request: new Request('https://gameonpaper.com/mbb/scoreboard?date=2002-11-01'), locals: { preview: true, league: 'mbb' } as App.Locals });
+        const res = await container.renderToResponse(Page, { request: new Request('https://gameonpaper.com/mbb/scoreboard?date=2002-11-01'), locals: { preview: true, league: 'mbb', flagOverrides: { 'image-fallback': false } } as App.Locals });
         expect([res.status, (await res.text()).includes('November 2002')]).toEqual([400, true]);
     });
 });

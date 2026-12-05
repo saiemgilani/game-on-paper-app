@@ -10,13 +10,14 @@ import { teamHrefFromEspn } from '../../src/nba/links';
 import { teamsFromSeasonRows } from '../../src/nba/tables';
 import { apiSeasonPlayerRows } from '../nba/rows';
 import { SEA, seasonPlayers } from './dashboardFixtures';
+import { bballOnly } from '../helpers/flags';
 
 vi.mock('../../src/resources/nbaShots', async (orig) => ({
     ...(await orig<typeof import('../../src/resources/nbaShots')>()),
     retrieveSeasonPlayerRows: async (s: number) => seasonPlayers(s as 2026),
     retrieveLeagueContextRows: vi.fn(async (): Promise<any[]> => { throw new Error('league context down'); }), // only the teams index's placeholder note reads it here
 }));
-const fakeAstro = (path: string) => ({ params: {}, url: new URL(`https://gameonpaper.com${path}`), locals: {} as any, cache: { set: () => {} }, response: { headers: new Headers() } }) as any;
+const fakeAstro = (path: string) => ({ params: {}, url: new URL(`https://gameonpaper.com${path}`), locals: { flagOverrides: bballOnly() } as any, cache: { set: () => {} }, response: { headers: new Headers() } }) as any;
 const names = (season: 2003 | 2025 | 2026) => Object.fromEntries(teamsFromSeasonRows(seasonPlayers(season), season, 'wnba').map((t) => [t.tricode, t.name]));
 
 describe('WNBA teams by season, on the real season rows', () => {

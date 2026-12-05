@@ -208,9 +208,11 @@ set to the preview build's own.
 `flag-evidence/index.json` and mails each named reviewer about every flag whose card is `passing`, whose
 flag is still `'preview'` in the deployed `FLAGS` and that has no current vote. A vote under
 `flagvote:<flag>:` in `GOP_ADMIN` counts when it is approve, abstain or block, is at most 14 days old by its `ts` (a vote with no readable `ts` does not count), and
-names the index's `verdict_digest` as its `card_digest` (or, lacking one, `digest`). The Flags tab
-(P4/P5, not built) must store that `card_digest`, because its own digest adds the gates' and notes' real
-state. The email holds:
+names the index's `verdict_digest` as its `card_digest` (or, lacking one, `digest`). The Flags tab stores
+that `card_digest` on every vote, because its own digest adds the gates' and notes' real state. A block is
+the exception (spec §3, owner 2026-12-05): it stands until its author withdraws or replaces it or the owner overrides it, whatever its age or
+evidence, and while it stands the flag gets no email; an owner override (`flagoverride:<flag>:<user>`) names
+the block it lifts by `block_id` (`block_ts` for an older block). The email holds:
 - what the flag does: whole sentences, up to 400 characters, of the first paragraph of its comment in
   `features.ts`, which the evidence job copies onto each card and index entry;
 - up to 4 of its routes on the uncached `/preview/<path>` surface, never `?view=preview`, which Workers
@@ -231,8 +233,9 @@ the screenshots, so a card republished incomplete can keep it). Throttle:
   within the day. The kept email has no age limit, so a later night's evidence time never reaches a retry. The
   bound: a retry more than 24 hours after an attempt whose outcome was unknown (a timeout after Resend accepted it,
   a run cut short, a record write that failed) can deliver a second copy. That needs the flag to leave the due list
-  for a day (a failing night, a digest flip, a vote later withdrawn) or KV writes to fail that long. A changed
-  address (the reviewer's, or the owner's reply-to) or reply policy (the owner's address removed, `VOTE_PAGE_LIVE`
+  for a day (a failing night, a digest flip, a vote later withdrawn, a block that stood for days and was then
+  lifted) or KV writes to fail that long. A changed address (the reviewer's, or the owner's reply-to while
+  `VOTE_PAGE_LIVE` is off) or reply policy (the owner's address removed, `VOTE_PAGE_LIVE`
   turned on) between that attempt and its retry can do the same within the day: either gives the retry a new key.
 - A changed address gets a new key, so the email goes to the new address. Any other non-2xx answer, Resend's 409
   for a reused key included, is a failure: Resend's docs don't say a failed request leaves no key, so a 409 can't
@@ -257,9 +260,9 @@ the screenshots, so a card republished incomplete can keep it). Throttle:
 
 Recipients are `ADMIN_ACCOUNTS` names with an address in the `FLAG_REVIEW_EMAILS` secret, a JSON object of
 account name to address; no address lives in code. Unset, nothing is read, sent or logged. A misconfigured
-value is logged by name, never by address. It sends through `sendEmail` (Resend, `RESEND_API_KEY`). Until
-the Flags tab takes votes (`VOTE_PAGE_LIVE`), the email asks for the verdict by reply, which goes to the
-owner when the owner has an address.
+value is logged by name, never by address. It sends through `sendEmail` (Resend, `RESEND_API_KEY`). The
+Flags tab takes votes (`VOTE_PAGE_LIVE`, on since 2026-12-05), so the email links to it and asks for no reply;
+set it false only if the tab is taken down, and the email asks for the verdict by reply to the owner again.
 
 Rollout:
 1. Dispatch `flag-evidence` (so the cards carry summaries), and let it finish.
@@ -385,6 +388,8 @@ account per 10 minutes). The service account and the shared login can read the t
     an E1 warn only with a known lag whose expected date has not passed, a card under 48 h, every gate cleared and
     every `before` backfill item done.
   - An approve is refused while they fail.
+  - A `local-build` card grades CLS only: a CLS fail still blocks, but its LCP is recorded and not graded, so
+    the page says LCP is not graded and the approver checks it on a phone (owner, 2026-12-05).
 - **What approval does:** it only shows "ready to promote". The flip stays a reviewed PR that the owner opens.
 Logic and tests: `utils/flagVotes.ts`, `test/flagVotes.test.ts`.
 

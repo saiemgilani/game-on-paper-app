@@ -3,6 +3,7 @@
 import { describe, expect, test, vi } from 'vitest';
 import { courtFor } from '../../src/basketball/config';
 import { TEX, conferences, leagueContext, p19, p26, player2019Games, player2026Games, player2026Seasons, player2026Shots, scheduleTeams, seasonPlayers, texShots } from './dashboardFixtures';
+import { bballOnly } from '../helpers/flags';
 
 const lite = ({ game_id, x_legacy, y_legacy, shot_distance, shot_value, shot_result }: any) => ({ game_id, x_legacy, y_legacy, shot_distance, shot_value, shot_result });
 vi.mock('../../src/resources/nbaShots', async (orig) => ({
@@ -19,7 +20,7 @@ vi.mock('../../src/resources/nbaShots', async (orig) => ({
     retrieveScheduleTeamRows: async (s: number) => scheduleTeams(s as 2019 | 2021 | 2026),
 }));
 const fakeAstro = (path: string, params: Record<string, string>) =>
-    ({ params, url: new URL(`https://gameonpaper.com${path}`), locals: {} as any, cache: { set: () => {} }, response: { headers: new Headers() } }) as any;
+    ({ params, url: new URL(`https://gameonpaper.com${path}`), locals: { flagOverrides: bballOnly() } as any, cache: { set: () => {} }, response: { headers: new Headers() } }) as any;
 
 describe('the college dashboard loaders use the NCAA court', () => {
     test('team page, 2019 and 2026', async () => {

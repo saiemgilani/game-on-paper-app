@@ -102,7 +102,7 @@ async function render(locals: Record<string, unknown>) {
 
 describe('the compact scoreboard rows are flag-gated (on for everyone)', () => {
     test('flag on: banner rows under a kickoff-time header, card grid demoted to md+', async () => {
-        const html = await render({ preview: true });
+        const html = await render({ preview: true, flagOverrides: { 'image-fallback': false } });
         expect(html).toContain('game-compact-list');
         const rows = [...html.matchAll(/class="game-banner[" ]/g)];
         expect(rows).toHaveLength(4);
