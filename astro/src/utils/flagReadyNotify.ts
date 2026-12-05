@@ -15,15 +15,27 @@ import { isEmail } from './pro';
 /** where the nightly flag-evidence job publishes (the pr-previews branch; .github/workflows/flag-evidence.yml) */
 export const FLAG_EVIDENCE_BASE = 'https://raw.githubusercontent.com/saiemgilani/game-on-paper-app/pr-previews/flag-evidence/';
 /**
- * The throttle record in GOP_ADMIN, one key per flag and reviewer: [the verdict digests already emailed, newest first].
- * One key per reviewer because KV takes one write a second to a key, and a run writes each reviewer's record in turn.
+ * The throttle record in GOP_ADMIN, one key per flag and reviewer: [the verdict digests emailed, newest first], written
+ * only after Resend accepted the email. One key per reviewer: KV takes one write a second to a key.
  */
 export const notifyKey = (flag: string, user: string) => `flagnotify:${flag}:${user}`;
 /**
- * A failed send whose claim could not be released (KV refused both writes) leaves `retryKey` = that digest, on a key of
- * its own, so the next run mails the reviewer again although their record says mailed; a sent email deletes it.
+ * The email being sent to a reviewer, written before its first attempt: `{digest, at, key, subject, text}` (no address:
+ * those come from the secret each time). Until the record says mailed, every retry resends exactly this subject and
+ * text under this idempotency key, so Resend sends it once however the attempts end (a timeout, a run cut short). It is
+ * reused for PENDING_REUSE_MS, inside Resend's 24 hours; after that the email is composed again under a new key.
  */
-export const RETRY_KEY_PREFIX = 'flagnotify-retry:';
+export const pendingKey = (flag: string, user: string) => `flagnotify-pending:${flag}:${user}`;
+export const PENDING_REUSE_MS = 23 * 3_600_000;
+/** a pending email outlives its use by days, then expires: it is never deleted, so a KV error can't strand it */
+export const PENDING_TTL_S = 7 * 86_400;
+export type PendingMail = { digest: string; at: number; key: string; subject: string; text: string };
+/** a pending email for this digest still inside its reuse window, or null */
+export function reusablePending(value: unknown, digest: string, now: number): PendingMail | null {
+    const p = value as Partial<PendingMail> | null;
+    if (!p || p.digest !== digest || typeof p.key !== 'string' || typeof p.subject !== 'string' || typeof p.text !== 'string') return null;
+    return typeof p.at === 'number' && now - p.at < PENDING_REUSE_MS ? p as PendingMail : null;
+}
 /**
  * The owner's cutover (2026-12-04): no backlog. The first run with reviewers records `{at, index_at, flags: {<flag>:
  * digest}}` for every preview flag on the index then, passing or not, and sends nothing; a flag is mailed only for
@@ -36,9 +48,6 @@ export function baselineDigests(value: unknown): Record<string, unknown> | null 
     const flags = (value as { flags?: unknown } | null)?.flags;
     return flags && typeof flags === 'object' && !Array.isArray(flags) ? flags as Record<string, unknown> : null;
 }
-export const retryKey = (flag: string, user: string) => `${RETRY_KEY_PREFIX}${flag}:${user}`;
-/** KV's limit: one write a second to the same key (a claim and its release are two) */
-export const KEY_WRITE_GAP_MS = 1100;
 /** the votes spec's key prefix (ClaudeCowork specs/2026-12-03-gop-flag-approval-votes-design.md §4): one key per voter */
 export const voteKeyPrefix = (flag: string) => `flagvote:${flag}:`;
 /**

@@ -1,16 +1,16 @@
 // The "ready to proof" run (utils/flagReadyNotify.ts says who and what): once an hour from the Worker's cron, read the
 // published evidence index, and for each ready flag nobody has voted on (on this evidence), mail every named reviewer
 // who has not been mailed about the card's verdict digest. GOP_ADMIN keeps `flagnotify:<flag>:<account>` =
-// [digests mailed, newest first]. A send is claimed in that record before it goes out and released if it fails, so a
-// reviewer gets at most one email per digest even when a run stops part way; a failed send is retried next hour (with
-// Resend's idempotency key, so one that timed out but went out is not sent twice), and a claim KV would not release is
-// marked for retry on a key of its own (retryKey).
+// [digests mailed, newest first], written once Resend has accepted the email. The email itself is kept first under
+// pendingKey, and every retry until the record says mailed resends it as it was, under the same idempotency key: a
+// reviewer gets one email per digest whether an attempt failed, timed out or was cut short by the run.
 
 import { parseAdminAccounts } from '../utils/adminSession';
 import type { FeatureState } from '../utils/features';
 import {
-    BASELINE_KEY, baselineDigests, composeReadyEmail, DIGESTS_KEPT, FLAG_EVIDENCE_BASE, hasCurrentVote, KEY_WRITE_GAP_MS, mailedDigests, MAX_EMAILS_PER_RUN,
-    notifyKey, parseReviewerEmails, previewFlags, previewShots, readyFlags, RETRY_KEY_PREFIX, retryKey, voteKeyPrefix, type EvidenceIndex,
+    BASELINE_KEY, baselineDigests, composeReadyEmail, DIGESTS_KEPT, FLAG_EVIDENCE_BASE, hasCurrentVote, mailedDigests, MAX_EMAILS_PER_RUN,
+    notifyKey, parseReviewerEmails, PENDING_TTL_S, pendingKey, previewFlags, previewShots, readyFlags, reusablePending, voteKeyPrefix,
+    type EvidenceIndex, type PendingMail,
 } from '../utils/flagReadyNotify';
 
 type Mail = { to: string; subject: string; text: string; replyTo?: string; idempotencyKey?: string };
@@ -27,8 +27,6 @@ export interface FlagNotifyDeps {
     maxEmails?: number;
     /** a pause between sends: Resend takes about two requests a second */
     pauseMs?: number;
-    /** the least time between a claim and its release, which write the same key (KEY_WRITE_GAP_MS) */
-    keyGapMs?: number;
     /** the run's clock, for a vote's age */
     now?: number;
 }
@@ -36,9 +34,6 @@ export interface FlagNotifyDeps {
 export interface FlagNotifyResult { sent: number; failed: number; skipped?: string; ignored?: string[]; ready?: number; baselined?: number }
 
 type Card = { verdict_digest?: unknown; summary?: unknown; manifest?: { routes?: unknown; requires?: unknown } };
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-/** how long a retry marker lasts: a week of hourly runs */
-export const RETRY_TTL_S = 7 * 86_400;
 const sha256 = async (s: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))]
     .map((b) => b.toString(16).padStart(2, '0')).join('');
 
@@ -53,7 +48,6 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
     const origin = d.origin ?? 'https://gameonpaper.com';
     const max = d.maxEmails ?? MAX_EMAILS_PER_RUN;
     const pauseMs = d.pauseMs ?? 600;
-    const keyGapMs = d.keyGapMs ?? KEY_WRITE_GAP_MS;
     const now = d.now ?? Date.now();
     const kv = d.kv;
     if (!kv) return { sent: 0, failed: 0, skipped: 'the GOP_ADMIN KV namespace is not bound' };
@@ -91,16 +85,6 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
     }
     // never overwritten: a rewrite would swallow every change since the cutover
     if (!baseline) return { sent: 0, failed: 0, skipped: `${BASELINE_KEY} is unreadable: delete it to record a new baseline`, ...(ignored.length ? { ignored } : {}) };
-    // claims a failed send could not release (retryKey): one list a run, almost always empty
-    const retry = new Map<string, unknown>();
-    if (ready.length) {
-        let cursor: string | undefined;
-        do {
-            const page = await kv.list({ prefix: RETRY_KEY_PREFIX, ...(cursor ? { cursor } : {}) });
-            for (const k of page.keys) retry.set(k.name, await kv.get(k.name, 'json'));
-            cursor = page.list_complete ? undefined : page.cursor;
-        } while (cursor);
-    }
     let sent = 0, failed = 0;
     // a reviewer whose send failed is not tried again this run, so one bad address costs one attempt an hour
     const down = new Set<string>();
@@ -109,8 +93,7 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
         try {
             const mailed = new Map(await Promise.all(reviewers.filter((r) => !down.has(r.user)).map(
                 async (r) => [r.user, mailedDigests(await kv.get(notifyKey(flag, r.user), 'json'))] as const)));
-            const due = reviewers.filter((r) => mailed.has(r.user)
-                && ((!mailed.get(r.user)!.includes(digest) && baseline[flag] !== digest) || retry.get(retryKey(flag, r.user)) === digest));
+            const due = reviewers.filter((r) => mailed.has(r.user) && !mailed.get(r.user)!.includes(digest) && baseline[flag] !== digest);
             if (!due.length) continue;
             // read only when an email is due, to keep KV list calls few
             if (await voted(flag, digest)) continue;
@@ -132,41 +115,24 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
                 if (sent + failed > 0 && pauseMs > 0) await new Promise((r) => setTimeout(r, pauseMs));
                 // a vote cast since this flag's check stops the rest of its emails
                 if (await voted(flag, digest)) break;
-                const key = notifyKey(flag, reviewer.user);
-                const rKey = retryKey(flag, reviewer.user);
-                const before = mailed.get(reviewer.user)!;
-                // built before the claim, so nothing between the claim and the send can leave it claimed unsent
-                const mail = composeReadyEmail({ flag, entry: about, shots, reviewer, owner, origin });
-                // a send that timed out may still have gone out: its retry carries the same key, and Resend sends a
-                // key's request once (24 hours). The key changes with the email, so a new night's text (its run time)
-                // is a new email rather than a 409 every hour until the key expires.
-                const idempotencyKey = `flag-ready/${flag}/${reviewer.user}/${digest}/${(await sha256(JSON.stringify(mail))).slice(0, 16)}`;
-                // claimed before the send: a run that stops after it can never mail this reviewer again for this digest
-                await kv.put(key, JSON.stringify([digest, ...before.filter((x) => x !== digest)].slice(0, DIGESTS_KEPT)));
-                const claimedAt = Date.now();
-                if (await d.send({ ...mail, idempotencyKey })) {
+                const pKey = pendingKey(flag, reviewer.user);
+                const fresh = composeReadyEmail({ flag, entry: about, shots, reviewer, owner, origin });
+                // an earlier attempt at this digest (failed, timed out, or cut short by its run) is resent exactly as
+                // it was, so Resend sees the same key and the same body and sends it once; otherwise this email is
+                // kept before its first attempt. The addresses always come from the secret, never from KV.
+                let pending = reusablePending(await kv.get(pKey, 'json'), digest, now);
+                if (!pending) {
+                    const key = `flag-ready/${flag}/${reviewer.user}/${digest}/${(await sha256(fresh.subject + '\n' + fresh.text)).slice(0, 16)}`;
+                    pending = { digest, at: now, key, subject: fresh.subject, text: fresh.text } satisfies PendingMail;
+                    await kv.put(pKey, JSON.stringify(pending), { expirationTtl: PENDING_TTL_S });
+                }
+                if (await d.send({ ...fresh, subject: pending.subject, text: pending.text, idempotencyKey: pending.key })) {
                     sent++;
-                    if (retry.has(rKey)) {
-                        try { await kv.delete(rKey); retry.delete(rKey); }
-                        catch (err) { console.error(`flag-ready ${flag}: ${rKey} not cleared, so this reviewer may be mailed once more (${err})`); }
-                    }
+                    // recorded only now: until then the reviewer stays due and the next run resends the kept email
+                    const before = mailed.get(reviewer.user)!;
+                    await kv.put(notifyKey(flag, reviewer.user), JSON.stringify([digest, ...before].slice(0, DIGESTS_KEPT)));
                 } else {
                     failed++; down.add(reviewer.user);
-                    // released, so the next run retries it; a second write to the key waits out KV's one a second
-                    const wait = keyGapMs - (Date.now() - claimedAt);
-                    if (wait > 0) await sleep(wait);
-                    const release = () => (before.length ? kv.put(key, JSON.stringify(before)) : kv.delete(key));
-                    // a throttled release (429) is tried once more a second later
-                    try { await release(); } catch {
-                        await sleep(keyGapMs);
-                        try { await release(); } catch (err) {
-                            // left claimed, it would skip this reviewer for this evidence for good: a marker on a key of
-                            // its own makes them due again next run. It expires in a week, so one left by a flag that
-                            // moved on (promoted, voted, new evidence) is not read every run forever.
-                            try { await kv.put(rKey, JSON.stringify(digest), { expirationTtl: RETRY_TTL_S }); retry.set(rKey, digest); }
-                            catch { console.error(`flag-ready ${flag}: ${key} left claimed and ${rKey} not written (${err}); delete ${key} to retry`); }
-                        }
-                    }
                 }
             }
         } catch (err) {

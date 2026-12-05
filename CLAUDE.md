@@ -218,13 +218,13 @@ state. The email holds:
 - the preview screenshots, the card and the vote link.
 
 It waits until the card at `<flag>/evidence.json` carries the index's digest. Throttle:
-- One email per reviewer per digest, in `flagnotify:<flag>:<account>` = [the last 8 digests mailed]. One key
-  per reviewer, since KV takes one write a second to a key.
-- Each send is claimed before it goes out and released if it fails (after that second has passed), so a
-  failed send retries next hour. A claim KV refuses to release twice leaves `flagnotify-retry:<flag>:<account>` =
-  the digest, which makes that reviewer due again until an email goes out. Each send carries Resend's
-  `Idempotency-Key` (flag, account, digest and a hash of the text), so a retried timeout that did go out is
-  not sent twice.
+- One email per reviewer per digest, in `flagnotify:<flag>:<account>` = [the last 8 digests mailed], written
+  only after Resend accepts the email. One key per reviewer, since KV takes one write a second to a key.
+- Before its first attempt the email is kept as `flagnotify-pending:<flag>:<account>` = `{digest, at, key, subject,
+  text}` (no address; a week's TTL, never deleted). Until the record says mailed, each hourly retry resends that
+  subject and text under that `Idempotency-Key`. A send that failed, timed out, threw, or went out before its
+  run stopped is therefore sent once: Resend replays a repeated key and body for 24 hours. After 23 hours the
+  email is composed again under a new key, so it goes out a day late rather than never.
 - At most 2 emails a run, at most 48 a day, because Resend's free 100 a day also carries Pro sign-ins.
 - No backlog (owner, 2026-12-04): the first run with reviewers writes `flagnotify-baseline` =
   `{at, index_at, flags: {<flag>: digest}}` for every preview flag on the index, passing or not, and sends nothing.
