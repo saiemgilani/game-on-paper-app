@@ -43,6 +43,13 @@ describe('currentAssetFor / staleAssetResponse', () => {
         expect(r.headers.get('cache-control')).toBe('public, max-age=300');
     });
 
+    it('is reachable: the 404 page stays server-rendered', () => {
+        // With not_found_handling "404-page", a built 404.html would answer every unmatched asset request
+        // itself, so an old hash on a year-cached page would never reach the redirect.
+        const page = readFileSync(fileURLToPath(new URL('../src/pages/404.astro', import.meta.url)), 'utf8');
+        expect(page).not.toMatch(/prerender\s*=\s*true/);
+    });
+
     it('answers 404 for anything that is not an old copy of a known file', () => {
         for (const p of [current, '/assets/css-v/nope.0123456789ab.css', '/assets/css-v/base.css', '/assets/css/base.css', '/assets/css-v/base.0123456789ab.js']) {
             expect(currentAssetFor(p, map)).toBeNull();

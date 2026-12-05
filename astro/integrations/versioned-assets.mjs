@@ -60,14 +60,8 @@ export default function versionedAssets() {
                         mkdirSync(destDir, { recursive: true });
                         made.add(destDir);
                     }
+                    // no source maps: under their own names they'd be cached immutably and never update
                     copyFileSync(join(publicDir, from), dest);
-                    // a minified script names its source map by its own file name: keep that name beside the copy
-                    const mapFile = join(publicDir, `${from}.map`);
-                    try {
-                        copyFileSync(mapFile, join(destDir, `${from.split('/').pop()}.map`));
-                    } catch {
-                        /* no source map */
-                    }
                 }
                 logger.info(`Wrote ${Object.keys(map).length} content-hashed copies under /assets/{css,js}-v.`);
             },
