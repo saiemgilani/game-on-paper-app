@@ -179,9 +179,10 @@ const render = (p: NbaCupParams) => container.renderToString(NbaCupRoute, { prop
 const cellsOf = (row: string) => [...row.matchAll(/<td[^>]*>(.*?)<\/td>/g)].map((m) => m[1].replace(/<[^>]+>/g, ''));
 
 describe('NbaCupRoute', () => {
-    test('links /nba/standings only where its flag (bball-playoff-picture) is on, so the public page has no dead link', async () => {
-        expect(await render(params())).toContain('href="/nba/standings">standings and playoff picture</a>');
-        const pub = await container.renderToString(NbaCupRoute, { props: { data: params() }, locals: { league: 'nba', preview: false } as App.Locals });
+    test('links /nba/standings only where its flag (bball-playoff-picture) is on, so the public page has no dead link (explicit overrides, whatever the default of that flag)', async () => {
+        const as = (on: boolean) => container.renderToString(NbaCupRoute, { props: { data: params() }, locals: { league: 'nba', flagOverrides: { 'bball-playoff-picture': on } } as App.Locals });
+        expect(await as(true)).toContain('href="/nba/standings">standings and playoff picture</a>');
+        const pub = await as(false);
         expect(pub).toContain('10,000 simulated Cups.</p>');
         expect(pub).not.toContain('/nba/standings');
     });
