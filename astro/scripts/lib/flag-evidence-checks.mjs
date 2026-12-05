@@ -87,8 +87,11 @@ export function splitThrottled(errors) {
 /** Lighthouse's refusal of a non-2xx document ("... (Status code: 403)") when Cloudflare sent it */
 export const lighthouseChallenged = (message = '') => /Status code: (403|429)\b/.test(message);
 
-/** the manifest sources a local build has empty (its KV and R2 bindings are local and unfilled) */
-export const localStores = (entry) => (entry.sources ?? []).filter((s) => /^(KV|R2):/.test(s));
+/**
+ * the manifest sources a local build has empty: its KV and R2 bindings are local, filled only with the fixtures for
+ * `seeded` (scripts/lib/local-store-fixtures.mjs SEEDED_SOURCES, when the seed ran)
+ */
+export const localStores = (entry, seeded = []) => (entry.sources ?? []).filter((s) => /^(KV|R2):/.test(s) && !seeded.includes(s));
 
 /**
  * E2 on a local build for a page that reads KV or R2. A failed navigation, a non-200 answer or a redirect off the

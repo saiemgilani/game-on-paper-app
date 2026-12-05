@@ -18,8 +18,9 @@
 // When Cloudflare still challenges the run after retries (any page load, or every Lighthouse run of a path), the script
 // writes no cards and exits 3 (FALLBACK_EXIT): the workflow then builds this commit, serves it on the runner and runs
 // the script again with --base http://127.0.0.1:4321. A localhost base makes the cards' method 'local-build' (else
-// 'production-preview'); there LCP is not graded (the runner's, not a visitor's) and a page that reads KV or R2, which a
-// local build has empty, leaves E2 not measured instead of failing it.
+// 'production-preview'); there LCP is not graded (the runner's, not a visitor's). A local build's KV and R2 hold only the
+// synthetic fixtures scripts/seed-local-stores.mjs writes (FLAG_EVIDENCE_SEEDED=1; lib/local-store-fixtures.mjs): a page
+// reading only seeded sources is graded, and one reading any other KV or R2 source leaves E2 not measured.
 import { execFileSync, execSync, spawn } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -28,6 +29,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { createServer } from 'vite';
 import { launchOptions, loadChromium, slugger } from './lib/browser.mjs';
+import { FIXTURE_EMAIL, SEEDED_SOURCES, mintProCookie } from './lib/local-store-fixtures.mjs';
 import {
     automatedState, fallbackReason as whyFallBack, flagSummary, gradeLocalStoreLoads, gradeRead, gradeVitals, isChallenge, lighthouseChallenged,
     localStores, median, prsFromSubjects, splitThrottled, testCoverage, verdictDigest, worst,
@@ -164,6 +166,12 @@ const flagsOn = Object.fromEntries(routes.map((r) => [r, flags.filter((f) => ent
 const pages = {};   // route -> { preview: {device: load}, public: {device: load} }
 const vitals = {};  // route -> { cls, lcp, runs, error? }
 let cookie = null;
+// a local build whose stores scripts/seed-local-stores.mjs filled (the workflow says so): the fixture Pro viewer's
+// gop_pro cookie, minted from the build's throwaway PRO_COOKIE_SECRET, and the manifest sources the fixtures fill.
+// Without the secret the fixture viewer can't sign in, so the build counts as unseeded (those pages not measured).
+const SEEDED = LOCAL && process.env.FLAG_EVIDENCE_SEEDED === '1' && !!process.env.PRO_COOKIE_SECRET;
+if (LOCAL && process.env.FLAG_EVIDENCE_SEEDED === '1' && !SEEDED) console.warn('FLAG_EVIDENCE_SEEDED=1 without PRO_COOKIE_SECRET: treating the build as unseeded');
+let proCookie = null;
 let lighthouseDone = false;
 
 // as production sets it (src/utils/preview.ts): page scripts never see it
@@ -172,12 +180,19 @@ const previewCookie = () => ({ name: 'gop_preview', value: cookie, url: BASE, ht
 // host the page loads from (and Lighthouse cannot scope one)
 const bypassCookies = () => (BYPASS ? [{ name: 'gop_evidence', value: BYPASS, url: BASE, httpOnly: true, secure: BASE.startsWith('https:'), sameSite: 'Lax' }] : []);
 
+const fixtureCookies = () => (proCookie ? [{ name: 'gop_pro', value: proCookie, url: BASE, httpOnly: true, secure: false, sameSite: 'Lax' }] : []);
+
+async function hmacHex(secret, msg) {
+    const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(msg));
+    return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 async function mintCookie(secret, ttlS = 6 * 60 * 60) {
     const expiry = Math.floor(Date.now() / 1000) + ttlS;
-    const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-    const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`gop-preview:${expiry}`));
-    return `v1.${expiry}.${[...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, '0')).join('')}`;
+    return `v1.${expiry}.${await hmacHex(secret, `gop-preview:${expiry}`)}`;
 }
+
 
 // Cloudflare answers a client it takes for a bot with its verification page, a rate limit or its block page
 // (isChallenge). That load measured Cloudflare, not the flag. The challenge is not uniform (#620: 17 of 18 runs
@@ -197,7 +212,7 @@ async function loadPage(browser, route, device, surface) {
     const ctx = await browser.newContext({
         viewport: { width: device.width, height: device.height }, colorScheme: 'light', deviceScaleFactor: 1,
     });
-    const jar = [...bypassCookies(), ...(surface === 'preview' ? [previewCookie()] : [])];
+    const jar = [...bypassCookies(), ...fixtureCookies(), ...(surface === 'preview' ? [previewCookie()] : [])];
     if (jar.length) await ctx.addCookies(jar);
     const page = await ctx.newPage();
     await page.addInitScript(CLS_OBSERVER);
@@ -294,7 +309,7 @@ function lighthouseRun(cli, url, port, reportPath) {
     rmSync(reportPath, { force: true });
     return new Promise((ok) => {
         // Lighthouse never needs the job's secrets: the cookies are already in Chrome's jar
-        const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(ADMIN_PASS|SDV_AUTH_TOKEN|GH_TOKEN|FLAG_EVIDENCE_BYPASS|PYTHON_HTTP_TOKEN)$/.test(k)));
+        const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(ADMIN_PASS|SDV_AUTH_TOKEN|GH_TOKEN|FLAG_EVIDENCE_BYPASS|PYTHON_HTTP_TOKEN|PRO_COOKIE_SECRET)$/.test(k)));
         const child = spawn(process.execPath, args, { stdio: 'ignore', env });
         const timer = setTimeout(() => child.kill('SIGKILL'), 300_000);
         child.on('exit', () => {
@@ -316,6 +331,7 @@ function lighthouseRun(cli, url, port, reportPath) {
 async function runBrowser() {
     if (!process.env.ADMIN_PASS) { console.error('ADMIN_PASS is needed to mint the preview cookie (or pass --no-browser)'); process.exit(2); }
     cookie = await mintCookie(process.env.ADMIN_PASS);
+    if (SEEDED) proCookie = mintProCookie(FIXTURE_EMAIL, process.env.PRO_COOKIE_SECRET);
     const chromium = await loadChromium();
     const browser = await chromium.launch(launchOptions());
     try {
@@ -360,7 +376,7 @@ async function runBrowser() {
         // port and writes it to DevToolsActivePort in its profile.
         const profile = join(tmp, 'profile');
         chrome = await chromium.launchPersistentContext(profile, { ...lo, viewport: null, args: [...(lo.args ?? []), '--remote-debugging-port=0'] });
-        await chrome.addCookies([previewCookie(), ...bypassCookies()]);
+        await chrome.addCookies([previewCookie(), ...bypassCookies(), ...fixtureCookies()]);
         const port = Number(readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0]);
         if (!port) throw new Error('Chrome reported no debugging port');
         for (const [k, path] of paths.entries()) {
@@ -431,14 +447,17 @@ function e2(flag) {
     const bad = loads.filter((x) => x.ok === false);
     const blocked = loads.filter((x) => x.ok === null);
     const describe = (xs) => xs.map((x) => `${x.route} @ ${x.device}: ${x.problems.join(', ')}`).join('; ');
-    // a local build's KV and R2 are empty: such a page fails only on a broken request, else it is not measured
-    const stores = LOCAL ? localStores(entries[flag]) : [];
+    // a local build's KV and R2 hold only the fixtures: a page reading any other source fails only on a broken request,
+    // else it is not measured
+    const stores = LOCAL ? localStores(entries[flag], SEEDED ? SEEDED_SOURCES : []) : [];
     if (stores.length) return { ...gradeLocalStoreLoads(loads, stores), loads };
+    // a pass that read the fixtures says so, so it never reads as a pass on real store data
+    const onFixtures = SEEDED && (entries[flag].sources ?? []).some((x) => SEEDED_SOURCES.includes(x)) ? ' (against synthetic store fixtures)' : '';
     return {
         // a real problem fails the flag; a challenged load (on production it falls back first) leaves it incomplete
         status: bad.length ? 'fail' : blocked.length ? undefined : 'pass',
         reason: bad.length ? describe(bad) : blocked.length ? `${blocked.length} of ${loads.length} loads not measured (Cloudflare): ${describe(blocked)}`
-            : `${loads.length} loads clean${sel === null ? ' (no root to find: selector null)' : ''}${throttledNote(loads)}`,
+            : `${loads.length} loads clean${onFixtures}${sel === null ? ' (no root to find: selector null)' : ''}${throttledNote(loads)}`,
         loads,
     };
 }
@@ -515,7 +534,9 @@ const generated_at = now.toISOString();
 // on a local build: what was measured, and why production was not (the workflow passes the production run's reason)
 const methodNote = LOCAL ? {
     method_note: `a production build of ${commit.slice(0, 7)} served on the runner at ${BASE}, reading the live Data API and a processor on the runner built as python/Dockerfile builds it; `
-        + 'KV and R2 are empty (E2 not measured on pages that read them); CLS is graded, LCP is not',
+        + (SEEDED ? 'KV and R2 were seeded with synthetic fixtures only (3 CFB predictions, a Pro entitlement for a test viewer and a one-game pro/odds/odds.json); '
+            + `a page whose manifest sources are all among ${SEEDED_SOURCES.join('; ')} is graded, and E2 is not measured on one that reads any other KV or R2 source`
+            : 'KV and R2 are empty (E2 not measured on pages that read them)') + '; CLS is graded, LCP is not',
     fallback_reason: process.env.FLAG_EVIDENCE_FALLBACK_REASON?.trim() || null,
 } : {};
 let index;
