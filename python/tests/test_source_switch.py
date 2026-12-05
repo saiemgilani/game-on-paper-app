@@ -225,3 +225,14 @@ def test_no_key_turns_the_id_map_off(key, kept, monkeypatch):
 
     importlib.reload(mod)
     assert ("SDV_DATA_API_URL" in os.environ) is kept
+
+
+@pytest.mark.parametrize(("served", "emitted"), [("shield", False), ("espn", True)])
+def test_only_an_espn_render_feeds_the_dq_baseline(client, app_mod, monkeypatch, served, emitted):
+    """The DQ tables keep the latest rows per game: an alternate source's render must not replace ESPN's."""
+    monkeypatch.setattr(app_mod, "_SOURCE_ORDER", {"nfl": ("espn", "shield")})
+    monkeypatch.setattr(app_mod, "_dispatch_game", _dispatch_stub(served, served != "shield"))
+    calls = []
+    monkeypatch.setattr(app_mod, "_emit_dq", lambda *a, **k: calls.append(a))
+    assert client.get("/nfl/401772944/process?source=shield", headers=auth()).status_code == 200
+    assert bool(calls) is emitted

@@ -807,7 +807,10 @@ def _process_game(league: str, game_id: int, source: str | None = None):
             processed_game.setdefault("qa", None)
 
         try:
-            _emit_dq(game_id, game, processed_game)
+            # the DQ tables are ESPN's baseline (latest rows per game): an admin's render from another
+            # source must not replace it
+            if served == "espn":
+                _emit_dq(game_id, game, processed_game)
         except Exception as e:  # observability must never cost a render
             logging.getLogger("root").warning(f"dq emit failed for {game_id}: {e}")
 
