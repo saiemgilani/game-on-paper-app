@@ -67,6 +67,12 @@ except ModuleNotFoundError as e:
         raise
     _BB_SOURCE_ORDER, _bb_dispatch_game = {}, None
 
+# The id map (docker-compose: SDV_DATA_API_URL / SDV_DATA_API_KEY) is read only on the source-switch path. Never call
+# the Data API without a key: each 401 counts toward its per-IP failed-auth throttle (shot_cells.py has the same rule),
+# so with no key the id-map leg is off and the alternate sources fall through, as they did before the map was wired.
+if not (os.environ.get("SDV_DATA_API_KEY") or "").strip():
+    os.environ.pop("SDV_DATA_API_URL", None)
+
 
 def _source_order(league: str) -> tuple:
     """`league`'s selectable sources in failover order; ESPN alone when the pin has no registry."""
