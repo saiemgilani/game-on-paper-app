@@ -777,7 +777,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // team, a silhouette for a player (public/assets/img/fallback/). One inline script from the Footer
     // (utils/imageFallback.inline.js: capture-phase error/load listeners, a sweep, a check of DarkModeLogos'
     // content: url() logos), plus the scoreboard's TBD rows, the headshot fallbacks and the win probability chart's
-    // logos. Off: no script, and every page's markup is byte-for-byte today's
+    // logos. Off: no script, and every page's markup is byte-for-byte the pre-flag page's
     // (test/imageFallback.render.test.ts); client chunks that import utils/league.ts change hash, not behaviour.
     'image-fallback': 'on',
 };

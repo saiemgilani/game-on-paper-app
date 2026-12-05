@@ -3,7 +3,7 @@
 // and dark inside the SVG): a shield for a team, a silhouette for a player. Instead of a fallback per component,
 // Footer.astro (rendered by every page shell) inlines imageFallback.inline.js once when the flag is on
 // (capture-phase error/load listeners on the document, a sweep, and a check of DarkModeLogos' content: url() logos).
-// With the flag off nothing is rendered, so the page's markup is byte-for-byte today's.
+// With the flag off nothing is rendered, so the page's markup is byte-for-byte the pre-flag page's.
 export const FALLBACK_SRC = { team: '/assets/img/fallback/team.svg', player: '/assets/img/fallback/player.svg' } as const;
 export type FallbackKind = keyof typeof FALLBACK_SRC;
 

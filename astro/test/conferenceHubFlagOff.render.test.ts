@@ -38,7 +38,7 @@ const digest = (s: string) => `${createHash('sha256').update(s).digest('hex')} $
 
 // 'cfb-conference-ladder' and 'cfb-conference-hub' are public, so the public render turns them off by override (the
 // snapshots predate both). The sitemap reads FLAGS (no per-request override), so its render sets both back to 'preview'.
-const CONFERENCES_OFF = { 'cfb-conference-ladder': false, 'cfb-conference-hub': false };
+const CONFERENCES_OFF = { 'cfb-conference-ladder': false, 'cfb-conference-hub': false, 'image-fallback': false };
 async function withConferenceFlagsPreview<T>(fn: () => Promise<T>): Promise<T> {
     const { FLAGS } = await import('../src/utils/features');
     // 'cfb-deserved-wins' (on) adds its board to the sitemap, so it goes back to 'preview' here too
@@ -75,7 +75,7 @@ describe('flag off: what it touches is unchanged', () => {
             props: { stats, stamp: null },
             request: new Request('https://gameonpaper.com/conferences'),
             // 'cfb-conference-hub' is public, so it is turned off by override here (no row of hub links)
-            locals: { league: 'cfb', flagOverrides: { 'cfb-conference-ladder': true, 'cfb-conference-hub': false } } as any,
+            locals: { league: 'cfb', flagOverrides: { 'cfb-conference-ladder': true, 'cfb-conference-hub': false, 'image-fallback': false } } as any,
         });
         await expect(normalize(html)).toMatchFileSnapshot('./__snapshots__/conference-hub-flag-off/conferences.html');
     }, 30_000);

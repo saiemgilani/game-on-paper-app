@@ -181,7 +181,7 @@ const pageAstro = (path: string, locals: any) => {
 /** As pages/index.astro does it: the slate read in the page's frontmatter, then SchedulePage with its result. */
 async function scoreboardPage(league: 'cfb' | 'nfl', games: any[], path: string, on: boolean) {
     const { default: SchedulePage } = await import('../src/components/schedule/SchedulePage.astro');
-    const locals = { league, flagOverrides: { 'slate-sorts': on } } as any;
+    const locals = { league, flagOverrides: { 'slate-sorts': on, 'image-fallback': false } } as any; // 'image-fallback' (on) off: main's captures predate its script
     const page = pageAstro(path, locals);
     const slate = await prepareSlate(page as any, league, 2026, structuredClone(games));
     const html = normalize(await container.renderToString(SchedulePage, {

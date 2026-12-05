@@ -137,6 +137,7 @@ describe('the NFL team page', () => {
         // the passing AND the rushing leader are 00-0033873: two cards, one id, so the template picks the same top-by-plays rows the route resolved
         expect(html.match(/headshots\/nfl\/players\/full\/3139477\.png/g)).toHaveLength(2);
         expect(html).not.toContain('nophoto.png');
+        expect(html).not.toContain('src="/assets/img/fallback/player.svg"');
         expect(html).not.toMatch(/headshots\/nfl\/players\/full\/\d{2}-\d{7}|player\/_\/id\/\d{2}-\d{7}/);
     });
 });
@@ -148,7 +149,7 @@ describe('the leaders card', () => {
         const { leaderAthleteId } = await import('../src/utils/players');
         const ids = { '00-0033873': '3139477', '00-0039999': null };
         const container = await AstroContainer.create();
-        const html = await container.renderToString(TeamPlayerCard, {
+        const card = (locals: Record<string, unknown>) => container.renderToString(TeamPlayerCard, {
             props: {
                 team: { id: '12', location: 'Kansas City', name: 'Chiefs', displayName: 'Kansas City Chiefs' },
                 season: '2025',
@@ -157,13 +158,18 @@ describe('the leaders card', () => {
                     { playerId: leaderAthleteId('00-0039999', 'nfl', ids), name: 'Nobody', title: 'Rushing', subtitle: '' },
                 ],
             },
-            locals: { league: 'nfl' } as any,
+            locals: { league: 'nfl', ...locals } as any,
         });
+        const html = await card({});
         expect(html).toContain('/i/headshots/nfl/players/full/3139477.png');
         expect(html).toContain('https://www.espn.com/nfl/player/_/id/3139477');
         // 'image-fallback' (ACC-2026-0153, on): the no-photo stand-in is the site's grey silhouette, not ESPN's nophoto
         expect(html).toContain('/assets/img/fallback/player.svg');
         expect(html).not.toContain('/i/headshots/nophoto.png');
+        // overridden off, the stand-in is ESPN's nophoto again
+        const off = await card({ flagOverrides: { 'image-fallback': false } });
+        expect(off).toContain('/i/headshots/nophoto.png');
+        expect(off).not.toContain('/assets/img/fallback/player.svg');
         expect(html).not.toMatch(/00-00\d{5}/);
         // both headshots (the player's and the no-photo stand-in) reserve ESPN's 150x109 box, and the logo its 50x50, so
         // nothing under them shifts when they load

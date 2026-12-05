@@ -46,12 +46,15 @@ describe.each(['cfb', 'nfl'] as const)('%s scoreboard with a TBD game', (league)
         // the phone row and the desktop card each draw both placeholders
         expect(off.split(ESPN_DEFAULT).length - 1).toBe(4);
         expect(off).toMatch(/<img width="28" height="28" loading="lazy" decoding="async" alt="" class="team-logo-0" src="https:\/\/a\.espncdn\.com\/combiner\/i\?img=\/i\/teamlogos\/default-team-logo-500\.png/);
-        // an override off wins over the flag being on, for a visitor and for a preview viewer alike
+        // an override off wins over the flag being on, for a preview viewer too
         const previewOff = await scoreboard(league, { preview: true, ...OFF });
-        expect(await scoreboard(league, {})).toContain('data-flag="image-fallback"');
-        expect(await scoreboard(league, { preview: true })).toContain('data-flag="image-fallback"');
         expect(previewOff).not.toContain('image-fallback');
         expect(previewOff.split(ESPN_DEFAULT).length - 1).toBe(4);
+    });
+
+    test('on for every viewer: a visitor and a preview viewer both get the script', async () => {
+        expect(await scoreboard(league, {})).toContain('data-flag="image-fallback"');
+        expect(await scoreboard(league, { preview: true })).toContain('data-flag="image-fallback"');
     });
 
     test('on: the only differences are the one script and the TBD logos', async () => {
