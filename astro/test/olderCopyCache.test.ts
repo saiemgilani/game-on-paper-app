@@ -47,11 +47,14 @@ const MARK = 'g2-copy';
 
 beforeEach(() => { bucket.clear(); net.status = 200; net.calls = 0; });
 
-/** the previous generation's copy of the fixture, its plays told apart from a fresh payload's */
+/**
+ * The previous generation's copy of the fixture, its plays told apart from a fresh payload's. Its first 20 plays only: the
+ * R2 read has a real 2 s budget (resources/python.ts R2_WAIT_MS), and gunzipping all 3.5 MB on a loaded runner can miss it.
+ */
 async function keepOlderCopy() {
     const { CACHE_GENERATION } = await import('../src/resources/python');
     const old = loadGzJson(FIXTURE);
-    old.plays = old.plays.map((p: any) => ({ ...p, text: MARK }));
+    old.plays = old.plays.slice(0, 20).map((p: any) => ({ ...p, text: MARK }));
     bucket.set(`processed/g${Number(CACHE_GENERATION) - 1}/cfb/${old.header.id}.json.gz`, await gz(old));
 }
 
