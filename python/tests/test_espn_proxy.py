@@ -192,6 +192,15 @@ def test_a_fetch_that_fails_to_connect_is_a_503_with_retry_after(client, espn):
     assert seen == [SITE_API]
 
 
+def test_an_invalid_url_from_a_redirect_is_a_retryable_503_not_a_400(client, espn):
+    # the caller's URL is valid; an InvalidURL raised while following ESPN's redirect is upstream's fault
+    answers, seen = espn
+    answers[SITE_API] = espn_proxy.requests.exceptions.InvalidURL("redirect to :99999")
+    r = client.get("/espn/proxy", query_string={"url": SITE_API}, headers=auth())
+    assert r.status_code == 503 and r.headers["Retry-After"] == "5"
+    assert r.get_json() == {"status": "bad", "message": "upstream fetch failed"}
+
+
 @pytest.mark.parametrize("port", ["abc", "99999"])
 def test_an_unparseable_port_is_a_400_not_a_retryable_503(client, port):
     # the real requests.get: an InvalidURL is raised while preparing, before any connection
@@ -287,9 +296,10 @@ def test_without_the_sdv_py_helper_a_403_is_relayed_as_is(client, espn, monkeypa
 
 
 @pytest.mark.parametrize("port", ["abc", "99999"])
-def test_an_unparseable_port_relays_the_403_without_a_twin(client, espn, port):
+def test_an_unparseable_port_is_refused_before_any_fetch(client, espn, port):
+    # checked before fetching, so it never reaches ESPN or the twin swap
     answers, seen = espn
     url = f"https://site.api.espn.com:{port}/apis/site/v2/x"
     answers[url] = Resp(403, b"denied", "text/html")
     r = client.get("/espn/proxy", query_string={"url": url}, headers=auth())
-    assert r.status_code == 403 and seen == [url]
+    assert r.status_code == 400 and seen == []
