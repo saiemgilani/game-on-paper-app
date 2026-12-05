@@ -66,9 +66,15 @@ describe('Gray - normal', () => {
 });
 
 describe('Green - close game late', () => {
-    test('one score (<= 8) inside the last 5:00 of the 2nd or 4th quarter', () => {
+    test('one score (<= 8) inside the last 8:00 of the 4th quarter', () => {
         expect(calculateSpiceLevel(game({ period: 4, clock: 4 * MIN, home: { score: 24 }, away: { score: 17 } }))).toBe(SpiceLevel.SERRANO);
-        expect(calculateSpiceLevel(game({ period: 2, clock: 4 * MIN, home: { score: 10 }, away: { score: 14 } }))).toBe(SpiceLevel.SERRANO);
+        expect(calculateSpiceLevel(game({ period: 4, clock: 7 * MIN, home: { score: 10 }, away: { score: 14 } }))).toBe(SpiceLevel.SERRANO);
+    });
+
+    test('the end of the first half is not late (2026-12-04, ACC-2026-0139): a 1-point game at 3:38 of the 2nd', () => {
+        expect(calculateSpiceLevel(game({ period: 2, clock: 3 * MIN + 38, home: { score: 10 }, away: { score: 9 } }))).toBe(SpiceLevel.BELL);
+        // ranked or not
+        expect(calculateSpiceLevel(game({ period: 2, clock: 3 * MIN + 38, home: { score: 10, rank: 3 }, away: { score: 9, rank: 7 } }))).toBe(SpiceLevel.BELL);
     });
 
     test('two scores (9-16) count while there are 2:00 left to score twice', () => {
@@ -84,15 +90,39 @@ describe('Green - close game late', () => {
         expect(calculateSpiceLevel(game({ period: 5, clock: 0, home: { score: 27 }, away: { score: 27 } }))).toBe(SpiceLevel.SERRANO);
     });
 
-    test('the 5:00 line: 5:01 left is not late, 5:00 is', () => {
+    test('every overtime period is late, at any clock (2OT, 3OT; an NFL OT runs a 10:00 clock)', () => {
+        expect(calculateSpiceLevel(game({ period: 6, clock: 0, home: { score: 34 }, away: { score: 34 } }))).toBe(SpiceLevel.SERRANO);
+        expect(calculateSpiceLevel(game({ period: 7, clock: 0, home: { score: 36 }, away: { score: 38 } }))).toBe(SpiceLevel.SERRANO);
+        expect(calculateSpiceLevel(game({ period: 6, clock: 10 * MIN, home: { score: 23 }, away: { score: 20 } }))).toBe(SpiceLevel.SERRANO);
+        expect(calculateSpiceLevel(game({ period: 7, clock: 9 * MIN, home: { score: 30 }, away: { score: 27, rank: 4 } }))).toBe(SpiceLevel.SERRANO);
+        // an NFL overtime, mid-period
+        expect(calculateSpiceLevel(game({ period: 5, clock: 6 * MIN, home: { score: 20 }, away: { score: 17 } }), 'nfl')).toBe(SpiceLevel.SERRANO);
+    });
+
+    test('an overtime between periods or delayed is still late (any overtime period, whatever its status)', () => {
+        for (const name of ['STATUS_END_PERIOD', 'STATUS_DELAYED']) {
+            expect(calculateSpiceLevel(game({ period: 6, clock: 0, name, home: { score: 31 }, away: { score: 31 } }))).toBe(SpiceLevel.SERRANO);
+        }
+    });
+
+    test('an overtime between two ranked teams is Green, not Orange (Orange is the 4th quarter only), whatever its clock', () => {
+        expect(calculateSpiceLevel(game({ period: 5, clock: 0, home: { score: 24, rank: 4 }, away: { score: 21, rank: 11 } }))).toBe(SpiceLevel.SERRANO);
+        expect(calculateSpiceLevel(game({ period: 6, clock: 5 * MIN, home: { score: 24, rank: 4 }, away: { score: 21, rank: 11 } }))).toBe(SpiceLevel.SERRANO);
+    });
+
+    test('the end of regulation (Q4 0:00) is not late, as before', () => {
+        expect(calculateSpiceLevel(game({ period: 4, clock: 0, name: 'STATUS_END_PERIOD', home: { score: 24 }, away: { score: 24 } }))).toBe(SpiceLevel.BELL);
+    });
+
+    test('the 8:00 line: 8:01 left in the 4th is not late, 8:00 is', () => {
         const at = (clock: number) => calculateSpiceLevel(game({ period: 4, clock, home: { score: 24 }, away: { score: 21 } }));
-        expect(at(5 * MIN + 1)).toBe(SpiceLevel.BELL);
-        expect(at(5 * MIN)).toBe(SpiceLevel.SERRANO);
+        expect(at(8 * MIN + 1)).toBe(SpiceLevel.BELL);
+        expect(at(8 * MIN)).toBe(SpiceLevel.SERRANO);
     });
 
     test('one ranked team is still green late (the yellow check needs 3rd/4th quarter, <= 7:30)', () => {
-        // Q2 late: the ranked-upset window (period >= 3) is closed, so green
-        expect(calculateSpiceLevel(game({ period: 2, clock: 2 * MIN, home: { score: 14, rank: 5 }, away: { score: 10 } }))).toBe(SpiceLevel.SERRANO);
+        // 7:45 of the 4th: late, but the ranked-upset window (<= 7:30) is not open yet, so green
+        expect(calculateSpiceLevel(game({ period: 4, clock: 7 * MIN + 45, home: { score: 14, rank: 5 }, away: { score: 10 } }))).toBe(SpiceLevel.SERRANO);
     });
 });
 
