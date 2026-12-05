@@ -2,10 +2,11 @@ name: flag-evidence
 
 # One evidence card per 'preview' flag (astro/src/utils/flagEvidence.ts), built by astro/scripts/flag-evidence.mjs
 # against production's /preview surface and published to pr-previews under flag-evidence/ (an index.json, each
-# flag's evidence.json, and the shared screenshots). The admin Flags tab reads them from there. Without the
-# CF_EVIDENCE_BYPASS secret (today) production is not tried: Bot Fight Mode challenges the runner, so the run measures
-# a production build of the same commit served on the runner. With the secret it tries production and moves there only
-# when Cloudflare still challenges it. Every card's `method` says which one produced it.
+# flag's evidence.json, and the shared screenshots). The admin Flags tab reads them from there. Super Bot Fight Mode
+# challenges the runner; the CF_EVIDENCE_BYPASS secret, sent as the cookie gop_evidence, matches a WAF custom rule that
+# skips it. With the secret the run measures production, and moves to a production build of the same commit served on
+# the runner only when Cloudflare still challenges it. Without the secret production is not tried and the run measures
+# that local build. Every card's `method` says which one produced it.
 # Spec: ClaudeCowork specs/2026-12-03-gop-flag-approval-votes-design.md §2.
 
 on:
@@ -121,13 +122,12 @@ jobs:
           # inputs reach the script as one argument, never as shell words
           if [ -n "$FLAGS_INPUT" ]; then args+=(--flags "$FLAGS_INPUT"); fi
           # Without the skip rule's key effectively every production run is challenged (one challenged load sends the
-          # whole run to the local build): Bot Fight Mode (Free plan) can't be skipped by a rule, so the run goes
-          # straight there (ClaudeCowork notes/2026-12-05-cloudflare-ci-skip-rule.md). Nothing then probes whether
-          # Cloudflare still challenges runners; setting the secret brings the production attempt back. A blank
-          # secret counts as unset, as the script reads it (trimmed).
+          # whole run to the local build), so the run goes straight there (ClaudeCowork
+          # notes/2026-12-05-cloudflare-ci-skip-rule.md). A blank secret counts as unset, as the script reads it
+          # (trimmed).
           if [ -z "${FLAG_EVIDENCE_BYPASS//[[:space:]]/}" ]; then
             echo "fallback=true" >> "$GITHUB_OUTPUT"
-            echo "fallback_reason=local build by design: Cloudflare's Bot Fight Mode challenges GitHub runners and the Free plan cannot skip it, so production is not tried (secret CF_EVIDENCE_BYPASS unset)" >> "$GITHUB_OUTPUT"
+            echo "fallback_reason=local build by design: secret CF_EVIDENCE_BYPASS is unset, so production is not tried (Cloudflare challenges GitHub runners without the WAF skip rule's cookie)" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           set +e
