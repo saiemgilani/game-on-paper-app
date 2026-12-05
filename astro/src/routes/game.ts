@@ -105,8 +105,8 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
         }
 
         const config = getGameCacheConfig(espnGame.gamepackageJSON.header.competitions[0].date, espnGame.gamepackageJSON.header.competitions[0].status)
-        if (!game && !ESPN_INVALID_GAME_STATUS_NAMES.includes(espnGame.gamepackageJSON.header.competitions[0].status.type.name)) {
-            const comp0 = espnGame.gamepackageJSON.header.competitions[0];
+        const comp0 = espnGame.gamepackageJSON.header.competitions[0];
+        if (!game && processable(comp0)) {
             const read = processorRead(comp0);
             game = await retrieveProcessedGame(id, read.ttl, league, source, pinned, read.notFoundTtl, read.settled);
         }
@@ -210,7 +210,7 @@ export function processorRead(comp: any): { ttl: number; notFoundTtl: number; se
 /**
  * A game's processed payload asked for the way the game page asks (Plus's CSV export): ESPN's header (through the same
  * regression guard) sets the processor call. Null where the page would not process the game: an invalid status
- * (postponed, abandoned; ESPN_INVALID_GAME_STATUS_NAMES), or no header unless ESPN's fetch failed with 'source-switch'
+ * (postponed, abandoned; ESPN_INVALID_GAME_STATUS_NAMES) or a TBD team (processable), or no header unless ESPN's fetch failed with 'source-switch'
  * on (the page's no-header fallback is for an ESPN outage; ESPN's "no such game" is null). A scheduled game is processed, as the page does: ESPN's status can lag a
  * game that already has plays. `source` is the game's pin,
  * if any (utils/sourceOverride.ts gameSource), with the page's fall-back-on-retired behaviour.
@@ -219,10 +219,20 @@ export async function retrieveProcessedGameAsPage(id: string, league: League, so
     const guarded = await retrieveGamePageGuarded(id, league);
     const comp0 = guarded.page?.gamepackageJSON?.header?.competitions?.[0];
     if (!comp0) return sourceSwitch && guarded.fetchFailed === true ? retrieveProcessedGame(id, 30, league, source, true) : null;
-    const status = comp0.status?.type?.name ?? '';
-    if (ESPN_INVALID_GAME_STATUS_NAMES.includes(status)) return null;
+    if (!processable(comp0)) return null;
     const read = processorRead(comp0);
     return retrieveProcessedGame(id, read.ttl, league, source, true, read.notFoundTtl, read.settled);
+}
+
+/**
+ * Whether the processor can build this game: not an invalid status (postponed, abandoned; ESPN_INVALID_GAME_STATUS_NAMES),
+ * and no placeholder competitor. ESPN lists a team not known yet (a bowl before its selections) with a negative id, "TBD"
+ * and no logos; sportsdataverse-py has nothing to build from it (NoDataError), so the page renders the pregame preview
+ * without the call (401874403, 2026-12-05: every TBD-vs-TBD bowl was a 503).
+ */
+export function processable(comp: any): boolean {
+    if (ESPN_INVALID_GAME_STATUS_NAMES.includes(comp?.status?.type?.name ?? '')) return false;
+    return !(comp?.competitors ?? []).some((c: any) => String(c?.team?.id ?? '').trim().startsWith('-'));
 }
 
 /** A final that kicked off two days ago or more. Its processed payload is kept for good (resources/python.ts retrieveProcessedGame). */

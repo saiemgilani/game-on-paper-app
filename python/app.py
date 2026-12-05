@@ -855,6 +855,13 @@ def _process_game(league: str, game_id: int, source: str | None = None):
                 "message": "ESPN payload is malformed. Data not available.",
             }
         ), 404
+    except NoDataError as e:
+        # sportsdataverse's "nothing to build": ESPN has no game, or a placeholder (TBD) competitor
+        # before a bowl's teams are set. A clean 404, as the basketball route's; a 500 here is a 503
+        # game page (routes/game.ts), and a TBD-vs-TBD bowl preview is not an outage.
+        logging.getLogger("root").info(f"{league} {game_id}: no data to process: {e}")
+        g.gop_meta = {**getattr(g, "gop_meta", {}), "render_outcome": "failed"}
+        return jsonify({"status": "bad", "message": "No data available for this game."}), 404
     except Exception as e:
         # Every source in the order failed, ESPN included. That is the same
         # condition the ESPN path reports as a clean 404 (the KeyError branch
