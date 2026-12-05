@@ -32,7 +32,8 @@ vi.mock('../src/utils/telemetry', async (orig) => ({
 import { loadGameRoute } from '../src/routes/game';
 import { CURRENT_SEASON_CONFIG } from '../src/utils/config';
 
-const DAY = 60 * 60 * 24;
+// a pregame page with no plays yet is held 6 h at most, inside the day tier (owner, 2026-12-05: as basketball's)
+const SIX_HOURS = 6 * 60 * 60;
 const FUTURE = ['game-scheduled-future', 'favorites-enabled'];
 
 async function load(id: string, league: 'cfb' | 'nfl' = 'cfb') {
@@ -55,14 +56,14 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe('a scheduled game with real teams and no plays yet', () => {
-    test('three days out: the pregame page, held a day', async () => {
+    test('three days out: the pregame page, held 6 h (the day tier, capped)', async () => {
         vi.setSystemTime(new Date('2026-12-09T20:00:00Z'));
         const { r, cached, headers, status } = await load('401862844');
         expect(r.pregameState).toBe(true);
         expect(r.game).toBeNull();
         expect(status).toBeUndefined();
         expect(headers.get('Cache-Control')).toBeNull();
-        expect(cached).toEqual([{ maxAge: DAY, tags: FUTURE }]);
+        expect(cached).toEqual([{ maxAge: SIX_HOURS, tags: FUTURE }]);
     });
 
     test('three hours out: held an hour', async () => {
@@ -84,16 +85,16 @@ describe('a scheduled game with real teams and no plays yet', () => {
         const { r, cached, headers } = await load('401873109', 'nfl');
         expect(r.pregameState).toBe(true);
         expect(headers.get('Cache-Control')).toBeNull();
-        expect(cached).toEqual([{ maxAge: DAY, tags: FUTURE }]);
+        expect(cached).toEqual([{ maxAge: SIX_HOURS, tags: FUTURE }]);
     });
 
-    test('delayed at kickoff with no plays: the pregame page on the live hold', async () => {
+    test('delayed at kickoff with no plays: the pregame page on the live hold, 6 h at most', async () => {
         vi.setSystemTime(new Date('2026-12-12T20:05:00Z'));
         state.statusName = 'STATUS_DELAYED';
         const { r, cached, headers } = await load('401862844');
         expect(r.pregameState).toBe(true);
         expect(headers.get('Cache-Control')).toBeNull();
-        expect(cached).toEqual([{ maxAge: CURRENT_SEASON_CONFIG.liveGameRefreshRate, swr: CURRENT_SEASON_CONFIG.liveGameRefreshRate * 2, tags: ['game-in-progress', 'favorites-enabled'] }]);
+        expect(cached).toEqual([{ maxAge: Math.min(CURRENT_SEASON_CONFIG.liveGameRefreshRate, SIX_HOURS), swr: CURRENT_SEASON_CONFIG.liveGameRefreshRate * 2, tags: ['game-in-progress', 'favorites-enabled'] }]);
     });
 
     test('delayed mid-game (state in) with no plays: never cached', async () => {

@@ -106,6 +106,7 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
 
         const config = getGameCacheConfig(espnGame.gamepackageJSON.header.competitions[0].date, espnGame.gamepackageJSON.header.competitions[0].status)
         const comp0 = espnGame.gamepackageJSON.header.competitions[0];
+        let noPlaysYet = false;
         if (!game && processable(comp0)) {
             const read = processorRead(comp0);
             try {
@@ -118,6 +119,7 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
                 // state 'pre' keeps a mid-game delay (STATUS_DELAYED, state 'in') out.
                 const notStarted = PREGAME_STATUSES.includes(comp0.status?.type?.name ?? '') && comp0.status?.type?.state === 'pre';
                 if (!(e instanceof NoPlaysError) || !notStarted) throw e;
+                noPlaysYet = true;
             }
         }
 
@@ -164,8 +166,10 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
             Astro.response.headers.set("Cache-Control", "no-store");
         } else {
             // the shortest hold that applies; none: the game's own policy. A TBD team: an hour, not a scheduled game's
-            // day, so the preview shows the teams within the hour of ESPN naming them (bowl selections)
-            const holds = [olderCopyAge, firstFinalFailed ? 5 * 60 : null, firstFinalPending ? 60 * 60 : null, hasPlaceholderCompetitor(comp0) ? 60 * 60 : null].filter((n): n is number => n !== null);
+            // day, so the preview shows the teams within the hour of ESPN naming them (bowl selections). A pregame page with
+            // no plays yet: 6 h at most, as basketball's (owner, 2026-12-05): PreGamePage renders through failed Data API
+            // lookups, and its line and weather go stale, so a hollow or old preview must not stand for a day
+            const holds = [olderCopyAge, firstFinalFailed ? 5 * 60 : null, firstFinalPending ? 60 * 60 : null, hasPlaceholderCompetitor(comp0) ? 60 * 60 : null, noPlaysYet ? PREGAME_HOLD : null].filter((n): n is number => n !== null);
             Astro.cache.set(holds.length ? { ...config, maxAge: Math.min(config.maxAge ?? Infinity, ...holds) } : config); // a hold only shortens
             // 'share-card': keep this game's played card in KV, drawn from the game
             // just processed, after the page is sent (routes/shareCard.ts); never from an older copy, which a kept
@@ -202,6 +206,8 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
 
 /** ESPN's statuses for a game not started: with no processed plays, the page is its pregame preview. */
 const PREGAME_STATUSES = ['STATUS_SCHEDULED', 'STATUS_DELAYED'];
+/** The longest a pregame page with no plays yet is held (basketball's RATED_PRIOR_TTL is the same 6 h). */
+const PREGAME_HOLD = 6 * 60 * 60;
 
 /**
  * How long the edge holds this game's processor 404: ten minutes for a final that kicked off two
