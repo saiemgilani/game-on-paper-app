@@ -20,6 +20,7 @@ import base64
 import gzip
 import importlib
 import json
+import math
 import os
 from pathlib import Path
 
@@ -290,12 +291,19 @@ def test_every_section_carries_the_columns_the_page_reads(body):
 def test_targeted_receivers_carry_a_numeric_target_epa(body):
     """The game page's target share tree colours a receiver by target_epa
     ('target-tree-epa'): the key alone is not enough, a targeted receiver's
-    value must be a number. Every row with a target carries one."""
+    value must be a finite number. Every row with a target carries one, and
+    they are not all zero: the column is a sum that skips nulls, so a feed
+    whose pass plays lost their EPA would read 0.0 everywhere, not null."""
     rows = [r for r in body["advBoxScore"]["player_usage"] if (r.get("targets") or 0) > 0]
     assert rows
-    assert all(isinstance(r["target_epa"], (int, float)) for r in rows), [
-        (r.get("player_name"), r.get("target_epa")) for r in rows if not isinstance(r.get("target_epa"), (int, float))
+
+    def finite(v):
+        return type(v) in (int, float) and math.isfinite(v)
+
+    assert all(finite(r["target_epa"]) for r in rows), [
+        (r.get("player_name"), r.get("target_epa")) for r in rows if not finite(r.get("target_epa"))
     ]
+    assert any(r["target_epa"] != 0 for r in rows)
 
 
 def test_drive_start_ep_is_the_paper_index_value(body):
