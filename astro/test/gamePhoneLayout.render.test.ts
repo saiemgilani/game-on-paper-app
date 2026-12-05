@@ -77,7 +77,12 @@ function withoutPhone(html: string): string {
     const wl = dom.nodeLocation(wrap) as any;
     cuts.push([wl.startTag.startOffset, wl.startTag.endOffset], [wl.endTag.startOffset, wl.endTag.endOffset]);
     for (const el of wrap.querySelectorAll(':scope > style, :scope > noscript, :scope > .gp-bar')) whole(el);
-    for (const el of doc.querySelectorAll('.gp-tabs, .gp-teams')) whole(el);
+    for (const el of doc.querySelectorAll('.gp-tabs, .gp-teams, [data-gp-explain]')) whole(el);
+    // the fourth-down explainer's id, which the toggle names
+    for (const el of doc.querySelectorAll('caption#decision-summary-explainer')) {
+        const a = (dom.nodeLocation(el) as any).attrs.id;
+        cuts.push([a.startOffset - 1, a.endOffset]);
+    }
     for (const el of doc.querySelectorAll('[data-ptab]')) {
         const a = (dom.nodeLocation(el) as any).attrs['data-ptab'];
         cuts.push([a.startOffset - 1, a.endOffset]); // with the space before it
@@ -138,7 +143,7 @@ describe('game-phone-layout', () => {
             // every style rule is inside a phone-width media query (the noscript one too)
             const css = [...wrap.querySelectorAll(':scope > style')].map((s) => s.textContent).join('\n')
                 + (wrap.querySelector(':scope > noscript')?.textContent ?? '');
-            const outside = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@media \(max-width: 767\.98px\)( and \(prefers-color-scheme: dark\))? \{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '').replace(/<\/?style>/g, '').trim();
+            const outside = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@media \(max-width: 767\.98px\)( and \((prefers-color-scheme: dark|prefers-reduced-motion: no-preference)\))? \{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '').replace(/<\/?style>/g, '').trim();
             expect(outside).toBe('');
             // the bar's options are the Team Stats select's, in its order; a game without spans has no bar (and keeps its
             // one-option select, as the page had)
@@ -175,7 +180,41 @@ describe('game-phone-layout', () => {
             expect(teams.map((b) => [b.getAttribute('data-gp-team'), b.getAttribute('aria-pressed')])).toEqual([['away', 'true'], ['home', 'false']]);
             expect(wrap.querySelector('#player-stats #away-stats-panel')).not.toBeNull();
             expect(wrap.querySelector('#player-stats #home-stats-panel')).not.toBeNull();
+            // ACC-2026-0145: the fourth-down explainer folds behind a phone-only toggle that starts closed and names it
+            const explain = wrap.querySelector('[data-gp-explain]');
+            if (doc.querySelector('#decision-summary-panel')) {
+                expect(explain?.tagName).toBe('BUTTON');
+                expect(explain!.classList.contains('d-md-none')).toBe(true);
+                expect(explain!.getAttribute('aria-expanded')).toBe('false');
+                const caption = doc.getElementById(explain!.getAttribute('aria-controls')!);
+                expect(caption?.tagName).toBe('CAPTION');
+                // right after the table, which the folding rule reads (table:has(+ toggle) > caption)
+                expect(explain!.previousElementSibling).toBe(caption!.parentElement);
+            }
             expect(html).toMatch(PHONE_SCRIPT);
+        });
+
+        test(`[${league}] on: the phone order is CSS only -- EPA chart, Team Stats (Overall box, then Box Score), then Deserved Win %`, async () => {
+            const html = await render(league, true);
+            const doc = new JSDOM(html).window.document;
+            const css = doc.querySelector('[data-gp-phone] > style')!.textContent!;
+            // the HTML keeps today's order (the byte-for-byte test above); the reorder is these rules, phone-only
+            expect(css).toContain('.container-fluid:has(> .gp-phone) { display: flex; flex-direction: column; }');
+            expect(css).toContain('.container-fluid:has(> .gp-phone) > .row:has(#paper-index-panel, #game-story-panel) { order: 1; }');
+            expect(css).toContain('.container-fluid:has(> .gp-phone) > .gp-phone ~ * { order: 2; }');
+            expect(css).toContain('.gp-phone #team-stats .d-md-none[data-ptab="box"] { order: 1; }');
+            // what those rules move is where they expect it: the block is a child of the container the charts are in,
+            // Deserved Win % (when shown) a row of that container, and in the Box Score tab the phone Box Score copy
+            // shares a column with the Overall (Binion) box
+            const block = doc.querySelector('[data-gp-phone]')!;
+            const container = block.parentElement!;
+            expect(container.classList.contains('container-fluid')).toBe(true);
+            expect(container.querySelector(':scope > .row #ep-section')).not.toBeNull();
+            const paper = doc.querySelector('#paper-index-panel');
+            if (paper) expect(paper.closest('.container-fluid > .row')?.parentElement).toBe(container);
+            const phoneBox = block.querySelector('#team-stats .d-md-none[data-ptab="box"]')!;
+            const overall = [...phoneBox.parentElement!.querySelectorAll(':scope > [data-ptab="box"]')].find((t) => t.querySelector('a[href*="robert_binion"]'));
+            expect(overall).toBeDefined();
         });
     }
 
@@ -190,6 +229,7 @@ describe('game-phone-layout', () => {
         const media: { matches: boolean, listeners: (() => void)[] } = { matches: true, listeners: [] };
         w.matchMedia = () => ({ get matches() { return media.matches; }, addEventListener: (_: string, f: () => void) => media.listeners.push(f) });
         w.scrollTo = () => {};
+        w.requestAnimationFrame = (f: () => void) => { f(); return 0; };
         const spans: string[] = [];
         w.document.addEventListener('gop:span', (e: any) => spans.push(e.detail));
         w.eval(BLOCK_SCRIPT);
@@ -262,5 +302,65 @@ describe('game-phone-layout', () => {
         expect(panel.getAttribute('role')).toBe('tabpanel');
         expect(spans.at(-1)).toBe(other);
         expect(shown()).toEqual([other, other]);
+    });
+
+    test('[cfb] the script: the fourth-down explainer opens and folds', async () => {
+        const { root } = await run('cfb');
+        const btn = root.querySelector<HTMLElement>('[data-gp-explain]')!;
+        btn.click();
+        expect(btn.getAttribute('aria-expanded')).toBe('true');
+        btn.click();
+        expect(btn.getAttribute('aria-expanded')).toBe('false');
+    });
+
+    test('[cfb] the script: the section nav hides reading down, comes back on a scroll up, on focus, and off a phone', async () => {
+        const { w, doc, root, media } = await run('cfb');
+        const html = doc.documentElement;
+        const nav = doc.querySelector<HTMLElement>('.game-nav-sticky')!;
+        let y = 0;
+        Object.defineProperty(w, 'scrollY', { get: () => y, configurable: true });
+        const scrollTo = (to: number) => { y = to; w.dispatchEvent(new w.Event('scroll')); };
+        // jsdom lays nothing out: the header ends 100px down the page (and the nav is 0 tall), so the nav stays until 100
+        (nav.previousElementSibling as HTMLElement).getBoundingClientRect = () => ({ bottom: 100 - y } as DOMRect);
+        scrollTo(0);
+        expect(html.classList.contains('gp-nav-hidden')).toBe(false);
+        scrollTo(90);
+        expect(html.classList.contains('gp-nav-hidden')).toBe(false);
+        scrollTo(400);
+        expect(html.classList.contains('gp-nav-hidden')).toBe(true);
+        // the strips under it take the top of the screen
+        expect(root.style.getPropertyValue('--gp-nav-h')).toBe('0px');
+        scrollTo(404); // inside the dead band: no change
+        expect(html.classList.contains('gp-nav-hidden')).toBe(true);
+        scrollTo(300);
+        expect(html.classList.contains('gp-nav-hidden')).toBe(false);
+        scrollTo(900);
+        expect(html.classList.contains('gp-nav-hidden')).toBe(true);
+        // keyboard focus in the nav brings it back
+        nav.dispatchEvent(new w.FocusEvent('focusin', { bubbles: true }));
+        expect(html.classList.contains('gp-nav-hidden')).toBe(false);
+        scrollTo(1500);
+        expect(html.classList.contains('gp-nav-hidden')).toBe(true);
+        // leaving phone width shows it, and scrolling there never hides it
+        media.matches = false;
+        for (const f of media.listeners) f();
+        expect(html.classList.contains('gp-nav-hidden')).toBe(false);
+        scrollTo(2500);
+        expect(html.classList.contains('gp-nav-hidden')).toBe(false);
+    });
+
+    test('the nav hides by transform, and every animation is under no-preference for reduced motion', () => {
+        const src = readFileSync(new URL('../src/components/game/GamePhoneBlock.astro', import.meta.url), 'utf8');
+        expect(src).toContain('html.gp-nav-hidden .game-nav-sticky { transform: translateY(-100%); }');
+        // each @media block's query and body, by brace depth
+        const css = src.replace(/\/\*[\s\S]*?\*\//g, '');
+        const blocks = [...css.matchAll(/@media ([^{]*)\{/g)].map((m) => {
+            let depth = 1, i = m.index! + m[0].length;
+            for (; depth > 0; i++) depth += css[i] === '{' ? 1 : css[i] === '}' ? -1 : 0;
+            return [m[1].trim(), css.slice(m.index! + m[0].length, i)];
+        });
+        expect(css.split('transition:').length - 1).toBe(blocks.filter(([, b]) => b.includes('transition:')).reduce((n, [, b]) => n + b.split('transition:').length - 1, 0));
+        const transitions = blocks.filter(([, b]) => b.includes('transition:')).map(([q]) => q);
+        expect(transitions).toEqual(['(max-width: 767.98px) and (prefers-reduced-motion: no-preference)']);
     });
 });

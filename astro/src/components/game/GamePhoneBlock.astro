@@ -35,9 +35,39 @@ const bar = spans.length > 0;
             .gp-phone[data-tab="st"] [data-ptab]:not([data-ptab="st"]) { display: none; }
             .gp-phone[data-team="away"] #player-stats > div:has(#home-stats-panel),
             .gp-phone[data-team="home"] #player-stats > div:has(#away-stats-panel) { display: none; }
+            /* ACC-2026-0144 (Jack, 12-04): the EPA chart, then Team Stats with the Overall (Binion) box leading its Box
+               Score tab and ESPN's Box Score under it; the Paper Index and the story follow this block. Visual order
+               only (flex order), so the HTML, and every width from 768px up, is unchanged */
+            .container-fluid:has(> .gp-phone) { display: flex; flex-direction: column; }
+            .container-fluid:has(> .gp-phone) > .row:has(#paper-index-panel, #game-story-panel) { order: 1; }
+            .container-fluid:has(> .gp-phone) > .gp-phone ~ * { order: 2; }
+            .gp-phone #team-stats .row > div:has(> .d-md-none[data-ptab="box"]) { display: flex; flex-direction: column; }
+            .gp-phone #team-stats .d-md-none[data-ptab="box"] { order: 1; }
+            /* ACC-2026-0145: the fourth-down explainer starts folded (DecisionSummary.astro's toggle) */
+            .gp-phone table:has(+ [data-gp-explain][aria-expanded="false"]) > caption { display: none; }
+            .gp-phone [data-gp-explain] { min-height: 44px; }
+            /* ACC-2026-0146 ("still a bit busy"): spacing and separation only -- a wider gap between the page's
+               sections, a hairline over each section's heading and a little air under it */
+            .container-fluid:has(> .gp-phone) { --gp-line: var(--bs-border-color, #dee2e6); }
+            .container-fluid:has(> .gp-phone) > .row, .gp-phone > .row { margin-bottom: 1.5rem !important; }
+            .container-fluid:has(> .gp-phone) > .row > div > .panel-group,
+            .gp-phone > .row > div > .panel-group { border-top: 1px solid var(--gp-line); padding-top: .75rem; }
+            /* the "Show only" bar opens Team Stats: its bottom border is that section's line */
+            .gp-has-bar #team-stats-panel { border-top: 0; padding-top: 0; }
+            .container-fluid:has(> .gp-phone) .panel-heading { margin-bottom: .5rem; }
+            #ep-section { margin-top: 1.5rem; }
+            /* ACC-2026-0146 (owner): the section nav slides away while reading down and back on any scroll up (the
+               script sets html.gp-nav-hidden); a transform, so nothing below it moves */
+            html.gp-nav-hidden .game-nav-sticky { transform: translateY(-100%); }
+        }
+        @media (max-width: 767.98px) and (prefers-reduced-motion: no-preference) {
+            .game-nav-sticky { transition: transform .2s ease; }
+            .gp-phone .gp-bar, .gp-phone .gp-tabs, .gp-phone .gp-teams { transition: top .2s ease; }
         }
         @media (max-width: 767.98px) and (prefers-color-scheme: dark) {
             .gp-phone { --gp-bg: #181a1b; }
+            /* dark-game.css's border colour */
+            .container-fluid:has(> .gp-phone) { --gp-line: rgb(56, 61, 63); }
         }
     </style>
     <noscript><style is:inline>
@@ -46,6 +76,9 @@ const bar = spans.length > 0;
             .gp-phone .gp-bar, .gp-phone .gp-tabs, .gp-phone .gp-teams { display: none !important; }
             .gp-phone [data-ptab], .gp-phone #player-stats > div:not(.gp-teams) { display: block !important; }
             .gp-has-bar label[for="span-stats"], .gp-has-bar #span-stats, .gp-has-bar [data-player-span-bar], .gp-has-bar #team-stats div:has(> #span-stats) { display: flex !important; }
+            /* and the fourth-down explainer stays open, with no toggle to work it */
+            .gp-phone table > caption { display: table-caption !important; }
+            .gp-phone [data-gp-explain] { display: none !important; }
         }
     </style></noscript>
     {bar && (
@@ -67,8 +100,10 @@ const bar = spans.length > 0;
         const stickyBar = root.querySelector<HTMLElement>('.gp-bar');
         // the stuck strips sit under the stuck section nav and bar; measured, not guessed (they wrap on a narrow phone
         // or with a larger text size)
+        // the nav slid away (below) leaves the strips the top of the screen
+        const navHidden = () => document.documentElement.classList.contains('gp-nav-hidden');
         const measure = () => {
-            root.style.setProperty('--gp-nav-h', `${nav && getComputedStyle(nav).position === 'sticky' ? nav.offsetHeight : 0}px`);
+            root.style.setProperty('--gp-nav-h', `${nav && !navHidden() && getComputedStyle(nav).position === 'sticky' ? nav.offsetHeight : 0}px`);
             root.style.setProperty('--gp-bar-h', `${stickyBar?.offsetHeight ?? 0}px`);
         };
         measure();
@@ -79,6 +114,34 @@ const bar = spans.length > 0;
         addEventListener('resize', measure);
 
         const phone = matchMedia('(max-width: 767.98px)');
+
+        // ACC-2026-0146: on a phone the section nav hides while reading down and comes back on any scroll up. It stays
+        // until the reader is past its own resting place, and while keyboard focus is in it (focusing it brings it
+        // back), so every link stays reachable. A transform (CSS above): the page under it never moves.
+        if (nav) {
+            const header = nav.previousElementSibling;
+            let lastY = scrollY;
+            let queued = false;
+            const setHidden = (hide: boolean) => {
+                if (hide === navHidden()) return;
+                document.documentElement.classList.toggle('gp-nav-hidden', hide);
+                measure();
+            };
+            const keyboardIn = () => nav.contains(document.activeElement) && !!document.activeElement?.matches(':focus-visible');
+            const onScroll = () => {
+                queued = false;
+                const y = scrollY;
+                const rest = (header?.getBoundingClientRect().bottom ?? 0) + y + nav.offsetHeight;
+                if (!phone.matches || y <= rest || keyboardIn()) { setHidden(false); lastY = y; return; }
+                // ponytail: an 8px dead band against jitter; slow scrolls add up until they pass it
+                if (Math.abs(y - lastY) < 8) return;
+                setHidden(y > lastY);
+                lastY = y;
+            };
+            addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(onScroll); } }, { passive: true });
+            nav.addEventListener('focusin', () => setHidden(false));
+            phone.addEventListener('change', () => { if (!phone.matches) setHidden(false); });
+        }
         // The tabs are ARIA tabs (aria-selected, one tab stop, arrow keys); the team toggle is a pair of toggle buttons
         // (aria-pressed): it filters a section rather than switching panels.
         const press = (attr: 'gpTab' | 'gpTeam', value: string) => {
@@ -149,6 +212,12 @@ const bar = spans.length > 0;
             }
         };
         root.addEventListener('click', (e) => {
+            // ACC-2026-0145: the fourth-down explainer's fold (DecisionSummary.astro)
+            const explain = (e.target as HTMLElement).closest<HTMLElement>('[data-gp-explain]');
+            if (explain) {
+                explain.setAttribute('aria-expanded', String(explain.getAttribute('aria-expanded') !== 'true'));
+                return;
+            }
             const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-gp-tab], [data-gp-team]');
             if (!btn || !root.contains(btn)) return;
             const strip = btn.closest<HTMLElement>('.gp-tabs, .gp-teams');
