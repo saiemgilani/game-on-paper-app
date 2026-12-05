@@ -35,7 +35,7 @@ const FREQ_NOTE = 'The share of his possessions that ended in this play type (on
 const PCT_NOTE = 'stats.nba.com’s percentile among the league’s players with this play type: higher is better at both ends (on defense, fewer points allowed).';
 const MATCHUP_NOTE = 'stats.nba.com’s matchup tracking: partial possessions are the share of each possession he was the closest defender, and the points and shots are his man’s on those possessions.';
 ---
-<section id="play-types" aria-label="Play types" class="mb-4">
+<section id="play-types" aria-label="Play types" class="mb-4" data-flag="bball-play-types">
   <h2 class="h5">Play types</h2>
   {data.synergy === null ? (<p class="text-muted" id="play-types-unavailable">Play types are temporarily unavailable.</p>) : offTeams.length === 0 ? (<p class="text-muted" id="play-types-empty">No {label} play types for {name}: Synergy publishes a play type only above a volume floor.</p>) : (<Fragment>
   {traded && (<p class="small text-muted mb-2" id="play-types-traded">He played for {teamNames} this season. stats.nba.com publishes each team’s play types with its own percentiles, so each team has its own table and nothing is added together.</p>)}
@@ -64,7 +64,7 @@ const MATCHUP_NOTE = 'stats.nba.com’s matchup tracking: partial possessions ar
   {noRows('offense') && (<p class="small text-muted mb-2" id="play-types-floor">No play types with {noRows('offense')}: {FLOOR}.</p>)}
   </Fragment>)}
 </section>
-<section id="defense" aria-label="Defense" class="mb-4">
+<section id="defense" aria-label="Defense" class="mb-4" data-flag="bball-play-types">
   <h2 class="h5">Defense</h2>
   {defenseEmpty && (<p class="text-muted" id="defense-empty">No {label} defense numbers for {name} yet.</p>)}
   {data.hustle === null ? (<p class="small text-muted mb-2" id="hustle-unavailable">The hustle numbers are temporarily unavailable.</p>) : hustle && (

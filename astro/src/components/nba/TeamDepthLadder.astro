@@ -28,7 +28,7 @@ const href = (id: string) => (pages.has(id) ? playerHref(Number(id), seasonQuery
 const viewHref = (v: TierView) => `${withParams(basePath, { season: String(season), tiers: v }, { season: String(current), tiers: 'd1' })}#depth-ladder`;
 const whose = scope === 'conference' ? 'conference' : view ? 'Division I' : 'league';
 ---
-<section id="depth-ladder" aria-label="Depth ladder" class="mb-4">
+<section id="depth-ladder" aria-label="Depth ladder" class="mb-4" data-flag="bball-depth-ladder">
   <h2 class="h5">Depth ladder</h2>
   {view && (
     <div class="mb-2">

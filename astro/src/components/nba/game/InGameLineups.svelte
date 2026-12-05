@@ -42,7 +42,7 @@
     <td class="text-end">{signed(s.net_rtg, 1)}</td>
 {/snippet}
 
-<div id={id} data-ingame>
+<div id={id} data-ingame data-flag="bball-ingame-lineups">
     <h4 class="h6 mt-3">In-game units</h4>
     {#if side.seasonNet}
         <p class="small text-muted mb-2" data-season-net>{abbr}'s season net rating: <span class="fw-bold text-body">{signed(side.seasonNet.net_rtg, 1)}</span>{side.seasonNet.games != null ? ` (${side.seasonNet.games} ${side.seasonNet.games === 1 ? 'game' : 'games'})` : ''}, the reference for the Net column.</p>

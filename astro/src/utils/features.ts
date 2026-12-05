@@ -96,7 +96,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // the Data API (resources/gameStory.ts) where they hold the game, else the processor's (python/game_story.py; a Data
     // API-served basketball page without a row has none). The winner's three largest edges in points, the biggest
     // win-probability swing, each side's largest run and top performer. Off: no panel and no story read.
-    'game-story': 'preview',
+    'game-story': 'on',
     // Basketball game link previews (nba/wnba/mbb/wbb, so inside each league's flag), as 'share-card' is for football:
     // a live or final game page's og:image is its 1200x630 card (`/<league>/game/<id>/card.png`, routes/basketball/
     // shareCard.ts, python/share_card.py render_basketball): the score, the teams, the WP line and, on a final, the GEI.
@@ -509,7 +509,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // season player boards (utils/classFilter.ts). The class is ESPN's season-roster listing (four classes, no redshirt or
     // fifth year); a filtered board reads its whole pool and keeps that class, players with no listed class left out. The
     // NFL, NBA, WNBA, all-time and ?week= boards never get it. Off: the parameter is not read and every board is today's.
-    'leaderboard-class-filter': 'preview',
+    'leaderboard-class-filter': 'on',
     // TFD-1 weekly leaders, CFB only (resources/weeklyLeaders.ts): a Week select on /year/N/players[/category] whose
     // ?week=N board ranks that regular-season week's player games (per-game adv_passing / adv_rushing / adv_receiving,
     // FBS vs FBS, a stat line per row), and a Top performances list under the CFB scoreboard and week pages: the week's
@@ -521,6 +521,20 @@ export const FLAGS: Record<string, FeatureState> = {
     // the ball inside the 20 (utils/slateSort.ts, components/schedule/SchedulePage.astro). CFB only until the NFL has a
     // projection fit. Off: `?sort=` is never read and the scoreboard is unchanged.
     'slate-sorts': 'preview',
+    // N7 (ACC-2026-0140): NFL postseason cards and phone rows get an outline by conference, AFC red and NFC blue, and
+    // the AFC/NFC title games and the Super Bowl the championship gold in every season (ESPN's pre-2020 notes are upper
+    // case, which the public "Championship" test misses); the border guide adds a row for each outline the page's games
+    // carry (utils/misc.ts nflPlayoffBorder). NFL only. Off: every new branch is behind the flag, so the cards and guide
+    // are today's (test/nflPlayoffBorders.render.test.ts pins the flag-off classes, roots and guide rows).
+    'nfl-playoff-borders': 'preview',
+    // The championship gold's text (title games on the scoreboard, the bracket's champion) and its outline button are
+    // #b3a369, 2.5:1 on white: under WCAG AA. With this on, light mode darkens them (and the button's border) to #7d6e31
+    // (5.1:1); the card and row outlines and dark mode are unchanged. Each gold element (GameThumb, GameCompactRow, PlayoffBracket) gets the class
+    // gold-aa, read by index.css and nav-header.css; a title game's own page (GamePage, PreGamePage) puts it on the body,
+    // read by championship.css (its links, outline buttons and note, and the button's hover and pressed fill under its text; --bs-primary
+    // and its other fills keep #b3a369). Off: no element gets it and the page is today's byte for byte.
+    // The colour is the design owner's call.
+    'championship-gold-contrast': 'on',
     // The team profile as a history hub (/team/<id> and the /nfl twin): Best Seasons, Head Coaches and,
     // CFB only, Conference History tables under Seasons. Only this path reads the team's
     // coach_tendencies rows; the other two pivot the team_summaries rows the page already reads.
@@ -535,7 +549,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // losses|last4), ranked against the same subset of every FBS (NFL) team's games, or the conference's
     // for conference games. Only this path makes the season-wide team_opponent_splits read; off, the
     // page and its requests are unchanged and ?games= is never read.
-    'game-set-filter': 'preview',
+    'game-set-filter': 'on',
     // The Situations head-coach board (/coaches/situations, /year/N/coaches/situations and the /nfl
     // twins, inside the 'coaches' gate): games and win rate after a bye, in openers, in one-score
     // games and (CFB) vs ranked, from coach_tendencies / coach_careers. Off: the board select does
@@ -552,7 +566,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // TFD-15: a live game's header gets a field strip under the score: both end zones, the ball's spot, the
     // direction of play, the down and distance, and a red-zone chip (components/game/BallSpotStrip.astro, spot from
     // utils/ballSpot.ts). Off, or no scrimmage down to show: nothing rendered, the header is unchanged.
-    'ball-spot-strip': 'preview',
+    'ball-spot-strip': 'on',
     // G9: each team's player section on the v2 game page gets the Team Stats "Show only"
     // select (Game, quarters, halves, OT when played), each window pre-rendered from
     // advBoxScoreSpans (game/metrics/TeamPlayerStats.astro). Off: the section is unchanged.
@@ -686,18 +700,20 @@ export const FLAGS: Record<string, FeatureState> = {
     // option, the URL is the site's 404, and the glossary is today's.
     'cfb-defense-vs-position': 'on',
     // CFBE-5g: a "Deserved Wins" category on the college team board (/year/<y>/teams/deserved-wins): each team's
-    // deserved wins (the season sum of its per-game Deserved Win %), its wins over deserved ("luck") and the luck
-    // z-score, read as published from cfb.team_summaries (cfbfastR-cfb-data #138; routes/leaderboards.ts,
-    // resources/sdv.ts retrieveDeservedWins), with the season's fit span (in-sample / holdout / out of sample) shown
-    // on the board, plus their glossary terms (static/glossary.json entries tagged with this flag). Off: no such
-    // option, the URL is the site's 404, and the glossary is today's. Going 'on' waits on the M-LUCK model review.
-    'cfb-deserved-wins': 'preview',
+    // wins in the games counted (paper_index_wins, #188), deserved wins (the season sum of its per-game Deserved Win %),
+    // its wins over deserved ("luck") and the luck z-score, read as published from cfb.team_summaries (cfbfastR-cfb-data
+    // #138; routes/leaderboards.ts, resources/sdv.ts retrieveDeservedWins), with the season's fit span (in-sample /
+    // holdout / out of sample) shown on the board, plus their glossary terms (static/glossary.json entries tagged with
+    // this flag). Off: no such option, the URL is the site's 404, and the glossary is today's. On by the owner's go of
+    // 2026-12-04, after the M-LUCK review (PASS-WITH-CONDITIONS, signed off; the refit on the rebuilt pbp was declined
+    // and the weights kept, #641) and the Wins column (#640).
+    'cfb-deserved-wins': 'on',
     // TFD-7: "Where the numbers disagreed" under a CFB week page's board (/year/<y>/type/<t>/week/<w>): the page's
     // finals in which a team with a Deserved Win % of at least 60% lost, from the Data API's per-game cfb.paper_index_games
     // (cfbfastR-cfb-data stage 67; resources/disagreedResults.ts, components/schedule/DisagreedResults.astro). A
-    // model observation, labelled in-sample for a season the model was fit on. Off: no read and today's page. Going
-    // 'on' waits on the M-LUCK model review.
-    'disagreed-results': 'preview',
+    // model observation, labelled in-sample for a season the model was fit on. Off: no read and today's page. On
+    // by the same go, after the M-LUCK review, as above.
+    'disagreed-results': 'on',
     // CFBE-6: the conference ladder (/conferences, college only): each conference's rank among the Power or the Group
     // conferences, season by season since 2004, by the average of its FBS teams' opponent-adjusted EPA/play, as a
     // Chart.js island (utils/conferenceLadder.ts, components/charts/ConferenceLadderChart.svelte), plus its entry in
@@ -720,6 +736,33 @@ export const FLAGS: Record<string, FeatureState> = {
     // (components/game/GamePhoneLayout.astro, SituationalSection.svelte `phoneTabs`). Everything it adds is phone-only:
     // from 768px up the page looks as it does today. Off: the page is byte-for-byte today's.
     'game-phone-layout': 'preview',
+    // The glossary's search box, and with two sports on the page (a basketball league public) its All / Football /
+    // Basketball chips, plus the Header's and Footer's link opening it filtered to the league's sport
+    // (components/glossary/GlossaryFilter.astro, utils/glossaryNav.ts). The page prerenders, so it follows the flag's
+    // build-time state. Off: no search, no chips, and the Header and Footer link to the plain /glossary.
+    'glossary-filter': 'on',
+    // The basketball leaderboards' metric help: a "?" beside each column the glossary defines, opening the entry in a
+    // popover on tap, as the football boards' 'metric-help' does (utils/metricHelp.ts BASKETBALL_METRIC_GLOSSARY_TERMS,
+    // components/routes/BasketballLeaderboardsRoute.astro). Off: the boards are unchanged.
+    'bball-metric-help': 'preview',
+    // The football game page's target share tree: under each team's usage table, a radial chart of its targets
+    // (position group inside, receiver outside, arcs sized by share) and a target concentration (HHI) pill, drawn
+    // from the processor's player_usage + team_usage rows (components/game/metrics/TargetTree.astro,
+    // utils/targetTree.ts), and its glossary entry. Off: the player sections are unchanged.
+    'target-tree': 'on',
+    // The season team page's target share tree (both leagues): the game page's tree over a season, summed from the
+    // Data API's per-game adv_player_usage rows, cut by the Team Stats game sets (`?games=`, "vs FBS" included)
+    // with a select of its own (utils/seasonTargetTree.ts, components/team/SeasonTargetTree.astro). Off: no
+    // panel and no usage read.
+    'season-target-tree': 'on',
+    // Both target share trees colour each receiver's arc by his EPA per target against the league's that season, green above
+    // and purple below, four steps deep, after a pull toward the league figure (80 targets' worth, fit on cfb
+    // receiver-seasons; utils/targetEpaShade.ts). Only where the league has a figure (cfb), and not in a season whose
+    // play-by-play names few receivers on incompletions (cfb 2004, 2008, 2021-2024), a box with a targeted receiver
+    // lacking target_epa (sportsdataverse-py #1486), one without the team's target count, or one naming a receiver on
+    // under 80% of its targets: a note says which. Rows that carry no target_epa at all (the processor's box before its
+    // sportsdataverse-py pin passes #1486) draw the grey tree with no note. Off: the arcs keep their grey.
+    'target-tree-epa': 'on',
 };
 
 /** The flags an admin can flip per request -- what the admin tools list. */

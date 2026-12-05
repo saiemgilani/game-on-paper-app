@@ -71,6 +71,32 @@ describe('worker.ts', () => {
         const res = await worker.fetch!(new Request('https://gameonpaper.com/nba/team/2/card.png?season=2026&v=2026-11-19') as any, {} as Env, { exports: { Site: { fetch } } } as any);
         expect(await res.text()).toBe('https://gameonpaper.com/nba/team/2/card.png?season=2026');
     });
+    // ACC-2026-0147: a signed-in admin got the cached public copy of /nfl/year/2026/type/3/week/4 (CF-Cache-Status: HIT
+    // with the gop_admin cookie), so the Feedback button, rendered only for an authed request, never showed
+    test('a page request with the admin cookie renders uncached; /admin, other methods and no cookie go to Site', async () => {
+        vi.resetModules();
+        const handle = vi.fn(async () => new Response('rendered'));
+        vi.doMock('@astrojs/cloudflare/handler', () => ({ handle }));
+        const { default: worker } = await import('../src/worker');
+        const fetch = vi.fn(async () => new Response('site'));
+        const ctx = { exports: { Site: { fetch } } } as any;
+        const go = async (path: string, init?: RequestInit) =>
+            (await worker.fetch!(new Request(`https://gameonpaper.com${path}`, init) as any, {} as Env, ctx)).text();
+        const admin = { headers: { cookie: 'theme=dark; gop_admin=v2.abc.def' } };
+        expect(await go('/nfl/year/2026/type/3/week/4', admin)).toBe('rendered');
+        expect(await go('/year/2025/type/3/week/1?utm_source=bsky&flags=nfl', { ...admin, method: 'HEAD' })).toBe('rendered');
+        expect(handle).toHaveBeenCalledTimes(2);
+        // keyed like the public request: the unread utm_source dropped, the admin's ?flags= kept
+        expect((handle.mock.calls[1] as any)[0].url).toBe('https://gameonpaper.com/year/2025/type/3/week/1?flags=nfl');
+        // the purge endpoints must run in Site (a purge reaches only its caller's entrypoint)
+        expect(await go('/admin/api/purge-game?tags=week-complete', admin)).toBe('site');
+        expect(await go('/preview/admin', admin)).toBe('site');
+        expect(await go('/nfl/year/2026/type/3/week/4', { ...admin, method: 'POST' })).toBe('site');
+        expect(await go('/nfl/year/2026/type/3/week/4')).toBe('site');
+        expect(await go('/nfl/year/2026/type/3/week/4', { headers: { cookie: 'gop_admin=' } })).toBe('site');
+        expect(await go('/nfl/year/2026/type/3/week/4', { headers: { cookie: 'not_gop_admin=1' } })).toBe('site');
+        expect(handle).toHaveBeenCalledTimes(2);
+    });
     test('wrangler.jsonc caches Site and not the default entrypoint', () => {
         const cfg = readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
         expect(cfg).toMatch(/"default":\s*\{\s*"type":\s*"worker",\s*"cache":\s*\{\s*"enabled":\s*false\s*\}/);

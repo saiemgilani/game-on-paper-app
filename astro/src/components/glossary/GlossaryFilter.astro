@@ -1,0 +1,132 @@
+---
+import type { GlossarySport } from '../../utils/glossaryNav';
+
+interface Props {
+    /** the sports the page is for: a chip each, only when there are two */
+    sports: readonly GlossarySport[];
+}
+
+const { sports } = Astro.props;
+const LABEL: Record<GlossarySport, string> = { football: 'Football', basketball: 'Basketball' };
+---
+
+{/* The box stays hidden without JS (every term is on the page then, and nothing here would work). Its wrapper carries
+    no d-* class: Bootstrap's display utilities are !important and would beat [hidden]. */}
+<div id="glossary-filter" data-flag="glossary-filter" hidden>
+    <div class="d-flex flex-wrap align-items-center gap-2 my-3">
+        <label class="visually-hidden" for="glossary-search">Search the glossary</label>
+        <input type="search" id="glossary-search" class="form-control" style="max-width: 22rem;" placeholder="Search terms and definitions" autocomplete="off" />
+        {/* the sport chips: the site's filter row (design-conventions §5), a wrapping pill row, never a btn-group */}
+        {sports.length > 1 && (
+            <div class="d-flex flex-wrap gap-1" role="group" aria-label="Show the terms for">
+                <button type="button" class="btn btn-sm btn-outline-secondary active" data-glossary-sport="" aria-pressed="true">All</button>
+                {sports.map((s) => (<button type="button" class="btn btn-sm btn-outline-secondary" data-glossary-sport={s} aria-pressed="false">{LABEL[s]}</button>))}
+            </div>
+        )}
+        <span class="text-muted small" id="glossary-count" aria-live="polite"></span>
+    </div>
+</div>
+<p class="text-muted" id="glossary-none" hidden>No terms match. Clear the search{sports.length > 1 ? ' or pick All' : ''} to see every term.</p>
+
+{/* Runs as it is parsed, before the terms below: shows the box, and from `#sport=basketball` (the Header's link from a
+    basketball page) sets the sport on <html>, so the CSS below hides the other sport before the list paints. No
+    layout shift either way. data-gsport, not data-glossary-sport: that one marks the chips. */}
+<script is:inline>
+    document.getElementById('glossary-filter').hidden = false;
+    (function () {
+        var m = /^#sport=([a-z]+)$/.exec(location.hash);
+        if (m && document.querySelector('[data-glossary-sport="' + m[1] + '"]')) document.documentElement.dataset.gsport = m[1];
+    })();
+</script>
+<style is:global>
+    .glossary-letter { display: inline-flex; }
+    html[data-gsport="football"] .glossary-entry:not([data-sports~="football"]),
+    html[data-gsport="basketball"] .glossary-entry:not([data-sports~="basketball"]),
+    html[data-gsport="football"] .glossary-section:not([data-sports~="football"]),
+    html[data-gsport="basketball"] .glossary-section:not([data-sports~="basketball"]),
+    html[data-gsport="football"] .glossary-letter:not([data-sports~="football"]),
+    html[data-gsport="basketball"] .glossary-letter:not([data-sports~="basketball"]) { display: none !important; }
+</style>
+
+{/* Search over each term's name and definition (not its sport badge), and the sport chips. The sport lives on <html>
+    (the CSS above) and on each term's [hidden], so a search and a sport combine. Only a `#sport=` hash changes the
+    sport: the A-Z links and the cross-links inside definitions are in-page anchors and leave it alone, and a term's own
+    anchor (#expected-points-added-epa) opens the page unfiltered so the link lands. An in-page link to something the
+    search is hiding clears the search first, so the link lands there too. Inline so a test can run it on the
+    rendered page; it waits for the document, since the terms come after it. Comments stay out of the script: it ships
+    in the page. */}
+<script is:inline>
+    const glossaryFilter = () => {
+        const box = document.getElementById('glossary-filter');
+        const input = document.getElementById('glossary-search');
+        if (!box || !input) return;
+        const root = document.documentElement;
+        const chips = [...box.querySelectorAll('[data-glossary-sport]')];
+        const entries = [...document.querySelectorAll('.glossary-entry')];
+        const sections = [...document.querySelectorAll('.glossary-section')];
+        const letters = [...document.querySelectorAll('.glossary-letter')];
+        const options = [...document.querySelectorAll('option[data-glossary-letter]')];
+        const count = document.getElementById('glossary-count');
+        const none = document.getElementById('glossary-none');
+        const text = new Map(entries.map((e) => {
+            const c = e.cloneNode(true);
+            c.querySelectorAll('.glossary-sport-badge').forEach((b) => b.remove());
+            return [e, (c.textContent || '').toLowerCase()];
+        }));
+        const has = (el, s) => (el.dataset.sports || '').split(' ').includes(s);
+        const fromHash = () => {
+            const m = /^#sport=([a-z]+)$/.exec(location.hash);
+            return m && chips.some((c) => c.dataset.glossarySport === m[1]) ? m[1] : null;
+        };
+        let sport = root.dataset.gsport || '';
+        const apply = () => {
+            if (sport) root.dataset.gsport = sport;
+            else delete root.dataset.gsport;
+            const q = input.value.trim().toLowerCase();
+            const live = new Set();
+            let shown = 0;
+            for (const e of entries) {
+                const ok = (!sport || has(e, sport)) && (!q || text.get(e).includes(q));
+                e.hidden = !ok;
+                if (ok) {
+                    shown++;
+                    live.add(e.closest('.glossary-section')?.dataset.letter);
+                }
+            }
+            for (const s of sections) s.hidden = !live.has(s.dataset.letter);
+            for (const l of letters) l.hidden = !live.has(l.dataset.glossaryLetter);
+            for (const o of options) o.hidden = o.disabled = !live.has(o.dataset.glossaryLetter);
+            for (const c of chips) {
+                const on = (c.dataset.glossarySport || '') === sport;
+                c.classList.toggle('active', on);
+                c.setAttribute('aria-pressed', String(on));
+            }
+            if (count) count.textContent = q || sport ? shown + ' of ' + entries.length + ' terms' : '';
+            if (none) none.hidden = shown > 0;
+        };
+        for (const c of chips) {
+            c.addEventListener('click', () => {
+                sport = c.dataset.glossarySport || '';
+                history.replaceState(null, '', sport ? '#sport=' + sport : location.pathname + location.search);
+                apply();
+            });
+        }
+        input.addEventListener('input', apply);
+        document.addEventListener('click', (ev) => {
+            const a = ev.target instanceof Element ? ev.target.closest('a[href^="#"]') : null;
+            const target = a && document.getElementById(a.getAttribute('href').slice(1));
+            if (!target || !input.value || !target.closest('[hidden]')) return;
+            input.value = '';
+            apply();
+        });
+        window.addEventListener('hashchange', () => {
+            const h = fromHash();
+            if (h === null) return;
+            sport = h;
+            apply();
+        });
+        apply();
+    };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", glossaryFilter);
+    else glossaryFilter();
+</script>

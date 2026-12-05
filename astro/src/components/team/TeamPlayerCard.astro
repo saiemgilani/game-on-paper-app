@@ -3,15 +3,20 @@ import type { ESPNTeam } from '../../resources/espn';
 import { espnLogoLeague } from '../../utils/league';
 import { cleanLocation } from '../../utils/misc';
 import { LEAGUES } from '../../utils/league';
+import { LEADER_HEADSHOT_FIRST_SEASON } from '../../utils/players';
 
 
 interface Props {
     team: ESPNTeam
     season: string | number
-    players: { playerId?: string | number, name: string, title: string, subtitle: string }[]
+    players: { playerId?: string | number | null, name: string, title: string, subtitle: string }[]
 }
 
 const { team, season, players } = Astro.props;
+// ESPN serves every headshot here (a player's at w=150, and the no-photo stand-in) at 150x109: the size attributes
+// reserve that box before the image arrives, so the names and stats under it don't shift down when it loads
+const HEADSHOT_W = 150;
+const HEADSHOT_H = 109;
 ---
 
 <style>
@@ -34,7 +39,7 @@ const { team, season, players } = Astro.props;
         <div class="card-title mb-0">
             <div class="d-flex align-items-center justify-content-between">
                 <h2>{season} {cleanLocation(team)} Leaders</h2>
-                <img class={`h2 img img-fluid me-1 team-logo-${team.id}`} alt="" width="50px" src={`https://a.espncdn.com/i/teamlogos/${espnLogoLeague(Astro.locals.league)}/500/${team.id}.png`} /> 
+                <img class={`h2 img img-fluid me-1 team-logo-${team.id}`} alt="" width="50" height="50" src={`https://a.espncdn.com/i/teamlogos/${espnLogoLeague(Astro.locals.league)}/500/${team.id}.png`} /> 
             </div>
         </div>
         <div class="d-flex justify-content-evenly">
@@ -45,10 +50,10 @@ const { team, season, players } = Astro.props;
                             <div class="text-center">
                                 <p class="box-heading">{p.title}</p>
                                 {
-                                    (p.playerId && p.playerId != "NA" && Number(season) >= 2014) && (<a href={`https://www.espn.com/${LEAGUES[Astro.locals.league ?? 'cfb'].espnPath}/player/_/id/${p.playerId}`}><img class="img img-fluid img-circle-bg mb-3" alt={`${p.name} headshot`} src={`https://a.espncdn.com/combiner/i?img=/i/headshots/${LEAGUES[Astro.locals.league ?? 'cfb'].espnPath}/players/full/${p.playerId}.png&w=150`} /></a>)
+                                    (p.playerId && p.playerId != "NA" && Number(season) >= LEADER_HEADSHOT_FIRST_SEASON) && (<a href={`https://www.espn.com/${LEAGUES[Astro.locals.league ?? 'cfb'].espnPath}/player/_/id/${p.playerId}`}><img class="img img-fluid img-circle-bg mb-3" width={HEADSHOT_W} height={HEADSHOT_H} alt={`${p.name} headshot`} src={`https://a.espncdn.com/combiner/i?img=/i/headshots/${LEAGUES[Astro.locals.league ?? 'cfb'].espnPath}/players/full/${p.playerId}.png&w=150`} /></a>)
                                 }
                                 {
-                                    (!p.playerId || p.playerId == "NA" || Number(season) < 2014) && (<img class="img img-fluid img-circle-bg mb-3" alt="" src="https://a.espncdn.com/combiner/i?img=/i/headshots/nophoto.png&w=150&scale=crop" />)
+                                    (!p.playerId || p.playerId == "NA" || Number(season) < LEADER_HEADSHOT_FIRST_SEASON) && (<img class="img img-fluid img-circle-bg mb-3" width={HEADSHOT_W} height={HEADSHOT_H} alt="" src="https://a.espncdn.com/combiner/i?img=/i/headshots/nophoto.png&w=150&scale=crop" />)
                                 }
                                 <h5>{p.name}</h5>
                                 <p class="mx-2">{p.subtitle}</p>

@@ -27,7 +27,7 @@ const RANK_NOTE = `Rank among the league’s ${team ? 'teams' : 'players'} once 
 const ASSIST_NOTE = college ? 'The share of the zone’s makes that were assisted, among the makes the play-by-play links to the chart' : 'The share of the zone’s makes that were assisted';
 const COLORS: Record<string, string> = { rim: 'bg-primary', mid: 'bg-info', three: 'bg-success', ft: 'bg-warning' };
 ---
-<section id="shot-profile" aria-label="Shot profile" class="mb-4">
+<section id="shot-profile" aria-label="Shot profile" class="mb-4" data-flag="bball-shot-profile">
   <h2 class="h5">Shot profile</h2>
   {views === null ? (<p class="text-muted" id="shot-profile-unavailable">The {label} shot profile is temporarily unavailable.</p>) : views.length === 0 ? (<p class="text-muted" id="shot-profile-empty">No {label} shot profile for {name} yet.</p>) : (<Fragment>
   <p class="small text-muted mb-2" id="shot-profile-note">{SCOPE} {ZONE_NOTE}</p>

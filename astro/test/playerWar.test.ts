@@ -303,7 +303,7 @@ describe('the page', () => {
         expect(impactOnly).toMatch(/id="impact-war"[\s\S]*?>WAR<\/abbr>/);
         expect(both).toMatch(/id="impact-war"[\s\S]*?>Impact WAR<\/abbr>/);
         const impact = both.match(/<section id="impact"[\s\S]*?<\/section>/)![0];
-        const value = impact.match(/<div id="value" class="mt-3">[\s\S]*<\/div>/)![0];
+        const value = impact.match(/<div id="value" data-flag="bball-war" class="mt-3">[\s\S]*<\/div>/)![0];
         expect(value).toContain('<h3 class="h6">Value</h3>');
         expect(value).toContain('id="value-war-interval"');
         expect(both).not.toContain('<section id="value"');

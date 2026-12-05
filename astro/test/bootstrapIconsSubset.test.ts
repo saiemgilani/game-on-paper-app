@@ -1,9 +1,9 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { brotliDecompressSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { ICONS, parseUpstream, RESERVE } from '../scripts/bootstrap-icons-subset.mjs';
+import { readWoff2, table } from './helpers/woff2';
 
 // Bootstrap Icons is cut down to the icons the site draws (scripts/bootstrap-icons-subset.mjs): the full package was
 // an 87 KB stylesheet bundled into every page's CSS and a 134 KB font every page downloaded for the header's menu icon.
@@ -33,46 +33,17 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-/** A WOFF2 font's tables by known-tag index (0 cmap, 1 head, 2 hhea, 3 hmtx, ...); a transformed table maps to null. */
-function woff2Tables(buf: Buffer): Map<number, Buffer | null> {
-  expect(buf.toString('latin1', 0, 4)).toBe('wOF2');
-  const numTables = buf.readUInt16BE(12);
-  const compressedSize = buf.readUInt32BE(20);
-  let at = 48;
-  const base128 = () => { let v = 0; for (;;) { const b = buf[at++]; v = v * 128 + (b & 0x7f); if (!(b & 0x80)) return v; } };
-  const dir: { tag: number; length: number; transformed: boolean }[] = [];
-  for (let i = 0; i < numTables; i++) {
-    const flags = buf[at++];
-    const tag = flags & 0x3f;
-    if (tag === 0x3f) at += 4;
-    const version = flags >> 6;
-    const orig = base128();
-    // glyf/loca are transformed at version 0; every other table at any version but 0
-    const transformed = tag === 10 || tag === 11 ? version !== 3 : version !== 0;
-    dir.push({ tag, length: transformed ? base128() : orig, transformed });
-  }
-  // the decompressed stream holds the tables back to back, in directory order, unpadded
-  const data = brotliDecompressSync(buf.subarray(at, at + compressedSize));
-  const out = new Map<number, Buffer | null>();
-  let off = 0;
-  for (const t of dir) { out.set(t.tag, t.transformed ? null : data.subarray(off, off + t.length)); off += t.length; }
-  return out;
-}
-
 /** Each glyph's advance width over the em. hmtx lists numberOfHMetrics advances; later glyphs repeat the last. */
 function woff2Advances(buf: Buffer): number[] {
-  const t = woff2Tables(buf);
-  const [head, hhea, hmtx, maxp] = [t.get(1), t.get(2), t.get(3), t.get(4)];
-  expect(head && hhea && hmtx && maxp, 'head, hhea, maxp and an untransformed hmtx').toBeTruthy();
-  const upm = head!.readUInt16BE(18), metrics = hhea!.readUInt16BE(34);
-  return Array.from({ length: maxp!.readUInt16BE(4) }, (_, g) => hmtx!.readUInt16BE(Math.min(g, metrics - 1) * 4) / upm);
+  const font = readWoff2(buf);
+  const [head, hhea, hmtx, maxp] = ['head', 'hhea', 'hmtx', 'maxp'].map((t) => table(font, t));
+  const upm = head.readUInt16BE(18), metrics = hhea.readUInt16BE(34);
+  return Array.from({ length: maxp.readUInt16BE(4) }, (_, g) => hmtx.readUInt16BE(Math.min(g, metrics - 1) * 4) / upm);
 }
 
 /** The codepoints a WOFF2 font's cmap maps to a glyph (format 4 and 12 subtables). */
 function woff2Codepoints(buf: Buffer): Set<number> {
-  const cmap = woff2Tables(buf).get(0);
-  expect(cmap, 'the font has an untransformed cmap').toBeTruthy();
-  if (!cmap) return new Set();
+  const cmap = table(readWoff2(buf), 'cmap');
   const out = new Set<number>();
   for (let i = 0; i < cmap.readUInt16BE(2); i++) {
     const sub = cmap.subarray(cmap.readUInt32BE(4 + i * 8 + 4));

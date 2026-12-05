@@ -41,3 +41,30 @@ export function ballSpot(lastPlay: { end?: PlayEnd | null } | null | undefined, 
     const toGo = offense === 'home' ? x : yardLine;
     return { x, offense, toGo, redZone: toGo <= 20, downDistance: typeof end.downDistanceText === 'string' && end.downDistanceText ? end.downDistanceText : null };
 }
+
+type SpotStatus = { period?: unknown, type?: { name?: unknown } | null } | null | undefined
+
+/** A restart follows the end of the 2nd period and of the 4th or later: a kickoff, or college overtime's new possession at the 25. */
+const restartsAfter = (period: number) => period === 2 || period >= 4;
+
+/**
+ * Whether the last play's end is not the next snap's spot, because a restart came between them:
+ * - a live game in such a break: halftime, or the end of the 2nd, 4th or a later period. ESPN keeps it 'in', and the
+ *   processed plays carry no end-of-half play, so the last snap's end would show a down that is never played;
+ * - the next period has begun, but its first play is not processed yet: the last play is still from before the restart.
+ * The breaks after the 1st and 3rd periods carry the spot over. An NFL playoff overtime period also carries it over;
+ * it counts as a restart here, which hides a valid strip rather than showing a wrong one.
+ * (slateSort.ts redZoneNow skips halftime for the same reason.)
+ */
+export function spotBreak(status: SpotStatus, lastPlay?: { period?: unknown } | null): boolean {
+    const name = String(status?.type?.name ?? '');
+    const period = Number(status?.period);
+    if (name === 'STATUS_HALFTIME') return true;
+    if (name === 'STATUS_END_PERIOD' && restartsAfter(period)) return true;
+    const raw = lastPlay?.period;
+    const playPeriod = Number(typeof raw === 'object' && raw !== null ? (raw as { number?: unknown }).number : raw);
+    if (!(playPeriod >= 1) || !(period > playPeriod)) return false;
+    // any boundary from the play's period up to the current one that restarts play
+    for (let p = playPeriod; p < period; p++) if (restartsAfter(p)) return true;
+    return false;
+}

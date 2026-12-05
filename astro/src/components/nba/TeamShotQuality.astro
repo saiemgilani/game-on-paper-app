@@ -22,7 +22,7 @@ const se = (r: ShotQualityRow) => (r.poe_se == null ? dash : `± ${fmtDec(r.poe_
 const oe = (v: number | null) => (v == null ? dash : fmtPts(v));
 ---
 {(rows === null || team) && (
-<section id="poe" aria-label="Points over expected" class="mb-4">
+<section id="poe" aria-label="Points over expected" class="mb-4" data-flag="bball-poe">
   <h2 class="h5">Points over expected</h2>
   {rows === null || !team ? (<p class="text-muted" id="poe-unavailable">The {label} points over expected are temporarily unavailable.</p>) : (<Fragment>
   <p class="numeral mb-2" id="poe-line">

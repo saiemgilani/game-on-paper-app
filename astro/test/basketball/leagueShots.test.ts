@@ -231,7 +231,7 @@ describe("the 'bball-league-shots' flag", () => {
         const on = await container.renderToString(Teams, { request: req(), locals: locals(true) });
         const off = await container.renderToString(Teams, { request: req(), locals: locals(false) });
         expect(off).not.toContain('teams-shots-link');
-        const link = on.match(/<p class="small mt-2" id="teams-shots-link">.*?<\/p>/s)![0];
+        const link = on.match(/<p class="small mt-2" id="teams-shots-link" data-flag="bball-league-shots">.*?<\/p>/s)![0];
         expect(link).toContain('href="/nba/shots?season=2026"');
         expect(on.replace(link, '')).toBe(off);
     });

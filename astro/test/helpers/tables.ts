@@ -33,7 +33,7 @@ export function text(html: string): string {
 
 export interface ParsedTable {
     headers: string[];
-    /** One entry per `<tr>`, cell text in document order (`th` and `td` alike). */
+    /** One entry per `<tr>` a reader sees (aria-hidden rows skipped), cell text in document order (`th` and `td` alike). */
     rows: string[][];
     /** The raw `<tr>` markup, same indexing as `rows`. */
     rowHtml: string[];
@@ -50,7 +50,8 @@ export function parseTable(html: string, index = 0): ParsedTable {
     const tables = [...html.matchAll(/<table[\s\S]*?<\/table>/g)].map((m) => m[0]);
     const table = tables[index];
     if (!table) throw new Error(`no <table> at index ${index} (found ${tables.length})`);
-    const rowHtml = [...table.matchAll(/<tr[\s\S]*?<\/tr>/g)].map((m) => m[0]);
+    // a row hidden from readers (a leaderboard's collapsed sizer rows) is not a row a person sees
+    const rowHtml = [...table.matchAll(/<tr[\s\S]*?<\/tr>/g)].map((m) => m[0]).filter((r) => !/^<tr\b[^>]*\baria-hidden="true"/.test(r));
     const rows = rowHtml.map((r) => [...r.matchAll(/<(?:td|th)\b[\s\S]*?<\/(?:td|th)>/g)].map((c) => text(c[0])));
     const head = table.match(/<thead[\s\S]*?<\/thead>/)?.[0] ?? rowHtml[0] ?? '';
     const headers = [...head.matchAll(/<(?:td|th)\b[\s\S]*?<\/(?:td|th)>/g)].map((c) => text(c[0]));

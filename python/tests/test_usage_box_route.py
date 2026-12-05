@@ -20,6 +20,7 @@ import base64
 import gzip
 import importlib
 import json
+import math
 import os
 from pathlib import Path
 
@@ -95,7 +96,7 @@ def body(league):
     importlib.reload(app_mod)
     saved = (app_mod._PROCESSORS[league], app_mod.TEL.push, app_mod._emit_dq)
     app_mod._PROCESSORS[league] = PROCESSORS[league]
-    app_mod.TEL.push = lambda *a, **k: None
+    app_mod.TEL.push = lambda kind, row: _ROWS.setdefault(league, []).append((kind, row))
     app_mod._emit_dq = lambda *a, **k: None
     try:
         r = app_mod.app.test_client().get(f"/{league}/{GAMES[league]}/process", headers=_auth())
@@ -107,6 +108,14 @@ def body(league):
             os.environ.pop("PYTHON_HTTP_TOKEN", None)
         else:
             os.environ["PYTHON_HTTP_TOKEN"] = prior_token
+
+
+_ROWS = {}  # league -> the (table, row) telemetry pushes of its one /process
+
+
+def test_the_request_row_carries_the_football_stages(body, league):
+    row = [row for kind, row in _ROWS[league] if kind == "request_log"][-1]
+    assert {"espn_fetch", "pipeline", "serialize"} <= set(json.loads(row["stage_ms"]))
 
 
 def test_final_game_is_final(body):
@@ -146,6 +155,7 @@ PAGE_COLUMNS = {
         "opportunities",
         "rushes",
         "targets",
+        "target_epa",  # the target share tree colours by it (target-tree-epa; sportsdataverse-py #1486)
         "receptions",
         "target_share",
         "first_down_share",
@@ -276,6 +286,24 @@ def test_every_section_carries_the_columns_the_page_reads(body):
         for col in cols:
             assert all(col in r for r in rows), f"{section}.{col}"
     assert {"player_usage", "team_usage", "drive_scripting", "st_kickers", "st_punters", "st_team"} <= set(checked)
+
+
+def test_targeted_receivers_carry_a_numeric_target_epa(body):
+    """The game page's target share tree colours a receiver by target_epa
+    ('target-tree-epa'): the key alone is not enough, a targeted receiver's
+    value must be a finite number. Every row with a target carries one, and
+    they are not all zero: the column is a sum that skips nulls, so a feed
+    whose pass plays lost their EPA would read 0.0 everywhere, not null."""
+    rows = [r for r in body["advBoxScore"]["player_usage"] if (r.get("targets") or 0) > 0]
+    assert rows
+
+    def finite(v):
+        return type(v) in (int, float) and math.isfinite(v)
+
+    assert all(finite(r["target_epa"]) for r in rows), [
+        (r.get("player_name"), r.get("target_epa")) for r in rows if not finite(r.get("target_epa"))
+    ]
+    assert any(r["target_epa"] != 0 for r in rows)
 
 
 def test_drive_start_ep_is_the_paper_index_value(body):

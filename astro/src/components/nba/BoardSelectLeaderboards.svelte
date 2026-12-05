@@ -10,7 +10,7 @@
     const metrics: readonly LeaderMetric[] = $derived(props.movers ? [...LEADER_METRICS, MOVER_METRIC] : LEADER_METRICS);
 </script>
 
-<div class="d-flex align-items-center gap-2 mb-2">
+<div class="d-flex align-items-center gap-2 mb-2" data-flag="bball-rolling-movers">
     <label class="small text-muted" for="leaders-board">Board</label>
     <select id="leaders-board" class="form-select form-select-sm w-auto" bind:value={metric}>
         {#each metrics as m (m)}<option value={m}>{LEADER_LABELS[m]}</option>{/each}

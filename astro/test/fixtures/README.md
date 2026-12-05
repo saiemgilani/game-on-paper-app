@@ -48,7 +48,7 @@ on the droplet, with the `uv.lock` pin (sportsdataverse 0.1.4, `01d3c1a`). No
 hand edits.
 
 **Used by:** `test/gei.test.ts`, beside the two game fixtures above (both end on
-the winning home team's kneel-down).
+the winning home team's kneel-down), and `test/targetTree.test.ts` ('target-tree': Wisconsin's player rows name 15 of its 17 targets).
 
 **To regenerate:** same call; keep a game whose final play belongs to the away
 team, or the test's possession assertion fails.
@@ -2118,7 +2118,7 @@ within 1 point of WP of the next-best option.
 **Provenance (2026-11-30):** the Flask app in `python/` through its test client (`app.app.test_client()`, telemetry
 off) against ESPN's live summary, on sdv-py `2443d9ffd`. No hand edits.
 
-**Used by:** `test/fourthDownNearTies.render.test.ts` ('decision-near-ties').
+**Used by:** `test/fourthDownNearTies.render.test.ts` ('decision-near-ties') and `test/targetTree.test.ts` ('target-tree': one target per team with no receiver named).
 
 ## `weekly-leaders-cfb-2026-w13.json.gz`
 The Data API reads 'weekly-leaders' (TFD-1, `src/resources/weeklyLeaders.ts`) makes for CFB 2026 week 13, captured
@@ -2158,6 +2158,28 @@ test (ESPN's in-progress status and a situation block); the events themselves ar
 
 **Used by:** `test/slateSort.test.ts` and `test/slateSort.byteIdentity.test.ts` ('slate-sorts').
 
+## `scoreboard-nfl-2025-post.json.gz`
+The 2025 NFL postseason: `content.sbData.events` of
+`GET https://cdn.espn.com/core/nfl/scoreboard?xhr=1&year=2025&seasontype=3&week=N` for weeks 1-5, concatenated in
+week order (14 events, all final, `season.type` 3): six wild-card games, four divisional, the AFC and NFC
+Championships, the Pro Bowl Games (AFC vs NFC) and Super Bowl LX. Fetched 2026-12-03 (evening ET). No edits. The
+week pages read the schedule endpoint instead (`resources/espn.ts`, `content.schedule[*].games`); its events carry the
+same ids, `season` and `notes` (all 14, checked the same evening).
+
+## `schedule-nfl-2019-post.json.gz`
+The 2019 NFL postseason as the week pages read it: `content.schedule[*].games` of
+`GET https://cdn.espn.com/core/nfl/schedule?xhr=1&render=false&userab=18&year=2019&week=N&seasontype=3` for weeks
+1-5, concatenated in week order (12 events, `season.type` 3): four wild-card games, four divisional, the AFC and NFC
+Championships, the Pro Bowl and Super Bowl LIV. ESPN wrote this era's notes in upper case ("AFC WILD CARD PLAYOFFS",
+"AFC CHAMPIONSHIP", "PRO BOWL"; seen 2005-2020, title case from 2021). Fetched 2026-12-03 (evening ET). No edits.
+
+## `schedule-cfb-2025-post.json.gz`
+The 2025 college football postseason's first page as the week pages read it: `content.schedule[*].games` of
+`GET https://cdn.espn.com/core/college-football/schedule?xhr=1&render=false&userab=18&year=2025&week=1&seasontype=3&group=80`
+(46 events, `season.type` 3: the bowls and every CFP round). Fetched 2026-12-03 (evening ET). No edits.
+
+**Used by (all three):** `test/nflPlayoffBorders.render.test.ts` ('nfl-playoff-borders').
+
 ## `team-net-adj-epa-cfb-2026.json`
 Every 2026 CFB team's `net_adj_epa` (138 rows: `team_id`, `pos_team`, `season`, `net_adj_epa`), the column the
 pregame projection reads.
@@ -2193,11 +2215,16 @@ in Python, apart from the code under test.
 
 
 ## `cfb-deserved-wins.json.gz`
-Real rows for the `cfb-deserved-wins` board's render test (CFBE-5g), from the Data API on 2026-12-01 (22:07Z), nothing
+Real rows for the `cfb-deserved-wins` board's render test (CFBE-5g), from the Data API on 2026-12-04 (18:12Z), nothing
 edited, keyed by season (`2009`, `2023`, `2025`, `2026`). `team_summaries` is every FBS team's row with exactly the board's select
-(`select=pos_team,team_id,season,conference,division,fbs_class,paper_index_span,luck_wins,luck_z,deserved_wins,`
-`paper_index_games_n,luck_wins_rank,luck_z_rank`, `limit=150`). The columns are cfbfastR-cfb-data #138's. 136 teams in
-2025 (span `holdout`), 138 in 2026 (span `out_of_span`), 133 in 2023 (span `train`, in-sample; added 22:10Z), 120 in 2009 (span `out_of_span`, never fit or tested; added 22:50Z).
+(`select=pos_team,team_id,season,conference,division,fbs_class,paper_index_span,paper_index_wins,deserved_wins,luck_wins,`
+`luck_z,paper_index_games_n,luck_wins_rank,luck_z_rank`, `limit=150`). The columns are cfbfastR-cfb-data #138's, plus
+`paper_index_wins` (#188), which the Data API serves from sdv-db #291. 136 teams in 2025 (span `holdout`), 138 in 2026
+(span `out_of_span`), 133 in 2023 (span `train`, in-sample), 120 in 2009 (span `out_of_span`, never fit or tested).
+`paper_index_wins` is set on every 2025 and 2026 row, each equal to round(deserved_wins + luck_wins), the producer's
+identity. It is null on every 2009 and 2023 row: sdv-db loaded those seasons before the producer published the column.
+It replaces the 2026-12-01 capture (22:07Z) now that the column is served; every other value is identical to that
+capture's.
 
 ## `cfb-defense-vs-position.json.gz`
 Real rows for the `cfb-defense-vs-position` board's render test (TFD-2g), from the Data API on 2026-12-01
@@ -2262,3 +2289,26 @@ and those fields. No hand edits.
 
 **Used by:** `test/wpGradient.test.ts` (the chart's team-colour gradient through a canvas with no plot area, a resize
 and a lens switch).
+
+## `season-usage-cfb-333-2025.json.gz` / `season-usage-nfl-12-2025.json.gz`
+The rows the season team page's target share tree ('season-target-tree') reads through
+`retrieveTeamSeasonUsage`: `adv_player_usage` for one team's 2025 season, as `{ data }`, columns
+`game_id, season, week, pos_team_id, pos_team, player_id, player_name, position_group, targets, team_targets`,
+plus `target_epa` on the cfb file ('target-tree-epa'): each row's value from the `espn_cfb_adv_player_usage`
+release's `adv_player_usage_2025.parquet` (rebuilt 2026-12-04), joined on game, player id and name, all 176 rows
+matched with equal `targets`; after the 2026-12-04 reload all 176 equal `cfb.adv_player_usage`'s `target_epa`
+(read-only, max difference 0). Alabama (cfb 333): 176 rows over 15 games. Kansas City (nfl 12): 170 rows over 17 games, one of them an
+id-less receiver ("M.Brown") the tree keys on his name. Every row of a game carries the same `team_targets`.
+
+**Provenance (2026-12-03):** the Data API's own Postgres table (`cfb.adv_player_usage`, `nfl.adv_player_usage`),
+read in a read-only transaction with `season = 2025 and pos_team_id = <id>` and those columns; the API serves
+these rows unchanged. No edits.
+
+**Used by:** `test/seasonTargetTree.test.ts` (season sums, the per-game team total, the game sets with
+`team-game-sets-*`) and `test/seasonTargetTree.render.test.ts` (the panel on `/year/2025/team/333` and
+`/nfl/year/2025/team/12`, `?games=`, the flag gate).
+
+**To regenerate:** `GET /v1/{league}/adv_player_usage?season=2025&pos_team_id=<id>&select=<SEASON_USAGE_COLUMNS plus
+season, week, pos_team_id, pos_team>&limit=2000` and gzip the body, adding `SEASON_USAGE_EPA_COLUMN` (`target_epa`) to the
+cfb select only (the nfl table has no such column, and the Data API refuses a select that names one); the tests assert on
+15 / 17 games, Alabama's FCS game (2197) and its receivers' `target_epa`.

@@ -289,7 +289,7 @@ describe('the pages', () => {
         const { default: Page } = await import(/* @vite-ignore */ `../src/pages/nba/${file}`);
         return normalize(await container.renderToString(Page, { params: { id: String(id) }, request: new Request(`https://gameonpaper.com${path}/${id}?season=2026`), locals: locals(on) as unknown as App.Locals }));
     }
-    const chipsBlock = (html: string) => html.match(/<div class="small mb-2" id="play-styles">[\s\S]*?<\/div>\s*(?:<p[^>]*id="play-styles-note"[\s\S]*?<\/p>\s*)?<\/div>/)![0];
+    const chipsBlock = (html: string) => html.match(/<div class="small mb-2" id="play-styles" data-flag="bball-play-styles">[\s\S]*?<\/div>\s*(?:<p[^>]*id="play-styles-note"[\s\S]*?<\/p>\s*)?<\/div>/)![0];
     for (const kind of ['player', 'team'] as const) {
         test(`${kind}, off: byte for byte the NBA byte-identity capture (main's page), no read`, async () => {
             expect(await page(kind, false)).toBe(snap(kind));

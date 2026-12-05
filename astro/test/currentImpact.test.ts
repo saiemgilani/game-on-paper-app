@@ -246,7 +246,7 @@ describe('the page', () => {
         const [off, on] = [await page(false), await page(true)];
         const link = '<a href="#impact" class="ms-2">Impact</a>';
         expect(on).toContain(link);
-        expect(on).not.toMatch(/current-impact|Season vs current/);
+        expect(on).not.toMatch(/id="current-impact"|Season vs current/);
         const section = impactSection(on)!;
         expect(section).toContain('id="impact-reml_rapm"');
         expect(section).toContain('id="impact-current_impact"');

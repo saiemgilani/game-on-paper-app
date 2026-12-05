@@ -135,7 +135,7 @@ describe('Chivo preload', () => {
 
     test('the preload names both faces, CORS mode, as fonts', () => {
         for (const face of ['Chivo-Regular', 'Chivo-Bold']) {
-            expect(FONT_PRELOAD_LINK).toContain(`</assets/fonts/chivo/${face}.ttf>; rel=preload; as=font; type="font/ttf"; crossorigin`);
+            expect(FONT_PRELOAD_LINK).toContain(`</assets/fonts/chivo/${face}.woff2>; rel=preload; as=font; type="font/woff2"; crossorigin`);
         }
     });
 

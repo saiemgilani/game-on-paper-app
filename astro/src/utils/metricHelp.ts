@@ -1,29 +1,74 @@
 // Metric help on tap (N6, flag 'metric-help'): a leaderboard column's glossary definition, shown in a
 // native popover (<button popovertarget> + <div popover>), so it opens on a tap where <abbr title> never
 // shows, with no script. The copy is the glossary's own entry and the link is its /glossary/ anchor, so
-// nothing here is new public text.
-import { generateGlossaryItems } from '../resources/glossary';
+// nothing here is new public text. Football columns map through METRIC_GLOSSARY_TERMS; the basketball boards'
+// through BASKETBALL_METRIC_GLOSSARY_TERMS below (flag 'bball-metric-help'), each to its own sport's entry, since a
+// name can be in both sports with its own definition ("Garbage time").
+import { generateGlossaryItems, type GlossaryEntry, type GlossarySport } from '../resources/glossary';
 import { METRIC_GLOSSARY_TERMS } from './constants';
 import { termSlugs } from './seo';
 
 /** `href` is null for an entry the glossary page does not carry yet (a preview flag holds it back). */
 export interface MetricHelp { slug: string; term: string; definition: string; href: string | null }
 
+/**
+ * The basketball leaderboards' column keys (utils/leaderboards.ts) -> their glossary entry. Counting columns (games,
+ * minutes, points, attempts) have none. First match wins, so the specific patterns lead.
+ */
+export const BASKETBALL_METRIC_GLOSSARY_TERMS: [RegExp, string][] = [
+    [/^adj_(net|off|def)$/, 'Adjusted net rating (Adj. net, Adj. EM)'],
+    [/^so[sv]$/, 'Strength of schedule (SOS) and strength of victory (SOV)'],
+    [/^(current|season)(_[od])?$/, 'Season impact and current impact'],
+    [/^(adj_rapm|[od]_rapm|rapm|[od]?spm|[od]?bpm|boban|impact_war)$/, 'Impact ratings (RAPM, SPM, BPM, BOBAN)'],
+    [/^(war(_[a-z]+)?|vorp|rating)$/, 'Wins above replacement (WAR)'],
+    [/^(poe(_per_shot|_se)?|xpts|xpps|fg_pct_oe)$/, 'Points over expected (POE)'],
+    [/^off$/, 'Offensive rating (ORtg)'],
+    [/^def$/, 'Defensive rating (DRtg)'],
+    [/^net$/, 'Net rating (Net)'],
+    [/^pace$/, 'Pace'],
+    [/^(opp_)?efg_pct$/, 'Effective field goal percentage (eFG%)'],
+    [/^(opp_)?(tov_pct|orb_pct|ft_rate)$/, 'Four factors'],
+    [/^(lead_pct|avg_margin|avg_wp|(opp_)?runs|drought)$/, 'Game flow'],
+    [/^(stop_pct|kills|double_kills)$/, 'Stops and kills'],
+    [/^(off_|def_)?poss$/, 'Possessions (Poss)'],
+];
+/**
+ * The key to look up for a column of a basketball `board` at `basis`, where the column's key alone names the wrong
+ * entry; '' for no help:
+ * - off, def and net are ORtg, DRtg and Net only per 100 possessions; on the other bases they are points, points
+ *   allowed and the margin, which those entries do not define;
+ * - the Impact board's WAR is the Impact panel's estimate (the Impact ratings entry), not the Value block's WAR;
+ * - the Possessions entry counts a player's or a lineup's possessions, not the teams board's;
+ * - ORtg and DRtg are a team's, from box-score possessions; a lineup's are over its play-by-play possessions (Net's
+ *   entry covers lineups).
+ */
+export function basketballHelpKey(key: string, basis: string, board: string): string {
+    if (basis !== 'per100' && /^(off|def|net)$/.test(key)) return '';
+    if (board === 'lineups' && /^(off|def)$/.test(key)) return '';
+    if (board === 'impact' && key === 'war') return 'impact_war';
+    if (board === 'teams' && key === 'poss') return '';
+    return key;
+}
+const PATTERNS: Record<GlossarySport, [RegExp, string][]> = { football: METRIC_GLOSSARY_TERMS, basketball: BASKETBALL_METRIC_GLOSSARY_TERMS };
+
 // resolved over the whole glossary exactly as pages/glossary.astro resolves its ids, so the anchor lands
 const TERMS = [...generateGlossaryItems().values()].flat();
 const SLUGS = termSlugs(TERMS);
-// the entries a preview flag keeps off that page: their help still shows, since a flagged column (and so its
-// help) renders only where its flag is on, but with no link until the page carries the entry
-const FLAGGED = [...generateGlossaryItems(true).values()].flat().filter((t) => !TERMS.some((p) => p.term === t.term));
+// one entry, by name and sport: the same name can be in both sports
+const same = (a: GlossaryEntry, b: GlossaryEntry) => a.term === b.term && (a.sports ?? []).join() === (b.sports ?? []).join();
+const inSport = (t: GlossaryEntry, sport: GlossarySport) => (t.sports ?? ['football']).includes(sport);
+// the entries a preview flag (or leagues still in preview) keep off that page: their help still shows, since a flagged
+// column (and so its help) renders only where its flag is on, but with no link until the page carries the entry
+const FLAGGED = [...generateGlossaryItems(true).values()].flat().filter((t) => !TERMS.some((p) => same(p, t)));
 const FLAGGED_SLUGS = termSlugs([...TERMS, ...FLAGGED]);
 
-export function metricHelp(key: string): MetricHelp | null {
-    const name = METRIC_GLOSSARY_TERMS.find(([re]) => re.test(key))?.[1];
+export function metricHelp(key: string, sport: GlossarySport = 'football'): MetricHelp | null {
+    const name = PATTERNS[sport].find(([re]) => re.test(key))?.[1];
     if (!name) return null;
-    const entry = TERMS.find((t) => t.term === name);
+    const entry = TERMS.find((t) => t.term === name && inSport(t, sport));
     const slug = entry && SLUGS.get(entry);
     if (entry && slug) return { slug, term: entry.term, definition: entry.definition, href: `/glossary/#${slug}` };
-    const held = FLAGGED.find((t) => t.term === name);
+    const held = FLAGGED.find((t) => t.term === name && inSport(t, sport));
     const heldSlug = held && FLAGGED_SLUGS.get(held);
     return held && heldSlug ? { slug: heldSlug, term: held.term, definition: held.definition, href: null } : null;
 }
@@ -34,8 +79,8 @@ const attr = (s: string) => s.replaceAll('&', '&amp;').replaceAll('"', '&quot;')
  * The " ?" (leading space included) beside a column title; '' when the metric has no glossary entry.
  * `above` (flag 'metric-help-above'): no leading space, for the second child of a HELP_ABOVE wrapper.
  */
-export function metricHelpButton(key: string, above = false): string {
-    const h = metricHelp(key);
+export function metricHelpButton(key: string, above = false, sport: GlossarySport = 'football'): string {
+    const h = metricHelp(key, sport);
     if (!h) return '';
     return `${above ? '' : ' '}<button type="button" class="btn btn-link p-0${above ? '' : ' align-baseline'} metric-help-btn" popovertarget="help-${h.slug}" aria-label="${attr(`What is ${h.term}?`)}"><i class="bi bi-question-circle" aria-hidden="true"></i></button>`;
 }
@@ -49,15 +94,17 @@ export const HELP_ABOVE = 'metric-help-above d-inline-flex flex-column-reverse a
 
 // the glossary copy links to its own sections as href='#glossary-section-X'; off the glossary page they need the path
 const offPage = (html: string) => html.replace(/href=(['"])#/g, 'href=$1/glossary/#');
+// a held entry (not on the page yet): its cross-links would land beside terms the page does not carry, so keep the text only
+const unlinked = (html: string) => html.replace(/<a\b[^>]*>(.*?)<\/a>/gs, '$1');
 
 /** One popover per distinct glossary term among `keys` (three SR% columns share one). */
-export function metricHelpPopovers(keys: string[]): string {
+export function metricHelpPopovers(keys: string[], sport: GlossarySport = 'football'): string {
     const seen = new Map<string, MetricHelp>();
     for (const k of keys) {
-        const h = metricHelp(k);
+        const h = metricHelp(k, sport);
         if (h && !seen.has(h.slug)) seen.set(h.slug, h);
     }
     return [...seen.values()].map((h) =>
-        `<div id="help-${h.slug}" popover class="metric-help border rounded p-2 small bg-body text-body">${h.href ? `<a href="${h.href}"><strong>${h.term}</strong></a>` : `<strong>${h.term}</strong>`}<div>${offPage(h.definition)}</div></div>`,
+        `<div id="help-${h.slug}" popover class="metric-help border rounded p-2 small bg-body text-body">${h.href ? `<a href="${h.href}"><strong>${h.term}</strong></a>` : `<strong>${h.term}</strong>`}<div>${h.href ? offPage(h.definition) : unlinked(h.definition)}</div></div>`,
     ).join('');
 }

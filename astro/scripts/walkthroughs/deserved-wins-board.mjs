@@ -12,6 +12,7 @@ export default async (page, base) => {
   await Promise.all([page.waitForURL(/\/year\/2026\/teams\/deserved-wins\?sort=luck_wins/, { timeout: 60_000 }), category.selectOption('deserved-wins')]);
   await page.waitForLoadState('networkidle');
   if ((await page.locator('th', { hasText: 'Wins Over Deserved' }).count()) < 1) throw new Error('the board has no Wins Over Deserved column');
+  if ((await page.locator('th').filter({ hasText: /^\s*Wins\s*$/ }).count()) < 1) throw new Error('the board has no Wins column');
   if ((await page.getByText('Deserved wins are a model estimate.').count()) < 1) throw new Error('the board has no model-estimate span line');
   await page.waitForTimeout(2000);
   await page.mouse.wheel(0, 1200);

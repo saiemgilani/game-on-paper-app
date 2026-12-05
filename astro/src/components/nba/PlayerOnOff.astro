@@ -37,7 +37,7 @@ const HEAD: Record<Rating, { label: string; hover: string }> = {
 const pctOf = (p: OnOffRow, m: Rating, side: 'on' | 'off' | 'diff') => (side === 'off' ? null : p[`${m}_${side}_pct`]);
 const tricode = (id: number) => tricodes.get(String(id)) ?? `#${id}`;
 ---
-<section id="on-off" aria-label={`${label} on/off`} class="mb-4">
+<section id="on-off" aria-label={`${label} on/off`} class="mb-4" data-flag="bball-player-on-off">
   <h2 class="h5">On/Off</h2>
   {teams === null ? (<p class="text-muted" id="on-off-unavailable">The {label} on/off numbers are temporarily unavailable.</p>) : unmatched ? (<p class="text-muted" id="on-off-unmatched">No {label} on/off numbers for {name}: this player is not matched to the on/off records yet.</p>) : teams.length === 0 ? (<p class="text-muted" id="on-off-empty">No {label} on/off numbers for {name} yet.</p>) : (
     <Fragment>

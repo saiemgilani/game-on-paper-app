@@ -332,7 +332,7 @@ describe('spice cues', () => {
     });
 
     test('flag off: the note line is the original single truncating span', async () => {
-        const html = await notedRow('CFP Semifinal at the Allstate Sugar Bowl', { preview: true, flagOverrides: { 'spice-cues': false } });
+        const html = await notedRow('CFP Semifinal at the Allstate Sugar Bowl', { preview: true, flagOverrides: { 'spice-cues': false, 'championship-gold-contrast': false } });
         expect(html).toContain('<span class="gb-note small text-center text-truncate text-championship">CFP Semifinal at the Allstate Sugar Bowl</span>');
         expect(html).not.toContain('Upset watch');
     });
@@ -341,9 +341,9 @@ describe('spice cues', () => {
         const { SPICE_LABEL } = await import('../src/utils/misc');
         expect(legend(await page({}) /* the public viewer */)).toEqual([
             'Gray - normal',
-            `Green - ${SPICE_LABEL['close-late']}`,
+            `Green - ${SPICE_LABEL['close-late']} (last 8:00 of the 4th quarter, or overtime)`,
             `Yellow - ${SPICE_LABEL['ranked-upset']}`,
-            `Orange - ${SPICE_LABEL['ranked-close-late']}`,
+            `Orange - ${SPICE_LABEL['ranked-close-late']} (last 8:00 of the 4th quarter)`,
             `Red - ${SPICE_LABEL['fcs-upset']}`,
         ]);
     });
@@ -357,9 +357,9 @@ describe('spice cues', () => {
             expect(html).not.toContain('spice-cue');
             expect(legend(html)).toEqual([
                 'Gray - normal',
-                'Green - Close game late',
+                'Green - Close game late (last 8:00 of the 4th quarter, or overtime)',
                 'Yellow - Upset watch',
-                'Orange - Ranked Opponents + close game late',
+                'Orange - Ranked Opponents + close game late (last 8:00 of the 4th quarter)',
                 'Red - FCS Upset',
             ]);
         }

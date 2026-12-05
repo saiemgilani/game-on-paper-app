@@ -15,6 +15,7 @@
     "test": "vitest run",
     "visual-check": "node scripts/visual-check.mjs",
     "walkthrough": "node scripts/walkthrough.mjs",
+    "admin-changelog": "node scripts/admin-changelog.mjs",
     "test:tables": "vitest run test/tableContracts.render.test.ts test/seasonTables.render.test.ts"
   },
   "dependencies": {

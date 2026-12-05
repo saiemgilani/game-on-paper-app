@@ -6,6 +6,7 @@ import { basketball } from "../basketball/config";
 import { carryAdminParams } from "../utils/adminView";
 import { isCupWindow } from "../utils/nbaCup";
 import SiteSearch from "./search/SiteSearch.svelte";
+import { glossaryNavHref } from "../utils/glossaryNav";
 
 const league: League = Astro.locals.league ?? 'cfb';
 const cfg = LEAGUES[league];
@@ -131,13 +132,18 @@ const switchHref = (lg: League) => carryAdminParams(leaguePath(lg, "/"), Astro.u
                             {football && isFeatureEnabled("player-compare", Astro.locals) && (<li><a href={lp("/players/compare")} class="dropdown-item" id="nav-player-compare">Player Compare</a></li>)}
                             {league === 'cfb' && isFeaturePublic("playoff-projection", Astro.locals) && (<li><a href="/playoff" class="dropdown-item">Playoff Projection</a></li>)}
                             {league === 'cfb' && isFeatureEnabled("prediction-tracker", Astro.locals) && (<li><a href={carryAdminParams("/predictions", Astro.url.search)} class="dropdown-item" id="nav-prediction-tracker">Prediction Tracker</a></li>)}
-                            <li><a href="/glossary" class="dropdown-item">Glossary</a></li>
+                            {/* the league's sport once the glossary holds both (utils/glossaryNav.ts glossaryNavHref): every term one click away */}
+                            <li><a href={glossaryNavHref(league)} class="dropdown-item">Glossary</a></li>
                             <li><a href="/data-sources" class="dropdown-item">Data & Sources</a></li>
                             <li><a href="/changelog" class="dropdown-item">Changelog</a></li>
                             {/* only once 'pro' is public, like the NBA entry: the Header is on every cached page */}
                             {league === 'cfb' && isFeaturePublic("pro", Astro.locals) && (<li><a href="/pro" class="dropdown-item">Game on Paper Pro</a></li>)}
                         </ul>
                     </li>
+                    {/* only in a render the middleware authenticated with the gop_admin cookie, which it forces
+                        out of Workers Caching (withPreviewCacheGuard): no cached public copy ever carries it, and an
+                        admin reaching a clean URL through a cache HIT sees the public header. test/adminNavLink */}
+                    {Astro.locals.adminAuthed === true && (<li><a href="/admin" class="nav-link px-2 link-danger" id="nav-admin">Admin</a></li>)}
                 </ul>
                 {others.length === 1 && (
                     <form class="col-auto mb-3 mt-1 mb-lg-0 me-lg-3">

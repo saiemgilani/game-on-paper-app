@@ -51,7 +51,7 @@ const anySpan = rows.some((p) => usesSpan(p));
 // the pros' off side differs from stats.nba.com's / stats.wnba.com's; college has no such reference to differ from
 const proSource = isNcaaDashboards(cfg.league) ? null : cfg.statsSourceLabel;
 ---
-<section id="on-off" aria-label={`${label} on/off`} class="mb-4">
+<section id="on-off" aria-label={`${label} on/off`} class="mb-4" data-flag="bball-on-off">
   <h2 class="h5">On/Off</h2>
   {players === null ? (<p class="text-muted" id="on-off-unavailable">The {label} on/off numbers are temporarily unavailable.</p>) : players.length === 0 ? (<p class="text-muted" id="on-off-empty">No {teamName} on/off numbers for {label} yet.</p>) : (
     <Fragment>

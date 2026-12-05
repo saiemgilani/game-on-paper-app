@@ -32,7 +32,12 @@ export function breadcrumbListJsonLd(crumbs: PageBreadcrumb[]) {
     };
 }
 
-export interface Term { term: string; definition: string; source?: string }
+export interface Term {
+    term: string; definition: string; source?: string;
+    /** a fixed deep-link id, for an entry whose name another entry shares (the football and the basketball
+     *  "Garbage time"): it keeps its own anchor whatever order the list comes in, never a "-2" */
+    slug?: string;
+}
 
 /**
  * Deep-link id for one glossary term: "Successful play / Success Rate" -> "successful-play-success-rate".
@@ -54,7 +59,7 @@ export function termSlugs(terms: Term[]): Map<Term, string> {
     const out = new Map<Term, string>();
     const used = new Set<string>();
     terms.forEach((t, i) => {
-        const base = termSlug(t.term) || `term-${i + 1}`;
+        const base = t.slug || termSlug(t.term) || `term-${i + 1}`;
         let slug = base;
         for (let k = 2; used.has(slug); k++) slug = `${base}-${k}`;
         used.add(slug);
@@ -72,7 +77,7 @@ export function glossaryHref(entry: Term, terms: Term[]): string {
 const TAG_BODY = String.raw`(?:"[^"]*"|'[^']*'|[^'">])*`;
 const BLOCK_TAG = new RegExp(String.raw`<\/?(?:br|p|div|li|ul|ol|tr|td|th|table|thead|tbody|h[1-6])\b${TAG_BODY}>`, 'gi');
 const ANY_TAG = new RegExp(`<${TAG_BODY}>`, 'g');
-const NAMED_ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+const NAMED_ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', times: '×', minus: '−', plusmn: '±', divide: '÷' };
 
 /**
  * A definition's authored HTML as text: a block boundary (a cell, a row, a break, a list item)
@@ -92,14 +97,15 @@ export function definitionText(html: string): string {
 }
 
 /** The glossary as a DefinedTermSet -- the featured-snippet shape for "what is EPA". */
-export function definedTermSetJsonLd(terms: Term[], pageUrl: string) {
+/** `name`: the glossary's name (its heading), which says the sports it covers */
+export function definedTermSetJsonLd(terms: Term[], pageUrl: string, name = 'College Football Advanced Stats Glossary') {
     const url = new URL(pageUrl, ORIGIN).href;
     const slugs = termSlugs(terms);
     return {
         '@context': 'https://schema.org',
         '@type': 'DefinedTermSet',
         '@id': url,
-        name: 'College Football Advanced Stats Glossary',
+        name,
         url,
         hasDefinedTerm: terms.map((t) => ({
             '@type': 'DefinedTerm',

@@ -23,6 +23,7 @@ vi.mock('../../src/resources/gameLines', async (orig) => ({ ...(await orig<typeo
 vi.mock('../../src/resources/nbaShots', async (orig) => ({ ...(await orig<typeof import('../../src/resources/nbaShots')>()), retrieveSeasonPlayerRows: async () => [] }));
 import Page from '../../src/pages/nba/game/[id].astro';
 import { fromDataApi, fromProcessor } from '../../src/resources/nbaGame';
+import { storyFor } from '../helpers/storyFor';
 import { biggestPlays } from '../../src/nba/data/game';
 
 const read = (name: string) => JSON.parse(readFileSync(new URL(`../fixtures/nba/${name}.json`, import.meta.url)).toString());
@@ -221,14 +222,33 @@ describe('/nba/game/[id] render', () => {
         expect(body).not.toContain(' · ');
     });
     test("'game-story': the processor's game story renders the panel on, and nothing of it off", async () => {
-        const story = JSON.parse(readFileSync(new URL('../fixtures/game-story-nba-401810169.json', import.meta.url), 'utf8'));
+        // a borrowed story (401810169) re-pointed at this game's header (test/helpers/storyFor): the page shows only a
+        // story that agrees with its own teams and final score
+        const borrowed = JSON.parse(readFileSync(new URL('../fixtures/game-story-nba-401810169.json', import.meta.url), 'utf8'));
+        const base = fromProcessor(read('game_401766458_processor'), 'nba');
+        const story = storyFor(borrowed, { homeId: base.home.team.id, awayId: base.away.team.id, homeScore: base.home.score!, awayScore: base.away.score! });
         const j = { ...read('game_401766458_processor'), gameStory: story };
         expect(fromProcessor(j, 'nba').story).toEqual(story);
+        // the borrowed story as it is (another game's teams and score): no panel
+        prep.mockResolvedValueOnce({ game: fromProcessor({ ...read('game_401766458_processor'), gameStory: borrowed }, 'nba') });
+        const other = await render({ 'game-story': true });
+        expect(other).not.toContain('How they won it');
+        expect(other).not.toContain('href="#story"');
         prep.mockResolvedValueOnce({ game: fromProcessor(j, 'nba') });
         const on = await render({ 'game-story': true });
         expect(on).toContain('How they won it');
         expect(on).toContain('Free throws');
         expect(on).toContain('href="#story"');
+        // G21: the panel follows the charts (win probability, game flow, lines) and states no result; null reads still
+        // render the flow and lines panels (their read-failed notes), so their place is pinned here too
+        prep.mockResolvedValueOnce({ game: fromProcessor(j, 'nba'), flow: null, lines: null });
+        const placed = await render({ 'game-story': true, 'bball-game-flow': true, 'bball-lines': true });
+        const at = (s: string) => { const i = placed.indexOf(s); expect(i, s).toBeGreaterThan(-1); return i; };
+        const blocks = ['id="wp-panel"', 'id="flow-panel"', 'id="lines-panel"', 'id="story-panel"', 'id="factors-panel"'].map(at);
+        expect(blocks).toEqual([...blocks].sort((a, b) => a - b));
+        const nav = ['href="#wp"', 'href="#flow"', 'href="#lines"', 'href="#story"', 'href="#factors"'].map(at);
+        expect(nav).toEqual([...nav].sort((a, b) => a - b));
+        expect(plain(placed.slice(blocks[3], blocks[4]))).not.toMatch(/won by|Tied \d/);
         prep.mockResolvedValueOnce({ game: fromProcessor(j, 'nba') });
         const off = await render({ 'game-story': false });
         expect(off).not.toContain('How they won it');

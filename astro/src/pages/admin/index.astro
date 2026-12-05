@@ -2,9 +2,11 @@
 export const prerender = false;
 
 import GenericPage from "../../layouts/GenericPage.astro";
+import FeedbackTracker from "../../components/admin/FeedbackTracker.astro";
 import { QA_WINDOWS } from "../../utils/adminQa";
 import { ENTITLEMENT_TIERS, PRO_ADDONS, PRO_TIERS } from "../../utils/pro";
 import { isFeatureEnabled } from "../../utils/features";
+import { adminAuthConfig } from "../../utils/adminAuth";
 
 // the Pro entitlement form's last result, handed back by its 303
 const proStatus = Astro.url.searchParams.get("pro");
@@ -13,6 +15,10 @@ const tiers = isFeatureEnabled("gop-plus", Astro.locals) ? ENTITLEMENT_TIERS : P
 // an admin's ?flags= override (utils/adminView.ts) rides along, so the API sees the same flag state as this form
 const flagsParam = Astro.url.searchParams.get("flags");
 const entitlementAction = flagsParam ? `/admin/api/pro-entitlement?flags=${encodeURIComponent(flagsParam)}` : "/admin/api/pro-entitlement";
+
+// named accounts set up but unreadable: say why here, to a signed-in admin, never on the public login page
+const authCfg = adminAuthConfig();
+const accountsError = authCfg.mode === "shared" ? authCfg.configError : undefined;
 
 const title = `Admin | Game on Paper`;
 const subtitle = "Operational dashboards for Game on Paper";
@@ -27,9 +33,11 @@ const subtitle = "Operational dashboards for Game on Paper";
     <span class="badge bg-danger text-white text-uppercase">ops</span>
     <button class="btn btn-sm btn-outline-warning ms-3" id="preview-toggle" disabled title="Render 'preview'-state features (utils/features.ts) on the public site for this browser only. Responses are never cached while previewing.">Preview: …</button>
     <button class="btn btn-sm btn-outline-info" id="preview-link" title="Mint a shareable link that turns preview mode on in ANY browser (colleagues included) — one click, no login. Valid 14 days; the preview cookie it sets lasts 30.">Copy preview link</button>
-    <form method="post" action="/admin/api/logout" class="ms-2 mb-0"><button class="btn btn-sm btn-outline-secondary" type="submit" title="End this admin session">Sign out</button></form>
+    <form method="post" action="/admin/api/logout" class="ms-2 mb-0"><button class="btn btn-sm btn-outline-secondary" type="submit" title={Astro.locals.adminUser && Astro.locals.adminUser.role !== 'service' ? 'End your admin sessions on every device' : 'End this admin session'}>Sign out</button></form>
+    {Astro.locals.adminUser && <span class="ms-2 small admin-muted" id="admin-who">Signed in as {Astro.locals.adminUser.name} ({Astro.locals.adminUser.role})</span>}
     <span class="ms-auto small admin-muted" id="asof"></span>
   </div>
+  {accountsError && <div class="alert alert-warning py-2 small" role="status">Named accounts are not active, so the shared login is still in use: {accountsError}.</div>}
   <ul class="nav nav-tabs admin-tabs mb-3" id="tabs">
     <li class="nav-item"><button class="nav-link active" data-t="overview">Overview</button></li>
     <li class="nav-item"><button class="nav-link" data-t="games">Live games</button></li>
@@ -37,29 +45,34 @@ const subtitle = "Operational dashboards for Game on Paper";
     <li class="nav-item"><button class="nav-link" data-t="errors">Errors</button></li>
     <li class="nav-item"><button class="nav-link" data-t="dq">Data quality</button></li>
     <li class="nav-item"><button class="nav-link" data-t="qa">QA</button></li>
+    <li class="nav-item"><button class="nav-link" data-t="feedback">Feedback</button></li>
     <li class="nav-item"><button class="nav-link" data-t="traffic">Traffic</button></li>
     <li class="nav-item"><button class="nav-link" data-t="system">System</button></li>
     <li class="nav-item"><button class="nav-link" data-t="staleness">Staleness</button></li>
+    <li class="nav-item"><a class="nav-link" href="/admin/changelog">Changelog</a></li>
+    <li class="nav-item"><a class="nav-link" href="/admin/flags">Flags</a></li>
   </ul>
   <section id="overview" class="on">
     <div class="tiles mb-3" id="ov-tiles"></div>
     <div class="grid2 mb-2">
       <div class="card"><h6 class="admin-label mt-0">Deployed versions</h6><div id="ops-version" class="admin-muted">loading…</div></div>
       <div class="card"><h6 class="admin-label mt-0">Purge cached game pages</h6>
-        <form id="ops-purge" class="d-flex flex-wrap gap-2 align-items-center">
+        {/* no tag by default, and back to no tag after every purge (the handler below): ids alone purge only those
+            games, never every final game. autocomplete off, so a browser can't restore a tag picked before a reload */}
+        <form id="ops-purge" class="d-flex flex-wrap gap-2 align-items-center" autocomplete="off">
           <select class="form-select form-select-sm w-auto" id="purge-tag">
-            <option value="">no tag</option>
-            <option value="game-completed" selected>game-completed</option>
+            <option value="" selected>no tag</option>
+            <option value="game-completed">game-completed</option>
             <option value="game-in-progress">game-in-progress</option>
             <option value="game-scheduled-today">game-scheduled-today</option>
             <option value="scoreboard">scoreboard</option>
             <option value="matchup">matchup</option>
           </select>
-          <input class="form-control form-control-sm w-auto" id="purge-ids" placeholder="game ids, comma-separated (optional)" size="34" />
+          <input class="form-control form-control-sm w-auto" id="purge-ids" placeholder="game ids, comma-separated" size="34" />
           <button class="btn btn-sm btn-outline-danger" type="submit">Purge</button>
           <span class="small admin-muted" id="purge-result"></span>
         </form>
-        <p class="small admin-muted mb-0 mt-1">Purging ids also resets each game's regression-guard mark. The API-layer cache is keyed on the deploy and needs no purge.</p>
+        <p class="small admin-muted mb-0 mt-1">Pick game-completed to clear every final game page (after a parser fix). Purging ids also resets each game's regression-guard mark. The API-layer cache is keyed on the deploy and needs no purge.</p>
       </div>
     </div>
     {/* Game on Paper Pro entitlements, entered by hand after payment (pages/admin/api/pro-entitlement.ts) */}
@@ -182,6 +195,7 @@ const subtitle = "Operational dashboards for Game on Paper";
     <div class="card twrap"><table class="table table-sm mb-0" id="t-stale"></table></div>
     <div class="card mt-2"><h6 class="admin-label mt-0">Behind ESPN (s) · this session</h6><canvas id="c-stale" height="150"></canvas></div>
   </section>
+  <section id="feedback"><FeedbackTracker /></section>
 </div>
 </GenericPage>
 
@@ -247,6 +261,7 @@ const subtitle = "Operational dashboards for Game on Paper";
   import { assess, scoresFromTitle } from '../../utils/staleness';
   import { escapeHtml } from '../../utils/misc';
   import { qaGamesTable, qaRulesTable, qaSeasonTable, qaSummary } from '../../utils/adminQa';
+  import { refreshFeedback } from '../../utils/adminFeedback';
 
   const S = ['#4d8df0', '#c97a20', '#1d9e7c', '#a95cc6'];
   const STATUS = { good: '#3fae72', warn: '#d9a441', crit: '#e05561' };
@@ -344,6 +359,8 @@ const subtitle = "Operational dashboards for Game on Paper";
     const ids = document.getElementById('purge-ids').value.replace(/\s/g, '');
     const out = document.getElementById('purge-result');
     if (!tag && !ids) { out.textContent = 'pick a tag or give ids'; return; }
+    // a tag is for this purge only: the next one starts on no tag, so ids typed later never purge a tag left showing
+    document.getElementById('purge-tag').value = '';
     out.textContent = 'purging…';
     try {
       const d = await fetch(`/admin/api/purge-game?tags=${encodeURIComponent(tag)}&ids=${encodeURIComponent(ids)}`, { method: 'POST' }).then((r) => r.json());
@@ -465,11 +482,20 @@ const subtitle = "Operational dashboards for Game on Paper";
       { n: 'failed', v: oc.failed, c: STATUS.crit }]);
   }
 
+  // actors: a named account's username, svc:<user> for scripts (basic auth), and the
+  // pre-accounts shared login, whose rows keep the literal 'admin-cookie'
+  function actorLabel(actor) {
+    if (!actor) return '—';
+    if (actor === 'admin-cookie') return 'shared login (before accounts)';
+    if (actor.startsWith('svc:')) return `service account (${actor.slice(4)})`;
+    return actor;
+  }
+
   async function refreshAudit() {
     const d = await api('audit');
     table('t-audit', ['When', 'Actor', 'Action', 'Detail', 'OK'],
       (d.recent ?? []).map((a) => ({ cells: [`<span class="mono">${hhmm(a.ts)}</span>`,
-        esc(a.actor ?? '—'), esc(a.action), esc(a.detail ?? ''), a.ok === false ? '✗' : '✓'] })));
+        esc(actorLabel(a.actor)), esc(a.action), esc(a.detail ?? ''), a.ok === false ? '✗' : '✓'] })));
   }
 
   async function refreshUpstream() {
@@ -630,21 +656,29 @@ const subtitle = "Operational dashboards for Game on Paper";
   }
   document.getElementById('st-probe').addEventListener('click', () => probeStaleness().catch((e) => console.error(e)));
 
-  const refreshers = { overview: () => Promise.all([refreshOverview(), refreshAudit()]), games: refreshGames, upstream: refreshUpstream, errors: refreshErrors, dq: refreshDq, qa: refreshQa, traffic: refreshTraffic, system: refreshSystem, staleness: refreshStaleness };
+  const refreshers = { overview: () => Promise.all([refreshOverview(), refreshAudit()]), games: refreshGames, upstream: refreshUpstream, errors: refreshErrors, dq: refreshDq, qa: refreshQa, traffic: refreshTraffic, system: refreshSystem, staleness: refreshStaleness, feedback: refreshFeedback };
   // The tab is in the URL fragment, so a tab can be linked and a reload comes
-  // back to it. An unknown fragment falls back to the overview.
+  // back to it. An unknown fragment falls back to the overview. ?tab=<name> also
+  // picks the tab and leaves the fragment to it: /admin?tab=feedback#<threadId>
+  // is a feedback entry's permalink. Clicking a tab goes back to the plain #<tab>.
   let active = 'overview';
-  function show(name) {
+  function show(name, keepHash = false) {
     active = refreshers[name] ? name : 'overview';
     document.querySelectorAll('#tabs .nav-link').forEach((x) => x.classList.toggle('active', x.dataset.t === active));
     document.querySelectorAll('.admin-root section').forEach((s) => s.classList.toggle('on', s.id === active));
-    if (location.hash.slice(1) !== active) history.replaceState(null, '', `#${active}`);
+    if (!keepHash) {
+      const u = new URL(location.href);
+      u.searchParams.delete('tab');
+      u.hash = active;
+      if (u.href !== location.href) history.replaceState(null, '', u);
+    }
     refreshers[active]().catch(() => {});
   }
   document.getElementById('tabs').addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (b) show(b.dataset.t);
   });
-  show(location.hash.slice(1));
+  const tabParam = new URLSearchParams(location.search).get('tab');
+  show(tabParam ?? location.hash.slice(1), tabParam !== null && !!refreshers[tabParam]);
   setInterval(() => refreshers[active]().catch((e) => { console.error(e)}), 45000);
 </script>

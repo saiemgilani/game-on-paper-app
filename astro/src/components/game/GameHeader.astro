@@ -11,7 +11,7 @@ import GameTitle from './GameTitle.astro';
 import ShareButton from './ShareButton.svelte';
 import { isFeatureEnabled } from '../../utils/features';
 import { isExportLeague, plusExportHref } from '../../utils/plus';
-import { ballSpot, latestSpotPlay } from '../../utils/ballSpot';
+import { ballSpot, latestSpotPlay, spotBreak } from '../../utils/ballSpot';
 import BallSpotStrip from './BallSpotStrip.astro';
 
 interface Props {
@@ -56,13 +56,14 @@ const shareProps = { url: shareUrl, spoilerFreeUrl: `${shareUrl}?spoilers=off` }
 // 'final-score-first' (on): the chip's label, looked up by the game route (routes/game.ts)
 // before it picks the cache policy. Unset (flag off, not final, pregame): nothing rendered.
 const firstFinal = Astro.locals.firstFinal ?? null;
-// 'ball-spot-strip' (preview): the live ball spot, from the last play's end state; null keeps the header as it was.
+// 'ball-spot-strip' (on): the live ball spot, from the last play's end state; null keeps the header as it was.
 // ponytail: the last non-timeout play in feed order, as the Latest panel reads plays (GamePage.astro); ESPN can list a play ahead of the
 // two before it, which would show a stale spot until the next refresh. Sort by sequence if that shows up live.
 const homeSide = espnComp.competitors.find((c) => c.homeAway === 'home');
 const awaySide = espnComp.competitors.find((c) => c.homeAway === 'away');
-const spot = isFeatureEnabled('ball-spot-strip', Astro.locals) && gameStatus.type.state === 'in' && homeSide && awaySide
-    ? ballSpot(latestSpotPlay(game?.plays), homeSide.team.id, awaySide.team.id) : null;
+const spotPlay = latestSpotPlay(game?.plays);
+const spot = isFeatureEnabled('ball-spot-strip', Astro.locals) && gameStatus.type.state === 'in' && !spotBreak(gameStatus, spotPlay) && homeSide && awaySide
+    ? ballSpot(spotPlay, homeSide.team.id, awaySide.team.id) : null;
 // LocalDate is client:only (it shows the viewer's time zone), so its fallback is the same line formatted on the server,
 // invisible: it wraps like the real one on a narrow phone, and the header does not grow when it mounts (phone CLS).
 const serverDate = DateTime.fromISO(gameDate).toLocaleString(DateTime.DATETIME_FULL);

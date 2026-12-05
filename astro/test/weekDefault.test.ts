@@ -16,6 +16,13 @@ vi.mock('../src/resources/espn', async (orig) => ({
     },
 }));
 
+// 'disagreed-results' is on, so a CFB loadWeek also reads the week's Paper Index rows: answered here with none (a
+// week without such a final), so the route's cache config is the games read's alone, as before the flag
+vi.mock('../src/resources/disagreedResults', async (orig) => ({
+    ...(await orig<typeof import('../src/resources/disagreedResults')>()),
+    retrievePaperIndexWeek: async () => [],
+}));
+
 const { loadWeek } = await import('../src/routes/week');
 const { CACHE_TTL_MULTIPLIER, CURRENT_SEASON_CONFIG } = await import('../src/utils/config');
 const scoreboardWindow = {
@@ -47,7 +54,7 @@ describe('loadWeek with no week', () => {
         // the scoreboard page's own read (KV first, write-back on a miss)
         expect(board.calls).toEqual([[true, true, 'cfb']]);
         // the URL's week moves with the scoreboard: held for the scoreboard's window, not a week page's
-        expect(cache.set.mock.calls[0][0]).toEqual(scoreboardWindow);
+        expect(cache.set.mock.calls.at(-1)![0]).toEqual(scoreboardWindow);
     });
 
     test('the postseason carries its type', async () => {
@@ -64,7 +71,7 @@ describe('loadWeek with no week', () => {
         expect(remote).toEqual([[2019, 2, 1, 8, 'cfb']]);
         expect(board.calls).toHaveLength(0);
         // an archive week keeps the week pages' own policy
-        expect(cache.set.mock.calls[0][0]).not.toEqual(scoreboardWindow);
+        expect(cache.set.mock.calls.at(-1)![0]).not.toEqual(scoreboardWindow);
     });
 
     test('an explicit type or week is kept as it was', async () => {
@@ -87,7 +94,7 @@ describe('loadWeek with no week', () => {
         expect(await loadWeek(Astro, 'cfb')).toMatchObject({ seasontype: 2, week: 1 });
         expect(remote).toEqual([[CURRENT_YEAR, 2, 1, 80, 'cfb']]);
         // the fallback is held no longer than the scoreboard, so the current week returns with it
-        expect(cache.set.mock.calls[0][0]).toEqual(scoreboardWindow);
+        expect(cache.set.mock.calls.at(-1)![0]).toEqual(scoreboardWindow);
     });
 
     test('a failed scoreboard read falls back to week 1, held only for the scoreboard window', async () => {
@@ -95,6 +102,6 @@ describe('loadWeek with no week', () => {
         const { Astro, cache } = astro(`/year/${CURRENT_YEAR}`, { year: String(CURRENT_YEAR) });
         expect(await loadWeek(Astro, 'cfb')).toMatchObject({ seasontype: 2, week: 1 });
         expect(remote).toEqual([[CURRENT_YEAR, 2, 1, 80, 'cfb']]);
-        expect(cache.set.mock.calls[0][0]).toEqual(scoreboardWindow);
+        expect(cache.set.mock.calls.at(-1)![0]).toEqual(scoreboardWindow);
     });
 });

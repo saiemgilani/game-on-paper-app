@@ -75,7 +75,7 @@ const dataset = datasetJsonLd({
     league,
     variables: dvpBoard ? ["EPA per play allowed", "success rate allowed", "yards per carry allowed", "yards per target allowed"]
         : driveBoard ? ["points per drive", "adjusted EPA per drive", "drives per game", "opponent strength faced"]
-        : luckBoard ? ["deserved wins", "wins over deserved", "luck z-score", "games counted"]
+        : luckBoard ? ["wins in games counted", "deserved wins", "wins over deserved", "luck z-score", "games counted"]
         : ["adjusted EPA per play", "EPA per play", "success rate", "explosiveness", "havoc rate"],
 });
 
@@ -100,7 +100,7 @@ const breadcrumbs: PageBreadcrumb[] = [
                 ) : (
                 <p class="m-0 text-muted"><strong>Available Seasons:</strong> {AVAILABLE_SEASONS[0]} to {AVAILABLE_SEASONS[AVAILABLE_SEASONS.length - 1]}{league === 'cfb' && !luckBoard && " - Data shown is from FBS vs FBS games only."}{luckBoard && " - Every game the model scores counts, FCS opponents and the postseason included."}{league === 'nfl' && " - Regular season games only."}</p>
                 )}
-                {luckBoard && <p class="m-0 text-muted text-small"><strong>Deserved wins are a model estimate.{spanNote && ` ${spanNote[0]}:`}</strong>{spanNote && ` ${spanNote[1]}`}{fewGames && " Some teams have played fewer than 8 games here; their luck z-scores are not on a normal scale yet."}</p>}
+                {luckBoard && <p class="m-0 text-muted text-small" data-flag="cfb-deserved-wins"><strong>Deserved wins are a model estimate.{spanNote && ` ${spanNote[0]}:`}</strong>{spanNote && ` ${spanNote[1]}`}{fewGames && " Some teams have played fewer than 8 games here; their luck z-scores are not on a normal scale yet."}</p>}
                 <PhoneFold>
                 {dvpBoard ? (
                 <p class="m-0 mb-2 text-muted text-small">Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>, may differ from ESPN due to data availability/quality. Note: these metrics are <strong>not</strong> adjusted for quality of opponent or garbage time.</p>

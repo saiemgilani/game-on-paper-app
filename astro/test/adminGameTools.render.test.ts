@@ -57,7 +57,8 @@ describe('the admin tools on the game header', () => {
     });
 
     test('an admin gets the view dropdown and the flag dropdown', async () => {
-        const html = await renderHeader({ adminAuthed: true });
+        // 'source-switch' is overridden off (it is on for an admin holding a preview cookie) to check the toolbar without a source select
+        const html = await renderHeader({ adminAuthed: true, flagOverrides: { 'source-switch': false } });
         expect(html).toContain('data-admin-game-tools');
         // a select, not a pill group: FilterGroup goes away in #270
         expect(html).toContain('form-select form-select-sm w-auto');
@@ -69,7 +70,7 @@ describe('the admin tools on the game header', () => {
         // needs a top one where it wraps onto its own line
         expect(html).toContain('mt-3 mt-md-0');
         expect(html).not.toContain('gap-2 mb-3');
-        // source-switch is off for this render (no preview state), so no source select
+        // source-switch is overridden off for this render, so no source select
         expect(html).not.toContain('source=');
     });
 

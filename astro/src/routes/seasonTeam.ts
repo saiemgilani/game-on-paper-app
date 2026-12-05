@@ -6,7 +6,7 @@
 import type { AstroGlobal } from 'astro';
 import { retrieveTeamInformation, type ESPNTeam } from '../resources/espn';
 import {
-    SummaryType, retrievePlayerSummaries, retrieveSeasonOpponentSplits, retrieveTeamAdjustedBreakdowns, retrieveTeamAdjustmentLedger, retrieveTeamOpponentSplits, retrieveTeamPassPlays, retrieveTeamSummaries, retrieveTeamSeasonInformation, retrieveTeamSpecialTeamsPhase, retrieveTeamRatingsWeekly, retrieveTeamTendencies, teamSummaryColumns,
+    SummaryType, resolveEspnAthleteId, retrievePlayerSummaries,retrieveSeasonOpponentSplits, retrieveTeamAdjustedBreakdowns, retrieveTeamAdjustmentLedger, retrieveTeamOpponentSplits, retrieveTeamPassPlays, retrieveTeamSummaries, retrieveTeamSeasonInformation, retrieveTeamSpecialTeamsPhase, retrieveTeamRatingsWeekly, retrieveTeamSeasonUsage, retrieveTeamTendencies, teamSummaryColumns,
     type SDVPassingSummary, type SDVReceivingSummary, type SDVRushingSummary, type SDVTeamSeasonInformation, type SDVTeamSummary, type SDVTeamTendency,
 } from '../resources/sdv';
 import { isFeatureEnabled } from '../utils/features';
@@ -15,11 +15,14 @@ import { gameSetOf, gameSetTable, seasonTeams, type GameSetTable, type GameSplit
 import type { League } from '../utils/league';
 import { TEAM_NEIGHBOR_METRICS, teamNeighborLists, type NeighborList } from '../utils/neighbors';
 import { teamSplitColumns } from '../utils/teamSplits';
+import { LEADER_HEADSHOT_FIRST_SEASON, leaderEspnIds, topByPlays } from '../utils/players';
 import type { LedgerRow } from '../utils/scheduleEffect';
 import { PASS_DIRECTION_FIRST_SEASON, type PassPlay } from '../utils/passDirection';
 import { BREAKDOWNS_FIRST_SEASON, type BreakdownRow } from '../utils/adjustedBreakdowns';
 import { SPECIAL_TEAMS_FIRST_SEASON, type SpecialTeamsRow } from '../utils/specialTeamsPhase';
 import type { RatingWeek } from '../utils/ratingTrajectory';
+import { seasonTargetTree, type SeasonTargetTree } from '../utils/seasonTargetTree';
+import { hasTargetEpa } from '../utils/targetEpaShade';
 import { PROJ_RETRY_TTL_S, projectedSchedule, projectionTtl, ratingsByTeam, scoringAverages, type ProjectedSchedule } from '../utils/projectedSchedule';
 
 export interface SeasonTeamData {
@@ -32,6 +35,8 @@ export interface SeasonTeamData {
     passers: SDVPassingSummary[];
     rushers: SDVRushingSummary[];
     receivers: SDVReceivingSummary[];
+    /** NFL only: each leader's gsis id -> ESPN athlete id (null when the crosswalk has none); {} for college */
+    leaderEspnIds: Record<string, string | null>;
     neighborLists: NeighborList[];
     /** 'vs-opponent' only: null with the flag off (no read) or when either read failed */
     opponentSplits: GameSplits | null;
@@ -53,6 +58,8 @@ export interface SeasonTeamData {
     ratingWeeks?: RatingWeek[] | null;
     /** 'cfb-projected-schedule' only: the Schedule panel's rows; null with the flag off (no read) or for a team with no rating this season */
     projSchedule?: ProjectedSchedule | null;
+    /** 'season-target-tree' only: the tree's box for `?games=`; null with the flag off (no read), when the usage read failed or the team has no usage rows */
+    targetTree?: SeasonTargetTree | null;
 }
 
 export type SeasonTeamResult = { notFound: true } | SeasonTeamData;
@@ -108,42 +115,61 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     const passers = (await retrievePlayerSummaries(Number(year), SummaryType.PASSING, Number(id), "plays", false, 10, Number(year), league)) as SDVPassingSummary[];
     const rushers = (await retrievePlayerSummaries(Number(year), SummaryType.RUSHING, Number(id), "plays", false, 20, Number(year), league)) as SDVRushingSummary[];
     const receivers = (await retrievePlayerSummaries(Number(year), SummaryType.RECEIVING, Number(id), "plays", false, 25, Number(year), league)) as SDVReceivingSummary[];
+    // The leaders card's headshot and ESPN link need ESPN athlete ids; the NFL tables carry gsis
+    // ids, resolved through the crosswalk. Started here and awaited below, so it overlaps the reads
+    // between; it never rejects. Before LEADER_HEADSHOT_FIRST_SEASON the card shows no photo and no
+    // link whatever the id, so no read.
+    const leaderIds = Number(year) >= LEADER_HEADSHOT_FIRST_SEASON ? [topByPlays(passers)?.player_id, topByPlays(rushers)?.player_id, topByPlays(receivers)?.player_id] : [];
+    const leadersRead = leaderEspnIds(league, leaderIds, resolveEspnAthleteId);
     // started here and awaited below, beside the season summaries it is ranked with
     const gameSetOn = isFeatureEnabled('game-set-filter', Astro.locals);
     // the Schedule panel's scoring averages read the same season splits (one URL, one KV entry when both flags are on)
     const projScheduleOn = league === 'cfb' && isFeatureEnabled('cfb-projected-schedule', Astro.locals);
-    const seasonSplits = gameSetOn || projScheduleOn ? retrieveSeasonOpponentSplits(Number(year), league) : undefined;
+    // the season target tree cuts its games by the same sets, from the same splits and membership reads
+    const treeOn = isFeatureEnabled('season-target-tree', Astro.locals);
+    // 'target-tree-epa' adds target_epa to the read, only for a league with target EPA figures (utils/targetEpaShade.ts)
+    const treeEpa = treeOn && hasTargetEpa(league) && isFeatureEnabled('target-tree-epa', Astro.locals);
+    const usageRead = treeOn ? retrieveTeamSeasonUsage(Number(year), id, league, treeEpa) : undefined;
+    const seasonSplits = gameSetOn || projScheduleOn || treeOn ? retrieveSeasonOpponentSplits(Number(year), league) : undefined;
     const opponentSplits = isFeatureEnabled('vs-opponent', Astro.locals) ? await retrieveTeamOpponentSplits(Number(year), id, league) : null;
+    // A render around a failed read is never cached: set(false), and an explicit no-store, since set(false) alone emits no
+    // header and Workers Caching holds a header-less 200 ~2 h. The reads that return null only on failure (ledger,
+    // breakdowns, special teams, rating weeks, pass plays, game set, leaders) go through here, so the projected schedule's
+    // maxAge further down can tell: a later cache.set({ maxAge }) re-enables Astro's cache (and its CDN-Cache-Control)
+    // after a set(false), so it must not run once one of them has failed. Not yet here: vs-opponent (null on failure too),
+    // the tendencies and an empty season schedule, which can't yet tell a failure from no data.
+    let noStore = false;
+    const dontCache = () => {
+        noStore = true;
+        // the cache provider and response headers are absent under the Container API
+        try { Astro.cache?.set(false); } catch { /* as above */ }
+        try { Astro.response?.headers?.set('Cache-Control', 'no-store'); } catch { /* as above */ }
+    };
     const ledgerOn = league === 'cfb' && isFeatureEnabled('cfb-schedule-effect', Astro.locals);
     const ledger = ledgerOn ? await retrieveTeamAdjustmentLedger(Number(year), id, league) : null;
     // a failed ledger read drops the panel: keep that render out of the cache, as the game-set read below does
     if (ledgerOn && ledger == null) {
-        try { Astro.cache?.set(false); } catch { /* absent under the Container API */ }
-        try { Astro.response?.headers?.set('Cache-Control', 'no-store'); } catch { /* as above */ }
+        dontCache();
     }
     const breakdowns = breakdownsRead ? await breakdownsRead : null;
     // a failed read drops the table: keep that render out of the cache, as the ledger read does
     if (breakdownsOn && breakdowns == null) {
-        try { Astro.cache?.set(false); } catch { /* absent under the Container API */ }
-        try { Astro.response?.headers?.set('Cache-Control', 'no-store'); } catch { /* as above */ }
+        dontCache();
     }
     const specialTeams = specialTeamsRead ? await specialTeamsRead : null;
     // a failed read drops the table: keep that render out of the cache, as the ledger read does
     if (specialTeamsOn && specialTeams == null) {
-        try { Astro.cache?.set(false); } catch { /* absent under the Container API */ }
-        try { Astro.response?.headers?.set('Cache-Control', 'no-store'); } catch { /* as above */ }
+        dontCache();
     }
     const ratingWeeks = ratingWeeksRead ? await ratingWeeksRead : null;
     // a failed read drops the chart: keep that render out of the cache, as the ledger read does
     if (ratingWeeksOn && ratingWeeks == null) {
-        try { Astro.cache?.set(false); } catch { /* absent under the Container API */ }
-        try { Astro.response?.headers?.set('Cache-Control', 'no-store'); } catch { /* as above */ }
+        dontCache();
     }
     const passPlays = passPlaysRead ? await passPlaysRead : null;
     // a failed pass-play read drops the panel: keep that render out of the cache, as the ledger read does
     if (passDirectionOn && passPlays == null) {
-        try { Astro.cache?.set(false); } catch { /* absent under the Container API */ }
-        try { Astro.response?.headers?.set('Cache-Control', 'no-store'); } catch { /* as above */ }
+        dontCache();
     }
     const seasonTendencies = await tendencies;
     const teamTendency = seasonTendencies?.find((t) => String(t.pos_team_id) === id);
@@ -154,7 +180,7 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     // read (one KV entry) serves both when both flags are on.
     const rankNeighbors = isFeatureEnabled('rank-neighbors', Astro.locals);
     // The Schedule panel's ratings and ranks are the same read's net_adj_epa columns.
-    const neighborRows = rankNeighbors || gameSetOn || projScheduleOn
+    const neighborRows = rankNeighbors || gameSetOn || projScheduleOn || treeOn
         ? await retrieveTeamSummaries({ season: Number(year), columns: TEAM_NEIGHBOR_METRICS, league })
         : [];
     const neighborLists = teamNeighborLists(rankNeighbors ? neighborRows : [], id, league, Number(year));
@@ -164,16 +190,25 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     // season has zero teams) drops its ranks; never let Workers Caching keep that
     // render (a header-less 200 is held ~2 h), as routes/player.ts does.
     if (gameSetOn && (!splits || neighborRows.length === 0)) {
-        // the cache provider and response headers are absent under the Container API
-        try { Astro.cache?.set(false); } catch { /* as above */ }
-        try { Astro.response?.headers?.set('Cache-Control', 'no-store'); } catch { /* as above */ }
+        dontCache();
     }
+    const usage = usageRead ? await usageRead : null;
+    const targetTree = treeOn ? seasonTargetTree(usage, splits, seasonTeams(neighborRows), id, gameSetOf(Astro.url.searchParams.get('games'), league), league) : null;
+    // a failed usage read drops the panel, a failed splits read leaves it only "All Games", and a failed membership read drops
+    // Conference and vs FBS from its select: keep each out of the cache
+    const treeDegraded = treeOn && (usage == null || !splits || neighborRows.length === 0);
+    if (treeDegraded) dontCache();
     // retrieveTeamSummaries falls back to the season before on a failed read: never project with last season's ratings
     const projRatings = projScheduleOn ? ratingsByTeam(neighborRows.filter((r) => Number(r.season) === Number(year))) : null;
     const projSchedule = projRatings ? projectedSchedule(teamSeason?.events ?? [], id, projRatings, splits ? scoringAverages(splits) : null, Date.now()) : null;
-    // The page's own route cache is 3 days ('season'). A game-set failure above already made it no-store; leave that alone.
-    const alreadyNoStore = gameSetOn && (!splits || neighborRows.length === 0);
-    if (projRatings && !alreadyNoStore) {
+    // A failed leader read shows the no-photo image: keep that render out of the cache, as the game-set read does.
+    const leaders = await leadersRead;
+    if (leaders.failed) {
+        dontCache();
+    }
+    // The page's own route cache is 3 days ('season'). A read that called dontCache() above already made it no-store;
+    // leave that alone.
+    if (projRatings && !noStore) {
         if (!splits || projRatings.size === 0) {
             // a failed read, or a season with no ratings yet (the preseason), drops the panel or its projected scores: cache
             // that render for an hour, not the 3 days, and not no-store (every team page would go to the Worker until ratings exist)
@@ -183,5 +218,5 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
             try { Astro.cache?.set({ maxAge: projectionTtl(projSchedule.remaining, Date.now()), tags: ['season'] }); } catch { /* as above */ }
         }
     }
-    return { league, year, id, team, teamSeason, teamSummaries, passers, rushers, receivers, opponentSplits, teamTendency, seasonTendencies, neighborLists, gameSet, ledger, passPlays, breakdowns, specialTeams, ratingWeeks, projSchedule };
+    return { league, year, id, team, teamSeason, teamSummaries, passers, rushers, receivers, leaderEspnIds: leaders.ids, opponentSplits, teamTendency, seasonTendencies, neighborLists, gameSet, ledger, passPlays, breakdowns, specialTeams, ratingWeeks, projSchedule, targetTree };
 }

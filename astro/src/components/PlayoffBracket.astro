@@ -2,6 +2,7 @@
 import type { BracketSlot } from '../utils/playoff';
 import { pct } from '../utils/playoff';
 import { leaguePath, teamLogoUrl, type League } from '../utils/league';
+import { isFeatureEnabled } from '../utils/features';
 
 /** A team's slot, or (college) a First Four slot: its label names the pair whose winner takes it, with no number.
  *  A later-round slot of a game still to be played (the NBA Cup's knockout) has no seed either. */
@@ -35,6 +36,9 @@ const name = (id: string) => names[id] ?? id;
 const abbr = (id: string) => abbrs[id] ?? name(id);
 const isTeam = (s: Slot): s is BracketSlot => !('label' in s);
 const TITLE = `Chance to win the title, if ${field} holds`;
+// 'championship-gold-contrast' (on): the champion's gold text gets gold-aa, which darkens it in light mode (nav-header.css)
+const goldAA = isFeatureEnabled('championship-gold-contrast', Astro.locals) ? 'gold-aa' : undefined;
+const goldRoot = goldAA ? 'championship-gold-contrast' : undefined;
 // the CFP's four rounds keep the stylesheet's column count; any other bracket sets its own
 const cols = rounds.length === 4 ? undefined : `--bracket-rounds: ${rounds.length}`;
 ---
@@ -76,7 +80,7 @@ const cols = rounds.length === 4 ? undefined : `--bracket-rounds: ${rounds.lengt
                                     <td class="text-left text-nowrap bracket-team outline-championship fw-bold">
                                         <a href={href(champion.teamId)}><img class={`team-logo-${champion.teamId} me-2`} width="20" height="20" src={teamLogoUrl(league, champion.teamId, false)} alt="" />{name(champion.teamId)}</a>
                                     </td>
-                                    <td class="text-center numeral bracket-pct outline-championship text-championship fw-bold" title={TITLE}>{pct(champion.pct)}</td>
+                                    <td class:list={["text-center numeral bracket-pct outline-championship text-championship fw-bold", goldAA]} data-flag={goldRoot} title={TITLE}>{pct(champion.pct)}</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -112,10 +116,10 @@ const cols = rounds.length === 4 ? undefined : `--bracket-rounds: ${rounds.lengt
             ))}
             {champion && (
                 <>
-                    <tr><td colspan="4" class="gt_group_heading fw-bold text-championship">Champion</td></tr>
+                    <tr><td colspan="4" class:list={["gt_group_heading fw-bold text-championship", goldAA]} data-flag={goldRoot}>Champion</td></tr>
                     <tr class="bracket-slot">
                         <td class="text-left text-nowrap fw-bold" colspan="3"><span class="text-muted numeral me-1">{champion.seed}</span><a href={href(champion.teamId)}><img class={`team-logo-${champion.teamId} me-1`} width="18" height="18" src={teamLogoUrl(league, champion.teamId, false)} alt="" />{abbr(champion.teamId)}</a></td>
-                        <td class="text-center numeral text-championship fw-bold" title={TITLE}>{pct(champion.pct)}</td>
+                        <td class:list={["text-center numeral text-championship fw-bold", goldAA]} data-flag={goldRoot} title={TITLE}>{pct(champion.pct)}</td>
                     </tr>
                 </>
             )}

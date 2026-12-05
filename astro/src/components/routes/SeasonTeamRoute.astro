@@ -18,10 +18,12 @@ import TeamSplitsTable from "../../components/team/TeamSplitsTable.astro";
 import OpponentResults from "../../components/team/OpponentResults.astro";
 import RecordSplitsTable from "../../components/team/RecordSplitsTable.astro";
 import GameSetTable from "../../components/team/GameSetTable.astro";
+import SeasonTargetTree from "../../components/team/SeasonTargetTree.astro";
 import { isFeatureEnabled } from "../../utils/features";
 import TeamPlayerCard from "../../components/team/TeamPlayerCard.astro";
 import FallbackSpinner from '../../components/FallbackSpinner.astro';
 import { leaguePath } from "../../utils/league";
+import { leaderAthleteId, topByPlays } from "../../utils/players";
 import NeighborRanks from "../../components/leaderboards/NeighborRanks.astro";
 import { resumeRows } from "../../utils/resume";
 import { seasonNote } from "../../utils/methodNotes";
@@ -34,11 +36,12 @@ import PassDirectionTable from "../../components/team/PassDirectionTable.astro";
 import RatingTrajectory from "../../components/team/RatingTrajectory.astro";
 import ProjectedSchedule from "../../components/team/ProjectedSchedule.astro";
 import { anyCharted } from "../../utils/passDirection";
+import { hasTargetTree } from "../../utils/targetTree";
 
 // Route component: routes/seasonTeam.ts (per-league page) checked the params,
 // read ESPN + the season tables and made the not-found decision; this renders.
 type Props = SeasonTeamData;
-const { league, year, id, team, teamSeason, teamSummaries, passers, rushers, receivers, opponentSplits, teamTendency, seasonTendencies, neighborLists, gameSet, ledger, passPlays, breakdowns, specialTeams, ratingWeeks, projSchedule } = Astro.props;
+const { league, year, id, team, teamSeason, teamSummaries, passers, rushers, receivers, leaderEspnIds, opponentSplits, teamTendency, seasonTendencies, neighborLists, gameSet, ledger, passPlays, breakdowns, specialTeams, ratingWeeks, projSchedule, targetTree } = Astro.props;
 
 const teamData = teamSummaries.map((t:any) => {
     t.color = team.color
@@ -47,28 +50,31 @@ const teamData = teamSummaries.map((t:any) => {
     return t
 })
 
-const leadingPasser: SDVPassingSummary | null = (passers.length == 0) ? null : (passers.toSorted((a, b) => b.plays - a.plays)[0] as SDVPassingSummary);
-const leadingRusher: SDVRushingSummary | null = (rushers.length == 0) ? null : (rushers.toSorted((a, b) => b.plays - a.plays)[0] as SDVRushingSummary);
-const leadingReceiver: SDVReceivingSummary | null = (receivers.length == 0) ? null :  (receivers.toSorted((a, b) => b.plays - a.plays)[0] as SDVReceivingSummary);
+// the same pick routes/seasonTeam.ts resolved the NFL leaders' ESPN ids for
+const leadingPasser: SDVPassingSummary | null = topByPlays(passers);
+const leadingRusher: SDVRushingSummary | null = topByPlays(rushers);
+const leadingReceiver: SDVReceivingSummary | null = topByPlays(receivers);
+// an NFL row's gsis id becomes its ESPN athlete id, the only id ESPN's headshot and player URLs take
+const athleteId = (id: string | number | null | undefined) => leaderAthleteId(id, league, leaderEspnIds);
 
 // a leader line leaves out a rate the producer did not publish (some seasons' receiving rows carry no EPA/play)
 const epaPlay = (v: unknown) => formatStat(v, 2, 2, 1, " EPA/Play");
 // a receiver's "Cat" is his catches (comp); `plays` is his targets, so a row without comp says "Tgt"
 const leaders = [
     leadingPasser == null ? null : {
-        playerId: leadingPasser.player_id,
+        playerId: athleteId(leadingPasser.player_id),
         name: leadingPasser.passer_player_name,
         title: "Passing",
         subtitle: statLine(epaPlay(leadingPasser.EPAplay), formatStat(leadingPasser.comppct, 2, 1, 100, "% Comp"), `${leadingPasser.yards} yd${ (Math.abs(leadingPasser.yards) == 1) ? "" : "s"}`, `${leadingPasser.passing_td} TD`)
     },
     leadingRusher == null ? null : {
-        playerId: leadingRusher.player_id,
+        playerId: athleteId(leadingRusher.player_id),
         name: leadingRusher.rusher_player_name,
         title: "Rushing",
         subtitle: statLine(epaPlay(leadingRusher.EPAplay), `${leadingRusher.plays} Car`, `${leadingRusher.yards} yd${ (Math.abs(leadingRusher.yards) == 1) ? "" : "s"}`, `${leadingRusher.rushing_td} TD`)
     },
     leadingReceiver == null ? null : {
-        playerId: leadingReceiver.player_id,
+        playerId: athleteId(leadingReceiver.player_id),
         name: leadingReceiver.receiver_player_name,
         title: "Receiving",
         subtitle: statLine(epaPlay(leadingReceiver.EPAplay), numberOrNull(leadingReceiver.comp) !== null ? `${leadingReceiver.comp} Cat` : `${leadingReceiver.plays} Tgt`, `${leadingReceiver.yards} yd${ (Math.abs(leadingReceiver.yards) == 1) ? "" : "s"}`, `${leadingReceiver.passing_td} TD`)
@@ -164,8 +170,14 @@ const breadcrumbs: PageBreadcrumb[] = [
     )}
     {/* gameSet is read only with 'game-set-filter' on; a team with no games has no panel */}
     {gameSet && gameSet.line.games > 0 && (
-        <div class="container mb-3">
+        <div class="container mb-3" data-flag="game-set-filter">
             <GameSetTable table={gameSet} />
+        </div>
+    )}
+    {/* targetTree is read only with 'season-target-tree' on; a team with no named receiver has no panel */}
+    {targetTree && hasTargetTree(targetTree.box, id) && (
+        <div class="container mb-3">
+            <SeasonTargetTree tree={targetTree} teamId={id} league={league} year={Number(year)} />
         </div>
     )}
     {neighborLists.length > 0 && (

@@ -17,8 +17,10 @@ declare namespace App {
         adminAuthed?: boolean;
         /** admin-only per-request flag overrides (?flags=; utils/adminView.ts) */
         flagOverrides?: Record<string, boolean>;
-        /** vetted audit identity: basic-auth username or "admin-cookie" */
+        /** vetted audit identity (set on /admin paths): a named account's username, "svc:<ADMIN_USER>" for basic auth, or "admin-cookie" for a shared-login session */
         adminActor?: string;
+        /** who the admin is: a named account (any path) or the service account (/admin paths); unset for a shared-login session */
+        adminUser?: import('./utils/adminSession').AdminUser;
         /** which league this request renders; set by the page (pages/nfl/** set 'nfl'), 'cfb' when absent */
         league?: import('./utils/league').League;
         /** 'final-score-first' chip label for this game, set by routes/game.ts; null = no chip */

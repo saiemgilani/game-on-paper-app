@@ -297,6 +297,12 @@
             "term": "Third Downs Over Expected",
             "definition": "Third downs converted minus the number a league-average offense converts from the same yards to go (a bundled per-league curve: about 63% at 3rd-and-1 and 29% at 3rd-and-10 in the NFL; 73% and 27.5% in college). Positive means the team or player beat the distance.",
             "source": "https://github.com/sportsdataverse/sportsdataverse-py/blob/main/sportsdataverse/football/usage_box.py"
+        },
+        {
+            "term": "Target Concentration (HHI)",
+            "definition": "How evenly a team spreads its targets: the sum of each receiver's squared share of the targets thrown to a named receiver (a Herfindahl-Hirschman index). It runs from 1.00, one receiver getting every target, down toward 0; 1 divided by it is the number of receivers who, splitting the targets evenly, would be as concentrated (0.20 is like 5). Shown with the target share tree on the game page and the season team page.",
+            "source": "",
+            "flag": "target-tree"
         }
     ],
     "W": [

@@ -199,7 +199,7 @@ const PHONE = 'game-compact-list', GRID = '<div class="row mb-3 d-none d-md-flex
 describe('slate-sorts on, the CFB scoreboard', () => {
     test('default: the live-first order, the sort row with "Live first" active, no ratings read', async () => {
         const html = await scoreboard('cfb', CFB, '/', true);
-        expect(html).toContain('<nav class="mb-3" id="slate-sort" aria-label="Sort games">');
+        expect(html).toContain('<nav class="mb-3" id="slate-sort" aria-label="Sort games" data-flag="slate-sorts">');
         expect(html).toMatch(/<a href="\/" class="btn btn-sm btn-outline-secondary active" aria-current="true"[^>]*>Live first<\/a>/);
         expect(html).toContain('href="/?sort=quality"');
         expect(order(html, GRID)).toEqual(LIVE_ORDER);

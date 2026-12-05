@@ -1,6 +1,16 @@
 services:
   python:
     image: ghcr.io/saiemgilani/saiemgilani/game-on-paper-python-api:REPLACE_ME
+    # Restarts the API after a crash or an unclean dockerd exit; without it the container stayed down until the next
+    # deploy or reboot. Clean reboots and `systemctl restart docker` go through the droplet's gop-api.service.
+    restart: unless-stopped
+    # json-file logs were unbounded (~165 MB/day of access lines and tracebacks); a crash loop keeps one file growing.
+    logging:
+      # Pinned: max-size/max-file are json-file options, so a different daemon default would fail `up`.
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"
     environment:
       - PYTHON_HTTP_TOKEN=${PYTHON_HTTP_TOKEN:-}
       - GOP_PG_DSN=${GOP_PG_DSN:-}
@@ -8,9 +18,17 @@ services:
       - GOP_INGEST_KEY=${GOP_INGEST_KEY:-}
       # the Data API read key: the league's shot cells for the live expected points (python/shot_cells.py); unset = no read
       - SDV_AUTH_TOKEN=${SDV_AUTH_TOKEN:-}
+      # the 'source-switch' path (an admin's ?source= or a pin): sportsdataverse-py reads each game's id-map row
+      # (native ids) from the Data API; with no key python/app.py drops the URL, and a source with no id falls through to the next one
+      - SDV_DATA_API_URL=${SDV_DATA_API_URL:-https://data.sportsdataverse.org}
+      - SDV_DATA_API_KEY=${SDV_AUTH_TOKEN:-}
       - TELEMETRY_ENABLED=${TELEMETRY_ENABLED:-1}
+      # sdv-py's site.api <-> site.web.api 403 swap (download() and /espn/proxy); 0 turns it off
+      - SDV_PY_ESPN_TWIN=${SDV_PY_ESPN_TWIN:-1}
     ports:
-      - 3000:5000
+      # Loopback only: nginx on the droplet proxies 127.0.0.1:3000. Docker-published ports bypass ufw, so the old
+      # `3000:5000` left the API reachable from the internet, past Cloudflare and the nginx rate limit (2026-12-03).
+      - 127.0.0.1:3000:5000
     # Docker's default is 1024 open files per process. Under the 2026-11-16 crawl a worker passed it
     # and /process failed with EMFILE (os error 24). Workers recycle every ~400 requests
     # (gunicorn.conf.py max_requests), so a higher ceiling covers what one accumulates meanwhile.

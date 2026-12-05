@@ -5,7 +5,7 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { League } from '../src/utils/league';
-import { generateGlossaryItems } from '../src/resources/glossary';
+import { entryIsPublic, generateGlossaryItems, type GlossaryEntry } from '../src/resources/glossary';
 import { FLAGS } from '../src/utils/features';
 import { playerBoardSort } from '../src/utils/players';
 
@@ -53,13 +53,14 @@ const OFF = { 'leaderboard-consistency': false, 'leaderboard-class-filter': fals
 const ON = { 'leaderboard-consistency': true };
 
 describe('flag off: the boards are byte for byte main\'s', () => {
-    // the snapshots were written by main's code (2ab8b4622), before this change
+    // the snapshots were written by main's code (2ab8b4622), before this change; since #607 they carry the board's three
+    // collapsed sizer rows (PlayerLeaderboardTable), which no flag here touches
     const cases: [string, string][] = [['passing', 'TEPA'], ['rushing', 'TEPA'], ['receiving', 'TEPA'], ['rushing', 'EPAplay_p10'], ['rushing', 'boom_rate']];
     for (const [category, metric] of cases) {
         // the flag is public ('on'), so the anonymous viewer turns it off by override; 'metric-help-above' is public too, and
         // moves every header's "?", so the public render turns it off by override as well
         test(`anonymous, flag overridden off: ${category} ?sort=${metric}`, async () => {
-            const html = await render(category, metric, { flagOverrides: { 'leaderboard-consistency': false, 'weekly-leaders': false, 'metric-help-above': false, 'cfb-conference-ladder': false } });
+            const html = await render(category, metric, { flagOverrides: { 'leaderboard-consistency': false, 'leaderboard-class-filter': false, 'weekly-leaders': false, 'metric-help-above': false, 'cfb-conference-ladder': false } });
             await expect(normalize(html)).toMatchFileSnapshot(`./__consistency_byte_identity__/${category}-${metric}.html`);
         });
         test(`preview viewer, flag overridden off: ${category} ?sort=${metric}`, async () => {
@@ -190,10 +191,15 @@ describe('glossary: the entries are in the source, and the prerendered page show
             expect(page).toContain(t);
             expect(help).toContain(t);
         }
-        // every entry held back by a flag that is not 'on' (any other preview surface's) is the only difference
-        const held = [...generateGlossaryItems(true).values()].flat().filter((e) => e.flag && FLAGS[e.flag] !== 'on').map((e) => e.term);
-        expect(TERMS.some((t) => held.includes(t))).toBe(false);
-        expect(help.filter((t) => !held.includes(t))).toEqual(page);
+        // every entry held back by a flag that is not 'on' (any other preview surface's), or by leagues none of which is
+        // public yet (a basketball term while its leagues are in preview), is the only difference
+        const leaguesHeld = (e: GlossaryEntry) => !entryIsPublic(e);
+        // keyed by name and sport: a name can be in both sports with its own definition ("Garbage time")
+        const key = (e: GlossaryEntry) => `${e.term}|${(e.sports ?? []).join(' ')}`;
+        const held = [...generateGlossaryItems(true).values()].flat().filter((e) => (e.flag && FLAGS[e.flag] !== 'on') || leaguesHeld(e)).map(key);
+        expect(TERMS.some((t) => held.includes(`${t}|football`))).toBe(false);
+        expect([...generateGlossaryItems(true).values()].flat().map(key).filter((k) => !held.includes(k)))
+            .toEqual([...generateGlossaryItems().values()].flat().map(key));
     });
 
     test('each entry names its percentile, threshold and minimum games', () => {

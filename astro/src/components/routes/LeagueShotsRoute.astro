@@ -29,7 +29,7 @@ const small = teams.map((t) => ({
 }));
 ---
 <GenericPage title={title} subtitle={subtitle} slug={here} breadcrumbs={breadcrumbs} canonicalPath={`${here}${q}${keep ? `${q ? '&' : '?'}conference=${keep.conference}` : ''}`}>
-  <div class="container">
+  <div class="container" data-flag="bball-league-shots">
     <div class="row mb-3">
       <div class="col-12">
         <h1 class="h3">Shot charts, {confLabel ? `${confLabel}, ` : ''}{label}</h1>

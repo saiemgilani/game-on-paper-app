@@ -1,0 +1,146 @@
+import { describe, expect, test } from 'vitest';
+import {
+    automatedState, expectedSeason, fallbackReason, gradeLocalStoreLoads, gradeRead, gradeVitals, isChallenge, lighthouseChallenged,
+    localStores, median, prsFromSubjects, testCoverage, verdictDigest, worst,
+} from '../scripts/lib/flag-evidence-checks.mjs';
+
+// The nightly flag evidence job's verdict rules (scripts/flag-evidence.mjs); thresholds are the owner's Q3 answers.
+
+const dec = new Date('2026-12-03T12:00:00Z');
+const jun = new Date('2026-06-15T12:00:00Z');
+
+describe('flag evidence checks', () => {
+    test('expected season follows each sport\'s calendar', () => {
+        expect(expectedSeason('cfb', dec)).toBe(2026);
+        expect(expectedSeason('nfl', jun)).toBe(2025);
+        expect(expectedSeason('nba_stats', dec)).toBe(2027);
+        expect(expectedSeason('mbb', jun)).toBe(2026);
+        expect(expectedSeason('wnba_stats', dec)).toBe(2026);
+        expect(expectedSeason('wnba', new Date('2026-03-01T00:00:00Z'))).toBe(2025);
+    });
+
+    test('E1: a failed read or an empty table fails; a lag warns; current passes', () => {
+        expect(gradeRead('cfb', { status: 404, rows: false }, dec).status).toBe('fail');
+        expect(gradeRead('cfb', { status: 0, rows: false }, dec).status).toBe('fail');
+        expect(gradeRead('cfb', { status: 200, rows: false }, dec).status).toBe('fail');
+        expect(gradeRead('cfb', { status: 200, rows: true, newest: 2026 }, dec).status).toBe('pass');
+        expect(gradeRead('mbb', { status: 200, rows: true, newest: 2026 }, dec)).toMatchObject({ status: 'warn' });
+        expect(gradeRead('mbb', { status: 200, rows: true, newest: 2026 }, dec).reason).toMatch(/caveat/);
+        expect(gradeRead('nba', { status: 200, rows: true }, dec).status).toBe('pass');
+    });
+
+    test('E3: the spec\'s CLS and LCP lines, and a missing number fails', () => {
+        expect(gradeVitals(0.05, 2500)).toBe('pass');
+        expect(gradeVitals(0.051, 2500)).toBe('warn');
+        expect(gradeVitals(0.1, 4000)).toBe('warn');
+        expect(gradeVitals(0.0, 4001)).toBe('fail');
+        expect(gradeVitals(0.11, 1000)).toBe('fail');
+        expect(gradeVitals(null, 1000)).toBe('fail');
+        expect(gradeVitals(0.01, Number.NaN)).toBe('fail');
+    });
+
+    test('worst and median', () => {
+        expect(worst([])).toBe('n/a');
+        expect(worst(['pass', 'n/a', 'warn'])).toBe('warn');
+        expect(worst(['warn', 'fail', 'pass'])).toBe('fail');
+        expect(median([3, 1, 2])).toBe(2);
+        expect(median([4, 1, null as unknown as number, 3, 2])).toBe(2.5);
+        expect(median([])).toBeNull();
+    });
+
+    test('E4: a test covers a flag only when it names it and turns flags on', () => {
+        const files = [
+            { path: 'a.test.ts', text: `render({ locals: { flagOverrides: { 'game-flow': true } } })` },
+            { path: 'b.test.ts', text: `expect(FLAGS['game-flow']).toBe('preview')` },
+            { path: 'c.test.ts', text: `render({ locals: { preview: true } }); // 'game-flowx'` },
+        ];
+        expect(testCoverage('game-flow', files)).toEqual({ covering: ['a.test.ts'], naming: ['a.test.ts', 'b.test.ts'] });
+    });
+
+    test('E6: PR numbers come from squash subjects only', () => {
+        expect(prsFromSubjects(['feat(x): a (#613)', 'fix: b (#12) (#40)', 'chore: no pr', 'feat: c (#613)'])).toEqual([40, 613]);
+    });
+
+    test('state: missing checks or shots are incomplete; a blocking fail is failing', () => {
+        const ok = { E1: { status: 'pass' }, E2: { status: 'pass' }, E3: { status: 'warn' }, E4: { status: 'warn' } };
+        expect(automatedState(ok, true)).toBe('passing');
+        expect(automatedState(ok, false)).toBe('incomplete');
+        expect(automatedState({ ...ok, E2: {} }, true)).toBe('incomplete');
+        expect(automatedState({ ...ok, E1: { status: 'fail' } }, true)).toBe('failing');
+        expect(automatedState({ ...ok, E1: { status: 'n/a' } }, true)).toBe('passing');
+    });
+
+    test('digest: statuses, PRs, note and gates move it; raw numbers do not', () => {
+        const a = { E1: { status: 'pass', reason: 'x' }, E3: { status: 'pass', routes: [{ cls: 0.01 }] } };
+        const b = { E3: { status: 'pass', routes: [{ cls: 0.012 }] }, E1: { status: 'pass', reason: 'y' } };
+        const d = verdictDigest(a, [2, 1]);
+        expect(verdictDigest(b, [1, 2, 2])).toBe(d);
+        expect(verdictDigest({ ...a, E3: { status: 'warn' } }, [1, 2])).not.toBe(d);
+        expect(verdictDigest(a, [1, 2, 3])).not.toBe(d);
+        expect(verdictDigest(a, [1, 2], 'rev2')).not.toBe(d);
+        expect(verdictDigest(a, [1, 2], null, { 'm-luck-review': 'cleared' })).not.toBe(d);
+    });
+
+    test('a local-build card never shares a digest with a production card; a production digest is unchanged', () => {
+        const a = { E1: { status: 'pass' }, E2: { status: 'pass' } };
+        expect(verdictDigest(a, [1], null, {}, 'production-preview')).toBe(verdictDigest(a, [1]));
+        expect(verdictDigest(a, [1], null, {}, 'local-build')).not.toBe(verdictDigest(a, [1]));
+    });
+
+    test("a local build grades CLS alone: its LCP is the runner's", () => {
+        expect(gradeVitals(0.01, 9000, { local: true })).toBe('pass');
+        expect(gradeVitals(0.01, null, { local: true })).toBe('pass');
+        expect(gradeVitals(0.07, 9000, { local: true })).toBe('warn');
+        expect(gradeVitals(null, 1000, { local: true })).toBe('fail');
+        expect(gradeVitals(0.01, 9000)).toBe('fail');
+    });
+});
+
+describe('Cloudflare and the local-build fallback', () => {
+    test("a challenge is cf-mitigated, a 429, or a 403 whose body is Cloudflare's block page", () => {
+        expect(isChallenge({ status: 403, headers: { 'cf-mitigated': 'challenge' } })).toBe(true);
+        expect(isChallenge({ status: 429 })).toBe(true);
+        expect(isChallenge({ status: 403, body: '<title>Attention Required! | Cloudflare</title>' })).toBe(true);
+        expect(isChallenge({ status: 403, body: '<span>Cloudflare Ray ID: <strong>abc</strong></span>' })).toBe(true);
+        // the site's own 403 (an entitlement check) is the page's answer
+        expect(isChallenge({ status: 403, body: '<h1>Pro only</h1>' })).toBe(false);
+        expect(isChallenge({ status: 200, headers: { server: 'cloudflare' } })).toBe(false);
+    });
+
+    test('Lighthouse counts as challenged only on a 403 or 429 document', () => {
+        expect(lighthouseChallenged('Lighthouse was unable to reliably load the page (Status code: 403)')).toBe(true);
+        expect(lighthouseChallenged('... (Status code: 429)')).toBe(true);
+        expect(lighthouseChallenged('... (Status code: 503)')).toBe(false);
+        expect(lighthouseChallenged(undefined)).toBe(false);
+    });
+
+    test('KV and R2 sources are the ones a local build has empty', () => {
+        expect(localStores({ sources: ['KV: pred:v1:', 'R2: pro/odds/odds.json', "the page's own copy"] })).toEqual(['KV: pred:v1:', 'R2: pro/odds/odds.json']);
+        expect(localStores({})).toEqual([]);
+    });
+
+    test('a store-reading page on a local build fails only on a broken request, and never passes', () => {
+        const load = (problems) => ({ route: '/predictions', device: 'mobile', ok: !problems.length, problems });
+        const stores = ['KV: pred:v1:'];
+        expect(gradeLocalStoreLoads([load([])], stores).status).toBeUndefined();
+        expect(gradeLocalStoreLoads([load(['no [data-flag="x"]'])], stores)).toMatchObject({ status: undefined, reason: expect.stringContaining('Seen: /predictions') });
+        expect(gradeLocalStoreLoads([load(['HTTP 500'])], stores).status).toBe('fail');
+        expect(gradeLocalStoreLoads([load(['left the preview surface for /'])], stores).status).toBe('fail');
+        expect(gradeLocalStoreLoads([load(['navigation failed: Timeout 90000ms exceeded'])], stores).status).toBe('fail');
+    });
+
+    test('any page load or any fully challenged Lighthouse path sends the run to the local build', () => {
+        const ok = { url: 'https://gameonpaper.com/preview/nba', status: 200, blocked: false };
+        const hit = (path, status = 403) => ({ url: `https://gameonpaper.com${path}`, status, blocked: true });
+        expect(fallbackReason({ loads: [ok, ok] })).toBeNull();
+        const r = fallbackReason({ loads: [ok, hit('/preview/nba/teams'), hit('/mbb', 429)], bypass: true });
+        expect(r).toBe('Cloudflare challenged 2 of 3 page loads (HTTP 403/429: /preview/nba/teams, /mbb) even with the bypass cookie');
+        const many = fallbackReason({ loads: ['/a', '/b', '/c', '/d', '/e'].map((p) => hit(p)) });
+        expect(many).toContain('/a, /b, /c, +2 more');
+        expect(many).toContain('secret CF_EVIDENCE_BYPASS');
+        // one path fully challenged is enough: a lone survivor elsewhere would grade the night on one run
+        expect(fallbackReason({ paths: { '/nba': { cls: 0.01, runs: 1 }, '/mbb': { blocked: true, runs: 0 } } }))
+            .toBe('Cloudflare challenged every Lighthouse run on 1 of 2 paths (/mbb) and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)');
+        expect(fallbackReason({ paths: { '/nba': { cls: 0.01, runs: 2 } } })).toBeNull();
+    });
+});

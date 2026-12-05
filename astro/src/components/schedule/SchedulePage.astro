@@ -6,11 +6,12 @@ import SiteIcons from "../SiteIcons.astro";
 import GameCompactRow from "./GameCompactRow.astro";
 import GameThumb from "./GameThumb.astro";
 import { isFeatureEnabled } from "../../utils/features";
-import { SPICE_LABEL, SpiceLevel } from "../../utils/misc";
+import { nflPlayoffBorder, SPICE_LABEL, SpiceLevel } from "../../utils/misc";
 import ScheduleDropdown from "./ScheduleDropdown.svelte";
 import MyTeamsFilter from "./MyTeamsFilter.astro";
 import TopPerformances from "./TopPerformances.astro";
 import DisagreedResults from "./DisagreedResults.astro";
+import type { PaperIndexGameRow } from "../../resources/disagreedResults";
 import Header from "../Header.astro"
 import Scripts from "../Scripts.astro"
 import { jsonLdScript, websiteJsonLd } from "../../utils/seo"
@@ -30,9 +31,11 @@ interface Props {
   games: ESPNScheduleEvent[]
   /** TFD-3 'slate-sorts': the page's sort and ratings read (routes/scoreboard.ts prepareSlate); absent with the flag off */
   slate?: SlateRead
+  /** TFD-7 'disagreed-results': the week route's Paper Index read (routes/week.ts loadWeek); null when it failed */
+  paperIndex?: PaperIndexGameRow[] | null
 }
 
-const { title, season, seasontype, week, group, isScoreboard, slate } = Astro.props;
+const { title, season, seasontype, week, group, isScoreboard, slate, paperIndex } = Astro.props;
 let { games } = Astro.props;
 const league = Astro.locals.league ?? 'cfb';
 const leagueName = LEAGUES[league].name;
@@ -115,9 +118,24 @@ const topPerformances = league === 'cfb' && isFeatureEnabled('weekly-leaders', A
 // TFD-7: the week's finals the Deserved Win % disagreed with, CFB week pages only: the scoreboard is the live week, whose
 // finals the producer scores only in its daily run, so it would rarely list anything
 const disagreed = league === 'cfb' && !isScoreboard && isFeatureEnabled('disagreed-results', Astro.locals) && !!seasontype && !!week;
-const SPICE_LEGEND: [string, SpiceLevel][] = [
+// calculateSpiceLevel never returns Yellow, Orange or Red for an NFL game (no rankings, no FBS/FCS split), so the NFL
+// legend's spice rows are Gray and Green only (test/scoreboardLegend.render.test.ts). A championship's gold outline
+// is not a spice level; the guide names it only for an NFL postseason page with 'nfl-playoff-borders' on.
+const collegeBorders = league !== 'nfl';
+const SPICE_LEGEND = ([
     ['Green', SpiceLevel.SERRANO], ['Yellow', SpiceLevel.CAYENNE], ['Orange', SpiceLevel.GHOST], ['Red', SpiceLevel.REAPER],
-];
+] as [string, SpiceLevel][]).filter(([, level]) => collegeBorders || level === SpiceLevel.SERRANO);
+// What "late" means in the Green and Orange rows: calculateSpiceLevel's isLateInGame. An overtime is Green, ranked or
+// not (calculateSpiceLevel gives Orange in the 4th quarter only), so the Orange row names the 4th quarter only.
+const LATE = ' (last 8:00 of the 4th quarter, or overtime)';
+const LATE_RANKED = ' (last 8:00 of the 4th quarter)';
+// N7 ('nfl-playoff-borders'): a row for each postseason outline the page's games carry (GameThumb, GameCompactRow).
+// With the flag off the guide names no gold (2021-on title games are gold then too, but were never in the guide).
+const playoffKinds = new Set(league === 'nfl' && isFeatureEnabled('nfl-playoff-borders', Astro.locals)
+    ? games.map((g) => nflPlayoffBorder(g.season, g.competitions[0].notes?.[0]?.headline ?? '')) : []);
+const PLAYOFF_LEGEND = ([
+    ['Red', 'afc', 'AFC playoff game'], ['Blue', 'nfc', 'NFC playoff game'], ['Gold', 'championship', 'Conference championship or Super Bowl'],
+] as const).filter(([, kind]) => playoffKinds.has(kind));
 // TFD-3 'slate-sorts' (preview): the CFB scoreboard's sort row and its "red zone now" row. CFB only: the projection
 // behind three of the four sorts has no NFL fit yet (resources/sdv.ts SDV_RATINGS_PREDICTION_CONFIG). Off, `?sort=` is
 // never read and the page is unchanged.
@@ -221,7 +239,7 @@ if (compactRows && slateSort !== 'live') {
             <ScheduleDropdown client:idle season={season} week={week} seasontype={seasontype} group={group} league={league} />
             {myTeamsLeague && showMyTeams && <MyTeamsFilter league={myTeamsLeague} />}
             {slateOn && (
-                <nav class="mb-3" id="slate-sort" aria-label="Sort games">
+                <nav class="mb-3" id="slate-sort" aria-label="Sort games" data-flag="slate-sorts">
                     <div class="d-flex align-items-center flex-wrap gap-1">
                         <span class="text-small text-muted me-1" aria-hidden="true">Sort:</span>
                         {SLATE_SORTS.map(([key, label]) => (
@@ -298,7 +316,7 @@ if (compactRows && slateSort !== 'live') {
                 }
             </div>
             {topPerformances && <TopPerformances season={season} week={week!} isScoreboard={isScoreboard} />}
-            {disagreed && <DisagreedResults season={season} seasontype={seasontype!} week={week!} games={games} />}
+            {disagreed && <DisagreedResults season={season} seasontype={seasontype!} week={week!} games={games} rows={paperIndex} />}
             <div class="row mb-3" hidden={!hasActiveGames}>
                 <div class="col-12">
                     <p class="text-small text-muted">
@@ -313,17 +331,24 @@ if (compactRows && slateSort !== 'live') {
                         {spiceCues ? (
                             <ul>
                                 <li><strong>Gray</strong> - normal</li>
-                                {SPICE_LEGEND.map(([colour, level]) => <li><strong>{colour}</strong> - {SPICE_LABEL[level]}</li>)}
+                                {SPICE_LEGEND.map(([colour, level]) => <li><strong>{colour}</strong> - {SPICE_LABEL[level]}{level === SpiceLevel.SERRANO ? LATE : level === SpiceLevel.GHOST ? LATE_RANKED : ''}</li>)}
                             </ul>
                         ) : (
                         <ul>
                             <li><strong>Gray</strong> - normal</li>
-                            <li><strong>Green</strong> - Close game late</li>
+                            <li><strong>Green</strong> - Close game late{LATE}</li>
+                            {collegeBorders && <>
                             <li><strong>Yellow</strong> - Upset watch</li>
-                            <li><strong>Orange</strong> - Ranked Opponents + close game late</li>
+                            <li><strong>Orange</strong> - Ranked Opponents + close game late{LATE_RANKED}</li>
                             <li><strong>Red</strong> - FCS Upset</li>
+                            </>}
                         </ul>
                         )}
+                        {PLAYOFF_LEGEND.length > 0 && <div data-flag="nfl-playoff-borders">Playoff outline (on a playoff game it takes the place of the border color above{spiceCues && "; a game with a pill keeps it, in its own color and name (a Gray, normal game has none)"}):
+                            <ul>
+                                {PLAYOFF_LEGEND.map(([colour, , label]) => <li><strong>{colour}</strong> - {label}</li>)}
+                            </ul>
+                        </div>}
                     </caption>
                 </div>
             </div>
