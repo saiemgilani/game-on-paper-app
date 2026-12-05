@@ -184,6 +184,16 @@ describe('entitlementRedirect / missingRoots', () => {
         expect(entitlementRedirect('/pro/odds', undefined)).toBe(false);
     });
 
+    test('only a gated Pro or Plus route counts: any other route landing on /pricing is its own failure', () => {
+        expect(entitlementRedirect('/nba/game/1', '/preview/pricing')).toBe(false);
+        expect(entitlementRedirect('/about', '/pricing')).toBe(false);
+        expect(entitlementRedirect('/pro/methodology', '/preview/pricing')).toBe(false);
+        expect(entitlementRedirect('/pro/login?next=/pro', '/preview/pricing')).toBe(false);
+        expect(entitlementRedirect('/promo', '/preview/pricing')).toBe(false);
+        expect(entitlementRedirect('/pro', '/preview/pricing')).toBe(true);
+        expect(entitlementRedirect('/plus', '/preview/pricing')).toBe(true);
+    });
+
     test('names only the roots looked for and not found', () => {
         expect(missingRoots({ a: { present: true, tables: 0, rows: 0 }, b: { present: false }, c: null, d: { present: false } })).toEqual(['b', 'd']);
         expect(missingRoots({})).toEqual([]);

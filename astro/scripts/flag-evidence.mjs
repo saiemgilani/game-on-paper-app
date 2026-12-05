@@ -433,7 +433,9 @@ async function runBrowser() {
             // answer, not Cloudflare's
             // a page that needs an entitlement the job does not hold lands on /pricing: Lighthouse would grade that page
             const ownLoads = routes.filter((r) => r.split('#')[0] === path).flatMap((r) => Object.values(pages[r].preview).map((l) => [r, l]));
-            if (ownLoads.length && ownLoads.every(([r, l]) => entitlementRedirect(r, l.final))) {
+            // one redirect settles it: a gated route never renders for the job, and a load that failed before landing
+            // anywhere must not send Lighthouse to grade the pricing page as the route
+            if (ownLoads.some(([r, l]) => entitlementRedirect(r, l.final))) {
                 measured[path] = { error: 'not measured: needs an entitlement the job does not hold (redirected to /pricing)', runs: 0, entitlement: true };
                 continue;
             }
