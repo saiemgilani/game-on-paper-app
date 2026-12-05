@@ -310,15 +310,17 @@ Every write also goes to the append-only `flagvote-log:<flag>:<id>` (newest firs
 account's name. Writes go through `POST /admin/api/flag-vote` from a named owner or reviewer account only (30 per
 account per 10 minutes). The service account and the shared login can read the tab but not write.
 - **Votes** are approve (with a spot-check line), abstain or block (with a reason), or withdraw. A vote stores the
-  tab's `digest` (the card's `verdict_digest` plus the note revision and each cleared gate's time, note and link) and the card's
+  tab's `digest` (the card's `verdict_digest` plus the note's content and each cleared gate's time, note and link) and the card's
   `card_digest`, which the ready-to-proof emails read.
 - **Staleness:** a vote is stale when the digest moves or it is 14 days old. While the card is `incomplete`,
-  its votes are held, not stale. Staleness dismisses approvals only: a block stands until its author withdraws or
-  replaces it, or the owner overrides it. A note or gate save that changes nothing is not a revision.
+  its votes are held, not stale (14 days still stales them). Staleness dismisses approvals only: a block stands until
+  its author withdraws or replaces it, or the owner overrides it; an override lifts that one block for good. A note or
+  gate save that changes nothing is not a revision.
 - **Approval:** the checks pass, the owner (the `ADMIN_ACCOUNTS` owner) approves, and no other person's block
   stands unless the owner overrode it in writing.
-  - The checks are E1-E4, complete evidence, an E1 warn only with a known lag, a card under 48 h, every gate
-    cleared and every `before` backfill item done.
+  - The checks are E1-E4 measured and passing (an E2 warn or an unknown status or state blocks), complete evidence,
+    an E1 warn only with a known lag whose expected date has not passed, a card under 48 h, every gate cleared and
+    every `before` backfill item done.
   - An approve is refused while they fail.
 - **What approval does:** it only shows "ready to promote". The flip stays a reviewed PR that the owner opens.
 Logic and tests: `utils/flagVotes.ts`, `test/flagVotes.test.ts`.

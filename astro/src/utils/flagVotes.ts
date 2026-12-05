@@ -6,10 +6,11 @@
 // The rules (spec §3, owner answers 2026-12-03):
 // - A named account (owner or reviewer) votes approve (with a spot-check line), abstain or block (with a reason), or
 //   withdraws. One current vote per person per flag (`flagvote:<flag>:<user>`); a new one replaces it and every
-//   version is kept in `flagvote-log:<id>`.
+//   version is kept in `flagvote-log:<flag>:<id>`.
 // - A vote counts while the tab's digest equals the one it was cast on and it is under 14 days old. The tab's digest
-//   is the card's `verdict_digest` (check statuses, PRs, method) plus the note's revision and each gate's state, so a
-//   changed verdict, a new PR, a note edit or a gate change makes every vote stale. A card that is `incomplete` (a
+//   is the card's `verdict_digest` (check statuses, PRs, method) plus the note's content and each cleared gate's time,
+//   note and link, so a changed verdict, a new PR, a note edit or a gate change makes every vote stale. Staleness
+//   dismisses approvals only: a block stands until withdrawn, replaced or overridden, and an override is for good. A card that is `incomplete` (a
 //   check not measured) stales nothing: its votes are held and count again when a complete card matches them.
 // - Approved = every blocking check passes (E1-E5, E8-E10; an E1 warn only with a known-lag caveat naming the producer
 //   and the expected date), the owner approves, and no other person's block stands unless the owner overrode it in
@@ -47,7 +48,7 @@ export const noteKey = (flag: string) => `flagnote:${flag}`;
 export const noteRevKey = (flag: string, rev: number) => `flagnote:${flag}:${rev}`;
 
 /** what the vote was cast on, kept so a stale vote can say what changed */
-export interface VoteBasis { statuses: Record<string, string | null>; prs: number[]; noteRev: number; gates: Record<string, boolean> }
+export interface VoteBasis { statuses: Record<string, string | null>; prs: number[]; noteRev: number; gates: Record<string, string | boolean> }
 export interface Vote {
     flag: string; user: string; name: string; role: string; decision: Decision;
     reason: string; spotcheck: string;
@@ -98,10 +99,17 @@ export const gateStates = (gates: string[], stored: Record<string, Gate | null>)
 export const gateStamps = (gates: string[], stored: Record<string, Gate | null>): Record<string, string | false> =>
     Object.fromEntries(gates.map((g) => { const r = stored[g]; return [g, r?.cleared === true ? JSON.stringify([r.ts, r.note, r.link]) : false]; }));
 
-/** The tab's digest: the card's own plus what people changed here (note revision, gates). Sorted keys, so stable. */
-export function tabDigest(cardDigest: string, noteRev: number, gates: Record<string, string | boolean>): Promise<string> {
+/**
+ * What the digest hashes for the note: its content, not its revision number. Two saves from the same revision inside
+ * KV's read window can both land as the same rev, and an approval must still go stale when the text under it changes.
+ */
+export const noteStamp = (n: Pick<Note, 'text' | 'lag' | 'backfill'> | null): string | null =>
+    n ? JSON.stringify([n.text, n.lag ?? null, n.backfill]) : null;
+
+/** The tab's digest: the card's own plus what people changed here (the note, gates). Sorted keys, so stable. */
+export function tabDigest(cardDigest: string, note: string | null, gates: Record<string, string | boolean>): Promise<string> {
     const g = Object.fromEntries(Object.keys(gates).sort().map((k) => [k, gates[k]]));
-    return sha256(JSON.stringify({ card: cardDigest, noteRev, gates: g }));
+    return sha256(JSON.stringify({ card: cardDigest, note, gates: g }));
 }
 
 const ageMs = (iso: string | undefined, now: number) => (iso ? now - Date.parse(iso) : Infinity);
@@ -127,7 +135,10 @@ export function whatChanged(v: Vote, now: VoteBasis, nowMs: number): string[] {
     if (newPrs.length) out.push(`new PR ${newPrs.map((p) => `#${p}`).join(', ')}`);
     if (b.noteRev !== now.noteRev) out.push(`note rev ${b.noteRev} -> ${now.noteRev}`);
     for (const g of new Set([...Object.keys(b.gates), ...Object.keys(now.gates)])) {
-        if (!!b.gates[g] !== !!now.gates[g]) out.push(`gate ${g} ${now.gates[g] ? 'cleared' : 'reopened'}`);
+        const was = b.gates[g], is = now.gates[g];
+        if (!!was !== !!is) out.push(`gate ${g} ${is ? 'cleared' : 'reopened'}`);
+        // a vote from before gates were stamped recorded true: only a stamp against a stamp is a real re-clear
+        else if (typeof was === 'string' && typeof is === 'string' && was !== is) out.push(`gate ${g} cleared again`);
     }
     if (!out.length) out.push('the evidence card changed');
     return out;
@@ -144,14 +155,20 @@ export function checkBlockers(card: Pick<Card, 'automated_state' | 'checks' | 'g
     const out: string[] = [];
     if (!KNOWN_STATES.includes(card.automated_state)) out.push(`evidence state not recognised: ${String(card.automated_state)}`);
     // the nightly job's statuses; anything else (or none) is a check that was not measured
-    for (const k of BLOCKING_AUTOMATED) if (!KNOWN_STATUSES.includes(card.checks[k]?.status as string)) out.push(`${k} not measured`);
+    // n/a is a real outcome only for E1 (a flag with no data reads); E2-E4 always have routes, so n/a there is unmeasured
+    for (const k of BLOCKING_AUTOMATED) {
+        const st = card.checks[k]?.status as string;
+        if (!KNOWN_STATUSES.includes(st) || (st === 'n/a' && k !== 'E1')) out.push(`${k} not measured`);
+    }
     // E2 has no warn in the spec (pass or fail, and it blocks): a warn there is not a pass
     if (card.checks.E2?.status === 'warn') out.push('E2 warn: the live check must pass');
     if (card.automated_state === 'incomplete') out.push('evidence incomplete (a check was not measured or a screenshot is missing)');
     for (const k of BLOCKING_AUTOMATED) if (card.checks[k]?.status === 'fail') out.push(`${k} failing${card.checks[k]?.reason ? `: ${card.checks[k].reason}` : ''}`);
     if (card.automated_state === 'failing' && !out.some((s) => / failing/.test(s))) out.push('the automated checks are failing');
-    if (card.checks.E1?.status === 'warn' && !(note?.lag?.producer && note.lag.expected)) {
-        out.push('E1 warn: a known-lag caveat naming the producer and the expected date is required');
+    if (card.checks.E1?.status === 'warn') {
+        if (!(note?.lag?.producer && note.lag.expected)) out.push('E1 warn: a known-lag caveat naming the producer and the expected date is required');
+        // a lag past its expected date is no longer a known lag
+        else if (note.lag.expected < new Date(now).toISOString().slice(0, 10)) out.push(`E1 warn: the known-lag date ${note.lag.expected} has passed; update the caveat`);
     }
     if (!(ageMs(card.generated_at, now) <= CARD_MAX_AGE_MS)) out.push('E10: the card is older than 48 h');
     for (const [g, cleared] of Object.entries(gates)) if (!cleared) out.push(`E8: gate ${g} not cleared`);
@@ -201,7 +218,7 @@ export function tally(o: {
     return { state, blockers, waiting, votes, ownerApproved, openBlocks };
 }
 
-export function basisOf(card: Card, gates: Record<string, boolean>, note: Note | null): VoteBasis {
+export function basisOf(card: Card, gates: Record<string, string | boolean>, note: Note | null): VoteBasis {
     const prs = Array.isArray(card.checks.E6?.prs) ? (card.checks.E6.prs as unknown[]).filter((p): p is number => typeof p === 'number') : [];
     return {
         statuses: Object.fromEntries(Object.entries(card.checks).map(([k, c]) => [k, c?.status ?? null])),
@@ -274,7 +291,8 @@ export function parseNote(b: Record<string, unknown>): Omit<Note, 'rev' | 'by' |
             lag = { producer, expected };
         }
     }
-    const raw = Array.isArray(b.backfill) ? b.backfill.slice(0, 200) : [];
+    const raw = Array.isArray(b.backfill) ? b.backfill : [];
+    if (raw.length > 200) return `at most ${LIMITS.backfill} backfill items`;
     const backfill: BackfillItem[] = [];
     for (const r of raw) {
         const x = (r && typeof r === 'object' ? r : {}) as Record<string, unknown>;

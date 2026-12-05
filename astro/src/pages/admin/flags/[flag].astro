@@ -7,7 +7,7 @@ import { FLAG_EVIDENCE } from "../../../utils/flagEvidence";
 import { adminAuthConfig } from "../../../utils/adminAuth";
 import { FEEDBACK_STATUS_LABELS, listEntries, OPEN_STATUSES } from "../../../utils/feedbackTracker";
 import {
-  adminStore, basisOf, canVote, CARD_MAX_AGE_MS, EVIDENCE_BASE, feedbackForFlag, gateStamps, LIMITS, gateStates, isOwner, loadCard, readFlag, readLog, tabDigest, tally,
+  adminStore, basisOf, canVote, CARD_MAX_AGE_MS, EVIDENCE_BASE, feedbackForFlag, gateStamps, LIMITS, noteStamp, gateStates, isOwner, loadCard, readFlag, readLog, tabDigest, tally,
   whatChanged, type FlagStore, type LogEntry,
 } from "../../../utils/flagVotes";
 
@@ -32,9 +32,10 @@ const [card, store, log, feedback] = await Promise.all([
 ]);
 const s: FlagStore = store ?? { votes: [], overrides: [], gates: {}, note: null };
 const gates = gateStates(gateNames, s.gates);
-const digest = card ? await tabDigest(card.verdict_digest, s.note?.rev ?? 0, gateStamps(gateNames, s.gates)) : "";
+const stamps = gateStamps(gateNames, s.gates);
+const digest = card ? await tabDigest(card.verdict_digest, noteStamp(s.note), stamps) : "";
 const t = tally({ card, digest, gates, note: s.note, votes: s.votes, overrides: s.overrides, owner, now });
-const basisNow = card ? basisOf(card, gates, s.note) : null;
+const basisNow = card ? basisOf(card, stamps, s.note) : null;
 const mine = t.votes.find((v) => v.user === me?.user);
 const prs = (Array.isArray(card?.checks.E6?.prs) ? card!.checks.E6.prs as unknown[] : manifest.prs).filter((n): n is number => Number.isInteger(n) && (n as number) > 0);
 const fb = feedbackForFlag(feedback, prs, manifest.routes, OPEN_STATUSES);
@@ -48,7 +49,8 @@ const BADGE: Record<string, string> = { pass: "bg-success", warn: "bg-warning te
 const badge = (st: string | null | undefined) => BADGE[st ?? ""] ?? "bg-light text-body-secondary border";
 const STATE_BADGE: Record<string, string> = { incomplete: "bg-secondary", failing: "bg-danger", "ready for votes": "bg-info text-dark", approved: "bg-success" };
 const VOTE_BADGE: Record<string, string> = { approve: "bg-success", abstain: "bg-secondary", block: "bg-danger", withdraw: "bg-light text-body border" };
-const when = (iso: string) => new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
+// stored records and the published card are not ours to trust: an unreadable time renders as one, not as a 500
+const when = (iso: string) => Number.isNaN(Date.parse(iso)) ? "unknown time" : new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
 const check = (k: string) => card?.checks[k];
 // the card is published JSON: a field of the wrong shape renders as nothing, never as a 500
 function arr<T>(x: unknown): T[] { return Array.isArray(x) ? x as T[] : []; }

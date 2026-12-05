@@ -3,7 +3,7 @@ import { readCapped } from '../../../utils/feedback';
 import { FLAGS } from '../../../utils/features';
 import { FLAG_EVIDENCE } from '../../../utils/flagEvidence';
 import {
-    adminStore, appendLog, basisOf, canVote, checkBlockers, gateKey, gateStamps, gateStates, isOwner, loadCard, noteKey, noteRevKey,
+    adminStore, appendLog, basisOf, canVote, checkBlockers, gateKey, gateStamps, gateStates, isOwner, loadCard, noteKey, noteRevKey, noteStamp,
     overrideKey, parseGate, parseNote, parseVote, readFlag, tabDigest, voteKey, WRITE_LIMIT, writeRateKey,
     type Gate, type Note, type Override, type Vote,
 } from '../../../utils/flagVotes';
@@ -100,7 +100,8 @@ export const POST: APIRoute = async ({ locals, request }) => {
     // a vote or an override is on the evidence the page showed, never on evidence that moved since
     const card = await loadCard(flag);
     if (!card || typeof card.verdict_digest !== 'string') return bad('no evidence card for this flag yet', 409);
-    const digest = await tabDigest(card.verdict_digest, store.note?.rev ?? 0, gateStamps(gateNames, store.gates));
+    const stamps = gateStamps(gateNames, store.gates);
+    const digest = await tabDigest(card.verdict_digest, noteStamp(store.note), stamps);
     if (body.digest !== digest) {
         return reply(409, { ok: false, digest, error: 'The evidence, the note or a gate changed since you opened this page. Reload to see what changed, then vote again.' });
     }
@@ -130,7 +131,7 @@ export const POST: APIRoute = async ({ locals, request }) => {
     }
     const vote: Vote = {
         flag, user: user.user, name: user.name, role: user.role, ...v, digest, card_digest: card.verdict_digest, ts, id: crypto.randomUUID(),
-        basis: basisOf(card, gates, store.note),
+        basis: basisOf(card, stamps, store.note),
     };
     await appendLog(kv, { kind: 'vote', flag, actor: user.user, ts, decision: v.decision, reason: v.reason, spotcheck: v.spotcheck, digest, card_digest: card.verdict_digest });
     await kv.put(voteKey(flag, user.user), JSON.stringify(vote));

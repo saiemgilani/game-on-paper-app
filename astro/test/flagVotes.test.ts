@@ -28,7 +28,7 @@ import { POST } from '../src/pages/admin/api/flag-vote';
 import { FLAGS } from '../src/utils/features';
 import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
 import {
-    checkBlockers, EVIDENCE_BASE, feedbackForFlag, gateKey, gateStamps, gateStates, gopPrNumbers, parseGate, parseNote, readFlag, tabDigest, tally, voteKey, voteStatus,
+    checkBlockers, EVIDENCE_BASE, feedbackForFlag, gateKey, gateStamps, gateStates, gopPrNumbers, noteStamp, parseGate, parseNote, readFlag, tabDigest, tally, voteKey, voteStatus,
     whatChanged, WRITE_LIMIT,
     type Card, type Note, type Override, type Vote,
 } from '../src/utils/flagVotes';
@@ -50,14 +50,14 @@ const base = { card: card(), digest: 'd1', gates: {}, note: null, votes: [] as V
 
 describe('the digest a vote is cast on', () => {
     test('stable for the same inputs, and moves with the card, the note revision or a gate', async () => {
-        const d = await tabDigest(CARD_DIGEST, 0, { [GATE]: false });
+        const d = await tabDigest(CARD_DIGEST, null, { [GATE]: false });
         expect(d).toMatch(/^[0-9a-f]{64}$/);
-        expect(await tabDigest(CARD_DIGEST, 0, { [GATE]: false })).toBe(d);
-        expect(await tabDigest('b'.repeat(64), 0, { [GATE]: false })).not.toBe(d);
-        expect(await tabDigest(CARD_DIGEST, 1, { [GATE]: false })).not.toBe(d);
-        expect(await tabDigest(CARD_DIGEST, 0, { [GATE]: true })).not.toBe(d);
+        expect(await tabDigest(CARD_DIGEST, null, { [GATE]: false })).toBe(d);
+        expect(await tabDigest('b'.repeat(64), null, { [GATE]: false })).not.toBe(d);
+        expect(await tabDigest(CARD_DIGEST, noteStamp({ text: 'x', lag: null, backfill: [] }), { [GATE]: false })).not.toBe(d);
+        expect(await tabDigest(CARD_DIGEST, null, { [GATE]: true })).not.toBe(d);
         // key order never matters
-        expect(await tabDigest(CARD_DIGEST, 0, { a: true, b: false })).toBe(await tabDigest(CARD_DIGEST, 0, { b: false, a: true }));
+        expect(await tabDigest(CARD_DIGEST, null, { a: true, b: false })).toBe(await tabDigest(CARD_DIGEST, null, { b: false, a: true }));
     });
 });
 
@@ -190,7 +190,37 @@ describe('what counts as measured evidence (Sourcery review)', () => {
     });
     test("a gate's note and link are in the digest, not only when it was cleared", async () => {
         const g = (note: string) => ({ g: { cleared: true, note, link: '', by: 'J', ts: '2026-12-05T00:00:00.000Z' } });
-        expect(await tabDigest(CARD_DIGEST, 0, gateStamps(['g'], g('a')))).not.toBe(await tabDigest(CARD_DIGEST, 0, gateStamps(['g'], g('b'))));
+        expect(await tabDigest(CARD_DIGEST, null, gateStamps(['g'], g('a')))).not.toBe(await tabDigest(CARD_DIGEST, null, gateStamps(['g'], g('b'))));
+    });
+});
+
+describe('round 2 review', () => {
+    test("the digest hashes the note's content, so two saves that land as the same revision still differ", async () => {
+        const at = (text: string) => noteStamp({ rev: 1, text, lag: null, backfill: [], by: 'J', ts: '' } as Note);
+        expect(await tabDigest(CARD_DIGEST, at('A'), {})).not.toBe(await tabDigest(CARD_DIGEST, at('B'), {}));
+        expect(await tabDigest(CARD_DIGEST, at('A'), {})).toBe(await tabDigest(CARD_DIGEST, noteStamp({ text: 'A', lag: null, backfill: [] }), {}));
+    });
+    test('n/a counts only for E1; on E2-E4 it is a check that was not measured', () => {
+        const e1 = card();
+        e1.checks.E1 = { status: 'n/a' };
+        expect(checkBlockers(e1, {}, null, NOW)).toEqual([]);
+        const e2 = card();
+        e2.checks.E2 = { status: 'n/a' };
+        expect(checkBlockers(e2, {}, null, NOW)).toEqual(['E2 not measured']);
+    });
+    test('a known lag whose expected date has passed no longer covers an E1 warn', () => {
+        const c = card();
+        c.checks.E1 = { status: 'warn' };
+        const note = (expected: string): Note => ({ rev: 1, text: '', lag: { producer: 'p', expected }, backfill: [], by: '', ts: '' });
+        expect(checkBlockers(c, {}, note('2026-12-05'), NOW)).toEqual([]);
+        expect(checkBlockers(c, {}, note('2026-12-04'), NOW)).toEqual(['E1 warn: the known-lag date 2026-12-04 has passed; update the caveat']);
+    });
+    test('more than 200 backfill rows are refused, not cut', () => {
+        expect(parseNote({ backfill: Array.from({ length: 201 }, () => ({ item: '', when: 'before' })) })).toMatch(/at most 20/);
+    });
+    test('a gate cleared again shows as cleared again, not as a changed card', () => {
+        const v = vote({ basis: { statuses: { E1: 'pass' }, prs: [568], noteRev: 0, gates: { g: '["t1","a",""]' } } });
+        expect(whatChanged(v, { statuses: { E1: 'pass' }, prs: [568], noteRev: 0, gates: { g: '["t2","b",""]' } }, NOW)).toEqual(['gate g cleared again']);
     });
 });
 
@@ -227,9 +257,9 @@ async function call(locals: Record<string, unknown>, body: unknown, headers: Rec
     return { res, json: await res.json() };
 }
 /** the digest the page would show now: the card's, the note revision, and each gate's stored state */
-const digestFor = (flag: string, noteRev = 0) => {
+const digestFor = (flag: string) => {
     const names = FLAG_EVIDENCE[flag].gates ?? [];
-    return tabDigest(cards[flag].verdict_digest, noteRev, gateStamps(names, Object.fromEntries(names.map((g) => [g, JSON.parse(kv.get(gateKey(flag, g)) ?? 'null')]))));
+    return tabDigest(cards[flag].verdict_digest, noteStamp(JSON.parse(kv.get(`flagnote:${flag}`) ?? 'null')), gateStamps(names, Object.fromEntries(names.map((g) => [g, JSON.parse(kv.get(gateKey(flag, g)) ?? 'null')]))));
 };
 const nonRateKeys = () => [...kv.keys()].filter((k) => !k.startsWith('flagvote-rate:'));
 
@@ -362,7 +392,7 @@ describe('POST /admin/api/flag-vote', () => {
         let digest = await digestFor(PLAIN);
         expect((await call(OWNER, { op: 'vote', flag: PLAIN, decision: 'approve', spotcheck: 's', digest })).json.error).toMatch(/known-lag caveat/);
         await call(OWNER, { op: 'note', flag: PLAIN, rev: 0, text: 'lag', lag: { producer: 'cfb-data nightly', expected: '2026-12-08' } });
-        digest = await digestFor(PLAIN, 1);
+        digest = await digestFor(PLAIN);
         expect((await call(OWNER, { op: 'vote', flag: PLAIN, decision: 'approve', spotcheck: 's', digest })).res.status).toBe(200);
     });
 
@@ -380,14 +410,14 @@ describe('POST /admin/api/flag-vote', () => {
         const kvNs = fakeKv as unknown as KVNamespace;
         const state = async () => {
             const st = await readFlag(kvNs, PLAIN, []);
-            return tally({ card: cards[PLAIN], digest: await digestFor(PLAIN, st.note?.rev ?? 0), gates: {}, note: st.note, votes: st.votes, overrides: st.overrides, owner: 'saiem', now: Date.now() });
+            return tally({ card: cards[PLAIN], digest: await digestFor(PLAIN), gates: {}, note: st.note, votes: st.votes, overrides: st.overrides, owner: 'saiem', now: Date.now() });
         };
         await call(JACK, { op: 'vote', flag: PLAIN, decision: 'block', reason: 'wrong totals', digest: await digestFor(PLAIN) });
         await call(OWNER, { op: 'note', flag: PLAIN, rev: 0, text: 'first' });
         // a save that changes nothing is not a revision
         expect((await call(OWNER, { op: 'note', flag: PLAIN, rev: 1, text: 'first' })).json).toMatchObject({ rev: 1, unchanged: true });
         await call(OWNER, { op: 'note', flag: PLAIN, rev: 1, text: 'second' });
-        const digest = await digestFor(PLAIN, 2);
+        const digest = await digestFor(PLAIN);
         expect((await call(OWNER, { op: 'vote', flag: PLAIN, decision: 'approve', spotcheck: '3 teams vs ESPN', digest })).res.status).toBe(200);
         let t = await state();
         expect(t.votes.find((v) => v.user === 'jack')!.status).toBe('stale');
