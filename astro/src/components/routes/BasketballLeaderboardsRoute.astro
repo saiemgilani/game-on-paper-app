@@ -19,6 +19,7 @@ import { BASKETBALL, seasonLabelFor } from '../../basketball/config';
 import { LEAGUES, PRO_LEAGUES, leaguePath } from '../../utils/league';
 import { isFeatureEnabled } from '../../utils/features';
 import { basketballHelpKey, metricHelpButton, metricHelpPopovers } from '../../utils/metricHelp';
+import { assetUrl } from '../../utils/assetUrl';
 
 interface Props { data: LeaderboardsParams }
 const { league, season, seasons, current, controls, spec, rows, read, capped, pctAvailable, names, boards, asOf, classOffered, playerClass, cap, classMissing } = Astro.props.data;
@@ -120,7 +121,7 @@ const unitNote = board === 'impact' ? (vsCurrent ? 'Per 100 possessions.' : 'Per
 const currentNote = !vsCurrent ? '' : `Season impact is the regular season’s plus-minus impact, shrunk toward his box-score prior. Current impact is his expected impact going forward, ${asOf ? `as of ${fmtDate(asOf)}, from games before that date` : 'not built for this season yet'}.`;
 ---
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={url({})}>
-  <link href="/assets/css/sticky-table.css" rel="stylesheet">
+  <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
   <div class="container my-4" data-flag="bball-leaderboards-v2" id="leaderboards">
     <div class="row mb-2">
       <div class="col-12 d-flex flex-wrap align-items-center justify-content-between gap-2">

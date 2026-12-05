@@ -7,6 +7,7 @@ import { cleanField } from "../../utils/misc";
 import { SESSION_FAVORITES_DEFAULT } from "../../utils/constants";
 import DarkModeLogos from "../../components/DarkModeLogos.astro";
 import { type TeamIndex, retrieveAllTeams } from "../../utils/teams";
+import { assetUrl } from '../../utils/assetUrl';
 
 // Route component: the page (per league) sets the league and the cache policy.
 interface Props { league: League }
@@ -38,7 +39,7 @@ function generateTeamRow(team: any): string {
 ---
 
 <GenericPage title={title} subtitle={subtitle} heading={`${cfg.name} Team Index`} slug={leaguePath(league, "/teams")} breadcrumbs={[]}>
-    <link href="/assets/css/sticky-table.css" rel="stylesheet">
+    <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
     <DarkModeLogos teamIds={teams.map(t => t.team_id)} />
     <div class="container mt-3">
         <div class="row mb-3">

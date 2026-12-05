@@ -1,5 +1,8 @@
-<script is:inline src="/assets/js/bootstrap.bundle.min.js"></script>
-<script is:inline src="/assets/js/d3-regression.min.js"></script>
+---
+import { assetUrl } from '../utils/assetUrl';
+---
+<script is:inline src={assetUrl('/assets/js/bootstrap.bundle.min.js')}></script>
+<script is:inline src={assetUrl('/assets/js/d3-regression.min.js')}></script>
 <script is:inline>
 (function () {
   var gid = (location.pathname.match(/\/game\/(\d+)/) || [])[1] || null;

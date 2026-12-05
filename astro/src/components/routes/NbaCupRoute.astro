@@ -15,6 +15,7 @@ import { generateMarginalString, roundNumber } from '../../utils/misc';
 import { leaguePath, teamLogoUrl } from '../../utils/league';
 import { BASKETBALL, seasonLabelFor } from '../../basketball/config';
 import { teamHrefFromEspn, withParams } from '../../nba/links';
+import { assetUrl } from '../../utils/assetUrl';
 
 interface Props { data: NbaCupParams }
 const { seasons, current, pick, data, failed, view } = Astro.props.data;
@@ -67,7 +68,7 @@ const shownIds = teams.map(key);
 
 ---
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={url({})}>
-  <link href="/assets/css/sticky-table.css" rel="stylesheet">
+  <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
   <div class="container my-4" data-flag="bball-nba-cup">
     <div class="row mb-2">
       <div class="col-12 d-flex flex-wrap align-items-center justify-content-between gap-2">

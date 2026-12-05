@@ -43,7 +43,8 @@ describe('explicit /nfl pages', () => {
         // and describe the site rather than a league's slate. The sitemap files
         // (sitemap, sitemap-index, sitemap-players-[key]) cover both leagues from the root.
         // Game on Paper Plus (plus/**) is leagueless too: its export takes the league as a parameter.
-        const leagueless = /^(about|admin|api|changelog|data-sources|glossary|health|methodology|plus|pricing|404|sitemap(-[^/.]+)?|nfl|nba|wnba|mbb|wbb)(\/|\.)/;
+        // assets/** answers requests for old content-hashed stylesheets and scripts (utils/assetUrl.ts).
+        const leagueless = /^(about|admin|api|assets|changelog|data-sources|glossary|health|methodology|plus|pricing|404|sitemap(-[^/.]+)?|nfl|nba|wnba|mbb|wbb)(\/|\.)/;
         // CFB-only, and not the same thing as leagueless: this page IS league
         // -specific, it just has no NFL counterpart -- the AP and Coaches polls
         // have no professional equivalent, and the CFP projection has no NFL

@@ -14,6 +14,7 @@ import { generateColorRampValue, generateMarginalString, roundNumber } from '../
 import { LEAGUES, leaguePath, teamLogoUrl } from '../../utils/league';
 import { BASKETBALL, seasonLabelFor } from '../../basketball/config';
 import { teamHrefFromEspn, withParams } from '../../nba/links';
+import { assetUrl } from '../../utils/assetUrl';
 
 interface Props { data: BracketologyParams }
 const { league, seasons, current, pick, data, view, conference } = Astro.props.data;
@@ -80,7 +81,7 @@ const shownIds = view === 'bracket'
     : view === 'standings' ? standings.flatMap((c) => c.rows.map((r) => r.team_id)) : sheets.map((r) => r.team_id);
 ---
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={url({})}>
-  <link href="/assets/css/sticky-table.css" rel="stylesheet">
+  <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
   <div class="container my-4" data-flag="bball-bracketology">
     <div class="row mb-2">
       <div class="col-12 d-flex flex-wrap align-items-center justify-content-between gap-2">

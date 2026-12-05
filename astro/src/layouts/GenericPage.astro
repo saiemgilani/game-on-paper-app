@@ -6,6 +6,7 @@ import Scripts from "../components/Scripts.astro";
 import { breadcrumbListJsonLd, jsonLdScript } from "../utils/seo";
 import { isBasketball } from "../utils/league";
 import "../styles/bootstrap-icons-subset.css";
+import { assetUrl } from '../utils/assetUrl';
 
 export interface PageBreadcrumb { title: string, url?: string, active: boolean }
 
@@ -83,11 +84,11 @@ function generateBreadcrumbsListHtml(): string {
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <SiteIcons />
-        <link href="/assets/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
-        <link href="/assets/css/base.css" rel="stylesheet">
-        <link href="/assets/css/nav-header.css" rel="stylesheet">
-        <link href="/assets/css/dark-game.css" rel="stylesheet">
-        {isBasketball(Astro.locals.league) && (<Fragment><link href="/assets/css/nba.css" rel="stylesheet"><link href="/assets/css/dark-nba.css" rel="stylesheet"></Fragment>)}
+        <link href={assetUrl('/assets/css/bootstrap.min.css')} rel="stylesheet" crossorigin="anonymous">
+        <link href={assetUrl('/assets/css/base.css')} rel="stylesheet">
+        <link href={assetUrl('/assets/css/nav-header.css')} rel="stylesheet">
+        <link href={assetUrl('/assets/css/dark-game.css')} rel="stylesheet">
+        {isBasketball(Astro.locals.league) && (<Fragment><link href={assetUrl('/assets/css/nba.css')} rel="stylesheet"><link href={assetUrl('/assets/css/dark-nba.css')} rel="stylesheet"></Fragment>)}
         <meta http-equiv="content-type" content="text/html; charset=UTF-8">
         <meta http-equiv="x-ua-compatible" content="IE=edge,chrome=1">
         <meta name="viewport" content="initial-scale=1.0, maximum-scale=1.0, user-scalable=no">

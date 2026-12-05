@@ -45,6 +45,7 @@ import GamePhoneLayout from './GamePhoneLayout.astro';
 import GamePhoneTabs from './GamePhoneTabs.astro';
 import GamePhoneTeams from './GamePhoneTeams.astro';
 import { parseSpan } from '../../utils/span';
+import { assetUrl } from '../../utils/assetUrl';
 
 interface Props {
    id: string | number
@@ -291,11 +292,11 @@ const wpNoSpreadNote = wpPlays.length > 0 && !wpPlays[wpPlays.length - 1].gameSp
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <SiteIcons />
-        <link href="/assets/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
-        <link href="/assets/css/base.css" rel="stylesheet">
-        <link href="/assets/css/nav-header.css" rel="stylesheet">
-        <link href="/assets/css/dark-game.css" rel="stylesheet">
-        { (isChampEvent) && (<link href="/assets/css/championship.css" rel="stylesheet" />) }
+        <link href={assetUrl('/assets/css/bootstrap.min.css')} rel="stylesheet" crossorigin="anonymous">
+        <link href={assetUrl('/assets/css/base.css')} rel="stylesheet">
+        <link href={assetUrl('/assets/css/nav-header.css')} rel="stylesheet">
+        <link href={assetUrl('/assets/css/dark-game.css')} rel="stylesheet">
+        { (isChampEvent) && (<link href={assetUrl('/assets/css/championship.css')} rel="stylesheet" />) }
 
         <meta http-equiv="content-type" content="text/html; charset=UTF-8">
         <meta http-equiv="x-ua-compatible" content="IE=edge,chrome=1">
@@ -540,7 +541,7 @@ const wpNoSpreadNote = wpPlays.length > 0 && !wpPlays[wpPlays.length - 1].gameSp
         <Scripts />
         {
             (game.plays.length > 0) && (gameStatus.type.completed != true) && (
-                <script is:inline src="/assets/js/auto-update.js" />
+                <script is:inline src={assetUrl('/assets/js/auto-update.js')} />
             )
         }
     </body>
