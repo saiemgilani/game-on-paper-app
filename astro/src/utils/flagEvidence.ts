@@ -98,12 +98,6 @@ const BASKETBALL_SIGNOFF = 'design-owner-signoff';
 
 export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     // ---- the four basketball leagues (namespaces gated in middleware) ----
-    'nba': {
-        // the root (data-flag={league}) is on the landing and the teams index; team, player and game pages read through it
-        leagues: ['nba'], routes: ['/nba', '/nba/teams'], reads: namespace('nba'),
-        sources: ['processor: GET /nba/<id>/process (games not in the Data API)'],
-        gates: [BASKETBALL_SIGNOFF], prs: [312], evidence: [595, 597],
-    },
     'wnba': {
         leagues: ['wnba'], routes: ['/wnba', '/wnba/teams'], reads: namespace('wnba'),
         sources: ['processor: GET /wnba/<id>/process'],
@@ -146,11 +140,6 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     'bball-playoff-picture': {
         leagues: PRO, routes: ['/nba/standings', '/wnba/standings'],
         reads: stats(['season_sims', 'season_standings', 'lottery_odds'], PRO), prs: [470], evidence: [596],
-    },
-    'bball-nba-cup': {
-        leagues: ['nba'], routes: ['/nba/cup', '/nba/cup?view=odds', '/nba/standings'],
-        reads: stats(['cup_standings', 'cup_sims'], ['nba']), prs: [470], evidence: [597],
-        todo: 'time-boxed: the Cup runs through December',
     },
     'bball-leaderboards-v2': {
         leagues: BB, routes: ['/nba/leaderboards?season=2027', '/mbb/leaderboards?season=2027'],

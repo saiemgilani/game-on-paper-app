@@ -12,14 +12,16 @@ import { LEAGUES, type League } from '../src/utils/league';
 afterEach(() => { vi.doUnmock('../src/utils/features'); vi.resetModules(); });
 
 const ALL_BB: League[] = ['nfl', 'nba', 'wnba', 'mbb', 'wbb'];
-/** the glossary module with these league flags public and 'glossary-filter' on (unless `filter` is false), every other flag as it is */
-async function withLeagues(on: League[], filter = true) {
+/** the glossary module with these league flags public, 'glossary-filter' on (unless `filter` is false) and 'bball-series' on
+ * (unless `series` is false: the series and tournament-run terms are its), every other flag as it is */
+async function withLeagues(on: League[], filter = true, series = true) {
     vi.resetModules();
     vi.doMock('../src/utils/features', async (orig) => {
         const m = await orig<typeof import('../src/utils/features')>();
         const flags = { ...m.FLAGS };
         for (const lg of ['nfl', 'nba', 'wnba', 'mbb', 'wbb'] as League[]) flags[lg] = on.includes(lg) ? 'on' : 'preview';
         flags['glossary-filter'] = filter ? 'on' : 'preview';
+        flags['bball-series'] = series ? 'on' : 'preview';
         return { ...m, FLAGS: flags };
     });
     return import('../src/resources/glossary');
@@ -63,6 +65,16 @@ describe('each term carries its sport and leagues', () => {
         const nba = termsOf((await withLeagues(['nfl', 'nba'])).generateGlossaryItems());
         expect(nba).toEqual(expect.arrayContaining(['PIE (Player Impact Estimate)', 'Playoff series', 'Playoff shift']));
         expect(nba).not.toContain('Tournament run');
+    });
+
+    test("the series and tournament-run terms wait for 'bball-series', whatever leagues are public", async () => {
+        const terms = termsOf((await withLeagues(ALL_BB, true, false)).generateGlossaryItems());
+        expect(terms).toContain('PIE (Player Impact Estimate)');
+        for (const t of ['Playoff series', 'Playoff shift', 'Tournament run']) expect(terms).not.toContain(t);
+    });
+
+    test("'Depth ladder' waits for 'bball-depth-ladder'", async () => {
+        expect(termsOf((await withLeagues(ALL_BB)).generateGlossaryItems())).not.toContain('Depth ladder');
     });
 
     test('metric help (withFlagged) reads the basketball terms while their leagues are in preview', async () => {
