@@ -2003,8 +2003,12 @@ Georgia 0.342839. Nothing is edited.
 N2.3's NFL Schedule Effect panel: the 2024 rows of Kansas City (ESPN team 12) and Buffalo (2) as nfl-data stage 10
 (`python/nfl_team_summaries/ledger.py`, `build_ledger`) writes them for the `nfl_team_adjustment_ledger` release, built on
 nfl-data's committed `nfl/model_pbp/model_pbp_2024.parquet` with the real nfl-raw ESPN game crosswalk, so `game_id` is
-the ESPN event id. Only the panel's columns. The schedule rows (`game_id`, `week`, home / away ESPN id) are derived from
-the ledger's own rows, with each team's nflverse abbreviation (the ledger's `pos_team`) as its name. Written 2026-12-05.
+the ESPN event id. Only the panel's columns. The schedule rows (`events`) are not a Data API read: they are rebuilt
+the way sdv-db's `nfl_espn.SCHEDULE_SELECT` builds `nfl.espn_schedule`, from the 2024 nflverse schedule (`game_id` =
+its `espn` column) and nfl-raw's `nfl/espn/crosswalk/teams.json` (`home_id` / `away_id` = `espn_team_id`, `home_team` /
+`away_team` = `name`, e.g. `Buffalo Bills`, plus `espn_abbr`). For 2024 the schedule's `espn` ids and the ledger's
+(nfl-raw's game crosswalk) agree on every game; they differ on 13 games in 2003-2010, which is why the panel can name an
+opponent from any schedule row. Rows written 2026-12-05, schedule rows rebuilt the same day.
 Each team's contributions sum to nfl-data's committed `nfl/team_summaries/team_summaries_2024.parquet` `net_adj_epa`
 (stage 10's gate, 1e-9): Kansas City 0.066978, Buffalo 0.222031. 17 games each, 33 distinct games. Nothing is edited.
 

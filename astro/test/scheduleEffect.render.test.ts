@@ -23,8 +23,13 @@ describe('scheduleEffect on real NFL ledger rows (nfl-data stage 10, 2024)', () 
         expect(e.adjusted).toBeCloseTo(published, 6);
         expect(e.raw + e.schedule).toBeCloseTo(published, 6);
         expect(e.games).toBe(17);
-        // opponents resolve through the schedule rows, never fall back to a bare team id
-        expect(e.rows.every((r) => /^[A-Z]{2,3}$/.test(r.opponent))).toBe(true);
+        // every opponent is the other side of that game in the schedule rows (nfl.espn_schedule's shape: full names)
+        const other = (r: LedgerRow) => {
+            const g = nflFixture.events.find((x: any) => String(x.game_id) === String(r.game_id));
+            return String(g.home_id) === String(r.opponent_id) ? g.home_team : g.away_team;
+        };
+        expect(e.rows.map((r) => r.opponent)).toEqual(e.rows.map(other));
+        expect(e.rows.some((r) => /^\d+$/.test(r.opponent))).toBe(false); // never a bare team id
         expect(weightsCaption(e, 'nfl')).toContain('17 regular-season games');
     });
 });
@@ -85,14 +90,22 @@ describe('the ScheduleEffect panel', () => {
     test('the college panel is the same with league="cfb" as with no league (the NFL change leaves it alone)', async () => {
         const { default: Panel } = await import('../src/components/team/ScheduleEffect.astro');
         const props = { team: 'LSU', rows: rowsOf('99'), events: fixture.events };
-        expect(await container.renderToString(Panel, { props: { ...props, league: 'cfb' } })).toBe(await container.renderToString(Panel, { props }));
+        const html = await container.renderToString(Panel, { props });
+        expect(await container.renderToString(Panel, { props: { ...props, league: 'cfb' } })).toBe(html);
+        // and it is still the college panel: the college note, college game links
+        expect(html).toContain('fit with a home-field term in FBS vs FBS games');
+        expect(html).not.toContain('regular season games');
+        const games = [...html.matchAll(/href="([^"]*\/game\/[^"]*)"/g)].map((m) => m[1]);
+        expect(games.length).toBe(3 + rowsOf('99').length);
+        expect(games.every((h) => h.startsWith('/game/'))).toBe(true);
     });
 
     test('NFL: regular-season games, NFL game links and the NFL method note', async () => {
         const html = await renderNfl(nflRowsOf('12'));
         expect(html).toContain(`Averaged over ${nflRowsOf('12').length} regular-season games`);
         expect(html).not.toContain('FBS');
-        expect(html).toContain(adjustedNote('nfl').slice(0, 30));
+        expect(adjustedNote('nfl')).toContain('fit with a home-field term in regular season games');
+        expect(html).toContain('fit with a home-field term in regular season games');
         const games = [...html.matchAll(/href="([^"]*\/game\/[^"]*)"/g)].map((m) => m[1]);
         // the three drivers and one link per table row, all to NFL game pages
         expect(games.length).toBe(3 + nflRowsOf('12').length);
@@ -100,12 +113,28 @@ describe('the ScheduleEffect panel', () => {
     });
 
     test('NFL: a row with no ESPN event id (some 1999 games) names the opponent without a link', async () => {
-        const rows = nflRowsOf('12').map((r, i) => (i === 0 ? { ...r, game_id: null } : r));
+        // null the top driver's game, so the drivers list and the table both have to handle it
+        const top = scheduleEffect(nflRowsOf('12'), nflFixture.events)!.drivers[0];
+        const rows = nflRowsOf('12').map((r) => (r.game_id === top.game_id ? { ...r, game_id: null } : r));
+        const e = scheduleEffect(rows, nflFixture.events)!;
+        expect(e.drivers[0].game_id).toBeNull();
+        expect(e.drivers[0].opponent).toBe(top.opponent); // named through another schedule row, not a bare id
         const html = await renderNfl(rows);
+        expect(html).not.toContain('/game/null');
+        const games = [...html.matchAll(/href="([^"]*\/game\/[^"]*)"/g)].map((m) => m[1]);
+        expect(games.length).toBe(3 + rows.length - 2); // one driver link and one table link fewer
         const body = html.slice(html.indexOf('<tbody>'), html.indexOf('</tbody>'));
         expect((body.match(/<tr>/g) ?? []).length).toBe(rows.length);
-        expect((body.match(/href=/g) ?? []).length).toBe(rows.length - 1);
-        expect(body).not.toContain('/game/null');
+        const drivers = html.slice(html.indexOf('<ul'), html.indexOf('</ul>'));
+        expect(drivers).toContain(top.opponent);
+        expect(body).toContain(top.opponent);
+    });
+
+    test('a row whose game_id is not the schedule\'s id for that game is still named (13 NFL games 2003-2010)', () => {
+        const rows = nflRowsOf('12').map((r, i) => (i === 0 ? { ...r, game_id: 999 } : r));
+        const e = scheduleEffect(rows, nflFixture.events)!;
+        const named = scheduleEffect(nflRowsOf('12'), nflFixture.events)!.rows.find((r) => r.game_id === nflRowsOf('12')[0].game_id)!.opponent;
+        expect(e.rows.find((r) => r.game_id === 999)!.opponent).toBe(named);
     });
 
     test('renders the split, three drivers and one table row per game', async () => {
