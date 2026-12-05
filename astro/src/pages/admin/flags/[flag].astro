@@ -7,7 +7,7 @@ import { FLAG_EVIDENCE } from "../../../utils/flagEvidence";
 import { adminAuthConfig } from "../../../utils/adminAuth";
 import { FEEDBACK_STATUS_LABELS, listEntries, OPEN_STATUSES } from "../../../utils/feedbackTracker";
 import {
-  adminStore, basisOf, canVote, CARD_MAX_AGE_MS, EVIDENCE_BASE, feedbackForFlag, gateStates, isOwner, loadCard, readFlag, readLog, tabDigest, tally,
+  adminStore, basisOf, canVote, CARD_MAX_AGE_MS, EVIDENCE_BASE, feedbackForFlag, gateStamps, gateStates, isOwner, loadCard, readFlag, readLog, tabDigest, tally,
   whatChanged, type FlagStore, type LogEntry,
 } from "../../../utils/flagVotes";
 
@@ -32,13 +32,13 @@ const [card, store, log, feedback] = await Promise.all([
 ]);
 const s: FlagStore = store ?? { votes: [], overrides: [], gates: {}, note: null };
 const gates = gateStates(gateNames, s.gates);
-const digest = card ? await tabDigest(card.verdict_digest, s.note?.rev ?? 0, gates) : "";
+const digest = card ? await tabDigest(card.verdict_digest, s.note?.rev ?? 0, gateStamps(gateNames, s.gates)) : "";
 const t = tally({ card, digest, gates, note: s.note, votes: s.votes, overrides: s.overrides, owner, now });
 const basisNow = card ? basisOf(card, gates, s.note) : null;
 const mine = t.votes.find((v) => v.user === me?.user);
 const prs = (Array.isArray(card?.checks.E6?.prs) ? card!.checks.E6.prs as unknown[] : manifest.prs).filter((n): n is number => Number.isInteger(n) && (n as number) > 0);
 const fb = feedbackForFlag(feedback, prs, manifest.routes, OPEN_STATUSES);
-const shots = (Array.isArray(card?.checks.E5?.shots) ? card!.checks.E5.shots : []) as { route: string; surface: string; device: string; path: string }[];
+const shots = (Array.isArray(card?.checks.E5?.shots) ? card!.checks.E5.shots as unknown[] : []).filter((x): x is { route: string; surface: string; device: string; path: string } => !!x && typeof (x as { path?: unknown }).path === "string");
 const safeShot = (p: string) => /^shots\/[\w./-]+$/.test(p) && !p.includes("..");
 const ageH = card ? Math.round((now - Date.parse(card.generated_at)) / 3_600_000) : null;
 const fresh = !!card && now - Date.parse(card.generated_at) <= CARD_MAX_AGE_MS;
@@ -50,10 +50,14 @@ const STATE_BADGE: Record<string, string> = { incomplete: "bg-secondary", failin
 const VOTE_BADGE: Record<string, string> = { approve: "bg-success", abstain: "bg-secondary", block: "bg-danger", withdraw: "bg-light text-body border" };
 const when = (iso: string) => new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
 const check = (k: string) => card?.checks[k];
-const reads = (check("E1")?.reads ?? []) as { read: string; status: string; reason?: string; http?: number }[];
-const loads = ((check("E2")?.loads ?? []) as { route: string; device: string; http: number; ok: boolean; problems?: string[]; errors?: string[] }[]).filter((l) => !l.ok);
-const vitals = (check("E3")?.routes ?? []) as { route: string; cls: number | null; lcp_ms: number | null; status: string }[];
-const covering = (check("E4")?.covering ?? []) as string[];
+// the card is published JSON: a field of the wrong shape renders as nothing, never as a 500
+function arr<T>(x: unknown): T[] { return Array.isArray(x) ? x as T[] : []; }
+const num = (x: unknown): number | null => (typeof x === "number" && Number.isFinite(x) ? x : null);
+const reads = arr<{ read: string; status: string; reason?: string; http?: number }>(check("E1")?.reads).filter((r) => r && typeof r === "object");
+const loads = arr<{ route: string; device: string; http: number; ok: boolean; problems?: string[]; errors?: string[] }>(check("E2")?.loads).filter((l) => l && !l.ok);
+const vitals = arr<{ route: string; cls: unknown; lcp_ms: unknown; status: string }>(check("E3")?.routes).filter((v) => v && typeof v === "object")
+  .map((v) => { const cls = num(v.cls), lcp = num(v.lcp_ms); return { route: v.route, status: v.status, cls: cls === null ? "-" : cls.toFixed(3), lcp: lcp === null ? "-" : `${(lcp / 1000).toFixed(1)} s` }; });
+const covering = arr<unknown>(check("E4")?.covering).filter((c): c is string => typeof c === "string");
 const describe = (e: LogEntry) => e.kind === "vote" ? `${e.decision}${e.reason ? `: ${e.reason}` : e.spotcheck ? `: ${e.spotcheck}` : ""}`
   : e.kind === "override" ? `overrode ${e.user}'s block: ${e.reason}` : e.kind === "gate" ? `gate ${e.gate} ${e.cleared ? "cleared" : "reopened"}${e.note ? `: ${e.note}` : ""}`
   : `edited the note (rev ${e.rev})`;
@@ -93,9 +97,9 @@ const backfillRows = [...(s.note?.backfill ?? []), { item: "", when: "before" as
         <dt>E1 Data API</dt><dd><span class={`badge ${badge(check("E1")?.status)}`}>{check("E1")?.status ?? "not run"}</span> {check("E1")?.reason}
           {reads.length > 0 && <ul class="small mb-0">{reads.map((r) => <li><code>{r.read}</code> {r.status}{r.reason ? `: ${r.reason}` : ""}</li>)}</ul>}</dd>
         <dt>E2 Live</dt><dd><span class={`badge ${badge(check("E2")?.status)}`}>{check("E2")?.status ?? "not run"}</span> {check("E2")?.reason}
-          {loads.length > 0 && <ul class="small mb-0">{loads.map((l) => <li>{l.route} {l.device}: HTTP {l.http} {[...(l.problems ?? []), ...(l.errors ?? [])].join("; ")}</li>)}</ul>}</dd>
+          {loads.length > 0 && <ul class="small mb-0">{loads.map((l) => <li>{l.route} {l.device}: HTTP {l.http} {[...arr<unknown>(l.problems), ...arr<unknown>(l.errors)].map(String).join("; ")}</li>)}</ul>}</dd>
         <dt>E3 Phone vitals</dt><dd><span class={`badge ${badge(check("E3")?.status)}`}>{check("E3")?.status ?? "not run"}</span> {check("E3")?.reason}
-          {vitals.length > 0 && <ul class="small mb-0">{vitals.map((v) => <li>{v.route}: CLS {v.cls === null ? "-" : v.cls.toFixed(3)} · LCP {v.lcp_ms === null ? "-" : `${(v.lcp_ms / 1000).toFixed(1)} s`} ({v.status})</li>)}</ul>}</dd>
+          {vitals.length > 0 && <ul class="small mb-0">{vitals.map((v) => <li>{v.route}: CLS {v.cls} · LCP {v.lcp} ({v.status})</li>)}</ul>}</dd>
         <dt>E4 Tests</dt><dd><span class={`badge ${badge(check("E4")?.status)}`}>{check("E4")?.status ?? "not run"}</span> {check("E4")?.reason}
           {covering.length > 0 && <ul class="small mb-0">{covering.map((c) => <li><code>{c.replace(/^astro\//, "")}</code></li>)}</ul>}</dd>
         <dt>E5 Screenshots</dt><dd>{shots.length === 0 ? <span class="badge bg-light text-body-secondary border">none</span> : (
@@ -165,7 +169,7 @@ const backfillRows = [...(s.note?.backfill ?? []), { item: "", when: "before" as
           {t.votes.map((v) => (
             <li class={`border-bottom py-2 ${v.status !== "current" ? "fl-stale" : ""}`} data-vote={v.user}>
               <div><b>{v.name}</b> <span class="small text-body-secondary">({v.user === owner || (!owner && v.role === "owner") ? "owner" : v.role})</span> <span class={`badge ${VOTE_BADGE[v.decision]}`}>{v.decision}</span>
-                {v.status !== "current" && <span class="badge bg-light text-body-secondary border ms-1">{v.status}</span>}
+                {v.status !== "current" && <span class="badge bg-light text-body-secondary border ms-1">{v.status}{v.decision === "block" && !v.override ? ", still blocks" : ""}</span>}
                 {v.override && <span class="badge bg-info text-dark ms-1">overridden</span>}
                 <span class="small text-body-secondary"> · {when(v.ts)}</span></div>
               {(v.reason || v.spotcheck) && <div class="small">{v.spotcheck ? `Spot-check: ${v.spotcheck}` : v.reason}</div>}
@@ -178,7 +182,7 @@ const backfillRows = [...(s.note?.backfill ?? []), { item: "", when: "before" as
                   <button class="btn btn-sm btn-outline-secondary" type="submit">Re-confirm on this evidence</button>
                 </form>
               )}
-              {isOwner(me) && v.decision === "block" && v.status === "current" && !v.override && v.user !== me?.user && (
+              {isOwner(me) && v.decision === "block" && !v.override && v.user !== me?.user && (
                 <form class="fl-form d-flex gap-1 mt-1" data-op="override">
                   <input type="hidden" name="user" value={v.user} />
                   <input class="form-control form-control-sm" name="reason" maxlength="500" required placeholder="why the block is overridden (required)" aria-label={`Override reason for ${v.name}'s block`} />

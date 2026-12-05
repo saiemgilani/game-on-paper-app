@@ -28,7 +28,8 @@ import { POST } from '../src/pages/admin/api/flag-vote';
 import { FLAGS } from '../src/utils/features';
 import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
 import {
-    checkBlockers, EVIDENCE_BASE, feedbackForFlag, gopPrNumbers, parseNote, tabDigest, tally, voteKey, voteStatus, whatChanged,
+    checkBlockers, EVIDENCE_BASE, feedbackForFlag, gateKey, gateStamps, gateStates, gopPrNumbers, parseNote, readFlag, tabDigest, tally, voteKey, voteStatus,
+    whatChanged, WRITE_LIMIT,
     type Card, type Note, type Override, type Vote,
 } from '../src/utils/flagVotes';
 
@@ -70,13 +71,14 @@ describe('staleness', () => {
         expect(voteStatus(vote({}), 'd2', 'incomplete', NOW)).toBe('held');
         expect(voteStatus(vote({ decision: 'withdraw' }), 'd1', 'passing', NOW)).toBe('stale');
     });
-    test('held votes on an incomplete card neither approve nor block, and count again on a matching complete card', () => {
+    test('a held approve does not count; a held block still stands; both count as current on a matching complete card', () => {
         const inc = card({ automated_state: 'incomplete' });
         const block = vote({ user: 'jack', name: 'Jack', role: 'reviewer', decision: 'block', reason: 'r', spotcheck: '' });
         const t = tally({ ...base, card: inc, digest: 'd-other', votes: [vote({}), block] });
         expect(t.votes.map((v) => v.status)).toEqual(['held', 'held']);
         expect(t.ownerApproved).toBe(false);
-        expect(t.openBlocks).toEqual([]);
+        expect(t.state).toBe('incomplete');
+        expect(t.openBlocks.map((v) => v.user)).toEqual(['jack']);
         expect(tally({ ...base, votes: [vote({})] }).state).toBe('approved');
     });
     test('a withdrawn vote counts for nothing', () => {
@@ -138,8 +140,11 @@ describe('who decides', () => {
         // a new block (a new ts) is not covered by the old override
         const again = { ...block, ts: new Date(NOW - 1000).toISOString() };
         expect(tally({ ...base, votes: [vote({}), again], overrides: [ov] }).state).toBe('ready for votes');
-        // a stale block stops nothing
-        expect(tally({ ...base, votes: [vote({}), { ...block, digest: 'old' }] }).state).toBe('approved');
+        // a block that went stale still stands: only its author or a written override lifts it (security review M1)
+        const stale = tally({ ...base, votes: [vote({}), { ...block, digest: 'old' }] });
+        expect(stale.state).toBe('ready for votes');
+        expect(stale.waiting).toEqual(['block by Jack (cast on older evidence; it stands until withdrawn or overridden): red-zone row wrong']);
+        expect(tally({ ...base, votes: [vote({}), { ...block, digest: 'old', ts: new Date(NOW - 20 * DAY).toISOString() }] }).state).toBe('ready for votes');
     });
     test("an owner block is a veto, and an override never lifts the owner's own vote", () => {
         const own = vote({ decision: 'block', reason: 'not yet', spotcheck: '' });
@@ -180,7 +185,12 @@ async function call(locals: Record<string, unknown>, body: unknown, headers: Rec
     const res = await (POST as any)({ locals, request, url: new URL(url) });
     return { res, json: await res.json() };
 }
-const digestFor = (flag: string, noteRev = 0, gates: Record<string, boolean> = {}) => tabDigest(cards[flag].verdict_digest, noteRev, gates);
+/** the digest the page would show now: the card's, the note revision, and each gate's stored state */
+const digestFor = (flag: string, noteRev = 0) => {
+    const names = FLAG_EVIDENCE[flag].gates ?? [];
+    return tabDigest(cards[flag].verdict_digest, noteRev, gateStamps(names, Object.fromEntries(names.map((g) => [g, JSON.parse(kv.get(gateKey(flag, g)) ?? 'null')]))));
+};
+const nonRateKeys = () => [...kv.keys()].filter((k) => !k.startsWith('flagvote-rate:'));
 
 beforeEach(() => {
     kv.clear();
@@ -236,7 +246,7 @@ describe('POST /admin/api/flag-vote', () => {
     });
 
     test('the rules on the body: approve needs a spot-check and passing checks; block and abstain need a reason', async () => {
-        const digest = await digestFor(GATED, 0, { [GATE]: false });
+        const digest = await digestFor(GATED);
         expect((await call(OWNER, { op: 'vote', flag: GATED, decision: 'approve', digest })).json.error).toMatch(/spot-check/);
         expect((await call(OWNER, { op: 'vote', flag: GATED, decision: 'block', digest })).json.error).toMatch(/reason/);
         // its gate is not cleared, so an approve is refused; a block is still taken
@@ -247,12 +257,12 @@ describe('POST /admin/api/flag-vote', () => {
     });
 
     test('clearing a gate needs a note and stales the votes cast before it', async () => {
-        const before = await digestFor(GATED, 0, { [GATE]: false });
+        const before = await digestFor(GATED);
         await call(JACK, { op: 'vote', flag: GATED, decision: 'abstain', reason: 'r', digest: before });
         expect((await call(JACK, { op: 'gate', flag: GATED, gate: GATE, cleared: true })).json.error).toMatch(/note/);
         expect((await call(JACK, { op: 'gate', flag: GATED, gate: 'nope', cleared: true, note: 'n' })).res.status).toBe(400);
         expect((await call(JACK, { op: 'gate', flag: GATED, gate: GATE, cleared: true, note: 'watched Iowa-Nebraska', link: 'https://x.test/a' })).res.status).toBe(200);
-        const after = await digestFor(GATED, 0, { [GATE]: true });
+        const after = await digestFor(GATED);
         const v = JSON.parse(kv.get(voteKey(GATED, 'jack'))!);
         expect(voteStatus(v, after, 'passing', Date.now())).toBe('stale');
         // and now the owner can approve
@@ -268,7 +278,7 @@ describe('POST /admin/api/flag-vote', () => {
         expect(JSON.parse(kv.get(`flagnote:${PLAIN}`)!)).toMatchObject({ rev: 2, text: 'second', by: 'Saiem' });
     });
 
-    test("only the owner overrides, only another person's current block, and only with a reason", async () => {
+    test("only the owner overrides, only another person's block, and only with a reason", async () => {
         const digest = await digestFor(PLAIN);
         await call(JACK, { op: 'vote', flag: PLAIN, decision: 'block', reason: 'wrong totals', digest });
         expect((await call(JACK, { op: 'override', flag: PLAIN, user: 'jack', reason: 'x', digest })).res.status).toBe(403);
@@ -285,7 +295,7 @@ describe('POST /admin/api/flag-vote', () => {
         }
         expect((await call(SERVICE, { op: 'gate', flag: GATED, gate: GATE, cleared: true, note: 'n' })).res.status).toBe(403);
         expect((await call(SERVICE, { op: 'note', flag: PLAIN, rev: 0, text: 'x' })).res.status).toBe(403);
-        expect(kv.size).toBe(0);
+        expect(nonRateKeys()).toEqual([]);
     });
 
     test('content type and size are checked before anything is read', async () => {
@@ -296,7 +306,7 @@ describe('POST /admin/api/flag-vote', () => {
         expect(big.res.status).toBe(413);
     });
 
-    test('a withdraw is stored, is no longer a verdict, and the owner cannot override a block that went stale', async () => {
+    test('a withdraw is stored, is no longer a verdict, and leaves no block to override', async () => {
         const digest = await digestFor(PLAIN);
         await call(JACK, { op: 'vote', flag: PLAIN, decision: 'block', reason: 'wrong totals', digest });
         expect((await call(JACK, { op: 'vote', flag: PLAIN, decision: 'withdraw', digest })).res.status).toBe(200);
@@ -321,5 +331,56 @@ describe('POST /admin/api/flag-vote', () => {
         const { readLog } = await import('../src/utils/flagVotes');
         const log = await readLog(fakeKv as unknown as KVNamespace, PLAIN);
         expect(log.map((e) => e.text)).toEqual(['two', 'one']);
+    });
+
+    test("a block stands through a note edit until its author withdraws it or the owner overrides it (security review M1)", async () => {
+        const kvNs = fakeKv as unknown as KVNamespace;
+        const state = async () => {
+            const st = await readFlag(kvNs, PLAIN, []);
+            return tally({ card: cards[PLAIN], digest: await digestFor(PLAIN, st.note?.rev ?? 0), gates: {}, note: st.note, votes: st.votes, overrides: st.overrides, owner: 'saiem', now: Date.now() });
+        };
+        await call(JACK, { op: 'vote', flag: PLAIN, decision: 'block', reason: 'wrong totals', digest: await digestFor(PLAIN) });
+        await call(OWNER, { op: 'note', flag: PLAIN, rev: 0, text: 'first' });
+        // a save that changes nothing is not a revision
+        expect((await call(OWNER, { op: 'note', flag: PLAIN, rev: 1, text: 'first' })).json).toMatchObject({ rev: 1, unchanged: true });
+        await call(OWNER, { op: 'note', flag: PLAIN, rev: 1, text: 'second' });
+        const digest = await digestFor(PLAIN, 2);
+        expect((await call(OWNER, { op: 'vote', flag: PLAIN, decision: 'approve', spotcheck: '3 teams vs ESPN', digest })).res.status).toBe(200);
+        let t = await state();
+        expect(t.votes.find((v) => v.user === 'jack')!.status).toBe('stale');
+        expect(t.state).toBe('ready for votes');
+        expect(t.openBlocks.map((v) => v.user)).toEqual(['jack']);
+        // the owner can override the stale block in writing, and then it is approved
+        expect((await call(OWNER, { op: 'override', flag: PLAIN, user: 'jack', reason: 'fixed in rev 2', digest })).res.status).toBe(200);
+        t = await state();
+        expect(t.state).toBe('approved');
+    });
+
+    test('a gate cleared again with a different note stales the votes; the same gate write changes nothing', async () => {
+        await call(JACK, { op: 'gate', flag: GATED, gate: GATE, cleared: true, note: 'watched Iowa-Nebraska' });
+        const d1 = await digestFor(GATED);
+        expect((await call(OWNER, { op: 'vote', flag: GATED, decision: 'approve', spotcheck: 's', digest: d1 })).res.status).toBe(200);
+        expect((await call(JACK, { op: 'gate', flag: GATED, gate: GATE, cleared: true, note: 'watched Iowa-Nebraska' })).json.unchanged).toBe(true);
+        expect(await digestFor(GATED)).toBe(d1);
+        await new Promise((r) => setTimeout(r, 5));
+        await call(JACK, { op: 'gate', flag: GATED, gate: GATE, cleared: true, note: 'different game' });
+        const d2 = await digestFor(GATED);
+        expect(d2).not.toBe(d1);
+        expect(voteStatus(JSON.parse(kv.get(voteKey(GATED, 'saiem'))!), d2, 'passing', Date.now())).toBe('stale');
+        expect(gateStates([GATE], { [GATE]: JSON.parse(kv.get(gateKey(GATED, GATE))!) })).toEqual({ [GATE]: true });
+    });
+
+    test('each account gets a bounded number of writes per window', async () => {
+        const digest = await digestFor(PLAIN);
+        for (let i = 0; i < WRITE_LIMIT.perWindow; i++) {
+            expect((await call(JACK, { op: 'vote', flag: PLAIN, decision: 'abstain', reason: `r${i}`, digest })).res.status).toBe(200);
+        }
+        expect((await call(JACK, { op: 'vote', flag: PLAIN, decision: 'abstain', reason: 'one more', digest })).res.status).toBe(429);
+        expect((await call(OWNER, { op: 'vote', flag: PLAIN, decision: 'abstain', reason: 'mine', digest })).res.status).toBe(200);
+    });
+
+    test('a card of the wrong shape is no card', async () => {
+        cards[PLAIN] = { flag: PLAIN } as unknown as Card;
+        expect((await call(OWNER, { op: 'vote', flag: PLAIN, decision: 'block', reason: 'r', digest: 'x' })).json.error).toMatch(/no evidence card/);
     });
 });

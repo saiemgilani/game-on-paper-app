@@ -306,14 +306,15 @@ each `'preview'` flag's evidence card (the published `flag-evidence` index and c
 with what people add in `GOP_ADMIN`: gate clearances (E8, `flaggate:<flag>:<gate>`), the caveat and backfill
 note (E9, `flagnote:<flag>` plus a `flagnote:<flag>:<rev>` copy per revision, with an optional known-lag
 caveat), votes (`flagvote:<flag>:<user>`, one per account) and owner overrides (`flagoverride:<flag>:<user>`).
-Every write also goes to the append-only `flagvote-log:<id>` and to `auditAdmin` under the account's name.
-Writes go through `POST /admin/api/flag-vote` from a named owner or reviewer account only. The service account
-and the shared login can read the tab but not write.
+Every write also goes to the append-only `flagvote-log:<flag>:<id>` (newest first) and to `auditAdmin` under the
+account's name. Writes go through `POST /admin/api/flag-vote` from a named owner or reviewer account only (30 per
+account per 10 minutes). The service account and the shared login can read the tab but not write.
 - **Votes** are approve (with a spot-check line), abstain or block (with a reason), or withdraw. A vote stores the
-  tab's `digest` (the card's `verdict_digest` plus the note revision and each gate's state) and the card's
+  tab's `digest` (the card's `verdict_digest` plus the note revision and when each gate was cleared) and the card's
   `card_digest`, which the ready-to-proof emails read.
 - **Staleness:** a vote is stale when the digest moves or it is 14 days old. While the card is `incomplete`,
-  its votes are held, not stale.
+  its votes are held, not stale. Staleness dismisses approvals only: a block stands until its author withdraws or
+  replaces it, or the owner overrides it. A note or gate save that changes nothing is not a revision.
 - **Approval:** the checks pass, the owner (the `ADMIN_ACCOUNTS` owner) approves, and no other person's block
   stands unless the owner overrode it in writing.
   - The checks are E1-E4, complete evidence, an E1 warn only with a known lag, a card under 48 h, every gate

@@ -3,8 +3,8 @@ import { readCapped } from '../../../utils/feedback';
 import { FLAGS } from '../../../utils/features';
 import { FLAG_EVIDENCE } from '../../../utils/flagEvidence';
 import {
-    adminStore, appendLog, basisOf, canVote, checkBlockers, gateKey, gateStates, isOwner, loadCard, noteKey, noteRevKey,
-    overrideKey, parseGate, parseNote, parseVote, readFlag, tabDigest, voteKey, voteStatus,
+    adminStore, appendLog, basisOf, canVote, checkBlockers, gateKey, gateStamps, gateStates, isOwner, loadCard, noteKey, noteRevKey,
+    overrideKey, parseGate, parseNote, parseVote, readFlag, tabDigest, voteKey, WRITE_LIMIT, writeRateKey,
     type Gate, type Note, type Override, type Vote,
 } from '../../../utils/flagVotes';
 import { auditAdmin } from '../../../utils/telemetry';
@@ -52,12 +52,24 @@ export const POST: APIRoute = async ({ locals, request }) => {
     const gateNames = FLAG_EVIDENCE[flag].gates ?? [];
     const ts = new Date().toISOString();
     const now = Date.parse(ts);
+
+    // ponytail: a fixed-window counter, read then written, like the feedback route's; concurrent writes can pass a
+    // few extra. Fail-open: a KV hiccup must not stop a vote.
+    try {
+        const key = writeRateKey(user.user, Math.floor(now / 1000));
+        const used = Number(await kv.get(key)) || 0;
+        if (used >= WRITE_LIMIT.perWindow) return bad(`at most ${WRITE_LIMIT.perWindow} changes per ${WRITE_LIMIT.windowS / 60} minutes`, 429);
+        await kv.put(key, String(used + 1), { expirationTtl: WRITE_LIMIT.windowS + 60 });
+    } catch { /* counted on the next write */ }
+
     const store = await readFlag(kv, flag, gateNames);
     const gates = gateStates(gateNames, store.gates);
 
     if (body.op === 'gate') {
         const g = parseGate(body, gateNames);
         if (typeof g === 'string') return bad(g, 400, 'flag-gate');
+        const was = store.gates[g.gate];
+        if ((was?.cleared === true) === g.cleared && (was?.note ?? '') === g.note && (was?.link ?? '') === g.link) return reply(200, { ok: true, unchanged: true });
         const rec: Gate = { cleared: g.cleared, note: g.note, link: g.link, by: user.name, ts };
         await appendLog(kv, { kind: 'gate', flag, actor: user.user, ts, gate: g.gate, cleared: g.cleared, note: g.note, link: g.link });
         await kv.put(gateKey(flag, g.gate), JSON.stringify(rec));
@@ -70,6 +82,11 @@ export const POST: APIRoute = async ({ locals, request }) => {
         if (body.rev !== have) return reply(409, { ok: false, note: store.note, error: 'Someone changed this note since you opened it. Reload, check their version, then save again.' });
         const n = parseNote(body);
         if (typeof n === 'string') return bad(n, 400, 'flag-note');
+        // a save that changes nothing is not a revision: it would stale every vote for no reason
+        const old = store.note;
+        if (old ? JSON.stringify([old.text, old.lag, old.backfill]) === JSON.stringify([n.text, n.lag, n.backfill]) : !n.text && !n.lag && !n.backfill.length) {
+            return reply(200, { ok: true, rev: have, unchanged: true });
+        }
         const rec: Note = { ...n, rev: have + 1, by: user.name, ts };
         await appendLog(kv, { kind: 'note', flag, actor: user.user, ts, rev: rec.rev, text: rec.text, lag: rec.lag, backfill: rec.backfill });
         await kv.put(noteRevKey(flag, rec.rev), JSON.stringify(rec));
@@ -83,7 +100,7 @@ export const POST: APIRoute = async ({ locals, request }) => {
     // a vote or an override is on the evidence the page showed, never on evidence that moved since
     const card = await loadCard(flag);
     if (!card || typeof card.verdict_digest !== 'string') return bad('no evidence card for this flag yet', 409);
-    const digest = await tabDigest(card.verdict_digest, store.note?.rev ?? 0, gates);
+    const digest = await tabDigest(card.verdict_digest, store.note?.rev ?? 0, gateStamps(gateNames, store.gates));
     if (body.digest !== digest) {
         return reply(409, { ok: false, digest, error: 'The evidence, the note or a gate changed since you opened this page. Reload to see what changed, then vote again.' });
     }
@@ -93,8 +110,9 @@ export const POST: APIRoute = async ({ locals, request }) => {
         const reason = typeof body.reason === 'string' ? body.reason.trim().slice(0, 500) : '';
         if (!reason) return bad('an override needs a written reason', 400, 'flag-override');
         const target = store.votes.find((v) => v.user === String(body.user ?? ''));
-        if (!target || target.decision !== 'block' || target.user === user.user || voteStatus(target, digest, card.automated_state, now) !== 'current') {
-            return bad("there is no current block by someone else to override", 400, 'flag-override');
+        // a stale block still stands (utils/flagVotes.ts tally), so the owner can override it too
+        if (!target || target.decision !== 'block' || target.user === user.user) {
+            return bad('there is no block by someone else to override', 400, 'flag-override');
         }
         const rec: Override = { flag, user: target.user, by: user.name, reason, block_ts: target.ts, ts };
         await appendLog(kv, { kind: 'override', flag, actor: user.user, ts, user: target.user, reason, digest });

@@ -6,7 +6,7 @@ import GenericPage from "../../../layouts/GenericPage.astro";
 import { FLAGS } from "../../../utils/features";
 import { FLAG_EVIDENCE } from "../../../utils/flagEvidence";
 import { adminAuthConfig } from "../../../utils/adminAuth";
-import { adminStore, cardFromIndex, gateStates, loadIndex, readAll, tabDigest, tally, type FlagStore, type Tally } from "../../../utils/flagVotes";
+import { adminStore, cardFromIndex, gateStamps, gateStates, loadIndex, readAll, tabDigest, tally, type FlagStore, type Tally } from "../../../utils/flagVotes";
 
 export const prerender = false;
 
@@ -32,7 +32,7 @@ const rows: Row[] = await Promise.all(flags.map(async (flag) => {
   const s = stores[flag] ?? empty;
   const gateNames = FLAG_EVIDENCE[flag]?.gates ?? [];
   const gates = gateStates(gateNames, s.gates);
-  const digest = card ? await tabDigest(card.verdict_digest, s.note?.rev ?? 0, gates) : "";
+  const digest = card ? await tabDigest(card.verdict_digest, s.note?.rev ?? 0, gateStamps(gateNames, s.gates)) : "";
   const t = tally({ card, digest, gates, note: s.note, votes: s.votes, overrides: s.overrides, owner, now });
   const h = hours(entry?.generated_at);
   return { flag, leagues: FLAG_EVIDENCE[flag]?.leagues ?? [], statuses: entry?.statuses ?? {}, gatesCleared: Object.values(gates).filter(Boolean).length,

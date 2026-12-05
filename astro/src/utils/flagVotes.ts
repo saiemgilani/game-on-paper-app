@@ -85,8 +85,15 @@ async function sha256(s: string): Promise<string> {
 export const gateStates = (gates: string[], stored: Record<string, Gate | null>): Record<string, boolean> =>
     Object.fromEntries(gates.map((g) => [g, stored[g]?.cleared === true]));
 
+/**
+ * What the digest hashes per gate: when it was cleared, or false. A gate cleared again with a different note or link
+ * changes the digest, so an approval never silently rests on gate evidence that was replaced under it.
+ */
+export const gateStamps = (gates: string[], stored: Record<string, Gate | null>): Record<string, string | false> =>
+    Object.fromEntries(gates.map((g) => [g, stored[g]?.cleared === true ? stored[g]!.ts : false]));
+
 /** The tab's digest: the card's own plus what people changed here (note revision, gates). Sorted keys, so stable. */
-export function tabDigest(cardDigest: string, noteRev: number, gates: Record<string, boolean>): Promise<string> {
+export function tabDigest(cardDigest: string, noteRev: number, gates: Record<string, string | boolean>): Promise<string> {
     const g = Object.fromEntries(Object.keys(gates).sort().map((k) => [k, gates[k]]));
     return sha256(JSON.stringify({ card: cardDigest, noteRev, gates: g }));
 }
@@ -169,10 +176,12 @@ export function tally(o: {
     });
     const current = votes.filter((v) => v.status === 'current');
     const ownerApproved = current.some((v) => isOwnerVote(v) && v.decision === 'approve');
-    const openBlocks = current.filter((v) => v.decision === 'block' && !v.override);
+    // Staleness dismisses approvals only. A block stands until its author withdraws or replaces it, or the owner
+    // overrides it in writing (spec §3): a note save, a gate change or 14 days never lift one silently.
+    const openBlocks = votes.filter((v) => v.decision === 'block' && !v.override);
     const waiting = [
         ...(ownerApproved ? [] : ['the owner has not approved this evidence']),
-        ...openBlocks.map((v) => `block by ${v.name}: ${v.reason}`),
+        ...openBlocks.map((v) => `block by ${v.name}${v.status === 'current' ? '' : ' (cast on older evidence; it stands until withdrawn or overridden)'}: ${v.reason}`),
     ];
     const automatedFail = o.card?.automated_state === 'failing' || blockers.some((b) => b.startsWith('E10'));
     const state: FlagState = !o.card || o.card.automated_state === 'incomplete' ? 'incomplete'
@@ -352,4 +361,15 @@ async function fetchJson<T>(path: string): Promise<T | null> {
     } catch { return null; }
 }
 export const loadIndex = () => fetchJson<{ generated_at?: string; flags?: Record<string, IndexEntry> }>('index.json');
-export const loadCard = (flag: string) => (FLAG_NAME.test(flag) ? fetchJson<Card>(`${flag}/evidence.json`) : Promise.resolve(null));
+/** a card, or null when it is not one: the pages read `checks` and the digest without re-checking their shape */
+export async function loadCard(flag: string): Promise<Card | null> {
+    if (!FLAG_NAME.test(flag)) return null;
+    const c = await fetchJson<Card>(`${flag}/evidence.json`);
+    if (!c || typeof c !== 'object' || typeof c.verdict_digest !== 'string') return null;
+    const checks = c.checks && typeof c.checks === 'object' && !Array.isArray(c.checks) ? c.checks : {};
+    return { ...c, checks, generated_at: typeof c.generated_at === 'string' ? c.generated_at : '' };
+}
+
+/** writes per account per window: the voters are a few named people, so this only stops a runaway script */
+export const WRITE_LIMIT = { perWindow: 30, windowS: 600 } as const;
+export const writeRateKey = (user: string, nowS: number) => `flagvote-rate:${user}:${Math.floor(nowS / WRITE_LIMIT.windowS)}`;
