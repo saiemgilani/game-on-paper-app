@@ -40,7 +40,9 @@ describe('game-lean.css', () => {
 
     test('it keeps the sheets in order, their fonts, the dark-mode rules, and each runtime-built class family', () => {
         const css = readFileSync(new URL(`../${OUTPUT}`, import.meta.url), 'utf8');
-        const at = SHEETS.map((s: string) => css.indexOf(`/* ${s} */`));
+        // bootstrap first (its @charset must be the file's first bytes), then the others, each after a marker
+        expect(css.startsWith('@charset "UTF-8";')).toBe(true);
+        const at = SHEETS.slice(1).map((s: string) => css.indexOf(`/* ${s} */`));
         expect(at.every((i: number, n: number) => i > 0 && (n === 0 || i > at[n - 1]))).toBe(true);
         expect(css).toContain("url('../fonts/chivo/Chivo-Regular.woff2')");
         expect(css).toContain('@media (prefers-color-scheme: dark)');
@@ -83,6 +85,28 @@ describe("the game page's stylesheets", () => {
             expect(html).not.toContain('game-lean');
         }
     }, 120_000);
+
+    test('every selector of the four sheets whose classes and tags all sit on the rendered page is still in game-lean.css', async () => {
+        // a class that reaches the page some way the token scan can't see (server data, an unscanned script) fails here.
+        // Selectors are the innermost `selector{...}` blocks (inside @media too), split on commas the same way for both files.
+        const selectors = (css: string) => [...css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\r\n/g, '\n')
+            .matchAll(/([^{}]+)\{[^{}]*\}/g)].map((m) => m[1].trim()).filter((s) => !s.startsWith('@'))
+            .flatMap((s) => s.split(',').map((x) => x.trim().replace(/\s+/g, ' ')));
+        const classes = (sel: string) => [...sel.replace(/url\([^)]*\)/g, '').matchAll(/\.(-?[_a-zA-Z][\w-]*)/g)].map((m) => m[1]);
+        // element names: a lower-case word that starts a compound (`fieldset:disabled .btn`), not a class, id or pseudo
+        const tags = (sel: string) => [...sel.replace(/\[[^\]]*\]/g, '').matchAll(/(?:^|[\s>+~(])([a-z][a-z0-9]*)(?![\w-])/g)].map((m) => m[1]);
+        const sheet = (f: string) => readFileSync(new URL(`../public/assets/css/${f}`, import.meta.url), 'utf8');
+        const lean = new Set(selectors(readFileSync(new URL(`../${OUTPUT}`, import.meta.url), 'utf8')));
+        const html = await page({ league: 'cfb', preview: true });
+        const used = new Set([...html.matchAll(/\sclass="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/)).filter(Boolean));
+        const needed = [...new Set(SHEETS.flatMap((s: string) => selectors(sheet(s))))]
+            .filter((sel) => {
+                const c = classes(sel);
+                return c.length > 0 && c.every((x) => used.has(x)) && tags(sel).every((t) => html.includes(`<${t}`));
+            });
+        expect(needed.length).toBeGreaterThan(150);
+        expect(needed.filter((sel) => !lean.has(sel))).toEqual([]);
+    }, 60_000);
 
     test('on and off differ only in those links', async () => {
         const on = await page({ league: 'cfb', preview: true });
