@@ -1,5 +1,5 @@
 // sendEmail (resources/pro.ts): its error log never carries an address, even one the 300-character cut runs through,
-// and an idempotency key goes to Resend as the Idempotency-Key header (a 409 for a key already sent counts as sent).
+// and an idempotency key goes to Resend as the Idempotency-Key header (any 409 for it counts as failed).
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
 vi.mock('cloudflare:workers', () => ({ env: { RESEND_API_KEY: 'test-key' }, WorkerEntrypoint: class {} }));
@@ -50,14 +50,9 @@ describe("a 409 for an idempotency key", () => {
         vi.spyOn(console, 'error').mockImplementation(() => {}); vi.spyOn(console, 'info').mockImplementation(() => {});
         return sendEmail({ to: 'a@example.com', subject: 's', text: 't', ...(idempotencyKey ? { idempotencyKey } : {}) });
     };
-    test('used before with another body: that email went out, so it counts as sent', async () => {
-        expect(await send(reused, 'flag-ready/nba/jack/abc')).toBe(true);
-    });
-    test('still running, or without a key of ours: not sent', async () => {
+    test('used before with another body, or still running: not sent (Resend does not say a failed request leaves no key)', async () => {
+        expect(await send(reused, 'flag-ready/nba/jack/abc')).toBe(false);
         expect(await send(running, 'flag-ready/nba/jack/abc')).toBe(false);
         expect(await send(reused)).toBe(false);
-        // the status is checked too, not the name alone
-        vi.stubGlobal('fetch', vi.fn(async () => new Response(reused, { status: 422 })));
-        expect(await sendEmail({ to: 'a@example.com', subject: 's', text: 't', idempotencyKey: 'k' })).toBe(false);
     });
 });

@@ -220,17 +220,26 @@ state. The email holds:
 It waits until the card at `<flag>/evidence.json` carries the index's digest. Throttle:
 - One email per reviewer per digest, in `flagnotify:<flag>:<account>` = [the last 8 digests mailed], written
   only after Resend accepts the email. One key per reviewer, since KV takes one write a second to a key.
-- Before its first attempt the email is kept as `flagnotify-pending:<flag>:<account>` = `{digest, at, key, subject,
-  text}` (no address; a week's TTL, never deleted). Until the record says mailed, each hourly retry resends that
-  subject and text under that `Idempotency-Key`. A send that failed, timed out, threw, or went out before its
-  run stopped is therefore sent once: Resend replays a repeated key and body for 24 hours. The kept email has no
-  age limit, so its text and key never change between attempts: a later night's evidence time never reaches a
-  retry. The one duplicate left is a send that went out but stayed unrecorded for more than a day (KV writes
-  failing all that time), which goes out once more. Resend's 409 for a key reused with another body (an address
-  changed between attempts) counts as sent, since Resend keeps only keys that succeeded.
+- Before its first attempt the email is kept as `flagnotify-pending:<flag>:<account>:<digest>` = `{digest, at,
+  subject, text}` (no address; a week's TTL, never deleted; one per digest, so a newer digest never replaces it).
+  Until the record says mailed, every retry resends that subject and text, under an `Idempotency-Key` of the flag,
+  account, digest and a hash of recipient, reply-to, subject and text. Resend sends a repeated key and body once in
+  24 hours, so a send that failed, timed out, or went out before its run stopped is delivered once if it is retried
+  within the day. The kept email has no age limit, so a later night's evidence time never reaches a retry. The
+  bound: a retry more than 24 hours after an attempt whose outcome was unknown (a timeout after Resend accepted it,
+  a run cut short, a record write that failed) can deliver a second copy. That needs the flag to leave the due list
+  for a day (a failing night, a digest flip, a vote later withdrawn) or KV writes to fail that long.
+- A changed address gets a new key, so the email goes to the new address. Any other non-2xx answer, Resend's 409
+  for a reused key included, is a failure: Resend's docs don't say a failed request leaves no key, so a 409 can't
+  prove the email went out. That email is retried until its key expires.
 - At most 2 emails a run, at most 48 a day, because Resend's free 100 a day also carries Pro sign-ins. A reviewer
-  whose send failed is skipped for 3 hours (`flagnotify-down:<account>` = the run's time), so failing addresses
-  that sort first can't take every run's sends from the reviewers after them.
+  whose send failed is skipped for just under 3 hours (`flagnotify-down:<account>` = the run's scheduled time,
+  kept a week), and the reviewers with no failure on record are tried first, the failing ones after them, the
+  longest-ago failure first. Working addresses always get the run's sends, however many fail. A send that works
+  clears the record. The run's result counts the reviewers it skipped (`backedOff`).
+- The records are per account name: renaming an account in `ADMIN_ACCOUNTS` and `FLAG_REVIEW_EMAILS` makes it a new
+  reviewer, mailed about every ready flag newer than the baseline. A vote's `ts` is epoch milliseconds or an ISO
+  time: anything else (epoch seconds included) reads as stale or unknown, and the flag is mailed again.
 - No backlog (owner, 2026-12-04): the first run with reviewers writes `flagnotify-baseline` =
   `{at, index_at, flags: {<flag>: digest}}` for every preview flag on the index, passing or not, and sends nothing.
   A flag is mailed only for a digest other than its baseline one. A reviewer added later is mailed only for evidence

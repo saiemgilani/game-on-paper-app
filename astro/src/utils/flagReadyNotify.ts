@@ -20,34 +20,61 @@ export const FLAG_EVIDENCE_BASE = 'https://raw.githubusercontent.com/saiemgilani
  */
 export const notifyKey = (flag: string, user: string) => `flagnotify:${flag}:${user}`;
 /**
- * The email being sent to a reviewer, written before its first attempt: `{digest, at, key, subject, text}` (no address:
- * those come from the secret each time). Until the record says mailed, every retry resends exactly this subject and
- * text under this idempotency key, so Resend sends it once however the attempts end (a timeout, a run cut short). It
- * has no age limit: the kept email and key are reused, unchanged, until the record says mailed or the entry expires
- * (PENDING_TTL_S), so a retry never carries a new body under an old key or a new key for an email that went out. The
- * one remaining duplicate: a send that went out but stayed unrecorded past Resend's 24-hour key window (KV writes
- * failing for a day) is sent once more.
+ * The email being sent to a reviewer about one digest, written before its first attempt: `{digest, at, subject, text}`
+ * (`at` for diagnosis; no address: those come from the secret each time). One per digest, so a newer digest never
+ * replaces it. Until the record says mailed, every retry resends exactly this subject and text under
+ * readyIdempotencyKey, and Resend sends a repeated key and body once in 24 hours. It has no age limit, so a later
+ * night's text never reaches a retry. The bound: a retry more than 24 hours after an attempt whose outcome was
+ * unknown (a timeout after Resend accepted it, a run cut short, a record write that failed) can deliver a second
+ * copy. That takes the flag leaving the due list for a day (a failing night, a digest flip, a vote later withdrawn)
+ * or KV writes failing that long.
  */
-export const pendingKey = (flag: string, user: string) => `flagnotify-pending:${flag}:${user}`;
+export const pendingKey = (flag: string, user: string, digest: string) => `flagnotify-pending:${flag}:${user}:${digest}`;
 /**
  * A reviewer whose send failed is skipped for FAILED_BACKOFF_MS: `flagnotify-down:<account>` = the failed run's time
  * (ms), with a TTL to clean it up. One bad address then costs an attempt every few hours, and the reviewers after it
  * in order still get the run's sends instead of the same failing ones taking the cap each hour.
  */
 export const downKey = (user: string) => `flagnotify-down:${user}`;
-export const FAILED_BACKOFF_MS = 3 * 3_600_000;
+/** just under three hours, so the third hourly run after a failure tries again even if it starts a little early */
+export const FAILED_BACKOFF_MS = 3 * 3_600_000 - 300_000;
+/** the record outlives the backoff: the last failure's time also orders reviewers (failedFirst) for a week */
+export const FAILED_KEPT_S = 7 * 86_400;
+/** the time a downKey value records, or null for none or an unreadable one */
+export function failedAt(value: unknown): number | null {
+    const at = typeof value === 'string' ? Number(value) : NaN;
+    return Number.isFinite(at) ? at : null;
+}
 /** whether a downKey value is a failure inside the backoff (an unreadable one is not) */
 export function backingOff(value: unknown, now: number): boolean {
-    const at = typeof value === 'string' ? Number(value) : NaN;
-    return Number.isFinite(at) && now - at < FAILED_BACKOFF_MS;
+    const at = failedAt(value);
+    return at != null && now - at < FAILED_BACKOFF_MS;
+}
+/**
+ * The order a run tries reviewers in: those with no failure on record first, in their usual order (owner first), then
+ * the ones that failed, the longest ago first. A working address is never behind a failing one, however many fail, and
+ * the failing ones take turns.
+ */
+export function failedFirst<T extends { user: string }>(reviewers: T[], failed: Map<string, number>): T[] {
+    return [...reviewers].sort((a, b) => (failed.get(a.user) ?? 0) - (failed.get(b.user) ?? 0));
+}
+/**
+ * The Idempotency-Key for a ready email: the flag, account and digest, and a hash of the recipient, reply-to, subject
+ * and text. Resend sends a repeated key and body once in 24 hours; a changed address makes a new key rather than
+ * reusing one with another body (Resend's 409, which counts as failed: its docs don't say a failed request leaves no
+ * key, so the 409 can't prove an email went out).
+ */
+export async function readyIdempotencyKey(flag: string, user: string, digest: string, m: { to: string; replyTo?: string; subject: string; text: string }): Promise<string> {
+    const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode([m.to, m.replyTo ?? '', m.subject, m.text].join('\n'))));
+    return `flag-ready/${flag}/${user}/${digest}/${[...bytes.slice(0, 8)].map((b) => b.toString(16).padStart(2, '0')).join('')}`;
 }
 /** a pending email expires after a week: it is never deleted, so a KV error can't strand it */
 export const PENDING_TTL_S = 7 * 86_400;
-export type PendingMail = { digest: string; at: number; key: string; subject: string; text: string };
+export type PendingMail = { digest: string; at: number; subject: string; text: string };
 /** the kept email for this digest, or null when there is none, it is for other evidence, or it is unreadable */
 export function reusablePending(value: unknown, digest: string): PendingMail | null {
     const p = value as Partial<PendingMail> | null;
-    if (!p || p.digest !== digest || typeof p.key !== 'string' || typeof p.subject !== 'string' || typeof p.text !== 'string') return null;
+    if (!p || p.digest !== digest || typeof p.subject !== 'string' || typeof p.text !== 'string') return null;
     return p as PendingMail;
 }
 /**
@@ -201,7 +228,8 @@ export function previewUrl(origin: string, route: unknown): string | null {
 export function briefSummary(summary: string, max = 400): { text: string; cut: boolean } {
     const sentences = summary.split(/(?<=[.!?])\s+(?=[A-Z`'"(])/);
     // only a first sentence longer than `max` makes `text` outgrow it
-    const clip = (t: string) => ({ text: t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t, cut: true });
+    // (never half of a surrogate pair at the cut)
+    const clip = (t: string) => ({ text: t.length > max ? `${t.slice(0, max - 1).replace(/[\uD800-\uDBFF]$/, '').trimEnd()}…` : t, cut: true });
     let text = '';
     for (const s of sentences) {
         if (text && text.length + 1 + s.length > max) return clip(text);

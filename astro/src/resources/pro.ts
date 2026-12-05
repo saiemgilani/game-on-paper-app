@@ -211,14 +211,9 @@ export async function sendEmail(msg: { to: string; subject: string; text: string
         // a validation error can echo the address back: the log keeps the status and the message, never an address
         // (redacted before the cut, so a cut can never leave the local part of one behind)
         if (r.ok) return true;
-        const body = await r.text();
-        // Resend stores only a key whose request succeeded, so "this key was used with another body" means that email
-        // went out (a retry whose address changed since); the concurrent-request 409 does not, and stays a failure
-        if (msg.idempotencyKey && r.status === 409 && /"name"\s*:\s*"invalid_idempotent_request"/.test(body)) {
-            console.info('[pro email] Resend 409: this idempotency key was already sent');
-            return true;
-        }
-        console.error(`[pro email] Resend ${r.status}: ${redactAddresses(body).slice(0, 300)}`);
+        // every other status is a failure, a 409 for a reused key included: Resend doesn't say a failed request leaves
+        // no key behind, so the 409 can't prove the email went out (the caller retries until the key expires)
+        console.error(`[pro email] Resend ${r.status}: ${redactAddresses(await r.text()).slice(0, 300)}`);
         return false;
     } catch (err) {
         console.error(`[pro email] ${err}`);

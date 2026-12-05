@@ -99,7 +99,7 @@ export default {
         if (flagNotifyDue(controller.scheduledTime)) {
             ctx.waitUntil(runFlagReadyNotify({
                 kv: (env as any).GOP_ADMIN, accountsRaw: (env as any).ADMIN_ACCOUNTS, emailsRaw: (env as any).FLAG_REVIEW_EMAILS,
-                flags: FLAGS, send: sendEmail,
+                flags: FLAGS, send: sendEmail, now: controller.scheduledTime,
             })
                 .then((r) => { const line = flagNotifyLog(r); if (line) console.info(line); })
                 .catch((err) => console.error(`ERROR in flag-ready emails: ${err}`)));
