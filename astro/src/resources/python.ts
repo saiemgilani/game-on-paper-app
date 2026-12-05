@@ -1241,14 +1241,14 @@ export async function retrieveProcessedGame(gameId: string | number, cacheTTL: n
         // A re-key (a CACHE_GENERATION bump) must not cost a page its last good copy: a final ESPN no longer serves,
         // or that no longer processes, renders from the previous generation's copy. It is served, never carried
         // forward, so the next render asks the processor again.
-        const previous = key ? previousSettledKey(league, gameId) : null;
-        const old = previous ? await readSettled(previous) : null;
-        if (old !== null) {
+        for (const previous of key ? previousSettledKeys(league, gameId) : []) {
+            const old = await readSettled(previous);
+            if (old === null) continue;
             try {
                 const fallback = shapeProcessedGame(parsePlays(gameId, old));
                 console.warn(`settled-final ${key} could not be processed again, serving ${previous}: ${e}`);
                 return fallback;
-            } catch { /* the old copy is no better: the original error stands */ }
+            } catch { /* this old copy is no better: try an older one, else the original error stands */ }
         }
         throw e;
     }
@@ -1638,10 +1638,15 @@ async function requestProcess(gameId: string | number, cacheTTL: number, league:
  */
 export const CACHE_GENERATION = cacheGenerationFile.split('\n').map((l) => l.trim()).find((l) => l && !l.startsWith('#')) ?? '0';
 export const settledKey = (league: League, gameId: string | number) => `processed/g${CACHE_GENERATION}/${league}/${gameId}.json.gz`;
-/** the generation before this one, a fallback only (retrieveProcessedGame); none below 1 */
-export const previousSettledKey = (league: League, gameId: string | number) => {
+/**
+ * the generations before this one, newest first, a fallback only (retrieveProcessedGame); none below 1. Every one,
+ * not just the last: a fallback is never written forward, so a final that stopped processing after one bump has
+ * only its older copy, and the next bump must not cost it that.
+ */
+export const previousSettledKeys = (league: League, gameId: string | number): string[] => {
     const n = Number(CACHE_GENERATION);
-    return Number.isInteger(n) && n > 1 ? `processed/g${n - 1}/${league}/${gameId}.json.gz` : null;
+    if (!Number.isInteger(n)) return [];
+    return Array.from({ length: Math.max(0, n - 1) }, (_, i) => `processed/g${n - 1 - i}/${league}/${gameId}.json.gz`);
 };
 
 // R2 is a shortcut, never a dependency: a read or write slower than this is abandoned (a read
