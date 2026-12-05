@@ -75,8 +75,11 @@ export function keyedRequest(request: Request): Request {
  * uncached default entrypoint). A cache HIT never runs the middleware, so it served a signed-in admin the public copy:
  * no Feedback button, no admin tools (ACC-2026-0147, /nfl/year/2026/type/3/week/4). The middleware still verifies the
  * cookie, and its render is still marked uncacheable (withPreviewCacheGuard); a forged cookie gets the public page,
- * rendered rather than cached, which any kept query value already allows. The UNKEYED trees stay in Site: they are
- * never cached anyway, and /admin's purge endpoints must run there (a purge reaches only its caller's entrypoint).
+ * rendered rather than cached, which any kept query value already allows. The request is keyed like everyone else's, so
+ * an admin sees what the public copy would (a page reading an unkept parameter shows its default to both). The UNKEYED
+ * trees stay in Site: /admin's purge endpoints must run there (a purge reaches only its caller's entrypoint), and the
+ * others have no admin-only content. A preview cookie alone (a magic link, no admin login) still gets the cached copy on
+ * a clean URL; that viewer's surface is /preview/<path>, which is never cached.
  */
 export function skipsCache(request: Request): boolean {
     if (request.method !== 'GET' && request.method !== 'HEAD') return false;

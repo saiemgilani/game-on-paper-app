@@ -84,8 +84,10 @@ describe('worker.ts', () => {
             (await worker.fetch!(new Request(`https://gameonpaper.com${path}`, init) as any, {} as Env, ctx)).text();
         const admin = { headers: { cookie: 'theme=dark; gop_admin=v2.abc.def' } };
         expect(await go('/nfl/year/2026/type/3/week/4', admin)).toBe('rendered');
-        expect(await go('/year/2025/type/3/week/1?x=1', admin)).toBe('rendered');
+        expect(await go('/year/2025/type/3/week/1?utm_source=bsky&flags=nfl', { ...admin, method: 'HEAD' })).toBe('rendered');
         expect(handle).toHaveBeenCalledTimes(2);
+        // keyed like the public request: the unread utm_source dropped, the admin's ?flags= kept
+        expect((handle.mock.calls[1] as any)[0].url).toBe('https://gameonpaper.com/year/2025/type/3/week/1?flags=nfl');
         // the purge endpoints must run in Site (a purge reaches only its caller's entrypoint)
         expect(await go('/admin/api/purge-game?tags=week-complete', admin)).toBe('site');
         expect(await go('/preview/admin', admin)).toBe('site');

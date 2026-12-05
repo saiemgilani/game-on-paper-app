@@ -77,7 +77,7 @@ describe('nflRegularSeasonWeeks', () => {
 // ACC-2026-0148: the week nav named 2026's postseason week 4 "Pro Bowl" while ESPN files Super Bowl LXI there. Each era
 // below is ESPN's calendar as read on 2026-12-04 (site.api.espn.com .../nfl/scoreboard?dates=<season>&seasontype=3).
 describe('nflPostseasonWeeks', () => {
-    const head = ['Wild Card', 'Divisional', 'Conference Championships'];
+    const head = ['Wild Card', 'Divisional', 'Conference Championship'];
     test('through 2008 the Pro Bowl is week 5, after the Super Bowl', () => {
         for (const s of [2002, 2008, '2008']) expect(nflPostseasonWeeks(s)).toEqual([...head, 'Super Bowl', 'Pro Bowl']);
     });
@@ -140,6 +140,13 @@ describe('weekLabel', () => {
         expect(weekLabel('cfb', post.week, post.season_type)).toBe('Postseason');
         expect(weekLabel('nfl', 1, 'POST', 2026)).toBe('Wild Card');
         expect(weekLabel('nfl', 4, 'POST', 2026)).toBe('Super Bowl');
+        // ESPN's week 4 is the Pro Bowl 2009-2025 and the Super Bowl before (ACC-2026-0148)
+        expect(weekLabel('nfl', 3, 'POST', 2024)).toBe('Conference Championship');
+        expect(weekLabel('nfl', 4, 'POST', 2024)).toBe('Pro Bowl');
+        expect(weekLabel('nfl', 5, 'POST', 2024)).toBe('Super Bowl');
+        expect(weekLabel('nfl', 4, 'POST', 2005)).toBe('Super Bowl');
+        expect(weekLabel('nfl', 5, 'POST', 2005)).toBe('Pro Bowl');
+        expect(weekLabel('nfl', 5, 'POST', 2026)).toBe('Postseason');
         // a round the league has not defined still says postseason, not "1"
         expect(weekLabel('nfl', 9, 'POST', 2026)).toBe('Postseason');
     });

@@ -45,7 +45,7 @@ export class Site extends WorkerEntrypoint<Env> {
 export default {
     async fetch(request, env, ctx) {
         // a signed-in admin's page renders here, uncached, instead of reaching Site's cached copy (utils/cacheKey.ts)
-        if (skipsCache(request)) return handle(request, env, ctx);
+        if (skipsCache(request)) return handle(keyedRequest(request), env, ctx);
         return ctx.exports.Site.fetch(keyedRequest(request));
     },
     async scheduled(controller, env, ctx) {
