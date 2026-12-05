@@ -52,9 +52,12 @@ import { bballTeamNeighborLists } from '../src/utils/bballNeighbors';
 import { FLAGS } from '../src/utils/features';
 import { formatRank } from '../src/utils/misc';
 import { withoutRoot } from './helpers/astroRoot';
+import { bballOnly } from './helpers/flags';
 
-const ON = { 'bball-rank-neighbors': true, 'bball-team-season': false };
-const OFF = { 'bball-rank-neighbors': false, 'bball-team-season': false };
+// every other basketball section off (bballOnly): a promoted section's unmocked read failing would make the page
+// uncacheable on its own and hide the neighbors' cache decision
+const ON = bballOnly('bball-rank-neighbors');
+const OFF = bballOnly();
 function fakeAstro(path: string, id: string, flagOverrides: Record<string, boolean>) {
     const cache: unknown[] = [];
     return { astro: { params: { id }, url: new URL(`https://gameonpaper.com${path}`), locals: { flagOverrides } as any, cache: { set: (v: unknown) => cache.push(v) }, response: { headers: new Headers() } } as any, cache };
@@ -119,7 +122,7 @@ describe('bballTeamNeighborLists', () => {
 });
 
 describe('the team and player pages with the flag', () => {
-    test("'bball-rank-neighbors' is a preview flag", () => { expect(FLAGS['bball-rank-neighbors']).toBe('preview'); });
+    test("'bball-rank-neighbors' is promoted (on)", () => { expect(FLAGS['bball-rank-neighbors']).toBe('on'); });
     test('off: no read and no neighbors key on either page', async () => {
         const t = ok(await prepareBasketballTeam(fakeAstro(`/nba/team/${NETS}?season=2026`, String(NETS), OFF).astro, 'nba'));
         const p = ok(await prepareBasketballPlayer(fakeAstro(`/nba/players/${MPJ}?season=2026`, String(MPJ), OFF).astro, 'nba'));

@@ -38,11 +38,12 @@ vi.mock('../../src/resources/nbaShots', async (orig) => ({
 import { prepareNbaPlayer } from '../../src/routes/nba/player';
 import { PLAYER_CACHE } from '../../src/routes/nba/cache';
 import { LAST_KNOWN_SEASON } from '../../src/nba/seasonRange';
+import { bballOnly } from '../helpers/flags';
 
 function fakeAstro(path: string, id: string) {
     const cache: unknown[] = [];
     const headers = new Headers();
-    return { astro: { params: { id }, url: new URL(`https://gameonpaper.com${path}`), locals: {} as any, cache: { set: (v: unknown) => cache.push(v) }, response: { headers } } as any, cache, headers };
+    return { astro: { params: { id }, url: new URL(`https://gameonpaper.com${path}`), locals: { flagOverrides: bballOnly() } as any, cache: { set: (v: unknown) => cache.push(v) }, response: { headers } } as any, cache, headers };
 }
 
 describe('prepareNbaPlayer', () => {

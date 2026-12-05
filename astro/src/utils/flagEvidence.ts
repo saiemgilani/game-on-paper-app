@@ -66,9 +66,6 @@ const namespace = (l: BasketballLeague) => [...new Set([
 // sample pages: ids from merged PRs' evidence and committed walkthroughs, the game ids checked against ESPN on 2026-12-03
 // (finals unless named otherwise; *_PREGAME are scheduled for 2027 and stay pregame until then)
 const NBA_TEAM = '/nba/team/1610612751?season=2027';
-const MBB_TEAM = '/mbb/team/150?season=2027';
-const WNBA_TEAM = '/wnba/team/1611661328?season=2026';
-const WBB_TEAM = '/wbb/team/2579?season=2027';
 const NBA_PLAYER = '/nba/players/1629029?season=2027';
 const NBA_PLAYER_2026 = '/nba/players/1629008?season=2026';
 const NBA_FINAL = '/nba/game/401909088';
@@ -121,17 +118,6 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     },
 
     // ---- basketball season boards (own routes) ----
-    'bball-best-games': {
-        leagues: BB, routes: ['/nba/best-games', '/mbb/best-games'], reads: games(['game_excitement', 'schedule']), prs: [470], evidence: [596],
-    },
-    'bball-bracketology': {
-        leagues: COLLEGE, routes: ['/mbb/bracketology', '/wbb/bracketology'],
-        reads: stats(['season_sims', 'bracketology', 'team_resume'], COLLEGE), prs: [470], evidence: [596],
-    },
-    'bball-playoff-picture': {
-        leagues: PRO, routes: ['/nba/standings', '/wnba/standings'],
-        reads: stats(['season_sims', 'season_standings', 'lottery_odds'], PRO), prs: [470], evidence: [596],
-    },
     'bball-nba-cup': {
         leagues: ['nba'], routes: ['/nba/cup', '/nba/cup?view=odds', '/nba/standings'],
         reads: stats(['cup_standings', 'cup_sims'], ['nba']), prs: [470], evidence: [597],
@@ -151,110 +137,15 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         leagues: BB, routes: ['/mbb/leaderboards?season=2026', '/nba/leaderboards?season=2027'], reads: [],
         sources: ['static: glossary.json'], requires: ['bball-leaderboards-v2'], prs: [605],
     },
-    'bball-impact-scatter': {
-        leagues: PRO, routes: ['/nba/scatter?season=2027', '/nba/scatter?season=2027&view=teams', '/wnba/scatter'],
-        reads: [...games(['player_impact'], PRO), ...stats(['team_strength'], PRO)], prs: [470], evidence: [596],
-    },
-    'bball-league-shots': {
-        leagues: BB, routes: ['/nba/shots', '/mbb/shots'], reads: stats(['shot_league_context', 'shot_team_context']), prs: [470], evidence: [596],
-    },
-    'bball-rolling-movers': {
-        leagues: BB, routes: ['/nba/leaders', '/wnba/leaders', '/mbb/leaders'], reads: [],
-        sources: ['the leaders page\'s own shot reads (no read of its own)'], prs: [470], evidence: [596],
-    },
-    'bball-coaches': {
-        leagues: PRO, routes: ['/nba/coaches', '/wnba/coaches?season=2025'],
-        reads: stats(['coach_careers', 'coach_seasons'], PRO), prs: [470], evidence: [596],
-    },
-    'bball-series': {
-        leagues: BB, routes: ['/nba/series?season=2025', '/nba/series/2025-11-25', '/mbb/tournaments?season=2025'],
-        reads: [...games(['playoff_series_games', 'playoff_series_teams', 'playoff_series_players'], PRO),
-            ...games(['tournament_run_games', 'tournament_run_teams', 'tournament_run_players'], COLLEGE)],
-        prs: [506], evidence: [596],
-    },
-    'bball-game-finder': {
-        leagues: BB, routes: ['/nba/games/find', '/wnba/games/find', '/mbb/games/find'], reads: games(['game_finder']), prs: [507], evidence: [596],
-    },
-    'bball-team-compare': {
-        leagues: BB, routes: ['/nba/teams/compare?ids=1610612751,1610612738&season=2027', '/mbb/teams/compare?ids=150,153&season=2027'],
-        reads: stats(['team_season_rates', 'team_strength']), prs: [501], evidence: [596],
-    },
-    'bball-compare': {
-        leagues: BB, routes: ['/nba/players/compare?ids=1629008,1641730&season=2026', NBA_PLAYER],
-        reads: [], sources: ['the player page\'s reads (bball-impact, bball-war, shooting)'], prs: [470], evidence: [596],
-    },
 
     // ---- basketball team page sections ----
-    'bball-team-season': {
-        leagues: BB, routes: [NBA_TEAM, MBB_TEAM, WNBA_TEAM],
-        reads: [...stats(['team_season_rates', 'team_strength']), ...games(['schedule', 'game_team_rates'])], prs: [470], evidence: [596],
-    },
-    'bball-team-strength': {
-        leagues: BB, routes: [NBA_TEAM, MBB_TEAM], reads: stats(['team_strength']), requires: ['bball-team-season'], prs: [470], evidence: [596],
-    },
-    'bball-game-set': {
-        leagues: BB, routes: ['/nba/team/1610612751?season=2027&games=last5', '/mbb/team/150?season=2027&games=conference', '/nba/players/1629008?season=2026&games=last5'],
-        reads: [...stats(['team_game_possessions']), ...games(['schedule_crosswalk'], PRO), ...stats(['ncaa_team_box'], COLLEGE), ...games(['schedule'], COLLEGE)],
-        requires: ['bball-team-season'], prs: [470], evidence: [596],
-        todo: 'bball-team-season is needed on the team pages only; the player page shows it alone',
-    },
-    'bball-game-logs': {
-        leagues: BB, routes: [NBA_TEAM, '/nba/players/1642962?season=2026', MBB_TEAM],
-        reads: [...stats(['shot_quality_game', 'game_player_impact', 'epv_player_games', 'game_flow']), ...stats(['player_box'], PRO),
-            ...stats(['ncaa_player_crosswalk', 'ncaa_player_box'], COLLEGE),
-            ...games(['player_box', 'game_player_rates']), ...games(['schedule_crosswalk', 'player_crosswalk'], PRO)],
-        requires: ['bball-team-season'], prs: [470], evidence: [596],
-        todo: 'bball-team-season is needed on the team pages only; the player page shows it alone',
-    },
-    'bball-schedule-context': {
-        leagues: BB, routes: [NBA_TEAM, MBB_TEAM],
-        reads: [...stats(['team_strength']), ...games(['game_lines', 'player_box', 'rated_priors'])],
-        requires: ['bball-team-season'], prs: [470], evidence: [596],
-    },
-    'bball-team-trend': {
-        leagues: BB, routes: ['/nba/team/1610612738?season=2027#trend', '/mbb/team/150?season=2027#trend', '/mbb/team/150?season=2027&trend=d1#trend'],
-        reads: stats(['team_luck']), requires: ['bball-team-season'], prs: [525], evidence: [596],
-        todo: "the board needs bball-team-season only; its five-game split (#five-split) also needs bball-schedule-context",
-    },
-    'bball-factor-points': {
-        leagues: BB, routes: [NBA_TEAM, '/nba/team/1610612750?season=2026&basis=points#lineups'],
-        reads: stats(['team_season_rates', 'lineup_seasons']), requires: ['bball-team-season', 'bball-lineups'], prs: [500], evidence: [596],
-    },
-    'bball-lineups': {
-        leagues: BB, routes: ['/nba/team/1610612750?season=2027#lineups', '/mbb/team/150?season=2027&unit=2&basis=zones'],
-        reads: [...stats(['lineup_seasons']), ...stats(['ncaa_player_box', 'ncaa_player_crosswalk'], COLLEGE)], prs: [470], evidence: [596],
-    },
-    'bball-on-off': {
-        leagues: BB, routes: ['/nba/team/1610612750?season=2027', MBB_TEAM], reads: stats(['player_on_off', 'player_wowy', 'player_bio']), prs: [470], evidence: [596],
-    },
-    'bball-lineup-shotchart': {
-        leagues: BB, routes: ['/nba/team/1610612751?season=2027&p=1629008&s=on', '/wbb/team/36?season=2027', MBB_TEAM],
-        reads: [...stats(['shot_lineups']), ...stats(['ncaa_player_crosswalk'], COLLEGE)], prs: [465], evidence: [596],
-    },
-    'bball-rank-neighbors': {
-        leagues: BB, routes: [NBA_TEAM, MBB_TEAM], reads: stats(['team_strength']), prs: [470], evidence: [596],
-    },
-    'bball-depth-ladder': {
-        leagues: BB, routes: [NBA_TEAM, '/mbb/team/150?season=2027&tiers=d1'], reads: stats(['roster_tiers', 'roster_tier_shape']), prs: [505], evidence: [596],
-    },
-    'bball-shot-profile': {
-        leagues: BB, routes: [NBA_TEAM, NBA_PLAYER, MBB_TEAM],
-        reads: [...stats(['player_shot_zones', 'team_shot_zones', 'team_season_stats']), ...stats(['player_season_stats'], PRO),
-            ...games(['player_season_stats'], COLLEGE), ...stats(['ncaa_player_crosswalk'], COLLEGE)],
-        prs: [470], evidence: [596],
-    },
-    'bball-play-styles': {
-        leagues: ['nba', 'mbb', 'wbb'], routes: [NBA_TEAM, NBA_PLAYER],
-        reads: [...stats(['player_play_styles'], ['nba', 'mbb', 'wbb']), ...stats(['team_play_styles'], ['nba'])], prs: [470], evidence: [596],
-    },
-    'bball-poe': {
-        leagues: BB, routes: [NBA_TEAM, NBA_PLAYER, '/nba/game/401811022'], reads: stats(['shot_quality_game', 'shot_quality_season']), prs: [470], evidence: [596],
-    },
-    'bball-situational': {
-        leagues: BB, routes: ['/nba/team/1610612750?season=2027', '/nba/players/1630162?season=2027', '/nba/game/401809773'],
-        reads: [...stats(['situational_team', 'situational_player', 'situational_lineup', 'situational_team_games']),
-            ...stats(['ncaa_team_box', 'ncaa_player_crosswalk'], COLLEGE), ...games(['schedule_crosswalk'], PRO)],
-        prs: [470], evidence: [596],
+    'bball-depth-ladder-college': {
+        // two covered teams; Duke (150) is one of the uncovered, and renders no section
+        leagues: COLLEGE, routes: ['/mbb/team/163?season=2027&tiers=d1', '/wbb/team/52?season=2027&tiers=conference'],
+        reads: stats(['roster_tiers', 'roster_tier_shape'], COLLEGE), selector: '[data-flag="bball-depth-ladder"]', requires: ['bball-depth-ladder'],
+        // the owner's condition (2026-12-05): the sample teams are covered, so the automated checks alone would pass early
+        gates: ['roster-tiers-d1-coverage'], prs: [596],
+        todo: 'the 2026-27 roster_tiers covers 90 MBB and 105 WBB teams (2026-12-05); promote once it covers all of Division I, and restore the glossary term (features.ts)',
     },
 
     // ---- basketball player page sections ----
@@ -265,20 +156,6 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     },
     'bball-current-impact': {
         leagues: ['nba'], routes: [NBA_PLAYER], reads: games(['current_impact', 'player_impact'], ['nba']), prs: [470], todo: 'nba current_impact had no 2026-27 rows at the 12-02 evidence run',
-    },
-    'bball-war': {
-        leagues: BB, routes: [NBA_PLAYER, NBA_PLAYER_2026], reads: stats(['player_war', 'epv_player_seasons']), prs: [470], evidence: [596],
-    },
-    'bball-career': {
-        leagues: BB, routes: [NBA_PLAYER, NBA_PLAYER_2026], reads: [...stats(['player_war']), ...games(['player_impact'], PRO)], prs: [470], evidence: [596],
-    },
-    'bball-player-on-off': {
-        leagues: BB, routes: [NBA_PLAYER, NBA_PLAYER_2026],
-        reads: [...stats(['player_on_off', 'player_wowy']), ...stats(['ncaa_player_crosswalk'], COLLEGE)], prs: [470], evidence: [596],
-    },
-    'bball-play-types': {
-        leagues: ['nba'], routes: [NBA_PLAYER, NBA_PLAYER_2026], reads: stats(['synergy', 'hustle_player', 'matchups_rollup', 'matchups'], ['nba']),
-        prs: [470], evidence: [596],
     },
 
     // ---- basketball game page ----

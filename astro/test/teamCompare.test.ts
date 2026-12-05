@@ -57,10 +57,10 @@ describe('the URL', () => {
 });
 
 describe("'bball-team-compare'", () => {
-    test('is a preview flag; off, the page is a 404 with no read', async () => {
-        expect(FLAGS['bball-team-compare']).toBe('preview');
+    test('is promoted (on); off, the page is a 404 with no read', async () => {
+        expect(FLAGS['bball-team-compare']).toBe('on');
         calls.length = 0;
-        expect(await prep('nba', '?ids=1610612751', { preview: false })).toEqual({ notFound: true });
+        expect(await prep('nba', '?ids=1610612751', { preview: false, flagOverrides: { 'bball-team-compare': false } })).toEqual({ notFound: true });
         expect(calls).toEqual([]);
     });
     test('without the strength flag no strength read is made', async () => {

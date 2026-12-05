@@ -389,8 +389,8 @@ describe('PlayoffPictureRoute', () => {
 });
 
 describe("the 'bball-playoff-picture' flag", () => {
-    test('ships as preview', () => {
-        expect(FLAGS['bball-playoff-picture']).toBe('preview');
+    test('is promoted (on)', () => {
+        expect(FLAGS['bball-playoff-picture']).toBe('on');
     });
     test('the pro Header lists Standings only with the flag', async () => {
         for (const league of ['nba', 'wnba'] as const) {

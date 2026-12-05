@@ -1,5 +1,6 @@
 /**
- * The Data API reads behind the team page's depth ladder (BB-G61, behind 'bball-depth-ladder'), both in the league's season
+ * The Data API reads behind the team page's depth ladder (BB-G61, behind 'bball-depth-ladder'; college also behind
+ * 'bball-depth-ladder-college'), both in the league's season
  * schema (`nba_stats` / `wnba_stats` keyed by the stats.nba.com / stats.wnba.com ids, `mbb` / `wbb` by ESPN's):
  * - `roster_tiers`: every player the team used, a traded player on each team he played for, with his full-season tiers
  *   (sportsdataverse-py BB-G61 `war_tiers`: Star, Starter, Rotation, Bench, Fringe by WAR percentile among the league-season's

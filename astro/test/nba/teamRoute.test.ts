@@ -26,12 +26,13 @@ vi.mock('../../src/resources/nbaShots', async (orig) => ({
 import { NETS_TEAM_ID } from '../../src/nba/data/teams';
 import { PLAYER_CACHE } from '../../src/routes/nba/cache';
 import { prepareNbaTeam } from '../../src/routes/nba/team';
+import { bballOnly } from '../helpers/flags';
 
 const ok = (r: Awaited<ReturnType<typeof prepareNbaTeam>>) => { if ('notFound' in r || 'unavailable' in r) throw new Error(`unexpected ${JSON.stringify(r)}`); return r; };
 function fakeAstro(id: string, query = '') {
     const cache: unknown[] = [];
     const headers = new Headers();
-    return { astro: { params: { id }, url: new URL(`https://gameonpaper.com/nba/team/${id}${query}`), locals: {} as any, cache: { set: (v: unknown) => cache.push(v) }, response: { headers } } as any, cache, headers };
+    return { astro: { params: { id }, url: new URL(`https://gameonpaper.com/nba/team/${id}${query}`), locals: { flagOverrides: bballOnly() } as any, cache: { set: (v: unknown) => cache.push(v) }, response: { headers } } as any, cache, headers };
 }
 
 describe('prepareNbaTeam', () => {

@@ -134,9 +134,9 @@ describe('scheduleRows', () => {
 });
 
 describe('prepareNbaTeam with the flag', () => {
-    test("'bball-team-season' is a preview flag", () => { expect(FLAGS['bball-team-season']).toBe('preview'); });
-    test('off (no preview): no read, no seasonBlock key, so the page is byte for byte today\'s', async () => {
-        const r = ok(await prepareNbaTeam(fakeAstro({}).astro));
+    test("'bball-team-season' is promoted (on)", () => { expect(FLAGS['bball-team-season']).toBe('on'); });
+    test('off (overridden): no read, no seasonBlock key, so the page is byte for byte today\'s', async () => {
+        const r = ok(await prepareNbaTeam(fakeAstro({ flagOverrides: { 'bball-team-season': false } }).astro));
         expect(block.fn).not.toHaveBeenCalled();
         expect('seasonBlock' in r).toBe(false);
     });

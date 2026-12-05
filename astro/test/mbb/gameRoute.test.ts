@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { ProcessorError } from '../../src/resources/python';
+import { bballOnly } from '../helpers/flags';
 
 const sched = vi.fn(), rows = vi.fn(), proc = vi.fn(), espn = vi.fn();
 vi.mock('../../src/resources/nbaGames', async (orig) => ({ ...(await orig<typeof import('../../src/resources/nbaGames')>()), retrieveNbaSchedule: (...a: unknown[]) => sched(...a), retrieveNbaGameRows: (...a: unknown[]) => rows(...a), retrieveNbaProcessedGame: (...a: unknown[]) => proc(...a) }));
@@ -12,7 +13,7 @@ const read = (name: string) => JSON.parse(readFileSync(new URL(`../fixtures/mbb/
 const page = (p: unknown) => ({ page: p, regressed: false, reason: null, fetchFailed: false });
 function fakeAstro(id: string) {
     const cache: unknown[] = []; const headers = new Headers();
-    return { astro: { params: { id }, url: new URL(`https://gameonpaper.com/mbb/game/${id}`), locals: {} as any, cache: { set: (v: unknown) => cache.push(v) }, response: { headers } } as any, cache, headers };
+    return { astro: { params: { id }, url: new URL(`https://gameonpaper.com/mbb/game/${id}`), locals: { flagOverrides: bballOnly() } as any, cache: { set: (v: unknown) => cache.push(v) }, response: { headers } } as any, cache, headers };
 }
 const load = async () => (await import('../../src/routes/basketball/game')).prepareBasketballGame;
 

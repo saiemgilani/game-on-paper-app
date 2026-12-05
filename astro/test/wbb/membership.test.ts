@@ -7,6 +7,7 @@ import { withSeasonMembers } from '../../src/basketball/dashboards';
 import { WBB_MEMBERS_2027 } from '../../src/nba/data/wbbMembers';
 import { teamsFromSeasonRows } from '../../src/nba/tables';
 import { NOLA, conferenceNames, conferences, coverage, leagueContext, nolaShots2026, scheduleTeams, seasonPlayers, type Season } from './dashboardFixtures';
+import { bballOnly } from '../helpers/flags';
 
 vi.mock('../../src/resources/nbaShots', async (orig) => ({
     ...(await orig<typeof import('../../src/resources/nbaShots')>()),
@@ -20,7 +21,7 @@ vi.mock('../../src/resources/nbaShots', async (orig) => ({
     retrieveScheduleTeamRows: async (s: number) => scheduleTeams(s as Season),
 }));
 const fakeAstro = (path: string, id: string) =>
-    ({ params: { id }, url: new URL(`https://gameonpaper.com${path}`), locals: {} as any, cache: { set: () => {} }, response: { headers: new Headers() } }) as any;
+    ({ params: { id }, url: new URL(`https://gameonpaper.com${path}`), locals: { flagOverrides: bballOnly() } as any, cache: { set: () => {} }, response: { headers: new Headers() } }) as any;
 
 describe('the current-season member table (plan #9 currentMembers)', () => {
     test('WBB_MEMBERS_2027 is withSeasonMembers over the 2027 captures: 363, the reclassifiers and West Florida in, Saint Francis and 42 out', () => {

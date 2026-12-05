@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { ProcessorError } from '../../src/resources/python';
+import { bballOnly } from '../helpers/flags';
 
 const sched = vi.fn(), rows = vi.fn(), proc = vi.fn(), espn = vi.fn();
 vi.mock('../../src/resources/nbaGames', () => ({ retrieveNbaSchedule: (...a: unknown[]) => sched(...a), retrieveNbaGameRows: (...a: unknown[]) => rows(...a), retrieveNbaProcessedGame: (...a: unknown[]) => proc(...a) }));
@@ -13,7 +14,7 @@ const final = () => ({ page: read('espn_page_401736287'), regressed: false, reas
 const scheduled = () => ({ page: read('pregame_401918306'), regressed: false, reason: null, fetchFailed: false });
 function fakeAstro(id: string) {
     const cache: unknown[] = []; const headers = new Headers();
-    return { astro: { params: { id }, url: new URL(`https://gameonpaper.com/wnba/game/${id}`), locals: {} as any, cache: { set: (v: unknown) => cache.push(v) }, response: { headers } } as any, cache, headers };
+    return { astro: { params: { id }, url: new URL(`https://gameonpaper.com/wnba/game/${id}`), locals: { flagOverrides: bballOnly() } as any, cache: { set: (v: unknown) => cache.push(v) }, response: { headers } } as any, cache, headers };
 }
 const load = async () => (await import('../../src/routes/basketball/game')).prepareBasketballGame;
 

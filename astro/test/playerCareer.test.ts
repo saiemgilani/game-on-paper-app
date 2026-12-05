@@ -188,7 +188,7 @@ describe('the reads', () => {
 });
 
 describe('the player page', () => {
-    test("the flag is 'preview'", () => { expect(FLAGS['bball-career']).toBe('preview'); });
+    test("the flag is 'on'", () => { expect(FLAGS['bball-career']).toBe('on'); });
     test('off: no read and no career key', async () => {
         const r = ok(await prepareNbaPlayer(fakeAstro(false).astro));
         expect(reads.war).not.toHaveBeenCalled();

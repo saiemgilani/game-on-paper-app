@@ -286,7 +286,7 @@ describe("team: Playoffs sums the team's playoff rows (NBA / WNBA)", () => {
 });
 
 describe('the flag', () => {
-    test("'bball-game-set' is a preview flag", () => { expect(FLAGS['bball-game-set']).toBe('preview'); });
+    test("'bball-game-set' is promoted (on)", () => { expect(FLAGS['bball-game-set']).toBe('on'); });
     test("team, off: the block's read exactly (four arguments), no gameSet key", async () => {
         const r = ok(await prepareNbaTeam(fakeAstro(TEAM, String(NETS_TEAM_ID), OFF)));
         expect(block.fn).toHaveBeenCalledWith('nba', 2026, NETS_TEAM_ID, NETS_ESPN);

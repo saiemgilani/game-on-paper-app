@@ -192,8 +192,8 @@ describe('BracketologyRoute', () => {
 });
 
 describe("the 'bball-bracketology' flag", () => {
-    test('ships as preview', () => {
-        expect(FLAGS['bball-bracketology']).toBe('preview');
+    test('is promoted (on)', () => {
+        expect(FLAGS['bball-bracketology']).toBe('on');
     });
     test('the college Header lists Bracketology under Tools, only with the flag (Nov 17 decisions, #394)', async () => {
         for (const league of ['mbb', 'wbb'] as const) {

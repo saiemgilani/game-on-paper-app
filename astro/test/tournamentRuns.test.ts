@@ -59,11 +59,11 @@ describe('the id', () => {
 describe("'bball-series' for college", () => {
     test('off, both routes are the 404 with no read; the header has no Tournaments link', async () => {
         calls.length = 0;
-        expect(await prepareRun(astroFor(`https://gameonpaper.com/mbb/tournaments/${FLORIDA}`, { preview: false }, { id: FLORIDA }), 'mbb')).toEqual({ notFound: true });
-        expect(await prepareRunsIndex(astroFor('https://gameonpaper.com/mbb/tournaments?season=2025', { preview: false }), 'mbb')).toEqual({ notFound: true });
+        expect(await prepareRun(astroFor(`https://gameonpaper.com/mbb/tournaments/${FLORIDA}`, { preview: false, flagOverrides: { 'bball-series': false } }, { id: FLORIDA }), 'mbb')).toEqual({ notFound: true });
+        expect(await prepareRunsIndex(astroFor('https://gameonpaper.com/mbb/tournaments?season=2025', { preview: false, flagOverrides: { 'bball-series': false } }), 'mbb')).toEqual({ notFound: true });
         expect(calls).toEqual([]);
         const { default: Header } = await import('../src/components/Header.astro');
-        expect(await container.renderToString(Header, { locals: { league: 'mbb', preview: false } as any })).not.toContain('href="/mbb/tournaments"');
+        expect(await container.renderToString(Header, { locals: { league: 'mbb', ...{ preview: false, flagOverrides: { 'bball-series': false } } } as any })).not.toContain('href="/mbb/tournaments"');
         expect(await container.renderToString(Header, { locals: { league: 'mbb', ...on() } as any })).toContain('href="/mbb/tournaments"');
         expect(await container.renderToString(Header, { locals: { league: 'nba', ...on() } as any })).not.toContain('/tournaments"');
     });

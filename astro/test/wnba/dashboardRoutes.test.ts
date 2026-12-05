@@ -4,6 +4,7 @@
 import { describe, expect, test, vi } from 'vitest';
 import { BASKETBALL, courtFor } from '../../src/basketball/config';
 import { SEA, leagueContext, leagueShots2003, p03, player2003Games, seaShots, seasonPlayers } from './dashboardFixtures';
+import { bballOnly } from '../helpers/flags';
 
 const lite = ({ game_id, x_legacy, y_legacy, shot_distance, shot_value, shot_result }: any) => ({ game_id, x_legacy, y_legacy, shot_distance, shot_value, shot_result });
 vi.mock('../../src/resources/nbaShots', async (orig) => ({
@@ -16,7 +17,7 @@ vi.mock('../../src/resources/nbaShots', async (orig) => ({
     retrievePlayerSeasons: async () => [2003],
 }));
 const fakeAstro = (path: string, params: Record<string, string>) =>
-    ({ params, url: new URL(`https://gameonpaper.com${path}`), locals: {} as any, cache: { set: () => {} }, response: { headers: new Headers() } }) as any;
+    ({ params, url: new URL(`https://gameonpaper.com${path}`), locals: { flagOverrides: bballOnly() } as any, cache: { set: () => {} }, response: { headers: new Headers() } }) as any;
 
 describe('dashboard loaders pass the season court', () => {
     test('team page, 2003 and 2026', async () => {

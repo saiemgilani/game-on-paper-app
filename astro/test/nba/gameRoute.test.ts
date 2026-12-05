@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { ProcessorError } from '../../src/resources/python';
+import { bballOnly } from '../helpers/flags';
 
 const sched = vi.fn(), rows = vi.fn(), proc = vi.fn(), espn = vi.fn();
 vi.mock('../../src/resources/nbaGames', () => ({ retrieveNbaSchedule: (...a: unknown[]) => sched(...a), retrieveNbaGameRows: (...a: unknown[]) => rows(...a), retrieveNbaProcessedGame: (...a: unknown[]) => proc(...a) }));
@@ -14,9 +15,9 @@ const api = () => read('game_401766458_api');
 const procJson = () => read('game_401766458_processor');
 function fakeAstro(id: string) {
     const cache: unknown[] = []; const headers = new Headers();
-    // 'game-story' is on and adds its own read (its fallback and outage handling are in test/gameStoryRead.test.ts): off here, so
+    // 'game-story' is on and adds its own read (its fallback and outage handling are in test/gameStoryRead.test.ts): off here (and every basketball section flag, bballOnly), so
     // each cache decision below is the payload's alone
-    return { astro: { params: { id }, url: new URL(`https://gameonpaper.com/nba/game/${id}`), locals: { flagOverrides: { 'game-story': false } } as any, cache: { set: (v: unknown) => cache.push(v) }, response: { headers } } as any, cache, headers };
+    return { astro: { params: { id }, url: new URL(`https://gameonpaper.com/nba/game/${id}`), locals: { flagOverrides: { ...bballOnly(), 'game-story': false } } as any, cache: { set: (v: unknown) => cache.push(v) }, response: { headers } } as any, cache, headers };
 }
 const espnPage = (name: string, completed: boolean, regressed = false) => ({ page: { gameId: 401766458, gamepackageJSON: { header: { competitions: [{ date: '2025-04-15T23:30Z', status: { type: { name, completed } }, competitors: [] }] } } }, regressed, reason: 'older' });
 

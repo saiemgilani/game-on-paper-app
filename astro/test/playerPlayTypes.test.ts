@@ -175,7 +175,7 @@ describe('the reads', () => {
 });
 
 describe('the player page step', () => {
-    test("the flag is 'preview'", () => { expect(FLAGS['bball-play-types']).toBe('preview'); });
+    test("the flag is 'on'", () => { expect(FLAGS['bball-play-types']).toBe('on'); });
     test('off: no read and no playTypes key', async () => {
         const r = ok(await prepareBasketballPlayer(fakeAstro(false, '/nba/players', PID).astro, 'nba'));
         expect(Object.values(reads).every((f) => f.mock.calls.length === 0)).toBe(true);

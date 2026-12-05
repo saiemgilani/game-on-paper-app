@@ -7,6 +7,7 @@ import NbaTeamSelect from '../../src/components/nba/NbaTeamSelect.astro';
 import { teamsFromSeasonRows } from '../../src/nba/tables';
 import { withSeasonMembers } from '../../src/basketball/dashboards';
 import { TEX, conferences, coverage, leagueContext, scheduleTeams, seasonPlayers } from './dashboardFixtures';
+import { bballOnly } from '../helpers/flags';
 
 vi.mock('../../src/resources/nbaShots', async (orig) => ({
     ...(await orig<typeof import('../../src/resources/nbaShots')>()),
@@ -18,7 +19,7 @@ vi.mock('../../src/resources/nbaShots', async (orig) => ({
     retrieveScheduleTeamRows: async (s: number) => scheduleTeams(s as 2019 | 2021 | 2026),
 }));
 const fakeAstro = (path: string, params: Record<string, string> = {}) =>
-    ({ params, url: new URL(`https://gameonpaper.com${path}`), locals: {} as any, cache: { set: () => {} }, response: { headers: new Headers() } }) as any;
+    ({ params, url: new URL(`https://gameonpaper.com${path}`), locals: { flagOverrides: bballOnly() } as any, cache: { set: () => {} }, response: { headers: new Headers() } }) as any;
 
 describe('/mbb/players', () => {
     test('no team: the pickers and a prompt, no table', async () => {

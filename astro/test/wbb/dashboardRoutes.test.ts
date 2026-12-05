@@ -5,6 +5,7 @@ import { courtFor } from '../../src/basketball/config';
 import {
     SC, conferenceNames, conferences, leagueContext, p26, player2019Games, player2026Games, player2026Seasons, player2026Shots, scShots, scheduleTeams, seasonPlayers, type Season,
 } from './dashboardFixtures';
+import { bballOnly } from '../helpers/flags';
 
 const lite = ({ game_id, x_legacy, y_legacy, shot_distance, shot_value, shot_result }: any) => ({ game_id, x_legacy, y_legacy, shot_distance, shot_value, shot_result });
 vi.mock('../../src/resources/nbaShots', async (orig) => ({
@@ -21,7 +22,7 @@ vi.mock('../../src/resources/nbaShots', async (orig) => ({
     retrieveScheduleTeamRows: async (s: number) => scheduleTeams(s as Season),                                                  // D47: >= 1 game
 }));
 const fakeAstro = (path: string, params: Record<string, string>) =>
-    ({ params, url: new URL(`https://gameonpaper.com${path}`), locals: {} as any, cache: { set: () => {} }, response: { headers: new Headers() } }) as any;
+    ({ params, url: new URL(`https://gameonpaper.com${path}`), locals: { flagOverrides: bballOnly() } as any, cache: { set: () => {} }, response: { headers: new Headers() } }) as any;
 
 describe("the WBB dashboard loaders use the women's court", () => {
     test('team page, 2019, 2022 and 2026: every placed shot, the season court', async () => {

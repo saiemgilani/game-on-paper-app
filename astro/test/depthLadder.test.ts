@@ -61,12 +61,15 @@ vi.mock('../src/resources/nbaShots', async (orig) => ({
 
 import TeamDepthLadder from '../src/components/nba/TeamDepthLadder.astro';
 import { retrieveDepthLadder, type DepthLadderReads } from '../src/resources/depthLadder';
-import { prepareBasketballTeam } from '../src/routes/basketball/team';
+import { depthLadderOn, prepareBasketballTeam } from '../src/routes/basketball/team';
+import type { BasketballLeague } from '../src/utils/league';
 import { bandOf, depthLadder, parseTierView } from '../src/utils/depthLadder';
 import { FLAGS } from '../src/utils/features';
+import { bballOnly } from './helpers/flags';
 
-const ON = { 'bball-depth-ladder': true, 'bball-team-season': false };
-const OFF = { 'bball-depth-ladder': false, 'bball-team-season': false };
+// every other basketball section off (several are promoted to 'on'), so these are the ladder's reads alone
+const ON = bballOnly('bball-depth-ladder');
+const OFF = bballOnly();
 function fakeAstro(path: string, id: string, flagOverrides: Record<string, boolean>) {
     const cache: unknown[] = [];
     return { astro: { params: { id }, url: new URL(`https://gameonpaper.com${path}`), locals: { flagOverrides } as any, cache: { set: (v: unknown) => cache.push(v) }, response: { headers: new Headers() } } as any, cache };
@@ -145,11 +148,19 @@ describe('depthLadder', () => {
 });
 
 describe('the team page', () => {
-    test("'bball-depth-ladder' is a preview flag; off, no read and no key", async () => {
-        expect(FLAGS['bball-depth-ladder']).toBe('preview');
+    test("'bball-depth-ladder' is promoted (on); off, no read and no key", async () => {
+        expect(FLAGS['bball-depth-ladder']).toBe('on');
         const t = ok(await prepareBasketballTeam(fakeAstro(`/nba/team/${NETS}?season=2025`, String(NETS), OFF).astro, 'nba'));
         expect('depthLadder' in t).toBe(false);
         expect(calls).toEqual([]);
+    });
+    test("college also waits for 'bball-depth-ladder-college' (roster_tiers does not cover all of Division I); the pros do not", () => {
+        expect(FLAGS['bball-depth-ladder-college']).toBe('preview');
+        const on = (league: BasketballLeague, o: Record<string, boolean>) => depthLadderOn(league, { flagOverrides: o } as App.Locals);
+        expect((['nba', 'wnba', 'mbb', 'wbb'] as const).map((l) => on(l, ON))).toEqual([true, true, false, false]);
+        expect((['nba', 'wnba', 'mbb', 'wbb'] as const).map((l) => on(l, { ...ON, 'bball-depth-ladder-college': true }))).toEqual([true, true, true, true]);
+        // the college flag alone shows nothing: the ladder's own flag still gates every league
+        expect((['nba', 'mbb'] as const).map((l) => on(l, { ...OFF, 'bball-depth-ladder': false, 'bball-depth-ladder-college': true }))).toEqual([false, false]);
     });
     test('on: the reads, cached with the page; the pros ignore ?tiers=', async () => {
         const tt = fakeAstro(`/nba/team/${NETS}?season=2025&tiers=conference`, String(NETS), ON);
