@@ -190,14 +190,20 @@ Every `'preview'` flag has an entry in `astro/src/utils/flagEvidence.ts`
 each entry into an evidence card nightly (Data API support, the flagged root
 on production's `/preview` surface at 390 and 1280 px, phone CLS/LCP, tests,
 screenshots, PRs) and publishes them to `pr-previews` under `flag-evidence/`.
-Cloudflare's Bot Fight Mode challenges GitHub runners and the Free plan cannot
-skip it, so with the `CF_EVIDENCE_BYPASS` secret unset (today) the job never tries
-production: it measures a production build of the same commit on the runner, and
-the cards' `fallback_reason` says so. With the secret set it sends it as the
-host-only cookie `gop_evidence` for a WAF skip rule, and falls back to the local
-build when production still challenges a load after retries. While production is not
-tried nothing checks whether Cloudflare still challenges runners: if Bot Fight
-Mode or the plan changes, set the secret to try production again. Each card's `method` says which
+The zone is on Cloudflare Pro, and Super Bot Fight Mode challenges GitHub runners.
+The job sends the `CF_EVIDENCE_BYPASS` secret (set since 2026-12-05) as the
+host-only cookie `gop_evidence`, and the first WAF custom rule, *GOP flag-evidence CI*,
+skips Super Bot Fight Mode, the other custom rules, browser integrity, security
+level and the rate-limit and managed-rules phases for a request carrying it. It falls back to a production build of the same
+commit on the runner when production still challenges a page load, or every
+Lighthouse run of a path, after retries, and the
+cards' `fallback_reason` says why. With the secret unset the job never tries
+production and measures that local build. The second rule, *GOP Worker subrequests to the API*,
+skips the same checks for `api.gameonpaper.com` requests whose `cf.worker.upstream_zone`
+is `gameonpaper.com`: without it Super Bot Fight Mode challenges the Worker's own calls to
+the Python API (`/gop/ingest`, `/<league>/<id>/process`, `/espn/proxy`). To rotate the secret, change the rule's
+expression and the repo secret together (ClaudeCowork
+`notes/2026-12-05-cloudflare-ci-skip-rule.md`). Each card's `method` says which
 (`production-preview` or `local-build`); a local card grades CLS but not LCP,
 and has its own digest. Its KV and R2 start empty, apart from synthetic fixtures (`scripts/lib/local-store-fixtures.mjs`,
 written by `scripts/seed-local-stores.mjs` before the preview serves; a failed seed leaves them empty and the
