@@ -25,9 +25,10 @@ export const notifyKey = (flag: string, user: string) => `flagnotify:${flag}:${u
  */
 export const RETRY_KEY_PREFIX = 'flagnotify-retry:';
 /**
- * The owner's cutover (2026-12-04): no backlog. The first run with reviewers records `{at, flags: {<flag>: digest}}` for
- * every flag ready then and sends nothing; a flag is mailed only for evidence other than its baseline digest (a flag
- * that becomes ready later has none, so it is mailed). Written once, never by a later run; deleting it re-baselines.
+ * The owner's cutover (2026-12-04): no backlog. The first run with reviewers records `{at, index_at, flags: {<flag>:
+ * digest}}` for every preview flag on the index then, passing or not, and sends nothing; a flag is mailed only for
+ * evidence other than its baseline digest (a flag that becomes ready later with new evidence, or one added later, is).
+ * Written only while the key is missing, and never from an index with no preview flags; deleting it re-baselines.
  */
 export const BASELINE_KEY = 'flagnotify-baseline';
 /** the baseline's digests, or null when it is missing or unreadable */
@@ -117,18 +118,22 @@ export interface EvidenceIndex { generated_at?: string; flags?: Record<string, E
 export interface ReadyFlag { flag: string; digest: string; entry: EvidenceIndexEntry }
 
 /**
- * The flags ready to proof: still 'preview' in the deployed FLAGS (a flag turned on since the card was made is not),
- * with a passing card and a well-formed digest, in the index's order.
+ * The flags still 'preview' in the deployed FLAGS (a flag turned on since the card was made is not) with a
+ * well-formed digest, whatever their card says, in the index's order: what the baseline records.
  */
-export function readyFlags(index: EvidenceIndex | null | undefined, flags: Record<string, FeatureState>): ReadyFlag[] {
+export function previewFlags(index: EvidenceIndex | null | undefined, flags: Record<string, FeatureState>): ReadyFlag[] {
     const out: ReadyFlag[] = [];
     for (const [flag, entry] of Object.entries(index?.flags ?? {})) {
-        if (flags[flag] !== 'preview' || !entry || entry.automated_state !== 'passing') continue;
+        if (flags[flag] !== 'preview' || !entry) continue;
         const digest = entry.verdict_digest ?? '';
         if (!/^[0-9a-f]{64}$/.test(digest)) continue;
         out.push({ flag, digest, entry });
     }
     return out;
+}
+/** the flags ready to proof: previewFlags whose card is passing */
+export function readyFlags(index: EvidenceIndex | null | undefined, flags: Record<string, FeatureState>): ReadyFlag[] {
+    return previewFlags(index, flags).filter((r) => r.entry.automated_state === 'passing');
 }
 
 /** the digests in a reviewer's throttle record for a flag (a list; one string reads as a list of one) */

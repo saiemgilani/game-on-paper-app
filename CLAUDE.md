@@ -226,10 +226,13 @@ It waits until the card at `<flag>/evidence.json` carries the index's digest. Th
   `Idempotency-Key` (flag, account, digest and a hash of the text), so a retried timeout that did go out is
   not sent twice.
 - At most 2 emails a run, at most 48 a day, because Resend's free 100 a day also carries Pro sign-ins.
-- No backlog (owner, 2026-12-04): the first run with reviewers writes `flagnotify-baseline` = `{at, flags: {<flag>: digest}}`
-  for every flag ready then and sends nothing. A flag is mailed only for evidence other than its baseline digest, so
-  a flag that becomes ready later is mailed, and a reviewer added later isn't mailed the old ones. Written once;
-  deleting the key makes the next run baseline again.
+- No backlog (owner, 2026-12-04): the first run with reviewers writes `flagnotify-baseline` =
+  `{at, index_at, flags: {<flag>: digest}}` for every preview flag on the index, passing or not, and sends nothing.
+  A flag is mailed only for a digest other than its baseline one. A reviewer added later is mailed only for evidence
+  newer than the baseline. The key is written only while it is missing, never from an index with no preview flags.
+  An unreadable value is never overwritten: the run sends nothing and says so. Deleting the key re-baselines on the
+  next run. The digest includes the card's `method`, so if the job switches between `local-build` and
+  `production-preview` cards, every flag counts as new evidence once.
 
 Recipients are `ADMIN_ACCOUNTS` names with an address in the `FLAG_REVIEW_EMAILS` secret, a JSON object of
 account name to address; no address lives in code. Unset, nothing is read, sent or logged. A misconfigured

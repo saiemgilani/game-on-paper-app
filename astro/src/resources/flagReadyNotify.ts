@@ -10,7 +10,7 @@ import { parseAdminAccounts } from '../utils/adminSession';
 import type { FeatureState } from '../utils/features';
 import {
     BASELINE_KEY, baselineDigests, composeReadyEmail, DIGESTS_KEPT, FLAG_EVIDENCE_BASE, hasCurrentVote, KEY_WRITE_GAP_MS, mailedDigests, MAX_EMAILS_PER_RUN,
-    notifyKey, parseReviewerEmails, previewShots, readyFlags, RETRY_KEY_PREFIX, retryKey, voteKeyPrefix, type EvidenceIndex,
+    notifyKey, parseReviewerEmails, previewFlags, previewShots, readyFlags, RETRY_KEY_PREFIX, retryKey, voteKeyPrefix, type EvidenceIndex,
 } from '../utils/flagReadyNotify';
 
 type Mail = { to: string; subject: string; text: string; replyTo?: string; idempotencyKey?: string };
@@ -76,14 +76,21 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
         return false;
     };
 
-    const ready = readyFlags(await getJson(fetchFn, `${FLAG_EVIDENCE_BASE}index.json`) as EvidenceIndex, d.flags);
-    // the cutover: the first run with reviewers counts every flag ready now as mailed at its current evidence, and
-    // sends nothing (BASELINE_KEY). Written once; a run that can't write it sends nothing, and the next one tries again.
-    const baseline = baselineDigests(await kv.get(BASELINE_KEY, 'json'));
-    if (!baseline) {
-        await kv.put(BASELINE_KEY, JSON.stringify({ at: new Date(now).toISOString(), flags: Object.fromEntries(ready.map((r) => [r.flag, r.digest])) }));
-        return { sent: 0, failed: 0, ready: ready.length, baselined: ready.length, ...(ignored.length ? { ignored } : {}) };
+    const index = await getJson(fetchFn, `${FLAG_EVIDENCE_BASE}index.json`) as EvidenceIndex;
+    const ready = readyFlags(index, d.flags);
+    // the cutover: the first run with reviewers counts every preview flag on the index, passing or not, as mailed at
+    // its current evidence, and sends nothing (BASELINE_KEY). Written only while the key is missing; a run that can't
+    // write it, or that reads an index with no preview flags, sends nothing and the next one tries again.
+    const stored = await kv.get(BASELINE_KEY, 'json');
+    const baseline = baselineDigests(stored);
+    if (stored == null) {
+        const base = previewFlags(index, d.flags);
+        if (!base.length) return { sent: 0, failed: 0, skipped: 'no preview flags on the evidence index: baseline not recorded', ...(ignored.length ? { ignored } : {}) };
+        await kv.put(BASELINE_KEY, JSON.stringify({ at: new Date(now).toISOString(), index_at: index.generated_at ?? null, flags: Object.fromEntries(base.map((r) => [r.flag, r.digest])) }));
+        return { sent: 0, failed: 0, ready: ready.length, baselined: base.length, ...(ignored.length ? { ignored } : {}) };
     }
+    // never overwritten: a rewrite would swallow every change since the cutover
+    if (!baseline) return { sent: 0, failed: 0, skipped: `${BASELINE_KEY} is unreadable: delete it to record a new baseline`, ...(ignored.length ? { ignored } : {}) };
     // claims a failed send could not release (retryKey): one list a run, almost always empty
     const retry = new Map<string, unknown>();
     if (ready.length) {

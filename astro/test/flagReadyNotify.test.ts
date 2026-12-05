@@ -13,7 +13,7 @@ import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
 import { FLAGS, type FeatureState } from '../src/utils/features';
 import {
     BASELINE_KEY, briefSummary, composeReadyEmail, DIGESTS_KEPT, FLAG_EVIDENCE_BASE, flagNotifyDue, flagNotifyLog, hasCurrentVote, MAX_EMAILS_PER_RUN, notifyKey,
-    parseReviewerEmails, previewShots, previewUrl, readyFlags, retryKey, VOTE_STALE_MS, voteKeyPrefix, type EvidenceIndex,
+    parseReviewerEmails, previewFlags, previewShots, previewUrl, readyFlags, retryKey, VOTE_STALE_MS, voteKeyPrefix, type EvidenceIndex,
 } from '../src/utils/flagReadyNotify';
 
 const INDEX: EvidenceIndex = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/flag-evidence/index-2026-12-04.json.gz', import.meta.url))).toString());
@@ -360,13 +360,17 @@ describe('the hourly run', () => {
     });
     describe('the cutover baseline (owner, 2026-12-04: no backlog)', () => {
         const READY = readyFlags(INDEX, PINNED);
+        const PREVIEW = previewFlags(INDEX, PINNED);
         const baselineOf = (kv: ReturnType<typeof fakeKv>) => JSON.parse(kv.m.get(BASELINE_KEY)!).flags;
         test('the first run records every ready flag at its evidence and mails nobody; later reviewers are not mailed them either', async () => {
             const kv = fakeKv({ baseline: false }); const box = mailbox(); const fetchFn = fakeFetch();
             const d = deps({ kv: asKv(kv), send: box.send, fetchFn, flags: PINNED, now: Date.UTC(2026, 11, 5, 3, 25) });
+            // every preview flag on the index, passing or not, goes in; 48 of them are passing
             expect(READY.length).toBe(48);
-            expect(await runFlagReadyNotify(d)).toEqual({ sent: 0, failed: 0, ready: 48, baselined: 48 });
-            expect(baselineOf(kv)).toEqual(Object.fromEntries(READY.map((r) => [r.flag, r.digest])));
+            expect(PREVIEW.length).toBeGreaterThan(READY.length);
+            expect(await runFlagReadyNotify(d)).toEqual({ sent: 0, failed: 0, ready: 48, baselined: PREVIEW.length });
+            expect(baselineOf(kv)).toEqual(Object.fromEntries(PREVIEW.map((r) => [r.flag, r.digest])));
+            expect(JSON.parse(kv.m.get(BASELINE_KEY)!).index_at).toBe(INDEX.generated_at);
             expect(JSON.parse(kv.m.get(BASELINE_KEY)!).at).toBe('2026-12-05T03:25:00.000Z');
             // no card is read and nothing is claimed
             expect(fetchFn.urls).toEqual([`${FLAG_EVIDENCE_BASE}index.json`]);
@@ -392,7 +396,7 @@ describe('the hourly run', () => {
             const kv = fakeKv({ baseline: false }); const box = mailbox();
             const withoutNba: EvidenceIndex = { ...INDEX, flags: Object.fromEntries(Object.entries(INDEX.flags!).filter(([f]) => f !== 'nba')) };
             const d = deps({ kv: asKv(kv), send: box.send, flags: PINNED });
-            expect(await runFlagReadyNotify({ ...d, fetchFn: fakeFetch(withoutNba) })).toMatchObject({ sent: 0, baselined: 47 });
+            expect(await runFlagReadyNotify({ ...d, fetchFn: fakeFetch(withoutNba) })).toMatchObject({ sent: 0, baselined: PREVIEW.length - 1 });
             expect(await runFlagReadyNotify({ ...d, fetchFn: fakeFetch() })).toEqual({ sent: 3, failed: 0, ready: 48 });
             expect(new Set(box.sent.map((m) => m.subject))).toEqual(new Set(['Ready to proof: nba']));
         });
@@ -402,13 +406,33 @@ describe('the hourly run', () => {
             const d = deps({ kv: asKv(kv), send: box.send, flags: PINNED, fetchFn: fakeFetch() });
             await expect(runFlagReadyNotify(d)).rejects.toThrow('KV write failed');
             down = false;
-            expect(await runFlagReadyNotify(d)).toMatchObject({ sent: 0, baselined: 48 });
+            expect(await runFlagReadyNotify(d)).toMatchObject({ sent: 0, baselined: PREVIEW.length });
             expect(box.tried).toEqual([]);
         });
-        test('an unreadable baseline is treated as missing: re-recorded, nobody mailed', async () => {
+        test('a flag failing at the cutover that passes later on the same evidence is not mailed', async () => {
+            const kv = fakeKv({ baseline: false }); const box = mailbox();
+            const failing: EvidenceIndex = { ...INDEX, flags: { ...INDEX.flags, 'slate-sorts': { ...SLATE, automated_state: 'failing' } } };
+            const d = deps({ kv: asKv(kv), send: box.send, flags: PINNED });
+            expect(await runFlagReadyNotify({ ...d, fetchFn: fakeFetch(failing) })).toMatchObject({ sent: 0, ready: 47, baselined: PREVIEW.length });
+            expect(await runFlagReadyNotify({ ...d, fetchFn: fakeFetch() })).toEqual({ sent: 0, failed: 0, ready: 48 });
+            expect(box.tried).toEqual([]);
+        });
+        test('an index with no preview flags records no baseline, so the backlog is not mailed later', async () => {
+            const kv = fakeKv({ baseline: false }); const box = mailbox();
+            const d = deps({ kv: asKv(kv), send: box.send, flags: PINNED });
+            expect(await runFlagReadyNotify({ ...d, fetchFn: fakeFetch({ generated_at: INDEX.generated_at }) }))
+                .toEqual({ sent: 0, failed: 0, skipped: 'no preview flags on the evidence index: baseline not recorded' });
+            expect(kv.m.has(BASELINE_KEY)).toBe(false);
+            expect(await runFlagReadyNotify({ ...d, fetchFn: fakeFetch() })).toMatchObject({ sent: 0, baselined: PREVIEW.length });
+            expect(box.tried).toEqual([]);
+        });
+        test('an unreadable baseline is never overwritten: nobody is mailed, and the run says to delete it', async () => {
             const kv = fakeKv(); const box = mailbox();
-            kv.m.set(BASELINE_KEY, JSON.stringify({ flags: ['slate-sorts'] }));
-            expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send: box.send }))).toMatchObject({ sent: 0, baselined: 1 });
+            const bad = JSON.stringify({ flags: ['slate-sorts'] });
+            kv.m.set(BASELINE_KEY, bad);
+            expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send: box.send }))).toEqual({
+                sent: 0, failed: 0, skipped: `${BASELINE_KEY} is unreadable: delete it to record a new baseline` });
+            expect(kv.m.get(BASELINE_KEY)).toBe(bad);
             expect(box.tried).toEqual([]);
         });
     });
