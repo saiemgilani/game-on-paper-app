@@ -244,8 +244,18 @@ describe("target_epa ('target-tree-epa')", () => {
         expect(byName(seasonUsageBox([...rows, extra], '333'), 'Isaiah Horton').target_epa).toBeCloseTo(45.550483, 5);
     });
 
-    test('nfl rows carry no target_epa yet: null for every receiver with a target', () => {
-        const withTargets = (seasonUsageBox(usage.nfl, '12').player_usage as any[]).filter((p) => p.targets > 0);
+    test('nfl rows (the rev16 release): each receiver his game rows summed (Kansas City 2025: Kelce 108 targets, 36.41)', () => {
+        const box = seasonUsageBox(usage.nfl, '12');
+        expect(byName(box, 'Travis Kelce')).toMatchObject({ targets: 108 });
+        expect(byName(box, 'Travis Kelce').target_epa).toBeCloseTo(36.405275, 5);
+        const withTargets = (box.player_usage as any[]).filter((p) => p.targets > 0);
+        expect(withTargets.length).toBeGreaterThan(0);
+        expect(withTargets.every((p) => Number.isFinite(p.target_epa))).toBe(true);
+    });
+
+    test('nfl rows read without the column (a table not yet reloaded): null for every receiver with a target', () => {
+        const without = usage.nfl.map(({ target_epa: _, ...r }: any) => r);
+        const withTargets = (seasonUsageBox(without, '12').player_usage as any[]).filter((p) => p.targets > 0);
         expect(withTargets.length).toBeGreaterThan(0);
         expect(withTargets.every((p) => p.target_epa == null)).toBe(true);
     });

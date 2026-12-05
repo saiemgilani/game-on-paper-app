@@ -210,11 +210,50 @@ describe("EPA per target ('target-tree-epa')", () => {
         expect(panel(html)).not.toMatch(/hulk-text-(green|purple)/);
     });
 
-    test("nfl's season tree stays grey under 'target-tree-epa-nfl': its usage table has no target_epa yet", async () => {
+    test("nfl 2025, 'target-tree-epa-nfl' on: the read selects target_epa, and each arc by its shrunk EPA per target", async () => {
         const html = await render('nfl', '12', true);
-        // the read never selects target_epa, which the nfl table lacks (a 400 and a second read)
+        expect(feed.calls).toEqual([{ season: 2025, teamId: '12', league: 'nfl', withTargetEpa: true }]);
+        expect(epaKey(html)).toMatch(/^Receiver colour: EPA per target against the league's 0\.18 in 2025, green above and purple below,/);
+        // the real target_epa (espn_nfl_adv_player_usage 2025) against 2025's 0.176. Thornton: 37 targets, 24.37
+        // target EPA, shrunk 0.329, three steps above
+        expect(arc(html, 'Tyquan Thornton')).toMatchObject({ cls: 'hulk-text-green', opacity: 0.75 });
+        expect(arc(html, 'Tyquan Thornton')!.title).toMatch(/, 0\.66 EPA\/target$/);
+        // Kelce: 108 / 36.41, one step; Worthy: 73 / 12.77, at the league figure; Gray: 37 / -7.86, two below
+        expect(arc(html, 'Travis Kelce')).toMatchObject({ cls: 'hulk-text-green', opacity: 0.25 });
+        expect(arc(html, 'Xavier Worthy')!.cls).toBeNull();
+        expect(arc(html, 'Noah Gray')).toMatchObject({ cls: 'hulk-text-purple', opacity: 0.5 });
+        // the NFL flag's root, around its key
+        expect(afterTree(html)).toMatch(/<div data-flag="target-tree-epa-nfl">\s*<p[^>]*data-epa-key/);
+    });
+
+    test("nfl, 'target-tree-epa-nfl' off (an anonymous viewer): today's read and today's grey tree", async () => {
+        const off = await render('nfl', '12', false);
+        // no target_epa in the select, so an nfl table without the column is never asked for it
         expect(feed.calls).toEqual([{ season: 2025, teamId: '12', league: 'nfl' }]);
-        expect(panel(html)).toContain('<svg');
+        expect(panel(off)).toContain('Travis Kelce');
+        expect(epaKey(off)).toBeUndefined();
+        expect(afterTree(off)).not.toContain('data-flag="target-tree-epa');
+        expect(panel(off)).not.toMatch(/hulk-text-(green|purple)/);
+        expect(panel(off)).not.toContain('EPA/target');
+        // the tree and what follows it are the same markup as over rows with no target_epa at all (the read before this
+        // change), so the column's values never reach a flag-off page
+        feed.noEpa = 'all';
+        const before = await render('nfl', '12', false);
+        expect(panel(off)).toBe(panel(before));
+        expect(afterTree(off)).toBe(afterTree(before));
+    });
+
+    test("nfl, the flag off for a preview request: the same grey tree", async () => {
+        const html = await render('nfl', '12', true, '', { flagOverrides: { 'target-tree-epa-nfl': false } });
+        expect(feed.calls).toEqual([{ season: 2025, teamId: '12', league: 'nfl' }]);
+        expect(epaKey(html)).toBeUndefined();
+        expect(panel(html)).not.toMatch(/hulk-text-(green|purple)/);
+    });
+
+    test('nfl, a table not yet reloaded with target_epa (the rows carry none): the grey tree, with no note', async () => {
+        feed.noEpa = 'all';
+        const html = await render('nfl', '12', true);
+        expect(panel(html)).toContain('Travis Kelce');
         expect(epaKey(html)).toBeUndefined();
         expect(panel(html)).not.toMatch(/hulk-text-(green|purple)/);
     });
