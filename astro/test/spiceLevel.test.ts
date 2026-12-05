@@ -90,6 +90,13 @@ describe('Green - close game late', () => {
         expect(calculateSpiceLevel(game({ period: 5, clock: 0, home: { score: 27 }, away: { score: 27 } }))).toBe(SpiceLevel.SERRANO);
     });
 
+    test('every overtime period is late, at any clock (2OT, 3OT; an NFL OT runs a 10:00 clock)', () => {
+        expect(calculateSpiceLevel(game({ period: 6, clock: 0, home: { score: 34 }, away: { score: 34 } }))).toBe(SpiceLevel.SERRANO);
+        expect(calculateSpiceLevel(game({ period: 7, clock: 0, home: { score: 36 }, away: { score: 38 } }))).toBe(SpiceLevel.SERRANO);
+        expect(calculateSpiceLevel(game({ period: 6, clock: 10 * MIN, home: { score: 23 }, away: { score: 20 } }))).toBe(SpiceLevel.SERRANO);
+        expect(calculateSpiceLevel(game({ period: 7, clock: 9 * MIN, home: { score: 30 }, away: { score: 27, rank: 4 } }))).toBe(SpiceLevel.SERRANO);
+    });
+
     test('the 8:00 line: 8:01 left in the 4th is not late, 8:00 is', () => {
         const at = (clock: number) => calculateSpiceLevel(game({ period: 4, clock, home: { score: 24 }, away: { score: 21 } }));
         expect(at(8 * MIN + 1)).toBe(SpiceLevel.BELL);

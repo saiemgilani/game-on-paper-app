@@ -343,7 +343,7 @@ describe('spice cues', () => {
             'Gray - normal',
             `Green - ${SPICE_LABEL['close-late']} (last 8:00 of the 4th quarter, or overtime)`,
             `Yellow - ${SPICE_LABEL['ranked-upset']}`,
-            `Orange - ${SPICE_LABEL['ranked-close-late']}`,
+            `Orange - ${SPICE_LABEL['ranked-close-late']} (last 8:00 of the 4th quarter, or overtime)`,
             `Red - ${SPICE_LABEL['fcs-upset']}`,
         ]);
     });
@@ -359,7 +359,7 @@ describe('spice cues', () => {
                 'Gray - normal',
                 'Green - Close game late (last 8:00 of the 4th quarter, or overtime)',
                 'Yellow - Upset watch',
-                'Orange - Ranked Opponents + close game late',
+                'Orange - Ranked Opponents + close game late (last 8:00 of the 4th quarter, or overtime)',
                 'Red - FCS Upset',
             ]);
         }
