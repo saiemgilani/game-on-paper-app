@@ -172,6 +172,12 @@ describe('the page-side step', () => {
         const { set: clean } = await prep('nba', `?ids=${MPJ},${CLOWNEY}&season=2026`);
         expect(clean).toHaveBeenLastCalledWith(expect.objectContaining({ maxAge: 3600, tags: ['nba'] }));
     });
+    test('every compare URL is noindex, as the team comparison: no ?ids= permutation is a page of its own', async () => {
+        for (const league of LEAGUES) {
+            const { astro } = await prep(league, '');
+            expect(astro.response.headers.get('X-Robots-Tag'), league).toBe('noindex');
+        }
+    });
     test('a zero-padded id is the same player: one card, canonical spelling', async () => {
         const { r } = await prep('nba', `?ids=0${MPJ},${MPJ}&season=2026`);
         expect('entries' in r && r.entries.map((e) => e.id)).toEqual([String(MPJ)]);
@@ -297,7 +303,7 @@ describe("the player page's Compare button", () => {
     };
     test('on, it links to a comparison seeded with him for the season; off, the page is the same bytes without it', async () => {
         const [withIt, without] = [await player(true), await player(false)];
-        const button = `<a class="btn btn-sm btn-outline-secondary" id="player-compare-link" href="/nba/players/compare?ids=${MPJ}&amp;season=2026">Compare</a>`;
+        const button = `<a class="btn btn-sm btn-outline-secondary" id="player-compare-link" data-flag="bball-compare" href="/nba/players/compare?ids=${MPJ}&amp;season=2026">Compare</a>`;
         expect(withIt).toContain(button);
         expect(without).not.toContain('player-compare-link');
         expect(withIt.replace(button, '')).toBe(without);

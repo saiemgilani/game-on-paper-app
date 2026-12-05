@@ -90,6 +90,16 @@ describe("'bball-game-finder'", () => {
         expect(calls[0][0]).toBe('https://data.sportsdataverse.org/v1/wnba');
         expect(calls[0][1]).toBe('game_finder');
     });
+    test('the bare finder is indexed; every filtered search is noindex', async () => {
+        const at = async (query: string) => {
+            const astro: any = { locals: on(), url: new URL(`https://gameonpaper.com/wnba/games/find${query}`), params: {}, response: { headers: new Headers() }, cache: { set: vi.fn() } };
+            await prepareGameFinder(astro, 'wnba');
+            return astro.response.headers.get('X-Robots-Tag');
+        };
+        expect(await at('')).toBeNull();
+        expect(await at('?pts=30')).toBe('noindex');
+        expect(await at('?unit=team&from=2023&to=2024')).toBe('noindex');
+    });
     test('a failed read is the 503', async () => {
         read.fail = true;
         try { expect(await prep('?pts=30&from=2025&to=2025')).toEqual({ unavailable: true }); } finally { read.fail = false; }

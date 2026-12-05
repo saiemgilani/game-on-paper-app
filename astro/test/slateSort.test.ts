@@ -12,6 +12,7 @@ import { liveSlate } from './helpers/liveSlate';
 import { parseSlateSort, qualityIndex, redZoneNow, slateMetrics, sortSlate, type SlateMetrics } from '../src/utils/slateSort';
 import { calculatePredictedPointMargin, calculatePredictedWinProb } from '../src/resources/sdv';
 import { cleanAbbreviation } from '../src/utils/misc';
+import { prepareSlate } from '../src/routes/scoreboard';
 
 const { RATINGS, ratingsCalls } = vi.hoisted(() => {
     const { readFileSync: read } = require('node:fs') as typeof import('node:fs');
@@ -172,14 +173,25 @@ afterAll(() => { vi.useRealTimers(); Settings.defaultZone = zone; });
 beforeEach(() => { ratingsCalls.length = 0; ratingsFail = false; });
 const ROOT = fileURLToPath(new URL('../', import.meta.url)).replaceAll('\\', '/').replace(/\/$/, '');
 const normalize = (html: string) => html.replaceAll(ROOT, '<astro-root>').replace(/ uid="[^"]*"/g, ' uid=""').replace(/data-astro-cid-[a-z0-9]+/g, 'data-astro-cid-x');
-async function scoreboard(league: 'cfb' | 'nfl', games: any[], path: string, on: boolean) {
+/** The page's Astro, as far as prepareSlate reads and writes it: the URL, the locals, the cache and the headers. */
+const pageAstro = (path: string, locals: any) => {
+    const calls: unknown[] = [];
+    return { url: new URL(`https://gameonpaper.com${path}`), locals, cache: { calls, set: (c: unknown) => { calls.push(c); } }, response: { headers: new Headers() } };
+};
+/** As pages/index.astro does it: the slate read in the page's frontmatter, then SchedulePage with its result. */
+async function scoreboardPage(league: 'cfb' | 'nfl', games: any[], path: string, on: boolean) {
     const { default: SchedulePage } = await import('../src/components/schedule/SchedulePage.astro');
-    return normalize(await container.renderToString(SchedulePage, {
-        props: { season: 2026, week: games[0]?.week?.number, seasontype: games[0]?.season?.type, isScoreboard: true, games: structuredClone(games) },
+    const locals = { league, flagOverrides: { 'slate-sorts': on } } as any;
+    const page = pageAstro(path, locals);
+    const slate = await prepareSlate(page as any, league, 2026, structuredClone(games));
+    const html = normalize(await container.renderToString(SchedulePage, {
+        props: { season: 2026, week: games[0]?.week?.number, seasontype: games[0]?.season?.type, isScoreboard: true, games: structuredClone(games), ...(slate ? { slate } : {}) },
         request: new Request(`https://gameonpaper.com${path}`),
-        locals: { league, flagOverrides: { 'slate-sorts': on } } as any,
+        locals,
     }));
+    return { html, page };
 }
+const scoreboard = async (league: 'cfb' | 'nfl', games: any[], path: string, on: boolean) => (await scoreboardPage(league, games, path, on)).html;
 // the order the phone rows and the card grid list the games in (each links its game once)
 const order = (html: string, from: string) => [...new Set([...html.slice(html.indexOf(from)).matchAll(/href="\/game\/(\d+)"/g)].map((m) => m[1]))].slice(0, CFB.length);
 const PHONE = 'game-compact-list', GRID = '<div class="row mb-3 d-none d-md-flex">';
@@ -187,7 +199,7 @@ const PHONE = 'game-compact-list', GRID = '<div class="row mb-3 d-none d-md-flex
 describe('slate-sorts on, the CFB scoreboard', () => {
     test('default: the live-first order, the sort row with "Live first" active, no ratings read', async () => {
         const html = await scoreboard('cfb', CFB, '/', true);
-        expect(html).toContain('<nav class="mb-3" id="slate-sort" aria-label="Sort games">');
+        expect(html).toContain('<nav class="mb-3" id="slate-sort" aria-label="Sort games" data-flag="slate-sorts">');
         expect(html).toMatch(/<a href="\/" class="btn btn-sm btn-outline-secondary active" aria-current="true"[^>]*>Live first<\/a>/);
         expect(html).toContain('href="/?sort=quality"');
         expect(order(html, GRID)).toEqual(LIVE_ORDER);
@@ -267,18 +279,21 @@ describe('slate-sorts on, the CFB scoreboard', () => {
     });
     test('the ratings read fails: the live-first order, labelled as such, and never cached', async () => {
         ratingsFail = true;
-        const { default: SchedulePage } = await import('../src/components/schedule/SchedulePage.astro');
-        const res = await container.renderToResponse(SchedulePage, {
-            props: { season: 2026, week: 15, seasontype: 2, isScoreboard: true, games: structuredClone(CFB) },
-            request: new Request('https://gameonpaper.com/?sort=quality'),
-            locals: { league: 'cfb', flagOverrides: { 'slate-sorts': true } } as any,
-        });
-        const html = await res.text();
+        const { html, page } = await scoreboardPage('cfb', CFB, '/?sort=quality', true);
         expect(order(html, GRID)).toEqual(LIVE_ORDER);
         expect(html).toMatch(/aria-current="true"[^>]*>Live first<\/a>/);
         expect(html).not.toContain('Game quality, 0-100');
         expect(html).toContain('Team ratings are unavailable right now');
-        expect(res.headers.get('Cache-Control')).toBe('no-store');
+        // decided in the page's frontmatter (prepareSlate), before a streamed render builds the response headers;
+        // set from SchedulePage, the opt-out came too late and the failure was cached
+        expect(page.cache.calls).toEqual([false]);
+        expect(page.response.headers.get('Cache-Control')).toBe('no-store');
+    });
+
+    test('a sorted slate that read its ratings leaves the scoreboard\'s own cache policy alone', async () => {
+        const { page } = await scoreboardPage('cfb', CFB, '/?sort=quality', true);
+        expect(page.cache.calls).toEqual([]);
+        expect(page.response.headers.get('Cache-Control')).toBeNull();
     });
     test(`the sort links keep an admin's ?flags= / ?view=, so the row survives a click`, async () => {
         const html = await scoreboard('cfb', CFB, '/?flags=slate-sorts:on&view=preview&sort=margin', true);

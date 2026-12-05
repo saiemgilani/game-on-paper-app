@@ -1,8 +1,8 @@
-import sys, pathlib, time
+import json, sys, pathlib, time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
-from telemetry import _TABLES, Telemetry, stage
+from telemetry import _TABLES, Telemetry, _build_sql, stage, stage_json
 
 
 class FakeConn:
@@ -99,6 +99,20 @@ def test_stage_contextmanager_records_ms():
     with stage(timings, "espn_fetch"):
         time.sleep(0.01)
     assert timings["espn_fetch_ms"] >= 5
+
+
+def test_stage_json_strips_the_suffix_and_rounds():
+    assert json.loads(stage_json({"espn_fetch_ms": 412.36, "pipeline_ms": 5210})) == {
+        "espn_fetch": 412.4,
+        "pipeline": 5210.0,
+    }
+    assert stage_json({}) is None and stage_json(None) is None
+
+
+def test_stage_ms_is_declared_and_cast_to_jsonb():
+    cols = _TABLES["request_log"]
+    values = _build_sql("request_log", cols).split("VALUES (")[1].split(",")
+    assert values[cols.index("stage_ms")].startswith("%s::jsonb")
 
 
 def test_push_signals_eager_flush_at_batch_rows():
@@ -227,6 +241,21 @@ def test_a_probe_that_fails_falls_back_to_the_declared_columns():
     assert tel.flush()["written"] == 1
     assert "qa" not in log[0][0]  # upstream_log has no qa columns either way
     assert log[0][0].count(",") == len(_TABLES["upstream_log"]) * 2 - 2
+
+
+def test_a_probe_that_fails_never_names_a_probe_only_column():
+    # an un-migrated request_log would reject the INSERT and drop the whole batch
+    log = []
+
+    class NoProbe(FakeConn):
+        def execute(self, *a):
+            raise RuntimeError("information_schema denied")
+
+    tel = Telemetry(enabled=True, conn_factory=lambda: NoProbe(log))
+    tel.push("request_log", {"path": "/nba/1/process", "stage_ms": '{"process": 1.0}'})
+    assert tel.flush()["written"] == 1
+    cols = log[0][0].split("(", 1)[1].split(")", 1)[0].split(",")
+    assert "path" in cols and "stage_ms" not in cols
 
 
 # --- caller attribution: the visitor the Worker forwards on /process ---------------------------

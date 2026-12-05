@@ -40,6 +40,9 @@ _TABLES = {
         "qa_source",
         "qa_fallback",
         "qa_rules",
+        # per-stage wall ms of a /process render ({"espn_fetch": 412.3, "pipeline": 5210.0, ...}),
+        # from stage(); null for rows that ran no stage. sql/2026-12-03_request_log_stage_ms.sql
+        "stage_ms",
     ],
     "upstream_log": [
         "ts",
@@ -105,7 +108,7 @@ _TABLES = {
 
 # Columns whose values arrive as strings but need an explicit cast in the
 # INSERT (psycopg sends str as text; PG won't implicitly cast text->inet/jsonb).
-_CASTS = {"ip": "::inet", "context": "::jsonb", "kickoff_ts": "::timestamptz"}
+_CASTS = {"ip": "::inet", "context": "::jsonb", "kickoff_ts": "::timestamptz", "stage_ms": "::jsonb"}
 
 def _build_sql(table, cols):
     """The INSERT for one table over exactly ``cols``.
@@ -136,6 +139,11 @@ _SQL = {table: _build_sql(table, cols) for table, cols in _TABLES.items()}
 # the live database actually has.
 _PROBE_SQL = """SELECT table_name, column_name FROM information_schema.columns
     WHERE table_schema = 'gop' AND table_name = ANY(%s)"""
+
+# Columns written only once a probe has seen them on the live table. Added after the probe
+# existed, so a failed probe must not fall back to naming them: on an un-migrated table that
+# INSERT fails and flush drops the whole batch.
+_PROBED_ONLY = {"stage_ms"}
 
 log = logging.getLogger("app.telemetry")
 
@@ -210,8 +218,7 @@ class Telemetry:
         So the column set is whatever both sides agree on, probed once per
         connection (a reconnect re-probes, which is how a migration applied
         while the process is up gets picked up). Fail-open: if the probe itself
-        fails, fall back to the declared set, which is exactly today's
-        behaviour.
+        fails, fall back to the declared set less ``_PROBED_ONLY``.
 
         Returns:
             ``{table: set(columns)}``, or ``{}`` when the probe could not run.
@@ -231,7 +238,7 @@ class Telemetry:
         """The declared columns for ``table``, less any the live table lacks."""
         live = (self._live_cols or {}).get(table)
         if live is None:  # not probed, or the probe did not see this table
-            return _TABLES[table]
+            return tuple(c for c in _TABLES[table] if c not in _PROBED_ONLY)
         return tuple(c for c in _TABLES[table] if c in live)
 
     def _sql(self, table, cols):
@@ -457,6 +464,14 @@ def stage(timings, name):
         timings[name + "_ms"] = (time.perf_counter() - t0) * 1000.0
 
 
+def stage_json(timings):
+    """``stage()``'s ``{"<name>_ms": ms}`` as the ``stage_ms`` jsonb text: names without the
+    suffix, 0.1 ms resolution; None when nothing was timed."""
+    if not timings:
+        return None
+    return json.dumps({k.removesuffix("_ms"): round(float(v), 1) for k, v in timings.items()})
+
+
 def _valid_ip(v):
     """``v`` if it parses as an IP address, else None (``ip`` is cast ``::inet``, and one
     bad value fails the whole batch insert)."""
@@ -527,6 +542,7 @@ def init_flask(app, tel):
                     "qa_source": meta.get("qa_source"),
                     "qa_fallback": meta.get("qa_fallback"),
                     "qa_rules": meta.get("qa_rules"),
+                    "stage_ms": stage_json(meta.get("timings")),
                 },
             )
         except Exception:

@@ -107,7 +107,7 @@ describe('the class map and the id keys, on real roster rows', () => {
         expect(['fr', 'SO', 'Jr', 'sr', 'gr', 'r-jr', ''].map((c) => parseClass(new URLSearchParams({ class: c })))).toEqual(['fr', 'so', 'jr', 'sr', undefined, undefined, undefined]);
         expect(parseClass(new URLSearchParams())).toBeUndefined();
         expect(CACHE_KEY_PARAMS.has('class')).toBe(true);
-        expect(FLAGS['leaderboard-class-filter']).toBe('preview');
+        expect(FLAGS['leaderboard-class-filter']).toBe('on');
     });
 });
 

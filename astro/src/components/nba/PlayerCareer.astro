@@ -43,7 +43,7 @@ const trendTitle = (key: string, label: string) => `${label} percentile by seaso
     .filter((r) => r.cells[key]?.pct != null)
     .map((r) => `${seasonLabelFor(league, r.season)} ${ordinal(pctLabel(r.cells[key].pct!))}`).join(', ')}`;
 ---
-<section id="career" aria-label="Career" class="mb-4">
+<section id="career" aria-label="Career" class="mb-4" data-flag="bball-career">
   <h2 class="h5">Career</h2>
   {war === null ? (<p class="text-muted" id="career-unavailable">The career numbers are temporarily unavailable.</p>) : !table ? (<p class="text-muted" id="career-empty">No career numbers for {name} yet.</p>) : (<Fragment>
   {impact === null && (<p class="small text-muted mb-2" id="career-impact-unavailable">RAPM and BPM are temporarily unavailable.</p>)}

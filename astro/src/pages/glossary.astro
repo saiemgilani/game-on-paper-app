@@ -1,13 +1,17 @@
 ---
 export const prerender = true;
 
-import { generateGlossaryItems } from '../resources/glossary';
+import { generateGlossaryItems, glossarySports } from '../resources/glossary';
+import { glossaryFilterOn } from '../utils/glossaryNav';
+import GlossaryFilter from '../components/glossary/GlossaryFilter.astro';
 import GlossaryHeader from '../components/glossary/GlossaryHeader.astro';
 import GlossarySection from '../components/glossary/GlossarySection.astro';
 import { definedTermSetJsonLd, termSlugs } from '../utils/seo';
 import GenericPage from '../layouts/GenericPage.astro';
 
 const glossary = generateGlossaryItems();
+// The <title> stays the football one: it is the query the page ranks for (see below). The heading names the second
+// sport once its terms are on the page (a basketball league public), so the page says what it holds.
 const title = `College Football Advanced Stats Glossary: EPA, Success Rate, Win Probability | Game on Paper`;
 const subtitle = 'Definitions of EPA (expected points added), EPA per play, adjusted EPA, success rate, explosiveness, havoc rate and win probability as used on Game on Paper.';
 
@@ -18,16 +22,25 @@ const subtitle = 'Definitions of EPA (expected points added), EPA per play, adju
 const canonical = 'https://gameonpaper.com/glossary/';
 const allTerms = [...glossary.values()].flat();
 const slugs = termSlugs(allTerms);
+// the sports the page is for (a sport once one of its leagues is public): one is the page as it always was, two add
+// the sport chips and each term's sport (GlossaryFilter, GlossaryItem)
+const sports = glossarySports();
+// each letter's sports, so a sport filter hides a letter, and its nav entry, with CSS alone (GlossaryFilter)
+const letterSports = new Map([...glossary].map(([k, es]) => [k, [...new Set(es.flatMap((e) => e.sports ?? []))].join(' ')]));
+const both = sports.length > 1;
+const heading = both ? 'Advanced Stats Glossary: Football and Basketball' : 'College Football Advanced Stats Glossary';
 
 ---
 
-<GenericPage title={title} subtitle={subtitle} slug="/glossary" breadcrumbs={[]} heading="College Football Advanced Stats Glossary" description={subtitle} canonicalPath={canonical} jsonLd={[definedTermSetJsonLd(allTerms, canonical)]}>
-    <GlossaryHeader keys={glossary.keys().toArray()} />
+<GenericPage title={title} subtitle={subtitle} slug="/glossary" breadcrumbs={[]} heading={heading} description={subtitle} canonicalPath={canonical} jsonLd={[definedTermSetJsonLd(allTerms, canonical, heading)]}>
+    <GlossaryHeader keys={glossary.keys().toArray()} letterSports={letterSports} />
     <div class="container">
+        {/* the search and the sport chips ('glossary-filter', on): off, the page is the list as it was */}
+        {glossaryFilterOn() && <GlossaryFilter sports={sports} />}
         {
             glossary.keys().map((k) => (
-                <GlossarySection letter={k} entries={glossary.get(k)} slugs={slugs} />
-            )) 
+                <GlossarySection letter={k} entries={glossary.get(k)} slugs={slugs} showSport={both} sports={letterSports.get(k) ?? ''} />
+            ))
         }
     </div>
 </GenericPage>

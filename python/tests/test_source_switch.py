@@ -1,6 +1,6 @@
 """The `?source=` switch on /cfb/<id>/process and /nfl/<id>/process.
 
-Game on Paper's 'source-switch' preview flag is the only caller that sends the
+Game on Paper's 'source-switch' flag is the only caller that sends the
 parameter, so the contract these tests hold is: a request WITHOUT it must be
 exactly the request that exists today (no dispatch, no provenance, same bytes),
 and a request WITH it must be validated against the sportsdataverse-py
@@ -124,8 +124,13 @@ def test_a_source_the_pin_does_not_carry_is_also_a_400(client, app_mod, monkeypa
 def test_named_source_dispatches_and_stamps_provenance(client, app_mod, monkeypatch):
     monkeypatch.setattr(app_mod, "_SOURCE_ORDER", {"nfl": ("espn", "shield")})
     monkeypatch.setattr(app_mod, "_dispatch_game", _dispatch_stub("shield", False))
+    pushes = []
+    monkeypatch.setattr(app_mod.TEL, "push", lambda kind, row: pushes.append((kind, row)))
     body = client.get("/nfl/401772944/process?source=shield", headers=auth()).get_json()
     assert body["provenance"]["source"] == "shield"
+    # no espn_fetch stage on this path: the duration is the dispatch's
+    (up,) = [row for kind, row in pushes if kind == "upstream_log"]
+    assert up["target"] == "shield_pbp" and up["duration_ms"] is not None
     assert body["provenance"]["fallback_used"] is False
     assert len(body["plays"]) == 3  # the processor still ran, reshaped as usual
     assert body["plays"][0]["clock"]["displayValue"] == "1:00"
@@ -184,3 +189,50 @@ def test_allowed_sources_come_from_the_contract_registry(app_mod):
     # pinned sportsdataverse-py, ?source=shield is accepted with no GOP change
     assert "shield" in app_mod._SOURCE_ORDER["nfl"]
     assert app_mod._SOURCE_ORDER["nfl"][0] == "espn"
+
+
+@pytest.mark.parametrize("compose", ["docker-compose.yml", "docker-compose.do.yml"])
+def test_compose_points_dispatch_at_the_id_map(compose):
+    """Without these the contract resolves no id-map row, so every non-ESPN source that needs a native
+    id raises "no <id> in the id map" and falls through (production, 2026-12-04)."""
+    import re
+    from pathlib import Path
+
+    from sportsdataverse.football.sources.dispatch import IDMAP_BASE_URL_ENV
+    from sportsdataverse.football.sources.idmap import API_KEY_ENV
+
+    text = (Path(__file__).resolve().parents[2] / compose).read_text(encoding="utf-8")
+    # anchored: a commented-out line must not pass
+    for line in (
+        f"- {IDMAP_BASE_URL_ENV}=${{{IDMAP_BASE_URL_ENV}:-https://data.sportsdataverse.org}}",
+        f"- {API_KEY_ENV}=${{SDV_AUTH_TOKEN:-}}",
+    ):
+        assert re.search(rf"^\s+{re.escape(line)}\s*$", text, re.M), line
+
+
+@pytest.mark.parametrize(("key", "kept"), [("tok", True), ("", False), ("  ", False), (None, False)])
+def test_no_key_turns_the_id_map_off(key, kept, monkeypatch):
+    """An empty key would send unauthenticated id-map reads, each a strike on the Data API's per-IP throttle."""
+    monkeypatch.setenv("PYTHON_HTTP_TOKEN", "secret")
+    monkeypatch.setenv("SDV_DATA_API_URL", "https://data.sportsdataverse.org")
+    if key is None:
+        monkeypatch.delenv("SDV_DATA_API_KEY", raising=False)
+    else:
+        monkeypatch.setenv("SDV_DATA_API_KEY", key)
+    import os
+
+    import app as mod
+
+    importlib.reload(mod)
+    assert ("SDV_DATA_API_URL" in os.environ) is kept
+
+
+@pytest.mark.parametrize(("served", "emitted"), [("shield", False), ("espn", True)])
+def test_only_an_espn_render_feeds_the_dq_baseline(client, app_mod, monkeypatch, served, emitted):
+    """The DQ tables keep the latest rows per game: an alternate source's render must not replace ESPN's."""
+    monkeypatch.setattr(app_mod, "_SOURCE_ORDER", {"nfl": ("espn", "shield")})
+    monkeypatch.setattr(app_mod, "_dispatch_game", _dispatch_stub(served, served != "shield"))
+    calls = []
+    monkeypatch.setattr(app_mod, "_emit_dq", lambda *a, **k: calls.append(a))
+    assert client.get("/nfl/401772944/process?source=shield", headers=auth()).status_code == 200
+    assert bool(calls) is emitted

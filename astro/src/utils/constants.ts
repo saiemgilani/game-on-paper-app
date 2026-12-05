@@ -899,12 +899,15 @@ export const SDV_TEAM_METRIC_CATEGORIES: Record<string, Record<string, string>> 
         "te_yards_per_target_allowed": "TE Yards/Target",
     },
     // CFBE-5g, college only, behind 'cfb-deserved-wins' (routes/leaderboards.ts flaggedTeamCategories): published
-    // cfb.team_summaries columns (cfbfastR-cfb-data #138), read by resources/sdv.ts retrieveDeservedWins. Only the
-    // first two carry a producer `_rank`, so only they sort (SDV_TEAM_UNRANKED_COLUMNS)
+    // cfb.team_summaries columns (cfbfastR-cfb-data #138; paper_index_wins #188), read by resources/sdv.ts
+    // retrieveDeservedWins. A row reads wins, deserved wins, then luck. Only the two luck columns carry a producer
+    // `_rank`, so only they sort (SDV_TEAM_UNRANKED_COLUMNS); the default sort is the first of them
+    // (utils/misc.ts modifyMetricForCategory skips an unranked column)
     "deserved-wins": {
+        "paper_index_wins": "Wins",
+        "deserved_wins": "Deserved Wins",
         "luck_wins": "Wins Over Deserved",
         "luck_z": "Luck Z-Score",
-        "deserved_wins": "Deserved Wins",
         "paper_index_games_n": "Games Counted",
     },
     "differential": {
@@ -996,11 +999,12 @@ export const SDV_TEAM_METRIC_FORMATTING_VALUES: Record<string, Record<string, nu
         "wr_yards_per_target_allowed": [ 1, 2, 2 ],
         "te_yards_per_target_allowed": [ 1, 2, 2 ],
     },
-    // Wins Over Deserved and Deserved Wins at the same precision (no wins column is published, so none is printed)
+    // Wins Over Deserved and Deserved Wins at the same precision; the two counts are whole numbers
     "deserved-wins": {
+        "paper_index_wins": [ 1, 0, 0 ],
+        "deserved_wins": [ 1, 1, 1 ],
         "luck_wins": [ 1, 1, 1 ],
         "luck_z": [ 1, 2, 2 ],
-        "deserved_wins": [ 1, 1, 1 ],
         "paper_index_games_n": [ 1, 0, 0 ],
     },
     "differential": {
@@ -1100,6 +1104,7 @@ export const SDV_TEAM_METRIC_HOVER_TEXT: Record<string, Record<string, string>> 
         "te_yards_per_target_allowed": "Receiving yards per target to opposing TEs, on targets naming a receiver (an incompletion counts 0). ESPN names no receiver on most incompletions and every interception, so this runs higher than yards per pass. Lower is better; ranked with the lowest first.",
     },
     "deserved-wins": {
+        "paper_index_wins": "Actual wins in the games counted, the same games deserved wins add up over. It can differ from the team's record: a game the model does not score is not counted. Not ranked.",
         "luck_wins": "Actual wins minus deserved wins over the same games. Positive: won more than the model says its play earned (lucky); negative: fewer (unlucky). Ranked luckiest first.",
         "luck_z": "Wins over deserved divided by how far the team's wins could swing by chance if every game went at its Deserved Win %. Not on a normal scale before about 8 games. Ranked luckiest first.",
         "deserved_wins": "A model estimate: the sum of this team's Deserved Win % over its games. Not ranked.",
@@ -1248,15 +1253,15 @@ export const SDV_TEAM_STYLE_COLUMNS: string[] = [
     "fourth_decisions_off", "fourth_go_rate_off", "fourth_go_expected_off",
     // a schedule is neither good nor bad play, and pace is style
     "drivesgame_off", "def_strength_faced", "off_strength_faced",
-    // the deserved-wins board: luck is not quality, so the luckiest team gets no "best" color; the other two have no
+    // the deserved-wins board: luck is not quality, so the luckiest team gets no "best" color; the other three have no
     // producer rank to shade by (SDV_TEAM_UNRANKED_COLUMNS)
-    "luck_wins", "luck_z", "deserved_wins", "paper_index_games_n",
+    "luck_wins", "luck_z", "paper_index_wins", "deserved_wins", "paper_index_games_n",
 ];
 
 // Team-board columns shown without a producer `_rank`. They are not offered as a sort: the table drops every row
 // without a `<sort>_rank`, so sorting by one would empty the board. Their reads select no `_rank` (an unknown select
-// column is a 400).
-export const SDV_TEAM_UNRANKED_COLUMNS: string[] = ["deserved_wins", "paper_index_games_n"];
+// column is a 400). paper_index_wins is a count like paper_index_games_n, and the producer ranks neither.
+export const SDV_TEAM_UNRANKED_COLUMNS: string[] = ["paper_index_wins", "deserved_wins", "paper_index_games_n"];
 
 export const SDV_PLAYER_PERCENT_COLUMNS: string[] = [
     "success",
@@ -1446,12 +1451,6 @@ export const SDV_BASE_METRIC_TITLES: Record<string, string> = {
     "turnovers": "Turnovers",
     "turnover": "Turnover Margin",
 }
-
-/**
- * The NFL's five postseason rounds, in week order -- the schedule dropdown's
- * week list and the player game log's week cell both name them from here.
- */
-export const NFL_POST_LABELS: string[] = ['Wild Card', 'Divisional', 'Conference Championships', 'Pro Bowl', 'Super Bowl'];
 
 export const SESSION_FAVORITES_DEFAULT = { teams: [], games: [] };
 export const EVENT_KEY_TRENDS_METRIC_CHANGED = 'TrendsMetricChanged';

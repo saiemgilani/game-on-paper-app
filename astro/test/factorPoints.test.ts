@@ -113,7 +113,7 @@ describe("'bball-factor-points' on the Lineups tab", () => {
         expect(units.length).toBeGreaterThan(3);
         for (const u of units) expect(Math.abs(FACTOR_POINTS.reduce((s, k) => s + (u[k] as number), 0) - (u.net_rtg as number))).toBeLessThan(0.1);
         const html = await tab(units, true);
-        expect(html).toContain('<option value="/nba/team/1610612750?season=2025&amp;basis=points&amp;min=200#lineups" selected>Four-factor points</option>');
+        expect(html).toContain('<option value="/nba/team/1610612750?season=2025&amp;basis=points&amp;min=200#lineups" selected data-flag="bball-factor-points">Four-factor points</option>');
         const rows = html.split('id="lineups-table"')[1].split('<tbody>')[1].split('</tbody>')[0].split('<tr').slice(1);
         expect(rows).toHaveLength(units.length);
         rows.forEach((r, i) => {

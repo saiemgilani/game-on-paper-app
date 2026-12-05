@@ -18,6 +18,7 @@ import { FOURTH_DOWN_COLUMNS, type FourthDownRow } from '../utils/fourthDownHist
 import { BREAKDOWN_COLUMNS, type BreakdownRow } from '../utils/adjustedBreakdowns';
 import { SPECIAL_TEAMS_COLUMNS, type SpecialTeamsRow } from '../utils/specialTeamsPhase';
 import { RATING_WEEK_COLUMNS, type RatingWeek } from '../utils/ratingTrajectory';
+import { SEASON_USAGE_COLUMNS, SEASON_USAGE_EPA_COLUMN, type SeasonUsageRow } from '../utils/seasonTargetTree';
 import { conferenceOptions, type ConferenceOption } from '../utils/conferenceFilter';
 import { LADDER_FIRST_SEASON, LADDER_SELECT, type LadderTeamRow } from '../utils/conferenceLadder';
 
@@ -1109,8 +1110,10 @@ export async function retrieveDefenseVsPosition(season: number, pin?: SdvPin): P
 /**
  * CFBE-5g, the 'cfb-deserved-wins' board: cfb.team_summaries' Paper Index roll-up as published (cfbfastR-cfb-data
  * #138) -- deserved_wins, luck_wins (wins minus deserved), luck_z, the producer ranks of the two luck columns, the
- * games counted and the season's fit span (train / holdout / out_of_span). The two unranked columns select no
- * `_rank` (retrieveTeamSummaries would ask for one, and an unknown column is a 400). Nothing is computed here.
+ * games counted, the wins over those games (paper_index_wins, #188) and the season's fit span (train / holdout /
+ * out_of_span). The unranked columns select no `_rank` (retrieveTeamSummaries would ask for one, and an unknown column
+ * is a 400). The Data API serves paper_index_wins from sdv-db #291 (2026-12-04); a season whose rows were loaded before
+ * the producer published it carries a null there, which the board prints as the dash. Nothing is computed here.
  */
 export async function retrieveDeservedWins(season: number, pin?: SdvPin): Promise<SDVTeamSummary[]> {
     const columns = Object.keys(SDV_TEAM_METRIC_CATEGORIES['deserved-wins']);
@@ -1645,6 +1648,37 @@ export async function retrieveTeamOpponentSplits(season: number, teamId: string 
         return { team, opponent };
     } catch (e) {
         console.error(`ERROR while loading team_opponent_splits (${league} ${season} ${teamId}): ${e}`);
+        return null;
+    }
+}
+
+/**
+ * 'season-target-tree': one team-season's per-game player usage rows (the usage box's player_usage,
+ * table `adv_player_usage`), the tree's columns only. A season is ~15 games of ~12 rows; a full page
+ * counts as truncated. Null on any failure, so the page drops the panel rather than show a partial sum.
+ */
+const SEASON_USAGE_LIMIT = 2000;
+export async function retrieveTeamSeasonUsage(season: number, teamId: string | number, league: League = 'cfb', withTargetEpa = false): Promise<SeasonUsageRow[] | null> {
+    if (!LEAGUES[league].sdvEnabled) return null;
+    const read = async (columns: readonly string[]): Promise<SeasonUsageRow[]> => {
+        const query = new URLSearchParams({ season: String(season), pos_team_id: String(teamId), select: columns.join(','), limit: String(SEASON_USAGE_LIMIT) });
+        const content = await requestSDV('adv_player_usage', query, undefined, 60 * 60 * 24 * 3, true, leagueSource(league), true, SEASON_SPLITS_TIMEOUT_MS);
+        if (!Array.isArray(content?.data)) throw new Error(`no data array for pos_team_id=${teamId}`);
+        if (content.next || content.data.length >= SEASON_USAGE_LIMIT) throw new Error(`more rows than one ${SEASON_USAGE_LIMIT}-row page`);
+        return content.data;
+    };
+    try {
+        if (!withTargetEpa) return await read(SEASON_USAGE_COLUMNS);
+        try {
+            return await read([...SEASON_USAGE_COLUMNS, SEASON_USAGE_EPA_COLUMN]);
+        } catch (e) {
+            // an API whose schema predates target_epa refuses the select (400): the tree, uncoloured, from today's read
+            if (!(e instanceof SDVRequestError && e.status === 400)) throw e;
+            console.error(`adv_player_usage refused target_epa (${league} ${season} ${teamId}), reading without it`);
+            return await read(SEASON_USAGE_COLUMNS);
+        }
+    } catch (e) {
+        console.error(`ERROR while loading adv_player_usage (${league} ${season} ${teamId}): ${e}`);
         return null;
     }
 }

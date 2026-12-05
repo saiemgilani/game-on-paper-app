@@ -30,7 +30,7 @@ vi.mock('../src/resources/espn', async (orig) => ({
 }));
 // 'cfb-projected-schedule' is public, and its season read (stubbed empty here) keeps a render out of the cache, so it is turned off by override
 const fakeAstro = (flag: boolean, year = '2025') => ({
-    params: { year, id: '84' }, locals: { flagOverrides: { 'cfb-adjusted-breakdowns': flag, 'cfb-projected-schedule': false } } as any,
+    params: { year, id: '84' }, locals: { flagOverrides: { 'cfb-adjusted-breakdowns': flag, 'cfb-projected-schedule': false, 'game-set-filter': false, 'season-target-tree': false } } as any,
     url: new URL(`https://gameonpaper.com/year/${year}/team/84`), cache: { set: () => {} },
 }) as any;
 

@@ -32,6 +32,7 @@ vi.mock('../src/resources/sdv', async (orig) => ({
     retrieveTeamRatingsWeekly: async () => [], // cfb-rating-trajectory: no weekly rows
     retrieveTeamPassPlays: async () => ({ off: [], def: [] }), // team-pass-direction: no pass attempts
     retrieveTeamTendencies: async () => [],
+    retrieveTeamSeasonUsage: async () => [], // season-target-tree: a good read with no rows (no panel)
     // the season read (columns given) is the membership; the page's own read is the TeamCard's
     retrieveTeamSummaries: async ({ columns, league = 'cfb' }: any) => (columns ? fixtures[league].summaries.data : []),
     retrieveSeasonOpponentSplits: async (season: number, league = 'cfb') => {
@@ -56,7 +57,7 @@ async function render(league: 'cfb' | 'nfl', id: string, preview: boolean, query
         params: { year: '2025', id },
         request: new Request(`https://gameonpaper.com${league === 'nfl' ? '/nfl' : ''}/year/2025/team/${id}${query}`),
         // 'cfb-projected-schedule' is public and reads the same season splits, so the public render turns it off by override
-        locals: (preview ? { preview: true } : { flagOverrides: { 'cfb-projected-schedule': false } }) as App.Locals,
+        locals: (preview ? { preview: true } : { flagOverrides: { 'cfb-projected-schedule': false, 'game-set-filter': false, 'season-target-tree': false } }) as App.Locals,
     });
 }
 

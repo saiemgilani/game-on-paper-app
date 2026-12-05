@@ -1,5 +1,5 @@
 /**
- * 'game-story' (preview): the "How they won it" panel on the football and basketball game pages. The numbers are
+ * 'game-story' (on): the "How they won it" panel on the football and basketball game pages. The numbers are
  * sportsdataverse-py's game story (cfb_game_story / nfl_game_story / nba_game_story): sdv-db's nightly
  * `{league}.game_story_*` tables through the Data API (resources/gameStory.ts) where they hold the game, else the
  * processor's (python/game_story.py, passed through as `gameStory`); nothing is recomputed here. This module only
@@ -44,10 +44,57 @@ export const edgeLabel = (edge: string): string => LABELS[edge] ?? edge.replace(
 /** True for an edge whose sides' values are a rate (shown as a percentage), not points. */
 export const isRateEdge = (edge: string): boolean => edge === 'success_rate';
 
+/** The smallest swing (win probability, 0-1) the panel names as the biggest; below it no play decided anything. */
+export const MOMENT_MIN_SWING = 0.03;
+/** The longest moment text the panel prints, in characters. */
+export const MOMENT_MAX_CHARS = 160;
+
+/**
+ * The moment's feed text, readable: without the feed's own clock stamp ("(13:01) ", which differs from the clock the
+ * panel prints), formation tags ("Shotgun", "No Huddle"), kicking-unit credits ("Center-…, Holder-…", "(H: …, LS: …)"),
+ * jersey numbers ("#25 ") and a trailing ", clock 05:17"; cut at a word under MOMENT_MAX_CHARS.
+ */
+export function momentText(text: string | null | undefined): string {
+    let t = (text ?? '')
+        .replace(/^\(\d{1,2}:\d{2}\)\s*/, '')
+        .replace(/\((?:No Huddle,?\s*)?Shotgun\)\s*/gi, '')
+        .replace(/\b(?:No Huddle-)?Shotgun\s+/gi, '')
+        .replace(/\(?No Huddle\)?[-,]?\s*/gi, '')
+        .replace(/\s*\(H: [^)]*\)/g, '')
+        .replace(/,?\s*Center-[^,]*(?:,?\s*Holder-[^,]*)?$/, '')
+        .replace(/,?\s*clock \d{1,2}:\d{2}\s*$/i, '')
+        .replace(/,?\s*End Of Play\s*$/i, '')
+        .replace(/#\d{1,2}\s+/g, '')
+        .replace(/TOUCHDOWN\.(?=\S)/g, 'TOUCHDOWN. ')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
+    if (t.length > MOMENT_MAX_CHARS) {
+        const at = t.lastIndexOf(' ', MOMENT_MAX_CHARS - 1);
+        t = `${t.slice(0, at > 0 ? at : MOMENT_MAX_CHARS - 1).replace(/[,;:]$/, '')}…`;
+    }
+    return t;
+}
+
+/**
+ * Who the moment swung the game toward and by how many points of win probability, or null when its swing is under
+ * MOMENT_MIN_SWING (or unknown). `winner_wpa` is the winner's view; a tie reads `wpa`, the home side's.
+ */
+export function momentSwing(view: StoryView): { teamId: number; points: number } | null {
+    const m = view.moment;
+    if (!m) return null;
+    const swing = view.decided ? m.winner_wpa : m.wpa;
+    if (!finite(swing) || Math.abs(swing) < MOMENT_MIN_SWING) return null;
+    const [up, down] = view.decided ? [view.winnerId, view.loserId] : [view.homeId, view.awayId];
+    const teamId = swing > 0 ? up : down;
+    return teamId == null ? null : { teamId: Number(teamId), points: Math.round(Math.abs(swing) * 100) };
+}
+
 export interface StoryView {
     decided: boolean
     winnerId: number | null
     loserId: number | null
+    homeId: number
+    awayId: number
     margin: number
     homeScore: number
     awayScore: number
@@ -64,13 +111,36 @@ export interface StoryView {
 
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
+/** The page's own result, from its header: the story is checked against it before it is shown. */
+export interface StoryHeader { homeId: number | string; awayId: number | string; homeScore: number | string; awayScore: number | string }
+
 /**
- * What the panel shows, or null when there is nothing to show: no story, or a story with no priced edge.
- * `epa` labels the unit for football.
+ * True when the story is about the header's teams and ends on the header's score. The football processor's story takes
+ * its final score from the last running score in the plays (so its `periods_agree` cannot catch a play feed that missed
+ * a score or a stat correction); basketball's takes the team box's, the header's own, so there the check guards the
+ * teams and a stale sdv-db row. A story that disagrees with the header would name the wrong winner beside the right
+ * score, on a page cached for a year.
  */
-export function storyView(story: GameStory | null | undefined, epa: boolean): StoryView | null {
+export const storyMatchesHeader = (s: StorySummary, h: StoryHeader): boolean =>
+    [[s.home_team_id, h.homeId], [s.away_team_id, h.awayId], [s.home_score, h.homeScore], [s.away_score, h.awayScore]]
+        .every(([a, b]) => String(a ?? '') !== '' && String(b ?? '') !== '' && Number(a) === Number(b));
+
+/** A basketball game's header (resources/nbaGame's sides), for the route's choice of story and the page's check. */
+export const basketballStoryHeader = (g: { home: { team: { id: number | string }; score: number | null }; away: { team: { id: number | string }; score: number | null } }): StoryHeader =>
+    ({ homeId: g.home.team.id, awayId: g.away.team.id, homeScore: g.home.score ?? '', awayScore: g.away.score ?? '' });
+
+/**
+ * What the panel shows, or null when there is nothing to show: no story, a story with no priced edge, or (given the
+ * page's `header`) a story whose teams or final score differ from it. `epa` labels the unit for football.
+ */
+export function storyView(story: GameStory | null | undefined, epa: boolean, header?: StoryHeader | null): StoryView | null {
     if (!story?.summary) return null;
     const s = story.summary;
+    if (header && !storyMatchesHeader(s, header)) {
+        // logged, so a build that disagrees with the header across the board shows up rather than the panel just vanishing
+        console.warn(`game story ${s.game_id ?? '?'} disagrees with the page's header (${s.away_team_id} ${s.away_score} at ${s.home_team_id} ${s.home_score}; header ${header.awayId} ${header.awayScore} at ${header.homeId} ${header.homeScore}): not shown`);
+        return null;
+    }
     const edges = [...(story.edges ?? [])].filter((e) => finite(e.points_worth)).sort((a, b) => a.rank - b.rank).slice(0, STORY_EDGES);
     if (!edges.length) return null;
     const first = s.decided && s.winner_team_id != null ? s.winner_team_id : s.home_team_id;
@@ -79,6 +149,8 @@ export function storyView(story: GameStory | null | undefined, epa: boolean): St
         decided: s.decided,
         winnerId: s.decided ? s.winner_team_id : null,
         loserId: s.decided ? s.loser_team_id : null,
+        homeId: s.home_team_id,
+        awayId: s.away_team_id,
         margin: s.margin,
         homeScore: s.home_score,
         awayScore: s.away_score,

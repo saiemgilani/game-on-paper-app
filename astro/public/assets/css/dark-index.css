@@ -2494,6 +2494,16 @@
         border-color: #b3a369 !important; /* #eeb211*/
     }
 
+    /* N7: repeated after this sheet's spice levels so a live spice border cannot win; the NFC
+       navy is lifted (5.4:1 on the dark card, where #013369 is 1.4:1) */
+    .outline-afc {
+        border-color: #d50a0a !important;
+    }
+
+    .outline-nfc {
+        border-color: #5b8def !important;
+    }
+
     .text-championship {
         color: #b3a369 !important; /* #eeb211*/
     }

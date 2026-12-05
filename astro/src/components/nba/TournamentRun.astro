@@ -38,7 +38,7 @@ const sides = [{ id: last.team_id, name, players }];
 ---
 
 <GenericPage title={title} subtitle={`${label} ${shortName} ${tournament}`} description={description} slug={url} canonicalPath={shareUrl} breadcrumbs={breadcrumbs} heading={title}>
-    <div class="container">
+    <div class="container" data-flag="bball-series">
         <div class="text-center mb-3" id="run-header">
             <p class="text-muted text-small mb-1">{label} · {tournament}</p>
             <h2 class="h4 mb-1">{href ? <a href={href}>{name}</a> : <span>{name}</span>}</h2>

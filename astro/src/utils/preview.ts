@@ -26,6 +26,17 @@ export const PREVIEW_LINK_PARAM = 'preview_key';
 export const PREVIEW_PATH_PREFIX = '/preview';
 export const PREVIEW_LINK_TTL_S = 14 * 24 * 60 * 60;
 
+// The pages that prerender (`export const prerender = true`), as paths without a trailing slash.
+// They are static files with no server component, so the /preview surface cannot rewrite into them
+// (that answers 500), and a build-time page holds no preview state to show; the surface sends
+// them to their public URL. test/previewPrerendered.test.ts keeps the list in step with src/pages.
+export const PRERENDERED_PATHS: readonly string[] = ['/changelog', '/changelog/latest', '/glossary', '/sitemap.xml'];
+
+/** Whether a path (no query) is a prerendered page; a trailing slash doesn't matter. */
+export function isPrerenderedPath(pathname: string): boolean {
+    return PRERENDERED_PATHS.includes(pathname.replace(/\/+$/, '') || '/');
+}
+
 /**
  * A same-site path, kept on the /preview surface when the page is on it. Footer.astro
  * rewrites links at click time; this is for script navigations (window.location) that

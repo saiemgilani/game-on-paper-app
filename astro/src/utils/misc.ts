@@ -1,5 +1,5 @@
 import type { ESPNCompetition, ESPNScheduleEvent, ESPNTeam, ESPNCompetitor, ESPNStatus } from "../resources/espn";
-import { MEME_LIST, SDV_BASE_METRIC_TITLES, FBS_CONFERENCES, SDV_TEAM_METRIC_CATEGORIES, TEAM_SEASON_PCTILES, NATIONAL_TRENDS_METRICS } from "./constants";
+import { MEME_LIST, SDV_BASE_METRIC_TITLES, FBS_CONFERENCES, SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_UNRANKED_COLUMNS, TEAM_SEASON_PCTILES, NATIONAL_TRENDS_METRICS } from "./constants";
 import { espnLogoLeague, leaguePath, type League } from "./league";
 import { GLOBAL_GROUP_LIST } from "../resources/schedule"
 import type { ResolvedMetric } from "../resources/metricRegistry";
@@ -38,9 +38,13 @@ export const SPICE_LABEL: Record<SpiceLevel, string | null> = {
 };
 
 // The scoreboard card's border level (moved verbatim from GameThumb.astro so
-// the legend's claims can be tested; test/spiceLevel.test.ts). One change since:
-// "FCS leading" is strict, so a tied FBS-FCS game is not an FCS upset.
-export function calculateSpiceLevel(g: ESPNScheduleEvent): SpiceLevel {
+// the legend's claims can be tested; test/spiceLevel.test.ts). Changes since: "FCS leading" is strict, so a tied
+// FBS-FCS game is not an FCS upset; and since 2026-12-04 "late" is the last 8:00 of the 4th quarter or any overtime
+// period, whatever its status (it was the last 5:00 of either half, and an in-progress overtime).
+// The NFL has no rankings and no FBS/FCS split, so a pro game is never Yellow, Orange or Red, whatever ESPN sends: its
+// AFC group id is "8", which FBS_CONFERENCES reads as the SEC. The NFL legend lists Gray and Green only on that rule.
+export function calculateSpiceLevel(g: ESPNScheduleEvent, league?: string): SpiceLevel {
+    const college = league !== 'nfl';
     const homeScore = cleanScore(g.competitions[0].competitors[0].score);
     const awayScore = cleanScore(g.competitions[0].competitors[1].score);
     if (!g.status) {
@@ -51,8 +55,8 @@ export function calculateSpiceLevel(g: ESPNScheduleEvent): SpiceLevel {
     const clock = g.status.clock;
     const homeConferenceId = g.competitions[0].competitors[0].team.conferenceId;
     const awayConferenceId = g.competitions[0].competitors[1].team.conferenceId;
-    const homeRank = g.competitions[0].competitors[0].curatedRank?.current ?? 99;
-    const awayRank = g.competitions[0].competitors[1].curatedRank?.current ?? 99;
+    const homeRank = college ? (g.competitions[0].competitors[0].curatedRank?.current ?? 99) : 99;
+    const awayRank = college ? (g.competitions[0].competitors[1].curatedRank?.current ?? 99) : 99;
     
     if (g.status.type.completed == true || period < 1 || g.status.type.name.includes("STATUS_SCHEDULED") || g.status.type.detail.includes("Cancel") || g.status.type.detail.includes("Postpone")) {
         return SpiceLevel.BELL;
@@ -63,8 +67,11 @@ export function calculateSpiceLevel(g: ESPNScheduleEvent): SpiceLevel {
         || (period == 4 && (Math.abs(homeScore - awayScore) > 22))) {
         return SpiceLevel.BELL; // garbage time
     }
-    //
-    var isLateInHalf = (g.status.type.name.includes("STATUS_IN_PROGRESS") || g.status.type.name.includes("STATUS_HALFTIME")) && (period > 4) || (period == 2 && clock <= 300 && clock > 0) || (period == 4 && clock <= 300 && clock > 0);
+    // Late = overtime, or the last 8:00 of the 4th quarter (owner, 2026-12-04, ACC-2026-0139). The end of the first half
+    // no longer counts: a one-point 2nd quarter was "Close late". Q4 at 0:00 (end of regulation) is unchanged: not late.
+    // Finals, scheduled, cancelled and postponed games returned above, so an overtime here is live, between periods
+    // (STATUS_END_PERIOD) or delayed included.
+    var isLateInGame = period > 4 || (period == 4 && clock <= 480 && clock > 0);
     var isMiddleHalf = g.status.type.name.includes("STATUS_IN_PROGRESS") && (period >= 3 && clock <= 450 && clock > 0);
     var isEarlyGame = g.status.type.name.includes("STATUS_IN_PROGRESS") && (period == 1 && clock >= 450);
 
@@ -72,9 +79,9 @@ export function calculateSpiceLevel(g: ESPNScheduleEvent): SpiceLevel {
     var twoScoreDriveTime = ((clock % 900) >= 120);
     var oneScorePossibleByTrailingTeam = (oneScoreDriveTime && (Math.abs(homeScore - awayScore) >= 0 && Math.abs(homeScore - awayScore) <= 8));
     var twoScoresPossibleByTrailingTeam = (twoScoreDriveTime && (Math.abs(homeScore - awayScore) >= 9 && Math.abs(homeScore - awayScore) <= 16));
-    var fbsVsFcsGame = ((!FBS_CONFERENCES.includes(homeConferenceId) && FBS_CONFERENCES.includes(awayConferenceId)) || (!FBS_CONFERENCES.includes(awayConferenceId) && FBS_CONFERENCES.includes(homeConferenceId)))
-    var homeFcsLeading = (!FBS_CONFERENCES.includes(homeConferenceId) && FBS_CONFERENCES.includes(awayConferenceId) && (homeScore - awayScore) > 0);
-    var awayFcsLeading = (FBS_CONFERENCES.includes(homeConferenceId) && !FBS_CONFERENCES.includes(awayConferenceId) && (homeScore - awayScore) < 0)
+    var fbsVsFcsGame = college && ((!FBS_CONFERENCES.includes(homeConferenceId) && FBS_CONFERENCES.includes(awayConferenceId)) || (!FBS_CONFERENCES.includes(awayConferenceId) && FBS_CONFERENCES.includes(homeConferenceId)))
+    var homeFcsLeading = college && (!FBS_CONFERENCES.includes(homeConferenceId) && FBS_CONFERENCES.includes(awayConferenceId) && (homeScore - awayScore) > 0);
+    var awayFcsLeading = college && (FBS_CONFERENCES.includes(homeConferenceId) && !FBS_CONFERENCES.includes(awayConferenceId) && (homeScore - awayScore) < 0)
 
     if ((isMiddleHalf && (oneScorePossibleByTrailingTeam || twoScoresPossibleByTrailingTeam)) && ((homeRank < 26 && awayRank > 25)
     || (awayRank < 26 && homeRank > 25))) {
@@ -85,15 +92,16 @@ export function calculateSpiceLevel(g: ESPNScheduleEvent): SpiceLevel {
         return SpiceLevel.REAPER;
     }
     
-    if (isLateInHalf && (oneScorePossibleByTrailingTeam || twoScoresPossibleByTrailingTeam)) {
-        if (homeRank < 26 && awayRank < 26) {
+    if (isLateInGame && (oneScorePossibleByTrailingTeam || twoScoresPossibleByTrailingTeam)) {
+        // Orange is the 4th quarter's only (the legend says so): an overtime is Green, ranked or not, whatever clock it sends
+        if (homeRank < 26 && awayRank < 26 && period == 4) {
             return SpiceLevel.GHOST;
         } else {
             return SpiceLevel.SERRANO;
         }
     }
     
-    if (isLateInHalf && (Math.abs(homeScore - awayScore) >= 0 && Math.abs(homeScore - awayScore) < 8)) {
+    if (isLateInGame && (Math.abs(homeScore - awayScore) >= 0 && Math.abs(homeScore - awayScore) < 8)) {
         return SpiceLevel.SERRANO;
     }
 
@@ -1038,10 +1046,13 @@ export function modifyMetricForCategory(category: string, metric: string) {
     // category (tendencies / fourth-downs / luck) shares no column with the cfb grid
     // (the leaderboard showed N/A ranks when the default net_adj_epa carried over), and
     // Net Statistics has no pass/rush split or havoc (EPAplay_off_pass -> EPAplay_margin_pass
-    // left Metric History charting a metric its dropdown did not list, #330)
+    // left Metric History charting a metric its dropdown did not list, #330). Its first RANKED column: the
+    // deserved-wins board leads with Wins, which has no producer rank and so can never be the sort (CFBE-5g)
     const own = SDV_TEAM_METRIC_CATEGORIES[category];
     const mapped = mapMetricToCategory(category, metric);
-    return !own || mapped in own ? mapped : Object.keys(own)[0];
+    if (!own || mapped in own) return mapped;
+    const keys = Object.keys(own);
+    return keys.find((k) => !SDV_TEAM_UNRANKED_COLUMNS.includes(k)) ?? keys[0];
 }
 
 function mapMetricToCategory(category: string, metric: string) {
@@ -1142,6 +1153,22 @@ export function isChampionshipEvent(gameNote: string): boolean {
         || gameNote.includes("Division II Championship")
         || gameNote.includes("Division III Championship")
     );
+}
+
+export type NflPlayoffBorder = 'afc' | 'nfc' | 'championship';
+
+// N7 ('nfl-playoff-borders'): an NFL postseason game's outline, read from its ESPN note: 'championship' (gold) for the
+// AFC/NFC title games and the Super Bowl, else the conference the note names. ESPN's notes change case by era: 2021 on
+// "AFC Wild Card Playoffs", "NFC Championship", "Super Bowl LX", "Pro Bowl Games"; through 2019 "AFC WILD CARD
+// PLAYOFFS", "AFC CHAMPIONSHIP", "PRO BOWL" (2020 mixes the two; fixtures/README.md), so the match ignores case. A game
+// whose note names no conference gets no outline: the Pro Bowl, a 2002 playoff game (only that Super Bowl has a note)
+// and a placeholder before ESPN sets the matchups ("Wild Card Playoffs"). A regular-season or preseason game gets none.
+export function nflPlayoffBorder(season: { type?: number } | undefined, gameNote: string): NflPlayoffBorder | null {
+    if (season?.type !== 3) return null;
+    if (/\b(super bowl|championship)\b/i.test(gameNote)) return 'championship';
+    if (/\bafc\b/i.test(gameNote)) return 'afc';
+    if (/\bnfc\b/i.test(gameNote)) return 'nfc';
+    return null;
 }
 
 

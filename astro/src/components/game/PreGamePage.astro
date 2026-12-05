@@ -13,7 +13,7 @@ import MatchupView from './MatchupView.astro';
 import WatchButton from './WatchButton.astro';
 import Footer from '../Footer.astro';
 import SiteIcons from '../SiteIcons.astro';
-import "bootstrap-icons/font/bootstrap-icons.css";
+import "../../styles/bootstrap-icons-subset.css";
 import { gameDescription, gameTitle, jsonLdScript, sportsEventJsonLd } from '../../utils/seo';
 import { cardState, shareTags } from '../../utils/shareTags';
 import GameHeader from './GameHeader.astro';
@@ -40,6 +40,9 @@ const homeTeam = homeComp.team;
 const awayTeam = awayComp.team;
 const gameNote = espnGame.gamepackageJSON.header.gameNote ?? "";
 const isChampEvent = isChampionshipEvent(gameNote);
+// 'championship-gold-contrast' (on): on a title game's page, gold-aa on the body darkens championship.css's gold
+// text in light mode (its links, outline buttons and note). Off, the body is today's.
+const goldAA = isChampEvent && isFeatureEnabled('championship-gold-contrast', Astro.locals);
 
 const statusDescription = game.status.type.description ?? "Scheduled";
 const header = espnGame.gamepackageJSON.header;
@@ -164,7 +167,6 @@ const gameColors = isFeatureEnabled('game-colours', Astro.locals) ? pickGameColo
         <link href="/assets/css/base.css" rel="stylesheet">
         <link href="/assets/css/nav-header.css" rel="stylesheet">
         <link href="/assets/css/dark-game.css" rel="stylesheet">
-        <link href="/assets/css/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
         { (isChampEvent) && (<link href="/assets/css/championship.css" rel="stylesheet" />) }
 
         <meta http-equiv="content-type" content="text/html; charset=UTF-8">
@@ -200,7 +202,7 @@ const gameColors = isFeatureEnabled('game-colours', Astro.locals) ? pickGameColo
         </script>
         <DarkModeLogos teamIds={[homeTeam.id, awayTeam.id]} />
     </head>
-    <body>
+    <body class={goldAA ? 'gold-aa' : undefined} data-flag={goldAA ? 'championship-gold-contrast' : undefined}>
         <div class="container-fluid border-bottom">
             <GameHeader espnGame={espnGame} />
         </div>

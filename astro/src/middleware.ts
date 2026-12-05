@@ -1,17 +1,18 @@
 import { defineMiddleware } from 'astro:middleware';
 import { getSecret } from 'astro:env/server';
 import {
-  createCollector, gopStorage, sendToIngest, clientIp, type GopCollector,
+  auditAdmin, createCollector, gopStorage, sendToIngest, clientIp, type GopCollector,
 } from './utils/telemetry';
 import { checkBasicAuth } from './resources/admin';
 import {
-  PREVIEW_COOKIE, PREVIEW_LINK_PARAM, PREVIEW_PATH_PREFIX, keepPreviewSurface, previewSetCookie,
+  PREVIEW_COOKIE, PREVIEW_LINK_PARAM, PREVIEW_PATH_PREFIX, isPrerenderedPath, keepPreviewSurface, previewSetCookie,
   readCookie, verifyPreviewCookie, verifyPreviewLink,
 } from './utils/preview';
 import { PRO_COOKIE, hasPlus, isOpenProPath, isProPath, proAllows, verifyProCookie } from './utils/pro';
 import { readEntitlement, readStoredEntitlement } from './resources/pro';
 import { isPlusApiPath, isPlusPath, isSharedSignInPath } from './utils/plus';
-import { ADMIN_COOKIE, verifyAdminCookie } from './utils/adminSession';
+import { ADMIN_COOKIE } from './utils/adminSession';
+import { failBuckets, firstThrottleInWindow, loginIp, loginLocked, recordLoginFailure, resolveAdminCookie, serviceUser } from './utils/adminAuth';
 import { applyAdminView } from './utils/adminView';
 import { legacyCfbTarget, staleRedirectTarget } from './utils/legacyCfb';
 import { FLAGS, isFeatureEnabled } from './utils/features';
@@ -22,6 +23,7 @@ import { isStatSearchPath } from './utils/statSearch';
 import { isPredictionTrackerPath } from './utils/predictions';
 import { isConferenceLadderPath } from './utils/conferenceLadder';
 import { isConferenceHubPath } from './utils/conferenceHub';
+import { PAGE_CACHE_TAG } from './utils/pageCacheTag';
 
 const GAME_ID_RE = /\/game\/(\d+)/;
 
@@ -46,7 +48,11 @@ export function canonicalPath(pathname: string): string | null {
   // is re-encoded by the setter instead of starting a query or fragment.
   const u = new URL('http://x/');
   // the setter leaves a literal % as is, so escape it (else /a%25zz -> /a%zz, a 400 next hop)
+  // Every run of slashes collapses too, as Astro's router does: the gates below must read the path it
+  // renders (/preview/cfb//admin remapped to //admin, which passed the /admin check and rendered /admin).
+  // The setter turns a backslash into a slash, so collapse its output, not its input.
   u.pathname = cur.replace(/^[/\\]+/, '/').replace(/%/g, '%25');
+  u.pathname = u.pathname.replace(/\/{2,}/g, '/');
   return u.pathname;
 }
 
@@ -54,7 +60,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const url = new URL(context.request.url);
 
   // Gates below compare url.pathname; make it the router's view first (see canonicalPath).
-  if (url.pathname.includes('%')) {
+  if (url.pathname.includes('%') || url.pathname.includes('//')) {
     const canon = canonicalPath(url.pathname);
     if (canon === null) return new Response('Bad request', { status: 400, headers: { 'Cache-Control': 'no-store' } });
     if (canon !== url.pathname) {
@@ -104,13 +110,17 @@ export const onRequest = defineMiddleware(async (context, next) => {
   // GUARANTEED to run, which is why the magic link and the badge live here.
   let previewRewrite: string | undefined;
   if (url.pathname === PREVIEW_PATH_PREFIX || url.pathname.startsWith(PREVIEW_PATH_PREFIX + '/')) {
-    const rest = url.pathname.slice(PREVIEW_PATH_PREFIX.length) || '/';
-    const target = legacyCfbTarget(rest) ?? staleRedirectTarget(rest) ?? rest;
+    // one leading slash: /preview//evil.com must never redirect to the protocol-relative //evil.com
+    const rest = '/' + url.pathname.slice(PREVIEW_PATH_PREFIX.length).replace(/^\/+/, '');
+    // collapsed again after the remaps, so no check below reads a path the router would read differently
+    const target = (legacyCfbTarget(rest) ?? staleRedirectTarget(rest) ?? rest).replace(/\/{2,}/g, '/');
     // Never rewrite into /admin: the admin auth gate below checks the ORIGINAL
     // pathname, so a rewrite would carry a view-only preview cookie past it
     // (Sourcery on #217). Nested /preview is not a route either; both bounce
     // out to be handled -- and authenticated -- as themselves.
-    if (target.startsWith('/admin') || target.startsWith(PREVIEW_PATH_PREFIX)) {
+    // A prerendered page goes out to its public URL too: there is no server route to rewrite
+    // into (the rewrite answered 500), and its build-time render has no preview state to show.
+    if (target.startsWith('/admin') || target.startsWith(PREVIEW_PATH_PREFIX) || isPrerenderedPath(target)) {
       return context.redirect(target + url.search, 302);
     }
     const cookieOk = await verifyPreviewCookie(
@@ -150,10 +160,13 @@ export const onRequest = defineMiddleware(async (context, next) => {
   // Admin session, on EVERY path -- not just /admin. The game page's admin
   // tools (utils/adminView.ts) need to know who is asking, and the answer has
   // to be settled before the namespace gates below read isFeatureEnabled.
-  // Only a request that actually carries the cookie pays for the HMAC.
+  // Only a request that actually carries the cookie pays for the HMAC (and, for a
+  // named account, one KV read of its revocation counter: utils/adminAuth.ts).
   const adminCookie = readCookie(context.request.headers.get('cookie'), ADMIN_COOKIE);
   if (adminCookie) {
-    context.locals.adminAuthed = await verifyAdminCookie(adminCookie, getSecret('ADMIN_PASS'));
+    const session = await resolveAdminCookie(adminCookie);
+    context.locals.adminAuthed = session.authed;
+    if (session.user) context.locals.adminUser = session.user;
   }
   // ...and only then may ?view= / ?flags= move the flag state for this one
   // request. For everyone else those parameters are never read, so the render,
@@ -260,36 +273,9 @@ export const onRequest = defineMiddleware(async (context, next) => {
     }
   }
 
-  if (url.pathname === '/admin' || url.pathname.startsWith('/admin/')) {
-    // Two ways in: the signed session cookie a browser gets from /admin/login,
-    // or basic auth for scripted callers (the purge workflow curls with -u,
-    // which sends its Authorization header proactively -- no 401 challenge
-    // needed, so the browser popup is gone for good).
-    const open = url.pathname === '/admin/login' || url.pathname === '/admin/api/login';
-    const adminCookieOk = context.locals.adminAuthed === true;  // verified above, on every path
-    const basicOk = checkBasicAuth(context.request.headers.get('authorization'),
-      getSecret('ADMIN_USER'), getSecret('ADMIN_PASS'));
-    if (!open && !adminCookieOk && !basicOk) {
-      if (url.pathname.startsWith('/admin/api/')) {
-        return Response.json({ ok: false, error: 'auth required' },
-          { status: 401, headers: { 'Cache-Control': 'no-store' } });
-      }
-      return context.redirect('/admin/login', 302);
-    }
-    if (adminCookieOk || basicOk) {
-      context.locals.adminAuthed = true;
-      // vetted here, where auth is actually verified: the audit log must not
-      // trust a raw Authorization header a cookie-authed caller could forge
-      let actor = 'admin-cookie';
-      if (basicOk) {
-        try { actor = atob((context.request.headers.get('authorization') ?? '').slice(6)).split(':')[0] || 'basic'; } catch { actor = 'basic'; }
-      }
-      context.locals.adminActor = actor;
-    }
-  }
-
   // The visitor rides on the collector whether or not this Worker ships telemetry: the API
-  // logs its own request rows, and callerHeaders() attributes them from here.
+  // logs its own request rows, and callerHeaders() attributes them from here. Made before the
+  // admin gate, so a sign-in outcome it audits ships even when the gate answers early.
   const collector = createCollector();
   collector.game_id = (url.pathname.match(GAME_ID_RE) || [])[1] ?? null;
   collector.client = {
@@ -300,11 +286,70 @@ export const onRequest = defineMiddleware(async (context, next) => {
 
   const key = getSecret('GOP_INGEST_KEY') ?? '';
   const enabled = (getSecret('TELEMETRY_ENABLED') ?? '1') !== '0' && !!key;
-  if (!enabled || url.pathname.startsWith('/api/client-log')) {
-    return withFontPreload(withPreviewCacheGuard(context, await gopStorage.run(collector, () => next(previewRewrite as any))));
+  const t0 = Date.now();
+
+  if (url.pathname === '/admin' || url.pathname.startsWith('/admin/')) {
+    // Two ways in: the signed session cookie a browser gets from /admin/login,
+    // or basic auth for scripted callers (the purge workflow curls with -u,
+    // which sends its Authorization header proactively -- no 401 challenge
+    // needed, so the browser popup is gone for good).
+    // Sign-out is open too: it must clear the cookie even when the session can't be verified (KV
+    // down), and logout.ts refuses a cross-site post itself.
+    const open = url.pathname === '/admin/login' || url.pathname === '/admin/api/login' || url.pathname === '/admin/api/logout';
+    const adminCookieOk = context.locals.adminAuthed === true;  // verified above, on every path
+    const authz = context.request.headers.get('authorization');
+    // An answer the gate gives itself still ships its audit rows and request row.
+    const early = (res: Response) => { if (enabled) emit(context, collector, url, res, res.status, t0, key); return res; };
+    // Basic-auth outcomes land in the Audit tab as admin-login rows, like the form's. The actor is
+    // the vetted service identity on success, else a placeholder: the header's username is unverified.
+    const auditBasic = (actor: string, detail: string, ok: boolean) =>
+      gopStorage.run(collector, () => auditAdmin({ adminActor: actor }, 'admin-login', detail, ok));
+    let basicOk = false;
+    // Only without a session: a signed-in browser that also caches basic credentials must not
+    // spend the limiter, be refused by it, or write a service-account row per request.
+    if (!adminCookieOk && authz?.startsWith('Basic ')) {
+      // basic auth is the same ADMIN_PASS the form once took, so it shares the form's per-IP
+      // failure buckets: a guesser can't sidestep the sign-in page by sending headers instead. Its
+      // own per-minute limiter (ADMIN_BASIC_RATE) caps a parallel burst the buckets can't see, and
+      // keeps the service account's requests off the form's budget.
+      const ip = loginIp(context.request.headers);
+      const buckets = await failBuckets(ip);
+      const lock = await loginLocked(ip, buckets, { limiter: 'ADMIN_BASIC_RATE' });
+      if (lock) {
+        if (await firstThrottleInWindow(ip, 'basic', 'unknown')) auditBasic('(unknown user)', 'basic auth: throttled', false);
+        // the burst limiter clears within its 60 s period (wrangler.jsonc); a failure window in 15 min
+        return early(Response.json({ ok: false, error: 'too many attempts' },
+          { status: 429, headers: { 'Cache-Control': 'no-store', 'Retry-After': lock === 'burst' ? '60' : '900' } }));
+      }
+      basicOk = checkBasicAuth(authz, getSecret('ADMIN_USER'), getSecret('ADMIN_PASS'));
+      if (basicOk) {
+        auditBasic(serviceUser().user, 'basic auth (service account)', true);
+      } else {
+        await recordLoginFailure(buckets);
+        auditBasic('(unknown user)', 'basic auth: bad credentials', false);
+      }
+    }
+    if (!open && !adminCookieOk && !basicOk) {
+      if (url.pathname.startsWith('/admin/api/')) {
+        return early(Response.json({ ok: false, error: 'auth required' },
+          { status: 401, headers: { 'Cache-Control': 'no-store' } }));
+      }
+      return early(context.redirect('/admin/login', 302));
+    }
+    if (adminCookieOk || basicOk) {
+      context.locals.adminAuthed = true;
+      // vetted here, where auth is actually verified: a named account's session,
+      // else the service account (basic auth: the purge workflow and other scripts),
+      // else a shared-login v1 cookie from before accounts existed
+      if (!context.locals.adminUser && basicOk) context.locals.adminUser = serviceUser();
+      context.locals.adminActor = context.locals.adminUser?.user ?? 'admin-cookie';
+    }
   }
 
-  const t0 = Date.now();
+  if (!enabled || url.pathname.startsWith('/api/client-log')) {
+    return withFontPreload(withPageCacheTag(context, withPreviewCacheGuard(context, await gopStorage.run(collector, () => next(previewRewrite as any)))));
+  }
+
   let response: Response;
   try {
     response = await gopStorage.run(collector, () => next(previewRewrite as any));
@@ -319,8 +364,30 @@ export const onRequest = defineMiddleware(async (context, next) => {
     throw err;
   }
   emit(context, collector, url, response, response.status, t0, key);
-  return withFontPreload(withPreviewCacheGuard(context, response));
+  return withFontPreload(withPageCacheTag(context, withPreviewCacheGuard(context, response)));
 });
+
+/**
+ * Tag a cacheable HTML response with PAGE_CACHE_TAG (utils/pageCacheTag.ts), so one purge reaches every cached
+ * Header. Only one the page already made cacheable (a maxAge from its own cache.set or a route rule): a tag on its
+ * own makes Astro emit cache headers, which would cache a page that chose not to be. Runs after
+ * withPreviewCacheGuard, whose set(false) clears the options, so a preview or admin render stays uncached. Astro
+ * applies the cache headers after the middleware returns, so the tag lands with them.
+ * Rendering streams, so this sees a cache.set made in the page's frontmatter, an endpoint or a route rule, but
+ * not one a child component makes after awaiting I/O: that set lands after the headers are built, and the page is
+ * not cached at all, so keep a page's reads and its cache policy in its frontmatter (routes/standings.ts,
+ * routes/leaderboards.ts prepareWeekRead, routes/scoreboard.ts prepareSlate). An uncached page holds no stale Header.
+ */
+export function withPageCacheTag(context: any, response: Response): Response {
+  if (!(response.headers.get('content-type') ?? '').startsWith('text/html')) return response;
+  try {
+    const cache = context.cache;
+    if (cache?.options?.maxAge !== undefined) cache.set({ tags: [PAGE_CACHE_TAG] });
+  } catch {
+    /* cache provider absent in dev and tests */
+  }
+  return response;
+}
 
 // Chivo (headings and tables) arrives after first paint on a phone unless it is fetched alongside the
 // stylesheets; text laid out before it lands re-wraps when it does, and a heading or row on the edge of
@@ -331,8 +398,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
 // so the preload must be too or the browser fetches each face twice. Bold is preloaded too: every board's
 // table headers and names are set in it.
 export const FONT_PRELOAD_LINK = [
-  '</assets/fonts/chivo/Chivo-Regular.ttf>; rel=preload; as=font; type="font/ttf"; crossorigin',
-  '</assets/fonts/chivo/Chivo-Bold.ttf>; rel=preload; as=font; type="font/ttf"; crossorigin',
+  '</assets/fonts/chivo/Chivo-Regular.woff2>; rel=preload; as=font; type="font/woff2"; crossorigin',
+  '</assets/fonts/chivo/Chivo-Bold.woff2>; rel=preload; as=font; type="font/woff2"; crossorigin',
 ].join(', ');
 
 export function withFontPreload(response: Response): Response {

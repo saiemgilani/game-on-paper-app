@@ -185,6 +185,34 @@ Flags live in `astro/src/utils/features.ts` and the rules for them are
 behaviour ships `'preview'`, and promotion to `'on'` is its own reviewed
 one-line commit.
 
+Every `'preview'` flag has an entry in `astro/src/utils/flagEvidence.ts`
+(`test/flagEvidence.test.ts` enforces it). The `flag-evidence` workflow turns
+each entry into an evidence card nightly (Data API support, the flagged root
+on production's `/preview` surface at 390 and 1280 px, phone CLS/LCP, tests,
+screenshots, PRs) and publishes them to `pr-previews` under `flag-evidence/`.
+Cloudflare challenges GitHub runners: the job sends the `CF_EVIDENCE_BYPASS`
+secret as the host-only cookie `gop_evidence` for the owner's WAF skip rule, and
+when production still challenges a load after retries it measures a production
+build of the same commit on the runner instead. Each card's `method` says which
+(`production-preview` or `local-build`); a local card grades CLS but not LCP,
+leaves pages that read KV or R2 not measured, and has its own digest.
+A deploy that changes `features.ts` or `flagEvidence.ts` starts a full run (it
+waits for a running one, never cancels it); for one flag's card sooner, run it
+by hand with a flag list (`workflow_dispatch`).
+Locally: `node astro/scripts/flag-evidence.mjs --out <dir> --flags a,b
+--base http://localhost:4321` against `npm run preview`, with `ADMIN_PASS`
+set to the preview build's own.
+
+After the deploy that turns on a league's flag (or any flag that changes the
+Header) has fully rolled out, run the `purge-game-cache` workflow with
+`tags=league-flip` (a request the old version serves after the purge would cache
+the old Header again). It is idempotent: if a page still shows the old Header,
+one an old render finished writing after the purge, run it once more. Every
+cached page keeps the Header it was rendered with until it expires (a final
+game page caches for a year), so without the purge the new league is missing
+from the league switch on most pages. The preset purges every cached HTML page
+(the middleware tags each one `html`) and the sitemaps.
+
 **Admin tools are a different thing and are never promoted.** They render only
 for a request the middleware authenticated with the `gop_admin` session cookie
 (`astro/src/utils/adminSession.ts`), which is distinct from the `gop_preview`
@@ -246,6 +274,33 @@ The secret is deliberately **not** in `wrangler.jsonc` `secrets.required`, becau
 optional and a deploy must never wait on it. Keep `observability.traces` off: traces record
 subrequest URLs, and the webhook URL carries its token.
 
+**Admin changelog and the `Feedback:` line.** `/admin/changelog` lists every PR merged since
+2026-11-01: summary (the body's Summary or What paragraph), the flags it touched (quoted on a
+changed line under `astro/src`, or a `FLAGS` entry it changed) and the site feedback it answers.
+`astro/scripts/admin-changelog.mjs` builds it in the deploy workflow, before the build, into the
+gitignored `astro/src/data/admin-changelog.json` (no GitHub call at request time; a build without it
+shows a "not generated" note): PR bodies from one GraphQL listing, flags from each PR's merge commit in
+the checkout's own git history (deepened past the window), never a REST call per PR, which would spend
+GITHUB_TOKEN's 1,000/hour repo budget. Only PRs whose merge commit the deploy contains are listed. **A PR that answers site feedback names it in its body:**
+`Feedback: <#gop-inbox Discord thread id or URL>, ACC-YYYY-NNNN` (ACC ids and thread URLs
+elsewhere in the body count too). Links go to the admin Feedback tab once `/admin` has one
+(`data-t="feedback"`), else the Discord thread. The Header's **Admin** link renders only when
+`locals.adminAuthed === true`, so it never reaches a cached page (`test/adminNavLink.render.test.ts`).
+
+**Feedback tracker** (the `/admin` *Feedback* tab, an admin tool with no flag): what each
+`#gop-inbox` report became. Entries live in the `GOP_ADMIN` KV namespace as `feedback:<thread id>`
+(flag-approval votes will share it under `vote:`). An unbound namespace makes the API answer 503, and
+reports are still sent. A sent report creates its entry (`recordReport`, fail-open). The tab edits through
+`POST /admin/api/feedback-tracker` `op:'edit'`, which names the `rev` it was made on (a stale one gets
+a 409). The hourly inbox sweep calls `op:'upsert'` (ClaudeCowork `tools/gop_feedback_sync.py`, basic
+auth, signed `inbox sync`). It is idempotent, and it moves a status (or adds links) only with a later
+`status_at` and only until someone changes the entry's status or links in the panel (`panel_at`). After
+that the panel owns them, so the sync never undoes an edit. Each change is copied to the Data API
+(`PUT /v1/admin/gop-feedback`, sdv-db) when the optional `SDV_ADMIN_TOKEN` secret is set. A failed copy leaves a `feedback:pending:<id>`
+marker (holding its rev) that the next write retries, 50 at a time, and *Resync* sends everything again.
+A copy clears a marker only up to the rev it sent. Logic and tests:
+`utils/feedbackTracker.ts`, `utils/adminFeedback.ts`, `test/feedbackTracker.test.ts`.
+
 ## Guardrails
 - Branch + PR, never push `main`. Stage explicit paths. One logical change per PR.
 - After merging a GOP PR, the deploy runs on push to `main`; smoke the deployed
@@ -259,7 +314,7 @@ sportsdataverse version + git sha, calibration and holdout contamination.
 
 | model | artifact(s) | release tag | training data | fitting script | gates at publish | last retrain | cadence |
 |---|---|---|---|---|---|---|---|
-| Paper Index (Deserved Win %), cfb | `python/paper_index.py` `WEIGHTS["cfb"]`, `LEAGUE_PTS_PER_OPP["cfb"]`; oracle `python/tests/fixtures/paper_index_oracle.json` | `sportsdataverse-data` `espn_cfb_pbp` (assets updated 2026-09-07) | train 2016-2023 (6,637 finals), holdout 2024-2025 (1,894) | `python/tools/fit_paper_index.py --league cfb` | `GATES["cfb"]`: holdout >= 1200, Brier < 0.09, resolution > 0.10, reliability < 0.01; paired vs EPA-only mean+2se <= 0 (observed Brier 0.0657 vs 0.0805, paired -0.0147 ± 0.0039) | 2026-09-07 | after each season's final pbp republish |
+| Paper Index (Deserved Win %), cfb | `python/paper_index.py` `WEIGHTS["cfb"]`, `LEAGUE_PTS_PER_OPP["cfb"]`; oracle `python/tests/fixtures/paper_index_oracle.json`; parity `python/tests/fixtures/paper_index_parity_cfb.json` (the shipped weights scored on the rebuilt pbp) | `sportsdataverse-data` `espn_cfb_pbp` (fit: assets updated 2026-09-07; re-scored on the rebuild, assets updated 2026-12-03) | train 2016-2023 (6,637 finals), holdout 2024-2025 (1,894) | `python/tools/fit_paper_index.py --league cfb` | `GATES["cfb"]`: holdout >= 1200, Brier < 0.09, resolution > 0.10, reliability < 0.01; paired vs EPA-only mean+2se <= 0 (observed Brier 0.0657 vs 0.0805, paired -0.0147 ± 0.0039); re-scored 2026-12-04 on the rebuilt rows, gates re-checked: 1,901 holdout games, Brier 0.0671 vs 0.0915, paired -0.0243 ± 0.0041 (the gap widened mostly because the EPA-only baseline refit on the rebuilt train rows got worse, 0.0805 -> 0.0915; the kept weights moved 0.0657 -> 0.0671) | 2026-09-07 (refit on the rebuild declined 2026-12-04; weights kept) | after each season's final pbp republish |
 | Paper Index (Deserved Win %), nfl | `python/paper_index.py` `WEIGHTS["nfl"]`, `LEAGUE_PTS_PER_OPP["nfl"]`; oracle `python/tests/fixtures/paper_index_oracle_nfl.json` | `nfl-data` `out/espn_nfl/pbp` local build (= `espn_nfl_pbp`, rebuilt 2026-09-15 with sdv-py #495) | train 2016-2021 (1,615 finals), holdout 2022-2025 (1,137); Pro Bowls dropped | `python/tools/fit_paper_index.py --league nfl --pbp-dir <espn_nfl/pbp>` | `GATES["nfl"]`: holdout >= 1000, Brier < 0.13, resolution > 0.10, reliability < 0.01; paired mean+2se <= 0 (observed Brier 0.1174 vs 0.1374, paired -0.0200 ± 0.0054) | 2026-09-15 | after each season's final pbp republish |
 
 Retrain runbook: after each season's final pbp republish, from `python/`:
@@ -270,3 +325,16 @@ to write a fixture that fails a gate; never lower a gate to make one pass. Both
 oracle tests re-assert the gates and the field-position curve fingerprint
 against the installed sportsdataverse, so a silent upstream curve refit fails
 the suite instead of moving served shares.
+
+When the pbp is rebuilt but the weights are kept (cfb, 2026-12-04: the refit on
+the rebuilt `espn_cfb_pbp` was declined, ClaudeCowork
+`notes/2026-12-02-m-luck-review.md`), run
+`uv run python tools/fit_paper_index.py --league <lg> --score-shipped` instead:
+no fit, it scores today's rows with the shipped `WEIGHTS` and
+`LEAGUE_PTS_PER_OPP` and writes `tests/fixtures/paper_index_parity_<lg>.json`.
+The oracle stays the fit's record; sportsdataverse-py's end-to-end parity test
+reads the parity fixture, and both repos pin its sha256 (`PARITY_SHA256`).
+After the next refit, regenerate the parity fixture with `--score-shipped` (or retire
+it), copy it to sportsdataverse-py, re-capture `oracle_games_pbp_cfb.parquet` and
+`gop_compute_cfb.json` there, and move both pins together:
+`test_parity_fixture_scores_with_the_shipped_constants` fails until you do.

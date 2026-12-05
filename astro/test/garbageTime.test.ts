@@ -31,7 +31,7 @@ vi.stubGlobal('fetch', async (input: RequestInfo | URL) => { fetched.push(String
 afterAll(() => { vi.unstubAllGlobals(); expect(fetched).toEqual([]); });
 
 const api = vi.hoisted(() => ({ calls: [] as { schema: string; table: string; query: Record<string, string> }[], rows: [] as any[], crosswalk: [] as any[], splits: [] as any[], box: [] as any[], fail: false }));
-// 'game-story' (preview) reads sdv-db's tables for a final: none for these games, never a read
+// 'game-story' (on) reads sdv-db's tables for a final: none for these games, never a read
 vi.mock('../src/resources/gameStory', () => ({ retrieveGameStory: async () => null }));
 vi.mock('../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../src/resources/sdv')>()),
@@ -319,7 +319,7 @@ describe('NbaGamePage', () => {
         expect(html).toMatch(/<option value="\/nba\/game\/401766458\?garbage=out#impact"[^>]*>Garbage time out/);
         expect(html).toContain('53 of 193 possessions');
         // the toggle and its copy above the four factors (Q8) are the only change
-        const strip = (h: string) => h.replace(/<div class="d-flex flex-wrap align-items-center gap-2 mb-2" id="garbage-toggle(?:-factors)?">[\s\S]*?<\/div>/g, '');
+        const strip = (h: string) => h.replace(/<div class="d-flex flex-wrap align-items-center gap-2 mb-2" id="garbage-toggle(?:-factors)?" data-flag="bball-garbage-time">[\s\S]*?<\/div>/g, '');
         expect(strip(html)).toBe(off);
     });
     test('the same select above the four factors, landing back on #factors, with and without ?garbage=out', async () => {

@@ -28,7 +28,7 @@ const VIEW_LABEL: Record<TrendScope, string> = { conference: scope?.conference ?
 const desc = `${board.dots.length} teams, ${label}: win% against point margin per game. ${trendSentence(team, rank)}`;
 const tip = (d: typeof team) => `${d.abbr}: ${d.wins}-${d.losses}, ${generateMarginalString(d.x, 1, 1)} per game, ${roundNumber(d.expWins, 1, 1)} expected wins`;
 ---
-<section id="trend" aria-label="Record vs. margin" class="mb-4">
+<section id="trend" aria-label="Record vs. margin" class="mb-4" data-flag="bball-team-trend">
   <h2 class="h5">Record vs. margin</h2>
   {scope && scope.conference !== null && (
     <div class="mb-2">

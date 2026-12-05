@@ -67,6 +67,12 @@ except ModuleNotFoundError as e:
         raise
     _BB_SOURCE_ORDER, _bb_dispatch_game = {}, None
 
+# The id map (docker-compose: SDV_DATA_API_URL / SDV_DATA_API_KEY) is read only on the source-switch path. Never call
+# the Data API without a key: each 401 counts toward its per-IP failed-auth throttle (shot_cells.py has the same rule),
+# so with no key the id-map leg is off and the alternate sources fall through, as they did before the map was wired.
+if not (os.environ.get("SDV_DATA_API_KEY") or "").strip():
+    os.environ.pop("SDV_DATA_API_URL", None)
+
 
 def _source_order(league: str) -> tuple:
     """`league`'s selectable sources in failover order; ESPN alone when the pin has no registry."""
@@ -547,7 +553,7 @@ def _fill_success(plays):
 def _process_game(league: str, game_id: int, source: str | None = None):
     """Process one game. `source` is None for every request the public makes.
 
-    Only Game on Paper's 'source-switch' preview path sends `?source=`, so
+    Only Game on Paper's 'source-switch' path (an admin's ?source= or a pin) sends `?source=`, so
     `source is None` keeps the ESPN path -- request, response and cache key --
     exactly as it was. A named source goes through the sportsdataverse-py
     contract's dispatch, which validates the adapted summary and falls through
@@ -558,7 +564,8 @@ def _process_game(league: str, game_id: int, source: str | None = None):
         return _unknown_source(league, source)
     try:
         cls, fetch_name = _PROCESSORS[league]
-        g.gop_meta = {"game_id": str(game_id), "league": league}
+        # the dict itself, filled in place by stage(): a failed request still logs the stages it reached
+        g.gop_meta = {"game_id": str(game_id), "league": league, "timings": timings}
         espn_logged = False
         if source is None or source == "espn":
             # The unchanged path. Deliberately NOT dispatch's espn adapter: that
@@ -586,7 +593,7 @@ def _process_game(league: str, game_id: int, source: str | None = None):
         else:
             # dispatch fetches, validates against the contract and runs the
             # processor in one call; ESPN stays the terminal fallback inside it.
-            with stage(timings, "espn_fetch"):
+            with stage(timings, "source_dispatch"):  # fetch AND processing, so not espn_fetch
                 dispatched = _dispatch_game(league, game_id, source=source)
             game, processed_game = dispatched.processor, dispatched.game
             dispatch_prov = dispatched.provenance
@@ -598,7 +605,7 @@ def _process_game(league: str, game_id: int, source: str | None = None):
                 "service": "python",
                 "target": "espn_pbp" if served == "espn" else f"{served}_pbp",
                 "status": 200,
-                "duration_ms": timings["espn_fetch_ms"],
+                "duration_ms": timings.get("espn_fetch_ms", timings.get("source_dispatch_ms")),
                 "ok": True,
                 "game_id": str(game_id),
                 "error": None,
@@ -639,10 +646,11 @@ def _process_game(league: str, game_id: int, source: str | None = None):
             frame = getattr(game, "plays_frame", None)
             drv = _game_drives(processed_game)
             if frame is not None and drv:
-                summary = drive_summary.create_drive_summary(
-                    drv, frame,
-                    frame["homeTeamId"][0], frame["awayTeamId"][0],
-                )
+                with stage(timings, "drive_summary"):
+                    summary = drive_summary.create_drive_summary(
+                        drv, frame,
+                        frame["homeTeamId"][0], frame["awayTeamId"][0],
+                    )
                 if summary:
                     processed_game["driveSummary"] = summary
         except Exception as e:  # a summary must never cost the page
@@ -654,9 +662,10 @@ def _process_game(league: str, game_id: int, source: str | None = None):
         try:
             frame = getattr(game, "plays_frame", None)
             if frame is not None:
-                sit = situational_stats.create_situational_stats(
-                    frame, frame["homeTeamId"][0], frame["awayTeamId"][0]
-                )
+                with stage(timings, "situational"):
+                    sit = situational_stats.create_situational_stats(
+                        frame, frame["homeTeamId"][0], frame["awayTeamId"][0]
+                    )
                 if sit:
                     processed_game["situationalStats"] = sit
         except Exception as e:  # observability must never cost a render
@@ -670,7 +679,8 @@ def _process_game(league: str, game_id: int, source: str | None = None):
         # pace, non-garbage, 4th-down report) stay on the full-game objects
         # only.
         try:
-            boxes = span_box.all_span_boxes(game)
+            with stage(timings, "span_boxes"):
+                boxes = span_box.all_span_boxes(game)
             if boxes:
                 processed_game["advBoxScoreSpans"] = boxes
         except Exception as e:  # a bad window must never cost the page
@@ -683,7 +693,8 @@ def _process_game(league: str, game_id: int, source: str | None = None):
         # college lines. Absent when no play is garbage time; fail-open.
         if league == "cfb":
             try:
-                box = span_box.non_garbage_box(game)
+                with stage(timings, "non_garbage"):
+                    box = span_box.non_garbage_box(game)
                 if box:
                     processed_game["advBoxScoreNonGarbage"] = box
             except Exception as e:  # the toggle must never cost the page
@@ -698,9 +709,10 @@ def _process_game(league: str, game_id: int, source: str | None = None):
         try:
             frame = getattr(game, "plays_frame", None)
             if frame is not None:
-                pidx = paper_index.compute(
-                    frame, frame["homeTeamId"][0], frame["awayTeamId"][0], league=league
-                )
+                with stage(timings, "paper_index"):
+                    pidx = paper_index.compute(
+                        frame, frame["homeTeamId"][0], frame["awayTeamId"][0], league=league
+                    )
                 if pidx:
                     processed_game["paperIndex"] = pidx
         except Exception as e:  # the index must never cost the page
@@ -709,7 +721,7 @@ def _process_game(league: str, game_id: int, source: str | None = None):
             )
 
         # Game story (how the winner won it): sdv-py's cfb_game_story / nfl_game_story on the same frame, finals
-        # only; the page reads it only under the 'game-story' preview flag. Fail-open like everything else here.
+        # only; the page reads it only where the 'game-story' flag is on. Fail-open like everything else here.
         try:
             completed = bool((((processed_game.get("header") or {}).get("competitions") or [{}])[0].get("status") or {}).get("type", {}).get("completed"))
             with stage(timings, "game_story"):
@@ -741,33 +753,34 @@ def _process_game(league: str, game_id: int, source: str | None = None):
             frame = getattr(game, "plays_frame", None)
             drv_all = _game_drives(processed_game)
             if frame is not None:
-                hid, aid = frame["homeTeamId"][0], frame["awayTeamId"][0]
-                ds_spans, sit_spans = {}, {}
-                for key, per in _SPAN_PERIODS.items():
-                    parsed = span_box.parse_span(key)
-                    if parsed is None:
-                        continue
-                    _, expr = parsed
-                    try:  # one bad window must not cost the others
-                        if drv_all:
-                            w = drive_summary.create_drive_summary(
-                                drv_all, frame, hid, aid, periods=per
+                with stage(timings, "span_summaries"):  # one stage for the whole window loop
+                    hid, aid = frame["homeTeamId"][0], frame["awayTeamId"][0]
+                    ds_spans, sit_spans = {}, {}
+                    for key, per in _SPAN_PERIODS.items():
+                        parsed = span_box.parse_span(key)
+                        if parsed is None:
+                            continue
+                        _, expr = parsed
+                        try:  # one bad window must not cost the others
+                            if drv_all:
+                                w = drive_summary.create_drive_summary(
+                                    drv_all, frame, hid, aid, periods=per
+                                )
+                                if w:
+                                    ds_spans[key] = w
+                            w = situational_stats.create_situational_stats(
+                                frame, hid, aid, window_expr=expr
                             )
                             if w:
-                                ds_spans[key] = w
-                        w = situational_stats.create_situational_stats(
-                            frame, hid, aid, window_expr=expr
-                        )
-                        if w:
-                            sit_spans[key] = w
-                    except Exception as e:
-                        logging.getLogger("root").warning(
-                            f"span summaries window {key} failed: {e}"
-                        )
-                if ds_spans:
-                    processed_game["driveSummarySpans"] = ds_spans
-                if sit_spans:
-                    processed_game["situationalStatsSpans"] = sit_spans
+                                sit_spans[key] = w
+                        except Exception as e:
+                            logging.getLogger("root").warning(
+                                f"span summaries window {key} failed: {e}"
+                            )
+                    if ds_spans:
+                        processed_game["driveSummarySpans"] = ds_spans
+                    if sit_spans:
+                        processed_game["situationalStatsSpans"] = sit_spans
         except Exception as e:  # a bad window must never cost the page
             logging.getLogger("root").warning(
                 f"all-span summaries failed for {game_id}: {e}"
@@ -779,10 +792,11 @@ def _process_game(league: str, game_id: int, source: str | None = None):
         # documented state (docs/qa-payload.md), an exception here is not
         # allowed to cost the page, and the classic twin never reads it.
         try:
-            processed_game["qa"] = qa.build(
-                game, processed_game, league, game_id,
-                provenance=dispatch_prov, sdv_version=_SDV_VERSION, sdv_sha=_SDV_SHA,
-            )
+            with stage(timings, "qa"):
+                processed_game["qa"] = qa.build(
+                    game, processed_game, league, game_id,
+                    provenance=dispatch_prov, sdv_version=_SDV_VERSION, sdv_sha=_SDV_SHA,
+                )
             # ...and onto this request's telemetry row, so the route timing and
             # the quality of what it served are one sample rather than two
             # datasets. Inside the same guard: flattening the verdict is still
@@ -793,15 +807,19 @@ def _process_game(league: str, game_id: int, source: str | None = None):
             processed_game.setdefault("qa", None)
 
         try:
-            _emit_dq(game_id, game, processed_game)
+            # the DQ tables are ESPN's baseline (latest rows per game): an admin's render from another
+            # source must not replace it
+            if served == "espn":
+                _emit_dq(game_id, game, processed_game)
         except Exception as e:  # observability must never cost a render
             logging.getLogger("root").warning(f"dq emit failed for {game_id}: {e}")
 
-        body_bytes = orjson.dumps(
-            processed_game,
-            default=_orjson_default,
-            option=orjson.OPT_SERIALIZE_NUMPY | orjson.OPT_NON_STR_KEYS,
-        )
+        with stage(timings, "serialize"):
+            body_bytes = orjson.dumps(
+                processed_game,
+                default=_orjson_default,
+                option=orjson.OPT_SERIALIZE_NUMPY | orjson.OPT_NON_STR_KEYS,
+            )
         response = Response(body_bytes, mimetype="application/json")
         # timings["total"] = time.perf_counter() - request_start
         # response.headers["Server-Timing"] = _server_timing_header(timings)
@@ -819,7 +837,7 @@ def _process_game(league: str, game_id: int, source: str | None = None):
                     "service": "python",
                     "target": "espn_pbp",
                     "status": None,
-                    "duration_ms": timings.get("espn_fetch_ms"),
+                    "duration_ms": timings.get("espn_fetch_ms", timings.get("source_dispatch_ms")),
                     "ok": False,
                     "game_id": str(game_id),
                     "error": ("KeyError: %r" % (e,))[:500],
@@ -928,7 +946,7 @@ def _process_basketball(league: str, game_id: int, source: str | None = None):
     pbp_module = importlib.import_module(spec["module"])
     fetch_pbp, parse_pbp = getattr(pbp_module, spec["fetch"]), getattr(pbp_module, spec["helper"])  # looked up per call: tests monkeypatch them
     timings: dict = {}
-    g.gop_meta = {"game_id": str(game_id), "league": league}
+    g.gop_meta = {"game_id": str(game_id), "league": league, "timings": timings}  # filled in place by stage()
     log = logging.getLogger("root")
     target = spec["fetch"]  # the dispatched path renames it after the source that served
 
@@ -939,7 +957,7 @@ def _process_basketball(league: str, game_id: int, source: str | None = None):
                 "service": "python",
                 "target": target,
                 "status": status,
-                "duration_ms": timings.get("espn_fetch_ms"),
+                "duration_ms": timings.get("espn_fetch_ms", timings.get("source_dispatch_ms")),
                 "ok": ok,
                 "game_id": str(game_id),
                 "error": error,
@@ -969,7 +987,7 @@ def _process_basketball(league: str, game_id: int, source: str | None = None):
         else:
             # fetch, contract check, parse and frames in one call, ESPN the terminal fallback; a game
             # with no plays yet fails the contract everywhere and lands in the 404 below
-            with stage(timings, "espn_fetch"):
+            with stage(timings, "source_dispatch"):  # fetch, parse and frames, so not espn_fetch
                 dispatched = _bb_dispatch_game(league, game_id, source=source)
             final, frames = dispatched.final, dispatched.frames
             served, fallback_used = dispatched.provenance["served"], dispatched.provenance["fallback"]
@@ -977,13 +995,15 @@ def _process_basketball(league: str, game_id: int, source: str | None = None):
             fetched = True
             upstream(True, 200)
             regulation = _regulation_periods(final)  # helper_<league>_pbp carries `format` through
-        payload = build_payload(game_id, final, frames, regulation)
+        with stage(timings, "payload"):
+            payload = build_payload(game_id, final, frames, regulation)
         if source is not None:  # additive, so the public (no-`source`) payload is unchanged
             payload["provenance"] = _provenance(served, source, fallback_used)
-        g.gop_meta = {**g.gop_meta, "render_outcome": "ok", "timings": timings}
-        body = orjson.dumps(
-            payload, default=_orjson_default, option=orjson.OPT_SERIALIZE_NUMPY | orjson.OPT_NON_STR_KEYS
-        )
+        g.gop_meta = {**g.gop_meta, "render_outcome": "ok"}
+        with stage(timings, "serialize"):
+            body = orjson.dumps(
+                payload, default=_orjson_default, option=orjson.OPT_SERIALIZE_NUMPY | orjson.OPT_NON_STR_KEYS
+            )
         response = Response(body, mimetype="application/json")
         response.headers["X-Result-Cache"] = "MISS"
         return response, 200
@@ -1119,6 +1139,60 @@ def _logo_fetch(url):
 
 _CARD_BODY_MAX = 4_000_000  # a game's slimmed plays are tens of KB
 
+# What the card reads from ESPN (header, gameInfo), per (league, game_id). A final game's does not change,
+# so it is kept for _CARD_FINAL_TTL_S: image crawlers render one game's card many times (2.8 renders a game
+# on 2026-12-02, up to 9.4k renders an hour), and one ESPN fetch each is what got these IPs a 403 at
+# site.api.espn.com. A failed fetch is kept for _CARD_MISS_TTL_S, so a burst on a game ESPN refuses
+# costs one fetch, not one per render. Both apply to a card asked for as final, the crawlers' case: a pre or live
+# card is fetched on every render with the usual retries, as before, and a fresh fetch that finds the game not
+# completed drops any final entry, so the 409 below still catches ESPN taking a "final" back.
+# ponytail: one dict per gunicorn worker, emptied when max_requests recycles it (minutes at crawler rates), and a
+# fetch still in flight is not shared (the Worker warms both variants at once); a shared store if that matters.
+_CARD_FINAL_TTL_S = 6 * 3600.0
+_CARD_MISS_TTL_S = 60.0
+_CARD_CACHE_MAX = 512  # ~55 KB an entry in memory: ~28 MB a worker
+# every status download() retries except 403: a refused host is not asked again (download() still tries the
+# other ESPN Site API host once, sportsdataverse-py#1476), the usual retries for blips
+_CARD_RETRY_STATUSES = frozenset({408, 429, 500, 502, 503, 504})
+_card_summaries: dict[tuple[str, int], tuple[float, dict | None]] = {}
+_card_summaries_lock = threading.Lock()
+_card_clock = time.monotonic  # the tests move it
+
+
+def _card_summary(league: str, game_id: int, final: bool):
+    """ESPN's header and gameInfo for the card, or None when ESPN has no such game or the fetch failed.
+
+    `final` is the state the Worker asked for: only then is a cached entry used or a failure kept."""
+    key = (league, game_id)
+    with _card_summaries_lock:
+        hit = _card_summaries.get(key) if final else None
+    if hit is not None and hit[0] > _card_clock():
+        return hit[1]
+    cls, fetch_name = _PROCESSORS[league]
+    try:
+        game = cls(gameId=game_id)
+        game.join_participants = False  # the card draws no participants
+        game.resolve_missing = False
+        # a final card's 403 is not retried on the same host (backoff only adds load); download() asks the twin once
+        summary = getattr(game, fetch_name)(**({"retry_statuses": _CARD_RETRY_STATUSES} if final else {}))
+    except Exception as e:
+        logging.getLogger("root").warning(f"card: ESPN fetch failed for {league} {game_id}: {e!r}")
+        summary = None
+    competitions = ((summary or {}).get("header") or {}).get("competitions")
+    summary = {"header": summary["header"], "gameInfo": summary.get("gameInfo")} if competitions else None
+    completed = bool(competitions) and ((competitions[0].get("status") or {}).get("type") or {}).get("completed") is True
+    ttl = _CARD_FINAL_TTL_S if completed else (_CARD_MISS_TTL_S if final and summary is None else 0.0)
+    if summary is not None and not completed:
+        with _card_summaries_lock:
+            _card_summaries.pop(key, None)  # ESPN no longer calls it final
+    if ttl:
+        with _card_summaries_lock:
+            _card_summaries.pop(key, None)
+            while len(_card_summaries) >= _CARD_CACHE_MAX:
+                _card_summaries.pop(next(iter(_card_summaries)))  # the oldest entry
+            _card_summaries[key] = (_card_clock() + ttl, summary)
+    return summary
+
 
 def _card(league: str, game_id: int):
     """The game's 1200x630 share card (share_card.py) as a PNG.
@@ -1128,8 +1202,8 @@ def _card(league: str, game_id: int):
     (`proj_margin`, home-relative points, and `proj_wp`, the home side's win
     probability). A played game's POST body carries what the page already processed
     (`plays`, `paperIndex`): the Worker takes it from the page's cached `/process`,
-    so a card costs drawing and never a second play-by-play run. Caching is the
-    Worker's: this route renders every call.
+    so a card costs drawing and never a second play-by-play run. The PNG's caching is the
+    Worker's: this route draws every call, and keeps only a final game's ESPN header (_card_summary).
     """
     state, variant = request.args.get("state"), request.args.get("variant", "full")
     if state not in share_card.STATES or variant not in share_card.VARIANTS:
@@ -1165,18 +1239,8 @@ def _card(league: str, game_id: int):
     ):
         return jsonify({"status": "bad", "message": "body is {plays: [..], paperIndex: {..}}"}), 400
 
-    cls, fetch_name = _PROCESSORS[league]
-    try:
-        game = cls(gameId=game_id)
-        game.join_participants = False  # the card draws no participants
-        game.resolve_missing = False
-        summary = getattr(game, fetch_name)()
-    except Exception as e:
-        logging.getLogger("root").warning(
-            f"card: ESPN fetch failed for {league} {game_id}: {e!r}"
-        )
-        summary = None
-    if not ((summary or {}).get("header") or {}).get("competitions"):
+    summary = _card_summary(league, game_id, final=state == "final")
+    if summary is None:
         return jsonify({"status": "bad", "message": "unknown game"}), 404
     # The Worker read the state from its own ESPN fetch. Across a transition (or a
     # stale copy) the two can disagree, and a live game drawn as final would be
@@ -1187,7 +1251,7 @@ def _card(league: str, game_id: int):
         return jsonify({"status": "bad", "message": f"ESPN says {actual}, not {state}"}), 409
 
     card = {
-        "header": summary["header"],
+        "header": summary["header"],  # shared by every render of a final game: render must not change it
         "gameInfo": summary.get("gameInfo"),
         "projection": projection,
         # the Worker resolves each side's art (astro utils/shareTags.ts cardLogoUrl)

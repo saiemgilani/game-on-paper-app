@@ -21,6 +21,7 @@ import { parseSpan } from '../../../utils/span';
 import { rushOverEpaPlays } from '../../../utils/rushRows';
 import PlayerBoxScore from './PlayerBoxScore.astro';
 import UsageBoxScore from './UsageBoxScore.astro';
+import TargetTree from './TargetTree.astro';
 import PassingChart from './PassingChart.astro';
 import RushingChart from './RushingChart.astro';
 import PlayerSpanSelect from './PlayerSpanSelect.astro';
@@ -34,8 +35,10 @@ interface Props {
     /** game.advBoxScoreSpans; omit for the unfiltered section */
     spans?: Record<string, Partial<ProcessedBoxScore>> | null,
     league?: League,
+    /** the 'target-tree' flag: the target share tree under the full-game usage table */
+    targetTree?: boolean,
 }
-const { box, plays, teamId, season, spans, league = 'cfb' } = Astro.props;
+const { box, plays, teamId, season, spans, league = 'cfb', targetTree = false } = Astro.props;
 
 // the same list the Team Stats select builds: the payload's key order, known spans only
 const windows = [
@@ -66,6 +69,8 @@ const rowsOf = (b: Partial<ProcessedBoxScore>, k: keyof ProcessedBoxScore, key =
         league={league}
     />
     <UsageBoxScore box={w.box} teamId={teamId} season={season} />
+    {/* full game only: a quarter is a handful of targets, and 14 trees a page cost ~9 KB gzipped (PR #610 evidence) */}
+    {targetTree && w.key === 'all' && <TargetTree box={w.box} teamId={teamId} league={league} year={season} />}
     <PassingChart plays={w.plays.filter(p => p.pos_team == teamId)} league={league} />
     <RushingChart plays={w.plays.filter(p => p.pos_team == teamId)} />
 </div>

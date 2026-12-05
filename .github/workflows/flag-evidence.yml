@@ -1,0 +1,260 @@
+name: flag-evidence
+
+# One evidence card per 'preview' flag (astro/src/utils/flagEvidence.ts), built by astro/scripts/flag-evidence.mjs
+# against production's /preview surface and published to pr-previews under flag-evidence/ (an index.json, each
+# flag's evidence.json, and the shared screenshots). The admin Flags tab reads them from there. When Cloudflare
+# challenges the runner (no CF_EVIDENCE_BYPASS secret, or the owner's skip rule does not match), the run moves to a
+# production build of the same commit served on the runner; every card's `method` says which one produced it.
+# Spec: ClaudeCowork specs/2026-12-03-gop-flag-approval-votes-design.md §2.
+
+on:
+  schedule:
+    - cron: '0 11 * * *'  # 06:00 ET in winter, 07:00 in summer
+  workflow_dispatch:
+    inputs:
+      flags:
+        description: 'Comma-separated flags (blank = every preview flag)'
+        type: string
+        default: ''
+      runs:
+        description: 'Lighthouse runs per route (the median is graded)'
+        type: string
+        default: '3'
+  # after a deploy of main, never on the push itself: the job reads production, which must already serve the commit
+  workflow_run:
+    workflows: [deploy]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    # a deploy triggers a run only when it succeeded and a commit it put live changed a flag or the manifest
+    if: github.repository == 'saiemgilani/game-on-paper-app' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.changed.outputs.run }}
+    steps:
+      - id: changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_NUMBER: ${{ github.event.workflow_run.run_number }}
+        run: |
+          if [ "$EVENT" != workflow_run ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # everything since the previous successful deploy went live now (rapid merges collapse into one deploy)
+          prev="$(gh api "repos/$REPO/actions/workflows/deploy.yml/runs?branch=main&status=success&per_page=30" \
+            --jq "[.workflow_runs[] | select(.run_number < $RUN_NUMBER)][0].head_sha // empty")"
+          if [ -n "$prev" ]; then files="$(gh api "repos/$REPO/compare/$prev...$SHA" --jq '.files[]?.filename')"
+          else files="$(gh api "repos/$REPO/commits/$SHA" --jq '.files[].filename')"; fi
+          n="$(printf '%s\n' "$files" | grep -c . || true)"
+          # both endpoints list at most 300 files: a diff that large counts as a change
+          if [ "$n" -ge 300 ] || printf '%s\n' "$files" | grep -qxE 'astro/src/utils/(features|flagEvidence)\.ts'; then run=true; else run=false; fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "deploy of ${SHA:0:7} (since ${prev:0:7}, $n files): flag files changed = $run"
+
+  evidence:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
+    # job-level, so a deploy whose gate says no never touches a running job; one run waits, none is cancelled
+    concurrency:
+      group: flag-evidence
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    # a production attempt that falls back late, then the whole run again on a local build
+    timeout-minutes: 360
+    permissions:
+      contents: write   # the publish step pushes to pr-previews
+      actions: read     # E4 reads the latest test run on main
+    steps:
+      - name: Start the clock
+        # each build step stops measuring at its deadline, so the cards still publish inside the job's 360 minutes
+        run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v7
+        with:
+          # a deploy-triggered run checks the commit production now serves
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+
+      - name: History of main for the PR search (E6), not every branch
+        # fetch-depth 0 would also fetch pr-previews' gigabytes of media
+        run: git fetch -q --unshallow --no-tags origin "+refs/heads/main:refs/remotes/origin/main"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          check-latest: true
+
+      - name: Install
+        working-directory: astro
+        run: |
+          npm ci --no-audit --no-fund
+          npm i -g --no-audit --no-fund lighthouse@12 playwright-core@1
+
+      - name: Build the evidence on production
+        id: production
+        working-directory: astro
+        # its deadline (Lighthouse stops at 200 minutes) leaves the local step room; the limit only catches a hang
+        timeout-minutes: 215
+        env:
+          SDV_AUTH_TOKEN: ${{ secrets.SDV_AUTH_TOKEN }}
+          ADMIN_PASS: ${{ secrets.ADMIN_PASS }}
+          # the key of the owner's Cloudflare skip rule, sent as the host-only cookie gop_evidence; unset = no key
+          FLAG_EVIDENCE_BYPASS: ${{ secrets.CF_EVIDENCE_BYPASS }}
+          FLAG_EVIDENCE_STEP_MINUTES: '200'
+          GH_TOKEN: ${{ github.token }}
+          FLAGS_INPUT: ${{ inputs.flags }}
+          RUNS_INPUT: ${{ inputs.runs }}
+          VISUAL_CHECK_EXECUTABLE: /usr/bin/google-chrome
+          # Ubuntu 24.04 runners block the user namespaces Chrome's sandbox needs
+          VISUAL_CHECK_NO_SANDBOX: '1'
+        run: |
+          export NODE_PATH="$(npm root -g)"
+          export FLAG_EVIDENCE_DEADLINE=$((JOB_START + FLAG_EVIDENCE_STEP_MINUTES * 60))
+          args=(--out "$RUNNER_TEMP/flag-evidence" --runs "${RUNS_INPUT:-3}")
+          # inputs reach the script as one argument, never as shell words
+          if [ -n "$FLAGS_INPUT" ]; then args+=(--flags "$FLAGS_INPUT"); fi
+          set +e
+          node scripts/flag-evidence.mjs "${args[@]}"
+          code=$?
+          # 3: Cloudflare still challenged a page load or a path's Lighthouse runs after retries; the script wrote no
+          # cards and wrote fallback_reason to GITHUB_OUTPUT
+          if [ "$code" = 3 ]; then echo "fallback=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          exit "$code"
+
+      - uses: astral-sh/setup-uv@v6
+        if: steps.production.outputs.fallback == 'true'
+        with:
+          enable-cache: true
+          cache-dependency-glob: python/uv.lock
+
+      - name: Build the evidence on a local build (Cloudflare challenged production)
+        if: steps.production.outputs.fallback == 'true'
+        working-directory: astro
+        # its deadline is 330 minutes from the job's start, leaving the publish step room under 360
+        timeout-minutes: 340
+        env:
+          SDV_AUTH_TOKEN: ${{ secrets.SDV_AUTH_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          FLAGS_INPUT: ${{ inputs.flags }}
+          RUNS_INPUT: ${{ inputs.runs }}
+          FLAG_EVIDENCE_FALLBACK_REASON: ${{ steps.production.outputs.fallback_reason }}
+          FLAG_EVIDENCE_STEP_MINUTES: '330'
+          VISUAL_CHECK_EXECUTABLE: /usr/bin/google-chrome
+          VISUAL_CHECK_NO_SANDBOX: '1'
+        # the same build and serve as pr-evidence (lighthouse-compare.mjs): this commit's production build under
+        # `astro preview`, the live Data API, and the processor on the runner (api.gameonpaper.com sits behind the
+        # same Cloudflare zone). The preview cookie is minted from a throwaway ADMIN_PASS the local Worker holds.
+        run: |
+          export NODE_PATH="$(npm root -g)"
+          export FLAG_EVIDENCE_DEADLINE=$((JOB_START + FLAG_EVIDENCE_STEP_MINUTES * 60))
+          pids=()
+          cleanup() { for p in "${pids[@]}"; do kill -- "-$p" 2>/dev/null || kill "$p" 2>/dev/null; done; rm -f .dev.vars dist/server/.dev.vars; }
+          trap cleanup EXIT
+          ADMIN_PASS="$(openssl rand -hex 16)"; PYTHON_HTTP_TOKEN="$(openssl rand -hex 24)"
+          echo "::add-mask::$ADMIN_PASS"; echo "::add-mask::$PYTHON_HTTP_TOKEN"
+          export ADMIN_PASS PYTHON_HTTP_TOKEN
+          # every secret wrangler.jsonc lists as required; all but SDV_AUTH_TOKEN are throwaway
+          ( umask 077
+            printf 'PYTHON_HTTP_TOKEN=%s\nSDV_AUTH_TOKEN=%s\nADMIN_USER=%s\nADMIN_PASS=%s\nGOP_INGEST_KEY=%s\nPRO_COOKIE_SECRET=%s\n' \
+              "$PYTHON_HTTP_TOKEN" "$SDV_AUTH_TOKEN" "$(openssl rand -hex 8)" "$ADMIN_PASS" "$(openssl rand -hex 16)" "$(openssl rand -hex 32)" > .dev.vars )
+          # the processor tracks sportsdataverse-py main the way python/Dockerfile does
+          ( cd ../python && uv lock --upgrade-package sportsdataverse && uv sync --locked --quiet )
+          setsid bash -c 'cd ../python && exec uv run gunicorn app:app -c gunicorn.conf.py -b 127.0.0.1:5177' > "$RUNNER_TEMP/processor.log" 2>&1 &
+          pids+=($!)
+          node node_modules/astro/bin/astro.mjs build > "$RUNNER_TEMP/build.log" 2>&1 || { tail -40 "$RUNNER_TEMP/build.log"; exit 1; }
+          # PYTHON_HTTP_URL is a plain var in wrangler.jsonc; workerd refuses private addresses under this flag
+          node -e '
+            const fs = require("fs"), f = "dist/server/wrangler.json", c = JSON.parse(fs.readFileSync(f, "utf8"));
+            c.vars = { ...(c.vars ?? {}), PYTHON_HTTP_URL: "http://127.0.0.1:5177" };
+            c.compatibility_flags = (c.compatibility_flags ?? []).filter((x) => x !== "global_fetch_strictly_public");
+            fs.writeFileSync(f, JSON.stringify(c, null, 2));'
+          rm -f .astro/preview.json
+          setsid node node_modules/astro/bin/astro.mjs preview --host 127.0.0.1 --port 4321 > "$RUNNER_TEMP/preview.log" 2>&1 &
+          pids+=($!)
+          # any answer means the server is up; a static file, so a cold page render never counts against the wait
+          up() { for _ in $(seq 1 "$2"); do curl -s -o /dev/null --max-time 10 "$1" && return 0; sleep 2; done; return 1; }
+          up http://127.0.0.1:5177/ 300 || { tail -40 "$RUNNER_TEMP/processor.log"; exit 1; }
+          up http://127.0.0.1:4321/robots.txt 90 || { tail -40 "$RUNNER_TEMP/preview.log"; exit 1; }
+          args=(--base http://127.0.0.1:4321 --out "$RUNNER_TEMP/flag-evidence" --runs "${RUNS_INPUT:-3}")
+          if [ -n "$FLAGS_INPUT" ]; then args+=(--flags "$FLAGS_INPUT"); fi
+          node scripts/flag-evidence.mjs "${args[@]}"
+
+      - name: Remove the local build's secrets
+        # the step's trap does this, but not when a timeout kills the step (pr-evidence does the same)
+        if: always()
+        run: find "$GITHUB_WORKSPACE" -name '.dev.vars' -type f -print -delete 2>/dev/null || true
+
+      - name: Keep the cards as an artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: flag-evidence-${{ github.run_id }}
+          path: ${{ runner.temp }}/flag-evidence
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Publish to pr-previews
+        # a partial run (a flag list) replaces only those flags' folders; a full run replaces the whole folder.
+        # Also after a failed build step: the script writes the cards before its Lighthouse phase.
+        if: ${{ !cancelled() }}
+        env:
+          PUSH_TOKEN: ${{ github.token }}
+          FLAGS_INPUT: ${{ inputs.flags }}
+        run: |
+          src="$RUNNER_TEMP/flag-evidence"
+          wt="$RUNNER_TEMP/pr-previews"
+          if [ ! -f "$src/index.json" ]; then echo "no cards were written: nothing to publish"; exit 0; fi
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$PUSH_TOKEN" | base64 -w0)"
+          echo "::add-mask::$(printf 'x-access-token:%s' "$PUSH_TOKEN" | base64 -w0)"
+          git init -q "$wt"
+          g() { git -C "$wt" "$@"; }
+          g remote add origin "https://github.com/${{ github.repository }}"
+          g config user.name "github-actions[bot]"
+          g config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          g config "http.https://github.com/.extraheader" "$auth"
+          # blobless and sparse: only flag-evidence/ is written, never the PRs' media
+          g config core.sparseCheckout true
+          printf '/flag-evidence/\n' > "$wt/.git/info/sparse-checkout"
+          stage() {
+            if [ -z "$FLAGS_INPUT" ]; then
+              rm -rf "$wt/flag-evidence"
+              mkdir -p "$wt/flag-evidence" && cp -r "$src"/. "$wt/flag-evidence/"
+            else
+              # merge this run's flags into the published set; index.json is rebuilt from every card
+              mkdir -p "$wt/flag-evidence/shots"
+              for d in "$src"/*/; do
+                n="$(basename "$d")"
+                [ "$n" = shots ] && continue
+                rm -rf "$wt/flag-evidence/$n"; cp -r "$d" "$wt/flag-evidence/$n"
+              done
+              # screenshots are shared between flags: overwrite this run's routes, keep the rest
+              if [ -d "$src/shots" ]; then cp -r "$src/shots/." "$wt/flag-evidence/shots/"; fi
+              node -e '
+                const fs = require("fs"), path = require("path"), dir = process.argv[1], run = require(process.argv[2]);
+                const old = fs.existsSync(path.join(dir, "index.json")) ? JSON.parse(fs.readFileSync(path.join(dir, "index.json"))) : { flags: {} };
+                fs.writeFileSync(path.join(dir, "index.json"), JSON.stringify({ ...run, flags: { ...old.flags, ...run.flags } }, null, 1) + "\n");
+              ' "$wt/flag-evidence" "$src/index.json"
+            fi
+            g add -A flag-evidence
+          }
+          if g fetch -q --filter=blob:none origin pr-previews; then g checkout -q --detach FETCH_HEAD; else g checkout -q --orphan pr-previews; fi
+          stage
+          if g diff --cached --quiet; then echo "no change"; exit 0; fi
+          g commit -qm "chore(previews): flag evidence $(date -u +%Y-%m-%dT%H:%MZ)"
+          # PR evidence pushes here too, and the weekly prune squashes the branch: on a rejected push,
+          # re-stage onto the new tip (never rebase: after a prune the old history is unrelated)
+          for attempt in 1 2 3 4 5; do
+            g push -q origin HEAD:refs/heads/pr-previews && break
+            [ "$attempt" = 5 ] && exit 1
+            g fetch -q --filter=blob:none origin pr-previews
+            g checkout -q --detach FETCH_HEAD
+            stage
+            g commit -qm "chore(previews): flag evidence $(date -u +%Y-%m-%dT%H:%MZ)"
+          done
+          echo "published https://raw.githubusercontent.com/${{ github.repository }}/$(g rev-parse HEAD)/flag-evidence/index.json" >> "$GITHUB_STEP_SUMMARY"

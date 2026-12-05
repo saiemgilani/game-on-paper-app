@@ -24,7 +24,7 @@ const KIND: Record<string, string> = { ncaa: 'NCAA tournament', postseason: 'Pos
 ---
 
 <GenericPage title={title} subtitle={`${label} ${shortName} postseason`} description={`Every ${label} ${shortName} tournament run: the NCAA tournament, the conference tournaments and the other postseason events, each team's games, totals and player lines.`} slug={url} canonicalPath={url} breadcrumbs={breadcrumbs} heading={title}>
-    <div class="container">
+    <div class="container" data-flag="bball-series">
         <form method="get" action={leaguePath(league, '/tournaments')} class="d-flex align-items-center gap-2 mb-3">
             {spoilerFree && <input type="hidden" name="spoilers" value="off" />}
             <label class="form-label text-muted text-small mb-0" for="runs-season">Season</label>

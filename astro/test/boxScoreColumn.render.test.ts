@@ -19,7 +19,7 @@ const GAMES = {
 } as const;
 type Lg = keyof typeof GAMES;
 
-// 'game-story' (preview) reads sdv-db's tables for a final: none for these games, never a read
+// 'game-story' (on) reads sdv-db's tables for a final: none for these games, never a read
 vi.mock('../src/resources/gameStory', () => ({ retrieveGameStory: async () => null }));
 vi.mock('../src/utils/telemetry', async (orig) => ({
     ...(await orig<typeof import('../src/utils/telemetry')>()),
@@ -53,7 +53,8 @@ const render = async (lg: Lg, officialBox: boolean) => {
     const { default: GamePage } = await import('../src/components/game/GamePage.astro');
     return container.renderToString(GamePage, {
         props: { id: GAMES[lg].id, game: structuredClone(games[lg]), league: lg },
-        locals: { league: lg, flagOverrides: { 'official-team-box': officialBox } } as any,
+        // 'game-phone-layout' (preview) turns the phone's Team Stats into tabs; this checks the column layout it replaces
+        locals: { league: lg, flagOverrides: { 'official-team-box': officialBox, 'game-phone-layout': false } } as any,
         request: new Request(`https://gameonpaper.com${lg === 'nfl' ? '/nfl' : ''}/game/${GAMES[lg].id}`),
     });
 };

@@ -14,6 +14,10 @@
  *   others;
  * - an away/home toggle (GamePhoneTeams.astro): the block's `data-team` hides the other team's player section, and
  *   picking a team opens its section.
+ * - (12-04 phone review, ACC-2026-0144..0146) the block shown right under the EPA chart, Deserved Win % and the story
+ *   after it, and the Overall (Binion) box leading the Box Score tab -- CSS order only, the HTML keeps today's order;
+ *   the fourth-down explainer folded behind a toggle (DecisionSummary.astro `phoneToggle`); the section nav hiding
+ *   while reading down and back on a scroll up; a wider gap and a hairline between sections.
  * Everything added is either `d-md-none` or styled under `max-width: 767.98px`, so from 768px up the page looks as
  * it does today. The server renders the first tab (Box Score), the away team and the full game, which is what the
  * script starts from, so nothing moves when it runs (phone CLS).

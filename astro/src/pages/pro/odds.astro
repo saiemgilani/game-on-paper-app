@@ -20,7 +20,7 @@ const league = pickLeague(doc, Astro.url.searchParams.get('league'));
 <GenericPage title="Odds Board | Game on Paper Pro" subtitle="Moneylines, hold and no-vig fair odds" slug="/pro/odds"
     breadcrumbs={[{ title: 'Pro', url: '/pro', active: false }, { title: 'Odds', active: true }]} heading="Odds Board">
     <ProNav active="odds" />
-    <div class="container">
+    <div class="container" data-flag="pro-odds">
         <h1 class="fs-3">Odds Board</h1>
         <p class="text-muted text-small">{doc.headlines.join('. ')}. Fair % is each book's price with its margin removed; hold is that margin.</p>
         <div class="d-flex flex-wrap gap-1 mb-3" id="odds-leagues">

@@ -90,7 +90,7 @@ const shownIds = teams.map(key);
 ---
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={url({})}>
   <link href="/assets/css/sticky-table.css" rel="stylesheet">
-  <div class="container my-4">
+  <div class="container my-4" data-flag="bball-playoff-picture">
     <div class="row mb-2">
       <div class="col-12 d-flex flex-wrap align-items-center justify-content-between gap-2">
         <h1 class="fs-3 m-0">{title}</h1>
@@ -116,7 +116,7 @@ const shownIds = teams.map(key);
       <p class="small text-muted">As of {day}: games before that day count. {n.toLocaleString()} simulated seasons.{pick.season === current && seasons.includes(current - 1) && (<Fragment> Last season: <a href={url({ season: String(current - 1) })}>{seasonLabelFor(league, current - 1)}'s final snapshot</a>.</Fragment>)}</p>
     )}
     {nba && isFeatureEnabled('bball-nba-cup', Astro.locals) && (
-      <p class="small" id="standings-cup-link"><a href={lp('/cup')}>The NBA Cup: groups, the wild-card race, the knockout and the odds</a></p>
+      <p class="small" id="standings-cup-link" data-flag="bball-nba-cup"><a href={lp('/cup')}>The NBA Cup: groups, the wild-card race, the knockout and the odds</a></p>
     )}
 
     {data && view === 'standings' && conferences.map((c) => (

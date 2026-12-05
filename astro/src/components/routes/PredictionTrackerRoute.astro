@@ -3,23 +3,19 @@
  * The model prediction tracker ('prediction-tracker'), /predictions (college football). Reads the
  * season's records (resources/predictions.ts, written before kickoff by the cron snapshot) and scores the final ones
  * (utils/predictions.ts scorePredictions): accuracy, Brier score, margin error, a calibration chart and table, and
- * every game. Gated in middleware; cached ten minutes once public.
+ * every game. Gated in middleware; the page reads the season and sets the cache (ten minutes once public).
  */
 import GenericPage from '../../layouts/GenericPage.astro';
 import DarkModeLogos from '../DarkModeLogos.astro';
-import { listPredictions } from '../../resources/predictions';
 import { leaguePath, LEAGUES, teamLogoUrl } from '../../utils/league';
 import { roundNumber } from '../../utils/misc';
 import { isLeakFree, projectedWinner, scorePredictions, trackedSeasons, type PredictionLeague, type PredictionRecord } from '../../utils/predictions';
 
-interface Props { league: PredictionLeague }
-const { league } = Astro.props;
+/** `season` and its `records` are the page's read (pages/predictions.astro), which also sets the cache policy */
+interface Props { league: PredictionLeague; season: number; records: PredictionRecord[] }
+const { league, season, records } = Astro.props;
 
 const seasons = trackedSeasons();
-const seasonParam = Number(Astro.url.searchParams.get('season'));
-const season = seasons.includes(seasonParam) ? seasonParam : seasons[0];
-
-const records = await listPredictions(league, season);
 const score = scorePredictions(records);
 const first = records.reduce<number | null>((m, r) => (m === null || r.at < m ? r.at : m), null);
 const firstLabel = first === null ? null : new Date(first).toISOString().slice(0, 10);
@@ -51,13 +47,12 @@ const sy = (p: number) => W - PAD - p * (W - 2 * PAD);
 const bins = score.calibration.filter((b) => b.n > 0);
 const maxN = Math.max(1, ...bins.map((b) => b.n));
 
-if (Astro.locals.preview !== true) Astro.cache.set({ maxAge: 600, swr: 1200 });
 const leagueName = LEAGUES[league].name;
 ---
 <GenericPage title={`Prediction Tracker | ${leagueName} | Game on Paper`} subtitle={`How the pregame projections did, ${season}`} slug={leaguePath(league, '/predictions')}
     heading="Prediction tracker"
     breadcrumbs={[{ title: leagueName, url: leaguePath(league, '/'), active: false }, { title: 'Prediction tracker', active: true }]}>
-    <div class="container mb-4" id="prediction-tracker">
+    <div class="container mb-4" id="prediction-tracker" data-flag="prediction-tracker">
         <div class="d-flex align-items-end flex-wrap gap-2 mb-2">
             <h1 class="fs-3 mb-0 me-auto">Prediction tracker</h1>
             <form method="get" action={leaguePath(league, '/predictions')} class="d-flex align-items-end gap-2 mb-0">
