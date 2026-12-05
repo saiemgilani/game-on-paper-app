@@ -33,7 +33,8 @@ export const NBA_SCOREBOARD_REFRESH = 60;
 
 export function getGameCacheConfig(date: string, status: ESPNStatus): CacheOptions {
     // the unit is required: a unitless luxon diff is milliseconds only, so `.days` read 0 and every scheduled game got the hour
-    const isGameWithinOneDay = DateTime.fromISO(date).diff(DateTime.now(), 'hours').hours < 24;
+    const hoursToKickoff = DateTime.fromISO(date).diff(DateTime.now(), 'hours').hours;
+    const isGameWithinOneDay = hoursToKickoff < 24;
 
     if (status.type.completed) {
         // cache one year for completed games
@@ -42,9 +43,10 @@ export function getGameCacheConfig(date: string, status: ESPNStatus): CacheOptio
             tags: ['game-completed', "favorites-enabled"],
         }
     } else if (status.type.name == "STATUS_SCHEDULED" && isGameWithinOneDay) {
-        // cache one hour for scheduled games within 24 hours
+        // cache one hour for scheduled games within 24 hours, never past kickoff: nothing purges a pregame page when the
+        // game starts. A minute at least, also for a game past kickoff that ESPN still calls scheduled (a delayed start).
         return {
-            maxAge: 60 * 60,
+            maxAge: Math.round(Math.max(60, Math.min(60 * 60, hoursToKickoff * 60 * 60))),
             tags: ['game-scheduled-today'],
         }
     } else if (status.type.name == "STATUS_SCHEDULED") {

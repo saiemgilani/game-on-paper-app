@@ -12,7 +12,7 @@ import type { AstroGlobal } from 'astro';
 import { GAME_PAGE_MANIFEST, evaluateManifest } from '../utils/manifest';
 import { ESPN_INVALID_GAME_STATUS_NAMES, retrieveGamePageGuarded, type ESPNPlayByPlayResponse } from '../resources/espn';
 import { gopStorage } from '../utils/telemetry';
-import { olderCopyMaxAge, ProcessorError, retrieveProcessedGame, type ProcessedGame } from '../resources/python';
+import { NoPlaysError, olderCopyMaxAge, ProcessorError, retrieveProcessedGame, type ProcessedGame } from '../resources/python';
 import { getGameCacheConfig } from '../utils/config';
 import { isFeatureEnabled } from '../utils/features';
 import { isArchiveGame, setNoindex } from '../utils/seo';
@@ -106,9 +106,21 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
 
         const config = getGameCacheConfig(espnGame.gamepackageJSON.header.competitions[0].date, espnGame.gamepackageJSON.header.competitions[0].status)
         const comp0 = espnGame.gamepackageJSON.header.competitions[0];
+        let noPlaysYet = false;
         if (!game && processable(comp0)) {
             const read = processorRead(comp0);
-            game = await retrieveProcessedGame(id, read.ttl, league, source, pinned, read.notFoundTtl, read.settled);
+            try {
+                game = await retrieveProcessedGame(id, read.ttl, league, source, pinned, read.notFoundTtl, read.settled);
+            } catch (e) {
+                // no plays yet (the processor's 200 with none) before the game starts: the pregame page under the game's
+                // own cache policy. Thrown on, it was no-store, so every view of a scheduled game re-fetched ESPN and called
+                // the processor (401862844, 2026-12-05). Anything else still throws, a 404 included: the processor also
+                // answers 404 for a malformed ESPN payload and for every source failing, which must not be cached. ESPN's
+                // state 'pre' keeps a mid-game delay (STATUS_DELAYED, state 'in') out.
+                const notStarted = PREGAME_STATUSES.includes(comp0.status?.type?.name ?? '') && comp0.status?.type?.state === 'pre';
+                if (!(e instanceof NoPlaysError) || !notStarted) throw e;
+                noPlaysYet = true;
+            }
         }
 
         // 'final-score-first': the chip's lookup runs here, before the cache policy, so a FAILED
@@ -154,8 +166,10 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
             Astro.response.headers.set("Cache-Control", "no-store");
         } else {
             // the shortest hold that applies; none: the game's own policy. A TBD team: an hour, not a scheduled game's
-            // day, so the preview shows the teams within the hour of ESPN naming them (bowl selections)
-            const holds = [olderCopyAge, firstFinalFailed ? 5 * 60 : null, firstFinalPending ? 60 * 60 : null, hasPlaceholderCompetitor(comp0) ? 60 * 60 : null].filter((n): n is number => n !== null);
+            // day, so the preview shows the teams within the hour of ESPN naming them (bowl selections). A pregame page with
+            // no plays yet: 6 h at most, as basketball's (owner, 2026-12-05): PreGamePage renders through failed Data API
+            // lookups, and its line and weather go stale, so a hollow or old preview must not stand for a day
+            const holds = [olderCopyAge, firstFinalFailed ? 5 * 60 : null, firstFinalPending ? 60 * 60 : null, hasPlaceholderCompetitor(comp0) ? 60 * 60 : null, noPlaysYet ? PREGAME_HOLD : null].filter((n): n is number => n !== null);
             Astro.cache.set(holds.length ? { ...config, maxAge: Math.min(config.maxAge ?? Infinity, ...holds) } : config); // a hold only shortens
             // 'share-card': keep this game's played card in KV, drawn from the game
             // just processed, after the page is sent (routes/shareCard.ts); never from an older copy, which a kept
@@ -184,11 +198,16 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
     const statusName = espnGame?.gamepackageJSON?.header?.competitions?.[0]?.status?.type?.name;
     // A game with no processed plays before/at kickoff is a pregame state, not a
     // GamePage render (401858212, 2026-09-07: DELAYED with an empty plays payload).
-    const pregameState = ["STATUS_SCHEDULED", "STATUS_DELAYED"].includes(statusName ?? "")
+    const pregameState = PREGAME_STATUSES.includes(statusName ?? "")
         && (!game || !Array.isArray(game.plays) || game.plays.length === 0);
     const gameRenderable = !!game && evaluateManifest(GAME_PAGE_MANIFEST, game).requiredMissing.length === 0;
     return { league, id, espnGame, game, pregameState, gameRenderable, statusName, headerFallback };
 }
+
+/** ESPN's statuses for a game not started: with no processed plays, the page is its pregame preview. */
+const PREGAME_STATUSES = ['STATUS_SCHEDULED', 'STATUS_DELAYED'];
+/** The longest a pregame page with no plays yet is held (basketball's RATED_PRIOR_TTL is the same 6 h). */
+const PREGAME_HOLD = 6 * 60 * 60;
 
 /**
  * How long the edge holds this game's processor 404: ten minutes for a final that kicked off two

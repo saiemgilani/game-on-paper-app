@@ -16,9 +16,13 @@ describe('getGameCacheConfig', () => {
     test.each([[25], [72], [24 * 30]])('scheduled %i h out: a day', (h) => {
         expect(getGameCacheConfig(at(h), SCHEDULED)).toEqual({ maxAge: 60 * 60 * 24, tags: ['game-scheduled-future', 'favorites-enabled'] });
     });
-    test.each([[23], [1], [-2]])('scheduled %i h out: an hour', (h) => {
-        // -2: past kickoff but ESPN still says scheduled (a delayed start) keeps the short hold
+    test.each([[23], [1]])('scheduled %i h out: an hour', (h) => {
         expect(getGameCacheConfig(at(h), SCHEDULED)).toEqual({ maxAge: 60 * 60, tags: ['game-scheduled-today'] });
+    });
+    test.each([[0.5, 30 * 60], [0.25, 15 * 60], [0.01, 60], [-2, 60]])('scheduled %f h out: held until kickoff, a minute at least (%i s)', (h, maxAge) => {
+        // nothing purges a pregame page at kickoff, so an hour's hold would show it into the game. -2: past kickoff but ESPN
+        // still says scheduled (a delayed start) is a minute
+        expect(getGameCacheConfig(new Date(NOW.getTime() + h * 60 * 60 * 1000).toISOString(), SCHEDULED)).toEqual({ maxAge, tags: ['game-scheduled-today'] });
     });
     test('in progress: the season refresh with stale-while-revalidate', () => {
         expect(getGameCacheConfig(at(-1), status('STATUS_IN_PROGRESS'))).toEqual({
