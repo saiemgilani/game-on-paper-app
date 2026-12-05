@@ -24,14 +24,25 @@ describe('the Resend error log', () => {
     });
     test("redacts the envelope's own addresses as written, an apostrophe or a quoted local part included", async () => {
         const err = vi.spyOn(console, 'error').mockImplementation(() => {});
-        for (const [to, replyTo] of [["reviewer.private'team@example.com", '"owner.secret"@example.com'], ['"jack.secret"@example.com', undefined]] as const) {
-            vi.stubGlobal('fetch', vi.fn(async () => new Response(`Invalid \`to\` field: ${to}; reply_to ${replyTo ?? '-'}`, { status: 422 })));
-            expect(await sendEmail({ to, subject: 's', text: 't', ...(replyTo ? { replyTo } : {}) })).toBe(false);
+        const cases = [
+            ["reviewer.private'team@example.com", '"owner.secret"@example.com'],
+            ['"jack.secret"@example.com', undefined],
+            ['a"b.secret@example.com', undefined],
+        ] as const;
+        // Resend's error bodies are JSON, so a " in the address comes back escaped; the plain-text body repeats it raw
+        for (const json of [true, false]) {
+            for (const [to, replyTo] of cases) {
+                const message = `Invalid \`to\` field: ${to}; reply_to ${replyTo ?? '-'}`;
+                const body = json ? JSON.stringify({ statusCode: 422, name: 'validation_error', message }) : message;
+                vi.stubGlobal('fetch', vi.fn(async () => new Response(body, { status: 422 })));
+                expect(await sendEmail({ to, subject: 's', text: 't', ...(replyTo ? { replyTo } : {}) })).toBe(false);
+            }
         }
         const lines = err.mock.calls.map((c) => String(c[0]));
-        expect(lines).toHaveLength(2);
-        for (const line of lines) expect(line).not.toMatch(/private|secret/);
-        expect(lines[0]).toBe('[pro email] Resend 422: Invalid `to` field: <address>; reply_to <address>');
+        expect(lines).toHaveLength(6);
+        for (const line of lines) expect(line).not.toMatch(/private|secret|a\\?"b/);
+        expect(lines[0]).toBe('[pro email] Resend 422: {"statusCode":422,"name":"validation_error","message":"Invalid `to` field: <address>; reply_to <address>"}');
+        expect(lines[3]).toBe('[pro email] Resend 422: Invalid `to` field: <address>; reply_to <address>');
     });
 });
 

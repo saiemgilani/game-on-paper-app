@@ -213,9 +213,12 @@ export async function sendEmail(msg: { to: string; subject: string; text: string
         if (r.ok) return true;
         // every other status is a failure, a 409 for a reused key included: Resend doesn't say a failed request leaves
         // no key behind, so the 409 can't prove the email went out (the caller retries until the key expires)
-        // the envelope's own addresses go first, as written: the generic filter misses a local part with ' or "
+        // the envelope's own addresses go first, as written and as a JSON body escapes them (a " comes back as \"):
+        // the generic filter misses a local part with ' or "
         let body = await r.text();
-        for (const a of [msg.to, msg.replyTo]) if (a) body = body.split(a).join('<address>');
+        for (const a of [msg.to, msg.replyTo]) {
+            if (a) for (const form of [JSON.stringify(a).slice(1, -1), a]) body = body.split(form).join('<address>');
+        }
         console.error(`[pro email] Resend ${r.status}: ${redactAddresses(body).slice(0, 300)}`);
         return false;
     } catch (err) {

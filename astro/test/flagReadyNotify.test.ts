@@ -5,7 +5,8 @@
 // tree deploys.
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { beforeAll, describe, expect, test } from 'vitest';
+import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
+afterEach(() => { vi.restoreAllMocks(); });
 import { flagSummary } from '../scripts/lib/flag-evidence-checks.mjs';
 import { runFlagReadyNotify } from '../src/resources/flagReadyNotify';
 import { pbkdf2, type AdminAccount } from '../src/utils/adminSession';
@@ -523,6 +524,19 @@ describe('the hourly run', () => {
         expect(await runFlagReadyNotify(d)).toEqual({ sent: 1, failed: 1, ready: 2 });
         expect(box.tried).toEqual(['jack@example.com', 'owner@example.com']);
         expect(mailedDigestsOf(kv, 'jack')).toEqual([DIGEST]);
+    });
+    test('a retry that throws ends the run for that reviewer: its later due flags wait for the next run', async () => {
+        const kv = fakeKv(); const tried: string[] = [];
+        const send = async (m: { to: string }) => { tried.push(m.to); if (m.to === 'owner@example.com') throw new Error('network'); return true; };
+        const t0 = Date.UTC(2026, 11, 5, 3, 25);
+        kv.m.set(downKey('saiem'), String(t0 - 4 * 3_600_000));
+        const NBA = INDEX.flags!.nba.verdict_digest!;
+        for (const u of ['akshay', 'jack']) for (const f of ['nba', 'slate-sorts']) kv.m.set(notifyKey(f, u), JSON.stringify([f === 'nba' ? NBA : DIGEST]));
+        const fetchFn = fakeFetch(indexOf({ nba: {}, 'slate-sorts': {} }));
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const d = deps({ kv: asKv(kv), send, fetchFn, flags: { nba: 'preview', 'slate-sorts': 'preview' }, maxEmails: 3, now: t0 });
+        expect(await runFlagReadyNotify(d)).toEqual({ sent: 0, failed: 0, ready: 2 });
+        expect(tried).toEqual(['owner@example.com']);
     });
     test("a failing reviewer due on an earlier flag can't keep the retry from one due only on a later flag: they take turns", async () => {
         // the owner is due only on nba (the earlier flag), akshay only on slate-sorts; both still fail, akshay's record is

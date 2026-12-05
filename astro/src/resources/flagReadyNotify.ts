@@ -155,7 +155,8 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
             catch (err) { console.error(`flag-ready ${flag}: no card yet (${err})`); continue; }
             // the digest leaves out the screenshots, so a card republished between the two reads can keep it and be
             // incomplete: it must say passing too
-            if (card?.verdict_digest !== digest || card.automated_state !== 'passing') { console.info(`flag-ready ${flag}: the card and the index differ; next run`); continue; }
+            if (card?.verdict_digest !== digest) { console.info(`flag-ready ${flag}: the card and the index differ; next run`); continue; }
+            if (card.automated_state !== 'passing') { console.info(`flag-ready ${flag}: the card is ${String(card.automated_state)}, not passing; next run`); continue; }
             const job: Job = {
                 flag, digest, shots: previewShots(card),
                 about: {
@@ -177,12 +178,13 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
         }
     }
     // the run's one retry goes to the longest-ago failure (the sort is stable: its first due flag first); once a send to
-    // it works, its other due flags follow, cap permitting, and a failure ends it
+    // it works, its other due flags follow, cap permitting, and a failure or a throw ends it (one try a run). A KV write
+    // of the failure that fails leaves its time as it was, so it keeps the turn until KV works again.
     const user = retries.sort((a, b) => a.at - b.at)[0]?.reviewer.user;
     for (const r of retries.filter((x) => x.reviewer.user === user)) {
         if (sent + failed >= max || down.has(r.reviewer.user)) break;
         try { await attempt(r.job, r.reviewer, r.before); }
-        catch (err) { console.error(`flag-ready ${r.job.flag}: ${err}`); }
+        catch (err) { console.error(`flag-ready ${r.job.flag}: ${err}`); break; }
     }
     return { sent, failed, ready: ready.length, ...(backedOff ? { backedOff } : {}), ...(ignored.length ? { ignored } : {}) };
 }
