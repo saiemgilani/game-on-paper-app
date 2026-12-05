@@ -294,7 +294,7 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
 
     // ---- basketball game page ----
     'bball-gei': {
-        leagues: BB, routes: [NBA_FINAL, MBB_FINAL], reads: [], sources: ['processor: game_excitement in the /<league>/<id>/process payload (a Data API final has none)'],
+        leagues: BB, routes: [NBA_FINAL, MBB_FINAL], reads: games(['game_excitement']), sources: ['processor: game_excitement in the /<league>/<id>/process payload (a game not yet ingested)'],
         prs: [470],
     },
     'bball-share-card': {

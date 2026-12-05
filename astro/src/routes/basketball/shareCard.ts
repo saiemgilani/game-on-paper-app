@@ -12,7 +12,7 @@
  * The state is the game's, never the URL's (`?state=` only keeps states under different URLs). As football does, the
  * state is read first (the schedule row, else ESPN's page) and KV checked before the game is loaded. A kept card sits
  * under football's key shape, per source: `card:<league>:<id>:<state>:full:<deploy>` for a processor card,
- * `...:data_api` for a Data API final (which has no GEI yet), so one source's card is never served for the other.
+ * `...:data_api` for a Data API final, so one source's card is never served for the other.
  */
 import type { APIContext, APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';

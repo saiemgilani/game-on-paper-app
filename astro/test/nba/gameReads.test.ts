@@ -66,13 +66,14 @@ describe('retrieveRowsFrom with the nba-games source', () => {
 });
 
 describe('retrieveNbaGameRows', () => {
-    test('reads the seven tables for one game with narrowed selects', async () => {
+    test('reads the eight tables for one game with narrowed selects', async () => {
         urls.length = 0;
         const { retrieveNbaGameRows } = await import('../../src/resources/nbaGames');
         const rows = await retrieveNbaGameRows('401766458', 'nba');
-        expect(Object.keys(rows).sort()).toEqual(['game_player_rates', 'game_team_rates', 'pbp', 'play_wp', 'player_box', 'schedule', 'team_box']);
+        expect(Object.keys(rows).sort()).toEqual(['game_excitement', 'game_player_rates', 'game_team_rates', 'pbp', 'play_wp', 'player_box', 'schedule', 'team_box']);
         const nba = urls.filter((u) => u.includes('/v1/nba/'));
-        expect(nba).toHaveLength(7);
+        expect(nba).toHaveLength(8);
+        expect(new URL(nba.find((u) => u.includes('/game_excitement?'))!).searchParams.get('select')).toBe('gei,lead_changes,max_swing_pts,completed');
         expect(nba.find((u) => u.includes('/pbp?'))).toContain('order=game_play_number');
         expect(nba.find((u) => u.includes('/schedule?'))).toContain('id=401766458');
         expect(nba.every((u) => u.includes('select='))).toBe(true);
@@ -189,7 +190,7 @@ describe('cache lifetimes and read shape', () => {
             expect(putTtls.filter((p) => p.k !== 'sdv-meta:datasets').map((p) => p.ttl)).toEqual([ttl]);
         }
     });
-    test('the game read shares the schedule key and TTL rule; the other six tables are a year', async () => {
+    test('the game read shares the schedule key and TTL rule; the other tables are a year, an empty game_excitement an hour', async () => {
         const { retrieveNbaGameRows, retrieveNbaSchedule } = await import('../../src/resources/nbaGames');
         respond = schedule(false);
         putTtls.length = 0;
@@ -198,9 +199,17 @@ describe('cache lifetimes and read shape', () => {
         putTtls.length = 0;
         await retrieveNbaGameRows('401766458', 'nba');
         const all = putTtls.filter((p) => p.k !== 'sdv-meta:datasets');
-        expect(all).toHaveLength(7);
-        expect(all.filter((p) => p.ttl === YEAR)).toHaveLength(6);
+        expect(all).toHaveLength(8);
+        expect(all.filter((p) => p.ttl === YEAR)).toHaveLength(7);
         expect(all.find((p) => p.k === solo[0].k)?.ttl).toBe(HOUR);
+        // a season whose excitement step failed has no row: re-read hourly, never held a year
+        const noRow = schedule(false);
+        respond = (u) => noRow(u) ?? (u.includes('/v1/nba/game_excitement?') ? new Response(JSON.stringify({ data: [] }), { status: 200 }) : undefined);
+        putTtls.length = 0;
+        await expect(retrieveNbaGameRows('401766458', 'nba')).resolves.toMatchObject({ game_excitement: [] });
+        const empty = putTtls.filter((p) => p.k !== 'sdv-meta:datasets');
+        expect(empty.filter((p) => p.ttl === YEAR)).toHaveLength(6);
+        expect(empty.filter((p) => p.ttl === HOUR)).toHaveLength(2);
     });
     test('pbp and play_wp ask for limit=5000, ordered', async () => {
         const { retrieveNbaGameRows } = await import('../../src/resources/nbaGames');

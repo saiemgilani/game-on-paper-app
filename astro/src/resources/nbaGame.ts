@@ -127,7 +127,7 @@ export interface NbaGame {
     away: NbaSide
     plays: NbaPlay[]
     hasOvertime: boolean
-    /** sdv-py's game_excitement (BB-D28) on the game's WP series, from the processor only; absent otherwise (see fromDataApi) */
+    /** sdv-py's game_excitement (BB-D28) on the game's WP series: the processor's, or sdv-db's `{lg}.game_excitement` row; absent without either */
     excitement?: NbaExcitement
     /** 'game-story': sdv-py's game story of a final, from the processor only (python/game_story.py); absent otherwise */
     story?: GameStory
@@ -178,10 +178,12 @@ export function priorSource(v: unknown): PriorSource {
     return v === 'spread' || v === 'neutral' ? v : 'hfa';
 }
 
-/** The seven Data API reads for one game (resources/nbaGames.ts). */
+/** The eight Data API reads for one game (resources/nbaGames.ts). */
 export interface DataApiGameRows {
     schedule: Record<string, any>[]; pbp: Record<string, any>[]; team_box: Record<string, any>[]; player_box: Record<string, any>[]
     play_wp: Record<string, any>[]; game_team_rates: Record<string, any>[]; game_player_rates: Record<string, any>[]
+    /** zero or one row; optional only so the fixtures captured before it still type */
+    game_excitement?: Record<string, any>[]
 }
 
 /** A Data API boolean: the warehouse can hand one back as the string 'True'/'true', which `=== true` would read as false. */
@@ -330,11 +332,18 @@ export function fromProcessor(j: NbaProcessorPayload, league: BasketballLeague):
     })
 }
 
-// TODO(BB-G29): no `excitement` on this path yet. The Data API serves sdv-db's `{lg}.game_excitement` (sdv-py
-// season_game_excitement: gei, lead_changes, max_swing_pts, completed, gei_rank, gei_pct, gei_n), which the Best Games
-// board reads per season (resources/bestGames.ts); read it here per game too.
+/**
+ * sdv-db's `{lg}.game_excitement` row (sdv-py season_game_excitement, the function the processor's game_excitement feeds)
+ * in the processor's shape. No row, or one without its lead changes, is no excitement: nothing is invented.
+ */
+function excitementRow(r: Record<string, any> | undefined): NbaExcitement | null {
+    const leadChanges = num(r?.lead_changes)
+    return r && leadChanges != null ? { gei: num(r.gei), leadChanges, maxSwingPts: num(r.max_swing_pts), completed: isTrue(r.completed) } : null
+}
+
 export function fromDataApi(rows: DataApiGameRows, league: BasketballLeague): NbaGame {
     const s = rows.schedule[0]
+    const excitement = excitementRow(rows.game_excitement?.[0])
     const wpByN = new Map(rows.play_wp.map((w) => [num(w.game_play_number), w]))
     const plays = [...rows.pbp].sort((a, b) => (num(a.game_play_number) ?? 0) - (num(b.game_play_number) ?? 0)).map((r) => play(r, wpByN.get(num(r.game_play_number))))
     const reg = scheduleRegulation(s, league)
@@ -358,5 +367,6 @@ export function fromDataApi(rows: DataApiGameRows, league: BasketballLeague): Nb
         date: s.date, venue: s.venue_full_name ?? null, periods, season: num(s.season), regulation: reg.periods, periodKind: reg.kind,
         prior: num(wp0?.pregame_home_prob) == null ? null : { homeWinProb: num(wp0.pregame_home_prob)!, source: priorSource(wp0.prior_source), homeTeamSpread: num(p0?.home_team_spread), gameSpreadAvailable: isTrue(p0?.game_spread_available) },
         home: side('home'), away: side('away'), plays, hasOvertime: periods > reg.periods,
+        ...(excitement ? { excitement } : {}),
     })
 }

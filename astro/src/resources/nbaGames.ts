@@ -19,6 +19,7 @@ const SEL = {
     play_wp: 'game_play_number,home_win_prob,wp_delta,wp_regime,prior_source,pregame_home_prob,x_legacy,y_legacy',
     game_team_rates: 'team_id,efg_pct,tov_pct,orb_pct,ft_rate,possessions,off_rtg,def_rtg,pace,total_turnovers,game_minutes',
     game_player_rates: 'athlete_id,team_id,ts_pct,usg_pct',
+    game_excitement: 'gei,lead_changes,max_swing_pts,completed',
 } as const;
 
 /** College box scores carry no plus-minus and no DNP reason at the source (hoopR-mbb-data player_box), so a college read leaves both out. */
@@ -45,13 +46,22 @@ export async function retrieveNbaSchedule(id: string, league: BasketballLeague):
     return (await readSchedule(id, league))[0] ?? null;
 }
 
-/** All seven tables for a completed game, in parallel, strict (a failed read rejects the whole thing). */
+/**
+ * sdv-db writes game_excitement in the same build as play_wp, but a season whose excitement step failed has no row: an
+ * empty read is re-read hourly, a row is held as the other tables are.
+ */
+const excitementTTL = (content: any) => (Array.isArray(content?.data) && content.data.length > 0 ? YEAR : HOUR);
+
+/**
+ * All eight tables for a completed game, in parallel, strict (a failed read rejects the whole thing, and the page falls
+ * through to the processor, which computes its own excitement). A game with no game_excitement row still renders.
+ */
 export async function retrieveNbaGameRows(id: string, league: BasketballLeague): Promise<DataApiGameRows> {
     assertGameId(id, league);
     const q = (extra: Record<string, string> = {}) => ({ game_id: id, limit: '5000', ...extra });
-    const get = (table: keyof typeof SEL, query: Record<string, string>) =>
-        retrieveRowsFrom<Row>(BASKETBALL[league].gamesSource, table, query, YEAR, true, NBA_READ_TIMEOUT_MS);
-    const [schedule, pbp, team_box, player_box, play_wp, game_team_rates, game_player_rates] = await Promise.all([
+    const get = (table: keyof typeof SEL, query: Record<string, string>, ttl: number | ((content: any) => number) = YEAR) =>
+        retrieveRowsFrom<Row>(BASKETBALL[league].gamesSource, table, query, ttl, true, NBA_READ_TIMEOUT_MS);
+    const [schedule, pbp, team_box, player_box, play_wp, game_team_rates, game_player_rates, game_excitement] = await Promise.all([
         readSchedule(id, league),
         get('pbp', q({ select: SEL.pbp, order: 'game_play_number' })),
         get('team_box', q({ select: SEL.team_box })),
@@ -59,8 +69,9 @@ export async function retrieveNbaGameRows(id: string, league: BasketballLeague):
         get('play_wp', q({ select: SEL.play_wp, order: 'game_play_number' })),
         get('game_team_rates', q({ select: SEL.game_team_rates })),
         get('game_player_rates', q({ select: SEL.game_player_rates })),
+        get('game_excitement', q({ select: SEL.game_excitement }), excitementTTL),
     ]);
-    return { schedule, pbp, team_box, player_box, play_wp, game_team_rates, game_player_rates };
+    return { schedule, pbp, team_box, player_box, play_wp, game_team_rates, game_player_rates, game_excitement };
 }
 
 /**

@@ -48,10 +48,11 @@ const wpCurrent = `${lastWp >= 0.5 ? home : away} ${((Math.round(Math.max(lastWp
         ? <WinProbabilityChart client:only="svelte" id={`wp-${game.id}`} homeComp={comp(game.home)} awayComp={comp(game.away)} gameStatus={status} homeTeamSpread={game.prior?.homeTeamSpread ?? 0} overUnder={null} plays={plays} percentiles={[]} gei={gei} {...(gei != null ? { showGei: true, geiExtras: { leadChanges: ex!.leadChanges, maxSwingPts: ex!.maxSwingPts } } : {})} colors={colors} {...overlay} showOdds={false} allPeriodMarkers={true} {...(cfg.league === 'wnba' ? { season: game.season } : {})} {...islandPeriodProps(game.regulation, game.periodKind)}>
             {/* client:only renders nothing on the server: hold the chart's box so the page below does not jump. It is the
                 chart's own .row markup: its text line, repeated invisibly in its words so it wraps to the same number of
-                lines (on a phone the GEI line takes two), the lens row, then Chart.js's 2:1 canvas */}
+                lines (on a phone the GEI line takes two), the lens row, then Chart.js's 2:1 canvas. The GEI's data-flag root
+                is here too, so the flag's root is in the server's HTML before the island replaces it with its own */}
             <div slot="fallback" class="row" aria-hidden="true">
                 <div>
-                    <p class="text-small invisible">{wpGei != null && <>Game Excitement Index: <span class="px-1">{wpGei}</span> | Lead changes: {ex!.leadChanges} | Biggest WP swing: {wpSwing} | </>}{wpLive && `Current: ${wpCurrent} | `}Download Chart</p>
+                    <p class="text-small invisible">{wpGei != null && <><span data-flag="bball-gei">Game Excitement Index:</span> <span class="px-1">{wpGei}</span> | Lead changes: {ex!.leadChanges} | Biggest WP swing: {wpSwing} | </>}{wpLive && `Current: ${wpCurrent} | `}Download Chart</p>
                     {lenses && <div class="btn-group btn-group-sm mb-2 flex-wrap invisible">{lenses.map((l) => <span class="btn btn-outline-secondary">{l.label}</span>)}</div>}
                 </div>
                 <div class="w-100"><div style="aspect-ratio: 2 / 1"></div></div>

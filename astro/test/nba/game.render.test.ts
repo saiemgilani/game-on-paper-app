@@ -284,6 +284,40 @@ describe('/nba/game/[id] render', () => {
             expect(props).not.toContain('geiExtras');
         }
     });
+    test("'bball-gei' on a Data API final: sdv-db's game_excitement row in the processor's shape, with a server-rendered root", async () => {
+        const api = read('game_401766458_api');
+        const [row] = read('game_excitement')['nba/401766458'];
+        const game = fromDataApi({ ...api, game_excitement: [row] }, 'nba');
+        expect(game.excitement).toEqual({ gei: 2.9206783403607113, leadChanges: 7, maxSwingPts: 10.351753234863281, completed: true });
+        prep.mockResolvedValueOnce({ game });
+        const html = await render();
+        const on = wpProps(html);
+        expect(on).toContain('"gei":[0,2.9206783403607113]');
+        expect(on).toContain('"showGei":[0,true]');
+        expect(on).toMatch(/"geiExtras":\[0,\{"leadChanges":\[0,7\],"maxSwingPts":\[0,10\.351753234863281\]\}\]/);
+        // client:only renders nothing on the server: the fallback carries the flag's root, so flag-evidence's DOM check
+        // finds it whether or not the island has hydrated
+        expect(html).toContain('<span data-flag="bball-gei">Game Excitement Index:</span> <span class="px-1">2.92</span>');
+        prep.mockResolvedValueOnce({ game });
+        const off = await render({ 'bball-gei': false });
+        expect(wpProps(off)).not.toContain('showGei');
+        expect(off).not.toContain('data-flag="bball-gei"');
+        // the real college row: zero lead changes is a count, not a missing one
+        const [mbb] = read('game_excitement')['mbb/401920536'];
+        expect(fromDataApi({ ...api, game_excitement: [mbb] }, 'nba').excitement).toEqual({ gei: 1.0126793338964293, leadChanges: 0, maxSwingPts: 5.790628492832184, completed: true });
+        // the warehouse's string booleans read as booleans
+        expect(fromDataApi({ ...api, game_excitement: [{ ...row, completed: 'True' }] }, 'nba').excitement?.completed).toBe(true);
+        expect(fromDataApi({ ...api, game_excitement: [{ ...row, completed: 'false' }] }, 'nba').excitement?.completed).toBe(false);
+        // no row (a season whose excitement step failed), or a row without its lead changes: no excitement, and the page as today
+        for (const game_excitement of [[], [{ ...row, lead_changes: null }]]) {
+            const g = fromDataApi({ ...api, game_excitement }, 'nba');
+            expect(g.excitement).toBeUndefined();
+            prep.mockResolvedValueOnce({ game: g });
+            const props = wpProps(await render());
+            expect(props).toContain('"gei":[0,null]');
+            expect(props).not.toContain('showGei');
+        }
+    });
     test('win probability with no prior: footnote says so, nothing crashes', async () => {
         prep.mockResolvedValueOnce({ game: { ...fromProcessor(read('game_401766458_processor'), 'nba'), prior: null } });
         const html = noScripts(await render());

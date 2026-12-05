@@ -87,9 +87,9 @@ export const FLAGS: Record<string, FeatureState> = {
     // byte for byte, and no player_war or schedule read.
     'bball-hub-dashboards': 'preview',
     // The game excitement index on the basketball game pages (nba/wnba/mbb/wbb, so inside each league's flag): the
-    // processor's GEI (python/nba_game.py, sdv-py game_excitement) on the WP chart's line, as football prints it
-    // for a final, with its lead changes and biggest WP swing beside it. Off: the chart island's props are today's. A Data API-served game page still has no GEI
-    // (resources/nbaGame.ts fromDataApi).
+    // GEI (sdv-py game_excitement: the processor's, python/nba_game.py, or on a Data API-served final sdv-db's
+    // `{lg}.game_excitement` row) on the WP chart's line, as football prints it for a final, with its lead changes and
+    // biggest WP swing beside it. Off: the chart island's props are today's.
     'bball-gei': 'preview',
     // "How they won it" on the football and basketball game pages (components/GameStory.astro): sdv-py's game story
     // (cfb_game_story / nfl_game_story / nba_game_story), finals only: sdv-db's nightly `{league}.game_story_*` tables through
