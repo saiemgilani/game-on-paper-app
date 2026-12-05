@@ -790,6 +790,12 @@ export const FLAGS: Record<string, FeatureState> = {
     // regenerates it). 261 KB of render-blocking CSS becomes 93 KB; on the wire about 46 KB becomes about 21 KB.
     // Off: the four links, and the page is byte-for-byte main's. Before promotion, see the flag's todo in flagEvidence.ts.
     'lean-game-css': 'preview',
+    // Phone LCP step 2 (ClaudeCowork specs/2026-12-05-gop-render-blocking-css-design.md): on a settled final, the Team
+    // Stats island's props carry the Game box, the span keys and the percentile columns the Overall box ranks against;
+    // the quarter, half and overtime boxes load from /game/<id>/spans.json the first time a span is picked
+    // (utils/leanGameHtml.ts, routes/gameSpans.ts). About 500 KB less HTML on /game/401856682. A live game or an
+    // admin's ?source= render keeps every span inline. Off: the island's props are byte-for-byte today's and spans.json is 404.
+    'lean-game-html': 'preview',
 };
 
 /** The flags an admin can flip per request -- what the admin tools list. */

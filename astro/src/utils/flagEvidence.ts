@@ -455,6 +455,18 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
             + 'generator only add (prune with a cache purge) or purge html whenever its hash changes; (2) measure a warm '
             + 'navigation (scoreboard, then game): today the four shared sheets are already cached there, the lean sheet is not',
     },
+    'lean-game-html': {
+        leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401772944'], reads: [],
+        sources: ["the game page's own processor read (the settled-final copy), again from /game/<id>/spans.json"],
+        // the Team Stats island whose props name spans.json
+        selector: 'astro-island[props*="spansUrl"]', prs: [687],
+        todo: 'before promotion: (1) bind spans.json to the render it serves: a year-cached page can pair its Game box with '
+            + 'spans read under the viewer\'s own flags (a pinned source behind source-switch) or a newer CACHE_GENERATION, so '
+            + 'put the page\'s source and generation in spansUrl and answer 409 on a mismatch; (2) measure the Worker CPU of a '
+            + 'spans.json call (ESPN header, pin read, settled-copy read and parse), which the year-cached page never cost; '
+            + '(3) after promotion, demoting the flag or removing the route needs the game pages purged (purge-game-cache, '
+            + 'tags=html), or their span picks fall back to the Game box',
+    },
     'target-tree-epa-nfl': {
         leagues: ['nfl'], routes: ['/nfl/game/401772944', '/nfl/year/2025/team/12'], reads: ['nfl/adv_player_usage'],
         sources: ["the game page's own payload (the processor's player_usage target_epa)"], releases: ['espn_nfl_adv_player_usage'],

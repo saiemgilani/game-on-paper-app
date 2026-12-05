@@ -38,6 +38,9 @@ import SituationalSection from './metrics/SituationalSection.svelte';
 import DecisionSummary from './metrics/DecisionSummary.astro';
 import { NEAR_TIE_WP_POINTS, fourthDownSummary } from '../../utils/fourthDown';
 import { withoutUsageSections } from '../../utils/usage';
+import { firstRenderSpans, ladderOnly } from '../../utils/leanGameHtml';
+import { isSettledFinal } from '../../routes/game';
+import { FLAGS_PARAM, SOURCE_PARAM, VIEW_PARAM } from '../../utils/adminView';
 import { officialTeamBox } from '../../utils/officialBox';
 import { wpExportTitle, type WpExportMeta } from '../../utils/chartExport';
 import { footballWpLenses } from '../../utils/wpLenses';
@@ -200,6 +203,18 @@ const phoneLayout = isFeatureEnabled('game-phone-layout', Astro.locals);
 // the bar's options are the Team Stats select's (SituationalSection.svelte): the payload's key order, known spans only
 const phoneSpans = phoneLayout ? Object.keys(game.advBoxScoreSpans ?? {}).map(parseSpan).filter((s) => !!s).map((s) => ({ key: s!.key, label: s!.label })) : [];
 const phoneProps = phoneLayout ? { phoneTabs: true } : {};
+// 'lean-game-html' (preview): on a settled final, the Team Stats island's props carry the Game box, the span keys and
+// the ranked percentile columns only; the other spans load from spans.json when picked (utils/leanGameHtml.ts). Not on a
+// live game (its spans change every play) or an admin's ?source= render (spans.json reads the game's pinned source, or
+// the default, never a ?source= choice). Off, the island's props are byte-for-byte today's.
+const teamStatsSpans = withoutUsageSections(game.advBoxScoreSpans);
+const leanHtml = isFeatureEnabled('lean-game-html', Astro.locals) && isSettledFinal(game.header.competitions[0]) && !Astro.url.searchParams.has(SOURCE_PARAM);
+const leanSpans = leanHtml ? firstRenderSpans(teamStatsSpans) : null;
+// an admin's ?view= / ?flags= travel with spans.json, so it sees the flag state this render did. The middleware reads
+// them for an admin session only; a non-admin's URL may carry them too, and they ride along unread. Both are cache-key
+// params (utils/cacheKey.ts), so a cached page and the copy without them never share a key.
+const adminQuery = new URLSearchParams([...Astro.url.searchParams].filter(([k]) => k === VIEW_PARAM || k === FLAGS_PARAM)).toString();
+const leanProps = leanSpans ? { spanKeys: leanSpans.spanKeys, spansUrl: leaguePath(league, `/game/${id}/spans.json`) + (adminQuery ? `?${adminQuery}` : '') } : {};
 const lastPlay: any = game.plays.at(-1);
 const gameState = game.header.competitions[0].status?.type?.state;
 const latestSubtitle = latestDriveSubtitle(game.drives, lastPlay, gameState);
@@ -420,7 +435,7 @@ const wpNoSpreadNote = wpPlays.length > 0 && !wpPlays[wpPlays.length - 1].gameSp
                 <div class="col-md-12 ms-sm-auto col-lg-12 px-md-4">
                     <Panel id="team-stats" title="Team Stats" show={true} hint={isFeatureEnabled('method-notes', Astro.locals) ? METHOD_NOTES.game : undefined}>
                         {phoneLayout && <GamePhoneTabs slot="panel-body" />}
-                        <SituationalSection client:load slot="panel-body" season={game.season.year} advBoxScoreSpans={withoutUsageSections(game.advBoxScoreSpans)} league={league} percentiles={percentiles} teamIds={[game.teamInfo.away.id, game.teamInfo.home.id]} officialTeam={officialTeam} {...nonGarbageProps} {...phoneProps}>
+                        <SituationalSection client:load slot="panel-body" season={game.season.year} advBoxScoreSpans={leanSpans ? leanSpans.advBoxScoreSpans : teamStatsSpans} league={league} percentiles={leanHtml ? ladderOnly(percentiles) : percentiles} teamIds={[game.teamInfo.away.id, game.teamInfo.home.id]} officialTeam={officialTeam} {...nonGarbageProps} {...phoneProps} {...leanProps}>
                         </SituationalSection>
                     </Panel>
                 </div>
