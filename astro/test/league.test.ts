@@ -87,6 +87,8 @@ describe('nflPostseasonWeeks', () => {
     test('2026 has no Pro Bowl week: week 4 is the Super Bowl and there is no week 5', () => {
         expect(nflPostseasonWeeks(2026)).toEqual([...head, 'Super Bowl']);
         expect(nflPostseasonWeeks('2026')).toHaveLength(4);
+        // an unknown season is the current era, never the pre-2009 one
+        for (const s of [undefined, null, '', 0]) expect(nflPostseasonWeeks(s)).toEqual([...head, 'Super Bowl']);
     });
     test("the sitemap lists each season's own postseason weeks", async () => {
         const { GET: sitemap } = await import('../src/pages/sitemap.xml');

@@ -10,7 +10,7 @@
 	// season); the nfl's is 17 or 18 regular weeks and ESPN's postseason weeks for the season (nflPostseasonWeeks).
 	function weeksFor(s) {
 		if (league === 'cfb') return GLOBAL_SCHEDULE_MAP[s] || [];
-		const reg = Array.from({ length: (selectedSeason.value >= NFL_SEVENTEEN_GAME_SEASON) ? 18 : 17 }, (_, i) => ({ type: 2, value: i + 1, label: `Week ${i + 1}`, detail: 'Regular Season' }));
+		const reg = Array.from({ length: (s >= NFL_SEVENTEEN_GAME_SEASON) ? 18 : 17 }, (_, i) => ({ type: 2, value: i + 1, label: `Week ${i + 1}`, detail: 'Regular Season' }));
 		const post = nflPostseasonWeeks(s).map((label, i) => ({ type: 3, value: i + 1, label, detail: 'Postseason' }));
 		return reg.concat(post);
 	}
