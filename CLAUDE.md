@@ -217,11 +217,14 @@ state. The email holds:
   Caching keys and could serve from an anonymous render; a Pro route also says it needs an entitlement;
 - the preview screenshots, the card and the vote link.
 
-It waits until the card at `<flag>/evidence.json` carries the index's digest. Throttle:
+It waits until the card at `<flag>/evidence.json` carries the index's digest and says `passing` (the digest leaves out
+the screenshots, so a card republished incomplete can keep it). Throttle:
 - One email per reviewer per digest, in `flagnotify:<flag>:<account>` = [the last 8 digests mailed], written
   only after Resend accepts the email. One key per reviewer, since KV takes one write a second to a key.
 - Before its first attempt the email is kept as `flagnotify-pending:<flag>:<account>:<digest>` = `{digest, at,
-  subject, text}` (no address; a week's TTL, never deleted; one per digest, so a newer digest never replaces it).
+  reply, subject, text}` (no address; a week's TTL, never deleted; one per digest, so a newer digest never replaces it).
+  `reply` is the email's reply line: a kept email whose line no longer matches (the owner's address removed, the
+  Flags tab live) is written again, so its text never asks for a reply the envelope can't take.
   Until the record says mailed, every retry resends that subject and text, under an `Idempotency-Key` of the flag,
   account, digest and a hash of recipient, reply-to, subject and text. Resend sends a repeated key and body once in
   24 hours, so a send that failed, timed out, or went out before its run stopped is delivered once if it is retried
@@ -235,10 +238,10 @@ It waits until the card at `<flag>/evidence.json` carries the index's digest. Th
   prove the email went out. That email is retried until its key expires.
 - At most 2 emails a run, at most 48 a day, because Resend's free 100 a day also carries Pro sign-ins. A reviewer
   whose send failed is skipped for just under 3 hours (`flagnotify-down:<account>` = the run's scheduled time,
-  kept a week), and the reviewers with no failure on record are tried first, the failing ones after them, the
-  longest-ago failure first. The reviewers with a failure on record share one attempt a run, across every flag, so
-  working addresses always get the rest of the run's sends, however many fail. A send that works
-  clears the record. The run's result counts the reviewers it skipped (`backedOff`).
+  kept a week). A reviewer with a failure on record (past its backoff) is left out of the flag loop, so working
+  addresses get the run's sends first, however many fail. Then the failing ones get one retry between them: the
+  longest-ago failure, on the first flag it is due, and its other due flags once a send works. A failure moves it to
+  the back, so failing reviewers take turns whichever flags they are due on. A send that works clears the record. The run's result counts the reviewers it skipped (`backedOff`).
 - The records are per account name: renaming an account in `ADMIN_ACCOUNTS` and `FLAG_REVIEW_EMAILS` makes it a new
   reviewer, mailed about every ready flag newer than the baseline. A vote's `ts` is epoch milliseconds or an ISO
   time: anything else (epoch seconds included) reads as stale or unknown, and the flag is mailed again.
@@ -246,7 +249,8 @@ It waits until the card at `<flag>/evidence.json` carries the index's digest. Th
   `{at, index_at, flags: {<flag>: digest}}` for every preview flag on the index, passing or not, and sends nothing.
   A flag is mailed only for a digest other than its baseline one. A reviewer added later is mailed only for evidence
   newer than the baseline. The key is written only while it is missing, never from an index with no preview flags.
-  An unreadable value is never overwritten: the run sends nothing and says so. Deleting the key re-baselines on the
+  An unreadable value (a stored `null` or text that is not JSON included) is never overwritten: the run sends
+  nothing and says so. Deleting the key re-baselines on the
   next run. The digest includes the card's `method`, so if the job switches between `local-build` and
   `production-preview` cards, every flag counts as new evidence once.
 

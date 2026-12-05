@@ -39,7 +39,7 @@ export const pendingKey = (flag: string, user: string, digest: string) => `flagn
 export const downKey = (user: string) => `flagnotify-down:${user}`;
 /** just under three hours, so the third hourly run after a failure tries again even if it starts a little early */
 export const FAILED_BACKOFF_MS = 3 * 3_600_000 - 300_000;
-/** the record outlives the backoff: the last failure's time also orders reviewers (failedFirst) for a week */
+/** the record outlives the backoff: the last failure's time also decides which failing reviewer gets the run's retry, for a week */
 export const FAILED_KEPT_S = 7 * 86_400;
 /** the time a downKey value records, or null for none or an unreadable one */
 export function failedAt(value: unknown): number | null {
@@ -50,14 +50,6 @@ export function failedAt(value: unknown): number | null {
 export function backingOff(value: unknown, now: number): boolean {
     const at = failedAt(value);
     return at != null && now - at < FAILED_BACKOFF_MS;
-}
-/**
- * The order a run tries reviewers in: those with no failure on record first, in their usual order (owner first), then
- * the ones that failed, the longest ago first. A working address is never behind a failing one, however many fail, and
- * the failing ones take turns.
- */
-export function failedFirst<T extends { user: string }>(reviewers: T[], failed: Map<string, number>): T[] {
-    return [...reviewers].sort((a, b) => (failed.get(a.user) ?? 0) - (failed.get(b.user) ?? 0));
 }
 /**
  * The Idempotency-Key for a ready email: the flag, account and digest, and a hash of the recipient, reply-to, subject
@@ -71,11 +63,16 @@ export async function readyIdempotencyKey(flag: string, user: string, digest: st
 }
 /** a pending email expires after a week: it is never deleted, so a KV error can't strand it */
 export const PENDING_TTL_S = 7 * 86_400;
-export type PendingMail = { digest: string; at: number; subject: string; text: string };
-/** the kept email for this digest, or null when there is none, it is for other evidence, or it is unreadable */
-export function reusablePending(value: unknown, digest: string): PendingMail | null {
+/** `reply` is the email's reply instruction (replyInstruction) when it was written */
+export type PendingMail = { digest: string; at: number; reply: string; subject: string; text: string };
+/**
+ * The kept email for this digest, or null when there is none, it is for other evidence, it is unreadable, or its reply
+ * instruction is not the one that would be written now: its text must not tell a reviewer to reply to an owner the
+ * envelope no longer names, or say the Flags tab is not live once it is.
+ */
+export function reusablePending(value: unknown, digest: string, reply: string): PendingMail | null {
     const p = value as Partial<PendingMail> | null;
-    if (!p || p.digest !== digest || typeof p.subject !== 'string' || typeof p.text !== 'string') return null;
+    if (!p || p.digest !== digest || p.reply !== reply || typeof p.subject !== 'string' || typeof p.text !== 'string') return null;
     return p as PendingMail;
 }
 /**
@@ -253,6 +250,19 @@ export function previewShots(card: unknown, max = 8): EvidenceShot[] {
         .slice(0, max);
 }
 
+// until the Flags tab takes votes, a reviewer's verdict goes to the owner by reply; with no owner address listed (or to
+// the owner), the email only says the tab is not live, never "reply" to the no-reply sender
+const replyGoesToOwner = (reviewer: Reviewer, owner: Reviewer | undefined): owner is Reviewer =>
+    !VOTE_PAGE_LIVE && !!owner && owner.email !== reviewer.email;
+/** the email's reply line ('' once the Flags tab takes votes); a kept email is reused only while it is unchanged */
+export function replyInstruction(reviewer: Reviewer, owner: Reviewer | undefined): string {
+    if (VOTE_PAGE_LIVE) return '';
+    return replyGoesToOwner(reviewer, owner)
+        ? `The Flags tab that takes votes is not live yet. Until it is, reply to this email with approve, abstain or block`
+            + ` and one line on what you checked; the reply goes to ${owner.name}.`
+        : 'The Flags tab that takes votes is not live yet.';
+}
+
 export function composeReadyEmail(o: {
     flag: string; entry: EvidenceIndexEntry; shots: EvidenceShot[]; reviewer: Reviewer; owner: Reviewer | undefined; origin: string;
 }): { to: string; subject: string; text: string; replyTo?: string } {
@@ -281,20 +291,14 @@ export function composeReadyEmail(o: {
     if (shots.length) lines.push(...shots.map((s) => `- ${s.route}, ${s.device === 'mobile' ? 'phone' : s.device}: ${FLAG_EVIDENCE_BASE}${s.path}`));
     lines.push(`- the full card: ${FLAG_EVIDENCE_BASE}${flag}/evidence.json`, '');
     lines.push(`Vote: ${origin}/admin/flags/${flag}`);
-    // until the Flags tab takes votes, a reviewer's verdict goes to the owner by reply; with no owner address listed
-    // (or to the owner), the email only says the tab is not live, never "reply" to the no-reply sender
-    const replyToOwner = !VOTE_PAGE_LIVE && !!owner && owner.email !== reviewer.email;
-    if (!VOTE_PAGE_LIVE) {
-        lines.push(replyToOwner
-            ? `The Flags tab that takes votes is not live yet. Until it is, reply to this email with approve, abstain or block`
-                + ` and one line on what you checked; the reply goes to ${owner!.name}.`
-            : 'The Flags tab that takes votes is not live yet.');
-    }
+    const reply = replyInstruction(reviewer, owner);
+    if (reply) lines.push(reply);
+    const replyToOwner = replyGoesToOwner(reviewer, owner);
     lines.push('', 'You get one email per flag each time its evidence changes, and none once the flag is on or has a vote on its current evidence.');
     return {
         to: reviewer.email,
         subject: `Ready to proof: ${flag}`,
         text: lines.join('\n'),
-        ...(replyToOwner ? { replyTo: owner!.email } : {}),
+        ...(replyToOwner ? { replyTo: owner.email } : {}),
     };
 }

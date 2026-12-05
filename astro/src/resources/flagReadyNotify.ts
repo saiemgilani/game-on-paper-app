@@ -8,8 +8,8 @@
 import { parseAdminAccounts } from '../utils/adminSession';
 import type { FeatureState } from '../utils/features';
 import {
-    BASELINE_KEY, baselineDigests, composeReadyEmail, DIGESTS_KEPT, backingOff, downKey, FAILED_KEPT_S, failedAt, failedFirst, FLAG_EVIDENCE_BASE, hasCurrentVote, mailedDigests, MAX_EMAILS_PER_RUN,
-    notifyKey, parseReviewerEmails, PENDING_TTL_S, pendingKey, previewFlags, previewShots, readyFlags, readyIdempotencyKey, reusablePending, voteKeyPrefix,
+    BASELINE_KEY, baselineDigests, composeReadyEmail, DIGESTS_KEPT, backingOff, downKey, FAILED_KEPT_S, failedAt, FLAG_EVIDENCE_BASE, hasCurrentVote, mailedDigests, MAX_EMAILS_PER_RUN,
+    notifyKey, parseReviewerEmails, PENDING_TTL_S, pendingKey, previewFlags, previewShots, readyFlags, readyIdempotencyKey, replyInstruction, reusablePending, voteKeyPrefix,
     type EvidenceIndex, type PendingMail,
 } from '../utils/flagReadyNotify';
 
@@ -33,7 +33,7 @@ export interface FlagNotifyDeps {
 
 export interface FlagNotifyResult { sent: number; failed: number; skipped?: string; ignored?: string[]; ready?: number; baselined?: number; backedOff?: number }
 
-type Card = { verdict_digest?: unknown; summary?: unknown; manifest?: { routes?: unknown; requires?: unknown } };
+type Card = { verdict_digest?: unknown; automated_state?: unknown; summary?: unknown; manifest?: { routes?: unknown; requires?: unknown } };
 
 async function getJson(fetchFn: typeof fetch, url: string): Promise<unknown> {
     const r = await fetchFn(url, { signal: AbortSignal.timeout(10_000) });
@@ -73,8 +73,11 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
     // the cutover: the first run with reviewers counts every preview flag on the index, passing or not, as mailed at
     // its current evidence, and sends nothing (BASELINE_KEY). Written only while the key is missing; a run that can't
     // write it, or that reads an index with no preview flags, sends nothing and the next one tries again.
-    const stored = await kv.get(BASELINE_KEY, 'json');
-    const baseline = baselineDigests(stored);
+    // read as text: a stored JSON `null` (or text that is not JSON) is a baseline that is there and unreadable, never
+    // a missing one to write over
+    const stored = await kv.get(BASELINE_KEY);
+    let baseline: Record<string, unknown> | null = null;
+    if (stored != null) { try { baseline = baselineDigests(JSON.parse(stored)); } catch { /* unreadable: below */ } }
     if (stored == null) {
         const base = previewFlags(index, d.flags);
         if (!base.length) return { sent: 0, failed: 0, skipped: 'no preview flags on the evidence index: baseline not recorded', ...(ignored.length ? { ignored } : {}) };
@@ -84,8 +87,10 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
     // never overwritten: a rewrite would swallow every change since the cutover
     if (!baseline) return { sent: 0, failed: 0, skipped: `${BASELINE_KEY} is unreadable: delete it to record a new baseline`, ...(ignored.length ? { ignored } : {}) };
     let sent = 0, failed = 0;
-    // a reviewer whose send failed is not tried again this run, nor for FAILED_BACKOFF_MS after (downKey), and is tried
-    // after every reviewer with no failure on record: failing addresses can't take the run's sends from working ones
+    // a reviewer whose send failed is not tried again this run, nor for FAILED_BACKOFF_MS after (downKey). One with a
+    // failure on record (past its backoff) is left out of the flag loop: working addresses get the run's sends first,
+    // then the failing ones get one attempt between them, the longest-ago failure first, on the first flag it is due.
+    // A failure moves that reviewer to the back, so failing reviewers take turns, whichever flags they are due on.
     const lastFailed = new Map<string, number>();
     const down = new Set<string>();
     for (const [user, value] of await Promise.all(reviewers.map(async (r) => [r.user, await kv.get(downKey(r.user))] as const))) {
@@ -94,16 +99,49 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
         if (backingOff(value, now)) down.add(user);
     }
     const backedOff = down.size;
-    const order = failedFirst(reviewers, lastFailed);
-    // the reviewers with a failure on record share one attempt a run, on whichever flag comes first: the rest of the
-    // cap stays for working addresses, on this flag or a later one
-    let retried = false;
+    type Job = { flag: string; digest: string; about: Parameters<typeof composeReadyEmail>[0]['entry']; shots: ReturnType<typeof previewShots> };
+    type Reviewer = (typeof reviewers)[number];
+    const retries: { reviewer: Reviewer; at: number; job: Job; before: string[] }[] = [];
+
+    // one send; false when a vote cast since the flag's check stops the rest of its emails
+    const attempt = async ({ flag, digest, about, shots }: Job, reviewer: Reviewer, before: string[]): Promise<boolean> => {
+        if (sent + failed > 0 && pauseMs > 0) await new Promise((r) => setTimeout(r, pauseMs));
+        if (await voted(flag, digest)) return false;
+        const pKey = pendingKey(flag, reviewer.user, digest);
+        const fresh = composeReadyEmail({ flag, entry: about, shots, reviewer, owner, origin });
+        // an earlier attempt at this digest (failed, timed out, or cut short by its run) is resent exactly as it was, so
+        // Resend sees the same key and the same body and sends it once; otherwise this email is kept before its first
+        // attempt. A kept email whose reply instruction no longer matches (the owner's address removed, or the Flags
+        // tab gone live) is written again. The addresses always come from the secret, never from KV.
+        const reply = replyInstruction(reviewer, owner);
+        let pending = reusablePending(await kv.get(pKey, 'json'), digest, reply);
+        if (!pending) {
+            pending = { digest, at: now, reply, subject: fresh.subject, text: fresh.text } satisfies PendingMail;
+            await kv.put(pKey, JSON.stringify(pending), { expirationTtl: PENDING_TTL_S });
+        }
+        const mail = { ...fresh, subject: pending.subject, text: pending.text };
+        if (await d.send({ ...mail, idempotencyKey: await readyIdempotencyKey(flag, reviewer.user, digest, mail) })) {
+            sent++;
+            // recorded only now: until then the reviewer stays due and the next run resends the kept email
+            await kv.put(notifyKey(flag, reviewer.user), JSON.stringify([digest, ...before].slice(0, DIGESTS_KEPT)));
+            // a working address again: back in the flag loop next run
+            if (lastFailed.delete(reviewer.user)) {
+                await kv.delete(downKey(reviewer.user)).catch((err) => console.error(`flag-ready ${reviewer.user}: failure record not cleared (${err})`));
+            }
+        } else {
+            failed++; down.add(reviewer.user);
+            await kv.put(downKey(reviewer.user), String(now), { expirationTtl: FAILED_KEPT_S })
+                .catch((err) => console.error(`flag-ready ${reviewer.user}: backoff not recorded (${err})`));
+        }
+        return true;
+    };
+
     for (const { flag, digest, entry } of ready) {
         if (sent + failed >= max) break;
         try {
             const mailed = new Map(await Promise.all(reviewers.filter((r) => !down.has(r.user)).map(
                 async (r) => [r.user, mailedDigests(await kv.get(notifyKey(flag, r.user), 'json'))] as const)));
-            const due = order.filter((r) => mailed.has(r.user) && !mailed.get(r.user)!.includes(digest) && baseline[flag] !== digest);
+            const due = reviewers.filter((r) => mailed.has(r.user) && !mailed.get(r.user)!.includes(digest) && baseline[flag] !== digest);
             if (!due.length) continue;
             // read only when an email is due, to keep KV list calls few
             if (await voted(flag, digest)) continue;
@@ -112,50 +150,36 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
             let card: Card | null = null;
             try { card = await getJson(fetchFn, `${FLAG_EVIDENCE_BASE}${flag}/evidence.json`) as Card; }
             catch (err) { console.error(`flag-ready ${flag}: no card yet (${err})`); continue; }
-            if (card?.verdict_digest !== digest) { console.info(`flag-ready ${flag}: the card and the index differ; next run`); continue; }
-            const about = {
-                ...entry,
-                summary: entry.summary ?? (typeof card.summary === 'string' ? card.summary : null),
-                routes: card.manifest?.routes ?? entry.routes,
-                requires: card.manifest?.requires,
+            // the digest leaves out the screenshots, so a card republished between the two reads can keep it and be
+            // incomplete: it must say passing too
+            if (card?.verdict_digest !== digest || card.automated_state !== 'passing') { console.info(`flag-ready ${flag}: the card and the index differ; next run`); continue; }
+            const job: Job = {
+                flag, digest, shots: previewShots(card),
+                about: {
+                    ...entry,
+                    summary: entry.summary ?? (typeof card.summary === 'string' ? card.summary : null),
+                    routes: card.manifest?.routes ?? entry.routes,
+                    requires: card.manifest?.requires,
+                },
             };
-            const shots = previewShots(card);
             for (const reviewer of due) {
+                const at = lastFailed.get(reviewer.user);
+                if (at != null) { retries.push({ reviewer, at, job, before: mailed.get(reviewer.user)! }); continue; }
                 if (sent + failed >= max) break;
-                if (lastFailed.has(reviewer.user)) { if (retried) continue; retried = true; }
-                if (sent + failed > 0 && pauseMs > 0) await new Promise((r) => setTimeout(r, pauseMs));
-                // a vote cast since this flag's check stops the rest of its emails
-                if (await voted(flag, digest)) break;
-                const pKey = pendingKey(flag, reviewer.user, digest);
-                const fresh = composeReadyEmail({ flag, entry: about, shots, reviewer, owner, origin });
-                // an earlier attempt at this digest (failed, timed out, or cut short by its run) is resent exactly as
-                // it was, so Resend sees the same key and the same body and sends it once; otherwise this email is
-                // kept before its first attempt. The addresses always come from the secret, never from KV.
-                let pending = reusablePending(await kv.get(pKey, 'json'), digest);
-                if (!pending) {
-                    pending = { digest, at: now, subject: fresh.subject, text: fresh.text } satisfies PendingMail;
-                    await kv.put(pKey, JSON.stringify(pending), { expirationTtl: PENDING_TTL_S });
-                }
-                const mail = { ...fresh, subject: pending.subject, text: pending.text };
-                if (await d.send({ ...mail, idempotencyKey: await readyIdempotencyKey(flag, reviewer.user, digest, mail) })) {
-                    sent++;
-                    // recorded only now: until then the reviewer stays due and the next run resends the kept email
-                    const before = mailed.get(reviewer.user)!;
-                    await kv.put(notifyKey(flag, reviewer.user), JSON.stringify([digest, ...before].slice(0, DIGESTS_KEPT)));
-                    // a working address again: back to its usual place in the order
-                    if (lastFailed.delete(reviewer.user)) {
-                        await kv.delete(downKey(reviewer.user)).catch((err) => console.error(`flag-ready ${reviewer.user}: failure record not cleared (${err})`));
-                    }
-                } else {
-                    failed++; down.add(reviewer.user);
-                    await kv.put(downKey(reviewer.user), String(now), { expirationTtl: FAILED_KEPT_S })
-                        .catch((err) => console.error(`flag-ready ${reviewer.user}: backoff not recorded (${err})`));
-                }
+                if (!(await attempt(job, reviewer, mailed.get(reviewer.user)!))) break;
             }
         } catch (err) {
             // one flag's bad data or a KV error never stops the flags after it
             console.error(`flag-ready ${flag}: ${err}`);
         }
+    }
+    // the run's one retry goes to the longest-ago failure (the sort is stable: its first due flag first); once a send to
+    // it works, its other due flags follow, cap permitting, and a failure ends it
+    const user = retries.sort((a, b) => a.at - b.at)[0]?.reviewer.user;
+    for (const r of retries.filter((x) => x.reviewer.user === user)) {
+        if (sent + failed >= max || down.has(r.reviewer.user)) break;
+        try { await attempt(r.job, r.reviewer, r.before); }
+        catch (err) { console.error(`flag-ready ${r.job.flag}: ${err}`); }
     }
     return { sent, failed, ready: ready.length, ...(backedOff ? { backedOff } : {}), ...(ignored.length ? { ignored } : {}) };
 }

@@ -22,6 +22,17 @@ describe('the Resend error log', () => {
         expect(line).not.toContain('reviewer.private');
         expect(line).toContain(`${'x'.repeat(284)} <address> is n`);
     });
+    test("redacts the envelope's own addresses as written, an apostrophe or a quoted local part included", async () => {
+        const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+        for (const [to, replyTo] of [["reviewer.private'team@example.com", '"owner.secret"@example.com'], ['"jack.secret"@example.com', undefined]] as const) {
+            vi.stubGlobal('fetch', vi.fn(async () => new Response(`Invalid \`to\` field: ${to}; reply_to ${replyTo ?? '-'}`, { status: 422 })));
+            expect(await sendEmail({ to, subject: 's', text: 't', ...(replyTo ? { replyTo } : {}) })).toBe(false);
+        }
+        const lines = err.mock.calls.map((c) => String(c[0]));
+        expect(lines).toHaveLength(2);
+        for (const line of lines) expect(line).not.toMatch(/private|secret/);
+        expect(lines[0]).toBe('[pro email] Resend 422: Invalid `to` field: <address>; reply_to <address>');
+    });
 });
 
 describe('the Resend request', () => {

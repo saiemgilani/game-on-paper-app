@@ -213,7 +213,10 @@ export async function sendEmail(msg: { to: string; subject: string; text: string
         if (r.ok) return true;
         // every other status is a failure, a 409 for a reused key included: Resend doesn't say a failed request leaves
         // no key behind, so the 409 can't prove the email went out (the caller retries until the key expires)
-        console.error(`[pro email] Resend ${r.status}: ${redactAddresses(await r.text()).slice(0, 300)}`);
+        // the envelope's own addresses go first, as written: the generic filter misses a local part with ' or "
+        let body = await r.text();
+        for (const a of [msg.to, msg.replyTo]) if (a) body = body.split(a).join('<address>');
+        console.error(`[pro email] Resend ${r.status}: ${redactAddresses(body).slice(0, 300)}`);
         return false;
     } catch (err) {
         console.error(`[pro email] ${err}`);

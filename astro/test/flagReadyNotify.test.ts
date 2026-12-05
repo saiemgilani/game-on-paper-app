@@ -12,7 +12,7 @@ import { pbkdf2, type AdminAccount } from '../src/utils/adminSession';
 import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
 import { FLAGS, type FeatureState } from '../src/utils/features';
 import {
-    backingOff, BASELINE_KEY, briefSummary, composeReadyEmail, DIGESTS_KEPT, downKey, FAILED_BACKOFF_MS, FAILED_KEPT_S, failedFirst, FLAG_EVIDENCE_BASE, flagNotifyDue, flagNotifyLog, hasCurrentVote, MAX_EMAILS_PER_RUN, notifyKey,
+    backingOff, BASELINE_KEY, briefSummary, composeReadyEmail, DIGESTS_KEPT, downKey, FAILED_BACKOFF_MS, FAILED_KEPT_S, FLAG_EVIDENCE_BASE, flagNotifyDue, flagNotifyLog, hasCurrentVote, MAX_EMAILS_PER_RUN, notifyKey,
     parseReviewerEmails, PENDING_TTL_S, pendingKey, previewFlags, previewShots, previewUrl, readyFlags, readyIdempotencyKey, VOTE_STALE_MS, voteKeyPrefix, type EvidenceIndex,
 } from '../src/utils/flagReadyNotify';
 
@@ -447,6 +447,16 @@ describe('the hourly run', () => {
             expect(kv.m.get(BASELINE_KEY)).toBe(bad);
             expect(box.tried).toEqual([]);
         });
+        for (const bad of ['null', '{not json']) {
+            test(`a stored baseline of ${bad} is there and unreadable, not missing: it is never written over`, async () => {
+                const kv = fakeKv(); const box = mailbox();
+                kv.m.set(BASELINE_KEY, bad);
+                expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send: box.send }))).toEqual({
+                    sent: 0, failed: 0, skipped: `${BASELINE_KEY} is unreadable: delete it to record a new baseline` });
+                expect(kv.m.get(BASELINE_KEY)).toBe(bad);
+                expect(box.tried).toEqual([]);
+            });
+        }
     });
     test('a flag turned on gets no email', async () => {
         const box = mailbox();
@@ -492,15 +502,6 @@ describe('the hourly run', () => {
         expect(box.tried.slice(2)).toEqual(['jack@example.com']);
         expect(mailedDigestsOf(kv, 'jack')).toEqual([DIGEST]);
     });
-    test('a working address is tried before any that failed, however many fail; the failing ones take turns', () => {
-        const r = (user: string) => ({ user });
-        const users = ['saiem', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'zed'].map(r);
-        // six fail, the last one in order (zed) works; the failures are at times 60, 10, 50, 20, 40, 30
-        const failed = new Map([['saiem', 60], ['a1', 10], ['a2', 50], ['a3', 20], ['a4', 40], ['a5', 30], ['a6', 70]]);
-        expect(failedFirst(users, failed).map((x) => x.user)).toEqual(['zed', 'a1', 'a3', 'a5', 'a4', 'a2', 'saiem', 'a6']);
-        // with none on record, the usual order (owner first) is kept
-        expect(failedFirst(users, new Map()).map((x) => x.user)).toEqual(users.map((x) => x.user));
-    });
     test('a reviewer who failed long ago is tried after the others, and back in its place once a send works', async () => {
         const kv = fakeKv(); const box = mailbox();
         const t0 = Date.UTC(2026, 11, 5, 3, 25);
@@ -518,10 +519,28 @@ describe('the hourly run', () => {
         kv.m.set(downKey('akshay'), String(t0 - 4 * 3_600_000));
         kv.m.set(notifyKey('nba', 'jack'), JSON.stringify([INDEX.flags!.nba.verdict_digest]));
         const fetchFn = fakeFetch(indexOf({ nba: {}, 'slate-sorts': {} }));
-        const d = deps({ kv: asKv(kv), send: box.send, fetchFn, flags: { nba: 'preview', 'slate-sorts': 'preview' }, maxEmails: 2, now: t0 });
+        const d = deps({ kv: asKv(kv), send: box.send, fetchFn, flags: { nba: 'preview', 'slate-sorts': 'preview' }, maxEmails: 3, now: t0 });
         expect(await runFlagReadyNotify(d)).toEqual({ sent: 1, failed: 1, ready: 2 });
-        expect(box.tried).toEqual(['owner@example.com', 'jack@example.com']);
+        expect(box.tried).toEqual(['jack@example.com', 'owner@example.com']);
         expect(mailedDigestsOf(kv, 'jack')).toEqual([DIGEST]);
+    });
+    test("a failing reviewer due on an earlier flag can't keep the retry from one due only on a later flag: they take turns", async () => {
+        // the owner is due only on nba (the earlier flag), akshay only on slate-sorts; both still fail, akshay's record is
+        // older. Each run's one retry goes to the longest-ago failure, and a failure moves that reviewer to the back.
+        const kv = fakeKv(); const box = mailbox((to) => to !== 'jack@example.com');
+        const t0 = Date.UTC(2026, 11, 5, 3, 25);
+        const NBA = INDEX.flags!.nba.verdict_digest!;
+        kv.m.set(downKey('saiem'), String(t0 - 4 * 3_600_000));
+        kv.m.set(downKey('akshay'), String(t0 - 5 * 3_600_000));
+        kv.m.set(notifyKey('slate-sorts', 'saiem'), JSON.stringify([DIGEST]));
+        kv.m.set(notifyKey('nba', 'akshay'), JSON.stringify([NBA]));
+        for (const f of ['nba', 'slate-sorts']) kv.m.set(notifyKey(f, 'jack'), JSON.stringify([f === 'nba' ? NBA : DIGEST]));
+        const fetchFn = fakeFetch(indexOf({ nba: {}, 'slate-sorts': {} }));
+        const d = deps({ kv: asKv(kv), send: box.send, fetchFn, flags: { nba: 'preview', 'slate-sorts': 'preview' }, maxEmails: 2 });
+        expect(await runFlagReadyNotify({ ...d, now: t0 })).toEqual({ sent: 0, failed: 1, ready: 2 });
+        expect(await runFlagReadyNotify({ ...d, now: t0 + 3 * 3_600_000 })).toEqual({ sent: 0, failed: 1, ready: 2 });
+        expect(await runFlagReadyNotify({ ...d, now: t0 + 6 * 3_600_000 })).toEqual({ sent: 0, failed: 1, ready: 2 });
+        expect(box.tried).toEqual(['akshay@example.com', 'owner@example.com', 'akshay@example.com']);
     });
     test('a backoff record is a time inside FAILED_BACKOFF_MS; anything else is none', () => {
         const now = Date.UTC(2026, 11, 5);
@@ -781,6 +800,25 @@ describe('the hourly run', () => {
             expect(box.sent.every((m) => m.idempotencyKey!.startsWith('flag-ready/'))).toBe(true);
             expect(JSON.parse(kv.m.get(pendingKey('slate-sorts', 'saiem', DIGEST))!).digest).toBe(DIGEST);
         });
+        test("a kept email whose reply instruction no longer matches (the owner's address removed) is written again", async () => {
+            let down = true;
+            const kv = fakeKv(); const rs = resend((m) => down && m.to === AK);
+            const d = deps({ kv: asKv(kv), send: rs.send });
+            rs.clock.now = T0;
+            expect(await runFlagReadyNotify({ ...d, now: T0 })).toEqual({ sent: 2, failed: 1, ready: 1 });
+            const [first] = rs.tried.filter((m) => m.to === AK);
+            expect(first.replyTo).toBe('owner@example.com');
+            expect(first.text).toContain('reply to this email');
+            down = false;
+            const noOwner = JSON.stringify({ ...JSON.parse(EMAILS), saiem: undefined });
+            const later = T0 + 3 * 3_600_000; rs.clock.now = later;
+            expect(await runFlagReadyNotify({ ...d, emailsRaw: noOwner, now: later })).toEqual({ sent: 1, failed: 0, ready: 1 });
+            const retry = rs.tried.filter((m) => m.to === AK)[1];
+            expect(retry.replyTo).toBeUndefined();
+            expect(retry.text).not.toContain('reply to this email');
+            expect(retry.text).toContain('The Flags tab that takes votes is not live yet.');
+            expect(JSON.parse(kv.m.get(pendingKey('slate-sorts', 'akshay', DIGEST))!).reply).toBe('The Flags tab that takes votes is not live yet.');
+        });
     });
     test('a KV failure on one flag is logged, sends nothing for it, and the next flag still goes out', async () => {
         const kv = fakeKv({ failWrite: (k) => k === pendingKey('slate-sorts', 'saiem', DIGEST) });
@@ -798,6 +836,13 @@ describe('the hourly run', () => {
         expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send: box.send, fetchFn: fakeFetch(B, { 'slate-sorts': CARD }) }))).toEqual({ sent: 0, failed: 0, ready: 1 });
         expect(box.sent).toEqual([]);
         expect([...kv.m.keys()].filter((k) => k.startsWith('flagnotify:'))).toEqual([]);
+        expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send: box.send }))).toMatchObject({ sent: 3 });
+    });
+    test('a card republished incomplete with the same digest (a screenshot missing) gets no email until it passes again', async () => {
+        const kv = fakeKv(); const box = mailbox();
+        const incomplete = fakeFetch(INDEX, { 'slate-sorts': { ...CARD, verdict_digest: DIGEST, automated_state: 'incomplete' } });
+        expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send: box.send, fetchFn: incomplete }))).toEqual({ sent: 0, failed: 0, ready: 1 });
+        expect(box.tried).toEqual([]);
         expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send: box.send }))).toMatchObject({ sent: 3 });
     });
     test('a vote cast while a flag is being mailed stops the rest of its emails', async () => {
