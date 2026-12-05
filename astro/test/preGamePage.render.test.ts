@@ -218,7 +218,7 @@ describe('radar percentiles scale to the league', () => {
 
 // 'championship-gold-contrast' (preview) on a scheduled title game: championship.css loads, and with the flag on the body
 // carries gold-aa and the flag root so the sheet darkens its gold text in light mode (championshipGoldGamePage.render.test.ts
-// covers the final). The CFB fixture is a regular-season game, so its note is set to a playoff game's.
+// covers a finished game's page). The CFB fixture is a regular-season game, so its note is set to a playoff game's.
 describe('PreGamePage: championship-gold-contrast on a title game', () => {
     const page = async (gameNote: string, flagOverrides: Record<string, boolean>, preview = true) => {
         const espnGame = structuredClone(payloads.cfb.playbyplay);

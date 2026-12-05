@@ -61,9 +61,9 @@ a:hover {
 /* 'championship-gold-contrast' (preview; gold-aa on a title game's body): #b3a369 is 2.5:1 on white, under WCAG AA's 4.5:1
    for text, so light mode darkens the gold TEXT above (links, the note, the outline button's text and border) to #7d6e31,
    5.1:1 on white, as index.css does for the scoreboard. :where() adds no specificity, so each rule wins exactly where its
-   twin above does and nowhere else. One fill changes: the outline button's hover/selection fill, which only carries
+   twin above does and nowhere else. The outline button's state fills change too: its hover/selection fill, which only carries
    its text, darkens to #7d6e31 under white text (5.1:1; #e8e6e3 on #b3a369 is 2:1), as index.css does for its button.
-   Pressed (:active, .active) takes the same fill: bootstrap 5.0's pressed fill is #0d6efd, and the !important gold text
+   Pressed (:active, .active; no twin above) takes the same fill: bootstrap 5.0's pressed fill is #0d6efd, and the !important gold text
    above would sit on it at about 1:1 (a mouse press also matches :hover, but a keyboard press does not).
    --bs-primary itself, every other fill that reads it, and dark mode keep #b3a369. */
 @media not all and (prefers-color-scheme: dark) {

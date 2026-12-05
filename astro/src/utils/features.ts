@@ -531,7 +531,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // #b3a369, 2.5:1 on white: under WCAG AA. With this on, light mode darkens them (and the button's border) to #7d6e31
     // (5.1:1); the card and row outlines and dark mode are unchanged. Each gold element (GameThumb, GameCompactRow, PlayoffBracket) gets the class
     // gold-aa, read by index.css and nav-header.css; a title game's own page (GamePage, PreGamePage) puts it on the body,
-    // read by championship.css (its links, outline buttons and note, and the button's hover fill under its text; --bs-primary
+    // read by championship.css (its links, outline buttons and note, and the button's hover and pressed fill under its text; --bs-primary
     // and its other fills keep #b3a369). Off: no element gets it and the page is today's byte for byte.
     // The colour is the design owner's call.
     'championship-gold-contrast': 'preview',
