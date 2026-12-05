@@ -170,21 +170,29 @@ describe('the card route', () => {
         expect(cardKey('nba', ID, 'final', 'full', 'data_api')).not.toBe(cardKey('nba', ID, 'final', 'full'));
     });
 
-    test("an ingested final without its GEI (a failed read, no row yet) is drawn but not kept; 'bball-gei' preview reads no row and keeps it", async () => {
+    test("an ingested final without its GEI: a failed read is drawn, not kept; no row it draws from is kept an hour; 'bball-gei' preview reads no row and keeps it a year", async () => {
         up.schedule.mockResolvedValue(api.schedule[0]);
         up.rows.mockResolvedValue(api);
-        for (const ex of [null, []]) {
+        up.excitement.mockResolvedValueOnce(null);
+        const failed = await get(`/nba/game/${ID}/card.png`);
+        expect([failed.res.status, failed.body.gei, failed.res.headers.get('Cache-Control')]).toEqual([200, null, 'no-store']);
+        expect(failed.set).toHaveBeenCalledWith(false);
+        expect(puts).toEqual([]);
+        const [row] = read('game_excitement')['nba/401766458'];
+        for (const ex of [[], [{ ...row, completed: false }], [{ ...row, gei: null }]]) {
             up.excitement.mockResolvedValueOnce(ex);
             puts.length = 0;
             const { res, set, body } = await get(`/nba/game/${ID}/card.png`);
             expect(res.status).toBe(200);
             expect(body.gei).toBeNull();
-            expect(res.headers.get('Cache-Control')).toBe('no-store');
-            expect(set).toHaveBeenCalledWith(false);
-            expect(puts).toEqual([]);
+            expect(res.headers.get('Cache-Control')).toBe('public, max-age=3600');
+            expect(set).toHaveBeenCalledWith({ maxAge: 3600, tags: ['share-card'] });
+            expect(puts).toEqual([{ key: cardKey('nba', ID, 'final', 'full', 'data_api'), ttl: 3600 }]);
+            store.clear(); // the next pass draws again rather than serving the kept card
         }
         FLAGS['bball-gei'] = 'preview';
         up.excitement.mockClear();
+        puts.length = 0;
         const { body } = await get(`/nba/game/${ID}/card.png`);
         expect(up.excitement).not.toHaveBeenCalled();
         expect(body.gei).toBeNull();

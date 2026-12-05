@@ -20,7 +20,7 @@ import { BASKETBALL } from '../../basketball/config';
 import { BASKETBALL_CARD_STATES, basketballCardBody, basketballCardState, type BasketballCardState } from '../../basketball/shareCard';
 import { CARD_VARIANTS, type CardVariant } from '../../utils/shareTags';
 import { ESPN_INVALID_GAME_STATUS_NAMES, retrieveGamePageGuarded } from '../../resources/espn';
-import { fromDataApi, fromProcessor, isTrue, type NbaGame } from '../../resources/nbaGame';
+import { drawsGei, fromDataApi, fromProcessor, isTrue, type NbaGame } from '../../resources/nbaGame';
 import { retrieveGameExcitement, retrieveNbaGameRows, retrieveNbaProcessedGame, retrieveNbaSchedule } from '../../resources/nbaGames';
 import { ProcessorError, retrieveBasketballShareCard } from '../../resources/python';
 import { getBasketballGameCacheConfig } from '../../utils/config';
@@ -57,13 +57,13 @@ async function card(league: BasketballLeague, id: string, cache: APIContext['cac
             const key = cardKey(league, id, 'final', variant, DATA_API);
             const kept = await keptCard(key);
             if (kept) return cardResponse(kept, 'final', true, cache);
-            // the card draws a GEI only once 'bball-gei' is 'on' (cardGei), so only then is the row read; a card that came out
-            // without it (a failed read, no row yet) is drawn but not kept a year
+            // the card draws a GEI only once 'bball-gei' is 'on' (cardGei), so only then is the row read. A card drawn without
+            // it is not kept the final's year: after a failed read not at all, without a row it draws from (none yet) an hour
             const gei = isFeatureEnabled('bball-gei', undefined);
             const [rows, ex] = await Promise.all([retrieveNbaGameRows(id, league), gei ? retrieveGameExcitement(id, league) : undefined]);
             if (!sanityGate(rows, league)) {
                 const game = fromDataApi(ex ? { ...rows, game_excitement: ex } : rows, league);
-                return await draw(league, id, game, key, !gei || game.excitement != null, cache, variant);
+                return await draw(league, id, game, key, ex !== null, cache, variant, gei && !drawsGei(game.excitement) ? 60 * 60 : undefined);
             }
             fellThrough = true;
         }

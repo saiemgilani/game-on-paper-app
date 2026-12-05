@@ -90,8 +90,8 @@ export const FLAGS: Record<string, FeatureState> = {
     // GEI (sdv-py game_excitement: the processor's, python/nba_game.py, or on a Data API-served final sdv-db's
     // `{lg}.game_excitement` row) on the WP chart's line, as football prints it for a final, with its lead changes and
     // biggest WP swing beside it. Off: the chart island's props are today's, and no game_excitement read. A Data API final
-    // without its row is held an hour, not a year. On promotion, purge the finals cached while it was off
-    // (purge-game-cache, tags=game-completed): they were rendered without it.
+    // without a row it draws from is not held the final's year. On promotion, if the leagues went public before it, purge
+    // the basketball pages and cards cached while it was off (purge-game-cache, tags=nba,wnba,mbb,wbb,share-card).
     'bball-gei': 'preview',
     // "How they won it" on the football and basketball game pages (components/GameStory.astro): sdv-py's game story
     // (cfb_game_story / nfl_game_story / nba_game_story), finals only: sdv-db's nightly `{league}.game_story_*` tables through

@@ -66,10 +66,13 @@ export async function retrieveNbaGameRows(id: string, league: BasketballLeague):
 
 /**
  * sdv-db writes game_excitement in the same build as play_wp, but a season whose excitement step failed has no row: a
- * read without a usable row (none, or one without the lead changes fromDataApi needs) is re-read hourly; a row is held a
- * year as the game's other tables are.
+ * read without a row the page draws a GEI from (fromDataApi + drawsGei: lead changes, an index, taken to the result) is
+ * re-read hourly; such a row is held a year as the game's other tables are.
  */
-const excitementTTL = (content: any) => (content?.data?.[0]?.lead_changes != null ? YEAR : HOUR);
+const excitementTTL = (content: any) => {
+    const r = content?.data?.[0];
+    return r?.lead_changes != null && r.gei != null && isTrue(r.completed) ? YEAR : HOUR;
+};
 
 /**
  * 'bball-gei': an ingested final's `{lg}.game_excitement` rows ([] = none), read apart from the seven game tables and only

@@ -55,6 +55,14 @@ describe('prepareNbaGame', () => {
         const r2 = await prepareNbaGame(none.astro);
         expect('game' in r2 && r2.game.source === 'data_api' && r2.game.excitement).toBeUndefined();
         expect(none.cache).toHaveLength(1); expect(none.cache[0]).toMatchObject({ maxAge: 3600, tags: expect.arrayContaining(['nba', 'game-completed']) });
+        // a row the line draws no GEI from (not taken to the result, or no index) is the same hour, though it maps
+        for (const bad of [{ completed: false }, { gei: null }]) {
+            excitement.mockResolvedValueOnce([{ ...row[0], ...bad }]);
+            const partial = fakeAstro('401766458', { 'bball-gei': true });
+            const rp = await prepareNbaGame(partial.astro);
+            expect('game' in rp && rp.game.excitement).toBeTruthy();
+            expect(partial.cache).toHaveLength(1); expect((partial.cache[0] as any).maxAge).toBe(3600);
+        }
         excitement.mockResolvedValueOnce(null);
         const failed = fakeAstro('401766458', { 'bball-gei': true });
         const r3 = await prepareNbaGame(failed.astro);

@@ -213,8 +213,8 @@ describe('cache lifetimes and read shape', () => {
         expect([u.searchParams.get('game_id'), u.searchParams.get('select'), u.searchParams.get('limit')]).toEqual(['401909088', 'gei,lead_changes,max_swing_pts,completed', '1']);
         expect(putTtls.filter((p) => p.k !== 'sdv-meta:datasets').map((p) => p.ttl)).toEqual([YEAR]);
         // a season whose excitement step failed has no row: re-read hourly, never held a year
-        // as is a row without its lead changes (fromDataApi drops it): a repaired row must not wait a year
-        for (const [id, data] of [['401909089', []], ['401909091', [{ ...row, lead_changes: null }]]] as const) {
+        // as is a row the page draws no GEI from (no lead changes, no index, not taken to the result): a repaired row must not wait a year
+        for (const [id, data] of [['401909089', []], ['401909091', [{ ...row, lead_changes: null }]], ['401909092', [{ ...row, gei: null }]], ['401909093', [{ ...row, completed: false }]], ['401909094', [{ ...row, completed: 'False' }]]] as const) {
             respond = answer([...data]);
             putTtls.length = 0;
             await expect(retrieveGameExcitement(id, 'nba')).resolves.toEqual(data);

@@ -341,6 +341,9 @@ function excitementRow(r: Record<string, any> | undefined): NbaExcitement | null
     return r && leadChanges != null ? { gei: num(r.gei), leadChanges, maxSwingPts: num(r.max_swing_pts), completed: isTrue(r.completed) } : null
 }
 
+/** Excitement the WP line and the share card draw a GEI from (NbaWinProbability, cardGei): taken to the result, with an index. */
+export const drawsGei = (ex: NbaExcitement | undefined): boolean => ex?.completed === true && ex.gei != null
+
 export function fromDataApi(rows: DataApiGameRows, league: BasketballLeague): NbaGame {
     const s = rows.schedule[0]
     const excitement = excitementRow(rows.game_excitement?.[0])
