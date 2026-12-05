@@ -763,6 +763,13 @@ export const FLAGS: Record<string, FeatureState> = {
     // under 80% of its targets: a note says which. Rows that carry no target_epa at all (the processor's box before its
     // sportsdataverse-py pin passes #1486) draw the grey tree with no note. Off: the arcs keep their grey.
     'target-tree-epa': 'on',
+    // The same receiver colouring on the NFL's trees (game page and season team page), against NFL figures for
+    // 2009-2025 measured from espn_nfl_pbp (python/tools/target_epa_base.py), not in 2002-2008, whose play-by-play
+    // names no receiver on most incompletions. Needs 'target-tree-epa' too. The season tree stays grey until the NFL
+    // usage release carries target_epa. Not to be promoted before sportsdataverse-py joins the targets it names by
+    // initial ("C.Olave", mostly interceptions, 3.5-5.6% of 2014-2025's) to the receiver's own row: until then every
+    // receiver runs about two steps green (utils/targetEpaShade.ts). Off: NFL arcs keep their grey, as today.
+    'target-tree-epa-nfl': 'preview',
     // ACC-2026-0153: a team logo or player headshot that fails to load (a broken-image icon or a gap today), a TBD
     // playoff slot and ESPN's generic art (default-team-logo, nophoto) show the site's own grey art: a shield for a
     // team, a silhouette for a player (public/assets/img/fallback/). One inline script from the Footer
