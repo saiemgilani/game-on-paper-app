@@ -21,9 +21,10 @@ import { BASKETBALL_CARD_STATES, basketballCardBody, basketballCardState, type B
 import { CARD_VARIANTS, type CardVariant } from '../../utils/shareTags';
 import { ESPN_INVALID_GAME_STATUS_NAMES, retrieveGamePageGuarded } from '../../resources/espn';
 import { fromDataApi, fromProcessor, isTrue, type NbaGame } from '../../resources/nbaGame';
-import { retrieveNbaGameRows, retrieveNbaProcessedGame, retrieveNbaSchedule } from '../../resources/nbaGames';
+import { retrieveGameExcitement, retrieveNbaGameRows, retrieveNbaProcessedGame, retrieveNbaSchedule } from '../../resources/nbaGames';
 import { ProcessorError, retrieveBasketballShareCard } from '../../resources/python';
 import { getBasketballGameCacheConfig } from '../../utils/config';
+import { isFeatureEnabled } from '../../utils/features';
 import { CARD_MAX_AGE } from '../../utils/shareTags';
 import type { BasketballLeague } from '../../utils/league';
 import { safeCachePut } from '../../utils/misc';
@@ -56,8 +57,14 @@ async function card(league: BasketballLeague, id: string, cache: APIContext['cac
             const key = cardKey(league, id, 'final', variant, DATA_API);
             const kept = await keptCard(key);
             if (kept) return cardResponse(kept, 'final', true, cache);
-            const rows = await retrieveNbaGameRows(id, league);
-            if (!sanityGate(rows, league)) return await draw(league, id, fromDataApi(rows, league), key, true, cache, variant);
+            // the card draws a GEI only once 'bball-gei' is 'on' (cardGei), so only then is the row read; a card that came out
+            // without it (a failed read, no row yet) is drawn but not kept a year
+            const gei = isFeatureEnabled('bball-gei', undefined);
+            const [rows, ex] = await Promise.all([retrieveNbaGameRows(id, league), gei ? retrieveGameExcitement(id, league) : undefined]);
+            if (!sanityGate(rows, league)) {
+                const game = fromDataApi(ex ? { ...rows, game_excitement: ex } : rows, league);
+                return await draw(league, id, game, key, !gei || game.excitement != null, cache, variant);
+            }
             fellThrough = true;
         }
     } catch (e: any) {

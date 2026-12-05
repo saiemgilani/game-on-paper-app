@@ -178,11 +178,11 @@ export function priorSource(v: unknown): PriorSource {
     return v === 'spread' || v === 'neutral' ? v : 'hfa';
 }
 
-/** The eight Data API reads for one game (resources/nbaGames.ts). */
+/** The seven Data API reads for one game (resources/nbaGames.ts), and the game_excitement read 'bball-gei' adds apart. */
 export interface DataApiGameRows {
     schedule: Record<string, any>[]; pbp: Record<string, any>[]; team_box: Record<string, any>[]; player_box: Record<string, any>[]
     play_wp: Record<string, any>[]; game_team_rates: Record<string, any>[]; game_player_rates: Record<string, any>[]
-    /** zero or one row; optional only so the fixtures captured before it still type */
+    /** retrieveGameExcitement's zero or one row, only where 'bball-gei' is on (routes/basketball/game.ts, shareCard.ts) */
     game_excitement?: Record<string, any>[]
 }
 
