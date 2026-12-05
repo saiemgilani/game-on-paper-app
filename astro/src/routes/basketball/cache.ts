@@ -12,7 +12,22 @@ export const seasonCache = (league: BasketballLeague) => ({ maxAge: 6 * 60 * 60,
 /** A player's or team's page: the football player page's policy. */
 export const playerCache = (league: BasketballLeague) => ({ maxAge: 60 * 60, swr: 6 * 60 * 60, tags: [league] });
 
+/** The request's cache decision so far, keyed by its locals (one object per request): false once it was made uncacheable. */
+const decided = new WeakMap<object, number | false>();
+
+/**
+ * Astro's cache.set is last-write-wins, and any set but false re-enables a disabled cache. A loader's panels each set the
+ * policy, so a later panel's season window would undo an earlier failed read's uncacheable, or lengthen a shorter hold.
+ * Here an uncacheable decision sticks for the request, and a later set keeps the shortest maxAge so far.
+ */
 export function setCache(Astro: AstroGlobal, config: { maxAge: number; swr?: number; tags: string[] } | false): void {
+    const key: object = (Astro as any).locals ?? Astro;
+    const prior = decided.get(key);
+    if (config !== false) {
+        if (prior === false) return;
+        if (prior !== undefined && !(config.maxAge <= prior)) config = { ...config, maxAge: prior };
+    }
+    decided.set(key, config === false ? false : config.maxAge);
     try { (Astro as any).cache?.set(config); } catch { /* cache provider absent in dev */ }
 }
 

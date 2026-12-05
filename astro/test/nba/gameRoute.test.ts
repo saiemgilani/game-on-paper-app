@@ -1,10 +1,14 @@
 import { readFileSync } from 'node:fs';
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { ProcessorError } from '../../src/resources/python';
 
 const sched = vi.fn(), rows = vi.fn(), proc = vi.fn(), espn = vi.fn();
 vi.mock('../../src/resources/nbaGames', () => ({ retrieveNbaSchedule: (...a: unknown[]) => sched(...a), retrieveNbaGameRows: (...a: unknown[]) => rows(...a), retrieveNbaProcessedGame: (...a: unknown[]) => proc(...a) }));
 vi.mock('../../src/resources/espn', async (orig) => ({ ...(await orig<typeof import('../../src/resources/espn')>()), retrieveGamePageGuarded: (...a: unknown[]) => espn(...a) }));
+const poe = vi.fn(), info = vi.fn(), story = vi.fn();
+vi.mock('../../src/resources/shotQuality', async (orig) => ({ ...(await orig<typeof import('../../src/resources/shotQuality')>()), retrieveGameShotQuality: (...a: unknown[]) => poe(...a) }));
+vi.mock('../../src/resources/gameInfo', async (orig) => ({ ...(await orig<typeof import('../../src/resources/gameInfo')>()), retrieveGameInfo: (...a: unknown[]) => info(...a) }));
+vi.mock('../../src/resources/gameStory', async (orig) => ({ ...(await orig<typeof import('../../src/resources/gameStory')>()), retrieveGameStory: (...a: unknown[]) => story(...a) }));
 const pushed: any[] = [];
 let store: any;
 vi.mock('../../src/utils/telemetry', async (orig) => ({ ...(await orig<typeof import('../../src/utils/telemetry')>()), gopStorage: { getStore: () => store } }));
@@ -12,15 +16,15 @@ vi.mock('../../src/utils/telemetry', async (orig) => ({ ...(await orig<typeof im
 const read = (name: string) => JSON.parse(readFileSync(new URL(`../fixtures/nba/${name}.json`, import.meta.url)).toString());
 const api = () => read('game_401766458_api');
 const procJson = () => read('game_401766458_processor');
-function fakeAstro(id: string) {
+function fakeAstro(id: string, flags: Record<string, boolean> = {}) {
     const cache: unknown[] = []; const headers = new Headers();
     // 'game-story' is on and adds its own read (its fallback and outage handling are in test/gameStoryRead.test.ts): off here, so
     // each cache decision below is the payload's alone
-    return { astro: { params: { id }, url: new URL(`https://gameonpaper.com/nba/game/${id}`), locals: { flagOverrides: { 'game-story': false } } as any, cache: { set: (v: unknown) => cache.push(v) }, response: { headers } } as any, cache, headers };
+    return { astro: { params: { id }, url: new URL(`https://gameonpaper.com/nba/game/${id}`), locals: { flagOverrides: { 'game-story': false, ...flags } } as any, cache: { set: (v: unknown) => cache.push(v) }, response: { headers } } as any, cache, headers };
 }
 const espnPage = (name: string, completed: boolean, regressed = false) => ({ page: { gameId: 401766458, gamepackageJSON: { header: { competitions: [{ date: '2025-04-15T23:30Z', status: { type: { name, completed } }, competitors: [] }] } } }, regressed, reason: 'older' });
 
-beforeEach(() => { [sched, rows, proc, espn].forEach((f) => f.mockReset()); pushed.length = 0; store = { events: pushed, render_outcome: 'ok' }; });
+beforeEach(() => { [sched, rows, proc, espn, poe, info, story].forEach((f) => f.mockReset()); pushed.length = 0; store = { events: pushed, render_outcome: 'ok' }; });
 
 describe('prepareNbaGame', () => {
     test('an ingested final renders from the Data API with no ESPN call at all', async () => {
@@ -225,6 +229,49 @@ describe('final review', () => {
         expect('game' in (await prepareNbaGame(astro))).toBe(true);
         expect(store.render_outcome).toBe('degraded');
         expect(cache).toEqual([false]);
+    });
+});
+
+describe('a failed decorative read stays uncacheable', () => {
+    // an ingested final with Game info and the game story on: each later panel sets the season window (Game info always; the
+    // story for a recent final with no row), which must not re-enable a page the failed POE read made uncacheable
+    const panels = { 'bball-poe': true, 'bball-game-info': true, 'game-story': true };
+    const recent = () => vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2025-04-16T03:00Z') });
+    afterEach(() => vi.useRealTimers());
+    const ingested = () => { sched.mockResolvedValueOnce(api().schedule[0]); rows.mockResolvedValueOnce(api()); info.mockResolvedValueOnce({}); story.mockResolvedValueOnce(null); };
+    test('a failed POE read is no-store even after Game info and the story set the season window', async () => {
+        recent(); ingested(); poe.mockRejectedValueOnce(new Error('timeout'));
+        const { prepareNbaGame } = await import('../../src/routes/nba/game');
+        const { astro, cache, headers } = fakeAstro('401766458', panels);
+        const r = await prepareNbaGame(astro);
+        expect('game' in r && r.game.source === 'data_api').toBe(true);
+        expect(info).toHaveBeenCalled(); expect(story).toHaveBeenCalled();
+        expect(cache.at(-1)).toBe(false); expect(headers.get('Cache-Control')).toBe('no-store');
+    });
+    test('a POE read that worked keeps the season window', async () => {
+        recent(); ingested(); poe.mockResolvedValueOnce([]);
+        const { prepareNbaGame } = await import('../../src/routes/nba/game');
+        const { astro, cache, headers } = fakeAstro('401766458', panels);
+        expect('game' in (await prepareNbaGame(astro))).toBe(true);
+        expect(cache).not.toContain(false); expect(headers.get('Cache-Control')).toBeNull();
+        expect((cache.at(-1) as any).maxAge).toBe(6 * 60 * 60);
+    });
+});
+
+describe('setCache', () => {
+    test('uncacheable sticks for the request, and a later set keeps the shortest maxAge', async () => {
+        const { setCache, uncacheable, seasonCache, playerCache } = await import('../../src/routes/basketball/cache');
+        let t = fakeAstro('1');
+        setCache(t.astro, playerCache('nba')); setCache(t.astro, seasonCache('nba'));
+        expect(t.cache.map((c: any) => c.maxAge)).toEqual([3600, 3600]);
+        expect((t.cache[1] as any).swr).toBe(6 * 60 * 60);
+        t = fakeAstro('1');
+        uncacheable(t.astro); setCache(t.astro, seasonCache('nba'));
+        expect(t.cache).toEqual([false]); expect(t.headers.get('Cache-Control')).toBe('no-store');
+        // another request (its own locals) starts fresh
+        t = fakeAstro('1');
+        setCache(t.astro, seasonCache('nba'));
+        expect((t.cache[0] as any).maxAge).toBe(6 * 60 * 60);
     });
 });
 
