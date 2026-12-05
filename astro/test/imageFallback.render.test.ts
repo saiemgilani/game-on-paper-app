@@ -4,6 +4,8 @@
  * slot (id 0, "TBD"), as myTeams.render.test.ts does. On, the page gains the Footer's one inline script and the TBD
  * logos become the site's shield; off, it is byte-for-byte today's.
  */
+import { JSDOM } from 'jsdom';
+import { gamesOnPage } from '../src/utils/myTeams';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
@@ -57,13 +59,13 @@ describe.each(['cfb', 'nfl'] as const)('%s scoreboard with a TBD game', (league)
         expect(on.match(SCRIPT)![0]).toContain(imageFallbackScript(INSTALL));
         expect(on.replace(SCRIPT, '')).not.toContain('default-team-logo');
         expect(on.split(`src="${FALLBACK_SRC.team}"`).length - 1).toBe(4);
-        expect(on).not.toContain('team-logo-0');
+        // the art keeps the team-logo class: My Teams finds each game by it (utils/myTeams.ts gamesOnPage)
+        expect(on.split('team-logo-0').length - 1).toBe(off.split('team-logo-0').length - 1);
+        const games = (html: string) => [...gamesOnPage(new JSDOM(html).window.document).values()].map((ids) => ids.join(','));
+        expect(games(on)).toEqual(games(off));
+        expect(games(on)).toContain('0,0');
         // put today's markup back and the pages match byte for byte: nothing else moved (no layout shift, same boxes)
-        const back = on.replace(SCRIPT, '')
-            .replaceAll(`alt="" src="${FALLBACK_SRC.team}"`, `alt="" class="team-logo-0" src="${ESPN_DEFAULT}"`)
-            .replaceAll(`class="float-start align-self-center me-2" width="30" height="30" loading="lazy" decoding="async" src="${FALLBACK_SRC.team}"`,
-                `class="float-start align-self-center me-2 team-logo-0" width="30" height="30" loading="lazy" decoding="async" src="${ESPN_DEFAULT}"`);
-        expect(back).toBe(off);
+        expect(on.replace(SCRIPT, '').replaceAll(`src="${FALLBACK_SRC.team}"`, `src="${ESPN_DEFAULT}"`)).toBe(off);
     });
 });
 

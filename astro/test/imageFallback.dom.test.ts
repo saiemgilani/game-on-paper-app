@@ -77,6 +77,16 @@ describe('the swap', () => {
         expect(writes).toEqual([FALLBACK_SRC.team]);
     });
 
+    test('an island that re-uses the <img> for another team: the swap is undone when its src loads, and can happen again', () => {
+        const el = img(LOGO);
+        fail(el);
+        el.setAttribute('src', LOGO.replace('/333.png', '/99.png'));
+        el.dispatchEvent(new Event('load'));
+        expect([el.hasAttribute('data-fallback-shown'), el.style.getPropertyValue('content')]).toEqual([false, '']);
+        fail(el);
+        expect(el.getAttribute('src')).toBe(FALLBACK_SRC.team);
+    });
+
     test('an image that is neither a logo nor a headshot is left alone', async () => {
         const el = img('/assets/img/favicon.svg');
         const writes = srcWrites(el);
@@ -156,7 +166,16 @@ describe("a logo painted by DarkModeLogos' content: url()", () => {
             if (id === '61') return { content: 'url("/assets/img/ennui-uga.png")' };
             return { content: id && dark ? `url("https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500-dark/${id}.png&h=120&w=120")` : 'normal' };
         };
-        w.Image = class { onerror: (() => void) | null = null; set src(v: string) { probed.push(v); if (v.includes('/333.png')) queueMicrotask(() => this.onerror?.()); } };
+        // 333 and 444's dark logos are missing, the special logo loads, the rest never answer
+        w.Image = class {
+            onerror: (() => void) | null = null;
+            onload: (() => void) | null = null;
+            set src(v: string) {
+                probed.push(v);
+                if (/\/(333|444)\.png/.test(v)) queueMicrotask(() => this.onerror?.());
+                else if (v.includes('ennui')) queueMicrotask(() => this.onload?.());
+            }
+        };
         w.eval(imageFallbackScript(INSTALL));
         const toDark = () => { dark = true; onChange?.({ matches: true }); };
         return { missing, fine, special, probed, toDark, mk, w };
@@ -177,12 +196,22 @@ describe("a logo painted by DarkModeLogos' content: url()", () => {
 
     test('a logo an island adds later is probed when it loads, once', async () => {
         const { probed, mk, w } = run(true);
-        const late = mk('333');
+        const late = mk('444');
         late.dispatchEvent(new w.Event('load'));
         late.dispatchEvent(new w.Event('load'));
-        expect(probed).toHaveLength(4);
+        expect(probed).toHaveLength(4); // one per URL, however many images or loads share it
         await flush();
         expect(late.style.getPropertyPriority('content')).toBe('important');
+    });
+
+    test("a logo whose src fails while its content: url() loads keeps that content; one whose content fails too gets the art", async () => {
+        const { missing, special, w } = run(true);
+        special.dispatchEvent(new w.Event('error'));
+        missing.dispatchEvent(new w.Event('error'));
+        await flush();
+        expect(special.getAttribute('src')).toBe('https://a.espncdn.com/i/teamlogos/ncaa/500/61.png');
+        expect(special.hasAttribute('data-fallback-shown')).toBe(false);
+        expect(missing.getAttribute('src')).toBe(FALLBACK_SRC.team);
     });
 
     test('a switch to dark probes the dark logos then; the missing one falls back to its light src', async () => {

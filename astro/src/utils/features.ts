@@ -765,9 +765,11 @@ export const FLAGS: Record<string, FeatureState> = {
     'target-tree-epa': 'on',
     // ACC-2026-0153: a team logo or player headshot that fails to load (a broken-image icon or a gap today), a TBD
     // playoff slot and ESPN's generic art (default-team-logo, nophoto) show the site's own grey art: a shield for a
-    // team, a silhouette for a player (public/assets/img/fallback/). One capture-phase error listener, inlined by the
-    // Footer (utils/imageFallback.ts), plus the scoreboard's TBD rows, the headshot fallbacks and the win probability
-    // chart's logos. Off: no script, and every page is byte-for-byte today's (test/imageFallback.render.test.ts).
+    // team, a silhouette for a player (public/assets/img/fallback/). One inline script from the Footer
+    // (utils/imageFallback.inline.js: capture-phase error/load listeners, a sweep, a check of DarkModeLogos'
+    // content: url() logos), plus the scoreboard's TBD rows, the headshot fallbacks and the win probability chart's
+    // logos. Off: no script, and every page's markup is byte-for-byte today's
+    // (test/imageFallback.render.test.ts); client chunks that import utils/league.ts change hash, not behaviour.
     'image-fallback': 'preview',
 };
 
