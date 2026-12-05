@@ -139,6 +139,24 @@ describe('the phone bar (phoneTabs)', () => {
         expect(fetchMock).toHaveBeenCalledTimes(1);
     });
 
+    test('a load landing does not re-apply the bar pick it was started for once a later pick replaced it', async () => {
+        // a bar pick made before hydration (q1) starts the load; before it lands the island's own select asks for h1. When
+        // the load lands, h1 shows, and the old q1 on window.gopSpan is not applied again
+        let land!: (r: Response) => void;
+        vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((r) => { land = r; })));
+        (window as any).gopSpan = 'q1';
+        const target = mountPhone();
+        await settle();
+        const select = target.querySelector('#span-stats') as HTMLSelectElement;
+        select.value = 'h1';
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+        await settle();
+        land(new Response(JSON.stringify({ q1: box(0.777), h1: box(0.555) }), { status: 200 }));
+        await settle();
+        expect(target.textContent).toContain('0.56');
+        expect(target.textContent).not.toContain('0.78');
+    });
+
     test('a bar pick that cannot load puts the bar back on what Team Stats shows', async () => {
         vi.stubGlobal('fetch', vi.fn(async () => new Response('no', { status: 503 })));
         vi.spyOn(console, 'warn').mockImplementation(() => {});
