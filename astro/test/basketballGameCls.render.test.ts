@@ -50,7 +50,7 @@ describe('basketball game page: reserved boxes for client-only islands', () => {
         // on a phone the GEI line wraps to two lines: the fallback repeats it word for word, from the island's own props
         const gei = Number(prop(island, 'gei')), leads = prop(island, 'leadChanges'), swing = Number(prop(island, 'maxSwingPts'));
         expect(Number.isFinite(gei) && leads != null && Number.isFinite(swing), 'a final with the processor GEI').toBe(true);
-        expect(line(island)).toBe(`Game Excitement Index: <span class="px-1">${gei.toFixed(2)}</span> | Lead changes: ${leads} | Biggest WP swing: ${Math.round(swing)}% | Download Chart`);
+        expect(line(island)).toBe(`<span data-flag="bball-gei">Game Excitement Index:</span> <span class="px-1">${gei.toFixed(2)}</span> | Lead changes: ${leads} | Biggest WP swing: ${Math.round(swing)}% | Download Chart`);
     });
     test("'bball-gei' off: the line is the download link alone", async () => {
         prep.mockResolvedValueOnce({ game: game() });

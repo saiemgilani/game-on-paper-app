@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { ProcessorError } from '../../src/resources/python';
 
-const sched = vi.fn(), rows = vi.fn(), proc = vi.fn(), espn = vi.fn();
-vi.mock('../../src/resources/nbaGames', () => ({ retrieveNbaSchedule: (...a: unknown[]) => sched(...a), retrieveNbaGameRows: (...a: unknown[]) => rows(...a), retrieveNbaProcessedGame: (...a: unknown[]) => proc(...a) }));
+const sched = vi.fn(), rows = vi.fn(), proc = vi.fn(), espn = vi.fn(), excitement = vi.fn();
+vi.mock('../../src/resources/nbaGames', () => ({ retrieveNbaSchedule: (...a: unknown[]) => sched(...a), retrieveNbaGameRows: (...a: unknown[]) => rows(...a), retrieveNbaProcessedGame: (...a: unknown[]) => proc(...a), retrieveGameExcitement: (...a: unknown[]) => excitement(...a) }));
 vi.mock('../../src/resources/espn', async (orig) => ({ ...(await orig<typeof import('../../src/resources/espn')>()), retrieveGamePageGuarded: (...a: unknown[]) => espn(...a) }));
 const poe = vi.fn(), info = vi.fn(), story = vi.fn(), situational = vi.fn(), expectedPts = vi.fn();
 vi.mock('../../src/resources/shotQuality', async (orig) => ({ ...(await orig<typeof import('../../src/resources/shotQuality')>()), retrieveGameShotQuality: (...a: unknown[]) => poe(...a) }));
@@ -26,7 +26,7 @@ function fakeAstro(id: string, flags: Record<string, boolean> = {}) {
 }
 const espnPage = (name: string, completed: boolean, regressed = false) => ({ page: { gameId: 401766458, gamepackageJSON: { header: { competitions: [{ date: '2025-04-15T23:30Z', status: { type: { name, completed } }, competitors: [] }] } } }, regressed, reason: 'older' });
 
-beforeEach(() => { [sched, rows, proc, espn, poe, info, story, situational, expectedPts].forEach((f) => f.mockReset()); pushed.length = 0; store = { events: pushed, render_outcome: 'ok' }; });
+beforeEach(() => { [sched, rows, proc, espn, excitement, poe, info, story, situational, expectedPts].forEach((f) => f.mockReset()); pushed.length = 0; store = { events: pushed, render_outcome: 'ok' }; });
 
 describe('prepareNbaGame', () => {
     test('an ingested final renders from the Data API with no ESPN call at all', async () => {
@@ -39,6 +39,43 @@ describe('prepareNbaGame', () => {
         expect(espn).not.toHaveBeenCalled(); expect(proc).not.toHaveBeenCalled();
         expect((cache[0] as any).maxAge).toBeGreaterThan(60 * 60 * 24 * 300);
         expect((cache[0] as any).tags).toContain('nba');
+    });
+    test("'bball-gei': off reads no excitement; on, its row makes the GEI, no row holds the page an hour, a failed read keeps it uncached", async () => {
+        const { prepareNbaGame } = await import('../../src/routes/nba/game');
+        const YEAR_PLUS = 60 * 60 * 24 * 300;
+        sched.mockResolvedValue(api().schedule[0]); rows.mockImplementation(async () => api());
+        const off = fakeAstro('401766458');
+        const r0 = await prepareNbaGame(off.astro);
+        expect(excitement).not.toHaveBeenCalled();
+        expect('game' in r0 && r0.game.excitement).toBeUndefined();
+        expect((off.cache[0] as any).maxAge).toBeGreaterThan(YEAR_PLUS);
+        const row = read('game_excitement')['nba/401766458'];
+        excitement.mockResolvedValueOnce(row);
+        const on = fakeAstro('401766458', { 'bball-gei': true });
+        const r1 = await prepareNbaGame(on.astro);
+        expect(excitement).toHaveBeenCalledWith('401766458', 'nba');
+        expect('game' in r1 && r1.game.source === 'data_api' && r1.game.excitement).toEqual({ gei: 2.9206783403607113, leadChanges: 7, maxSwingPts: 10.351753234863281, completed: true });
+        expect(on.cache).toHaveLength(1); expect((on.cache[0] as any).maxAge).toBeGreaterThan(YEAR_PLUS);
+        excitement.mockResolvedValueOnce([]);
+        const none = fakeAstro('401766458', { 'bball-gei': true });
+        const r2 = await prepareNbaGame(none.astro);
+        expect('game' in r2 && r2.game.source === 'data_api' && r2.game.excitement).toBeUndefined();
+        expect(none.cache).toHaveLength(1); expect(none.cache[0]).toMatchObject({ maxAge: 3600, tags: expect.arrayContaining(['nba', 'game-completed']) });
+        // a row the line draws no GEI from (not taken to the result, or no index) is the same hour, though it maps
+        for (const bad of [{ completed: false }, { gei: null }]) {
+            excitement.mockResolvedValueOnce([{ ...row[0], ...bad }]);
+            const partial = fakeAstro('401766458', { 'bball-gei': true });
+            const rp = await prepareNbaGame(partial.astro);
+            expect('game' in rp && rp.game.excitement).toBeTruthy();
+            expect(partial.cache).toHaveLength(1); expect((partial.cache[0] as any).maxAge).toBe(3600);
+        }
+        excitement.mockResolvedValueOnce(null);
+        const failed = fakeAstro('401766458', { 'bball-gei': true });
+        const r3 = await prepareNbaGame(failed.astro);
+        expect('game' in r3 && r3.game.source === 'data_api').toBe(true);
+        expect(failed.cache).toEqual([false]); expect(failed.headers.get('Cache-Control')).toBe('no-store');
+        expect(proc).not.toHaveBeenCalled(); expect(espn).not.toHaveBeenCalled();
+        expect(store.render_outcome).toBe('ok');
     });
     test('a truncated pbp falls through to the processor, logs degraded, and is not cached for a year', async () => {
         const bad = api(); bad.pbp = bad.pbp.slice(0, 100);
@@ -267,6 +304,15 @@ describe('a failed decorative read stays uncacheable', () => {
         expect('game' in (await prepareNbaGame(astro))).toBe(true);
         expect(cache).not.toContain(false); expect(headers.get('Cache-Control')).toBeNull();
         expect((cache.at(-1) as any).maxAge).toBe(6 * 60 * 60);
+    });
+    test("'bball-gei': a final with no excitement row keeps its hour after Game info sets the season window", async () => {
+        recent(); sched.mockResolvedValueOnce(api().schedule[0]); rows.mockResolvedValueOnce(api()); info.mockResolvedValueOnce({});
+        excitement.mockResolvedValueOnce([]);
+        const { prepareNbaGame } = await import('../../src/routes/nba/game');
+        const { astro, cache } = fakeAstro('401766458', { 'bball-gei': true, 'bball-game-info': true });
+        expect('game' in (await prepareNbaGame(astro))).toBe(true);
+        expect(info).toHaveBeenCalled();
+        expect(cache.length).toBeGreaterThan(1); expect((cache.at(-1) as any).maxAge).toBe(60 * 60);
     });
 });
 

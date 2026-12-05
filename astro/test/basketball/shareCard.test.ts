@@ -35,7 +35,7 @@ function liveProc() {
 const up = vi.hoisted(() => ({
     fetched: [] as { url: string; init?: any }[],
     cardStatus: 200,
-    schedule: vi.fn(), rows: vi.fn(), proc: vi.fn(), page: vi.fn(),
+    schedule: vi.fn(), rows: vi.fn(), proc: vi.fn(), page: vi.fn(), excitement: vi.fn(),
 }));
 vi.mock('../../src/utils/telemetry', async (orig) => ({
     ...(await orig<typeof import('../../src/utils/telemetry')>()),
@@ -49,6 +49,7 @@ vi.mock('../../src/resources/nbaGames', async (orig) => ({
     ...(await orig<typeof import('../../src/resources/nbaGames')>()),
     retrieveNbaSchedule: (...a: unknown[]) => up.schedule(...a),
     retrieveNbaGameRows: (...a: unknown[]) => up.rows(...a),
+    retrieveGameExcitement: (...a: unknown[]) => up.excitement(...a),
     retrieveNbaProcessedGame: (...a: unknown[]) => up.proc(...a),
 }));
 vi.mock('../../src/resources/espn', async (orig) => ({
@@ -83,8 +84,9 @@ describe('the card body and the head tags', () => {
         expect(basketballShareImage(game, 'nba').alt).not.toContain('excitement');
     });
 
-    test('a Data API final has no excitement yet, so no GEI (as the page)', () => {
+    test('a Data API final: the GEI from its game_excitement row, none without one (as the page)', () => {
         expect(basketballCardBody(fromDataApi(api, 'nba'), 'nba').gei).toBeNull();
+        expect(basketballCardBody(fromDataApi({ ...api, game_excitement: read('game_excitement')['nba/401766458'] }, 'nba'), 'nba').gei).toBe(2.9206783403607113);
     });
 
     test('?spoilers=off: the spoiler-free card and an alt text without the score', () => {
@@ -114,7 +116,8 @@ describe('the card route', () => {
     beforeEach(() => {
         up.fetched.length = 0;
         up.cardStatus = 200;
-        for (const m of [up.schedule, up.rows, up.proc, up.page]) m.mockReset();
+        for (const m of [up.schedule, up.rows, up.proc, up.page, up.excitement]) m.mockReset();
+        up.excitement.mockResolvedValue(read('game_excitement')['nba/401766458']); // the real row; a test that needs none says so
         store.clear();
         puts.length = 0;
         vi.spyOn(env.ESPN_API_CACHE, 'get').mockImplementation((async (key: string) => store.get(key) ?? null) as any);
@@ -151,18 +154,49 @@ describe('the card route', () => {
         expect(puts).toEqual([{ key: cardKey('nba', ID, 'final', 'full'), ttl: 86400 }]);
     });
 
-    test('an ingested final: drawn from the Data API, no ESPN and no processor', async () => {
+    test('an ingested final: drawn from the Data API with its game_excitement GEI, no ESPN and no processor', async () => {
         up.schedule.mockResolvedValue(api.schedule[0]);
         up.rows.mockResolvedValue(api);
+        up.excitement.mockResolvedValue(read('game_excitement')['nba/401766458']);
         const { res, body } = await get(`/nba/game/${ID}/card.png`);
         expect(res.status).toBe(200);
-        expect(body.gei).toBeNull();
+        expect(up.excitement).toHaveBeenCalledWith(ID, 'nba');
+        expect(body.gei).toBe(2.9206783403607113);
         expect(body.plays.length).toBeGreaterThan(100);
         expect(up.page).not.toHaveBeenCalled();
         expect(up.proc).not.toHaveBeenCalled();
         // kept apart from a processor-drawn final, which carries a GEI the Data API page has not
         expect(puts).toEqual([{ key: cardKey('nba', ID, 'final', 'full', 'data_api'), ttl: 31536000 }]);
         expect(cardKey('nba', ID, 'final', 'full', 'data_api')).not.toBe(cardKey('nba', ID, 'final', 'full'));
+    });
+
+    test("an ingested final without its GEI: a failed read is drawn, not kept; no row it draws from is kept an hour; 'bball-gei' preview reads no row and keeps it a year", async () => {
+        up.schedule.mockResolvedValue(api.schedule[0]);
+        up.rows.mockResolvedValue(api);
+        up.excitement.mockResolvedValueOnce(null);
+        const failed = await get(`/nba/game/${ID}/card.png`);
+        expect([failed.res.status, failed.body.gei, failed.res.headers.get('Cache-Control')]).toEqual([200, null, 'no-store']);
+        expect(failed.set).toHaveBeenCalledWith(false);
+        expect(puts).toEqual([]);
+        const [row] = read('game_excitement')['nba/401766458'];
+        for (const ex of [[], [{ ...row, completed: false }], [{ ...row, gei: null }]]) {
+            up.excitement.mockResolvedValueOnce(ex);
+            puts.length = 0;
+            const { res, set, body } = await get(`/nba/game/${ID}/card.png`);
+            expect(res.status).toBe(200);
+            expect(body.gei).toBeNull();
+            expect(res.headers.get('Cache-Control')).toBe('public, max-age=3600');
+            expect(set).toHaveBeenCalledWith({ maxAge: 3600, tags: ['share-card'] });
+            expect(puts).toEqual([{ key: cardKey('nba', ID, 'final', 'full', 'data_api'), ttl: 3600 }]);
+            store.clear(); // the next pass draws again rather than serving the kept card
+        }
+        FLAGS['bball-gei'] = 'preview';
+        up.excitement.mockClear();
+        puts.length = 0;
+        const { body } = await get(`/nba/game/${ID}/card.png`);
+        expect(up.excitement).not.toHaveBeenCalled();
+        expect(body.gei).toBeNull();
+        expect(puts).toEqual([{ key: cardKey('nba', ID, 'final', 'full', 'data_api'), ttl: 31536000 }]);
     });
 
     test('?variant=spoilerfree: the API draws the spoiler-free card, kept under its own key', async () => {

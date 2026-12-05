@@ -4,8 +4,8 @@ import type { AstroGlobal } from 'astro';
 import { DateTime } from 'luxon';
 import { BASKETBALL } from '../../basketball/config';
 import { gameHref } from '../../nba/links';
-import { retrieveNbaGameRows, retrieveNbaProcessedGame, retrieveNbaSchedule } from '../../resources/nbaGames';
-import { fromDataApi, fromProcessor, isTrue, requiredPeriods, scheduleRegulation, type DataApiGameRows, type NbaGame } from '../../resources/nbaGame';
+import { retrieveGameExcitement, retrieveNbaGameRows, retrieveNbaProcessedGame, retrieveNbaSchedule } from '../../resources/nbaGames';
+import { drawsGei, fromDataApi, fromProcessor, isTrue, requiredPeriods, scheduleRegulation, type DataApiGameRows, type NbaGame } from '../../resources/nbaGame';
 import { ESPN_INVALID_GAME_STATUS_NAMES, retrieveGamePageGuarded, type ESPNPlayByPlayResponse } from '../../resources/espn';
 import { ProcessorError, retrieveGameSources, type GameSources } from '../../resources/python';
 import { retrieveGameShotQuality } from '../../resources/shotQuality';
@@ -394,12 +394,19 @@ async function prepareGame(Astro: AstroGlobal, league: BasketballLeague): Promis
             // nightly stage would quietly send every final back through ESPN
             let rows: DataApiGameRows | null = null;
             let bad: string | null;
+            // 'bball-gei': the game's excitement row, read beside the game tables (it never rejects); flag off, no read
+            const excitement = isFeatureEnabled('bball-gei', Astro.locals) ? retrieveGameExcitement(id, league) : undefined;
             try { rows = await retrieveNbaGameRows(id, league); bad = sanityGate(rows, league); }
             catch (e: any) { bad = `rows read failed: ${e?.message ?? e}`; }
             if (!bad && rows) {
                 try {
-                    const game = fromDataApi(rows, league); // before setCache: an adapter throw falls through like a gate failure
-                    setCache(Astro, finalCache(league));
+                    const ex = await excitement;
+                    const game = fromDataApi(ex ? { ...rows, game_excitement: ex } : rows, league); // before setCache: an adapter throw falls through like a gate failure
+                    // a page the flag asked a GEI of and did not draw one is not given the final's year: a failed read is
+                    // uncacheable (decorative, as poe below), a row it cannot draw from (none yet, incomplete) an hour. A later
+                    // panel's setCache keeps either (cache.ts: uncacheable sticks, the shortest maxAge wins).
+                    if (ex === null) uncacheable(Astro);
+                    else setCache(Astro, ex && !drawsGei(game.excitement) ? { ...finalCache(league), maxAge: 60 * 60 } : finalCache(league));
                     // BB-G15: shot quality is built at the ingest tail, so only an ingested final reads it; flag off, no read
                     const poe = isFeatureEnabled('bball-poe', Astro.locals) ? { poe: await readGamePoe(id, game, league) } : {};
                     if (poe.poe === null) uncacheable(Astro); // decorative: a failed read keeps the page, never cached

@@ -84,6 +84,40 @@ export function isChallenge({ status, headers = {}, body = '' }) {
     return 'cf-mitigated' in headers || status === 429 || (status === 403 && CF_BLOCK_PAGE.test(body));
 }
 
+/** Pro pages anyone may open (src/utils/pro.ts isOpenProPath): one of these landing on /pricing is a failure */
+const OPEN_PRO_PATHS = ['/pro/login', '/pro/auth', '/pro/logout', '/pro/methodology'];
+
+/**
+ * Whether `route` is a page the middleware keeps behind an entitlement: a Pro page (src/utils/pro.ts isProPath) that is
+ * not one of the open ones (isOpenProPath), or a Plus page (src/utils/plus.ts isPlusPath). The job holds no entitlement
+ * on production.
+ */
+export function entitlementGated(route) {
+    const path = (route ?? '').split(/[?#]/)[0].replace(/\/$/, '') || '/';
+    const pro = path === '/pro' || path.startsWith('/pro/');
+    const plus = path === '/plus' || path.startsWith('/plus/');
+    return (pro && !OPEN_PRO_PATHS.includes(path)) || plus;
+}
+
+/**
+ * Whether a load of `route` ended on the pricing page because it needs an entitlement the job does not hold: the
+ * middleware answers a gated Pro or Plus page without one with a 302 to /pricing (kept on /preview). That page is not
+ * the route's, so nothing measured there says anything about the flag. Any other route landing on /pricing is the
+ * route's own failure, and stays one. `final` is the landed pathname, with or without the /preview prefix.
+ */
+export function entitlementRedirect(route, final) {
+    const landed = (final ?? '').replace(/^\/preview(?=\/|$)/, '') || '/';
+    return landed === '/pricing' && entitlementGated(route);
+}
+
+/**
+ * The flags whose root a load looked for and did not find (`roots` from loadPage: flag -> {present} or null when the
+ * flag has no root to find).
+ */
+export function missingRoots(roots = {}) {
+    return Object.entries(roots).filter(([, r]) => r && r.present === false).map(([f]) => f);
+}
+
 /**
  * Third-party asset hosts whose 429 is the runner's, not the page's: every load comes from one runner IP, which an image
  * CDN can rate-limit where a visitor's browser never is. Named, not "any other host": a first-party API on another host

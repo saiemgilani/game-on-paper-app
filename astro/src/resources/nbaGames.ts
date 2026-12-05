@@ -19,6 +19,7 @@ const SEL = {
     play_wp: 'game_play_number,home_win_prob,wp_delta,wp_regime,prior_source,pregame_home_prob,x_legacy,y_legacy',
     game_team_rates: 'team_id,efg_pct,tov_pct,orb_pct,ft_rate,possessions,off_rtg,def_rtg,pace,total_turnovers,game_minutes',
     game_player_rates: 'athlete_id,team_id,ts_pct,usg_pct',
+    game_excitement: 'gei,lead_changes,max_swing_pts,completed',
 } as const;
 
 /** College box scores carry no plus-minus and no DNP reason at the source (hoopR-mbb-data player_box), so a college read leaves both out. */
@@ -61,6 +62,30 @@ export async function retrieveNbaGameRows(id: string, league: BasketballLeague):
         get('game_player_rates', q({ select: SEL.game_player_rates })),
     ]);
     return { schedule, pbp, team_box, player_box, play_wp, game_team_rates, game_player_rates };
+}
+
+/**
+ * sdv-db writes game_excitement in the same build as play_wp, but a season whose excitement step failed has no row: a
+ * read without a row the page draws a GEI from (fromDataApi + drawsGei: lead changes, an index, taken to the result) is
+ * re-read hourly; such a row is held a year as the game's other tables are.
+ */
+const excitementTTL = (content: any) => {
+    const r = content?.data?.[0];
+    return r?.lead_changes != null && r.gei != null && isTrue(r.completed) ? YEAR : HOUR;
+};
+
+/**
+ * 'bball-gei': an ingested final's `{lg}.game_excitement` rows ([] = none), read apart from the seven game tables and only
+ * where the flag is on. Decorative, so it never fails the page: a failed read is logged and answers null.
+ */
+export async function retrieveGameExcitement(id: string, league: BasketballLeague): Promise<Row[] | null> {
+    try {
+        assertGameId(id, league);
+        return await retrieveRowsFrom<Row>(BASKETBALL[league].gamesSource, 'game_excitement', { game_id: id, select: SEL.game_excitement, limit: '1' }, excitementTTL, true, NBA_READ_TIMEOUT_MS);
+    } catch (e: any) {
+        console.error(`${league} game ${id}: game_excitement read failed: ${e?.message ?? e}`);
+        return null;
+    }
 }
 
 /**

@@ -12,7 +12,7 @@
  * The state is the game's, never the URL's (`?state=` only keeps states under different URLs). As football does, the
  * state is read first (the schedule row, else ESPN's page) and KV checked before the game is loaded. A kept card sits
  * under football's key shape, per source: `card:<league>:<id>:<state>:full:<deploy>` for a processor card,
- * `...:data_api` for a Data API final (which has no GEI yet), so one source's card is never served for the other.
+ * `...:data_api` for a Data API final, so one source's card is never served for the other.
  */
 import type { APIContext, APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
@@ -20,10 +20,11 @@ import { BASKETBALL } from '../../basketball/config';
 import { BASKETBALL_CARD_STATES, basketballCardBody, basketballCardState, type BasketballCardState } from '../../basketball/shareCard';
 import { CARD_VARIANTS, type CardVariant } from '../../utils/shareTags';
 import { ESPN_INVALID_GAME_STATUS_NAMES, retrieveGamePageGuarded } from '../../resources/espn';
-import { fromDataApi, fromProcessor, isTrue, type NbaGame } from '../../resources/nbaGame';
-import { retrieveNbaGameRows, retrieveNbaProcessedGame, retrieveNbaSchedule } from '../../resources/nbaGames';
+import { drawsGei, fromDataApi, fromProcessor, isTrue, type NbaGame } from '../../resources/nbaGame';
+import { retrieveGameExcitement, retrieveNbaGameRows, retrieveNbaProcessedGame, retrieveNbaSchedule } from '../../resources/nbaGames';
 import { ProcessorError, retrieveBasketballShareCard } from '../../resources/python';
 import { getBasketballGameCacheConfig } from '../../utils/config';
+import { isFeatureEnabled } from '../../utils/features';
 import { CARD_MAX_AGE } from '../../utils/shareTags';
 import type { BasketballLeague } from '../../utils/league';
 import { safeCachePut } from '../../utils/misc';
@@ -56,8 +57,14 @@ async function card(league: BasketballLeague, id: string, cache: APIContext['cac
             const key = cardKey(league, id, 'final', variant, DATA_API);
             const kept = await keptCard(key);
             if (kept) return cardResponse(kept, 'final', true, cache);
-            const rows = await retrieveNbaGameRows(id, league);
-            if (!sanityGate(rows, league)) return await draw(league, id, fromDataApi(rows, league), key, true, cache, variant);
+            // the card draws a GEI only once 'bball-gei' is 'on' (cardGei), so only then is the row read. A card drawn without
+            // it is not kept the final's year: after a failed read not at all, without a row it draws from (none yet) an hour
+            const gei = isFeatureEnabled('bball-gei', undefined);
+            const [rows, ex] = await Promise.all([retrieveNbaGameRows(id, league), gei ? retrieveGameExcitement(id, league) : undefined]);
+            if (!sanityGate(rows, league)) {
+                const game = fromDataApi(ex ? { ...rows, game_excitement: ex } : rows, league);
+                return await draw(league, id, game, key, ex !== null, cache, variant, gei && !drawsGei(game.excitement) ? 60 * 60 : undefined);
+            }
             fellThrough = true;
         }
     } catch (e: any) {

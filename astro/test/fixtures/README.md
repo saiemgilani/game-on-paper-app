@@ -481,6 +481,12 @@ Record panel on `/nfl/year/2025/team/6`, and the TeamCard's `7-9-1 (Div: 4-2)`).
   - `_api.json` is one object with a key per table (`schedule`, `pbp`, `team_box`, `player_box`, `play_wp`, `game_team_rates`, `game_player_rates`), read from a LOCAL sdv-db Data API over a local full-history warehouse loaded from the real `hoopR-nba-data` release parquet; `play_wp` and `game_*_rates` were built by the sdv-db `nba_game_pages` build (sdv-db PR #142, head 128093f) scoring with sdv-py PR #749. Its prior is the stored 6.0 line (`spread`, 0.6604). The schedule's `*_linescores` / `*_records` are Python-repr strings (single quotes, newline separators), not JSON.
   - Known, asserted differences: win probability differs across sources by design (different priors); `game_play_number` 440 and 441 carry 109-87 in the API (hoopR) and 108-87 in the processor (ESPN raw, sdv-py).
   - **To regenerate:** processor, run the Flask app in `python/` (`uv run --no-sync flask --app app run`) and `curl` the route with the base64 bearer token; API, repeat the seven reads against a Data API that has `play_wp` and `game_*_rates` built, `limit=5000`, `game_id=401766458` (`id=` for `schedule`).
+- `nba/game_excitement.json`: the production Data API's `{lg}.game_excitement` rows (sdv-db `nba_game_pages`, sdv-py
+  `season_game_excitement`) for three finals, keyed `<league>/<game id>`: nba 401766458 (the game of `game_401766458_api.json`,
+  which predates the read), nba 401909088 and mbb 401920536 (the `bball-gei` evidence routes; 0 lead changes). Captured
+  2026-12-05 with `GET https://data.sportsdataverse.org/v1/<league>/game_excitement?game_id=<id>&select=game_id,season,gei,lead_changes,max_swing_pts,completed`
+  (bearer token); each value is the response's `data` as served, no edits. **Used by:** `test/nba/game.render.test.ts`
+  (`'bball-gei' on a Data API final`). **To regenerate:** repeat the three reads.
 - `nba/game_401705127_processor.json`: New York at Philadelphia, 2025-01-15, Final/OT (five periods each side). The
   live body of `GET /nba/401705127/process`, captured 2026-10-25 through the Flask test client (`app.app.test_client()`,
   `uv sync --frozen` venv) over ESPN's live summary; no edits. The game is the overtime final on
