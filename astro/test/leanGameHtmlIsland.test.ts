@@ -83,6 +83,33 @@ test('a later pick wins over a load still pending: q1, then h1, then the load la
     expect(target.textContent).not.toContain('0.78');
 });
 
+test('while a span loads the tables are dimmed and busy; when it lands, or fails, they are not', async () => {
+    let land!: (r: Response) => void;
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((r) => { land = r; })));
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { target, choose } = render();
+    const tables = () => target.querySelector('#span-stats')!.closest('div')!.nextElementSibling as HTMLElement;
+    expect(tables().getAttribute('aria-busy')).toBeNull();
+    expect(tables().style.opacity).toBe('');
+    await choose('q1');
+    expect(tables().getAttribute('aria-busy')).toBe('true');
+    expect(tables().style.opacity).toBe('0.5');
+    land(new Response(JSON.stringify({ q1: box(0.777), h1: box(0.555) }), { status: 200 }));
+    await settle();
+    expect(tables().getAttribute('aria-busy')).toBeNull();
+    expect(tables().style.opacity).toBe('');
+    expect(target.textContent).toContain('0.78');
+});
+
+test('a load that fails clears the busy state', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('no', { status: 503 })));
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { target, choose } = render();
+    await choose('q1');
+    const row = target.querySelector('[aria-busy]');
+    expect(row).toBeNull();
+});
+
 test('back to Game while a load is pending stays on Game', async () => {
     let land!: (r: Response) => void;
     vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((r) => { land = r; })));

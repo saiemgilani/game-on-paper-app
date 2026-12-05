@@ -35,26 +35,35 @@ let selectedBoxScore = $derived((showingNonGarbage ? nonGarbage : spans[selected
 // one request for every missing span; a failed one, or one still pending after 15 s, is retried on the next pick
 let loading: Promise<void> | null = null;
 function loadSpans(): Promise<void> {
-    loading ??= fetch(spansUrl, { signal: AbortSignal.timeout(15_000) }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`spans.json ${r.status}`))))
+    // (no AbortSignal.timeout before iOS Safari 16: there the load is bounded by the browser's own timeout)
+    const timeout = typeof AbortSignal.timeout === 'function' ? { signal: AbortSignal.timeout(15_000) } : {};
+    loading ??= fetch(spansUrl, timeout).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`spans.json ${r.status}`))))
         .then((more) => { spans = { ...more, ...spans }; })
         .catch((e) => { loading = null; throw e; });
     return loading;
 }
 // the span last asked for: a slow load never overrides a later pick
 let wanted = "all";
+// the span being loaded: the tables dim and say they are busy until it lands, so a span's label never sits over the
+// full game's numbers unmarked
+let pending: string | null = $state(null);
 /** Show `span`, loading it first if this page left it out. False when it could not be shown. */
 async function pick(span: string): Promise<boolean> {
     wanted = span;
     if (span !== "all" && !spans[span]) {
-        if (!spansUrl || !availableSpans.some((s) => s!.key === span)) return false;
+        if (!spansUrl || !availableSpans.some((s) => s!.key === span)) { pending = null; return false; }
+        pending = span;
         try {
             await loadSpans();
         } catch (e) {
             console.warn(e);
             return false;
+        } finally {
+            if (pending === span) pending = null;
         }
         if (wanted !== span || !spans[span]) return false;
     }
+    pending = null;
     selectedSpan = span;
     return true;
 }
@@ -129,7 +138,7 @@ $effect(() => {
     <p class="text-muted text-small official-box-note">Box Score: full game only (ESPN's box has no quarter, half or non-garbage split).</p>
     {/if}
 {/snippet}
-<div class="row">
+<div class="row" aria-busy={pending ? 'true' : undefined} style:opacity={pending ? '0.5' : undefined}>
     <div class="col-md-4 ms-sm-auto col-lg-4">
         <!-- a phone stacks the columns, so the familiar Box Score leads there (#540 review); from md up it heads column 2 -->
         <div class="d-md-none" data-ptab={tab("box")}>{@render officialBox()}</div>
