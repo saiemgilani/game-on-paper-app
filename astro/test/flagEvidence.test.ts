@@ -58,7 +58,9 @@ describe('flag evidence manifest', () => {
             // an endpoint's own query (game_finder): plain key=value pairs that order newest first; the job adds limit=1
             if (query !== undefined) {
                 expect(query, r).toMatch(/^[a-z_]+=([a-z0-9_-]+|\{season\})(&[a-z_]+=([a-z0-9_-]+|\{season\}))*$/);
-                expect(query, `${r}: a probe orders newest first`).toMatch(/(^|&)order=-/);
+                // the grade reads the first row's season: newest first, or one season only (the pbp probe, which an
+                // unbounded order=-season times out on)
+                expect(query, `${r}: a probe orders newest first or bounds the season`).toMatch(/(^|&)(order=-|season={season}(&|$))/);
                 expect(query, `${r}: the job adds limit=1`).not.toMatch(/(^|&)limit=/);
             }
             expect(SCHEMAS.has(schema), `${r}: no Data API schema ${schema}`).toBe(true);

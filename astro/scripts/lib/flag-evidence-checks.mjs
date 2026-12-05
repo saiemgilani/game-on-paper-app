@@ -85,6 +85,26 @@ export function isChallenge({ status, headers = {}, body = '' }) {
 }
 
 /**
+ * Whether a load of `route` ended on the pricing page because it needs an entitlement the job does not hold: the
+ * middleware answers a Pro or Plus page without one with a 302 to /pricing (kept on /preview). That page is not the
+ * route's, so nothing measured there says anything about the flag. `final` is the landed pathname, with or without the
+ * /preview prefix.
+ */
+export function entitlementRedirect(route, final) {
+    const path = (route ?? '').split(/[?#]/)[0];
+    const landed = (final ?? '').replace(/^\/preview(?=\/|$)/, '') || '/';
+    return landed === '/pricing' && path !== '/pricing';
+}
+
+/**
+ * The flags whose root a load looked for and did not find (`roots` from loadPage: flag -> {present} or null when the
+ * flag has no root to find).
+ */
+export function missingRoots(roots = {}) {
+    return Object.entries(roots).filter(([, r]) => r && r.present === false).map(([f]) => f);
+}
+
+/**
  * Third-party asset hosts whose 429 is the runner's, not the page's: every load comes from one runner IP, which an image
  * CDN can rate-limit where a visitor's browser never is. Named, not "any other host": a first-party API on another host
  * (the Data API, the processor) answering 429 leaves an island empty, and that stays the page's fault.

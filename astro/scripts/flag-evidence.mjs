@@ -31,8 +31,8 @@ import { createServer } from 'vite';
 import { launchOptions, loadChromium, slugger } from './lib/browser.mjs';
 import { FIXTURE_EMAIL, SEEDED_SOURCES, mintProCookie } from './lib/local-store-fixtures.mjs';
 import {
-    automatedState, beaconErrors, fallbackReason as whyFallBack, flagSummary, gradeLocalStoreLoads, gradeRead, gradeVitals, isChallenge, lighthouseChallenged,
-    localStores, median, prsFromSubjects, readProbe, splitThrottled, testCoverage, verdictDigest, worst,
+    automatedState, beaconErrors, entitlementRedirect, fallbackReason as whyFallBack, flagSummary, gradeLocalStoreLoads, gradeRead, gradeVitals, isChallenge,
+    lighthouseChallenged, localStores, median, missingRoots, prsFromSubjects, readProbe, splitThrottled, testCoverage, verdictDigest, worst,
 } from './lib/flag-evidence-checks.mjs';
 
 const ASTRO = fileURLToPath(new URL('..', import.meta.url));
@@ -310,11 +310,22 @@ async function loadPage(browser, route, device, surface) {
 // A challenged load, or a 5xx answer (the site's server-side Data API read failing for a moment, as on 2026-12-05 08:22Z),
 // is retried in a fresh context after a backoff; one still challenged or 5xx after the retries counts as it is. Like
 // getJson: no retry within 15 minutes of the deadline, and once 3 loads in a row stay 5xx, later 5xx loads get one try.
+// A 200 whose page lacks a flag's root is loaded once more: a page drops a section whose server-side read failed for a
+// moment (the mobile load of /mbb/game/401926127 on 2026-12-05, with the desktop load a minute later showing it).
 let loads5xx = 0;
 async function loadWithRetry(browser, route, device, surface) {
     let result;
+    let rootRetried = false;
     for (let attempt = 0; ; attempt++) {
         result = await loadPage(browser, route, device, surface);
+        if (surface === 'preview' && !rootRetried && result.status === 200 && !result.blocked && !result.error
+            && !entitlementRedirect(route, result.final) && missingRoots(result.roots).length
+            && Date.now() <= DEADLINE - 15 * 60_000) {
+            rootRetried = true;
+            say(`${route} @ ${device.name}: no root for ${missingRoots(result.roots).join(', ')}, loading once more`);
+            await new Promise((r) => setTimeout(r, 5_000));
+            result = await loadPage(browser, route, device, surface);
+        }
         const server = result.status >= 500;
         if (!server) loads5xx = 0;
         const done = (!result.blocked && !server) || attempt >= RETRIES || Date.now() > DEADLINE - 15 * 60_000
@@ -420,6 +431,12 @@ async function runBrowser() {
             if (Date.now() > DEADLINE) { measured[path] = { error: 'not measured: the run reached its deadline', runs: 0, outOfTime: true }; continue; }
             // Lighthouse sees a status, never a body: a 403 the page phase already read as the site's own is the page's
             // answer, not Cloudflare's
+            // a page that needs an entitlement the job does not hold lands on /pricing: Lighthouse would grade that page
+            const ownLoads = routes.filter((r) => r.split('#')[0] === path).flatMap((r) => Object.values(pages[r].preview).map((l) => [r, l]));
+            if (ownLoads.length && ownLoads.every(([r, l]) => entitlementRedirect(r, l.final))) {
+                measured[path] = { error: 'not measured: needs an entitlement the job does not hold (redirected to /pricing)', runs: 0, entitlement: true };
+                continue;
+            }
             const site403 = routes.some((r) => r.split('#')[0] === path && Object.values(pages[r].preview).some((l) => l.status === 403 && !l.blocked));
             const runs = [];
             for (let i = 0; i < RUNS; i++) {
@@ -478,6 +495,10 @@ function e2(flag) {
         const root = l.roots?.[flag];
         const problems = [];
         if (l.blocked) return { route: r, device: d.name, http: l.status ?? 0, ok: null, problems: [`not measured: Cloudflare answered HTTP ${l.status}`], errors: [] };
+        // a Pro or Plus page without the entitlement is the pricing page: nothing on it speaks for the flag
+        if (!l.error && entitlementRedirect(r, l.final)) {
+            return { route: r, device: d.name, http: l.status ?? 0, ok: null, problems: [`not measured: needs an entitlement the job does not hold (redirected to ${l.final})`], errors: [] };
+        }
         if (l.error) problems.push(`navigation failed: ${l.error}`);
         else {
             if (l.status !== 200) problems.push(`HTTP ${l.status}`);
@@ -504,7 +525,7 @@ function e2(flag) {
     return {
         // a real problem fails the flag; a challenged load (on production it falls back first) leaves it incomplete
         status: bad.length ? 'fail' : blocked.length ? undefined : 'pass',
-        reason: bad.length ? describe(bad) : blocked.length ? `${blocked.length} of ${loads.length} loads not measured (Cloudflare): ${describe(blocked)}`
+        reason: bad.length ? describe(bad) : blocked.length ? `${blocked.length} of ${loads.length} loads not measured: ${describe(blocked)}`
             : `${loads.length} loads clean${onFixtures}${sel === null ? ' (no root to find: selector null)' : ''}${throttledNote(loads)}${noticeNote(loads)}`,
         loads,
     };
@@ -516,7 +537,7 @@ function e3(flag) {
         if (!lighthouseDone) return { route: r, cls: null, lcp_ms: null, runs: 0, status: undefined, error: 'not measured yet' };
         const v = vitals[r] ?? { error: 'not measured' };
         if (v.blocked) return { route: r, cls: null, lcp_ms: null, runs: 0, status: undefined, error: 'not measured: Cloudflare blocked every run' };
-        if (v.outOfTime) return { route: r, cls: null, lcp_ms: null, runs: 0, status: undefined, error: v.error };
+        if (v.outOfTime || v.entitlement) return { route: r, cls: null, lcp_ms: null, runs: 0, status: undefined, error: v.error };
         return { route: r, cls: v.cls ?? null, lcp_ms: v.lcp ?? null, runs: v.runs ?? 0, cls_observed: pages[r]?.preview?.mobile?.cls_observed ?? null,
             status: v.error ? 'fail' : gradeVitals(v.cls, v.lcp, { local: LOCAL }), ...(v.error ? { error: v.error } : {}) };
     });

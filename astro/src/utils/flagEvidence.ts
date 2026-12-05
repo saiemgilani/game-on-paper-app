@@ -24,7 +24,8 @@ export interface FlagEvidence {
      * reads this flag adds; [] when it adds none (see `sources`); [UNKNOWN] when the code does not say.
      * An endpoint that takes its own query and refuses `order=-season` (game_finder) is '<schema>/<table>?<query>':
      * the evidence job sends that query with `limit=1`, newest first, and grades the first row's season. `{season}` in
-     * the query is the season the schema should hold on the day of the run.
+     * the query is the season the schema should hold on the day of the run. A table too large to sort unbounded (pbp)
+     * is read as `?season={season}` instead: one season's rows, any of them.
      */
     reads: string[];
     /** inputs that are not Data API tables: the processor, ESPN, static files, KV, R2 */
@@ -65,9 +66,15 @@ const games = (tables: string[], leagues: BasketballLeague[] = BB) =>
  */
 const FINDER_PROBE = 'unit=player&season_from={season}&season_to={season}&order=-game_date';
 
+/**
+ * The play-by-play probe, bounded to a season. Unbounded (`order=-season`), it sorts the whole table: on mbb.pbp that took
+ * 30 s and answered 503 (2026-12-05), where `season=2027` answered in 0.2 s. The pages themselves read pbp by game id.
+ */
+const PBP_PROBE = 'pbp?season={season}';
+
 /** what a league namespace's own pages read: the landing and teams index, a team or player dashboard, a final */
 const namespace = (l: BasketballLeague) => [...new Set([
-    ...games(['schedule', 'pbp', 'team_box', 'player_box', 'play_wp', 'game_team_rates', 'game_player_rates'], [l]),
+    ...games(['schedule', PBP_PROBE, 'team_box', 'player_box', 'play_wp', 'game_team_rates', 'game_player_rates'], [l]),
     ...stats([shotsTable(l), 'shot_player_games', 'shot_season_players', 'shot_team_context', 'shot_league_context'], [l]),
     ...(COLLEGE.includes(l) ? stats(['schedule', 'shot_coverage', 'team_group_seasons', 'group_seasons'], [l]) : []),
 ])];
@@ -83,7 +90,6 @@ const NBA_PLAYER_2026 = '/nba/players/1629008?season=2026';
 const NBA_FINAL = '/nba/game/401909088';
 const NBA_FINAL_2 = '/nba/game/401909834';
 const MBB_FINAL = '/mbb/game/401920536';
-const WBB_FINAL = '/wbb/game/401911741';
 const NBA_PREGAME = '/nba/game/401910696'; // 2027-03-10
 const MBB_PREGAME = '/mbb/game/401926127'; // 2027-02-13
 const CFB_FINAL = '/game/401856682';
@@ -157,7 +163,9 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         reads: stats(['player_war', 'shot_quality_season', 'shot_season_players']), requires: ['bball-leaderboards-v2'], prs: [470],
     },
     'bball-metric-help': {
-        leagues: BB, routes: ['/mbb/leaderboards?season=2026', '/nba/leaderboards?season=2027'], reads: [],
+        leagues: BB, // qualified=all: early in a season no NBA player has the 2,000 offensive possessions the default board asks for
+        // (1,616 at most on 2026-12-05), and a board with no rows shows no help buttons
+        routes: ['/mbb/leaderboards?season=2026', '/nba/leaderboards?season=2027&qualified=all'], reads: [],
         sources: ['static: glossary.json'], requires: ['bball-leaderboards-v2'], prs: [605],
     },
     'bball-impact-scatter': {
@@ -246,7 +254,8 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         leagues: BB, routes: [NBA_TEAM, MBB_TEAM], reads: stats(['team_strength']), prs: [470], evidence: [596],
     },
     'bball-depth-ladder': {
-        leagues: BB, routes: [NBA_TEAM, '/mbb/team/150?season=2027&tiers=d1'], reads: stats(['roster_tiers', 'roster_tier_shape']), prs: [505], evidence: [596],
+        leagues: BB, // 2026: the 2027 WAR run covered 90 teams on 2026-12-05, not Duke, and the ladder hides with no tiers
+        routes: [NBA_TEAM, '/mbb/team/150?season=2026&tiers=d1'], reads: stats(['roster_tiers', 'roster_tier_shape']), prs: [505], evidence: [596],
     },
     'bball-shot-profile': {
         leagues: BB, routes: [NBA_TEAM, NBA_PLAYER, MBB_TEAM],
@@ -318,7 +327,8 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         leagues: BB, routes: [NBA_FINAL, MBB_FINAL], reads: stats(['game_units', 'game_on_off', 'team_season_rates']), requires: ['bball-impact-box'], prs: [470],
     },
     'bball-garbage-time': {
-        leagues: BB, routes: [`${NBA_FINAL}?garbage=out`, `${WBB_FINAL}?garbage=out`],
+        // finals with garbage time (43 and 44 possessions): the sample finals have none, and the toggle hides without it
+        leagues: BB, routes: ['/nba/game/401909279?garbage=out', '/wbb/game/401919954?garbage=out'],
         reads: [...stats(['possessions', 'situational_team_games'], PRO), ...games(['schedule_crosswalk'], PRO), ...stats(['ncaa_possessions', 'ncaa_team_box'], COLLEGE)],
         requires: ['bball-impact-box'], prs: [470],
     },

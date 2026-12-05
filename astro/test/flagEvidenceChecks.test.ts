@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import {
-    automatedState, beaconErrors, expectedSeason, fallbackReason, gradeLocalStoreLoads, gradeRead, gradeVitals, isChallenge, lighthouseChallenged,
-    localStores, median, prsFromSubjects, readProbe, splitThrottled, testCoverage, verdictDigest, worst,
+    automatedState, beaconErrors, entitlementRedirect, expectedSeason, fallbackReason, gradeLocalStoreLoads, gradeRead, gradeVitals, isChallenge,
+    lighthouseChallenged, localStores, median, missingRoots, prsFromSubjects, readProbe, splitThrottled, testCoverage, verdictDigest, worst,
 } from '../scripts/lib/flag-evidence-checks.mjs';
 
 // The nightly flag evidence job's verdict rules (scripts/flag-evidence.mjs); thresholds are the owner's Q3 answers.
@@ -171,6 +171,26 @@ describe('Cloudflare and the local-build fallback', () => {
 
 // Every load comes from one runner, so an image CDN can answer it 429 where a visitor never sees one (2026-12-05: about
 // 20 basketball flags failed E2 on "Failed to load resource: ... status of 429" alone).
+describe('entitlementRedirect / missingRoots', () => {
+    test('a Pro page sent to /pricing is the pricing page, not the route', () => {
+        // the middleware's 302 for /pro/odds without a Pro cookie, kept on the preview surface (2026-12-05)
+        expect(entitlementRedirect('/pro/odds', '/preview/pricing')).toBe(true);
+        expect(entitlementRedirect('/plus/export?x=1', '/pricing')).toBe(true);
+        expect(entitlementRedirect('/pricing', '/preview/pricing')).toBe(false);
+        expect(entitlementRedirect('/pricing?plan=pro', '/preview/pricing')).toBe(false);
+        expect(entitlementRedirect('/pro/odds', '/preview/pro/odds')).toBe(false);
+        expect(entitlementRedirect('/nba/game/1', '/preview/nba/game/1')).toBe(false);
+        expect(entitlementRedirect('/pro/odds', '/preview/pricing-faq')).toBe(false);
+        expect(entitlementRedirect('/pro/odds', undefined)).toBe(false);
+    });
+
+    test('names only the roots looked for and not found', () => {
+        expect(missingRoots({ a: { present: true, tables: 0, rows: 0 }, b: { present: false }, c: null, d: { present: false } })).toEqual(['b', 'd']);
+        expect(missingRoots({})).toEqual([]);
+        expect(missingRoots(undefined)).toEqual([]);
+    });
+});
+
 describe('splitThrottled', () => {
     const base = 'http://127.0.0.1:4321';
     const e429 = (url: string) => ({ text: 'Failed to load resource: the server responded with a status of 429 (Too Many Requests)', url });
