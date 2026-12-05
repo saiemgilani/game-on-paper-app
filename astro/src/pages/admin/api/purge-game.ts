@@ -64,8 +64,10 @@ export const TAG_PRESETS: Record<string, readonly string[]> = {
         ...BASKETBALL_LEAGUES, 'sitemap'],
 };
 
+type WorkersPurge = (o: { tags: string[] }) => Promise<{ success?: boolean; errors?: unknown[] } | undefined>;
+
 /** Workers Caching's purge, when this runs on Workers (dev and tests have none). */
-function workersPurge(): ((o: { tags: string[] }) => Promise<{ success?: boolean; errors?: unknown[] } | undefined>) | undefined {
+function workersPurge(): WorkersPurge | undefined {
     try {
         const c = (workers as any).cache;
         return typeof c?.purge === 'function' ? (o) => c.purge(o) : undefined;
@@ -74,19 +76,44 @@ function workersPurge(): ((o: { tags: string[] }) => Promise<{ success?: boolean
     }
 }
 
+/** The most tags one purge call takes (the purge API's "max operations per request"). */
+export const PURGE_MAX_TAGS = 100;
+/** the purge API's "Unable to purge, rate limit reached" */
+const RATE_LIMITED = 1134;
 /**
- * cache.invalidate, but a failed purge is an error. Workers Caching's purge resolves `{ success: false, errors }`
- * instead of rejecting (worker.ts checks it for the cron), and Astro's Cloudflare provider awaits it and drops the
- * result, so through cache.invalidate a failed purge reads as done. Same tags as the provider: the given tags, and
- * `astro-path:<path>` for a path. Outside Workers it is cache.invalidate.
+ * The waits before each retry of a rate-limited purge call. Workers Caching always gets the Free tier's purge limit
+ * (5 calls a minute, a bucket of 25), so a call comes back every 12 s. Mutable so the tests need not wait.
  */
-async function invalidate(context: Parameters<APIRoute>[0], options: { tags?: string[]; path?: string }): Promise<void> {
-    const purge = workersPurge();
-    if (!purge) return context.cache.invalidate(options);
-    const tags = collectInvalidationTags(options);
-    if (tags.length === 0) return;
-    const res = await purge({ tags });
-    if (res && res.success === false) throw new Error(`purge failed: ${JSON.stringify(res.errors ?? [])}`);
+export const PURGE_RETRY = { delaysMs: [15_000, 30_000] };
+
+/**
+ * Purge the tags in calls of at most PURGE_MAX_TAGS, one after another, and return each failed call's error by tag.
+ * A call refused with 1134 is retried after PURGE_RETRY's waits; any other failure is not. Workers Caching's purge
+ * resolves `{ success: false, errors }` instead of rejecting (worker.ts checks it for the cron), and Astro's
+ * Cloudflare provider awaits it and drops the result, so this calls it directly: through cache.invalidate a failed
+ * purge reads as done.
+ */
+async function purgeInCalls(purge: WorkersPurge, tags: string[]): Promise<Map<string, string>> {
+    const failed = new Map<string, string>();
+    for (let i = 0; i < tags.length; i += PURGE_MAX_TAGS) {
+        const batch = tags.slice(i, i + PURGE_MAX_TAGS);
+        let error: string | undefined;
+        for (let attempt = 0; ; attempt++) {
+            try {
+                const res = await purge({ tags: batch });
+                if (!res || res.success !== false) { error = undefined; break; }
+                error = `purge failed: ${JSON.stringify(res.errors ?? [])}`;
+                const limited = (res.errors ?? []).some((e: any) => e?.code === RATE_LIMITED);
+                if (!limited || attempt >= PURGE_RETRY.delaysMs.length) break;
+            } catch (e: any) {
+                error = e?.message ?? String(e);
+                break;
+            }
+            await new Promise((r) => setTimeout(r, PURGE_RETRY.delaysMs[attempt]));
+        }
+        if (error) for (const t of batch) failed.set(t, error);
+    }
+    return failed;
 }
 
 export const GET: APIRoute = async (context) => purge(context);
@@ -117,39 +144,59 @@ async function purge(context: Parameters<APIRoute>[0]): Promise<Response> {
     if (badTags.length) return Response.json({ ok: false, error: `unknown tags: ${badTags.join(',')}`, known: [...KNOWN_TAGS], presets: Object.keys(TAG_PRESETS) }, { status: 400 });
     if (ids.length === 0 && tags.length === 0) return Response.json({ ok: false, error: 'give ?ids= and/or ?tags=' }, { status: 400 });
 
-    const results: Record<string, string> = {};
-    if (tags.length) {
-        try {
-            await invalidate(context, { tags });
-            for (const t of tags) results[`tag:${t}`] = 'purged';
-        } catch (e: any) {
-            for (const t of tags) results[`tag:${t}`] = `error: ${e?.message ?? e}`;
+    // An ESPN game id belongs to one league, but the caller need not say which: purging the other leagues' paths and
+    // marks is a harmless miss. Each id's game page, and its share card, which caches for up to a year once final: a
+    // re-purge after a source pin changes (utils/sourceOverride.ts) has to reach it too.
+    const idPaths = new Map<string, string[]>(ids.map((id) => [id, GAME_LEAGUES.flatMap((lg) => {
+        const page = leaguePath(lg, `/game/${id}`);
+        return [page, `${page}/card.png`];
+    })] as [string, string[]]));
+    // what failed for each result key (`tag:<t>` or an id); every step runs even when one fails, so one league's
+    // error leaves no other stale
+    const errors = new Map<string, Set<string>>([...tags.map((t) => `tag:${t}`), ...ids].map((k) => [k, new Set<string>()] as [string, Set<string>]));
+    const purge = workersPurge();
+    if (purge) {
+        // One purge for the tags and every id's paths (as the provider's `astro-path:` tags), in calls of at most
+        // PURGE_MAX_TAGS. A call per path spent 12 calls an id, so the Free tier's bucket of 25 ran dry on the
+        // third id of a batch (code 1134).
+        const owners = new Map<string, string[]>();
+        const own = (tag: string, key: string) => owners.set(tag, [...(owners.get(tag) ?? []), key]);
+        for (const t of tags) own(t, `tag:${t}`);
+        for (const [id, paths] of idPaths) for (const p of paths) for (const t of collectInvalidationTags({ path: p })) own(t, id);
+        for (const [tag, error] of await purgeInCalls(purge, [...owners.keys()])) {
+            for (const key of owners.get(tag) ?? []) errors.get(key)!.add(error);
+        }
+    } else {
+        // dev and the tests: Astro's cache.invalidate
+        if (tags.length) {
+            try {
+                await context.cache.invalidate({ tags });
+            } catch (e: any) {
+                for (const t of tags) errors.get(`tag:${t}`)!.add(e?.message ?? String(e));
+            }
+        }
+        for (const [id, paths] of idPaths) {
+            for (const r of await Promise.allSettled(paths.map(async (path) => context.cache.invalidate({ path })))) {
+                if (r.status === 'rejected') errors.get(id)!.add(r.reason?.message ?? String(r.reason));
+            }
         }
     }
     for (const id of ids) {
-        // An ESPN game id belongs to one league, but the caller need not say
-        // which: purging the other leagues' paths and marks is a harmless miss.
-        // Every step runs even when one fails, so one league's error leaves no other stale.
-        const steps = GAME_LEAGUES.flatMap((lg) => {
-            const page = leaguePath(lg, `/game/${id}`);
-            return [
-                () => invalidate(context, { path: page }),
-                // and its share card, which caches for up to a year once final: a re-purge
-                // after a source pin changes (utils/sourceOverride.ts) has to reach it too
-                () => invalidate(context, { path: `${page}/card.png` }),
-                // A forced refresh also resets the regression guard's high-water mark
-                // (resources/espn.ts, gamestate:<league:>id): a stale or inflated mark makes
-                // every honest payload "regress", which renders the page uncached on every request.
-                () => env.ESPN_API_CACHE.delete(`gamestate:${lg === 'cfb' ? '' : `${lg}:`}${id}`),
-            ];
-        });
-        // and a settled final's processed payload, which no deploy re-keys (resources/python.ts settledKey).
-        // Only football keeps one today; the basketball keys are a harmless miss that keeps a future one covered.
-        steps.push(() => (env as any).PRO_BUCKET?.delete(GAME_LEAGUES.map((lg) => settledKey(lg, id))));
-        const failed = (await Promise.allSettled(steps.map(async (s) => s())))
-            .flatMap((r) => (r.status === 'rejected' ? [r.reason?.message ?? String(r.reason)] : []));
-        results[id] = failed.length ? `error: ${[...new Set(failed)].join('; ')}` : 'purged';
+        const steps = [
+            // A forced refresh also resets the regression guard's high-water mark (resources/espn.ts,
+            // gamestate:<league:>id): a stale or inflated mark makes every honest payload "regress", which renders
+            // the page uncached on every request.
+            ...GAME_LEAGUES.map((lg) => () => env.ESPN_API_CACHE.delete(`gamestate:${lg === 'cfb' ? '' : `${lg}:`}${id}`)),
+            // and a settled final's processed payload, which no deploy re-keys (resources/python.ts settledKey).
+            // Only football keeps one today; the basketball keys are a harmless miss that keeps a future one covered.
+            () => (env as any).PRO_BUCKET?.delete(GAME_LEAGUES.map((lg) => settledKey(lg, id))),
+        ];
+        for (const r of await Promise.allSettled(steps.map(async (s) => s()))) {
+            if (r.status === 'rejected') errors.get(id)!.add(r.reason?.message ?? String(r.reason));
+        }
     }
+    const results: Record<string, string> = Object.fromEntries(
+        [...errors].map(([key, e]) => [key, e.size ? `error: ${[...e].join('; ')}` : 'purged']));
     context.cache.set(false);
     const allOk = Object.values(results).every((v) => v === 'purged');
     auditAdmin(context.locals, 'purge-game',

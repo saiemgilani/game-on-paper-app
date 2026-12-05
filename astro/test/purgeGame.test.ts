@@ -6,7 +6,7 @@ const ESPN_API_CACHE = memKV();
 // Workers Caching's purge: unset (dev and the tests above, which observe cache.invalidate) unless a test sets it
 const workersCache = vi.hoisted(() => ({ purge: undefined as undefined | ((o: { tags: string[] }) => Promise<unknown>) }));
 vi.mock('cloudflare:workers', () => ({ env: new Proxy(memEnv, { get: (t, k) => (k === 'ESPN_API_CACHE' ? ESPN_API_CACHE : t[k as string]) }), cache: workersCache }));
-import { GET, POST, TAG_PRESETS } from '../src/pages/admin/api/purge-game';
+import { GET, POST, PURGE_MAX_TAGS, PURGE_RETRY, TAG_PRESETS } from '../src/pages/admin/api/purge-game';
 import { PAGE_CACHE_TAG } from '../src/utils/pageCacheTag';
 import { settledKey } from '../src/resources/python';
 import type { League } from '../src/utils/league';
@@ -155,13 +155,70 @@ describe('purge-game on Workers: a failed purge is an error', () => {
         for (const t of TAG_PRESETS['league-flip']) expect(body.results[`tag:${t}`]).toMatch(/^error: purge failed: .*rate limited/);
     });
 
-    test("an id's paths purge as the provider's astro-path tags, and a failure marks the id", async () => {
+    test("an id's paths purge as the provider's astro-path tags, in one call with the tags, and a failure marks the id", async () => {
         answer({ success: true });
-        await purge(`ids=${ID}`);
-        expect(calls).toContainEqual({ tags: [`astro-path:/game/${ID}`] });
-        expect(calls).toContainEqual({ tags: [`astro-path:/wbb/game/${ID}/card.png`] });
+        await purge(`ids=${ID}&tags=playoff`);
+        expect(calls).toHaveLength(1);
+        expect(calls[0].tags).toContain('playoff');
+        expect(calls[0].tags).toContain(`astro-path:/game/${ID}`);
+        expect(calls[0].tags).toContain(`astro-path:/wbb/game/${ID}/card.png`);
+        expect(calls[0].tags).toHaveLength(13);
         answer({ success: false, errors: [] });
         expect((await (await purge(`ids=${ID}`)).res.json()).results[ID]).toMatch(/^error: purge failed/);
+    });
+});
+
+// Workers Caching always gets the Free tier's purge limit: 5 calls a minute, a bucket of 25, 100 tags a call.
+// A call per path (12 an id) ran the bucket dry on the third id of a batch: error 1134 (2026-12-05).
+describe('purge-game on Workers stays under the purge rate limit', () => {
+    const calls: Array<{ tags: string[] }> = [];
+    const ids = Array.from({ length: 30 }, (_, i) => String(401772900 + i));
+    const saved = [...PURGE_RETRY.delaysMs];
+    afterEach(() => { workersCache.purge = undefined; PURGE_RETRY.delaysMs = saved; });
+    /** answer each call from the list, then success */
+    const answers = (...rs: unknown[]) => { calls.length = 0; workersCache.purge = async (o) => { calls.push(o); return rs.shift() ?? { success: true }; }; };
+    const limited = { success: false, errors: [{ code: 1134, message: 'Unable to purge, rate limit reached' }] };
+
+    test('30 ids purge in calls of at most 100 tags, every page and card included', async () => {
+        answers();
+        const body = await (await purge(`ids=${ids.join(',')}`)).res.json();
+        expect(body.ok).toBe(true);
+        expect(calls.length).toBe(Math.ceil((30 * 12) / PURGE_MAX_TAGS));
+        for (const c of calls) expect(c.tags.length).toBeLessThanOrEqual(PURGE_MAX_TAGS);
+        const sent = calls.flatMap((c) => c.tags);
+        expect(new Set(sent).size).toBe(30 * 12);
+        for (const id of ids) {
+            expect(sent).toContain(`astro-path:/nfl/game/${id}`);
+            expect(sent).toContain(`astro-path:/mbb/game/${id}/card.png`);
+        }
+    });
+
+    test('a call refused with 1134 is retried after a wait, and succeeds', async () => {
+        PURGE_RETRY.delaysMs = [0, 0];
+        answers(limited);
+        const body = await (await purge(`ids=${ID}`)).res.json();
+        expect(body).toEqual({ ok: true, results: { [ID]: 'purged' } });
+        expect(calls).toHaveLength(2);
+        expect(calls[1]).toEqual(calls[0]);
+    });
+
+    test('a call still refused after every retry marks only the ids and tags in that call', async () => {
+        PURGE_RETRY.delaysMs = [0, 0];
+        // the first call (ids 0-7 and part of 8) succeeds; the second is refused three times
+        answers({ success: true }, limited, limited, limited);
+        const body = await (await purge(`ids=${ids.join(',')}`)).res.json();
+        expect(body.ok).toBe(false);
+        expect(calls).toHaveLength(1 + 3 + 2);
+        expect(body.results[ids[0]]).toBe('purged');
+        expect(body.results[ids[10]]).toMatch(/^error: purge failed: .*1134/);
+        expect(body.results[ids[29]]).toBe('purged');
+    });
+
+    test('any other purge failure is not retried', async () => {
+        PURGE_RETRY.delaysMs = [0, 0];
+        answers({ success: false, errors: [{ code: 1101, message: 'bad' }] });
+        expect((await (await purge(`ids=${ID}`)).res.json()).ok).toBe(false);
+        expect(calls).toHaveLength(1);
     });
 });
 
