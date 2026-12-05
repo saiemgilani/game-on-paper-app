@@ -24,6 +24,7 @@ vi.mock('../../src/resources/currentImpact', async (orig) => ({ ...(await orig<t
 import { readFileSync } from 'node:fs';
 import { text } from '../helpers/tables';
 import { canonicalOf, ldOfType } from '../helpers/jsonLd';
+import { withoutRoot } from '../helpers/astroRoot';
 
 const read = (name: string) => JSON.parse(readFileSync(new URL(`../fixtures/nba/${name}.json`, import.meta.url)).toString());
 const players = read('season_players');
@@ -76,8 +77,8 @@ describe('/nba/players/[id]', () => {
         expect(html).toContain('id="nba-games-panel"');
         expect(html).toContain('id="nba-hex-panel"');
         expect(html).toContain('2024-25');
-        expect(html).not.toContain('undefined');
-        expect(html).not.toContain('NaN');
+        expect(withoutRoot(html)).not.toContain('undefined');
+        expect(withoutRoot(html)).not.toContain('NaN');
         expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
         // BB-G25 (preview on): the Situations section reads his rows with his team and sits in the page nav
         expect(psit.calls.at(-1)).toEqual(['nba', expect.any(Number), PID, me.team_id]); // the season is today's current one

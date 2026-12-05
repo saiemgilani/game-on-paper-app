@@ -190,12 +190,19 @@ Every `'preview'` flag has an entry in `astro/src/utils/flagEvidence.ts`
 each entry into an evidence card nightly (Data API support, the flagged root
 on production's `/preview` surface at 390 and 1280 px, phone CLS/LCP, tests,
 screenshots, PRs) and publishes them to `pr-previews` under `flag-evidence/`.
-Cloudflare challenges GitHub runners: the job sends the `CF_EVIDENCE_BYPASS`
-secret as the host-only cookie `gop_evidence` for the owner's WAF skip rule, and
-when production still challenges a load after retries it measures a production
-build of the same commit on the runner instead. Each card's `method` says which
+Cloudflare's Bot Fight Mode challenges GitHub runners and the Free plan cannot
+skip it, so with the `CF_EVIDENCE_BYPASS` secret unset (today) the job never tries
+production: it measures a production build of the same commit on the runner, and
+the cards' `fallback_reason` says so. With the secret set it sends it as the
+host-only cookie `gop_evidence` for a WAF skip rule, and falls back to the local
+build when production still challenges a load after retries. While production is not
+tried nothing checks whether Cloudflare still challenges runners: if Bot Fight
+Mode or the plan changes, set the secret to try production again. Each card's `method` says which
 (`production-preview` or `local-build`); a local card grades CLS but not LCP,
-leaves pages that read KV or R2 not measured, and has its own digest.
+and has its own digest. Its KV and R2 start empty, apart from synthetic fixtures (`scripts/lib/local-store-fixtures.mjs`,
+written by `scripts/seed-local-stores.mjs` before the preview serves; a failed seed leaves them empty and the
+run unseeded): a page reading only seeded sources (`SEEDED_SOURCES`) is graded, its E2 reason saying it ran
+against fixtures, and one reading any other KV or R2 source is left not measured.
 A deploy that changes `features.ts` or `flagEvidence.ts` starts a full run (it
 waits for a running one, never cancels it); for one flag's card sooner, run it
 by hand with a flag list (`workflow_dispatch`).
@@ -408,6 +415,7 @@ sportsdataverse version + git sha, calibration and holdout contamination.
 |---|---|---|---|---|---|---|---|
 | Paper Index (Deserved Win %), cfb | `python/paper_index.py` `WEIGHTS["cfb"]`, `LEAGUE_PTS_PER_OPP["cfb"]`; oracle `python/tests/fixtures/paper_index_oracle.json`; parity `python/tests/fixtures/paper_index_parity_cfb.json` (the shipped weights scored on the rebuilt pbp) | `sportsdataverse-data` `espn_cfb_pbp` (fit: assets updated 2026-09-07; re-scored on the rebuild, assets updated 2026-12-03) | train 2016-2023 (6,637 finals), holdout 2024-2025 (1,894) | `python/tools/fit_paper_index.py --league cfb` | `GATES["cfb"]`: holdout >= 1200, Brier < 0.09, resolution > 0.10, reliability < 0.01; paired vs EPA-only mean+2se <= 0 (observed Brier 0.0657 vs 0.0805, paired -0.0147 ± 0.0039); re-scored 2026-12-04 on the rebuilt rows, gates re-checked: 1,901 holdout games, Brier 0.0671 vs 0.0915, paired -0.0243 ± 0.0041 (the gap widened mostly because the EPA-only baseline refit on the rebuilt train rows got worse, 0.0805 -> 0.0915; the kept weights moved 0.0657 -> 0.0671) | 2026-09-07 (refit on the rebuild declined 2026-12-04; weights kept) | after each season's final pbp republish |
 | Paper Index (Deserved Win %), nfl | `python/paper_index.py` `WEIGHTS["nfl"]`, `LEAGUE_PTS_PER_OPP["nfl"]`; oracle `python/tests/fixtures/paper_index_oracle_nfl.json` | `nfl-data` `out/espn_nfl/pbp` local build (= `espn_nfl_pbp`, rebuilt 2026-09-15 with sdv-py #495) | train 2016-2021 (1,615 finals), holdout 2022-2025 (1,137); Pro Bowls dropped | `python/tools/fit_paper_index.py --league nfl --pbp-dir <espn_nfl/pbp>` | `GATES["nfl"]`: holdout >= 1000, Brier < 0.13, resolution > 0.10, reliability < 0.01; paired mean+2se <= 0 (observed Brier 0.1174 vs 0.1374, paired -0.0200 ± 0.0054) | 2026-09-15 | after each season's final pbp republish |
+| Target-tree receiver shading figures, nfl | `astro/src/utils/targetEpaShade.ts` `TARGET_EPA_BASE.nfl`, `LOW_ATTRIBUTION_SEASONS.nfl`; shares `SHRINK_TARGETS` / `STEP_EPA` / `MIN_NAMED_SHARE` with cfb | `sportsdataverse-data` `espn_nfl_pbp` (2008-2025 assets updated 2026-12-04T18:58Z to 2026-12-05T01:08Z) | every target that stood and names a receiver, franchise teams only, in team-games naming at least `MIN_NAMED_SHARE` of their targets, 2008-2025 (no fit/holdout split: a per-season mean) | `python/tools/target_epa_base.py --pbp-dir <dir>` | low attribution = named targets >= 72% caught (2002-2007); shrinkage moment fit on 9,917 receiver-seasons, k 68-209 from 10+ targets, so the shared 80 stays | 2026-12-05 | after each season's final pbp republish; replace with `nfl/adv_player_usage` `target_epa` once that release carries it |
 
 Retrain runbook: after each season's final pbp republish, from `python/`:
 `uv run python tools/fit_paper_index.py --league <lg>` (NFL: add `--pbp-dir`),

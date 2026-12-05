@@ -8,6 +8,7 @@ import type { League } from '../src/utils/league';
 import { entryIsPublic, generateGlossaryItems, type GlossaryEntry } from '../src/resources/glossary';
 import { FLAGS } from '../src/utils/features';
 import { playerBoardSort } from '../src/utils/players';
+import { withoutRoot } from './helpers/astroRoot';
 
 // TFD-5g: the consistency columns (game-to-game sigma, floor, ceiling, boom and bust rates) on the CFB player boards,
 // behind 'leaderboard-consistency'. The rows are the 2026 release's own (fixtures/cfb-player-consistency-2026.json).
@@ -150,7 +151,7 @@ describe('flag on: the five columns on the 2026 boards, as the release publishes
         reads.edit = (rows) => rows.map((r) => ({ ...r, EPAplay_sd: null, EPAplay_p10: null, EPAplay_p90: null, boom_rate: null, bust_rate: null }));
         const html = await render('rushing', 'TEPA', { preview: true });
         expect(cells(html, 'Jackson Gutierrez').slice(-5)).toEqual(['', '', '', '', '']);
-        expect(html).not.toContain('NaN');
+        expect(withoutRoot(html)).not.toContain('NaN');
     });
 
     test('each header has its own glossary help, not the EPA/play entry its EPAplay_ key would otherwise match', async () => {
@@ -179,7 +180,7 @@ describe('flag on: the five columns on the 2026 boards, as the release publishes
         const html = await render('rushing', 'TEPA', { preview: true });
         const c = cells(html, 'Jackson Gutierrez').slice(-5);
         expect([c[1], c[4]]).toEqual(['', '']);
-        expect(html).not.toContain('NaN');
+        expect(withoutRoot(html)).not.toContain('NaN');
     });
 });
 

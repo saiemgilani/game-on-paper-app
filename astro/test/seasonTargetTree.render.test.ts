@@ -210,9 +210,9 @@ describe("EPA per target ('target-tree-epa')", () => {
         expect(panel(html)).not.toMatch(/hulk-text-(green|purple)/);
     });
 
-    test('nfl has no league figure yet: no key, no colour', async () => {
+    test("nfl's season tree stays grey under 'target-tree-epa-nfl': its usage table has no target_epa yet", async () => {
         const html = await render('nfl', '12', true);
-        // and the read never selects target_epa, which the nfl table lacks
+        // the read never selects target_epa, which the nfl table lacks (a 400 and a second read)
         expect(feed.calls).toEqual([{ season: 2025, teamId: '12', league: 'nfl' }]);
         expect(panel(html)).toContain('<svg');
         expect(epaKey(html)).toBeUndefined();

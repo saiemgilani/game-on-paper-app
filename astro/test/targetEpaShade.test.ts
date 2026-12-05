@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { MAX_STEP, SHRINK_TARGETS, STEP_EPA, hasTargetEpa, shadeBlock, shrunkEpaPerTarget, stepFill, targetEpaBase, targetEpaFigure, targetEpaStep } from '../src/utils/targetEpaShade';
+import { LOW_ATTRIBUTION_SEASONS, MAX_STEP, SHRINK_TARGETS, STEP_EPA, TARGET_EPA_BASE, hasTargetEpa, shadeBlock, shrunkEpaPerTarget, stepFill, targetEpaBase, targetEpaEnabled, targetEpaFigure, targetEpaStep } from '../src/utils/targetEpaShade';
 
 // Alabama's 2025 receivers, from espn_cfb_usage_players (usage_players_2025.parquet, the 2026-12-04 rebuild):
 // [name, targets, target_epa, the step worked by hand from (target_epa + 80 * 0.302) / (targets + 80) - 0.302, 2025's
@@ -53,7 +53,6 @@ describe('targetEpaFigure', () => {
         expect(targetEpaFigure('cfb', 2019)).toEqual({ base: 0.403, season: 2019 });
         expect(targetEpaFigure('cfb', 2026)).toEqual({ base: 0.302, season: 2025 });
         expect(targetEpaFigure('cfb', 2024)).toBeNull();
-        expect(targetEpaFigure('nfl', 2025)).toBeNull();
     });
 });
 
@@ -72,11 +71,11 @@ describe('targetEpaBase', () => {
     });
 
     test('none without a league figure or a season', () => {
-        expect(targetEpaBase('nfl', 2025)).toBeNull();
         expect(targetEpaBase(undefined, 2025)).toBeNull();
         expect(targetEpaBase('cfb', undefined)).toBeNull();
         expect(hasTargetEpa('cfb')).toBe(true);
-        expect(hasTargetEpa('nfl')).toBe(false);
+        expect(hasTargetEpa('nfl')).toBe(true);
+        expect(hasTargetEpa('nba')).toBe(false);
         expect(hasTargetEpa(undefined)).toBe(false);
     });
 });
@@ -88,6 +87,9 @@ describe('shadeBlock', () => {
         expect(shadeBlock('cfb', 2025, 524, 524)).toBeNull();
         // another league's list is its own
         expect(shadeBlock('nfl', 2024, 10, 10)).toBeNull();
+        expect(shadeBlock('cfb', 2006, 10, 10)).toBeNull();
+        for (const year of [2002, 2005, 2007]) expect(shadeBlock('nfl', year, 10, 10)).toBe('season');
+        expect(shadeBlock('nfl', 2008, 10, 10)).toBeNull();
     });
 
     test('a box with a targeted receiver missing his target EPA is not shaded: a neutral arc would read as average', () => {
@@ -124,5 +126,52 @@ describe('stepFill', () => {
         expect(stepFill(4)).toEqual({ cls: 'hulk-text-green', opacity: 1 });
         expect(stepFill(-2)).toEqual({ cls: 'hulk-text-purple', opacity: 0.5 });
         expect(stepFill(-3)).toEqual({ cls: 'hulk-text-purple', opacity: 0.75 });
+    });
+});
+
+// espn_nfl_pbp, 2026-12-04 rebuild, measured by python/tools/target_epa_base.py
+describe('the nfl figures', () => {
+    test("an nfl page takes the nfl season's figure; cfb keeps its own", () => {
+        expect(targetEpaFigure('nfl', 2025)).toEqual({ base: 0.176, season: 2025 });
+        expect(targetEpaFigure('nfl', 2009)).toEqual({ base: 0.130, season: 2009 });
+        expect(targetEpaFigure('nfl', 2026)).toEqual({ base: 0.176, season: 2025 });
+        expect(targetEpaFigure('cfb', 2025)).toEqual({ base: 0.302, season: 2025 });
+        expect(targetEpaFigure('cfb', 2019)).toEqual({ base: 0.403, season: 2019 });
+        // the same receiver line shades by his own league's figure
+        expect(targetEpaStep(30, 100, targetEpaBase('nfl', 2025))).toBe(1); // (30 + 80 * 0.176) / 180 - 0.176 = 0.069
+        expect(targetEpaStep(30, 100, targetEpaBase('cfb', 2025))).toBe(0); // (30 + 80 * 0.302) / 180 - 0.302 = -0.001
+    });
+
+    test('none before 2008, whose play-by-play names a receiver only on catches; 2008 has its own', () => {
+        for (const year of [2002, 2005, 2007]) expect(targetEpaFigure('nfl', year), String(year)).toBeNull();
+        expect(targetEpaFigure('nfl', 2008)).toEqual({ base: 0.125, season: 2008 });
+    });
+
+    test('adding nfl leaves every cfb figure and low-attribution season as it was', () => {
+        expect(TARGET_EPA_BASE.cfb).toEqual({
+            2005: 0.436, 2006: 0.382, 2007: 0.355, 2009: 0.400, 2010: 0.416, 2011: 0.379, 2012: 0.355, 2013: 0.371,
+            2014: 0.372, 2015: 0.376, 2016: 0.397, 2017: 0.388, 2018: 0.405, 2019: 0.403, 2020: 0.420, 2025: 0.302,
+        });
+        expect(LOW_ATTRIBUTION_SEASONS.cfb).toEqual([2004, 2008, 2021, 2022, 2023, 2024]);
+    });
+});
+
+describe('targetEpaEnabled', () => {
+    const anonymous = undefined;
+    const preview = { preview: true };
+    test("cfb follows 'target-tree-epa' alone; nfl also needs 'target-tree-epa-nfl', a preview flag", () => {
+        expect(targetEpaEnabled('cfb', anonymous)).toBe(true);
+        expect(targetEpaEnabled('nfl', anonymous)).toBe(false);
+        expect(targetEpaEnabled('nfl', preview)).toBe(true);
+        expect(targetEpaEnabled('cfb', preview)).toBe(true);
+    });
+
+    test("either flag off turns nfl off; 'target-tree-epa' off turns cfb off; a league with no figures never colours", () => {
+        expect(targetEpaEnabled('nfl', { preview: true, flagOverrides: { 'target-tree-epa': false } })).toBe(false);
+        expect(targetEpaEnabled('nfl', { preview: true, flagOverrides: { 'target-tree-epa-nfl': false } })).toBe(false);
+        expect(targetEpaEnabled('nfl', { flagOverrides: { 'target-tree-epa-nfl': true } })).toBe(true);
+        expect(targetEpaEnabled('cfb', { flagOverrides: { 'target-tree-epa': false } })).toBe(false);
+        expect(targetEpaEnabled('nba', preview)).toBe(false);
+        expect(targetEpaEnabled(undefined, preview)).toBe(false);
     });
 });

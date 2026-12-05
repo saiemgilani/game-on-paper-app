@@ -15,6 +15,7 @@ import { followTeams, warLeaders } from '../../src/basketball/hub';
 import { BASKETBALL } from '../../src/basketball/config';
 import { LEAGUES as LEAGUE_CONFIG, type BasketballLeague } from '../../src/utils/league';
 import { bballOnly } from '../helpers/flags';
+import { withoutRoot } from '../helpers/astroRoot';
 
 const fetched: string[] = [];
 vi.stubGlobal('fetch', async (u: unknown) => { fetched.push(String(u)); throw new Error(`network: ${String(u)}`); });
@@ -209,7 +210,7 @@ describe('/<league> behind bball-hub-dashboards', () => {
                 expect((html.match(/<tr><td>\d+<\/td>/g) ?? []).length).toBe(0);
                 expect(at('hub-standouts')).toBeLessThan(at('hub-index'));
             }
-            for (const bad of ['NaN', 'undefined', 'null']) expect(noScripts(html)).not.toContain(bad);
+            for (const bad of ['NaN', 'undefined', 'null']) expect(withoutRoot(noScripts(html))).not.toContain(bad);
         });
     }
     test('failed reads: no follow block and no WAR table, the hub still renders', async () => {

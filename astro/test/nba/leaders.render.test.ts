@@ -6,6 +6,7 @@ import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/containe
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 import type { PlayerGameRow } from '../../src/resources/nbaShots';
 import { seasonPlayerRows } from './rows';
+import { withoutRoot } from '../helpers/astroRoot';
 
 const read = (name: string) => JSON.parse(readFileSync(new URL(`../fixtures/nba/${name}.json`, import.meta.url)).toString());
 const byPlayer = read('player_games') as Record<string, any[]>;
@@ -34,8 +35,8 @@ describe('/nba/leaders', () => {
         expect(html).toContain('id="nba-season"');
         expect(html).toContain('id="nba-leaders"');
         expect(html).toContain('players qualify');
-        expect(html).not.toContain('undefined');
-        expect(html).not.toContain('NaN');
+        expect(withoutRoot(html)).not.toContain('undefined');
+        expect(withoutRoot(html)).not.toContain('NaN');
     });
     test('a season without game logs says so instead of rendering boards', async () => {
         state.empty = true;

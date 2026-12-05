@@ -1684,13 +1684,14 @@ export async function retrieveTeamSeasonUsage(season: number, teamId: string | n
 }
 
 /**
- * B2 ('cfb-schedule-effect'): one team-season's rows of the producer's adjusted-EPA ledger (sdv-py
- * `cfb_adjusted_epa_ledger`, table `team_adjustment_ledger`). College only. Null on any failure or a non-array body,
- * so the page drops the panel rather than show a partial sum.
+ * B2 ('cfb-schedule-effect') and N2.3 ('nfl-schedule-effect'): one team-season's rows of the producer's adjusted-EPA
+ * ledger (sdv-py `cfb_adjusted_epa_ledger`, table `team_adjustment_ledger` in the league's schema: cfb, or nfl from
+ * nfl-data's nfl_team_adjustment_ledger). Football only. Null on any failure or a non-array body, so the page drops
+ * the panel rather than show a partial sum.
  */
 export const TEAM_LEDGER_TIMEOUT_MS = 8000;
 export async function retrieveTeamAdjustmentLedger(season: number, teamId: string | number, league: League = 'cfb'): Promise<LedgerRow[] | null> {
-    if (league !== 'cfb' || !LEAGUES[league].sdvEnabled) return null;
+    if ((league !== 'cfb' && league !== 'nfl') || !LEAGUES[league].sdvEnabled) return null;
     try {
         const query = new URLSearchParams({ season: String(season), team_id: String(teamId), select: LEDGER_COLUMNS.join(',') });
         const content = await requestSDV('team_adjustment_ledger', query, undefined, 60 * 60 * 24, true, leagueSource(league), true, TEAM_LEDGER_TIMEOUT_MS);

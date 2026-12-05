@@ -367,6 +367,10 @@ export const FLAGS: Record<string, FeatureState> = {
     // games that move it most, every game's line (raw, schedule, adjusted, and its schedule share of the season value), and the
     // weights beside the number. Off: no read, and the page is today's.
     'cfb-schedule-effect': 'on',
+    // N2.3 on the NFL team-season page: the same Schedule Effect panel, from nfl-data's nfl_team_adjustment_ledger (served
+    // as nfl/team_adjustment_ledger; the season Adj EPA/Play of the NFL team summaries, regular season only). Its own flag,
+    // so the NFL panel is promoted on its own. Off: no read, and the page is today's.
+    'nfl-schedule-effect': 'preview',
     // The college football team-season page's Adjusted Breakdowns table, from the producer's adjusted_breakdowns release
     // (sdv-py cfb_adjusted_breakdowns): EPA/play and success rate by play type, down, half and quarter for offense and
     // defense, shrunk toward the national average by sample size, each marked Adjusted (opponent-adjusted) or Raw (where
@@ -772,6 +776,11 @@ export const FLAGS: Record<string, FeatureState> = {
     // under 80% of its targets: a note says which. Rows that carry no target_epa at all (the processor's box before its
     // sportsdataverse-py pin passes #1486) draw the grey tree with no note. Off: the arcs keep their grey.
     'target-tree-epa': 'on',
+    // The same receiver colouring on the NFL's game-page tree, against NFL figures for 2008-2025 measured from
+    // espn_nfl_pbp (python/tools/target_epa_base.py), not in 2002-2007, whose play-by-play names a receiver only on
+    // catches. Needs 'target-tree-epa' too. The season team page's tree stays grey until the NFL usage release carries
+    // target_epa (utils/targetEpaShade.ts SEASON_TARGET_EPA). Off: NFL arcs keep their grey, as today.
+    'target-tree-epa-nfl': 'preview',
     // ACC-2026-0153: a team logo or player headshot that fails to load (a broken-image icon or a gap today), a TBD
     // playoff slot and ESPN's generic art (default-team-logo, nophoto) show the site's own grey art: a shield for a
     // team, a silhouette for a player (public/assets/img/fallback/). One inline script from the Footer

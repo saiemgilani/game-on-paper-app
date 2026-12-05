@@ -45,6 +45,7 @@ import { prepareBasketballGame } from '../src/routes/basketball/game';
 import { FLAGS } from '../src/utils/features';
 import { bballOnly } from './helpers/flags';
 import { PREV_SEASON_UNDER, outFor, prevProfileFor, easternDate, injuriesFromSnapshot, injuriesFromSummary, injuryText, latestSnapshot, leagueAverage, officialsFromSummary, officialsFromTable, profileFor, shiftDate, type GameInfoReads, type OfficialSeason } from '../src/utils/gameInfo';
+import { withoutRoot } from './helpers/astroRoot';
 
 const gameApi = () => JSON.parse(readFileSync(new URL('./fixtures/nba/game_401766458_api.json', import.meta.url)).toString());
 const OS = F.official_seasons as Record<string, OfficialSeason[]>;
@@ -257,7 +258,7 @@ describe('NbaGamePage', () => {
         expect(html).toContain('LEFT SHOULDER SURGERY');
         expect(html).toContain('id="dnp-list"');
         expect(html).toContain('as last filed by the game day, on Apr 15');
-        expect(html).not.toMatch(/NaN|undefined|Infinity|n\/a/);
+        expect(withoutRoot(html)).not.toMatch(/NaN|undefined|Infinity|n\/a/);
     });
     test('a season with no officials release: the crew by name, no table', async () => {
         const html = await page('nba', nbaFinal(), { ...ORL, profiles: [] });
@@ -319,7 +320,7 @@ describe('Q33: the previous season beside a thin one', () => {
         expect(t.indexOf('James Williams')).toBeLessThan(t.indexOf('>64<'));
         expect(t.indexOf('>64<')).toBeLessThan(t.indexOf('Brian Forte'));
         expect(html).toContain('fewer than 10 games in 2026-27 also shows the 2025-26 regular season');
-        expect(html).not.toMatch(/NaN|undefined|Infinity/);
+        expect(withoutRoot(html)).not.toMatch(/NaN|undefined|Infinity/);
         // before this season's release exists: the table still draws, from last season's rows
         const early = await page('nba', g, { officials: LAL(), profiles: [], prevProfiles: OS['nba-2026'], injuries: { snapshot: false, asOf: null, rows: [] } });
         expect(early).toContain('Officials, season profile');

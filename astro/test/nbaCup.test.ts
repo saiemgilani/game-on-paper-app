@@ -25,6 +25,7 @@ import { SDVRequestError } from '../src/resources/sdv';
 import type { Snapshot } from '../src/utils/bracketology';
 import { cupBracket, groupTables, isCupWindow, joinCup, oddsOrder, wildCardRace, type CupTeam } from '../src/utils/nbaCup';
 import { FLAGS } from '../src/utils/features';
+import { withoutRoot } from './helpers/astroRoot';
 
 const fixture = (): CupSnapshot & { snapshot: Snapshot } =>
     JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/nba-cup-2027.json.gz', import.meta.url))).toString());
@@ -195,8 +196,8 @@ describe('NbaCupRoute', () => {
         expect(html).not.toMatch(/hulk-bg-level-[0-5]\b/); // probabilities are green only
         const first = cellsOf(html.split('<tbody>')[1].split('</tr>')[1]);
         expect(first).toEqual(['1DETDetroit Pistons', '1-0', '3', '+16', '110', 'Point differential', '2', '62%', '16%', '78%']);
-        expect(html).not.toContain('NaN');
-        expect(html).not.toContain('undefined');
+        expect(withoutRoot(html)).not.toContain('NaN');
+        expect(withoutRoot(html)).not.toContain('undefined');
         // only one season holds Cup snapshots: no season select
         expect(html).not.toContain('id="cup-season"');
         expect(html).toContain('<option value="/nba/cup?view=odds">Odds</option>');
@@ -222,7 +223,7 @@ describe('NbaCupRoute', () => {
         expect(graphic).toMatch(/title="Chance to win the Cup"[^>]*>18%</);
         expect(graphic).not.toContain('Chance to reach');
         expect(html).toContain("Each number is the team's chance to win the Cup.");
-        expect(html).not.toContain('NaN');
+        expect(withoutRoot(html)).not.toContain('NaN');
     });
     test('a seated later slot is still its title chance, in every round and on the phone table', async () => {
         const p = params({ view: 'bracket' });

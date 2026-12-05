@@ -12,6 +12,7 @@ import type { BracketologyParams } from '../src/routes/basketball/bracketology';
 import type { CollegeSnapshot } from '../src/resources/bracketology';
 import { bubbleGroups, collegeSeasonOf, pickSnapshot, projectedField, type Snapshot } from '../src/utils/bracketology';
 import { FLAGS } from '../src/utils/features';
+import { withoutRoot } from './helpers/astroRoot';
 
 const fixture = (): CollegeSnapshot & { snapshot: Snapshot } =>
     JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/bracketology-mbb-2026.json.gz', import.meta.url))).toString());
@@ -180,7 +181,7 @@ describe('BracketologyRoute', () => {
         const sims = f.sims.map((r, i) => (i < 3 ? { ...r, conference: null, reg_season_title_prob: null, proj_conf_win_pct_rank: null } : r));
         const html = await render(params({ view: 'standings', data: { ...f, sims } }));
         expect(html).toContain('>Other</option>');
-        expect(html).not.toContain('NaN');
+        expect(withoutRoot(html)).not.toContain('NaN');
         expect(html).toMatch(/<td class="text-center numeral">—<\/td>/);
     });
     test('no snapshot: the empty state names the season, with no tables', async () => {

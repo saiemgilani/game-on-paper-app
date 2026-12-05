@@ -22,7 +22,7 @@ import { BREAKDOWNS_FIRST_SEASON, type BreakdownRow } from '../utils/adjustedBre
 import { SPECIAL_TEAMS_FIRST_SEASON, type SpecialTeamsRow } from '../utils/specialTeamsPhase';
 import type { RatingWeek } from '../utils/ratingTrajectory';
 import { seasonTargetTree, type SeasonTargetTree } from '../utils/seasonTargetTree';
-import { hasTargetEpa } from '../utils/targetEpaShade';
+import { SEASON_TARGET_EPA, targetEpaEnabled } from '../utils/targetEpaShade';
 import { PROJ_RETRY_TTL_S, projectedSchedule, projectionTtl, ratingsByTeam, scoringAverages, type ProjectedSchedule } from '../utils/projectedSchedule';
 
 export interface SeasonTeamData {
@@ -46,7 +46,7 @@ export interface SeasonTeamData {
     seasonTendencies?: SDVTeamTendency[];
     /** 'game-set-filter' only: the Team Stats panel for `?games=`; null with the flag off (no read, `?games=` unread) or when the season read failed */
     gameSet: GameSetTable | null;
-    /** 'cfb-schedule-effect' only: the team-season's ledger rows; null with the flag off (no read) or when the read failed */
+    /** 'cfb-schedule-effect' / 'nfl-schedule-effect' only: the team-season's ledger rows; null with the flag off (no read) or when the read failed */
     ledger?: LedgerRow[] | null;
     /** 'team-pass-direction' only: the team-season's pass attempts, its own and its opponents'; null with the flag off (no read) or when either read failed */
     passPlays?: { off: PassPlay[], def: PassPlay[] } | null;
@@ -127,8 +127,9 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     const projScheduleOn = league === 'cfb' && isFeatureEnabled('cfb-projected-schedule', Astro.locals);
     // the season target tree cuts its games by the same sets, from the same splits and membership reads
     const treeOn = isFeatureEnabled('season-target-tree', Astro.locals);
-    // 'target-tree-epa' adds target_epa to the read, only for a league with target EPA figures (utils/targetEpaShade.ts)
-    const treeEpa = treeOn && hasTargetEpa(league) && isFeatureEnabled('target-tree-epa', Astro.locals);
+    // 'target-tree-epa' (and the league's own flag) adds target_epa to the read, only for a league with figures whose
+    // usage table carries it (utils/targetEpaShade.ts)
+    const treeEpa = treeOn && SEASON_TARGET_EPA.includes(league) && targetEpaEnabled(league, Astro.locals);
     const usageRead = treeOn ? retrieveTeamSeasonUsage(Number(year), id, league, treeEpa) : undefined;
     const seasonSplits = gameSetOn || projScheduleOn || treeOn ? retrieveSeasonOpponentSplits(Number(year), league) : undefined;
     const opponentSplits = isFeatureEnabled('vs-opponent', Astro.locals) ? await retrieveTeamOpponentSplits(Number(year), id, league) : null;
@@ -145,7 +146,8 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
         try { Astro.cache?.set(false); } catch { /* as above */ }
         try { Astro.response?.headers?.set('Cache-Control', 'no-store'); } catch { /* as above */ }
     };
-    const ledgerOn = league === 'cfb' && isFeatureEnabled('cfb-schedule-effect', Astro.locals);
+    const ledgerOn = (league === 'cfb' && isFeatureEnabled('cfb-schedule-effect', Astro.locals))
+        || (league === 'nfl' && isFeatureEnabled('nfl-schedule-effect', Astro.locals));
     const ledger = ledgerOn ? await retrieveTeamAdjustmentLedger(Number(year), id, league) : null;
     // a failed ledger read drops the panel: keep that render out of the cache, as the game-set read below does
     if (ledgerOn && ledger == null) {

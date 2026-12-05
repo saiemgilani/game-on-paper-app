@@ -268,6 +268,11 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         gates: ['owner-decision'], prs: [629],
         todo: 'owner: are the AFC/NFC title games gold (as built) or their conference colour?',
     },
+    'nfl-schedule-effect': {
+        leagues: ['nfl'], routes: ['/nfl/year/2025/team/12', '/nfl/year/2024/team/2'], reads: ['nfl/team_adjustment_ledger'],
+        releases: ['nfl_team_adjustment_ledger'], prs: [663],
+        todo: 'the Data API serves nfl/team_adjustment_ledger once sdv-db loads it (sdv-db#295 + its schema-snapshot PR); until then a preview NFL team page makes the read, gets nothing and is not cached',
+    },
     'cfb-best-deserving': {
         leagues: ['cfb'], routes: ['/playoff'], reads: [],
         sources: ['static: static/cfb_best_deserving.json (scripts/update_best_deserving.py, sportsdataverse-py cfb_resume)'],
@@ -298,6 +303,11 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     'pro-odds': {
         leagues: ['site'], routes: ['/pro/odds'], reads: [], sources: ['R2: pro/odds/odds.json (gop-pro odds.py)'],
         requires: ['pro'], prs: [516], todo: 'needs a Pro entitlement to render: the preview cookie alone gets the login page',
+    },
+    'target-tree-epa-nfl': {
+        leagues: ['nfl'], routes: ['/nfl/game/401772944'], reads: [], sources: ["the game page's own payload (the processor's player_usage target_epa)"],
+        requires: ['target-tree-epa'], gates: ['owner-decision'], prs: [665],
+        todo: 'game page only: the season tree stays grey until nfl/adv_player_usage carries target_epa',
     },
     'image-fallback': {
         leagues: ['cfb', 'nfl', ...BB], routes: ['/year/2026/type/3/week/1', CFB_FINAL, NBA_FINAL], reads: [],

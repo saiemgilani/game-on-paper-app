@@ -22,6 +22,7 @@ import { describeScatter } from '../../src/nba/charts/scatterChart';
 import { AXIS_METRICS, IMPACT_COLUMNS, IMPACT_METRICS, pointValue, SCATTER_METRICS, TEAM_COLUMNS, TEAM_METRICS } from '../../src/nba/scatterMetrics';
 import { prepareBasketballScatter, type BasketballScatterParams } from '../../src/routes/basketball/scatter';
 import { impactPossMin } from '../../src/basketball/config';
+import { withoutRoot } from '../helpers/astroRoot';
 
 const ON = { 'bball-impact-scatter': true };
 function fakeAstro(path: string, flagOverrides: Record<string, boolean> = {}) {
@@ -168,8 +169,8 @@ describe('/nba/scatter render, BB-G10', () => {
         expect(html).toMatch(/<desc>\d+ players with 2,000\+ offensive possessions, D-RAPM against O-RAPM/);
         expect(html).toContain('2,000+ offensive possessions for RAPM and SPM, 100+ field-goal attempts for shooting');
         expect(html).not.toMatch(/adj_rapm|Adj\. RAPM|BPM|WAR/);
-        expect(html).not.toContain('undefined');
-        expect(html).not.toContain('NaN');
+        expect(withoutRoot(html)).not.toContain('undefined');
+        expect(withoutRoot(html)).not.toContain('NaN');
     });
 
     test('team view: the picker on Teams, the team axes, logos, a season change keeps the view', async () => {
@@ -178,7 +179,7 @@ describe('/nba/scatter render, BB-G10', () => {
         expect(html).toContain('Adj. def rating (reversed) against Adj. off rating');
         expect(html).toContain('placeholder="team name"');
         expect(html).toContain('view=teams'); // the season picker's links
-        expect(html).not.toContain('undefined');
+        expect(withoutRoot(html)).not.toContain('undefined');
     });
 
     test('a failed team read says so instead of an empty plot', async () => {

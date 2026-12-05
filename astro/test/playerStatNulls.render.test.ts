@@ -5,6 +5,7 @@ import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { formatStat, roundNumber } from '../src/utils/misc';
 import { playerMetricsFor, SDV_PLAYER_METRIC_FORMATTING_VALUES, SDV_PLAYER_PERCENT_COLUMNS } from '../src/utils/constants';
 import { formatPlayerMetric, rollUpSeasons, type SeasonRow } from '../src/utils/players';
+import { withoutRoot } from './helpers/astroRoot';
 
 // The producer leaves EPAplay, success, catchpct and yardsplay null on purpose for every receiver in a season where more
 // than 30% of incompletions name no receiver at ESPN (2004-2011, 2021-2024): the rates would read high. The site renders
@@ -90,8 +91,8 @@ async function teamPage(season: number, id: string) {
 describe('the receiving board, 2024: an unpublished value is a blank, unshaded cell', () => {
     test('Tetairoa McMillan\'s EPA/play, success rate, catch rate and yards/play are blank, not NaN', async () => {
         const html = await board('TEPA');
-        expect(html).not.toContain('NaN');
-        expect(html).not.toContain('Infinity');
+        expect(withoutRoot(html)).not.toContain('NaN');
+        expect(withoutRoot(html)).not.toContain('Infinity');
         // leaf cells: Rk, the phones' copy of the sorted EPA, Games, then the board's columns in order
         const cells = row(html, 'Tetairoa McMillan');
         const keys = Object.keys(playerMetricsFor('receiving', true));
@@ -129,7 +130,7 @@ describe('the receiving board, 2024: an unpublished value is a blank, unshaded c
         test(`sorted by ${metric}, the empty board says no player has a published ${title}`, async () => {
             expect(playerMetricsFor('receiving')[metric].title).toBe(title);
             const html = await board(metric);
-            expect(html).not.toContain('NaN');
+            expect(withoutRoot(html)).not.toContain('NaN');
             for (const r of fx.board) expect(html).not.toContain(`<strong>${r.receiver_player_name}</strong>`);
             expect(html).toContain(`<p class="text-muted" id="lb-metric-unpublished">No 2024 player has a published ${title}, so this board is empty. Sort by another column.</p>`);
         });
@@ -140,8 +141,8 @@ describe('the team-season page, 2024 Oregon: the Receiving players panel and the
     test('the panel prints no NaN: Tez Johnson\'s catch rate, yards/play, EPA/play and SR% are blank', async () => {
         const html = await teamPage(2024, '2483');
         expect(reads.calls.some((a) => a[1] === 'receiving' && String(a[2]) === '2483')).toBe(true);
-        expect(html).not.toContain('NaN');
-        expect(html).not.toContain('Infinity');
+        expect(withoutRoot(html)).not.toContain('NaN');
+        expect(withoutRoot(html)).not.toContain('Infinity');
         const start = html.indexOf('id="receiving-players-panel"');
         expect(start).toBeGreaterThan(-1);
         const panel = html.slice(start);

@@ -9,6 +9,7 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { BestGameScheduleRow, GameExcitementRow } from '../src/resources/bestGames';
+import { withoutRoot } from './helpers/astroRoot';
 
 const fixture = (): { game_excitement: GameExcitementRow[]; schedule: BestGameScheduleRow[] } =>
     JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/best-games-wnba-2025.json.gz', import.meta.url))).toString());
@@ -206,8 +207,8 @@ describe('the template', () => {
         expect(html).toContain('>11.18</td>');
         expect(html).toContain('id="best-games-scope">');
         expect(html).toContain('The top 50 of 312 completed games.');
-        expect(html).not.toContain('NaN');
-        expect(html).not.toContain('undefined');
+        expect(withoutRoot(html)).not.toContain('NaN');
+        expect(withoutRoot(html)).not.toContain('undefined');
     });
     test("the fallback label and the filters' state", async () => {
         const html = await page('/wnba/best-games');

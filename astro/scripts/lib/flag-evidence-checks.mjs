@@ -59,11 +59,39 @@ export function isChallenge({ status, headers = {}, body = '' }) {
     return 'cf-mitigated' in headers || status === 429 || (status === 403 && CF_BLOCK_PAGE.test(body));
 }
 
+/**
+ * Third-party asset hosts whose 429 is the runner's, not the page's: every load comes from one runner IP, which an image
+ * CDN can rate-limit where a visitor's browser never is. Named, not "any other host": a first-party API on another host
+ * (the Data API, the processor) answering 429 leaves an island empty, and that stays the page's fault.
+ * ponytail: one CDN today; a new one fails E2 with its URL named, and goes here once it is seen to be the runner's.
+ */
+const RUNNER_THROTTLED_HOSTS = /(^|\.)espncdn\.com$/;
+
+/**
+ * Split a load's console errors into the page's own and a third-party CDN's rate limit. Chrome logs a failed resource
+ * as "Failed to load resource: ... status of 429", with the resource's URL as the message's location. Only a 429 from
+ * a RUNNER_THROTTLED_HOSTS host is set aside; every other error stays the page's. `errors` are { text, url } (url may
+ * be empty); returns { errors: text[], throttled: url[] }. A failed resource kept as an error names its URL (Chrome's
+ * text does not), so the card says which request failed.
+ */
+export function splitThrottled(errors) {
+    const host = (u) => { try { return new URL(u).host; } catch { return ''; } }; // host, with any port: only the CDN's default ports match
+    const failedLoad = (e) => /^Failed to load resource: /.test(e.text);
+    const throttled = errors.filter((e) => failedLoad(e) && /status of 429\b/.test(e.text) && RUNNER_THROTTLED_HOSTS.test(host(e.url)));
+    return {
+        errors: errors.filter((e) => !throttled.includes(e)).map((e) => (failedLoad(e) && e.url ? `${e.text} ${e.url}` : e.text)),
+        throttled: throttled.map((e) => e.url),
+    };
+}
+
 /** Lighthouse's refusal of a non-2xx document ("... (Status code: 403)") when Cloudflare sent it */
 export const lighthouseChallenged = (message = '') => /Status code: (403|429)\b/.test(message);
 
-/** the manifest sources a local build has empty (its KV and R2 bindings are local and unfilled) */
-export const localStores = (entry) => (entry.sources ?? []).filter((s) => /^(KV|R2):/.test(s));
+/**
+ * the manifest sources a local build has empty: its KV and R2 bindings are local, filled only with the fixtures for
+ * `seeded` (scripts/lib/local-store-fixtures.mjs SEEDED_SOURCES, when the seed ran)
+ */
+export const localStores = (entry, seeded = []) => (entry.sources ?? []).filter((s) => /^(KV|R2):/.test(s) && !seeded.includes(s));
 
 /**
  * E2 on a local build for a page that reads KV or R2. A failed navigation, a non-200 answer or a redirect off the

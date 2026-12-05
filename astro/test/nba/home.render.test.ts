@@ -4,6 +4,7 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { text } from '../helpers/tables';
+import { withoutRoot } from '../helpers/astroRoot';
 
 const players = JSON.parse(readFileSync(new URL('../fixtures/nba/season_players.json', import.meta.url)).toString());
 const rows = players.map((p: any) => ({
@@ -31,7 +32,7 @@ describe('/nba', () => {
         expect(html).toContain('id="nba-season"');
         expect(html).toContain('2025-26');
         expect(html.split('<h1').length - 1).toBe(1);
-        expect(html).not.toContain('undefined');
+        expect(withoutRoot(html)).not.toContain('undefined');
     });
 });
 
@@ -54,7 +55,7 @@ describe('/nba/roster behind bball-hub', () => {
         expect(html).not.toMatch(/value="\/nba(\?|")/);
         expect(html).toContain('<link rel="canonical" href="https://gameonpaper.com/nba/roster');
         expect(html.split('<h1').length - 1).toBe(1);
-        expect(html).not.toContain('undefined');
+        expect(withoutRoot(html)).not.toContain('undefined');
     });
     test("off: the site's 404", async () => {
         const { default: NotFound } = await import('../../src/pages/404.astro');

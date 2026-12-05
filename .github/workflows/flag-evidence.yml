@@ -2,9 +2,10 @@ name: flag-evidence
 
 # One evidence card per 'preview' flag (astro/src/utils/flagEvidence.ts), built by astro/scripts/flag-evidence.mjs
 # against production's /preview surface and published to pr-previews under flag-evidence/ (an index.json, each
-# flag's evidence.json, and the shared screenshots). The admin Flags tab reads them from there. When Cloudflare
-# challenges the runner (no CF_EVIDENCE_BYPASS secret, or the owner's skip rule does not match), the run moves to a
-# production build of the same commit served on the runner; every card's `method` says which one produced it.
+# flag's evidence.json, and the shared screenshots). The admin Flags tab reads them from there. Without the
+# CF_EVIDENCE_BYPASS secret (today) production is not tried: Bot Fight Mode challenges the runner, so the run measures
+# a production build of the same commit served on the runner. With the secret it tries production and moves there only
+# when Cloudflare still challenges it. Every card's `method` says which one produced it.
 # Spec: ClaudeCowork specs/2026-12-03-gop-flag-approval-votes-design.md §2.
 
 on:
@@ -119,6 +120,16 @@ jobs:
           args=(--out "$RUNNER_TEMP/flag-evidence" --runs "${RUNS_INPUT:-3}")
           # inputs reach the script as one argument, never as shell words
           if [ -n "$FLAGS_INPUT" ]; then args+=(--flags "$FLAGS_INPUT"); fi
+          # Without the skip rule's key effectively every production run is challenged (one challenged load sends the
+          # whole run to the local build): Bot Fight Mode (Free plan) can't be skipped by a rule, so the run goes
+          # straight there (ClaudeCowork notes/2026-12-05-cloudflare-ci-skip-rule.md). Nothing then probes whether
+          # Cloudflare still challenges runners; setting the secret brings the production attempt back. A blank
+          # secret counts as unset, as the script reads it (trimmed).
+          if [ -z "${FLAG_EVIDENCE_BYPASS//[[:space:]]/}" ]; then
+            echo "fallback=true" >> "$GITHUB_OUTPUT"
+            echo "fallback_reason=local build by design: Cloudflare's Bot Fight Mode challenges GitHub runners and the Free plan cannot skip it, so production is not tried (secret CF_EVIDENCE_BYPASS unset)" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           set +e
           node scripts/flag-evidence.mjs "${args[@]}"
           code=$?
@@ -133,7 +144,7 @@ jobs:
           enable-cache: true
           cache-dependency-glob: python/uv.lock
 
-      - name: Build the evidence on a local build (Cloudflare challenged production)
+      - name: Build the evidence on a local build (production is challenged, or not tried)
         if: steps.production.outputs.fallback == 'true'
         working-directory: astro
         # its deadline is 330 minutes from the job's start, leaving the publish step room under 360
@@ -156,13 +167,14 @@ jobs:
           pids=()
           cleanup() { for p in "${pids[@]}"; do kill -- "-$p" 2>/dev/null || kill "$p" 2>/dev/null; done; rm -f .dev.vars dist/server/.dev.vars; }
           trap cleanup EXIT
-          ADMIN_PASS="$(openssl rand -hex 16)"; PYTHON_HTTP_TOKEN="$(openssl rand -hex 24)"
-          echo "::add-mask::$ADMIN_PASS"; echo "::add-mask::$PYTHON_HTTP_TOKEN"
-          export ADMIN_PASS PYTHON_HTTP_TOKEN
+          ADMIN_PASS="$(openssl rand -hex 16)"; PYTHON_HTTP_TOKEN="$(openssl rand -hex 24)"; PRO_COOKIE_SECRET="$(openssl rand -hex 32)"
+          echo "::add-mask::$ADMIN_PASS"; echo "::add-mask::$PYTHON_HTTP_TOKEN"; echo "::add-mask::$PRO_COOKIE_SECRET"
+          # PRO_COOKIE_SECRET (throwaway): the evidence script signs the fixture Pro viewer's cookie with it
+          export ADMIN_PASS PYTHON_HTTP_TOKEN PRO_COOKIE_SECRET
           # every secret wrangler.jsonc lists as required; all but SDV_AUTH_TOKEN are throwaway
           ( umask 077
             printf 'PYTHON_HTTP_TOKEN=%s\nSDV_AUTH_TOKEN=%s\nADMIN_USER=%s\nADMIN_PASS=%s\nGOP_INGEST_KEY=%s\nPRO_COOKIE_SECRET=%s\n' \
-              "$PYTHON_HTTP_TOKEN" "$SDV_AUTH_TOKEN" "$(openssl rand -hex 8)" "$ADMIN_PASS" "$(openssl rand -hex 16)" "$(openssl rand -hex 32)" > .dev.vars )
+              "$PYTHON_HTTP_TOKEN" "$SDV_AUTH_TOKEN" "$(openssl rand -hex 8)" "$ADMIN_PASS" "$(openssl rand -hex 16)" "$PRO_COOKIE_SECRET" > .dev.vars )
           # the processor tracks sportsdataverse-py main the way python/Dockerfile does
           ( cd ../python && uv lock --upgrade-package sportsdataverse && uv sync --locked --quiet )
           setsid bash -c 'cd ../python && exec uv run gunicorn app:app -c gunicorn.conf.py -b 127.0.0.1:5177' > "$RUNNER_TEMP/processor.log" 2>&1 &
@@ -174,6 +186,10 @@ jobs:
             c.vars = { ...(c.vars ?? {}), PYTHON_HTTP_URL: "http://127.0.0.1:5177" };
             c.compatibility_flags = (c.compatibility_flags ?? []).filter((x) => x !== "global_fetch_strictly_public");
             fs.writeFileSync(f, JSON.stringify(c, null, 2));'
+          # synthetic KV and R2 rows (scripts/lib/local-store-fixtures.mjs), local only, before the preview reads its stores.
+          # Best effort: a failed seed leaves the store-reading pages not measured, as before, and never stops the run.
+          if node scripts/seed-local-stores.mjs; then export FLAG_EVIDENCE_SEEDED=1
+          else echo "::warning::local store seed failed; the pages that read KV or R2 stay not measured"; fi
           rm -f .astro/preview.json
           setsid node node_modules/astro/bin/astro.mjs preview --host 127.0.0.1 --port 4321 > "$RUNNER_TEMP/preview.log" 2>&1 &
           pids+=($!)
