@@ -224,7 +224,9 @@ It waits until the card at `<flag>/evidence.json` carries the index's digest. Th
   text}` (no address; a week's TTL, never deleted). Until the record says mailed, each hourly retry resends that
   subject and text under that `Idempotency-Key`. A send that failed, timed out, threw, or went out before its
   run stopped is therefore sent once: Resend replays a repeated key and body for 24 hours. After 23 hours the
-  email is composed again under a new key, so it goes out a day late rather than never.
+  email is composed again under a new key, so it goes out a day late rather than never. Resend's 409 for a key
+  reused with another body (an address changed between attempts) counts as sent, since Resend keeps only keys
+  that succeeded.
 - At most 2 emails a run, at most 48 a day, because Resend's free 100 a day also carries Pro sign-ins.
 - No backlog (owner, 2026-12-04): the first run with reviewers writes `flagnotify-baseline` =
   `{at, index_at, flags: {<flag>: digest}}` for every preview flag on the index, passing or not, and sends nothing.

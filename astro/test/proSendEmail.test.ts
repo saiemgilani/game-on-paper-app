@@ -1,5 +1,5 @@
 // sendEmail (resources/pro.ts): its error log never carries an address, even one the 300-character cut runs through,
-// and an idempotency key goes to Resend as the Idempotency-Key header.
+// and an idempotency key goes to Resend as the Idempotency-Key header (a 409 for a key already sent counts as sent).
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
 vi.mock('cloudflare:workers', () => ({ env: { RESEND_API_KEY: 'test-key' }, WorkerEntrypoint: class {} }));
@@ -38,5 +38,26 @@ describe('the Resend request', () => {
     });
     test('without one, no header', async () => {
         expect((await request({ to: 'a@example.com', subject: 's', text: 't' })).has('Idempotency-Key')).toBe(false);
+    });
+});
+
+describe("a 409 for an idempotency key", () => {
+    // Resend's error bodies (resend.com/docs/api-reference/errors)
+    const reused = JSON.stringify({ statusCode: 409, name: 'invalid_idempotent_request', message: 'This idempotency key has been used ... but the request body was modified' });
+    const running = JSON.stringify({ statusCode: 409, name: 'concurrent_idempotent_requests', message: 'Same idempotency key used while original request is still in progress' });
+    const send = async (body: string, idempotencyKey?: string) => {
+        vi.stubGlobal('fetch', vi.fn(async () => new Response(body, { status: 409 })));
+        vi.spyOn(console, 'error').mockImplementation(() => {}); vi.spyOn(console, 'info').mockImplementation(() => {});
+        return sendEmail({ to: 'a@example.com', subject: 's', text: 't', ...(idempotencyKey ? { idempotencyKey } : {}) });
+    };
+    test('used before with another body: that email went out, so it counts as sent', async () => {
+        expect(await send(reused, 'flag-ready/nba/jack/abc')).toBe(true);
+    });
+    test('still running, or without a key of ours: not sent', async () => {
+        expect(await send(running, 'flag-ready/nba/jack/abc')).toBe(false);
+        expect(await send(reused)).toBe(false);
+        // the status is checked too, not the name alone
+        vi.stubGlobal('fetch', vi.fn(async () => new Response(reused, { status: 422 })));
+        expect(await sendEmail({ to: 'a@example.com', subject: 's', text: 't', idempotencyKey: 'k' })).toBe(false);
     });
 });
