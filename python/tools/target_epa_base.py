@@ -38,7 +38,7 @@ LOW_ATTRIBUTION = 0.55
 # "C.Olave": a receiver named by initial. Where a season mostly spells names out, these are a few plays
 # (mostly interceptions) whose text names the receiver that way, so the usage box keys them as another
 # player and the full-name row loses those targets; `abbreviated` / `full_name_figure` show how much.
-ABBREVIATED = r"^[A-Z][a-z]?\.[A-Z]"
+ABBREVIATED = r"^[A-Z][a-z]?\.[A-Z][a-z]"  # not "J.K. Dobbins" or "A.J. Brown", whose names these are
 # a season that names this share of its targets one way (initial or full name) or more keeps one row a receiver
 CONSISTENT = 0.97
 COLUMNS = [

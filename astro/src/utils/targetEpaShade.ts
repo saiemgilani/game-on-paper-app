@@ -72,6 +72,12 @@ export const MIN_NAMED_SHARE = 0.8;
 /** Whether the league has target EPA figures at all (the read selects target_epa only then). */
 export const hasTargetEpa = (league: League | undefined): boolean => league != null && TARGET_EPA_BASE[league] != null;
 
+/**
+ * Leagues whose Data API adv_player_usage carries target_epa, so the season tree may select it. nfl's does not until
+ * the NFL usage release is rebuilt with it (the select would answer 400 and be read again without it).
+ */
+export const SEASON_TARGET_EPA: readonly League[] = ['cfb'];
+
 /** A league whose colouring has a preview flag of its own beside 'target-tree-epa' (which is on for cfb). */
 export const TARGET_EPA_LEAGUE_FLAG: Partial<Record<League, string>> = { nfl: 'target-tree-epa-nfl' };
 

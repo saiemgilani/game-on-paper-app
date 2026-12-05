@@ -22,7 +22,7 @@ import { BREAKDOWNS_FIRST_SEASON, type BreakdownRow } from '../utils/adjustedBre
 import { SPECIAL_TEAMS_FIRST_SEASON, type SpecialTeamsRow } from '../utils/specialTeamsPhase';
 import type { RatingWeek } from '../utils/ratingTrajectory';
 import { seasonTargetTree, type SeasonTargetTree } from '../utils/seasonTargetTree';
-import { targetEpaEnabled } from '../utils/targetEpaShade';
+import { SEASON_TARGET_EPA, targetEpaEnabled } from '../utils/targetEpaShade';
 import { PROJ_RETRY_TTL_S, projectedSchedule, projectionTtl, ratingsByTeam, scoringAverages, type ProjectedSchedule } from '../utils/projectedSchedule';
 
 export interface SeasonTeamData {
@@ -127,8 +127,9 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     const projScheduleOn = league === 'cfb' && isFeatureEnabled('cfb-projected-schedule', Astro.locals);
     // the season target tree cuts its games by the same sets, from the same splits and membership reads
     const treeOn = isFeatureEnabled('season-target-tree', Astro.locals);
-    // 'target-tree-epa' (and the league's own flag) adds target_epa to the read, only for a league with figures (utils/targetEpaShade.ts)
-    const treeEpa = treeOn && targetEpaEnabled(league, Astro.locals);
+    // 'target-tree-epa' (and the league's own flag) adds target_epa to the read, only for a league with figures whose
+    // usage table carries it (utils/targetEpaShade.ts)
+    const treeEpa = treeOn && SEASON_TARGET_EPA.includes(league) && targetEpaEnabled(league, Astro.locals);
     const usageRead = treeOn ? retrieveTeamSeasonUsage(Number(year), id, league, treeEpa) : undefined;
     const seasonSplits = gameSetOn || projScheduleOn || treeOn ? retrieveSeasonOpponentSplits(Number(year), league) : undefined;
     const opponentSplits = isFeatureEnabled('vs-opponent', Astro.locals) ? await retrieveTeamOpponentSplits(Number(year), id, league) : null;
