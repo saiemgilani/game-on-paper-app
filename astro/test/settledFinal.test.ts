@@ -6,6 +6,7 @@ const processorCalls: string[] = [];
 let payload: any = { plays: [{ id: 1, winProbability: {} }], teamInfo: { home: { id: '1' }, away: { id: '2' } }, header: { competitions: [{ status: { type: { completed: true } } }] } };
 const bucket = new Map<string, { body: ArrayBuffer; meta: any }>();
 const reads: string[] = [];
+const failing = new Set<string>();  // keys whose R2 read throws
 // distinct, so the stored metadata is seen to name the processor version, not the app's
 vi.mock('astro:env/server', async (orig) => {
     const real = await orig<typeof import('astro:env/server')>();
@@ -16,14 +17,14 @@ vi.mock('astro:env/server', async (orig) => {
 vi.mock('../src/utils/telemetry', async (orig) => ({ ...(await orig<typeof import('../src/utils/telemetry')>()),
     wrappedFetch: async (url: string) => { processorCalls.push(String(url)); return new Response(JSON.stringify(payload), { status: 200 }); } }));
 vi.mock('cloudflare:workers', () => ({ env: { PRO_BUCKET: {
-    get: async (k: string) => { reads.push(k); const o = bucket.get(k); return o ? { body: new Blob([o.body]).stream() } : null; },
+    get: async (k: string) => { reads.push(k); if (failing.has(k)) throw new Error('R2 unavailable'); const o = bucket.get(k); return o ? { body: new Blob([o.body]).stream() } : null; },
     put: async (k: string, body: ArrayBuffer, opts: any) => { bucket.set(k, { body, meta: opts?.customMetadata }); },
 } } }));
 
 // the generation in python/CACHE_GENERATION: a bump changes this line and the tripwire below fails until it does
 const GEN = 3;
 
-beforeEach(() => { processorCalls.length = 0; reads.length = 0; bucket.clear(); payload.plays = [{ id: 1, winProbability: {} }]; });
+beforeEach(() => { processorCalls.length = 0; reads.length = 0; bucket.clear(); failing.clear(); payload.plays = [{ id: 1, winProbability: {} }]; });
 
 describe('settled finals in R2', () => {
     test('the first render processes and keeps the payload gzipped; the second reads it back', async () => {
@@ -97,6 +98,31 @@ describe('after a re-key (CACHE_GENERATION bump)', () => {
         expect(got.plays[0].id).toBe(9);
         expect(reads).toEqual(Array.from({ length: GEN }, (_, i) => `processed/g${GEN - i}/cfb/252810257.json.gz`));
         expect([...bucket.keys()]).toEqual(['processed/g1/cfb/252810257.json.gz']);
+    });
+    test('the newest older copy that renders wins: a good g2 over g1, and past an unusable g2 to g1', async () => {
+        const { retrieveProcessedGame } = await import('../src/resources/python');
+        const copy = async (gen: number, id: string, plays: unknown) => bucket.set(`processed/g${gen}/cfb/${id}.json.gz`, { body: await gz({ ...payload, plays }), meta: {} });
+        await copy(GEN - 1, '252810258', [{ id: 2, winProbability: {} }]);
+        await copy(GEN - 2, '252810258', [{ id: 1, winProbability: {} }]);
+        await copy(GEN - 1, '252810259', []);  // no plays: does not render
+        await copy(GEN - 2, '252810259', [{ id: 1, winProbability: {} }]);
+        payload.plays = [];
+        expect((await retrieveProcessedGame('252810258', 60, 'cfb', undefined, false, 600, true)).plays[0].id).toBe(2);
+        expect((await retrieveProcessedGame('252810259', 60, 'cfb', undefined, false, 600, true)).plays[0].id).toBe(1);
+    });
+    test('a failed read stops the walk: an older copy is never served in place of a newer one R2 could not read', async () => {
+        const { retrieveProcessedGame } = await import('../src/resources/python');
+        bucket.set(`processed/g${GEN - 2}/cfb/252810260.json.gz`, { body: await gz({ ...payload, plays: [{ id: 1, winProbability: {} }] }), meta: {} });
+        failing.add(`processed/g${GEN - 1}/cfb/252810260.json.gz`);
+        payload.plays = [];
+        await expect(retrieveProcessedGame('252810260', 60, 'cfb', undefined, false, 600, true)).rejects.toThrow('no PBP');
+        expect(reads).toEqual([`processed/g${GEN}/cfb/252810260.json.gz`, `processed/g${GEN - 1}/cfb/252810260.json.gz`]);
+        // and when the current key's read failed, R2 is not asked again
+        reads.length = 0;
+        failing.add(`processed/g${GEN}/cfb/252810261.json.gz`);
+        bucket.set(`processed/g${GEN - 1}/cfb/252810261.json.gz`, { body: await gz({ ...payload, plays: [{ id: 1, winProbability: {} }] }), meta: {} });
+        await expect(retrieveProcessedGame('252810261', 60, 'cfb', undefined, false, 600, true)).rejects.toThrow('no PBP');
+        expect(reads).toEqual([`processed/g${GEN}/cfb/252810261.json.gz`]);
     });
     test('without a previous copy the error stands', async () => {
         const { retrieveProcessedGame } = await import('../src/resources/python');

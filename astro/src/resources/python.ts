@@ -1223,7 +1223,8 @@ function cleanUpBoxScores(baseData: any[], pbp: ProcessedGame): any[] {
 export async function retrieveProcessedGame(gameId: string | number, cacheTTL: number, league: League = 'cfb', source?: string, fallbackOnRetired = false, notFoundTtl = 1, settled = false): Promise<ProcessedGame> {
     // a `source` (the 'source-switch' path: an admin's ?source= or a pin) never reaches R2: the key carries none
     const key = settled && !source ? settledKey(league, gameId) : null;
-    const stored = key ? await readSettled(key) : null;
+    const read = key ? await readSettled(key) : null;
+    const stored = typeof read === 'string' ? read : null;
     if (stored !== null) {
         try {
             return shapeProcessedGame(parsePlays(gameId, stored));
@@ -1241,8 +1242,12 @@ export async function retrieveProcessedGame(gameId: string | number, cacheTTL: n
         // A re-key (a CACHE_GENERATION bump) must not cost a page its last good copy: a final ESPN no longer serves,
         // or that no longer processes, renders from the previous generation's copy. It is served, never carried
         // forward, so the next render asks the processor again.
-        for (const previous of key ? previousSettledKeys(league, gameId) : []) {
+        // Newest first, and only while R2 answers: a read that failed is not a missing copy, so walking past it could
+        // serve an older generation's numbers (the ones its bump replaced) when a newer copy exists. Stopping there also
+        // keeps a stalled R2 to one wait here, however many generations there are.
+        for (const previous of key && read !== READ_FAILED ? previousSettledKeys(league, gameId) : []) {
             const old = await readSettled(previous);
+            if (old === READ_FAILED) break;
             if (old === null) continue;
             try {
                 const fallback = shapeProcessedGame(parsePlays(gameId, old));
@@ -1655,7 +1660,10 @@ const R2_WAIT_MS = 2000;
 const within = <T,>(p: Promise<T>, what: string): Promise<T> => Promise.race([p,
     new Promise<T>((_, reject) => setTimeout(() => reject(new Error(`${what} took over ${R2_WAIT_MS} ms`)), R2_WAIT_MS))]);
 
-async function readSettled(key: string): Promise<string | null> {
+/** readSettled's answer when R2 failed or timed out, as distinct from null, no copy kept */
+const READ_FAILED = Symbol('settled-final read failed');
+
+async function readSettled(key: string): Promise<string | null | typeof READ_FAILED> {
     try {
         return await within((async () => {
             const obj = await (env as any).PRO_BUCKET?.get(key);
@@ -1663,7 +1671,7 @@ async function readSettled(key: string): Promise<string | null> {
         })(), 'read');
     } catch (e) {
         console.warn(`settled-final read failed for ${key}: ${e}`);
-        return null;
+        return READ_FAILED;
     }
 }
 
