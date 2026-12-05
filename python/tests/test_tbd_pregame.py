@@ -36,7 +36,9 @@ def app_mod(monkeypatch):
 
     importlib.reload(mod)
     monkeypatch.setitem(mod._PROCESSORS, "cfb", (_CapturedTBD, "espn_cfb_pbp"))
-    monkeypatch.setattr(mod.TEL, "push", lambda *a, **k: None)
+    pushed = []
+    monkeypatch.setattr(mod.TEL, "push", lambda table, row: pushed.append((table, row)))
+    mod._pushed = pushed
     monkeypatch.setattr(mod.TEL, "log_error", lambda *a, **k: pytest.fail("a TBD game must not log an error"))
     return mod
 
@@ -45,3 +47,6 @@ def test_tbd_vs_tbd_bowl_is_a_404_not_a_500(app_mod):
     r = app_mod.app.test_client().get("/cfb/401874403/process", headers=_auth())
     assert r.status_code == 404, r.get_data(as_text=True)[:300]
     assert r.get_json()["status"] == "bad"
+    # ESPN answered (the processor, not the fetch, found nothing to build): one upstream row, never a second
+    upstream = [row for table, row in app_mod._pushed if table == "upstream_log"]
+    assert [(u["status"], u["ok"]) for u in upstream] == [(200, True)]
