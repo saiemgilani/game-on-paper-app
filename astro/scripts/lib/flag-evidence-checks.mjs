@@ -137,6 +137,20 @@ export function automatedState(checks, shotsComplete) {
  * local build (`method` 'local-build') grades less (no LCP, no KV/R2 pages), so its digest differs from a production
  * card with the same statuses: a vote cast on one never carries to the other. A production card's digest is unchanged.
  */
+/**
+ * What a flag does, in its own words: the `//` comment lines directly above its `'<flag>': ...` entry in features.ts,
+ * joined into one paragraph (the ready-to-proof email quotes it). null when the entry has no comment above it.
+ */
+export function flagSummary(featuresSrc, flag) {
+    const lines = featuresSrc.replace(/\r\n/g, '\n').split('\n');
+    const at = lines.findIndex((l) => l.trimStart().startsWith(`'${flag}':`));
+    if (at < 0) return null;
+    const comment = [];
+    for (let i = at - 1; i >= 0 && lines[i].trimStart().startsWith('//'); i--) comment.unshift(lines[i].trim().replace(/^\/\/\s?/, ''));
+    const text = comment.join(' ').replace(/\s+/g, ' ').trim();
+    return text || null;
+}
+
 export function verdictDigest(checks, prs, noteRev = null, gates = {}, method = 'production-preview') {
     const statuses = Object.fromEntries(Object.keys(checks).sort().map((k) => [k, checks[k].status]));
     const g = Object.fromEntries(Object.keys(gates).sort().map((k) => [k, gates[k]]));
