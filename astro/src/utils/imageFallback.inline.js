@@ -3,9 +3,10 @@
 //
 // An <img> gets the art when it fails to load, or when it loaded ESPN's generic art (default-team-logo, nophoto).
 // Which art comes from its data-fallback ("team" | "player"), else from its URL (an ESPN /teamlogos/ or /headshots/
-// path); any other image is left alone. Each image is swapped at most once: if the art itself fails, the image stays
-// as it is, with no loop. The box keeps its size because the image keeps its width/height and classes, and the art is
-// square with a viewBox, so it centres in any box. Images that failed before this ran (it runs from the Footer, after
+// path, or a site-hosted WNBA logo); any other image is left alone. Each image is swapped at most once: if the art
+// itself fails, the image stays as it is, with no loop. The box keeps its size because the image keeps its width/height
+// and classes, and the art has a viewBox, so it centres in any box (the silhouette is in ESPN's 350:254 headshot ratio,
+// so a slot with only a width keeps its height). Images that failed before this ran (it runs from the Footer, after
 // them) are found by a sweep. It also marks <html data-image-fallback> so canvas code (canvasFallback) knows the art
 // is on.
 (function (doc, art) {
@@ -14,7 +15,7 @@
         var hint = img.getAttribute('data-fallback');
         if (hint === 'team' || hint === 'player') return hint;
         var src = img.getAttribute('src') || '';
-        if (/\/teamlogos\//.test(src)) return 'team';
+        if (/\/teamlogos\/|\/assets\/img\/wnba\//.test(src)) return 'team';
         if (/\/headshots\//.test(src)) return 'player';
         return null;
     }
@@ -41,11 +42,12 @@
         var src = img.getAttribute('src') || '';
         if (src && img.complete && (img.naturalWidth === 0 || GENERIC.test(src))) swap(img);
     });
-    // In dark mode a logo can be painted by DarkModeLogos' `content: url(<dark logo>)`; a 404 there fires no event
-    // on the <img>. Load each such URL once: if it fails, drop the content so the light src shows (and if that fails
-    // too, the error listener has already put the art in).
+    // A logo can be painted by DarkModeLogos' `content: url(...)` (the dark logo, or a SPECIAL_IMAGES logo in either
+    // scheme); a 404 there fires no event on the <img>. Load each such URL: if it fails, drop the content so the src
+    // shows (and if that fails too, the error listener has already put the art in). Again when the viewer switches to
+    // dark, since the dark rules only apply then.
     var win = doc.defaultView;
-    if (win && win.matchMedia && win.matchMedia('(prefers-color-scheme: dark)').matches) {
+    function probeContent() {
         doc.querySelectorAll('img').forEach(function (img) {
             if (!kindOf(img)) return;
             var m = /^url\("?(.*?)"?\)$/.exec(win.getComputedStyle(img).content || '');
@@ -54,5 +56,10 @@
             probe.onerror = function () { img.style.setProperty('content', 'normal', 'important'); };
             probe.src = m[1];
         });
+    }
+    if (win && win.getComputedStyle) {
+        probeContent();
+        var dark = win.matchMedia && win.matchMedia('(prefers-color-scheme: dark)');
+        if (dark && dark.addEventListener) dark.addEventListener('change', function (e) { if (e.matches) probeContent(); });
     }
 })

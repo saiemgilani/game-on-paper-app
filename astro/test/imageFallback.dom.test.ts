@@ -60,6 +60,12 @@ describe('the swap', () => {
         expect(hinted.getAttribute('src')).toBe(FALLBACK_SRC.player);
     });
 
+    test('a site-hosted WNBA logo that fails gets the shield', () => {
+        const el = img('/assets/img/wnba/uta.png');
+        fail(el);
+        expect(el.getAttribute('src')).toBe(FALLBACK_SRC.team);
+    });
+
     test('the art failing too does not loop: one write, then nothing', async () => {
         const el = img(LOGO);
         const writes = srcWrites(el);
@@ -125,9 +131,12 @@ describe('canvas logos (the win probability chart, the sprite atlas)', () => {
     });
 });
 
-describe("dark mode: a dark logo painted by DarkModeLogos' content: url()", () => {
-    // its 404 fires no event on the <img>; the script loads each such URL once and drops the content if it fails
-    const run = (dark: boolean) => {
+describe("a logo painted by DarkModeLogos' content: url()", () => {
+    // its 404 fires no event on the <img>; the script loads each such URL and drops the content if it fails. In light
+    // mode only a SPECIAL_IMAGES logo (team-logo-61 here) is painted that way; in dark mode every logo is.
+    const run = (startDark: boolean) => {
+        let dark = startDark;
+        let onChange: ((e: { matches: boolean }) => void) | undefined;
         const dom = new JSDOM('<!doctype html><body></body>', { runScripts: 'outside-only', url: 'https://gameonpaper.com/' });
         const w = dom.window as any;
         const mk = (id: string) => {
@@ -137,27 +146,41 @@ describe("dark mode: a dark logo painted by DarkModeLogos' content: url()", () =
             w.document.body.appendChild(el);
             return el;
         };
-        const [missing, fine, other] = [mk('333'), mk('99'), w.document.createElement('img')];
+        const [missing, fine, special, other] = [mk('333'), mk('99'), mk('61'), w.document.createElement('img')];
         other.setAttribute('src', '/assets/img/favicon.svg');
         w.document.body.appendChild(other);
         const probed: string[] = [];
-        w.matchMedia = (q: string) => ({ matches: dark && q.includes('dark') });
-        w.getComputedStyle = (el: Element) => ({ content: /team-logo-(\d+)/.test(el.className) ? `url("https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500-dark/${el.className.slice(10)}.png&h=120&w=120")` : 'normal' });
+        w.matchMedia = (q: string) => ({ matches: dark && q.includes('dark'), addEventListener: (_: string, f: typeof onChange) => { onChange = f; } });
+        w.getComputedStyle = (el: Element) => {
+            const id = /team-logo-(\d+)/.exec(el.className)?.[1];
+            if (id === '61') return { content: 'url("/assets/img/ennui-uga.png")' };
+            return { content: id && dark ? `url("https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500-dark/${id}.png&h=120&w=120")` : 'normal' };
+        };
         w.Image = class { onerror: (() => void) | null = null; set src(v: string) { probed.push(v); if (v.includes('/333.png')) queueMicrotask(() => this.onerror?.()); } };
         w.eval(imageFallbackScript(INSTALL));
-        return { missing, fine, probed };
+        const toDark = () => { dark = true; onChange?.({ matches: true }); };
+        return { missing, fine, special, probed, toDark };
     };
 
     test('dark: only the logos are probed; the missing dark one falls back to its light src, the rest keep theirs', async () => {
         const { missing, fine, probed } = run(true);
-        expect(probed).toHaveLength(2);
+        expect(probed).toHaveLength(3);
         await flush();
         expect([missing.style.getPropertyValue('content'), missing.style.getPropertyPriority('content')]).toEqual(['normal', 'important']);
         expect(missing.getAttribute('src')).toBe('https://a.espncdn.com/i/teamlogos/ncaa/500/333.png');
         expect(fine.style.getPropertyValue('content')).toBe('');
     });
 
-    test('light: nothing is probed', () => {
-        expect(run(false).probed).toEqual([]);
+    test('light: only the special logo is probed', () => {
+        expect(run(false).probed).toEqual(['/assets/img/ennui-uga.png']);
+    });
+
+    test('a switch to dark probes the dark logos then; the missing one falls back to its light src', async () => {
+        const { missing, fine, probed, toDark } = run(false);
+        toDark();
+        expect(probed).toHaveLength(4);
+        await flush();
+        expect(missing.style.getPropertyPriority('content')).toBe('important');
+        expect(fine.style.getPropertyValue('content')).toBe('');
     });
 });
