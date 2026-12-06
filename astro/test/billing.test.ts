@@ -338,6 +338,8 @@ describe('POST /billing/checkout', () => {
         const before = calls.length;
         expect((await buy({ plan: 'gop_plus_annual' }, true, await as('a@example.com'))).headers.get('location')).toBe('/pricing?billing=subscribed#plus');
         expect(calls.slice(before).some((c) => c.url.includes('/expire'))).toBe(false);
+        // still paid on the next click, until the webhook lands
+        expect((await buy({ plan: 'gop_plus_annual' }, true, await as('a@example.com'))).headers.get('location')).toBe('/pricing?billing=subscribed#plus');
     });
 
     test('an open checkout Stripe cannot confirm blocks a new one; a failed tracking write still sends the buyer on', async () => {

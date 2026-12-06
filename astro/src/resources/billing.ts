@@ -125,7 +125,8 @@ export async function expireOpenCheckouts(email: string): Promise<'paid' | 'unco
     for (const id of await readOpenCheckouts(email)) {
         try {
             const s = await stripe(`checkout/sessions/${encodeURIComponent(id)}`, {}, 'GET');
-            if (s?.status === 'complete') paid = true;
+            // kept until its webhook removes it, so every click before then is still told it's paid
+            if (s?.status === 'complete') { paid = true; left.push(id); }
             else if (s?.status === 'open') await stripe(`checkout/sessions/${encodeURIComponent(id)}/expire`);
         } catch (err) {
             // still payable, as far as we know: kept, and tried again next time
