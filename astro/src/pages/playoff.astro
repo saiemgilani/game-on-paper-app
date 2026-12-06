@@ -40,17 +40,27 @@ const committee = projection?.committee ?? null;
 const committeeDate = committee?.date
     ? new Date(committee.date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'America/New_York' })
     : null;
+// the committee's printed rank; an older cached answer without it falls back to the order
+const committeeRank = committee ? new Map(committee.ranks ? Object.entries(committee.ranks) : committee.ranking.map((id, i) => [id, i + 1])) : null;
+// once the bracket is announced it stands alone, priced by the model: it replaces the "if the season ended today" field,
+// and the season simulation (its Playoff odds, the contenders table) goes too, since it would contradict the field
+const official = projection?.official ?? null;
+type OddsCol = { label: string, title?: string, odds: (s: { team_id: string, reach: { champion: number } }) => number };
+const playoffOdds: OddsCol = { label: 'Playoff', odds: (s) => byId.get(s.team_id)!.playoff };
+const titleOdds: OddsCol = { label: 'Title', title: 'Chance to win the national title from this seed', odds: (s) => s.reach.champion };
 const views = !projection ? [] : [
-    { heading: null, seedsCaption: 'Projected seeds', label: undefined, fieldName: undefined, field: projection.field, lastOutIds: projection.last_out, rank: null },
-    ...(committee ? [{
-        heading: "The committee's field",
-        seedsCaption: 'Committee seeds',
-        label: "The committee's College Football Playoff bracket",
-        fieldName: "the committee's field",
-        field: committee.field,
-        lastOutIds: committee.last_out,
-        // the committee's printed rank; an older cached answer without it falls back to the order
-        rank: new Map(committee.ranks ? Object.entries(committee.ranks) : committee.ranking.map((id, i) => [id, i + 1])),
+    ...(official ? [{
+        heading: 'The bracket', caption: 'official' as const, seedsCaption: 'Seeds', label: 'The College Football Playoff bracket',
+        fieldName: 'the bracket', field: official.field, lastOutIds: [] as string[], rank: committeeRank, oddsCol: titleOdds,
+    }] : []),
+    ...(!official ? [{
+        heading: null, caption: 'projection' as const, seedsCaption: 'Projected seeds',
+        label: undefined, fieldName: undefined, field: projection.field, lastOutIds: projection.last_out, rank: null, oddsCol: playoffOdds,
+    }] : []),
+    ...(committee && !official ? [{
+        heading: "The committee's field", caption: 'committee' as const, seedsCaption: 'Committee seeds',
+        label: "The committee's College Football Playoff bracket", fieldName: "the committee's field",
+        field: committee.field, lastOutIds: committee.last_out, rank: committeeRank, oddsCol: playoffOdds,
     }] : []),
 ].map((v) => ({
     ...v,
@@ -66,8 +76,10 @@ const record = (r: [number, number]) => `${r[0]}-${r[1]}`;
 const board = bestDeserving as Board;
 const showBoard = isFeatureEnabled('cfb-best-deserving', Astro.locals) && board.season === CURRENT_YEAR && board.teams.length > BOARD_SIZE;
 
-const title = `${CURRENT_YEAR} College Football Playoff Projection`;
-const subtitle = "The projected 12-team bracket, with each team's chances to win out, win its conference and make the playoff.";
+const title = projection?.official ? `${CURRENT_YEAR} College Football Playoff Bracket` : `${CURRENT_YEAR} College Football Playoff Projection`;
+const subtitle = projection?.official
+    ? "The 12-team bracket, with each team's chance to win every game and the title under Game on Paper's model."
+    : "The projected 12-team bracket, with each team's chances to win out, win its conference and make the playoff.";
 ---
 <GenericPage
     title={title}
@@ -92,11 +104,21 @@ const subtitle = "The projected 12-team bracket, with each team's chances to win
                 {v.heading && (
                     <>
                         <h2 class="fs-5 mt-4">{v.heading}</h2>
-                        <p class="small text-muted">
-                            The playoff committee's ranking of {committeeDate}, as if the season ended today: each conference's highest-ranked
-                            team takes its automatic bid, under the same rules as the projection above. Each number on the bracket is the team's
-                            chance of beating the opponent shown under the same model, and the champion's is its title chance if this field holds.
-                        </p>
+                        {v.caption === 'official' && (
+                            <p class="small text-muted">
+                                The committee's 12-team bracket. Each number is the team's chance of beating the opponent shown, under the same
+                                Adj EPA/Play model as the game page (the higher seed at home in the first round, neutral after); the favourite
+                                advances, and the champion's number is its title chance. The Title column is each seed's chance to win it all,
+                                from every path through the bracket.
+                            </p>
+                        )}
+                        {v.caption === 'committee' && (
+                            <p class="small text-muted">
+                                The playoff committee's ranking of {committeeDate}, as if the season ended today: each conference's highest-ranked
+                                team takes its automatic bid, under the same rules as the projection above. Each number on the bracket is the team's
+                                chance of beating the opponent shown under the same model, and the champion's is its title chance if this field holds.
+                            </p>
+                        )}
                     </>
                 )}
                 <div class="row g-4">
@@ -107,7 +129,7 @@ const subtitle = "The projected 12-team bracket, with each team's chances to win
                         <table class="table table-sm align-middle mb-3">
                             <caption class="caption-top fw-bold text-body">{v.seedsCaption}</caption>
                             <thead>
-                                <tr><th class="text-center">Seed</th><th>Team</th>{v.rank && <th class="text-center" title="The committee's ranking">CFP</th>}<th class="text-center">Rec</th><th class="text-center">Playoff</th></tr>
+                                <tr><th class="text-center">Seed</th><th>Team</th>{v.rank && <th class="text-center" title="The committee's ranking">CFP</th>}<th class="text-center">Rec</th><th class="text-center" title={v.oddsCol.title}>{v.oddsCol.label}</th></tr>
                             </thead>
                             <tbody>
                                 {v.field.map((s) => {
@@ -121,13 +143,13 @@ const subtitle = "The projected 12-team bracket, with each team's chances to win
                                             </td>
                                             {v.rank && <td class="text-center text-muted numeral">{v.rank.get(t.team_id) ?? '—'}</td>}
                                             <td class="text-center text-muted">{record(t.record)}</td>
-                                            <td class:list={["text-center", "numeral", oddsShade(t.playoff)]}>{pct(t.playoff)}</td>
+                                            <td class:list={["text-center", "numeral", oddsShade(v.oddsCol.odds(s))]}>{pct(v.oddsCol.odds(s))}</td>
                                         </tr>
                                     );
                                 })}
                             </tbody>
                         </table>
-                        <table class="table table-sm align-middle">
+                        {v.lastOut.length > 0 && <table class="table table-sm align-middle">
                             <caption class="caption-top fw-bold text-body">Last four out</caption>
                             <tbody>
                                 {v.lastOut.map((t) => (
@@ -138,17 +160,18 @@ const subtitle = "The projected 12-team bracket, with each team's chances to win
                                     </tr>
                                 ))}
                             </tbody>
-                        </table>
+                        </table>}
                     </div>
                 </div>
                 </>
                 ))}
                 {showBoard && (
                     <BestDeservingBoard board={board} names={names} abbrs={abbrs}
-                        fieldIds={(committee?.field ?? projection.field).map((s) => s.team_id)}
-                        fieldName={committee ? "the committee's field" : 'the projected field'} />
+                        fieldIds={(official?.field ?? committee?.field ?? projection.field).map((s) => s.team_id)}
+                        fieldName={official ? 'the bracket' : committee ? "the committee's field" : 'the projected field'} />
                 )}
 
+                {!official && (<>
                 <h2 class="fs-5 mt-4">Contenders</h2>
                 <div class="table-responsive">
                     <table class="table table-sm align-middle">
@@ -197,6 +220,7 @@ const subtitle = "The projected 12-team bracket, with each team's chances to win
                     the favourite advances, and the champion's number is its title chance if that field holds. The Playoff, Bye and Title columns count every simulated season, so they also price the chance of missing the field.
                     Win Out counts regular-season games only.
                 </p>
+                </>)}
             </>
         )}
     </div>

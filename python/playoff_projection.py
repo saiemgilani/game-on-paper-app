@@ -406,6 +406,13 @@ def project(payload):
             "field": _field_out(c_field, c_auto, _bracket_probs(c_field, ratings, model)),
             "last_out": c_last_out,
         }
+    # the committee's announced bracket, once out (the site reads ESPN's "CFP Seedings"): those 12
+    # teams in seed order, priced by the same model. No AQ marks: the feed carries none, and the sims'
+    # conference champions are not the real ones (they replay every title game)
+    official = None
+    seeds = [str(t) for t in payload.get("seeds") or []]
+    if len(seeds) == FIELD and len(set(seeds)) == FIELD and all(t in fbs for t in seeds):
+        official = {"field": _field_out(seeds, set(), _bracket_probs(seeds, ratings, model))}
     return {
         "season": int(payload["season"]),
         "sims": sims,
@@ -414,6 +421,7 @@ def project(payload):
         "last_out": last_out,
         "teams": teams_out,
         "committee": committee,
+        "official": official,
     }
 
 

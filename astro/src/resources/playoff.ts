@@ -72,6 +72,8 @@ export interface PlayoffProjection {
         field: PlayoffSeed[]
         last_out: string[]
     } | null
+    /** the committee's announced bracket, priced by the model; null or absent before selection day */
+    official?: { field: PlayoffSeed[] } | null
 }
 
 /** What KV keeps per season: the last ranking read (null: no poll yet) and when ESPN was last asked. */
@@ -95,9 +97,12 @@ async function currentCommittee(season: number): Promise<CommitteeRanking | null
     // a refresh already in flight answers before KV is even read
     const inflight = refreshing.get(season);
     if (inflight) return inflight;
-    const key = `playoff-committee:v2:${season}`;
+    // v3: the entry carries the announced seeds too
+    const key = `playoff-committee:v3:${season}`;
     let readFailed = false;
-    const cached = await env.SDV_API_CACHE.get<CommitteeCache>(key, 'json').catch(() => { readFailed = true; return null; });
+    const cached = await env.SDV_API_CACHE.get<CommitteeCache>(key, 'json').catch(() => { readFailed = true; return null; })
+        // the first read after the v3 bump falls back to v2's last ranking, so a failing ESPN never drops the bracket view
+        ?? await env.SDV_API_CACHE.get<CommitteeCache>(`playoff-committee:v2:${season}`, 'json').then((c) => (c ? { ...c, at: 0 } : null)).catch(() => null);
     if (fresh(cached)) { lastRead.set(season, cached); return cached.ranking; }
     let pending = refreshing.get(season);
     if (!pending) {
@@ -122,7 +127,12 @@ async function refreshCommittee(season: number, key: string, last: CommitteeRank
         console.warn(`ESPN rankings feed malformed for ${season}: ${e}`);
     }
     // ESPN down or no poll in the answer: keep the last ranking; an older poll never replaces a newer one
-    const ranking = !read ? last : (last && last.date > read.date ? last : read);
+    let ranking = !read ? last : (last && last.date > read.date ? last : read);
+    // the same poll read without its announced seeds (a stale ESPN edge) keeps the seeds already read: once out, the
+    // bracket never drops back to the "if the season ended today" view
+    if (ranking && !ranking.seeds && last?.seeds && last.date === ranking.date) ranking = { ...ranking, seeds: last.seeds };
+    // seeds just read ride on whichever ranking is kept (a lagging edge can pair this season's seeds with an older ranking)
+    if (ranking && read?.seeds && ranking !== read) ranking = { ...ranking, seeds: read.seeds };
     const entry: CommitteeCache = { at: Date.now(), ranking };
     lastRead.set(season, entry);
     // after a failed KV read the stored ranking is unknown: never overwrite it with less
@@ -155,7 +165,7 @@ export async function retrievePlayoffProjection(season: number): Promise<Playoff
         // a refit model is a new projection too, and a new (or corrected, same-date) committee ranking a new
         // bracket: its date plus a digest of every id and printed rank
         const committeeKey = committee
-            ? `${committee.date}~${digest(committee.ids.map((id) => `${id}:${committee.ranks?.[id] ?? ''}`).join('.'))}`
+            ? `${committee.date}~${digest(committee.ids.map((id) => `${id}:${committee.ranks?.[id] ?? ''}`).join('.') + '|' + (committee.seeds ?? []).join('.'))}`
             : '-';
         const key = `playoff-projection:${season}:${scheduleStamp ?? '-'}:${summaryStamp ?? '-'}:${PROCESSOR_VERSION}:${Object.values(constants).join(',')}:${committeeKey}`;
         const cached = await env.SDV_API_CACHE.get<PlayoffProjection>(key, 'json');
@@ -176,6 +186,7 @@ export async function retrievePlayoffProjection(season: number): Promise<Playoff
                 teams,
                 model: constants,
                 committee: committee?.ids ?? null,
+                seeds: committee?.seeds ?? null,
             }),
             signal: AbortSignal.timeout(PROJECTION_TIMEOUT_MS),
         });
@@ -183,6 +194,7 @@ export async function retrievePlayoffProjection(season: number): Promise<Playoff
         const projection = await req.json() as PlayoffProjection;
         if (projection.committee && committee) Object.assign(projection.committee, { date: committee.date, ranks: committee.ranks });
         if (!Array.isArray(projection?.field) || projection.field.length !== 12) throw new Error('no 12-team field in the answer');
+        if (committee?.seeds && !projection.official) console.warn(`playoff ${season}: seeds posted, no announced bracket in the answer`);
         await safeCachePut(env.SDV_API_CACHE, key, JSON.stringify(projection), PROJECTION_TTL);
         return projection;
     } catch (e) {
