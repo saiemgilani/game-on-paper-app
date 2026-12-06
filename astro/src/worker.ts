@@ -1,5 +1,5 @@
 import { handle } from '@astrojs/cloudflare/handler';
-import { withSentry } from '@sentry/cloudflare';
+import { captureException, withSentry } from '@sentry/cloudflare';
 import { cache, WorkerEntrypoint } from 'cloudflare:workers';
 import { getCurrentScoreboard } from './resources/espn';
 import { sdvPurgeTarget } from './resources/sdv';
@@ -29,6 +29,7 @@ async function purgePagesAfterIngest(env: Env, ctx: ExecutionContext) {
         console.info(`Purged ${SUMMARY_PAGE_TAGS.join(',')} for new ingests in ${Object.keys(target).length} tables`);
     } catch (err) {
         console.error(`ERROR while purging pages after an ingest: ${err}`);
+        captureException(err);
     }
 }
 
@@ -66,6 +67,8 @@ export default withSentry((env: Env) => sentryOptions(env as any), {
         const scheduledMinute = Math.floor(controller.scheduledTime / 60_000);
         // registered before the scoreboard await, so a stalled ESPN fetch can't skip it
         if (scheduledMinute % 15 == 0) ctx.waitUntil(purgePagesAfterIngest(env, ctx));
+        // The API's uptime probe (resources/uptime.ts): every 5 minutes, a Discord post when it goes down or comes back.
+        if (scheduledMinute % 5 == 0) ctx.waitUntil(runUptimeProbe(env));
 
         if (scheduledMinute % refreshMinutes == 0) {
             try {
@@ -73,6 +76,7 @@ export default withSentry((env: Env) => sentryOptions(env as any), {
                 await getCurrentScoreboard(false, true);
             } catch (err) {
                 console.error(`ERROR while refreshing scoreboard cache: ${err}`)
+                captureException(err);
             }
         } else {
             console.info(`Skipping scheduled refresh of scoreboard, cadence: every ${refreshMinutes} min.`)
@@ -86,7 +90,7 @@ export default withSentry((env: Env) => sentryOptions(env as any), {
                 // a cron delivered late must not stamp a projection with a time before the one it was made at
                 ctx.waitUntil(runPredictionSnapshot(league)
                     .then((r) => console.info(`prediction snapshot ${league}: ${r.recorded} recorded, ${r.settled} settled`))
-                    .catch((err) => console.error(`ERROR in prediction snapshot ${league}: ${err}`)));
+                    .catch((err) => { console.error(`ERROR in prediction snapshot ${league}: ${err}`); captureException(err); }));
             }
         }
 
@@ -98,7 +102,7 @@ export default withSentry((env: Env) => sentryOptions(env as any), {
         if (at.getUTCHours() === 4 && at.getUTCMinutes() === 0) {
             ctx.waitUntil(sweepLoginMarkers()
                 .then((n) => console.info(`Pro sign-in markers swept: ${n}`))
-                .catch((err) => console.error(`ERROR sweeping Pro sign-in markers: ${err}`)));
+                .catch((err) => { console.error(`ERROR sweeping Pro sign-in markers: ${err}`); captureException(err); }));
         }
         // "Ready to proof" emails (resources/flagReadyNotify.ts), at :25 past each hour: a passing evidence card for a
         // 'preview' flag nobody has voted on and no block stands on, once per reviewer per verdict digest. Nothing is sent until the owner sets
@@ -109,16 +113,14 @@ export default withSentry((env: Env) => sentryOptions(env as any), {
                 flags: FLAGS, send: sendEmail, now: controller.scheduledTime,
             })
                 .then((r) => { const line = flagNotifyLog(r); if (line) console.info(line); })
-                .catch((err) => console.error(`ERROR in flag-ready emails: ${err}`)));
+                .catch((err) => { console.error(`ERROR in flag-ready emails: ${err}`); captureException(err); }));
         }
         if ((env as any).PRO_DIGEST_ENABLED === '1' && at.getUTCHours() === 12 && at.getUTCMinutes() === 0) {
             const today = at.toISOString().slice(0, 10);
             const yesterday = new Date(controller.scheduledTime - 86_400_000).toISOString().slice(0, 10);
             ctx.waitUntil(runProDigest(yesterday, today)
                 .then((n) => console.info(`Pro portal digest: ${n} emails`))
-                .catch((err) => console.error(`ERROR in Pro portal digest: ${err}`)));
+                .catch((err) => { console.error(`ERROR in Pro portal digest: ${err}`); captureException(err); }));
         }
-        // The API's uptime probe (resources/uptime.ts): every 5 minutes, a Discord post when it goes down or comes back.
-        if (scheduledMinute % 5 == 0) ctx.waitUntil(runUptimeProbe(env));
     },
 } satisfies ExportedHandler<Env>);

@@ -177,7 +177,12 @@ def require_auth_token(func):
             # Otherwise just send them where they wanted to go
             return func(*args, **kwargs)
         except Exception as e:
-            logging.getLogger("root").error(f"ERROR while checking token: {e}")
+            if g.get("gop_authed"):
+                # the route itself failed past the auth check: an error (a Sentry event, with its stack)
+                logging.getLogger("root").exception(f"ERROR in route after auth: {e}")
+            else:
+                # a rejected caller is expected traffic, not an error
+                logging.getLogger("root").warning(f"ERROR while checking token: {e}")
             return jsonify({"status": "bad", "message": "Access denied"}), 401
 
     return check_token

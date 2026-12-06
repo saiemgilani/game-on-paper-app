@@ -20,8 +20,10 @@ export function nextUptime(prev: UptimeState | null, ok: boolean, now: number):
     }
     if (p.down) return { state: p, alert: null, write: false };
     const fails = p.fails + 1;
-    if (fails >= FAILS_TO_ALERT) return { state: { down: true, fails, since: now }, alert: 'down', write: true };
-    return { state: { down: false, fails }, alert: null, write: true };
+    // `since` is the first failed probe, so the recovery post counts the whole outage
+    const since = p.since ?? now;
+    if (fails >= FAILS_TO_ALERT) return { state: { down: true, fails, since }, alert: 'down', write: true };
+    return { state: { down: false, fails, since }, alert: null, write: true };
 }
 
 /** Post the alert; true once it is delivered, or when no webhook is set (then the log line is the alert). */
@@ -39,6 +41,7 @@ async function postAlert(env: Env, alert: 'down' | 'up', base: string, state: Up
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ content, allowed_mentions: { parse: [] } }),
+            signal: AbortSignal.timeout(10_000),
         });
         if (res.ok) return true;
         console.error(`uptime: the Discord alert post failed (HTTP ${res.status}); retrying next probe`);

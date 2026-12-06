@@ -67,15 +67,31 @@ def test_truncation_is_linear_and_cuts_at_a_delimiter():
 
     s = "a" * 9_999 + "=" + "b" * 5_000
     t0 = time.perf_counter()
-    for _ in range(20):
+    for _ in range(100):
         scrub_string(s)
     assert time.perf_counter() - t0 < 1.0
     assert scrub_string("x " * 6_000).endswith(" …[truncated]")
+    # a secret straddling the cut is dropped whole, not left half-matched
+    straddle = "x " * 4_995 + "ghp_" + "Q" * 40
+    out = scrub_string(straddle)
+    assert "ghp_" not in out and "QQQQ" not in out and out.endswith("…[truncated]")
 
 
 def test_no_dsn_is_a_no_op(monkeypatch):
     monkeypatch.delenv("SENTRY_DSN", raising=False)
     assert sentry_scrub.init_sentry() is False
+
+
+def test_a_bad_dsn_fails_open(monkeypatch):
+    """A malformed DSN must not crash the API at import: init_sentry logs and returns False."""
+    pytest.importorskip("sentry_sdk")
+    monkeypatch.setenv("SENTRY_DSN", "not-a-dsn")
+    assert sentry_scrub.init_sentry() is False
+
+
+def test_the_gop_key_header_is_dropped():
+    out = scrub_event({"request": {"headers": {"X-GOP-Key": "k" * 40, "Accept": "*/*"}}})
+    assert out["request"]["headers"] == {"X-GOP-Key": FILTERED, "Accept": "*/*"}
 
 
 def test_a_flask_error_reaches_sentry_scrubbed(monkeypatch):

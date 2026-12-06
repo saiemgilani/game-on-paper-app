@@ -17,7 +17,7 @@ FILTERED = "[Filtered]"
 
 # Keys whose value is dropped wholesale, wherever they appear (whole key, or its last dot-separated segment).
 _SENSITIVE_KEY = re.compile(
-    r"^(?:authorization|proxy-authorization|cookie|cookies|set-cookie|x-api-key|api[-_]?key|apikey|"
+    r"^(?:authorization|proxy-authorization|cookie|cookies|set-cookie|x-api-key|x-gop-key|api[-_]?key|apikey|"
     r"[a-z_-]*token|[a-z_-]*secret|password|passwd|email|e-mail|ip_address|ip|client\.address|x-forwarded-for|"
     r"x-real-ip|forwarded|cf-connecting-ip|true-client-ip|cf-ip[a-z-]+|remote_addr|dsn)$",
     re.I,
@@ -175,7 +175,21 @@ def init_sentry() -> bool:
     dsn = (os.getenv("SENTRY_DSN") or "").strip()
     if not dsn:
         return False
-    import sentry_sdk
+    import logging
 
-    sentry_sdk.init(**sentry_options(dsn))
+    try:
+        import sentry_sdk
+        from sentry_sdk.integrations.logging import LoggingIntegration
+
+        # handled errors count too: a logger.error/exception (the auth decorator's route failures) becomes an event
+        sentry_sdk.init(
+            **sentry_options(dsn),
+            integrations=[LoggingIntegration(event_level=logging.ERROR)],
+        )
+    # fail open: a bad DSN or an SDK error must never take the API down
+    except Exception as e:
+        logging.getLogger("root").warning(
+            f"Sentry disabled, init failed: {type(e).__name__}"
+        )
+        return False
     return True

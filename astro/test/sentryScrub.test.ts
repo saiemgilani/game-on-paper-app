@@ -240,7 +240,13 @@ test('without a DSN the Worker sends nothing; with one, no IP, cookies, bodies o
 test('truncating a long delimiter-free run that ends in a delimiter stays linear', () => {
   const s = 'a'.repeat(9_999) + '=' + 'b'.repeat(5_000);
   const t0 = performance.now();
-  for (let i = 0; i < 20; i++) scrubString(s);
+  // 100 rounds: linear is ~1 ms each, the old anchored regex took ~90 ms each, so this fails if it comes back
+  for (let i = 0; i < 100; i++) scrubString(s);
   assert.ok(performance.now() - t0 < 1_000);
   assert.equal(scrubString('x '.repeat(6_000)).endsWith(' …[truncated]'), true);
+});
+
+test('the X-GOP-Key header (telemetry ingest key) is dropped', () => {
+  const out = scrubEvent({ request: { headers: { 'X-GOP-Key': 'k'.repeat(40), accept: '*/*' } } });
+  assert.deepEqual(out.request.headers, { 'X-GOP-Key': FILTERED, accept: '*/*' });
 });

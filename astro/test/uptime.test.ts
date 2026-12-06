@@ -7,8 +7,9 @@ describe('nextUptime (the API probe, resources/uptime.ts)', () => {
     });
     it('one failed probe is not a page; the second in a row is', () => {
         const one = nextUptime(null, false, 1);
-        expect(one).toEqual({ state: { down: false, fails: 1 }, alert: null, write: true });
-        expect(nextUptime(one.state, false, 2)).toEqual({ state: { down: true, fails: 2, since: 2 }, alert: 'down', write: true });
+        expect(one).toEqual({ state: { down: false, fails: 1, since: 1 }, alert: null, write: true });
+        // `since` stays at the first failure, so the outage length counts from there
+        expect(nextUptime(one.state, false, 2)).toEqual({ state: { down: true, fails: 2, since: 1 }, alert: 'down', write: true });
     });
     it('a pass after one failure clears it without an alert', () => {
         expect(nextUptime({ down: false, fails: 1 }, true, 3)).toEqual({ state: { down: false, fails: 0 }, alert: null, write: true });
