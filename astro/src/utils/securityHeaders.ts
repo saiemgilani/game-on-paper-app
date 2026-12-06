@@ -21,16 +21,17 @@ export const SENTRY_INGEST_ORIGIN = '';
 // - connect: same-origin /api/* and Plausible's event endpoint. The Python API (api.gameonpaper.com) is called
 //   only by the Worker (PYTHON_HTTP_URL), never by a browser, so it is not listed.
 // - frames: the YouTube embed in /changelog/2026-08-12.
-// Not on: Cloudflare Web Analytics, Rocket Loader, Zaraz, Turnstile (none in the HTML on 2026-12-05); turning one on
+// - Turnstile (utils/turnstile.ts, on /pro/login and the /pricing request form): its script and its iframe.
+// Not on: Cloudflare Web Analytics, Rocket Loader, Zaraz (none in the HTML on 2026-12-05); turning one on
 // needs its origins here first.
 const CSP_DIRECTIVES: Array<[string, string[]]> = [
     ['default-src', ["'self'"]],
-    ['script-src', ["'self'", "'unsafe-inline'", 'https://plausible.io']],
+    ['script-src', ["'self'", "'unsafe-inline'", 'https://plausible.io', 'https://challenges.cloudflare.com']],
     ['style-src', ["'self'", "'unsafe-inline'"]],
     ['img-src', ["'self'", 'data:', 'blob:', 'https://a.espncdn.com', 'https://s.espncdn.com', 'https://raw.githubusercontent.com']],
     ['font-src', ["'self'", 'data:']],
     ['connect-src', ["'self'", 'https://plausible.io', ...(SENTRY_INGEST_ORIGIN ? [SENTRY_INGEST_ORIGIN] : [])]],
-    ['frame-src', ['https://www.youtube-nocookie.com']],
+    ['frame-src', ['https://www.youtube-nocookie.com', 'https://challenges.cloudflare.com']],
     ['worker-src', ["'self'", 'blob:']],
     ['object-src', ["'none'"]],
     ['base-uri', ["'self'"]],

@@ -26,7 +26,9 @@ import { getSecret } from 'astro:env/server';
 import GenericPage from '../layouts/GenericPage.astro';
 import { isEmail, normalizeEmail } from '../utils/pro';
 import { billingConfigured } from '../resources/billing';
-import { sendEmail } from '../resources/pro';
+import { claimMailBudget, sendEmail } from '../resources/pro';
+import { verifyTurnstile } from '../utils/turnstile';
+import Turnstile from '../components/Turnstile.astro';
 import { isFeatureEnabled } from '../utils/features';
 import { plusPlans } from '../utils/plus';
 import { env } from 'cloudflare:workers';
@@ -73,7 +75,7 @@ const billingNote = ({
     cancel: 'Checkout cancelled. Nothing was charged.',
 } as Record<string, string>)[Astro.url.searchParams.get('billing') ?? ''] ?? null;
 
-let sent: 'no' | 'ok' | 'invalid' | 'failed' = 'no';
+let sent: 'no' | 'ok' | 'invalid' | 'human' | 'failed' = 'no';
 if (proOn && Astro.request.method === 'POST') {
     // Each post mails the owner, so it is limited per IP before the body is read (PRICING_FORM_RATE, wrangler.jsonc:
     // 5 a minute) and the body is capped at 32 KB: a full form in ASCII is about 9 KB urlencoded, but each CJK character
@@ -96,9 +98,15 @@ if (proOn && Astro.request.method === 'POST') {
         sent = 'ok';  // the honeypot: a bot filled the hidden field, so drop it quietly
     } else if (!isEmail(email) || !requestable.includes(product)) {
         sent = 'invalid';
+    } else if (!await verifyTurnstile({
+        siteKey: getSecret('TURNSTILE_SITE_KEY'), secret: getSecret('TURNSTILE_SECRET_KEY'), token: form?.get('cf-turnstile-response'),
+        ip: Astro.request.headers.get('cf-connecting-ip'), action: 'pricing-request', hostname: Astro.url.hostname,
+    })) {
+        sent = 'human';  // Turnstile on (both keys set) and no valid token
     } else {
+        // the day's budget for these mails (MAIL_BUDGETS.pricing, MAIL_CAP_PRICING), past the per-IP limit above
         const to = getSecret('PRO_CONTACT_EMAIL');
-        const ok = !!to && await sendEmail({
+        const ok = !!to && await claimMailBudget('pricing') && await sendEmail({
             to, replyTo: email,
             subject: `Pro invoice request: ${product}`,
             text: [`Product: ${product}`, `Name: ${field('name')}`, `Email: ${email}`,
@@ -240,6 +248,7 @@ if (proOn && Astro.request.method === 'POST') {
                     : (
                     <form method="post" action="/pricing#pricing-contact" id="pricing-form">
                         {sent === 'invalid' && <p class="text-danger text-small">Pick a plan and give a working email.</p>}
+                        {sent === 'human' && <p class="text-danger text-small">The check that you are a person did not pass. Try again.</p>}
                         {sent === 'failed' && <p class="text-danger text-small">That didn't send. Reach us on <a href="https://bsky.app/profile/gameonpaper.com">Bluesky</a> instead.</p>}
                         <label class="form-label" for="pricing-product">Plan</label>
                         <select class="form-select mb-2" id="pricing-product" name="product" required>
@@ -254,6 +263,7 @@ if (proOn && Astro.request.method === 'POST') {
                         <label class="form-label" for="pricing-message">Anything we should know</label>
                         <textarea class="form-control mb-2" id="pricing-message" name="message" rows="3" maxlength="2000"></textarea>
                         <input class="visually-hidden" tabindex="-1" autocomplete="off" name="website" aria-hidden="true" />
+                        <Turnstile action="pricing-request" />
                         <button class="btn btn-sm btn-outline-secondary" type="submit">Send request</button>
                     </form>
                     )}

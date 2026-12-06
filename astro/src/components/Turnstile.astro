@@ -1,0 +1,19 @@
+---
+/**
+ * The Turnstile widget inside a form (utils/turnstile.ts): renders nothing until both TURNSTILE_SITE_KEY and
+ * TURNSTILE_SECRET_KEY are set. `action` must match what the form's handler checks.
+ */
+import { getSecret } from 'astro:env/server';
+import { TURNSTILE_SCRIPT, turnstileOn } from '../utils/turnstile';
+
+interface Props { action: string }
+const { action } = Astro.props;
+const siteKey = getSecret('TURNSTILE_SITE_KEY');
+const on = turnstileOn(siteKey, getSecret('TURNSTILE_SECRET_KEY'));
+---
+{on && (
+    <>
+        <div class="cf-turnstile mb-2" data-sitekey={siteKey} data-action={action}></div>
+        <script is:inline src={TURNSTILE_SCRIPT} async defer></script>
+    </>
+)}

@@ -21,10 +21,10 @@ describe('withSecurityHeaders', () => {
     test('the policy covers what the pages load, each origin in the directive that needs it', () => {
         const policy = Object.fromEntries(CSP_REPORT_ONLY.split('; ').map((d) => { const [k, ...v] = d.split(' '); return [k, v]; }));
         const need: Record<string, string[]> = {
-            'script-src': ["'self'", 'https://plausible.io'],
+            'script-src': ["'self'", 'https://plausible.io', 'https://challenges.cloudflare.com'],
             'connect-src': ["'self'", 'https://plausible.io'],
             'img-src': ['https://a.espncdn.com', 'https://s.espncdn.com', 'https://raw.githubusercontent.com', 'data:'],
-            'frame-src': ['https://www.youtube-nocookie.com'],
+            'frame-src': ['https://www.youtube-nocookie.com', 'https://challenges.cloudflare.com'],
             'frame-ancestors': ["'self'"],
             'object-src': ["'none'"],
             'report-uri': ['/api/csp-report'],

@@ -257,7 +257,7 @@ describe('sign-in email cooldown', () => {
         // the markers are swept with the spent links
         const old = new Date(Date.now() - 2 * DAY);
         for (const [k, e] of PRO_BUCKET.m) PRO_BUCKET.m.set(k, { ...e, uploaded: old });
-        expect(await sweepLoginMarkers()).toBe(2);
+        expect(await sweepLoginMarkers()).toBe(4);  // and the day counter and the sign-in budget with them
     });
 });
 
