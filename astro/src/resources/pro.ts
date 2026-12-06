@@ -131,14 +131,58 @@ export async function createLoginToken(email: string): Promise<string> {
  * flood their inbox. true = may send now (and starts the cooldown). The claim is a create-only R2 write
  * (`auth/cool/<sha256(email)>/<minute>.json`, `etagDoesNotMatch: '*'`), atomic like the token marker,
  * so parallel POSTs from many IPs still send one email; a KV get-then-put let them all through. No
- * bucket (astro dev, vitest without one): the old KV cooldown. */
+ * bucket (astro dev, vitest without one): the old KV cooldown.
+ * With a bucket, a link also takes one of the address's LOGIN_LINKS_PER_DAY and one of the day's sign-in
+ * mail budget (claimMailBudget): one a minute from rotating IPs was ~1,440 a day to one subscriber, past
+ * Resend's free 100 a day that billing mail shares (ClaudeCowork data/2026-12-06-capacity-abuse/gop-api.md). */
 export async function claimLoginSend(email: string, now = Date.now()): Promise<boolean> {
     const b = bucket();
-    if (b) return !!(await b.put(`auth/cool/${await sha256Hex(email)}/${Math.floor(now / 60_000)}.json`, '{}', { onlyIf: { etagDoesNotMatch: '*' } }));
+    if (b) {
+        const sha = await sha256Hex(email);
+        if (!(await b.put(`auth/cool/${sha}/${Math.floor(now / 60_000)}.json`, '{}', { onlyIf: { etagDoesNotMatch: '*' } }))) return false;
+        return await claimDailySlot(b, `auth/day/${sha}.json`, LOGIN_LINKS_PER_DAY, now) && await claimMailBudget('signin', now);
+    }
     const key = `pro:cool:${email}`;
     if (await kv().get(key)) return false;
     await kv().put(key, '1', { expirationTtl: 60 });
     return true;
+}
+
+/** Sign-in links one address may get in a UTC day. */
+export const LOGIN_LINKS_PER_DAY = 5;
+/**
+ * Daily budgets for the mail a stranger can trigger, together under Resend's free 100 a day so payment-failed and
+ * account mail (never budgeted) keep ~40. MAIL_CAP_SIGNIN / MAIL_CAP_PRICING override them without a deploy.
+ * ponytail: raise both when GoP moves to a paid Resend plan.
+ */
+export const MAIL_BUDGETS = { signin: 50, pricing: 10 } as const;
+
+/**
+ * Take one of today's (UTC) `limit` slots in the counter at `key`: true = taken. Pro's claimDownload pattern: R2
+ * commits `etagMatches` / `etagDoesNotMatch: '*'` atomically, so a burst from many IPs takes no more than are left.
+ * Under `auth/`, so sweepLoginMarkers drops a counter a day after its last write. Lost the race five times: false.
+ */
+async function claimDailySlot(b: R2Bucket, key: string, limit: number, now: number): Promise<boolean> {
+    const day = new Date(now).toISOString().slice(0, 10);
+    for (let attempt = 0; attempt < 5; attempt++) {
+        const cur = await b.get(key);
+        const q = (cur ? await cur.json().catch(() => ({})) : {}) as { day?: string; n?: number };
+        const n = q.day === day ? Number(q.n) || 0 : 0;
+        if (n >= limit) return false;
+        if (await b.put(key, JSON.stringify({ day, n: n + 1 }), { onlyIf: cur ? { etagMatches: cur.etag } : { etagDoesNotMatch: '*' } })) return true;
+    }
+    return false;
+}
+
+/** One message from today's `kind` budget (MAIL_BUDGETS): false = spent, so don't send. No bucket: no budget locally,
+ * none granted in production. */
+export async function claimMailBudget(kind: keyof typeof MAIL_BUDGETS, now = Date.now()): Promise<boolean> {
+    const b = bucket();
+    if (!b) return LOCAL;
+    const limit = Number((env as any)[`MAIL_CAP_${kind.toUpperCase()}`]) || MAIL_BUDGETS[kind];
+    if (await claimDailySlot(b, `auth/budget/${kind}.json`, limit, now)) return true;
+    console.warn(`[pro email] the day's ${kind} mail budget (${limit}) is spent: not sent`);
+    return false;
 }
 
 /** The live row a sign-in may open: any tier while 'gop-plus' is on (a Plus subscriber signs in here

@@ -4,7 +4,9 @@
  * The link is sent only to an address holding a live entitlement, and the page
  * answers the same either way, so it neither mails strangers nor says who
  * subscribes. Astro's origin check rejects a cross-site POST before this runs.
- * One email per address per minute (claimLoginSend); the page reads the same either way.
+ * One email per address per minute and five a day, within the day's sign-in mail budget (claimLoginSend); the page
+ * reads the same either way. With TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY set, a post needs a Turnstile token
+ * (utils/turnstile.ts, action 'pro-login'), checked before anything is looked up or mailed.
  * The POST is capped (413 past PRO_FORM_MAX_BYTES, read capped) and rate limited per IP (429,
  * PRO_LOGIN_RATE, shared with Google's callback).
  *
@@ -18,6 +20,8 @@ import { isEmail, normalizeEmail } from '../../utils/pro';
 import { claimLoginSend, createLoginToken, proLoginLimited, readSignInForm, sendEmail, signInEntitlement } from '../../resources/pro';
 import { isFeatureEnabled } from '../../utils/features';
 import { GOOGLE_ORIGIN } from '../../utils/googleAuth';
+import { verifyTurnstile } from '../../utils/turnstile';
+import Turnstile from '../../components/Turnstile.astro';
 
 // 'gop-plus': a Plus subscriber signs in here too, so the link goes to any live row, Plus included.
 // Off: only a Pro entitlement gets a link, as before.
@@ -34,6 +38,7 @@ const ERRORS: Record<string, string> = {
 };
 const err = Astro.url.searchParams.get('err');
 let state: 'form' | 'sent' | 'invalid' = err ? 'invalid' : 'form';
+let humanCheckFailed = false;
 if (Astro.request.method === 'POST') {
     const noStore = { 'Cache-Control': 'no-store' };
     if (await proLoginLimited(Astro.request.headers)) {
@@ -42,7 +47,14 @@ if (Astro.request.method === 'POST') {
     const form = await readSignInForm(Astro.request);
     if (form === 'too-large') return new Response('Payload too large', { status: 413, headers: noStore });
     const email = normalizeEmail(form?.get('email'));
-    if (!isEmail(email)) {
+    const human = await verifyTurnstile({
+        secret: getSecret('TURNSTILE_SECRET_KEY'), token: form?.get('cf-turnstile-response'),
+        ip: Astro.request.headers.get('cf-connecting-ip'), action: 'pro-login', hostname: Astro.url.hostname,
+    });
+    if (!human) {
+        state = 'invalid';
+        humanCheckFailed = true;
+    } else if (!isEmail(email)) {
         state = 'invalid';
     } else {
         const entitled = await signInEntitlement(email, Astro.locals);
@@ -73,7 +85,8 @@ if (Astro.request.method === 'POST') {
                     <form method="post" action="/pro/login" id="pro-login-form">
                         <label class="form-label" for="pro-email">Email</label>
                         <input class="form-control mb-2" type="email" id="pro-email" name="email" autocomplete="email" required />
-                        {state === 'invalid' && <p class="text-danger text-small" id="pro-login-error">{err && Object.hasOwn(ERRORS, err) ? ERRORS[err] : 'That link or address did not work. Enter your email for a new link.'}</p>}
+                        <Turnstile action="pro-login" />
+                        {state === 'invalid' && <p class="text-danger text-small" id="pro-login-error">{humanCheckFailed ? 'The check that you are a person did not pass. Try again.' : err && Object.hasOwn(ERRORS, err) ? ERRORS[err] : 'That link or address did not work. Enter your email for a new link.'}</p>}
                         <button class="btn btn-sm btn-outline-secondary" type="submit">Email me a sign-in link</button>
                     </form>
                     )}
