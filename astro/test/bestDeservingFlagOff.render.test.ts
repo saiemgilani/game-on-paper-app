@@ -51,10 +51,10 @@ describe("flag off: the playoff page is byte for byte main's", () => {
         page = await AstroContainer.create({ renderers: await loadRenderers([getContainerRenderer()]) });
     });
     const cases: [string, App.Locals][] = [
-        // a public viewer: every 'preview' flag off. 'cfb-conference-ladder' is public and adds a Conferences entry to the
-        // college header, and 'championship-gold-contrast' (on) marks the bracket champion's gold cells, so main's page turns
-        // both off by override
-        ['public', { flagOverrides: { 'cfb-conference-ladder': false, 'championship-gold-contrast': false, 'image-fallback': false } } as unknown as App.Locals],
+        // a public viewer: every 'preview' flag off. 'cfb-best-deserving' is 'on' now, so the board is overridden off here
+        // too; 'cfb-conference-ladder' is public and adds a Conferences entry to the college header, and
+        // 'championship-gold-contrast' (on) marks the bracket champion's gold cells, so main's page turns them off by override
+        ['public', { flagOverrides: { 'cfb-best-deserving': false, 'cfb-conference-ladder': false, 'championship-gold-contrast': false, 'image-fallback': false } } as unknown as App.Locals],
         // a preview viewer with only this flag overridden off: every other preview flag on (the ladder off, as above, and
         // 'championship-gold-contrast', which marks the bracket champion's gold cells)
         ['preview-flag-off', { preview: true, flagOverrides: { 'cfb-best-deserving': false, 'cfb-conference-ladder': false, 'championship-gold-contrast': false, 'image-fallback': false } } as unknown as App.Locals],

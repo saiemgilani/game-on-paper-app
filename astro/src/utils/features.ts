@@ -735,7 +735,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // scripts/update_best_deserving.py), a cut line keeping the top 12 by a weighted blend (a slider sets the weight on
     // Most Deserving), and the committee's field ringed. Off: the playoff page is byte for byte today's
     // (test/bestDeservingFlagOff.render.test.ts).
-    'cfb-best-deserving': 'preview',
+    'cfb-best-deserving': 'on',
     // The football game page on phones (#540 review, follow-up 4): under 768px, one sticky "Show only" bar drives Team
     // Stats and both teams' player sections, Team Stats becomes a Box Score · Advanced · Drives · Special Teams tab set
     // (Box Score first), and an away/home toggle shows one team's player section at a time
