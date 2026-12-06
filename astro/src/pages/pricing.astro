@@ -99,7 +99,7 @@ if (proOn && Astro.request.method === 'POST') {
     } else if (!isEmail(email) || !requestable.includes(product)) {
         sent = 'invalid';
     } else if (!await verifyTurnstile({
-        secret: getSecret('TURNSTILE_SECRET_KEY'), token: form?.get('cf-turnstile-response'),
+        siteKey: getSecret('TURNSTILE_SITE_KEY'), secret: getSecret('TURNSTILE_SECRET_KEY'), token: form?.get('cf-turnstile-response'),
         ip: Astro.request.headers.get('cf-connecting-ip'), action: 'pricing-request', hostname: Astro.url.hostname,
     })) {
         sent = 'human';  // Turnstile on (both keys set) and no valid token

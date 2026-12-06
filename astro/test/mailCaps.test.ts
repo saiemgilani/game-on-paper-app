@@ -31,13 +31,36 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
+const counter = async (key: string) => {
+    const o = await PRO_BUCKET.get(key);
+    return o ? ((await o.json()) as { n: number }).n : 0;
+};
+const budgetUsed = () => counter('auth/budget/signin.json');
+
 describe('sign-in links', () => {
-    test(`one a minute and ${LOGIN_LINKS_PER_DAY} a day per address, a fresh count the next UTC day`, async () => {
-        for (let i = 0; i < LOGIN_LINKS_PER_DAY; i++) expect(await claimLoginSend('a@x.org', T0 + i * MIN), `link ${i + 1}`).toBe(true);
-        expect(await claimLoginSend('a@x.org', T0 + 4 * MIN)).toBe(false);  // the same minute
-        expect(await claimLoginSend('a@x.org', T0 + 10 * MIN)).toBe(false); // the day's five are spent
-        expect(await claimLoginSend('b@x.org', T0 + 10 * MIN)).toBe(true);  // another address is apart
-        expect(await claimLoginSend('a@x.org', T0 + 24 * 60 * MIN)).toBe(true);
+    test('a second link in the same minute is refused before it takes a day slot or budget', async () => {
+        expect(await claimLoginSend('a@x.org', T0)).toBe(true);
+        expect(await claimLoginSend('a@x.org', T0 + 30_000)).toBe(false);
+        expect(await budgetUsed()).toBe(1);
+        expect(await claimLoginSend('a@x.org', T0 + MIN)).toBe(true);
+    });
+
+    test(`${LOGIN_LINKS_PER_DAY} a day per address, refused past that without spending the budget; a fresh count at 00:00 UTC`, async () => {
+        const late = Date.UTC(2026, 11, 6, 23, 50);
+        for (let i = 0; i < LOGIN_LINKS_PER_DAY; i++) expect(await claimLoginSend('a@x.org', late + i * MIN), `link ${i + 1}`).toBe(true);
+        expect(await claimLoginSend('a@x.org', late + 6 * MIN)).toBe(false);  // 23:56, the day's five are spent
+        expect(await budgetUsed()).toBe(LOGIN_LINKS_PER_DAY);
+        expect(await claimLoginSend('b@x.org', late + 6 * MIN)).toBe(true);   // another address is apart
+        expect(await claimLoginSend('a@x.org', Date.UTC(2026, 11, 7, 0, 1))).toBe(true);
+    });
+
+    test('an R2 error refuses the link instead of throwing', async () => {
+        const put = vi.spyOn(PRO_BUCKET, 'put').mockRejectedValueOnce(new Error('429 Too Many Requests'));
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        expect(await claimLoginSend('a@x.org', T0)).toBe(false);
+        const get = vi.spyOn(PRO_BUCKET, 'get').mockRejectedValueOnce(new Error('429 Too Many Requests'));
+        expect(await claimLoginSend('b@x.org', T0)).toBe(false);  // the day counter's read fails
+        put.mockRestore(); get.mockRestore(); warn.mockRestore();
     });
 
     test('all addresses together stay within the sign-in budget', async () => {
@@ -57,6 +80,10 @@ describe('mail budgets', () => {
         memEnv.MAIL_CAP_PRICING = '2';
         expect([await claimMailBudget('pricing', T0), await claimMailBudget('pricing', T0), await claimMailBudget('pricing', T0)])
             .toEqual([true, true, false]);
+        memEnv.MAIL_CAP_PRICING = '0';  // a stop
+        vi.spyOn(console, 'warn').mockImplementationOnce(() => {});
+        expect(await claimMailBudget('signin', T0)).toBe(true);
+        expect(await claimMailBudget('pricing', T0 + 86_400_000)).toBe(false);
     });
 
     test('a burst of parallel claims takes no more than the budget', async () => {
@@ -69,13 +96,14 @@ describe('mail budgets', () => {
 });
 
 describe('verifyTurnstile', () => {
-    const base = { secret: 's', token: 'tok', ip: '203.0.113.9', action: 'pro-login', hostname: 'gameonpaper.com' };
+    const base = { siteKey: 'k', secret: 's', token: 'tok', ip: '203.0.113.9', action: 'pro-login', hostname: 'gameonpaper.com' };
     const reply = (body: unknown, status = 200) => vi.fn(async () => new Response(JSON.stringify(body), { status }));
     const pass = { success: true, action: 'pro-login', hostname: 'gameonpaper.com' };
 
-    test("'off' with no secret, without asking siteverify", async () => {
+    test("'off' unless both keys are set, without asking siteverify", async () => {
         const f = reply(pass);
         expect(await verifyTurnstile({ ...base, secret: undefined, fetchImpl: f })).toBe('off');
+        expect(await verifyTurnstile({ ...base, siteKey: undefined, fetchImpl: f })).toBe('off');  // no widget, so no token
         expect(f).not.toHaveBeenCalled();
     });
     test('a fresh token for this form and host passes; the secret, token and IP go to siteverify', async () => {
@@ -133,6 +161,21 @@ describe('the forms', () => {
         expect(keys()).toEqual(['auth/budget/pricing.json']);
     }, 60_000);
 
+    test('only the secret set: no widget, and the forms work as with Turnstile off', async () => {
+        Object.assign(secrets, { TURNSTILE_SECRET_KEY: 'sec', PRO_CONTACT_EMAIL: 'owner@example.com' });
+        const html = await (await render('pricing', post('/pricing', request))).text();
+        expect(html).not.toContain('cf-turnstile');
+        expect(html).toContain('id="pricing-sent"');
+    }, 60_000);
+
+    test('a subscriber and a stranger get the same page', async () => {
+        await SESSION.put('pro:ent:coach@example.edu', JSON.stringify({ tier: 'pro', expires: '2099-01-01T00:00:00Z' }));
+        const body = async (email: string) => (await (await render('pro/login', post('/pro/login', `email=${encodeURIComponent(email)}`))).text())
+            .replace(/<script[\s\S]*?<\/script>/g, '');
+        expect(await body('coach@example.edu')).toBe(await body('nobody@example.edu'));
+        expect(await budgetUsed()).toBe(1);
+    }, 60_000);
+
     test('on: a sign-in post without a token is refused before the address is looked up or mailed', async () => {
         Object.assign(secrets, { TURNSTILE_SITE_KEY: 'site', TURNSTILE_SECRET_KEY: 'sec' });
         await SESSION.put('pro:ent:coach@example.edu', JSON.stringify({ tier: 'pro', expires: '2099-01-01T00:00:00Z' }));
@@ -142,6 +185,6 @@ describe('the forms', () => {
         expect(keys()).toEqual([]);
         siteverify('pro-login');
         await render('pro/login', post('/pro/login', 'email=coach%40example.edu&cf-turnstile-response=tok'));
-        expect(keys().some((k) => k.startsWith('auth/cool/'))).toBe(true);  // past the check, the link went out
+        expect(await budgetUsed()).toBe(1);  // past the check, the link went out
     }, 60_000);
 });

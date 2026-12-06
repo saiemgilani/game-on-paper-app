@@ -1,6 +1,6 @@
-// Cloudflare Turnstile on the forms a stranger can use to make GoP send mail or open a Stripe Checkout. Off until both
-// TURNSTILE_SITE_KEY (the widget) and TURNSTILE_SECRET_KEY (siteverify) are set: then a post without a valid token is
-// refused. PURE module: config values are arguments, so vitest runs it directly.
+// Cloudflare Turnstile on the forms a stranger can use to make GoP send mail (/pro/login, the /pricing request form).
+// Off until both TURNSTILE_SITE_KEY (the widget) and TURNSTILE_SECRET_KEY (siteverify) are set: then a post without a
+// valid token is refused. PURE module: config values are arguments, so vitest runs it directly.
 
 export const TURNSTILE_SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js';
 const SITEVERIFY = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
@@ -14,11 +14,13 @@ export function turnstileOn(siteKey: string | null | undefined, secret: string |
 }
 
 /**
- * Check a widget token with siteverify: 'off' when no secret is set (nothing to check), else true only for a fresh,
+ * Check a widget token with siteverify: 'off' unless both keys are set (a secret alone would refuse every post, with
+ * no widget on the page to make a token), else true only for a fresh,
  * unspent token whose action and hostname match this form. Fails closed: siteverify down or slow refuses the post,
  * since the point is to stop scripted posts and a failure to check is not a pass.
  */
 export async function verifyTurnstile(opts: {
+    siteKey: string | null | undefined;
     secret: string | null | undefined;
     token: unknown;
     ip: string | null;
@@ -26,7 +28,7 @@ export async function verifyTurnstile(opts: {
     hostname: string;
     fetchImpl?: typeof fetch;
 }): Promise<boolean | 'off'> {
-    if (!opts.secret) return 'off';
+    if (!opts.secret || !turnstileOn(opts.siteKey, opts.secret)) return 'off';
     const token = typeof opts.token === 'string' ? opts.token : '';
     if (!token || token.length > 2048) return false;
     try {

@@ -48,7 +48,7 @@ if (Astro.request.method === 'POST') {
     if (form === 'too-large') return new Response('Payload too large', { status: 413, headers: noStore });
     const email = normalizeEmail(form?.get('email'));
     const human = await verifyTurnstile({
-        secret: getSecret('TURNSTILE_SECRET_KEY'), token: form?.get('cf-turnstile-response'),
+        siteKey: getSecret('TURNSTILE_SITE_KEY'), secret: getSecret('TURNSTILE_SECRET_KEY'), token: form?.get('cf-turnstile-response'),
         ip: Astro.request.headers.get('cf-connecting-ip'), action: 'pro-login', hostname: Astro.url.hostname,
     });
     if (!human) {
