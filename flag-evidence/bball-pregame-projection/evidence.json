@@ -1,8 +1,8 @@
 {
  "flag": "bball-pregame-projection",
- "generated_at": "2026-12-06T06:00:01.288Z",
+ "generated_at": "2026-12-06T11:11:03.321Z",
  "base": "https://gameonpaper.com",
- "commit": "46741cfccd8c319b702201f4002f1371ed5301dd",
+ "commit": "2ad1fa8915be3f21169b0e3f4ada1be9e967b609",
  "method": "production-preview",
  "summary": "BB-G18's pregame projection: on /<league>/game/[id] before tip, a Projection card (the favourite, the expected margin and its win chance) read as published from the game's {lg}.rated_priors row (sdv-py#1193, sdv-db#229; the pros' rated prior, the wp_prior_* columns, sdv-db#236); no card when the row is missing or its prediction is null. The bracketology bracket keeps its bid chances. Off: no read, and the pregame page is today's, byte for byte.",
  "manifest": {
@@ -106,21 +106,21 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/nba/game/401910696: CLS 0.000, LCP 3628 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/nba/game/401910696",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3627.7437000000004,
+     "lcp_ms": 2488.7672000000002,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/mbb/game/401926127",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 1984.2498499999997,
+     "lcp_ms": 2424.8456,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -148,8 +148,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "46741cfccd8c319b702201f4002f1371ed5301dd",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47615369693"
+    "sha": "2ad1fa8915be3f21169b0e3f4ada1be9e967b609",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47629847490"
    }
   },
   "E6": {
@@ -162,7 +162,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-06T06:00:01.288Z"
+   "generated_at": "2026-12-06T11:11:03.321Z"
   },
   "E5": {
    "status": "n/a",
@@ -220,5 +220,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "4efd33fbfe8122a644c67bdc1e5c2cd5f4a26813f1c56fde4817e3a7e67ad4c3"
+ "verdict_digest": "5731ce06f65fe19fb1e5f10a391b48fae3b06b0f492c54e0978bd3786a4686db"
 }

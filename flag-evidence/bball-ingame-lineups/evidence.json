@@ -1,8 +1,8 @@
 {
  "flag": "bball-ingame-lineups",
- "generated_at": "2026-12-06T06:00:01.288Z",
+ "generated_at": "2026-12-06T11:11:03.321Z",
  "base": "https://gameonpaper.com",
- "commit": "46741cfccd8c319b702201f4002f1371ed5301dd",
+ "commit": "2ad1fa8915be3f21169b0e3f4ada1be9e967b609",
  "method": "production-preview",
  "summary": "BB-G37's in-game lineups inside the game page's Impact box (so only with 'bball-impact-box' on too): every 1- to 5-man unit with a size selector and a small-sample toggle, each player's on/off, and an on/off picker that splits the game by up to five players on or off (sdv-db game_units / game_on_off, BB-D32). Off: no read and the Impact box is BB-G1's.",
  "manifest": {
@@ -205,12 +205,12 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/nba/game/401909088: CLS 0.000, LCP 4235 ms; /mbb/game/401920536: CLS 0.000, LCP 3056 ms",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 4265 ms; /mbb/game/401920536: CLS 0.000, LCP 2917 ms",
    "routes": [
     {
      "route": "/nba/game/401909088",
      "cls": 0,
-     "lcp_ms": 4234.653900000001,
+     "lcp_ms": 4264.64085,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "fail"
@@ -218,7 +218,7 @@
     {
      "route": "/mbb/game/401920536",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3056.071650000001,
+     "lcp_ms": 2916.582999999999,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -238,8 +238,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "46741cfccd8c319b702201f4002f1371ed5301dd",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47615369693"
+    "sha": "2ad1fa8915be3f21169b0e3f4ada1be9e967b609",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47629847490"
    }
   },
   "E6": {
@@ -251,7 +251,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-06T06:00:01.288Z"
+   "generated_at": "2026-12-06T11:11:03.321Z"
   },
   "E5": {
    "status": "n/a",

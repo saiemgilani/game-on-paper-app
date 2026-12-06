@@ -1,8 +1,8 @@
 {
  "flag": "pro",
- "generated_at": "2026-12-06T06:00:01.288Z",
+ "generated_at": "2026-12-06T11:11:03.321Z",
  "base": "https://gameonpaper.com",
- "commit": "46741cfccd8c319b702201f4002f1371ed5301dd",
+ "commit": "2ad1fa8915be3f21169b0e3f4ada1be9e967b609",
  "method": "production-preview",
  "summary": "Game on Paper Pro: /pro/** (the paid player profiles, portal board and their files), /pricing, the \"Pro profile\" link on the free player page and the header's Pro entry. Gated in middleware like 'nfl': without the preview cookie every one of those paths is the site's 404. Behind the flag, /pro/** also needs a live entitlement (utils/pro.ts, resources/pro.ts) except login, auth, logout and methodology. Promote to 'on' at launch.",
  "manifest": {
@@ -63,7 +63,7 @@
     {
      "route": "/pricing",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2317.6740999999997,
+     "lcp_ms": 2166.3955500000006,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -72,12 +72,16 @@
   },
   "E4": {
    "status": "pass",
-   "reason": "9 tests turn it on",
+   "reason": "13 tests turn it on",
    "covering": [
     "astro/test/account.test.ts",
     "astro/test/accountBilling.test.ts",
+    "astro/test/accountData.test.ts",
+    "astro/test/accountProfile.test.ts",
+    "astro/test/accountSessions.test.ts",
     "astro/test/adminChangelog.test.ts",
     "astro/test/entitlements.test.ts",
+    "astro/test/mailCaps.test.ts",
     "astro/test/playerPages.render.test.ts",
     "astro/test/plus.test.ts",
     "astro/test/pro.test.ts",
@@ -87,10 +91,14 @@
    "naming": [
     "astro/test/account.test.ts",
     "astro/test/accountBilling.test.ts",
+    "astro/test/accountData.test.ts",
+    "astro/test/accountProfile.test.ts",
+    "astro/test/accountSessions.test.ts",
     "astro/test/adminChangelog.test.ts",
     "astro/test/billing.test.ts",
     "astro/test/entitlements.test.ts",
     "astro/test/localStoreFixtures.test.ts",
+    "astro/test/mailCaps.test.ts",
     "astro/test/playerPages.render.test.ts",
     "astro/test/plus.test.ts",
     "astro/test/pro.test.ts",
@@ -99,8 +107,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "46741cfccd8c319b702201f4002f1371ed5301dd",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47615369693"
+    "sha": "2ad1fa8915be3f21169b0e3f4ada1be9e967b609",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47629847490"
    }
   },
   "E6": {
@@ -111,12 +119,14 @@
     613,
     692,
     695,
-    706
+    706,
+    711,
+    713
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-06T06:00:01.288Z"
+   "generated_at": "2026-12-06T11:11:03.321Z"
   },
   "E5": {
    "status": "n/a",
@@ -150,5 +160,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "12f35969966e7aa6004a5a002c7ef49f9aaeb3684fdca3e2861b22a9e187f3cb"
+ "verdict_digest": "89f05bc12f3095a11328cd0b4b20a0d47c91c53a9b8fb563e52d548ca87ab3dd"
 }

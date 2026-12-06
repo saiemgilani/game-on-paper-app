@@ -1,8 +1,8 @@
 {
  "flag": "bball-game-flow",
- "generated_at": "2026-12-06T06:00:01.288Z",
+ "generated_at": "2026-12-06T11:11:03.321Z",
  "base": "https://gameonpaper.com",
- "commit": "46741cfccd8c319b702201f4002f1371ed5301dd",
+ "commit": "2ad1fa8915be3f21169b0e3f4ada1be9e967b609",
  "method": "production-preview",
  "summary": "BB-G28's Game flow: on /<league>/game/[id] for a final, the panel in football's drive-chart slot (a lead chart from the play-by-play with its lead changes and 10-0 runs, and sdv-db's game_flow totals: time leading, runs, droughts, stops, kills, game control). The season board is the leaderboards' Teams board (BB-G8). Off: no read and the game page is today's.",
  "manifest": {
@@ -166,12 +166,12 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/nba/game/401909834: CLS 0.000, LCP 4448 ms; /mbb/game/401920536: CLS 0.000, LCP 3056 ms",
+   "reason": "/nba/game/401909834: CLS 0.000, LCP 4444 ms; /mbb/game/401920536: CLS 0.000, LCP 2917 ms",
    "routes": [
     {
      "route": "/nba/game/401909834",
-     "cls": 0.000007224264550159739,
-     "lcp_ms": 4448.234400000001,
+     "cls": 0,
+     "lcp_ms": 4444.052950000002,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "fail"
@@ -179,7 +179,7 @@
     {
      "route": "/mbb/game/401920536",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3056.071650000001,
+     "lcp_ms": 2916.582999999999,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -205,8 +205,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "46741cfccd8c319b702201f4002f1371ed5301dd",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47615369693"
+    "sha": "2ad1fa8915be3f21169b0e3f4ada1be9e967b609",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47629847490"
    }
   },
   "E6": {
@@ -218,7 +218,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-06T06:00:01.288Z"
+   "generated_at": "2026-12-06T11:11:03.321Z"
   },
   "E5": {
    "status": "n/a",
