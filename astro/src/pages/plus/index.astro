@@ -12,7 +12,8 @@ export const prerender = false;
 const viewer = Astro.locals.plus ?? null;
 if (!viewer) return Astro.redirect('/pricing#plus', 302);
 const planName = viewer.tier === PLUS_TIER ? 'Plus' : `Pro (${viewer.tier}), which includes Plus`;
-const through = viewer.expires.slice(0, 10);
+// a Pro holder with Plus paid past the Pro date keeps Plus to that date (utils/entitlements.ts)
+const through = (viewer.plusExpires && Date.parse(viewer.plusExpires) > Date.parse(viewer.expires) ? viewer.plusExpires : viewer.expires).slice(0, 10);
 ---
 <GenericPage title="Plus | Game on Paper" subtitle="Your Game on Paper Plus subscription" slug="/plus" heading="Game on Paper Plus"
     breadcrumbs={[{ title: 'Home', url: '/', active: false }, { title: 'Plus', active: true }]}>
