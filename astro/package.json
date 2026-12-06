@@ -23,6 +23,7 @@
     "@astrojs/cloudflare": "^14.4.3",
     "@astrojs/node": "^11.1.9",
     "@astrojs/svelte": "^9.1.2",
+    "@sentry/cloudflare": "^11.23.0",
     "@sgratzl/chartjs-chart-boxplot": "^4.4.5",
     "@types/node": "^26.6.6",
     "astro": "^7.4.4",

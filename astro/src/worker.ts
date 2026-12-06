@@ -1,4 +1,5 @@
 import { handle } from '@astrojs/cloudflare/handler';
+import { withSentry } from '@sentry/cloudflare';
 import { cache, WorkerEntrypoint } from 'cloudflare:workers';
 import { getCurrentScoreboard } from './resources/espn';
 import { sdvPurgeTarget } from './resources/sdv';
@@ -11,6 +12,8 @@ import { keyedRequest, skipsCache } from './utils/cacheKey';
 import { FLAGS } from './utils/features';
 import { PREDICTION_LEAGUES, shouldSnapshot } from './utils/predictions';
 import { runPredictionSnapshot } from './resources/predictions';
+import { sentryOptions } from './utils/sentry';
+import { runUptimeProbe } from './resources/uptime';
 
 // Clear the summary-backed pages once per Data API ingest (utils/pagePurge.ts).
 async function purgePagesAfterIngest(env: Env, ctx: ExecutionContext) {
@@ -34,7 +37,7 @@ async function purgePagesAfterIngest(env: Env, ctx: ExecutionContext) {
  * only shapes the key: it hands each request over with the query parameters no page reads dropped
  * (utils/cacheKey.ts), so `?v=…` or `?x=1` is a cache hit instead of a render.
  */
-export class Site extends WorkerEntrypoint<Env> {
+class SiteEntrypoint extends WorkerEntrypoint<Env> {
     fetch(request: Request) {
         return handle(request, this.env, this.ctx);
     }
@@ -44,7 +47,11 @@ export class Site extends WorkerEntrypoint<Env> {
     }
 }
 
-export default {
+// Sentry (utils/sentry.ts) wraps both entrypoints: Site renders the pages (the middleware reports a failed render),
+// the default one runs the cron. Inert until the SENTRY_DSN secret is set.
+export const Site = withSentry((env: Env) => sentryOptions(env as any), SiteEntrypoint);
+
+export default withSentry((env: Env) => sentryOptions(env as any), {
     async fetch(request, env, ctx) {
         // a signed-in admin's page renders here, uncached, instead of reaching Site's cached copy (utils/cacheKey.ts)
         if (skipsCache(request)) return handle(keyedRequest(request), env, ctx);
@@ -111,5 +118,7 @@ export default {
                 .then((n) => console.info(`Pro portal digest: ${n} emails`))
                 .catch((err) => console.error(`ERROR in Pro portal digest: ${err}`)));
         }
+        // The API's uptime probe (resources/uptime.ts): every 5 minutes, a Discord post when it goes down or comes back.
+        if (scheduledMinute % 5 == 0) ctx.waitUntil(runUptimeProbe(env));
     },
-} satisfies ExportedHandler<Env>;
+} satisfies ExportedHandler<Env>);

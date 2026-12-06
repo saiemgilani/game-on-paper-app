@@ -12,6 +12,7 @@ dependencies = [
     "pillow>=12",
     "matplotlib>=3.10",
     "tzdata>=2026.2",
+    "sentry-sdk[flask]>=3.0.2",
 ]
 [tool.uv.sources]
 sportsdataverse = { git = "https://github.com/sportsdataverse/sportsdataverse-py", branch = "main" }

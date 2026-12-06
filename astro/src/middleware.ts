@@ -1,5 +1,6 @@
 import { defineMiddleware } from 'astro:middleware';
 import { getSecret } from 'astro:env/server';
+import { captureException } from '@sentry/cloudflare';
 import {
   auditAdmin, createCollector, gopStorage, sendToIngest, clientIp, type GopCollector,
 } from './utils/telemetry';
@@ -347,13 +348,21 @@ export const onRequest = defineMiddleware(async (context, next) => {
   }
 
   if (!enabled || url.pathname.startsWith('/api/client-log')) {
-    return withFontPreload(withPageCacheTag(context, withPreviewCacheGuard(context, await gopStorage.run(collector, () => next(previewRewrite as any)))));
+    let plain: Response;
+    try {
+      plain = await gopStorage.run(collector, () => next(previewRewrite as any));
+    } catch (err) {
+      captureException(err); // Sentry (utils/sentry.ts); a no-op until SENTRY_DSN is set
+      throw err;
+    }
+    return withFontPreload(withPageCacheTag(context, withPreviewCacheGuard(context, plain)));
   }
 
   let response: Response;
   try {
     response = await gopStorage.run(collector, () => next(previewRewrite as any));
   } catch (err) {
+    captureException(err); // Sentry (utils/sentry.ts); a no-op until SENTRY_DSN is set
     collector.render_outcome = 'failed';
     collector.events.push({ table: 'error_log', row: {
       service: 'astro', level: 'error',

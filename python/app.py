@@ -29,6 +29,7 @@ import urllib.parse
 import urllib.request
 
 from telemetry import TEL, stage, init_flask
+from sentry_scrub import init_sentry
 import gop_routes
 import espn_proxy
 import dq
@@ -104,6 +105,10 @@ _SPAN_PERIODS = {
 
 HTTP_TOKEN = os.getenv("PYTHON_HTTP_TOKEN")
 assert HTTP_TOKEN, "HTTP_TOKEN not provided, can not start server"
+
+# Sentry error monitoring, PII-scrubbed (sentry_scrub.py); a no-op until SENTRY_DSN is set. Before the app exists,
+# so the Flask integration hooks it.
+init_sentry()
 
 app = Flask(__name__)
 app.config["LOG_TYPE"] = os.environ.get("LOG_TYPE", "stream")

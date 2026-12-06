@@ -184,6 +184,8 @@ jobs:
           GOP_INGEST_KEY: ${{ secrets.GOP_INGEST_KEY }}
           SDV_AUTH_TOKEN: ${{ secrets.SDV_AUTH_TOKEN_API || secrets.SDV_AUTH_TOKEN }}
           TELEMETRY_ENABLED: ${{ secrets.TELEMETRY_ENABLED }}
+          # the API's Sentry project (python/sentry_scrub.py); unset = Sentry off
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN_API }}
         run: |
           # Build the compose env file on the runner from real env vars (never
           # interpolate secret values into shell source: an apostrophe/newline
@@ -195,6 +197,7 @@ jobs:
             printf 'GOP_INGEST_KEY=%s\n' "$GOP_INGEST_KEY"
             printf 'SDV_AUTH_TOKEN=%s\n' "$SDV_AUTH_TOKEN"
             printf 'TELEMETRY_ENABLED=%s\n' "$TELEMETRY_ENABLED"
+            printf 'SENTRY_DSN=%s\n' "$SENTRY_DSN"
           } > deploy.env
 
           sftp -i ~/.ssh/deploy_key -P $SSH_PORT $SSH_USER@$SSH_HOST bash << 'ENDSSH'
