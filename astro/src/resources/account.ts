@@ -4,9 +4,9 @@
 //                      written by the webhook from the reads it already makes; /account shows it
 
 import { env } from 'cloudflare:workers';
-import { mergeViews, subscriptionView, type SubscriptionView } from '../utils/account';
+import { cardView, INVOICE_CURSOR, invoiceRow, INVOICES_PER_PAGE, mergeViews, subscriptionView, type CardView, type InvoiceRow, type SubscriptionView } from '../utils/account';
 import { subscriptionState } from '../utils/billing';
-import { getSubscription } from './billing';
+import { getSubscription, stripe, StripeError } from './billing';
 
 const kv = (): KVNamespace => (env as any).SESSION;
 
@@ -61,4 +61,51 @@ export async function fillSubscriptionViews(email: string, have: Record<string, 
         console.warn(`[account] subscription status not read: ${(err as Error).message}`);
         return have;
     }
+}
+
+// Billing history and the card on file: read live from Stripe for the customer stored for the signed-in address
+// (pro:cust:<email>, written only by the webhook). Never a customer id from the request. The restricted key
+// needs Invoices read, Customers read and PaymentMethods read.
+
+/** Reads only shown on /account: a hung Stripe costs the page seconds, not the 15 s a write may wait. */
+const DISPLAY_MS = 5_000;
+
+/** One page of the customer's invoices, newest first; `after` = the last invoice id of the page before. A cursor
+ * Stripe refuses (not this customer's, or gone) reads the first page instead. */
+export async function listInvoices(customer: string, after?: string | null): Promise<{ rows: InvoiceRow[]; next: string | null; first: boolean }> {
+    const params: Record<string, string> = { customer, limit: String(INVOICES_PER_PAGE) };
+    const cursor = !!after && INVOICE_CURSOR.test(after);
+    if (cursor) params.starting_after = after!;
+    let page: any;
+    try {
+        page = await stripe('invoices', params, 'GET', DISPLAY_MS);
+    } catch (err) {
+        // only a refused cursor (400, 404): a rate limit or an outage is shown as one
+        if (!cursor || !(err instanceof StripeError) || (err.status !== 400 && err.status !== 404)) throw err;
+        return { ...(await listInvoices(customer, null)), first: true };
+    }
+    const data: any[] = Array.isArray(page?.data) ? page.data : [];
+    // the cursor is the last invoice Stripe returned, a hidden draft included, so no page is skipped
+    const last = data.length ? String(data[data.length - 1]?.id ?? '') : '';
+    return { rows: data.map(invoiceRow).filter((r): r is InvoiceRow => r !== null), next: page?.has_more && INVOICE_CURSOR.test(last) ? last : null, first: !cursor };
+}
+
+/** The method Stripe charges, in Stripe's own order: a live subscription's default (where Checkout puts it), else
+ * the customer's invoice default, else the newest card saved. The first default that exists wins, card or not. */
+export async function defaultCard(customer: string): Promise<CardView | null> {
+    // one DISPLAY_MS for all three reads, not each
+    const until = Date.now() + DISPLAY_MS;
+    const left = () => Math.max(1, until - Date.now());
+    // Stripe's list leaves out canceled ones; a live one is preferred to an incomplete or paused one
+    const subs = await stripe('subscriptions', { customer, limit: '10', 'expand[]': 'data.default_payment_method' }, 'GET', left());
+    const all: any[] = Array.isArray(subs?.data) ? subs.data : [];
+    const LIVE = ['active', 'trialing', 'past_due'];
+    // ponytail: one method shown; two live subscriptions on two cards show the newest subscription's
+    for (const s of [...all.filter((s) => LIVE.includes(s?.status)), ...all]) {
+        if (s?.default_payment_method) return cardView(s.default_payment_method);
+    }
+    const c = await stripe(`customers/${encodeURIComponent(customer)}`, { 'expand[]': 'invoice_settings.default_payment_method' }, 'GET', left());
+    if (c?.invoice_settings?.default_payment_method) return cardView(c.invoice_settings.default_payment_method);
+    const pms = await stripe(`customers/${encodeURIComponent(customer)}/payment_methods`, { type: 'card', limit: '1' }, 'GET', left());
+    return cardView(pms?.data?.[0]);
 }
