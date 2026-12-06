@@ -1,8 +1,8 @@
 {
  "flag": "bball-rolling-movers",
- "generated_at": "2026-12-05T23:15:27.279Z",
+ "generated_at": "2026-12-06T00:19:12.695Z",
  "base": "https://gameonpaper.com",
- "commit": "4c81c56f71882ee32cab6ee109c1da7c084b62a0",
+ "commit": "abde71ef453e0ba97e02a18936810f6785c75e93",
  "method": "production-preview",
  "summary": "Rolling leaders' improvers and decliners (BB-G11): a \"Most declined\" board beside \"Most improved\" on /<league>/leaders (nba, wnba, mbb, wbb), the same change (window eFG% minus the season eFG%) ranked from the largest drop, and the change's definition on the page. Off: the boards, the island's props and the page are today's.",
  "manifest": {
@@ -96,15 +96,15 @@
     {
      "route": "/nba/leaders",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2314.3952000000004,
+     "lcp_ms": 2314.7067999999995,
      "runs": 3,
-     "cls_observed": 0,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
      "route": "/wnba/leaders",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2321.0088,
+     "lcp_ms": 2337.1302000000005,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -112,9 +112,9 @@
     {
      "route": "/mbb/leaders",
      "cls": 0,
-     "lcp_ms": 2303.5965,
+     "lcp_ms": 2340.3974,
      "runs": 3,
-     "cls_observed": 0,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     }
    ]
@@ -132,8 +132,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "4c81c56f71882ee32cab6ee109c1da7c084b62a0",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47580985771"
+    "sha": "536eef630fc9233d18b6101f8ef0dd82adab10ea",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47587018870"
    }
   },
   "E6": {
@@ -146,7 +146,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T23:15:27.279Z"
+   "generated_at": "2026-12-06T00:19:12.695Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,8 +1,8 @@
 {
  "flag": "nfl-playoff-borders",
- "generated_at": "2026-12-05T23:15:27.279Z",
+ "generated_at": "2026-12-06T00:19:12.695Z",
  "base": "https://gameonpaper.com",
- "commit": "4c81c56f71882ee32cab6ee109c1da7c084b62a0",
+ "commit": "abde71ef453e0ba97e02a18936810f6785c75e93",
  "method": "production-preview",
  "summary": "N7 (ACC-2026-0140): NFL postseason cards and phone rows get an outline by conference, AFC red and NFC blue, and the AFC/NFC title games and the Super Bowl the championship gold in every season (ESPN's pre-2020 notes are upper case, which the public \"Championship\" test misses); the border guide adds a row for each outline the page's games carry (utils/misc.ts nflPlayoffBorder). NFL only. Off: every new branch is behind the flag, so the cards and guide are today's (test/nflPlayoffBorders.render.test.ts pins the flag-off classes, roots and guide rows).",
  "manifest": {
@@ -71,23 +71,23 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "status": "warn",
+   "reason": "/nfl/year/2025/type/3/week/1: CLS 0.000, LCP 2576 ms",
    "routes": [
     {
      "route": "/nfl/year/2025/type/3/week/1",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2429.59095,
+     "lcp_ms": 2576.2615000000005,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/nfl/year/2025/type/3/week/5",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2157.6249000000003,
+     "lcp_ms": 2094.849875,
      "runs": 3,
-     "cls_observed": 0,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     }
    ]
@@ -103,8 +103,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "4c81c56f71882ee32cab6ee109c1da7c084b62a0",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47580985771"
+    "sha": "536eef630fc9233d18b6101f8ef0dd82adab10ea",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47587018870"
    }
   },
   "E6": {
@@ -115,7 +115,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T23:15:27.279Z"
+   "generated_at": "2026-12-06T00:19:12.695Z"
   },
   "E5": {
    "status": "n/a",
@@ -173,5 +173,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "6def73f0b9af8fc36872ea447a33693ca82aae9c33b39d961d0aa56763e288d9"
+ "verdict_digest": "c9400fff8c776f868674ca86f3cf0f250ad519d73ab995e83d1b060bd18863d8"
 }
