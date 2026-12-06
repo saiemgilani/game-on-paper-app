@@ -156,6 +156,6 @@ def test_a_flask_error_reaches_sentry_scrubbed(monkeypatch):
 
 
 def test_origin_key_and_forwarded_visitor_ip_are_dropped():
-    headers = {"X-GOP-Origin": "a" * 64, "X-GOP-Client-IP": "67.183.195.118", "Accept": "*/*"}
+    headers = {"X-GOP-Origin": "a" * 64, "X-GOP-Client-IP": "67.183.195.118", "X-GOP-Client-Net": "2001:db8:aa:bb::/64", "Accept": "*/*"}
     out = scrub_event({"request": {"headers": headers}})
-    assert out["request"]["headers"] == {"X-GOP-Origin": FILTERED, "X-GOP-Client-IP": FILTERED, "Accept": "*/*"}
+    assert out["request"]["headers"] == {"X-GOP-Origin": FILTERED, "X-GOP-Client-IP": FILTERED, "X-GOP-Client-Net": FILTERED, "Accept": "*/*"}

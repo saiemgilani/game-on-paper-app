@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, expect, test, vi } from 'vitest';
-import { apiHeaders, gopStorage, createCollector, sendToIngest } from '../src/utils/telemetry';
+import { apiHeaders, gopStorage, createCollector, rateKey, sendToIngest } from '../src/utils/telemetry';
 
 // nginx on api.gameonpaper.com answers 403 to a call without X-GOP-Origin (ClaudeCowork tools/gop-monitoring),
 // so a call site that forgets the key breaks once nginx enforces it.
@@ -15,9 +15,21 @@ test('apiHeaders sends the key and the visitor, and nothing when unset outside a
     c.client = { ip: '67.183.195.118', ua: 'ua/1', page: '/game/1' };
     gopStorage.run(c, () => {
         expect(apiHeaders('k1')).toEqual({
-            'X-GOP-Origin': 'k1', 'X-GOP-Client-IP': '67.183.195.118', 'X-GOP-Client-UA': 'ua/1', 'X-GOP-Page': '/game/1',
+            'X-GOP-Origin': 'k1', 'X-GOP-Client-IP': '67.183.195.118', 'X-GOP-Client-Net': '67.183.195.118',
+            'X-GOP-Client-UA': 'ua/1', 'X-GOP-Page': '/game/1',
         });
     });
+});
+
+test('rateKey: IPv4 as is, IPv6 cut to its /64, anything odd unchanged', () => {
+    expect(rateKey('67.183.195.118')).toBe('67.183.195.118');
+    expect(rateKey('2001:db8:aa:bb:1:2:3:4')).toBe('2001:db8:aa:bb::/64');
+    expect(rateKey('2001:0db8:00aa:00bb::1')).toBe('2001:db8:aa:bb::/64');
+    expect(rateKey('2001:db8::1')).toBe('2001:db8:0:0::/64');
+    expect(rateKey('2001:db8::1')).toBe(rateKey('2001:db8:0:0:ffff::9'));
+    expect(rateKey('::1')).toBe('0:0:0:0::/64');
+    expect(rateKey('::ffff:10.1.2.3')).toBe('10.1.2.3');
+    expect(rateKey('not:an:ip')).toBe('not:an:ip');
 });
 
 test('sendToIngest carries the key only when set', async () => {

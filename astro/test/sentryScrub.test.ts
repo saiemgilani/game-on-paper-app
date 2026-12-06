@@ -265,6 +265,6 @@ test('the X-GOP-Key header (telemetry ingest key) is dropped', () => {
 });
 
 test('the origin key and the forwarded visitor IP are dropped', () => {
-  const out = scrubEvent({ request: { headers: { 'X-GOP-Origin': 'a'.repeat(64), 'X-GOP-Client-IP': '67.183.195.118', accept: '*/*' } } });
-  assert.deepEqual(out.request.headers, { 'X-GOP-Origin': FILTERED, 'X-GOP-Client-IP': FILTERED, accept: '*/*' });
+  const out = scrubEvent({ request: { headers: { 'X-GOP-Origin': 'a'.repeat(64), 'X-GOP-Client-IP': '67.183.195.118', 'X-GOP-Client-Net': '2001:db8:aa:bb::/64', accept: '*/*' } } });
+  assert.deepEqual(out.request.headers, { 'X-GOP-Origin': FILTERED, 'X-GOP-Client-IP': FILTERED, 'X-GOP-Client-Net': FILTERED, accept: '*/*' });
 });
