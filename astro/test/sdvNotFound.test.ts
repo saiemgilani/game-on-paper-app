@@ -2,11 +2,13 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 // A Data API 404 is cached like a hit (resources/sdv.ts, SDV_NOT_FOUND): the next read of the same missing id is
 // answered from SDV_API_CACHE, the same way a live 404 is (strict: SDVRequestError 404; else an empty table), for a day
-// under an ingest-stamped key and an hour under the unversioned one. Other failures are still never cached.
+// under an ingest-stamped key and the caller's hit TTL (an hour to a day) under the unversioned one. Only a handler's
+// "no such row" 404 is cached: a route sdv-db doesn't serve yet, other failures and pinned reads never are.
 const META = 'https://data.sportsdataverse.org/v1/meta';
 const seen: string[] = [];
 let metaBody: unknown = { leagues: {}, datasets: { 'cfb.players': '2026-12-06T08:00:00+00:00' } };
 let tableStatus = 404;
+let notFoundBody = '{"detail":"no cfb player with ESPN id 999"}';
 const store = new Map<string, string>();
 const puts: { key: string; ttl?: number }[] = [];
 
@@ -16,7 +18,7 @@ vi.mock('../src/utils/telemetry', async (orig) => ({
         seen.push(String(url));
         if (String(url) === META) return new Response(JSON.stringify(metaBody));
         if (tableStatus === 200) return new Response(JSON.stringify({ data: [{ id: 1 }] }));
-        return new Response(tableStatus === 404 ? '{"detail":"Not Found"}' : 'down', { status: tableStatus });
+        return new Response(tableStatus === 404 ? notFoundBody : 'down', { status: tableStatus });
     },
 }));
 vi.mock('cloudflare:workers', () => {
@@ -40,6 +42,7 @@ beforeEach(() => {
     seen.length = 0; puts.length = 0; store.clear();
     metaBody = { leagues: {}, datasets: { 'cfb.players': '2026-12-06T08:00:00+00:00' } };
     tableStatus = 404;
+    notFoundBody = '{"detail":"no cfb player with ESPN id 999"}';
     vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.spyOn(console, 'info').mockImplementation(() => {});
 });
@@ -67,6 +70,34 @@ describe('Data API 404s are cached', () => {
         expect(tablePuts().map((p) => p.ttl)).toEqual([3_600]);
     });
 
+    test('a missing player (unversioned, read with a day TTL) is kept a day', async () => {
+        const { sdv } = await load();
+        expect(await sdv.retrievePlayer('999')).toBeNull();
+        expect(await sdv.retrievePlayer('999')).toBeNull();
+        expect(tableCalls()).toBe(1);
+        expect(tablePuts().map((p) => p.ttl)).toEqual([86_400]);
+    });
+
+    test('a route sdv-db does not serve yet (FastAPI "Not Found") or a non-JSON 404 is never cached', async () => {
+        for (const body of ['{"detail":"Not Found"}', '<html>404</html>']) {
+            notFoundBody = body;
+            const { sdv, lg } = await load();
+            const read = () => sdv.retrieveRowsFrom(lg.leagueSource('cfb'), 'players', { espn_id: '999' }, 60);
+            expect([await read(), await read()]).toEqual([[], []]);
+        }
+        expect(tableCalls()).toBe(4);
+        expect(tablePuts()).toEqual([]);
+    });
+
+    test('a pinned read never stores a 404, and its render drops the stamp', async () => {
+        const { sdv } = await load();
+        const pin = sdv.sdvPin('2026-12-06T08:00:00+00:00')!;
+        await sdv.retrieveTeamSummaries({ season: 2026, team_id: '1', pin });
+        expect(tableCalls()).toBeGreaterThan(0);
+        expect(tablePuts()).toEqual([]);
+        expect(pin.held).toBe(false);
+    });
+
     test('a 5xx is never cached', async () => {
         tableStatus = 503;
         const { sdv, lg } = await load();
@@ -80,6 +111,8 @@ describe('Data API 404s are cached', () => {
         const { sdv, lg } = await load();
         const read = () => sdv.retrieveRowsFrom(lg.leagueSource('cfb'), 'players', { espn_id: '999' }, 60);
         expect(await read()).toEqual([]);
+        expect(await read()).toEqual([]);
+        expect(tableCalls()).toBe(1);  // the 404 is held under the first stamp
         metaBody = { leagues: {}, datasets: { 'cfb.players': '2026-12-07T08:00:00+00:00' } };
         tableStatus = 200;
         for (const k of [...store.keys()]) if (k.startsWith("sdv-meta")) store.delete(k);  // the shared meta copy expired
