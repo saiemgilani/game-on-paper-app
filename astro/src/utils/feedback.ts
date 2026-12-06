@@ -233,3 +233,35 @@ export async function readCapped(stream: ReadableStream<Uint8Array>, max: number
     for (const c of chunks) { out.set(c, at); at += c.byteLength; }
     return out;
 }
+
+/**
+ * `request` with its body read into memory, for a route that then calls .formData() or .json() as before; null when
+ * the body passes `max` bytes (a declared Content-Length over it is refused unread, and a chunked body stops being
+ * read at `max`). Throws if the upload breaks off. Lane G12 (ACC-2026-0183): every write route caps its body.
+ */
+export async function capRequest(request: Request, max: number): Promise<Request | null> {
+    if (Number(request.headers.get('content-length') ?? 0) > max) return null;
+    if (!request.body) return request;
+    const raw = await readCapped(request.body, max);
+    return raw && new Request(request.url, { method: request.method, headers: request.headers, body: raw });
+}
+
+/** The 413 a capped route answers with. */
+export const tooLarge = () => new Response('Payload Too Large', { status: 413, headers: { 'Cache-Control': 'no-store' } });
+
+/** The 400 a capped route answers when the upload broke off mid-read: never act on part of a request. */
+export const brokenUpload = () => Response.json({ ok: false, error: 'the request body broke off' }, { status: 400, headers: { 'Cache-Control': 'no-store' } });
+
+/**
+ * The rate-limit key for a client address: an IPv6 address by its /64 (one subscriber holds a whole /64, so a key per
+ * address would give every post a fresh budget); IPv4, an IPv4-mapped address or anything unparsable as is.
+ */
+export function ipRateKey(ip: string): string {
+    if (!ip.includes(':') || ip.includes('.') || ip.split('::').length > 2) return ip;
+    const [h, t = ''] = ip.toLowerCase().split('::');
+    const head = h ? h.split(':') : [];
+    const tail = t ? t.split(':') : [];
+    const groups = [...head, ...Array(Math.max(0, 8 - head.length - tail.length)).fill('0'), ...tail];
+    if (groups.length !== 8 || groups.some((g) => !/^[0-9a-f]{1,4}$/.test(g))) return ip;
+    return `${groups.slice(0, 4).map((g) => parseInt(g, 16).toString(16)).join(':')}::/64`;
+}
