@@ -49,7 +49,11 @@ async function syncSubscription(id: string): Promise<{ detail: string; subs: Sub
         return r.changed ? r.row : undefined;  // unchanged: no write
     });
     // what /account shows (status, renews or ends on); after the grant, so a failed write retries an idempotent sync
-    await writeSubscriptionViews(s.email, [raw, ...others], readAt);
+    try {
+        await writeSubscriptionViews(s.email, [raw, ...others], readAt);
+    } catch (err) {
+        throw new RetryLater(`status not stored: ${(err as Error).message}`);
+    }
     return { detail, subs };
 }
 

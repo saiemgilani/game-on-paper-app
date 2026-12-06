@@ -26,8 +26,10 @@ const signedIn = await verifyProCookie(readCookie(Astro.request.headers.get('coo
 const id = Astro.url.searchParams.get('session_id') ?? '';
 let plan: Plan | null = null;
 let buyer: string | null = null;
+let limited = false;
 // a well-formed id is read from Stripe, at most a few times a minute per visitor (anyone can request this page)
-if (/^cs_(test|live)_[A-Za-z0-9]{1,200}$/.test(id) && billingConfigured() && !await stripeLookupLimited(Astro.request.headers)) {
+const wellFormed = /^cs_(test|live)_[A-Za-z0-9]{1,200}$/.test(id);
+if (wellFormed && billingConfigured() && !(limited = await stripeLookupLimited(Astro.request.headers))) {
     try {
         const s = await stripe(`checkout/sessions/${encodeURIComponent(id)}`, {}, 'GET');
         // complete with the money in (a delayed method such as a bank debit completes 'unpaid' first)
@@ -59,7 +61,7 @@ const home = !ent ? null : ent.tier !== 'plus' && isFeatureEnabled('pro', Astro.
                     <p id="billing-success-on">Your account now has <strong>{TIER_LABEL[ent!.tier] ?? ent!.tier}</strong>.
                         {home ? <Fragment><a href={home}>Start here</a>, or see <a href="/account">your account</a>.</Fragment> : <Fragment>See <a href="/account">your account</a>.</Fragment>}</p>
                 ) : mine ? (
-                    <p id="billing-success-wait">We're switching it on; this takes a few seconds. <a href={`/billing/success?session_id=${encodeURIComponent(id)}`}>Refresh</a>.</p>
+                    <p id="billing-success-wait">We're switching it on; this can take up to a minute. <a href={`/billing/success?session_id=${encodeURIComponent(id)}`}>Refresh</a>.</p>
                 ) : signedIn ? (
                     <p id="billing-success-other">This purchase is for another address. Sign out, then sign in with the email you paid with.</p>
                 ) : (
@@ -67,6 +69,8 @@ const home = !ent ? null : ent.tier !== 'plus' && isFeatureEnabled('pro', Astro.
                         <span class="text-small text-muted ms-2">with the email you paid with.</span></p>
                 )}
             </Fragment>
+        ) : limited ? (
+            <p id="billing-success-limited">Still checking your payment. <a href={`/billing/success?session_id=${encodeURIComponent(id)}`}>Refresh</a> in a minute.</p>
         ) : (
             <Fragment>
                 <h1 class="fs-3">Payment not confirmed yet</h1>

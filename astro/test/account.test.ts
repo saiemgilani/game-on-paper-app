@@ -260,11 +260,13 @@ describe('/billing/success', () => {
         expect(html).toContain('href="/pro"');
     });
 
-    test('a visitor past the per-IP limit gets no Stripe read', async () => {
+    test('a visitor past the per-IP limit gets no Stripe read, and is asked to refresh, not told the payment failed', async () => {
         memEnv.PRO_LOGIN_RATE = { limit: async ({ key }: { key: string }) => ({ success: !key.startsWith('billing-success:') }) };
         calls = [];
         try {
-            expect(await render(null)).toContain('Payment not confirmed yet');
+            const html = await render(null);
+            expect(html).toContain('id="billing-success-limited"');
+            expect(html).not.toContain('Payment not confirmed yet');
             expect(calls).toEqual([]);
         } finally { delete memEnv.PRO_LOGIN_RATE; }
     });

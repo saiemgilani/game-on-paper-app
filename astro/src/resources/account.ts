@@ -14,13 +14,21 @@ export async function readSubscriptionViews(email: string): Promise<Record<strin
     return mergeViews(await kv().get(`bill:subs:${email}`, 'json'), {});
 }
 
+/** What a view says, without when it was read. */
+const content = (views: Record<string, SubscriptionView>) => JSON.stringify(Object.entries(views).map(([id, { at: _, ...v }]) => [id, v]).sort());
+
 /** Store what `subs` (raw Stripe subscriptions of this address, read from `readAt` on) say, over what was stored.
- * ponytail: read-modify-write without a lock, like the entitlement row; two syncs of one address finishing in the same
- * instant can drop the other's view until the next event re-reads it. A per-email Durable Object if that ever matters. */
+ * Written only when what they say changed: one Checkout sends several events within a second, and KV takes one
+ * write per key per second.
+ * ponytail: read-modify-write without a lock, like the entitlement row; a write racing another (a webhook, or an
+ * /account self-heal working from a KV copy up to 60 s old) can drop that one's view until the next event re-reads
+ * it. A per-email Durable Object if that ever matters. */
 export async function writeSubscriptionViews(email: string, subs: any[], readAt = Date.now()): Promise<void> {
     const fresh = Object.fromEntries(subs.filter((s) => typeof s?.id === 'string').map((s) => [s.id, subscriptionView(s, readAt)]));
     if (!Object.keys(fresh).length) return;
-    await kv().put(`bill:subs:${email}`, JSON.stringify(mergeViews(await kv().get(`bill:subs:${email}`, 'json'), fresh)));
+    const stored = mergeViews(await kv().get(`bill:subs:${email}`, 'json'), {});
+    const merged = mergeViews(stored, fresh);
+    if (content(merged) !== content(stored)) await kv().put(`bill:subs:${email}`, JSON.stringify(merged));
 }
 
 /** Per-IP burst limit on pages that read Stripe for an anonymous visitor (/billing/success): the PRO_LOGIN_RATE
@@ -42,7 +50,11 @@ export async function fillSubscriptionViews(email: string, have: Record<string, 
     if (!missing.length) return have;
     try {
         const readAt = Date.now();
-        const subs = (await Promise.all(missing.map(getSubscription))).filter((s) => subscriptionState(s).email === email);
+        // one id Stripe no longer has (deleted, or another mode's) doesn't hide the others
+        // ponytail: such an id is asked for again on each /account load; a "no status" marker if that ever costs
+        const read = await Promise.allSettled(missing.map(getSubscription));
+        for (const r of read) if (r.status === 'rejected') console.warn(`[account] a subscription status not read: ${(r.reason as Error)?.message}`);
+        const subs = read.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : [])).filter((s) => subscriptionState(s).email === email);
         await writeSubscriptionViews(email, subs, readAt);
         return { ...have, ...Object.fromEntries(subs.map((s) => [s.id, subscriptionView(s, readAt)])) };
     } catch (err) {

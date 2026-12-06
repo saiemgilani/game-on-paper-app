@@ -9,7 +9,7 @@ export interface SubscriptionView {
     periodEnd: number | null      // unix s: the current period's end as Stripe has it, paid or not
     cancelAtPeriodEnd: boolean
     cancelAt: number | null       // unix s: a scheduled end (the Portal's cancel sets it, as may the dashboard)
-    pending?: boolean             // the latest invoice isn't paid yet: the new period isn't secured
+    pending?: boolean             // the latest invoice is open or a draft: the new period isn't paid yet
     at: number                    // ms: when the sync that read this began (a later read wins)
 }
 
@@ -20,7 +20,7 @@ export function subscriptionView(sub: any, now = Date.now()): SubscriptionView {
     const item = items.find((i) => planByKey(i?.price?.lookup_key)) ?? items[0];
     // getSubscription expands latest_invoice (resources/billing.ts): unpaid = the renewal or switch isn't paid yet
     const inv = sub?.latest_invoice;
-    const pending = !!inv && typeof inv === 'object' && inv.status !== 'paid';
+    const pending = !!inv && typeof inv === 'object' && (inv.status === 'open' || inv.status === 'draft');
     return {
         status: String(sub?.status ?? ''),
         plan: planByKey(item?.price?.lookup_key)?.key ?? null,
@@ -65,8 +65,8 @@ export function subscriptionLine(v: SubscriptionView, now = Date.now()): string 
         case 'canceled': case 'unpaid': case 'incomplete_expired': return 'Ended.';
         case 'active': case 'trialing': {
             const what = v.status === 'trialing' ? 'Trial' : 'Active';
-            if (v.pending) return `${what}: the latest payment is still being collected.`;
             if (end !== null) return `${what}, canceled: ends on ${day(end)}. Resume it under Manage billing to keep it.`;
+            if (v.pending) return `${what}: the latest payment is still being collected.`;
             // a period end already past: the renewal hasn't reached us yet, so no date that reads wrong
             return v.periodEnd !== null && v.periodEnd * 1000 > now ? `${what}: renews on ${day(v.periodEnd)}.` : `${what}: renewal in progress.`;
         }
