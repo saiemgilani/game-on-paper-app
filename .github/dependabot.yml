@@ -1,0 +1,26 @@
+# Dependency updates (lane G12, ACC-2026-0183). Security updates come as their own PRs as soon as an advisory lands;
+# the weekly version updates are grouped so a week is one PR per ecosystem, not one per package. An astro or svelte
+# bump can change the rendered HTML, so the byte-identity tests in astro/test/ decide whether a grouped PR merges.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /astro
+    schedule:
+      interval: weekly
+    groups:
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: uv
+    directory: /python
+    schedule:
+      interval: weekly
+    groups:
+      python-minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

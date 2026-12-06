@@ -27,6 +27,10 @@ jobs:
       # locked tree and cannot drift with the registry.
       - run: npm ci --no-audit --no-fund
         working-directory: NaN-undefined-Infinity-null-n/astro
+      # Lane G12 (ACC-2026-0183): a high or critical advisory in a runtime package fails the PR. Dev-only packages
+      # never reach the Worker; Dependabot (.github/dependabot.yml) proposes the fix. Moderate ones are listed, not fatal.
+      - run: npm audit --omit=dev --audit-level=high
+        working-directory: NaN-undefined-Infinity-null-n/astro
       # Renders a real game page through the Astro Container API (see
       # test/gamePage.render.test.ts). A frontmatter throw fails here instead of
       # shipping as an empty 200 -- which is exactly what happened on 2026-08-31.
@@ -46,6 +50,13 @@ jobs:
           cache-dependency-glob: python/uv.lock
       - run: uv sync --locked
         working-directory: python
+      # Lane G12: any known advisory in a runtime package fails the PR (pip-audit has no severity filter). The git
+      # dependency (sportsdataverse) can't be pinned to a release, so pip-audit skips it and says so.
+      - name: pip-audit (runtime dependencies)
+        working-directory: python
+        run: |
+          uv export --locked --format requirements-txt --no-hashes --no-emit-project --no-dev -o "$RUNNER_TEMP/requirements.txt"
+          uvx pip-audit@2.10.1 -r "$RUNNER_TEMP/requirements.txt" --disable-pip --no-deps --progress-spinner off
       - run: uv run pytest -q
         working-directory: python
         env:
