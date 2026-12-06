@@ -69,12 +69,24 @@ def test_too_many_open_files_ends_the_worker_even_without_meminfo(monkeypatch):
 
 def test_open_files_are_counted_every_fd_sample_requests(monkeypatch):
     w = _worker(monkeypatch, share=None, fds=conf.RECYCLE_FDS + 1)
-    w.nr = conf.FD_SAMPLE + 1
+    w.gop_done = 1  # the first completion was sampled and passed
+    for _ in range(conf.FD_SAMPLE - 1):
+        conf.post_request(w, None, None, None)
+    assert w.alive is True  # completions 2..FD_SAMPLE aren't sampled
     conf.post_request(w, None, None, None)
-    assert w.alive is True  # not a sampled request
-    w.nr = 2 * conf.FD_SAMPLE
-    conf.post_request(w, None, None, None)
-    assert w.alive is False
+    assert w.alive is False  # completion FD_SAMPLE + 1 is
+
+
+def test_concurrent_completions_take_one_sample_each_boundary(monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+
+    counted = []
+    w = _worker(monkeypatch, share=None)
+    monkeypatch.setattr(conf, "_open_fds", lambda: counted.append(1) or 10)
+    with ThreadPoolExecutor(8) as ex:
+        list(ex.map(lambda _: conf.post_request(w, None, None, None), range(10 * conf.FD_SAMPLE)))
+    assert w.gop_done == 10 * conf.FD_SAMPLE
+    assert len(counted) == 10
 
 
 def test_request_count_backstop():
@@ -98,7 +110,9 @@ def test_an_unreadable_statm_is_logged_once(monkeypatch, caplog):
     assert sum("statm unreadable" in r.message for r in caplog.records) == 1
 
 
-def test_a_container_limit_below_the_host_wins(monkeypatch):
-    monkeypatch.setattr(conf, "_cgroup_limit_mb", lambda: 4096.0)
-    total = conf._total_mem_mb()
-    assert total is None or total <= 4096.0  # None where /proc/meminfo is missing
+def test_the_smaller_of_host_memory_and_a_container_limit(monkeypatch):
+    for host, limit, want in [(16000.0, 4096.0, 4096.0), (16000.0, 32000.0, 16000.0), (16000.0, None, 16000.0),
+                              (None, 4096.0, 4096.0), (None, None, None)]:
+        monkeypatch.setattr(conf, "_host_mem_mb", lambda h=host: h)
+        monkeypatch.setattr(conf, "_cgroup_limit_mb", lambda m=limit: m)
+        assert conf._total_mem_mb() == want, (host, limit)

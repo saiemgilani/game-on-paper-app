@@ -19,6 +19,7 @@ droplet and on whatever it is resized to next. The chosen values are logged.
 """
 import os
 import random
+import threading
 
 _MB = 1024 * 1024
 WORKER_RSS_MB = 700          # measured ~600MB; leave headroom
@@ -48,18 +49,20 @@ def _cgroup_limit_mb():
     return None
 
 
-def _total_mem_mb():
-    total = None
+def _host_mem_mb():
     try:
         with open("/proc/meminfo") as f:
             for line in f:
                 if line.startswith("MemTotal:"):
-                    total = float(line.split()[1]) / 1024.0
-                    break
+                    return float(line.split()[1]) / 1024.0
     except (OSError, ValueError):
         pass
-    limit = _cgroup_limit_mb()
-    return min(total, limit) if total and limit else total
+    return None
+
+
+def _total_mem_mb():
+    found = [m for m in (_host_mem_mb(), _cgroup_limit_mb()) if m]
+    return min(found) if found else None
 
 
 def _pick_workers():
@@ -144,6 +147,11 @@ def post_fork(server, worker):
         max(RECYCLE_RSS_MB * random.uniform(0.85, 1.0), _RSS_FLOOR_MB)
         if RECYCLE_RSS_MB else None
     )
+    # Completed requests, counted under a lock: gthread runs two at once, and
+    # worker.nr counts starts, so two completions could both read past a
+    # sampling boundary and skip it.
+    worker.gop_done = 0
+    worker.gop_done_lock = threading.Lock()
 
 
 def post_request(worker, req, environ, resp):
@@ -159,7 +167,10 @@ def post_request(worker, req, environ, resp):
     if cap and rss is None and not getattr(worker, "gop_rss_unreadable", False):
         worker.gop_rss_unreadable = True  # once per worker: the memory check is off from here
         worker.log.warning("gop recycle: /proc/self/statm unreadable, RSS check off for this worker")
-    fds = _open_fds() if getattr(worker, "nr", 0) % FD_SAMPLE == 0 else None
+    with worker.gop_done_lock:
+        sampled = worker.gop_done % FD_SAMPLE == 0  # the 1st completion, then every FD_SAMPLE-th
+        worker.gop_done += 1
+    fds = _open_fds() if sampled else None
     if rss and rss > cap:
         worker.log.info("gop recycle: rss=%dMB > %dMB", rss, cap)
         worker.alive = False
