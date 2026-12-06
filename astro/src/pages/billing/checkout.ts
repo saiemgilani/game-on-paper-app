@@ -3,7 +3,8 @@ import { env } from 'cloudflare:workers';
 import { getSecret } from 'astro:env/server';
 import { isFeatureEnabled } from '../../utils/features';
 import { isEmail, normalizeEmail } from '../../utils/pro';
-import { readCapped } from '../../utils/feedback';
+import { ipRateKey, readCapped } from '../../utils/feedback';
+import { verifyTurnstile } from '../../utils/turnstile';
 import { planByKey } from '../../utils/billing';
 import { proSessionEmail, readEntitlement } from '../../resources/pro';
 import {
@@ -23,10 +24,10 @@ export const prerender = false;
 // it instead), their stored Stripe customer reused, their earlier open checkouts expired so two tabs can't both
 // be paid. A typed address gets none of that: the answer would tell anyone whether it subscribes, and a stranger
 // must not reach its customer or its open checkouts. A typed address that already has a plan buys a second
-// one; the webhook flags that to Discord for a refund.
+// one; the webhook flags that to Discord for a refund. A typed address must also pass Turnstile (action `checkout`)
+// once both TURNSTILE_* keys are set: each post creates a Stripe session, the card-testing shape. Every post is
+// limited per IP (CHECKOUT_RATE, wrangler.jsonc: 10 a minute, an IPv6 visitor by /64), before Stripe is asked.
 const MAX_BODY = 4 * 1024;
-/** Checkouts per client IP per minute (a KV counter: approximate across colos, by design). */
-const PER_MINUTE = 10;
 
 const back = (to: string) => new Response(null, { status: 303, headers: { Location: to, 'Cache-Control': 'no-store' } });
 
@@ -51,11 +52,18 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const email = signedIn ?? normalizeEmail(form.get('email'));
     if (!isEmail(email)) return back(with_('email'));
 
-    const ip = request.headers.get('cf-connecting-ip') ?? 'unknown';
-    const rateKey = `bill:rate:${ip}:${Math.floor(Date.now() / 60_000)}`;
-    const used = Number(await (env as any).SESSION.get(rateKey)) || 0;
-    if (used >= PER_MINUTE) return new Response('too many checkouts; try again in a minute', { status: 429, headers: { 'Retry-After': '60' } });
-    await (env as any).SESSION.put(rateKey, String(used + 1), { expirationTtl: 120 });
+    const ip = request.headers.get('cf-connecting-ip');
+    // counted atomically per colo by the binding (the KV counter it replaces lost counts to read-then-put races);
+    // fails open like the other limiters, since Turnstile still guards a typed address
+    const rate = (env as unknown as { CHECKOUT_RATE?: RateLimit }).CHECKOUT_RATE;
+    let limited = false;
+    try { limited = !!rate && !(await rate.limit({ key: `checkout:${ipRateKey(ip ?? 'unknown')}` })).success; } catch (e) { console.warn(`checkout limiter failed open: ${e}`); }
+    if (limited) return new Response('too many checkouts; try again in a minute', { status: 429, headers: { 'Retry-After': '60', 'Cache-Control': 'no-store' } });
+
+    if (!signedIn && !await verifyTurnstile({
+        siteKey: getSecret('TURNSTILE_SITE_KEY'), secret: getSecret('TURNSTILE_SECRET_KEY'), token: form.get('cf-turnstile-response'),
+        ip, action: 'checkout', hostname: new URL(request.url).hostname,
+    })) return back(with_('human'));
 
     // every Pro tier includes Plus: no second bill for what the buyer already has
     if (signedIn && plan.product === 'plus' && await readEntitlement(email)) return back(with_('included'));

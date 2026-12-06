@@ -70,6 +70,7 @@ const billingNote = ({
     unavailable: "Checkout isn't open right now. Try again later, or ask us below.",
     retry: "Stripe didn't answer. Try again in a minute.",
     email: 'Enter a working email to subscribe.',
+    human: 'The check that you are a person did not pass. Try again.',
     included: 'Your Pro plan already includes Plus.',
     subscribed: 'You already have a subscription. Change or cancel it from your account.',
     cancel: 'Checkout cancelled. Nothing was charged.',
@@ -129,7 +130,8 @@ if (proOn && Astro.request.method === 'POST') {
                 {/* nothing per visitor here: once the flags are public this page is cached. Signed in, the
                     checkout route uses the signed-in address and ignores this field */}
                 <label class="form-label text-small" for="plus-checkout-email">Email for your plan, which you sign in with (signed in already? leave it empty)</label>
-                <input class="form-control form-control-sm" style="max-width: 22rem" type="email" id="plus-checkout-email" name="email" autocomplete="email" />
+                <input class="form-control form-control-sm mb-2" style="max-width: 22rem" type="email" id="plus-checkout-email" name="email" autocomplete="email" />
+                <Turnstile action="checkout" />
             </form>
         )}
         <div class="table-responsive">
@@ -179,7 +181,8 @@ if (proOn && Astro.request.method === 'POST') {
                 {/* nothing per visitor here: once the flags are public this page is cached. Signed in, the
                     checkout route uses the signed-in address and ignores this field */}
                 <label class="form-label text-small" for="pro-checkout-email">Email for your plan, which you sign in with (signed in already? leave it empty)</label>
-                <input class="form-control form-control-sm" style="max-width: 22rem" type="email" id="pro-checkout-email" name="email" autocomplete="email" />
+                <input class="form-control form-control-sm mb-2" style="max-width: 22rem" type="email" id="pro-checkout-email" name="email" autocomplete="email" />
+                <Turnstile action="checkout" />
             </form>
         )}
         <div class="table-responsive">

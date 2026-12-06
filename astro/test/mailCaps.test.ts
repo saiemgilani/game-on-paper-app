@@ -176,6 +176,14 @@ describe('the forms', () => {
     const keys = () => [...PRO_BUCKET.m.keys()];
     const request = 'product=Agency&email=coach%40example.edu&name=C';
 
+    test('on, with Checkout open: the two checkout forms and the request form each get a widget, api.js loads once', async () => {
+        Object.assign(secrets, { TURNSTILE_SITE_KEY: 'site', TURNSTILE_SECRET_KEY: 'sec', STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: 'whsec_x' });
+        const html = await (await render('pricing', new Request('https://gameonpaper.com/pricing'))).text();
+        expect(html.match(/data-action="checkout"/g)).toHaveLength(2);
+        expect(html.match(/data-action="pricing-request"/g)).toHaveLength(1);
+        expect(html.match(/turnstile\/v0\/api\.js/g)).toHaveLength(1);
+    }, 60_000);
+
     test('off (no keys): no widget, and the pricing request sends as before within its budget', async () => {
         secrets.PRO_CONTACT_EMAIL = 'owner@example.com';
         const html = await (await render('pricing', post('/pricing', request))).text();

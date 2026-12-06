@@ -1,7 +1,8 @@
 ---
 /**
  * The Turnstile widget inside a form (utils/turnstile.ts): renders nothing until both TURNSTILE_SITE_KEY and
- * TURNSTILE_SECRET_KEY are set. `action` must match what the form's handler checks.
+ * TURNSTILE_SECRET_KEY are set. `action` must match what the form's handler checks. A page can hold several (/pricing has
+ * three): api.js is emitted by the first one rendered and renders every widget on the page.
  */
 import { getSecret } from 'astro:env/server';
 import { TURNSTILE_SCRIPT, turnstileOn } from '../utils/turnstile';
@@ -10,10 +11,13 @@ interface Props { action: string }
 const { action } = Astro.props;
 const siteKey = getSecret('TURNSTILE_SITE_KEY');
 const on = turnstileOn(siteKey, getSecret('TURNSTILE_SECRET_KEY'));
+const locals = Astro.locals as { turnstileScript?: boolean };
+const script = on && !locals.turnstileScript;
+if (script) locals.turnstileScript = true;
 ---
 {on && (
     <>
         <div class="cf-turnstile mb-2" data-sitekey={siteKey} data-action={action}></div>
-        <script is:inline src={TURNSTILE_SCRIPT} async defer></script>
+        {script && <script is:inline src={TURNSTILE_SCRIPT} async defer></script>}
     </>
 )}
