@@ -169,6 +169,14 @@ export async function claimDownload(viewer: ProViewer, key: string, now = new Da
     return false;
 }
 
+/** Today's file downloads and this month's metered PDFs, as claimDownload counts them (for /account). */
+export async function readDownloadUsage(email: string, now = new Date()): Promise<{ today: number; pdfs: number }> {
+    const day = now.toISOString().slice(0, 10);
+    const cur = await bucket()?.get(`quota/dl/${await sha256Hex(email)}.json`);
+    const q = (cur ? await cur.json().catch(() => ({})) : {}) as { day?: string; n?: number; month?: string; pdf?: number };
+    return { today: q.day === day ? Number(q.n) || 0 : 0, pdfs: q.month === day.slice(0, 7) ? Number(q.pdf) || 0 : 0 };
+}
+
 export async function readBoard(email: string): Promise<string[]> {
     const raw = await kv().get(`pro:board:${email}`, 'json');
     return Array.isArray(raw) ? raw.map(String) : [];

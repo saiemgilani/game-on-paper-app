@@ -98,7 +98,7 @@ if (proOn && Astro.request.method === 'POST') {
     {plusOn && (
     <div class="container mb-4" id="plus" data-flag="gop-plus">
         <h2 class="fs-3">Game on Paper Plus</h2>
-        <p>For fans who want the numbers to keep. Already subscribed? <a href="/pro/login">Sign in</a>.</p>
+        <p>For fans who want the numbers to keep. Already subscribed? <a href="/pro/login">Sign in</a> or <a href="/account">manage your plan</a>.</p>
         {checkout && (
             <form method="post" action="/billing/checkout" id="plus-checkout" class="mb-2">
                 {/* nothing per visitor here: once the flags are public this page is cached. Signed in, the
@@ -145,7 +145,7 @@ if (proOn && Astro.request.method === 'POST') {
         <p>
             Player profiles with percentile bands, PFF grades, the transfer portal board, scouting reports, and player and roster
             valuation. Dollar figures are model estimates at revenue-share rates, never reported NIL deals.
-            Every number is explained on the <a href="/pro/methodology">methodology</a> page. Already subscribed? <a href="/pro/login">Sign in</a>.
+            Every number is explained on the <a href="/pro/methodology">methodology</a> page. Already subscribed? <a href="/pro/login">Sign in</a> or <a href="/account">manage your plan</a>.
         </p>
 
         <h2 class="fs-4 mt-4">Individual plans</h2>
