@@ -24,6 +24,7 @@ import ProNav from '../../components/pro/ProNav.astro';
 import { readCookie } from '../../utils/preview';
 import { PRO_AUTH_NONCE_COOKIE, PRO_TOKEN_TTL_S } from '../../utils/pro';
 import { proSignInResponse, readSignInForm, redeemLoginToken } from '../../resources/pro';
+import { recordSignIn } from '../../resources/account';
 
 if (Astro.request.method === 'POST') {
     const form = await readSignInForm(Astro.request);
@@ -35,6 +36,7 @@ if (Astro.request.method === 'POST') {
     if (!email || !secret) {
         return new Response(null, { status: 303, headers: { Location: '/pro/login?err=1', 'Cache-Control': 'no-store' } });
     }
+    await recordSignIn(email, 'email');
     return proSignInResponse(email, secret, Astro.request.url, Astro.locals);
 }
 const token = Astro.url.searchParams.get('t') ?? '';

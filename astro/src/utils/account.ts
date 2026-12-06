@@ -121,3 +121,30 @@ export function cardView(pm: any): CardView | null {
 /** A Stripe list cursor the page may pass back: an invoice id, nothing else. */
 export const INVOICE_CURSOR = /^in_[A-Za-z0-9]{1,100}$/;
 export const INVOICES_PER_PAGE = 10;
+
+/** The profile and sign-in record, pro:acct:<email> (resources/account.ts). Apart from the entitlement row, which
+ * is deleted when no plan is live: a profile outlives a lapse. */
+export interface AccountRecord {
+    name?: string
+    providers?: { email?: string; google?: string }   // YYYY-MM-DD each method last signed this address in
+}
+
+export const NAME_MAX = 80;
+
+/** A display name as stored: control and format characters gone, single-spaced, at most NAME_MAX; '' clears it. */
+export function cleanName(raw: unknown): string {
+    return String(raw ?? '').replace(/[\p{Cc}\p{Cf}]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX).trim();
+}
+
+/** A stored record with anything malformed left out. */
+export function parseAccount(raw: unknown): AccountRecord {
+    const r = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw as Record<string, any> : {};
+    const out: AccountRecord = {};
+    const name = cleanName(r.name);
+    if (name) out.name = name;
+    const p = r.providers && typeof r.providers === 'object' ? r.providers : {};
+    const day = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
+    const providers = { ...(day(p.email) ? { email: p.email } : {}), ...(day(p.google) ? { google: p.google } : {}) };
+    if (Object.keys(providers).length) out.providers = providers;
+    return out;
+}

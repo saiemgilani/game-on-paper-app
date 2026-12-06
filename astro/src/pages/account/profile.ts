@@ -1,0 +1,42 @@
+import type { APIRoute } from 'astro';
+import { getSecret } from 'astro:env/server';
+import { isFeatureEnabled } from '../../utils/features';
+import { isEmail, normalizeEmail, PRO_COOKIE, verifyProCookie } from '../../utils/pro';
+import { readCookie } from '../../utils/preview';
+import { cleanName } from '../../utils/account';
+import { claimLoginSend, proLoginLimited, readSignInForm, sendEmail } from '../../resources/pro';
+import { startEmailChange, writeAccount } from '../../resources/account';
+import { siteUrl } from '../../resources/billing';
+
+export const prerender = false;
+
+// POST /account/profile (lane G7): the profile forms on /account. action=name saves the display name;
+// action=email mails a confirm link to the new address (the old one stays until that link is opened, signed in
+// as the old one: /account/email). Answers 303 back to /account with a note. Astro's origin check refuses a
+// cross-site POST before this runs; the body is capped like the sign-in form's.
+const back = (note: string) => new Response(null, { status: 303, headers: { Location: `/account?profile=${note}#account-profile`, 'Cache-Control': 'no-store' } });
+
+export const POST: APIRoute = async ({ request, locals }) => {
+    if (!isFeatureEnabled('gop-plus', locals) && !isFeatureEnabled('pro', locals)) return new Response('Not found', { status: 404 });
+    const email = await verifyProCookie(readCookie(request.headers.get('cookie'), PRO_COOKIE), getSecret('PRO_COOKIE_SECRET'));
+    if (!email) return new Response(null, { status: 303, headers: { Location: '/pro/login', 'Cache-Control': 'no-store' } });
+    const form = await readSignInForm(request);
+    if (form === 'too-large') return new Response('Payload too large', { status: 413, headers: { 'Cache-Control': 'no-store' } });
+    const action = String(form?.get('action') ?? '');
+    if (action === 'name') {
+        await writeAccount(email, { name: cleanName(form?.get('name')) });
+        return back('name-saved');
+    }
+    if (action !== 'email') return back('invalid');
+    const to = normalizeEmail(form?.get('email'));
+    if (!isEmail(to) || to === email) return back('email-invalid');
+    // per IP, and one mail per address per minute: a signed-in session can't flood someone else's inbox
+    if (await proLoginLimited(request.headers) || !(await claimLoginSend(to))) return back('email-wait');
+    const link = `${siteUrl()}/account/email?t=${await startEmailChange(email, to)}`;
+    const sent = await sendEmail({
+        to,
+        subject: 'Confirm your new Game on Paper address',
+        text: `Someone signed in to Game on Paper asked to move their account to this address. To confirm, open this link in the browser where you're signed in:\n\n${link}\n\nIt works for 15 minutes. Until then the account stays on its current address. If you didn't ask for this, ignore this email.`,
+    });
+    return back(sent ? 'email-sent' : 'email-failed');
+};

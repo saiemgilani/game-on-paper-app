@@ -40,7 +40,8 @@ describe('CACHE_KEY_PARAMS covers every parameter src/ reads', () => {
     const walk = (d: string) => readdirSync(d).forEach((f) => { const p = join(d, f); statSync(p).isDirectory() ? walk(p) : /\.(ts|astro|svelte)$/.test(f) && files.push(p); });
     walk(src);
     // /plus is unkeyed (UNKEYED) and never cached like /pro; utils/fourthDownHistory.ts is read only by /plus/fourth-downs
-    const scanned = files.filter((f) => !/\/pages\/(admin|pro|plus)\/|\/utils\/fourthDownHistory\.ts$/.test(f.replaceAll('\\', '/')));
+    // /account and /billing are unkeyed too (per subscriber, never cached)
+    const scanned = files.filter((f) => !/\/pages\/(admin|pro|plus|account|billing)\/|\/pages\/account\.astro$|\/utils\/fourthDownHistory\.ts$/.test(f.replaceAll('\\', '/')));
     const names = new Map<string, string>();
     const read = /\b(?:searchParams|sp|q|query|params)\.(?:get|has|getAll)\(\s*['"]([\w-]+)['"]/g;
     const constant = /export const \w+_PARAM = ['"]([\w-]+)['"]/g;

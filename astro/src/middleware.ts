@@ -491,7 +491,7 @@ export function withPreviewCacheGuard(context: any, response: Response): Respons
   // Pro and Plus pages, /account and the billing routes are per subscriber, and a HIT would skip the entitlement check.
   if (context.locals?.preview === true || context.locals?.adminAuthed === true
       || isAdmin || carriesPreviewKey || isPreviewPath || isProPath(url.pathname) || isPlusPath(url.pathname)
-      || /^\/(account\/*$|billing\/)/.test(url.pathname)) {
+      || /^\/(account(\/|$)|billing\/)/.test(url.pathname)) {
     try { context.cache?.set(false); } catch { /* cache provider absent in dev */ }
     response.headers.set('Cache-Control', 'no-store');
     if (isPreviewPath) response.headers.set('X-Robots-Tag', 'noindex');

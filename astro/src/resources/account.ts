@@ -2,9 +2,17 @@
 //
 //   bill:subs:<email>  {[sub id]: SubscriptionView}  each subscription's status, period end and scheduled cancel,
 //                      written by the webhook from the reads it already makes; /account shows it
+//   pro:acct:<email>   AccountRecord                 display name, and the date each sign-in method last signed in
+//   pro:chg:<hex>      {from, to}, 15-minute TTL     an email change waiting on the link mailed to the new address
 
 import { env } from 'cloudflare:workers';
-import { cardView, INVOICE_CURSOR, invoiceRow, INVOICES_PER_PAGE, mergeViews, subscriptionView, type CardView, type InvoiceRow, type SubscriptionView } from '../utils/account';
+import {
+    cardView, INVOICE_CURSOR, invoiceRow, INVOICES_PER_PAGE, mergeViews, parseAccount, subscriptionView,
+    type AccountRecord, type CardView, type InvoiceRow, type SubscriptionView,
+} from '../utils/account';
+import { entitlementParts } from '../utils/entitlements';
+import { SAVED_TEAM_LEAGUES } from '../utils/plus';
+import { PRO_TOKEN_TTL_S } from '../utils/pro';
 import { subscriptionState } from '../utils/billing';
 import { getSubscription, stripe, StripeError } from './billing';
 
@@ -108,4 +116,70 @@ export async function defaultCard(customer: string): Promise<CardView | null> {
     if (c?.invoice_settings?.default_payment_method) return cardView(c.invoice_settings.default_payment_method);
     const pms = await stripe(`customers/${encodeURIComponent(customer)}/payment_methods`, { type: 'card', limit: '1' }, 'GET', left());
     return cardView(pms?.data?.[0]);
+}
+
+export async function readAccount(email: string): Promise<AccountRecord> {
+    return parseAccount(await kv().get(`pro:acct:${email}`, 'json'));
+}
+
+/** `patch` laid over the stored record (providers merged); written only when it changes. */
+export async function writeAccount(email: string, patch: AccountRecord): Promise<void> {
+    const cur = await readAccount(email);
+    const next = parseAccount({ ...cur, ...patch, providers: { ...cur.providers, ...patch.providers } });
+    if (JSON.stringify(next) !== JSON.stringify(cur)) await kv().put(`pro:acct:${email}`, JSON.stringify(next));
+}
+
+/** Note the day `provider` signed this address in (shown on /account). Never fails a sign-in. */
+export async function recordSignIn(email: string, provider: 'email' | 'google', now = new Date()): Promise<void> {
+    try {
+        await writeAccount(email, { providers: { [provider]: now.toISOString().slice(0, 10) } });
+    } catch (err) {
+        console.warn(`[account] sign-in method not recorded: ${(err as Error).message}`);
+    }
+}
+
+/** An email change waiting on the new address: a 256-bit token, live as long as a sign-in link. */
+export async function startEmailChange(from: string, to: string): Promise<string> {
+    const token = [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, '0')).join('');
+    await kv().put(`pro:chg:${token}`, JSON.stringify({ from, to }), { expirationTtl: PRO_TOKEN_TTL_S });
+    return token;
+}
+
+/** Every row kept under an address, moved whole when it changes. (R2 usage counters, keyed by a hash of the
+ * address, start fresh; they are daily and monthly.) */
+const ROWS = (e: string) => [`pro:ent:${e}`, `pro:cust:${e}`, `bill:subs:${e}`, `pro:acct:${e}`, `pro:board:${e}`, `pro:filters:${e}`,
+    ...SAVED_TEAM_LEAGUES.map((lg) => `plus:teams:${e}:${lg}`)];
+
+export type EmailChange = { result: 'done'; to: string } | { result: 'expired' | 'elsewhere' | 'taken' | 'failed' };
+
+/**
+ * Finish an email change: the link proves the new address, and `signedIn` (the cookie) must be the old one, so
+ * both are proved. Stripe first (each live subscription's metadata.gop_email, which every webhook keys on, and the
+ * customer's email, where receipts go), then the KV rows: written under the new address, then deleted under the
+ * old. Each step is safe to repeat, so a failure part-way is finished by clicking the link again.
+ */
+export async function finishEmailChange(token: string, signedIn: string | null): Promise<EmailChange> {
+    if (!/^[0-9a-f]{64}$/.test(token)) return { result: 'expired' };
+    const t = await kv().get(`pro:chg:${token}`, 'json') as { from?: unknown; to?: unknown } | null;
+    if (!t || typeof t.from !== 'string' || typeof t.to !== 'string') return { result: 'expired' };
+    if (t.from !== signedIn) return { result: 'elsewhere' };
+    const { from, to } = t;
+    const [old, cur] = await Promise.all([Promise.all(ROWS(from).map((k) => kv().get(k))), Promise.all(ROWS(to).map((k) => kv().get(k)))]);
+    // a plan or a Stripe customer of its own at the new address (one this change wrote, on a repeated click, is not)
+    if ([0, 1].some((i) => cur[i] !== null && cur[i] !== old[i])) return { result: 'taken' };
+    let parsed: unknown = null;
+    try { parsed = old[0] ? JSON.parse(old[0]) : null; } catch { /* a malformed row has no subscriptions */ }
+    const parts = entitlementParts(parsed);
+    const subs = [...new Set([parts.pro?.sub, parts.plus?.sub].filter((s): s is string => !!s && /^sub_\w+$/.test(s)))];
+    try {
+        for (const s of subs) await stripe(`subscriptions/${s}`, { 'metadata[gop_email]': to });
+        if (old[1]) await stripe(`customers/${encodeURIComponent(old[1])}`, { email: to });
+    } catch (err) {
+        console.warn(`[account] email change: Stripe not updated (${err instanceof StripeError ? err.status : 'error'})`);
+        return { result: 'failed' };
+    }
+    await Promise.all(ROWS(to).map((k, i) => (old[i] !== null ? kv().put(k, old[i]!) : null)));
+    await Promise.all(ROWS(from).map((k) => kv().delete(k)));
+    await kv().delete(`pro:chg:${token}`);
+    return { result: 'done', to };
 }
