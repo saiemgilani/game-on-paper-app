@@ -3,6 +3,7 @@ import { getSecret } from 'astro:env/server';
 import { readCookie } from '../../../utils/preview';
 import { exchangeGoogleCode, flowCookieHeader, flowCookieName, isFlowState, parseGoogleFlow, verifyGoogleIdToken } from '../../../utils/googleAuth';
 import { proLoginLimited, proSignInResponse, signInEntitlement } from '../../../resources/pro';
+import { recordSignIn } from '../../../resources/account';
 
 export const prerender = false;
 
@@ -37,6 +38,7 @@ export const GET: APIRoute = async ({ request, url, locals }) => {
     const checked = await verifyGoogleIdToken(idToken, clientId, flow.nonce).catch(() => ({ error: 'invalid' as const }));
     if ('error' in checked) return back(checked.error === 'unverified' ? 'google-address' : 'google');
     if (!(await signInEntitlement(checked.email, locals))) return back('google-none');
+    await recordSignIn(checked.email, 'google');
     const res = await proSignInResponse(checked.email, secret, request.url, locals);
     res.headers.append('Set-Cookie', clear()['Set-Cookie']);
     return res;

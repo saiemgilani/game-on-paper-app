@@ -16,8 +16,8 @@ import { readDownloadUsage } from '../resources/pro';
 import { PLUS_EXPORTS_PER_DAY, readExportUsage } from '../resources/plus';
 import { billingConfigured, readCustomer, StripeError } from '../resources/billing';
 import { GRACE_MS, money } from '../utils/billing';
-import { INVOICE_CURSOR, subscriptionLine, TIER_LABEL, type CardView, type InvoiceRow, type SubscriptionView } from '../utils/account';
-import { defaultCard, fillSubscriptionViews, listInvoices, readSubscriptionViews } from '../resources/account';
+import { INVOICE_CURSOR, NAME_MAX, subscriptionLine, TIER_LABEL, type CardView, type InvoiceRow, type SubscriptionView } from '../utils/account';
+import { defaultCard, fillSubscriptionViews, listInvoices, readAccount, readSubscriptionViews } from '../resources/account';
 
 export const prerender = false;
 
@@ -86,6 +86,26 @@ const NOTES: Record<string, string> = {
 };
 const noteKey = Astro.url.searchParams.get('billing') ?? '';
 const note = Object.hasOwn(NOTES, noteKey) ? NOTES[noteKey] : null;
+// the profile: display name, a change of address (resources/account.ts), and the sign-in methods this address used
+const acct = await readAccount(email).catch((err) => { console.warn(`[account] profile not read: ${(err as Error)?.name ?? 'error'}`); return {} as Awaited<ReturnType<typeof readAccount>>; });
+const PROFILE_NOTES: Record<string, string> = {
+    'name-saved': 'Name saved.',
+    invalid: "That didn't work. Try again.",
+    'email-invalid': 'Enter a different, valid email address.',
+    'email-wait': 'Too many tries for now. Try again later.',
+    'email-sent': "We sent a link to the new address. Open it in this browser within 15 minutes; until then your account stays on this address.",
+    'email-failed': "The email didn't send. Try again in a minute.",
+    'email-done': 'Your account is on the new address now. Use it to sign in from now on.',
+    'email-expired': 'That link has expired or was already used. Ask for a new one.',
+    'email-elsewhere': 'Open the link in the browser where you are signed in with your current address.',
+    'email-taken': 'That address already has a Game on Paper plan, so your account was not moved. Reply to your receipt and we will help.',
+    'email-reauth': 'For your security, sign out and sign in again, then change your email within the hour.',
+    'email-busy': 'Another email change for this account is part-way through. Open its link again to finish it first.',
+    'email-retry': "The move didn't finish. Open the link again in a few minutes; if it keeps failing, reply to your receipt.",
+};
+const profileKey = Astro.url.searchParams.get('profile') ?? '';
+const profileNote = Object.hasOwn(PROFILE_NOTES, profileKey) ? PROFILE_NOTES[profileKey] : null;
+const METHODS: [string, string][] = [['email', 'Email link'], ['google', 'Google']];
 ---
 <GenericPage title="Account | Game on Paper" subtitle="Your Game on Paper plan" slug="/account" heading="Your account"
     breadcrumbs={[{ title: 'Home', url: '/', active: false }, { title: 'Account', active: true }]}>
@@ -98,6 +118,7 @@ const note = Object.hasOwn(NOTES, noteKey) ? NOTES[noteKey] : null;
             </form>
         </div>
         {note && <p class="alert alert-secondary text-small" id="account-note">{note}</p>}
+        {profileNote && <p class="alert alert-secondary text-small" id="account-profile-note">{profileNote}</p>}
         {ent ? (
             <Fragment>
                 <table class="table table-sm" id="account-plan" style="max-width: 40rem">
@@ -162,5 +183,23 @@ const note = Object.hasOwn(NOTES, noteKey) ? NOTES[noteKey] : null;
                 )}
             </section>
         )}
+        <section id="account-profile" class="mt-4" style="max-width: 40rem" data-flag={isFeatureEnabled('gop-plus', Astro.locals) ? 'gop-plus' : 'pro'}>
+            <h2 class="fs-5">Profile</h2>
+            <form method="post" action="/account/profile" class="d-flex flex-wrap gap-2 align-items-center mb-2">
+                <input type="hidden" name="action" value="name" />
+                <label for="account-name" class="text-small">Display name</label>
+                <input id="account-name" name="name" class="form-control form-control-sm w-auto" maxlength={NAME_MAX} value={acct.name ?? ''} autocomplete="name" />
+                <button class="btn btn-sm btn-outline-secondary" type="submit">Save</button>
+            </form>
+            <form method="post" action="/account/profile" class="d-flex flex-wrap gap-2 align-items-center mb-1">
+                <input type="hidden" name="action" value="email" />
+                <label for="account-new-email" class="text-small">Email</label>
+                <input id="account-new-email" name="email" type="email" required class="form-control form-control-sm w-auto" placeholder="New address" autocomplete="email" />
+                <button class="btn btn-sm btn-outline-secondary" type="submit">Change email</button>
+            </form>
+            <p class="text-small text-muted">We send a link to the new address. Your account stays on {email} until you open it.</p>
+            <p class="text-small" id="account-providers">Sign-in: {METHODS.filter(([k]) => acct.providers?.[k as 'email' | 'google']).map(([k, label]) => `${label} (last used ${acct.providers![k as 'email' | 'google']})`).join(', ') || 'Email link'}.
+                <span class="text-muted">Google sign-in works for the Google account with this address. There are no passwords.</span></p>
+        </section>
     </div>
 </GenericPage>

@@ -7,7 +7,8 @@
 //   bill:open:<email>  [checkout session ids] this buyer's open checkouts, expired on the next attempt
 //
 // Secrets: STRIPE_SECRET_KEY (a restricted key is enough: Checkout Sessions write, Customer Portal write,
-// Subscriptions read, Invoices read, Prices read), STRIPE_WEBHOOK_SECRET. Until both are set the routes answer 503 or
+// Subscriptions write and Customers write (an email change, resources/account.ts), Invoices read, Prices read,
+// PaymentMethods read), STRIPE_WEBHOOK_SECRET. Until both are set the routes answer 503 or
 // "unavailable" and nothing else changes.
 
 import { env } from 'cloudflare:workers';
@@ -81,10 +82,14 @@ export async function getSubscription(id: string): Promise<any> {
  * ponytail: Stripe's search index lags up to a minute, so a subscription created seconds ago may be missing;
  * the event's own subscription is always read directly. More than 20 for one address: the first 20.
  */
-export async function subscriptionIdsFor(email: string): Promise<string[]> {
+export async function subscriptionsFor(email: string): Promise<any[]> {
     const q = `metadata['gop_email']:'${email.replace(/[\\']/g, (c) => `\\${c}`)}'`;
     const found = await stripe('subscriptions/search', { query: q, limit: '20' }, 'GET');
-    return (found?.data ?? []).map((s: any) => String(s?.id ?? '')).filter(Boolean);
+    return Array.isArray(found?.data) ? found.data : [];
+}
+
+export async function subscriptionIdsFor(email: string): Promise<string[]> {
+    return (await subscriptionsFor(email)).map((s: any) => String(s?.id ?? '')).filter(Boolean);
 }
 
 export async function readCustomer(email: string): Promise<string | null> {

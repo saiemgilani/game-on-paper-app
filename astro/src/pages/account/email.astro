@@ -1,0 +1,49 @@
+---
+/**
+ * The email-change link's landing (lane G7): /account/email?t=<token>. Like the sign-in link (/pro/auth), GET only
+ * shows a button and the POST spends it, so a mail scanner's prefetch changes nothing. The POST must come from
+ * the browser signed in as the old address: the link proves the new address, the cookie the old one. Done: the
+ * rows and the Stripe records move (resources/account.ts finishEmailChange) and this browser is signed in as the
+ * new address. Behind the 'gop-plus' or 'pro' flag; never cached.
+ */
+import { getSecret } from 'astro:env/server';
+import GenericPage from '../../layouts/GenericPage.astro';
+import { isFeatureEnabled } from '../../utils/features';
+import { mintProCookie, PRO_COOKIE, PRO_COOKIE_TTL_S, verifyProCookie } from '../../utils/pro';
+import { readCookie, sessionCookie } from '../../utils/preview';
+import { readSignInForm } from '../../resources/pro';
+import { finishEmailChange } from '../../resources/account';
+
+export const prerender = false;
+
+if (!isFeatureEnabled('gop-plus', Astro.locals) && !isFeatureEnabled('pro', Astro.locals)) return Astro.rewrite('/404');
+Astro.response.headers.set('Cache-Control', 'no-store');
+// the URL carries the token: no Referer from this page
+Astro.response.headers.set('Referrer-Policy', 'no-referrer');
+const secret = getSecret('PRO_COOKIE_SECRET');
+const signedIn = await verifyProCookie(readCookie(Astro.request.headers.get('cookie'), PRO_COOKIE), secret);
+if (Astro.request.method === 'POST') {
+    const form = await readSignInForm(Astro.request);
+    if (form === 'too-large') return new Response('Payload too large', { status: 413, headers: { 'Cache-Control': 'no-store' } });
+    const r = await finishEmailChange(String(form?.get('t') ?? ''), signedIn);
+    const headers = new Headers({ Location: `/account?profile=email-${r.result === 'failed' ? 'retry' : r.result}#account-profile`, 'Cache-Control': 'no-store' });
+    if (r.result === 'done' && secret) headers.append('Set-Cookie', sessionCookie(PRO_COOKIE, await mintProCookie(r.to, secret), PRO_COOKIE_TTL_S, Astro.request.url));
+    return new Response(null, { status: 303, headers });
+}
+const token = Astro.url.searchParams.get('t') ?? '';
+---
+<GenericPage title="Confirm your new address | Game on Paper" subtitle="Confirm a new email address" slug="/account/email" heading="Confirm your new address" noAnalytics
+    breadcrumbs={[{ title: 'Account', url: '/account', active: false }, { title: 'New address', active: true }]}>
+    <div class="container mb-4" id="account-email" data-flag={isFeatureEnabled('gop-plus', Astro.locals) ? 'gop-plus' : 'pro'}>
+        <h1 class="fs-3">Confirm your new address</h1>
+        {signedIn ? (
+            <form method="post" action="/account/email">
+                <input type="hidden" name="t" value={token} />
+                <p>Your account moves to the address this link was sent to. You'll stay signed in here.</p>
+                <button class="btn btn-sm btn-primary" type="submit" id="account-email-confirm">Confirm</button>
+            </form>
+        ) : (
+            <p id="account-email-signin">Sign in with your current address first, then open the link again. <a href="/pro/login">Sign in</a></p>
+        )}
+    </div>
+</GenericPage>

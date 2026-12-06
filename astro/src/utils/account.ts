@@ -1,6 +1,7 @@
 // The self-serve account (lane G7): the pure half. Storage is resources/account.ts; the page is pages/account.astro.
 
 import { planByKey } from './billing';
+import { entitlementParts, entitlementRow, RANK, type EntitlementRow } from './entitlements';
 
 /** What /account shows of one Stripe subscription, stored by the webhook (bill:subs:<email>). */
 export interface SubscriptionView {
@@ -121,3 +122,46 @@ export function cardView(pm: any): CardView | null {
 /** A Stripe list cursor the page may pass back: an invoice id, nothing else. */
 export const INVOICE_CURSOR = /^in_[A-Za-z0-9]{1,100}$/;
 export const INVOICES_PER_PAGE = 10;
+
+/** The profile and sign-in record, pro:acct:<email> (resources/account.ts). Apart from the entitlement row, which
+ * is deleted when no plan is live: a profile outlives a lapse. */
+export interface AccountRecord {
+    name?: string
+    providers?: { email?: string; google?: string }   // YYYY-MM-DD each method last signed this address in
+}
+
+export const NAME_MAX = 80;
+
+/** A display name as stored: control characters as spaces, invisible format characters dropped (but the joiners
+ * that emoji and Indic scripts need), single-spaced, at most NAME_MAX; '' clears it. */
+export function cleanName(raw: unknown): string {
+    return String(raw ?? '').replace(/\p{Cc}/gu, ' ').replace(/(?![\u200C\u200D])\p{Cf}/gu, '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX).trim();
+}
+
+/** A stored record with anything malformed left out. */
+export function parseAccount(raw: unknown): AccountRecord {
+    const r = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw as Record<string, any> : {};
+    const out: AccountRecord = {};
+    const name = cleanName(r.name);
+    if (name) out.name = name;
+    const p = r.providers && typeof r.providers === 'object' ? r.providers : {};
+    const day = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
+    const providers = { ...(day(p.email) ? { email: p.email } : {}), ...(day(p.google) ? { google: p.google } : {}) };
+    if (Object.keys(providers).length) out.providers = providers;
+    return out;
+}
+
+/** Two entitlement rows as one: each product's part from whichever row runs later. An email change lays the old
+ * address's row under what the new one holds by then (a webhook for a moved subscription may have written part). */
+export function mergeEntitlementRows(a: unknown, b: unknown, now = Date.now()): EntitlementRow | null {
+    const pa = entitlementParts(a, now);
+    const pb = entitlementParts(b, now);
+    const later = <T extends { expires: string }>(x: T | null, y: T | null) => (!x ? y : !y ? x : Date.parse(y.expires) > Date.parse(x.expires) ? y : x);
+    // Pro: the higher tier, then the later; the team and add-ons (sold by invoice, not on a subscription) come
+    // along from the other part of the same tier when the kept one has none (a webhook writes a bare part)
+    const [x, y] = [pa.pro, pb.pro];
+    let pro = !x || !y ? (x ?? y) : RANK[y.tier] !== RANK[x.tier] ? (RANK[y.tier] > RANK[x.tier] ? y : x) : later(x, y);
+    const other = pro === x ? y : x;
+    if (pro && other && other.tier === pro.tier) pro = { ...pro, ...(!pro.team && other.team ? { team: other.team } : {}), ...(!pro.addons?.length && other.addons?.length ? { addons: other.addons } : {}) };
+    return entitlementRow({ pro, plus: later(pa.plus, pb.plus) });
+}

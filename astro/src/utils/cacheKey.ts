@@ -64,8 +64,9 @@ export const CACHE_KEY_PARAMS: ReadonlySet<string> = new Set([
 
 /** Left exactly as requested: Astro's own endpoints (server islands, actions, images) and the private,
  *  uncached /admin, /pro and /plus trees, which read or forward query strings wholesale, also as the admin
- *  preview surface's /preview/admin, /preview/pro and /preview/plus (middleware.ts rewrites those onto the trees). */
-const UNKEYED = /^\/(_|(preview\/)?(admin|pro|plus)(\/|$))/;
+ *  preview surface's /preview/admin, /preview/pro and /preview/plus (middleware.ts rewrites those onto the trees);
+ *  and /account and /billing, per subscriber and never cached either (middleware.ts). */
+const UNKEYED = /^\/(_|(preview\/)?(admin|pro|plus)(\/|$)|(account|billing)(\/|$))/;
 
 /** The request the cached entrypoint sees: unread query parameters dropped, the rest in name order. */
 export function keyedRequest(request: Request): Request {

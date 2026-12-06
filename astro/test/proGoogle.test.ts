@@ -145,6 +145,7 @@ describe('/pro/google and its callback', () => {
         expect(res.status).toBe(303);
         expect(res.headers.get('Location')).toBe('/pro');
         expect(await verifyProCookie(session(res), 'pro-secret')).toBe('coach@gmail.com');
+        expect((await SESSION.get('pro:acct:coach@gmail.com', 'json'))?.providers?.google).toMatch(/^\d{4}-\d{2}-\d{2}$/);
         expect(res.headers.get('Set-Cookie')).toContain(`${flowCookieName(flow.state)}=; Path=/; Max-Age=0`);
         expect(unbounded).toEqual([]);  // both calls to Google carry a timeout
     });
