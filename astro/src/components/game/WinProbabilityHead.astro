@@ -1,0 +1,43 @@
+---
+// 'static-wp-line' (preview): the Win Probability heading, the no-odds note and the GEI / odds / Download Chart line,
+// rendered with the page instead of by the client:only chart, so a final game's largest text paints with the page
+// (it was the phone LCP element, painted only after the chart's script ran). Same markup, classes and text as
+// WinProbabilityChart.svelte's head (test/staticWpLine.test.ts compares the two); the chart is passed staticHead and
+// leaves them out. #wp-download keeps its id: the chart's script binds the PNG download to it by id, wherever it is.
+// Until it does, the link is inert (aria-disabled, out of the tab order, no pointer events, and an onclick that cancels
+// it for keyboard and screen-reader activation, which the chart's own onclick replaces; at rest it looks the same): a
+// tap before the chart is drawn, or with no chart at all (no script, or the chart failed), would save the page, not a PNG.
+// Any game that is not live: a live game's line carries the current win probability, which the chart updates play by play.
+import { cleanAbbreviation, getNumberWithOrdinal, roundNumber } from '../../utils/misc';
+import { geiRamp } from '../../utils/geiRamp';
+
+interface Props {
+    id: string | number
+    homeComp: any
+    awayComp: any
+    homeTeamSpread: unknown
+    overUnder: unknown
+    /** the season's GEI ladder, as the chart gets it */
+    percentiles: { GEI?: unknown }[]
+    gei: number | null | undefined
+    /** the chart's plays: the last one says whether ESPN listed odds */
+    plays: any[]
+}
+const { id, homeComp, awayComp, homeTeamSpread, overUnder, percentiles, gei, plays } = Astro.props;
+const homeTeam = homeComp.team;
+const awayTeam = awayComp.team;
+const lastPlay = plays[plays.length - 1];
+const geiVal = Math.round((gei || 0) * 100) / 100;
+const geiPctl = geiRamp(percentiles, geiVal);
+const geiTitle = `%ile: ${getNumberWithOrdinal(geiPctl.pctl)}\nMost Boring: ${geiPctl.min}\nMedian: ${geiPctl.mid}\nMost Exciting: ${geiPctl.max}`;
+const spread = parseFloat(String(homeTeamSpread));
+const printSpread = spread > 0 ? `${cleanAbbreviation(homeTeam)} -${homeTeamSpread}` : spread < 0 ? `${cleanAbbreviation(awayTeam)} ${homeTeamSpread}` : 'PUSH';
+const GEI_HELP = "Measures 'game excitement' by absolute changes in win probability. May not match eye-test in games with heavy favorites.";
+---
+<div class="row" data-flag="static-wp-line">
+    <div>
+        <h2 class="mb-0">Win Probability</h2>
+        <p class="m-0 text-muted text-small" hidden={lastPlay?.gameSpreadAvailable}>ESPN does not list betting odds for this game, so we've used default values: {cleanAbbreviation(homeTeam)} -2.5, O/U 55.5.</p>
+        <p class="text-small"><a href="https://www.opensourcefootball.com/posts/2020-08-21-game-excitement-and-win-probability-in-the-nfl/" title={GEI_HELP}>Game Excitement Index:</a> <span class={`${geiPctl.ramp_class ?? ''} px-1`} title={geiTitle}>{geiVal.toFixed(2)}</span> | Odds: {printSpread}, O/U {roundNumber(parseFloat(String(overUnder)), 2, 1)} | <a id="wp-download" download={`game-wp-${id}.png`} href="#" aria-disabled="true" tabindex="-1" style="pointer-events: none" onclick="return false">Download Chart</a></p>
+    </div>
+</div>

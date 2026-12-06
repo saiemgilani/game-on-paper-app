@@ -8,9 +8,12 @@ import { GradientFillLineController, chartGridLines, wpGradientColors } from '..
 import { wpMarkerGate, wpMarkerTitle } from '../../basketball/periods';
 import { exportTime, wpExportFooter } from '../../utils/chartExport'
 import { momentText, stretchText } from '../../utils/wpLenses'
+import { geiRamp } from '../../utils/geiRamp'
 
 // lenses / moments: basketball's 'bball-wp-lenses' (BB-G45) only; absent, the chart is football's and today's basketball's
-const { id, homeComp, awayComp, gameStatus, homeTeamSpread, overUnder, plays, percentiles, gei, showGei = false, geiExtras = null, spanShade = null, colors = null, showOdds = true, allPeriodMarkers = false, regulationPeriods = 4, periodKind = 'quarter', season = null, exportMeta = null, lenses = null, moments = null } = $props()
+// staticHead: 'static-wp-line' (components/game/WinProbabilityHead.astro) -- the page has rendered the heading, the
+// no-odds note and the GEI/odds/Download line already, so the chart leaves them out; absent, the chart renders them
+const { id, homeComp, awayComp, gameStatus, homeTeamSpread, overUnder, plays, percentiles, gei, showGei = false, geiExtras = null, spanShade = null, colors = null, showOdds = true, allPeriodMarkers = false, regulationPeriods = 4, periodKind = 'quarter', season = null, exportMeta = null, lenses = null, moments = null, staticHead = false } = $props()
 const homeTeam = homeComp.team;
 const awayTeam = awayComp.team;
 
@@ -159,68 +162,8 @@ function createSpanShadePlugin(shade, isDarkMode) {
     };
 }
 
-function geiGenerateColorRampValue(input) {
-    if (percentiles.length == 0) {
-        //console.log('no pctls available')
-        return {
-            pctl: null,
-            ramp_class: null,
-            min: null,
-            mid: null,
-            max: null
-        }
-    }
-
-    //console.log(`calc pctl for key ${adjKey} w/ val ${value}`)
-
-    let basePctls = percentiles.map(item => {
-        let val = item["GEI"];
-        return parseFloat(val)
-    })
-    basePctls.sort((a, b) => {
-        return parseFloat(a) - parseFloat(b)
-    })
-
-    if (basePctls[0] == null || basePctls.length == 0) {
-        //console.log('all ptcls null for key ' + adjKey)
-        return {
-            pctl: null,
-            ramp_class: null,
-            min: null,
-            mid: null,
-            max: null
-        }
-    }
-    
-    let pctls = [...basePctls];
-    //console.log(`mapped pctls for key ${adjKey}: ${JSON.stringify(pctls, null, 2)}`)
-    pctls = pctls.filter(item => {
-        return parseFloat(item) <= parseFloat(input)
-    });
-
-    // console.log(`pct calc for key ${key} is ${pct}`)
-    let value = parseFloat(pctls.length) / 100
-    let step = Math.round(value / 0.1)
-    let clampedStep = Math.min(Math.max(step, 0), 9)
-
-    if (clampedStep == 4 || clampedStep == 5) {
-        return {
-            pctl: pctls.length,
-            ramp_class: null,
-            min: roundNumber(basePctls[0], 2, 2),
-            mid: roundNumber(basePctls[Math.floor(basePctls.length / 2)], 2, 2),
-            max: roundNumber(basePctls[basePctls.length - 1], 2, 2),
-        }
-    } else {
-        return {
-            pctl: pctls.length,
-            ramp_class: ` hulk-bg-level-${clampedStep}`,
-            min: roundNumber(basePctls[0], 2, 2),
-            mid: roundNumber(basePctls[Math.floor(basePctls.length / 2)], 2, 2),
-            max: roundNumber(basePctls[basePctls.length - 1], 2, 2),
-        }
-    }
-}
+// the GEI chip's ladder position and colour: utils/geiRamp.ts (shared with the server-rendered line, 'static-wp-line')
+const geiGenerateColorRampValue = (input) => geiRamp(percentiles, input);
 
 function translateWP(input) {
   return translateValue(input, 0.0, 1.0, -1.0, 1.0)
@@ -534,10 +477,17 @@ async function generateChart() {
     if (moments) wireMarks(wpChart);
 
     // a property, not a listener: a theme redraw must replace the handler bound to the old chart
-    document.getElementById("wp-download").onclick = function() {
+    const download = document.getElementById("wp-download");
+    download.onclick = function() {
         var a =  document.getElementById("wp-download");
         a.href = exportMeta ? composeExport(wpChart.canvas, exportMeta, exportStyle) : wpChart.toBase64Image('image/png');
     };
+    // 'static-wp-line': the page's own copy of the link ships inert (WinProbabilityHead.astro) until a chart is here to save
+    if (download.hasAttribute('aria-disabled')) {
+        download.removeAttribute('aria-disabled');
+        download.removeAttribute('tabindex');
+        download.style.removeProperty('pointer-events');
+    }
 }
 
 async function waitToGenerateChart() {
@@ -574,6 +524,7 @@ if (document.readyState !== 'loading') {
 
 <div class="row">
     <div>
+        {#if !staticHead}
         {#if showOdds}
         <h2 class="mb-0">Win Probability</h2>
         <p class="m-0 text-muted text-small" hidden={lastPlay.gameSpreadAvailable}>ESPN does not list betting odds for this game, so we've used default values: {cleanAbbreviation(homeTeam)} -2.5, O/U 55.5.</p>
@@ -581,7 +532,7 @@ if (document.readyState !== 'loading') {
         <p class="text-small">
             {#if showOdds}
             {#if !gameInProgress}
-            <a href="https://www.opensourcefootball.com/posts/2020-08-21-game-excitement-and-win-probability-in-the-nfl/" title="Measures 'game excitement' by absolute changes in win probability. May not match eye-test in games with heavy favorites.">Game Excitement Index:</a> <span class={`${geiPctl.ramp_class} px-1`} title={geiTitle}>{ geiVal.toFixed(2) }</span> | 
+            <a href="https://www.opensourcefootball.com/posts/2020-08-21-game-excitement-and-win-probability-in-the-nfl/" title="Measures 'game excitement' by absolute changes in win probability. May not match eye-test in games with heavy favorites.">Game Excitement Index:</a> <span class={`${geiPctl.ramp_class ?? ''} px-1`} title={geiTitle}>{ geiVal.toFixed(2) }</span> | 
             {/if}
             Odds: {printSpread()}, O/U {roundNumber(parseFloat(overUnder), 2, 1)}
             {:else if showGei && !gameInProgress}
@@ -597,6 +548,7 @@ if (document.readyState !== 'loading') {
             {/if}
             {(showOdds || gameInProgress || showGei) ? '| ' : ''}<a id="wp-download" download={`game-wp-${id}.png`} href="#">Download Chart</a>
         </p>
+        {/if}
         {#if lenses}
         <div data-flag="bball-wp-lenses" class="btn-group btn-group-sm mb-2 flex-wrap" role="group" aria-label="Win probability lens">
             {#each lenses as l (l.key)}

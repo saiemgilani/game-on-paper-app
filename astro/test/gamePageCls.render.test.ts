@@ -107,14 +107,15 @@ describe('game page: the client:only islands reserve their final height', () => 
         for (const src of [WP_SRC, EP_SRC]) {
             expect(src).toContain('responsive: true');
             expect(src).not.toMatch(/(aspectRatio|maintainAspectRatio)\s*:/);
-            expect(src).toMatch(/<div class="row">\s*<div>\s*(?:\{#if showOdds\}\s*)?<h2 class="mb-0">/);
+            // ('static-wp-line' wraps the WP chart's head in {#if !staticHead}: the page renders it then)
+            expect(src).toMatch(/<div class="row">\s*<div>\s*(?:\{#if !staticHead\}\s*)?(?:\{#if showOdds\}\s*)?<h2 class="mb-0">/);
         }
         // and the canvas is 2:1 from the moment the island mounts: waitForElement sleeps a tick before Chart.js sizes it,
         // and a bare canvas painted at its default 150px in between (a 39px drop and rise under it on a phone)
         const canvas = (id: string) => new RegExp(`<div class="w-100" {2}width="900" height="380" id="${id}_container"><canvas id="${id}Chart" style="display: block; box-sizing: border-box; width: 100%; height: auto; aspect-ratio: 2 / 1;"></canvas></div>`);
         expect(WP_SRC).toMatch(canvas('wp'));
         expect(EP_SRC).toMatch(canvas('ep'));
-        for (const words of ['Game Excitement Index:</a> <span class={`${geiPctl.ramp_class} px-1`}', 'Odds: {printSpread()}, O/U', 'Download Chart</a>', 'Current: {currentHomeWp']) expect(WP_SRC).toContain(words);
+        for (const words of ["Game Excitement Index:</a> <span class={`${geiPctl.ramp_class ?? ''} px-1`}", 'Odds: {printSpread()}, O/U', 'Download Chart</a>', 'Current: {currentHomeWp']) expect(WP_SRC).toContain(words);
         // and LocalDate's line is "<prefix> - <date>", which the header's fallback copies
         const localDate = readFileSync(new URL('../src/components/LocalDate.svelte', import.meta.url), 'utf8');
         expect(localDate).toContain('{`${prefix} - ${formattedDate}`}');

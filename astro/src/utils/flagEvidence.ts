@@ -467,6 +467,11 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
             + '(3) after promotion, demoting the flag or removing the route needs the game pages purged (purge-game-cache, '
             + 'tags=html), or their span picks fall back to the Game box',
     },
+    'static-wp-line': {
+        leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401772944'], reads: [],
+        sources: ["the game page's own payload (GEI, odds, the WP plays) and the season's GEI ladder it already reads"],
+        prs: [688],
+    },
     'target-tree-epa-nfl': {
         leagues: ['nfl'], routes: ['/nfl/game/401772944', '/nfl/year/2025/team/12'], reads: ['nfl/adv_player_usage'],
         sources: ["the game page's own payload (the processor's player_usage target_epa)"], releases: ['espn_nfl_adv_player_usage'],
