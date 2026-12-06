@@ -2,8 +2,9 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 // A Data API 404 is cached like a hit (resources/sdv.ts, SDV_NOT_FOUND): the next read of the same missing id is
 // answered from SDV_API_CACHE, the same way a live 404 is (strict: SDVRequestError 404; else an empty table), for a day
-// under an ingest-stamped key and the caller's hit TTL (an hour to a day) under the unversioned one. Only a handler's
-// "no such row" 404 is cached: a route sdv-db doesn't serve yet, other failures and pinned reads never are.
+// under an ingest-stamped key and the caller's hit TTL (60 s to a day) under the unversioned one. Only an id lookup's
+// "no ... ESPN id N" 404 is cached: a route or table sdv-db doesn't serve yet, other 404s, other failures and
+// pinned reads never are.
 const META = 'https://data.sportsdataverse.org/v1/meta';
 const seen: string[] = [];
 let metaBody: unknown = { leagues: {}, datasets: { 'cfb.players': '2026-12-06T08:00:00+00:00' } };
@@ -60,14 +61,22 @@ describe('Data API 404s are cached', () => {
         expect(tablePuts().map((p) => p.ttl)).toEqual([86_400]);
     });
 
-    test('non-strict: an empty table both times, one Data API call; an hour under the unversioned key', async () => {
+    test('non-strict: an empty table both times, one Data API call; the caller\'s TTL under the unversioned key', async () => {
         metaBody = { leagues: {}, datasets: {} };  // no stamp for this table
         const { sdv, lg } = await load();
         const read = () => sdv.retrieveRowsFrom(lg.leagueSource('cfb'), 'players', { espn_id: '999' }, 60);
         expect(await read()).toEqual([]);
         expect(await read()).toEqual([]);
         expect(tableCalls()).toBe(1);
-        expect(tablePuts().map((p) => p.ttl)).toEqual([3_600]);
+        expect(tablePuts().map((p) => p.ttl)).toEqual([60]);
+    });
+
+    test('an unversioned TTL past a day is held to a day; a content-dependent one to an hour', async () => {
+        metaBody = { leagues: {}, datasets: {} };
+        const { sdv, lg } = await load();
+        await sdv.retrieveRowsFrom(lg.leagueSource('cfb'), 'players', { espn_id: '999' }, 7 * 86_400);
+        await sdv.retrieveRowsFrom(lg.leagueSource('cfb'), 'players', { espn_id: '998' }, () => 7 * 86_400);
+        expect(tablePuts().map((p) => p.ttl)).toEqual([86_400, 3_600]);
     });
 
     test('a missing player (unversioned, read with a day TTL) is kept a day', async () => {
@@ -78,14 +87,16 @@ describe('Data API 404s are cached', () => {
         expect(tablePuts().map((p) => p.ttl)).toEqual([86_400]);
     });
 
-    test('a route sdv-db does not serve yet (FastAPI "Not Found") or a non-JSON 404 is never cached', async () => {
-        for (const body of ['{"detail":"Not Found"}', '<html>404</html>']) {
+    test('any 404 but an id lookup\'s (a route or table not served yet, a cohort, a proxy page) is never cached', async () => {
+        const bodies = ['{"detail":"Not Found"}', '{"detail":"unknown table cfb.players"}', '{"detail":"unknown schema \'x\'"}',
+            '{"detail":"no cfb split with >= 30 player-seasons"}', '{"detail":["for ESPN id 9"]}', '{}', '<html>404</html>'];
+        for (const body of bodies) {
             notFoundBody = body;
             const { sdv, lg } = await load();
             const read = () => sdv.retrieveRowsFrom(lg.leagueSource('cfb'), 'players', { espn_id: '999' }, 60);
             expect([await read(), await read()]).toEqual([[], []]);
         }
-        expect(tableCalls()).toBe(4);
+        expect(tableCalls()).toBe(2 * bodies.length);
         expect(tablePuts()).toEqual([]);
     });
 
