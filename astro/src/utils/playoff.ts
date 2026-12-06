@@ -114,12 +114,12 @@ export function committeeRanking(r: ESPNRankingsResponse | null, season: number)
  * poll, or for anything that is not exactly seeds 1-12.
  */
 function announcedSeeds(polls: ESPNRankingsResponse['rankings'], season: number): string[] | null {
-    const poll = polls.find((x) => x?.type === 'tournament');
-    const published = poll?.date ? new Date(poll.date).getUTCFullYear() : undefined;
-    if (!poll || (poll.season?.year ?? published) !== season) return null;
+    const seasonOf = (x: typeof polls[number]) => x?.season?.year ?? (x?.date ? new Date(x.date).getUTCFullYear() : undefined);
+    const poll = polls.find((x) => x?.type === 'tournament' && seasonOf(x) === season);
+    if (!poll) return null;
     const ranks = (Array.isArray(poll.ranks) ? poll.ranks : []).filter((x) => x?.team?.id && Number.isFinite(x.current));
     const seeds = [...ranks].sort((a, b) => a.current - b.current).map((x) => String(x.team.id));
-    const ok = seeds.length === 12 && new Set(seeds).size === 12 && ranks.every((x) => x.current >= 1 && x.current <= 12)
+    const ok = seeds.length === 12 && new Set(seeds).size === 12 && ranks.every((x) => Number.isInteger(x.current) && x.current >= 1 && x.current <= 12)
         && new Set(ranks.map((x) => x.current)).size === 12;
     return ok ? seeds : null;
 }

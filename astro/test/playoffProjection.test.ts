@@ -264,6 +264,10 @@ describe('retrievePlayoffProjection', () => {
             expect(committeeRanking({ rankings: [CFP, poll(bad)] } as any, 2026)?.seeds, JSON.stringify(bad.at(-1))).toBeUndefined();
         }
         expect(committeeRanking({ rankings: [CFP, poll(full, 2025)] } as any, 2026)?.seeds).toBeUndefined();
+        // last season's poll ahead of this season's is skipped, not taken as "no seeds"
+        expect(committeeRanking({ rankings: [CFP, poll(full, 2025), poll(full)] } as any, 2026)?.seeds).toEqual(ids);
+        // fractional ranks are not seeds
+        expect(committeeRanking({ rankings: [CFP, poll(full.map((x) => ({ ...x, current: x.current - 0.5 })))] } as any, 2026)?.seeds).toBeUndefined();
         // no committee ranking at all: still no seeds
         expect(committeeRanking({ rankings: [poll(full)] } as any, 2026)).toBeNull();
     });

@@ -302,6 +302,7 @@ def test_project_prices_the_announced_seeds_only_when_given_twelve_known_teams()
     # priced exactly as the projection's own field is: given that field as the seeds, the odds are its odds
     own = pp.project(league)["field"]
     again = pp.project({**league, "seeds": [s["team_id"] for s in own]})["official"]["field"]
+    assert len(again) == len(own) == 12
     for a, b in zip(again, own):
         assert a["team_id"] == b["team_id"]
         assert a["reach"] == pytest.approx(b["reach"])
