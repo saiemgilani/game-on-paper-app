@@ -7,7 +7,8 @@ export default async (page, base) => {
   await canvas.waitFor({ state: 'visible', timeout: 15_000 });
   await canvas.scrollIntoViewIfNeeded();
   // the handler is bound once the chart has drawn; a click before that downloads the page itself
-  await page.waitForFunction(() => document.getElementById('wp-download')?.onclick, null, { timeout: 15_000 });
+  // bound by the chart: an onclick and, for the page's own copy of the link ('static-wp-line'), no aria-disabled left
+  await page.waitForFunction(() => { const a = document.getElementById('wp-download'); return !!a?.onclick && !a.hasAttribute('aria-disabled'); }, null, { timeout: 15_000 });
   const chartHeight = await canvas.evaluate((c) => c.height);
   const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#wp-download').click()]);
   if (!download.suggestedFilename().endsWith('.png')) throw new Error(`saved as ${download.suggestedFilename()}`);

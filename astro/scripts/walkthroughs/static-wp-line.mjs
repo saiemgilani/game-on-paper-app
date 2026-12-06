@@ -13,7 +13,7 @@ export default async (page, base) => {
   if (!/Game Excitement Index:.*\|.*Odds:.*\|.*Download Chart/s.test(await line.innerText())) fail(`unexpected line: ${await line.innerText()}`);
   await head.scrollIntoViewIfNeeded();
   // the chart has drawn and bound the link (wp-export.mjs waits the same way); binding lifts the inert state
-  await page.waitForFunction(() => !!document.getElementById('wp-download')?.onclick, null, { timeout: 30_000 });
+  await page.waitForFunction(() => { const a = document.getElementById('wp-download'); return !!a?.onclick && !a.hasAttribute('aria-disabled'); }, null, { timeout: 30_000 });
   if (await page.locator('#wp-download').getAttribute('aria-disabled')) fail('the bound link is still aria-disabled');
   await page.waitForTimeout(1200);
   const download = page.waitForEvent('download', { timeout: 15_000 });

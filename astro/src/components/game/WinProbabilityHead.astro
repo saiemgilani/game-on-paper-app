@@ -4,8 +4,9 @@
 // (it was the phone LCP element, painted only after the chart's script ran). Same markup, classes and text as
 // WinProbabilityChart.svelte's head (test/staticWpLine.test.ts compares the two); the chart is passed staticHead and
 // leaves them out. #wp-download keeps its id: the chart's script binds the PNG download to it by id, wherever it is.
-// Until it does, the link is inert (aria-disabled, out of the tab order, no pointer events; it looks the same): a tap
-// before the chart is drawn, or with no chart at all (no script, or the chart failed), would save the page, not a PNG.
+// Until it does, the link is inert (aria-disabled, out of the tab order, no pointer events, and an onclick that cancels
+// it for keyboard and screen-reader activation, which the chart's own onclick replaces; at rest it looks the same): a
+// tap before the chart is drawn, or with no chart at all (no script, or the chart failed), would save the page, not a PNG.
 // Any game that is not live: a live game's line carries the current win probability, which the chart updates play by play.
 import { cleanAbbreviation, getNumberWithOrdinal, roundNumber } from '../../utils/misc';
 import { geiRamp } from '../../utils/geiRamp';
@@ -37,6 +38,6 @@ const GEI_HELP = "Measures 'game excitement' by absolute changes in win probabil
     <div>
         <h2 class="mb-0">Win Probability</h2>
         <p class="m-0 text-muted text-small" hidden={lastPlay?.gameSpreadAvailable}>ESPN does not list betting odds for this game, so we've used default values: {cleanAbbreviation(homeTeam)} -2.5, O/U 55.5.</p>
-        <p class="text-small"><a href="https://www.opensourcefootball.com/posts/2020-08-21-game-excitement-and-win-probability-in-the-nfl/" title={GEI_HELP}>Game Excitement Index:</a> <span class={`${geiPctl.ramp_class ?? ''} px-1`} title={geiTitle}>{geiVal.toFixed(2)}</span> | Odds: {printSpread}, O/U {roundNumber(parseFloat(String(overUnder)), 2, 1)} | <a id="wp-download" download={`game-wp-${id}.png`} href="#" aria-disabled="true" tabindex="-1" style="pointer-events: none">Download Chart</a></p>
+        <p class="text-small"><a href="https://www.opensourcefootball.com/posts/2020-08-21-game-excitement-and-win-probability-in-the-nfl/" title={GEI_HELP}>Game Excitement Index:</a> <span class={`${geiPctl.ramp_class ?? ''} px-1`} title={geiTitle}>{geiVal.toFixed(2)}</span> | Odds: {printSpread}, O/U {roundNumber(parseFloat(String(overUnder)), 2, 1)} | <a id="wp-download" download={`game-wp-${id}.png`} href="#" aria-disabled="true" tabindex="-1" style="pointer-events: none" onclick="return false">Download Chart</a></p>
     </div>
 </div>

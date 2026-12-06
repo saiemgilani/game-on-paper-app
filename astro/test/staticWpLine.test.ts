@@ -100,7 +100,10 @@ describe('the server copy against the chart', () => {
         }
     }
     const norm = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
+    // the head's blocks in order, each with its tag and classes, then the details within the line
     const pick = (root: Element) => ({
+        blocks: [...(root.querySelector('h2')?.parentElement?.children ?? [])].filter((e) => !e.matches('.btn-group'))
+            .map((e) => `${e.tagName.toLowerCase()}.${[...e.classList].sort().join('.')}`),
         h2: norm(root.querySelector('h2')?.textContent),
         note: norm(root.querySelector('p.m-0.text-muted.text-small')?.textContent),
         noteHidden: root.querySelector('p.m-0.text-muted.text-small')?.hasAttribute('hidden'),
@@ -149,12 +152,27 @@ describe('the server copy against the chart', () => {
         }, 60_000);
     }
 
+    test('a live game, or one with no plays, keeps the chart\'s own head: no server copy, no staticHead', async () => {
+        const live = structuredClone(game);
+        live.header.competitions[0].status = { ...live.header.competitions[0].status, type: { ...live.header.competitions[0].status.type, completed: false, name: 'STATUS_IN_PROGRESS', state: 'in' } };
+        const empty = structuredClone(game);
+        empty.plays = [];
+        for (const g of [live, empty]) {
+            const html = await page({ league: 'cfb', preview: true }, g);
+            expect(html).not.toContain('data-flag="static-wp-line"');
+            expect(wpProps(html)).not.toHaveProperty('staticHead');
+            expect(wpIsland(html)).toContain('Win Probability</h2>');
+        }
+    }, 120_000);
+
     test("the page's Download Chart link ships inert until the chart binds it; with staticHead the chart renders no head", async () => {
         const { server, props } = await both(() => {});
         const link = server.querySelector('#wp-download')!;
         expect(link.getAttribute('aria-disabled')).toBe('true');
         expect(link.getAttribute('tabindex')).toBe('-1');
         expect(link.getAttribute('style')).toContain('pointer-events: none');
+        // keyboard and screen-reader activation fire a click: cancelled until the chart's onclick replaces this one
+        expect(link.getAttribute('onclick')).toBe('return false');
         const bare = await renderChart({ ...props, staticHead: true });
         expect(bare).not.toContain('Win Probability</h2>');
         expect(bare).not.toContain('wp-download');
