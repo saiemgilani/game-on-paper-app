@@ -9,9 +9,9 @@
 import { getSecret } from 'astro:env/server';
 import GenericPage from '../../layouts/GenericPage.astro';
 import { isFeatureEnabled } from '../../utils/features';
-import { mintProCookie, PRO_COOKIE, PRO_COOKIE_TTL_S, verifyProCookie } from '../../utils/pro';
-import { readCookie, sessionCookie } from '../../utils/preview';
-import { readSignInForm } from '../../resources/pro';
+import { mintProCookie, PRO_COOKIE, PRO_COOKIE_TTL_S } from '../../utils/pro';
+import { sessionCookie } from '../../utils/preview';
+import { proSessionEmail, readSignInForm } from '../../resources/pro';
 import { finishEmailChange } from '../../resources/account';
 
 export const prerender = false;
@@ -21,7 +21,7 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 // the URL carries the token: no Referer from this page
 Astro.response.headers.set('Referrer-Policy', 'no-referrer');
 const secret = getSecret('PRO_COOKIE_SECRET');
-const signedIn = await verifyProCookie(readCookie(Astro.request.headers.get('cookie'), PRO_COOKIE), secret);
+const signedIn = await proSessionEmail(Astro.request.headers.get('cookie'), secret);
 if (Astro.request.method === 'POST') {
     const form = await readSignInForm(Astro.request);
     if (form === 'too-large') return new Response('Payload too large', { status: 413, headers: { 'Cache-Control': 'no-store' } });

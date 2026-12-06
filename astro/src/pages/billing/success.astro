@@ -10,8 +10,8 @@ import { env } from 'cloudflare:workers';
 import { getSecret } from 'astro:env/server';
 import GenericPage from '../../layouts/GenericPage.astro';
 import { isFeatureEnabled } from '../../utils/features';
-import { activeStoredEntitlement, PRO_COOKIE, verifyProCookie } from '../../utils/pro';
-import { readCookie } from '../../utils/preview';
+import { activeStoredEntitlement } from '../../utils/pro';
+import { proSessionEmail } from '../../resources/pro';
 import { planByKey, type Plan } from '../../utils/billing';
 import { TIER_LABEL } from '../../utils/account';
 import { billingConfigured, stripe, StripeError } from '../../resources/billing';
@@ -21,7 +21,7 @@ export const prerender = false;
 
 if (!isFeatureEnabled('gop-plus', Astro.locals) && !isFeatureEnabled('pro', Astro.locals)) return Astro.rewrite('/404');
 Astro.response.headers.set('Cache-Control', 'no-store');
-const signedIn = await verifyProCookie(readCookie(Astro.request.headers.get('cookie'), PRO_COOKIE), getSecret('PRO_COOKIE_SECRET'));
+const signedIn = await proSessionEmail(Astro.request.headers.get('cookie'), getSecret('PRO_COOKIE_SECRET'));
 
 const id = Astro.url.searchParams.get('session_id') ?? '';
 let plan: Plan | null = null;

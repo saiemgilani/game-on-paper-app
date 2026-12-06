@@ -9,8 +9,8 @@ import {
   PREVIEW_COOKIE, PREVIEW_LINK_PARAM, PREVIEW_PATH_PREFIX, isPrerenderedPath, keepPreviewSurface, previewSetCookie,
   readCookie, verifyPreviewCookie, verifyPreviewLink,
 } from './utils/preview';
-import { PRO_COOKIE, hasPlus, isOpenProPath, isProPath, proAllows, verifyProCookie } from './utils/pro';
-import { readEntitlement, readStoredEntitlement } from './resources/pro';
+import { hasPlus, isOpenProPath, isProPath, proAllows } from './utils/pro';
+import { proSessionEmail, readEntitlement, readStoredEntitlement } from './resources/pro';
 import { isPlusApiPath, isPlusPath, isSharedSignInPath } from './utils/plus';
 import { ADMIN_COOKIE } from './utils/adminSession';
 import { failBuckets, firstThrottleInWindow, loginIp, loginLocked, recordLoginFailure, resolveAdminCookie, serviceUser } from './utils/adminAuth';
@@ -239,8 +239,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   if ((proPath || effectivePath === '/pricing') && !isFeatureEnabled('pro', context.locals) && !plusShared) {
     previewRewrite = '/404';
   } else if (proPath) {
-    const email = await verifyProCookie(
-      readCookie(context.request.headers.get('cookie'), PRO_COOKIE), getSecret('PRO_COOKIE_SECRET'));
+    const email = await proSessionEmail(context.request.headers.get('cookie'), getSecret('PRO_COOKIE_SECRET'));
     const ent = email ? await readEntitlement(email) : null;
     context.locals.pro = ent && email ? { ...ent, email } : null;
     // No entitlement, or one whose tier/add-ons don't cover this path (utils/pro.ts proRequirement).
@@ -260,8 +259,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
     if (!plusOn) {
       previewRewrite = '/404';
     } else {
-      const email = await verifyProCookie(
-        readCookie(context.request.headers.get('cookie'), PRO_COOKIE), getSecret('PRO_COOKIE_SECRET'));
+      const email = await proSessionEmail(context.request.headers.get('cookie'), getSecret('PRO_COOKIE_SECRET'));
       const ent = email ? await readStoredEntitlement(email) : null;
       context.locals.plus = ent && email && hasPlus(ent) ? { ...ent, email } : null;
       if (!context.locals.plus) {

@@ -25,9 +25,9 @@ import { CURRENT_YEAR } from '../utils/constants';
 import { readCapped } from '../utils/feedback';
 import { isFeatureEnabled } from '../utils/features';
 import { signInLanding } from '../utils/plus';
-import { sessionCookie } from '../utils/preview';
+import { readCookie, sessionCookie } from '../utils/preview';
 import {
-    activeEntitlement, activeStoredEntitlement, digestEntrants, digestText, mintProCookie, parseBoardFilters, PRO_ANALYST_PDFS_PER_MONTH, PRO_COOKIE, PRO_COOKIE_TTL_S,
+    activeEntitlement, activeStoredEntitlement, digestEntrants, digestText, mintProCookie, parseBoardFilters, proCookieIssuedS, verifyProCookie, PRO_ANALYST_PDFS_PER_MONTH, PRO_COOKIE, PRO_COOKIE_TTL_S,
     PRO_AUTH_RETRY_S, PRO_FILES_PER_DAY, PRO_TOKEN_TTL_S, type BoardEntrant, type BoardFilters, type ProEntitlement,
     type ProViewer, type StoredEntitlement,
 } from '../utils/pro';
@@ -38,6 +38,25 @@ export const PRO_SEASON = CURRENT_YEAR;
 
 const kv = (): KVNamespace => (env as any).SESSION;
 const bucket = (): R2Bucket | undefined => (env as any).PRO_BUCKET;
+
+/**
+ * The address the request's gop_pro cookie names: signed, unexpired, and minted no earlier than the account's last
+ * "sign out everywhere" (pro:acct:<email>.since, resources/account.ts). Every reader of the cookie asks this.
+ * Fails closed when KV can't answer.
+ * ponytail: KV is eventually consistent, so another colo may take a signed-out cookie for up to about a minute.
+ */
+export async function proSessionEmail(cookieHeader: string | null, secret: string | undefined): Promise<string | null> {
+    const value = readCookie(cookieHeader, PRO_COOKIE);
+    const email = await verifyProCookie(value, secret);
+    if (!email || !value) return null;
+    try {
+        const since = ((await kv().get(`pro:acct:${email}`, 'json')) as { since?: unknown } | null)?.since;
+        return typeof since === 'number' && proCookieIssuedS(value) < since ? null : email;
+    } catch (err) {
+        console.warn(`[pro] session check: KV did not answer (${(err as Error)?.name ?? 'error'})`);
+        return null;
+    }
+}
 
 export async function sha256Hex(text: string): Promise<string> {
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
