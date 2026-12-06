@@ -236,3 +236,11 @@ test('without a DSN the Worker sends nothing; with one, no IP, cookies, bodies o
   assert.equal(on.dataCollection!.urlQueryParams, false);
   assert.deepEqual(on.dataCollection!.httpBodies, []);
 });
+
+test('truncating a long delimiter-free run that ends in a delimiter stays linear', () => {
+  const s = 'a'.repeat(9_999) + '=' + 'b'.repeat(5_000);
+  const t0 = performance.now();
+  for (let i = 0; i < 20; i++) scrubString(s);
+  assert.ok(performance.now() - t0 < 1_000);
+  assert.equal(scrubString('x '.repeat(6_000)).endsWith(' …[truncated]'), true);
+});

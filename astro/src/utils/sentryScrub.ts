@@ -63,8 +63,12 @@ const EMAIL_RULE: readonly [RegExp, string] = [/(?<![A-Z0-9._%+-])[A-Z0-9._%+-]+
 
 function truncate(value: string): string {
   if (value.length <= MAX_STRING) return value;
-  // Cut back to the last delimiter so no secret is left half-matched (and so unscrubbed).
-  return `${value.slice(0, MAX_STRING).replace(/[^\s"'<>,;&?#=/]*$/, "")}…[truncated]`;
+  // Cut back to the last delimiter so no secret is left half-matched (and so unscrubbed). A backward scan: an
+  // anchored `[^…]*$` regex retries from every start and goes quadratic on a long run that ends in a delimiter.
+  const head = value.slice(0, MAX_STRING);
+  let cut = head.length;
+  while (cut > 0 && !/[\s"'<>,;&?#=/]/.test(head[cut - 1])) cut--;
+  return `${head.slice(0, cut)}…[truncated]`;
 }
 
 function applyRules(value: string, rules: ReadonlyArray<readonly [RegExp, string]>): string {

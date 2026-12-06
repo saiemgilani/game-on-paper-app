@@ -59,6 +59,18 @@ def test_rules_match_the_worker():
     assert scrub_string("/pro/auth?t=abc&x=1") == f"/pro/auth?t={FILTERED}&x=1"
     assert scrub_string("sdv_orch failed") == "sdv_orch failed"
     assert scrub_string("game 401856682 ok") == "game 401856682 ok"
+    assert scrub_string("checkout ck_" + "Z9" * 15) == f"checkout {FILTERED}"
+
+
+def test_truncation_is_linear_and_cuts_at_a_delimiter():
+    import time
+
+    s = "a" * 9_999 + "=" + "b" * 5_000
+    t0 = time.perf_counter()
+    for _ in range(20):
+        scrub_string(s)
+    assert time.perf_counter() - t0 < 1.0
+    assert scrub_string("x " * 6_000).endswith(" …[truncated]")
 
 
 def test_no_dsn_is_a_no_op(monkeypatch):
@@ -82,6 +94,19 @@ def test_a_flask_error_reaches_sentry_scrubbed(monkeypatch):
 
     opts = sentry_scrub.sentry_options("https://k@o1.ingest.us.sentry.io/2")
     sentry_sdk.init(**opts, transport=Capture)
+    # the SDK itself resolved every key-value category to "off" (in sdk 3, False there would mean a denylist)
+    dc = sentry_sdk.get_client().options["data_collection"]
+    assert (
+        dc["user_info"] is False
+        and dc["http_bodies"] == []
+        and dc["stack_frame_variables"] is False
+    )
+    assert (
+        dc["cookies"]["mode"]
+        == dc["url_query_params"]["mode"]
+        == dc["http_headers"]["request"]["mode"]
+        == "off"
+    )
     try:
         app = Flask(__name__)
 

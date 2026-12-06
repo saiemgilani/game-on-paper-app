@@ -24,6 +24,30 @@ export function nextUptime(prev: UptimeState | null, ok: boolean, now: number):
     return { state: { down: false, fails }, alert: null, write: true };
 }
 
+/** Post the alert; true once it is delivered, or when no webhook is set (then the log line is the alert). */
+async function postAlert(env: Env, alert: 'down' | 'up', base: string, state: UptimeState, prev: UptimeState | null,
+    now: number, detail: string): Promise<boolean> {
+    const mins = prev?.since ? Math.round((now - prev.since) / 60_000) : null;
+    const content = alert === 'down'
+        ? `:red_circle: **${base} is DOWN**: /healthcheck failed ${state.fails} probes in a row (${detail}).`
+        : `:green_circle: **${base} is back up**${mins !== null ? ` after ~${mins} min` : ''}.`;
+    console.warn(`uptime: ${base} ${alert} (${detail})`);
+    const hook = webhookUrl((env as any).DISCORD_ALERT_WEBHOOK_URL);
+    if (!hook) return true;
+    try {
+        const res = await fetch(hook, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ content, allowed_mentions: { parse: [] } }),
+        });
+        if (res.ok) return true;
+        console.error(`uptime: the Discord alert post failed (HTTP ${res.status}); retrying next probe`);
+    } catch {
+        console.error('uptime: the Discord alert post failed (network); retrying next probe');
+    }
+    return false;
+}
+
 export async function runUptimeProbe(env: Env): Promise<void> {
     const base = (env as any).PYTHON_HTTP_URL as string | undefined;
     const kv = (env as any).GOP_ADMIN as KVNamespace | undefined;
@@ -41,21 +65,10 @@ export async function runUptimeProbe(env: Env): Promise<void> {
         const now = Date.now();
         const prev = await kv.get<UptimeState>(UPTIME_KEY, 'json');
         const { state, alert, write } = nextUptime(prev, ok, now);
+        // The alert goes out BEFORE the state is saved: a failed post leaves the old state, so the next probe
+        // reaches the same transition and posts again, instead of the page being lost for good.
+        if (alert && !(await postAlert(env, alert, base, state, prev, now, detail))) return;
         if (write) await kv.put(UPTIME_KEY, JSON.stringify(state));
-        if (!alert) return;
-        const mins = prev?.since ? Math.round((now - prev.since) / 60_000) : null;
-        const content = alert === 'down'
-            ? `:red_circle: **${base} is DOWN**: /healthcheck failed ${state.fails} probes in a row (${detail}).`
-            : `:green_circle: **${base} is back up**${mins !== null ? ` after ~${mins} min` : ''}.`;
-        console.warn(`uptime: ${base} ${alert} (${detail})`);
-        const hook = webhookUrl((env as any).DISCORD_ALERT_WEBHOOK_URL);
-        if (!hook) return;
-        const res = await fetch(hook, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ content, allowed_mentions: { parse: [] } }),
-        });
-        if (!res.ok) console.error(`uptime: the Discord alert post failed (HTTP ${res.status})`);
     } catch (err) {
         console.error(`uptime: probe bookkeeping failed: ${(err as Error)?.name ?? 'error'}`);
     }

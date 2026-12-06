@@ -32,6 +32,7 @@ def _sensitive_key(key: str) -> bool:
 
 
 _MAX_STRING = 10_000
+_DELIMS = frozenset("\"'<>,;&?#=/")
 _SECRET_RULES: list[tuple[re.Pattern[str], str]] = [
     # credentials in a URL (a Postgres DSN: postgresql://user:pass@host)
     (
@@ -72,6 +73,7 @@ _SECRET_RULES: list[tuple[re.Pattern[str], str]] = [
         FILTERED,
     ),
     (re.compile(r"\bsdv_[A-Za-z0-9_-]{32,}"), FILTERED),
+    (re.compile(r"\bck_[A-Za-z0-9_-]{24,}"), FILTERED),
     (
         re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})"),
         FILTERED,
@@ -93,8 +95,13 @@ _SECRET_RULES: list[tuple[re.Pattern[str], str]] = [
 
 def scrub_string(value: str) -> str:
     if len(value) > _MAX_STRING:
-        # cut back to the last delimiter so no secret is left half-matched
-        value = re.sub(r"[^\s\"'<>,;&?#=/]*$", "", value[:_MAX_STRING]) + "…[truncated]"
+        # cut back to the last delimiter so no secret is left half-matched. A backward scan: an anchored
+        # `[^...]*$` regex retries from every start and goes quadratic on a long run that ends in a delimiter.
+        head = value[:_MAX_STRING]
+        cut = len(head)
+        while cut and not (head[cut - 1].isspace() or head[cut - 1] in _DELIMS):
+            cut -= 1
+        value = head[:cut] + "…[truncated]"
     for pattern, repl in _SECRET_RULES:
         value = pattern.sub(repl, value)
     return value
@@ -140,7 +147,8 @@ def sentry_options(dsn: str) -> dict[str, Any]:
     return {
         "dsn": dsn,
         "environment": os.getenv("SENTRY_ENVIRONMENT") or "production",
-        "release": os.getenv("PROCESSOR_VERSION") or None,
+        # the deployed commit (deploy.yml writes it beside the DSN)
+        "release": os.getenv("SENTRY_RELEASE") or None,
         # sentry-sdk 3 collects most of this by default; `False` for cookies/headers/query would mean "the default"
         # (a denylist), so every key-value category is explicitly {"mode": "off"}.
         "data_collection": {
