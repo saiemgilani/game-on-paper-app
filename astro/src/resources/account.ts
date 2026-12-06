@@ -341,7 +341,8 @@ async function moveAccount(token: string, signedIn: string | null): Promise<Emai
             await b.delete(src);
         }
         // the old address's cookies, before its rows go: a refused write fails here with nothing at `from` removed yet,
-        // and the same link retries it
+        // and the same link retries it. A failure after it (a refused delete) refuses this browser's cookie too: the
+        // retry needs a fresh sign-in as the old address first, which postdates the mark
         await signOutEverywhere(from);
         await Promise.all([`pro:ent:${from}`, ...ROWS(from)].map((k) => kv().delete(k)));
         await release();
