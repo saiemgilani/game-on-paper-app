@@ -44,7 +44,7 @@ export function callerHeaders(): Record<string, string> {
 /**
  * Headers for every Worker call to the API (PYTHON_HTTP_URL): the visitor (callerHeaders) and
  * X-GOP-Origin, the GOP_ORIGIN_KEY secret. nginx answers 403 to a call without the key before
- * its rate limit runs, then limits per visitor on X-GOP-Client-IP: any Cloudflare Worker reaches
+ * its rate limit runs, then limits per visitor (X-GOP-Client-Net below): any Cloudflare Worker reaches
  * the origin from the same address as this one, so without the key a stranger's Worker could
  * empty the one shared bucket (ClaudeCowork tools/gop-monitoring). Unset key: no header, as before.
  * nginx keys its per-visitor limit on X-GOP-Client-Net (rateKey), not the exact IP: one IPv6
