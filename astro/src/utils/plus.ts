@@ -21,6 +21,14 @@ export function isPlusPath(path: string): boolean {
     return path === '/plus' || path.startsWith('/plus/');
 }
 
+/** The college team boards Plus opens beyond /plus/** (/year/<y>/teams/<slug>); the middleware gates them only while 'gop-plus' is on. */
+export const PLUS_TEAM_BOARDS = ['drive-efficiency', 'deserved-wins', 'position-defense'] as const;
+
+export function isPlusTeamBoardPath(path: string): boolean {
+    const m = /^\/year\/\d{4}\/teams\/([a-z-]+)\/?$/.exec(path);
+    return !!m && (PLUS_TEAM_BOARDS as readonly string[]).includes(m[1]);
+}
+
 /** Pro's sign-in pages, which Plus shares: 'gop-plus' opens these even while 'pro' is off. */
 export function isSharedSignInPath(path: string): boolean {
     return ['/pro/login', '/pro/auth', '/pro/logout', '/pro/google', '/pro/google/callback'].includes(path.replace(/\/$/, ''));

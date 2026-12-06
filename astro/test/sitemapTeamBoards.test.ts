@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { GET } from '../src/pages/sitemap.xml';
 import { AVAILABLE_SEASONS, CFB_FLAGGED_TEAM_CATEGORIES, teamCategoryFirstSeason } from '../src/utils/constants';
 import { FLAGS } from '../src/utils/features';
+import { PLUS_TEAM_BOARDS } from '../src/utils/plus';
 
 // The flagged college team boards (Drive Efficiency, Deserved Wins, Position Defense) are listed in the sitemap exactly
 // while their flag is 'on', from their first season (Position Defense: 2014, where its route starts), and never for the
@@ -22,13 +23,21 @@ function expectBoards(xml: string) {
         const first = teamCategoryFirstSeason(c) ?? -Infinity;
         for (const y of seasons) {
             const listed = xml.includes(loc(`/year/${y}/teams/${c}`));
-            expect(listed, `${c} ${y}`).toBe(FLAGS[flag as keyof typeof FLAGS] === 'on' && y >= first);
+            const plusGated = FLAGS['gop-plus'] === 'on' && (PLUS_TEAM_BOARDS as readonly string[]).includes(c);
+            expect(listed, `${c} ${y}`).toBe(FLAGS[flag as keyof typeof FLAGS] === 'on' && y >= first && !plusGated);
         }
     }
     expect(xml).not.toMatch(/\/nfl\/year\/\d+\/teams\/(drive-efficiency|deserved-wins|position-defense)/);
 }
 
 describe('the flagged college team boards in the sitemap', () => {
+    test("'gop-plus' on: the boards Plus gates leave the sitemap (a crawler would get a redirect)", async () => {
+        const on = Object.fromEntries([...CFB_FLAGGED_TEAM_CATEGORIES.map(([, f]) => [f, 'on']), ['gop-plus', 'on']]);
+        const xml = await withFlags(on, async () => { const x = await sitemap(); expectBoards(x); return x; });
+        for (const c of PLUS_TEAM_BOARDS) expect(xml, c).not.toContain(`/teams/${c}</loc>`);
+        expect(xml).toContain(loc('/year/2024/teams/offensive'));
+    });
+
     test('as the flags stand: each public board in every listed season from its first, none otherwise', async () => {
         expectBoards(await sitemap());
     });

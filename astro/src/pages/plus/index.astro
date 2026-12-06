@@ -6,6 +6,8 @@
  */
 import GenericPage from '../../layouts/GenericPage.astro';
 import { PLUS_TIER } from '../../utils/pro';
+import { METRIC_YEAR } from '../../utils/constants';
+import { isFeatureEnabled } from '../../utils/features';
 
 export const prerender = false;
 
@@ -31,6 +33,9 @@ const through = (viewer.plusExpires && Date.parse(viewer.plusExpires) > Date.par
             <li><strong>CSV export.</strong> Every college and NFL game page has a "Download CSV" line under the header: the play-by-play and the advanced box score.</li>
             <li><strong>My teams.</strong> Star teams on the scoreboard and filter it to their games. Once you open this page signed in on a browser, your list follows you there too.</li>
             <li><strong><a href="/plus/fourth-downs">Fourth-down decisions</a>.</strong> Every graded fourth down by team and season, searchable by situation, the bot's call and the win probability left on the field.</li>
+            <li><strong>Advanced team boards.</strong> College football's <a href={`/year/${METRIC_YEAR}/teams/drive-efficiency`}>Drive Efficiency</a>, <a href={`/year/${METRIC_YEAR}/teams/deserved-wins`}>Deserved Wins</a> and <a href={`/year/${METRIC_YEAR}/teams/position-defense`}>Position Defense</a> boards, every season.</li>
+            {isFeatureEnabled('stat-search', Astro.locals) && <li><strong><a href="/search/seasons">Season search</a>.</strong> Find every player season that clears the stat thresholds you set.</li>}
+            {isFeatureEnabled('all-time-leaderboards', Astro.locals) && <li><strong><a href="/all-time/players/passing">All-time boards</a>.</strong> Player leaders across every season on the site.</li>}
         </ul>
     </div>
     <script>

@@ -59,12 +59,12 @@ vi.mock('../src/utils/telemetry', async (orig) => ({
 }));
 
 import { PRO_BUCKET, SESSION } from './helpers/memKV';
-import { onRequest } from '../src/middleware';
+import { isPlusGatedPage, onRequest } from '../src/middleware';
 import { FLAGS } from '../src/utils/features';
 import { mintPreviewCookie, PREVIEW_COOKIE } from '../src/utils/preview';
 import { activeEntitlement, activeStoredEntitlement, hasPlus, mintProCookie, PRO_COOKIE } from '../src/utils/pro';
 import { csvCell, toCsv } from '../src/utils/csv';
-import { BOX_CSV_COLUMNS, boxCsv, parseSavedTeams, PLAYS_CSV_COLUMNS, playsCsv, plusPlans, SAVED_TEAMS_MAX, signInLanding } from '../src/utils/plus';
+import { BOX_CSV_COLUMNS, boxCsv, isPlusTeamBoardPath, parseSavedTeams, PLAYS_CSV_COLUMNS, playsCsv, plusPlans, SAVED_TEAMS_MAX, signInLanding } from '../src/utils/plus';
 import { claimExport, exportQuotaKey, PLUS_EXPORTS_PER_DAY, readSavedState, readSavedTeams, refundExport, writeSavedTeams } from '../src/resources/plus';
 import { processorRead } from '../src/routes/game';
 import { retrieveProcessedGame } from '../src/resources/python';
@@ -200,6 +200,50 @@ describe('the /plus gate', () => {
 
     test('a public page pays no KV read and gets no locals.plus', async () => {
         expect((await run('/', { preview: true, email: 'fan@example.com' })).locals.plus).toBeUndefined();
+    });
+});
+
+describe('the public pages Plus gates', () => {
+    const GATED = ['/year/2025/teams/drive-efficiency', '/year/2025/teams/deserved-wins', '/year/2025/teams/position-defense/',
+        '/search/seasons', '/nfl/search/seasons', '/all-time/players/passing', '/nfl/all-time/players/rushing'];
+    const FREE = ['/year/2025/teams/offensive', '/year/2025/teams', '/year/2025/players/passing', '/plays'];
+
+    test('the paths: three college team boards, the stat search and the all-time boards; nothing else', () => {
+        for (const p of GATED) expect(isPlusGatedPage(p), p).toBe(true);
+        for (const p of FREE) expect(isPlusGatedPage(p), p).toBe(false);
+        expect(isPlusTeamBoardPath('/nfl/year/2025/teams/deserved-wins')).toBe(false);
+    });
+
+    test("while 'gop-plus' is off for the viewer: the pages are today's, free and cacheable", async () => {
+        for (const p of GATED.slice(0, 3)) {
+            const { res, locals, rewrittenTo } = await run(p);
+            expect(rewrittenTo, p).toBeUndefined();
+            expect(res.headers.get('Cache-Control'), p).toBeNull();
+            expect(locals.plus, p).toBeUndefined();
+        }
+    });
+
+    test('on: no entitlement goes to the Plus card, uncached; Plus or any Pro tier opens the page, uncached', async () => {
+        for (const email of [undefined, 'lapsed@example.com']) {
+            for (const p of GATED) {
+                const { res } = await run(p, { preview: true, email });
+                expect(res.status, `${p} ${email}`).toBe(302);
+                expect(res.headers.get('Location'), p).toBe('/pricing#plus');
+                expect(res.headers.get('Cache-Control'), p).toBe('no-store');
+            }
+        }
+        for (const email of ['fan@example.com', 'coach@example.edu']) {
+            for (const p of GATED) {
+                const { res, locals, rewrittenTo } = await run(p, { preview: true, email });
+                expect(rewrittenTo, `${p} ${email}`).toBeUndefined();
+                expect(locals.plus, p).toMatchObject({ email });
+                expect(res.headers.get('Cache-Control'), p).toBe('no-store');
+            }
+        }
+        // promoted to everyone: the same gate without the preview cookie
+        FLAGS['gop-plus'] = 'on';
+        expect((await run(GATED[1])).res.headers.get('Location')).toBe('/pricing#plus');
+        expect((await run(GATED[1], { email: 'fan@example.com' })).rewrittenTo).toBeUndefined();
     });
 });
 
