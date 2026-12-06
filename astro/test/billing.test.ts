@@ -129,13 +129,14 @@ describe('POST /billing/webhook', () => {
         expect(await ent('buyer@example.com')).toBeNull();
     });
 
-    test("a checkout whose subscription no longer names the buyer (a deletion, an email change) stores no customer", async () => {
-        for (const [i, email] of ['', 'moved@example.com'].entries()) {
+    test("a checkout whose subscription names another address by now stores the customer there, or nowhere after a deletion", async () => {
+        for (const [i, email] of [null, 'Moved@Example.com'].entries()) {
             kv.m.clear();
             subs = { sub_1: sub({ email }) };
             expect((await deliver({ ...completed, id: `evt_gone${i}` })).status).toBe(200);
-            expect(await kv.get('pro:cust:buyer@example.com'), email).toBeNull();
+            expect(await kv.get('pro:cust:buyer@example.com'), String(email)).toBeNull();
             expect(await ent('buyer@example.com')).toBeNull();
+            expect(await kv.get('pro:cust:moved@example.com')).toBe(email ? 'cus_1' : null);
         }
     });
 

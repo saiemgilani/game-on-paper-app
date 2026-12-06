@@ -5,7 +5,8 @@
 //   pro:acct:<email>   AccountRecord                 display name, and the date each sign-in method last signed in
 //   pro:chg:<hex>      {from, to, started?}, 15 min   an email change waiting on the link mailed to the new address
 //   pro:chgn:<email>:<day>  count, 2 days            account links mailed today: change, delete (claimChangeSend)
-//   pro:del:<hex>      {email}, 15 min               a deletion waiting on the link mailed to the address
+//   pro:del:<hex>      {email, subs?}, 15 min        a deletion waiting on the link mailed to the address; 7 days once
+//                      started (subs: the ids it cancels, also in R2 del/<sha256(token)>.json, read strongly)
 
 import { env } from 'cloudflare:workers';
 import {
@@ -188,8 +189,9 @@ const lockKey = async (from: string) => `chg/lock/${await sha256Hex(from)}.json`
 
 /**
  * One change at a time per address, old or new: an R2 create-only lock naming the change's token, taken on both
- * addresses when it starts and dropped when it finishes. 'mine': this change holds it (a retry); 'new': just taken; 'busy': another
- * change holds it and its token is still live (its link finishes it). A lock whose token is gone is taken over.
+ * addresses when it starts and dropped when it finishes; a deletion takes it too. 'mine': this token holds it (a retry); 'new':
+ * just taken; 'busy': another change or deletion holds it and its token is still live (its link finishes it). A lock whose
+ * token is gone is taken over.
  * No bucket (dev): always 'new'.
  */
 async function lockChange(address: string, token: string): Promise<'mine' | 'new' | 'busy'> {
@@ -202,7 +204,7 @@ async function lockChange(address: string, token: string): Promise<'mine' | 'new
         if (!cur) continue;
         const held = await cur.text();
         if (held === token) return 'mine';
-        if ((await kv().get(`pro:chg:${held}`)) !== null) return 'busy';
+        if ((await kv().get(`pro:chg:${held}`)) !== null || (await kv().get(`pro:del:${held}`)) !== null) return 'busy';
         if (await b.put(k, token, { onlyIf: { etagMatches: cur.etag } })) return 'new';
     }
     return 'busy';
@@ -363,36 +365,41 @@ export const EXPORT_INVOICES = 100;
 /** Everything kept under the signed-in address, for its owner (/account/export): profile, plan, subscriptions, usage,
  * saved lists and invoices. Read only from the address's own keys and the customer stored for it. */
 export async function exportAccount(email: string, now = new Date()): Promise<Record<string, unknown>> {
-    const json = (k: string) => kv().get(k, 'json').catch(() => null);
+    let complete = true;   // every section read; invoices_complete: the invoice list alone
+    const miss = () => { complete = false; return null; };
+    const json = (k: string) => kv().get(k, 'json').catch(miss);
     const invoices: InvoiceRow[] = [];
-    let complete = true;
+    let invoicesComplete = true;
     // an unreadable customer row is an incomplete list, not an empty one
-    const customer = await kv().get(`pro:cust:${email}`).catch(() => { complete = false; return null; });
+    const customer = await kv().get(`pro:cust:${email}`).catch(() => { invoicesComplete = false; return null; });
     if (customer) {
         try {
             let after: string | null = null;
             do {
                 const page = await listInvoices(customer, after);
+                // a refused cursor answers page one again: stop rather than list it twice
+                if (after && page.first) { after = 'refused'; break; }
                 invoices.push(...page.rows);
                 after = page.next;
             } while (after && invoices.length < EXPORT_INVOICES);
-            complete = !after;
-        } catch { complete = false; }
+            invoicesComplete = !after;
+        } catch { invoicesComplete = false; }
     }
     return {
         exported_at: now.toISOString(),
         email,
         profile: parseAccount(await json(`pro:acct:${email}`)),
         plan: await json(`pro:ent:${email}`),
-        subscriptions: await readSubscriptionViews(email).catch(() => null),
-        usage: { downloads: await readDownloadUsage(email, now).catch(() => null), csv_exports_today: await readExportUsage(email, now).catch(() => null) },
+        subscriptions: await readSubscriptionViews(email).catch(miss),
+        usage: { downloads: await readDownloadUsage(email, now).catch(miss), csv_exports_today: await readExportUsage(email, now).catch(miss) },
         saved: {
             board: await json(`pro:board:${email}`),
             filters: await json(`pro:filters:${email}`),
             teams: Object.fromEntries(await Promise.all(SAVED_TEAM_LEAGUES.map(async (lg) => [lg, await json(`plus:teams:${email}:${lg}`)]))),
         },
         invoices: invoices.slice(0, EXPORT_INVOICES),
-        invoices_complete: complete,
+        invoices_complete: invoicesComplete,
+        complete: complete && invoicesComplete,
     };
 }
 
@@ -414,15 +421,21 @@ export async function deletionEmail(token: string): Promise<string | null> {
 
 /**
  * Delete the account the link was mailed for, from the browser signed in as it.
- * 0. An email change part-way through holds the address ('busy': its link finishes it first).
- * 1. The live subscriptions' ids are recorded on the token before any write (one whose address a first try cleared
- *    is found by neither the row nor search again), the address's open Checkout tabs are expired (one paid but not
+ * 0. The address's change lock is taken (lockChange): an email change part-way through answers 'busy' (its link
+ *    finishes it first), and none can start until this one is done.
+ * 1. The live subscriptions' ids are recorded before any write, on the token and in R2 (one whose address a first try
+ *    cleared is found by neither the row nor search again, and R2 answers a retry in any colo), the address's open
+ *    Checkout tabs are expired (one paid but not
  *    landed waits), then each subscription loses metadata.gop_email (so its cancel webhook writes nothing back under
  *    the address) and is canceled at once, without a refund. The customer and its invoices stay: the business's
  *    records.
- * 2. KV and R2: every row and counter under the address goes, and every cookie for it is refused (pro:since, the
- *    cookie's lifetime).
- * Safe to repeat: a failure part-way answers 'failed' and the same link finishes it (for 7 days once started).
+ * 2. KV and R2: the plan row, ROWS, the usage counters, the lock and today's link marks go, and every cookie for the
+ *    address is refused (pro:since, the cookie's lifetime). Left to expire on their own: pro:since, the sign-in
+ *    cooldowns and the KV fallback's link counts (each with a TTL), and bill:open (emptied by step 1).
+ * Safe to repeat: a failure part-way answers 'failed' and the same link finishes it (for 7 days once started); until
+ * then the lock stays held, so no email change can start.
+ * ponytail: a webhook that read a subscription as live just before step 1 can still write its rows back after step 2;
+ * a tombstone checked in syncSubscription would close that if it shows up.
  */
 export async function finishDeletion(token: string, signedIn: string | null): Promise<Deletion> {
     if (!/^[0-9a-f]{64}$/.test(token)) return 'expired';
@@ -433,13 +446,19 @@ export async function finishDeletion(token: string, signedIn: string | null): Pr
     const email = t.email;
     const b = bucket();
     const lock = await lockKey(email);
+    const started = `del/${await sha256Hex(token)}.json`;
     try {
-        const held = b ? await (await b.get(lock))?.text() : undefined;
-        if (held && (await kv().get(`pro:chg:${held}`)) !== null) return 'busy';
-        const cleared = Array.isArray(t.subs) ? t.subs.filter((s): s is string => typeof s === 'string' && SUB_ID.test(s)) : [];
+        if ((await lockChange(email, token)) === 'busy') return 'busy';
+        let recorded: unknown = null;
+        try { recorded = b ? JSON.parse((await (await b.get(started))?.text()) ?? 'null') : null; } catch { /* unreadable: the token's list */ }
+        const cleared = [...new Set([t.subs, recorded].flatMap((l) => (Array.isArray(l) ? l : [])))]
+            .filter((s): s is string => typeof s === 'string' && SUB_ID.test(s));
         const subs = await liveSubscriptions(email, await kv().get(`pro:ent:${email}`, 'json'), { cleared });
         const ids = [...new Set([...cleared, ...subs.map((s) => s.id)])];
-        if (ids.length > cleared.length) await kv().put(key, JSON.stringify({ email, subs: ids }), { expirationTtl: STARTED_TTL_S });
+        if (ids.length > cleared.length) {
+            await kv().put(key, JSON.stringify({ email, subs: ids }), { expirationTtl: STARTED_TTL_S });
+            if (b) await b.put(started, JSON.stringify(ids));
+        }
         // an open tab of this address, paid after the deletion, would bring the plan back
         if ((await expireOpenCheckouts(email)) !== 'clear') return 'failed';
         for (const s of subs) {
@@ -460,13 +479,15 @@ export async function finishDeletion(token: string, signedIn: string | null): Pr
         if (b) {
             const h = await sha256Hex(email);
             const day = new Date().toISOString().slice(0, 10);
-            await b.delete([...(await QUOTAS(email)), lock, ...Array.from({ length: CHANGE_SENDS_PER_DAY }, (_, i) => `auth/chgn/${h}/${day}/${i}.json`)]);
+            const mine = (await (await b.get(lock))?.text()) === token;
+            await b.delete([...(await QUOTAS(email)), started, ...(mine ? [lock] : []), ...Array.from({ length: CHANGE_SENDS_PER_DAY }, (_, i) => `auth/chgn/${h}/${day}/${i}.json`)]);
         }
     } catch (err) {
         console.warn(`[account] delete: rows not removed (${(err as Error)?.name ?? 'error'})`);
         return 'failed';
     }
-    await kv().delete(key).catch(() => {});
+    // a spent link left live could delete the address's next account: one more try past KV's one-write-a-second limit
+    await kv().delete(key).catch(async () => { await new Promise((r) => setTimeout(r, 1_100)); await kv().delete(key).catch(() => {}); });
     await sendEmail({
         to: email,
         subject: 'Your Game on Paper account is deleted',

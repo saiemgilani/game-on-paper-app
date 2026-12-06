@@ -99,9 +99,9 @@ async function handle(event: any): Promise<string> {
                 return 'checkout without a subscription';
             }
             const { detail, subs } = await syncSubscription(obj.subscription);
-            // the customer is stored only while the subscription, read fresh, still names this address: a retried
-            // event after the account moved or was deleted writes nothing back under the old address
-            if (typeof obj.customer === 'string' && subs[0]?.email === email) await writeCustomer(email, obj.customer);
+            // the customer is stored under the address the subscription, read fresh, names now: a retried event after
+            // the account moved goes to the new address, and after a deletion (no address) nowhere
+            if (typeof obj.customer === 'string' && subs[0]?.email) await writeCustomer(subs[0].email, obj.customer);
             // a typed address isn't checked for a plan before Checkout (that would tell anyone whether it subscribes):
             // a buyer who already had one has now paid twice, so the owner hears of it to refund one. Read from
             // Stripe, not the row, so the order events arrive in doesn't matter. Synced first: a failed alert

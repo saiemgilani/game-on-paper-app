@@ -17,7 +17,7 @@ vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV
 import { memEnv } from './helpers/memKV';
 import { mintProCookie, PRO_COOKIE } from '../src/utils/pro';
 import { proSessionEmail, sha256Hex } from '../src/resources/pro';
-import { startDeletion } from '../src/resources/account';
+import { finishEmailChange, startDeletion } from '../src/resources/account';
 import { GET as exportRoute } from '../src/pages/account/export';
 import { POST as profile } from '../src/pages/account/profile';
 
@@ -30,6 +30,7 @@ let stripeDown = false;
 let failOnce: { method: string; path: string; status: number } | null = null;
 let SUBS: Record<string, any> = {};
 let CHECKOUTS: Record<string, string> = {};
+let pagedRefused = false;   // invoices: one page with more, and the cursor refused
 const INVOICES: Record<string, any[]> = {
     cus_a: [{ id: 'in_a1', number: 'A-1', created: T, total: 500, currency: 'usd', status: 'paid', hosted_invoice_url: 'https://invoice.stripe.com/i/a1', invoice_pdf: null }],
     cus_b: [{ id: 'in_b1', number: 'B-SECRET', created: T, total: 900, currency: 'usd', status: 'paid', hosted_invoice_url: 'https://invoice.stripe.com/i/b1', invoice_pdf: null }],
@@ -40,7 +41,7 @@ const sub = (id: string, email: string, status = 'active') => ({ id, status, met
 beforeEach(async () => {
     kv.m.clear();
     memEnv.PRO_BUCKET.m.clear();
-    calls = []; mails = []; stripeDown = false; failOnce = null; CHECKOUTS = {};
+    calls = []; mails = []; stripeDown = false; failOnce = null; CHECKOUTS = {}; pagedRefused = false;
     SUBS = { sub_p: sub('sub_p', 'a@example.com'), sub_l: sub('sub_l', 'a@example.com'), sub_x: sub('sub_x', 'a@example.com'),
         sub_c: sub('sub_c', 'a@example.com', 'canceled'), sub_b: sub('sub_b', 'b@example.com') };
     memEnv.RESEND_API_KEY = 're_test';
@@ -53,7 +54,10 @@ beforeEach(async () => {
         if (method !== 'GET') calls.push({ method, path: u.pathname, body: String(init?.body ?? '') });
         if (stripeDown) return json({ error: { message: 'down' } }, 500);
         if (failOnce && failOnce.method === method && failOnce.path === u.pathname) { const s = failOnce.status; failOnce = null; return json({ error: { message: 'no' } }, s); }
-        if (u.pathname === '/v1/invoices') return json({ data: INVOICES[u.searchParams.get('customer') ?? ''] ?? [], has_more: false });
+        if (u.pathname === '/v1/invoices') {
+            if (pagedRefused && u.searchParams.get('starting_after')) return json({ error: { message: 'No such invoice' } }, 400);
+            return json({ data: INVOICES[u.searchParams.get('customer') ?? ''] ?? [], has_more: pagedRefused });
+        }
         if (u.pathname === '/v1/subscriptions/search') {
             const who = /'([^']+)'$/.exec(u.searchParams.get('query') ?? '')?.[1];
             return json({ data: Object.values(SUBS).filter((s) => s.metadata.gop_email === who) });
@@ -63,7 +67,8 @@ beforeEach(async () => {
             const s = SUBS[m[1]];
             if (!s) return json({ error: { message: 'No such subscription' } }, 404);
             if (method === 'DELETE') s.status = 'canceled';
-            if (method === 'POST') { const v = new URLSearchParams(String(init?.body ?? '')).get('metadata[gop_email]'); if (v !== null) s.metadata.gop_email = v; }
+            // Stripe drops a metadata key set to ''
+            if (method === 'POST') { const v = new URLSearchParams(String(init?.body ?? '')).get('metadata[gop_email]'); if (v === '') delete s.metadata.gop_email; else if (v !== null) s.metadata.gop_email = v; }
             return json(s);
         }
         const cs = u.pathname.match(/^\/v1\/checkout\/sessions\/(cs_\w+)(\/expire)?$/);
@@ -156,6 +161,21 @@ describe('/account/export', () => {
         const d = JSON.parse(await (await exportAs('a@example.com')).text());
         expect(d.invoices).toEqual([]);
         expect(d.invoices_complete).toBe(false);
+    });
+
+    test('any section unreadable marks the export incomplete; a refused cursor stops the list instead of repeating it', async () => {
+        await seedTwo();
+        const get = kv.get.bind(kv);
+        const spy = vi.spyOn(kv, 'get').mockImplementation(((k: string, ...rest: any[]) => k.startsWith('pro:board:') ? Promise.reject(new Error('KV down')) : (get as any)(k, ...rest)) as any);
+        let d = JSON.parse(await (await exportAs('a@example.com')).text());
+        expect(d.complete).toBe(false);
+        expect(d.invoices_complete).toBe(true);
+        spy.mockRestore();
+        pagedRefused = true;
+        d = JSON.parse(await (await exportAs('a@example.com')).text());
+        expect(d.invoices.map((i: any) => i.number)).toEqual(['A-1']);
+        expect(d.invoices_complete).toBe(false);
+        expect(d.complete).toBe(false);
     });
 
     test('past the rate limit: 429, and Stripe is not read', async () => {
@@ -279,10 +299,47 @@ describe('account deletion', () => {
         failOnce = { method: 'DELETE', path: '/v1/subscriptions/sub_x', status: 500 };
         vi.spyOn(console, 'warn').mockImplementation(() => {});
         expect(note(await confirm(t, await cookie('a@example.com')))).toBe('delete-retry');
-        expect(SUBS.sub_x.metadata.gop_email).toBe('');   // search finds it under a no more
+        expect(SUBS.sub_x.metadata.gop_email).toBeUndefined();   // search finds it under a no more
         expect((await kv.get(`pro:del:${t}`, 'json') as any).subs).toEqual(expect.arrayContaining(['sub_p', 'sub_l', 'sub_x']));
         expect((await confirm(t, await cookie('a@example.com'))).headers.get('location')).toBe('/account/delete?deleted=1');
         expect(SUBS.sub_x.status).toBe('canceled');
+    });
+
+    test("a retry that reads the token stale (another colo) still cancels the cleared subscription, from R2", async () => {
+        await seedTwo();
+        const t = await startDeletion('a@example.com');
+        failOnce = { method: 'DELETE', path: '/v1/subscriptions/sub_x', status: 500 };
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        expect(note(await confirm(t, await cookie('a@example.com')))).toBe('delete-retry');
+        await kv.put(`pro:del:${t}`, JSON.stringify({ email: 'a@example.com' }));   // the write not seen here yet
+        expect((await confirm(t, await cookie('a@example.com'))).headers.get('location')).toBe('/account/delete?deleted=1');
+        expect(SUBS.sub_x.status).toBe('canceled');
+        expect([...memEnv.PRO_BUCKET.m.keys()].filter((k) => k.startsWith('del/'))).toEqual([]);
+    });
+
+    test('a deletion part-way through holds the address: no email change can start until it is done', async () => {
+        await seedTwo();
+        const t = await startDeletion('a@example.com');
+        failOnce = { method: 'DELETE', path: '/v1/subscriptions/sub_l', status: 500 };
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        expect(note(await confirm(t, await cookie('a@example.com')))).toBe('delete-retry');
+        const chg = 'd'.repeat(64);
+        await kv.put(`pro:chg:${chg}`, JSON.stringify({ from: 'a@example.com', to: 'n@example.com' }));
+        expect((await finishEmailChange(chg, 'a@example.com')).result).toBe('busy');
+        expect(SUBS.sub_p.metadata.gop_email).toBeUndefined();
+        expect((await confirm(t, await cookie('a@example.com'))).headers.get('location')).toBe('/account/delete?deleted=1');
+        expect(memEnv.PRO_BUCKET.m.has(`chg/lock/${await sha256Hex('a@example.com')}.json`)).toBe(false);
+    });
+
+    test("the spent link is removed even when KV refuses the first delete (one write a second)", async () => {
+        await seedTwo();
+        const t = await startDeletion('a@example.com');
+        const del = kv.delete.bind(kv);
+        let refused = 0;
+        vi.spyOn(kv, 'delete').mockImplementation(async (k: string) => { if (k === `pro:del:${t}` && !refused++) throw new Error('429'); return del(k); });
+        expect((await confirm(t, await cookie('a@example.com'))).headers.get('location')).toBe('/account/delete?deleted=1');
+        expect(refused).toBe(2);
+        expect(await kv.get(`pro:del:${t}`)).toBeNull();
     });
 
     test('a plan row naming a subscription Stripe no longer has does not block the deletion', async () => {
