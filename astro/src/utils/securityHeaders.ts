@@ -14,18 +14,21 @@ export const SENTRY_INGEST_ORIGIN = '';
 
 // What the pages load on 2026-12-05 (origin/main 9c9d21fb5):
 // - scripts: our own (/assets, /_astro), inline scripts on every page (hence 'unsafe-inline'; a nonce or
-//   hash list is the step before enforcing), Plausible, and Cloudflare's same-origin /cdn-cgi/ challenge scripts.
-// - images: ESPN's logo/headshot CDN (a.espncdn.com) and share art (s.espncdn.com), plus data: SVGs.
+//   hash list is the step before enforcing), Plausible, and Cloudflare's same-origin /cdn-cgi/ bot-detection script.
+// - images: ESPN's logo/headshot CDN (a.espncdn.com) and share art (s.espncdn.com), data: SVGs, and the flag
+//   evidence screenshots on raw.githubusercontent.com (/admin/flags/*, utils/flagVotes.ts EVIDENCE_BASE).
 // - connect: same-origin /api/*, Plausible's event endpoint, the Python API host.
-// - frames: the YouTube embed in /changelog/2026-08-12; Cloudflare's challenge iframe.
+// - frames: the YouTube embed in /changelog/2026-08-12.
+// Not on: Cloudflare Web Analytics, Rocket Loader, Zaraz, Turnstile (none in the HTML on 2026-12-05); turning one on
+// needs its origins here first.
 const CSP_DIRECTIVES: Array<[string, string[]]> = [
     ['default-src', ["'self'"]],
-    ['script-src', ["'self'", "'unsafe-inline'", 'https://plausible.io', 'https://challenges.cloudflare.com']],
+    ['script-src', ["'self'", "'unsafe-inline'", 'https://plausible.io']],
     ['style-src', ["'self'", "'unsafe-inline'"]],
-    ['img-src', ["'self'", 'data:', 'blob:', 'https://a.espncdn.com', 'https://s.espncdn.com']],
+    ['img-src', ["'self'", 'data:', 'blob:', 'https://a.espncdn.com', 'https://s.espncdn.com', 'https://raw.githubusercontent.com']],
     ['font-src', ["'self'", 'data:']],
     ['connect-src', ["'self'", 'https://plausible.io', 'https://api.gameonpaper.com', ...(SENTRY_INGEST_ORIGIN ? [SENTRY_INGEST_ORIGIN] : [])]],
-    ['frame-src', ['https://www.youtube-nocookie.com', 'https://challenges.cloudflare.com']],
+    ['frame-src', ['https://www.youtube-nocookie.com']],
     ['worker-src', ["'self'", 'blob:']],
     ['object-src', ["'none'"]],
     ['base-uri', ["'self'"]],

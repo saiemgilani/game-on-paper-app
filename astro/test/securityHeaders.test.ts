@@ -20,7 +20,7 @@ describe('withSecurityHeaders', () => {
     });
     test('the policy covers what the pages load and reports to the endpoint', () => {
         for (const part of ["frame-ancestors 'self'", "object-src 'none'", 'https://plausible.io', 'https://a.espncdn.com',
-            'https://api.gameonpaper.com', 'https://www.youtube-nocookie.com', 'report-uri /api/csp-report'])
+            'https://api.gameonpaper.com', 'https://www.youtube-nocookie.com', 'https://raw.githubusercontent.com', 'report-uri /api/csp-report'])
             expect(CSP_REPORT_ONLY).toContain(part);
     });
     test("keeps a header the route set, and puts no policy on JSON", () => {
@@ -74,13 +74,17 @@ describe('POST /api/csp-report', () => {
     test('logs the directive and the page path, never the query string', async () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
         const res = await post(JSON.stringify({ 'csp-report': { 'document-uri': 'https://gameonpaper.com/pro/auth?token=secret',
-            'effective-directive': 'script-src-elem', 'blocked-uri': 'https://evil.example/x.js' } }));
+            'effective-directive': 'script-src-elem', 'blocked-uri': 'https://evil.example/x.js?k=leak1', 'source-file': 'https://gameonpaper.com/pro/auth?token=leak2' } }));
         expect(res.status).toBe(204);
         const line = warn.mock.calls[0][0] as string;
         expect(line).toContain('script-src-elem');
         expect(line).toContain('/pro/auth');
-        expect(line).not.toContain('secret');
+        for (const s of ['secret', 'leak1', 'leak2']) expect(line).not.toContain(s);
+        expect(line).toContain('https://evil.example/x.js');
         warn.mockRestore();
+    });
+    test('an empty body is a 204, not an error', async () => {
+        expect((await post('')).status).toBe(204);
     });
     test('refuses a body over 8 KB with 413', async () => {
         const res = await post('x'.repeat(8 * 1024 + 1));
