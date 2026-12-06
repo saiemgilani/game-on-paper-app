@@ -21,9 +21,16 @@ const SKEW_S = 60;
 /** A stalled Google is a failed sign-in, answered promptly, not a request left hanging. */
 const GOOGLE_FETCH_TIMEOUT_MS = 5_000;
 
-/** The short-lived cookie holding one sign-in attempt's state, PKCE verifier and nonce. __Host-:
- * no subdomain can set it, so a state that matches it was minted by this site for this browser. */
+/** The short-lived cookie holding one sign-in attempt's state, PKCE verifier and nonce, named for
+ * that attempt (`__Host-gop_pro_g_<first 12 chars of its state>`), so two tabs signing in at once
+ * keep two cookies and both finish. __Host-: no subdomain can set it, so a state that matches it was
+ * minted by this site for this browser.
+ * ponytail: an abandoned attempt's cookie lives out its 10 minutes; dozens of abandoned starts in that
+ * window would bloat this browser's Cookie header. Cap the count at /pro/google if that ever shows up. */
 export const GOOGLE_FLOW_COOKIE = '__Host-gop_pro_g';
+const STATE_RE = /^[A-Za-z0-9_-]{43}$/;
+export const flowCookieName = (state: string): string => `${GOOGLE_FLOW_COOKIE}_${state.slice(0, 12)}`;
+export const isFlowState = (state: string | null): state is string => STATE_RE.test(state ?? '');
 export const GOOGLE_FLOW_TTL_S = 600;
 export const GOOGLE_CALLBACK_PATH = '/pro/google/callback';
 
@@ -53,13 +60,13 @@ export async function startGoogleFlow(clientId: string, origin: string): Promise
 /** The attempt stored in the cookie, or null for anything malformed. */
 export function parseGoogleFlow(cookie: string | null): GoogleFlow | null {
     const parts = (cookie ?? '').split('.');
-    if (parts.length !== 3 || !parts.every((p) => /^[A-Za-z0-9_-]{43}$/.test(p))) return null;
+    if (parts.length !== 3 || !parts.every((p) => STATE_RE.test(p))) return null;
     return { state: parts[0], verifier: parts[1], nonce: parts[2] };
 }
 
-export function flowCookieHeader(value: string, maxAgeS: number): string {
+export function flowCookieHeader(state: string, value: string, maxAgeS: number): string {
     // Lax: Google's redirect back is a cross-site top-level GET, which Lax still sends
-    return `${GOOGLE_FLOW_COOKIE}=${value}; Path=/; Max-Age=${maxAgeS}; HttpOnly; Secure; SameSite=Lax`;
+    return `${flowCookieName(state)}=${value}; Path=/; Max-Age=${maxAgeS}; HttpOnly; Secure; SameSite=Lax`;
 }
 
 type Jwk = JsonWebKey & { kid?: string };

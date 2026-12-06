@@ -11,7 +11,7 @@ vi.mock('astro:middleware', () => ({ defineMiddleware: (fn: unknown) => fn }));
 vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV')).memEnv }));
 
 import { memEnv, PRO_BUCKET, SESSION } from './helpers/memKV';
-import { GOOGLE_CERTS_URL, GOOGLE_FLOW_COOKIE, GOOGLE_TOKEN_URL, parseGoogleFlow, verifyGoogleIdToken, type GoogleKeys } from '../src/utils/googleAuth';
+import { flowCookieName, GOOGLE_CERTS_URL, GOOGLE_TOKEN_URL, parseGoogleFlow, verifyGoogleIdToken, type GoogleKeys } from '../src/utils/googleAuth';
 import { PRO_COOKIE, verifyProCookie } from '../src/utils/pro';
 import { claimLoginSend, PRO_FORM_MAX_BYTES, readSignInForm, sweepLoginMarkers } from '../src/resources/pro';
 
@@ -111,13 +111,13 @@ describe('/pro/google and its callback', () => {
     async function start() {
         const { GET } = await import('../src/pages/pro/google/index');
         const res: Response = await (GET as any)({ request: new Request('https://gameonpaper.com/pro/google') });
-        const flowCookie = (res.headers.get('Set-Cookie') ?? '').split(';')[0].split('=').slice(1).join('=');
-        return { res, flowCookie, flow: parseGoogleFlow(flowCookie)! };
+        const flowCookie = (res.headers.get('Set-Cookie') ?? '').split(';')[0];  // name=value, as the browser sends it back
+        return { res, flowCookie, flow: parseGoogleFlow(flowCookie.split('=').slice(1).join('='))! };
     }
     async function callback(query: string, flowCookie: string | null) {
         const { GET } = await import('../src/pages/pro/google/callback');
         const url = new URL(`https://gameonpaper.com/pro/google/callback?${query}`);
-        return (GET as any)({ request: new Request(url, { headers: flowCookie ? { cookie: `${GOOGLE_FLOW_COOKIE}=${flowCookie}` } : {} }), url, locals }) as Promise<Response>;
+        return (GET as any)({ request: new Request(url, { headers: flowCookie ? { cookie: flowCookie } : {} }), url, locals }) as Promise<Response>;
     }
     const session = (res: Response) => (res.headers.getSetCookie?.() ?? [res.headers.get('Set-Cookie') ?? ''])
         .find((c) => c.startsWith(`${PRO_COOKIE}=`))?.split(';')[0].split('=').slice(1).join('=');
@@ -134,7 +134,8 @@ describe('/pro/google and its callback', () => {
         expect(to.searchParams.get('nonce')).toBe(flow.nonce);
         expect(to.searchParams.get('code_challenge')).not.toContain(flow.verifier);
         expect(to.href).not.toContain('gop-secret');
-        expect(res.headers.get('Set-Cookie')).toMatch(/^__Host-gop_pro_g=[\w-]+\.[\w-]+\.[\w-]+; Path=\/; Max-Age=600; HttpOnly; Secure; SameSite=Lax$/);
+        expect(res.headers.get('Set-Cookie')).toBe(`${flowCookieName(flow.state)}=${flow.state}.${flow.verifier}.${flow.nonce}; Path=/; Max-Age=600; HttpOnly; Secure; SameSite=Lax`);
+        expect(flowCookieName(flow.state)).toMatch(/^__Host-gop_pro_g_[\w-]{12}$/);
     });
 
     test('a verified Google address with an entitlement gets the same session as the magic link', async () => {
@@ -144,19 +145,25 @@ describe('/pro/google and its callback', () => {
         expect(res.status).toBe(303);
         expect(res.headers.get('Location')).toBe('/pro');
         expect(await verifyProCookie(session(res), 'pro-secret')).toBe('coach@gmail.com');
-        expect(res.headers.get('Set-Cookie')).toContain(`${GOOGLE_FLOW_COOKIE}=; Path=/; Max-Age=0`);
+        expect(res.headers.get('Set-Cookie')).toContain(`${flowCookieName(flow.state)}=; Path=/; Max-Age=0`);
         expect(unbounded).toEqual([]);  // both calls to Google carry a timeout
     });
 
-    test('two tabs: an older tab callback fails without spoiling the newer one', async () => {
-        const older = await start();
-        const newer = await start();  // its cookie replaced the older one's
-        tokenFor = await idToken({ nonce: newer.flow.nonce });
-        const stale = await callback(`code=good-code&state=${older.flow.state}`, newer.flowCookie);
-        expect(stale.headers.get('Location')).toBe('/pro/login?err=google');
-        expect(stale.headers.get('Set-Cookie')).toBeNull();  // the newer flow's cookie is left alone
-        const ok = await callback(`code=good-code&state=${newer.flow.state}`, newer.flowCookie);
-        expect(await verifyProCookie(session(ok), 'pro-secret')).toBe('coach@gmail.com');
+    test('two tabs signing in at once both finish, in either order', async () => {
+        const a = await start();
+        const b = await start();
+        const jar = `${a.flowCookie}; ${b.flowCookie}`;  // two cookies: neither replaced the other
+        for (const tab of [b, a]) {
+            tokenFor = await idToken({ nonce: tab.flow.nonce });
+            const res = await callback(`code=good-code&state=${tab.flow.state}`, jar);
+            expect(await verifyProCookie(session(res), 'pro-secret')).toBe('coach@gmail.com');
+            // each clears only its own cookie
+            expect(res.headers.get('Set-Cookie')).toContain(`${flowCookieName(tab.flow.state)}=; Path=/; Max-Age=0`);
+            expect(res.headers.get('Set-Cookie')).not.toContain(flowCookieName((tab === a ? b : a).flow.state));
+        }
+        // a's verifier and nonce can't finish b's attempt
+        tokenFor = await idToken({ nonce: a.flow.nonce });
+        expect((await callback(`code=good-code&state=${b.flow.state}`, `${flowCookieName(b.flow.state)}=${a.flowCookie.split('=').slice(1).join('=')}`)).headers.get('Location')).toBe('/pro/login?err=google');
     });
 
     test('no entitlement, no session', async () => {
