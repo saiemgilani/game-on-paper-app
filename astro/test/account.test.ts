@@ -127,18 +127,20 @@ describe('/account subscription status', () => {
             locals: { preview: true } as any,
         })).text();
     };
-    const view = (o: object = {}) => ({ status: 'active', plan: 'gop_pro_monthly', periodEnd: Date.parse('2027-01-05T00:00:00Z') / 1000,
+    const END = Math.floor(Date.now() / 1000) + 40 * 86_400;
+    const endDay = new Date(END * 1000).toISOString().slice(0, 10);
+    const view = (o: object = {}) => ({ status: 'active', plan: 'gop_pro_monthly', periodEnd: END,
         cancelAtPeriodEnd: false, cancelAt: null, at: Date.now(), ...o });
 
     test('a renewing plan says when it renews; a canceled one when it ends; ids never shown', async () => {
         await kv.put('pro:ent:a@example.com', JSON.stringify({ tier: 'pro', expires: future(30), sub: 'sub_p' }));
         await kv.put('bill:subs:a@example.com', JSON.stringify({ sub_p: view() }));
         let html = await render('a@example.com');
-        expect(html).toMatch(/id="account-pro-status"[^>]*>Active: renews on 2027-01-05\./);
+        expect(html).toMatch(new RegExp(`id="account-pro-status"[^>]*>Active: renews on ${endDay}\.`));
         expect(html).not.toContain('sub_p');
         await kv.put('bill:subs:a@example.com', JSON.stringify({ sub_p: view({ cancelAtPeriodEnd: true }) }));
         html = await render('a@example.com');
-        expect(html).toContain('Active, canceled: ends on 2027-01-05.');
+        expect(html).toContain(`Active, canceled: ends on ${endDay}.`);
         expect(html).not.toContain('renews on');
         await kv.put('bill:subs:a@example.com', JSON.stringify({ sub_p: view({ status: 'past_due' }) }));
         expect(await render('a@example.com')).toContain('Payment failed.');
@@ -146,16 +148,38 @@ describe('/account subscription status', () => {
 
     test('a hand-made plan (no subscription) shows no status line; Plus beside Pro gets its own', async () => {
         await kv.put('pro:ent:a@example.com', JSON.stringify({ tier: 'program', expires: future(30), plusExpires: future(200), plusSub: 'sub_l' }));
-        await kv.put('bill:subs:a@example.com', JSON.stringify({ sub_l: view({ plan: 'gop_plus_annual', cancelAt: Date.parse('2027-03-01T00:00:00Z') / 1000 }) }));
+        await kv.put('bill:subs:a@example.com', JSON.stringify({ sub_l: view({ plan: 'gop_plus_annual', cancelAt: END + 50 * 86_400 }) }));
         const html = await render('a@example.com');
         expect(html).not.toContain('account-pro-status');
-        expect(html).toMatch(/Plus status<\/th><td[^>]*id="account-plus-status"[^>]*>Active, canceled: ends on 2027-03-01\./);
+        expect(html).toMatch(new RegExp(`Plus status</th><td[^>]*id="account-plus-status"[^>]*>Active, canceled: ends on ${new Date((END + 50 * 86_400) * 1000).toISOString().slice(0, 10)}\.`));
     });
 
-    test("another address's stored subscriptions never show", async () => {
+    test("another address's stored subscriptions never show, nor one the row doesn't name", async () => {
         await kv.put('pro:ent:a@example.com', JSON.stringify({ tier: 'pro', expires: future(30), sub: 'sub_p' }));
         await kv.put('bill:subs:b@example.com', JSON.stringify({ sub_p: view({ cancelAtPeriodEnd: true }) }));
         expect(await render('a@example.com')).not.toContain('account-pro-status');
+        await kv.put('bill:subs:a@example.com', JSON.stringify({ sub_old: view({ cancelAtPeriodEnd: true }) }));
+        expect(await render('a@example.com')).not.toContain('account-pro-status');
+    });
+
+    test('a period end already past says the renewal is in progress, not a past date', async () => {
+        await kv.put('pro:ent:a@example.com', JSON.stringify({ tier: 'pro', expires: future(2), sub: 'sub_p' }));
+        await kv.put('bill:subs:a@example.com', JSON.stringify({ sub_p: view({ periodEnd: Math.floor(Date.now() / 1000) - 60 }) }));
+        const html = await render('a@example.com');
+        expect(html).toContain('Active: renewal in progress.');
+        expect(html).not.toContain('renews on');
+    });
+
+    test('an unknown ?billing= note, an inherited name included, shows nothing', async () => {
+        for (const k of ['constructor', 'toString', '__proto__', 'nope']) {
+            const { default: Page } = await import('../src/pages/account.astro');
+            const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
+            const html = await (await container.renderToResponse(Page, {
+                request: new Request(`https://gameonpaper.com/account?billing=${k}`, { headers: { cookie: await cookie('a@example.com') } }),
+                locals: { preview: true } as any,
+            })).text();
+            expect(html).not.toContain('account-note');
+        }
     });
 });
 

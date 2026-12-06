@@ -169,6 +169,19 @@ describe('POST /billing/webhook', () => {
         expect(await kv.get('bill:subs:buyer@example.com', 'json')).toMatchObject({ sub_1: { cancelAtPeriodEnd: false, cancelAt: null } });
     });
 
+    test('a failed status write after the grant answers 5xx and is not marked, so Stripe sends it again', async () => {
+        const put = kv.put.bind(kv);
+        const spy = vi.spyOn(kv, 'put').mockImplementation(async (k: string, ...rest: any[]) => {
+            if (k.startsWith('bill:subs:')) throw new Error('KV down');
+            return (put as any)(k, ...rest);
+        });
+        expect((await deliver(completed)).status).toBeGreaterThanOrEqual(500);  // a KV error: 500, which Stripe retries too
+        expect(await kv.get('bill:evt:evt_c1')).toBeNull();
+        spy.mockRestore();
+        expect((await deliver(completed)).status).toBe(200);
+        expect(await kv.get('bill:subs:buyer@example.com', 'json')).toHaveProperty('sub_1');
+    });
+
     test('a malformed signature header, or a declared length over the cap, is refused before anything is read', async () => {
         for (const sig of ['', 't=abc,v1=zz', `t=${NOW_S}`, `v1=${'0'.repeat(64)}`, `t=${NOW_S},v1=${'g'.repeat(64)}`]) {
             expect((await deliver(completed, { sig })).status).toBe(400);

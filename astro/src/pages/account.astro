@@ -43,11 +43,13 @@ const [dl, csv, views] = ent
 const status = (sub: string | undefined) => (sub && Object.hasOwn(views, sub) ? subscriptionLine(views[sub]) : null);
 const proStatus = pro ? status(parts.pro?.sub) : null;
 const plusStatus = plusThrough ? status(parts.plus?.sub) : null;
-const note = ({
+const NOTES: Record<string, string> = {
     none: "This plan wasn't bought through Checkout, so it has no billing page. Reply to your receipt email to change or cancel it.",
     unavailable: "Billing isn't open right now. Try again later.",
     retry: "Stripe didn't answer. Try again in a minute.",
-} as Record<string, string>)[Astro.url.searchParams.get('billing') ?? ''] ?? null;
+};
+const noteKey = Astro.url.searchParams.get('billing') ?? '';
+const note = Object.hasOwn(NOTES, noteKey) ? NOTES[noteKey] : null;
 ---
 <GenericPage title="Account | Game on Paper" subtitle="Your Game on Paper plan" slug="/account" heading="Your account"
     breadcrumbs={[{ title: 'Home', url: '/', active: false }, { title: 'Account', active: true }]}>

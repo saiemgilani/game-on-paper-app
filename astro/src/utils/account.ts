@@ -45,7 +45,7 @@ export function endsOn(v: SubscriptionView): number | null {
 }
 
 /** One line for the account page: the subscription's state and its next date. */
-export function subscriptionLine(v: SubscriptionView): string {
+export function subscriptionLine(v: SubscriptionView, now = Date.now()): string {
     const end = endsOn(v);
     switch (v.status) {
         case 'past_due': return 'Payment failed. Stripe is trying the card again; update it under Manage billing.';
@@ -55,7 +55,8 @@ export function subscriptionLine(v: SubscriptionView): string {
         case 'active': case 'trialing': {
             const what = v.status === 'trialing' ? 'Trial' : 'Active';
             if (end !== null) return `${what}, canceled: ends on ${day(end)}. Resume it under Manage billing to keep it.`;
-            return v.periodEnd !== null ? `${what}: renews on ${day(v.periodEnd)}.` : `${what}.`;
+            // a period end already past: the renewal hasn't reached us yet, so no date that reads wrong
+            return v.periodEnd !== null && v.periodEnd * 1000 > now ? `${what}: renews on ${day(v.periodEnd)}.` : `${what}: renewal in progress.`;
         }
         default: return v.status ? `${v.status}.` : 'Unknown.';
     }
