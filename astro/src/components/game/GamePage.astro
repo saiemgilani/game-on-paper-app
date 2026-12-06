@@ -304,7 +304,7 @@ const wpLine = [
 ].filter(Boolean).join(' | ');
 const wpNoSpreadNote = wpPlays.length > 0 && !wpPlays[wpPlays.length - 1].gameSpreadAvailable;
 const wpPercentiles = percentiles.map(({ GEI }) => ({ GEI }));
-// 'static-wp-line' (preview): a final game's Win Probability heading and GEI / odds / Download line render with the
+// 'static-wp-line' (preview): a game's (not live) Win Probability heading and GEI / odds / Download line render with the
 // page (WinProbabilityHead.astro), so the phone LCP text paints before the chart's script runs; the chart gets
 // staticHead and leaves them out. Not a live game (the chart updates its Current readout) or a game without plays.
 const staticWpHead = isFeatureEnabled('static-wp-line', Astro.locals) && !wpLive && wpPlays.length > 0;

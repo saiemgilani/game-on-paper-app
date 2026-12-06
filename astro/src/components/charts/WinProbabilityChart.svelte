@@ -477,10 +477,17 @@ async function generateChart() {
     if (moments) wireMarks(wpChart);
 
     // a property, not a listener: a theme redraw must replace the handler bound to the old chart
-    document.getElementById("wp-download").onclick = function() {
+    const download = document.getElementById("wp-download");
+    download.onclick = function() {
         var a =  document.getElementById("wp-download");
         a.href = exportMeta ? composeExport(wpChart.canvas, exportMeta, exportStyle) : wpChart.toBase64Image('image/png');
     };
+    // 'static-wp-line': the page's own copy of the link ships inert (WinProbabilityHead.astro) until a chart is here to save
+    if (download.hasAttribute('aria-disabled')) {
+        download.removeAttribute('aria-disabled');
+        download.removeAttribute('tabindex');
+        download.style.removeProperty('pointer-events');
+    }
 }
 
 async function waitToGenerateChart() {
@@ -525,7 +532,7 @@ if (document.readyState !== 'loading') {
         <p class="text-small">
             {#if showOdds}
             {#if !gameInProgress}
-            <a href="https://www.opensourcefootball.com/posts/2020-08-21-game-excitement-and-win-probability-in-the-nfl/" title="Measures 'game excitement' by absolute changes in win probability. May not match eye-test in games with heavy favorites.">Game Excitement Index:</a> <span class={`${geiPctl.ramp_class} px-1`} title={geiTitle}>{ geiVal.toFixed(2) }</span> | 
+            <a href="https://www.opensourcefootball.com/posts/2020-08-21-game-excitement-and-win-probability-in-the-nfl/" title="Measures 'game excitement' by absolute changes in win probability. May not match eye-test in games with heavy favorites.">Game Excitement Index:</a> <span class={`${geiPctl.ramp_class ?? ''} px-1`} title={geiTitle}>{ geiVal.toFixed(2) }</span> | 
             {/if}
             Odds: {printSpread()}, O/U {roundNumber(parseFloat(overUnder), 2, 1)}
             {:else if showGei && !gameInProgress}

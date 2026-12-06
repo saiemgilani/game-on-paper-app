@@ -796,7 +796,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // (utils/leanGameHtml.ts, routes/gameSpans.ts). About 500 KB less HTML on /game/401856682. A live game or an
     // admin's ?source= render keeps every span inline. Off: the island's props are byte-for-byte today's and spans.json is 404.
     'lean-game-html': 'preview',
-    // Phone LCP step 3 (ClaudeCowork specs/2026-12-05-gop-render-blocking-css-design.md): on a final football game, the Win
+    // Phone LCP step 3 (ClaudeCowork specs/2026-12-05-gop-render-blocking-css-design.md): on a football game that is not live, the Win
     // Probability heading, the no-odds note and the GEI / odds / Download Chart line render with the page
     // (components/game/WinProbabilityHead.astro) instead of inside the client:only chart, so that line, the phone LCP
     // element, paints with the page instead of after the chart's script. The chart gets staticHead and leaves them
