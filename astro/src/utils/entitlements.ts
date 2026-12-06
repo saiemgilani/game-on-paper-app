@@ -10,8 +10,11 @@
 //
 // Rules (lane G4): a Plus grant never replaces a Pro tier; a Pro grant keeps the paid Plus end date;
 // with `extend` (a renewal) an expiry only moves forward. A grant sets the part's `sub` to its own: an
-// admin save (no `sub`) makes the part hand-made, so no Stripe event ends it; a Stripe renewal of a
-// hand-made part makes it that subscription's.
+// admin save (no `sub`) makes the part hand-made, so no Stripe event ends it; a Stripe grant of a
+// hand-made card tier (Analyst, Pro: the Payment Link era) makes it that subscription's, but never takes
+// over a hand-made invoiced tier (Program, Agency). Only the expiry is ordered: the webhook passes the
+// subscription's current state on every event, never an event's own change, so a late event can't
+// switch a tier back.
 
 export const PRO_TIERS = ['analyst', 'pro', 'program', 'agency'] as const;
 export type ProTier = typeof PRO_TIERS[number];
@@ -28,6 +31,8 @@ export function isProTier(t: unknown): t is ProTier {
 }
 
 export type Product = 'plus' | 'pro';
+/** Tiers sold only by invoice (/admin); a card plan never replaces one. */
+const INVOICED_TIERS: readonly ProTier[] = ['program', 'agency'];
 
 /** The stored row. `plusExpires` / `plusSub` appear only beside a Pro tier. */
 export interface EntitlementRow {
@@ -83,16 +88,25 @@ export function entitlementRow(p: Parts): EntitlementRow | null {
  * a bad renewal must never overwrite a good date.
  */
 export function grantEntitlement(current: unknown, g: Grant, opts: { now?: number; extend?: boolean } = {}): EntitlementRow | null {
+    if (!(ENTITLEMENT_TIERS as readonly unknown[]).includes(g.tier)) throw new RangeError(`grant tier is not a tier: ${String(g.tier).slice(0, 40)}`);
     if (!Number.isFinite(t(g.expires))) throw new RangeError(`grant expiry is not a date: ${String(g.expires).slice(0, 40)}`);
     const p = entitlementParts(current, opts.now ?? Date.now());
     const expires = (prior: string | undefined) => (opts.extend && prior ? later(prior, g.expires) : g.expires);
     if (isProTier(g.tier)) {
-        // team and add-ons (sold by invoice) carry over from the stored row even once it lapsed: a renewal
-        // that arrives a day late must not close the Portal Board on a paying program
-        const raw = current && typeof current === 'object' && isProTier((current as any).tier) ? current as Record<string, unknown> : {};
-        const team = g.team !== undefined ? str(g.team.slice(0, 100)) : str(raw.team);
-        const addons = g.addons !== undefined ? cleanAddons(g.addons) : cleanAddons(raw.addons);
-        p.pro = { tier: g.tier, expires: expires(p.pro?.expires), ...(team ? { team } : {}), ...(addons.length ? { addons } : {}), ...(g.sub ? { sub: g.sub } : {}) };
+        if (g.sub && p.pro && !p.pro.sub && INVOICED_TIERS.includes(p.pro.tier) && p.pro.tier !== g.tier) {
+            // a card plan never replaces an invoiced plan entered by hand: that runs on, to the later of the two
+            // dates, and stays hand-made, so cancelling the card never ends it.
+            // ponytail: one Pro slot per row; separate card and invoiced parts if a customer ever needs both tiers at once
+            p.pro = { ...p.pro, expires: later(p.pro.expires, g.expires) };
+        } else {
+            // team and add-ons (sold by invoice) carry over from the live part, or from this same subscription's
+            // lapsed part (a renewal a day late); never from an old, unrelated row
+            const raw = current && typeof current === 'object' ? current as Record<string, unknown> : {};
+            const own = p.pro ?? (g.sub && isProTier(raw.tier) && raw.sub === g.sub ? raw : null);
+            const team = g.team !== undefined ? str(typeof g.team === 'string' ? g.team.slice(0, 100) : '') : str(own?.team);
+            const addons = g.addons !== undefined ? cleanAddons(g.addons) : cleanAddons(own?.addons);
+            p.pro = { tier: g.tier, expires: expires(p.pro?.expires), ...(team ? { team } : {}), ...(addons.length ? { addons } : {}), ...(g.sub ? { sub: g.sub } : {}) };
+        }
         // the same subscription moved from Plus to Pro: Pro includes Plus, and Stripe credited the unused Plus period
         if (g.sub && p.plus?.sub === g.sub) p.plus = null;
     } else {

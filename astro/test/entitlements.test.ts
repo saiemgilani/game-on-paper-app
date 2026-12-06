@@ -80,6 +80,30 @@ describe('grantEntitlement', () => {
         }
     });
 
+    test('an unknown tier throws', () => {
+        for (const bad of ['Program', 'gold', undefined]) {
+            expect(() => grantEntitlement(null, { tier: bad as any, expires: d(30), sub: 's' }, { now: NOW })).toThrow(RangeError);
+        }
+    });
+
+    test("an old, unrelated expired row's team and add-ons never carry into a new purchase", () => {
+        const old = { tier: 'program', expires: d(-400), team: 'State', addons: ['portal', 'dossier'] };
+        expect(grantEntitlement(old, { tier: 'analyst', expires: d(30), sub: 'sub_new' }, { now: NOW, extend: true }))
+            .toEqual({ tier: 'analyst', expires: d(30), sub: 'sub_new' });
+        const otherSub = { ...old, sub: 'sub_old' };
+        expect(grantEntitlement(otherSub, { tier: 'analyst', expires: d(30), sub: 'sub_new' }, { now: NOW, extend: true }))
+            .toEqual({ tier: 'analyst', expires: d(30), sub: 'sub_new' });
+    });
+
+    test('a card plan never replaces an invoiced Program entered by hand, and cancelling the card leaves it', () => {
+        const invoiced = { tier: 'program', expires: d(200), team: 'State', addons: ['portal'] };
+        const card = grantEntitlement(invoiced, { tier: 'analyst', expires: d(365), sub: 'sub_card' }, { now: NOW, extend: true });
+        expect(card).toEqual({ tier: 'program', expires: d(365), team: 'State', addons: ['portal'] });
+        expect(revokeEntitlement(card, 'pro', { now: NOW, sub: 'sub_card' })).toEqual(card);
+        // a shorter card period leaves the invoiced date
+        expect(grantEntitlement(invoiced, { tier: 'pro', expires: d(30), sub: 'sub_card' }, { now: NOW, extend: true })).toEqual(invoiced);
+    });
+
     test("a hand-made grant is not ended by a Stripe cancel; a Stripe renewal of it makes it Stripe's", () => {
         const stripe = { tier: 'pro', expires: d(30), sub: 'sub_x' };
         const hand = grantEntitlement(stripe, { tier: 'pro', expires: d(90) }, { now: NOW })!;
