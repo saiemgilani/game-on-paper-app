@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { parseBoardFilters } from '../../utils/pro';
 import { readBoard, writeBoard, writeFilters } from '../../resources/pro';
+import { capRequest, tooLarge } from '../../utils/feedback';
 
 export const prerender = false;
 
@@ -12,7 +13,11 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const email = locals.pro?.email;
     if (!email) return new Response('Forbidden', { status: 403, headers: { 'Cache-Control': 'no-store' } });
     let form: FormData;
-    try { form = await request.formData(); } catch { return new Response('Bad request', { status: 400 }); }
+    try {
+        const capped = await capRequest(request, 4 * 1024); // a few short fields
+        if (!capped) return tooLarge();
+        form = await capped.formData();
+    } catch { return new Response('Bad request', { status: 400 }); }
     const action = String(form.get('action') ?? '');
     const key = String(form.get('key') ?? '').slice(0, 200);
     if ((action === 'add' || action === 'remove') && key) {

@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { capRequest, tooLarge } from '../../../utils/feedback';
 import { getSecret } from 'astro:env/server';
 import { PREVIEW_COOKIE, previewSetCookie, readCookie, sessionCookie, verifyPreviewCookie } from '../../../utils/preview';
 import { auditAdmin } from '../../../utils/telemetry';
@@ -17,8 +18,10 @@ export const GET: APIRoute = async ({ request }) => {
 export const POST: APIRoute = async ({ request, locals }) => {
     const secret = getSecret('ADMIN_PASS');
     if (!secret) return Response.json({ ok: false, error: 'ADMIN_PASS not set' }, { status: 500 });
+    const capped = await capRequest(request, 1024).catch(() => undefined); // {"on": true|false}
+    if (capped === null) return tooLarge();
     let on: unknown;
-    try { on = ((await request.json()) as { on?: unknown })?.on; } catch { on = undefined; }
+    try { on = ((await capped!.json()) as { on?: unknown })?.on; } catch { on = undefined; }
     if (typeof on !== 'boolean') {
         return Response.json({ ok: false, error: 'body must be {"on": true|false}' }, { status: 400 });
     }
