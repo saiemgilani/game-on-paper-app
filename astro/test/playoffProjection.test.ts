@@ -232,6 +232,18 @@ describe('retrievePlayoffProjection', () => {
         expect([...kv.keys()].find((k) => k.startsWith('playoff-projection:'))).not.toBe(withSeeds);
     });
 
+    test('seeds read beside an older ranking still ride on the newer one kept', async () => {
+        const { retrievePlayoffProjection } = await import('../src/resources/playoff');
+        const ids = Array.from({ length: 12 }, (_, i) => String(100 + i));
+        const newer = { date: '2026-12-06T08:00Z', ids: ['61', '2390', '254'], ranks: { '61': 1, '2390': 2, '254': 3 } };
+        kv.set('playoff-committee:v3:2026', JSON.stringify({ at: Date.now() - 2 * 3600_000, ranking: newer }));
+        const SEEDS = { type: 'tournament', season: { year: 2026 }, date: '2026-12-06T08:00Z', ranks: ids.map((id, i) => ({ current: i + 1, team: { id } })) };
+        rankings = async () => ({ rankings: [CFP, SEEDS] });  // CFP is the older (Nov 3) ranking
+        await retrievePlayoffProjection(2026);
+        expect(posts[0].body.committee).toEqual(newer.ids);
+        expect(posts[0].body.seeds).toEqual(ids);
+    });
+
     test("the first read after the v3 bump falls back to v2's ranking when ESPN fails", async () => {
         const { retrievePlayoffProjection } = await import('../src/resources/playoff');
         kv.set('playoff-committee:v2:2026', JSON.stringify({ at: Date.now(), ranking: { date: CFP.date, ids: ['2390', '61', '254'], ranks: { '2390': 1, '61': 2, '254': 3 } } }));

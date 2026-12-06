@@ -131,6 +131,8 @@ async function refreshCommittee(season: number, key: string, last: CommitteeRank
     // the same poll read without its announced seeds (a stale ESPN edge) keeps the seeds already read: once out, the
     // bracket never drops back to the "if the season ended today" view
     if (ranking && !ranking.seeds && last?.seeds && last.date === ranking.date) ranking = { ...ranking, seeds: last.seeds };
+    // seeds just read ride on whichever ranking is kept (a lagging edge can pair this season's seeds with an older ranking)
+    if (ranking && read?.seeds && ranking !== read) ranking = { ...ranking, seeds: read.seeds };
     const entry: CommitteeCache = { at: Date.now(), ranking };
     lastRead.set(season, entry);
     // after a failed KV read the stored ranking is unknown: never overwrite it with less
