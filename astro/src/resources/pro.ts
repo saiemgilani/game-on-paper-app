@@ -41,17 +41,25 @@ const bucket = (): R2Bucket | undefined => (env as any).PRO_BUCKET;
 
 /**
  * The address the request's gop_pro cookie names: signed, unexpired, and minted no earlier than the account's last
- * "sign out everywhere" (pro:acct:<email>.since, resources/account.ts). Every reader of the cookie asks this.
+ * "sign out everywhere" (pro:since:<email>). Every reader of the cookie asks this.
  * Fails closed when KV can't answer.
  * ponytail: KV is eventually consistent, so another colo may take a signed-out cookie for up to about a minute.
  */
+const sinceKey = (email: string) => `pro:since:${email}`;
+
+/** Refuse every gop_pro cookie for `email` minted before `nowS`. A key of its own, written only here, so no other
+ * writer's stale read-modify-write can drop it; it lapses with the last cookie it could refuse. */
+export async function signOutEverywhere(email: string, nowS = Math.floor(Date.now() / 1000)): Promise<void> {
+    await kv().put(sinceKey(email), String(nowS), { expirationTtl: PRO_COOKIE_TTL_S });
+}
+
 export async function proSessionEmail(cookieHeader: string | null, secret: string | undefined): Promise<string | null> {
     const value = readCookie(cookieHeader, PRO_COOKIE);
     const email = await verifyProCookie(value, secret);
     if (!email || !value) return null;
     try {
-        const since = ((await kv().get(`pro:acct:${email}`, 'json')) as { since?: unknown } | null)?.since;
-        return typeof since === 'number' && proCookieIssuedS(value) < since ? null : email;
+        const since = Number(await kv().get(sinceKey(email)));
+        return since > 0 && proCookieIssuedS(value) < since ? null : email;
     } catch (err) {
         console.warn(`[pro] session check: KV did not answer (${(err as Error)?.name ?? 'error'})`);
         return null;

@@ -1,7 +1,7 @@
 /**
- * "Sign out everywhere" (lane G7): pro:acct:<email>.since refuses every gop_pro cookie minted before it, on every
- * reader of the cookie (middleware's /pro and /plus gates, /account, /billing/*), while the browser that asked keeps
- * a fresh one. Cookies from before the feature (no record) keep working.
+ * "Sign out everywhere" (lane G7): pro:since:<email> refuses every gop_pro cookie minted before it, on every reader
+ * of the cookie (middleware's /pro and /plus gates, /account, /billing/*), while the browser that asked keeps a fresh
+ * one if it signed in within the hour. Cookies from before the feature (no key) keep working.
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -17,7 +17,6 @@ import { memEnv } from './helpers/memKV';
 import { onRequest } from '../src/middleware';
 import { mintPreviewCookie, PREVIEW_COOKIE } from '../src/utils/preview';
 import { mintProCookie, PRO_COOKIE } from '../src/utils/pro';
-import { parseAccount } from '../src/utils/account';
 import { proSessionEmail } from '../src/resources/pro';
 import { POST as profile } from '../src/pages/account/profile';
 
@@ -32,6 +31,15 @@ beforeEach(async () => {
 });
 afterEach(() => vi.restoreAllMocks());
 
+/** Press "Sign out everywhere" with this cookie header. */
+const press = (cookie: string) => profile({
+    request: new Request('https://gameonpaper.com/account/profile', {
+        method: 'POST', body: new URLSearchParams({ action: 'signout-all' }),
+        headers: { 'content-type': 'application/x-www-form-urlencoded', cookie },
+    }),
+    locals: { preview: true },
+} as any) as Promise<Response>;
+
 /** The middleware's answer for `path` with this gop_pro cookie header (and the preview cookie the flags need). */
 async function gate(path: string, cookie: string) {
     const ctx: any = {
@@ -44,7 +52,7 @@ async function gate(path: string, cookie: string) {
 }
 
 describe('proSessionEmail', () => {
-    test('no record, or one without `since`: any valid cookie passes (sessions from before the feature survive)', async () => {
+    test('no key: any valid cookie passes (sessions from before the feature survive)', async () => {
         const c = await header('a@example.com', nowS() - 86_400);
         expect(await proSessionEmail(c, 'pro-secret')).toBe('a@example.com');
         await kv.put('pro:acct:a@example.com', JSON.stringify({ name: 'Ada' }));
@@ -53,11 +61,11 @@ describe('proSessionEmail', () => {
 
     test('a cookie minted before `since` is refused; one minted at or after it passes', async () => {
         const t = nowS();
-        await kv.put('pro:acct:a@example.com', JSON.stringify({ since: t }));
+        await kv.put('pro:since:a@example.com', String(t));
         expect(await proSessionEmail(await header('a@example.com', t - 1), 'pro-secret')).toBeNull();
         expect(await proSessionEmail(await header('a@example.com', t), 'pro-secret')).toBe('a@example.com');
         // another address's record changes nothing for this one
-        await kv.put('pro:acct:b@example.com', JSON.stringify({ since: t + 10 }));
+        await kv.put('pro:since:b@example.com', String(t + 10));
         expect(await proSessionEmail(await header('a@example.com', t), 'pro-secret')).toBe('a@example.com');
     });
 
@@ -70,26 +78,27 @@ describe('proSessionEmail', () => {
         expect(await proSessionEmail(await header('a@example.com', nowS()), 'pro-secret')).toBeNull();
     });
 
-    test('the record keeps `since` through a parse; junk is dropped', () => {
-        expect(parseAccount({ since: 1_800_000_000, name: 'Ada' })).toEqual({ name: 'Ada', since: 1_800_000_000 });
-        for (const since of ['1800000000', -5, 1.5, null]) expect(parseAccount({ since })).toEqual({});
+    test("a profile write after the press can't bring old cookies back: the key is the button's own", async () => {
+        const old = await header('a@example.com', nowS() - 600);
+        await press(old);
+        await kv.put('pro:acct:a@example.com', JSON.stringify({ name: 'Ada' }));   // as a stale read-modify-write would
+        const r = await profile({
+            request: new Request('https://gameonpaper.com/account/profile', { method: 'POST', body: new URLSearchParams({ action: 'name', name: 'Eve' }), headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: await header('a@example.com', nowS()) } }),
+            locals: { preview: true },
+        } as any);
+        expect(r.headers.get('location')).toContain('name-saved');
+        expect(await proSessionEmail(old, 'pro-secret')).toBeNull();
     });
 });
 
 describe('sign out everywhere', () => {
     test("the button refuses every other device's cookie at every gate, and re-signs this browser in", async () => {
-        const old = nowS() - 3_600;
-        const mine = await header('a@example.com', old);
-        const phone = await header('a@example.com', old);
+        const mine = await header('a@example.com', nowS() - 600);
+        const phone = await header('a@example.com', nowS() - 5 * 86_400);
         expect((await gate('/pro', phone)).status).toBe(200);
+        expect((await gate('/plus', phone)).status).toBe(200);
 
-        const r = await profile({
-            request: new Request('https://gameonpaper.com/account/profile', {
-                method: 'POST', body: new URLSearchParams({ action: 'signout-all' }),
-                headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: mine },
-            }),
-            locals: { preview: true },
-        } as any);
+        const r = await press(mine);
         expect(r.status).toBe(303);
         expect(r.headers.get('location')).toContain('profile=signed-out-all');
         const fresh = r.headers.get('set-cookie')!.split(';')[0];
@@ -104,6 +113,15 @@ describe('sign out everywhere', () => {
         // this browser's new cookie
         expect(await proSessionEmail(fresh, 'pro-secret')).toBe('a@example.com');
         expect((await gate('/pro', fresh)).status).toBe(200);
+        expect((await gate('/plus', fresh)).status).toBe(200);
+    });
+
+    test('pressed from a sign-in older than an hour (a stolen cookie, say), this browser is signed out too', async () => {
+        const stale = await header('a@example.com', nowS() - 2 * 3_600);
+        const r = await press(stale);
+        expect(r.headers.get('location')).toBe('/pro/login');
+        expect(r.headers.get('set-cookie')).toMatch(/^gop_pro=;/);
+        expect(await proSessionEmail(stale, 'pro-secret')).toBeNull();
     });
 
     test('signed out: nothing is written', async () => {
@@ -115,12 +133,18 @@ describe('sign out everywhere', () => {
         expect(await kv.get('pro:acct:a@example.com')).toBeNull();
     });
 
-    test('every reader of the gop_pro cookie goes through proSessionEmail', () => {
+    test('every reader of the gop_pro cookie goes through proSessionEmail', { timeout: 30_000 }, () => {
         const src = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
         const files: string[] = [];
         const walk = (d: string) => readdirSync(d).forEach((f) => { const p = join(d, f); statSync(p).isDirectory() ? walk(p) : /\.(ts|astro|svelte)$/.test(f) && files.push(p); });
         walk(src);
-        const direct = files.filter((f) => !/[\\/](utils|resources)[\\/]pro\.ts$/.test(f) && /verifyProCookie\(/.test(readFileSync(f, 'utf8')));
+        expect(files.length).toBeGreaterThan(50);
+        const direct = files.filter((f) => {
+            if (/[\\/](utils|resources)[\\/]pro\.ts$/.test(f)) return false;
+            const src = readFileSync(f, 'utf8');
+            // verifying the cookie directly, or reading it raw without the session check beside it
+            return /verifyProCookie\b/.test(src) || (/readCookie\([^)]*PRO_COOKIE/.test(src) && !/proSessionEmail\(/.test(src));
+        });
         expect(direct).toEqual([]);
     });
 });

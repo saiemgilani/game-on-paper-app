@@ -16,7 +16,7 @@ import { SAVED_TEAM_LEAGUES } from '../utils/plus';
 import { PRO_TOKEN_TTL_S } from '../utils/pro';
 import { applySubscriptions, subscriptionState } from '../utils/billing';
 import { expireOpenCheckouts, getSubscription, stripe, StripeError, subscriptionsFor } from './billing';
-import { sendEmail, sha256Hex, updateEntitlement } from './pro';
+import { sendEmail, sha256Hex, signOutEverywhere, updateEntitlement } from './pro';
 
 const kv = (): KVNamespace => (env as any).SESSION;
 const bucket = (): R2Bucket | undefined => (env as any).PRO_BUCKET;
@@ -319,6 +319,8 @@ async function moveAccount(token: string, signedIn: string | null): Promise<Emai
         }
         await Promise.all([`pro:ent:${from}`, ...ROWS(from)].map((k) => kv().delete(k)));
         await release();
+        // the old address's cookies: nothing left to reach, and a sign-out pressed under it stays done
+        await signOutEverywhere(from);
     } catch (err) {
         console.warn(`[account] email change: rows not moved (${(err as Error)?.name ?? 'error'})`);
         return { result: 'failed' };

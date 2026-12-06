@@ -16,7 +16,7 @@ import { memEnv } from './helpers/memKV';
 import { mintProCookie, PRO_COOKIE, verifyProCookie } from '../src/utils/pro';
 import { cleanName, mergeEntitlementRows, parseAccount } from '../src/utils/account';
 import { claimChangeSend, readAccount, recordSignIn, startEmailChange } from '../src/resources/account';
-import { claimLoginSend, sha256Hex } from '../src/resources/pro';
+import { claimLoginSend, proSessionEmail, sha256Hex } from '../src/resources/pro';
 import { POST as profile } from '../src/pages/account/profile';
 import { keyedRequest } from '../src/utils/cacheKey';
 
@@ -231,6 +231,8 @@ describe('/account profile: email change', () => {
         expect(SUBS.sub_p.metadata.gop_email).toBe('new@example.com');
         expect(await kv.get('plus:teams:old@example.com:cfb')).toBeNull();
         expect(await kv.get(`pro:chg:${t}`)).toBeNull();
+        // every cookie of the old address is refused from now on
+        expect(await proSessionEmail(await cookie('old@example.com', Math.floor(Date.now() / 1000) - 5), 'pro-secret')).toBeNull();
         const set = r.headers.get('set-cookie')!;
         expect(await verifyProCookie(decodeURIComponent(set.split(';')[0].split('=').slice(1).join('=')), 'pro-secret')).toBe('new@example.com');
     });

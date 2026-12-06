@@ -101,7 +101,7 @@ const PROFILE_NOTES: Record<string, string> = {
     'email-reauth': 'For your security, sign out and sign in again, then change your email within the hour.',
     'email-busy': 'Another email change for this account is part-way through. Open its link again to finish it first.',
     'email-retry': "The move didn't finish. Open the link again in a few minutes; if it keeps failing, reply to your receipt.",
-    'signed-out-all': 'Every other browser and device is signed out. This one stays signed in. It can take a minute to reach them all.',
+    'signed-out-all': 'Every other browser and device will be signed out within about a minute. This one stays signed in.',
     'signout-failed': "That didn't go through. Try again in a minute.",
 };
 const profileKey = Astro.url.searchParams.get('profile') ?? '';
@@ -204,7 +204,7 @@ const METHODS: [string, string][] = [['email', 'Email link'], ['google', 'Google
             <form method="post" action="/account/profile">
                 <input type="hidden" name="action" value="signout-all" />
                 <button class="btn btn-sm btn-outline-secondary" type="submit" id="account-signout-all">Sign out everywhere</button>
-                <span class="text-small text-muted ms-2">Signs out every other browser and device. This one stays signed in.</span>
+                <span class="text-small text-muted ms-2">Signs out every other browser and device within about a minute. This one stays signed in if you signed in within the last hour.</span>
             </form>
         </section>
     </div>

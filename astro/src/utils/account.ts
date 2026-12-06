@@ -127,7 +127,6 @@ export const INVOICES_PER_PAGE = 10;
  * is deleted when no plan is live: a profile outlives a lapse. */
 export interface AccountRecord {
     name?: string
-    since?: number                                    // unix s of the last "sign out everywhere": older cookies are refused
     providers?: { email?: string; google?: string }   // YYYY-MM-DD each method last signed this address in
 }
 
@@ -145,7 +144,6 @@ export function parseAccount(raw: unknown): AccountRecord {
     const out: AccountRecord = {};
     const name = cleanName(r.name);
     if (name) out.name = name;
-    if (Number.isSafeInteger(r.since) && r.since > 0) out.since = r.since;
     const p = r.providers && typeof r.providers === 'object' ? r.providers : {};
     const day = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
     const providers = { ...(day(p.email) ? { email: p.email } : {}), ...(day(p.google) ? { google: p.google } : {}) };

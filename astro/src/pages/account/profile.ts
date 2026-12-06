@@ -4,14 +4,14 @@ import { isFeatureEnabled } from '../../utils/features';
 import { isEmail, mintProCookie, normalizeEmail, PRO_COOKIE, PRO_COOKIE_TTL_S, proCookieIssuedS } from '../../utils/pro';
 import { readCookie, sessionCookie } from '../../utils/preview';
 import { cleanName } from '../../utils/account';
-import { proLoginLimited, proSessionEmail, readSignInForm, sendEmail } from '../../resources/pro';
+import { proLoginLimited, proSessionEmail, readSignInForm, sendEmail, signOutEverywhere } from '../../resources/pro';
 import { claimChangeSend, startEmailChange, writeAccount } from '../../resources/account';
 import { siteUrl } from '../../resources/billing';
 
 export const prerender = false;
 
 // POST /account/profile (lane G7): the profile forms on /account. action=name saves the display name;
-// action=signout-all refuses every cookie minted before now (this browser gets a new one);
+// action=signout-all refuses every cookie minted before now (this browser gets a new one if it signed in within the hour);
 // action=email mails a confirm link to the new address (the old one stays until that link is opened, signed in
 // as the old one: /account/email). Answers 303 back to /account with a note. Astro's origin check refuses a
 // cross-site POST before this runs; the body is capped like the sign-in form's.
@@ -34,11 +34,16 @@ export const POST: APIRoute = async ({ request, locals }) => {
     }
     if (action === 'signout-all') {
         const nowS = Math.floor(Date.now() / 1000);
-        try { await writeAccount(email, { since: nowS }); } catch { return back('signout-failed'); }
-        // this browser stays signed in: a cookie minted now is not older than `since`
+        try { await signOutEverywhere(email, nowS); } catch { return back('signout-failed'); }
+        // this browser stays signed in (a cookie minted now is not older than `since`) only after a sign-in from the
+        // last hour: a stolen older cookie pressing this gets signed out too, not a fresh cookie that passes the
+        // email change's recent-sign-in check
         const secret = getSecret('PRO_COOKIE_SECRET');
+        if (!secret || nowS - proCookieIssuedS(raw!) > REAUTH_S) {
+            return new Response(null, { status: 303, headers: { Location: '/pro/login', 'Set-Cookie': sessionCookie(PRO_COOKIE, '', 0, request.url), 'Cache-Control': 'no-store' } });
+        }
         const headers = new Headers({ Location: '/account?profile=signed-out-all#account-profile', 'Cache-Control': 'no-store' });
-        if (secret) headers.append('Set-Cookie', sessionCookie(PRO_COOKIE, await mintProCookie(email, secret, nowS), PRO_COOKIE_TTL_S, request.url));
+        headers.append('Set-Cookie', sessionCookie(PRO_COOKIE, await mintProCookie(email, secret, nowS), PRO_COOKIE_TTL_S, request.url));
         return new Response(null, { status: 303, headers });
     }
     if (action !== 'email') return back('invalid');
