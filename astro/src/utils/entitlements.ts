@@ -9,9 +9,23 @@
 // part; a Stripe event only ever ends the part its own subscription paid for (never a hand-made grant).
 //
 // Rules (lane G4): a Plus grant never replaces a Pro tier; a Pro grant keeps the paid Plus end date;
-// with `extend` (a renewal) an expiry only moves forward.
+// with `extend` (a renewal) an expiry only moves forward. A grant sets the part's `sub` to its own: an
+// admin save (no `sub`) makes the part hand-made, so no Stripe event ends it; a Stripe renewal of a
+// hand-made part makes it that subscription's.
 
-import { ENTITLEMENT_TIERS, isProTier, PRO_ADDONS, type EntitlementTier, type ProAddon, type ProTier } from './pro';
+export const PRO_TIERS = ['analyst', 'pro', 'program', 'agency'] as const;
+export type ProTier = typeof PRO_TIERS[number];
+/** Bought on top of a tier (spec §3): the Portal Board add-on, Coach Dossiers. */
+export const PRO_ADDONS = ['portal', 'dossier'] as const;
+export type ProAddon = typeof PRO_ADDONS[number];
+/** Game on Paper Plus ('gop-plus'): every Pro tier includes it; `plus` alone opens nothing under /pro. */
+export const PLUS_TIER = 'plus';
+export const ENTITLEMENT_TIERS = [...PRO_TIERS, PLUS_TIER] as const;
+export type EntitlementTier = typeof ENTITLEMENT_TIERS[number];
+
+export function isProTier(t: unknown): t is ProTier {
+    return typeof t === 'string' && (PRO_TIERS as readonly string[]).includes(t);
+}
 
 export type Product = 'plus' | 'pro';
 
@@ -65,21 +79,24 @@ export function entitlementRow(p: Parts): EntitlementRow | null {
 
 /**
  * `current` with `g` granted. `extend` (renewals): the part's expiry never moves back. Without it (the
- * admin form) the expiry is set as given, so a mistake can be corrected.
+ * admin form) the expiry is set as given, so a mistake can be corrected. Throws on an unreadable expiry:
+ * a bad renewal must never overwrite a good date.
  */
 export function grantEntitlement(current: unknown, g: Grant, opts: { now?: number; extend?: boolean } = {}): EntitlementRow | null {
+    if (!Number.isFinite(t(g.expires))) throw new RangeError(`grant expiry is not a date: ${String(g.expires).slice(0, 40)}`);
     const p = entitlementParts(current, opts.now ?? Date.now());
     const expires = (prior: string | undefined) => (opts.extend && prior ? later(prior, g.expires) : g.expires);
     if (isProTier(g.tier)) {
-        const team = g.team !== undefined ? str(g.team.slice(0, 100)) : p.pro?.team;
-        const addons = g.addons !== undefined ? cleanAddons(g.addons) : p.pro?.addons ?? [];
-        const sub = g.sub ?? p.pro?.sub;
-        p.pro = { tier: g.tier, expires: expires(p.pro?.expires), ...(team ? { team } : {}), ...(addons.length ? { addons } : {}), ...(sub ? { sub } : {}) };
+        // team and add-ons (sold by invoice) carry over from the stored row even once it lapsed: a renewal
+        // that arrives a day late must not close the Portal Board on a paying program
+        const raw = current && typeof current === 'object' && isProTier((current as any).tier) ? current as Record<string, unknown> : {};
+        const team = g.team !== undefined ? str(g.team.slice(0, 100)) : str(raw.team);
+        const addons = g.addons !== undefined ? cleanAddons(g.addons) : cleanAddons(raw.addons);
+        p.pro = { tier: g.tier, expires: expires(p.pro?.expires), ...(team ? { team } : {}), ...(addons.length ? { addons } : {}), ...(g.sub ? { sub: g.sub } : {}) };
         // the same subscription moved from Plus to Pro: Pro includes Plus, and Stripe credited the unused Plus period
         if (g.sub && p.plus?.sub === g.sub) p.plus = null;
     } else {
-        const sub = g.sub ?? p.plus?.sub;
-        p.plus = { expires: expires(p.plus?.expires), ...(sub ? { sub } : {}) };
+        p.plus = { expires: expires(p.plus?.expires), ...(g.sub ? { sub: g.sub } : {}) };
         // the same subscription moved from Pro down to Plus: its Pro part ends with the switch
         if (g.sub && p.pro?.sub === g.sub) p.pro = null;
     }

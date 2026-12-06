@@ -62,8 +62,42 @@ describe('grantEntitlement', () => {
         const pro = { tier: 'program', expires: d(10), team: 'State', addons: ['portal'], sub: 's' };
         expect(grantEntitlement(pro, { tier: 'program', expires: d(40), sub: 's' }, { now: NOW, extend: true }))
             .toEqual({ tier: 'program', expires: d(40), team: 'State', addons: ['portal'], sub: 's' });
+        // an admin save sets them, and makes the part hand-made (no sub: no Stripe event ends it)
         expect(grantEntitlement(pro, { tier: 'program', expires: d(40), team: '', addons: [] }, { now: NOW }))
-            .toEqual({ tier: 'program', expires: d(40), sub: 's' });
+            .toEqual({ tier: 'program', expires: d(40) });
+    });
+
+    test('a renewal that lands after the Pro period ended keeps the invoiced team and add-ons', () => {
+        const lapsed = { tier: 'program', expires: d(-1), team: 'State', addons: ['portal'], sub: 's' };
+        expect(grantEntitlement(lapsed, { tier: 'program', expires: d(30), sub: 's' }, { now: NOW, extend: true }))
+            .toEqual({ tier: 'program', expires: d(30), team: 'State', addons: ['portal'], sub: 's' });
+    });
+
+    test('an unreadable expiry throws and never overwrites a live date', () => {
+        const pro = { tier: 'pro', expires: d(30), sub: 's' };
+        for (const bad of [undefined, '', 'soon', 'NaN']) {
+            expect(() => grantEntitlement(pro, { tier: 'pro', expires: bad as any, sub: 's' }, { now: NOW, extend: true })).toThrow(RangeError);
+        }
+    });
+
+    test("a hand-made grant is not ended by a Stripe cancel; a Stripe renewal of it makes it Stripe's", () => {
+        const stripe = { tier: 'pro', expires: d(30), sub: 'sub_x' };
+        const hand = grantEntitlement(stripe, { tier: 'pro', expires: d(90) }, { now: NOW })!;
+        expect(hand).toEqual({ tier: 'pro', expires: d(90) });
+        expect(revokeEntitlement(hand, 'pro', { now: NOW, sub: 'sub_x' })).toEqual(hand);
+        const renewed = grantEntitlement(hand, { tier: 'pro', expires: d(60), sub: 'sub_x' }, { now: NOW, extend: true })!;
+        expect(renewed).toEqual({ tier: 'pro', expires: d(90), sub: 'sub_x' });
+        expect(revokeEntitlement(renewed, 'pro', { now: NOW, sub: 'sub_x' })).toBeNull();
+    });
+
+    test('Plus and Pro from two subscriptions: cancelling one leaves the other, and a replayed cancel changes nothing', () => {
+        let row = grantEntitlement(null, { tier: 'analyst', expires: d(30), sub: 'sub_pro' }, { now: NOW, extend: true });
+        row = grantEntitlement(row, { tier: 'plus', expires: d(365), sub: 'sub_plus' }, { now: NOW, extend: true });
+        expect(row).toEqual({ tier: 'analyst', expires: d(30), sub: 'sub_pro', plusExpires: d(365), plusSub: 'sub_plus' });
+        const afterPro = revokeEntitlement(row, 'pro', { now: NOW, sub: 'sub_pro' });
+        expect(afterPro).toEqual({ tier: 'plus', expires: d(365), sub: 'sub_plus' });
+        expect(revokeEntitlement(afterPro, 'pro', { now: NOW, sub: 'sub_pro' })).toEqual(afterPro);
+        expect(revokeEntitlement(afterPro, 'plus', { now: NOW, sub: 'sub_pro' })).toEqual(afterPro);
     });
 
     test('the same subscription switching Plus to Pro drops the Plus part (its period was credited)', () => {
@@ -107,6 +141,20 @@ describe('revokeEntitlement', () => {
     });
 });
 
+describe('the readers', () => {
+    test('readers never hand out the Stripe subscription ids, and Pro readers drop plusExpires', () => {
+        const row = { tier: 'pro', expires: d(30), sub: 'sub_pro', plusExpires: d(365), plusSub: 'sub_plus' };
+        expect(activeStoredEntitlement(row, NOW)).toEqual({ tier: 'pro', expires: d(30), plusExpires: d(365), addons: [] });
+        expect(activeEntitlement(row, NOW)).toEqual({ tier: 'pro', expires: d(30), addons: [] });
+    });
+
+    test('an existing row without the new fields reads exactly as before', () => {
+        expect(activeStoredEntitlement({ tier: 'program', expires: d(5), team: 'X', addons: ['portal', 'bogus'] }, NOW))
+            .toEqual({ tier: 'program', expires: d(5), team: 'X', addons: ['portal'] });
+        expect(activeStoredEntitlement({ tier: 'plus', expires: d(5) }, NOW)).toEqual({ tier: 'plus', expires: d(5), addons: [] });
+    });
+});
+
 describe('entitlementParts', () => {
     test('malformed and unknown rows have no parts', () => {
         for (const raw of [null, 'x', {}, { tier: 'platinum', expires: d(5) }, { tier: 'plus' }, { tier: 'pro', expires: 'soon' }]) {
@@ -135,6 +183,12 @@ describe('the admin form merges through the helper', () => {
         expect(res.status).toBe(303);
         expect(decodeURIComponent(res.headers.get('Location')!)).toContain('kept pro');
         expect(await stored('coach@example.edu')).toEqual({ tier: 'pro', expires: far, plusExpires: '2099-01-31T23:59:59Z' });
+    });
+
+    test('remove deletes the whole row, Pro and paid Plus alike', async () => {
+        await SESSION.put('pro:ent:both@example.com', JSON.stringify({ tier: 'pro', expires: '2099-01-01T00:00:00Z', plusExpires: '2099-06-30T23:59:59Z' }));
+        await post([['email', 'both@example.com'], ['action', 'remove']]);
+        expect(await SESSION.get('pro:ent:both@example.com')).toBeNull();
     });
 
     test('granting Pro to a Plus subscriber keeps the Plus end date', async () => {

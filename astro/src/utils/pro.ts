@@ -12,7 +12,7 @@ import { hmacHex } from './preview';
 import { timingSafeEqual } from './adminSession';
 import { cleanTextForTeam, formatPercent, roundNumber } from './misc';
 import { toCsv } from './csv';
-import { entitlementParts, entitlementRow } from './entitlements';
+import { ENTITLEMENT_TIERS, entitlementParts, entitlementRow, isProTier, type EntitlementTier, type ProAddon, type ProTier } from './entitlements';
 
 export const PRO_COOKIE = 'gop_pro';
 export const PRO_COOKIE_TTL_S = 30 * 24 * 60 * 60;
@@ -25,25 +25,19 @@ export const PRO_AUTH_RETRY_S = 5 * 60;
 // __Host-: the browser takes it only Secure, host-only and Path=/, so a sibling *.gameonpaper.com
 // host can't plant a nonce of its own choosing for this one to reuse
 export const PRO_AUTH_NONCE_COOKIE = '__Host-gop_pro_auth';
-export const PRO_TIERS = ['analyst', 'pro', 'program', 'agency'] as const;
-export type ProTier = typeof PRO_TIERS[number];
-
-/** Bought on top of a tier (spec §3): the Portal Board add-on, Coach Dossiers. */
-export const PRO_ADDONS = ['portal', 'dossier'] as const;
-export type ProAddon = typeof PRO_ADDONS[number];
+// The tier and add-on names live in utils/entitlements.ts (no import cycle); re-exported for every reader.
+export { ENTITLEMENT_TIERS, isProTier, PLUS_TIER, PRO_ADDONS, PRO_TIERS } from './entitlements';
+export type { EntitlementTier, ProAddon, ProTier } from './entitlements';
 
 /** `pro:ent:<lowercased email>` in the SESSION KV. `team` is a Program license's school. */
 export interface ProEntitlement { tier: ProTier; expires: string; team?: string; addons?: ProAddon[] }
 
 /**
- * Game on Paper Plus ('gop-plus'), the consumer tier, shares the Pro entitlement row and its sign-in.
- * Every Pro tier includes Plus; `plus` alone opens nothing under /pro (activeEntitlement drops it).
+ * A stored row of any tier, Plus included ('gop-plus': the consumer tier shares the Pro row and its sign-in;
+ * every Pro tier includes Plus, and `plus` alone opens nothing under /pro). `plusExpires`: paid Plus kept
+ * beside a Pro tier (utils/entitlements.ts), so a Pro holder's Plus can run past the Pro date.
  */
-export const PLUS_TIER = 'plus';
-export const ENTITLEMENT_TIERS = [...PRO_TIERS, PLUS_TIER] as const;
-export type EntitlementTier = typeof ENTITLEMENT_TIERS[number];
-/** A stored row of any tier, Plus included: what the Plus gate and the admin form read and write. */
-export interface StoredEntitlement { tier: EntitlementTier; expires: string; team?: string; addons?: ProAddon[] }
+export interface StoredEntitlement { tier: EntitlementTier; expires: string; team?: string; addons?: ProAddon[]; plusExpires?: string }
 
 /**
  * What a /pro path needs beyond a live entitlement (gop-pro spec v2 §3): the Portal Board
@@ -112,11 +106,9 @@ export function isEmail(email: string): boolean {
 /** The Pro entitlement if it is well formed and unexpired at `now`, else null. A Plus-only row is no Pro entitlement. */
 export function activeEntitlement(raw: unknown, now = Date.now()): ProEntitlement | null {
     const e = activeStoredEntitlement(raw, now);
-    return e && isProTier(e.tier) ? { ...e, tier: e.tier } : null;
-}
-
-export function isProTier(t: unknown): t is ProTier {
-    return typeof t === 'string' && (PRO_TIERS as readonly string[]).includes(t);
+    if (!e || !isProTier(e.tier)) return null;
+    const { plusExpires: _plus, ...pro } = e;
+    return { ...pro, tier: e.tier };
 }
 
 /** Plus is open to any live entitlement: a Plus row, or any Pro tier (Pro includes Plus). */
@@ -131,8 +123,10 @@ export function hasPlus(e: StoredEntitlement | null | undefined): boolean {
  */
 export function activeStoredEntitlement(raw: unknown, now = Date.now()): StoredEntitlement | null {
     const row = entitlementRow(entitlementParts(raw, now));
-    // unknown add-on names were dropped by entitlementParts, never trusted
-    return row ? { ...row, addons: row.addons ?? [] } : null;
+    if (!row) return null;
+    // unknown add-on names were dropped by entitlementParts, never trusted; Stripe subscription ids stay in storage
+    const { sub: _sub, plusSub: _plusSub, ...ent } = row;
+    return { ...ent, addons: ent.addons ?? [] };
 }
 
 // base64url, so an address's dots and plus signs cannot collide with the
