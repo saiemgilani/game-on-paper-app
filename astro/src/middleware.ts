@@ -346,7 +346,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
     }
   }
 
-  if (!enabled || url.pathname.startsWith('/api/client-log')) {
+  // the two browser report sinks log themselves: a request_log row per report would double the ingest
+  if (!enabled || url.pathname.startsWith('/api/client-log') || url.pathname.startsWith('/api/csp-report')) {
     return withFontPreload(withPageCacheTag(context, withPreviewCacheGuard(context, await gopStorage.run(collector, () => next(previewRewrite as any)))));
   }
 
@@ -478,9 +479,10 @@ export function withPreviewCacheGuard(context: any, response: Response): Respons
   // its flag state overridden per request (?view=live renders the public page
   // while locals.preview is false), so the preview test alone no longer covers
   // it. Same reason as the others: a cached copy would reach the wrong viewer.
-  // Pro and Plus pages are per subscriber, and a HIT would skip the entitlement check.
+  // Pro and Plus pages, /account and the billing routes are per subscriber, and a HIT would skip the entitlement check.
   if (context.locals?.preview === true || context.locals?.adminAuthed === true
-      || isAdmin || carriesPreviewKey || isPreviewPath || isProPath(url.pathname) || isPlusPath(url.pathname)) {
+      || isAdmin || carriesPreviewKey || isPreviewPath || isProPath(url.pathname) || isPlusPath(url.pathname)
+      || /^\/(account\/*$|billing\/)/.test(url.pathname)) {
     try { context.cache?.set(false); } catch { /* cache provider absent in dev */ }
     response.headers.set('Cache-Control', 'no-store');
     if (isPreviewPath) response.headers.set('X-Robots-Tag', 'noindex');

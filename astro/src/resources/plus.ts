@@ -68,6 +68,13 @@ export async function exportQuotaKey(email: string): Promise<string> {
     return `quota/plus/${await sha256Hex(email)}.json`;
 }
 
+/** Today's CSV exports, as claimExport counts them (for /account). */
+export async function readExportUsage(email: string, now = new Date()): Promise<number> {
+    const cur = await bucket()?.get(await exportQuotaKey(email));
+    const q = (cur ? await cur.json().catch(() => ({})) : {}) as { day?: string; n?: number };
+    return q.day === now.toISOString().slice(0, 10) ? Number(q.n) || 0 : 0;
+}
+
 export type ExportClaim = 'ok' | 'over' | 'busy';
 
 /**

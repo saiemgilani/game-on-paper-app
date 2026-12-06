@@ -13,37 +13,29 @@
  * already has one; no server state). The POST spends the token for that nonce, so
  * if its response is lost, the same browser can press Sign in again, or reopen the
  * link, and finish within PRO_AUTH_RETRY_S. A different browser cannot.
+ *
+ * The POST is body-capped (413) but, unlike /pro/login, not rate limited: a token is 256 random
+ * bits, so guessing costs nothing but one KV read each, and a limit would only risk blocking a real
+ * click from a busy shared IP.
  */
 import { getSecret } from 'astro:env/server';
 import GenericPage from '../../layouts/GenericPage.astro';
 import ProNav from '../../components/pro/ProNav.astro';
-import { readCookie, sessionCookie } from '../../utils/preview';
-import { signInLanding } from '../../utils/plus';
-import { mintProCookie, PRO_AUTH_NONCE_COOKIE, PRO_COOKIE, PRO_COOKIE_TTL_S, PRO_TOKEN_TTL_S } from '../../utils/pro';
-import { readStoredEntitlement, redeemLoginToken } from '../../resources/pro';
-import { isFeatureEnabled } from '../../utils/features';
+import { readCookie } from '../../utils/preview';
+import { PRO_AUTH_NONCE_COOKIE, PRO_TOKEN_TTL_S } from '../../utils/pro';
+import { proSignInResponse, readSignInForm, redeemLoginToken } from '../../resources/pro';
 
 if (Astro.request.method === 'POST') {
-    let token: string | null = null;
-    try { token = String((await Astro.request.formData()).get('t') ?? ''); } catch { /* empty form */ }
+    const form = await readSignInForm(Astro.request);
+    if (form === 'too-large') return new Response('Payload too large', { status: 413, headers: { 'Cache-Control': 'no-store' } });
+    const token = String(form?.get('t') ?? '');
     const secret = getSecret('PRO_COOKIE_SECRET');
     const nonce = readCookie(Astro.request.headers.get('cookie'), PRO_AUTH_NONCE_COOKIE);
     const email = secret ? await redeemLoginToken(token, nonce) : null;
     if (!email || !secret) {
         return new Response(null, { status: 303, headers: { Location: '/pro/login?err=1', 'Cache-Control': 'no-store' } });
     }
-    // 'gop-plus': a Plus-only subscriber lands on /plus (/pro would send them to /pricing), and so does everyone while
-    // 'pro' is off (its pages are the 404). Off: /pro, as before.
-    const plusOn = isFeatureEnabled('gop-plus', Astro.locals);
-    const landing = signInLanding(plusOn ? (await readStoredEntitlement(email))?.tier : undefined, isFeatureEnabled('pro', Astro.locals), plusOn);
-    return new Response(null, {
-        status: 303,
-        headers: {
-            Location: landing,
-            'Set-Cookie': sessionCookie(PRO_COOKIE, await mintProCookie(email, secret), PRO_COOKIE_TTL_S, Astro.request.url),
-            'Cache-Control': 'no-store',
-        },
-    });
+    return proSignInResponse(email, secret, Astro.request.url, Astro.locals);
 }
 const token = Astro.url.searchParams.get('t') ?? '';
 // This page's URL carries the token, and the form's POST would send it as its Referer,

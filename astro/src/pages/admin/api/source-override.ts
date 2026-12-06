@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { capRequest } from '../../../utils/feedback';
 import { env } from 'cloudflare:workers';
 import { retrieveGameSources } from '../../../resources/python';
 import { leaguePath, type League } from '../../../utils/league';
@@ -54,7 +55,9 @@ export const POST: APIRoute = async (context) => {
         return bad('content-type must be application/json', 'non-json body', 415);
     }
     let body: { league?: unknown; id?: unknown; source?: unknown } = {};
-    try { body = (await context.request.json()) ?? {}; } catch { /* no body */ }
+    const capped = await capRequest(context.request, 4 * 1024).catch(() => undefined); // one override
+    if (capped === null) return bad('body over 4 KB', 'oversized body', 413);
+    try { body = (await capped!.json()) ?? {}; } catch { /* no body */ }
     const league = body.league as League;
     const id = String(body.id ?? '');
     const source = body.source;

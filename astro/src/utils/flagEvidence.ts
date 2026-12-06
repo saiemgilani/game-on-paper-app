@@ -445,6 +445,33 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         leagues: ['site'], routes: ['/pro/odds'], reads: [], sources: ['R2: pro/odds/odds.json (gop-pro odds.py)'],
         requires: ['pro'], prs: [516], todo: 'needs a Pro entitlement to render: the preview cookie alone is redirected to /pricing, which the job leaves not measured',
     },
+    'lean-game-css': {
+        leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401772944'], reads: [],
+        sources: ['public/assets/css/game-lean.css (scripts/lean-css.mjs, from the four sheets it replaces)'],
+        // head-only: the page's one stylesheet is the flag's root
+        selector: 'link[rel="stylesheet"][href*="/game-lean."]', prs: [686],
+        todo: 'before promotion: (1) a final game page caches for a year and an old game-lean hash is answered with the '
+            + 'current sheet, so a later regenerate that drops a rule an old cached page still uses unstyles it: make the '
+            + 'generator only add (prune with a cache purge) or purge html whenever its hash changes; (2) measure a warm '
+            + 'navigation (scoreboard, then game): today the four shared sheets are already cached there, the lean sheet is not',
+    },
+    'lean-game-html': {
+        leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401772944'], reads: [],
+        sources: ["the game page's own processor read (the settled-final copy), again from /game/<id>/spans.json"],
+        // the Team Stats island whose props name spans.json
+        selector: 'astro-island[props*="spansUrl"]', prs: [687],
+        todo: 'before promotion: (1) bind spans.json to the render it serves: a year-cached page can pair its Game box with '
+            + 'spans read under the viewer\'s own flags (a pinned source behind source-switch) or a newer CACHE_GENERATION, so '
+            + 'put the page\'s source and generation in spansUrl and answer 409 on a mismatch; (2) measure the Worker CPU of a '
+            + 'spans.json call (ESPN header, pin read, settled-copy read and parse), which the year-cached page never cost; '
+            + '(3) after promotion, demoting the flag or removing the route needs the game pages purged (purge-game-cache, '
+            + 'tags=html), or their span picks fall back to the Game box',
+    },
+    'static-wp-line': {
+        leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401772944'], reads: [],
+        sources: ["the game page's own payload (GEI, odds, the WP plays) and the season's GEI ladder it already reads"],
+        prs: [688],
+    },
     'target-tree-epa-nfl': {
         leagues: ['nfl'], routes: ['/nfl/game/401772944', '/nfl/year/2025/team/12'], reads: ['nfl/adv_player_usage'],
         sources: ["the game page's own payload (the processor's player_usage target_epa)"], releases: ['espn_nfl_adv_player_usage'],

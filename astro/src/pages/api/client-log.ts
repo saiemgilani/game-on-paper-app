@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { getSecret } from 'astro:env/server';
 import { clientIp, sendToIngest, validateClientEvent } from '../../utils/telemetry';
+import { capRequest } from '../../utils/feedback';
 
 export const prerender = false;
 
@@ -19,7 +20,11 @@ export const POST: APIRoute = async (context) => {
     buckets.set(ip, b);
     if (b.n > 60) return json({ ok: false }, 429);
 
-    const body = await context.request.json().catch(() => null);
+    // one event: the server keeps at most a 4,000-character stack (utils/telemetry.ts), and the sender
+    // (components/Scripts.astro) already cuts it to 2,000; 16 KB leaves room to spare
+    const capped = await capRequest(context.request, 16 * 1024).catch(() => undefined); // undefined: the upload broke off
+    if (capped === null) return json({ ok: false }, 413);
+    const body = await capped?.json().catch(() => null);
     const event = validateClientEvent(body ?? {}, context.request.headers.get('user-agent') ?? '',
       ip === 'unknown' ? null : ip);
     if (!event) return json({ ok: false }, 400);

@@ -24,6 +24,7 @@ import { quarterEpa } from '../../utils/quarterEpa';
 import DrivesTable from './drives/DrivesTable.astro';
 import ExpectedPointsChart from '../charts/ExpectedPointsChart.svelte';
 import WinProbabilityChart from '../charts/WinProbabilityChart.svelte';
+import WinProbabilityHead from './WinProbabilityHead.astro';
 import { percentileSeason, retrievePercentiles } from '../../resources/sdv';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import Footer from '../Footer.astro';
@@ -38,6 +39,9 @@ import SituationalSection from './metrics/SituationalSection.svelte';
 import DecisionSummary from './metrics/DecisionSummary.astro';
 import { NEAR_TIE_WP_POINTS, fourthDownSummary } from '../../utils/fourthDown';
 import { withoutUsageSections } from '../../utils/usage';
+import { firstRenderSpans, ladderOnly } from '../../utils/leanGameHtml';
+import { isSettledFinal } from '../../routes/game';
+import { FLAGS_PARAM, SOURCE_PARAM, VIEW_PARAM } from '../../utils/adminView';
 import { officialTeamBox } from '../../utils/officialBox';
 import { wpExportTitle, type WpExportMeta } from '../../utils/chartExport';
 import { footballWpLenses } from '../../utils/wpLenses';
@@ -94,6 +98,8 @@ const isChampEvent = isChampionshipEvent(gameNote);
 // 'championship-gold-contrast' (on): on a title game's page, gold-aa on the body darkens championship.css's gold
 // text in light mode (its links, outline buttons and note). Off, the body is today's.
 const goldAA = isChampEvent && isFeatureEnabled('championship-gold-contrast', Astro.locals);
+// 'lean-game-css' (preview): one stylesheet, the four below less the rules this page can't match (scripts/lean-css.mjs)
+const leanCss = isFeatureEnabled('lean-game-css', Astro.locals);
 const gameStatus = game.header.competitions[0].status;
 // One colour decision for the whole page ('game-colours'): a light and a dark
 // pair, and every chart paints the one for the theme in effect. Off, each chart
@@ -198,6 +204,18 @@ const phoneLayout = isFeatureEnabled('game-phone-layout', Astro.locals);
 // the bar's options are the Team Stats select's (SituationalSection.svelte): the payload's key order, known spans only
 const phoneSpans = phoneLayout ? Object.keys(game.advBoxScoreSpans ?? {}).map(parseSpan).filter((s) => !!s).map((s) => ({ key: s!.key, label: s!.label })) : [];
 const phoneProps = phoneLayout ? { phoneTabs: true } : {};
+// 'lean-game-html' (preview): on a settled final, the Team Stats island's props carry the Game box, the span keys and
+// the ranked percentile columns only; the other spans load from spans.json when picked (utils/leanGameHtml.ts). Not on a
+// live game (its spans change every play) or an admin's ?source= render (spans.json reads the game's pinned source, or
+// the default, never a ?source= choice). Off, the island's props are byte-for-byte today's.
+const teamStatsSpans = withoutUsageSections(game.advBoxScoreSpans);
+const leanHtml = isFeatureEnabled('lean-game-html', Astro.locals) && isSettledFinal(game.header.competitions[0]) && !Astro.url.searchParams.has(SOURCE_PARAM);
+const leanSpans = leanHtml ? firstRenderSpans(teamStatsSpans) : null;
+// an admin's ?view= / ?flags= travel with spans.json, so it sees the flag state this render did. The middleware reads
+// them for an admin session only; a non-admin's URL may carry them too, and they ride along unread. Both are cache-key
+// params (utils/cacheKey.ts), so a cached page and the copy without them never share a key.
+const adminQuery = new URLSearchParams([...Astro.url.searchParams].filter(([k]) => k === VIEW_PARAM || k === FLAGS_PARAM)).toString();
+const leanProps = leanSpans ? { spanKeys: leanSpans.spanKeys, spansUrl: leaguePath(league, `/game/${id}/spans.json`) + (adminQuery ? `?${adminQuery}` : '') } : {};
 const lastPlay: any = game.plays.at(-1);
 const gameState = game.header.competitions[0].status?.type?.state;
 const latestSubtitle = latestDriveSubtitle(game.drives, lastPlay, gameState);
@@ -285,6 +303,11 @@ const wpLine = [
     'Download Chart',
 ].filter(Boolean).join(' | ');
 const wpNoSpreadNote = wpPlays.length > 0 && !wpPlays[wpPlays.length - 1].gameSpreadAvailable;
+const wpPercentiles = percentiles.map(({ GEI }) => ({ GEI }));
+// 'static-wp-line' (preview): a game's (not live) Win Probability heading and GEI / odds / Download line render with the
+// page (WinProbabilityHead.astro), so the phone LCP text paints before the chart's script runs; the chart gets
+// staticHead and leaves them out. Not a live game (the chart updates its Current readout) or a game without plays.
+const staticWpHead = isFeatureEnabled('static-wp-line', Astro.locals) && !wpLive && wpPlays.length > 0;
 ---
 <!DOCTYPE html>
 <html>
@@ -292,10 +315,12 @@ const wpNoSpreadNote = wpPlays.length > 0 && !wpPlays[wpPlays.length - 1].gameSp
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <SiteIcons />
+        { leanCss ? (<link href={assetUrl('/assets/css/game-lean.css')} rel="stylesheet">) : (<Fragment>
         <link href={assetUrl('/assets/css/bootstrap.min.css')} rel="stylesheet" crossorigin="anonymous">
         <link href={assetUrl('/assets/css/base.css')} rel="stylesheet">
         <link href={assetUrl('/assets/css/nav-header.css')} rel="stylesheet">
         <link href={assetUrl('/assets/css/dark-game.css')} rel="stylesheet">
+        </Fragment>) }
         { (isChampEvent) && (<link href={assetUrl('/assets/css/championship.css')} rel="stylesheet" />) }
 
         <meta http-equiv="content-type" content="text/html; charset=UTF-8">
@@ -361,14 +386,16 @@ const wpNoSpreadNote = wpPlays.length > 0 && !wpPlays[wpPlays.length - 1].gameSp
      inside the Svelte charts, and a duplicate id makes getElementById hand
      Chart.js the wrapper div -- both charts then silently never draw. -->
                 <div id="wp-section" class="col-lg-6 ms-sm-auto px-md-4">
-                    <WinProbabilityChart client:only id={id} homeComp={homeComp} awayComp={awayComp} gameStatus={game.header.competitions[0].status} homeTeamSpread={game.homeTeamSpread} overUnder={game.overUnder} plays={wpPlays} percentiles={percentiles.map(({ GEI }) => ({ GEI }))} gei={game.gei} exportMeta={wpExport} {...(wpLenses ? { lenses: wpLenses } : {})} {...colorProps}>
+                    {staticWpHead && <WinProbabilityHead id={id} homeComp={homeComp} awayComp={awayComp} homeTeamSpread={game.homeTeamSpread} overUnder={game.overUnder} percentiles={wpPercentiles} gei={game.gei} plays={wpPlays} />}
+                    <WinProbabilityChart client:only id={id} homeComp={homeComp} awayComp={awayComp} gameStatus={game.header.competitions[0].status} homeTeamSpread={game.homeTeamSpread} overUnder={game.overUnder} plays={wpPlays} percentiles={wpPercentiles} gei={game.gei} exportMeta={wpExport} {...(wpLenses ? { lenses: wpLenses } : {})} {...colorProps} {...(staticWpHead ? { staticHead: true } : {})}>
                         {/* the chart's own .row markup (see wpLine above): heading, text line, lens row, then the canvas's
-                            2:1 box with the spinner in it, so nothing below moves when the chart mounts */}
+                            2:1 box with the spinner in it, so nothing below moves when the chart mounts. With
+                            'static-wp-line' the page has rendered the heading and the line already (above) */}
                         <div slot="fallback" class="row">
                             <div>
-                                <h2 class="mb-0">Win Probability</h2>
-                                {wpNoSpreadNote && <p class="m-0 text-muted text-small invisible" aria-hidden="true">ESPN does not list betting odds for this game, so we've used default values: {cleanAbbreviation(homeTeam)} -2.5, O/U 55.5.</p>}
-                                <p class="text-small invisible" aria-hidden="true">{wpGei && <>Game Excitement Index: <span class="px-1">{wpGei}</span> | </>}{wpLine}</p>
+                                {!staticWpHead && <h2 class="mb-0">Win Probability</h2>}
+                                {!staticWpHead && wpNoSpreadNote && <p class="m-0 text-muted text-small invisible" aria-hidden="true">ESPN does not list betting odds for this game, so we've used default values: {cleanAbbreviation(homeTeam)} -2.5, O/U 55.5.</p>}
+                                {!staticWpHead && <p class="text-small invisible" aria-hidden="true">{wpGei && <>Game Excitement Index: <span class="px-1">{wpGei}</span> | </>}{wpLine}</p>}
                                 {wpLenses && (
                                     <div class="btn-group btn-group-sm mb-2 flex-wrap invisible" aria-hidden="true">
                                         {wpLenses.map((l) => <span class="btn btn-outline-secondary">{l.label}</span>)}
@@ -416,7 +443,7 @@ const wpNoSpreadNote = wpPlays.length > 0 && !wpPlays[wpPlays.length - 1].gameSp
                 <div class="col-md-12 ms-sm-auto col-lg-12 px-md-4">
                     <Panel id="team-stats" title="Team Stats" show={true} hint={isFeatureEnabled('method-notes', Astro.locals) ? METHOD_NOTES.game : undefined}>
                         {phoneLayout && <GamePhoneTabs slot="panel-body" />}
-                        <SituationalSection client:load slot="panel-body" season={game.season.year} advBoxScoreSpans={withoutUsageSections(game.advBoxScoreSpans)} league={league} percentiles={percentiles} teamIds={[game.teamInfo.away.id, game.teamInfo.home.id]} officialTeam={officialTeam} {...nonGarbageProps} {...phoneProps}>
+                        <SituationalSection client:load slot="panel-body" season={game.season.year} advBoxScoreSpans={leanSpans ? leanSpans.advBoxScoreSpans : teamStatsSpans} league={league} percentiles={leanHtml ? ladderOnly(percentiles) : percentiles} teamIds={[game.teamInfo.away.id, game.teamInfo.home.id]} officialTeam={officialTeam} {...nonGarbageProps} {...phoneProps} {...leanProps}>
                         </SituationalSection>
                     </Panel>
                 </div>

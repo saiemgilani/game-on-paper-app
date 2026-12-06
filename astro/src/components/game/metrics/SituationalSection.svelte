@@ -1,4 +1,5 @@
 <script lang="ts">
+import { untrack } from 'svelte';
 import { parseSpan } from '../../../utils/span';
 import TeamMetricsTable from './TeamMetricsTable.svelte';
 import BinionBoxScore from './BinionBoxScore.svelte';
@@ -19,22 +20,64 @@ const EMPTY_PROCESSED_BOX_SCORE = {
 // nonGarbage: the full-game box without garbage time and runRows: the Overall box's run rows (both 'non-garbage-stats')
 // phoneTabs: 'game-phone-layout' (components/game/GamePhoneLayout.astro) -- each table names its phone tab and the
 // page's sticky "Show only" bar drives the span; omitted, the markup is unchanged
-const { season, advBoxScoreSpans, league, percentiles, teamIds, officialTeam = null, nonGarbage = null, runRows = false, phoneTabs = false } = $props();
+// spanKeys, spansUrl: 'lean-game-html' (utils/leanGameHtml.ts) -- advBoxScoreSpans holds the Game box only, spanKeys
+// every span's key, and the rest load from spansUrl on the first pick; omitted, every span is in advBoxScoreSpans
+const { season, advBoxScoreSpans, league, percentiles, teamIds, officialTeam = null, nonGarbage = null, runRows = false, phoneTabs = false, spanKeys = null, spansUrl = null } = $props();
 const tab = (t: string) => (phoneTabs ? t : undefined);
-const availableSpans = Object.keys(advBoxScoreSpans).map(parseSpan).filter(p => !!p)
+const availableSpans = ((spanKeys ?? Object.keys(advBoxScoreSpans)) as string[]).map(parseSpan).filter(p => !!p)
+let spans: Record<string, any> = $state.raw(advBoxScoreSpans);
 let selectedSpan = $state("all");
 // the toggle is the full game's only: a window shows every play in it
 let garbageOut = $state(false);
 const showingNonGarbage = $derived(!!nonGarbage && garbageOut && selectedSpan == "all");
-let selectedBoxScore = $derived((showingNonGarbage ? nonGarbage : advBoxScoreSpans[selectedSpan]) || EMPTY_PROCESSED_BOX_SCORE)
+let selectedBoxScore = $derived((showingNonGarbage ? nonGarbage : spans[selectedSpan]) || EMPTY_PROCESSED_BOX_SCORE)
+
+// one request for every missing span; a failed one, or one still pending after 15 s, is retried on the next pick
+let loading: Promise<void> | null = null;
+function loadSpans(): Promise<void> {
+    // (no AbortSignal.timeout before iOS Safari 16: there the load is bounded by the browser's own timeout)
+    const timeout = typeof AbortSignal.timeout === 'function' ? { signal: AbortSignal.timeout(15_000) } : {};
+    loading ??= fetch(spansUrl, timeout).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`spans.json ${r.status}`))))
+        .then((more) => { spans = { ...more, ...spans }; })
+        .catch((e) => { loading = null; throw e; });
+    return loading;
+}
+// the span last asked for: a slow load never overrides a later pick
+let wanted = "all";
+// the span being loaded: the tables dim and say they are busy until it lands, so a span's label never sits over the
+// full game's numbers unmarked
+let pending: string | null = $state(null);
+/** Show `span`, loading it first if this page left it out. False when it could not be shown. */
+async function pick(span: string): Promise<boolean> {
+    wanted = span;
+    if (span !== "all" && !spans[span]) {
+        if (!spansUrl || !availableSpans.some((s) => s!.key === span)) { pending = null; return false; }
+        pending = span;
+        try {
+            await loadSpans();
+        } catch (e) {
+            console.warn(e);
+            return false;
+        } finally {
+            if (pending === span) pending = null;
+        }
+        if (wanted !== span || !spans[span]) return false;
+    }
+    pending = null;
+    selectedSpan = span;
+    return true;
+}
 
 // ESPN's college box counts a sack as a rush (attempt and lost yards, the NCAA convention) where
 // the advanced box counts it as a dropback, so the two tables' rushes and rush yards differ;
 // the caption says why. The NFL box keeps sacks out of rushing, so its caption stays bare.
 const espnCaption = $derived(league === 'cfb' ? "From ESPN's box score, which counts sacks as rushes." : "From ESPN's box score.");
 
-function onChangeSpan(e: Event) {
-    selectedSpan = (e.target as HTMLSelectElement).value
+async function onChangeSpan(e: Event) {
+    const select = e.target as HTMLSelectElement;
+    const asked = select.value;
+    // a span that could not load: the select goes back to what the tables show, unless a later pick has taken over
+    if (!(await pick(asked)) && wanted === asked && select.value === asked) select.value = selectedSpan;
 }
 
 // the phone bar (GamePhoneLayout.astro) owns the span on phones: it announces each pick, and one made before this
@@ -42,9 +85,18 @@ function onChangeSpan(e: Event) {
 $effect(() => {
     if (!phoneTabs) return;
     const follow = (span: unknown) => {
-        if (typeof span === 'string' && (span === 'all' || advBoxScoreSpans[span])) selectedSpan = span;
+        if (typeof span !== 'string' || !(span === 'all' || spans[span] || (spansUrl && spanKeys?.includes(span)))) return;
+        pick(span).then((ok) => {
+            // a span that could not load: the bar (and the player windows it drives) go back to what Team Stats shows
+            const bar = document.getElementById('gp-span') as HTMLSelectElement | null;
+            if (!ok && wanted === span && bar && bar.value === span) {
+                bar.value = selectedSpan;
+                bar.dispatchEvent(new Event('change'));
+            }
+        });
     };
-    follow((window as any).gopSpan);
+    // untracked: a span load reassigns `spans`, which must not re-run this effect and re-apply an old bar pick
+    untrack(() => follow((window as any).gopSpan));
     const onSpan = (e: Event) => follow((e as CustomEvent).detail);
     document.addEventListener('gop:span', onSpan);
     return () => document.removeEventListener('gop:span', onSpan);
@@ -86,7 +138,7 @@ $effect(() => {
     <p class="text-muted text-small official-box-note">Box Score: full game only (ESPN's box has no quarter, half or non-garbage split).</p>
     {/if}
 {/snippet}
-<div class="row">
+<div class="row" aria-busy={pending ? 'true' : undefined} style:opacity={pending ? '0.5' : undefined}>
     <div class="col-md-4 ms-sm-auto col-lg-4">
         <!-- a phone stacks the columns, so the familiar Box Score leads there (#540 review); from md up it heads column 2 -->
         <div class="d-md-none" data-ptab={tab("box")}>{@render officialBox()}</div>

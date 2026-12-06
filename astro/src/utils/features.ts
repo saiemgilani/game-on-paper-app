@@ -783,6 +783,26 @@ export const FLAGS: Record<string, FeatureState> = {
     // logos. Off: no script, and every page's markup is byte-for-byte the pre-flag page's
     // (test/imageFallback.render.test.ts); client chunks that import utils/league.ts change hash, not behaviour.
     'image-fallback': 'on',
+    // Phone LCP step 1 (ClaudeCowork specs/2026-12-05-gop-render-blocking-css-design.md): the game page links one
+    // stylesheet, public/assets/css/game-lean.css, in place of bootstrap.min, base, nav-header and dark-game. It holds
+    // those four sheets' rules in the same order, less the rules no file the page renders can match
+    // (scripts/lean-css.mjs, a PurgeCSS token scan; test/leanCss.test.ts fails when it is stale, and the deploy
+    // regenerates it). 261 KB of render-blocking CSS becomes 93 KB; on the wire about 46 KB becomes about 21 KB.
+    // Off: the four links, and the page is byte-for-byte main's. Before promotion, see the flag's todo in flagEvidence.ts.
+    'lean-game-css': 'preview',
+    // Phone LCP step 2 (ClaudeCowork specs/2026-12-05-gop-render-blocking-css-design.md): on a settled final, the Team
+    // Stats island's props carry the Game box, the span keys and the percentile columns the Overall box ranks against;
+    // the quarter, half and overtime boxes load from /game/<id>/spans.json the first time a span is picked
+    // (utils/leanGameHtml.ts, routes/gameSpans.ts). About 500 KB less HTML on /game/401856682. A live game or an
+    // admin's ?source= render keeps every span inline. Off: the island's props are byte-for-byte today's and spans.json is 404.
+    'lean-game-html': 'preview',
+    // Phone LCP step 3 (ClaudeCowork specs/2026-12-05-gop-render-blocking-css-design.md): on a football game that is not live, the Win
+    // Probability heading, the no-odds note and the GEI / odds / Download Chart line render with the page
+    // (components/game/WinProbabilityHead.astro) instead of inside the client:only chart, so that line, the phone LCP
+    // element, paints with the page instead of after the chart's script. The chart gets staticHead and leaves them
+    // out. Same markup and colours as the chart's (utils/geiRamp.ts is shared). A live game or a game with no plays
+    // is unchanged. Off: the page and the chart's props are byte-for-byte today's.
+    'static-wp-line': 'preview',
 };
 
 /** The flags an admin can flip per request -- what the admin tools list. */

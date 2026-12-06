@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 import { beforeAll, describe, expect, test } from 'vitest';
 
 const SV = join(process.cwd(), 'node_modules/svelte');
-const stub = `const cleanAbbreviation=t=>t.abbreviation, roundNumber=(v)=>String(v), getNumberWithOrdinal=n=>n+'th', translateValue=x=>x, getCurrentViewport=()=>'lg', adjustTeamColorsForContrast=()=>[[0,0,0],[1,1,1]], hexToRgb=x=>x, waitForElement=async()=>{}, leagueFromLocation=()=>'cfb', teamLogoUrl=()=>''; const SPECIAL_IMAGES={}, SPECIAL_IMAGES_DARK={}; const GradientFillLineController={}; const LineController={}; const Chart={getChart(){}};\n`;
+const stub = `const cleanAbbreviation=t=>t.abbreviation, roundNumber=(v)=>String(v), getNumberWithOrdinal=n=>n+'th', translateValue=x=>x, getCurrentViewport=()=>'lg', adjustTeamColorsForContrast=()=>[[0,0,0],[1,1,1]], hexToRgb=x=>x, waitForElement=async()=>{}, leagueFromLocation=()=>'cfb', teamLogoUrl=()=>'', geiRamp=()=>({pctl:null,ramp_class:null,min:null,mid:null,max:null}); const SPECIAL_IMAGES={}, SPECIAL_IMAGES_DARK={}; const GradientFillLineController={}; const LineController={}; const Chart={getChart(){}};\n`;
 let renderChart: (props: Record<string, unknown>) => string;
 beforeAll(async () => {
     const { compile } = await import(pathToFileURL(join(SV, 'src/compiler/index.js')).href);

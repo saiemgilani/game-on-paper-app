@@ -16,6 +16,7 @@ off-switch come from sportsdataverse.dl_utils, as in its download().
 """
 
 import base64
+import hmac
 import logging
 import os
 from urllib.parse import urlparse
@@ -58,7 +59,8 @@ def _authorized() -> bool:
     if not expected or len(parts) != 2:
         return False
     try:
-        return base64.b64decode(parts[1]).decode("ascii") == expected
+        # constant time, as app.require_auth_token and gop_routes._authed compare
+        return hmac.compare_digest(base64.b64decode(parts[1]).decode("ascii"), expected)
     except Exception:
         return False
 
@@ -73,7 +75,7 @@ def _twin_of(url: str) -> str | None:
         return None
     try:
         pair = _espn_twin_order(url)
-    except ValueError:  # an unparseable port: no twin, the fetch itself answers 502
+    except ValueError:  # an unparseable port: no twin, the fetch itself answers 400
         return None
     return next((u for u in pair if u and u != url), None)
 
@@ -85,11 +87,18 @@ def espn_proxy():
     url = request.args.get("url", "")
     if not espn_url_allowed(url):
         return jsonify({"status": "bad", "message": "url not allowed"}), 400
+    try:  # the caller's own URL: an unparseable port is their error, not retryable
+        requests.Request("GET", url).prepare()
+    except requests.exceptions.InvalidURL:
+        return jsonify({"status": "bad", "message": "invalid url"}), 400
     try:
         r = requests.get(url, headers={"User-Agent": ESPN_UA}, timeout=TIMEOUT_S)
-    except requests.RequestException as e:
+    except requests.RequestException as e:  # an InvalidURL here came from a redirect: upstream's fault
         log.error(f"espn proxy: {url} failed: {e}")
-        return jsonify({"status": "bad", "message": "upstream fetch failed"}), 502
+        # 503 + Retry-After, not 502: nginx would swap a 502's body for its own "backend unavailable" 503
+        resp = jsonify({"status": "bad", "message": "upstream fetch failed"})
+        resp.headers["Retry-After"] = "5"
+        return resp, 503
     twin = _twin_of(url) if r.status_code == 403 else None
     if twin and espn_url_allowed(twin):
         log.warning(f"espn proxy: 403 from {url}; trying {twin}")

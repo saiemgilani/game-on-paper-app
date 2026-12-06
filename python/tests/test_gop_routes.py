@@ -35,6 +35,9 @@ def test_ingest_requires_key(client):
     assert r.status_code == 401
     r = client.post("/gop/ingest", json={"events": []}, headers={"X-GOP-Key": "wrong"})
     assert r.status_code == 401
+    # a non-ASCII key is a 401, not a 500 (compare_digest raises on a non-ASCII str; the route compares bytes)
+    r = client.post("/gop/ingest", json={"events": []}, headers={"X-GOP-Key": "é"})
+    assert r.status_code == 401
 
 
 def test_ingest_accepts_valid_and_skips_unknown_tables(client):
