@@ -18,6 +18,7 @@ Both limits are computed at boot so the same file is correct on a 2-core
 droplet and on whatever it is resized to next. The chosen values are logged.
 """
 import os
+import random
 
 _MB = 1024 * 1024
 WORKER_RSS_MB = 700          # measured ~600MB; leave headroom
@@ -66,20 +67,59 @@ worker_class = "gthread"
 threads = 2                  # a spare for the light requests above
 timeout = 120
 graceful_timeout = 30
-# recycle workers periodically: the model stack leaks slowly and a fresh
-# worker costs one cold request, not an outage. Jittered so they don't all
-# recycle at once mid-drive.
-max_requests = 400
-max_requests_jitter = 80
+# Recycling. The model stack leaks slowly, so a worker is replaced once it
+# outgrows its share of the memory budget (post_request below), not on a short
+# request count. At 400+-80 requests each worker restarted about every 10 min
+# (25 recycles in the 31 min after the 2026-12-06 06:02 deploy, ClaudeCowork
+# data/2026-12-06-capacity-abuse/gop-api.md), and every restart reloads ~600MB
+# of models and costs a cold request. The request count stays as a jittered
+# backstop for leaks RSS doesn't show: 5000 to 6000 requests (gunicorn's jitter
+# only adds), a few hours per worker.
+max_requests = 5000
+max_requests_jitter = 1000
+# Each worker's share of the MEM_FRACTION budget, never below one loaded worker
+# plus headroom (a box too small for its 2-worker floor would otherwise recycle
+# after every request). None where /proc/meminfo is unreadable (macOS dev).
+RECYCLE_RSS_MB = (
+    max(int(_mem_found * MEM_FRACTION / workers), WORKER_RSS_MB + 300)
+    if _mem_found else None
+)
 accesslog = "-"
 loglevel = "info"
+
+
+def _rss_mb():
+    try:
+        with open("/proc/self/statm") as f:
+            return int(f.read().split()[1]) * os.sysconf("SC_PAGE_SIZE") / _MB
+    except (OSError, ValueError, IndexError, AttributeError):
+        return None
+
+
+def post_fork(server, worker):
+    # Workers boot together and grow alike, so each gets its own cap (85-100%
+    # of the share) and they don't all recycle in the same minute.
+    worker.gop_rss_cap = RECYCLE_RSS_MB * random.uniform(0.85, 1.0) if RECYCLE_RSS_MB else None
+
+
+def post_request(worker, req, environ, resp):
+    # Same exit max_requests uses: the worker finishes its in-flight requests,
+    # then the arbiter starts a fresh one.
+    cap = getattr(worker, "gop_rss_cap", None)
+    if not cap or not worker.alive:
+        return
+    rss = _rss_mb()
+    if rss and rss > cap:
+        worker.log.info("gop recycle: rss=%dMB > %dMB", rss, cap)
+        worker.alive = False
 
 
 def on_starting(server):
     server.log.info(
         "gop sizing: workers=%s (cores=%s, mem=%sMB -> mem allows %s), "
-        "threads=%s, class=%s",
+        "threads=%s, class=%s, recycle at rss<=%sMB or %s+%s requests",
         workers, _cores_found,
         int(_mem_found) if _mem_found else "unknown",
         _by_mem, threads, worker_class,
+        RECYCLE_RSS_MB, max_requests, max_requests_jitter,
     )
