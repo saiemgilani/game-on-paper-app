@@ -7,6 +7,7 @@ import {
     applySubscriptions, invoiceSubscription, type SubscriptionState, MAX_WEBHOOK_BYTES, money, paymentFailedEmail, subscriptionState, verifyStripeSignature,
 } from '../../utils/billing';
 import { sendEmail, updateEntitlement } from '../../resources/pro';
+import { writeSubscriptionViews } from '../../resources/account';
 import {
     alertDiscord, billingConfigured, eventSeen, getSubscription, markEvent, readOpenCheckouts, siteUrl, StripeError, subscriptionIdsFor,
     writeCustomer, writeOpenCheckouts,
@@ -33,17 +34,21 @@ const dashboard = (live: boolean, path: string) => `https://dashboard.stripe.com
 
 /** Apply the current state of every subscription of `id`'s address; returns them too (read fresh, never from search). */
 async function syncSubscription(id: string): Promise<{ detail: string; subs: SubscriptionState[] }> {
-    const s = subscriptionState(await getSubscription(id));
+    const raw = await getSubscription(id);
+    const s = subscriptionState(raw);
     // ponytail: only subscriptions this Worker's Checkout made carry gop_email; Payment Links stay on /admin
     if (!s.email) return { detail: `${id}: no gop_email; left to /admin`, subs: [s] };
-    const others = await Promise.all((await subscriptionIdsFor(s.email)).filter((x) => x !== id).map(getSubscription));
-    const subs = [s, ...others.map(subscriptionState).filter((o) => o.email === s.email)];
+    const others = (await Promise.all((await subscriptionIdsFor(s.email)).filter((x) => x !== id).map(getSubscription)))
+        .filter((o) => subscriptionState(o).email === s.email);
+    const subs = [s, ...others.map(subscriptionState)];
     let detail = '';
     await updateEntitlement(s.email, (cur) => {
         const r = applySubscriptions(cur, subs);
         detail = r.detail;
         return r.changed ? r.row : undefined;  // unchanged: no write
     });
+    // what /account shows (status, renews or ends on); after the grant, so a failed write retries an idempotent sync
+    await writeSubscriptionViews(s.email, [raw, ...others]);
     return { detail, subs };
 }
 

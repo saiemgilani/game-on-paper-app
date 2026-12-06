@@ -152,6 +152,23 @@ describe('POST /billing/webhook', () => {
         expect(await ent('buyer@example.com')).toBeNull();
     });
 
+    test('each sync stores what /account shows: status, period end, and a scheduled cancel', async () => {
+        await deliver(completed);
+        const end = subs.sub_1.items.data[0].current_period_end;
+        expect(await kv.get('bill:subs:buyer@example.com', 'json')).toMatchObject({
+            sub_1: { status: 'active', plan: 'gop_plus_annual', periodEnd: end, cancelAtPeriodEnd: false, cancelAt: null } });
+        // canceled in the Portal: still active, ends at the period end; access is unchanged
+        subs.sub_1 = { ...sub(), cancel_at_period_end: true, cancel_at: end };
+        const before = await ent('buyer@example.com');
+        await deliver({ id: 'evt_cx', type: 'customer.subscription.updated', data: { object: { id: 'sub_1' } } });
+        expect(await kv.get('bill:subs:buyer@example.com', 'json')).toMatchObject({ sub_1: { status: 'active', cancelAtPeriodEnd: true, cancelAt: end } });
+        expect(await ent('buyer@example.com')).toEqual(before);
+        // resumed
+        subs.sub_1 = sub();
+        await deliver({ id: 'evt_rs', type: 'customer.subscription.updated', data: { object: { id: 'sub_1' } } });
+        expect(await kv.get('bill:subs:buyer@example.com', 'json')).toMatchObject({ sub_1: { cancelAtPeriodEnd: false, cancelAt: null } });
+    });
+
     test('a malformed signature header, or a declared length over the cap, is refused before anything is read', async () => {
         for (const sig of ['', 't=abc,v1=zz', `t=${NOW_S}`, `v1=${'0'.repeat(64)}`, `t=${NOW_S},v1=${'g'.repeat(64)}`]) {
             expect((await deliver(completed, { sig })).status).toBe(400);
@@ -352,7 +369,7 @@ describe('POST /billing/checkout', () => {
             mode: 'subscription', 'line_items[0][price]': 'price_x', customer_email: 'a@example.com',
             'metadata[gop_email]': 'a@example.com', 'subscription_data[metadata][gop_email]': 'a@example.com',
             'subscription_data[metadata][gop_plan]': 'gop_plus_annual', 'automatic_tax[enabled]': 'true',
-            success_url: 'https://gameonpaper.com/pro/login?billing=success',
+            success_url: 'https://gameonpaper.com/billing/success?session_id={CHECKOUT_SESSION_ID}',
         });
         expect(made.get('client_reference_id')).toMatch(/^[0-9a-f]{32}$/);
         expect(await kv.get('bill:open:a@example.com', 'json')).toBeNull();  // a typed address's checkouts are never tracked

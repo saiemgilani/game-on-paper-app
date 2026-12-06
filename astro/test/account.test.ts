@@ -117,3 +117,110 @@ describe('/account', () => {
         expect(await (await render('b@example.com')).text()).not.toContain('/billing/portal');
     });
 });
+
+describe('/account subscription status', () => {
+    const render = async (email: string) => {
+        const { default: Page } = await import('../src/pages/account.astro');
+        const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
+        return (await container.renderToResponse(Page, {
+            request: new Request('https://gameonpaper.com/account', { headers: { cookie: await cookie(email) } }),
+            locals: { preview: true } as any,
+        })).text();
+    };
+    const view = (o: object = {}) => ({ status: 'active', plan: 'gop_pro_monthly', periodEnd: Date.parse('2027-01-05T00:00:00Z') / 1000,
+        cancelAtPeriodEnd: false, cancelAt: null, at: Date.now(), ...o });
+
+    test('a renewing plan says when it renews; a canceled one when it ends; ids never shown', async () => {
+        await kv.put('pro:ent:a@example.com', JSON.stringify({ tier: 'pro', expires: future(30), sub: 'sub_p' }));
+        await kv.put('bill:subs:a@example.com', JSON.stringify({ sub_p: view() }));
+        let html = await render('a@example.com');
+        expect(html).toMatch(/id="account-pro-status"[^>]*>Active: renews on 2027-01-05\./);
+        expect(html).not.toContain('sub_p');
+        await kv.put('bill:subs:a@example.com', JSON.stringify({ sub_p: view({ cancelAtPeriodEnd: true }) }));
+        html = await render('a@example.com');
+        expect(html).toContain('Active, canceled: ends on 2027-01-05.');
+        expect(html).not.toContain('renews on');
+        await kv.put('bill:subs:a@example.com', JSON.stringify({ sub_p: view({ status: 'past_due' }) }));
+        expect(await render('a@example.com')).toContain('Payment failed.');
+    });
+
+    test('a hand-made plan (no subscription) shows no status line; Plus beside Pro gets its own', async () => {
+        await kv.put('pro:ent:a@example.com', JSON.stringify({ tier: 'program', expires: future(30), plusExpires: future(200), plusSub: 'sub_l' }));
+        await kv.put('bill:subs:a@example.com', JSON.stringify({ sub_l: view({ plan: 'gop_plus_annual', cancelAt: Date.parse('2027-03-01T00:00:00Z') / 1000 }) }));
+        const html = await render('a@example.com');
+        expect(html).not.toContain('account-pro-status');
+        expect(html).toMatch(/Plus status<\/th><td[^>]*id="account-plus-status"[^>]*>Active, canceled: ends on 2027-03-01\./);
+    });
+
+    test("another address's stored subscriptions never show", async () => {
+        await kv.put('pro:ent:a@example.com', JSON.stringify({ tier: 'pro', expires: future(30), sub: 'sub_p' }));
+        await kv.put('bill:subs:b@example.com', JSON.stringify({ sub_p: view({ cancelAtPeriodEnd: true }) }));
+        expect(await render('a@example.com')).not.toContain('account-pro-status');
+    });
+});
+
+describe('/billing/success', () => {
+    let session: any = null;
+    const render = async (email: string | null, id = 'cs_test_abc123', preview = true) => {
+        const { default: Page } = await import('../src/pages/billing/success.astro');
+        const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
+        return (await container.renderToResponse(Page, {
+            request: new Request(`https://gameonpaper.com/billing/success?session_id=${id}`, { headers: email ? { cookie: await cookie(email) } : {} }),
+            locals: { preview } as any,
+        })).text();
+    };
+    beforeEach(() => {
+        session = { status: 'complete', metadata: { gop_email: 'buyer@example.com', gop_plan: 'gop_analyst_monthly' } };
+        vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+            calls.push(`GET ${url}`);
+            if (/\/v1\/checkout\/sessions\/cs_test_abc123$/.test(String(url))) return new Response(JSON.stringify(session));
+            return new Response(JSON.stringify({ error: { message: 'No such checkout.session' } }), { status: 404 });
+        }));
+    });
+
+    test('flags off: not found', async () => {
+        await expect(render('buyer@example.com', 'cs_test_abc123', false)).rejects.toThrow('/404');
+    });
+
+    test('the signed-in buyer sees the tier their account now has, or a refresh while the webhook lands', async () => {
+        let html = await render('buyer@example.com');
+        expect(html).toContain('You bought <strong>Analyst, monthly</strong>');
+        expect(html).toContain('billing-success-wait');
+        await kv.put('pro:ent:buyer@example.com', JSON.stringify({ tier: 'analyst', expires: future(30), sub: 'sub_1' }));
+        html = await render('buyer@example.com');
+        expect(html).toContain('Your account now has <strong>Analyst</strong>');
+        expect(html).toContain('href="/account"');
+    });
+
+    test('anyone else sees the plan name only, never the address; a signed-out buyer is sent to sign in', async () => {
+        let html = await render(null);
+        expect(html).toContain('Analyst, monthly');
+        expect(html).toContain('billing-success-signin');
+        expect(html).not.toContain('buyer@example.com');
+        html = await render('other@example.com');
+        expect(html).toContain('billing-success-other');
+        expect(html).not.toContain('buyer@example.com');
+    });
+
+    test('an unpaid session, an unknown id or a malformed one confirms nothing; a malformed id never reaches Stripe', async () => {
+        session.status = 'open';
+        expect(await render('buyer@example.com')).toContain('Payment not confirmed yet');
+        expect(await render('buyer@example.com', 'cs_test_nope')).toContain('Payment not confirmed yet');
+        calls = [];
+        expect(await render('buyer@example.com', 'cs_test_x%2F..%2Fcustomers')).toContain('Payment not confirmed yet');
+        expect(calls).toEqual([]);
+    });
+});
+
+describe('utils/account', () => {
+    test('a stored map keeps the newest views, drops junk, and a fresh read overrides', async () => {
+        const { mergeViews, MAX_VIEWS, subscriptionView } = await import('../src/utils/account');
+        const many = Object.fromEntries(Array.from({ length: MAX_VIEWS + 5 }, (_, i) => [`sub_${i}`, { status: 'canceled', at: i }]));
+        const out = mergeViews({ ...many, junk: { at: 1e15 }, sub_bad: null }, { sub_0: subscriptionView({ status: 'active' }, 1e15) });
+        expect(Object.keys(out)).toHaveLength(MAX_VIEWS);
+        expect(out.sub_0.status).toBe('active');
+        expect(out).not.toHaveProperty('junk');
+        expect(out).not.toHaveProperty('sub_1');  // among the oldest
+        expect(mergeViews('nonsense', {})).toEqual({});
+    });
+});
