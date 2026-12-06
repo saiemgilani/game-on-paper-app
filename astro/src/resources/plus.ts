@@ -71,7 +71,8 @@ export async function exportQuotaKey(email: string): Promise<string> {
 /** Today's CSV exports, as claimExport counts them (for /account). */
 export async function readExportUsage(email: string, now = new Date()): Promise<number> {
     const cur = await bucket()?.get(await exportQuotaKey(email));
-    const q = (cur ? await cur.json().catch(() => ({})) : {}) as { day?: string; n?: number };
+    // unreadable throws: callers show it as unknown, never as zero
+    const q = (cur ? await cur.json() : {}) as { day?: string; n?: number };
     return q.day === now.toISOString().slice(0, 10) ? Number(q.n) || 0 : 0;
 }
 

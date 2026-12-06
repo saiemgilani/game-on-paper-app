@@ -189,6 +189,16 @@ describe('/account/export', () => {
         expect(d.complete).toBe(false);
     });
 
+    test('an unreadable usage counter is unknown and marks the export incomplete, not zero', async () => {
+        await seedTwo();
+        const h = await sha256Hex('a@example.com');
+        await memEnv.PRO_BUCKET.put(`quota/dl/${h}.json`, '{not json');
+        await memEnv.PRO_BUCKET.put(`quota/plus/${h}.json`, '{not json');
+        const d = JSON.parse(await (await exportAs('a@example.com')).text());
+        expect(d.usage).toEqual({ downloads: null, csv_exports_today: null });
+        expect(d.complete).toBe(false);
+    });
+
     test('a history of drafts stops at the page bound, marked incomplete', async () => {
         await seedTwo();
         draftsForever = true;
