@@ -9,6 +9,7 @@ export interface SubscriptionView {
     periodEnd: number | null      // unix s: the current period's end as Stripe has it, paid or not
     cancelAtPeriodEnd: boolean
     cancelAt: number | null       // unix s: a scheduled end (the Portal's cancel sets it, as may the dashboard)
+    customer?: string             // the Stripe customer it bills
     pending?: boolean             // the latest invoice is open or a draft: the new period isn't paid yet
     at: number                    // ms: when the sync that read this began (a later read wins)
 }
@@ -27,6 +28,7 @@ export function subscriptionView(sub: any, now = Date.now()): SubscriptionView {
         periodEnd: num(item?.current_period_end ?? sub?.current_period_end),
         cancelAtPeriodEnd: sub?.cancel_at_period_end === true,
         cancelAt: num(sub?.cancel_at),
+        ...(typeof sub?.customer === 'string' ? { customer: sub.customer } : typeof sub?.customer?.id === 'string' ? { customer: sub.customer.id } : {}),
         ...(pending ? { pending } : {}),
         at: now,
     };
