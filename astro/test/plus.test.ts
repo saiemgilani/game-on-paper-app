@@ -179,14 +179,14 @@ describe('the /plus gate', () => {
 
     test("'gop-plus' opens /pricing and the shared sign-in while 'pro' is off, and nothing else under /pro", async () => {
         FLAGS['pro'] = 'off';
-        for (const p of ['/pricing', '/pro/login', '/pro/auth', '/pro/logout']) {
+        for (const p of ['/pricing', '/pro/login', '/pro/auth', '/pro/logout', '/pro/google', '/pro/google/callback']) {
             expect((await run(p, { preview: true })).rewrittenTo, p).toBeUndefined();
         }
         for (const p of ['/pro', '/pro/methodology', '/pro/players/1']) {
             expect((await run(p, { preview: true, email: 'coach@example.edu' })).rewrittenTo, p).toBe('/404');
         }
         FLAGS['gop-plus'] = 'off';
-        for (const p of ['/pricing', '/pro/login']) expect((await run(p, { preview: true })).rewrittenTo, p).toBe('/404');
+        for (const p of ['/pricing', '/pro/login', '/pro/google', '/pro/google/callback']) expect((await run(p, { preview: true })).rewrittenTo, p).toBe('/404');
     });
 
     test('a public page pays no KV read and gets no locals.plus', async () => {

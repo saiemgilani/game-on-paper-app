@@ -24,6 +24,8 @@ import { isEmail, normalizeEmail } from '../utils/pro';
 import { sendEmail } from '../resources/pro';
 import { isFeatureEnabled } from '../utils/features';
 import { plusPlans } from '../utils/plus';
+import { env } from 'cloudflare:workers';
+import { capRequest, ipRateKey, tooLarge } from '../utils/feedback';
 
 const link = (name: string) => {
     const v = getSecret(name);
@@ -56,8 +58,20 @@ const plusPlan = plusOn ? plusPlans(getSecret) : null;
 
 let sent: 'no' | 'ok' | 'invalid' | 'failed' = 'no';
 if (proOn && Astro.request.method === 'POST') {
+    // Each post mails the owner, so it is limited per IP before the body is read (PRICING_FORM_RATE, wrangler.jsonc:
+    // 5 a minute) and the body is capped at 32 KB: a full form in ASCII is about 9 KB urlencoded, but each CJK character
+    // costs 9 bytes, so two maxed fields of CJK text can pass the cap and get a 413. The limiter fails open.
+    const rate = (env as unknown as { PRICING_FORM_RATE?: RateLimit }).PRICING_FORM_RATE;
+    const ip = Astro.request.headers.get('cf-connecting-ip') ?? 'unknown';
+    let limited = false;
+    try { limited = !!rate && !(await rate.limit({ key: `pricing-form:${ipRateKey(ip)}` })).success; } catch (e) { console.warn(`pricing form limiter failed open: ${e}`); }
+    if (limited) return new Response('Too many requests: try again in a minute.', { status: 429, headers: { 'Retry-After': '60', 'Cache-Control': 'no-store' } });
     let form: FormData | null = null;
-    try { form = await Astro.request.formData(); } catch { /* empty */ }
+    try {
+        const capped = await capRequest(Astro.request, 32 * 1024);
+        if (!capped) return tooLarge();
+        form = await capped.formData();
+    } catch { /* empty */ }
     const field = (k: string) => String(form?.get(k) ?? '').trim().slice(0, 2000);
     const email = normalizeEmail(field('email'));
     const product = field('product');
@@ -194,13 +208,13 @@ if (proOn && Astro.request.method === 'POST') {
                             {requestable.map((t) => <option value={t}>{t}</option>)}
                         </select>
                         <label class="form-label" for="pricing-name">Name</label>
-                        <input class="form-control mb-2" id="pricing-name" name="name" autocomplete="name" required />
+                        <input class="form-control mb-2" id="pricing-name" name="name" autocomplete="name" maxlength="2000" required />
                         <label class="form-label" for="pricing-email">Email</label>
-                        <input class="form-control mb-2" type="email" id="pricing-email" name="email" autocomplete="email" required />
+                        <input class="form-control mb-2" type="email" id="pricing-email" name="email" autocomplete="email" maxlength="2000" required />
                         <label class="form-label" for="pricing-org">School or organization</label>
-                        <input class="form-control mb-2" id="pricing-org" name="org" autocomplete="organization" />
+                        <input class="form-control mb-2" id="pricing-org" name="org" autocomplete="organization" maxlength="2000" />
                         <label class="form-label" for="pricing-message">Anything we should know</label>
-                        <textarea class="form-control mb-2" id="pricing-message" name="message" rows="3"></textarea>
+                        <textarea class="form-control mb-2" id="pricing-message" name="message" rows="3" maxlength="2000"></textarea>
                         <input class="visually-hidden" tabindex="-1" autocomplete="off" name="website" aria-hidden="true" />
                         <button class="btn btn-sm btn-outline-secondary" type="submit">Send request</button>
                     </form>

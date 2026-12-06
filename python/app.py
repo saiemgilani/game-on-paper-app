@@ -25,6 +25,7 @@ try:
 except ImportError:  # Windows: no cross-worker lock, so no cap (tests/test_old_game_slots.py skips)
     fcntl = None
 import base64
+import hmac
 import urllib.parse
 import urllib.request
 
@@ -104,7 +105,8 @@ _SPAN_PERIODS = {
 }
 
 HTTP_TOKEN = os.getenv("PYTHON_HTTP_TOKEN")
-assert HTTP_TOKEN, "HTTP_TOKEN not provided, can not start server"
+if not HTTP_TOKEN:  # a raise, not an assert: `python -O` would strip an assert and start the server anyway
+    raise RuntimeError("PYTHON_HTTP_TOKEN not provided, can not start server")
 
 # Sentry error monitoring, PII-scrubbed (sentry_scrub.py); a no-op until SENTRY_DSN is set. Before the app exists,
 # so the Flask integration hooks it.
@@ -164,13 +166,15 @@ def require_auth_token(func):
         try:
             headers = request.headers
             bearer = headers.get("Authorization")
-            assert bearer, "Bearer Auth not provided in this request"
+            # explicit raises, not asserts: `python -O` strips an assert, and with it the check
+            if not bearer:
+                raise ValueError("Bearer Auth not provided in this request")
 
             raw_token = bearer.split()[1]
             token = base64.b64decode(raw_token).decode("ascii")
-            assert token == HTTP_TOKEN, (
-                "provided token value did not match expected token"
-            )
+            # constant time, as gop_routes._authed does; an unset token matches nothing
+            if not HTTP_TOKEN or not hmac.compare_digest(token, HTTP_TOKEN):
+                raise ValueError("provided token value did not match expected token")
 
             # the Worker's forwarded X-GOP-Client-* headers are trusted only past this check
             g.gop_authed = True

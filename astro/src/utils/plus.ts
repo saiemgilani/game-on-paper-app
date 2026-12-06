@@ -23,7 +23,7 @@ export function isPlusPath(path: string): boolean {
 
 /** Pro's sign-in pages, which Plus shares: 'gop-plus' opens these even while 'pro' is off. */
 export function isSharedSignInPath(path: string): boolean {
-    return ['/pro/login', '/pro/auth', '/pro/logout'].includes(path.replace(/\/$/, ''));
+    return ['/pro/login', '/pro/auth', '/pro/logout', '/pro/google', '/pro/google/callback'].includes(path.replace(/\/$/, ''));
 }
 
 /** Machine endpoints: no entitlement is a bare status, never a redirect to a page. */

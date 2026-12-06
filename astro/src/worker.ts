@@ -9,6 +9,7 @@ import { runProDigest, sendEmail, sweepLoginMarkers } from './resources/pro';
 import { runFlagReadyNotify } from './resources/flagReadyNotify';
 import { flagNotifyDue, flagNotifyLog } from './utils/flagReadyNotify';
 import { keyedRequest, skipsCache } from './utils/cacheKey';
+import { withSecurityHeaders } from './utils/securityHeaders';
 import { FLAGS } from './utils/features';
 import { PREDICTION_LEAGUES, shouldSnapshot } from './utils/predictions';
 import { runPredictionSnapshot } from './resources/predictions';
@@ -55,8 +56,9 @@ export const Site = withSentry((env: Env) => sentryOptions(env as any), SiteEntr
 export default withSentry((env: Env) => sentryOptions(env as any), {
     async fetch(request, env, ctx) {
         // a signed-in admin's page renders here, uncached, instead of reaching Site's cached copy (utils/cacheKey.ts)
-        if (skipsCache(request)) return handle(keyedRequest(request), env, ctx);
-        return ctx.exports.Site.fetch(keyedRequest(request));
+        // security headers on the way out (utils/securityHeaders.ts), here so a Workers Caching HIT gets them too
+        if (skipsCache(request)) return withSecurityHeaders(await handle(keyedRequest(request), env, ctx));
+        return withSecurityHeaders(await ctx.exports.Site.fetch(keyedRequest(request)));
     },
     async scheduled(controller, env, ctx) {
         // cron fires every minute.

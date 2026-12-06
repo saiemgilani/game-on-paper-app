@@ -303,3 +303,13 @@ def test_an_unparseable_port_is_refused_before_any_fetch(client, espn, port):
     answers[url] = Resp(403, b"denied", "text/html")
     r = client.get("/espn/proxy", query_string={"url": url}, headers=auth())
     assert r.status_code == 400 and seen == []
+
+
+def test_token_compared_in_constant_time(client, monkeypatch):
+    # lane G12: the relay compares its bearer token as require_auth_token does
+    import hmac
+    seen = []
+    real = hmac.compare_digest
+    monkeypatch.setattr(espn_proxy.hmac, "compare_digest", lambda a, b: seen.append((a, b)) or real(a, b))
+    assert client.get("/espn/proxy?url=https://example.com/x", headers=auth("wrong")).status_code == 401
+    assert seen == [("wrong", "secret")]

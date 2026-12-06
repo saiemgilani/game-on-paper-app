@@ -1,0 +1,130 @@
+// Merge-safe writes to the one shared entitlement row, `pro:ent:<email>` (Plus and Pro share it).
+// Every writer goes through here: the /admin form and the Stripe webhook. Pure; storage is
+// resources/pro.ts updateEntitlement.
+//
+// A row holds up to two live parts:
+//   Pro   {tier: analyst|pro|program|agency, expires, team?, addons?, sub?}
+//   Plus  {tier: 'plus', expires, sub?}, or, while a Pro tier holds the row, `plusExpires` / `plusSub`
+// so paid Plus outlives a Pro tier that ends first. `sub` is the Stripe subscription that paid for the
+// part; a Stripe event only ever ends the part its own subscription paid for (never a hand-made grant).
+//
+// Rules (lane G4): a Plus grant never replaces a Pro tier; a Pro grant keeps the paid Plus end date;
+// with `extend` (a renewal) an expiry only moves forward. A grant sets the part's `sub` to its own: an
+// admin save (no `sub`) makes the part hand-made, so no Stripe event ends it; a Stripe grant takes a part
+// over only once it pays past the part's date, and never takes over a hand-made invoiced tier (Program, Agency). Only the expiry is ordered: the webhook passes the
+// subscription's current state on every event, never an event's own change, so a late event can't
+// switch a tier back.
+
+export const PRO_TIERS = ['analyst', 'pro', 'program', 'agency'] as const;
+export type ProTier = typeof PRO_TIERS[number];
+/** Bought on top of a tier (spec §3): the Portal Board add-on, Coach Dossiers. */
+export const PRO_ADDONS = ['portal', 'dossier'] as const;
+export type ProAddon = typeof PRO_ADDONS[number];
+/** Game on Paper Plus ('gop-plus'): every Pro tier includes it; `plus` alone opens nothing under /pro. */
+export const PLUS_TIER = 'plus';
+export const ENTITLEMENT_TIERS = [...PRO_TIERS, PLUS_TIER] as const;
+export type EntitlementTier = typeof ENTITLEMENT_TIERS[number];
+
+export function isProTier(t: unknown): t is ProTier {
+    return typeof t === 'string' && (PRO_TIERS as readonly string[]).includes(t);
+}
+
+export type Product = 'plus' | 'pro';
+/** Tiers sold only by invoice (/admin); a card plan never replaces one. */
+const INVOICED_TIERS: readonly ProTier[] = ['program', 'agency'];
+
+/** The stored row. `plusExpires` / `plusSub` appear only beside a Pro tier. */
+export interface EntitlementRow {
+    tier: EntitlementTier; expires: string; team?: string; addons?: ProAddon[]; sub?: string
+    plusExpires?: string; plusSub?: string
+}
+
+/** One grant. On a Pro tier, `team` / `addons` left undefined keep the row's own (a renewal keeps an
+ * add-on sold by invoice); given, they replace them ('' and [] clear). */
+export interface Grant { tier: EntitlementTier; expires: string; team?: string; addons?: ProAddon[]; sub?: string }
+
+interface ProPart { tier: ProTier; expires: string; team?: string; addons?: ProAddon[]; sub?: string }
+interface PlusPart { expires: string; sub?: string }
+interface Parts { pro: ProPart | null; plus: PlusPart | null }
+
+const t = (iso: unknown) => (typeof iso === 'string' ? Date.parse(iso) : NaN);
+const live = (iso: unknown, now: number) => Number.isFinite(t(iso)) && t(iso) > now;
+const later = (a: string, b: string) => (t(a) >= t(b) ? a : b);
+const str = (v: unknown) => (typeof v === 'string' && v ? v : undefined);
+const cleanAddons = (v: unknown): ProAddon[] =>
+    (Array.isArray(v) ? v : []).filter((a): a is ProAddon => (PRO_ADDONS as readonly string[]).includes(a));
+
+/** The row's live parts at `now`; anything malformed or expired is dropped. */
+export function entitlementParts(raw: unknown, now = Date.now()): Parts {
+    const out: Parts = { pro: null, plus: null };
+    if (!raw || typeof raw !== 'object') return out;
+    const r = raw as Record<string, unknown>;
+    if (!(ENTITLEMENT_TIERS as readonly unknown[]).includes(r.tier)) return out;
+    if (isProTier(r.tier)) {
+        if (live(r.expires, now)) {
+            const addons = cleanAddons(r.addons);
+            out.pro = { tier: r.tier, expires: r.expires as string, ...(str(r.team) ? { team: str(r.team) } : {}),
+                ...(addons.length ? { addons } : {}), ...(str(r.sub) ? { sub: str(r.sub) } : {}) };
+        }
+        if (live(r.plusExpires, now)) out.plus = { expires: r.plusExpires as string, ...(str(r.plusSub) ? { sub: str(r.plusSub) } : {}) };
+    } else if (live(r.expires, now)) {
+        out.plus = { expires: r.expires as string, ...(str(r.sub) ? { sub: str(r.sub) } : {}) };
+    }
+    return out;
+}
+
+/** The row to store for these parts; null = nothing live (delete the key). */
+export function entitlementRow(p: Parts): EntitlementRow | null {
+    if (p.pro) {
+        return { ...p.pro, ...(p.plus ? { plusExpires: p.plus.expires, ...(p.plus.sub ? { plusSub: p.plus.sub } : {}) } : {}) };
+    }
+    return p.plus ? { tier: 'plus', expires: p.plus.expires, ...(p.plus.sub ? { sub: p.plus.sub } : {}) } : null;
+}
+
+/**
+ * `current` with `g` granted. `extend` (renewals): the part's expiry never moves back. Without it (the
+ * admin form) the expiry is set as given, so a mistake can be corrected. Throws on an unreadable expiry:
+ * a bad renewal must never overwrite a good date.
+ */
+export function grantEntitlement(current: unknown, g: Grant, opts: { now?: number; extend?: boolean } = {}): EntitlementRow | null {
+    if (!(ENTITLEMENT_TIERS as readonly unknown[]).includes(g.tier)) throw new RangeError(`grant tier is not a tier: ${String(g.tier).slice(0, 40)}`);
+    if (!Number.isFinite(t(g.expires))) throw new RangeError(`grant expiry is not a date: ${String(g.expires).slice(0, 40)}`);
+    const p = entitlementParts(current, opts.now ?? Date.now());
+    const expires = (prior: string | undefined) => (opts.extend && prior ? later(prior, g.expires) : g.expires);
+    // a Stripe grant owns the part when it is new, already its own, or paid past it. Otherwise the part runs to
+    // the later date and stays hand-made, so this subscription's cancel can't end time paid some other way
+    // (a Payment Link, an invoice, another subscription); its next renewal past that date takes it over.
+    const owner = (part: { sub?: string; expires: string } | null) =>
+        (g.sub && (!part || part.sub === g.sub || t(g.expires) >= t(part.expires)) ? { sub: g.sub } : {});
+    if (isProTier(g.tier)) {
+        if (g.sub && p.pro && !p.pro.sub && INVOICED_TIERS.includes(p.pro.tier) && p.pro.tier !== g.tier) {
+            // a card plan never replaces an invoiced plan entered by hand: that runs on, to the later of the two
+            // dates, and stays hand-made, so cancelling the card never ends it.
+            // ponytail: one Pro slot per row; separate card and invoiced parts if a customer ever needs both tiers at once
+            p.pro = { ...p.pro, expires: later(p.pro.expires, g.expires) };
+        } else {
+            // team and add-ons (sold by invoice) carry over from the live part, or from this same subscription's
+            // lapsed part (a renewal a day late); never from an old, unrelated row
+            const raw = current && typeof current === 'object' ? current as Record<string, unknown> : {};
+            const own = p.pro ?? (g.sub && isProTier(raw.tier) && raw.sub === g.sub ? raw : null);
+            const team = g.team !== undefined ? str(typeof g.team === 'string' ? g.team.slice(0, 100) : '') : str(own?.team);
+            const addons = g.addons !== undefined ? cleanAddons(g.addons) : cleanAddons(own?.addons);
+            p.pro = { tier: g.tier, expires: expires(p.pro?.expires), ...(team ? { team } : {}), ...(addons.length ? { addons } : {}), ...owner(p.pro) };
+        }
+        // the same subscription moved from Plus to Pro: Pro includes Plus, and Stripe credited the unused Plus period
+        if (g.sub && p.plus?.sub === g.sub) p.plus = null;
+    } else {
+        p.plus = { expires: expires(p.plus?.expires), ...owner(p.plus) };
+        // the same subscription moved from Pro down to Plus: its Pro part ends with the switch
+        if (g.sub && p.pro?.sub === g.sub) p.pro = null;
+    }
+    return entitlementRow(p);
+}
+
+/** `current` with the part subscription `sub` paid for (as `product`) ended; a part anything else paid for stays.
+ * The admin's Remove deletes the whole row instead; nothing ends a part without naming its subscription. */
+export function revokeEntitlement(current: unknown, product: Product, opts: { now?: number; sub: string }): EntitlementRow | null {
+    const p = entitlementParts(current, opts.now ?? Date.now());
+    if (opts.sub && p[product]?.sub === opts.sub) p[product] = null;
+    return entitlementRow(p);
+}

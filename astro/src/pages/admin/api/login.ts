@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { capRequest, tooLarge } from '../../../utils/feedback';
 import { getSecret } from 'astro:env/server';
 import {
     ADMIN_COOKIE, ADMIN_SESSION_TTL_S, checkAccountPassword, mintAdminCookie, mintAdminSession, timingSafeEqual,
@@ -18,9 +19,12 @@ const back = (err: string) => new Response(null, {
 // cookie off cross-site POSTs; Astro's checkOrigin refuses a cross-site form post outright.
 // Named accounts when they are configured (utils/adminAuth.ts), else the shared pair.
 export const POST: APIRoute = async ({ request, locals }) => {
+    // a username and a password: 8 KB is plenty; past it, refused unread (no failure is recorded: nothing was tried)
+    const capped = await capRequest(request, 8 * 1024).catch(() => undefined);
+    if (capped === null) return tooLarge();
     let raw = '', p = '';
     try {
-        const form = await request.formData();
+        const form = await capped!.formData();
         raw = String(form.get('username') ?? '');
         p = String(form.get('password') ?? '');
     } catch { /* fall through to failure */ }
