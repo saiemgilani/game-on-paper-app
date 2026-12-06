@@ -256,7 +256,8 @@ describe('POST /billing/webhook', () => {
         const before = await ent('buyer@example.com');
         // Stripe rolls the period forward while the subscription still reads active; the invoice is open (unpaid)
         subs.sub_1 = sub({ start: NOW_S + 30 * 86_400, end: NOW_S + 60 * 86_400, invoice: 'open' });
-        await deliver({ id: 'evt_roll', type: 'customer.subscription.updated', data: { object: { id: 'sub_1' } } });
+        expect((await deliver({ id: 'evt_roll', type: 'customer.subscription.updated', data: { object: { id: 'sub_1' } } })).status).toBe(200);
+        expect(await kv.get('bill:evt:evt_roll')).not.toBeNull();  // handled and marked, not failed
         expect(await ent('buyer@example.com')).toEqual(before);
         // paid: the new period is granted
         subs.sub_1 = sub({ start: NOW_S + 30 * 86_400, end: NOW_S + 60 * 86_400 });
@@ -270,7 +271,7 @@ describe('POST /billing/webhook', () => {
         const before = await ent('buyer@example.com');
         // switched to Pro on the same subscription; the proration invoice is still open; the period began in the past
         subs.sub_1 = sub({ key: 'gop_pro_monthly', start: NOW_S - 10 * 86_400, invoice: 'open' });
-        await deliver({ id: 'evt_sw', type: 'customer.subscription.updated', data: { object: { id: 'sub_1' } } });
+        expect((await deliver({ id: 'evt_sw', type: 'customer.subscription.updated', data: { object: { id: 'sub_1' } } })).status).toBe(200);
         expect(await ent('buyer@example.com')).toEqual(before);
         subs.sub_1 = sub({ key: 'gop_pro_monthly', start: NOW_S - 10 * 86_400 });
         await deliver({ id: 'evt_sw2', type: 'invoice.paid', data: { object: { parent: { subscription_details: { subscription: 'sub_1' } } } } });
