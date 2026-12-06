@@ -126,7 +126,8 @@ export async function readSignInForm(request: Request, deadlineMs = PRO_FORM_DEA
     if (Number(request.headers.get('content-length') ?? 0) > PRO_FORM_MAX_BYTES) return 'too-large';
     if (!request.body) return null;
     const slow = AbortSignal.timeout(deadlineMs);
-    const bytes = await readCapped(request.body, PRO_FORM_MAX_BYTES, slow);
+    let bytes: Uint8Array<ArrayBuffer> | null;
+    try { bytes = await readCapped(request.body, PRO_FORM_MAX_BYTES, slow); } catch { return null; }  // the body broke off
     if (slow.aborted) return null;
     if (!bytes) return 'too-large';
     try {

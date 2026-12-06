@@ -17,11 +17,12 @@ import { getSecret } from 'astro:env/server';
 import { isEmail, normalizeEmail } from '../../utils/pro';
 import { claimLoginSend, createLoginToken, proLoginLimited, readSignInForm, sendEmail, signInEntitlement } from '../../resources/pro';
 import { isFeatureEnabled } from '../../utils/features';
+import { GOOGLE_ORIGIN } from '../../utils/googleAuth';
 
 // 'gop-plus': a Plus subscriber signs in here too, so the link goes to any live row, Plus included.
 // Off: only a Pro entitlement gets a link, as before.
 const plusOn = isFeatureEnabled('gop-plus', Astro.locals);
-const googleOn = !!(getSecret('GOOGLE_CLIENT_ID') && getSecret('GOOGLE_CLIENT_SECRET'));
+const googleOn = !!(getSecret('GOOGLE_CLIENT_ID') && getSecret('GOOGLE_CLIENT_SECRET')) && Astro.url.origin === GOOGLE_ORIGIN;
 // ?err=: a failed magic link (1), or how a Google sign-in ended (google/callback.ts). Each says
 // only what that viewer can act on; Google has proved the address, so saying it has no
 // subscription tells them nothing about anyone else.

@@ -224,7 +224,24 @@ describe('/pro/google and its callback', () => {
             const { default: Login } = await import('../src/pages/pro/login.astro');
             expect(await container.renderToString(Login, { request: new Request('https://gameonpaper.com/pro/login'), locals })).not.toContain('pro-login-google');
         } finally { secrets.GOOGLE_CLIENT_SECRET = saved; }
+        // and on any host whose callback is not registered at Google
+        const { GET } = await import('../src/pages/pro/google/index');
+        const dev: Response = await (GET as any)({ request: new Request('https://gop.example.workers.dev/pro/google') });
+        expect(dev.headers.get('Location')).toBe('/pro/login');
+        const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
+        const { default: Login } = await import('../src/pages/pro/login.astro');
+        expect(await container.renderToString(Login, { request: new Request('http://localhost:4321/pro/login'), locals })).not.toContain('pro-login-google');
     }, 30_000);
+
+    test('a callback without its flow cookie (a cross-site <img>) is refused before the IP limit is spent', async () => {
+        let spent = 0;
+        memEnv.PRO_LOGIN_RATE = { limit: async () => { spent++; return { success: true }; } };
+        try {
+            const res = await callback(`code=x&state=${'s'.repeat(43)}`, null);
+            expect(res.headers.get('Location')).toBe('/pro/login?err=google');
+            expect(spent).toBe(0);
+        } finally { delete memEnv.PRO_LOGIN_RATE; }
+    });
 });
 
 describe('sign-in email cooldown', () => {

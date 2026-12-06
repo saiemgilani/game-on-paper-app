@@ -3,7 +3,7 @@
 // trades the code for an ID token, checks it here, and then signs the viewer in exactly as the
 // magic link does: the same gop_pro cookie, and only for an address that already has an entitlement.
 //
-// The checks follow sdv-db's google_email (api/password_routes.py): Google's RS256 signature
+// The checks follow sdv-db's google_email (python/src/sdv_db/api/password_routes.py): Google's RS256 signature
 // against its published keys, `iss` Google's, `aud` our client id, unexpired (60 s skew), and
 // `email_verified` true. On top of that, the address must be one the Google account proves today:
 // a Gmail address, or a Workspace account whose hosted domain (`hd`) is the address's domain.
@@ -33,6 +33,10 @@ export const flowCookieName = (state: string): string => `${GOOGLE_FLOW_COOKIE}_
 export const isFlowState = (state: string | null): state is string => STATE_RE.test(state ?? '');
 export const GOOGLE_FLOW_TTL_S = 600;
 export const GOOGLE_CALLBACK_PATH = '/pro/google/callback';
+/** The one origin whose callback is registered on the OAuth client. Anywhere else (a workers.dev or
+ * preview host, astro dev) Google would stop on redirect_uri_mismatch, so Google sign-in is offered
+ * only here; www redirects to it at the edge. */
+export const GOOGLE_ORIGIN = 'https://gameonpaper.com';
 
 const b64url = (bytes: Uint8Array): string =>
     btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
