@@ -26,7 +26,9 @@ export function setCache(Astro: AstroGlobal, config: { maxAge: number; swr?: num
     const prior = decided.get(key);
     if (config !== false && prior !== undefined) {
         if (prior === false) return;
-        const win = config.maxAge <= prior.maxAge ? config : prior;
+        // equal maxAge: the smaller swr, so the result does not depend on which panel's read settled last
+        const win = config.maxAge !== prior.maxAge ? (config.maxAge < prior.maxAge ? config : prior)
+            : ((config.swr ?? 0) <= (prior.swr ?? 0) ? config : prior);
         config = { ...config, maxAge: win.maxAge, swr: win.swr ?? 0 };
     }
     decided.set(key, config === false ? false : { maxAge: config.maxAge, swr: config.swr });

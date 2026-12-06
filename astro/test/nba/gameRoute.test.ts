@@ -345,27 +345,32 @@ describe('setCache', () => {
         expect(season).toEqual(seasonCache('nba'));
     });
 
-    test('on the real AstroCache: the shorter hold wins whole, tags accumulate, and uncacheable emits no CDN header', async () => {
+    test("on the real AstroCache and Cloudflare's provider: the shorter hold wins whole, tags accumulate, uncacheable emits no CDN header", async () => {
         const { setCache, uncacheable, seasonCache } = await import('../../src/routes/basketball/cache');
         const { AstroCache } = await import('../../node_modules/astro/dist/core/cache/runtime/cache.js');
+        const cloudflare = (await import('@astrojs/cloudflare/cache/provider')).default;
         const run = (...steps: ((a: any) => void)[]) => {
-            const c = new AstroCache(undefined), a = { locals: {}, cache: c, response: { headers: new Headers() } } as any;
+            const c = new AstroCache(cloudflare() as any), a = { locals: {}, cache: c, response: { headers: new Headers() } } as any;
             for (const s of steps) s(a);
             const res = new Response('');
-            (c as any)[Symbol.for('astro:cache:apply')](res);
-            return { options: c.options, cdn: res.headers.get('CDN-Cache-Control'), tag: res.headers.get('Cache-Tag') };
+            (c as any)[Symbol.for('astro:cache:apply')](res, new Request('https://gameonpaper.com/nba/game/1'));
+            return { options: c.options, cdn: res.headers.get('Cloudflare-CDN-Cache-Control'), tag: res.headers.get('Cache-Tag') };
         };
         const hour = { maxAge: 60 * 60, tags: ['game-completed', 'nba'] };
         // an hour hold with no swr is not served stale for the season window's 6 h, in either order
         for (const r of [run((a) => setCache(a, hour), (a) => setCache(a, seasonCache('nba'))),
                          run((a) => setCache(a, seasonCache('nba')), (a) => setCache(a, hour))]) {
             expect(r.options).toMatchObject({ maxAge: 3600, swr: 0 });
-            expect(r.cdn).toBe('max-age=3600, stale-while-revalidate=0');
-            expect(r.tag?.split(', ').sort()).toEqual(['game-completed', 'nba']);
+            expect(r.cdn).toBe('public, max-age=3600, stale-while-revalidate=0');
+            expect(r.tag?.split(',')).toEqual(expect.arrayContaining(['game-completed', 'nba']));
         }
         // the year-long final then the season window ends at the season window, swr included
         expect(run((a) => setCache(a, { maxAge: 31449600, tags: ['game-completed', 'nba'] }), (a) => setCache(a, seasonCache('nba'))).cdn)
-            .toBe('max-age=21600, stale-while-revalidate=21600');
+            .toBe('public, max-age=21600, stale-while-revalidate=21600');
+        // equal maxAge: the smaller swr wins whichever set comes last (panels settle in network order)
+        for (const r of [run((a) => setCache(a, { ...hour, swr: 60 }), (a) => setCache(a, { ...hour, swr: 600 })),
+                         run((a) => setCache(a, { ...hour, swr: 600 }), (a) => setCache(a, { ...hour, swr: 60 }))])
+            expect(r.options).toMatchObject({ maxAge: 3600, swr: 60 });
         // a later set never re-enables an uncacheable response
         expect(run((a) => uncacheable(a), (a) => setCache(a, seasonCache('nba')))).toMatchObject({ cdn: null, tag: null });
     });
