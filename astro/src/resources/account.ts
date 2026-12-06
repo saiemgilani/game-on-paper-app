@@ -47,11 +47,12 @@ export async function writeSubscriptionViews(email: string, subs: any[], readAt 
 
 /** Per-IP burst limit on pages that read Stripe for an anonymous visitor (/billing/success): the PRO_LOGIN_RATE
  * binding under its own key prefix, so it counts apart from sign-ins. true = don't call Stripe. Fails open. */
-export async function stripeLookupLimited(headers: Headers, prefix = 'billing-success'): Promise<boolean> {
+export async function stripeLookupLimited(headers: Headers, prefix = 'billing-success', failClosed = false): Promise<boolean> {
+    // no binding (dev) is no limit; a binding that throws is limited when `failClosed`
     try {
         const rate = (env as unknown as { PRO_LOGIN_RATE?: RateLimit }).PRO_LOGIN_RATE;
         return !!rate && !(await rate.limit({ key: `${prefix}:${headers.get('cf-connecting-ip') ?? 'unknown'}` })).success;
-    } catch { return false; }
+    } catch { return failClosed; }
 }
 
 /**
@@ -376,13 +377,14 @@ export async function exportAccount(email: string, now = new Date()): Promise<Re
     if (customer) {
         try {
             let after: string | null = null;
+            let pages = 0;   // drafts are read but not listed: the bound counts pages
             do {
                 const page = await listInvoices(customer, after);
                 // a refused cursor answers page one again: stop rather than list it twice
                 if (after && page.first) { after = 'refused'; break; }
                 invoices.push(...page.rows);
                 after = page.next;
-            } while (after && invoices.length < EXPORT_INVOICES);
+            } while (after && invoices.length < EXPORT_INVOICES && ++pages < Math.ceil(EXPORT_INVOICES / INVOICES_PER_PAGE));
             invoicesComplete = !after;
         } catch { invoicesComplete = false; }
     }
@@ -407,7 +409,7 @@ export async function exportAccount(email: string, now = new Date()): Promise<Re
 /** A deletion waiting on the link mailed to the address. */
 export async function startDeletion(email: string): Promise<string> {
     const token = [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, '0')).join('');
-    await kv().put(`pro:del:${token}`, JSON.stringify({ email }), { expirationTtl: PRO_TOKEN_TTL_S });
+    await kv().put(`pro:del:${token}`, JSON.stringify({ email, at: Date.now() }), { expirationTtl: PRO_TOKEN_TTL_S });
     return token;
 }
 
@@ -434,18 +436,23 @@ export async function deletionEmail(token: string): Promise<string | null> {
  *    address is refused (pro:since, the cookie's lifetime). Left to expire on their own: pro:since, the sign-in
  *    cooldowns and the KV fallback's link counts (each with a TTL), and bill:open (emptied by step 1).
  * Safe to repeat: a failure part-way answers 'failed' and the same link finishes it (for 7 days once started); until
- * then the lock stays held, so no email change can start.
+ * then the lock stays held, so no email change can start. Done, it marks the address deleted for a day: every link
+ * mailed before then is spent, so neither this one (if its delete is refused) nor another the address asked for can
+ * delete an account made after.
  * ponytail: a webhook that read a subscription as live just before step 1 can still write its rows back after step 2;
  * a tombstone checked in syncSubscription would close that if it shows up.
  */
 export async function finishDeletion(token: string, signedIn: string | null): Promise<Deletion> {
     if (!/^[0-9a-f]{64}$/.test(token)) return 'expired';
     const key = `pro:del:${token}`;
-    const t = await kv().get(key, 'json') as { email?: unknown; subs?: unknown } | null;
+    const t = await kv().get(key, 'json') as { email?: unknown; subs?: unknown; at?: unknown; started?: unknown } | null;
     if (!t || typeof t.email !== 'string') return 'expired';
     if (t.email !== signedIn) return 'elsewhere';
     const email = t.email;
     const b = bucket();
+    const at = typeof t.at === 'number' ? t.at : 0;
+    const doneKey = `auth/deldone/${await sha256Hex(email)}.json`;   // under auth/: the daily sweep removes it
+    if (at < (Number(b ? await (await b.get(doneKey))?.text() : await kv().get(`pro:deldone:${email}`)) || 0)) return 'expired';
     const lock = await lockKey(email);
     const started = `del/${await sha256Hex(token)}.json`;
     try {
@@ -456,8 +463,9 @@ export async function finishDeletion(token: string, signedIn: string | null): Pr
             .filter((s): s is string => typeof s === 'string' && SUB_ID.test(s));
         const subs = await liveSubscriptions(email, await kv().get(`pro:ent:${email}`, 'json'), { cleared });
         const ids = [...new Set([...cleared, ...subs.map((s) => s.id)])];
-        if (ids.length > cleared.length) {
-            await kv().put(key, JSON.stringify({ email, subs: ids }), { expirationTtl: STARTED_TTL_S });
+        // started: the link lives 7 days, so a later failure can still be retried
+        if (t.started !== true || ids.length > cleared.length) {
+            await kv().put(key, JSON.stringify({ email, at, subs: ids, started: true }), { expirationTtl: STARTED_TTL_S });
             if (b) await b.put(started, JSON.stringify(ids));
         }
         // an open tab of this address, paid after the deletion, would bring the plan back
@@ -475,7 +483,8 @@ export async function finishDeletion(token: string, signedIn: string | null): Pr
     }
     try {
         await Promise.all([`pro:ent:${email}`, ...ROWS(email)].map((k) => kv().delete(k)));
-        await signOutEverywhere(email);
+        // a second past now: a cookie minted earlier in this same second is refused too
+        await signOutEverywhere(email, Math.floor(Date.now() / 1000) + 1);
         // the counters, a stale email-change lock, and today's change-link marks (older ones the daily sweep took)
         if (b) {
             const h = await sha256Hex(email);
@@ -483,6 +492,9 @@ export async function finishDeletion(token: string, signedIn: string | null): Pr
             const mine = (await (await b.get(lock))?.text()) === token;
             await b.delete([...(await QUOTAS(email)), started, ...(mine ? [lock] : []), ...Array.from({ length: CHANGE_SENDS_PER_DAY }, (_, i) => `auth/chgn/${h}/${day}/${i}.json`)]);
         }
+        // last: a retry after a failure above must not find its own link spent
+        if (b) await b.put(doneKey, String(Date.now()));
+        else await kv().put(`pro:deldone:${email}`, String(Date.now()), { expirationTtl: 86_400 });
     } catch (err) {
         console.warn(`[account] delete: rows not removed (${(err as Error)?.name ?? 'error'})`);
         return 'failed';

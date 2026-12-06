@@ -84,8 +84,15 @@ export async function getSubscription(id: string): Promise<any> {
  */
 export async function subscriptionsFor(email: string): Promise<any[]> {
     const q = `metadata['gop_email']:'${email.replace(/[\\']/g, (c) => `\\${c}`)}'`;
-    const found = await stripe('subscriptions/search', { query: q, limit: '20' }, 'GET');
-    return Array.isArray(found?.data) ? found.data : [];
+    const all: any[] = [];
+    // every page: a deletion cancels what this finds. ponytail: 10 pages of 100 is far past any one address; past it, throws
+    for (let page: string | null = null, i = 0; i < 10; i++) {
+        const found: any = await stripe('subscriptions/search', { query: q, limit: '100', ...(page ? { page } : {}) }, 'GET');
+        if (Array.isArray(found?.data)) all.push(...found.data);
+        page = found?.has_more === true && typeof found?.next_page === 'string' ? found.next_page : null;
+        if (!page) return all;
+    }
+    throw new Error('subscriptions/search: more than 10 pages');
 }
 
 export async function subscriptionIdsFor(email: string): Promise<string[]> {

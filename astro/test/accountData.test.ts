@@ -31,6 +31,8 @@ let failOnce: { method: string; path: string; status: number } | null = null;
 let SUBS: Record<string, any> = {};
 let CHECKOUTS: Record<string, string> = {};
 let pagedRefused = false;   // invoices: one page with more, and the cursor refused
+let draftsForever = false;   // invoices: every page drafts only, with more
+let searchPaged = false;     // subscription search: a's results split over two pages
 const INVOICES: Record<string, any[]> = {
     cus_a: [{ id: 'in_a1', number: 'A-1', created: T, total: 500, currency: 'usd', status: 'paid', hosted_invoice_url: 'https://invoice.stripe.com/i/a1', invoice_pdf: null }],
     cus_b: [{ id: 'in_b1', number: 'B-SECRET', created: T, total: 900, currency: 'usd', status: 'paid', hosted_invoice_url: 'https://invoice.stripe.com/i/b1', invoice_pdf: null }],
@@ -41,7 +43,7 @@ const sub = (id: string, email: string, status = 'active') => ({ id, status, met
 beforeEach(async () => {
     kv.m.clear();
     memEnv.PRO_BUCKET.m.clear();
-    calls = []; mails = []; stripeDown = false; failOnce = null; CHECKOUTS = {}; pagedRefused = false;
+    calls = []; mails = []; stripeDown = false; failOnce = null; CHECKOUTS = {}; pagedRefused = false; draftsForever = false; searchPaged = false;
     SUBS = { sub_p: sub('sub_p', 'a@example.com'), sub_l: sub('sub_l', 'a@example.com'), sub_x: sub('sub_x', 'a@example.com'),
         sub_c: sub('sub_c', 'a@example.com', 'canceled'), sub_b: sub('sub_b', 'b@example.com') };
     memEnv.RESEND_API_KEY = 're_test';
@@ -56,11 +58,17 @@ beforeEach(async () => {
         if (failOnce && failOnce.method === method && failOnce.path === u.pathname) { const s = failOnce.status; failOnce = null; return json({ error: { message: 'no' } }, s); }
         if (u.pathname === '/v1/invoices') {
             if (pagedRefused && u.searchParams.get('starting_after')) return json({ error: { message: 'No such invoice' } }, 400);
+            if (draftsForever) return json({ data: [{ id: `in_d${Math.random().toString(36).slice(2)}`, status: 'draft' }], has_more: true });
             return json({ data: INVOICES[u.searchParams.get('customer') ?? ''] ?? [], has_more: pagedRefused });
         }
         if (u.pathname === '/v1/subscriptions/search') {
             const who = /'([^']+)'$/.exec(u.searchParams.get('query') ?? '')?.[1];
-            return json({ data: Object.values(SUBS).filter((s) => s.metadata.gop_email === who) });
+            const found = Object.values(SUBS).filter((s) => s.metadata.gop_email === who);
+            if (searchPaged && found.length > 1) {
+                const second = u.searchParams.get('page') === 'p2';
+                return json({ data: second ? found.slice(1) : found.slice(0, 1), has_more: !second, next_page: second ? null : 'p2' });
+            }
+            return json({ data: found });
         }
         const m = u.pathname.match(/^\/v1\/subscriptions\/(sub_\w+)$/);
         if (m) {
@@ -93,10 +101,11 @@ const seedTwo = async () => {
         await kv.put(`pro:board:${e}`, JSON.stringify([`${name}-board`]));
         await kv.put(`plus:teams:${e}:cfb`, JSON.stringify([`${name}-team`]));
         await kv.put(`pro:filters:${e}`, JSON.stringify({ q: `${name}-filter` }));
-        await kv.put(`bill:subs:${e}`, JSON.stringify({}));
+        const a = e.startsWith('a');
+        await kv.put(`bill:subs:${e}`, JSON.stringify(a ? { sub_p: { label: 'Ada-view', at: 1 } } : { sub_b: { label: 'Bea-view', at: 1 } }));
         const h = await sha256Hex(e);
-        await memEnv.PRO_BUCKET.put(`quota/dl/${h}.json`, JSON.stringify({ day: new Date().toISOString().slice(0, 10), n: 7 }));
-        await memEnv.PRO_BUCKET.put(`quota/plus/${h}.json`, JSON.stringify({ day: new Date().toISOString().slice(0, 10), n: 2 }));
+        await memEnv.PRO_BUCKET.put(`quota/dl/${h}.json`, JSON.stringify({ day: new Date().toISOString().slice(0, 10), n: a ? 7 : 4 }));
+        await memEnv.PRO_BUCKET.put(`quota/plus/${h}.json`, JSON.stringify({ day: new Date().toISOString().slice(0, 10), n: a ? 2 : 5 }));
         await memEnv.PRO_BUCKET.put(`auth/chgn/${h}/${new Date().toISOString().slice(0, 10)}/0.json`, '{}');
     }
 };
@@ -139,9 +148,11 @@ describe('/account/export', () => {
         expect(d.saved.board).toEqual(['Ada-board']);
         expect(d.saved.teams.cfb).toEqual(['Ada-team']);
         expect(d.usage.downloads.today).toBe(7);
+        expect(d.usage.csv_exports_today).toBe(2);
+        expect(d.subscriptions).toEqual({ sub_p: { label: 'Ada-view', at: 1 } });
         expect(d.invoices.map((i: any) => i.number)).toEqual(['A-1']);
         expect(d.invoices_complete).toBe(true);
-        for (const leak of ['Bea Secret', 'B-SECRET', 'cus_b', 'sub_b', 'b@example.com']) expect(text).not.toContain(leak);
+        for (const leak of ['Bea Secret', 'Bea-view', 'B-SECRET', 'cus_b', 'sub_b', 'b@example.com']) expect(text).not.toContain(leak);
     });
 
     test('signed out goes to sign-in; Stripe down still exports, marked incomplete', async () => {
@@ -178,6 +189,24 @@ describe('/account/export', () => {
         expect(d.complete).toBe(false);
     });
 
+    test('a history of drafts stops at the page bound, marked incomplete', async () => {
+        await seedTwo();
+        draftsForever = true;
+        const d = JSON.parse(await (await exportAs('a@example.com')).text());
+        expect(d.invoices).toEqual([]);
+        expect(d.invoices_complete).toBe(false);
+        expect(vi.mocked(fetch).mock.calls.filter(([u]) => String(u).includes('/v1/invoices')).length).toBe(10);
+    });
+
+    test('a rate limiter that throws refuses the export', async () => {
+        await seedTwo();
+        (memEnv as any).PRO_LOGIN_RATE = { limit: async () => { throw new Error('limiter down'); } };
+        try {
+            expect((await exportAs('a@example.com')).status).toBe(429);
+            expect(vi.mocked(fetch)).not.toHaveBeenCalled();
+        } finally { delete (memEnv as any).PRO_LOGIN_RATE; }
+    });
+
     test('past the rate limit: 429, and Stripe is not read', async () => {
         await seedTwo();
         (memEnv as any).PRO_LOGIN_RATE = { limit: async ({ key }: { key: string }) => ({ success: !key.startsWith('account-export:') }) };
@@ -203,7 +232,7 @@ describe('account deletion', () => {
         expect(mails).toHaveLength(1);
         expect(mails[0].to).toEqual(['a@example.com']);
         const t = String(mails[0].text).match(/\/account\/delete\?t=([0-9a-f]{64})/)![1];
-        expect(await kv.get(`pro:del:${t}`, 'json')).toEqual({ email: 'a@example.com' });
+        expect(await kv.get(`pro:del:${t}`, 'json')).toEqual({ email: 'a@example.com', at: expect.any(Number) });
         expect(calls).toEqual([]);
         expect(await kv.get('pro:ent:a@example.com')).not.toBeNull();
     });
@@ -212,6 +241,7 @@ describe('account deletion', () => {
         await seedTwo();
         const t = await startDeletion('a@example.com');
         const old = await cookie('a@example.com', T - 60);
+        const sameSecond = await cookie('a@example.com', Math.floor(Date.now() / 1000));
         const r = await confirm(t, old);
         expect(r.status).toBe(303);
         expect(r.headers.get('location')).toBe('/account/delete?deleted=1');
@@ -232,6 +262,7 @@ describe('account deletion', () => {
         expect(Number(await kv.get('pro:since:a@example.com'))).toBeGreaterThanOrEqual(T);
         expect(kv.m.get('pro:since:a@example.com')!.exp! - Date.now()).toBeGreaterThan(29 * 86_400_000);
         expect(await proSessionEmail(old, 'pro-secret')).toBeNull();
+        expect(await proSessionEmail(sameSecond, 'pro-secret')).toBeNull();
         expect(await kv.get(`pro:del:${t}`)).toBeNull();
         expect(mails.map((m) => m.to[0])).toEqual(['a@example.com']);
         // b untouched
@@ -383,5 +414,47 @@ describe('account deletion', () => {
         await kv.delete(`pro:chg:${held}`);
         expect((await confirm(t, await cookie('a@example.com'))).headers.get('location')).toBe('/account/delete?deleted=1');
         expect(memEnv.PRO_BUCKET.m.has(lock)).toBe(false);
+    });
+
+    test("once deleted, every link mailed before is spent: the address's next account survives them", async () => {
+        await seedTwo();
+        const t1 = await startDeletion('a@example.com');
+        const t2 = await startDeletion('a@example.com');
+        // the spent link's own delete refused twice: it stays in KV, and is spent all the same
+        const del = kv.delete.bind(kv);
+        vi.spyOn(kv, 'delete').mockImplementation(async (k: string) => { if (k === `pro:del:${t1}`) throw new Error('429'); return del(k); });
+        expect((await confirm(t1, await cookie('a@example.com'))).headers.get('location')).toBe('/account/delete?deleted=1');
+        expect(await kv.get(`pro:del:${t1}`)).not.toBeNull();
+        // a new account under the address, signed in afresh
+        await new Promise((r) => setTimeout(r, 1_100));
+        await kv.put('pro:acct:a@example.com', JSON.stringify({ name: 'New Ada' }));
+        const fresh = await cookie('a@example.com', Math.floor(Date.now() / 1000));
+        for (const t of [t1, t2]) expect(note(await confirm(t, fresh)), t).toBe('delete-expired');
+        expect(await kv.get('pro:acct:a@example.com', 'json')).toEqual({ name: 'New Ada' });
+        // a link it asks for now still works
+        await new Promise((r) => setTimeout(r, 5));
+        const t3 = await startDeletion('a@example.com');
+        expect((await confirm(t3, fresh)).headers.get('location')).toBe('/account/delete?deleted=1');
+        expect(await kv.get('pro:acct:a@example.com')).toBeNull();
+    });
+
+    test('a first try that fails with nothing to cancel still keeps the link 7 days for the retry', async () => {
+        await seedTwo();
+        await kv.put('bill:open:b@example.com', JSON.stringify(['cs_paid']));
+        CHECKOUTS.cs_paid = 'complete';
+        delete SUBS.sub_b;
+        await kv.put('pro:ent:b@example.com', JSON.stringify({ tier: 'pro', expires: future(30) }));
+        const tb = await startDeletion('b@example.com');
+        expect(note(await confirm(tb, await cookie('b@example.com')))).toBe('delete-retry');
+        expect(kv.m.get(`pro:del:${tb}`)!.exp! - Date.now()).toBeGreaterThan(6 * 86_400_000);
+    });
+
+    test('a subscription on the search\'s second page is canceled too', async () => {
+        await seedTwo();
+        searchPaged = true;
+        await kv.put('pro:ent:a@example.com', JSON.stringify({ tier: 'pro', expires: future(30) }));   // the row names none
+        const t = await startDeletion('a@example.com');
+        expect((await confirm(t, await cookie('a@example.com'))).headers.get('location')).toBe('/account/delete?deleted=1');
+        for (const id of ['sub_p', 'sub_l', 'sub_x']) expect(SUBS[id].status, id).toBe('canceled');
     });
 });
