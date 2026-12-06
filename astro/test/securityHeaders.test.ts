@@ -18,10 +18,18 @@ describe('withSecurityHeaders', () => {
         expect(res.headers.get('Content-Security-Policy-Report-Only')).toBe(CSP_REPORT_ONLY);
         expect(res.headers.has('Content-Security-Policy')).toBe(false); // not enforcing yet
     });
-    test('the policy covers what the pages load and reports to the endpoint', () => {
-        for (const part of ["frame-ancestors 'self'", "object-src 'none'", 'https://plausible.io', 'https://a.espncdn.com',
-            'https://www.youtube-nocookie.com', 'https://raw.githubusercontent.com', 'report-uri /api/csp-report'])
-            expect(CSP_REPORT_ONLY).toContain(part);
+    test('the policy covers what the pages load, each origin in the directive that needs it', () => {
+        const policy = Object.fromEntries(CSP_REPORT_ONLY.split('; ').map((d) => { const [k, ...v] = d.split(' '); return [k, v]; }));
+        const need: Record<string, string[]> = {
+            'script-src': ["'self'", 'https://plausible.io'],
+            'connect-src': ["'self'", 'https://plausible.io'],
+            'img-src': ['https://a.espncdn.com', 'https://s.espncdn.com', 'https://raw.githubusercontent.com', 'data:'],
+            'frame-src': ['https://www.youtube-nocookie.com'],
+            'frame-ancestors': ["'self'"],
+            'object-src': ["'none'"],
+            'report-uri': ['/api/csp-report'],
+        };
+        for (const [directive, sources] of Object.entries(need)) expect(policy[directive], directive).toEqual(expect.arrayContaining(sources));
         expect(CSP_REPORT_ONLY).not.toContain('api.gameonpaper.com'); // called by the Worker only, never a browser
     });
     test("keeps a header the route set, and puts no policy on JSON", () => {
