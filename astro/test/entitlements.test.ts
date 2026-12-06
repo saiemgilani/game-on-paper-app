@@ -109,8 +109,13 @@ describe('grantEntitlement', () => {
         const hand = grantEntitlement(stripe, { tier: 'pro', expires: d(90) }, { now: NOW })!;
         expect(hand).toEqual({ tier: 'pro', expires: d(90) });
         expect(revokeEntitlement(hand, 'pro', { now: NOW, sub: 'sub_x' })).toEqual(hand);
-        const renewed = grantEntitlement(hand, { tier: 'pro', expires: d(60), sub: 'sub_x' }, { now: NOW, extend: true })!;
-        expect(renewed).toEqual({ tier: 'pro', expires: d(90), sub: 'sub_x' });
+        // a renewal short of the hand-made date leaves it hand-made: the cancel can't end time paid otherwise
+        const short = grantEntitlement(hand, { tier: 'pro', expires: d(60), sub: 'sub_x' }, { now: NOW, extend: true })!;
+        expect(short).toEqual({ tier: 'pro', expires: d(90) });
+        expect(revokeEntitlement(short, 'pro', { now: NOW, sub: 'sub_x' })).toEqual(short);
+        // one that pays past it makes it Stripe's
+        const renewed = grantEntitlement(hand, { tier: 'pro', expires: d(120), sub: 'sub_x' }, { now: NOW, extend: true })!;
+        expect(renewed).toEqual({ tier: 'pro', expires: d(120), sub: 'sub_x' });
         expect(revokeEntitlement(renewed, 'pro', { now: NOW, sub: 'sub_x' })).toBeNull();
     });
 
@@ -122,6 +127,15 @@ describe('grantEntitlement', () => {
         expect(afterPro).toEqual({ tier: 'plus', expires: d(365), sub: 'sub_plus' });
         expect(revokeEntitlement(afterPro, 'pro', { now: NOW, sub: 'sub_pro' })).toEqual(afterPro);
         expect(revokeEntitlement(afterPro, 'plus', { now: NOW, sub: 'sub_pro' })).toEqual(afterPro);
+    });
+
+    test("a new subscription never inherits another's longer paid date as its own", () => {
+        const linkPaid = { tier: 'analyst', expires: d(300) };            // a Payment Link sale, entered by hand
+        const row = grantEntitlement(linkPaid, { tier: 'pro', expires: d(30), sub: 'sub_new' }, { now: NOW, extend: true });
+        expect(row).toEqual({ tier: 'pro', expires: d(300) });
+        expect(revokeEntitlement(row, 'pro', { now: NOW, sub: 'sub_new' })).toEqual(row);
+        const plus = grantEntitlement({ tier: 'plus', expires: d(300), sub: 'sub_a' }, { tier: 'plus', expires: d(30), sub: 'sub_b' }, { now: NOW, extend: true });
+        expect(plus).toEqual({ tier: 'plus', expires: d(300) });
     });
 
     test('the same subscription switching Plus to Pro drops the Plus part (its period was credited)', () => {
@@ -161,7 +175,7 @@ describe('revokeEntitlement', () => {
 
     test('ending the only part empties the row (null = delete)', () => {
         expect(revokeEntitlement({ tier: 'plus', expires: d(5), sub: 's' }, 'plus', { now: NOW, sub: 's' })).toBeNull();
-        expect(revokeEntitlement(null, 'plus', { now: NOW })).toBeNull();
+        expect(revokeEntitlement(null, 'plus', { now: NOW, sub: 's' })).toBeNull();
     });
 });
 

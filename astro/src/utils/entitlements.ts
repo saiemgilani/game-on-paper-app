@@ -10,9 +10,8 @@
 //
 // Rules (lane G4): a Plus grant never replaces a Pro tier; a Pro grant keeps the paid Plus end date;
 // with `extend` (a renewal) an expiry only moves forward. A grant sets the part's `sub` to its own: an
-// admin save (no `sub`) makes the part hand-made, so no Stripe event ends it; a Stripe grant of a
-// hand-made card tier (Analyst, Pro: the Payment Link era) makes it that subscription's, but never takes
-// over a hand-made invoiced tier (Program, Agency). Only the expiry is ordered: the webhook passes the
+// admin save (no `sub`) makes the part hand-made, so no Stripe event ends it; a Stripe grant takes a part
+// over only once it pays past the part's date, and never takes over a hand-made invoiced tier (Program, Agency). Only the expiry is ordered: the webhook passes the
 // subscription's current state on every event, never an event's own change, so a late event can't
 // switch a tier back.
 
@@ -92,6 +91,11 @@ export function grantEntitlement(current: unknown, g: Grant, opts: { now?: numbe
     if (!Number.isFinite(t(g.expires))) throw new RangeError(`grant expiry is not a date: ${String(g.expires).slice(0, 40)}`);
     const p = entitlementParts(current, opts.now ?? Date.now());
     const expires = (prior: string | undefined) => (opts.extend && prior ? later(prior, g.expires) : g.expires);
+    // a Stripe grant owns the part when it is new, already its own, or paid past it. Otherwise the part runs to
+    // the later date and stays hand-made, so this subscription's cancel can't end time paid some other way
+    // (a Payment Link, an invoice, another subscription); its next renewal past that date takes it over.
+    const owner = (part: { sub?: string; expires: string } | null) =>
+        (g.sub && (!part || part.sub === g.sub || t(g.expires) >= t(part.expires)) ? { sub: g.sub } : {});
     if (isProTier(g.tier)) {
         if (g.sub && p.pro && !p.pro.sub && INVOICED_TIERS.includes(p.pro.tier) && p.pro.tier !== g.tier) {
             // a card plan never replaces an invoiced plan entered by hand: that runs on, to the later of the two
@@ -105,21 +109,22 @@ export function grantEntitlement(current: unknown, g: Grant, opts: { now?: numbe
             const own = p.pro ?? (g.sub && isProTier(raw.tier) && raw.sub === g.sub ? raw : null);
             const team = g.team !== undefined ? str(typeof g.team === 'string' ? g.team.slice(0, 100) : '') : str(own?.team);
             const addons = g.addons !== undefined ? cleanAddons(g.addons) : cleanAddons(own?.addons);
-            p.pro = { tier: g.tier, expires: expires(p.pro?.expires), ...(team ? { team } : {}), ...(addons.length ? { addons } : {}), ...(g.sub ? { sub: g.sub } : {}) };
+            p.pro = { tier: g.tier, expires: expires(p.pro?.expires), ...(team ? { team } : {}), ...(addons.length ? { addons } : {}), ...owner(p.pro) };
         }
         // the same subscription moved from Plus to Pro: Pro includes Plus, and Stripe credited the unused Plus period
         if (g.sub && p.plus?.sub === g.sub) p.plus = null;
     } else {
-        p.plus = { expires: expires(p.plus?.expires), ...(g.sub ? { sub: g.sub } : {}) };
+        p.plus = { expires: expires(p.plus?.expires), ...owner(p.plus) };
         // the same subscription moved from Pro down to Plus: its Pro part ends with the switch
         if (g.sub && p.pro?.sub === g.sub) p.pro = null;
     }
     return entitlementRow(p);
 }
 
-/** `current` with `product`'s part ended. With `sub`, only a part that subscription paid for ends. */
-export function revokeEntitlement(current: unknown, product: Product, opts: { now?: number; sub?: string } = {}): EntitlementRow | null {
+/** `current` with the part subscription `sub` paid for (as `product`) ended; a part anything else paid for stays.
+ * The admin's Remove deletes the whole row instead; nothing ends a part without naming its subscription. */
+export function revokeEntitlement(current: unknown, product: Product, opts: { now?: number; sub: string }): EntitlementRow | null {
     const p = entitlementParts(current, opts.now ?? Date.now());
-    if (p[product] && (!opts.sub || p[product]!.sub === opts.sub)) p[product] = null;
+    if (opts.sub && p[product]?.sub === opts.sub) p[product] = null;
     return entitlementRow(p);
 }
