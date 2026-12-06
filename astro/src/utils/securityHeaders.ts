@@ -8,7 +8,8 @@ export const CSP_REPORT_PATH = '/api/csp-report';
 
 /**
  * Sentry's browser ingest origin, once the Sentry lane (G-Sentry) ships a browser SDK: put the DSN's host here
- * (e.g. 'https://o123.ingest.us.sentry.io') and it joins connect-src. Empty = no Sentry origin allowed.
+ * (e.g. 'https://o123.ingest.us.sentry.io') and it joins connect-src. Empty = no Sentry origin allowed. public/_headers
+ * holds a copy of the policy: paste the new one there too (test/securityHeaders.test.ts fails until you do).
  */
 export const SENTRY_INGEST_ORIGIN = '';
 
@@ -17,7 +18,8 @@ export const SENTRY_INGEST_ORIGIN = '';
 //   hash list is the step before enforcing), Plausible, and Cloudflare's same-origin /cdn-cgi/ bot-detection script.
 // - images: ESPN's logo/headshot CDN (a.espncdn.com) and share art (s.espncdn.com), data: SVGs, and the flag
 //   evidence screenshots on raw.githubusercontent.com (/admin/flags/*, utils/flagVotes.ts EVIDENCE_BASE).
-// - connect: same-origin /api/*, Plausible's event endpoint, the Python API host.
+// - connect: same-origin /api/* and Plausible's event endpoint. The Python API (api.gameonpaper.com) is called
+//   only by the Worker (PYTHON_HTTP_URL), never by a browser, so it is not listed.
 // - frames: the YouTube embed in /changelog/2026-08-12.
 // Not on: Cloudflare Web Analytics, Rocket Loader, Zaraz, Turnstile (none in the HTML on 2026-12-05); turning one on
 // needs its origins here first.
@@ -27,7 +29,7 @@ const CSP_DIRECTIVES: Array<[string, string[]]> = [
     ['style-src', ["'self'", "'unsafe-inline'"]],
     ['img-src', ["'self'", 'data:', 'blob:', 'https://a.espncdn.com', 'https://s.espncdn.com', 'https://raw.githubusercontent.com']],
     ['font-src', ["'self'", 'data:']],
-    ['connect-src', ["'self'", 'https://plausible.io', 'https://api.gameonpaper.com', ...(SENTRY_INGEST_ORIGIN ? [SENTRY_INGEST_ORIGIN] : [])]],
+    ['connect-src', ["'self'", 'https://plausible.io', ...(SENTRY_INGEST_ORIGIN ? [SENTRY_INGEST_ORIGIN] : [])]],
     ['frame-src', ['https://www.youtube-nocookie.com']],
     ['worker-src', ["'self'", 'blob:']],
     ['object-src', ["'none'"]],

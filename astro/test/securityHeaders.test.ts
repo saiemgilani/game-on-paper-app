@@ -20,8 +20,9 @@ describe('withSecurityHeaders', () => {
     });
     test('the policy covers what the pages load and reports to the endpoint', () => {
         for (const part of ["frame-ancestors 'self'", "object-src 'none'", 'https://plausible.io', 'https://a.espncdn.com',
-            'https://api.gameonpaper.com', 'https://www.youtube-nocookie.com', 'https://raw.githubusercontent.com', 'report-uri /api/csp-report'])
+            'https://www.youtube-nocookie.com', 'https://raw.githubusercontent.com', 'report-uri /api/csp-report'])
             expect(CSP_REPORT_ONLY).toContain(part);
+        expect(CSP_REPORT_ONLY).not.toContain('api.gameonpaper.com'); // called by the Worker only, never a browser
     });
     test("keeps a header the route set, and puts no policy on JSON", () => {
         const res = withSecurityHeaders(html({ 'Referrer-Policy': 'no-referrer' }));
@@ -37,6 +38,17 @@ describe('withSecurityHeaders', () => {
         expect(res.headers.get('Location')).toBe('https://gameonpaper.com/nba');
         expect(res.headers.get('X-Frame-Options')).toBe('SAMEORIGIN');
         expect(await withSecurityHeaders(html()).text()).toBe('<p>hi</p>');
+    });
+    test('keeps every Set-Cookie and a bodiless 304', () => {
+        const h = new Headers({ 'content-type': 'text/html' });
+        h.append('Set-Cookie', 'a=1; Path=/');
+        h.append('Set-Cookie', 'b=2; Path=/');
+        const res = withSecurityHeaders(new Response('<p>hi</p>', { headers: h }));
+        expect(res.headers.getSetCookie()).toEqual(['a=1; Path=/', 'b=2; Path=/']);
+        const notModified = withSecurityHeaders(new Response(null, { status: 304, headers: { ETag: '"x"' } }));
+        expect(notModified.status).toBe(304);
+        expect(notModified.body).toBeNull();
+        expect(notModified.headers.get('ETag')).toBe('"x"');
     });
 });
 
@@ -70,7 +82,9 @@ describe('public/_headers', () => {
 });
 
 describe('POST /api/csp-report', () => {
-    const post = (body: BodyInit) => cspReport({ request: new Request('https://gameonpaper.com/api/csp-report', { method: 'POST', body }) } as any);
+    const post = (body: BodyInit, ip = '192.0.2.1') => cspReport({ request: new Request('https://gameonpaper.com/api/csp-report',
+        { method: 'POST', body, headers: { 'cf-connecting-ip': ip } }) } as any);
+    const report = (r: Record<string, string>) => JSON.stringify({ 'csp-report': { 'effective-directive': 'img-src', ...r } });
     test('logs the directive and the page path, never the query string', async () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
         const res = await post(JSON.stringify({ 'csp-report': { 'document-uri': 'https://gameonpaper.com/pro/auth?token=secret',
@@ -89,5 +103,23 @@ describe('POST /api/csp-report', () => {
     test('refuses a body over 8 KB with 413', async () => {
         const res = await post('x'.repeat(8 * 1024 + 1));
         expect(res.status).toBe(413);
+    });
+    test('drops browser-extension reports, logs a blob: or data: URL by its scheme only', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        await post(report({ 'blocked-uri': 'chrome-extension://abc/inject.js' }), '192.0.2.2');
+        await post(report({ 'source-file': 'moz-extension://abc/x.js', 'blocked-uri': 'inline' }), '192.0.2.2');
+        expect(warn).not.toHaveBeenCalled();
+        await post(report({ 'blocked-uri': 'blob:https://gameonpaper.com/1234-uuid' }), '192.0.2.2');
+        await post(report({ 'blocked-uri': 'data:image/png;base64,AAAA' }), '192.0.2.2');
+        expect(warn.mock.calls.map((c) => JSON.parse((c[0] as string).slice('csp-report '.length))['blocked-uri'])).toEqual(['blob:', 'data:']);
+        warn.mockRestore();
+    });
+    test('logs at most 30 reports a minute from one IP', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        for (let i = 0; i < 35; i++) expect((await post(report({ 'blocked-uri': 'https://x.example/a' }), '192.0.2.3')).status).toBe(204);
+        expect(warn).toHaveBeenCalledTimes(30);
+        await post(report({ 'blocked-uri': 'https://x.example/a' }), '192.0.2.4'); // another IP still logs
+        expect(warn).toHaveBeenCalledTimes(31);
+        warn.mockRestore();
     });
 });

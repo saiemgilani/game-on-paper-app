@@ -6,24 +6,48 @@ export const prerender = false;
 // Browsers POST a violation of the Report-Only policy (utils/securityHeaders.ts, `report-uri`) here. One line per
 // report goes to the Workers logs (observability is on in wrangler.jsonc), where the enforcing decision reads them.
 // Nothing is stored, and the middleware writes no request_log row for it.
+// The logs are UNTRUSTED: anyone can post a report naming any origin. The enforcing PR checks every origin a report
+// names against the code before it allows it; a report alone is never a reason to allow a host.
 const MAX_BODY = 8 * 1024;
 const FIELDS = ['effective-directive', 'violated-directive', 'blocked-uri', 'source-file', 'line-number', 'disposition'];
+// browser extensions inject their own scripts on any page: their reports say nothing about the site
+const EXTENSION = /^(chrome|moz|safari-web|ms-browser)-extension:/;
 
-/** A URL without its query or fragment, which can carry a preview or sign-in token; a keyword (inline, eval) as is. */
-function strip(v: unknown): string {
-    const s = String(v);
-    try { const u = new URL(s); return (u.origin + u.pathname).slice(0, 200); } catch { return s.slice(0, 200); }
+// Per-isolate bucket, as api/client-log.ts keeps: 30 reports a minute per IP. Imperfect on Workers (memory is
+// per isolate), enough to keep one client from flooding the log.
+const buckets = new Map<string, { n: number; t0: number }>();
+function overBudget(ip: string, now = Date.now()): boolean {
+    if (buckets.size > 10000) buckets.clear();
+    const b = buckets.get(ip) ?? { n: 0, t0: now };
+    if (now - b.t0 > 60_000) { b.n = 0; b.t0 = now; }
+    b.n++;
+    buckets.set(ip, b);
+    return b.n > 30;
 }
 
+/** An http(s) URL without its query or fragment (either can carry a preview or sign-in token); any other URL by
+ * its scheme only (blob:, data:); a keyword (inline, eval) as is. */
+function strip(v: unknown): string {
+    const s = String(v);
+    try {
+        const u = new URL(s);
+        return (u.protocol === 'http:' || u.protocol === 'https:' ? u.origin + u.pathname : u.protocol).slice(0, 200);
+    } catch { return s.slice(0, 200); }
+}
+
+const done = () => new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
+
 export const POST: APIRoute = async ({ request }) => {
+    if (overBudget(request.headers.get('cf-connecting-ip') ?? 'unknown')) return done();
     const raw = request.body ? await readCapped(request.body, MAX_BODY).catch(() => new Uint8Array(0)) : new Uint8Array(0);
     if (raw === null) return new Response(null, { status: 413, headers: { 'Cache-Control': 'no-store' } });
     try {
         const r = JSON.parse(new TextDecoder().decode(raw))?.['csp-report'] ?? {};
+        if (EXTENSION.test(String(r['blocked-uri'] ?? '')) || EXTENSION.test(String(r['source-file'] ?? ''))) return done();
         const line: Record<string, unknown> = {};
         for (const f of FIELDS) if (r[f] !== undefined) line[f] = strip(r[f]);
         if (r['document-uri'] !== undefined) line.page = strip(r['document-uri']);
         console.warn(`csp-report ${JSON.stringify(line)}`);
     } catch { /* not a report: nothing to log */ }
-    return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
+    return done();
 };
