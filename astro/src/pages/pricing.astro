@@ -25,7 +25,7 @@ import { sendEmail } from '../resources/pro';
 import { isFeatureEnabled } from '../utils/features';
 import { plusPlans } from '../utils/plus';
 import { env } from 'cloudflare:workers';
-import { capRequest, tooLarge } from '../utils/feedback';
+import { capRequest, ipRateKey, tooLarge } from '../utils/feedback';
 
 const link = (name: string) => {
     const v = getSecret(name);
@@ -63,7 +63,7 @@ if (proOn && Astro.request.method === 'POST') {
     const rate = (env as unknown as { PRICING_FORM_RATE?: RateLimit }).PRICING_FORM_RATE;
     const ip = Astro.request.headers.get('cf-connecting-ip') ?? 'unknown';
     let limited = false;
-    try { limited = !!rate && !(await rate.limit({ key: `pricing-form:${ip}` })).success; } catch { /* fail open */ }
+    try { limited = !!rate && !(await rate.limit({ key: `pricing-form:${ipRateKey(ip)}` })).success; } catch (e) { console.warn(`pricing form limiter failed open: ${e}`); }
     if (limited) return new Response('Too many requests: try again in a minute.', { status: 429, headers: { 'Retry-After': '60', 'Cache-Control': 'no-store' } });
     let form: FormData | null = null;
     try {
@@ -207,13 +207,13 @@ if (proOn && Astro.request.method === 'POST') {
                             {requestable.map((t) => <option value={t}>{t}</option>)}
                         </select>
                         <label class="form-label" for="pricing-name">Name</label>
-                        <input class="form-control mb-2" id="pricing-name" name="name" autocomplete="name" required />
+                        <input class="form-control mb-2" id="pricing-name" name="name" autocomplete="name" maxlength="2000" required />
                         <label class="form-label" for="pricing-email">Email</label>
-                        <input class="form-control mb-2" type="email" id="pricing-email" name="email" autocomplete="email" required />
+                        <input class="form-control mb-2" type="email" id="pricing-email" name="email" autocomplete="email" maxlength="2000" required />
                         <label class="form-label" for="pricing-org">School or organization</label>
-                        <input class="form-control mb-2" id="pricing-org" name="org" autocomplete="organization" />
+                        <input class="form-control mb-2" id="pricing-org" name="org" autocomplete="organization" maxlength="2000" />
                         <label class="form-label" for="pricing-message">Anything we should know</label>
-                        <textarea class="form-control mb-2" id="pricing-message" name="message" rows="3"></textarea>
+                        <textarea class="form-control mb-2" id="pricing-message" name="message" rows="3" maxlength="2000"></textarea>
                         <input class="visually-hidden" tabindex="-1" autocomplete="off" name="website" aria-hidden="true" />
                         <button class="btn btn-sm btn-outline-secondary" type="submit">Send request</button>
                     </form>

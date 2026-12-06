@@ -9,7 +9,7 @@ vi.mock('astro:env/server', () => ({ getSecret: (k: string) => ({ ADMIN_PASS: 't
 vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV')).memEnv, cache: { purge: async () => ({ success: true }) } }));
 
 import { memEnv } from './helpers/memKV';
-import { capRequest } from '../src/utils/feedback';
+import { capRequest, ipRateKey } from '../src/utils/feedback';
 import { POST as boardPost } from '../src/pages/pro/board';
 import { POST as entitlementPost } from '../src/pages/admin/api/pro-entitlement';
 import { POST as previewLinkPost } from '../src/pages/admin/api/preview-link';
@@ -41,6 +41,15 @@ describe('capRequest', () => {
     test('no body is no body', async () => {
         const r = await capRequest(new Request('https://gameonpaper.com/x', { method: 'POST' }), 100);
         expect(r).not.toBeNull();
+    });
+});
+
+describe('ipRateKey', () => {
+    test('IPv6 keys on its /64, whatever the spelling; IPv4 and junk as is', () => {
+        for (const ip of ['2001:db8:aa:bb::1', '2001:0db8:00aa:00bb:1:2:3:4', '2001:DB8:AA:BB:ffff::'])
+            expect(ipRateKey(ip), ip).toBe('2001:db8:aa:bb::/64');
+        expect(ipRateKey('::1')).toBe('0:0:0:0::/64');
+        for (const ip of ['203.0.113.9', '::ffff:203.0.113.9', 'unknown', '1:2:3:4:5:6:7:8:9', 'zz::1']) expect(ipRateKey(ip), ip).toBe(ip);
     });
 });
 
@@ -89,6 +98,9 @@ describe('/pricing request form', () => {
         expect(refused.bodyUsed).toBe(false);
         expect(limit).toHaveBeenLastCalledWith({ key: 'pricing-form:203.0.113.9' });
         expect((await render(send('website=bot', '198.51.100.7'))).status).toBe(200);
+        // another address in the same IPv6 /64 shares a budget
+        for (let i = 0; i < 5; i++) await render(send('website=bot', `2001:db8:1:2::${i + 1}`));
+        expect((await render(send('website=bot', '2001:db8:1:2:ffff::9'))).status).toBe(429);
     }, 60_000);
 
     test('a body over 32 KB is a 413', async () => {
