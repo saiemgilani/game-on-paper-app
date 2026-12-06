@@ -42,6 +42,8 @@ const SECRET_RULES: ReadonlyArray<readonly [RegExp, string]> = [
   [/\b(Bearer|Basic|token)\s+[A-Za-z0-9._~+/=-]{8,}/gi, `$1 ${FILTERED}`],
   // a Discord webhook's token is the last segment of its URL (DISCORD_INBOX_WEBHOOK_URL, the alert hook)
   [/(\/api\/webhooks\/\d+\/)[\w-]+/gi, `$1${FILTERED}`],
+  // a Stripe customer id in a fetch URL (/v1/customers/cus_…, ?customer=cus_…): it names a paying person
+  [/\bcus_[A-Za-z0-9]{6,}/g, `cus_${FILTERED}`],
   // Game on Paper's own cookies (gop_admin, gop_preview, gop_pro, __Host-gop_pro_auth) in a raw header string
   [/((?:__Host-|__Secure-)?gop_[\w-]*=)[^;\s&"'<>]+/g, `$1${FILTERED}`],
   // a magic-link token as a KV key (resources/pro.ts `pro:tok:<hex>`)

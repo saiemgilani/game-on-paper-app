@@ -51,7 +51,7 @@ const plusStatus = plusThrough ? status(parts.plus?.sub) : null;
 const billingOn = billingConfigured();
 const customer = billingOn ? await readCustomer(email) : null;
 const after = Astro.url.searchParams.get('inv_after');
-let invoices: { rows: InvoiceRow[]; next: string | null } | null = null;
+let invoices: { rows: InvoiceRow[]; next: string | null; first: boolean } | null = null;
 let card: CardView | null = null;
 let cardDown = false;
 let billingDown = false;
@@ -111,8 +111,9 @@ const note = Object.hasOwn(NOTES, noteKey) ? NOTES[noteKey] : null;
         {customer && (
             <section id="account-billing" class="mt-4" style="max-width: 48rem">
                 <h2 class="fs-5">Billing</h2>
-                <p id="account-card">{card
+                <p id="account-card">{card?.last4
                     ? <Fragment>Card on file: {card.brand} ending {card.last4}, expires {String(card.expMonth).padStart(2, '0')}/{card.expYear}. Change it under Manage billing.</Fragment>
+                    : card ? <Fragment>Paying with {card.brand}. Change it under Manage billing.</Fragment>
                     : cardDown ? "Card details aren't available right now." : 'No card on file.'}</p>
                 {billingDown ? (
                     <p class="text-muted" id="account-invoices-down">Billing history isn't available right now. Try again in a minute.</p>

@@ -101,12 +101,19 @@ export function invoiceRow(inv: any): InvoiceRow | null {
 }
 
 /** The card a customer pays with, as shown: brand, last four, expiry. */
-export interface CardView { brand: string; last4: string; expMonth: number; expYear: number }
+/** The payment method Stripe charges: a card's brand, last four and expiry; another method (Link, a bank
+ * account) by name only (last4 null). */
+export interface CardView { brand: string; last4: string | null; expMonth: number; expYear: number }
+
+const METHOD: Record<string, string> = { link: 'Link', us_bank_account: 'a bank account', sepa_debit: 'a SEPA debit', paypal: 'PayPal' };
 
 export function cardView(pm: any): CardView | null {
-    const c = pm?.card;
-    if (!c || typeof c.last4 !== 'string') return null;
-    return { brand: String(c.display_brand ?? c.brand ?? 'card'), last4: c.last4, expMonth: num(c.exp_month) ?? 0, expYear: num(c.exp_year) ?? 0 };
+    if (!pm || typeof pm !== 'object') return null;
+    const c = pm.card;
+    if (c && typeof c.last4 === 'string') {
+        return { brand: String(c.display_brand ?? c.brand ?? 'card'), last4: c.last4, expMonth: num(c.exp_month) ?? 0, expYear: num(c.exp_year) ?? 0 };
+    }
+    return typeof pm.type === 'string' && pm.type !== 'card' ? { brand: METHOD[pm.type] ?? pm.type.replace(/_/g, ' '), last4: null, expMonth: 0, expYear: 0 } : null;
 }
 
 /** A Stripe list cursor the page may pass back: an invoice id, nothing else. */

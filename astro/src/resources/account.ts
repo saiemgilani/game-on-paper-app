@@ -80,7 +80,8 @@ export async function listInvoices(customer: string, after?: string | null): Pro
     try {
         page = await stripe('invoices', params, 'GET', DISPLAY_MS);
     } catch (err) {
-        if (!cursor || !(err instanceof StripeError) || err.status < 400 || err.status >= 500) throw err;
+        // only a refused cursor (400, 404): a rate limit or an outage is shown as one
+        if (!cursor || !(err instanceof StripeError) || (err.status !== 400 && err.status !== 404)) throw err;
         return { ...(await listInvoices(customer, null)), first: true };
     }
     const data: any[] = Array.isArray(page?.data) ? page.data : [];
@@ -89,17 +90,16 @@ export async function listInvoices(customer: string, after?: string | null): Pro
     return { rows: data.map(invoiceRow).filter((r): r is InvoiceRow => r !== null), next: page?.has_more && INVOICE_CURSOR.test(last) ? last : null, first: !cursor };
 }
 
-/** The card Stripe charges: the customer's invoice default; else, as Checkout leaves it, a live subscription's own
- * default; else the newest card saved on the customer. */
+/** The method Stripe charges, in Stripe's own order: a live subscription's default (where Checkout puts it), else
+ * the customer's invoice default, else the newest card saved. The first default that exists wins, card or not. */
 export async function defaultCard(customer: string): Promise<CardView | null> {
-    const c = await stripe(`customers/${encodeURIComponent(customer)}`, { 'expand[]': 'invoice_settings.default_payment_method' }, 'GET', DISPLAY_MS);
-    const own = cardView(c?.invoice_settings?.default_payment_method);
-    if (own) return own;
     const subs = await stripe('subscriptions', { customer, limit: '3', 'expand[]': 'data.default_payment_method' }, 'GET', DISPLAY_MS);
+    // ponytail: one method shown; two live subscriptions on two cards show the newest subscription's
     for (const s of Array.isArray(subs?.data) ? subs.data : []) {
-        const v = cardView(s?.default_payment_method);
-        if (v) return v;
+        if (s?.default_payment_method) return cardView(s.default_payment_method);
     }
+    const c = await stripe(`customers/${encodeURIComponent(customer)}`, { 'expand[]': 'invoice_settings.default_payment_method' }, 'GET', DISPLAY_MS);
+    if (c?.invoice_settings?.default_payment_method) return cardView(c.invoice_settings.default_payment_method);
     const pms = await stripe(`customers/${encodeURIComponent(customer)}/payment_methods`, { type: 'card', limit: '1' }, 'GET', DISPLAY_MS);
     return cardView(pms?.data?.[0]);
 }

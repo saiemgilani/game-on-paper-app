@@ -212,6 +212,11 @@ test('the scrubber strips an email, a cookie and a magic-link token from one eve
   assert.equal(out.breadcrumbs[2].message, `kv miss pro:tok:${FILTERED}`);
 });
 
+test('a Stripe customer id is filtered from a fetch URL', () => {
+  assert.equal(scrubString('https://api.stripe.com/v1/invoices?customer=cus_Abc123XYZ&limit=10'), `https://api.stripe.com/v1/invoices?customer=cus_${FILTERED}&limit=10`);
+  assert.equal(scrubString('/v1/customers/cus_Abc123XYZ/payment_methods'), `/v1/customers/cus_${FILTERED}/payment_methods`);
+});
+
 test('a Discord webhook token leaves a fetch breadcrumb (the beforeBreadcrumb hook)', () => {
   const hook = 'https://discord.com/api/webhooks/123456789012345678/AbC-def_ghi' + 'x'.repeat(50);
   const crumb = sentryOptions({ SENTRY_DSN: '' }).beforeBreadcrumb!({ category: 'fetch', data: { url: hook, method: 'POST' } });

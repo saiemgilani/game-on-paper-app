@@ -32,11 +32,18 @@ const CARDS: Record<string, any> = {
     cus_a: { invoice_settings: { default_payment_method: { card: { display_brand: 'visa', last4: '4242', exp_month: 4, exp_year: 2030 } } } },
     cus_b: { invoice_settings: { default_payment_method: { card: { brand: 'amex', last4: '0005', exp_month: 1, exp_year: 2031 } } } },
     cus_c: { invoice_settings: { default_payment_method: null } },  // as Checkout leaves it: the card is on the subscription
+    cus_l: { invoice_settings: { default_payment_method: { card: { brand: 'visa', last4: '0077', exp_month: 1, exp_year: 2030 } } } },
+    cus_s: { invoice_settings: { default_payment_method: null } },
 };
 /** Each customer's live subscriptions, with their own default card. */
 const SUBS: Record<string, any[]> = {
     cus_c: [{ id: 'sub_c', default_payment_method: { card: { brand: 'mastercard', last4: '4444', exp_month: 9, exp_year: 2029 } } }],
+    // a subscription charging Link while the customer's default is a card: Stripe charges the subscription's
+    cus_l: [{ id: 'sub_l', default_payment_method: { type: 'link', link: {} } }],
+    // a subscription with no default of its own: the customer's applies
+    cus_a: [{ id: 'sub_a', default_payment_method: null }],
 };
+const SAVED: Record<string, any[]> = { cus_s: [{ card: { brand: 'discover', last4: '1117', exp_month: 2, exp_year: 2032 } }] };
 let cardDown = false;
 let calls: string[] = [];
 let down = false;
@@ -65,7 +72,7 @@ beforeEach(() => {
         if (u.pathname === '/v1/subscriptions') return json({ data: SUBS[u.searchParams.get('customer') ?? ''] ?? [] });
         if (cardDown && u.pathname.startsWith('/v1/customers/')) return json({ error: { message: 'down' } }, 500);
         const pm = u.pathname.match(/^\/v1\/customers\/(cus_\w+)\/payment_methods$/);
-        if (pm) return json({ data: [] });
+        if (pm) return json({ data: SAVED[pm[1]] ?? [] });
         const c = u.pathname.match(/^\/v1\/customers\/(cus_\w+)$/);
         if (c) return CARDS[c[1]] ? json(CARDS[c[1]]) : json({ error: { message: 'No such customer' } }, 404);
         throw new Error(`unexpected fetch: ${url}`);
@@ -174,6 +181,26 @@ describe('/account billing: fallbacks', () => {
         warn.mockRestore();
     });
 
+    test("a subscription's own method wins over the customer's default, whatever its type; a saved card is the last resort", async () => {
+        await kv.put('pro:cust:l@example.com', 'cus_l');
+        let html = await render('l@example.com');
+        expect(html).toContain('Paying with Link.');
+        expect(html).not.toContain('0077');
+        await kv.put('pro:cust:s@example.com', 'cus_s');
+        html = await render('s@example.com');
+        expect(html).toContain('discover ending 1117, expires 02/2032');
+    });
+
+    test('an outage while paging shows history unavailable, with one Stripe read and no retry', async () => {
+        await seedTwo();
+        down = true;
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const html = await render('a@example.com', '?inv_after=in_a09');
+        expect(html).toMatch(/Billing history isn(&#39;|')t available/);
+        expect(calls.filter((c) => c.startsWith('/v1/invoices'))).toHaveLength(1);
+        warn.mockRestore();
+    });
+
     test('a cursor Stripe refuses reads the first page; a cursor past the last invoice offers the way back', async () => {
         await seedTwo();
         let html = await render('a@example.com', '?inv_after=in_zz99');
@@ -194,8 +221,10 @@ describe('utils/account invoice and card rows', () => {
         expect(r?.pdfUrl).toBeNull();
     });
 
-    test('a card needs its last four; brand falls back', () => {
+    test('a card needs its last four; brand falls back; another method is named, not shown as a card', () => {
         expect(cardView({ card: { brand: 'visa', last4: '4242', exp_month: 1, exp_year: 2030 } })).toEqual({ brand: 'visa', last4: '4242', expMonth: 1, expYear: 2030 });
-        expect(cardView({ type: 'us_bank_account' })).toBeNull();
+        expect(cardView({ type: 'us_bank_account' })).toMatchObject({ brand: 'a bank account', last4: null });
+        expect(cardView({ type: 'card', card: {} })).toBeNull();
+        expect(cardView(null)).toBeNull();
     });
 });
