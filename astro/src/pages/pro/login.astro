@@ -5,24 +5,45 @@
  * answers the same either way, so it neither mails strangers nor says who
  * subscribes. Astro's origin check rejects a cross-site POST before this runs.
  * One email per address per minute (claimLoginSend); the page reads the same either way.
+ * The POST is capped (413 past PRO_FORM_MAX_BYTES, read capped) and rate limited per IP (429,
+ * PRO_LOGIN_RATE, shared with Google's callback).
+ *
+ * "Continue with Google" (/pro/google, utils/googleAuth.ts) shows once GOOGLE_CLIENT_ID and
+ * GOOGLE_CLIENT_SECRET are set. Google proves the address; the entitlement rule is the same.
  */
 import GenericPage from '../../layouts/GenericPage.astro';
 import ProNav from '../../components/pro/ProNav.astro';
+import { getSecret } from 'astro:env/server';
 import { isEmail, normalizeEmail } from '../../utils/pro';
-import { claimLoginSend, createLoginToken, readEntitlement, readStoredEntitlement, sendEmail } from '../../resources/pro';
+import { claimLoginSend, createLoginToken, proLoginLimited, readSignInForm, sendEmail, signInEntitlement } from '../../resources/pro';
 import { isFeatureEnabled } from '../../utils/features';
 
 // 'gop-plus': a Plus subscriber signs in here too, so the link goes to any live row, Plus included.
 // Off: only a Pro entitlement gets a link, as before.
 const plusOn = isFeatureEnabled('gop-plus', Astro.locals);
-let state: 'form' | 'sent' | 'invalid' = Astro.url.searchParams.get('err') ? 'invalid' : 'form';
+const googleOn = !!(getSecret('GOOGLE_CLIENT_ID') && getSecret('GOOGLE_CLIENT_SECRET'));
+// ?err=: a failed magic link (1), or how a Google sign-in ended (google/callback.ts). Each says
+// only what that viewer can act on; Google has proved the address, so saying it has no
+// subscription tells them nothing about anyone else.
+const ERRORS: Record<string, string> = {
+    'google': 'Google sign-in did not finish. Try again, or use an email link.',
+    'google-address': 'That Google account does not prove its email address. Use an email link instead.',
+    'google-none': `That Google account's address has no Game on Paper ${plusOn ? 'Pro or Plus' : 'Pro'} subscription.`,
+};
+const err = Astro.url.searchParams.get('err');
+let state: 'form' | 'sent' | 'invalid' = err ? 'invalid' : 'form';
 if (Astro.request.method === 'POST') {
-    let email = '';
-    try { email = normalizeEmail((await Astro.request.formData()).get('email')); } catch { /* empty form */ }
+    const noStore = { 'Cache-Control': 'no-store' };
+    if (await proLoginLimited(Astro.request.headers)) {
+        return new Response('Too many sign-in attempts; wait a minute.', { status: 429, headers: { ...noStore, 'Retry-After': '60' } });
+    }
+    const form = await readSignInForm(Astro.request);
+    if (form === 'too-large') return new Response('Payload too large', { status: 413, headers: noStore });
+    const email = normalizeEmail(form?.get('email'));
     if (!isEmail(email)) {
         state = 'invalid';
     } else {
-        const entitled = plusOn ? await readStoredEntitlement(email) : await readEntitlement(email);
+        const entitled = await signInEntitlement(email, Astro.locals);
         if (entitled && await claimLoginSend(email)) {
             const link = new URL(`/pro/auth?t=${await createLoginToken(email)}`, Astro.url.origin).href;
             await sendEmail({
@@ -48,10 +69,13 @@ if (Astro.request.method === 'POST') {
                     <form method="post" action="/pro/login" id="pro-login-form">
                         <label class="form-label" for="pro-email">Email</label>
                         <input class="form-control mb-2" type="email" id="pro-email" name="email" autocomplete="email" required />
-                        {state === 'invalid' && <p class="text-danger text-small">That link or address did not work. Enter your email for a new link.</p>}
+                        {state === 'invalid' && <p class="text-danger text-small" id="pro-login-error">{(err && ERRORS[err]) ?? 'That link or address did not work. Enter your email for a new link.'}</p>}
                         <button class="btn btn-sm btn-outline-secondary" type="submit">Email me a sign-in link</button>
                     </form>
                     )}
+                {googleOn && state !== 'sent' && (
+                    <p class="mt-3"><a class="btn btn-sm btn-outline-secondary" href="/pro/google" id="pro-login-google">Continue with Google</a></p>
+                )}
                 <p class="text-muted text-small mt-3">No subscription yet? See <a href="/pricing">pricing</a>.</p>
             </div>
         </div>

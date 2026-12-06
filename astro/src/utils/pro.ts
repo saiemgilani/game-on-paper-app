@@ -172,7 +172,7 @@ export async function verifyProCookie(value: string | null | undefined, secret: 
 
 /** A Pro path that renders for anyone the 'pro' flag lets in, entitled or not. */
 export function isOpenProPath(path: string): boolean {
-    return ['/pro/login', '/pro/auth', '/pro/logout', '/pro/methodology'].includes(path.replace(/\/$/, ''));
+    return ['/pro/login', '/pro/auth', '/pro/logout', '/pro/methodology', '/pro/google', '/pro/google/callback'].includes(path.replace(/\/$/, ''));
 }
 
 export function isProPath(path: string): boolean {

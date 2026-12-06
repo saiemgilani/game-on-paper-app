@@ -1,0 +1,21 @@
+import type { APIRoute } from 'astro';
+import { getSecret } from 'astro:env/server';
+import { flowCookieHeader, GOOGLE_FLOW_TTL_S, startGoogleFlow } from '../../../utils/googleAuth';
+
+export const prerender = false;
+
+// "Continue with Google" (utils/googleAuth.ts): a new attempt's state, PKCE verifier and nonce go in
+// a 10-minute __Host- cookie, and the browser goes to Google. A GET that writes no server state, so
+// a prefetch or a cross-site link only starts a flow the viewer must finish at Google themself.
+// Google sign-in is off (back to the form) until GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are set.
+export const GET: APIRoute = async ({ request }) => {
+    const clientId = getSecret('GOOGLE_CLIENT_ID');
+    if (!clientId || !getSecret('GOOGLE_CLIENT_SECRET')) {
+        return new Response(null, { status: 303, headers: { Location: '/pro/login', 'Cache-Control': 'no-store' } });
+    }
+    const { cookie, url } = await startGoogleFlow(clientId, new URL(request.url).origin);
+    return new Response(null, {
+        status: 302,
+        headers: { Location: url, 'Set-Cookie': flowCookieHeader(cookie, GOOGLE_FLOW_TTL_S), 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' },
+    });
+};
