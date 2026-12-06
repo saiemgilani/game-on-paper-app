@@ -346,7 +346,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
     }
   }
 
-  if (!enabled || url.pathname.startsWith('/api/client-log')) {
+  // the two browser report sinks log themselves: a request_log row per report would double the ingest
+  if (!enabled || url.pathname.startsWith('/api/client-log') || url.pathname.startsWith('/api/csp-report')) {
     return withFontPreload(withPageCacheTag(context, withPreviewCacheGuard(context, await gopStorage.run(collector, () => next(previewRewrite as any)))));
   }
 
