@@ -260,13 +260,7 @@ def test_a_simulated_game_is_won_at_the_model_s_odds():
 
 # --- the committee's field: its ranking, if the season ended today ---------------------------
 def _team(t, conf, rating=0.0, losses=0):
-    return {
-        "team_id": t,
-        "conference": conf,
-        "rating": rating,
-        "record": [8 - losses, losses],
-        "conf_title": 0.0,
-    }
+    return {"team_id": t, "conference": conf, "rating": rating, "record": [8 - losses, losses]}
 
 
 def test_committee_rows_follow_the_ranking_and_crown_each_conference_s_highest_ranked():
@@ -279,6 +273,9 @@ def test_committee_rows_follow_the_ranking_and_crown_each_conference_s_highest_r
     # no Sun Belt team is ranked: the stand-in (rating - penalty x losses) picks its champion
     assert rows["d"][2] and not rows["e"][2]
     assert rows["d"][0] < rows["c"][0]
+    # a played title game crowns its winner, ranked or not, over the highest-ranked team
+    rows = pp.committee_rows(["b", "a", "c"], teams, title_winners=["a", "e"])
+    assert rows["a"][2] and not rows["b"][2] and rows["e"][2] and not rows["d"][2]
 
 
 FIXTURE_2026_1206 = "playoff_projection_2026_1206.json.gz"

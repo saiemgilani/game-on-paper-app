@@ -198,15 +198,15 @@ def select_field(rows):
     return field, rest[FIELD - len(auto) : FIELD - len(auto) + LAST_OUT], set(auto)
 
 
-def committee_rows(ranking, teams_out):
+def committee_rows(ranking, teams_out, title_winners=()):
     """``select_field`` rows from the committee's ranking, as if the season ended today.
 
     ``ranking``: team ids, the committee's No. 1 first. Its order is the score. A conference
-    whose title game has been played has its winner as champion (``conf_title`` 1.0: the
-    result is fixed in every sim); until then its highest-ranked team stands in (the CFP's
-    own "if the season ended today" convention). Unranked teams sort below every ranked one,
-    by the page's stand-in (rating minus the loss penalty on today's record), which only
-    matters when the committee ranks no champion from the other six conferences.
+    whose title game has been played has its winner (``title_winners``) as champion; until
+    then its highest-ranked team stands in (the CFP's own "if the season ended today"
+    convention). Unranked teams sort below every ranked one, by the page's stand-in (rating
+    minus the loss penalty on today's record), which only matters when the committee ranks
+    no champion from the other six conferences.
     """
     pos = {t: i for i, t in enumerate(ranking)}
     score = {
@@ -218,11 +218,7 @@ def committee_rows(ranking, teams_out):
         for r in teams_out
     }
     conf = {r["team_id"]: r["conference"] for r in teams_out}
-    # ponytail: "decided" = won the title in every sim. A scheduled title game whose favourite
-    # wins all of them reads as decided too; carry the played results in if that ever bites.
-    decided = {
-        r["conference"]: r["team_id"] for r in teams_out if r["conf_title"] >= 1 - 1e-9
-    }
+    decided = {conf[t]: t for t in title_winners if t in conf}
     best = {}
     for t, v in score.items():
         if conf[t] in P4 + G6 and v > score.get(best.get(conf[t]), float("-inf")):
@@ -415,7 +411,17 @@ def project(payload):
     committee = None
     ranking = [str(t) for t in payload.get("committee") or [] if str(t) in fbs]
     if ranking:
-        c_field, c_last_out, c_auto = select_field(committee_rows(ranking, teams_out))
+        title_winners = [
+            h if res > 0 else a
+            for h, a, res in games.filter(
+                (pl.col("game_type") == "CONF_CHAMP") & (pl.col("result") != 0)
+            )
+            .select("home_team", "away_team", "result")
+            .iter_rows()
+        ]
+        c_field, c_last_out, c_auto = select_field(
+            committee_rows(ranking, teams_out, title_winners)
+        )
         committee = {
             "ranking": ranking,
             "field": _field_out(c_field, c_auto, _bracket_probs(c_field, ratings, model)),
