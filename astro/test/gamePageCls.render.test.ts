@@ -115,7 +115,7 @@ describe('game page: the client:only islands reserve their final height', () => 
         const canvas = (id: string) => new RegExp(`<div class="w-100" {2}width="900" height="380" id="${id}_container"><canvas id="${id}Chart" style="display: block; box-sizing: border-box; width: 100%; height: auto; aspect-ratio: 2 / 1;"></canvas></div>`);
         expect(WP_SRC).toMatch(canvas('wp'));
         expect(EP_SRC).toMatch(canvas('ep'));
-        for (const words of ['Game Excitement Index:</a> <span class={`${geiPctl.ramp_class} px-1`}', 'Odds: {printSpread()}, O/U', 'Download Chart</a>', 'Current: {currentHomeWp']) expect(WP_SRC).toContain(words);
+        for (const words of ["Game Excitement Index:</a> <span class={`${geiPctl.ramp_class ?? ''} px-1`}", 'Odds: {printSpread()}, O/U', 'Download Chart</a>', 'Current: {currentHomeWp']) expect(WP_SRC).toContain(words);
         // and LocalDate's line is "<prefix> - <date>", which the header's fallback copies
         const localDate = readFileSync(new URL('../src/components/LocalDate.svelte', import.meta.url), 'utf8');
         expect(localDate).toContain('{`${prefix} - ${formattedDate}`}');
