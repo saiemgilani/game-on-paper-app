@@ -1,5 +1,5 @@
 # Cache-Control for public/ files (Workers Static Assets). The Cloudflare adapter appends its own rule for
-# the hashed /_astro/* files at build time, so no rule here may match /_astro/*.
+# the hashed /_astro/* files at build time, so no rule here that sets Cache-Control may match /_astro/*.
 #
 # Content-hashed copies of assets/css and assets/js (integrations/versioned-assets.mjs): a change is a new name.
 /assets/css-v/*
@@ -12,3 +12,12 @@
   Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
 /assets/img/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+# Security headers for everything Workers Static Assets serves without running the Worker (these files and the
+# prerendered pages). The Worker sets the same ones on its own responses: src/utils/securityHeaders.ts, which
+# test/securityHeaders.test.ts keeps equal to this block. No Cache-Control here (see the top of this file).
+/*
+  Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: strict-origin-when-cross-origin
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline' https://plausible.io https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://a.espncdn.com https://s.espncdn.com; font-src 'self' data:; connect-src 'self' https://plausible.io https://api.gameonpaper.com; frame-src https://www.youtube-nocookie.com https://challenges.cloudflare.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; report-uri /api/csp-report
