@@ -312,7 +312,7 @@ describe('a failed decorative read stays uncacheable', () => {
         const { astro, cache } = fakeAstro('401766458', { 'bball-gei': true, 'bball-game-info': true });
         expect('game' in (await prepareNbaGame(astro))).toBe(true);
         expect(info).toHaveBeenCalled();
-        expect(cache.length).toBeGreaterThan(1); expect((cache.at(-1) as any).maxAge).toBe(60 * 60);
+        expect(cache.length).toBeGreaterThan(1); expect(cache.at(-1)).toMatchObject({ maxAge: 60 * 60, swr: 0 });
     });
 });
 
@@ -330,6 +330,44 @@ describe('setCache', () => {
         t = fakeAstro('1');
         setCache(t.astro, seasonCache('nba'));
         expect((t.cache[0] as any).maxAge).toBe(6 * 60 * 60);
+        // the reverse order: the later, shorter set wins with its own swr
+        t = fakeAstro('1');
+        setCache(t.astro, seasonCache('nba')); setCache(t.astro, playerCache('nba'));
+        expect(t.cache.at(-1)).toEqual(playerCache('nba'));
+        // no locals: keyed by the Astro object itself
+        const bare = { cache: { set: vi.fn() }, response: { headers: new Headers() } } as any;
+        uncacheable(bare); setCache(bare, seasonCache('nba'));
+        expect(bare.cache.set.mock.calls).toEqual([[false]]);
+        // a clamped set never mutates the caller's config
+        t = fakeAstro('1');
+        const season = seasonCache('nba');
+        setCache(t.astro, playerCache('nba')); setCache(t.astro, season);
+        expect(season).toEqual(seasonCache('nba'));
+    });
+
+    test('on the real AstroCache: the shorter hold wins whole, tags accumulate, and uncacheable emits no CDN header', async () => {
+        const { setCache, uncacheable, seasonCache } = await import('../../src/routes/basketball/cache');
+        const { AstroCache } = await import('../../node_modules/astro/dist/core/cache/runtime/cache.js');
+        const run = (...steps: ((a: any) => void)[]) => {
+            const c = new AstroCache(undefined), a = { locals: {}, cache: c, response: { headers: new Headers() } } as any;
+            for (const s of steps) s(a);
+            const res = new Response('');
+            (c as any)[Symbol.for('astro:cache:apply')](res);
+            return { options: c.options, cdn: res.headers.get('CDN-Cache-Control'), tag: res.headers.get('Cache-Tag') };
+        };
+        const hour = { maxAge: 60 * 60, tags: ['game-completed', 'nba'] };
+        // an hour hold with no swr is not served stale for the season window's 6 h, in either order
+        for (const r of [run((a) => setCache(a, hour), (a) => setCache(a, seasonCache('nba'))),
+                         run((a) => setCache(a, seasonCache('nba')), (a) => setCache(a, hour))]) {
+            expect(r.options).toMatchObject({ maxAge: 3600, swr: 0 });
+            expect(r.cdn).toBe('max-age=3600, stale-while-revalidate=0');
+            expect(r.tag?.split(', ').sort()).toEqual(['game-completed', 'nba']);
+        }
+        // the year-long final then the season window ends at the season window, swr included
+        expect(run((a) => setCache(a, { maxAge: 31449600, tags: ['game-completed', 'nba'] }), (a) => setCache(a, seasonCache('nba'))).cdn)
+            .toBe('max-age=21600, stale-while-revalidate=21600');
+        // a later set never re-enables an uncacheable response
+        expect(run((a) => uncacheable(a), (a) => setCache(a, seasonCache('nba')))).toMatchObject({ cdn: null, tag: null });
     });
 });
 

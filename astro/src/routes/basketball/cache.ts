@@ -13,21 +13,23 @@ export const seasonCache = (league: BasketballLeague) => ({ maxAge: 6 * 60 * 60,
 export const playerCache = (league: BasketballLeague) => ({ maxAge: 60 * 60, swr: 6 * 60 * 60, tags: [league] });
 
 /** The request's cache decision so far, keyed by its locals (one object per request): false once it was made uncacheable. */
-const decided = new WeakMap<object, number | false>();
+const decided = new WeakMap<object, { maxAge: number; swr?: number } | false>();
 
 /**
- * Astro's cache.set keeps the last maxAge and swr (tags accumulate), and any set but false re-enables a disabled cache. A loader's panels each set the
- * policy, so a later panel's season window would undo an earlier failed read's uncacheable, or lengthen a shorter hold.
- * Here an uncacheable decision sticks for the request, and a later set keeps the shortest maxAge so far.
+ * Astro's cache.set keeps the last defined maxAge and swr (tags accumulate), and any set but false re-enables a disabled cache. A loader's
+ * panels each set the policy, so a later panel's season window would undo an earlier failed read's uncacheable, or lengthen a shorter hold.
+ * Here an uncacheable decision sticks for the request, and the shortest hold so far wins whole: its maxAge and its swr. A winner with no
+ * swr sends 0, because cache.set would otherwise keep another set's swr and serve the shorter hold stale for that long.
  */
 export function setCache(Astro: AstroGlobal, config: { maxAge: number; swr?: number; tags: string[] } | false): void {
     const key: object = (Astro as any).locals ?? Astro;
     const prior = decided.get(key);
-    if (config !== false) {
+    if (config !== false && prior !== undefined) {
         if (prior === false) return;
-        if (prior !== undefined && !(config.maxAge <= prior)) config = { ...config, maxAge: prior };
+        const win = config.maxAge <= prior.maxAge ? config : prior;
+        config = { ...config, maxAge: win.maxAge, swr: win.swr ?? 0 };
     }
-    decided.set(key, config === false ? false : config.maxAge);
+    decided.set(key, config === false ? false : { maxAge: config.maxAge, swr: config.swr });
     try { (Astro as any).cache?.set(config); } catch { /* cache provider absent in dev */ }
 }
 
