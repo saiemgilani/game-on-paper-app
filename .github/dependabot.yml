@@ -1,7 +1,9 @@
 # Dependency updates (lane G12, ACC-2026-0183): weekly, grouped so a week is one PR per ecosystem, not one per
 # package. npm and uv majors come as their own PRs; Actions bumps, majors included, are one group.
-# Security-update PRs (one per advisory) also need the repository's "Dependabot security updates" setting, which is
-# off as of 2026-12-05; until then the weekly audit workflow (.github/workflows/audit.yml) flags an advisory.
+# Security-update PRs (one per advisory, to the first fixed version, even if that is a new major) come from the
+# repository setting "Dependabot security updates" (enabled), not from this file. The audit workflow
+# (.github/workflows/audit.yml) fails on a high or critical npm advisory or any Python advisory in the runtime
+# dependencies, on PRs, on main and every Monday.
 # An astro or svelte bump can change the rendered HTML, so the byte-identity tests in astro/test/ decide whether a
 # grouped PR merges.
 version: 2
