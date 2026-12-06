@@ -31,7 +31,7 @@ def test_scrubber_strips_an_email_a_cookie_and_a_token():
                 "values": [{"message": f"GET /x?token={TOKEN} for fan%40example.com"}]
             },
             "extra": {
-                "dsn": "postgresql://gop:hunter2@10.0.0.3/gop",
+                "dsn": "postgresql://gop:" + "hunter2" + "@10.0.0.3/gop",
                 "note": f"kv pro:tok:{TOKEN}",
             },
         }

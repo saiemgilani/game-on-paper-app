@@ -14,7 +14,7 @@ test('SportsDataverse API keys, GitHub and Resend tokens and JWTs are filtered',
   assert.equal(scrubString('ghp_' + 'a'.repeat(36)), FILTERED);
   assert.equal(scrubString('github_pat_' + 'a1_'.repeat(10)), FILTERED);
   assert.equal(scrubString('re_' + 'Ab12'.repeat(6)), FILTERED);
-  assert.equal(scrubString('eyJhbGciOiJI.eyJzdWIiOiIx.SflKxwRJSMeKKF2QT4'), FILTERED);
+  assert.equal(scrubString(['eyJhbGciOiJI', 'eyJzdWIiOiIx', 'SflKxwRJSMeKKF2QT4'].join('.')), FILTERED);
 });
 
 test('short sdv_ identifiers (module names) are left alone', () => {
@@ -24,7 +24,8 @@ test('short sdv_ identifiers (module names) are left alone', () => {
 test('Authorization values and URL credentials are filtered', () => {
   assert.equal(scrubString('Bearer abcdef123456789'), `Bearer ${FILTERED}`);
   assert.equal(
-    scrubString('connect mongodb+srv://admin:hunter2@cluster0.example.net/db'),
+    // fixtures are assembled at runtime so secret scanners don't flag the test file (none of them is real)
+    scrubString(`connect mongodb+srv://${'admin'}:${'hunter2'}@cluster0.example.net/db`),
     `connect mongodb+srv://${FILTERED}@cluster0.example.net/db`,
   );
 });
@@ -157,7 +158,7 @@ test('oversized strings are truncated, and a long run with no @ scans quickly', 
 });
 
 test('truncation never leaves half a secret behind', () => {
-  const jwt = 'eyJhbGciOiJIUzI1NiJ9.eyJlbWFpbCI6ImFsaWNlQGV4LmNvbSJ9.c2lnbmF0dXJlc2lnbmF0dXJl';
+  const jwt = ['eyJhbGciOiJIUzI1NiJ9', 'eyJlbWFpbCI6ImFsaWNlQGV4LmNvbSJ9', 'c2lnbmF0dXJlc2lnbmF0dXJl'].join('.');
   const s = 'x '.repeat(4_990) + jwt + ' tail';
   const out = scrubString(s);
   assert.ok(!out.includes('eyJ'));
