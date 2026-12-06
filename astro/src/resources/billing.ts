@@ -7,7 +7,7 @@
 //   bill:open:<email>  [checkout session ids] this buyer's open checkouts, expired on the next attempt
 //
 // Secrets: STRIPE_SECRET_KEY (a restricted key is enough: Checkout Sessions write, Customer Portal write,
-// Subscriptions read, Prices read), STRIPE_WEBHOOK_SECRET. Until both are set the routes answer 503 or
+// Subscriptions read, Invoices read, Prices read), STRIPE_WEBHOOK_SECRET. Until both are set the routes answer 503 or
 // "unavailable" and nothing else changes.
 
 import { env } from 'cloudflare:workers';
@@ -72,7 +72,8 @@ export async function priceFor(lookupKey: string): Promise<{ id: string } | null
 }
 
 export async function getSubscription(id: string): Promise<any> {
-    return stripe(`subscriptions/${encodeURIComponent(id)}`, {}, 'GET');
+    // the latest invoice says whether the current period is paid yet (utils/billing.ts subscriptionState)
+    return stripe(`subscriptions/${encodeURIComponent(id)}`, { 'expand[]': 'latest_invoice' }, 'GET');
 }
 
 /**

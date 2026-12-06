@@ -22,10 +22,12 @@ const kv = memEnv.SESSION;
 const sign = (body: string, secret = WHSEC, t = NOW_S) => `t=${t},v1=${createHmac('sha256', secret).update(`${t}.${body}`).digest('hex')}`;
 const ent = async (email: string) => kv.get(`pro:ent:${email}`, 'json');
 
-const sub = (o: Partial<{ id: string; status: string; key: string; end: number; email: string | null }> = {}) => ({
+const sub = (o: Partial<{ id: string; status: string; key: string; end: number; start: number; email: string | null; invoice: string }> = {}) => ({
     id: o.id ?? 'sub_1', status: o.status ?? 'active', customer: 'cus_1',
     metadata: o.email === null ? {} : { gop_email: o.email ?? 'Buyer@Example.com' },
-    items: { data: [{ current_period_end: o.end ?? NOW_S + 30 * 86_400, price: { id: 'price_x', lookup_key: o.key ?? 'gop_plus_annual' } }] },
+    latest_invoice: { id: 'in_1', status: o.invoice ?? 'paid' },
+    items: { data: [{ current_period_start: o.start ?? NOW_S - 86_400, current_period_end: o.end ?? NOW_S + 30 * 86_400,
+        price: { id: 'price_x', lookup_key: o.key ?? 'gop_plus_annual' } }] },
 });
 
 /** A fake Stripe (+ Resend, Discord) on fetch; `subs` answers GET /v1/subscriptions/<id>. */
@@ -54,7 +56,7 @@ beforeEach(() => {
             const email = decodeURIComponent(new URL(u).searchParams.get('query') ?? '').match(/:'(.*)'$/)?.[1];
             return json({ data: Object.values(subs).filter((x: any) => x.metadata?.gop_email?.toLowerCase() === email) });
         }
-        const m = u.match(/api\.stripe\.com\/v1\/subscriptions\/([^?]+)$/);
+        const m = u.match(/api\.stripe\.com\/v1\/subscriptions\/([^?/]+)(?:\?expand%5B%5D=latest_invoice)?$/);
         if (m) return subs[m[1]] ? json(subs[m[1]]) : json({ error: { message: 'No such subscription' } }, 404);
         if (u.includes('/v1/prices?')) return json({ data: [{ id: 'price_x' }] });
         if (u.includes('/v1/subscriptions?')) return json({ data: [], has_more: false });
@@ -247,6 +249,33 @@ describe('POST /billing/webhook', () => {
         const r = await deliver({ id: 'evt_x', type: 'customer.subscription.updated', data: { object: { id: 'sub_9' } } });
         expect(r.status).toBe(200);
         expect(kv.m.size).toBe(1);  // only the event marker
+    });
+
+    test('a renewal whose invoice is not paid yet never extends access past the period it replaces', async () => {
+        await deliver(completed);
+        const before = await ent('buyer@example.com');
+        // Stripe rolls the period forward while the subscription still reads active; the invoice is open (unpaid)
+        subs.sub_1 = sub({ start: NOW_S + 30 * 86_400, end: NOW_S + 60 * 86_400, invoice: 'open' });
+        expect((await deliver({ id: 'evt_roll', type: 'customer.subscription.updated', data: { object: { id: 'sub_1' } } })).status).toBe(200);
+        expect(await kv.get('bill:evt:evt_roll')).not.toBeNull();  // handled and marked, not failed
+        expect(await ent('buyer@example.com')).toEqual(before);
+        // paid: the new period is granted
+        subs.sub_1 = sub({ start: NOW_S + 30 * 86_400, end: NOW_S + 60 * 86_400 });
+        await deliver({ id: 'evt_paid2', type: 'invoice.paid', data: { object: { parent: { subscription_details: { subscription: 'sub_1' } } } } });
+        expect((await ent('buyer@example.com')).expires).toBe(new Date((NOW_S + 60 * 86_400) * 1000 + 3 * 86_400_000).toISOString());
+        expect(calls.some((c) => /\/v1\/subscriptions\/sub_1\?expand%5B%5D=latest_invoice$/.test(c.url))).toBe(true);
+    });
+
+    test('an unpaid plan-switch invoice never takes away the part the switch replaces', async () => {
+        await deliver(completed);  // Plus, paid to +30 days
+        const before = await ent('buyer@example.com');
+        // switched to Pro on the same subscription; the proration invoice is still open; the period began in the past
+        subs.sub_1 = sub({ key: 'gop_pro_monthly', start: NOW_S - 10 * 86_400, invoice: 'open' });
+        expect((await deliver({ id: 'evt_sw', type: 'customer.subscription.updated', data: { object: { id: 'sub_1' } } })).status).toBe(200);
+        expect(await ent('buyer@example.com')).toEqual(before);
+        subs.sub_1 = sub({ key: 'gop_pro_monthly', start: NOW_S - 10 * 86_400 });
+        await deliver({ id: 'evt_sw2', type: 'invoice.paid', data: { object: { parent: { subscription_details: { subscription: 'sub_1' } } } } });
+        expect(await ent('buyer@example.com')).toMatchObject({ tier: 'pro', sub: 'sub_1' });
     });
 
     test('a failed renewal emails the buyer once, keyed by the event, and never raises the tier', async () => {
