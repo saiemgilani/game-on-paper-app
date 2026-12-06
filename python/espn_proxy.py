@@ -16,6 +16,7 @@ off-switch come from sportsdataverse.dl_utils, as in its download().
 """
 
 import base64
+import hmac
 import logging
 import os
 from urllib.parse import urlparse
@@ -58,7 +59,8 @@ def _authorized() -> bool:
     if not expected or len(parts) != 2:
         return False
     try:
-        return base64.b64decode(parts[1]).decode("ascii") == expected
+        # constant time, as app.require_auth_token and gop_routes._authed compare
+        return hmac.compare_digest(base64.b64decode(parts[1]).decode("ascii"), expected)
     except Exception:
         return False
 
