@@ -100,7 +100,9 @@ async function currentCommittee(season: number): Promise<CommitteeRanking | null
     // v3: the entry carries the announced seeds too
     const key = `playoff-committee:v3:${season}`;
     let readFailed = false;
-    const cached = await env.SDV_API_CACHE.get<CommitteeCache>(key, 'json').catch(() => { readFailed = true; return null; });
+    const cached = await env.SDV_API_CACHE.get<CommitteeCache>(key, 'json').catch(() => { readFailed = true; return null; })
+        // the first read after the v3 bump falls back to v2's last ranking, so a failing ESPN never drops the bracket view
+        ?? await env.SDV_API_CACHE.get<CommitteeCache>(`playoff-committee:v2:${season}`, 'json').then((c) => (c ? { ...c, at: 0 } : null)).catch(() => null);
     if (fresh(cached)) { lastRead.set(season, cached); return cached.ranking; }
     let pending = refreshing.get(season);
     if (!pending) {
@@ -190,6 +192,7 @@ export async function retrievePlayoffProjection(season: number): Promise<Playoff
         const projection = await req.json() as PlayoffProjection;
         if (projection.committee && committee) Object.assign(projection.committee, { date: committee.date, ranks: committee.ranks });
         if (!Array.isArray(projection?.field) || projection.field.length !== 12) throw new Error('no 12-team field in the answer');
+        if (committee?.seeds && !projection.official) console.warn(`playoff ${season}: seeds posted, no announced bracket in the answer`);
         await safeCachePut(env.SDV_API_CACHE, key, JSON.stringify(projection), PROJECTION_TTL);
         return projection;
     } catch (e) {

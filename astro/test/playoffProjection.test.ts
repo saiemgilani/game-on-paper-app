@@ -232,6 +232,17 @@ describe('retrievePlayoffProjection', () => {
         expect([...kv.keys()].find((k) => k.startsWith('playoff-projection:'))).not.toBe(withSeeds);
     });
 
+    test("the first read after the v3 bump falls back to v2's ranking when ESPN fails", async () => {
+        const { retrievePlayoffProjection } = await import('../src/resources/playoff');
+        kv.set('playoff-committee:v2:2026', JSON.stringify({ at: Date.now(), ranking: { date: CFP.date, ids: ['2390', '61', '254'], ranks: { '2390': 1, '61': 2, '254': 3 } } }));
+        rankings = async () => { throw new Error('ESPN 403'); };
+        await retrievePlayoffProjection(2026);
+        // v2's ranking is read as stale, so ESPN is asked; its failure keeps v2's ranking, now stored under v3
+        expect(rankingsCalls).toBe(1);
+        expect(posts[0].body.committee).toEqual(['2390', '61', '254']);
+        expect(JSON.parse(kv.get('playoff-committee:v3:2026')!).ranking.ids).toEqual(['2390', '61', '254']);
+    });
+
     test('a later read of the same poll without its seeds keeps the seeds already read', async () => {
         const { retrievePlayoffProjection } = await import('../src/resources/playoff');
         const ids = Array.from({ length: 12 }, (_, i) => String(100 + i));

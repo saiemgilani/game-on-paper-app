@@ -33,36 +33,38 @@ beforeAll(async () => {
 });
 const render = () => container.renderToString(Page, { request: new Request('https://gameonpaper.com/playoff'), locals: {} as App.Locals });
 
+// the committee's "if the season ended today" view, as bestDeservingFlagOff.render.test.ts injects it
+function withCommittee(p: PlayoffProjection): PlayoffProjection {
+    return { ...p, committee: { ranking: p.field.map((s) => s.team_id), date: '2026-12-01T08:00Z',
+        ranks: Object.fromEntries(p.field.map((s, i) => [s.team_id, i + 1])), field: p.field, last_out: p.last_out } };
+}
 // a field of the projection's teams in another order, each with made-up round odds
 function announced(p: PlayoffProjection) {
     const ids = p.field.map((s) => s.team_id).reverse();
-    return { field: ids.map((team_id, i) => ({ seed: i + 1, team_id, auto: i === 0, reach: { quarterfinal: 0.6, semifinal: 0.4, final: 0.2, champion: i === 0 ? 0.42 : 0.58 / 11 } })) };
+    return { field: ids.map((team_id, i) => ({ seed: i + 1, team_id, auto: false, reach: { quarterfinal: 0.6, semifinal: 0.4, final: 0.2, champion: i === 0 ? 0.42 : 0.58 / 11 } })) };
 }
 
 describe('/playoff', () => {
-    test('before selection: the projection, then the committee field; no announced bracket', async () => {
-        projection = fixture();
+    test('before selection: the projection, the committee field and the contenders; no announced bracket', async () => {
+        projection = withCommittee(fixture());
         const html = await render();
         expect(html).not.toContain('>The bracket<');
-        expect(html).not.toContain('Our projection before selection');
         expect(html).toContain('Projected seeds');
-        if (projection.committee) expect(html).toContain("The committee&#39;s field");
+        expect(html).toContain('The committee&#39;s field');
+        expect(html).toContain('>Contenders<');
+        expect(html).toContain('College Football Playoff Projection');
     });
 
-    test('selection day: the announced bracket leads with title odds, the committee view goes, the projection follows', async () => {
-        projection = { ...fixture(), official: announced(fixture()) };
+    test('selection day: the announced bracket stands alone, with title odds; the season simulation goes', async () => {
+        projection = { ...withCommittee(fixture()), official: announced(fixture()) };
         const html = await render();
-        const bracket = html.indexOf('>The bracket<');
-        const before = html.indexOf('Our projection before selection');
-        expect(bracket).toBeGreaterThan(-1);
-        expect(before).toBeGreaterThan(bracket);
-        expect(html).not.toContain("The committee&#39;s field");
-        // its seeds table prints the Title column with seed 1's title chance, and no last-four-out table
-        const officialPart = html.slice(bracket, before);
-        expect(officialPart).toContain('>Title<');
-        expect(officialPart).toContain('42%');
-        expect(officialPart).not.toContain('Last four out');
-        expect(officialPart).toContain('12-team bracket');
-        expect(html).toContain("chance to win every game and the title");
+        expect(html).toContain('>The bracket<');
+        expect(html).toContain('College Football Playoff Bracket');
+        expect(html).toContain('chance to win every game and the title');
+        // the committee's derived field, the season projection and its contenders table would contradict the bracket
+        for (const gone of ['The committee&#39;s field', 'Projected seeds', '>Contenders<', 'Last four out', '>AQ<']) expect(html, gone).not.toContain(gone);
+        // seed 1's title chance in the seeds table, with the committee's printed rank beside it
+        expect(html).toContain('>Title<');
+        expect(html).toContain('42%');
     });
 });

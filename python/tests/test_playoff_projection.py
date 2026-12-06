@@ -305,15 +305,8 @@ def test_project_prices_the_announced_seeds_only_when_given_twelve_known_teams()
     for a, b in zip(again, own):
         assert a["team_id"] == b["team_id"]
         assert a["reach"] == pytest.approx(b["reach"])
-    # AQ marks exactly the seeds that are their conference's likeliest champion in the data
-    teams = pp.project(league)["teams"]
-    best = {}
-    for t in teams:
-        if t["conference"] in pp.P4 + pp.G6 and t["conf_title"] > best.get(t["conference"], (None, -1.0))[1]:
-            best[t["conference"]] = (t["team_id"], t["conf_title"])
-    champs = {tid for tid, _ in best.values()}
-    marked = {s["team_id"] for s in again if s["auto"]}
-    assert marked and marked == champs & {s["team_id"] for s in again}
+    # no AQ marks: the feed carries none, and the sims' champions are not the real ones
+    assert not any(s["auto"] for s in again)
     # eleven seeds, a repeat, or an unknown team is no bracket
     for bad in (seeds[:11], [*seeds[:11], seeds[0]], [*seeds[:11], "unknown"]):
         assert pp.project({**league, "seeds": bad})["official"] is None
