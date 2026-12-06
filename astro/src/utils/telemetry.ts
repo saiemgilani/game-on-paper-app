@@ -91,12 +91,14 @@ export type IngestConfig = { url: string; key: string; origin?: string | null };
 export async function sendToIngest(events: GopEvent[], cfg: IngestConfig): Promise<void> {
   if (!events.length || !cfg.url || !cfg.key) return;
   try {
-    await fetch(cfg.url, {
+    const r = await fetch(cfg.url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-GOP-Key': cfg.key, ...(cfg.origin ? { 'X-GOP-Origin': cfg.origin } : {}) },
       body: JSON.stringify({ events }),
       signal: AbortSignal.timeout(3000),
     });
+    // a 403 here is most likely a GOP_ORIGIN_KEY that nginx does not hold (ClaudeCowork tools/gop-monitoring)
+    if (!r.ok) console.warn(`[gop ingest] ${r.status}: ${events.length} events dropped`);
   } catch {
     /* fail-open: telemetry loss is acceptable, page impact is not */
   }

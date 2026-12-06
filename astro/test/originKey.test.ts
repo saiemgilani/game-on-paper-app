@@ -42,6 +42,14 @@ test('sendToIngest carries the key only when set', async () => {
     expect('X-GOP-Origin' in seen[1]).toBe(false);
 });
 
+test('sendToIngest logs a refused batch instead of dropping it silently', async () => {
+    vi.stubGlobal('fetch', async () => new Response('no', { status: 403 }));
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await sendToIngest([{ table: 'client_event', row: {} }], { url: 'https://api.example/gop/ingest', key: 'ik', origin: 'bad' });
+    expect(warn).toHaveBeenCalledWith('[gop ingest] 403: 1 events dropped');
+    warn.mockRestore();
+});
+
 test('every src file that fetches from PYTHON_HTTP_URL sends GOP_ORIGIN_KEY', () => {
     const files: string[] = [];
     const walk = (d: string) => {
