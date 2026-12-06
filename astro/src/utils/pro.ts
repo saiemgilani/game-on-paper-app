@@ -12,6 +12,7 @@ import { hmacHex } from './preview';
 import { timingSafeEqual } from './adminSession';
 import { cleanTextForTeam, formatPercent, roundNumber } from './misc';
 import { toCsv } from './csv';
+import { entitlementParts, entitlementRow } from './entitlements';
 
 export const PRO_COOKIE = 'gop_pro';
 export const PRO_COOKIE_TTL_S = 30 * 24 * 60 * 60;
@@ -123,16 +124,15 @@ export function hasPlus(e: StoredEntitlement | null | undefined): boolean {
     return !!e && (ENTITLEMENT_TIERS as readonly string[]).includes(e.tier);
 }
 
-/** A stored row of any known tier (Plus included) if it is well formed and unexpired at `now`, else null. */
+/**
+ * A stored row of any known tier (Plus included) if it is well formed and unexpired at `now`, else null.
+ * A Pro tier past its expiry whose row still carries paid Plus (`plusExpires`, utils/entitlements.ts) reads
+ * as a Plus row: Plus bought on its own outlives the Pro plan.
+ */
 export function activeStoredEntitlement(raw: unknown, now = Date.now()): StoredEntitlement | null {
-    if (!raw || typeof raw !== 'object') return null;
-    const e = raw as StoredEntitlement;
-    if (!(ENTITLEMENT_TIERS as readonly string[]).includes(e.tier)) return null;
-    const exp = Date.parse(e.expires);
-    if (!Number.isFinite(exp) || exp <= now) return null;
-    // unknown add-on names are dropped, never trusted
-    const addons = (Array.isArray(e.addons) ? e.addons : []).filter((a) => (PRO_ADDONS as readonly string[]).includes(a));
-    return { ...e, addons };
+    const row = entitlementRow(entitlementParts(raw, now));
+    // unknown add-on names were dropped by entitlementParts, never trusted
+    return row ? { ...row, addons: row.addons ?? [] } : null;
 }
 
 // base64url, so an address's dots and plus signs cannot collide with the

@@ -5,7 +5,8 @@
 // The site writes only three small object families to the bucket, all outside `pro/`:
 // the download counter, spent-magic-link markers, and Plus's export counter (resources/plus.ts).
 //
-//   pro:ent:<email>      {tier, expires, team?}       written from /admin (tier `plus` = Plus only)
+//   pro:ent:<email>      {tier, expires, team?, ...}  written from /admin and the Stripe webhook through
+//                                                     updateEntitlement (utils/entitlements.ts; tier `plus` = Plus only)
 //   plus:teams:<email>   {cfb: [id...], nfl: [id...]} a Plus viewer's saved teams (resources/plus.ts)
 //   pro:tok:<hex>        <email>, 15-minute TTL       one magic link (spent by its R2 marker)
 //   pro:board:<email>    ["<entrantKey>", ...]        "Save to my board"
@@ -25,6 +26,7 @@ import {
     PRO_AUTH_RETRY_S, PRO_FILES_PER_DAY, PRO_TOKEN_TTL_S, type BoardEntrant, type BoardFilters, type ProEntitlement,
     type ProViewer, type StoredEntitlement,
 } from '../utils/pro';
+import type { EntitlementRow } from '../utils/entitlements';
 
 /** The season every Pro route reads: the site's current CFB season. */
 export const PRO_SEASON = CURRENT_YEAR;
@@ -48,12 +50,22 @@ export async function readStoredEntitlement(email: string, now = Date.now()): Pr
     return activeStoredEntitlement(await kv().get(`pro:ent:${email}`, 'json'), now);
 }
 
-export async function writeEntitlement(email: string, ent: ProEntitlement | StoredEntitlement): Promise<void> {
-    await kv().put(`pro:ent:${email}`, JSON.stringify(ent));
-}
-
 export async function deleteEntitlement(email: string): Promise<void> {
     await kv().delete(`pro:ent:${email}`);
+}
+
+/**
+ * Read-merge-write the shared row through utils/entitlements.ts (grantEntitlement / revokeEntitlement):
+ * the only way /admin and the Stripe webhook change it. `merge` gets the stored row (expired or not) and
+ * returns the row to keep, or null to delete it. Returns what was stored.
+ * ponytail: KV has no compare-and-set, so two writers within a second can lose one write; the webhook
+ * re-reads Stripe's state on every event, so its next event repairs it. A per-email Durable Object if not.
+ */
+export async function updateEntitlement(email: string, merge: (current: unknown) => EntitlementRow | null): Promise<EntitlementRow | null> {
+    const next = merge(await kv().get(`pro:ent:${email}`, 'json'));
+    if (next) await kv().put(`pro:ent:${email}`, JSON.stringify(next));
+    else await kv().delete(`pro:ent:${email}`);
+    return next;
 }
 
 /** A fresh magic-link token for `email`, live for PRO_TOKEN_TTL_S. */
