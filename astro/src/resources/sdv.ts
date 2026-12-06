@@ -687,6 +687,27 @@ export interface SdvPin {
 }
 export const sdvPin = (version: string | undefined): SdvPin | undefined => version ? { version, held: true } : undefined;
 
+/** The SDV_API_CACHE entry for a Data API 404: `{ [SDV_NOT_FOUND]: <the 404 body> }`. */
+const SDV_NOT_FOUND = '__sdv_404';
+/** How long a 404 is cached: a day under an ingest-stamped key (the next ingest changes the key, so a row that appears
+ *  is seen at once); under the unversioned key the caller's TTL, from KV's 60 s minimum to an hour (an hour when the
+ *  TTL depends on the content). /v1/meta stamps no player route, and a game page links a player before his rows are
+ *  ingested, so a longer hold would keep a real player's page a 404 that long after his ingest. 30% of a week's Data
+ *  API calls were 404s that repeat, missing player ids above all (ClaudeCowork data/2026-12-06-capacity-abuse/gop-api.md). */
+const SDV_404_TTL = { stamped: 60 * 60 * 24, unversioned: 60 * 60, kvMin: 60 };
+/** Only an id lookup's 404 is cached: sdv-db's player routes say "no cfb player with ESPN id 9" (or "no cfb rows / games
+ *  / plays for ESPN id 9 ..."). Every other 404 is left alone, so a route or table GoP reads before sdv-db serves it
+ *  (FastAPI's "Not Found", "unknown table cfb.x", "unknown schema"), a cohort or league-config 404, and a proxy's
+ *  non-JSON page all work again as soon as sdv-db does. */
+function rowMissing(body: string): boolean {
+    try {
+        const detail = JSON.parse(body)?.detail;
+        return typeof detail === 'string' && /\bESPN id \d+\b/.test(detail);
+    } catch {
+        return false;
+    }
+}
+
 // `pin` replaces the meta lookup for a stamped render; without it, meta is asked here.
 async function requestSDV(endpoint: string, query?: URLSearchParams, body?: URLSearchParams, cacheTTL: number | ((content: any) => number) = 60, cacheEnabled = true, source: SdvSource = leagueSource('cfb'), strict = false, timeoutMs?: number, pin?: SdvPin): Promise<any> {
     if (!SDV_AUTH_TOKEN) {
@@ -706,7 +727,14 @@ async function requestSDV(endpoint: string, query?: URLSearchParams, body?: URLS
 
     // check cache first
     if (cacheEnabled) { 
-        const cachedContent = await env.SDV_API_CACHE.get(cacheKey, "json");
+        const cachedContent = await env.SDV_API_CACHE.get(cacheKey, "json") as any;
+        if (cachedContent?.[SDV_NOT_FOUND] !== undefined) {
+            // the answer a live 404 gives, from the cache
+            console.info(`SDV API cached 404: ${endpointURL}`)
+            if (pin) pin.held = false;
+            if (strict) throw new SDVRequestError(404, endpointURL, String(cachedContent[SDV_NOT_FOUND]))
+            return { "data": [] }
+        }
         if (cachedContent) {
             console.info(`SDV API cache hit: ${endpointURL}`)
             return cachedContent;
@@ -726,6 +754,13 @@ async function requestSDV(endpoint: string, query?: URLSearchParams, body?: URLS
         const req = await wrappedFetch(`${SDV_HTTP_URL}/${endpointURL}`, config);
         const contentRaw: string = await req.text();
         if (!req.ok) {
+            // Not under a pin: its key is the render's stamp, which a 404 from a newer ingest can't vouch for.
+            if (req.status === 404 && cacheEnabled && !pin && rowMissing(contentRaw)) {
+                const ttl = stamp ? SDV_404_TTL.stamped
+                    : typeof cacheTTL === 'number' ? Math.min(SDV_404_TTL.unversioned, Math.max(SDV_404_TTL.kvMin, cacheTTL))
+                    : SDV_404_TTL.unversioned;
+                await safeCachePut(env.SDV_API_CACHE, cacheKey, JSON.stringify({ [SDV_NOT_FOUND]: contentRaw.slice(0, 300) }), ttl)
+            }
             if (strict) throw new SDVRequestError(req.status, endpointURL, contentRaw)
             throw new Error(`Request returned with status ${req.statusText}, content: ${contentRaw}`)
         }
