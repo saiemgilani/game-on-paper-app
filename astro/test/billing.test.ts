@@ -265,6 +265,18 @@ describe('POST /billing/webhook', () => {
         expect(calls.some((c) => /\/v1\/subscriptions\/sub_1\?expand%5B%5D=latest_invoice$/.test(c.url))).toBe(true);
     });
 
+    test('an unpaid plan-switch invoice never takes away the part the switch replaces', async () => {
+        await deliver(completed);  // Plus, paid to +30 days
+        const before = await ent('buyer@example.com');
+        // switched to Pro on the same subscription; the proration invoice is still open; the period began in the past
+        subs.sub_1 = sub({ key: 'gop_pro_monthly', start: NOW_S - 10 * 86_400, invoice: 'open' });
+        await deliver({ id: 'evt_sw', type: 'customer.subscription.updated', data: { object: { id: 'sub_1' } } });
+        expect(await ent('buyer@example.com')).toEqual(before);
+        subs.sub_1 = sub({ key: 'gop_pro_monthly', start: NOW_S - 10 * 86_400 });
+        await deliver({ id: 'evt_sw2', type: 'invoice.paid', data: { object: { parent: { subscription_details: { subscription: 'sub_1' } } } } });
+        expect(await ent('buyer@example.com')).toMatchObject({ tier: 'pro', sub: 'sub_1' });
+    });
+
     test('a failed renewal emails the buyer once, keyed by the event, and never raises the tier', async () => {
         await deliver(completed);
         const before = await ent('buyer@example.com');
