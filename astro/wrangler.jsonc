@@ -94,6 +94,12 @@
 			"name": "PRICING_FORM_RATE",
 			"namespace_id": "6120",
 			"simple": { "limit": 5, "period": 60 }
+		},
+		// Stripe Checkout (pages/billing/checkout.ts), per IP: each post creates a Checkout session.
+		{
+			"name": "CHECKOUT_RATE",
+			"namespace_id": "6121",
+			"simple": { "limit": 10, "period": 60 }
 		}
 	],
 	"r2_buckets": [

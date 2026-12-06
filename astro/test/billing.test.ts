@@ -37,6 +37,7 @@ let resendDown = false;
 let sessionStatus = 'open';
 let stripeStatus = 0;  // non-zero: every Stripe call answers this
 let discordStatus = 200;
+let siteverify: Record<string, unknown> = {};
 beforeEach(() => {
     kv.m.clear();
     calls = [];
@@ -44,6 +45,7 @@ beforeEach(() => {
     sessionStatus = 'open';
     stripeStatus = 0;
     discordStatus = 200;
+    siteverify = { success: true, action: 'checkout', hostname: 'gameonpaper.com' };
     subs = { sub_1: sub() };
     Object.assign(secrets, { PRO_COOKIE_SECRET: 'pro-secret', STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: WHSEC, DISCORD_INBOX_WEBHOOK_URL: 'https://discord.com/api/webhooks/123456/abcdefghijklmnopqrstuvwxyz' });
     memEnv.RESEND_API_KEY = 're_test';
@@ -65,6 +67,7 @@ beforeEach(() => {
         if (/\/v1\/checkout\/sessions\/cs_[^/]+$/.test(u)) return sessionStatus === 'error' ? json({ error: { message: 'down' } }, 500) : json({ status: sessionStatus });
         if (u.startsWith('https://api.resend.com/')) return resendDown ? json({ message: 'down' }, 500) : json({ id: 'em_1' });
         if (u.startsWith('https://discord.com/')) return json({ id: 'msg_1' }, discordStatus);
+        if (u.startsWith('https://challenges.cloudflare.com/')) return json(siteverify);
         throw new Error(`unexpected fetch: ${u}`);
     }));
 });
@@ -499,5 +502,60 @@ describe('POST /billing/checkout', () => {
         secrets.STRIPE_WEBHOOK_SECRET = WHSEC;
         delete secrets.STRIPE_SECRET_KEY;
         expect((await buy({ plan: 'gop_pro_monthly', email: 'a@example.com' })).headers.get('location')).toBe('/pricing?billing=unavailable#pricing-card');
+    });
+    describe('abuse guards', () => {
+        const made = () => calls.filter((c) => c.url.endsWith('/v1/checkout/sessions')).length;
+        afterEach(() => { delete memEnv.CHECKOUT_RATE; });
+
+        test('CHECKOUT_RATE limits each IP (an IPv6 visitor by /64) before Stripe is asked; a limiter error fails open', async () => {
+            const keys: string[] = [];
+            let left = 1;
+            memEnv.CHECKOUT_RATE = { limit: async ({ key }: { key: string }) => { keys.push(key); return { success: left-- > 0 }; } };
+            const ip = { 'cf-connecting-ip': '2001:db8:1:2:a:b:c:d' };
+            expect((await buy({ plan: 'gop_plus_annual', email: 'a@example.com' }, true, ip)).status).toBe(303);
+            const r = await buy({ plan: 'gop_plus_annual', email: 'a@example.com' }, true, ip);
+            expect(r.status).toBe(429);
+            expect(r.headers.get('retry-after')).toBe('60');
+            expect(keys).toEqual(['checkout:2001:db8:1:2::/64', 'checkout:2001:db8:1:2::/64']);
+            expect(made()).toBe(1);
+            expect([...kv.m.keys()].some((k) => k.startsWith('bill:rate:'))).toBe(false);  // the KV counter is gone
+            memEnv.CHECKOUT_RATE = { limit: async () => { throw new Error('binding down'); } };
+            vi.spyOn(console, 'warn').mockImplementation(() => {});
+            // Turnstile off: a typed address would have no guard left, so it goes back to try again; a signed-in buyer goes on
+            expect((await buy({ plan: 'gop_plus_annual', email: 'a@example.com' })).headers.get('location')).toBe('/pricing?billing=retry#plus');
+            expect((await buy({ plan: 'gop_plus_annual' }, true, await as('b@example.com'))).headers.get('location'))
+                .toBe('https://checkout.stripe.com/c/pay/cs_test_1');
+            // Turnstile on: it fails open, and Turnstile still decides
+            Object.assign(secrets, { TURNSTILE_SITE_KEY: 'site', TURNSTILE_SECRET_KEY: 'secret' });
+            expect((await buy({ plan: 'gop_plus_annual', email: 'a@example.com', 'cf-turnstile-response': 'tok' })).headers.get('location'))
+                .toBe('https://checkout.stripe.com/c/pay/cs_test_1');
+        });
+
+        test('with both guards on, the limiter answers first: no siteverify call for a limited post', async () => {
+            Object.assign(secrets, { TURNSTILE_SITE_KEY: 'site', TURNSTILE_SECRET_KEY: 'secret' });
+            memEnv.CHECKOUT_RATE = { limit: async () => ({ success: false }) };
+            expect((await buy({ plan: 'gop_plus_annual', email: 'a@example.com' })).status).toBe(429);
+            expect(calls.some((c) => c.url.includes('/siteverify'))).toBe(false);
+        });
+
+        test('Turnstile on: a typed address needs a valid checkout token; a signed-in buyer does not', async () => {
+            Object.assign(secrets, { TURNSTILE_SITE_KEY: 'site', TURNSTILE_SECRET_KEY: 'secret' });
+            const none = await buy({ plan: 'gop_plus_annual', email: 'a@example.com' });
+            expect(none.headers.get('location')).toBe('/pricing?billing=human#plus');
+            siteverify = { success: true, action: 'pricing-request', hostname: 'gameonpaper.com' };  // another form's token
+            expect((await buy({ plan: 'gop_plus_annual', email: 'a@example.com', 'cf-turnstile-response': 'tok' })).headers.get('location')).toBe('/pricing?billing=human#plus');
+            expect(made()).toBe(0);
+            siteverify = { success: true, action: 'checkout', hostname: 'gameonpaper.com' };
+            const ok = await buy({ plan: 'gop_plus_annual', email: 'a@example.com', 'cf-turnstile-response': 'tok' });
+            expect(ok.headers.get('location')).toBe('https://checkout.stripe.com/c/pay/cs_test_1');
+            expect(new URLSearchParams(calls.find((c) => c.url.includes('/siteverify'))!.body).get('response')).toBe('tok');
+            const signedIn = await buy({ plan: 'gop_plus_annual' }, true, await as('b@example.com'));
+            expect(signedIn.headers.get('location')).toBe('https://checkout.stripe.com/c/pay/cs_test_1');
+            expect(made()).toBe(2);
+            // a forged or garbage session cookie is not signed in: it still needs the widget
+            const forged = await buy({ plan: 'gop_plus_annual', email: 'a@example.com' }, true, { cookie: `${PRO_COOKIE}=bogus.cookie` });
+            expect(forged.headers.get('location')).toBe('/pricing?billing=human#plus');
+            expect(made()).toBe(2);
+        });
     });
 });
