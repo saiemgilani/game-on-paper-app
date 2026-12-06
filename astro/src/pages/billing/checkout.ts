@@ -4,7 +4,7 @@ import { getSecret } from 'astro:env/server';
 import { isFeatureEnabled } from '../../utils/features';
 import { isEmail, normalizeEmail } from '../../utils/pro';
 import { ipRateKey, readCapped } from '../../utils/feedback';
-import { verifyTurnstile } from '../../utils/turnstile';
+import { turnstileOn, verifyTurnstile } from '../../utils/turnstile';
 import { planByKey } from '../../utils/billing';
 import { proSessionEmail, readEntitlement } from '../../resources/pro';
 import {
@@ -25,8 +25,8 @@ export const prerender = false;
 // be paid. A typed address gets none of that: the answer would tell anyone whether it subscribes, and a stranger
 // must not reach its customer or its open checkouts. A typed address that already has a plan buys a second
 // one; the webhook flags that to Discord for a refund. A typed address must also pass Turnstile (action `checkout`)
-// once both TURNSTILE_* keys are set: each post creates a Stripe session, the card-testing shape. Every post is
-// limited per IP (CHECKOUT_RATE, wrangler.jsonc: 10 a minute, an IPv6 visitor by /64), before Stripe is asked.
+// once both TURNSTILE_* keys are set: each post creates a Stripe session, the card-testing shape. Every post that
+// gets as far as Stripe is limited per IP first (CHECKOUT_RATE, wrangler.jsonc: 10 a minute, an IPv6 visitor by /64).
 const MAX_BODY = 4 * 1024;
 
 const back = (to: string) => new Response(null, { status: 303, headers: { Location: to, 'Cache-Control': 'no-store' } });
@@ -53,15 +53,21 @@ export const POST: APIRoute = async ({ request, locals }) => {
     if (!isEmail(email)) return back(with_('email'));
 
     const ip = request.headers.get('cf-connecting-ip');
-    // counted atomically per colo by the binding (the KV counter it replaces lost counts to read-then-put races);
-    // fails open like the other limiters, since Turnstile still guards a typed address
+    // counted by the binding in each Cloudflare location, with no read-then-put race (the KV counter it replaces lost
+    // counts to one). A limiter error fails open while Turnstile is on, since it still guards a typed address, and
+    // closed while it is off, so a post is never left with neither guard.
+    const siteKey = getSecret('TURNSTILE_SITE_KEY'), secret = getSecret('TURNSTILE_SECRET_KEY');
     const rate = (env as unknown as { CHECKOUT_RATE?: RateLimit }).CHECKOUT_RATE;
     let limited = false;
-    try { limited = !!rate && !(await rate.limit({ key: `checkout:${ipRateKey(ip ?? 'unknown')}` })).success; } catch (e) { console.warn(`checkout limiter failed open: ${e}`); }
+    try { limited = !!rate && !(await rate.limit({ key: `checkout:${ipRateKey(ip ?? 'unknown')}` })).success; }
+    catch (e) {
+        limited = !turnstileOn(siteKey, secret);
+        console.warn(`checkout limiter failed ${limited ? 'closed (Turnstile off)' : 'open'}: ${e}`);
+    }
     if (limited) return new Response('too many checkouts; try again in a minute', { status: 429, headers: { 'Retry-After': '60', 'Cache-Control': 'no-store' } });
 
     if (!signedIn && !await verifyTurnstile({
-        siteKey: getSecret('TURNSTILE_SITE_KEY'), secret: getSecret('TURNSTILE_SECRET_KEY'), token: form.get('cf-turnstile-response'),
+        siteKey, secret, token: form.get('cf-turnstile-response'),
         ip, action: 'checkout', hostname: new URL(request.url).hostname,
     })) return back(with_('human'));
 

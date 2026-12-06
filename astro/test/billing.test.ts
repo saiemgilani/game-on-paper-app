@@ -521,7 +521,19 @@ describe('POST /billing/checkout', () => {
             expect([...kv.m.keys()].some((k) => k.startsWith('bill:rate:'))).toBe(false);  // the KV counter is gone
             memEnv.CHECKOUT_RATE = { limit: async () => { throw new Error('binding down'); } };
             vi.spyOn(console, 'warn').mockImplementation(() => {});
-            expect((await buy({ plan: 'gop_plus_annual', email: 'a@example.com' })).status).toBe(303);
+            // Turnstile off: no guard would be left, so it fails closed
+            expect((await buy({ plan: 'gop_plus_annual', email: 'a@example.com' })).status).toBe(429);
+            // Turnstile on: it fails open, and Turnstile still decides
+            Object.assign(secrets, { TURNSTILE_SITE_KEY: 'site', TURNSTILE_SECRET_KEY: 'secret' });
+            expect((await buy({ plan: 'gop_plus_annual', email: 'a@example.com', 'cf-turnstile-response': 'tok' })).headers.get('location'))
+                .toBe('https://checkout.stripe.com/c/pay/cs_test_1');
+        });
+
+        test('with both guards on, the limiter answers first: no siteverify call for a limited post', async () => {
+            Object.assign(secrets, { TURNSTILE_SITE_KEY: 'site', TURNSTILE_SECRET_KEY: 'secret' });
+            memEnv.CHECKOUT_RATE = { limit: async () => ({ success: false }) };
+            expect((await buy({ plan: 'gop_plus_annual', email: 'a@example.com' })).status).toBe(429);
+            expect(calls.some((c) => c.url.includes('/siteverify'))).toBe(false);
         });
 
         test('Turnstile on: a typed address needs a valid checkout token; a signed-in buyer does not', async () => {
@@ -537,6 +549,10 @@ describe('POST /billing/checkout', () => {
             expect(new URLSearchParams(calls.find((c) => c.url.includes('/siteverify'))!.body).get('response')).toBe('tok');
             const signedIn = await buy({ plan: 'gop_plus_annual' }, true, await as('b@example.com'));
             expect(signedIn.headers.get('location')).toBe('https://checkout.stripe.com/c/pay/cs_test_1');
+            expect(made()).toBe(2);
+            // a forged or garbage session cookie is not signed in: it still needs the widget
+            const forged = await buy({ plan: 'gop_plus_annual', email: 'a@example.com' }, true, { cookie: `${PRO_COOKIE}=bogus.cookie` });
+            expect(forged.headers.get('location')).toBe('/pricing?billing=human#plus');
             expect(made()).toBe(2);
         });
     });

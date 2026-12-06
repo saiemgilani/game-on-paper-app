@@ -38,10 +38,12 @@ export async function verifyTurnstile(opts: {
             body: new URLSearchParams({ secret: opts.secret, response: token, ...(opts.ip ? { remoteip: opts.ip } : {}) }),
             signal: AbortSignal.timeout(10_000),
         });
-        if (!r.ok) return false;
+        // an outage is logged apart from a bad token, so a run of refusals can be told from one
+        if (!r.ok) { console.warn(`[turnstile] siteverify answered ${r.status}`); return false; }
         const v = await r.json() as { success?: boolean; action?: string; hostname?: string };
         return v.success === true && v.action === opts.action && v.hostname === opts.hostname;
-    } catch {
+    } catch (e) {
+        console.warn(`[turnstile] siteverify unreachable: ${e}`);
         return false;
     }
 }
