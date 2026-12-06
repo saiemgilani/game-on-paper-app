@@ -1,8 +1,8 @@
 {
  "flag": "bball-coaches",
- "generated_at": "2026-12-06T00:19:12.695Z",
+ "generated_at": "2026-12-06T01:22:03.814Z",
  "base": "https://gameonpaper.com",
- "commit": "abde71ef453e0ba97e02a18936810f6785c75e93",
+ "commit": "9c9d21fb5f7784c1734159dc7235dc76fb45b98d",
  "method": "production-preview",
  "summary": "Head-coach boards (BB-G9): /nba/coaches and /wnba/coaches and their Header entry, inside each league's flag. Football's coach boards on sdv-db's coach_seasons / coach_careers: Career or a season, Ratings or Four Factors, the producer's ranks and percentiles, with the partial-coverage notice. College waits on an NCAA coach release. Off: the pages are the site's 404 and the Header is today's.",
  "manifest": {
@@ -107,12 +107,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/wnba/coaches?season=2025: CLS 0.000, LCP 3328 ms",
+   "reason": "/wnba/coaches?season=2025: CLS 0.000, LCP 3775 ms",
    "routes": [
     {
      "route": "/nba/coaches",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2318.9628999999995,
+     "lcp_ms": 2309.2767999999996,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -120,9 +120,9 @@
     {
      "route": "/wnba/coaches?season=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3327.8982000000005,
+     "lcp_ms": 3774.619715656777,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.00033688523501441845,
      "status": "warn"
     }
    ]
@@ -140,8 +140,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "536eef630fc9233d18b6101f8ef0dd82adab10ea",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47587018870"
+    "sha": "9c9d21fb5f7784c1734159dc7235dc76fb45b98d",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47587810255"
    }
   },
   "E6": {
@@ -154,7 +154,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-06T00:19:12.695Z"
+   "generated_at": "2026-12-06T01:22:03.814Z"
   },
   "E5": {
    "status": "n/a",

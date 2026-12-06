@@ -1,8 +1,8 @@
 {
  "flag": "target-tree-epa-nfl",
- "generated_at": "2026-12-06T00:19:12.695Z",
+ "generated_at": "2026-12-06T01:22:03.814Z",
  "base": "https://gameonpaper.com",
- "commit": "abde71ef453e0ba97e02a18936810f6785c75e93",
+ "commit": "9c9d21fb5f7784c1734159dc7235dc76fb45b98d",
  "method": "production-preview",
  "summary": "The same receiver colouring on the NFL's game-page tree, against NFL figures for 2008-2025 measured from espn_nfl_pbp (python/tools/target_epa_base.py), not in 2002-2007, whose play-by-play names a receiver only on catches. Needs 'target-tree-epa' too. The season team page's tree is coloured the same way, from the Data API's nfl.adv_player_usage target_epa (utils/targetEpaShade.ts SEASON_TARGET_EPA); until that table carries the column, it stays grey. Off: NFL arcs keep their grey and the season read selects no target_epa, as today.",
  "manifest": {
@@ -97,22 +97,22 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/game/401772944: CLS 0.000, LCP 2782 ms; /nfl/year/2025/team/12: CLS 0.000, LCP 2876 ms",
+   "reason": "/nfl/game/401772944: CLS 0.000, LCP 2714 ms; /nfl/year/2025/team/12: CLS 0.000, LCP 2734 ms",
    "routes": [
     {
      "route": "/nfl/game/401772944",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2781.6825,
+     "lcp_ms": 2714.3007749999992,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.3443249483533844,
      "status": "warn"
     },
     {
      "route": "/nfl/year/2025/team/12",
-     "cls": 0,
-     "lcp_ms": 2876.1487,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2733.7230500000005,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.00003495665165070473,
      "status": "warn"
     }
    ]
@@ -132,8 +132,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "536eef630fc9233d18b6101f8ef0dd82adab10ea",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47587018870"
+    "sha": "9c9d21fb5f7784c1734159dc7235dc76fb45b98d",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47587810255"
    }
   },
   "E6": {
@@ -145,7 +145,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-06T00:19:12.695Z"
+   "generated_at": "2026-12-06T01:22:03.814Z"
   },
   "E5": {
    "status": "n/a",

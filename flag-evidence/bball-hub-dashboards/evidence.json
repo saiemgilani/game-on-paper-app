@@ -1,8 +1,8 @@
 {
  "flag": "bball-hub-dashboards",
- "generated_at": "2026-12-06T00:19:12.695Z",
+ "generated_at": "2026-12-06T01:22:03.814Z",
  "base": "https://gameonpaper.com",
- "commit": "abde71ef453e0ba97e02a18936810f6785c75e93",
+ "commit": "9c9d21fb5f7784c1734159dc7235dc76fb45b98d",
  "method": "production-preview",
  "summary": "BB-G49's dashboards on that hub (again only where 'bball-hub' is on): the season's top 25 by WAR from player_war (the league's stats schema) and \"follow a team\", a picker whose choice the browser keeps (localStorage, no account, no new route) and whose card is the team's last and next game, record and rank from `{league}.schedule`. Off: no such section, byte for byte, and no player_war or schedule read.",
  "manifest": {
@@ -198,21 +198,21 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/nba?follow=25: CLS 0.000, LCP 2578 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/nba?follow=25",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2577.8200854980464,
+     "lcp_ms": 2420.2776999999996,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/mbb?follow=150",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2317.1591999999996,
+     "lcp_ms": 2315.2434000000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -234,8 +234,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "536eef630fc9233d18b6101f8ef0dd82adab10ea",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47587018870"
+    "sha": "9c9d21fb5f7784c1734159dc7235dc76fb45b98d",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47587810255"
    }
   },
   "E6": {
@@ -247,7 +247,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-06T00:19:12.695Z"
+   "generated_at": "2026-12-06T01:22:03.814Z"
   },
   "E5": {
    "status": "n/a",
@@ -305,5 +305,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "3e1c851085d5f11955bfa2eee844f2c768c9790081383ef13724f110c96df0fb"
+ "verdict_digest": "c466fcdf1e023f1827863b116c5d8313aa99b908e5de3b649eca61713c3b9f92"
 }

@@ -1,8 +1,8 @@
 {
  "flag": "wbb",
- "generated_at": "2026-12-06T00:19:12.695Z",
+ "generated_at": "2026-12-06T01:22:03.814Z",
  "base": "https://gameonpaper.com",
- "commit": "abde71ef453e0ba97e02a18936810f6785c75e93",
+ "commit": "9c9d21fb5f7784c1734159dc7235dc76fb45b98d",
  "method": "production-preview",
  "summary": "Women's college basketball (pages/wbb/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off, in a one-line commit: the sitemap then lists /wbb, the Header's pages and the season's 363 team pages (D38).",
  "manifest": {
@@ -216,7 +216,7 @@
     {
      "route": "/wbb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2322.6048999999994,
+     "lcp_ms": 2292.3603000000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -224,7 +224,7 @@
     {
      "route": "/wbb/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2321.8507,
+     "lcp_ms": 2294.8681,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -369,8 +369,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "536eef630fc9233d18b6101f8ef0dd82adab10ea",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47587018870"
+    "sha": "9c9d21fb5f7784c1734159dc7235dc76fb45b98d",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47587810255"
    }
   },
   "E6": {
@@ -383,7 +383,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-06T00:19:12.695Z"
+   "generated_at": "2026-12-06T01:22:03.814Z"
   },
   "E5": {
    "status": "n/a",

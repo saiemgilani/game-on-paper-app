@@ -1,8 +1,8 @@
 {
  "flag": "bball-hub-tonight",
- "generated_at": "2026-12-06T00:19:12.695Z",
+ "generated_at": "2026-12-06T01:22:03.814Z",
  "base": "https://gameonpaper.com",
- "commit": "abde71ef453e0ba97e02a18936810f6785c75e93",
+ "commit": "9c9d21fb5f7784c1734159dc7235dc76fb45b98d",
  "method": "production-preview",
  "summary": "BB-G48's \"Tonight\" on that hub (so it shows only where 'bball-hub' is on too): the night's five best games by game score from `{league}.player_box` (the board's day once the nightly has its finals, else the day before), linked to their game pages, and a win-probability sparkline from `{league}.play_wp` on each final's card. Off: the hub of 'bball-hub' alone, byte for byte, with no player_box or play_wp read.",
  "manifest": {
@@ -150,7 +150,7 @@
     {
      "route": "/nba",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2426.3295,
+     "lcp_ms": 2314.7951999999996,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -158,7 +158,7 @@
     {
      "route": "/mbb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2320.8275000000003,
+     "lcp_ms": 2128.4254,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -180,8 +180,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "536eef630fc9233d18b6101f8ef0dd82adab10ea",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47587018870"
+    "sha": "9c9d21fb5f7784c1734159dc7235dc76fb45b98d",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47587810255"
    }
   },
   "E6": {
@@ -193,7 +193,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-06T00:19:12.695Z"
+   "generated_at": "2026-12-06T01:22:03.814Z"
   },
   "E5": {
    "status": "n/a",
