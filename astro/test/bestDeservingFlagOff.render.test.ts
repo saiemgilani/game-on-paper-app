@@ -69,6 +69,13 @@ describe("flag off: the playoff page is byte for byte main's", () => {
         });
     }
 
+    test("flag 'on': a public viewer (no preview, no overrides) sees the board", async () => {
+        const { default: Page } = await import('../src/pages/playoff.astro');
+        const html = await page.renderToString(Page, { request: new Request('https://gameonpaper.com/playoff'), locals: {} as App.Locals });
+        expect(html).toContain('id="best-deserving"');
+        expect(html).toContain('<h2 class="fs-5 mt-4">Best and Most Deserving</h2>');
+    });
+
     test('flag on: the board is the only addition, before Contenders, ringing the committee field', async () => {
         const { default: Page } = await import('../src/pages/playoff.astro');
         const render = async (on: boolean) => normalize(await page.renderToString(Page, {
