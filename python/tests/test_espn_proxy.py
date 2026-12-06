@@ -311,5 +311,5 @@ def test_token_compared_in_constant_time(client, monkeypatch):
     seen = []
     real = hmac.compare_digest
     monkeypatch.setattr(espn_proxy.hmac, "compare_digest", lambda a, b: seen.append((a, b)) or real(a, b))
-    client.get("/espn/proxy?url=https://example.com/x", headers=auth("wrong"))
+    assert client.get("/espn/proxy?url=https://example.com/x", headers=auth("wrong")).status_code == 401
     assert seen == [("wrong", "secret")]

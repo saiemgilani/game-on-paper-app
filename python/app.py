@@ -104,7 +104,8 @@ _SPAN_PERIODS = {
 }
 
 HTTP_TOKEN = os.getenv("PYTHON_HTTP_TOKEN")
-assert HTTP_TOKEN, "HTTP_TOKEN not provided, can not start server"
+if not HTTP_TOKEN:  # a raise, not an assert: `python -O` would strip an assert and start the server anyway
+    raise RuntimeError("PYTHON_HTTP_TOKEN not provided, can not start server")
 
 app = Flask(__name__)
 app.config["LOG_TYPE"] = os.environ.get("LOG_TYPE", "stream")

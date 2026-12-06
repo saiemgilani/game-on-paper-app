@@ -27,8 +27,9 @@ _ro_lock = threading.Lock()
 
 def _authed():
     key = os.environ.get("GOP_INGEST_KEY")
+    # bytes, not str: compare_digest raises on a non-ASCII str, which made a header like "X-GOP-Key: é" a 500
     return bool(key) and hmac.compare_digest(
-        request.headers.get("X-GOP-Key") or "", key
+        (request.headers.get("X-GOP-Key") or "").encode(), key.encode()
     )
 
 
