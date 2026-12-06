@@ -7,8 +7,8 @@
  * Dossier go on any plan. Invoiced plans, extras and consulting go through the request
  * form below, which mails PRO_CONTACT_EMAIL through resources/pro.ts sendEmail. What each
  * plan opens is utils/pro.ts proRequirement; the copy here must match it.
- * ponytail: entitlements are written by hand from /admin after payment, until there
- * are enough customers that a Stripe webhook pays for itself.
+ * Payment-Link sales get their entitlement by hand from /admin; Checkout sales (below) from the Stripe
+ * webhook (/billing/webhook).
  *
  * Behind the 'pro' flag in middleware like /pro/**, and not prerendered for the same
  * reason as the methodology page.
@@ -17,10 +17,15 @@
  * off, in which case only the Plus card renders. Each Plus plan sells only with both a price and a Stripe Payment
  * Link in env (PLUS_PRICE_MONTHLY + PLUS_LINK_MONTHLY, PLUS_PRICE_ANNUAL + PLUS_LINK_ANNUAL; utils/plus.ts plusPlans).
  * No price: "Price to come"; no price or no link: "Coming soon" and no button.
+ *
+ * Once STRIPE_SECRET_KEY is set, every Subscribe button posts its plan to Stripe Checkout instead
+ * (/billing/checkout, lane G5) for the signed-in address or the email typed here, and the Payment Links go unused.
+ * Checkout sends the buyer back here with ?billing=<outcome>, shown above the cards.
  */
 import { getSecret } from 'astro:env/server';
 import GenericPage from '../layouts/GenericPage.astro';
 import { isEmail, normalizeEmail } from '../utils/pro';
+import { billingConfigured } from '../resources/billing';
 import { sendEmail } from '../resources/pro';
 import { isFeatureEnabled } from '../utils/features';
 import { plusPlans } from '../utils/plus';
@@ -54,7 +59,19 @@ const extras = [
 const requestable = [...invoiced, ...extras].map((t) => t.tier).concat('Consulting');
 const proOn = isFeatureEnabled('pro', Astro.locals);
 const plusOn = isFeatureEnabled('gop-plus', Astro.locals);
-const plusPlan = plusOn ? plusPlans(getSecret) : null;
+const checkout = billingConfigured();
+// Checkout charges the lookup-key prices (owner, 2026-12-05); the PLUS_PRICE_* / PLUS_LINK_* env is the Payment-Link fallback
+const plusPlan = !plusOn ? null : checkout
+    ? { annual: { price: '$40/yr', href: null }, monthly: { price: '$5/mo', href: null } }
+    : plusPlans(getSecret);
+const billingNote = ({
+    unavailable: "Checkout isn't open right now. Try again later, or ask us below.",
+    retry: "Stripe didn't answer. Try again in a minute.",
+    email: 'Enter a working email to subscribe.',
+    included: 'Your Pro plan already includes Plus.',
+    subscribed: 'You already have a subscription. Change or cancel it from your account.',
+    cancel: 'Checkout cancelled. Nothing was charged.',
+} as Record<string, string>)[Astro.url.searchParams.get('billing') ?? ''] ?? null;
 
 let sent: 'no' | 'ok' | 'invalid' | 'failed' = 'no';
 if (proOn && Astro.request.method === 'POST') {
@@ -94,30 +111,41 @@ if (proOn && Astro.request.method === 'POST') {
 <GenericPage title={proOn ? "Pricing | Game on Paper Pro" : "Pricing | Game on Paper"} subtitle={proOn ? "Game on Paper Pro plans and prices" : "Game on Paper Plus"} slug="/pricing"
     breadcrumbs={proOn ? [{ title: 'Pro', url: '/pro', active: false }, { title: 'Pricing', active: true }] : [{ title: 'Home', url: '/', active: false }, { title: 'Pricing', active: true }]}
     heading={proOn ? "Game on Paper Pro pricing" : "Game on Paper Plus pricing"}>
+    {billingNote && <div class="container"><p class="alert alert-secondary text-small" id="billing-note">{billingNote}</p></div>}
     {plusOn && (
     <div class="container mb-4" id="plus" data-flag="gop-plus">
         <h2 class="fs-3">Game on Paper Plus</h2>
-        <p>For fans who want the numbers to keep. Already subscribed? <a href="/pro/login">Sign in</a>.</p>
+        <p>For fans who want the numbers to keep. Already subscribed? <a href="/pro/login">Sign in</a> or <a href="/account">manage your plan</a>.</p>
+        {checkout && (
+            <form method="post" action="/billing/checkout" id="plus-checkout" class="mb-2">
+                {/* nothing per visitor here: once the flags are public this page is cached. Signed in, the
+                    checkout route uses the signed-in address and ignores this field */}
+                <label class="form-label text-small" for="plus-checkout-email">Email for your plan, which you sign in with (signed in already? leave it empty)</label>
+                <input class="form-control form-control-sm" style="max-width: 22rem" type="email" id="plus-checkout-email" name="email" autocomplete="email" />
+            </form>
+        )}
         <div class="table-responsive">
             <table class="table table-sm" id="plus-card">
                 <thead>
                     <tr>
                         <th class="text-left" colspan="1">Plan</th>
                         <th class="text-left" colspan="1">Includes</th>
-                        <th class="text-center" colspan="1">Monthly</th>
                         <th class="text-center" colspan="1">Annual</th>
+                        <th class="text-center" colspan="1">Monthly</th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr>
                         <td class="text-left" colspan="1"><strong>Plus</strong><br /><span class="text-muted text-small">Fans, writers and students</span></td>
                         <td class="text-left" colspan="1">CSV export of the play-by-play and box score from any college or NFL game page, saved teams on the scoreboard, and the searchable college football fourth-down decision history. Every Pro plan includes Plus.</td>
-                        {(plusPlan ? [plusPlan.monthly, plusPlan.annual] : []).map(({ price, href }) => (
+                        {(plusPlan ? [[plusPlan.annual, 'gop_plus_annual'], [plusPlan.monthly, 'gop_plus_monthly']] as const : []).map(([{ price, href }, plan]) => (
                             <td class="text-center" colspan="1">
                                 {price
                                     ? <span class="numeral">{price}</span>
                                     : <span class="numeral text-muted" data-price-placeholder>Price to come</span>}<br />
-                                {href
+                                {checkout && price
+                                    ? <button class="btn btn-sm btn-outline-secondary" type="submit" form="plus-checkout" name="plan" value={plan}>Subscribe</button>
+                                    : href
                                     ? <a class="btn btn-sm btn-outline-secondary" href={href}>Subscribe</a>
                                     : <span class="text-small text-muted">Coming soon</span>}
                             </td>
@@ -134,10 +162,18 @@ if (proOn && Astro.request.method === 'POST') {
         <p>
             Player profiles with percentile bands, PFF grades, the transfer portal board, scouting reports, and player and roster
             valuation. Dollar figures are model estimates at revenue-share rates, never reported NIL deals.
-            Every number is explained on the <a href="/pro/methodology">methodology</a> page. Already subscribed? <a href="/pro/login">Sign in</a>.
+            Every number is explained on the <a href="/pro/methodology">methodology</a> page. Already subscribed? <a href="/pro/login">Sign in</a> or <a href="/account">manage your plan</a>.
         </p>
 
         <h2 class="fs-4 mt-4">Individual plans</h2>
+        {checkout && (
+            <form method="post" action="/billing/checkout" id="pro-checkout" class="mb-2">
+                {/* nothing per visitor here: once the flags are public this page is cached. Signed in, the
+                    checkout route uses the signed-in address and ignores this field */}
+                <label class="form-label text-small" for="pro-checkout-email">Email for your plan, which you sign in with (signed in already? leave it empty)</label>
+                <input class="form-control form-control-sm" style="max-width: 22rem" type="email" id="pro-checkout-email" name="email" autocomplete="email" />
+            </form>
+        )}
         <div class="table-responsive">
             <table class="table table-sm" id="pricing-card">
                 <thead>
@@ -153,10 +189,12 @@ if (proOn && Astro.request.method === 'POST') {
                         <tr>
                             <td class="text-left" colspan="1"><strong>{t.tier}</strong><br /><span class="text-muted text-small">{t.who}</span></td>
                             <td class="text-left" colspan="1">{t.includes}</td>
-                            {[t.monthly, t.annual].map(([price, href]) => (
+                            {[t.monthly, t.annual].map(([price, href], i) => (
                                 <td class="text-center" colspan="1">
                                     <span class="numeral">{price}</span><br />
-                                    {href
+                                    {checkout
+                                        ? <button class="btn btn-sm btn-outline-secondary" type="submit" form="pro-checkout" name="plan" value={`gop_${t.tier.toLowerCase()}_${i ? 'annual' : 'monthly'}`}>Subscribe</button>
+                                        : href
                                         ? <a class="btn btn-sm btn-outline-secondary" href={href}>Subscribe</a>
                                         : <a class="text-small" href="#pricing-contact">Contact us</a>}
                                 </td>

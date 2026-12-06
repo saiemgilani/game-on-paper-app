@@ -11,9 +11,9 @@
 // Rules (lane G4): a Plus grant never replaces a Pro tier; a Pro grant keeps the paid Plus end date;
 // with `extend` (a renewal) an expiry only moves forward. A grant sets the part's `sub` to its own: an
 // admin save (no `sub`) makes the part hand-made, so no Stripe event ends it; a Stripe grant takes a part
-// over only once it pays past the part's date, and never takes over a hand-made invoiced tier (Program, Agency). Only the expiry is ordered: the webhook passes the
-// subscription's current state on every event, never an event's own change, so a late event can't
-// switch a tier back.
+// over only once it pays past the part's date, and never replaces a higher tier paid some other way. Only
+// the expiry is ordered: the webhook passes the current state of every subscription the address has, never
+// an event's own change, so a late event can't switch a tier back.
 
 export const PRO_TIERS = ['analyst', 'pro', 'program', 'agency'] as const;
 export type ProTier = typeof PRO_TIERS[number];
@@ -30,8 +30,8 @@ export function isProTier(t: unknown): t is ProTier {
 }
 
 export type Product = 'plus' | 'pro';
-/** Tiers sold only by invoice (/admin); a card plan never replaces one. */
-const INVOICED_TIERS: readonly ProTier[] = ['program', 'agency'];
+/** What each Pro tier opens, ranked: another payment's lower tier never replaces a higher one. */
+const RANK: Record<ProTier, number> = { analyst: 0, pro: 1, program: 2, agency: 2 };
 
 /** The stored row. `plusExpires` / `plusSub` appear only beside a Pro tier. */
 export interface EntitlementRow {
@@ -92,15 +92,18 @@ export function grantEntitlement(current: unknown, g: Grant, opts: { now?: numbe
     const p = entitlementParts(current, opts.now ?? Date.now());
     const expires = (prior: string | undefined) => (opts.extend && prior ? later(prior, g.expires) : g.expires);
     // a Stripe grant owns the part when it is new, already its own, or paid past it. Otherwise the part runs to
-    // the later date and stays hand-made, so this subscription's cancel can't end time paid some other way
-    // (a Payment Link, an invoice, another subscription); its next renewal past that date takes it over.
+    // the later date and keeps its owner (another subscription, or none: hand-made), so this subscription's
+    // cancel can't end time paid some other way; its next renewal past that date takes it over.
+    // An admin save (no g.sub) always leaves the part hand-made.
     const owner = (part: { sub?: string; expires: string } | null) =>
-        (g.sub && (!part || part.sub === g.sub || t(g.expires) >= t(part.expires)) ? { sub: g.sub } : {});
+        (!g.sub ? {} : !part || part.sub === g.sub || t(g.expires) >= t(part.expires) ? { sub: g.sub }
+            : part.sub ? { sub: part.sub } : {});
     if (isProTier(g.tier)) {
-        if (g.sub && p.pro && !p.pro.sub && INVOICED_TIERS.includes(p.pro.tier) && p.pro.tier !== g.tier) {
-            // a card plan never replaces an invoiced plan entered by hand: that runs on, to the later of the two
-            // dates, and stays hand-made, so cancelling the card never ends it.
-            // ponytail: one Pro slot per row; separate card and invoiced parts if a customer ever needs both tiers at once
+        if (g.sub && p.pro && p.pro.sub !== g.sub && RANK[p.pro.tier] > RANK[g.tier]) {
+            // a lower tier paid some other way (another subscription, an invoice, a Payment Link) never replaces a
+            // higher one: that runs on, to the later of the two dates, owned as it was. When it ends, the webhook
+            // re-applies every live subscription of the address, so this one's tier comes back.
+            // ponytail: one Pro slot per row; separate parts per payment if a customer ever needs both tiers shown
             p.pro = { ...p.pro, expires: later(p.pro.expires, g.expires) };
         } else {
             // team and add-ons (sold by invoice) carry over from the live part, or from this same subscription's

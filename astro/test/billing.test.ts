@@ -1,0 +1,388 @@
+/**
+ * Stripe billing (lane G5): the signature check, the subscription -> entitlement mapping, and the two routes
+ * (/billing/checkout, /billing/webhook) against an in-memory KV and a fake Stripe/Resend/Discord on fetch.
+ * Nothing reaches a network.
+ */
+import { createHmac } from 'node:crypto';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+
+const secrets = vi.hoisted(() => ({} as Record<string, string>));
+vi.mock('astro:env/server', () => ({ getSecret: (k: string) => secrets[k] }));
+vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV')).memEnv }));
+
+import { memEnv } from './helpers/memKV';
+import { applySubscription, GRACE_MS, subscriptionState, verifyStripeSignature } from '../src/utils/billing';
+import { POST as webhook } from '../src/pages/billing/webhook';
+import { POST as checkout } from '../src/pages/billing/checkout';
+import { mintProCookie, PRO_COOKIE } from '../src/utils/pro';
+
+const WHSEC = 'whsec_test_only';
+const NOW_S = Math.floor(Date.now() / 1000);
+const kv = memEnv.SESSION;
+const sign = (body: string, secret = WHSEC, t = NOW_S) => `t=${t},v1=${createHmac('sha256', secret).update(`${t}.${body}`).digest('hex')}`;
+const ent = async (email: string) => kv.get(`pro:ent:${email}`, 'json');
+
+const sub = (o: Partial<{ id: string; status: string; key: string; end: number; email: string | null }> = {}) => ({
+    id: o.id ?? 'sub_1', status: o.status ?? 'active', customer: 'cus_1',
+    metadata: o.email === null ? {} : { gop_email: o.email ?? 'Buyer@Example.com' },
+    items: { data: [{ current_period_end: o.end ?? NOW_S + 30 * 86_400, price: { id: 'price_x', lookup_key: o.key ?? 'gop_plus_annual' } }] },
+});
+
+/** A fake Stripe (+ Resend, Discord) on fetch; `subs` answers GET /v1/subscriptions/<id>. */
+let calls: { url: string; method: string; body: string; headers: Record<string, string> }[] = [];
+let subs: Record<string, any> = {};
+let resendDown = false;
+let sessionStatus = 'open';
+let stripeStatus = 0;  // non-zero: every Stripe call answers this
+let discordStatus = 200;
+beforeEach(() => {
+    kv.m.clear();
+    calls = [];
+    resendDown = false;
+    sessionStatus = 'open';
+    stripeStatus = 0;
+    discordStatus = 200;
+    subs = { sub_1: sub() };
+    Object.assign(secrets, { PRO_COOKIE_SECRET: 'pro-secret', STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: WHSEC, DISCORD_INBOX_WEBHOOK_URL: 'https://discord.com/api/webhooks/123456/abcdefghijklmnopqrstuvwxyz' });
+    memEnv.RESEND_API_KEY = 're_test';
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit = {}) => {
+        const u = String(url);
+        calls.push({ url: u, method: init.method ?? 'GET', body: String(init.body ?? ''), headers: (init.headers ?? {}) as Record<string, string> });
+        const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { 'content-type': 'application/json' } });
+        if (stripeStatus && u.startsWith('https://api.stripe.com/')) return json({ error: { message: 'refused' } }, stripeStatus);
+        if (u.includes('/v1/subscriptions/search?')) {
+            const email = decodeURIComponent(new URL(u).searchParams.get('query') ?? '').match(/:'(.*)'$/)?.[1];
+            return json({ data: Object.values(subs).filter((x: any) => x.metadata?.gop_email?.toLowerCase() === email) });
+        }
+        const m = u.match(/api\.stripe\.com\/v1\/subscriptions\/([^?]+)$/);
+        if (m) return subs[m[1]] ? json(subs[m[1]]) : json({ error: { message: 'No such subscription' } }, 404);
+        if (u.includes('/v1/prices?')) return json({ data: [{ id: 'price_x' }] });
+        if (u.includes('/v1/subscriptions?')) return json({ data: [], has_more: false });
+        if (u.endsWith('/v1/checkout/sessions')) return json({ id: 'cs_test_1', url: 'https://checkout.stripe.com/c/pay/cs_test_1' });
+        if (u.includes('/expire')) return json({});
+        if (/\/v1\/checkout\/sessions\/cs_[^/]+$/.test(u)) return sessionStatus === 'error' ? json({ error: { message: 'down' } }, 500) : json({ status: sessionStatus });
+        if (u.startsWith('https://api.resend.com/')) return resendDown ? json({ message: 'down' }, 500) : json({ id: 'em_1' });
+        if (u.startsWith('https://discord.com/')) return json({ id: 'msg_1' }, discordStatus);
+        throw new Error(`unexpected fetch: ${u}`);
+    }));
+});
+afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    for (const k of Object.keys(secrets)) delete secrets[k];
+});
+
+const deliver = (event: object, opts: { sig?: string; secret?: string } = {}) => {
+    const body = JSON.stringify(event);
+    return webhook({ request: new Request('https://gameonpaper.com/billing/webhook', {
+        method: 'POST', body, headers: { 'stripe-signature': opts.sig ?? sign(body, opts.secret) },
+    }) } as any);
+};
+
+describe('verifyStripeSignature', () => {
+    const body = new TextEncoder().encode('{"id":"evt_1"}');
+    const head = sign('{"id":"evt_1"}');
+    test('accepts the right secret over the exact bytes', async () => {
+        expect(await verifyStripeSignature(body, head, WHSEC, NOW_S)).toBe(true);
+    });
+    test('refuses a wrong secret, a changed body, a stale timestamp, a missing header', async () => {
+        expect(await verifyStripeSignature(body, sign('{"id":"evt_1"}', 'whsec_other'), WHSEC, NOW_S)).toBe(false);
+        expect(await verifyStripeSignature(new TextEncoder().encode('{"id":"evt_2"}'), head, WHSEC, NOW_S)).toBe(false);
+        expect(await verifyStripeSignature(body, head, WHSEC, NOW_S + 301)).toBe(false);
+        expect(await verifyStripeSignature(body, null, WHSEC, NOW_S)).toBe(false);
+    });
+    test('any one of several v1 signatures may match (a secret being rolled)', async () => {
+        const two = `${sign('{"id":"evt_1"}', 'whsec_old')},v1=${head.split('v1=')[1]}`;
+        expect(await verifyStripeSignature(body, two, WHSEC, NOW_S)).toBe(true);
+    });
+});
+
+describe('applySubscription', () => {
+    const now = NOW_S * 1000;
+    test('active grants the plan tier to the period end plus grace, forward only', () => {
+        const s = subscriptionState(sub({ key: 'gop_analyst_monthly' }));
+        expect(s.email).toBe('buyer@example.com');
+        const r = applySubscription(null, s, now);
+        expect(r.changed && r.row).toEqual({ tier: 'analyst', expires: new Date((NOW_S + 30 * 86_400) * 1000 + GRACE_MS).toISOString(), sub: 'sub_1' });
+    });
+    test('past_due changes nothing; canceled ends only its own part', () => {
+        expect(applySubscription(null, subscriptionState(sub({ status: 'past_due' })), now).changed).toBe(false);
+        const row = { tier: 'analyst', expires: new Date(now + 9e9).toISOString(), sub: 'sub_pro', plusExpires: new Date(now + 9e9).toISOString(), plusSub: 'sub_1' };
+        const r = applySubscription(row, subscriptionState(sub({ status: 'canceled' })), now);
+        expect(r.changed && r.row).toEqual({ tier: 'analyst', expires: row.expires, sub: 'sub_pro' });
+    });
+});
+
+describe('POST /billing/webhook', () => {
+    const completed = { id: 'evt_c1', type: 'checkout.session.completed', livemode: false,
+        data: { object: { id: 'cs_test_1', mode: 'subscription', customer: 'cus_1', subscription: 'sub_1', metadata: { gop_email: 'buyer@example.com' } } } };
+
+    test('503 until configured; 400 on a bad signature; 413 over the cap', async () => {
+        delete secrets.STRIPE_WEBHOOK_SECRET;
+        expect((await deliver(completed)).status).toBe(503);
+        secrets.STRIPE_WEBHOOK_SECRET = WHSEC;
+        expect((await deliver(completed, { secret: 'whsec_wrong' })).status).toBe(400);
+        const big = new Request('https://gameonpaper.com/billing/webhook', { method: 'POST', body: 'x'.repeat(300 * 1024), headers: { 'stripe-signature': 't=1,v1=00' } });
+        expect((await webhook({ request: big } as any)).status).toBe(413);
+        expect(await ent('buyer@example.com')).toBeNull();
+    });
+
+    test('a completed checkout grants the plan and stores the customer; a redelivery is not applied twice', async () => {
+        expect((await deliver(completed)).status).toBe(200);
+        expect(await ent('buyer@example.com')).toMatchObject({ tier: 'plus', sub: 'sub_1' });
+        expect(await kv.get('pro:cust:buyer@example.com')).toBe('cus_1');
+        const before = calls.length;
+        expect(await (await deliver(completed)).text()).toBe('already applied');
+        expect(calls.length).toBe(before);
+    });
+
+    test('upgrade, then cancel: re-read state wins, and a cancel ends only that subscription', async () => {
+        await deliver(completed);
+        subs.sub_1 = sub({ key: 'gop_pro_annual' });
+        await deliver({ id: 'evt_u1', type: 'customer.subscription.updated', data: { object: { id: 'sub_1' } } });
+        expect(await ent('buyer@example.com')).toMatchObject({ tier: 'pro', sub: 'sub_1' });
+        expect((await ent('buyer@example.com')).plusExpires).toBeUndefined();
+        // a late Plus invoice arrives after the upgrade: the subscription is re-read, so Pro stays
+        await deliver({ id: 'evt_i0', type: 'invoice.paid', data: { object: { parent: { subscription_details: { subscription: 'sub_1' } } } } });
+        expect(await ent('buyer@example.com')).toMatchObject({ tier: 'pro' });
+        subs.sub_1 = sub({ key: 'gop_pro_annual', status: 'canceled' });
+        await deliver({ id: 'evt_d1', type: 'customer.subscription.deleted', data: { object: { id: 'sub_1' } } });
+        expect(await ent('buyer@example.com')).toBeNull();
+    });
+
+    test('a malformed signature header, or a declared length over the cap, is refused before anything is read', async () => {
+        for (const sig of ['', 't=abc,v1=zz', `t=${NOW_S}`, `v1=${'0'.repeat(64)}`, `t=${NOW_S},v1=${'g'.repeat(64)}`]) {
+            expect((await deliver(completed, { sig })).status).toBe(400);
+        }
+        const declared = new Request('https://gameonpaper.com/billing/webhook', { method: 'POST', body: '{}', headers: { 'content-length': String(300 * 1024), 'stripe-signature': sign('{}') } });
+        expect((await webhook({ request: declared } as any)).status).toBe(413);
+        expect(calls).toEqual([]);
+    });
+
+    test('an event that changes nothing writes nothing (a stale read never overwrites an /admin save)', async () => {
+        const hand = JSON.stringify({ tier: 'program', expires: new Date(Date.now() + 9e9).toISOString(), team: 'State' });
+        await kv.put('pro:ent:buyer@example.com', hand);
+        const stored = kv.m.get('pro:ent:buyer@example.com');
+        subs.sub_1 = sub({ status: 'past_due' });
+        expect((await deliver({ id: 'evt_p1', type: 'customer.subscription.updated', data: { object: { id: 'sub_1' } } })).status).toBe(200);
+        expect(kv.m.get('pro:ent:buyer@example.com')).toBe(stored);
+    });
+
+    test("Stripe's own final 4xx is marked and answered 200; a code error asks for a retry", async () => {
+        const r = await deliver({ id: 'evt_404', type: 'customer.subscription.updated', data: { object: { id: 'sub_gone' } } });
+        expect(r.status).toBe(200);
+        expect(await kv.get('bill:evt:evt_404')).toContain('404');
+        expect((await deliver({ id: 'evt_bad', type: 'invoice.payment_failed', data: null })).status).toBe(500);
+        expect(await kv.get('bill:evt:evt_bad')).toBeNull();
+    });
+
+    test('a buyer who already held a plan and paid again is flagged to Discord, whatever order the events arrive in', async () => {
+        subs.sub_old = sub({ id: 'sub_old', end: NOW_S + 300 * 86_400 });
+        // the new subscription's own event lands first and takes the row over
+        await deliver({ id: 'evt_s1', type: 'customer.subscription.created', data: { object: { id: 'sub_1' } } });
+        expect((await deliver(completed)).status).toBe(200);
+        const post = calls.find((c) => c.url.startsWith('https://discord.com/'))!;
+        expect(JSON.parse(post.body).thread_name).toBe('Possible double subscription');
+        expect(post.body).toContain('sub_old');
+        expect(post.body).not.toContain('buyer@');
+        // a first purchase posts nothing
+        kv.m.clear(); calls = []; delete subs.sub_old;
+        await deliver({ ...completed, id: 'evt_c2' });
+        expect(calls.some((c) => c.url.startsWith('https://discord.com/'))).toBe(false);
+    });
+
+    test("cancelling one subscription never ends access another live one pays for", async () => {
+        // the newer one pays further, so it owns the part when it is cancelled
+        subs.sub_old = sub({ id: 'sub_old' });
+        subs.sub_1 = sub({ end: NOW_S + 300 * 86_400 });
+        await deliver(completed);
+        expect(await ent('buyer@example.com')).toMatchObject({ sub: 'sub_1' });
+        subs.sub_1 = sub({ status: 'canceled' });
+        await deliver({ id: 'evt_d2', type: 'customer.subscription.deleted', data: { object: { id: 'sub_1' } } });
+        expect(await ent('buyer@example.com')).toMatchObject({ tier: 'plus', sub: 'sub_old' });
+    });
+
+    test('a lower tier on another subscription never replaces a live higher one', async () => {
+        subs.sub_pro = sub({ id: 'sub_pro', key: 'gop_pro_annual', end: NOW_S + 300 * 86_400 });
+        subs.sub_1 = sub({ key: 'gop_analyst_monthly' });
+        await deliver(completed);
+        expect(await ent('buyer@example.com')).toMatchObject({ tier: 'pro', sub: 'sub_pro' });
+        subs.sub_pro = sub({ id: 'sub_pro', key: 'gop_pro_annual', status: 'canceled' });
+        await deliver({ id: 'evt_d3', type: 'customer.subscription.deleted', data: { object: { id: 'sub_pro' } } });
+        expect(await ent('buyer@example.com')).toMatchObject({ tier: 'analyst', sub: 'sub_1' });
+    });
+
+    test('every ended status ends the part; an earlier period end never shortens a later one', async () => {
+        for (const status of ['unpaid', 'paused', 'incomplete_expired']) {
+            kv.m.clear();
+            subs.sub_1 = sub();
+            await deliver({ ...completed, id: `evt_c_${status}` });
+            subs.sub_1 = sub({ status });
+            await deliver({ id: `evt_${status}`, type: 'customer.subscription.updated', data: { object: { id: 'sub_1' } } });
+            expect(await ent('buyer@example.com'), status).toBeNull();
+        }
+        kv.m.clear();
+        subs.sub_1 = sub({ end: NOW_S + 300 * 86_400 });
+        await deliver({ ...completed, id: 'evt_c9' });
+        const later = (await ent('buyer@example.com')).expires;
+        subs.sub_1 = sub({ end: NOW_S + 30 * 86_400 });
+        await deliver({ id: 'evt_u5', type: 'customer.subscription.updated', data: { object: { id: 'sub_1' } } });
+        expect((await ent('buyer@example.com')).expires).toBe(later);
+    });
+
+    test('a refused key (401/403) is retried, never marked; a deleted Discord webhook is not retried', async () => {
+        stripeStatus = 403;
+        expect((await deliver(completed)).status).toBe(503);
+        expect(await kv.get('bill:evt:evt_c1')).toBeNull();
+        stripeStatus = 0;
+        discordStatus = 404;
+        const r = await deliver({ id: 'evt_dp', type: 'charge.dispute.created', livemode: true, data: { object: { id: 'dp_1', amount: 500, currency: 'usd', reason: 'fraudulent' } } });
+        expect(r.status).toBe(200);
+        discordStatus = 500;
+        expect((await deliver({ id: 'evt_dp2', type: 'charge.dispute.created', data: { object: { id: 'dp_2' } } })).status).toBe(503);
+    });
+
+    test('a subscription without gop_email (a Payment Link) is left to /admin', async () => {
+        subs.sub_9 = sub({ id: 'sub_9', email: null });
+        const r = await deliver({ id: 'evt_x', type: 'customer.subscription.updated', data: { object: { id: 'sub_9' } } });
+        expect(r.status).toBe(200);
+        expect(kv.m.size).toBe(1);  // only the event marker
+    });
+
+    test('a failed renewal emails the buyer once, keyed by the event, and never raises the tier', async () => {
+        await deliver(completed);
+        const before = await ent('buyer@example.com');
+        subs.sub_1 = sub({ status: 'past_due', end: NOW_S + 400 * 86_400 });
+        const failed = { id: 'evt_f1', type: 'invoice.payment_failed', data: { object: {
+            billing_reason: 'subscription_cycle', attempt_count: 1, hosted_invoice_url: 'https://invoice.stripe.com/i/x',
+            parent: { subscription_details: { subscription: 'sub_1' } } } } };
+        expect((await deliver(failed)).status).toBe(200);
+        const mails = calls.filter((c) => c.url.startsWith('https://api.resend.com/'));
+        expect(mails).toHaveLength(1);
+        expect(mails[0].headers['Idempotency-Key']).toBe('stripe-evt_f1');
+        expect(JSON.parse(mails[0].body).text).toContain('https://invoice.stripe.com/i/x');
+        expect(JSON.parse(mails[0].body).text).toContain(before.expires.slice(0, 10));
+        await deliver({ id: 'evt_u2', type: 'customer.subscription.updated', data: { object: { id: 'sub_1' } } });
+        expect(await ent('buyer@example.com')).toEqual(before);
+    });
+
+    test("the first payment's failure sends no email (Checkout shows it); an unsent email asks Stripe to retry", async () => {
+        const first = { id: 'evt_f0', type: 'invoice.payment_failed', data: { object: { billing_reason: 'subscription_create', parent: { subscription_details: { subscription: 'sub_1' } } } } };
+        const mails = () => calls.filter((c) => c.url.startsWith('https://api.resend.com/'));
+        expect((await deliver(first)).status).toBe(200);
+        expect(mails()).toHaveLength(0);
+        subs.sub_1 = sub({ status: 'past_due' });
+        resendDown = true;
+        const r = await deliver({ ...first, id: 'evt_f2', data: { object: { ...first.data.object, billing_reason: 'subscription_cycle' } } });
+        expect(r.status).toBe(503);
+        expect(await kv.get('bill:evt:evt_f2')).toBeNull();
+        resendDown = false;
+        const tried = mails().length;
+        expect((await deliver({ ...first, id: 'evt_f2', data: { object: { ...first.data.object, billing_reason: 'subscription_cycle' } } })).status).toBe(200);
+        expect(mails()).toHaveLength(tried + 1);
+        expect(mails().at(-1)!.headers['Idempotency-Key']).toBe('stripe-evt_f2');
+    });
+
+    test('refunds and disputes post to Discord with the email masked; a Stripe outage answers 503', async () => {
+        await deliver({ id: 'evt_r1', type: 'charge.refunded', livemode: false, data: { object: {
+            id: 'ch_1', amount: 4000, amount_refunded: 4000, currency: 'usd', refunded: true, payment_intent: 'pi_1', customer: 'cus_1',
+            billing_details: { email: 'buyer@example.com' } } } });
+        const post = calls.find((c) => c.url.startsWith('https://discord.com/'))!;
+        expect(JSON.parse(post.body).thread_name).toBe('Refund 40.00 USD (full)');
+        expect(post.body).toContain('b***@example.com');
+        expect(post.body).toContain('dashboard.stripe.com/test/payments/pi_1');
+        expect(post.body).not.toContain('buyer@');
+        subs = {};
+        vi.mocked(fetch).mockImplementationOnce(async () => { throw new TypeError('network down'); });
+        expect((await deliver({ id: 'evt_u9', type: 'customer.subscription.updated', data: { object: { id: 'sub_1' } } })).status).toBe(503);
+    });
+});
+
+describe('POST /billing/checkout', () => {
+    const as = async (email: string) => ({ cookie: `${PRO_COOKIE}=${await mintProCookie(email, 'pro-secret')}` });
+    const buy = (fields: Record<string, string>, preview = true, headers: Record<string, string> = {}) => checkout({
+        request: new Request('https://gameonpaper.com/billing/checkout', {
+            method: 'POST', body: new URLSearchParams(fields).toString(),
+            headers: { 'content-type': 'application/x-www-form-urlencoded', origin: 'https://gameonpaper.com', ...headers },
+        }),
+        locals: { preview },
+    } as any);
+
+    test('a plan whose flag is off here does not exist; a cross-origin post is refused', async () => {
+        expect((await buy({ plan: 'gop_plus_annual', email: 'a@example.com' }, false)).status).toBe(404);
+        expect((await buy({ plan: 'nope', email: 'a@example.com' })).status).toBe(404);
+        expect((await buy({ plan: 'gop_plus_annual', email: 'a@example.com' }, true, { origin: 'https://evil.example' })).status).toBe(403);
+    });
+
+    test('creates a subscription Checkout for the emailed buyer, with tax, and sends them to Stripe', async () => {
+        const r = await buy({ plan: 'gop_plus_annual', email: ' A@Example.com ' });
+        expect(r.status).toBe(303);
+        expect(r.headers.get('location')).toBe('https://checkout.stripe.com/c/pay/cs_test_1');
+        const made = new URLSearchParams(calls.find((c) => c.url.endsWith('/v1/checkout/sessions'))!.body);
+        expect(Object.fromEntries(made)).toMatchObject({
+            mode: 'subscription', 'line_items[0][price]': 'price_x', customer_email: 'a@example.com',
+            'metadata[gop_email]': 'a@example.com', 'subscription_data[metadata][gop_email]': 'a@example.com',
+            'subscription_data[metadata][gop_plan]': 'gop_plus_annual', 'automatic_tax[enabled]': 'true',
+            success_url: 'https://gameonpaper.com/pro/login?billing=success',
+        });
+        expect(made.get('client_reference_id')).toMatch(/^[0-9a-f]{32}$/);
+        expect(await kv.get('bill:open:a@example.com', 'json')).toBeNull();  // a typed address's checkouts are never tracked
+    });
+
+    test('a second attempt expires the first; one already paid sends a signed-in buyer to manage it', async () => {
+        await buy({ plan: 'gop_plus_annual' }, true, await as('a@example.com'));
+        expect(await kv.get('bill:open:a@example.com', 'json')).toEqual(['cs_test_1']);
+        await buy({ plan: 'gop_plus_monthly' }, true, await as('a@example.com'));
+        expect(calls.some((c) => c.url.includes('/checkout/sessions/cs_test_1/expire'))).toBe(true);
+        sessionStatus = 'complete';
+        const before = calls.length;
+        expect((await buy({ plan: 'gop_plus_annual' }, true, await as('a@example.com'))).headers.get('location')).toBe('/pricing?billing=subscribed#plus');
+        expect(calls.slice(before).some((c) => c.url.includes('/expire'))).toBe(false);
+        // still paid on the next click, until the webhook lands
+        expect((await buy({ plan: 'gop_plus_annual' }, true, await as('a@example.com'))).headers.get('location')).toBe('/pricing?billing=subscribed#plus');
+    });
+
+    test('an open checkout Stripe cannot confirm blocks a new one; a failed tracking write still sends the buyer on', async () => {
+        await buy({ plan: 'gop_plus_annual' }, true, await as('a@example.com'));
+        sessionStatus = 'error';
+        const before = calls.length;
+        expect((await buy({ plan: 'gop_plus_annual' }, true, await as('a@example.com'))).headers.get('location')).toBe('/pricing?billing=retry#plus');
+        expect(calls.slice(before).some((c) => c.url.endsWith('/v1/checkout/sessions'))).toBe(false);
+        expect(await kv.get('bill:open:a@example.com', 'json')).toEqual(['cs_test_1']);
+        sessionStatus = 'open';
+        await kv.delete('bill:open:a@example.com');
+        const put = kv.put.bind(kv);
+        vi.spyOn(kv, 'put').mockImplementation(async (k: string, ...rest: any[]) => {
+            if (k.startsWith('bill:open:')) throw new Error('KV down');
+            return (put as any)(k, ...rest);
+        });
+        expect((await buy({ plan: 'gop_plus_annual' }, true, await as('a@example.com'))).headers.get('location')).toBe('https://checkout.stripe.com/c/pay/cs_test_1');
+    });
+
+    test('only a signed-in buyer is checked for a plan they hold; a typed address learns nothing', async () => {
+        await kv.put('pro:cust:b@example.com', 'cus_b');
+        vi.mocked(fetch).mockImplementationOnce(async () => new Response(JSON.stringify({ data: [{ status: 'active' }], has_more: false })));
+        expect((await buy({ plan: 'gop_plus_annual' }, true, await as('b@example.com'))).headers.get('location')).toBe('/pricing?billing=subscribed#plus');
+        // the same address typed by anyone: straight to Stripe, no subscription lookup
+        const before = calls.length;
+        expect((await buy({ plan: 'gop_plus_annual', email: 'b@example.com' })).headers.get('location')).toMatch(/^https:\/\/checkout\.stripe\.com\//);
+        expect(calls.slice(before).some((c) => c.url.includes('/v1/subscriptions?'))).toBe(false);
+        const typed = new URLSearchParams(calls.filter((c) => c.url.endsWith('/v1/checkout/sessions')).at(-1)!.body);
+        expect(typed.get('customer')).toBeNull();
+        expect(typed.get('customer_email')).toBe('b@example.com');
+        expect(await kv.get('bill:open:b@example.com')).toBeNull();
+
+        await kv.put('pro:ent:c@example.com', JSON.stringify({ tier: 'pro', expires: new Date(Date.now() + 9e9).toISOString() }));
+        expect((await buy({ plan: 'gop_plus_annual' }, true, await as('c@example.com'))).headers.get('location')).toBe('/pricing?billing=included#plus');
+        expect((await buy({ plan: 'gop_plus_annual', email: 'c@example.com' })).headers.get('location')).toMatch(/^https:\/\/checkout\.stripe\.com\//);
+    });
+
+    test('unconfigured (either secret missing) or no email: back to the card with a reason', async () => {
+        expect((await buy({ plan: 'gop_pro_monthly' })).headers.get('location')).toBe('/pricing?billing=email#pricing-card');
+        delete secrets.STRIPE_WEBHOOK_SECRET;  // a Checkout with no webhook would charge and never grant
+        expect((await buy({ plan: 'gop_pro_monthly', email: 'a@example.com' })).headers.get('location')).toBe('/pricing?billing=unavailable#pricing-card');
+        secrets.STRIPE_WEBHOOK_SECRET = WHSEC;
+        delete secrets.STRIPE_SECRET_KEY;
+        expect((await buy({ plan: 'gop_pro_monthly', email: 'a@example.com' })).headers.get('location')).toBe('/pricing?billing=unavailable#pricing-card');
+    });
+});

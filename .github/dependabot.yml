@@ -1,0 +1,29 @@
+# Dependency updates (lane G12, ACC-2026-0183): weekly, grouped so a week is one PR per ecosystem, not one per
+# package. npm and uv majors come as their own PRs; Actions bumps, majors included, are one group.
+# Security-update PRs (one per advisory) also need the repository's "Dependabot security updates" setting, which is
+# off as of 2026-12-05; until then the weekly audit workflow (.github/workflows/audit.yml) flags an advisory.
+# An astro or svelte bump can change the rendered HTML, so the byte-identity tests in astro/test/ decide whether a
+# grouped PR merges.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /astro
+    schedule:
+      interval: weekly
+    groups:
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: uv
+    directory: /python
+    schedule:
+      interval: weekly
+    groups:
+      python-minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

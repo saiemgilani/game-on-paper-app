@@ -1,0 +1,37 @@
+name: audit
+# Lane G12 (ACC-2026-0183): known advisories in the runtime dependencies. A workflow of its own, so a newly published
+# advisory fails only this check and never skips vitest or pytest on unrelated PRs, and so it can run weekly: an
+# advisory published against an unchanged main is caught on Monday, not at the next PR.
+# Scope: npm `--omit=dev` audits everything in `dependencies`, which includes build tooling (wrangler, miniflare) that
+# never reaches the Worker bundle; that is broader than what ships, not narrower.
+# No fix upstream yet? pip-audit takes --ignore-vuln <id>; for npm, an `overrides` pin in astro/package.json. The ws
+# override there (GHSA-37g9-w4hg-h9qr) can go once miniflare and @cloudflare/vite-plugin pin ws >= 8.23.1.
+# Gap: the python image runs `uv lock --upgrade-package sportsdataverse` at build time, so its transitive
+# dependencies can differ from the uv.lock audited here.
+on:
+  pull_request:
+  merge_group:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 12 * * 1"  # Mondays 12:17 UTC
+  workflow_dispatch:
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # reads astro/package-lock.json; no install needed. Moderate advisories are listed, not fatal.
+      - run: npm audit --omit=dev --audit-level=high
+        working-directory: astro
+      - uses: astral-sh/setup-uv@v6
+      # pip-audit has no severity filter: any known advisory fails. The git dependency (sportsdataverse) can't be
+      # pinned to a release, so pip-audit skips it and says so.
+      - name: pip-audit (runtime dependencies)
+        working-directory: python
+        run: |
+          uv export --locked --format requirements-txt --no-hashes --no-emit-project --no-dev -o "$RUNNER_TEMP/requirements.txt"
+          uvx pip-audit@2.10.1 -r "$RUNNER_TEMP/requirements.txt" --disable-pip --no-deps --progress-spinner off
