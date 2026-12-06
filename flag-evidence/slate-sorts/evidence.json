@@ -1,8 +1,8 @@
 {
  "flag": "slate-sorts",
- "generated_at": "2026-12-06T01:22:03.814Z",
+ "generated_at": "2026-12-06T06:00:01.288Z",
  "base": "https://gameonpaper.com",
- "commit": "9c9d21fb5f7784c1734159dc7235dc76fb45b98d",
+ "commit": "46741cfccd8c319b702201f4002f1371ed5301dd",
  "method": "production-preview",
  "summary": "TFD-3: the CFB scoreboard gets a sort row (live first, the default; closest projected margin; closest win %, live for games in progress; a game-quality index, from current ratings) and a \"red zone now\" row of the games in progress with the ball inside the 20 (utils/slateSort.ts, components/schedule/SchedulePage.astro). CFB only until the NFL has a projection fit. Off: `?sort=` is never read and the scoreboard is unchanged.",
  "manifest": {
@@ -99,12 +99,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/?sort=wp: CLS 0.000, LCP 2648 ms",
+   "reason": "/?sort=quality: CLS 0.000, LCP 2582 ms",
    "routes": [
     {
      "route": "/",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2268.9968,
+     "lcp_ms": 2287.3687354980466,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -112,18 +112,18 @@
     {
      "route": "/?sort=quality",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2462.7525000000005,
+     "lcp_ms": 2582.14965,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/?sort=wp",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2647.6163500000002,
+     "lcp_ms": 2358.7351000000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     }
    ]
   },
@@ -143,8 +143,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "9c9d21fb5f7784c1734159dc7235dc76fb45b98d",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47587810255"
+    "sha": "46741cfccd8c319b702201f4002f1371ed5301dd",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47615369693"
    }
   },
   "E6": {
@@ -159,7 +159,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-06T01:22:03.814Z"
+   "generated_at": "2026-12-06T06:00:01.288Z"
   },
   "E5": {
    "status": "n/a",

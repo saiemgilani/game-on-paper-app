@@ -1,8 +1,8 @@
 {
  "flag": "nfl-schedule-effect",
- "generated_at": "2026-12-06T01:22:03.814Z",
+ "generated_at": "2026-12-06T06:00:01.288Z",
  "base": "https://gameonpaper.com",
- "commit": "9c9d21fb5f7784c1734159dc7235dc76fb45b98d",
+ "commit": "46741cfccd8c319b702201f4002f1371ed5301dd",
  "method": "production-preview",
  "summary": "N2.3 on the NFL team-season page: the same Schedule Effect panel, from nfl-data's nfl_team_adjustment_ledger (served as nfl/team_adjustment_ledger; the season Adj EPA/Play of the NFL team summaries, regular season only). Its own flag, so the NFL panel is promoted on its own. Off: no read, and the page is today's.",
  "manifest": {
@@ -33,7 +33,7 @@
      "read": "nfl/team_adjustment_ledger",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-05T11:07:05.919190+00:00",
+     "ingested_at": "2026-12-06T02:00:57.626776+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -86,20 +86,20 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/year/2025/team/12: CLS 0.000, LCP 2734 ms; /nfl/year/2024/team/2: CLS 0.000, LCP 2721 ms",
+   "reason": "/nfl/year/2025/team/12: CLS 0.000, LCP 2733 ms; /nfl/year/2024/team/2: CLS 0.000, LCP 2733 ms",
    "routes": [
     {
      "route": "/nfl/year/2025/team/12",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2733.7230500000005,
+     "cls": 0,
+     "lcp_ms": 2732.6389000000004,
      "runs": 3,
-     "cls_observed": 0.00003495665165070473,
+     "cls_observed": 0.000034488145251534995,
      "status": "warn"
     },
     {
      "route": "/nfl/year/2024/team/2",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2721.3745000000004,
+     "lcp_ms": 2733.47235,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -118,8 +118,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "9c9d21fb5f7784c1734159dc7235dc76fb45b98d",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47587810255"
+    "sha": "46741cfccd8c319b702201f4002f1371ed5301dd",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47615369693"
    }
   },
   "E6": {
@@ -130,7 +130,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-06T01:22:03.814Z"
+   "generated_at": "2026-12-06T06:00:01.288Z"
   },
   "E5": {
    "status": "n/a",

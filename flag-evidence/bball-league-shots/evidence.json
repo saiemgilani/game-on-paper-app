@@ -1,8 +1,8 @@
 {
  "flag": "bball-league-shots",
- "generated_at": "2026-12-06T01:22:03.814Z",
+ "generated_at": "2026-12-06T06:00:01.288Z",
  "base": "https://gameonpaper.com",
- "commit": "9c9d21fb5f7784c1734159dc7235dc76fb45b98d",
+ "commit": "46741cfccd8c319b702201f4002f1371ed5301dd",
  "method": "production-preview",
  "summary": "League shot charts (BB-G16): /<league>/shots for the NBA, WNBA, MBB and WBB, every team's square chart as small multiples, coloured against sdv-db's exact league squares (shot_league_context kind='square', #191). College shows one conference at a time. Linked from /<league>/teams (no Header entry). Off: the page is the site's 404 and the teams index has no link.",
  "manifest": {
@@ -173,8 +173,8 @@
    "routes": [
     {
      "route": "/nba/shots",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2459.1890000000003,
+     "cls": 0.03550262617246123,
+     "lcp_ms": 2478.3163999999997,
      "runs": 3,
      "cls_observed": 0.038373790868786214,
      "status": "pass"
@@ -182,7 +182,7 @@
     {
      "route": "/mbb/shots",
      "cls": 0.02056702249084127,
-     "lcp_ms": 2464.5581000000006,
+     "lcp_ms": 2480.8391999999994,
      "runs": 3,
      "cls_observed": 0.02276318644500233,
      "status": "pass"
@@ -202,8 +202,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "9c9d21fb5f7784c1734159dc7235dc76fb45b98d",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47587810255"
+    "sha": "46741cfccd8c319b702201f4002f1371ed5301dd",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47615369693"
    }
   },
   "E6": {
@@ -216,7 +216,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-06T01:22:03.814Z"
+   "generated_at": "2026-12-06T06:00:01.288Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,8 +1,8 @@
 {
  "flag": "bball-game-shooting",
- "generated_at": "2026-12-06T01:22:03.814Z",
+ "generated_at": "2026-12-06T06:00:01.288Z",
  "base": "https://gameonpaper.com",
- "commit": "9c9d21fb5f7784c1734159dc7235dc76fb45b98d",
+ "commit": "46741cfccd8c319b702201f4002f1371ed5301dd",
  "method": "production-preview",
  "summary": "BB-G39's shooting signature and FG% distance bars beside each team's shot chart on /<league>/game/[id] for a final: the game's shots by distance against the season's league curve (sdv-db's shot_league_context, BB-D1), linked to the shot chart (hover or click a distance and the shots outside it fade). Off: no read and the game page is today's.",
  "manifest": {
@@ -130,12 +130,12 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/nba/game/401909088: CLS 0.000, LCP 4333 ms; /mbb/game/401920536: CLS 0.000, LCP 2897 ms",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 4235 ms; /mbb/game/401920536: CLS 0.000, LCP 3056 ms",
    "routes": [
     {
      "route": "/nba/game/401909088",
-     "cls": 0.000007224264550159739,
-     "lcp_ms": 4332.8688,
+     "cls": 0,
+     "lcp_ms": 4234.653900000001,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "fail"
@@ -143,7 +143,7 @@
     {
      "route": "/mbb/game/401920536",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 2897.0353999999998,
+     "lcp_ms": 3056.071650000001,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -165,8 +165,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "9c9d21fb5f7784c1734159dc7235dc76fb45b98d",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47587810255"
+    "sha": "46741cfccd8c319b702201f4002f1371ed5301dd",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47615369693"
    }
   },
   "E6": {
@@ -178,7 +178,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-06T01:22:03.814Z"
+   "generated_at": "2026-12-06T06:00:01.288Z"
   },
   "E5": {
    "status": "n/a",

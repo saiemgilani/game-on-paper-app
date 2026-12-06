@@ -1,8 +1,8 @@
 {
  "flag": "nfl-playoff-borders",
- "generated_at": "2026-12-06T01:22:03.814Z",
+ "generated_at": "2026-12-06T06:00:01.288Z",
  "base": "https://gameonpaper.com",
- "commit": "9c9d21fb5f7784c1734159dc7235dc76fb45b98d",
+ "commit": "46741cfccd8c319b702201f4002f1371ed5301dd",
  "method": "production-preview",
  "summary": "N7 (ACC-2026-0140): NFL postseason cards and phone rows get an outline by conference, AFC red and NFC blue, and the AFC/NFC title games and the Super Bowl the championship gold in every season (ESPN's pre-2020 notes are upper case, which the public \"Championship\" test misses); the border guide adds a row for each outline the page's games carry (utils/misc.ts nflPlayoffBorder). NFL only. Off: every new branch is behind the flag, so the cards and guide are today's (test/nflPlayoffBorders.render.test.ts pins the flag-off classes, roots and guide rows).",
  "manifest": {
@@ -77,7 +77,7 @@
     {
      "route": "/nfl/year/2025/type/3/week/1",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2294.0616,
+     "lcp_ms": 2443.8428999999996,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -85,7 +85,7 @@
     {
      "route": "/nfl/year/2025/type/3/week/5",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2161.5047,
+     "lcp_ms": 2325.24615,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -103,8 +103,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "9c9d21fb5f7784c1734159dc7235dc76fb45b98d",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47587810255"
+    "sha": "46741cfccd8c319b702201f4002f1371ed5301dd",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47615369693"
    }
   },
   "E6": {
@@ -115,7 +115,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-06T01:22:03.814Z"
+   "generated_at": "2026-12-06T06:00:01.288Z"
   },
   "E5": {
    "status": "n/a",
