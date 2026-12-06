@@ -215,8 +215,10 @@ export function rateKey(sender: string, nowS: number): string {
 }
 
 /** The whole body, or null as soon as it passes `max` bytes (the rest is never read). */
-export async function readCapped(stream: ReadableStream<Uint8Array>, max: number): Promise<Uint8Array<ArrayBuffer> | null> {
+export async function readCapped(stream: ReadableStream<Uint8Array>, max: number, signal?: AbortSignal): Promise<Uint8Array<ArrayBuffer> | null> {
     const reader = stream.getReader();
+    // an abort cancels the read (the caller checks signal.aborted: what arrived is not the whole body)
+    signal?.addEventListener('abort', () => { reader.cancel().catch(() => {}); }, { once: true });
     const chunks: Uint8Array[] = [];
     let total = 0;
     for (;;) {

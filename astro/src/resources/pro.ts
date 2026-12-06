@@ -13,6 +13,7 @@
 //   pro:filters:<email>  {pos?, metric?, min?}        what the portal digest matches
 //   R2 quota/dl/<sha256(email)>.json  {day, n, month, pdf}   claimDownload's counter
 //   R2 auth/tok/<sha256(token)>.json  {n: sha256(nonce), at}  a spent magic link (swept daily)
+//   R2 auth/cool/<sha256(email)>/<minute>.json  {}           a sign-in email sent that clock minute (swept daily)
 //   R2 quota/plus/<sha256(email)>.json  {day, n}             Plus's daily CSV exports (claimExport)
 //
 // Outside a deployed Worker (astro dev, vitest) a missing R2 object falls back to the
@@ -21,8 +22,12 @@
 
 import { env } from 'cloudflare:workers';
 import { CURRENT_YEAR } from '../utils/constants';
+import { readCapped } from '../utils/feedback';
+import { isFeatureEnabled } from '../utils/features';
+import { signInLanding } from '../utils/plus';
+import { sessionCookie } from '../utils/preview';
 import {
-    activeEntitlement, activeStoredEntitlement, digestEntrants, digestText, parseBoardFilters, PRO_ANALYST_PDFS_PER_MONTH,
+    activeEntitlement, activeStoredEntitlement, digestEntrants, digestText, mintProCookie, parseBoardFilters, PRO_ANALYST_PDFS_PER_MONTH, PRO_COOKIE, PRO_COOKIE_TTL_S,
     PRO_AUTH_RETRY_S, PRO_FILES_PER_DAY, PRO_TOKEN_TTL_S, type BoardEntrant, type BoardFilters, type ProEntitlement,
     type ProViewer, type StoredEntitlement,
 } from '../utils/pro';
@@ -77,13 +82,71 @@ export async function createLoginToken(email: string): Promise<string> {
     return token;
 }
 
-/** One sign-in email per address per minute (KV's shortest TTL), so knowing a subscriber's
- * address is not enough to flood their inbox. true = may send now (and starts the cooldown). */
-export async function claimLoginSend(email: string): Promise<boolean> {
+/** One sign-in email per address per clock minute, so knowing a subscriber's address is not enough to
+ * flood their inbox. true = may send now (and starts the cooldown). The claim is a create-only R2 write
+ * (`auth/cool/<sha256(email)>/<minute>.json`, `etagDoesNotMatch: '*'`), atomic like the token marker,
+ * so parallel POSTs from many IPs still send one email; a KV get-then-put let them all through. No
+ * bucket (astro dev, vitest without one): the old KV cooldown. */
+export async function claimLoginSend(email: string, now = Date.now()): Promise<boolean> {
+    const b = bucket();
+    if (b) return !!(await b.put(`auth/cool/${await sha256Hex(email)}/${Math.floor(now / 60_000)}.json`, '{}', { onlyIf: { etagDoesNotMatch: '*' } }));
     const key = `pro:cool:${email}`;
     if (await kv().get(key)) return false;
     await kv().put(key, '1', { expirationTtl: 60 });
     return true;
+}
+
+/** The live row a sign-in may open: any tier while 'gop-plus' is on (a Plus subscriber signs in here
+ * too), else Pro only. The magic-link form and Google's callback both ask this. */
+export async function signInEntitlement(email: string, locals: App.Locals): Promise<StoredEntitlement | null> {
+    return isFeatureEnabled('gop-plus', locals) ? readStoredEntitlement(email) : readEntitlement(email);
+}
+
+/** The signed-in redirect both sign-ins end with: the gop_pro cookie for `email` and the landing.
+ * 'gop-plus': a Plus-only subscriber lands on /plus (/pro would send them to /pricing), and so does
+ * everyone while 'pro' is off (its pages are the 404). Off: /pro, as before. */
+export async function proSignInResponse(email: string, secret: string, requestUrl: string, locals: App.Locals): Promise<Response> {
+    const plusOn = isFeatureEnabled('gop-plus', locals);
+    const landing = signInLanding(plusOn ? (await readStoredEntitlement(email))?.tier : undefined, isFeatureEnabled('pro', locals), plusOn);
+    return new Response(null, {
+        status: 303,
+        headers: {
+            Location: landing,
+            'Set-Cookie': sessionCookie(PRO_COOKIE, await mintProCookie(email, secret), PRO_COOKIE_TTL_S, requestUrl),
+            'Cache-Control': 'no-store',
+        },
+    });
+}
+
+/** The sign-in surfaces' per-IP burst limit (PRO_LOGIN_RATE, wrangler.jsonc): the magic-link form's
+ * POST and Google's callback share it. true = refuse with 429. Fails open, like the admin limiter:
+ * a limiter outage must not lock subscribers out (the per-address mail cooldown still holds). */
+export async function proLoginLimited(headers: Headers): Promise<boolean> {
+    try {
+        const rate = (env as unknown as { PRO_LOGIN_RATE?: RateLimit }).PRO_LOGIN_RATE;
+        return !!rate && !(await rate.limit({ key: `pro-login:${headers.get('cf-connecting-ip') ?? 'unknown'}` })).success;
+    } catch { return false; }
+}
+
+/** The sign-in forms carry one short field; anything past this is not one of them. */
+export const PRO_FORM_MAX_BYTES = 4096;
+
+/** How long a sign-in form's body may take to arrive: a client that opens a body and stalls gets no form. */
+export const PRO_FORM_DEADLINE_MS = 10_000;
+
+/** A sign-in form's fields, or 'too-large' past PRO_FORM_MAX_BYTES (read capped, never whole), or
+ * null for a body that is no form or did not arrive within PRO_FORM_DEADLINE_MS. */
+export async function readSignInForm(request: Request, deadlineMs = PRO_FORM_DEADLINE_MS): Promise<FormData | 'too-large' | null> {
+    if (Number(request.headers.get('content-length') ?? 0) > PRO_FORM_MAX_BYTES) return 'too-large';
+    if (!request.body) return null;
+    const slow = AbortSignal.timeout(deadlineMs);
+    let bytes: Uint8Array<ArrayBuffer> | null;
+    try { bytes = await readCapped(request.body, PRO_FORM_MAX_BYTES, slow); } catch { return null; }  // the body broke off
+    if (slow.aborted) return null;
+    if (!bytes) return 'too-large';
+    try {
+        return await new Response(bytes, { headers: { 'Content-Type': request.headers.get('content-type') ?? '' } }).formData();
+    } catch { return null; }
 }
 
 /**
@@ -115,14 +178,15 @@ export async function redeemLoginToken(token: string | null | undefined, nonce: 
     return prior?.n === n && typeof prior.at === 'number' && now - prior.at <= PRO_AUTH_RETRY_S * 1000 ? email : null;
 }
 
-/** Delete spent-magic-link markers older than a day (their tokens died after 15 minutes). */
+/** Delete sign-in markers older than a day: spent magic links (their tokens died after 15 minutes)
+ * and send cooldowns (a minute each). */
 export async function sweepLoginMarkers(now = Date.now()): Promise<number> {
     const b = bucket();
     if (!b) return 0;
     let swept = 0;
     let cursor: string | undefined;
     do {
-        const page = await b.list({ prefix: 'auth/tok/', cursor });
+        const page = await b.list({ prefix: 'auth/', cursor });
         const old = page.objects.filter((o) => now - o.uploaded.getTime() > 86_400_000).map((o) => o.key);
         if (old.length) { await b.delete(old); swept += old.length; }
         cursor = page.truncated ? page.cursor : undefined;
