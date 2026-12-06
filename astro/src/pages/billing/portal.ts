@@ -26,8 +26,9 @@ export const GET: APIRoute = async ({ request, locals, url }) => {
     if (!customer) return go('/account?billing=none');
     const plain = { customer, return_url: `${siteUrl()}/account` };
     const change = (url ?? new URL(request.url)).searchParams.get('change');
+    // a KV error opens the whole Portal rather than failing
     const sub = change === 'pro' || change === 'plus'
-        ? entitlementParts(await (env as any).SESSION.get(`pro:ent:${email}`, 'json'))[change]?.sub : undefined;
+        ? entitlementParts(await (env as any).SESSION.get(`pro:ent:${email}`, 'json').catch(() => null))[change]?.sub : undefined;
     const flow = sub && /^sub_\w+$/.test(sub) ? {
         ...plain,
         'flow_data[type]': 'subscription_update',
@@ -42,7 +43,8 @@ export const GET: APIRoute = async ({ request, locals, url }) => {
         } catch (err) {
             // the flow refused (a subscription set to end, or one no longer this customer's): the whole Portal instead
             if (!flow || !(err instanceof StripeError) || err.status !== 400) throw err;
-            console.warn('[billing] portal: plan-change flow refused (400); opening the whole Portal');
+            // Stripe's message (redacted in stripe()) says why: a portal configuration without plan changes shows here
+            console.warn(`[billing] portal: plan-change flow refused; opening the whole Portal: ${err.message}`);
             session = await stripe('billing_portal/sessions', plain);
         }
         if (typeof session?.url !== 'string' || !session.url.startsWith('https://')) throw new Error('portal session has no url');

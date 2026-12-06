@@ -89,6 +89,11 @@ describe('GET /billing/portal?change=', () => {
         await open('a@example.com', `?change=other&${encodeURIComponent('flow_data[subscription_update][subscription]')}=sub_x`);
         expect(body(0).has('flow_data[type]')).toBe(false);
         expect(calls[0]).not.toContain('sub_x');
+        // a valid part with a subscription offered beside it: the row's id is used, the offered one never sent
+        calls = [];
+        await open('a@example.com', `?change=pro&sub=sub_evil&subscription=sub_evil&${encodeURIComponent('flow_data[subscription_update][subscription]')}=sub_evil`);
+        expect(body(0).get('flow_data[subscription_update][subscription]')).toBe('sub_pro');
+        expect(calls[0]).not.toContain('sub_evil');
         // another address's row is never read: b@ has a customer but no row of its own
         await kv.put('pro:cust:b@example.com', 'cus_b');
         calls = [];
@@ -226,7 +231,15 @@ describe('/account subscription status', () => {
         let html = await render('a@example.com');
         expect(html).toContain('href="/billing/portal?change=pro"');
         expect(html).not.toContain('account-change-plus');
-        await kv.put('bill:subs:a@example.com', JSON.stringify({ sub_p: view({ status: 'canceled' }), sub_l: view({ plan: 'gop_plus_annual' }) }));
+        // Plus beside a live Pro: no change link on Plus (switching it to Pro would pay for Pro twice)
+        await kv.put('bill:subs:a@example.com', JSON.stringify({ sub_p: view(), sub_l: view({ plan: 'gop_plus_annual' }) }));
+        expect(await render('a@example.com')).not.toContain('account-change-plus');
+        // set to end: no link (Stripe refuses the flow)
+        await kv.put('bill:subs:a@example.com', JSON.stringify({ sub_p: view({ cancelAtPeriodEnd: true }) }));
+        expect(await render('a@example.com')).not.toContain('account-change-pro');
+        // Plus alone
+        await kv.put('pro:ent:a@example.com', JSON.stringify({ tier: 'plus', expires: future(200), sub: 'sub_l' }));
+        await kv.put('bill:subs:a@example.com', JSON.stringify({ sub_l: view({ plan: 'gop_plus_annual' }) }));
         html = await render('a@example.com');
         expect(html).not.toContain('account-change-pro');
         expect(html).toContain('href="/billing/portal?change=plus"');

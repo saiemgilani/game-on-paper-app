@@ -46,8 +46,10 @@ const views = stored && billingConfigured() ? await fillSubscriptionViews(email,
 const status = (sub: string | undefined) => (sub && Object.hasOwn(views, sub) ? subscriptionLine(views[sub]) : null);
 const proStatus = pro ? status(parts.pro?.sub) : null;
 const plusStatus = plusThrough ? status(parts.plus?.sub) : null;
-// a live subscription can change plan (tier, monthly or annual) in the Portal; a canceled or unpaid one can't
-const changeable = (sub: string | undefined) => !!sub && Object.hasOwn(views, sub) && ['active', 'trialing'].includes(views[sub].status);
+// a live, renewing subscription can change plan (tier, monthly or annual) in the Portal; one canceled, set to end
+// or unpaid can't (Stripe would refuse the flow). Plus beside Pro offers none: switching it to Pro would pay twice.
+const changeable = (sub: string | undefined) => !!sub && Object.hasOwn(views, sub) && ['active', 'trialing'].includes(views[sub].status)
+    && !views[sub].cancelAtPeriodEnd && views[sub].cancelAt === null;
 // billing history and the card: live from Stripe for this address's own stored customer (only the webhook writes
 // pro:cust), lapsed buyers included. ?inv_after= is only a list cursor; the customer filter is always the stored one.
 const billingOn = billingConfigured();
@@ -96,7 +98,7 @@ const note = Object.hasOwn(NOTES, noteKey) ? NOTES[noteKey] : null;
                         {proStatus && <tr><th class="text-left">Status</th><td class="text-left" id="account-pro-status">{proStatus}{changeable(parts.pro?.sub) && billingOn && <Fragment> <a href="/billing/portal?change=pro" id="account-change-pro">Change plan</a></Fragment>}</td></tr>}
                         {pro && <tr><th class="text-left">Add-ons</th><td class="text-left">{pro.addons?.length ? pro.addons.map((a) => ADDON[a] ?? a).join(', ') : 'None'}</td></tr>}
                         {plusThrough && <tr><th class="text-left">{pro ? 'Plus (paid)' : 'Plan'}</th><td class="text-left">Plus, through {paidTo(plusThrough, parts.plus?.sub)}</td></tr>}
-                        {plusStatus && <tr><th class="text-left">{pro ? 'Plus status' : 'Status'}</th><td class="text-left" id="account-plus-status">{plusStatus}{changeable(parts.plus?.sub) && billingOn && <Fragment> <a href="/billing/portal?change=plus" id="account-change-plus">Change plan</a></Fragment>}</td></tr>}
+                        {plusStatus && <tr><th class="text-left">{pro ? 'Plus status' : 'Status'}</th><td class="text-left" id="account-plus-status">{plusStatus}{!pro && changeable(parts.plus?.sub) && billingOn && <Fragment> <a href="/billing/portal?change=plus" id="account-change-plus">Change plan</a></Fragment>}</td></tr>}
                         {pro && dl && <tr><th class="text-left">Downloads today</th><td class="text-left numeral">{dl.today} of {PRO_FILES_PER_DAY}</td></tr>}
                         {pro?.tier === 'analyst' && dl && <tr><th class="text-left">PDFs this month</th><td class="text-left numeral">{dl.pdfs} of {PRO_ANALYST_PDFS_PER_MONTH}</td></tr>}
                         {csv !== null && <tr><th class="text-left">CSV exports today</th><td class="text-left numeral">{csv} of {PLUS_EXPORTS_PER_DAY}</td></tr>}
