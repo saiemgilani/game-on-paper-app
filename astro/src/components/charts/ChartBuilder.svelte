@@ -606,7 +606,7 @@
                         {#each Object.entries(availableMetricCategories) as [cat, metrics]}
                             <optgroup label={cat}>
                                 {#each Object.entries(metrics) as [metric, title]}
-                                    <option value={metric} selected={(metric == selectedMetricX)}>{title}</option>
+                                    <option value={metric} selected={(metric == selectedMetricX)}>{title}{plus && isPlusBuilderMetric(metric) ? ' (Plus)' : ''}</option>
                                 {/each}
                             </optgroup>
                         {/each}
@@ -620,7 +620,7 @@
                         {#each Object.entries(availableMetricCategories) as [cat, metrics]}
                             <optgroup label={cat}>
                                 {#each Object.entries(metrics) as [metric, title]}
-                                    <option value={metric} selected={(metric == selectedMetricY)}>{title}</option>
+                                    <option value={metric} selected={(metric == selectedMetricY)}>{title}{plus && isPlusBuilderMetric(metric) ? ' (Plus)' : ''}</option>
                                 {/each}
                             </optgroup>
                         {/each}

@@ -284,10 +284,14 @@ describe('the public pages Plus gates', () => {
         expect(isPlusBuilderMetric('available_yards_pct_margin')).toBe(true);
         expect(isPlusBuilderMetric('early_down_EPA_def')).toBe(true);
         expect(isPlusBuilderMetric('nonExplosiveEpaPerPlay_off_pass')).toBe(true);
+        // a Plus stat's rank orders teams by it: Plus too
+        expect(isPlusBuilderMetric('line_yards_off_rank')).toBe(true);
+        expect(isPlusBuilderMetric('havoc_def_pass_rank')).toBe(true);
+        expect(isPlusBuilderMetric('yards_off_rank')).toBe(false);
         // the six bases on every side and split the builder offers: 33 columns
-        expect(SDV_TEAM_SUMMARY_AVAILABLE_COLUMNS.filter(isPlusBuilderMetric)).toHaveLength(33);
+        expect(SDV_TEAM_SUMMARY_AVAILABLE_COLUMNS.filter((c) => !c.endsWith('_rank') && isPlusBuilderMetric(c))).toHaveLength(33);
         for (const m of ['yards_off', 'EPAplay_off', 'total_available_yards_off', 'adj_off_epa', 'success_def_pass']) expect(isPlusBuilderMetric(m), m).toBe(false);
-        const gated = ['/charts/builder?season=2025&x=line_yards_off&y=adj_def_epa', '/charts/builder?x=EPAplay_off&y=havoc_def_pass',
+        const gated = ['/charts/builder?season=2025&x=line_yards_off&y=adj_def_epa', '/charts/builder?x=EPAplay_off&y=opportunity_rate_def_rank', '/charts/builder?x=EPAplay_off&y=havoc_def_pass',
             '/nfl/charts/builder?x=opportunity_rate_off&y=success_def', '/charts/builder?entity=player&category=passing&season=2025'];
         const free = ['/charts/builder', '/charts/builder?season=2025&x=EPAplay_off&y=success_def', '/nfl/charts/builder?x=adj_off_epa&y=adj_def_epa'];
         for (const p of gated) {

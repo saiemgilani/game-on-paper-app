@@ -97,7 +97,7 @@ export function entitlementGated(route) {
     // a chart builder URL plotting a Plus stat or players (src/utils/plus.ts isPlusBuilderChart, utils/chartBuilder.ts)
     if (/^(\/nfl)?\/charts\/builder$/.test(path)) {
         const q = new URLSearchParams((route ?? '').split('#')[0].split('?')[1] ?? '');
-        const plusStat = (m) => !!m && /^(early_down_EPA|nonExplosiveEpaPerPlay|line_yards|opportunity_rate|available_yards_pct|havoc)_(off|def|margin)(_pass|_rush)?$/.test(m);
+        const plusStat = (m) => !!m && /^(early_down_EPA|nonExplosiveEpaPerPlay|line_yards|opportunity_rate|available_yards_pct|havoc)_(off|def|margin)(_pass|_rush)?(_rank)?$/.test(m);
         return q.get('entity') === 'player' || plusStat(q.get('x')) || plusStat(q.get('y'));
     }
     const pro = path === '/pro' || path.startsWith('/pro/');

@@ -91,12 +91,12 @@ export function metricRail(columns: string[] = SDV_TEAM_SUMMARY_AVAILABLE_COLUMN
 /**
  * The builder's Plus stats (owner 2026-12-06), as their base columns: early-down EPA, non-explosive EPA/play, line
  * yards, opportunity rate, available-yards % and havoc. Each counts with its offense / defense / margin side and its
- * pass / rush split. The middleware gates a builder URL that plots one (utils/plus.ts isPlusBuilderChart).
+ * pass / rush split, and its `_rank` column. The middleware gates a builder URL that plots one (utils/plus.ts isPlusBuilderChart).
  */
 const PLUS_BUILDER_BASES = ['early_down_EPA', 'nonExplosiveEpaPerPlay', 'line_yards', 'opportunity_rate', 'available_yards_pct', 'havoc'];
 
 export function isPlusBuilderMetric(key: string): boolean {
-    return PLUS_BUILDER_BASES.includes(key.replace(/_(pass|rush)$/, '').replace(/_(off|def|margin)$/, ''));
+    return PLUS_BUILDER_BASES.includes(key.replace(/_rank$/, '').replace(/_(pass|rush)$/, '').replace(/_(off|def|margin)$/, ''));
 }
 
 export function chartTitle(x: string, y: string, season: string | number, filtered: boolean, registry = false): string {
