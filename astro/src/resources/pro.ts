@@ -14,6 +14,8 @@
 //   R2 quota/dl/<sha256(email)>.json  {day, n, month, pdf}   claimDownload's counter
 //   R2 auth/tok/<sha256(token)>.json  {n: sha256(nonce), at}  a spent magic link (swept daily)
 //   R2 auth/cool/<sha256(email)>/<minute>.json  {}           a sign-in email sent that clock minute (swept daily)
+//   R2 auth/day/<sha256(email)>.json  {day, n}               that address's sign-in links today (claimLoginSend)
+//   R2 auth/budget/<kind>.json  {day, n}                     today's sign-in / pricing mail (claimMailBudget)
 //   R2 quota/plus/<sha256(email)>.json  {day, n}             Plus's daily CSV exports (claimExport)
 //
 // Outside a deployed Worker (astro dev, vitest) a missing R2 object falls back to the
@@ -162,8 +164,10 @@ export async function claimLoginSend(email: string, now = Date.now()): Promise<b
 export const LOGIN_LINKS_PER_DAY = 5;
 /**
  * Daily budgets for the mail a stranger can trigger. Resend's free 100 a day also carries the flag-review notices
- * (at most 48 a day, CLAUDE.md) and payment-failed and account mail (never budgeted): 35 here leaves those ~17. MAIL_CAP_SIGNIN / MAIL_CAP_PRICING override them without a deploy; 0 stops
- * that kind of mail.
+ * (at most 48 a day, CLAUDE.md) and payment-failed and account mail (never budgeted): 35 here leaves those ~17. The
+ * Pro digest (runProDigest, one per Portal Board subscriber who has matches) is not budgeted either.
+ * MAIL_CAP_SIGNIN / MAIL_CAP_PRICING override them: a whole number, 0 stops that kind of mail. Set them with
+ * `wrangler secret put`, which a deploy keeps (a dashboard var is dropped by the next deploy: no keep_vars).
  * ponytail: raise both when GoP moves to a paid Resend plan.
  */
 export const MAIL_BUDGETS = { signin: 30, pricing: 5 } as const;
@@ -177,19 +181,20 @@ export const MAIL_BUDGETS = { signin: 30, pricing: 5 } as const;
  */
 async function claimDailySlot(b: R2Bucket, key: string, limit: number, now: number): Promise<boolean> {
     const day = new Date(now).toISOString().slice(0, 10);
-    try {
-        for (let attempt = 0; attempt < 5; attempt++) {
-            if (attempt) await new Promise((r) => setTimeout(r, 100 + Math.random() * 200 * attempt));  // spread the retries
+    for (let attempt = 0; attempt < 5; attempt++) {
+        if (attempt) await new Promise((r) => setTimeout(r, 100 + Math.random() * 200 * attempt));  // spread the retries
+        try {
             const cur = await b.get(key);
             const q = (cur ? await cur.json().catch(() => null) : {}) as { day?: string; n?: number } | null;
-            if (!q) return false;  // unreadable: refuse rather than start a fresh count (the sweep clears it in a day)
+            if (!q) return false;  // unreadable: refuse rather than start a fresh count (the daily sweep clears it)
             if (q.day && q.day > day) return false;  // a claim from before midnight never overwrites the new day's count
             const n = q.day === day ? Number(q.n) || 0 : 0;
             if (n >= limit) return false;
             if (await b.put(key, JSON.stringify({ day, n: n + 1 }), { onlyIf: cur ? { etagMatches: cur.etag } : { etagDoesNotMatch: '*' } })) return true;
+        } catch (e) {
+            // R2 answers 429 past one write a second per key: a lost race, so try again
+            console.warn(`[pro email] counter ${key}, try ${attempt + 1}: ${e}`);
         }
-    } catch (e) {
-        console.warn(`[pro email] counter ${key} unavailable: ${e}`);
     }
     return false;
 }
@@ -199,9 +204,10 @@ async function claimDailySlot(b: R2Bucket, key: string, limit: number, now: numb
 export async function claimMailBudget(kind: keyof typeof MAIL_BUDGETS, now = Date.now()): Promise<boolean> {
     const b = bucket();
     if (!b) return LOCAL;
-    const raw = (env as any)[`MAIL_CAP_${kind.toUpperCase()}`];
-    const set = raw === undefined || raw === '' ? NaN : Number(raw);
-    const limit = Number.isInteger(set) && set >= 0 ? set : MAIL_BUDGETS[kind];
+    const name = `MAIL_CAP_${kind.toUpperCase()}`;
+    const raw = String((env as any)[name] ?? '').trim();
+    if (raw && !/^\d+$/.test(raw)) console.warn(`[pro email] ${name} is not a whole number, using ${MAIL_BUDGETS[kind]}`);
+    const limit = /^\d+$/.test(raw) ? Number(raw) : MAIL_BUDGETS[kind];
     if (await claimDailySlot(b, `auth/budget/${kind}.json`, limit, now)) return true;
     console.warn(`[pro email] the day's ${kind} mail budget (${limit}) is spent: not sent`);
     return false;

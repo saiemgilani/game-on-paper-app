@@ -57,15 +57,22 @@ if (Astro.request.method === 'POST') {
     } else if (!isEmail(email)) {
         state = 'invalid';
     } else {
-        const entitled = await signInEntitlement(email, Astro.locals);
-        if (entitled && await claimLoginSend(email)) {
-            const link = new URL(`/pro/auth?t=${await createLoginToken(email)}`, Astro.url.origin).href;
-            await sendEmail({
-                to: email,
-                subject: 'Your Game on Paper Pro sign-in link',
-                text: `Sign in to Game on Paper Pro:\n\n${link}\n\nThe link works once, for 15 minutes. If you did not ask for it, ignore this email.`,
-            });
-        }
+        // After the response (waitUntil), so a subscriber's page comes back as fast as a stranger's and an error in the
+        // lookup, the counters or Resend can't show on it. Awaited where there is no waitUntil (vitest).
+        const origin = Astro.url.origin;
+        const work = (async () => {
+            const entitled = await signInEntitlement(email, Astro.locals);
+            if (entitled && await claimLoginSend(email)) {
+                const link = new URL(`/pro/auth?t=${await createLoginToken(email)}`, origin).href;
+                await sendEmail({
+                    to: email,
+                    subject: 'Your Game on Paper Pro sign-in link',
+                    text: `Sign in to Game on Paper Pro:\n\n${link}\n\nThe link works once, for 15 minutes. If you did not ask for it, ignore this email.`,
+                });
+            }
+        })().catch((e) => console.error(`[pro login] sign-in link not sent: ${e}`));
+        const cf = (Astro.locals as any).cfContext;
+        if (typeof cf?.waitUntil === 'function') cf.waitUntil(work); else await work;
         state = 'sent';
     }
 }

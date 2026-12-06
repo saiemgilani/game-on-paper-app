@@ -61,8 +61,23 @@ describe('sign-in links', () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
         expect(await claimLoginSend('a@x.org', T0)).toBe(false);
         const get = vi.spyOn(PRO_BUCKET, 'get').mockRejectedValueOnce(new Error('429 Too Many Requests'));
-        expect(await claimLoginSend('b@x.org', T0)).toBe(false);  // the day counter's read fails
+        expect(await claimLoginSend('b@x.org', T0)).toBe(true);   // one 429 on a counter: a lost race, tried again
+        get.mockRejectedValue(new Error('429 Too Many Requests'));
+        expect(await claimLoginSend('c@x.org', T0)).toBe(false);  // every try fails: refused
         put.mockRestore(); get.mockRestore(); warn.mockRestore();
+    }, 20_000);
+
+    test('MAIL_CAP_* takes a whole number only; anything else is the default, with a warning', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        for (const v of [' ', 'abc', '-1', '2.5']) {
+            PRO_BUCKET.m.clear();
+            memEnv.MAIL_CAP_PRICING = v;
+            const got = [];
+            for (let i = 0; i <= MAIL_BUDGETS.pricing; i++) got.push(await claimMailBudget('pricing', T0));
+            expect(got.filter(Boolean).length, JSON.stringify(v)).toBe(MAIL_BUDGETS.pricing);
+        }
+        expect(warn.mock.calls.some(([m]) => String(m).includes('MAIL_CAP_PRICING is not a whole number'))).toBe(true);
+        warn.mockRestore();
     });
 
     test('all addresses together stay within the sign-in budget', async () => {
@@ -196,6 +211,12 @@ describe('the forms', () => {
             .replace(/<script[\s\S]*?<\/script>/g, '');
         expect(await body('coach@example.edu')).toBe(await body('nobody@example.edu'));
         expect(await budgetUsed()).toBe(1);
+        // R2 down: the subscriber's page is still the stranger's
+        const put = vi.spyOn(PRO_BUCKET, 'put').mockRejectedValue(new Error('R2 down'));
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        PRO_BUCKET.m.clear();
+        expect(await body('coach@example.edu')).toBe(await body('nobody@example.edu'));
+        put.mockRestore();
     }, 60_000);
 
     test('on: a sign-in post without a token is refused before the address is looked up or mailed', async () => {
