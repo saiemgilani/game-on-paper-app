@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 // A Data API 404 is cached like a hit (resources/sdv.ts, SDV_NOT_FOUND): the next read of the same missing id is
 // answered from SDV_API_CACHE, the same way a live 404 is (strict: SDVRequestError 404; else an empty table), for a day
-// under an ingest-stamped key and the caller's hit TTL (60 s to a day) under the unversioned one. Only an id lookup's
+// under an ingest-stamped key and the caller's TTL (60 s to an hour) under the unversioned one. Only an id lookup's
 // "no ... ESPN id N" 404 is cached: a route or table sdv-db doesn't serve yet, other 404s, other failures and
 // pinned reads never are.
 const META = 'https://data.sportsdataverse.org/v1/meta';
@@ -71,20 +71,20 @@ describe('Data API 404s are cached', () => {
         expect(tablePuts().map((p) => p.ttl)).toEqual([60]);
     });
 
-    test('an unversioned TTL past a day is held to a day; a content-dependent one to an hour', async () => {
+    test('an unversioned TTL past an hour, or one that depends on the content, is held to an hour', async () => {
         metaBody = { leagues: {}, datasets: {} };
         const { sdv, lg } = await load();
         await sdv.retrieveRowsFrom(lg.leagueSource('cfb'), 'players', { espn_id: '999' }, 7 * 86_400);
         await sdv.retrieveRowsFrom(lg.leagueSource('cfb'), 'players', { espn_id: '998' }, () => 7 * 86_400);
-        expect(tablePuts().map((p) => p.ttl)).toEqual([86_400, 3_600]);
+        expect(tablePuts().map((p) => p.ttl)).toEqual([3_600, 3_600]);
     });
 
-    test('a missing player (unversioned, read with a day TTL) is kept a day', async () => {
+    test('a missing player (unversioned, read with a day TTL) is kept an hour, so a new player shows soon after his ingest', async () => {
         const { sdv } = await load();
         expect(await sdv.retrievePlayer('999')).toBeNull();
         expect(await sdv.retrievePlayer('999')).toBeNull();
         expect(tableCalls()).toBe(1);
-        expect(tablePuts().map((p) => p.ttl)).toEqual([86_400]);
+        expect(tablePuts().map((p) => p.ttl)).toEqual([3_600]);
     });
 
     test('any 404 but an id lookup\'s (a route or table not served yet, a cohort, a proxy page) is never cached', async () => {
