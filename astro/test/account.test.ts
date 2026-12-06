@@ -39,8 +39,8 @@ afterEach(() => {
 });
 
 describe('GET /billing/portal', () => {
-    const open = async (email: string | null, preview = true) => portal({
-        request: new Request('https://gameonpaper.com/billing/portal', { headers: email ? { cookie: await cookie(email) } : {} }),
+    const open = async (email: string | null, preview = true, query = '') => portal({
+        request: new Request(`https://gameonpaper.com/billing/portal${query}`, { headers: email ? { cookie: await cookie(email) } : {} }),
         locals: { preview },
     } as any);
 
@@ -59,6 +59,64 @@ describe('GET /billing/portal', () => {
         expect(r.headers.get('cache-control')).toBe('no-store');
         expect(calls[0]).toContain('customer=cus_a');
         expect(calls[0]).toContain(`return_url=${encodeURIComponent('https://gameonpaper.com/account')}`);
+    });
+});
+
+describe('GET /billing/portal?change=', () => {
+    const open = async (email: string, query: string) => portal({
+        request: new Request(`https://gameonpaper.com/billing/portal${query}`, { headers: { cookie: await cookie(email) } }),
+        locals: { preview: true },
+    } as any);
+    const body = (i: number) => new URLSearchParams(calls[i].split(' ').slice(2).join(' '));
+    beforeEach(async () => {
+        await kv.put('pro:cust:a@example.com', 'cus_a');
+        await kv.put('pro:ent:a@example.com', JSON.stringify({ tier: 'pro', expires: future(30), sub: 'sub_pro', plusExpires: future(200), plusSub: 'sub_plus' }));
+    });
+
+    test("opens the plan-change page for that part's subscription, taken from the row, returning with a note", async () => {
+        expect((await open('a@example.com', '?change=plus')).headers.get('location')).toBe('https://billing.stripe.com/p/session/x');
+        const b = body(0);
+        expect(b.get('customer')).toBe('cus_a');
+        expect(b.get('flow_data[type]')).toBe('subscription_update');
+        expect(b.get('flow_data[subscription_update][subscription]')).toBe('sub_plus');
+        expect(b.get('flow_data[after_completion][redirect][return_url]')).toBe('https://gameonpaper.com/account?billing=changed');
+        calls = [];
+        await open('a@example.com', '?change=pro');
+        expect(body(0).get('flow_data[subscription_update][subscription]')).toBe('sub_pro');
+    });
+
+    test('no request parameter picks the subscription: an unknown part or injected flow fields open the plain Portal', async () => {
+        await open('a@example.com', `?change=other&${encodeURIComponent('flow_data[subscription_update][subscription]')}=sub_x`);
+        expect(body(0).has('flow_data[type]')).toBe(false);
+        expect(calls[0]).not.toContain('sub_x');
+        // another address's row is never read: b@ has a customer but no row of its own
+        await kv.put('pro:cust:b@example.com', 'cus_b');
+        calls = [];
+        await open('b@example.com', '?change=pro');
+        expect(body(0).get('customer')).toBe('cus_b');
+        expect(body(0).has('flow_data[type]')).toBe(false);
+    });
+
+    test('Stripe refuses the flow (a subscription set to end): the whole Portal instead', async () => {
+        vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit = {}) => {
+            calls.push(`${init.method ?? 'GET'} ${url} ${init.body ?? ''}`);
+            const flow = String(init.body).includes('flow_data');
+            return new Response(JSON.stringify(flow ? { error: { message: 'cannot update' } } : { url: 'https://billing.stripe.com/p/session/y' }), { status: flow ? 400 : 200 });
+        }));
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        expect((await open('a@example.com', '?change=pro')).headers.get('location')).toBe('https://billing.stripe.com/p/session/y');
+        expect(calls).toHaveLength(2);
+        expect(body(1).has('flow_data[type]')).toBe(false);
+        warn.mockRestore();
+    });
+
+    test('a session without a url, or a server error, goes back to /account to retry (no "undefined" redirect)', async () => {
+        vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({}))));
+        const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+        expect((await open('a@example.com', '?change=pro')).headers.get('location')).toBe('/account?billing=retry');
+        vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: { message: 'down' } }), { status: 500 })));
+        expect((await open('a@example.com', '?change=pro')).headers.get('location')).toBe('/account?billing=retry');
+        err.mockRestore();
     });
 });
 
@@ -160,6 +218,20 @@ describe('/account subscription status', () => {
         expect(await render('a@example.com')).not.toContain('account-pro-status');
         await kv.put('bill:subs:a@example.com', JSON.stringify({ sub_old: view({ cancelAtPeriodEnd: true }) }));
         expect(await render('a@example.com')).not.toContain('account-pro-status');
+    });
+
+    test('a live subscription offers a plan change for its own part; a past-due or ended one does not', async () => {
+        await kv.put('pro:ent:a@example.com', JSON.stringify({ tier: 'pro', expires: future(30), sub: 'sub_p', plusExpires: future(200), plusSub: 'sub_l' }));
+        await kv.put('bill:subs:a@example.com', JSON.stringify({ sub_p: view(), sub_l: view({ plan: 'gop_plus_annual', status: 'past_due' }) }));
+        let html = await render('a@example.com');
+        expect(html).toContain('href="/billing/portal?change=pro"');
+        expect(html).not.toContain('account-change-plus');
+        await kv.put('bill:subs:a@example.com', JSON.stringify({ sub_p: view({ status: 'canceled' }), sub_l: view({ plan: 'gop_plus_annual' }) }));
+        html = await render('a@example.com');
+        expect(html).not.toContain('account-change-pro');
+        expect(html).toContain('href="/billing/portal?change=plus"');
+        delete secrets.STRIPE_SECRET_KEY;  // billing closed: no Portal links at all
+        expect(await render('a@example.com')).not.toContain('?change=');
     });
 
     test('an unpaid latest invoice says the payment is being collected, not a renewal date', async () => {
