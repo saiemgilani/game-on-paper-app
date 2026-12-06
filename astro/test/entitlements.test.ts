@@ -135,7 +135,7 @@ describe('grantEntitlement', () => {
         expect(row).toEqual({ tier: 'pro', expires: d(300) });
         expect(revokeEntitlement(row, 'pro', { now: NOW, sub: 'sub_new' })).toEqual(row);
         const plus = grantEntitlement({ tier: 'plus', expires: d(300), sub: 'sub_a' }, { tier: 'plus', expires: d(30), sub: 'sub_b' }, { now: NOW, extend: true });
-        expect(plus).toEqual({ tier: 'plus', expires: d(300) });
+        expect(plus).toEqual({ tier: 'plus', expires: d(300), sub: 'sub_a' });  // still sub_a's: its cancel ends it
     });
 
     test('the same subscription switching Plus to Pro drops the Plus part (its period was credited)', () => {

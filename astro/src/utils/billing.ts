@@ -1,0 +1,163 @@
+// Stripe billing for Plus and Pro (lanes G5/G7): the pure half. Storage and the Stripe API are
+// resources/billing.ts; the routes are pages/billing/*.ts.
+//
+// Plans are Stripe prices found by lookup key (created once per mode, test and live, with the same
+// keys), so no price id lives in env. Every webhook event about a subscription re-reads every
+// subscription of that address from Stripe and applies their current states through
+// utils/entitlements.ts: Stripe does not order deliveries, and the current state is always right
+// however late an event arrives. A Portal switch to a price without one of these keys leaves the row
+// as it was, so the Portal must offer only these prices.
+//
+// The entitlement row's email comes from the subscription's `metadata.gop_email`, which only this
+// Worker sets (the Checkout route, with the secret key). A subscription without it (a Payment Link,
+// one made in the dashboard) is left to /admin, as every sale was before this.
+
+import { entitlementParts, entitlementRow, grantEntitlement, revokeEntitlement, type EntitlementRow, type EntitlementTier } from './entitlements';
+
+export type Interval = 'monthly' | 'annual';
+export interface Plan { key: string; product: 'plus' | 'pro'; tier: EntitlementTier; interval: Interval; label: string; flag: 'gop-plus' | 'pro' }
+
+/** Self-serve card plans; their Stripe prices carry these lookup keys. Program, Agency and the add-ons are invoiced (/admin). */
+export const PLANS: readonly Plan[] = [
+    { key: 'gop_plus_annual', product: 'plus', tier: 'plus', interval: 'annual', label: 'Plus, annual', flag: 'gop-plus' },
+    { key: 'gop_plus_monthly', product: 'plus', tier: 'plus', interval: 'monthly', label: 'Plus, monthly', flag: 'gop-plus' },
+    { key: 'gop_analyst_annual', product: 'pro', tier: 'analyst', interval: 'annual', label: 'Analyst, annual', flag: 'pro' },
+    { key: 'gop_analyst_monthly', product: 'pro', tier: 'analyst', interval: 'monthly', label: 'Analyst, monthly', flag: 'pro' },
+    { key: 'gop_pro_annual', product: 'pro', tier: 'pro', interval: 'annual', label: 'Pro, annual', flag: 'pro' },
+    { key: 'gop_pro_monthly', product: 'pro', tier: 'pro', interval: 'monthly', label: 'Pro, monthly', flag: 'pro' },
+];
+
+export function planByKey(key: unknown): Plan | null {
+    return PLANS.find((p) => p.key === key) ?? null;
+}
+
+/** Access runs this long past the paid period's end, so a renewal charged a few hours late never locks anyone out. */
+export const GRACE_MS = 3 * 86_400_000;
+/** Stripe's default tolerance for a signed timestamp. */
+export const SIGNATURE_TOLERANCE_S = 300;
+/** Stripe events are a few KB; anything this big is not one. */
+export const MAX_WEBHOOK_BYTES = 256 * 1024;
+
+const hex = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+
+function sameHex(a: string, b: string): boolean {
+    if (a.length !== b.length) return false;
+    let diff = 0;
+    for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+    return diff === 0;
+}
+
+/**
+ * Whether `header` (Stripe-Signature: `t=<unix>,v1=<hex>[,v1=...]`) signs the raw `payload` bytes with
+ * `secret`: HMAC-SHA256 over `<t>.<payload>`, `t` within the tolerance. Any one v1 may match (a secret
+ * being rolled sends two). Over the bytes, never a decoded string, so nothing is re-encoded first.
+ */
+export async function verifyStripeSignature(payload: Uint8Array, header: string | null, secret: string,
+                                            nowS = Math.floor(Date.now() / 1000)): Promise<boolean> {
+    if (!header || !secret) return false;
+    let ts: number | null = null;
+    const sigs: string[] = [];
+    for (const part of header.split(',')) {
+        const [k, v = ''] = part.trim().split('=', 2);
+        if (k === 't' && /^\d{1,12}$/.test(v)) ts = Number(v);
+        else if (k === 'v1' && /^[0-9a-f]{64}$/.test(v)) sigs.push(v);
+    }
+    if (ts === null || !sigs.length || Math.abs(nowS - ts) > SIGNATURE_TOLERANCE_S) return false;
+    const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    const prefix = new TextEncoder().encode(`${ts}.`);
+    const signed = new Uint8Array(prefix.length + payload.length);
+    signed.set(prefix);
+    signed.set(payload, prefix.length);
+    const want = hex(await crypto.subtle.sign('HMAC', key, signed));
+    let ok = false;
+    for (const s of sigs) ok = sameHex(want, s) || ok;  // every candidate checked: no early exit
+    return ok;
+}
+
+/** What the entitlement needs from a Stripe subscription (API version pinned in resources/billing.ts). */
+export interface SubscriptionState { id: string; status: string; email: string | null; plan: Plan | null; periodEnd: number | null; customer: string | null }
+
+export function subscriptionState(sub: any): SubscriptionState {
+    const items: any[] = Array.isArray(sub?.items?.data) ? sub.items.data : [];
+    const item = items.find((i) => planByKey(i?.price?.lookup_key)) ?? items[0];
+    // since 2025-03-31 the period lives on the item; older versions kept it on the subscription
+    const end = item?.current_period_end ?? sub?.current_period_end;
+    const email = typeof sub?.metadata?.gop_email === 'string' ? sub.metadata.gop_email.trim().toLowerCase() : '';
+    return {
+        id: String(sub?.id ?? ''),
+        status: String(sub?.status ?? ''),
+        email: email || null,
+        plan: planByKey(item?.price?.lookup_key),
+        periodEnd: typeof end === 'number' && Number.isFinite(end) ? end : null,
+        customer: typeof sub?.customer === 'string' ? sub.customer : (sub?.customer?.id ?? null),
+    };
+}
+
+/** Statuses that end access; `past_due`, `incomplete` and the rest leave the row as it is. */
+const OVER = new Set(['canceled', 'unpaid', 'incomplete_expired', 'paused']);
+const PAID = new Set(['active', 'trialing']);
+const RANK: Record<string, number> = { plus: 0, analyst: 1, pro: 2 };
+
+/**
+ * The row after every subscription of one address, in their current states, in one merge. Over (canceled,
+ * unpaid, ...): end the part that subscription paid for. Paid (active, trialing): grant its tier to the period
+ * end plus grace, forward only, lowest tier first so the highest is applied last. Anything else (past_due while
+ * Stripe retries, incomplete): nothing, so past_due never raises or extends a tier; an unpaid renewal lapses at
+ * the old period end plus grace. Ending one subscription while another is live re-grants the live one here.
+ * `{changed: false}` = the stored row already says this: leave it alone (no write).
+ */
+export function applySubscriptions(current: unknown, subs: SubscriptionState[], now = Date.now()):
+    { changed: true; row: EntitlementRow | null; detail: string } | { changed: false; detail: string } {
+    let row: unknown = current;
+    const notes: string[] = [];
+    for (const s of subs.filter((x) => OVER.has(x.status))) {
+        row = revokeEntitlement(revokeEntitlement(row, 'pro', { now, sub: s.id }), 'plus', { now, sub: s.id });
+        notes.push(`${s.id} ${s.status}: its part ended`);
+    }
+    const paid = subs.filter((x) => PAID.has(x.status) && x.plan && x.periodEnd !== null)
+        .sort((x, y) => RANK[x.plan!.tier] - RANK[y.plan!.tier]);
+    for (const s of paid) {
+        const expires = new Date(s.periodEnd! * 1000 + GRACE_MS).toISOString();
+        row = grantEntitlement(row, { tier: s.plan!.tier, expires, sub: s.id }, { now, extend: true });
+        notes.push(`${s.id} ${s.status}: ${s.plan!.tier} to ${expires.slice(0, 10)}`);
+    }
+    for (const s of subs.filter((x) => !OVER.has(x.status) && !paid.includes(x))) {
+        notes.push(`${s.id} ${s.status}${PAID.has(s.status) ? ': no known price or period' : ''}: unchanged`);
+    }
+    const detail = notes.join('; ');
+    const next = entitlementRow(entitlementParts(row, now));
+    const same = JSON.stringify(next) === JSON.stringify(entitlementRow(entitlementParts(current, now)));
+    return same ? { changed: false, detail } : { changed: true, row: next, detail };
+}
+
+/** One subscription's state applied alone (see applySubscriptions). */
+export function applySubscription(current: unknown, s: SubscriptionState, now = Date.now()) {
+    return applySubscriptions(current, [s], now);
+}
+
+/** The invoice's subscription id (`parent.subscription_details` since 2025-03-31, `subscription` before). */
+export function invoiceSubscription(inv: any): string | null {
+    const id = inv?.parent?.subscription_details?.subscription ?? inv?.subscription;
+    return typeof id === 'string' ? id : (typeof id?.id === 'string' ? id.id : null);
+}
+
+export function money(amount: unknown, currency: unknown): string {
+    const n = typeof amount === 'number' ? amount / 100 : NaN;
+    const cur = typeof currency === 'string' ? currency.toUpperCase() : 'USD';
+    return Number.isFinite(n) ? `${n.toFixed(2)} ${cur}` : '?';
+}
+
+/** The failed-payment email: what happened, where to pay, and that access stays only until the paid date. */
+export function paymentFailedEmail(o: { plan: string; through: string | null; payUrl: string | null; site: string; attempt: number | null }): { subject: string; text: string } {
+    return {
+        subject: 'Your Game on Paper payment failed',
+        text: [
+            `We could not take the payment for your Game on Paper ${o.plan} subscription${o.attempt ? ` (attempt ${o.attempt})` : ''}.`,
+            '',
+            o.payUrl ? `Pay the invoice or update your card here: ${o.payUrl}` : `Update your card here: ${o.site}/account`,
+            `Manage your plan: ${o.site}/account`,
+            '',
+            `Stripe tries the card again over the next few days. ${o.through ? `Your access runs through ${o.through}; ` : ''}if the payment is not collected, the plan ends and access stops.`,
+        ].join('\n'),
+    };
+}
