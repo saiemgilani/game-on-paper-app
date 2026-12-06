@@ -13,6 +13,7 @@ import type { ProcessedGame, ProcessedPlay } from '../resources/python';
 import type { StoredEntitlement } from './pro';
 import { cleanAbbreviation, formatDistance, formatYardline } from './misc';
 import { toCsv } from './csv';
+import { CFB_FLAGGED_TEAM_CATEGORIES, teamCategoryFirstSeason } from './constants';
 
 /** What the middleware puts on `locals.plus` for a viewer with any live entitlement. */
 export interface PlusViewer extends StoredEntitlement { email: string }
@@ -24,9 +25,41 @@ export function isPlusPath(path: string): boolean {
 /** The college team boards Plus opens beyond /plus/** (/year/<y>/teams/<slug>); the middleware gates them only while 'gop-plus' is on. */
 export const PLUS_TEAM_BOARDS = ['drive-efficiency', 'deserved-wins', 'position-defense'] as const;
 
-export function isPlusTeamBoardPath(path: string): boolean {
-    const m = /^\/year\/\d{4}\/teams\/([a-z-]+)\/?$/.exec(path);
-    return !!m && (PLUS_TEAM_BOARDS as readonly string[]).includes(m[1]);
+const PLUS_TEAM_BOARD_NAMES: Record<typeof PLUS_TEAM_BOARDS[number], string> = {
+    'drive-efficiency': 'Drive Efficiency', 'deserved-wins': 'Deserved Wins', 'position-defense': 'Position Defense',
+};
+
+/** A team-board URL Plus gates, as its slug and season; null for any other path. */
+export function plusTeamBoard(path: string): { slug: string; year: number } | null {
+    const m = /^\/year\/(\d{4})\/teams\/([a-z-]+)\/?$/.exec(path);
+    return m && (PLUS_TEAM_BOARDS as readonly string[]).includes(m[2]) ? { slug: m[2], year: Number(m[1]) } : null;
+}
+
+export const isPlusTeamBoardPath = (path: string): boolean => plusTeamBoard(path) !== null;
+
+/**
+ * Whether a board's own route renders it: its flag on for the viewer and the season at or past its first. Otherwise
+ * the route 404s (routes/leaderboards.ts), and Plus must not sell it: the gate leaves that 404 to everyone.
+ */
+export function teamBoardLive(slug: string, year: number, enabled: (flag: string) => boolean): boolean {
+    const flag = CFB_FLAGGED_TEAM_CATEGORIES.find(([c]) => c === slug)?.[1];
+    const first = teamCategoryFirstSeason(slug);
+    return !!flag && enabled(flag) && (first === undefined || year >= first);
+}
+
+/** The public pages Plus adds, as the pricing card names them: only those whose own flags are on for the viewer. */
+export function plusGatedPageNames(enabled: (flag: string) => boolean): string[] {
+    const boards = PLUS_TEAM_BOARDS.filter((c) => teamBoardLive(c, Number.MAX_SAFE_INTEGER, enabled)).map((c) => PLUS_TEAM_BOARD_NAMES[c]);
+    return [
+        ...(boards.length ? [`the ${listPhrase(boards)} college team ${boards.length > 1 ? 'boards' : 'board'}`] : []),
+        ...(enabled('stat-search') ? ['Season Search'] : []),
+        ...(enabled('all-time-leaderboards') ? ['the all-time player boards'] : []),
+    ];
+}
+
+/** "a", "a and b", "a, b and c". */
+export function listPhrase(items: readonly string[]): string {
+    return items.length < 2 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
 }
 
 /** Pro's sign-in pages, which Plus shares: 'gop-plus' opens these even while 'pro' is off. */

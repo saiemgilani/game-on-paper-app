@@ -246,6 +246,24 @@ describe('the public pages Plus gates', () => {
         expect((await run(GATED[1], { email: 'fan@example.com' })).rewrittenTo).toBeUndefined();
     });
 
+    test("a page its own flag does not render is its route's 404 for everyone, never a sale", async () => {
+        FLAGS['gop-plus'] = 'on';
+        const was = { ss: FLAGS['stat-search'], dw: FLAGS['cfb-deserved-wins'] };
+        try {
+            FLAGS['stat-search'] = 'off';
+            expect((await run('/search/seasons')).rewrittenTo).toBe('/404');
+            FLAGS['cfb-deserved-wins'] = 'off';
+            // the board's route renders the 404 itself (routes/leaderboards.ts): the gate lets it through, uncached as before
+            const off = await run('/year/2025/teams/deserved-wins');
+            expect(off.res.status).toBe(200);
+            expect(off.res.headers.get('Location')).toBeNull();
+            // before the board's first season (Position Defense: 2014) likewise
+            const early = await run('/year/2013/teams/position-defense');
+            expect(early.res.headers.get('Location')).toBeNull();
+            expect((await run('/year/2014/teams/position-defense')).res.headers.get('Location')).toBe('/pricing#plus');
+        } finally { FLAGS['stat-search'] = was.ss; FLAGS['cfb-deserved-wins'] = was.dw; }
+    });
+
     test("promoted: a subscriber's render never enters Workers Caching (the guard, not the preview cookie)", async () => {
         FLAGS['gop-plus'] = 'on';
         for (const p of GATED) {

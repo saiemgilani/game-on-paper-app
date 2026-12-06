@@ -176,6 +176,11 @@ describe('entitlementRedirect / missingRoots', () => {
         // the middleware's 302 for /pro/odds without a Pro cookie, kept on the preview surface (2026-12-05)
         expect(entitlementRedirect('/pro/odds', '/preview/pricing')).toBe(true);
         expect(entitlementRedirect('/plus/export?x=1', '/pricing')).toBe(true);
+        // the public pages 'gop-plus' gates (#720), which /preview turns on; their free siblings are not
+        for (const r of ['/year/2025/teams/deserved-wins', '/search/seasons', '/nfl/search/seasons', '/all-time/players/passing']) {
+            expect(entitlementRedirect(r, '/preview/pricing'), r).toBe(true);
+        }
+        expect(entitlementRedirect('/year/2025/teams/offensive', '/preview/pricing')).toBe(false);
         expect(entitlementRedirect('/pricing', '/preview/pricing')).toBe(false);
         expect(entitlementRedirect('/pricing?plan=pro', '/preview/pricing')).toBe(false);
         expect(entitlementRedirect('/pro/odds', '/preview/pro/odds')).toBe(false);
