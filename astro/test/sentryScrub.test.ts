@@ -236,6 +236,7 @@ test('without a DSN the Worker sends nothing; with one, no IP, cookies, bodies o
   assert.equal(on.dataCollection!.cookies, false);
   assert.equal(on.dataCollection!.urlQueryParams, false);
   assert.deepEqual(on.dataCollection!.httpBodies, []);
+  assert.deepEqual(on.initialScope, { tags: { runtime: 'worker' } });
 });
 
 test('truncating a long delimiter-free run that ends in a delimiter stays linear', () => {

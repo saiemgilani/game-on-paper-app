@@ -29,6 +29,8 @@ export function sentryOptions(env: { SENTRY_DSN?: string; SENTRY_ENVIRONMENT?: s
         enabled: Boolean(dsn),
         environment: env.SENTRY_ENVIRONMENT || 'production',
         release: env.APP_VERSION || undefined,
+        // one Sentry project serves the Worker and the API: this tag tells them apart (python/sentry_scrub.py sets runtime=api)
+        initialScope: { tags: { runtime: 'worker' } },
         // SDK v11 collects user info (IP), cookies, headers, bodies and query strings by default; turn all of it off.
         // (`sendDefaultPii` no longer exists in v11; this is its replacement.)
         dataCollection: {

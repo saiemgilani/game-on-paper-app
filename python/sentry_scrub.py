@@ -189,6 +189,8 @@ def init_sentry() -> bool:
             **sentry_options(dsn),
             integrations=[LoggingIntegration(level=None, event_level=logging.ERROR)],
         )
+        # one Sentry project serves the API and the Worker: this tag tells them apart (the Worker sets runtime=worker)
+        sentry_sdk.get_global_scope().set_tag("runtime", "api")
     # fail open: a bad DSN or an SDK error must never take the API down
     except Exception as e:
         logging.getLogger("root").warning(
