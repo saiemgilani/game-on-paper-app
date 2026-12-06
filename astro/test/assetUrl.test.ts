@@ -110,7 +110,6 @@ describe('links to public css and js', () => {
 
 describe('public/_headers', () => {
     const headers = readFileSync(fileURLToPath(new URL('../public/_headers', import.meta.url)), 'utf8');
-    const rules = headers.split(/\r?\n/).filter((l) => l.startsWith('/'));
 
     it('caches only the content-hashed copies immutably', () => {
         const block = (path: string) => headers.split(/\r?\n/)[headers.split(/\r?\n/).indexOf(path) + 1].trim();
@@ -119,7 +118,17 @@ describe('public/_headers', () => {
         expect(headers.match(/immutable/g)).toHaveLength(2);
     });
 
-    it('leaves /_astro/* to the adapter, which skips its own rule when one here matches', () => {
-        expect(rules.some((r) => r === '/*' || r.startsWith('/_astro'))).toBe(false);
+    // The adapter skips its own immutable /_astro/* rule when a rule here that matches the path sets Cache-Control
+    // (@astrojs/cloudflare dist/index.js, "_headers already sets Cache-Control on a matching rule"). The security
+    // headers' /* rule matches it, so it must set no Cache-Control.
+    it('leaves /_astro/* caching to the adapter: no matching rule sets Cache-Control', () => {
+        const lines = headers.split(/\r?\n/);
+        const matching = lines.flatMap((l, i) => (l === '/*' || l.startsWith('/_astro') ? [i] : []));
+        expect(matching.length).toBeGreaterThan(0); // the security headers' /* rule
+        for (const i of matching) {
+            const body: string[] = [];
+            for (let j = i + 1; j < lines.length && lines[j].startsWith('  '); j++) body.push(lines[j]);
+            expect(body.join('\n'), lines[i]).not.toMatch(/cache-control/i);
+        }
     });
 });
