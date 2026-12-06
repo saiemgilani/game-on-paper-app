@@ -129,6 +129,16 @@ describe('POST /billing/webhook', () => {
         expect(await ent('buyer@example.com')).toBeNull();
     });
 
+    test("a checkout whose subscription no longer names the buyer (a deletion, an email change) stores no customer", async () => {
+        for (const [i, email] of ['', 'moved@example.com'].entries()) {
+            kv.m.clear();
+            subs = { sub_1: sub({ email }) };
+            expect((await deliver({ ...completed, id: `evt_gone${i}` })).status).toBe(200);
+            expect(await kv.get('pro:cust:buyer@example.com'), email).toBeNull();
+            expect(await ent('buyer@example.com')).toBeNull();
+        }
+    });
+
     test('a completed checkout grants the plan and stores the customer; a redelivery is not applied twice', async () => {
         expect((await deliver(completed)).status).toBe(200);
         expect(await ent('buyer@example.com')).toMatchObject({ tier: 'plus', sub: 'sub_1' });

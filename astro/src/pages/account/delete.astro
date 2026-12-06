@@ -11,7 +11,7 @@ import { isFeatureEnabled } from '../../utils/features';
 import { PRO_COOKIE } from '../../utils/pro';
 import { sessionCookie } from '../../utils/preview';
 import { proSessionEmail, readSignInForm } from '../../resources/pro';
-import { finishDeletion } from '../../resources/account';
+import { deletionEmail, finishDeletion } from '../../resources/account';
 
 export const prerender = false;
 
@@ -29,12 +29,16 @@ if (Astro.request.method === 'POST') {
 }
 const deleted = Astro.url.searchParams.get('deleted') === '1';
 const token = Astro.url.searchParams.get('t') ?? '';
+// signed in as another address: said before the button, not after it
+const elsewhere = !deleted && !!signedIn && (await deletionEmail(token)) !== signedIn;
 ---
 <GenericPage title="Delete your account | Game on Paper" subtitle="Delete your Game on Paper account" slug="/account/delete" heading="Delete your account" noAnalytics
     breadcrumbs={[{ title: 'Account', url: '/account', active: false }, { title: 'Delete', active: true }]}>
-    <div class="container mb-4" id="account-delete-page">
+    <div class="container mb-4" id="account-delete-page" data-flag={isFeatureEnabled('gop-plus', Astro.locals) ? 'gop-plus' : 'pro'}>
         {deleted ? (
             <p id="account-deleted">Your account is deleted, and any subscription is canceled. Stripe keeps your receipts.</p>
+        ) : elsewhere ? (
+            <p id="account-delete-elsewhere">This link is for another address, or it has expired. Open it in the browser signed in with the address it was sent to, or ask for a new one from your account page.</p>
         ) : signedIn ? (
             <form method="post" action="/account/delete">
                 <h1 class="fs-3">Delete your account</h1>

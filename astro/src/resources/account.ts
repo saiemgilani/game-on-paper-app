@@ -14,7 +14,7 @@ import {
 } from '../utils/account';
 import { entitlementParts } from '../utils/entitlements';
 import { SAVED_TEAM_LEAGUES } from '../utils/plus';
-import { PRO_COOKIE_TTL_S, PRO_TOKEN_TTL_S } from '../utils/pro';
+import { PRO_TOKEN_TTL_S } from '../utils/pro';
 import { applySubscriptions, subscriptionState } from '../utils/billing';
 import { expireOpenCheckouts, getSubscription, stripe, StripeError, subscriptionsFor } from './billing';
 import { readDownloadUsage, sendEmail, sha256Hex, signOutEverywhere, updateEntitlement } from './pro';
@@ -46,10 +46,10 @@ export async function writeSubscriptionViews(email: string, subs: any[], readAt 
 
 /** Per-IP burst limit on pages that read Stripe for an anonymous visitor (/billing/success): the PRO_LOGIN_RATE
  * binding under its own key prefix, so it counts apart from sign-ins. true = don't call Stripe. Fails open. */
-export async function stripeLookupLimited(headers: Headers): Promise<boolean> {
+export async function stripeLookupLimited(headers: Headers, prefix = 'billing-success'): Promise<boolean> {
     try {
         const rate = (env as unknown as { PRO_LOGIN_RATE?: RateLimit }).PRO_LOGIN_RATE;
-        return !!rate && !(await rate.limit({ key: `billing-success:${headers.get('cf-connecting-ip') ?? 'unknown'}` })).success;
+        return !!rate && !(await rate.limit({ key: `${prefix}:${headers.get('cf-connecting-ip') ?? 'unknown'}` })).success;
     } catch { return false; }
 }
 
@@ -158,14 +158,15 @@ export const CHANGE_SENDS_PER_DAY = 3;
 const STARTED_TTL_S = 7 * 86_400;
 
 /** Count one change link for `email` today; false past the cap. Fails closed. R2's create-only put makes each of
- * the day's slots claimable once, wherever the requests run; KV (dev, no bucket) can let a burst through. */
+ * the day's slots claimable once, wherever the requests run (under auth/, so the daily sweep removes them); KV (dev,
+ * no bucket) can let a burst through. */
 export async function claimChangeSend(email: string, now = new Date()): Promise<boolean> {
     const day = now.toISOString().slice(0, 10);
     try {
         const b = bucket();
         if (b) {
             const h = await sha256Hex(email);
-            for (let i = 0; i < CHANGE_SENDS_PER_DAY; i++) if (await b.put(`chg/n/${h}/${day}/${i}.json`, '{}', { onlyIf: { etagDoesNotMatch: '*' } })) return true;
+            for (let i = 0; i < CHANGE_SENDS_PER_DAY; i++) if (await b.put(`auth/chgn/${h}/${day}/${i}.json`, '{}', { onlyIf: { etagDoesNotMatch: '*' } })) return true;
             return false;
         }
         const key = `pro:chgn:${email}:${day}`;
@@ -207,17 +208,31 @@ async function lockChange(address: string, token: string): Promise<'mine' | 'new
     return 'busy';
 }
 
-/** The address's subscriptions not yet ended, read fresh: its plan row's own (Stripe's search lags up to a minute)
- * and the search's (a second purchase, a part past its grace). Left out: a stale row's ended subscription, and one
- * naming another address by now (an email change moved it, and search still lists it here) unless it is `alsoNaming`. */
-async function liveSubscriptions(email: string, ent: unknown, alsoNaming?: string): Promise<any[]> {
+const SUB_ID = /^sub_\w+$/;
+
+/** The address's subscriptions not yet ended, read fresh: its plan row's own (Stripe's search lags up to a minute),
+ * the search's (a second purchase, a part past its grace), and `cleared` (ids a deletion's first try recorded).
+ * Left out: a stale row's ended subscription, one Stripe no longer has, and one naming another address by now (an
+ * email change moved it, and search still lists it here) unless it names `alsoNaming`, or nothing and is `cleared`. */
+async function liveSubscriptions(email: string, ent: unknown, opts: { alsoNaming?: string; cleared?: string[] } = {}): Promise<any[]> {
+    const { alsoNaming, cleared = [] } = opts;
     const parts = entitlementParts(ent);
-    const ids = new Set([parts.pro?.sub, parts.plus?.sub].filter((s): s is string => !!s && /^sub_\w+$/.test(s)));
+    const ids = new Set([parts.pro?.sub, parts.plus?.sub, ...cleared].filter((s): s is string => !!s && SUB_ID.test(s)));
     for (const who of alsoNaming ? [email, alsoNaming] : [email]) {
         for (const s of await subscriptionsFor(who)) if (typeof s?.id === 'string' && !ENDED.has(s?.status)) ids.add(s.id);
     }
-    const mine = (s: any) => { const e = subscriptionState(s).email ?? ''; return e === email || (alsoNaming !== undefined && e === alsoNaming); };
-    return (await Promise.all([...ids].map(getSubscription))).filter((s) => !ENDED.has(s?.status) && mine(s));
+    const mine = (s: any) => {
+        const e = subscriptionState(s).email ?? '';
+        return e === email || (!!alsoNaming && e === alsoNaming) || (e === '' && cleared.includes(s.id));
+    };
+    // one id Stripe no longer knows (another mode's, a typo from /admin) is gone, not a reason to fail every retry
+    const got = await Promise.allSettled([...ids].map(getSubscription));
+    const subs = got.map((r) => {
+        if (r.status === 'fulfilled') return r.value;
+        if (r.reason instanceof StripeError && r.reason.status === 404) return null;
+        throw r.reason;
+    });
+    return subs.filter((s) => s && !ENDED.has(s?.status) && mine(s));
 }
 
 export type EmailChange = { result: 'done'; to: string } | { result: 'expired' | 'elsewhere' | 'taken' | 'failed' | 'busy' };
@@ -270,7 +285,7 @@ async function moveAccount(token: string, signedIn: string | null): Promise<Emai
     let subs: any[];
     try {
         // on a retry, also the ones the first try already moved (search lists those under the new address now)
-        subs = await liveSubscriptions(from, oldEnt, lock === 'mine' ? to : undefined);
+        subs = await liveSubscriptions(from, oldEnt, { alsoNaming: lock === 'mine' ? to : undefined });
     } catch (err) {
         console.warn(`[account] email change: subscriptions not read (${err instanceof StripeError ? err.status : 'error'})`);
         return { result: 'failed' };
@@ -349,9 +364,10 @@ export const EXPORT_INVOICES = 100;
  * saved lists and invoices. Read only from the address's own keys and the customer stored for it. */
 export async function exportAccount(email: string, now = new Date()): Promise<Record<string, unknown>> {
     const json = (k: string) => kv().get(k, 'json').catch(() => null);
-    const customer = await kv().get(`pro:cust:${email}`).catch(() => null);
     const invoices: InvoiceRow[] = [];
     let complete = true;
+    // an unreadable customer row is an incomplete list, not an empty one
+    const customer = await kv().get(`pro:cust:${email}`).catch(() => { complete = false; return null; });
     if (customer) {
         try {
             let after: string | null = null;
@@ -387,26 +403,46 @@ export async function startDeletion(email: string): Promise<string> {
     return token;
 }
 
-export type Deletion = 'done' | 'expired' | 'elsewhere' | 'failed';
+export type Deletion = 'done' | 'expired' | 'elsewhere' | 'failed' | 'busy';
+
+/** The address a deletion link was mailed for, or null (expired, forged): the GET page says so before the button. */
+export async function deletionEmail(token: string): Promise<string | null> {
+    if (!/^[0-9a-f]{64}$/.test(token)) return null;
+    const t = await kv().get(`pro:del:${token}`, 'json').catch(() => null) as { email?: unknown } | null;
+    return typeof t?.email === 'string' ? t.email : null;
+}
 
 /**
  * Delete the account the link was mailed for, from the browser signed in as it.
- * 1. Stripe: each live subscription loses metadata.gop_email (so its cancel webhook writes nothing back under the
- *    address), then is canceled at once, without a refund. The customer and its invoices stay: the business's records.
- * 2. KV and R2: every row and counter under the address goes. pro:acct shrinks to {since: now} for the cookie's
- *    lifetime, so every cookie for the address is refused (proSessionEmail), and then the record expires.
- * Safe to repeat: a failure part-way answers 'failed' and the same link finishes it.
+ * 0. An email change part-way through holds the address ('busy': its link finishes it first).
+ * 1. The live subscriptions' ids are recorded on the token before any write (one whose address a first try cleared
+ *    is found by neither the row nor search again), the address's open Checkout tabs are expired (one paid but not
+ *    landed waits), then each subscription loses metadata.gop_email (so its cancel webhook writes nothing back under
+ *    the address) and is canceled at once, without a refund. The customer and its invoices stay: the business's
+ *    records.
+ * 2. KV and R2: every row and counter under the address goes, and every cookie for it is refused (pro:since, the
+ *    cookie's lifetime).
+ * Safe to repeat: a failure part-way answers 'failed' and the same link finishes it (for 7 days once started).
  */
 export async function finishDeletion(token: string, signedIn: string | null): Promise<Deletion> {
     if (!/^[0-9a-f]{64}$/.test(token)) return 'expired';
     const key = `pro:del:${token}`;
-    const t = await kv().get(key, 'json') as { email?: unknown } | null;
+    const t = await kv().get(key, 'json') as { email?: unknown; subs?: unknown } | null;
     if (!t || typeof t.email !== 'string') return 'expired';
     if (t.email !== signedIn) return 'elsewhere';
     const email = t.email;
+    const b = bucket();
+    const lock = await lockKey(email);
     try {
-        // '': one whose address a first try already cleared
-        for (const s of await liveSubscriptions(email, await kv().get(`pro:ent:${email}`, 'json'), '')) {
+        const held = b ? await (await b.get(lock))?.text() : undefined;
+        if (held && (await kv().get(`pro:chg:${held}`)) !== null) return 'busy';
+        const cleared = Array.isArray(t.subs) ? t.subs.filter((s): s is string => typeof s === 'string' && SUB_ID.test(s)) : [];
+        const subs = await liveSubscriptions(email, await kv().get(`pro:ent:${email}`, 'json'), { cleared });
+        const ids = [...new Set([...cleared, ...subs.map((s) => s.id)])];
+        if (ids.length > cleared.length) await kv().put(key, JSON.stringify({ email, subs: ids }), { expirationTtl: STARTED_TTL_S });
+        // an open tab of this address, paid after the deletion, would bring the plan back
+        if ((await expireOpenCheckouts(email)) !== 'clear') return 'failed';
+        for (const s of subs) {
             const id = encodeURIComponent(s.id);
             if (s?.metadata?.gop_email) await stripe(`subscriptions/${id}`, { 'metadata[gop_email]': '' });
             await stripe(`subscriptions/${id}`, {}, 'DELETE');
@@ -418,9 +454,14 @@ export async function finishDeletion(token: string, signedIn: string | null): Pr
         return 'failed';
     }
     try {
-        await Promise.all([`pro:ent:${email}`, ...ROWS(email).filter((k) => k !== `pro:acct:${email}`)].map((k) => kv().delete(k)));
-        await kv().put(`pro:acct:${email}`, JSON.stringify({ since: Math.floor(Date.now() / 1000) }), { expirationTtl: PRO_COOKIE_TTL_S });
-        await bucket()?.delete(await QUOTAS(email));
+        await Promise.all([`pro:ent:${email}`, ...ROWS(email)].map((k) => kv().delete(k)));
+        await signOutEverywhere(email);
+        // the counters, a stale email-change lock, and today's change-link marks (older ones the daily sweep took)
+        if (b) {
+            const h = await sha256Hex(email);
+            const day = new Date().toISOString().slice(0, 10);
+            await b.delete([...(await QUOTAS(email)), lock, ...Array.from({ length: CHANGE_SENDS_PER_DAY }, (_, i) => `auth/chgn/${h}/${day}/${i}.json`)]);
+        }
     } catch (err) {
         console.warn(`[account] delete: rows not removed (${(err as Error)?.name ?? 'error'})`);
         return 'failed';

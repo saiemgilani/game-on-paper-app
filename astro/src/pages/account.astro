@@ -106,6 +106,7 @@ const PROFILE_NOTES: Record<string, string> = {
     'delete-sent': 'We sent a link to this address. Open it in this browser within 15 minutes to delete the account.',
     'delete-expired': 'That link has expired or was already used. Ask for a new one.',
     'delete-elsewhere': 'Open the link in the browser where you are signed in with this address.',
+    'delete-busy': 'An email change for this account is part-way through. Open its link to finish it, then delete.',
     'delete-retry': "The deletion didn't finish. Open the link again in a few minutes; if it keeps failing, reply to your receipt.",
 };
 const profileKey = Astro.url.searchParams.get('profile') ?? '';

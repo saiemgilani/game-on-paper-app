@@ -1,8 +1,8 @@
 /**
  * /account data export and deletion (lane G7). The export holds only the signed-in address's own rows and its stored
  * customer's invoices. Deletion runs from a link mailed to the address, spent in the browser signed in as it: live
- * subscriptions lose their address and are canceled at once, every row and counter goes, and a 30-day tombstone
- * refuses every cookie the address had. Stripe keeps the customer and invoices.
+ * subscriptions lose their address and are canceled at once, every row and counter goes, and pro:since refuses every
+ * cookie the address had. Stripe keeps the customer and invoices.
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
@@ -29,6 +29,7 @@ let mails: any[] = [];
 let stripeDown = false;
 let failOnce: { method: string; path: string; status: number } | null = null;
 let SUBS: Record<string, any> = {};
+let CHECKOUTS: Record<string, string> = {};
 const INVOICES: Record<string, any[]> = {
     cus_a: [{ id: 'in_a1', number: 'A-1', created: T, total: 500, currency: 'usd', status: 'paid', hosted_invoice_url: 'https://invoice.stripe.com/i/a1', invoice_pdf: null }],
     cus_b: [{ id: 'in_b1', number: 'B-SECRET', created: T, total: 900, currency: 'usd', status: 'paid', hosted_invoice_url: 'https://invoice.stripe.com/i/b1', invoice_pdf: null }],
@@ -39,7 +40,7 @@ const sub = (id: string, email: string, status = 'active') => ({ id, status, met
 beforeEach(async () => {
     kv.m.clear();
     memEnv.PRO_BUCKET.m.clear();
-    calls = []; mails = []; stripeDown = false; failOnce = null;
+    calls = []; mails = []; stripeDown = false; failOnce = null; CHECKOUTS = {};
     SUBS = { sub_p: sub('sub_p', 'a@example.com'), sub_l: sub('sub_l', 'a@example.com'), sub_x: sub('sub_x', 'a@example.com'),
         sub_c: sub('sub_c', 'a@example.com', 'canceled'), sub_b: sub('sub_b', 'b@example.com') };
     memEnv.RESEND_API_KEY = 're_test';
@@ -58,12 +59,15 @@ beforeEach(async () => {
             return json({ data: Object.values(SUBS).filter((s) => s.metadata.gop_email === who) });
         }
         const m = u.pathname.match(/^\/v1\/subscriptions\/(sub_\w+)$/);
-        if (m && SUBS[m[1]]) {
+        if (m) {
             const s = SUBS[m[1]];
+            if (!s) return json({ error: { message: 'No such subscription' } }, 404);
             if (method === 'DELETE') s.status = 'canceled';
             if (method === 'POST') { const v = new URLSearchParams(String(init?.body ?? '')).get('metadata[gop_email]'); if (v !== null) s.metadata.gop_email = v; }
             return json(s);
         }
+        const cs = u.pathname.match(/^\/v1\/checkout\/sessions\/(cs_\w+)(\/expire)?$/);
+        if (cs) { if (cs[2]) CHECKOUTS[cs[1]] = 'expired'; return json({ id: cs[1], status: CHECKOUTS[cs[1]] }); }
         return json({ id: u.pathname.split('/').pop() });
     }));
 });
@@ -83,7 +87,12 @@ const seedTwo = async () => {
         await kv.put(`pro:acct:${e}`, JSON.stringify({ name, providers: { email: '2026-12-01' } }));
         await kv.put(`pro:board:${e}`, JSON.stringify([`${name}-board`]));
         await kv.put(`plus:teams:${e}:cfb`, JSON.stringify([`${name}-team`]));
-        await memEnv.PRO_BUCKET.put(`quota/dl/${await sha256Hex(e)}.json`, JSON.stringify({ day: new Date().toISOString().slice(0, 10), n: 7 }));
+        await kv.put(`pro:filters:${e}`, JSON.stringify({ q: `${name}-filter` }));
+        await kv.put(`bill:subs:${e}`, JSON.stringify({}));
+        const h = await sha256Hex(e);
+        await memEnv.PRO_BUCKET.put(`quota/dl/${h}.json`, JSON.stringify({ day: new Date().toISOString().slice(0, 10), n: 7 }));
+        await memEnv.PRO_BUCKET.put(`quota/plus/${h}.json`, JSON.stringify({ day: new Date().toISOString().slice(0, 10), n: 2 }));
+        await memEnv.PRO_BUCKET.put(`auth/chgn/${h}/${new Date().toISOString().slice(0, 10)}/0.json`, '{}');
     }
 };
 const exportAs = async (email: string | null, query = '') => exportRoute({
@@ -100,6 +109,14 @@ const confirm = async (t: string, cookieHeader: string | null) => {
         }),
         locals: { preview: true } as any,
     });
+};
+const view = async (t: string, cookieHeader: string | null) => {
+    const { default: Page } = await import('../src/pages/account/delete.astro');
+    const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
+    return (await container.renderToResponse(Page, {
+        request: new Request(`https://gameonpaper.com/account/delete?t=${t}`, { headers: cookieHeader ? { cookie: cookieHeader } : {} }),
+        locals: { preview: true } as any,
+    })).text();
 };
 const note = (r: Response) => new URL(r.headers.get('location')!, 'https://x').searchParams.get('profile');
 
@@ -130,6 +147,25 @@ describe('/account/export', () => {
         expect(d.invoices).toEqual([]);
         expect(d.invoices_complete).toBe(false);
         expect(d.profile.name).toBe('Ada');
+    });
+
+    test("an unreadable customer row is an incomplete invoice list, not an empty one", async () => {
+        await seedTwo();
+        const get = kv.get.bind(kv);
+        vi.spyOn(kv, 'get').mockImplementation(((k: string, ...rest: any[]) => k.startsWith('pro:cust:') ? Promise.reject(new Error('KV down')) : (get as any)(k, ...rest)) as any);
+        const d = JSON.parse(await (await exportAs('a@example.com')).text());
+        expect(d.invoices).toEqual([]);
+        expect(d.invoices_complete).toBe(false);
+    });
+
+    test('past the rate limit: 429, and Stripe is not read', async () => {
+        await seedTwo();
+        (memEnv as any).PRO_LOGIN_RATE = { limit: async ({ key }: { key: string }) => ({ success: !key.startsWith('account-export:') }) };
+        try {
+            const r = await exportAs('a@example.com');
+            expect(r.status).toBe(429);
+            expect(vi.mocked(fetch)).not.toHaveBeenCalled();
+        } finally { delete (memEnv as any).PRO_LOGIN_RATE; }
     });
 });
 
@@ -168,19 +204,23 @@ describe('account deletion', () => {
             expect(mine[0].body).toBe('metadata%5Bgop_email%5D=');
         }
         expect(calls.some((c) => /sub_c|sub_b|customers/.test(c.path))).toBe(false);
-        for (const k of ['pro:ent', 'pro:cust', 'pro:board']) expect(await kv.get(`${k}:a@example.com`), k).toBeNull();
+        for (const k of ['pro:ent', 'pro:cust', 'pro:board', 'pro:acct', 'pro:filters', 'bill:subs']) expect(await kv.get(`${k}:a@example.com`), k).toBeNull();
         expect(await kv.get('plus:teams:a@example.com:cfb')).toBeNull();
-        expect(memEnv.PRO_BUCKET.m.has(`quota/dl/${await sha256Hex('a@example.com')}.json`)).toBe(false);
-        // the tombstone: only `since`, for the cookie's 30 days
-        expect(Object.keys(await kv.get('pro:acct:a@example.com', 'json'))).toEqual(['since']);
-        expect(kv.m.get('pro:acct:a@example.com')!.exp! - Date.now()).toBeGreaterThan(29 * 86_400_000);
+        const ha = await sha256Hex('a@example.com');
+        for (const k of [`quota/dl/${ha}.json`, `quota/plus/${ha}.json`, `auth/chgn/${ha}/${new Date().toISOString().slice(0, 10)}/0.json`]) expect(memEnv.PRO_BUCKET.m.has(k), k).toBe(false);
+        // every cookie refused, for the cookie's 30 days
+        expect(Number(await kv.get('pro:since:a@example.com'))).toBeGreaterThanOrEqual(T);
+        expect(kv.m.get('pro:since:a@example.com')!.exp! - Date.now()).toBeGreaterThan(29 * 86_400_000);
         expect(await proSessionEmail(old, 'pro-secret')).toBeNull();
         expect(await kv.get(`pro:del:${t}`)).toBeNull();
         expect(mails.map((m) => m.to[0])).toEqual(['a@example.com']);
         // b untouched
         expect(await kv.get('pro:acct:b@example.com', 'json')).toMatchObject({ name: 'Bea Secret' });
         expect(await kv.get('pro:ent:b@example.com')).not.toBeNull();
-        expect(memEnv.PRO_BUCKET.m.has(`quota/dl/${await sha256Hex('b@example.com')}.json`)).toBe(true);
+        const hb = await sha256Hex('b@example.com');
+        for (const k of [`quota/dl/${hb}.json`, `quota/plus/${hb}.json`]) expect(memEnv.PRO_BUCKET.m.has(k), k).toBe(true);
+        for (const k of ['pro:filters', 'bill:subs', 'pro:cust']) expect(await kv.get(`${k}:b@example.com`), k).not.toBeNull();
+        expect(await kv.get('pro:since:b@example.com')).toBeNull();
         expect(SUBS.sub_b.status).toBe('active');
     });
 
@@ -219,5 +259,72 @@ describe('account deletion', () => {
         const err = vi.spyOn(console, 'error').mockImplementation(() => {});
         expect(note(await confirm(tb, await cookie('b@example.com')))).toBe('delete-retry');
         expect(err.mock.calls.flat().join(' ')).toContain('403');
+    });
+
+    test('the link page (GET) deletes nothing; signed in as another address, it says so before any button', async () => {
+        await seedTwo();
+        const t = await startDeletion('a@example.com');
+        expect(await view(t, await cookie('a@example.com'))).toContain('account-delete-confirm');
+        const other = await view(t, await cookie('b@example.com'));
+        expect(other).toContain('account-delete-elsewhere');
+        expect(other).not.toContain('account-delete-confirm');
+        expect(calls).toEqual([]);
+        expect(await kv.get('pro:ent:a@example.com')).not.toBeNull();
+        expect(await kv.get(`pro:del:${t}`)).not.toBeNull();
+    });
+
+    test("a retry still cancels the subscription the first try already took the address off", async () => {
+        await seedTwo();
+        const t = await startDeletion('a@example.com');
+        failOnce = { method: 'DELETE', path: '/v1/subscriptions/sub_x', status: 500 };
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        expect(note(await confirm(t, await cookie('a@example.com')))).toBe('delete-retry');
+        expect(SUBS.sub_x.metadata.gop_email).toBe('');   // search finds it under a no more
+        expect((await kv.get(`pro:del:${t}`, 'json') as any).subs).toEqual(expect.arrayContaining(['sub_p', 'sub_l', 'sub_x']));
+        expect((await confirm(t, await cookie('a@example.com'))).headers.get('location')).toBe('/account/delete?deleted=1');
+        expect(SUBS.sub_x.status).toBe('canceled');
+    });
+
+    test('a plan row naming a subscription Stripe no longer has does not block the deletion', async () => {
+        await seedTwo();
+        await kv.put('pro:ent:a@example.com', JSON.stringify({ tier: 'pro', expires: future(30), sub: 'sub_gone', plusExpires: future(200), plusSub: 'sub_l' }));
+        const t = await startDeletion('a@example.com');
+        expect((await confirm(t, await cookie('a@example.com'))).headers.get('location')).toBe('/account/delete?deleted=1');
+        expect(SUBS.sub_l.status).toBe('canceled');
+        expect(calls.some((c) => c.path.includes('sub_gone'))).toBe(false);
+    });
+
+    test('an open Checkout tab is expired before anything is canceled; a paid one not yet landed waits', async () => {
+        await seedTwo();
+        await kv.put('bill:open:a@example.com', JSON.stringify(['cs_open']));
+        CHECKOUTS.cs_open = 'open';
+        const t = await startDeletion('a@example.com');
+        expect((await confirm(t, await cookie('a@example.com'))).headers.get('location')).toBe('/account/delete?deleted=1');
+        expect(calls[0].path).toBe('/v1/checkout/sessions/cs_open/expire');
+        expect(await kv.get('bill:open:a@example.com')).toBeNull();
+
+        await kv.put('bill:open:b@example.com', JSON.stringify(['cs_paid']));
+        CHECKOUTS.cs_paid = 'complete';
+        calls = [];
+        const tb = await startDeletion('b@example.com');
+        expect(note(await confirm(tb, await cookie('b@example.com')))).toBe('delete-retry');
+        expect(calls).toEqual([]);
+        expect(SUBS.sub_b.status).toBe('active');
+        expect(await kv.get('pro:ent:b@example.com')).not.toBeNull();
+    });
+
+    test('an email change part-way through holds the address; once its token is gone the lock is no bar and is removed', async () => {
+        await seedTwo();
+        const held = 'c'.repeat(64);
+        const lock = `chg/lock/${await sha256Hex('a@example.com')}.json`;
+        await memEnv.PRO_BUCKET.put(lock, held);
+        await kv.put(`pro:chg:${held}`, JSON.stringify({ from: 'a@example.com', to: 'n@example.com', started: true }));
+        const t = await startDeletion('a@example.com');
+        expect(note(await confirm(t, await cookie('a@example.com')))).toBe('delete-busy');
+        expect(calls).toEqual([]);
+        expect(await kv.get('pro:ent:a@example.com')).not.toBeNull();
+        await kv.delete(`pro:chg:${held}`);
+        expect((await confirm(t, await cookie('a@example.com'))).headers.get('location')).toBe('/account/delete?deleted=1');
+        expect(memEnv.PRO_BUCKET.m.has(lock)).toBe(false);
     });
 });
