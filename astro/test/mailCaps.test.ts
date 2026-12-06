@@ -28,7 +28,9 @@ afterEach(() => {
     for (const k of Object.keys(secrets)) delete secrets[k];
     delete memEnv.MAIL_CAP_SIGNIN;
     delete memEnv.MAIL_CAP_PRICING;
+    delete memEnv.RESEND_API_KEY;
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
 });
 
 const counter = async (key: string) => {
@@ -86,6 +88,15 @@ describe('mail budgets', () => {
         expect(await claimMailBudget('pricing', T0 + 86_400_000)).toBe(false);
     });
 
+    test('an unreadable counter, or one already on the next day, refuses instead of starting over', async () => {
+        await PRO_BUCKET.put('auth/budget/pricing.json', '{not json');
+        expect(await claimMailBudget('pricing', T0)).toBe(false);
+        await PRO_BUCKET.put('auth/budget/pricing.json', JSON.stringify({ day: '2026-12-07', n: 1 }));
+        expect(await claimMailBudget('pricing', T0)).toBe(false);  // T0 is 2026-12-06
+        expect(await counter('auth/budget/pricing.json')).toBe(1);
+        expect(await claimMailBudget('pricing', T0 + 86_400_000)).toBe(true);
+    });
+
     test('a burst of parallel claims takes no more than the budget', async () => {
         memEnv.MAIL_CAP_PRICING = '3';
         PRO_BUCKET.lag = 5;  // every read waits, so the claims overlap
@@ -131,12 +142,22 @@ describe('the forms', () => {
         const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
         return container.renderToResponse(page === 'pricing' ? PricingPage : LoginPage, { request, locals: { preview: true } as any });
     };
-    const siteverify = (action: string) => vi.stubGlobal('fetch', vi.fn(async (u: string) => {
-        if (String(u).includes('challenges.cloudflare.com')) {
-            return new Response(JSON.stringify({ success: true, action, hostname: 'gameonpaper.com' }));
-        }
-        throw new Error(`unexpected fetch ${u}`);
-    }));
+    /** siteverify passes for `action`; Resend takes every mail, returned as { to, subject } */
+    const siteverify = (action: string) => {
+        const mail: { to: string[]; subject: string }[] = [];
+        memEnv.RESEND_API_KEY = 're_test';
+        vi.stubGlobal('fetch', vi.fn(async (u: string, init?: RequestInit) => {
+            if (String(u).includes('challenges.cloudflare.com')) {
+                return new Response(JSON.stringify({ success: true, action, hostname: 'gameonpaper.com' }));
+            }
+            if (String(u) === 'https://api.resend.com/emails') {
+                mail.push(JSON.parse(String(init?.body)));
+                return new Response('{"id":"m1"}');
+            }
+            throw new Error(`unexpected fetch ${u}`);
+        }));
+        return mail;
+    };
     const keys = () => [...PRO_BUCKET.m.keys()];
     const request = 'product=Agency&email=coach%40example.edu&name=C';
 
@@ -155,10 +176,11 @@ describe('the forms', () => {
         expect(html).toContain('data-action="pricing-request"');
         expect(html).toContain('did not pass');
         expect(keys()).toEqual([]);
-        siteverify('pricing-request');
+        const mail = siteverify('pricing-request');
         const ok = await (await render('pricing', post('/pricing', `${request}&cf-turnstile-response=tok`))).text();
         expect(ok).toContain('id="pricing-sent"');
         expect(keys()).toEqual(['auth/budget/pricing.json']);
+        expect(mail.map((m) => [m.to, m.subject])).toEqual([[['owner@example.com'], 'Pro invoice request: Agency']]);
     }, 60_000);
 
     test('only the secret set: no widget, and the forms work as with Turnstile off', async () => {
@@ -179,12 +201,15 @@ describe('the forms', () => {
     test('on: a sign-in post without a token is refused before the address is looked up or mailed', async () => {
         Object.assign(secrets, { TURNSTILE_SITE_KEY: 'site', TURNSTILE_SECRET_KEY: 'sec' });
         await SESSION.put('pro:ent:coach@example.edu', JSON.stringify({ tier: 'pro', expires: '2099-01-01T00:00:00Z' }));
+        const lookup = vi.spyOn(SESSION, 'get');
         const html = await (await render('pro/login', post('/pro/login', 'email=coach%40example.edu'))).text();
         expect(html).toContain('data-action="pro-login"');
         expect(html).toContain('did not pass');
         expect(keys()).toEqual([]);
-        siteverify('pro-login');
+        expect(lookup.mock.calls.filter(([k]) => String(k).startsWith('pro:ent:'))).toEqual([]);  // never looked up
+        const mail = siteverify('pro-login');
         await render('pro/login', post('/pro/login', 'email=coach%40example.edu&cf-turnstile-response=tok'));
         expect(await budgetUsed()).toBe(1);  // past the check, the link went out
+        expect(mail.map((m) => m.to)).toEqual([['coach@example.edu']]);
     }, 60_000);
 });

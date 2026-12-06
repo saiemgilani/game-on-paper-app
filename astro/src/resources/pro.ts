@@ -161,12 +161,12 @@ export async function claimLoginSend(email: string, now = Date.now()): Promise<b
 /** Sign-in links one address may get in a UTC day. */
 export const LOGIN_LINKS_PER_DAY = 5;
 /**
- * Daily budgets for the mail a stranger can trigger, together under Resend's free 100 a day so payment-failed and
- * account mail (never budgeted) keep ~40. MAIL_CAP_SIGNIN / MAIL_CAP_PRICING override them without a deploy; 0 stops
+ * Daily budgets for the mail a stranger can trigger. Resend's free 100 a day also carries the flag-review notices
+ * (at most 48 a day, CLAUDE.md) and payment-failed and account mail (never budgeted): 35 here leaves those ~17. MAIL_CAP_SIGNIN / MAIL_CAP_PRICING override them without a deploy; 0 stops
  * that kind of mail.
  * ponytail: raise both when GoP moves to a paid Resend plan.
  */
-export const MAIL_BUDGETS = { signin: 50, pricing: 10 } as const;
+export const MAIL_BUDGETS = { signin: 30, pricing: 5 } as const;
 
 /**
  * Take one of today's (UTC) `limit` slots in the counter at `key`: true = taken. Pro's claimDownload pattern: R2
@@ -181,7 +181,9 @@ async function claimDailySlot(b: R2Bucket, key: string, limit: number, now: numb
         for (let attempt = 0; attempt < 5; attempt++) {
             if (attempt) await new Promise((r) => setTimeout(r, 100 + Math.random() * 200 * attempt));  // spread the retries
             const cur = await b.get(key);
-            const q = (cur ? await cur.json().catch(() => ({})) : {}) as { day?: string; n?: number };
+            const q = (cur ? await cur.json().catch(() => null) : {}) as { day?: string; n?: number } | null;
+            if (!q) return false;  // unreadable: refuse rather than start a fresh count (the sweep clears it in a day)
+            if (q.day && q.day > day) return false;  // a claim from before midnight never overwrites the new day's count
             const n = q.day === day ? Number(q.n) || 0 : 0;
             if (n >= limit) return false;
             if (await b.put(key, JSON.stringify({ day, n: n + 1 }), { onlyIf: cur ? { etagMatches: cur.etag } : { etagDoesNotMatch: '*' } })) return true;
