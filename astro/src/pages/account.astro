@@ -9,10 +9,9 @@ import { env } from 'cloudflare:workers';
 import { getSecret } from 'astro:env/server';
 import GenericPage from '../layouts/GenericPage.astro';
 import { isFeatureEnabled } from '../utils/features';
-import { activeStoredEntitlement, isProTier, PRO_ANALYST_PDFS_PER_MONTH, PRO_COOKIE, PRO_FILES_PER_DAY, verifyProCookie } from '../utils/pro';
+import { activeStoredEntitlement, isProTier, PRO_ANALYST_PDFS_PER_MONTH, PRO_FILES_PER_DAY } from '../utils/pro';
 import { entitlementParts } from '../utils/entitlements';
-import { readCookie } from '../utils/preview';
-import { readDownloadUsage } from '../resources/pro';
+import { proSessionEmail, readDownloadUsage } from '../resources/pro';
 import { PLUS_EXPORTS_PER_DAY, readExportUsage } from '../resources/plus';
 import { billingConfigured, readCustomer, StripeError } from '../resources/billing';
 import { GRACE_MS, money } from '../utils/billing';
@@ -22,7 +21,7 @@ import { defaultCard, fillSubscriptionViews, listInvoices, readAccount, readSubs
 export const prerender = false;
 
 if (!isFeatureEnabled('gop-plus', Astro.locals) && !isFeatureEnabled('pro', Astro.locals)) return Astro.rewrite('/404');
-const email = await verifyProCookie(readCookie(Astro.request.headers.get('cookie'), PRO_COOKIE), getSecret('PRO_COOKIE_SECRET'));
+const email = await proSessionEmail(Astro.request.headers.get('cookie'), getSecret('PRO_COOKIE_SECRET'));
 if (!email) return Astro.redirect('/pro/login', 302);
 Astro.response.headers.set('Cache-Control', 'no-store');
 
@@ -102,6 +101,8 @@ const PROFILE_NOTES: Record<string, string> = {
     'email-reauth': 'For your security, sign out and sign in again, then change your email within the hour.',
     'email-busy': 'Another email change for this account is part-way through. Open its link again to finish it first.',
     'email-retry': "The move didn't finish. Open the link again in a few minutes; if it keeps failing, reply to your receipt.",
+    'signed-out-all': 'Every other browser and device will be signed out within about a minute. This one stays signed in.',
+    'signout-failed': "That didn't go through. Try again in a minute.",
 };
 const profileKey = Astro.url.searchParams.get('profile') ?? '';
 const profileNote = Object.hasOwn(PROFILE_NOTES, profileKey) ? PROFILE_NOTES[profileKey] : null;
@@ -200,6 +201,11 @@ const METHODS: [string, string][] = [['email', 'Email link'], ['google', 'Google
             <p class="text-small text-muted">We send a link to the new address. Your account stays on {email} until you open it.</p>
             <p class="text-small" id="account-providers">Sign-in: {METHODS.filter(([k]) => acct.providers?.[k as 'email' | 'google']).map(([k, label]) => `${label} (last used ${acct.providers![k as 'email' | 'google']})`).join(', ') || 'Email link'}.
                 <span class="text-muted">Google sign-in works for the Google account with this address. There are no passwords.</span></p>
+            <form method="post" action="/account/profile">
+                <input type="hidden" name="action" value="signout-all" />
+                <button class="btn btn-sm btn-outline-secondary" type="submit" id="account-signout-all">Sign out everywhere</button>
+                <span class="text-small text-muted ms-2">Signs out every other browser and device within about a minute. This one stays signed in if you signed in within the last hour.</span>
+            </form>
         </section>
     </div>
 </GenericPage>

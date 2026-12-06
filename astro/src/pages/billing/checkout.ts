@@ -2,11 +2,10 @@ import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
 import { getSecret } from 'astro:env/server';
 import { isFeatureEnabled } from '../../utils/features';
-import { isEmail, normalizeEmail, PRO_COOKIE, verifyProCookie } from '../../utils/pro';
-import { readCookie } from '../../utils/preview';
+import { isEmail, normalizeEmail } from '../../utils/pro';
 import { readCapped } from '../../utils/feedback';
 import { planByKey } from '../../utils/billing';
-import { readEntitlement } from '../../resources/pro';
+import { proSessionEmail, readEntitlement } from '../../resources/pro';
 import {
     billingConfigured, expireOpenCheckouts, hasLiveSubscription, priceFor, readCustomer, readOpenCheckouts, siteUrl,
     stripe, StripeError, writeOpenCheckouts,
@@ -48,7 +47,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const with_ = (q: string) => card.replace('#', `?billing=${q}#`);
     if (!billingConfigured()) return back(with_('unavailable'));
 
-    const signedIn = await verifyProCookie(readCookie(request.headers.get('cookie'), PRO_COOKIE), getSecret('PRO_COOKIE_SECRET'));
+    const signedIn = await proSessionEmail(request.headers.get('cookie'), getSecret('PRO_COOKIE_SECRET'));
     const email = signedIn ?? normalizeEmail(form.get('email'));
     if (!isEmail(email)) return back(with_('email'));
 

@@ -16,7 +16,7 @@ import { memEnv } from './helpers/memKV';
 import { mintProCookie, PRO_COOKIE, verifyProCookie } from '../src/utils/pro';
 import { cleanName, mergeEntitlementRows, parseAccount } from '../src/utils/account';
 import { claimChangeSend, readAccount, recordSignIn, startEmailChange } from '../src/resources/account';
-import { claimLoginSend, sha256Hex } from '../src/resources/pro';
+import { claimLoginSend, proSessionEmail, sha256Hex } from '../src/resources/pro';
 import { POST as profile } from '../src/pages/account/profile';
 import { keyedRequest } from '../src/utils/cacheKey';
 
@@ -231,6 +231,8 @@ describe('/account profile: email change', () => {
         expect(SUBS.sub_p.metadata.gop_email).toBe('new@example.com');
         expect(await kv.get('plus:teams:old@example.com:cfb')).toBeNull();
         expect(await kv.get(`pro:chg:${t}`)).toBeNull();
+        // every cookie of the old address is refused from now on
+        expect(await proSessionEmail(await cookie('old@example.com', Math.floor(Date.now() / 1000) - 5), 'pro-secret')).toBeNull();
         const set = r.headers.get('set-cookie')!;
         expect(await verifyProCookie(decodeURIComponent(set.split(';')[0].split('=').slice(1).join('=')), 'pro-secret')).toBe('new@example.com');
     });
@@ -453,6 +455,20 @@ describe('/account profile: email change', () => {
         expect(r.headers.get('referrer-policy')).toBe('no-referrer');
         expect(r.headers.get('cache-control')).toBe('no-store');
         expect(await r.text()).toContain('id="account-email-confirm"');
+    });
+
+    test("a refused sign-out write for the old address fails before anything there is removed; the link retries it", async () => {
+        await seedOld();
+        const t = await startEmailChange('old@example.com', 'new@example.com');
+        const put = kv.put.bind(kv);
+        const spy = vi.spyOn(kv, 'put').mockImplementation(async (k: string, ...rest: any[]) => { if (k === 'pro:since:old@example.com') throw new Error('429'); return (put as any)(k, ...rest); });
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        expect(note(await confirm(t, 'old@example.com'))).toBe('email-retry');
+        spy.mockRestore(); warn.mockRestore();
+        for (const k of ['pro:ent', 'pro:acct', 'pro:board']) expect(await kv.get(`${k}:old@example.com`), k).not.toBeNull();
+        expect(note(await confirm(t, 'old@example.com'))).toBe('email-done');
+        expect(await kv.get('pro:since:old@example.com')).not.toBeNull();
+        expect(await kv.get('pro:ent:old@example.com')).toBeNull();
     });
 
     test('Stripe down: nothing moves, and the same link finishes it later', async () => {

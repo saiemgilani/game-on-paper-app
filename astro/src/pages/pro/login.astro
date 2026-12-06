@@ -28,6 +28,7 @@ const googleOn = !!(getSecret('GOOGLE_CLIENT_ID') && getSecret('GOOGLE_CLIENT_SE
 // subscription tells them nothing about anyone else.
 const ERRORS: Record<string, string> = {
     'google': 'Google sign-in did not finish. Try again, or use an email link.',
+    'signed-out-all': 'You signed out everywhere. Enter your email for a new link to sign back in.',
     'google-address': 'That Google account does not prove its email address. Use an email link instead.',
     'google-none': `That Google account's address has no Game on Paper ${plusOn ? 'Pro or Plus' : 'Pro'} subscription. If you subscribed with another address, use an email link for it.`,
 };
