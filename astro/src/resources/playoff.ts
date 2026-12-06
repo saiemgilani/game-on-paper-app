@@ -72,6 +72,8 @@ export interface PlayoffProjection {
         field: PlayoffSeed[]
         last_out: string[]
     } | null
+    /** the committee's announced bracket, priced by the model; null or absent before selection day */
+    official?: { field: PlayoffSeed[] } | null
 }
 
 /** What KV keeps per season: the last ranking read (null: no poll yet) and when ESPN was last asked. */
@@ -95,7 +97,8 @@ async function currentCommittee(season: number): Promise<CommitteeRanking | null
     // a refresh already in flight answers before KV is even read
     const inflight = refreshing.get(season);
     if (inflight) return inflight;
-    const key = `playoff-committee:v2:${season}`;
+    // v3: the entry carries the announced seeds too
+    const key = `playoff-committee:v3:${season}`;
     let readFailed = false;
     const cached = await env.SDV_API_CACHE.get<CommitteeCache>(key, 'json').catch(() => { readFailed = true; return null; });
     if (fresh(cached)) { lastRead.set(season, cached); return cached.ranking; }
@@ -155,7 +158,7 @@ export async function retrievePlayoffProjection(season: number): Promise<Playoff
         // a refit model is a new projection too, and a new (or corrected, same-date) committee ranking a new
         // bracket: its date plus a digest of every id and printed rank
         const committeeKey = committee
-            ? `${committee.date}~${digest(committee.ids.map((id) => `${id}:${committee.ranks?.[id] ?? ''}`).join('.'))}`
+            ? `${committee.date}~${digest(committee.ids.map((id) => `${id}:${committee.ranks?.[id] ?? ''}`).join('.') + '|' + (committee.seeds ?? []).join('.'))}`
             : '-';
         const key = `playoff-projection:${season}:${scheduleStamp ?? '-'}:${summaryStamp ?? '-'}:${PROCESSOR_VERSION}:${Object.values(constants).join(',')}:${committeeKey}`;
         const cached = await env.SDV_API_CACHE.get<PlayoffProjection>(key, 'json');
@@ -176,6 +179,7 @@ export async function retrievePlayoffProjection(season: number): Promise<Playoff
                 teams,
                 model: constants,
                 committee: committee?.ids ?? null,
+                seeds: committee?.seeds ?? null,
             }),
             signal: AbortSignal.timeout(PROJECTION_TIMEOUT_MS),
         });

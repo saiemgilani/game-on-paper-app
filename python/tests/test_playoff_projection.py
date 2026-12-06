@@ -288,6 +288,28 @@ def test_project_adds_the_committee_field_only_when_given_a_ranking():
     assert {f["team_id"] for f in c["field"] if f["auto"]} == auto
 
 
+def test_project_prices_the_announced_seeds_only_when_given_twelve_known_teams():
+    league = _league()
+    assert pp.project(league)["official"] is None
+    ids = [str(t["team_id"]) for t in league["teams"]]
+    seeds = ids[7:19]
+    out = pp.project({**league, "seeds": seeds})
+    f = out["official"]["field"]
+    # the committee's order is the field as given, never re-selected by the rules
+    assert [s["team_id"] for s in f] == seeds
+    assert [s["seed"] for s in f] == list(range(1, 13))
+    assert sum(s["reach"]["champion"] for s in f) == pytest.approx(1)
+    # priced exactly as the projection's own field is: given that field as the seeds, the odds are its odds
+    own = pp.project(league)["field"]
+    again = pp.project({**league, "seeds": [s["team_id"] for s in own]})["official"]["field"]
+    for a, b in zip(again, own):
+        assert a["team_id"] == b["team_id"]
+        assert a["reach"] == pytest.approx(b["reach"])
+    # eleven seeds, a repeat, or an unknown team is no bracket
+    for bad in (seeds[:11], [*seeds[:11], seeds[0]], [*seeds[:11], "unknown"]):
+        assert pp.project({**league, "seeds": bad})["official"] is None
+
+
 # --- project_once: one simulation per payload per worker ---------------------------------------
 @pytest.fixture
 def counted_project(monkeypatch):
