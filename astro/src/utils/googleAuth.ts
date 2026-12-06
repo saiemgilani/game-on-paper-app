@@ -18,6 +18,8 @@ export const GOOGLE_CERTS_URL = 'https://www.googleapis.com/oauth2/v3/certs';
 export const GOOGLE_ISSUERS = ['https://accounts.google.com', 'accounts.google.com'];
 const GMAIL = new Set(['gmail.com', 'googlemail.com']);
 const SKEW_S = 60;
+/** A stalled Google is a failed sign-in, answered promptly, not a request left hanging. */
+const GOOGLE_FETCH_TIMEOUT_MS = 5_000;
 
 /** The short-lived cookie holding one sign-in attempt's state, PKCE verifier and nonce. __Host-:
  * no subdomain can set it, so a state that matches it was minted by this site for this browser. */
@@ -68,7 +70,7 @@ let cached: { at: number; keys: Jwk[] } | null = null;
 export const googleKeys: GoogleKeys = async (kid) => {
     const find = () => cached?.keys.find((k) => k.kid === kid) ?? null;
     if (cached && Date.now() - cached.at < 3_600_000 && find()) return find();
-    const res = await fetch(GOOGLE_CERTS_URL);
+    const res = await fetch(GOOGLE_CERTS_URL, { signal: AbortSignal.timeout(GOOGLE_FETCH_TIMEOUT_MS) });
     if (!res.ok) throw new Error(`google certs ${res.status}`);
     cached = { at: Date.now(), keys: ((await res.json()) as { keys?: Jwk[] }).keys ?? [] };
     return find();
@@ -121,6 +123,7 @@ export async function exchangeGoogleCode(code: string, verifier: string, clientI
     try {
         const res = await fetch(GOOGLE_TOKEN_URL, {
             method: 'POST',
+            signal: AbortSignal.timeout(GOOGLE_FETCH_TIMEOUT_MS),
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
             body: new URLSearchParams({
                 code, code_verifier: verifier, client_id: clientId, client_secret: clientSecret,

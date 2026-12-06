@@ -12,6 +12,7 @@
 //   pro:filters:<email>  {pos?, metric?, min?}        what the portal digest matches
 //   R2 quota/dl/<sha256(email)>.json  {day, n, month, pdf}   claimDownload's counter
 //   R2 auth/tok/<sha256(token)>.json  {n: sha256(nonce), at}  a spent magic link (swept daily)
+//   R2 auth/cool/<sha256(email)>/<minute>.json  {}           a sign-in email sent that clock minute (swept daily)
 //   R2 quota/plus/<sha256(email)>.json  {day, n}             Plus's daily CSV exports (claimExport)
 //
 // Outside a deployed Worker (astro dev, vitest) a missing R2 object falls back to the
@@ -67,9 +68,14 @@ export async function createLoginToken(email: string): Promise<string> {
     return token;
 }
 
-/** One sign-in email per address per minute (KV's shortest TTL), so knowing a subscriber's
- * address is not enough to flood their inbox. true = may send now (and starts the cooldown). */
-export async function claimLoginSend(email: string): Promise<boolean> {
+/** One sign-in email per address per clock minute, so knowing a subscriber's address is not enough to
+ * flood their inbox. true = may send now (and starts the cooldown). The claim is a create-only R2 write
+ * (`auth/cool/<sha256(email)>/<minute>.json`, `etagDoesNotMatch: '*'`), atomic like the token marker,
+ * so parallel POSTs from many IPs still send one email; a KV get-then-put let them all through. No
+ * bucket (astro dev, vitest without one): the old KV cooldown. */
+export async function claimLoginSend(email: string, now = Date.now()): Promise<boolean> {
+    const b = bucket();
+    if (b) return !!(await b.put(`auth/cool/${await sha256Hex(email)}/${Math.floor(now / 60_000)}.json`, '{}', { onlyIf: { etagDoesNotMatch: '*' } }));
     const key = `pro:cool:${email}`;
     if (await kv().get(key)) return false;
     await kv().put(key, '1', { expirationTtl: 60 });
@@ -111,12 +117,17 @@ export async function proLoginLimited(headers: Headers): Promise<boolean> {
 /** The sign-in forms carry one short field; anything past this is not one of them. */
 export const PRO_FORM_MAX_BYTES = 4096;
 
+/** How long a sign-in form's body may take to arrive: a client that opens a body and stalls gets no form. */
+export const PRO_FORM_DEADLINE_MS = 10_000;
+
 /** A sign-in form's fields, or 'too-large' past PRO_FORM_MAX_BYTES (read capped, never whole), or
- * null for a body that is no form. */
-export async function readSignInForm(request: Request): Promise<FormData | 'too-large' | null> {
+ * null for a body that is no form or did not arrive within PRO_FORM_DEADLINE_MS. */
+export async function readSignInForm(request: Request, deadlineMs = PRO_FORM_DEADLINE_MS): Promise<FormData | 'too-large' | null> {
     if (Number(request.headers.get('content-length') ?? 0) > PRO_FORM_MAX_BYTES) return 'too-large';
     if (!request.body) return null;
-    const bytes = await readCapped(request.body, PRO_FORM_MAX_BYTES);
+    const slow = AbortSignal.timeout(deadlineMs);
+    const bytes = await readCapped(request.body, PRO_FORM_MAX_BYTES, slow);
+    if (slow.aborted) return null;
     if (!bytes) return 'too-large';
     try {
         return await new Response(bytes, { headers: { 'Content-Type': request.headers.get('content-type') ?? '' } }).formData();
@@ -152,14 +163,15 @@ export async function redeemLoginToken(token: string | null | undefined, nonce: 
     return prior?.n === n && typeof prior.at === 'number' && now - prior.at <= PRO_AUTH_RETRY_S * 1000 ? email : null;
 }
 
-/** Delete spent-magic-link markers older than a day (their tokens died after 15 minutes). */
+/** Delete sign-in markers older than a day: spent magic links (their tokens died after 15 minutes)
+ * and send cooldowns (a minute each). */
 export async function sweepLoginMarkers(now = Date.now()): Promise<number> {
     const b = bucket();
     if (!b) return 0;
     let swept = 0;
     let cursor: string | undefined;
     do {
-        const page = await b.list({ prefix: 'auth/tok/', cursor });
+        const page = await b.list({ prefix: 'auth/', cursor });
         const old = page.objects.filter((o) => now - o.uploaded.getTime() > 86_400_000).map((o) => o.key);
         if (old.length) { await b.delete(old); swept += old.length; }
         cursor = page.truncated ? page.cursor : undefined;

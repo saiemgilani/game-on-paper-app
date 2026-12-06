@@ -10,10 +10,10 @@ vi.mock('astro:env/server', () => ({ getSecret: (k: string) => secrets[k] }));
 vi.mock('astro:middleware', () => ({ defineMiddleware: (fn: unknown) => fn }));
 vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV')).memEnv }));
 
-import { memEnv, SESSION } from './helpers/memKV';
+import { memEnv, PRO_BUCKET, SESSION } from './helpers/memKV';
 import { GOOGLE_CERTS_URL, GOOGLE_FLOW_COOKIE, GOOGLE_TOKEN_URL, parseGoogleFlow, verifyGoogleIdToken, type GoogleKeys } from '../src/utils/googleAuth';
 import { PRO_COOKIE, verifyProCookie } from '../src/utils/pro';
-import { PRO_FORM_MAX_BYTES, readSignInForm } from '../src/resources/pro';
+import { claimLoginSend, PRO_FORM_MAX_BYTES, readSignInForm, sweepLoginMarkers } from '../src/resources/pro';
 
 const CLIENT = secrets.GOOGLE_CLIENT_ID;
 const NONCE = 'n'.repeat(43);
@@ -84,13 +84,16 @@ describe('/pro/google and its callback', () => {
     const live = { tier: 'pro', expires: new Date(Date.now() + 30 * DAY).toISOString() };
     const locals = { preview: true, pro: null } as any;
     let tokenFor: string | null;  // what the stubbed token endpoint returns
+    let unbounded: string[];  // Google fetches sent without a timeout signal
 
     beforeEach(async () => {
         SESSION.m.clear();
         await SESSION.put('pro:ent:coach@gmail.com', JSON.stringify(live));
         tokenFor = null;
+        unbounded = [];
         vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
             const href = String(input instanceof Request ? input.url : input);
+            if (!(init?.signal instanceof AbortSignal)) unbounded.push(href);
             if (href === GOOGLE_CERTS_URL) return Response.json({ keys: [pubJwk] });
             if (href === GOOGLE_TOKEN_URL) {
                 const body = new URLSearchParams(String(init?.body));
@@ -142,6 +145,18 @@ describe('/pro/google and its callback', () => {
         expect(res.headers.get('Location')).toBe('/pro');
         expect(await verifyProCookie(session(res), 'pro-secret')).toBe('coach@gmail.com');
         expect(res.headers.get('Set-Cookie')).toContain(`${GOOGLE_FLOW_COOKIE}=; Path=/; Max-Age=0`);
+        expect(unbounded).toEqual([]);  // both calls to Google carry a timeout
+    });
+
+    test('two tabs: an older tab callback fails without spoiling the newer one', async () => {
+        const older = await start();
+        const newer = await start();  // its cookie replaced the older one's
+        tokenFor = await idToken({ nonce: newer.flow.nonce });
+        const stale = await callback(`code=good-code&state=${older.flow.state}`, newer.flowCookie);
+        expect(stale.headers.get('Location')).toBe('/pro/login?err=google');
+        expect(stale.headers.get('Set-Cookie')).toBeNull();  // the newer flow's cookie is left alone
+        const ok = await callback(`code=good-code&state=${newer.flow.state}`, newer.flowCookie);
+        expect(await verifyProCookie(session(ok), 'pro-secret')).toBe('coach@gmail.com');
     });
 
     test('no entitlement, no session', async () => {
@@ -205,6 +220,22 @@ describe('/pro/google and its callback', () => {
     }, 30_000);
 });
 
+describe('sign-in email cooldown', () => {
+    test('parallel claims for one address send one email, even when every read lands before any write', async () => {
+        PRO_BUCKET.m.clear();
+        PRO_BUCKET.lag = 20;
+        try {
+            const wins = await Promise.all(Array.from({ length: 5 }, () => claimLoginSend('coach@gmail.com')));
+            expect(wins.filter(Boolean)).toHaveLength(1);
+        } finally { PRO_BUCKET.lag = 0; }
+        expect(await claimLoginSend('coach@gmail.com', Date.now() + 61_000)).toBe(true);  // the next minute
+        // the markers are swept with the spent links
+        const old = new Date(Date.now() - 2 * DAY);
+        for (const [k, e] of PRO_BUCKET.m) PRO_BUCKET.m.set(k, { ...e, uploaded: old });
+        expect(await sweepLoginMarkers()).toBe(2);
+    });
+});
+
 describe('/pro/login hardening', () => {
     const locals = { preview: true, pro: null } as any;
     afterEach(() => { delete memEnv.PRO_LOGIN_RATE; });
@@ -234,6 +265,12 @@ describe('/pro/login hardening', () => {
         // a declared length past the cap is refused before a byte is read (undici won't set the header itself)
         const unread = { headers: new Headers({ 'content-length': String(PRO_FORM_MAX_BYTES + 1) }), get body(): never { throw new Error('read the body'); } };
         expect(await readSignInForm(unread as unknown as Request)).toBe('too-large');
+        // a body that opens and stalls is given up on at the deadline, not awaited forever
+        const stalled = new Request('https://gameonpaper.com/pro/login', {
+            method: 'POST', body: new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode('email=a')); } }),
+            headers: { 'content-type': 'application/x-www-form-urlencoded' }, duplex: 'half',
+        } as any);
+        expect(await readSignInForm(stalled, 50)).toBeNull();
         // a streamed body with no Content-Length is read only up to the cap
         const stream = new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode(big)); c.close(); } });
         const res = await login({ body: stream, headers: { 'content-type': 'application/x-www-form-urlencoded' }, duplex: 'half' } as any);
