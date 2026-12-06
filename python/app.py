@@ -1184,7 +1184,7 @@ _CARD_BODY_MAX = 4_000_000  # a game's slimmed plays are tens of KB
 # costs one fetch, not one per render. Both apply to a card asked for as final, the crawlers' case: a pre or live
 # card is fetched on every render with the usual retries, as before, and a fresh fetch that finds the game not
 # completed drops any final entry, so the 409 below still catches ESPN taking a "final" back.
-# ponytail: one dict per gunicorn worker, emptied when max_requests recycles it (minutes at crawler rates), and a
+# ponytail: one dict per gunicorn worker, emptied when the worker recycles (gunicorn.conf.py: hours, or sooner on memory), and a
 # fetch still in flight is not shared (the Worker warms both variants at once); a shared store if that matters.
 _CARD_FINAL_TTL_S = 6 * 3600.0
 _CARD_MISS_TTL_S = 60.0

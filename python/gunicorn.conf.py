@@ -95,17 +95,22 @@ graceful_timeout = 30
 # about 2 hours per worker at that deploy window's rate.
 max_requests = 5000
 max_requests_jitter = 1000
-# Open files are the other leak: the 2026-11-16 crawl hit EMFILE when workers
-# recycled every ~400 requests (docker-compose.do.yml nofile). A worker past a
-# quarter of the 65536 limit is replaced, whatever its request count.
-RECYCLE_FDS = 16384
-_RSS_FLOOR_MB = WORKER_RSS_MB + 300  # one loaded worker plus headroom
+# Open files are the other leak: the 2026-11-16 crawl passed 1024 within ~400
+# requests (EMFILE; docker-compose.do.yml nofile), so at least ~2.5 a request.
+# A worker past 4096 is replaced: well above a healthy one (nginx sends
+# Connection: close upstream, and gthread holds at most worker_connections=1000
+# sockets), and reached long before the request backstop at that rate. Counted
+# every FD_SAMPLE requests, since listing thousands of descriptors isn't free.
+RECYCLE_FDS = 4096
+FD_SAMPLE = 64
+_RSS_FLOOR_MB = WORKER_RSS_MB  # one loaded worker (~600MB measured, WORKER_RSS_MB has the headroom)
 
 
 def _recycle_share(mem_mb, n_workers):
-    """Each worker's share of the MEM_FRACTION budget, never below the floor
-    (a box too small for its 2-worker minimum would otherwise recycle after
-    every request). None without a MemTotal (macOS dev)."""
+    """Each worker's share of the MEM_FRACTION budget, never below one loaded
+    worker (only a box forced up to the 2-worker minimum has a smaller share;
+    there the cap would otherwise recycle after every request). None without a
+    MemTotal (macOS dev)."""
     if not mem_mb:
         return None
     return max(int(mem_mb * MEM_FRACTION / n_workers), _RSS_FLOOR_MB)
@@ -154,7 +159,7 @@ def post_request(worker, req, environ, resp):
     if cap and rss is None and not getattr(worker, "gop_rss_unreadable", False):
         worker.gop_rss_unreadable = True  # once per worker: the memory check is off from here
         worker.log.warning("gop recycle: /proc/self/statm unreadable, RSS check off for this worker")
-    fds = _open_fds()
+    fds = _open_fds() if getattr(worker, "nr", 0) % FD_SAMPLE == 0 else None
     if rss and rss > cap:
         worker.log.info("gop recycle: rss=%dMB > %dMB", rss, cap)
         worker.alive = False

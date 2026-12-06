@@ -151,7 +151,7 @@ is still a real pair of real polls:
   one dict, so `track` does its read-modify-write under a lock. Two concurrent
   polls of one game can still both compare against the same previous summary.
 - **Workers recycle** (`python/gunicorn.conf.py`: past their share of memory, past
-  16384 open files, or after 5000 to 6000 requests), which wipes the dict. So
+  4096 open files, or after 5000 to 6000 requests), which wipes the dict. So
   `since` can reset inside one game and `polls` restart at 1. A
   poller that alerts on "the report stopped changing" must key that on the
   game's own content (period, clock, play count), never on `since` or `polls`.

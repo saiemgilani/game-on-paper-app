@@ -23,7 +23,7 @@ def _worker(monkeypatch, rss=0, share=1400, fds=10):
     monkeypatch.setattr(conf, "RECYCLE_RSS_MB", share)
     monkeypatch.setattr(conf, "_rss_mb", lambda: rss)
     monkeypatch.setattr(conf, "_open_fds", lambda: fds)
-    w = SimpleNamespace(alive=True, log=logging.getLogger("t"))
+    w = SimpleNamespace(alive=True, nr=0, log=logging.getLogger("t"))
     conf.post_fork(None, w)
     return w
 
@@ -36,12 +36,13 @@ def test_caps_are_jittered_within_the_share(monkeypatch):
 
 def test_the_share_and_its_floor():
     assert conf._recycle_share(15991, 8) == 1399  # the droplet's boot log: mem=15991MB, workers=8
-    assert conf._recycle_share(1971, 2) == conf.WORKER_RSS_MB + 300  # a 2 GB box at the 2-worker minimum
+    assert conf._recycle_share(1971, 2) == conf.WORKER_RSS_MB  # a 2 GB box forced up to the 2-worker minimum
+    assert conf._recycle_share(4096, 4) == 716  # memory-bound: the caps stay inside the 70% budget
     assert conf._recycle_share(None, 8) is None
 
 
 def test_jitter_never_goes_below_the_floor(monkeypatch):
-    floor = conf.WORKER_RSS_MB + 300
+    floor = conf.WORKER_RSS_MB
     assert all(_worker(monkeypatch, share=floor).gop_rss_cap >= floor for _ in range(20))
 
 
@@ -64,6 +65,16 @@ def test_too_many_open_files_ends_the_worker_even_without_meminfo(monkeypatch):
     w = _worker(monkeypatch, rss=10_000, share=None, fds=conf.RECYCLE_FDS)
     conf.post_request(w, None, None, None)
     assert w.alive is True  # no meminfo: never on memory, and the files are at the limit, not past it
+
+
+def test_open_files_are_counted_every_fd_sample_requests(monkeypatch):
+    w = _worker(monkeypatch, share=None, fds=conf.RECYCLE_FDS + 1)
+    w.nr = conf.FD_SAMPLE + 1
+    conf.post_request(w, None, None, None)
+    assert w.alive is True  # not a sampled request
+    w.nr = 2 * conf.FD_SAMPLE
+    conf.post_request(w, None, None, None)
+    assert w.alive is False
 
 
 def test_request_count_backstop():
