@@ -180,6 +180,13 @@ const render = (p: NbaCupParams) => container.renderToString(NbaCupRoute, { prop
 const cellsOf = (row: string) => [...row.matchAll(/<td[^>]*>(.*?)<\/td>/g)].map((m) => m[1].replace(/<[^>]+>/g, ''));
 
 describe('NbaCupRoute', () => {
+    test('links /nba/standings only where its flag (bball-playoff-picture) is on, so the public page has no dead link (explicit overrides, whatever the default of that flag)', async () => {
+        const as = (on: boolean) => container.renderToString(NbaCupRoute, { props: { data: params() }, locals: { league: 'nba', flagOverrides: { 'bball-playoff-picture': on } } as App.Locals });
+        expect(await as(true)).toContain('href="/nba/standings">standings and playoff picture</a>');
+        const pub = await as(false);
+        expect(pub).toContain('10,000 simulated Cups.</p>');
+        expect(pub).not.toContain('/nba/standings');
+    });
     test('groups: a table per conference, six groups in rank order, the tiebreak named, ESPN logos and team links', async () => {
         const html = await render(params());
         expect(html).toContain('NBA Cup Groups, Wild Cards and Knockout, 2026-27');
@@ -300,8 +307,8 @@ describe("the 'bball-nba-cup' flag", () => {
         expect(await header('2026-11-15T12:00:00Z', 'nba', { 'bball-nba-cup': false })).not.toContain('/nba/cup"');
         expect(await header('2026-11-15T12:00:00Z', 'wnba')).not.toContain('/cup"');
     });
-    test('ships as preview', () => {
-        expect(FLAGS['bball-nba-cup']).toBe('preview');
+    test('is public', () => {
+        expect(FLAGS['bball-nba-cup']).toBe('on');
     });
     test('/nba/standings links the Cup only with the flag, and the WNBA never', async () => {
         const data = { league: 'nba', seasons: [2027], current: 2027, view: 'standings', pick: { snapshot: null, season: 2027, fallback: false }, data: null } as const;

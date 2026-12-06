@@ -35,7 +35,7 @@ describe('glossary controls', () => {
         const { default: Page } = await import('../src/pages/glossary.astro');
         const html = await container.renderToString(Page, { request: new Request('https://gameonpaper.com/glossary/') });
         const h1s = [...html.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/g)].map((m) => m[1].trim());
-        expect(h1s).toEqual(['College Football Advanced Stats Glossary']);
+        expect(h1s).toEqual(['Advanced Stats Glossary: Football and Basketball']); // the NBA is public, so basketball terms join
     }, 60_000);
 
     test('every <select> on the page has an accessible name', async () => {
