@@ -27,8 +27,12 @@ export const GET: APIRoute = async ({ request, locals, url }) => {
     const plain = { customer, return_url: `${siteUrl()}/account` };
     const change = (url ?? new URL(request.url)).searchParams.get('change');
     // a KV error opens the whole Portal rather than failing
-    const sub = change === 'pro' || change === 'plus'
-        ? entitlementParts(await (env as any).SESSION.get(`pro:ent:${email}`, 'json').catch(() => null))[change]?.sub : undefined;
+    const parts = change === 'pro' || change === 'plus'
+        ? entitlementParts(await (env as any).SESSION.get(`pro:ent:${email}`, 'json').catch(() => null)) : null;
+    // the page's rule, held here too for a typed URL: no switch with Plus and Pro on two subscriptions, nor of Plus
+    // beside a live Pro (either would pay for one tier twice)
+    const twoSubs = !!parts?.pro?.sub && !!parts?.plus?.sub && parts.pro.sub !== parts.plus.sub;
+    const sub = parts && !twoSubs && !(change === 'plus' && parts.pro) ? parts[change as 'pro' | 'plus']?.sub : undefined;
     const flow = sub && /^sub_\w+$/.test(sub) ? {
         ...plain,
         'flow_data[type]': 'subscription_update',

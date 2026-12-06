@@ -32,12 +32,12 @@ const parts = entitlementParts(raw);  // the Stripe subscription ids, which ent 
 const pro = ent && isProTier(ent.tier) ? ent : null;
 const plusThrough = ent ? (pro ? ent.plusExpires ?? null : ent.expires) : null;
 const day = (iso: string) => iso.slice(0, 10);
-// a Checkout plan's stored date runs three days past its paid period (utils/billing.ts GRACE_MS); show the paid date
 // a Checkout plan's stored date runs three days past its paid period, and never moves back (utils/entitlements.ts),
-// so a plan switched from annual to monthly keeps the annual date there: Stripe's paid period, when we have it, is the date
+// so a plan switched from annual to monthly keeps the annual date there: Stripe's paid period, while it's live and
+// still ahead, is the date
 const paidTo = (iso: string, sub: string | undefined) => {
     const v = sub && Object.hasOwn(views, sub) ? views[sub] : null;
-    if (v && v.periodEnd && !v.pending && ['active', 'trialing'].includes(v.status)) return day(new Date(v.periodEnd * 1000).toISOString());
+    if (v && v.periodEnd && v.periodEnd * 1000 > Date.now() && !v.pending && ['active', 'trialing'].includes(v.status)) return day(new Date(v.periodEnd * 1000).toISOString());
     return day(sub ? new Date(Date.parse(iso) - GRACE_MS).toISOString() : iso);
 };
 const ADDON = { portal: 'Portal Board', dossier: 'Coach Dossiers' } as Record<string, string>;
@@ -53,10 +53,10 @@ const status = (sub: string | undefined) => (sub && Object.hasOwn(views, sub) ? 
 const proStatus = pro ? status(parts.pro?.sub) : null;
 const plusStatus = plusThrough ? status(parts.plus?.sub) : null;
 // a live, renewing subscription of the stored customer can change plan (tier, monthly or annual) in the Portal; one
-// canceled, set to end, unpaid or another customer's can't (Stripe would refuse the flow). With Plus and Pro on two
+// canceled, set to end, unpaid, or not known to be the stored customer's can't (Stripe would refuse the flow). With Plus and Pro on two
 // subscriptions, neither offers it: switching one onto the other's product would pay for it twice.
 const changeable = (sub: string | undefined) => !!sub && Object.hasOwn(views, sub) && ['active', 'trialing'].includes(views[sub].status)
-    && !views[sub].cancelAtPeriodEnd && views[sub].cancelAt === null && (!views[sub].customer || views[sub].customer === customer);
+    && !views[sub].pending && !views[sub].cancelAtPeriodEnd && views[sub].cancelAt === null && !!customer && views[sub].customer === customer;
 const twoSubs = !!parts.pro?.sub && !!parts.plus?.sub && parts.pro.sub !== parts.plus.sub;
 // billing history and the card: live from Stripe for this address's own stored customer (only the webhook writes
 // pro:cust), lapsed buyers included. ?inv_after= is only a list cursor; the customer filter is always the stored one.
