@@ -3,20 +3,23 @@
 //   bill:subs:<email>  {[sub id]: SubscriptionView}  each subscription's status, period end and scheduled cancel,
 //                      written by the webhook from the reads it already makes; /account shows it
 //   pro:acct:<email>   AccountRecord                 display name, and the date each sign-in method last signed in
-//   pro:chg:<hex>      {from, to}, 15-minute TTL     an email change waiting on the link mailed to the new address
+//   pro:chg:<hex>      {from, to, started?}, 15 min   an email change waiting on the link mailed to the new address
+//   pro:chgn:<email>:<day>  count, 2 days            change links sent today (claimChangeSend)
 
 import { env } from 'cloudflare:workers';
 import {
-    cardView, INVOICE_CURSOR, invoiceRow, INVOICES_PER_PAGE, mergeViews, parseAccount, subscriptionView,
+    cardView, INVOICE_CURSOR, invoiceRow, INVOICES_PER_PAGE, mergeEntitlementRows, mergeViews, parseAccount, subscriptionView,
     type AccountRecord, type CardView, type InvoiceRow, type SubscriptionView,
 } from '../utils/account';
 import { entitlementParts } from '../utils/entitlements';
 import { SAVED_TEAM_LEAGUES } from '../utils/plus';
 import { PRO_TOKEN_TTL_S } from '../utils/pro';
-import { subscriptionState } from '../utils/billing';
-import { getSubscription, stripe, StripeError } from './billing';
+import { applySubscriptions, subscriptionState } from '../utils/billing';
+import { getSubscription, stripe, StripeError, subscriptionsFor } from './billing';
+import { sendEmail, sha256Hex, updateEntitlement } from './pro';
 
 const kv = (): KVNamespace => (env as any).SESSION;
+const bucket = (): R2Bucket | undefined => (env as any).PRO_BUCKET;
 
 export async function readSubscriptionViews(email: string): Promise<Record<string, SubscriptionView>> {
     return mergeViews(await kv().get(`bill:subs:${email}`, 'json'), {});
@@ -145,41 +148,109 @@ export async function startEmailChange(from: string, to: string): Promise<string
     return token;
 }
 
-/** Every row kept under an address, moved whole when it changes. (R2 usage counters, keyed by a hash of the
- * address, start fresh; they are daily and monthly.) */
-const ROWS = (e: string) => [`pro:ent:${e}`, `pro:cust:${e}`, `bill:subs:${e}`, `pro:acct:${e}`, `pro:board:${e}`, `pro:filters:${e}`,
+/** At most this many change links a day per account, apart from the sign-in links' per-address cooldown. */
+export const CHANGE_SENDS_PER_DAY = 3;
+
+/** Count one change link for `email` today; false past the cap. Fails closed.
+ * ponytail: read-then-write, so two requests at the same instant can both pass; an R2 counter if that matters. */
+export async function claimChangeSend(email: string, now = new Date()): Promise<boolean> {
+    const key = `pro:chgn:${email}:${now.toISOString().slice(0, 10)}`;
+    try {
+        const n = Number(await kv().get(key)) || 0;
+        if (n >= CHANGE_SENDS_PER_DAY) return false;
+        await kv().put(key, String(n + 1), { expirationTtl: 2 * 86_400 });
+        return true;
+    } catch { return false; }
+}
+
+/** The KV rows kept under an address, copied to the new one when it changes (the entitlement row is merged). */
+const ROWS = (e: string) => [`pro:cust:${e}`, `bill:subs:${e}`, `pro:acct:${e}`, `pro:board:${e}`, `pro:filters:${e}`, `bill:open:${e}`,
     ...SAVED_TEAM_LEAGUES.map((lg) => `plus:teams:${e}:${lg}`)];
+/** The download and export counters (R2, keyed by a hash of the address): moved too, so a new address is no new quota. */
+const QUOTAS = async (e: string) => { const h = await sha256Hex(e); return [`quota/dl/${h}.json`, `quota/plus/${h}.json`]; };
+const ENDED = new Set(['canceled', 'incomplete_expired']);
 
 export type EmailChange = { result: 'done'; to: string } | { result: 'expired' | 'elsewhere' | 'taken' | 'failed' };
 
 /**
- * Finish an email change: the link proves the new address, and `signedIn` (the cookie) must be the old one, so
- * both are proved. Stripe first (each live subscription's metadata.gop_email, which every webhook keys on, and the
- * customer's email, where receipts go), then the KV rows: written under the new address, then deleted under the
- * old. Each step is safe to repeat, so a failure part-way is finished by clicking the link again.
+ * Finish an email change. The link proves the new address, and `signedIn` (the cookie) must be the old one.
+ * 1. The first click checks that the new address holds no plan or Stripe customer of its own, then marks the
+ *    change started, so a retry finishes it rather than finding the new address taken by its own first half.
+ * 2. Stripe: every live subscription of the old address (from its row and from Stripe's search) gets
+ *    metadata.gop_email = the new address (every webhook keys on it), and the customer gets its email (receipts).
+ * 3. KV: the old plan row is merged under whatever the new address holds by now, then each moved subscription's
+ *    fresh state is applied over it, as the webhook does. Other rows are copied where the new address has none,
+ *    and the R2 counters move.
+ * 4. The old address's rows go, last, and it gets a notice.
+ * Each step is safe to repeat: a failure part-way answers 'failed', and the same link finishes it.
  */
 export async function finishEmailChange(token: string, signedIn: string | null): Promise<EmailChange> {
     if (!/^[0-9a-f]{64}$/.test(token)) return { result: 'expired' };
-    const t = await kv().get(`pro:chg:${token}`, 'json') as { from?: unknown; to?: unknown } | null;
+    const key = `pro:chg:${token}`;
+    const t = await kv().get(key, 'json') as { from?: unknown; to?: unknown; started?: unknown } | null;
     if (!t || typeof t.from !== 'string' || typeof t.to !== 'string') return { result: 'expired' };
     if (t.from !== signedIn) return { result: 'elsewhere' };
     const { from, to } = t;
-    const [old, cur] = await Promise.all([Promise.all(ROWS(from).map((k) => kv().get(k))), Promise.all(ROWS(to).map((k) => kv().get(k)))]);
-    // a plan or a Stripe customer of its own at the new address (one this change wrote, on a repeated click, is not)
-    if ([0, 1].some((i) => cur[i] !== null && cur[i] !== old[i])) return { result: 'taken' };
-    let parsed: unknown = null;
-    try { parsed = old[0] ? JSON.parse(old[0]) : null; } catch { /* a malformed row has no subscriptions */ }
-    const parts = entitlementParts(parsed);
-    const subs = [...new Set([parts.pro?.sub, parts.plus?.sub].filter((s): s is string => !!s && /^sub_\w+$/.test(s)))];
+    const oldEnt = await kv().get(`pro:ent:${from}`, 'json');
+    const old = await Promise.all(ROWS(from).map((k) => kv().get(k)));
+    let subs: any[];
     try {
-        for (const s of subs) await stripe(`subscriptions/${s}`, { 'metadata[gop_email]': to });
-        if (old[1]) await stripe(`customers/${encodeURIComponent(old[1])}`, { email: to });
+        const parts = entitlementParts(oldEnt);
+        // the row's own (search lags up to a minute) and the search's (a second purchase, a part past its grace)
+        const ids = new Set([parts.pro?.sub, parts.plus?.sub].filter((s): s is string => !!s && /^sub_\w+$/.test(s)));
+        for (const s of await subscriptionsFor(from)) if (typeof s?.id === 'string' && !ENDED.has(s?.status)) ids.add(s.id);
+        // read fresh: the states applied below, and a stale row's ended subscription is left alone
+        subs = (await Promise.all([...ids].map(getSubscription))).filter((s) => !ENDED.has(s?.status));
     } catch (err) {
-        console.warn(`[account] email change: Stripe not updated (${err instanceof StripeError ? err.status : 'error'})`);
+        console.warn(`[account] email change: subscriptions not read (${err instanceof StripeError ? err.status : 'error'})`);
         return { result: 'failed' };
     }
-    await Promise.all(ROWS(to).map((k, i) => (old[i] !== null ? kv().put(k, old[i]!) : null)));
-    await Promise.all(ROWS(from).map((k) => kv().delete(k)));
-    await kv().delete(`pro:chg:${token}`);
+    if (t.started !== true) {
+        if ((await kv().get(`pro:ent:${to}`)) !== null || (await kv().get(`pro:cust:${to}`)) !== null) return { result: 'taken' };
+        // nothing left to move: another change from this address already finished
+        if (oldEnt === null && old.every((v) => v === null) && !subs.length) return { result: 'expired' };
+        await kv().put(key, JSON.stringify({ from, to, started: true }), { expirationTtl: PRO_TOKEN_TTL_S });
+    }
+    try {
+        for (const s of subs) if (s?.metadata?.gop_email !== to) await stripe(`subscriptions/${encodeURIComponent(s.id)}`, { 'metadata[gop_email]': to });
+        if (old[0]) await stripe(`customers/${encodeURIComponent(old[0])}`, { email: to });
+    } catch (err) {
+        const status = err instanceof StripeError ? err.status : 'error';
+        // 401/403: the restricted key lacks Subscriptions or Customers write, a setup gap a retry won't fix
+        if (status === 401 || status === 403) console.error(`[account] email change: Stripe refused the key (${status})`);
+        else console.warn(`[account] email change: Stripe not updated (${status})`);
+        return { result: 'failed' };
+    }
+    try {
+        const states = subs.map(subscriptionState);
+        await updateEntitlement(to, (cur) => {
+            const merged = mergeEntitlementRows(cur, oldEnt);
+            const r = applySubscriptions(merged, states);
+            return r.changed ? r.row : merged;
+        });
+        const cur = await Promise.all(ROWS(to).map((k) => kv().get(k)));
+        await Promise.all(ROWS(to).map((k, i) => (old[i] !== null && cur[i] === null ? kv().put(k, old[i]!) : null)));
+        if (subs.length) await writeSubscriptionViews(to, subs);
+        const b = bucket();
+        if (b) {
+            const [src, dst] = [await QUOTAS(from), await QUOTAS(to)];
+            for (const [i, k] of src.entries()) {
+                const o = await b.get(k);
+                if (o) await b.put(dst[i], await o.text(), { onlyIf: { etagDoesNotMatch: '*' } });
+            }
+            await b.delete(src);
+        }
+        await Promise.all([`pro:ent:${from}`, ...ROWS(from)].map((k) => kv().delete(k)));
+    } catch (err) {
+        console.warn(`[account] email change: rows not moved (${(err as Error)?.name ?? 'error'})`);
+        return { result: 'failed' };
+    }
+    // the token's TTL clears it if this delete is refused (one write per key per second)
+    await kv().delete(key).catch(() => {});
+    await sendEmail({
+        to: from,
+        subject: 'Your Game on Paper account moved',
+        text: `Your Game on Paper account now uses ${to}. Sign in with that address from now on; your plan and receipts moved with it.\n\nIf you didn't make this change, reply to this email.`,
+    }).catch(() => false);
     return { result: 'done', to };
 }

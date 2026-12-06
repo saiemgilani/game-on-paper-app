@@ -4,8 +4,8 @@ import { isFeatureEnabled } from '../../utils/features';
 import { isEmail, normalizeEmail, PRO_COOKIE, verifyProCookie } from '../../utils/pro';
 import { readCookie } from '../../utils/preview';
 import { cleanName } from '../../utils/account';
-import { claimLoginSend, proLoginLimited, readSignInForm, sendEmail } from '../../resources/pro';
-import { startEmailChange, writeAccount } from '../../resources/account';
+import { proLoginLimited, readSignInForm, sendEmail } from '../../resources/pro';
+import { claimChangeSend, startEmailChange, writeAccount } from '../../resources/account';
 import { siteUrl } from '../../resources/billing';
 
 export const prerender = false;
@@ -24,14 +24,16 @@ export const POST: APIRoute = async ({ request, locals }) => {
     if (form === 'too-large') return new Response('Payload too large', { status: 413, headers: { 'Cache-Control': 'no-store' } });
     const action = String(form?.get('action') ?? '');
     if (action === 'name') {
-        await writeAccount(email, { name: cleanName(form?.get('name')) });
+        // a refused write (two saves within a second) says so rather than failing the request
+        try { await writeAccount(email, { name: cleanName(form?.get('name')) }); } catch { return back('invalid'); }
         return back('name-saved');
     }
     if (action !== 'email') return back('invalid');
     const to = normalizeEmail(form?.get('email'));
     if (!isEmail(to) || to === email) return back('email-invalid');
-    // per IP, and one mail per address per minute: a signed-in session can't flood someone else's inbox
-    if (await proLoginLimited(request.headers) || !(await claimLoginSend(to))) return back('email-wait');
+    // per IP, and a few a day per account: a signed-in session can't flood someone's inbox; kept apart from the
+    // sign-in links' cooldown, so a change request can't hold back the new address's own sign-in mail
+    if (await proLoginLimited(request.headers) || !(await claimChangeSend(email))) return back('email-wait');
     const link = `${siteUrl()}/account/email?t=${await startEmailChange(email, to)}`;
     const sent = await sendEmail({
         to,

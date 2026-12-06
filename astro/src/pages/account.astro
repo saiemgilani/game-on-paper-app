@@ -92,14 +92,14 @@ const PROFILE_NOTES: Record<string, string> = {
     'name-saved': 'Name saved.',
     invalid: "That didn't work. Try again.",
     'email-invalid': 'Enter a different, valid email address.',
-    'email-wait': 'Wait a minute, then try again.',
+    'email-wait': 'Too many tries for now. Try again later.',
     'email-sent': "We sent a link to the new address. Open it in this browser within 15 minutes; until then your account stays on this address.",
     'email-failed': "The email didn't send. Try again in a minute.",
     'email-done': 'Your account is on the new address now. Use it to sign in from now on.',
     'email-expired': 'That link has expired or was already used. Ask for a new one.',
     'email-elsewhere': 'Open the link in the browser where you are signed in with your current address.',
     'email-taken': 'That address already has a Game on Paper plan, so your account was not moved. Reply to your receipt and we will help.',
-    'email-retry': "Stripe didn't answer, so nothing moved yet. Open the link again in a minute.",
+    'email-retry': "The move didn't finish. Open the link again in a few minutes; if it keeps failing, reply to your receipt.",
 };
 const profileKey = Astro.url.searchParams.get('profile') ?? '';
 const profileNote = Object.hasOwn(PROFILE_NOTES, profileKey) ? PROFILE_NOTES[profileKey] : null;

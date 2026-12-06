@@ -1,6 +1,7 @@
 // The self-serve account (lane G7): the pure half. Storage is resources/account.ts; the page is pages/account.astro.
 
 import { planByKey } from './billing';
+import { entitlementParts, entitlementRow, type EntitlementRow } from './entitlements';
 
 /** What /account shows of one Stripe subscription, stored by the webhook (bill:subs:<email>). */
 export interface SubscriptionView {
@@ -147,4 +148,13 @@ export function parseAccount(raw: unknown): AccountRecord {
     const providers = { ...(day(p.email) ? { email: p.email } : {}), ...(day(p.google) ? { google: p.google } : {}) };
     if (Object.keys(providers).length) out.providers = providers;
     return out;
+}
+
+/** Two entitlement rows as one: each product's part from whichever row runs later. An email change lays the old
+ * address's row under what the new one holds by then (a webhook for a moved subscription may have written part). */
+export function mergeEntitlementRows(a: unknown, b: unknown, now = Date.now()): EntitlementRow | null {
+    const pa = entitlementParts(a, now);
+    const pb = entitlementParts(b, now);
+    const later = <T extends { expires: string }>(x: T | null, y: T | null) => (!x ? y : !y ? x : Date.parse(y.expires) > Date.parse(x.expires) ? y : x);
+    return entitlementRow({ pro: later(pa.pro, pb.pro), plus: later(pa.plus, pb.plus) });
 }

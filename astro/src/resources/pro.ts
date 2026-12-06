@@ -39,7 +39,7 @@ export const PRO_SEASON = CURRENT_YEAR;
 const kv = (): KVNamespace => (env as any).SESSION;
 const bucket = (): R2Bucket | undefined => (env as any).PRO_BUCKET;
 
-async function sha256Hex(text: string): Promise<string> {
+export async function sha256Hex(text: string): Promise<string> {
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
     return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
