@@ -54,15 +54,17 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
     const ip = request.headers.get('cf-connecting-ip');
     // counted by the binding in each Cloudflare location, with no read-then-put race (the KV counter it replaces lost
-    // counts to one). A limiter error fails open while Turnstile is on, since it still guards a typed address, and
-    // closed while it is off, so a post is never left with neither guard.
+    // counts to one). A limiter error fails open for a signed-in buyer and, while Turnstile is on, for a typed
+    // address too (Turnstile still guards it). A typed address with Turnstile off would have no guard left, so that
+    // post goes back to the card to try again.
     const siteKey = getSecret('TURNSTILE_SITE_KEY'), secret = getSecret('TURNSTILE_SECRET_KEY');
     const rate = (env as unknown as { CHECKOUT_RATE?: RateLimit }).CHECKOUT_RATE;
     let limited = false;
     try { limited = !!rate && !(await rate.limit({ key: `checkout:${ipRateKey(ip ?? 'unknown')}` })).success; }
     catch (e) {
-        limited = !turnstileOn(siteKey, secret);
-        console.warn(`checkout limiter failed ${limited ? 'closed (Turnstile off)' : 'open'}: ${e}`);
+        const closed = !signedIn && !turnstileOn(siteKey, secret);
+        console.warn(`checkout limiter failed ${closed ? 'closed (typed address, Turnstile off)' : 'open'}: ${e}`);
+        if (closed) return back(with_('retry'));
     }
     if (limited) return new Response('too many checkouts; try again in a minute', { status: 429, headers: { 'Retry-After': '60', 'Cache-Control': 'no-store' } });
 

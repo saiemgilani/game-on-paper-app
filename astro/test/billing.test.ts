@@ -521,8 +521,10 @@ describe('POST /billing/checkout', () => {
             expect([...kv.m.keys()].some((k) => k.startsWith('bill:rate:'))).toBe(false);  // the KV counter is gone
             memEnv.CHECKOUT_RATE = { limit: async () => { throw new Error('binding down'); } };
             vi.spyOn(console, 'warn').mockImplementation(() => {});
-            // Turnstile off: no guard would be left, so it fails closed
-            expect((await buy({ plan: 'gop_plus_annual', email: 'a@example.com' })).status).toBe(429);
+            // Turnstile off: a typed address would have no guard left, so it goes back to try again; a signed-in buyer goes on
+            expect((await buy({ plan: 'gop_plus_annual', email: 'a@example.com' })).headers.get('location')).toBe('/pricing?billing=retry#plus');
+            expect((await buy({ plan: 'gop_plus_annual' }, true, await as('b@example.com'))).headers.get('location'))
+                .toBe('https://checkout.stripe.com/c/pay/cs_test_1');
             // Turnstile on: it fails open, and Turnstile still decides
             Object.assign(secrets, { TURNSTILE_SITE_KEY: 'site', TURNSTILE_SECRET_KEY: 'secret' });
             expect((await buy({ plan: 'gop_plus_annual', email: 'a@example.com', 'cf-turnstile-response': 'tok' })).headers.get('location'))

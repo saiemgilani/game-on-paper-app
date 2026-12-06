@@ -144,8 +144,11 @@ describe('verifyTurnstile', () => {
         expect(await verifyTurnstile({ ...base, fetchImpl: reply({ ...pass, action: 'pricing-request' }) })).toBe(false);
         expect(await verifyTurnstile({ ...base, fetchImpl: reply({ ...pass, hostname: 'evil.example' }) })).toBe(false);
         expect(await verifyTurnstile({ ...base, fetchImpl: reply({ success: false, 'error-codes': ['timeout-or-duplicate'] }) })).toBe(false);
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
         expect(await verifyTurnstile({ ...base, fetchImpl: reply(pass, 500) })).toBe(false);
         expect(await verifyTurnstile({ ...base, fetchImpl: vi.fn(async () => { throw new Error('down'); }) })).toBe(false);
+        // an outage is logged; a token that merely fails is not
+        expect(warn.mock.calls.map((c) => String(c[0]))).toEqual(['[turnstile] siteverify answered 500', '[turnstile] siteverify unreachable: Error: down']);
     });
 });
 
