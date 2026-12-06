@@ -81,7 +81,11 @@ export function subscriptionState(sub: any): SubscriptionState {
     const items: any[] = Array.isArray(sub?.items?.data) ? sub.items.data : [];
     const item = items.find((i) => planByKey(i?.price?.lookup_key)) ?? items[0];
     // since 2025-03-31 the period lives on the item; older versions kept it on the subscription
-    const end = item?.current_period_end ?? sub?.current_period_end;
+    // A renewal moves the period forward while the subscription still reads `active`, before its invoice is paid
+    // (it fails minutes or an hour later): until that invoice is paid, access runs only to the period's start.
+    const inv = sub?.latest_invoice;
+    const unpaid = inv && typeof inv === 'object' && inv.status !== 'paid';
+    const end = unpaid ? (item?.current_period_start ?? sub?.current_period_start) : (item?.current_period_end ?? sub?.current_period_end);
     const email = typeof sub?.metadata?.gop_email === 'string' ? sub.metadata.gop_email.trim().toLowerCase() : '';
     return {
         id: String(sub?.id ?? ''),
