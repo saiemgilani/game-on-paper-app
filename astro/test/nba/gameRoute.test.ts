@@ -1,10 +1,16 @@
 import { readFileSync } from 'node:fs';
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { ProcessorError } from '../../src/resources/python';
 
 const sched = vi.fn(), rows = vi.fn(), proc = vi.fn(), espn = vi.fn(), excitement = vi.fn();
 vi.mock('../../src/resources/nbaGames', () => ({ retrieveNbaSchedule: (...a: unknown[]) => sched(...a), retrieveNbaGameRows: (...a: unknown[]) => rows(...a), retrieveNbaProcessedGame: (...a: unknown[]) => proc(...a), retrieveGameExcitement: (...a: unknown[]) => excitement(...a) }));
 vi.mock('../../src/resources/espn', async (orig) => ({ ...(await orig<typeof import('../../src/resources/espn')>()), retrieveGamePageGuarded: (...a: unknown[]) => espn(...a) }));
+const poe = vi.fn(), info = vi.fn(), story = vi.fn(), situational = vi.fn(), expectedPts = vi.fn();
+vi.mock('../../src/resources/shotQuality', async (orig) => ({ ...(await orig<typeof import('../../src/resources/shotQuality')>()), retrieveGameShotQuality: (...a: unknown[]) => poe(...a) }));
+vi.mock('../../src/resources/gameInfo', async (orig) => ({ ...(await orig<typeof import('../../src/resources/gameInfo')>()), retrieveGameInfo: (...a: unknown[]) => info(...a) }));
+vi.mock('../../src/resources/gameStory', async (orig) => ({ ...(await orig<typeof import('../../src/resources/gameStory')>()), retrieveGameStory: (...a: unknown[]) => story(...a) }));
+vi.mock('../../src/resources/teamGrid', async (orig) => ({ ...(await orig<typeof import('../../src/resources/teamGrid')>()), retrieveTeamGridGame: (...a: unknown[]) => situational(...a) }));
+vi.mock('../../src/resources/gameExpected', async (orig) => ({ ...(await orig<typeof import('../../src/resources/gameExpected')>()), retrieveGameExpected: (...a: unknown[]) => expectedPts(...a) }));
 const pushed: any[] = [];
 let store: any;
 vi.mock('../../src/utils/telemetry', async (orig) => ({ ...(await orig<typeof import('../../src/utils/telemetry')>()), gopStorage: { getStore: () => store } }));
@@ -20,7 +26,7 @@ function fakeAstro(id: string, flags: Record<string, boolean> = {}) {
 }
 const espnPage = (name: string, completed: boolean, regressed = false) => ({ page: { gameId: 401766458, gamepackageJSON: { header: { competitions: [{ date: '2025-04-15T23:30Z', status: { type: { name, completed } }, competitors: [] }] } } }, regressed, reason: 'older' });
 
-beforeEach(() => { [sched, rows, proc, espn, excitement].forEach((f) => f.mockReset()); pushed.length = 0; store = { events: pushed, render_outcome: 'ok' }; });
+beforeEach(() => { [sched, rows, proc, espn, excitement, poe, info, story, situational, expectedPts].forEach((f) => f.mockReset()); pushed.length = 0; store = { events: pushed, render_outcome: 'ok' }; });
 
 describe('prepareNbaGame', () => {
     test('an ingested final renders from the Data API with no ESPN call at all', async () => {
@@ -262,6 +268,111 @@ describe('final review', () => {
         expect('game' in (await prepareNbaGame(astro))).toBe(true);
         expect(store.render_outcome).toBe('degraded');
         expect(cache).toEqual([false]);
+    });
+});
+
+describe('a failed decorative read stays uncacheable', () => {
+    // an ingested final with Game info and the game story on: a later panel's season window (the story's, for a recent final
+    // with no row; Game info's, on paths its `failed` check cannot see) must not re-enable a page a failed read made uncacheable
+    const panels = { 'bball-poe': true, 'bball-game-info': true, 'game-story': true };
+    const recent = () => vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2025-04-16T03:00Z') });
+    afterEach(() => vi.useRealTimers());
+    const ingested = () => { sched.mockResolvedValueOnce(api().schedule[0]); rows.mockResolvedValueOnce(api()); info.mockResolvedValueOnce({}); story.mockResolvedValueOnce(null); };
+    test('a failed POE read is no-store even after the story sets the season window', async () => {
+        recent(); ingested(); poe.mockRejectedValueOnce(new Error('timeout'));
+        const { prepareNbaGame } = await import('../../src/routes/nba/game');
+        const { astro, cache, headers } = fakeAstro('401766458', panels);
+        const r = await prepareNbaGame(astro);
+        expect('game' in r && r.game.source === 'data_api').toBe(true);
+        expect(story).toHaveBeenCalled();
+        expect(cache.at(-1)).toBe(false); expect(headers.get('Cache-Control')).toBe('no-store');
+    });
+    test('a failed situational-rows read is no-store even after Game info sets the season window', async () => {
+        // `counted` never reaches the prep, so Game info's `failed` check cannot see this null and sets the season window
+        recent(); ingested(); poe.mockResolvedValueOnce([]);
+        situational.mockRejectedValueOnce(new Error('timeout')); expectedPts.mockResolvedValueOnce({ home: null, away: null });
+        const { prepareNbaGame } = await import('../../src/routes/nba/game');
+        const { astro, cache, headers } = fakeAstro('401766458', { ...panels, 'game-story': false, 'bball-situational-box': true });
+        expect('game' in (await prepareNbaGame(astro))).toBe(true);
+        expect(situational).toHaveBeenCalled(); expect(info).toHaveBeenCalled();
+        expect(cache.at(-1)).toBe(false); expect(headers.get('Cache-Control')).toBe('no-store');
+    });
+    test('a POE read that worked keeps the season window', async () => {
+        recent(); ingested(); poe.mockResolvedValueOnce([]);
+        const { prepareNbaGame } = await import('../../src/routes/nba/game');
+        const { astro, cache, headers } = fakeAstro('401766458', panels);
+        expect('game' in (await prepareNbaGame(astro))).toBe(true);
+        expect(cache).not.toContain(false); expect(headers.get('Cache-Control')).toBeNull();
+        expect((cache.at(-1) as any).maxAge).toBe(6 * 60 * 60);
+    });
+    test("'bball-gei': a final with no excitement row keeps its hour after Game info sets the season window", async () => {
+        recent(); sched.mockResolvedValueOnce(api().schedule[0]); rows.mockResolvedValueOnce(api()); info.mockResolvedValueOnce({});
+        excitement.mockResolvedValueOnce([]);
+        const { prepareNbaGame } = await import('../../src/routes/nba/game');
+        const { astro, cache } = fakeAstro('401766458', { 'bball-gei': true, 'bball-game-info': true });
+        expect('game' in (await prepareNbaGame(astro))).toBe(true);
+        expect(info).toHaveBeenCalled();
+        expect(cache.length).toBeGreaterThan(1); expect(cache.at(-1)).toMatchObject({ maxAge: 60 * 60, swr: 0 });
+    });
+});
+
+describe('setCache', () => {
+    test('uncacheable sticks for the request, and a later set keeps the shortest maxAge', async () => {
+        const { setCache, uncacheable, seasonCache, playerCache } = await import('../../src/routes/basketball/cache');
+        let t = fakeAstro('1');
+        setCache(t.astro, playerCache('nba')); setCache(t.astro, seasonCache('nba'));
+        expect(t.cache.map((c: any) => c.maxAge)).toEqual([3600, 3600]);
+        expect((t.cache[1] as any).swr).toBe(6 * 60 * 60);
+        t = fakeAstro('1');
+        uncacheable(t.astro); setCache(t.astro, seasonCache('nba'));
+        expect(t.cache).toEqual([false]); expect(t.headers.get('Cache-Control')).toBe('no-store');
+        // another request (its own locals) starts fresh
+        t = fakeAstro('1');
+        setCache(t.astro, seasonCache('nba'));
+        expect((t.cache[0] as any).maxAge).toBe(6 * 60 * 60);
+        // the reverse order: the later, shorter set wins with its own swr
+        t = fakeAstro('1');
+        setCache(t.astro, seasonCache('nba')); setCache(t.astro, playerCache('nba'));
+        expect(t.cache.at(-1)).toEqual(playerCache('nba'));
+        // no locals: keyed by the Astro object itself
+        const bare = { cache: { set: vi.fn() }, response: { headers: new Headers() } } as any;
+        uncacheable(bare); setCache(bare, seasonCache('nba'));
+        expect(bare.cache.set.mock.calls).toEqual([[false]]);
+        // a clamped set never mutates the caller's config
+        t = fakeAstro('1');
+        const season = seasonCache('nba');
+        setCache(t.astro, playerCache('nba')); setCache(t.astro, season);
+        expect(season).toEqual(seasonCache('nba'));
+    });
+
+    test("on the real AstroCache and Cloudflare's provider: the shorter hold wins whole, tags accumulate, uncacheable emits no CDN header", async () => {
+        const { setCache, uncacheable, seasonCache } = await import('../../src/routes/basketball/cache');
+        const { AstroCache } = await import('../../node_modules/astro/dist/core/cache/runtime/cache.js');
+        const cloudflare = (await import('@astrojs/cloudflare/cache/provider')).default;
+        const run = (...steps: ((a: any) => void)[]) => {
+            const c = new AstroCache(cloudflare() as any), a = { locals: {}, cache: c, response: { headers: new Headers() } } as any;
+            for (const s of steps) s(a);
+            const res = new Response('');
+            (c as any)[Symbol.for('astro:cache:apply')](res, new Request('https://gameonpaper.com/nba/game/1'));
+            return { options: c.options, cdn: res.headers.get('Cloudflare-CDN-Cache-Control'), tag: res.headers.get('Cache-Tag') };
+        };
+        const hour = { maxAge: 60 * 60, tags: ['game-completed', 'nba'] };
+        // an hour hold with no swr is not served stale for the season window's 6 h, in either order
+        for (const r of [run((a) => setCache(a, hour), (a) => setCache(a, seasonCache('nba'))),
+                         run((a) => setCache(a, seasonCache('nba')), (a) => setCache(a, hour))]) {
+            expect(r.options).toMatchObject({ maxAge: 3600, swr: 0 });
+            expect(r.cdn).toBe('public, max-age=3600, stale-while-revalidate=0');
+            expect(r.tag?.split(',')).toEqual(expect.arrayContaining(['game-completed', 'nba']));
+        }
+        // the year-long final then the season window ends at the season window, swr included
+        expect(run((a) => setCache(a, { maxAge: 31449600, tags: ['game-completed', 'nba'] }), (a) => setCache(a, seasonCache('nba'))).cdn)
+            .toBe('public, max-age=21600, stale-while-revalidate=21600');
+        // equal maxAge: the smaller swr wins whichever set comes last (panels settle in network order)
+        for (const r of [run((a) => setCache(a, { ...hour, swr: 60 }), (a) => setCache(a, { ...hour, swr: 600 })),
+                         run((a) => setCache(a, { ...hour, swr: 600 }), (a) => setCache(a, { ...hour, swr: 60 }))])
+            expect(r.options).toMatchObject({ maxAge: 3600, swr: 60 });
+        // a later set never re-enables an uncacheable response
+        expect(run((a) => uncacheable(a), (a) => setCache(a, seasonCache('nba')))).toMatchObject({ cdn: null, tag: null });
     });
 });
 
