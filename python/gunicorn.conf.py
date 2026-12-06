@@ -69,21 +69,31 @@ timeout = 120
 graceful_timeout = 30
 # Recycling. The model stack leaks slowly, so a worker is replaced once it
 # outgrows its share of the memory budget (post_request below), not on a short
-# request count. At 400+-80 requests each worker restarted about every 10 min
-# (25 recycles in the 31 min after the 2026-12-06 06:02 deploy, ClaudeCowork
+# request count. At 400 to 480 requests each worker restarted about every 10
+# min (25 recycles in the 31 min after the 2026-12-06 06:02 deploy, ClaudeCowork
 # data/2026-12-06-capacity-abuse/gop-api.md), and every restart reloads ~600MB
-# of models and costs a cold request. The request count stays as a jittered
-# backstop for leaks RSS doesn't show: 5000 to 6000 requests (gunicorn's jitter
-# only adds), a few hours per worker.
+# of models and costs a cold request. The request count stays as a backstop for
+# leaks RSS doesn't show: 5000 to 6000 requests (gunicorn's jitter only adds),
+# about 2 hours per worker at that deploy window's rate.
 max_requests = 5000
 max_requests_jitter = 1000
-# Each worker's share of the MEM_FRACTION budget, never below one loaded worker
-# plus headroom (a box too small for its 2-worker floor would otherwise recycle
-# after every request). None where /proc/meminfo is unreadable (macOS dev).
-RECYCLE_RSS_MB = (
-    max(int(_mem_found * MEM_FRACTION / workers), WORKER_RSS_MB + 300)
-    if _mem_found else None
-)
+# Open files are the other leak: the 2026-11-16 crawl hit EMFILE when workers
+# recycled every ~400 requests (docker-compose.do.yml nofile). A worker past a
+# quarter of the 65536 limit is replaced, whatever its request count.
+RECYCLE_FDS = 16384
+_RSS_FLOOR_MB = WORKER_RSS_MB + 300  # one loaded worker plus headroom
+
+
+def _recycle_share(mem_mb, n_workers):
+    """Each worker's share of the MEM_FRACTION budget, never below the floor
+    (a box too small for its 2-worker minimum would otherwise recycle after
+    every request). None without a MemTotal (macOS dev)."""
+    if not mem_mb:
+        return None
+    return max(int(mem_mb * MEM_FRACTION / n_workers), _RSS_FLOOR_MB)
+
+
+RECYCLE_RSS_MB = _recycle_share(_mem_found, workers)
 accesslog = "-"
 loglevel = "info"
 
@@ -96,30 +106,50 @@ def _rss_mb():
         return None
 
 
+def _open_fds():
+    try:
+        return len(os.listdir("/proc/self/fd"))
+    except OSError:
+        return None
+
+
 def post_fork(server, worker):
     # Workers boot together and grow alike, so each gets its own cap (85-100%
-    # of the share) and they don't all recycle in the same minute.
-    worker.gop_rss_cap = RECYCLE_RSS_MB * random.uniform(0.85, 1.0) if RECYCLE_RSS_MB else None
+    # of the share, never below the floor) and they don't all recycle in the
+    # same minute.
+    worker.gop_rss_cap = (
+        max(RECYCLE_RSS_MB * random.uniform(0.85, 1.0), _RSS_FLOOR_MB)
+        if RECYCLE_RSS_MB else None
+    )
 
 
 def post_request(worker, req, environ, resp):
-    # Same exit max_requests uses: the worker finishes its in-flight requests,
-    # then the arbiter starts a fresh one.
-    cap = getattr(worker, "gop_rss_cap", None)
-    if not cap or not worker.alive:
+    # Ends the worker the way max_requests does (alive = False): it finishes
+    # its in-flight requests, then the arbiter starts a fresh one. Unlike
+    # max_requests, this runs after the response is sent, so that response
+    # doesn't carry Connection: close (nginx doesn't reuse upstream
+    # connections here, so nothing depends on it).
+    if not worker.alive:
         return
-    rss = _rss_mb()
+    cap = getattr(worker, "gop_rss_cap", None)
+    rss = _rss_mb() if cap else None
+    fds = _open_fds()
     if rss and rss > cap:
         worker.log.info("gop recycle: rss=%dMB > %dMB", rss, cap)
+        worker.alive = False
+    elif fds and fds > RECYCLE_FDS:
+        worker.log.info("gop recycle: %d open files > %d", fds, RECYCLE_FDS)
         worker.alive = False
 
 
 def on_starting(server):
     server.log.info(
         "gop sizing: workers=%s (cores=%s, mem=%sMB -> mem allows %s), "
-        "threads=%s, class=%s, recycle at rss<=%sMB or %s+%s requests",
+        "threads=%s, class=%s, recycle past rss %s-%sMB, %s open files "
+        "or %s+%s requests",
         workers, _cores_found,
         int(_mem_found) if _mem_found else "unknown",
         _by_mem, threads, worker_class,
-        RECYCLE_RSS_MB, max_requests, max_requests_jitter,
+        max(int(RECYCLE_RSS_MB * 0.85), _RSS_FLOOR_MB) if RECYCLE_RSS_MB else None,
+        RECYCLE_RSS_MB, RECYCLE_FDS, max_requests, max_requests_jitter,
     )
