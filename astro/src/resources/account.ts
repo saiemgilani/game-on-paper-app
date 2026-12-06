@@ -93,13 +93,19 @@ export async function listInvoices(customer: string, after?: string | null): Pro
 /** The method Stripe charges, in Stripe's own order: a live subscription's default (where Checkout puts it), else
  * the customer's invoice default, else the newest card saved. The first default that exists wins, card or not. */
 export async function defaultCard(customer: string): Promise<CardView | null> {
-    const subs = await stripe('subscriptions', { customer, limit: '3', 'expand[]': 'data.default_payment_method' }, 'GET', DISPLAY_MS);
+    // one DISPLAY_MS for all three reads, not each
+    const until = Date.now() + DISPLAY_MS;
+    const left = () => Math.max(1, until - Date.now());
+    // Stripe's list leaves out canceled ones; a live one is preferred to an incomplete or paused one
+    const subs = await stripe('subscriptions', { customer, limit: '10', 'expand[]': 'data.default_payment_method' }, 'GET', left());
+    const all: any[] = Array.isArray(subs?.data) ? subs.data : [];
+    const LIVE = ['active', 'trialing', 'past_due'];
     // ponytail: one method shown; two live subscriptions on two cards show the newest subscription's
-    for (const s of Array.isArray(subs?.data) ? subs.data : []) {
+    for (const s of [...all.filter((s) => LIVE.includes(s?.status)), ...all]) {
         if (s?.default_payment_method) return cardView(s.default_payment_method);
     }
-    const c = await stripe(`customers/${encodeURIComponent(customer)}`, { 'expand[]': 'invoice_settings.default_payment_method' }, 'GET', DISPLAY_MS);
+    const c = await stripe(`customers/${encodeURIComponent(customer)}`, { 'expand[]': 'invoice_settings.default_payment_method' }, 'GET', left());
     if (c?.invoice_settings?.default_payment_method) return cardView(c.invoice_settings.default_payment_method);
-    const pms = await stripe(`customers/${encodeURIComponent(customer)}/payment_methods`, { type: 'card', limit: '1' }, 'GET', DISPLAY_MS);
+    const pms = await stripe(`customers/${encodeURIComponent(customer)}/payment_methods`, { type: 'card', limit: '1' }, 'GET', left());
     return cardView(pms?.data?.[0]);
 }

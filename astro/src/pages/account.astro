@@ -112,14 +112,14 @@ const note = Object.hasOwn(NOTES, noteKey) ? NOTES[noteKey] : null;
             <section id="account-billing" class="mt-4" style="max-width: 48rem">
                 <h2 class="fs-5">Billing</h2>
                 <p id="account-card">{card?.last4
-                    ? <Fragment>Card on file: {card.brand} ending {card.last4}, expires {String(card.expMonth).padStart(2, '0')}/{card.expYear}. Change it under Manage billing.</Fragment>
-                    : card ? <Fragment>Paying with {card.brand}. Change it under Manage billing.</Fragment>
+                    ? <Fragment>Card on file: {card.brand} ending {card.last4}, expires {String(card.expMonth).padStart(2, '0')}/{card.expYear}.</Fragment>
+                    : card ? <Fragment>Paying with {card.brand}.</Fragment>
                     : cardDown ? "Card details aren't available right now." : 'No card on file.'}</p>
                 {billingDown ? (
                     <p class="text-muted" id="account-invoices-down">Billing history isn't available right now. Try again in a minute.</p>
-                ) : invoices && invoices.rows.length ? (
+                ) : invoices && (invoices.rows.length || invoices.next) ? (
                     <Fragment>
-                        <table class="table table-sm" id="account-invoices">
+                        {invoices.rows.length > 0 && <table class="table table-sm" id="account-invoices">
                             <thead><tr><th class="text-left">Date</th><th class="text-left">Invoice</th><th class="text-right">Amount</th><th class="text-left">Status</th><th class="text-left"></th></tr></thead>
                             <tbody>
                                 {invoices.rows.map((r) => (
@@ -130,15 +130,15 @@ const note = Object.hasOwn(NOTES, noteKey) ? NOTES[noteKey] : null;
                                         <td class="text-left">{STATUS[r.status] ?? r.status}</td>
                                         <td class="text-left">
                                             {r.hostedUrl && <a href={r.hostedUrl} rel="noopener noreferrer" target="_blank">{r.status === 'open' ? 'Pay' : 'View'}</a>}
-                                            {r.pdfUrl && <Fragment> · <a href={r.pdfUrl} rel="noopener noreferrer" target="_blank">PDF</a></Fragment>}
+                                            {r.pdfUrl && <Fragment> / <a href={r.pdfUrl} rel="noopener noreferrer" target="_blank">PDF</a></Fragment>}
                                         </td>
                                     </tr>
                                 ))}
                             </tbody>
-                        </table>
+                        </table>}
                         <p class="text-small">
                             {!invoices.first && <a href="/account#account-billing" id="account-invoices-newest">Newest</a>}
-                            {!invoices.first && invoices.next && ' · '}
+                            {!invoices.first && invoices.next && ' / '}
                             {invoices.next && <a href={`/account?inv_after=${invoices.next}#account-billing`} id="account-invoices-older">Older invoices</a>}
                         </p>
                     </Fragment>

@@ -149,9 +149,12 @@ export function invoiceSubscription(inv: any): string | null {
 }
 
 export function money(amount: unknown, currency: unknown): string {
-    const n = typeof amount === 'number' ? amount / 100 : NaN;
     const cur = typeof currency === 'string' ? currency.toUpperCase() : 'USD';
-    return Number.isFinite(n) ? `${n.toFixed(2)} ${cur}` : '?';
+    // Stripe amounts are in the currency's minor unit: cents, but whole yen, and thousandths of a dinar
+    let digits = 2;
+    try { digits = new Intl.NumberFormat('en-US', { style: 'currency', currency: cur }).resolvedOptions().maximumFractionDigits ?? 2; } catch { /* unknown code: cents */ }
+    const n = typeof amount === 'number' ? amount / 10 ** digits : NaN;
+    return Number.isFinite(n) ? `${n.toFixed(digits)} ${cur}` : '?';
 }
 
 /** The failed-payment email: what happened, where to pay, and that access stays only until the paid date. */

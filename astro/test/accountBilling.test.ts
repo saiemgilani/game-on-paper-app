@@ -15,6 +15,7 @@ vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV
 import { memEnv } from './helpers/memKV';
 import { mintProCookie, PRO_COOKIE } from '../src/utils/pro';
 import { cardView, invoiceRow } from '../src/utils/account';
+import { money } from '../src/utils/billing';
 
 const kv = memEnv.SESSION;
 const future = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
@@ -26,6 +27,9 @@ const INVOICES: Record<string, any[]> = {
         id: `in_a${String(i).padStart(2, '0')}`, number: `A-${i}`, created: T - i * 30 * 86_400, total: 500, currency: 'usd',
         status: i === 0 ? 'open' : 'paid', hosted_invoice_url: `https://invoice.stripe.com/i/a${i}`, invoice_pdf: `https://pay.stripe.com/invoice/a${i}/pdf`,
     })),
+    // a page of drafts only, with a paid invoice behind it
+    cus_d: [...Array.from({ length: 10 }, (_, i) => ({ id: `in_d${String(i).padStart(2, '0')}`, status: 'draft', created: T, total: 1, currency: 'usd' })),
+        { id: 'in_d10', number: 'D-10', created: T - 86_400, total: 500, currency: 'usd', status: 'paid', hosted_invoice_url: 'https://invoice.stripe.com/i/d10', invoice_pdf: null }],
     cus_b: [{ id: 'in_b00', number: 'B-SECRET', created: T, total: 99_900, currency: 'usd', status: 'paid', hosted_invoice_url: 'https://invoice.stripe.com/i/bsecret', invoice_pdf: null }],
 };
 const CARDS: Record<string, any> = {
@@ -42,6 +46,9 @@ const SUBS: Record<string, any[]> = {
     cus_l: [{ id: 'sub_l', default_payment_method: { type: 'link', link: {} } }],
     // a subscription with no default of its own: the customer's applies
     cus_a: [{ id: 'sub_a', default_payment_method: null }],
+    // a newer incomplete subscription's card (its first payment failed) beside the live one's
+    cus_i: [{ id: 'sub_i2', status: 'incomplete', default_payment_method: { card: { brand: 'visa', last4: '0341', exp_month: 1, exp_year: 2030 } } },
+        { id: 'sub_i1', status: 'active', default_payment_method: { card: { brand: 'visa', last4: '4242', exp_month: 3, exp_year: 2031 } } }],
 };
 const SAVED: Record<string, any[]> = { cus_s: [{ card: { brand: 'discover', last4: '1117', exp_month: 2, exp_year: 2032 } }] };
 let cardDown = false;
@@ -210,6 +217,47 @@ describe('/account billing: fallbacks', () => {
         html = await render('a@example.com', '?inv_after=in_a11');
         expect(html).toContain('id="account-invoices-end"');
         expect(html).toContain('account-invoices-newest');
+    });
+});
+
+describe('/account billing: Sourcery fixes', () => {
+    test('a page of drafts only still offers older invoices', async () => {
+        await kv.put('pro:cust:d@example.com', 'cus_d');
+        let html = await render('d@example.com');
+        expect(html).not.toContain('id="account-invoices"');
+        expect(html).toContain('href="/account?inv_after=in_d09#account-billing"');
+        html = await render('d@example.com', '?inv_after=in_d09');
+        expect(html).toContain('D-10');
+    });
+
+    test("a live subscription's card wins over a newer incomplete one's", async () => {
+        await kv.put('pro:cust:i@example.com', 'cus_i');
+        const html = await render('i@example.com');
+        expect(html).toContain('visa ending 4242');
+        expect(html).not.toContain('0341');
+    });
+
+    test('the card reads share one 5 s budget', async () => {
+        await kv.put('pro:cust:s@example.com', 'cus_s');
+        vi.useFakeTimers({ toFake: ['Date'] });
+        const inner = fetch;
+        // each Stripe read takes 1.5 s
+        vi.stubGlobal('fetch', async (...a: Parameters<typeof fetch>) => { vi.setSystemTime(Date.now() + 1_500); return inner(...a); });
+        const spy = vi.spyOn(AbortSignal, 'timeout');
+        try {
+            expect(await render('s@example.com')).toContain('discover ending 1117');
+            const ms = spy.mock.calls.map(([m]) => m);
+            expect(Math.max(...ms)).toBeLessThanOrEqual(5_000);
+            expect(Math.min(...ms)).toBeLessThan(3_000);
+        } finally { spy.mockRestore(); vi.useRealTimers(); }
+    });
+
+    test('amounts use the currency minor unit', () => {
+        expect(money(500, 'usd')).toBe('5.00 USD');
+        expect(money(500, 'jpy')).toBe('500 JPY');
+        expect(money(1234, 'kwd')).toBe('1.234 KWD');
+        expect(money(500, 'not a code')).toBe('5.00 NOT A CODE');
+        expect(money(null, 'usd')).toBe('?');
     });
 });
 
