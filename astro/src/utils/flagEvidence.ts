@@ -414,11 +414,6 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         releases: ['nfl_team_adjustment_ledger'], prs: [663],
         todo: 'the Data API serves nfl/team_adjustment_ledger once sdv-db loads it (sdv-db#295 + its schema-snapshot PR); until then a preview NFL team page makes the read, gets nothing and is not cached',
     },
-    'cfb-best-deserving': {
-        leagues: ['cfb'], routes: ['/playoff'], reads: [],
-        sources: ['static: static/cfb_best_deserving.json (scripts/update_best_deserving.py, sportsdataverse-py cfb_resume)'],
-        prs: [569], todo: 'a static snapshot: regenerate after the conference title games and before selection day',
-    },
     'prediction-tracker': {
         leagues: ['cfb'], routes: ['/predictions'], reads: ['cfb/team_summaries'], sources: ['KV: pred:v1: (the 30-minute pregame snapshot)'],
         gates: ['enough-settled-games'], prs: [542],

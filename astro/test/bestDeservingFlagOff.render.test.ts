@@ -51,10 +51,10 @@ describe("flag off: the playoff page is byte for byte main's", () => {
         page = await AstroContainer.create({ renderers: await loadRenderers([getContainerRenderer()]) });
     });
     const cases: [string, App.Locals][] = [
-        // a public viewer: every 'preview' flag off. 'cfb-conference-ladder' is public and adds a Conferences entry to the
-        // college header, and 'championship-gold-contrast' (on) marks the bracket champion's gold cells, so main's page turns
-        // both off by override
-        ['public', { flagOverrides: { 'cfb-conference-ladder': false, 'championship-gold-contrast': false, 'image-fallback': false } } as unknown as App.Locals],
+        // a public viewer: every 'preview' flag off. 'cfb-best-deserving' is 'on' now, so the board is overridden off here
+        // too; 'cfb-conference-ladder' is public and adds a Conferences entry to the college header, and
+        // 'championship-gold-contrast' (on) marks the bracket champion's gold cells, so main's page turns them off by override
+        ['public', { flagOverrides: { 'cfb-best-deserving': false, 'cfb-conference-ladder': false, 'championship-gold-contrast': false, 'image-fallback': false } } as unknown as App.Locals],
         // a preview viewer with only this flag overridden off: every other preview flag on (the ladder off, as above, and
         // 'championship-gold-contrast', which marks the bracket champion's gold cells)
         ['preview-flag-off', { preview: true, flagOverrides: { 'cfb-best-deserving': false, 'cfb-conference-ladder': false, 'championship-gold-contrast': false, 'image-fallback': false } } as unknown as App.Locals],
@@ -68,6 +68,13 @@ describe("flag off: the playoff page is byte for byte main's", () => {
             await expect(normalize(html)).toMatchFileSnapshot(`./__best_deserving_byte_identity__/${name}.html`);
         });
     }
+
+    test("flag 'on': a public viewer (no preview, no overrides) sees the board", async () => {
+        const { default: Page } = await import('../src/pages/playoff.astro');
+        const html = await page.renderToString(Page, { request: new Request('https://gameonpaper.com/playoff'), locals: {} as App.Locals });
+        expect(html).toContain('id="best-deserving"');
+        expect(html).toContain('<h2 class="fs-5 mt-4">Best and Most Deserving</h2>');
+    });
 
     test('flag on: the board is the only addition, before Contenders, ringing the committee field', async () => {
         const { default: Page } = await import('../src/pages/playoff.astro');
