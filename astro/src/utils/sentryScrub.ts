@@ -15,7 +15,7 @@ export const FILTERED = "[Filtered]";
 // against the whole key and its last dot-separated segment, so OpenTelemetry-style
 // span attributes (`http.request.header.authorization`, `user.email`) match too.
 const SENSITIVE_KEY =
-  /^(?:authorization|proxy-authorization|cookie|cookies|set-cookie|x-api-key|x-gop-key|x-gop-origin|api[-_]?key|apikey|[a-z_-]*token|[a-z_-]*secret|password|passwd|email|e-mail|ip_address|ip|client\.address|x-forwarded-for|x-real-ip|forwarded|cf-connecting-ip|true-client-ip|cf-ip[a-z-]+)$/i;
+  /^(?:authorization|proxy-authorization|cookie|cookies|set-cookie|x-api-key|x-gop-key|x-gop-origin|x-gop-client-ip|api[-_]?key|apikey|[a-z_-]*token|[a-z_-]*secret|password|passwd|email|e-mail|ip_address|ip|client\.address|x-forwarded-for|x-real-ip|forwarded|cf-connecting-ip|true-client-ip|cf-ip[a-z-]+)$/i;
 
 function isSensitiveKey(key: string): boolean {
   if (SENSITIVE_KEY.test(key)) return true;

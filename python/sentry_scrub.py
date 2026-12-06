@@ -17,7 +17,7 @@ FILTERED = "[Filtered]"
 
 # Keys whose value is dropped wholesale, wherever they appear (whole key, or its last dot-separated segment).
 _SENSITIVE_KEY = re.compile(
-    r"^(?:authorization|proxy-authorization|cookie|cookies|set-cookie|x-api-key|x-gop-key|x-gop-origin|api[-_]?key|apikey|"
+    r"^(?:authorization|proxy-authorization|cookie|cookies|set-cookie|x-api-key|x-gop-key|x-gop-origin|x-gop-client-ip|api[-_]?key|apikey|"
     r"[a-z_-]*token|[a-z_-]*secret|password|passwd|email|e-mail|ip_address|ip|client\.address|x-forwarded-for|"
     r"x-real-ip|forwarded|cf-connecting-ip|true-client-ip|cf-ip[a-z-]+|remote_addr|dsn)$",
     re.I,

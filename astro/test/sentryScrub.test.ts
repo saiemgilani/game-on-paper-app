@@ -263,3 +263,8 @@ test('the X-GOP-Key header (telemetry ingest key) is dropped', () => {
   const out = scrubEvent({ request: { headers: { 'X-GOP-Key': 'k'.repeat(40), accept: '*/*' } } });
   assert.deepEqual(out.request.headers, { 'X-GOP-Key': FILTERED, accept: '*/*' });
 });
+
+test('the origin key and the forwarded visitor IP are dropped', () => {
+  const out = scrubEvent({ request: { headers: { 'X-GOP-Origin': 'a'.repeat(64), 'X-GOP-Client-IP': '67.183.195.118', accept: '*/*' } } });
+  assert.deepEqual(out.request.headers, { 'X-GOP-Origin': FILTERED, 'X-GOP-Client-IP': FILTERED, accept: '*/*' });
+});

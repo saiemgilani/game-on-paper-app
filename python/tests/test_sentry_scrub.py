@@ -153,3 +153,9 @@ def test_a_flask_error_reaches_sentry_scrubbed(monkeypatch):
     assert TOKEN not in blob
     assert "1.2.3.4" not in blob
     assert "RuntimeError" in blob
+
+
+def test_origin_key_and_forwarded_visitor_ip_are_dropped():
+    headers = {"X-GOP-Origin": "a" * 64, "X-GOP-Client-IP": "67.183.195.118", "Accept": "*/*"}
+    out = scrub_event({"request": {"headers": headers}})
+    assert out["request"]["headers"] == {"X-GOP-Origin": FILTERED, "X-GOP-Client-IP": FILTERED, "Accept": "*/*"}
