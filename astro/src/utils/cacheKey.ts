@@ -15,6 +15,8 @@ import { readCookie } from './preview';
 import { STAT_FILTERS } from './statSearch';
 
 export const CACHE_KEY_PARAMS: ReadonlySet<string> = new Set([
+    // the Checkout outcome note on /pricing (pages/billing/checkout.ts)
+    'billing',
     // seasons and pickers, read across the football and basketball routes
     'season', 'team', 'player', 'conference', 'group', 'date', 'view', 'poll',
     // sortable tables and leaderboards (utils/leaderboards.ts parseControls, routes/basketball/*)

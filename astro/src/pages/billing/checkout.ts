@@ -1,0 +1,95 @@
+import type { APIRoute } from 'astro';
+import { env } from 'cloudflare:workers';
+import { getSecret } from 'astro:env/server';
+import { isFeatureEnabled } from '../../utils/features';
+import { isEmail, normalizeEmail, PRO_COOKIE, verifyProCookie } from '../../utils/pro';
+import { readCookie } from '../../utils/preview';
+import { readCapped } from '../../utils/feedback';
+import { planByKey } from '../../utils/billing';
+import { readEntitlement } from '../../resources/pro';
+import {
+    billingConfigured, expireOpenCheckouts, hasLiveSubscription, priceFor, readCustomer, readOpenCheckouts, siteUrl,
+    stripe, StripeError, writeOpenCheckouts,
+} from '../../resources/billing';
+
+export const prerender = false;
+
+// POST /billing/checkout  form {plan: <lookup key>, email?}  -> 303 to Stripe Checkout (lane G5).
+// Who buys: the signed-in address (gop_pro cookie), else the email typed on /pricing. Each plan sells
+// only while its flag is on for this request ('gop-plus' for Plus, 'pro' for Analyst and Pro), so the
+// whole surface stays behind the preview flags. The session names the buyer three ways Stripe keeps:
+// customer_email (or the stored customer), metadata.gop_email on the session and on its subscription
+// (what the webhook grants to), and a random client_reference_id. Stripe Tax is on unless
+// BILLING_AUTOMATIC_TAX=0. A buyer who already has a live subscription is sent to manage it instead,
+// and earlier open checkouts are expired first, so nobody is billed twice.
+const MAX_BODY = 4 * 1024;
+/** Checkouts per client IP per minute (a KV counter: approximate across colos, by design). */
+const PER_MINUTE = 10;
+
+const back = (to: string) => new Response(null, { status: 303, headers: { Location: to, 'Cache-Control': 'no-store' } });
+
+export const POST: APIRoute = async ({ request, locals }) => {
+    const origin = new URL(request.url).origin;
+    const sent = request.headers.get('origin');
+    if (sent !== null && sent !== origin) return new Response('cross-origin request', { status: 403 });
+    if (Number(request.headers.get('content-length') ?? 0) > MAX_BODY) return new Response('too large', { status: 413 });
+    let raw: Uint8Array | null;
+    try { raw = request.body ? await readCapped(request.body, MAX_BODY) : new Uint8Array(0); } catch { raw = null; }
+    if (raw === null) return new Response('too large', { status: 413 });
+    const form = new URLSearchParams(new TextDecoder().decode(raw));
+
+    const plan = planByKey(form.get('plan'));
+    // an unknown plan, or one whose flag is off here, is a page that doesn't exist
+    if (!plan || !isFeatureEnabled(plan.flag, locals)) return new Response('Not found', { status: 404 });
+    const card = plan.product === 'plus' ? '/pricing#plus' : '/pricing#pricing-card';
+    const with_ = (q: string) => card.replace('#', `?billing=${q}#`);
+    if (!billingConfigured()) return back(with_('unavailable'));
+
+    const signedIn = await verifyProCookie(readCookie(request.headers.get('cookie'), PRO_COOKIE), getSecret('PRO_COOKIE_SECRET'));
+    const email = signedIn ?? normalizeEmail(form.get('email'));
+    if (!isEmail(email)) return back(with_('email'));
+
+    const ip = request.headers.get('cf-connecting-ip') ?? 'unknown';
+    const rateKey = `bill:rate:${ip}:${Math.floor(Date.now() / 60_000)}`;
+    const used = Number(await (env as any).SESSION.get(rateKey)) || 0;
+    if (used >= PER_MINUTE) return new Response('too many checkouts; try again in a minute', { status: 429, headers: { 'Retry-After': '60' } });
+    await (env as any).SESSION.put(rateKey, String(used + 1), { expirationTtl: 120 });
+
+    // every Pro tier includes Plus: no second bill for what the buyer already has
+    if (plan.product === 'plus' && await readEntitlement(email)) return back(with_('included'));
+
+    try {
+        const customer = await readCustomer(email);
+        if (customer && await hasLiveSubscription(customer)) return back(with_('subscribed'));
+        const price = await priceFor(plan.key);
+        if (!price) return back(with_('unavailable'));
+        await expireOpenCheckouts(email);
+
+        const site = siteUrl();
+        const params: Record<string, string> = {
+            mode: 'subscription',
+            'line_items[0][price]': price.id,
+            'line_items[0][quantity]': '1',
+            client_reference_id: [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join(''),
+            'metadata[gop_email]': email,
+            'metadata[gop_plan]': plan.key,
+            'subscription_data[metadata][gop_email]': email,
+            'subscription_data[metadata][gop_plan]': plan.key,
+            success_url: `${site}/pro/login?billing=success`,
+            cancel_url: `${site}${with_('cancel')}`,
+        };
+        if (customer) params.customer = customer;
+        else params.customer_email = email;
+        if (getSecret('BILLING_AUTOMATIC_TAX') !== '0') {
+            params['automatic_tax[enabled]'] = 'true';
+            // tax from the address typed in, saved on a returning customer
+            if (customer) params['customer_update[address]'] = 'auto';
+        }
+        const session = await stripe('checkout/sessions', params);
+        await writeOpenCheckouts(email, [...await readOpenCheckouts(email), String(session.id)]);
+        return back(String(session.url));
+    } catch (err) {
+        console.error(`[billing] checkout ${plan.key}: ${(err as Error).message}`);
+        return back(with_(err instanceof StripeError && err.status === 0 ? 'retry' : 'unavailable'));
+    }
+};

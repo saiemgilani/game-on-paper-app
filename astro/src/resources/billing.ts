@@ -1,0 +1,153 @@
+// Stripe billing for Plus and Pro: the I/O half (the Stripe API, KV, the Discord alert). The pure
+// half is utils/billing.ts. No Stripe SDK: a few form-encoded calls over fetch, with the API version
+// pinned so the shapes utils/billing.ts reads never move under it.
+//
+//   pro:cust:<email>   the buyer's Stripe customer id (set by the first completed checkout; the Portal reads it)
+//   bill:evt:<id>      a webhook event already applied (30 days: Stripe retries for 3)
+//   bill:open:<email>  [checkout session ids] this buyer's open checkouts, expired on the next attempt
+//
+// Secrets: STRIPE_SECRET_KEY (a restricted key is enough: Checkout Sessions, Customers, Subscriptions,
+// Prices read, Customer Portal), STRIPE_WEBHOOK_SECRET. Until both
+// are set the routes answer 503 and nothing else changes.
+
+import { env } from 'cloudflare:workers';
+import { getSecret } from 'astro:env/server';
+import { webhookUrl } from '../utils/feedback';
+
+export const STRIPE_API_VERSION = '2026-11-18.endive';
+const API = 'https://api.stripe.com/v1/';
+
+const kv = (): KVNamespace => (env as any).SESSION;
+
+/** A Stripe call that failed: `status` 0 = no answer (network, timeout). */
+export class StripeError extends Error {
+    constructor(public status: number, message: string) { super(message); }
+}
+
+export function billingConfigured(): boolean {
+    return !!getSecret('STRIPE_SECRET_KEY');
+}
+
+/** The site every Stripe return URL names: fixed, never taken from the request. */
+export function siteUrl(): string {
+    const v = getSecret('BILLING_SITE_URL');
+    return v && /^https:\/\/[a-z0-9.-]+$/i.test(v) ? v : 'https://gameonpaper.com';
+}
+
+/** One Stripe API call. `params` are flat form fields (`line_items[0][price]` style). */
+export async function stripe(path: string, params: Record<string, string> = {}, method: 'GET' | 'POST' | 'DELETE' = 'POST'): Promise<any> {
+    const key = getSecret('STRIPE_SECRET_KEY');
+    if (!key) throw new StripeError(503, 'STRIPE_SECRET_KEY unset');
+    const body = new URLSearchParams(params).toString();
+    const url = method === 'GET' && body ? `${API}${path}?${body}` : `${API}${path}`;
+    let res: Response;
+    try {
+        res = await fetch(url, {
+            method,
+            headers: {
+                Authorization: `Bearer ${key}`,
+                'Stripe-Version': STRIPE_API_VERSION,
+                ...(method !== 'GET' ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}),
+            },
+            ...(method !== 'GET' && body ? { body } : {}),
+            signal: AbortSignal.timeout(15_000),
+        });
+    } catch (err) {
+        throw new StripeError(0, `stripe ${method} ${path}: ${err}`);
+    }
+    const data: any = await res.json().catch(() => null);
+    // Stripe's error message names the parameter, never the key; the key itself is never logged
+    if (!res.ok) throw new StripeError(res.status, `stripe ${method} ${path} ${res.status}: ${String(data?.error?.message ?? '').slice(0, 200)}`);
+    return data;
+}
+
+/** The active price for a lookup key, or null (not created in this mode yet). */
+export async function priceFor(lookupKey: string): Promise<{ id: string } | null> {
+    const found = await stripe('prices', { 'lookup_keys[]': lookupKey, active: 'true', limit: '1' }, 'GET');
+    const p = found?.data?.[0];
+    return p?.id ? { id: String(p.id) } : null;
+}
+
+export async function getSubscription(id: string): Promise<any> {
+    return stripe(`subscriptions/${encodeURIComponent(id)}`, {}, 'GET');
+}
+
+export async function readCustomer(email: string): Promise<string | null> {
+    return email ? await kv().get(`pro:cust:${email}`) : null;
+}
+
+export async function writeCustomer(email: string, customer: string): Promise<void> {
+    await kv().put(`pro:cust:${email}`, customer);
+}
+
+export async function eventSeen(id: string): Promise<boolean> {
+    return (await kv().get(`bill:evt:${id}`)) !== null;
+}
+
+export async function markEvent(id: string, detail: string): Promise<void> {
+    await kv().put(`bill:evt:${id}`, detail.slice(0, 200), { expirationTtl: 30 * 86_400 });
+}
+
+export async function readOpenCheckouts(email: string): Promise<string[]> {
+    const raw = await kv().get(`bill:open:${email}`, 'json');
+    return Array.isArray(raw) ? raw.filter((s): s is string => typeof s === 'string').slice(-10) : [];
+}
+
+export async function writeOpenCheckouts(email: string, ids: string[]): Promise<void> {
+    if (ids.length) await kv().put(`bill:open:${email}`, JSON.stringify(ids.slice(-10)), { expirationTtl: 2 * 86_400 });
+    else await kv().delete(`bill:open:${email}`);
+}
+
+/**
+ * Expire this buyer's earlier open checkouts, so a tab left open can't be paid as well (a second
+ * subscription). Best effort: a session already paid or expired answers 4xx and is skipped.
+ */
+export async function expireOpenCheckouts(email: string): Promise<void> {
+    for (const id of await readOpenCheckouts(email)) {
+        try { await stripe(`checkout/sessions/${encodeURIComponent(id)}/expire`); } catch (err) {
+            console.warn(`[billing] checkout ${id} not expired: ${(err as Error).message}`);
+        }
+    }
+    await writeOpenCheckouts(email, []);
+}
+
+/**
+ * Whether the Stripe customer has a subscription that isn't over: the buyer manages it in the Portal
+ * instead of buying a second one. Asked of Stripe, not KV, so a payment whose webhook hasn't arrived
+ * yet still counts. More than a page of subscriptions fails closed.
+ */
+export async function hasLiveSubscription(customer: string): Promise<boolean> {
+    const found = await stripe('subscriptions', { customer, status: 'all', limit: '20' }, 'GET');
+    if (found?.has_more) return true;
+    return (found?.data ?? []).some((s: any) => !['canceled', 'incomplete_expired'].includes(s?.status));
+}
+
+/**
+ * One line to the #gop-inbox Discord webhook (DISCORD_INBOX_WEBHOOK_URL): a forum post, or a plain
+ * message when the webhook isn't on a forum. Mentions are never parsed. 'failed' = try again (the
+ * webhook answers 503 so Stripe retries); 'unset' = no webhook configured, logged, nothing to retry.
+ */
+export async function alertDiscord(title: string, text: string): Promise<'sent' | 'unset' | 'failed'> {
+    const hook = webhookUrl(getSecret('DISCORD_INBOX_WEBHOOK_URL'));
+    if (!hook) { console.error(`[billing] DISCORD_INBOX_WEBHOOK_URL unset: "${title}" not posted`); return 'unset'; }
+    const post = async (forum: boolean) => fetch(`${hook}?wait=true`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            content: (forum ? text : `**${title}**\n${text}`).slice(0, 2000),
+            allowed_mentions: { parse: [] },
+            ...(forum ? { thread_name: title.slice(0, 100) } : {}),
+        }),
+        signal: AbortSignal.timeout(10_000),
+    });
+    try {
+        let res = await post(true);
+        // 220003: not a forum channel, so a thread_name is refused; send a plain message
+        if (res.status === 400 && /220003/.test(await res.clone().text())) res = await post(false);
+        if (res.ok) return 'sent';
+        console.error(`[billing] Discord ${res.status} for "${title}"`);
+    } catch (err) {
+        console.error(`[billing] Discord: ${err}`);
+    }
+    return 'failed';
+}
