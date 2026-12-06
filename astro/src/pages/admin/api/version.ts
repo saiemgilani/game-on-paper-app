@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { getSecret } from 'astro:env/server';
+import { apiHeaders } from '../../../utils/telemetry';
 
 export const prerender = false;
 
@@ -10,7 +11,7 @@ export const GET: APIRoute = async () => {
     const py = getSecret('PYTHON_HTTP_URL') || 'http://python:5000';
     let python: unknown = null;
     try {
-        const r = await fetch(`${py.replace(/\/$/, '')}/healthcheck`, { signal: AbortSignal.timeout(5000) });
+        const r = await fetch(`${py.replace(/\/$/, '')}/healthcheck`, { signal: AbortSignal.timeout(5000), headers: apiHeaders(getSecret('GOP_ORIGIN_KEY')) });
         python = r.ok ? await r.json() : { status: `http ${r.status}` };
     } catch (e: any) {
         python = { status: `unreachable: ${e?.message ?? e}` };

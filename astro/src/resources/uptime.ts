@@ -4,6 +4,7 @@
 // State is one GOP_ADMIN key, written only while failing or on a change.
 // ponytail: probes the API only. The site itself needs a probe from outside this Worker (a dead Worker runs no cron).
 import { webhookUrl } from '../utils/feedback';
+import { apiHeaders } from '../utils/telemetry';
 
 export const UPTIME_KEY = 'uptime:api';
 const FAILS_TO_ALERT = 2;
@@ -58,7 +59,7 @@ export async function runUptimeProbe(env: Env): Promise<void> {
     let ok = false;
     let detail = '';
     try {
-        const res = await fetch(`${base}/healthcheck`, { signal: AbortSignal.timeout(10_000), headers: { 'User-Agent': 'gop-uptime-probe' } });
+        const res = await fetch(`${base}/healthcheck`, { signal: AbortSignal.timeout(10_000), headers: { 'User-Agent': 'gop-uptime-probe', ...apiHeaders((env as any).GOP_ORIGIN_KEY) } });
         ok = res.ok;
         detail = `HTTP ${res.status}`;
     } catch (err) {

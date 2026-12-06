@@ -12,6 +12,9 @@
 		"APP_VERSION": "2026-07-30",
 		"SEASON_MODE": "normal"
 	},
+	// Optional, set once by hand (wrangler secret put GOP_ORIGIN_KEY; not in deploy.yml): the key nginx on
+	// api.gameonpaper.com requires on every call (utils/telemetry.ts apiHeaders). Not "required" so a deploy
+	// never fails while it is unset; nginx enforces it only after the Worker has it (ClaudeCowork tools/gop-monitoring).
 	"secrets": {
 		"required": ["PYTHON_HTTP_TOKEN", "SDV_AUTH_TOKEN", "ADMIN_USER", "ADMIN_PASS", "GOP_INGEST_KEY", "PRO_COOKIE_SECRET"]
 	},

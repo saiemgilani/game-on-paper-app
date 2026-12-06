@@ -41,6 +41,19 @@ export function callerHeaders(): Record<string, string> {
   return h;
 }
 
+/**
+ * Headers for every Worker call to the API (PYTHON_HTTP_URL): the visitor (callerHeaders) and
+ * X-GOP-Origin, the GOP_ORIGIN_KEY secret. nginx answers 403 to a call without the key before
+ * its rate limit runs, then limits per visitor on X-GOP-Client-IP: any Cloudflare Worker reaches
+ * the origin from the same address as this one, so without the key a stranger's Worker could
+ * empty the one shared bucket (ClaudeCowork tools/gop-monitoring). Unset key: no header, as before.
+ */
+export function apiHeaders(originKey: string | null | undefined): Record<string, string> {
+  const h = callerHeaders();
+  if (originKey) h['X-GOP-Origin'] = originKey;
+  return h;
+}
+
 export function classifyTarget(url: string, pythonBase?: string, summaryBase?: string): string {
   if (!url) return 'other';
   if (url.includes('cdn.espn.com') && url.includes('playbyplay')) return 'espn_pbp';
@@ -57,14 +70,15 @@ export function classifyTarget(url: string, pythonBase?: string, summaryBase?: s
   return 'other';
 }
 
-export type IngestConfig = { url: string; key: string };
+/** origin: GOP_ORIGIN_KEY (apiHeaders); ingest has its own nginx bucket, so no visitor headers */
+export type IngestConfig = { url: string; key: string; origin?: string | null };
 
 export async function sendToIngest(events: GopEvent[], cfg: IngestConfig): Promise<void> {
   if (!events.length || !cfg.url || !cfg.key) return;
   try {
     await fetch(cfg.url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-GOP-Key': cfg.key },
+      headers: { 'Content-Type': 'application/json', 'X-GOP-Key': cfg.key, ...(cfg.origin ? { 'X-GOP-Origin': cfg.origin } : {}) },
       body: JSON.stringify({ events }),
       signal: AbortSignal.timeout(3000),
     });

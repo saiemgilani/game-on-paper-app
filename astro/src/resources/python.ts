@@ -3,7 +3,7 @@ import { getSecret } from "astro:env/server"
 import { env } from 'cloudflare:workers'
 import cacheGenerationFile from '../../../python/CACHE_GENERATION?raw'
 import type { ESPNGameClock, ESPNGameHeader, ESPNGeoBroadcast, ESPNPlayTeam, ESPNPlayTeamParticipant, ESPNPlayType, ESPNSeason, ESPNStatus, ESPNTeam, ESPNWinProbability } from "./espn"
-import { callerHeaders, wrappedFetch } from "../utils/telemetry"
+import { apiHeaders, wrappedFetch } from "../utils/telemetry"
 import { type League } from "../utils/league"
 import type { EspnPlayerRow, EspnTeamRow } from "../utils/officialBox"
 import { CARD_MAX_AGE, cardState, type CardState, type CardVariant } from "../utils/shareTags"
@@ -1188,6 +1188,8 @@ export interface ProcessedGame {
 
 const PYTHON_HTTP_URL = getSecret("PYTHON_HTTP_URL") || 'http://python:5000';
 const PYTHON_HTTP_TOKEN = getSecret("PYTHON_HTTP_TOKEN");
+// nginx refuses an API call without it (utils/telemetry.ts apiHeaders)
+const GOP_ORIGIN_KEY = getSecret("GOP_ORIGIN_KEY");
 export const APP_VERSION = getSecret("APP_VERSION") || "dev";
 // What the API's responses depend on: the python/ tree and the sportsdataverse-py
 // the deployed API reports installing (deploy.yml). Keying the API-layer cache on this, not on
@@ -1392,6 +1394,7 @@ export async function retrieveGameSources(gameId: string | number, league: Leagu
             headers: {
                 "Authorization": `Bearer ${btoa(PYTHON_HTTP_TOKEN)}`,
                 "Referer": "gameonpaper.com",
+                ...apiHeaders(GOP_ORIGIN_KEY),
             },
             cf: {
                 cacheEverything: true,
@@ -1461,7 +1464,7 @@ export async function retrieveShareCard(gameId: string | number, league: League,
     // Astro-only deploy that changes a team's art
     const art = new URLSearchParams(logos ? { home_logo: logos.home, away_logo: logos.away } : {});
     const url = `${PYTHON_HTTP_URL}/${league}/${gameId}/card.png?${query}${logos ? `&${art}` : ''}`;
-    const auth = { "Authorization": `Bearer ${btoa(PYTHON_HTTP_TOKEN)}`, "Referer": "gameonpaper.com" };
+    const auth = { "Authorization": `Bearer ${btoa(PYTHON_HTTP_TOKEN)}`, "Referer": "gameonpaper.com", ...apiHeaders(GOP_ORIGIN_KEY) };
     try {
         let req: Response;
         if (state === 'pre') {
@@ -1502,7 +1505,7 @@ export async function retrieveBasketballShareCard(gameId: string | number, leagu
     try {
         const req = await wrappedFetch(`${PYTHON_HTTP_URL}/${league}/${gameId}/card.png?state=${state}&variant=${variant}`, {
             method: 'POST',
-            headers: { "Authorization": `Bearer ${btoa(PYTHON_HTTP_TOKEN)}`, "Referer": "gameonpaper.com", "Content-Type": "application/json" },
+            headers: { "Authorization": `Bearer ${btoa(PYTHON_HTTP_TOKEN)}`, "Referer": "gameonpaper.com", "Content-Type": "application/json", ...apiHeaders(GOP_ORIGIN_KEY) },
             body: JSON.stringify(body),
             // drawing takes about a second: a stalled API becomes the route's handled 502, not a hung crawler fetch
             signal: AbortSignal.timeout(BASKETBALL_CARD_TIMEOUT_MS),
@@ -1527,7 +1530,7 @@ export async function retrieveBasketballSeriesCard(league: League, seriesId: str
     try {
         const req = await wrappedFetch(`${PYTHON_HTTP_URL}/${league}/series/${seriesId}/card.png?variant=${variant}`, {
             method: 'POST',
-            headers: { "Authorization": `Bearer ${btoa(PYTHON_HTTP_TOKEN)}`, "Referer": "gameonpaper.com", "Content-Type": "application/json" },
+            headers: { "Authorization": `Bearer ${btoa(PYTHON_HTTP_TOKEN)}`, "Referer": "gameonpaper.com", "Content-Type": "application/json", ...apiHeaders(GOP_ORIGIN_KEY) },
             body: JSON.stringify(body),
             signal: AbortSignal.timeout(BASKETBALL_CARD_TIMEOUT_MS),
         });
@@ -1551,7 +1554,7 @@ export async function retrieveBasketballStatCard(league: League, kind: 'players'
     try {
         const req = await wrappedFetch(`${PYTHON_HTTP_URL}/${league}/${kind}/${id}/card.png`, {
             method: 'POST',
-            headers: { "Authorization": `Bearer ${btoa(PYTHON_HTTP_TOKEN)}`, "Referer": "gameonpaper.com", "Content-Type": "application/json" },
+            headers: { "Authorization": `Bearer ${btoa(PYTHON_HTTP_TOKEN)}`, "Referer": "gameonpaper.com", "Content-Type": "application/json", ...apiHeaders(GOP_ORIGIN_KEY) },
             body: JSON.stringify(body),
             signal: AbortSignal.timeout(BASKETBALL_CARD_TIMEOUT_MS),
         });
@@ -1618,8 +1621,8 @@ async function requestProcessorOnce(path: string, cacheTTL: number, query: strin
             headers: {
                 "Authorization": `Bearer ${encodedToken}`,
                 "Referer": "gameonpaper.com",
-                // who the call is for; cacheKey below is explicit, so these never split the cache
-                ...callerHeaders(),
+                // who the call is for, and the origin key; cacheKey below is explicit, so these never split the cache
+                ...apiHeaders(GOP_ORIGIN_KEY),
             },
             cf: {
                 cacheEverything: true,
