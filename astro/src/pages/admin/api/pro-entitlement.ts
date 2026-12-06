@@ -4,6 +4,7 @@ import { ENTITLEMENT_TIERS, isEmail, normalizeEmail, PRO_ADDONS, PRO_TIERS, type
 import { isFeatureEnabled } from '../../../utils/features';
 import { deleteEntitlement, writeEntitlement } from '../../../resources/pro';
 import { auditAdmin } from '../../../utils/telemetry';
+import { capRequest, tooLarge } from '../../../utils/feedback';
 
 export const prerender = false;
 
@@ -21,7 +22,11 @@ export const GET: APIRoute = async ({ url }) => {
 
 export const POST: APIRoute = async ({ request, locals }) => {
     let form: FormData | null = null;
-    try { form = await request.formData(); } catch { /* falls to the 400 */ }
+    try {
+        const capped = await capRequest(request, 4 * 1024); // email, tier, date, team, action
+        if (!capped) return tooLarge();
+        form = await capped.formData();
+    } catch { /* falls to the 400 */ }
     const field = (k: string) => String(form?.get(k) ?? '').trim();
     const email = normalizeEmail(field('email'));
     const back = (status: string) => new Response(null, {

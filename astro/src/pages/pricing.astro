@@ -24,6 +24,8 @@ import { isEmail, normalizeEmail } from '../utils/pro';
 import { sendEmail } from '../resources/pro';
 import { isFeatureEnabled } from '../utils/features';
 import { plusPlans } from '../utils/plus';
+import { env } from 'cloudflare:workers';
+import { capRequest, tooLarge } from '../utils/feedback';
 
 const link = (name: string) => {
     const v = getSecret(name);
@@ -56,8 +58,19 @@ const plusPlan = plusOn ? plusPlans(getSecret) : null;
 
 let sent: 'no' | 'ok' | 'invalid' | 'failed' = 'no';
 if (proOn && Astro.request.method === 'POST') {
+    // Each post mails the owner, so it is limited per IP before the body is read (PRICING_FORM_RATE, wrangler.jsonc:
+    // 5 a minute) and the body is capped (a few fields of up to 2,000 characters). The limiter fails open.
+    const rate = (env as unknown as { PRICING_FORM_RATE?: RateLimit }).PRICING_FORM_RATE;
+    const ip = Astro.request.headers.get('cf-connecting-ip') ?? 'unknown';
+    let limited = false;
+    try { limited = !!rate && !(await rate.limit({ key: `pricing-form:${ip}` })).success; } catch { /* fail open */ }
+    if (limited) return new Response('Too many requests: try again in a minute.', { status: 429, headers: { 'Retry-After': '60', 'Cache-Control': 'no-store' } });
     let form: FormData | null = null;
-    try { form = await Astro.request.formData(); } catch { /* empty */ }
+    try {
+        const capped = await capRequest(Astro.request, 32 * 1024);
+        if (!capped) return tooLarge();
+        form = await capped.formData();
+    } catch { /* empty */ }
     const field = (k: string) => String(form?.get(k) ?? '').trim().slice(0, 2000);
     const email = normalizeEmail(field('email'));
     const product = field('product');

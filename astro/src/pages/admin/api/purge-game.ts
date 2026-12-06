@@ -3,6 +3,7 @@ import { collectInvalidationTags } from 'astro/cache/provider-utils';
 import * as workers from 'cloudflare:workers';
 import { env } from 'cloudflare:workers';
 import { auditAdmin } from '../../../utils/telemetry';
+import { capRequest, tooLarge } from '../../../utils/feedback';
 import { settledKey } from '../../../resources/python';
 import { BASKETBALL_LEAGUES, PREFIXED_LEAGUES, leaguePath, type League } from '../../../utils/league';
 import { PAGE_CACHE_TAG } from '../../../utils/pageCacheTag';
@@ -136,8 +137,11 @@ async function purge(context: Parameters<APIRoute>[0]): Promise<Response> {
     let ids = (q.get('ids') ?? '').split(',');
     let tags = (q.get('tags') ?? '').split(',');
     if (context.request.method === 'POST') {
+        // thousands of ids at most; the purge workflow and /admin send them in the query string
+        const capped = await capRequest(context.request, 64 * 1024).catch(() => undefined); // undefined: the upload broke off
+        if (capped === null) return tooLarge();
         try {
-            const body = (await context.request.json()) as { ids?: unknown[]; tags?: unknown[] };
+            const body = (await capped?.json()) as { ids?: unknown[]; tags?: unknown[] } | undefined;
             ids = ids.concat(body?.ids?.map(String) ?? []);
             tags = tags.concat(body?.tags?.map(String) ?? []);
         } catch { /* no body */ }

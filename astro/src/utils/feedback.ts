@@ -231,3 +231,18 @@ export async function readCapped(stream: ReadableStream<Uint8Array>, max: number
     for (const c of chunks) { out.set(c, at); at += c.byteLength; }
     return out;
 }
+
+/**
+ * `request` with its body read into memory, for a route that then calls .formData() or .json() as before; null when
+ * the body passes `max` bytes (a declared Content-Length over it is refused unread, and a chunked body stops being
+ * read at `max`). Throws if the upload breaks off. Lane G12 (ACC-2026-0183): every write route caps its body.
+ */
+export async function capRequest(request: Request, max: number): Promise<Request | null> {
+    if (Number(request.headers.get('content-length') ?? 0) > max) return null;
+    if (!request.body) return request;
+    const raw = await readCapped(request.body, max);
+    return raw && new Request(request.url, { method: request.method, headers: request.headers, body: raw });
+}
+
+/** The 413 a capped route answers with. */
+export const tooLarge = () => new Response('Payload Too Large', { status: 413, headers: { 'Cache-Control': 'no-store' } });
