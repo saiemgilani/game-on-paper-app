@@ -68,7 +68,14 @@ export async function runUptimeProbe(env: Env): Promise<void> {
         const now = Date.now();
         const prev = await kv.get<UptimeState>(UPTIME_KEY, 'json');
         const { state, alert, write } = nextUptime(prev, ok, now);
-        // The alert goes out BEFORE the state is saved: a failed post leaves the old state, so the next probe
+        if (alert === 'up') {
+            // Saved BEFORE the post: "back up" is announced only once the state says up, so a failed write can't leave
+            // a stored `down` that would swallow the next outage's page. ponytail: a failed "back up" post is not retried.
+            await kv.put(UPTIME_KEY, JSON.stringify(state));
+            await postAlert(env, alert, base, state, prev, now, detail);
+            return;
+        }
+        // A DOWN page goes out BEFORE the state is saved: a failed post leaves the old state, so the next probe
         // reaches the same transition and posts again, instead of the page being lost for good.
         if (alert && !(await postAlert(env, alert, base, state, prev, now, detail))) return;
         if (write) await kv.put(UPTIME_KEY, JSON.stringify(state));
