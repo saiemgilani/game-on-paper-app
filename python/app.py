@@ -30,6 +30,7 @@ import urllib.parse
 import urllib.request
 
 from telemetry import TEL, stage, init_flask
+from sentry_scrub import init_sentry
 import gop_routes
 import espn_proxy
 import dq
@@ -107,6 +108,10 @@ HTTP_TOKEN = os.getenv("PYTHON_HTTP_TOKEN")
 if not HTTP_TOKEN:  # a raise, not an assert: `python -O` would strip an assert and start the server anyway
     raise RuntimeError("PYTHON_HTTP_TOKEN not provided, can not start server")
 
+# Sentry error monitoring, PII-scrubbed (sentry_scrub.py); a no-op until SENTRY_DSN is set. Before the app exists,
+# so the Flask integration hooks it.
+init_sentry()
+
 app = Flask(__name__)
 app.config["LOG_TYPE"] = os.environ.get("LOG_TYPE", "stream")
 app.config["LOG_LEVEL"] = os.environ.get("LOG_LEVEL", "INFO")
@@ -176,7 +181,12 @@ def require_auth_token(func):
             # Otherwise just send them where they wanted to go
             return func(*args, **kwargs)
         except Exception as e:
-            logging.getLogger("root").error(f"ERROR while checking token: {e}")
+            if g.get("gop_authed"):
+                # the route itself failed past the auth check: an error (a Sentry event, with its stack)
+                logging.getLogger("root").exception(f"ERROR in route after auth: {e}")
+            else:
+                # a rejected caller is expected traffic, not an error
+                logging.getLogger("root").warning(f"ERROR while checking token: {e}")
             return jsonify({"status": "bad", "message": "Access denied"}), 401
 
     return check_token

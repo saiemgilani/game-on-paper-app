@@ -1,4 +1,5 @@
 import { handle } from '@astrojs/cloudflare/handler';
+import { captureException, withSentry } from '@sentry/cloudflare';
 import { cache, WorkerEntrypoint } from 'cloudflare:workers';
 import { getCurrentScoreboard } from './resources/espn';
 import { sdvPurgeTarget } from './resources/sdv';
@@ -12,6 +13,8 @@ import { withSecurityHeaders } from './utils/securityHeaders';
 import { FLAGS } from './utils/features';
 import { PREDICTION_LEAGUES, shouldSnapshot } from './utils/predictions';
 import { runPredictionSnapshot } from './resources/predictions';
+import { sentryOptions } from './utils/sentry';
+import { runUptimeProbe } from './resources/uptime';
 
 // Clear the summary-backed pages once per Data API ingest (utils/pagePurge.ts).
 async function purgePagesAfterIngest(env: Env, ctx: ExecutionContext) {
@@ -27,6 +30,7 @@ async function purgePagesAfterIngest(env: Env, ctx: ExecutionContext) {
         console.info(`Purged ${SUMMARY_PAGE_TAGS.join(',')} for new ingests in ${Object.keys(target).length} tables`);
     } catch (err) {
         console.error(`ERROR while purging pages after an ingest: ${err}`);
+        captureException(err);
     }
 }
 
@@ -35,7 +39,7 @@ async function purgePagesAfterIngest(env: Env, ctx: ExecutionContext) {
  * only shapes the key: it hands each request over with the query parameters no page reads dropped
  * (utils/cacheKey.ts), so `?v=…` or `?x=1` is a cache hit instead of a render.
  */
-export class Site extends WorkerEntrypoint<Env> {
+class SiteEntrypoint extends WorkerEntrypoint<Env> {
     fetch(request: Request) {
         return handle(request, this.env, this.ctx);
     }
@@ -45,7 +49,11 @@ export class Site extends WorkerEntrypoint<Env> {
     }
 }
 
-export default {
+// Sentry (utils/sentry.ts) wraps both entrypoints: Site renders the pages (the middleware reports a failed render),
+// the default one runs the cron. Inert until the SENTRY_DSN secret is set.
+export const Site = withSentry((env: Env) => sentryOptions(env as any), SiteEntrypoint);
+
+export default withSentry((env: Env) => sentryOptions(env as any), {
     async fetch(request, env, ctx) {
         // a signed-in admin's page renders here, uncached, instead of reaching Site's cached copy (utils/cacheKey.ts)
         // security headers on the way out (utils/securityHeaders.ts), here so a Workers Caching HIT gets them too
@@ -61,6 +69,8 @@ export default {
         const scheduledMinute = Math.floor(controller.scheduledTime / 60_000);
         // registered before the scoreboard await, so a stalled ESPN fetch can't skip it
         if (scheduledMinute % 15 == 0) ctx.waitUntil(purgePagesAfterIngest(env, ctx));
+        // The API's uptime probe (resources/uptime.ts): every 5 minutes, a Discord post when it goes down or comes back.
+        if (scheduledMinute % 5 == 0) ctx.waitUntil(runUptimeProbe(env));
 
         if (scheduledMinute % refreshMinutes == 0) {
             try {
@@ -68,11 +78,14 @@ export default {
                 await getCurrentScoreboard(false, true);
             } catch (err) {
                 console.error(`ERROR while refreshing scoreboard cache: ${err}`)
+                captureException(err);
             }
         } else {
             console.info(`Skipping scheduled refresh of scoreboard, cadence: every ${refreshMinutes} min.`)
         }
 
+        // Each cron task's failure goes to Sentry too (captureException beside its console.error). ponytail: the SDK
+        // flushes at most 2s after this handler returns, so a task that fails later than that keeps only its log line.
         // The model prediction tracker's snapshot ('prediction-tracker', utils/predictions.ts): every 30 minutes while the
         // flag is not 'off', college football's scheduled games get the pregame projection before kickoff and finals get scored.
         if (shouldSnapshot(scheduledMinute, FLAGS['prediction-tracker'])) {
@@ -81,7 +94,7 @@ export default {
                 // a cron delivered late must not stamp a projection with a time before the one it was made at
                 ctx.waitUntil(runPredictionSnapshot(league)
                     .then((r) => console.info(`prediction snapshot ${league}: ${r.recorded} recorded, ${r.settled} settled`))
-                    .catch((err) => console.error(`ERROR in prediction snapshot ${league}: ${err}`)));
+                    .catch((err) => { console.error(`ERROR in prediction snapshot ${league}: ${err}`); captureException(err); }));
             }
         }
 
@@ -93,7 +106,7 @@ export default {
         if (at.getUTCHours() === 4 && at.getUTCMinutes() === 0) {
             ctx.waitUntil(sweepLoginMarkers()
                 .then((n) => console.info(`Pro sign-in markers swept: ${n}`))
-                .catch((err) => console.error(`ERROR sweeping Pro sign-in markers: ${err}`)));
+                .catch((err) => { console.error(`ERROR sweeping Pro sign-in markers: ${err}`); captureException(err); }));
         }
         // "Ready to proof" emails (resources/flagReadyNotify.ts), at :25 past each hour: a passing evidence card for a
         // 'preview' flag nobody has voted on and no block stands on, once per reviewer per verdict digest. Nothing is sent until the owner sets
@@ -104,14 +117,14 @@ export default {
                 flags: FLAGS, send: sendEmail, now: controller.scheduledTime,
             })
                 .then((r) => { const line = flagNotifyLog(r); if (line) console.info(line); })
-                .catch((err) => console.error(`ERROR in flag-ready emails: ${err}`)));
+                .catch((err) => { console.error(`ERROR in flag-ready emails: ${err}`); captureException(err); }));
         }
         if ((env as any).PRO_DIGEST_ENABLED === '1' && at.getUTCHours() === 12 && at.getUTCMinutes() === 0) {
             const today = at.toISOString().slice(0, 10);
             const yesterday = new Date(controller.scheduledTime - 86_400_000).toISOString().slice(0, 10);
             ctx.waitUntil(runProDigest(yesterday, today)
                 .then((n) => console.info(`Pro portal digest: ${n} emails`))
-                .catch((err) => console.error(`ERROR in Pro portal digest: ${err}`)));
+                .catch((err) => { console.error(`ERROR in Pro portal digest: ${err}`); captureException(err); }));
         }
     },
-} satisfies ExportedHandler<Env>;
+} satisfies ExportedHandler<Env>);
