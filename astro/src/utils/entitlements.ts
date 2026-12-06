@@ -31,7 +31,7 @@ export function isProTier(t: unknown): t is ProTier {
 
 export type Product = 'plus' | 'pro';
 /** What each Pro tier opens, ranked: another payment's lower tier never replaces a higher one. */
-const RANK: Record<ProTier, number> = { analyst: 0, pro: 1, program: 2, agency: 2 };
+export const RANK: Record<ProTier, number> = { analyst: 0, pro: 1, program: 2, agency: 2 };
 
 /** The stored row. `plusExpires` / `plusSub` appear only beside a Pro tier. */
 export interface EntitlementRow {

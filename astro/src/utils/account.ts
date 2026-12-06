@@ -1,7 +1,7 @@
 // The self-serve account (lane G7): the pure half. Storage is resources/account.ts; the page is pages/account.astro.
 
 import { planByKey } from './billing';
-import { entitlementParts, entitlementRow, type EntitlementRow } from './entitlements';
+import { entitlementParts, entitlementRow, RANK, type EntitlementRow } from './entitlements';
 
 /** What /account shows of one Stripe subscription, stored by the webhook (bill:subs:<email>). */
 export interface SubscriptionView {
@@ -156,5 +156,11 @@ export function mergeEntitlementRows(a: unknown, b: unknown, now = Date.now()): 
     const pa = entitlementParts(a, now);
     const pb = entitlementParts(b, now);
     const later = <T extends { expires: string }>(x: T | null, y: T | null) => (!x ? y : !y ? x : Date.parse(y.expires) > Date.parse(x.expires) ? y : x);
-    return entitlementRow({ pro: later(pa.pro, pb.pro), plus: later(pa.plus, pb.plus) });
+    // Pro: the higher tier, then the later; the team and add-ons (sold by invoice, not on a subscription) come
+    // along from the other part of the same tier when the kept one has none (a webhook writes a bare part)
+    const [x, y] = [pa.pro, pb.pro];
+    let pro = !x || !y ? (x ?? y) : RANK[y.tier] !== RANK[x.tier] ? (RANK[y.tier] > RANK[x.tier] ? y : x) : later(x, y);
+    const other = pro === x ? y : x;
+    if (pro && other && other.tier === pro.tier) pro = { ...pro, ...(!pro.team && other.team ? { team: other.team } : {}), ...(!pro.addons?.length && other.addons?.length ? { addons: other.addons } : {}) };
+    return entitlementRow({ pro, plus: later(pa.plus, pb.plus) });
 }

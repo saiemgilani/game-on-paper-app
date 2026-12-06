@@ -151,6 +151,11 @@ export async function mintProCookie(email: string, secret: string, nowS = Math.f
     return `v1.${expiry}.${b64url(email)}.${await hmacHex(secret, `gop-pro:${expiry}:${email}`)}`;
 }
 
+/** When a cookie was minted (unix s), from the expiry it carries; NaN if it has none. Pair with verifyProCookie. */
+export function proCookieIssuedS(value: string): number {
+    return Number(value.split('.')[1]) - PRO_COOKIE_TTL_S;
+}
+
 /** The address a valid, unexpired cookie was minted for, else null. */
 export async function verifyProCookie(value: string | null | undefined, secret: string | undefined,
                                       nowS = Math.floor(Date.now() / 1000)): Promise<string | null> {

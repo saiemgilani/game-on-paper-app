@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { getSecret } from 'astro:env/server';
 import { isFeatureEnabled } from '../../utils/features';
-import { isEmail, normalizeEmail, PRO_COOKIE, verifyProCookie } from '../../utils/pro';
+import { isEmail, normalizeEmail, PRO_COOKIE, proCookieIssuedS, verifyProCookie } from '../../utils/pro';
 import { readCookie } from '../../utils/preview';
 import { cleanName } from '../../utils/account';
 import { proLoginLimited, readSignInForm, sendEmail } from '../../resources/pro';
@@ -14,11 +14,14 @@ export const prerender = false;
 // action=email mails a confirm link to the new address (the old one stays until that link is opened, signed in
 // as the old one: /account/email). Answers 303 back to /account with a note. Astro's origin check refuses a
 // cross-site POST before this runs; the body is capped like the sign-in form's.
+/** How recent a sign-in an email change needs. */
+const REAUTH_S = 60 * 60;
 const back = (note: string) => new Response(null, { status: 303, headers: { Location: `/account?profile=${note}#account-profile`, 'Cache-Control': 'no-store' } });
 
 export const POST: APIRoute = async ({ request, locals }) => {
     if (!isFeatureEnabled('gop-plus', locals) && !isFeatureEnabled('pro', locals)) return new Response('Not found', { status: 404 });
-    const email = await verifyProCookie(readCookie(request.headers.get('cookie'), PRO_COOKIE), getSecret('PRO_COOKIE_SECRET'));
+    const raw = readCookie(request.headers.get('cookie'), PRO_COOKIE);
+    const email = await verifyProCookie(raw, getSecret('PRO_COOKIE_SECRET'));
     if (!email) return new Response(null, { status: 303, headers: { Location: '/pro/login', 'Cache-Control': 'no-store' } });
     const form = await readSignInForm(request);
     if (form === 'too-large') return new Response('Payload too large', { status: 413, headers: { 'Cache-Control': 'no-store' } });
@@ -31,8 +34,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
     if (action !== 'email') return back('invalid');
     const to = normalizeEmail(form?.get('email'));
     if (!isEmail(to) || to === email) return back('email-invalid');
-    // per IP, and a few a day per account: a signed-in session can't flood someone's inbox; kept apart from the
-    // sign-in links' cooldown, so a change request can't hold back the new address's own sign-in mail
+    // a recent sign-in, proved by the old inbox: a stolen month-old cookie can't send the account to a new one
+    if (!(Date.now() / 1000 - proCookieIssuedS(raw!) <= REAUTH_S)) return back('email-reauth');
+    // per IP, and a few a day per account; kept apart from the sign-in links' cooldown, so a change request can't hold back the new address's own sign-in mail
     if (await proLoginLimited(request.headers) || !(await claimChangeSend(email))) return back('email-wait');
     const link = `${siteUrl()}/account/email?t=${await startEmailChange(email, to)}`;
     const sent = await sendEmail({

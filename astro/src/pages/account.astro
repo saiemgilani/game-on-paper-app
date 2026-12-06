@@ -99,6 +99,8 @@ const PROFILE_NOTES: Record<string, string> = {
     'email-expired': 'That link has expired or was already used. Ask for a new one.',
     'email-elsewhere': 'Open the link in the browser where you are signed in with your current address.',
     'email-taken': 'That address already has a Game on Paper plan, so your account was not moved. Reply to your receipt and we will help.',
+    'email-reauth': 'For your security, sign out and sign in again, then change your email within the hour.',
+    'email-busy': 'Another email change for this account is part-way through. Open its link again to finish it first.',
     'email-retry': "The move didn't finish. Open the link again in a few minutes; if it keeps failing, reply to your receipt.",
 };
 const profileKey = Astro.url.searchParams.get('profile') ?? '';

@@ -14,8 +14,8 @@ vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV
 
 import { memEnv } from './helpers/memKV';
 import { mintProCookie, PRO_COOKIE, verifyProCookie } from '../src/utils/pro';
-import { cleanName, parseAccount } from '../src/utils/account';
-import { readAccount, recordSignIn, startEmailChange } from '../src/resources/account';
+import { cleanName, mergeEntitlementRows, parseAccount } from '../src/utils/account';
+import { claimChangeSend, readAccount, recordSignIn, startEmailChange } from '../src/resources/account';
 import { claimLoginSend, sha256Hex } from '../src/resources/pro';
 import { POST as profile } from '../src/pages/account/profile';
 import { keyedRequest } from '../src/utils/cacheKey';
@@ -29,6 +29,8 @@ let stripeDown = false;
 let SUBS: Record<string, any> = {};
 /** The path of a write to fail once, and with what status. */
 let failOnce: { path: string; status: number } | null = null;
+/** Search lag: the address Stripe's search still lists a subscription under, by id. */
+let lagged: Record<string, string> = {};
 const END = Math.floor(Date.now() / 1000) + 60 * 86_400;
 const sub = (id: string, key: string, email: string, status = 'active') => ({
     id, status, metadata: { gop_email: email }, latest_invoice: { status: 'paid' },
@@ -42,11 +44,12 @@ beforeEach(() => {
     mails = [];
     stripeDown = false;
     failOnce = null;
+    lagged = {};
     SUBS = {
         sub_p: sub('sub_p', 'gop_pro_monthly', 'old@example.com'),
         sub_l: sub('sub_l', 'gop_plus_annual', 'old@example.com'),
         // a second purchase the row doesn't name, and an ended one: found by Stripe's search
-        sub_x: sub('sub_x', 'gop_analyst_monthly', 'old@example.com'),
+        sub_x: { ...sub('sub_x', 'gop_analyst_monthly', 'old@example.com'), customer: 'cus_x' },
         sub_c: sub('sub_c', 'gop_pro_monthly', 'old@example.com', 'canceled'),
     };
     memEnv.RESEND_API_KEY = 're_test';
@@ -61,7 +64,7 @@ beforeEach(() => {
         if (write && failOnce?.path === u.pathname) { const s = failOnce.status; failOnce = null; return json({ error: { message: 'no' } }, s); }
         if (u.pathname === '/v1/subscriptions/search') {
             const who = /'([^']+)'$/.exec(u.searchParams.get('query') ?? '')?.[1];
-            return json({ data: Object.values(SUBS).filter((s) => s.metadata.gop_email === who) });
+            return json({ data: Object.values(SUBS).filter((s) => (lagged[s.id] ?? s.metadata.gop_email) === who) });
         }
         const m = u.pathname.match(/^\/v1\/subscriptions\/(sub_\w+)$/);
         if (m) {
@@ -80,7 +83,7 @@ afterEach(() => {
     for (const k of Object.keys(secrets)) delete secrets[k];
 });
 
-const cookie = async (email: string) => `${PRO_COOKIE}=${await mintProCookie(email, 'pro-secret')}`;
+const cookie = async (email: string, mintedS?: number) => `${PRO_COOKIE}=${await mintProCookie(email, 'pro-secret', mintedS)}`;
 const post = async (fields: Record<string, string>, email: string | null, locals: any = { preview: true }) => profile({
     request: new Request('https://gameonpaper.com/account/profile', {
         method: 'POST', body: new URLSearchParams(fields),
@@ -183,12 +186,16 @@ describe('/account profile: email change', () => {
     test('the link moves every row, Stripe first, and signs this browser in as the new address', async () => {
         await seedOld();
         const t = await startEmailChange('old@example.com', 'new@example.com');
+        const put = vi.spyOn(kv, 'put');
         const r = await confirm(t, 'old@example.com');
+        // KV takes one write per key per second: the subscription views are written once, not copied then rewritten
+        expect(put.mock.calls.filter(([k]) => k === 'bill:subs:new@example.com')).toHaveLength(1);
+        put.mockRestore();
         expect(r.status).toBe(303);
         expect(note(r)).toBe('email-done');
         // each live subscription's metadata (what the webhook keys on), the search's second purchase too but not
         // the ended one; and the customer's email (receipts)
-        expect(calls.map((c) => c.path).sort()).toEqual(['/v1/customers/cus_old', '/v1/subscriptions/sub_l', '/v1/subscriptions/sub_p', '/v1/subscriptions/sub_x']);
+        expect(calls.map((c) => c.path).sort()).toEqual(['/v1/customers/cus_old', '/v1/customers/cus_x', '/v1/subscriptions/sub_l', '/v1/subscriptions/sub_p', '/v1/subscriptions/sub_x']);
         expect(calls.find((c) => c.path === '/v1/subscriptions/sub_p')!.body).toContain('metadata%5Bgop_email%5D=new%40example.com');
         expect(calls.find((c) => c.path === '/v1/customers/cus_old')!.body).toContain('email=new%40example.com');
         for (const k of ['pro:ent', 'pro:cust', 'bill:subs', 'pro:acct', 'pro:board']) {
@@ -206,9 +213,14 @@ describe('/account profile: email change', () => {
         expect(memEnv.PRO_BUCKET.m.has(`quota/dl/${await sha256Hex('old@example.com')}.json`)).toBe(false);
         // the old address is told
         expect(mails.map((m) => m.to[0])).toEqual(['old@example.com']);
-        // another link from the old address, spent afterwards, has nothing left to move
+        // another link from the old address, spent afterwards while Stripe's search still lists the subscriptions
+        // under it, has nothing left to move: they name the new address now
+        lagged = { sub_p: 'old@example.com', sub_l: 'old@example.com', sub_x: 'old@example.com' };
+        calls = [];
         const t2 = await startEmailChange('old@example.com', 'other@example.com');
         expect(note(await confirm(t2, 'old@example.com'))).toBe('email-expired');
+        expect(calls).toEqual([]);
+        expect(SUBS.sub_p.metadata.gop_email).toBe('new@example.com');
         expect(await kv.get('plus:teams:old@example.com:cfb')).toBeNull();
         expect(await kv.get(`pro:chg:${t}`)).toBeNull();
         const set = r.headers.get('set-cookie')!;
@@ -255,17 +267,24 @@ describe('/account profile: email change', () => {
 
     test('a failure part-way is finished by the same link, even after a webhook wrote part of the new row', async () => {
         await seedOld();
+        await kv.put('pro:ent:old@example.com', JSON.stringify({ tier: 'pro', expires: future(30), sub: 'sub_p', team: '333', addons: ['portal'], plusExpires: future(200), plusSub: 'sub_l' }));
         const t = await startEmailChange('old@example.com', 'new@example.com');
         failOnce = { path: '/v1/subscriptions/sub_l', status: 500 };
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
         expect(note(await confirm(t, 'old@example.com'))).toBe('email-retry');
         warn.mockRestore();
+        // a started change can be finished for days, not the link's 15 minutes
+        expect(kv.m.get(`pro:chg:${t}`)!.exp! - Date.now()).toBeGreaterThan(6 * 86_400_000);
         // sub_p moved in Stripe; its webhook wrote the new address's row with the Pro part only
         expect(SUBS.sub_p.metadata.gop_email).toBe('new@example.com');
         await kv.put('pro:ent:new@example.com', JSON.stringify({ tier: 'pro', expires: future(62), sub: 'sub_p' }));
         expect(note(await confirm(t, 'old@example.com'))).toBe('email-done');
         const ent = await kv.get('pro:ent:new@example.com', 'json');
         expect([ent.sub, ent.plusSub]).toEqual(['sub_p', 'sub_l']);
+        // the team and add-ons, sold by invoice, survive the webhook's bare part
+        expect([ent.team, ent.addons]).toEqual(['333', ['portal']]);
+        // the retry still counts sub_p, which already names the new address, as this change's own
+        expect(Object.keys(await kv.get('bill:subs:new@example.com', 'json')).sort()).toEqual(['sub_l', 'sub_p', 'sub_x']);
         expect(await kv.get('pro:ent:old@example.com')).toBeNull();
     });
 
@@ -287,6 +306,58 @@ describe('/account profile: email change', () => {
         expect(err.mock.calls.flat().join(' ')).toContain('403');
         err.mockRestore();
         expect(await kv.get('pro:ent:new@example.com')).toBeNull();
+    });
+
+    test('two links from one address: only one change runs; the other waits for it, then finds nothing to move', async () => {
+        await seedOld();
+        const [t1, t2] = [await startEmailChange('old@example.com', 'new@example.com'), await startEmailChange('old@example.com', 'other@example.com')];
+        const results = (await Promise.all([confirm(t1, 'old@example.com'), confirm(t2, 'old@example.com')])).map(note).sort();
+        expect(results).toEqual(['email-busy', 'email-done']);
+        const gotIt = (await kv.get('pro:ent:new@example.com')) !== null ? 'new' : 'other';
+        expect(await kv.get(`pro:ent:${gotIt === 'new' ? 'other' : 'new'}@example.com`)).toBeNull();
+        expect(new Set(Object.values(SUBS).filter((s) => s.status !== 'canceled').map((s) => s.metadata.gop_email))).toEqual(new Set([`${gotIt}@example.com`]));
+    });
+
+    test('a change half-done holds the address until its own link finishes it', async () => {
+        await seedOld();
+        const t1 = await startEmailChange('old@example.com', 'new@example.com');
+        failOnce = { path: '/v1/subscriptions/sub_l', status: 500 };
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        expect(note(await confirm(t1, 'old@example.com'))).toBe('email-retry');
+        warn.mockRestore();
+        const t2 = await startEmailChange('old@example.com', 'other@example.com');
+        expect(note(await confirm(t2, 'old@example.com'))).toBe('email-busy');
+        expect(SUBS.sub_l.metadata.gop_email).toBe('old@example.com');
+        // even with the started mark unseen (KV read stale), the lock says this change is the one running
+        await kv.put(`pro:chg:${t1}`, JSON.stringify({ from: 'old@example.com', to: 'new@example.com' }));
+        await kv.put('pro:ent:new@example.com', JSON.stringify({ tier: 'pro', expires: future(62), sub: 'sub_p' }));
+        expect(note(await confirm(t1, 'old@example.com'))).toBe('email-done');
+        expect(SUBS.sub_l.metadata.gop_email).toBe('new@example.com');
+    });
+
+    test('a change needs a sign-in from the last hour', async () => {
+        await seedOld();
+        const r = await profile({
+            request: new Request('https://gameonpaper.com/account/profile', {
+                method: 'POST', body: new URLSearchParams({ action: 'email', email: 'new@example.com' }),
+                headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: await cookie('old@example.com', Math.floor(Date.now() / 1000) - 2 * 3_600) },
+            }),
+            locals: { preview: true },
+        } as any);
+        expect(note(r)).toBe('email-reauth');
+        expect(mails).toEqual([]);
+    });
+
+    test('the daily cap holds against a burst', async () => {
+        const ok = await Promise.all(Array.from({ length: 6 }, () => claimChangeSend('old@example.com')));
+        expect(ok.filter(Boolean)).toHaveLength(3);
+    });
+
+    test('merging two rows keeps the higher tier, and the team from a part of the same tier', () => {
+        const program = { tier: 'program', expires: future(300), team: '333', addons: ['portal'] };
+        expect(mergeEntitlementRows({ tier: 'analyst', expires: future(400), sub: 'sub_a' }, program)).toMatchObject({ tier: 'program', team: '333' });
+        expect(mergeEntitlementRows({ tier: 'pro', expires: future(62), sub: 'sub_p' }, { tier: 'pro', expires: future(30), sub: 'sub_p', team: '333', addons: ['portal'] }))
+            .toMatchObject({ tier: 'pro', sub: 'sub_p', team: '333', addons: ['portal'] });
     });
 
     test('the confirm page sends no Referer and never caches', async () => {
