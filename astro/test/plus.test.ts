@@ -215,7 +215,7 @@ describe('the public pages Plus gates', () => {
     });
 
     test("while 'gop-plus' is off for the viewer: the pages are today's, free and cacheable", async () => {
-        for (const p of GATED.slice(0, 3)) {
+        for (const p of GATED) {
             const { res, locals, rewrittenTo } = await run(p);
             expect(rewrittenTo, p).toBeUndefined();
             expect(res.headers.get('Cache-Control'), p).toBeNull();
@@ -244,6 +244,21 @@ describe('the public pages Plus gates', () => {
         FLAGS['gop-plus'] = 'on';
         expect((await run(GATED[1])).res.headers.get('Location')).toBe('/pricing#plus');
         expect((await run(GATED[1], { email: 'fan@example.com' })).rewrittenTo).toBeUndefined();
+    });
+
+    test("promoted: a subscriber's render never enters Workers Caching (the guard, not the preview cookie)", async () => {
+        FLAGS['gop-plus'] = 'on';
+        for (const p of GATED) {
+            const set = vi.fn();
+            const ctx: any = {
+                request: new Request(`https://gameonpaper.com${p}`, { headers: { cookie: `${PRO_COOKIE}=${await mintProCookie('fan@example.com', 'pro-secret')}` } }),
+                locals: {}, cache: { set }, redirect: (l: string, status = 302) => new Response(null, { status, headers: { Location: l } }),
+            };
+            const res: Response = await (onRequest as any)(ctx, async () => new Response('ok', { headers: { 'content-type': 'text/html' } }));
+            expect(ctx.locals.preview ?? false, p).toBe(false);
+            expect(set, p).toHaveBeenCalledWith(false);
+            expect(res.headers.get('Cache-Control'), p).toBe('no-store');
+        }
     });
 });
 
