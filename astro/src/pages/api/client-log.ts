@@ -31,7 +31,7 @@ export const POST: APIRoute = async (context) => {
 
     const key = getSecret('GOP_INGEST_KEY') ?? '';
     const pythonBase = getSecret('PYTHON_HTTP_URL') || 'http://python:5000';
-    const p = sendToIngest([event], { url: `${pythonBase}/gop/ingest`, key });
+    const p = sendToIngest([event], { url: `${pythonBase}/gop/ingest`, key, origin: getSecret('GOP_ORIGIN_KEY') });
     (context.locals as any)?.cfContext?.waitUntil?.(p);
     return json({ ok: true }, 200);
   } catch {

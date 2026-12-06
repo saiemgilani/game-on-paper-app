@@ -2,7 +2,7 @@ import { getSecret } from "astro:env/server";
 import { env } from "cloudflare:workers"
 import { safeCachePut } from "../utils/misc"
 import { extractGameState, isRegression, mergeHighWater, pickFresher, type GameState } from "../utils/gameState"
-import { wrappedFetch } from "../utils/telemetry"
+import { apiHeaders, wrappedFetch } from "../utils/telemetry"
 import { CACHE_TTL_MULTIPLIER, CURRENT_SEASON_CONFIG } from "../utils/config"
 import { LEAGUES, isBasketball, type League } from "../utils/league"
 import { BASKETBALL } from "../basketball/config"
@@ -410,7 +410,7 @@ async function relayESPN(url: string, signal?: AbortSignal | null): Promise<Resp
     }
     try {
         const resp = await wrappedFetch(`${base.replace(/\/$/, "")}/espn/proxy?url=${encodeURIComponent(url)}`, {
-            headers: { "Authorization": `Bearer ${btoa(token)}` },
+            headers: { "Authorization": `Bearer ${btoa(token)}`, ...apiHeaders(getSecret("GOP_ORIGIN_KEY")) },
             signal: signal ?? AbortSignal.timeout(ESPN_TIMEOUT_MS), // the caller's own budget covers the relay too
             // never follow a redirect carrying the bearer token to a host we
             // did not validate above. Workers fetch implements only "follow"

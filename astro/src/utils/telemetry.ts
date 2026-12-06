@@ -41,6 +41,34 @@ export function callerHeaders(): Record<string, string> {
   return h;
 }
 
+/**
+ * Headers for every Worker call to the API (PYTHON_HTTP_URL): the visitor (callerHeaders) and
+ * X-GOP-Origin, the GOP_ORIGIN_KEY secret. nginx answers 403 to a call without the key before
+ * its rate limit runs, then limits per visitor (X-GOP-Client-Net below): any Cloudflare Worker reaches
+ * the origin from the same address as this one, so without the key a stranger's Worker could
+ * empty the one shared bucket (ClaudeCowork tools/gop-monitoring). Unset key: no header, as before.
+ * nginx keys its per-visitor limit on X-GOP-Client-Net (rateKey), not the exact IP: one IPv6
+ * visitor holds a whole /64 and could otherwise take a fresh bucket per address.
+ */
+export function apiHeaders(originKey: string | null | undefined): Record<string, string> {
+  const h = callerHeaders();
+  if (h['X-GOP-Client-IP']) h['X-GOP-Client-Net'] = rateKey(h['X-GOP-Client-IP']);
+  if (originKey) h['X-GOP-Origin'] = originKey;
+  return h;
+}
+
+/** The rate-limit key for a visitor address: the IPv4 address itself, or the /64 of an IPv6 one. */
+export function rateKey(ip: string): string {
+  if (!ip.includes(':')) return ip;
+  if (ip.includes('.')) return ip.slice(ip.lastIndexOf(':') + 1); // ::ffff:1.2.3.4 is an IPv4 visitor
+  const [head, tail] = ip.split('::');
+  const h = head ? head.split(':') : [];
+  const t = tail ? tail.split(':') : [];
+  const full = tail === undefined ? h : [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill('0'), ...t];
+  if (full.length !== 8 || !full.every((x) => /^[0-9a-f]{1,4}$/i.test(x))) return ip;
+  return full.slice(0, 4).map((x) => parseInt(x, 16).toString(16)).join(':') + '::/64';
+}
+
 export function classifyTarget(url: string, pythonBase?: string, summaryBase?: string): string {
   if (!url) return 'other';
   if (url.includes('cdn.espn.com') && url.includes('playbyplay')) return 'espn_pbp';
@@ -57,17 +85,20 @@ export function classifyTarget(url: string, pythonBase?: string, summaryBase?: s
   return 'other';
 }
 
-export type IngestConfig = { url: string; key: string };
+/** origin: GOP_ORIGIN_KEY (apiHeaders); ingest has its own nginx bucket, so no visitor headers */
+export type IngestConfig = { url: string; key: string; origin?: string | null };
 
 export async function sendToIngest(events: GopEvent[], cfg: IngestConfig): Promise<void> {
   if (!events.length || !cfg.url || !cfg.key) return;
   try {
-    await fetch(cfg.url, {
+    const r = await fetch(cfg.url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-GOP-Key': cfg.key },
+      headers: { 'Content-Type': 'application/json', 'X-GOP-Key': cfg.key, ...(cfg.origin ? { 'X-GOP-Origin': cfg.origin } : {}) },
       body: JSON.stringify({ events }),
       signal: AbortSignal.timeout(3000),
     });
+    // a 403 here is most likely a GOP_ORIGIN_KEY that nginx does not hold (ClaudeCowork tools/gop-monitoring)
+    if (!r.ok) console.warn(`[gop ingest] ${r.status}: ${events.length} events dropped`);
   } catch {
     /* fail-open: telemetry loss is acceptable, page impact is not */
   }

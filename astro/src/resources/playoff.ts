@@ -5,7 +5,7 @@ import { retrieveRankings } from "./espn";
 import { committeeRanking, type CommitteeRanking } from "../utils/playoff";
 import { PROCESSOR_VERSION } from "./python";
 import { safeCachePut } from "../utils/misc";
-import { wrappedFetch } from "../utils/telemetry";
+import { apiHeaders, wrappedFetch } from "../utils/telemetry";
 
 const PYTHON_HTTP_URL = getSecret("PYTHON_HTTP_URL") || 'http://python:5000';
 const PYTHON_HTTP_TOKEN = getSecret("PYTHON_HTTP_TOKEN");
@@ -169,7 +169,7 @@ export async function retrievePlayoffProjection(season: number): Promise<Playoff
         if (!teams.some((t) => typeof t.net_adj_epa === 'number')) throw new Error('no net_adj_epa in team_summaries');
         const req = await wrappedFetch(`${PYTHON_HTTP_URL}/cfb/playoff/projection`, {
             method: 'POST',
-            headers: { "Authorization": `Bearer ${btoa(PYTHON_HTTP_TOKEN)}`, "Content-Type": "application/json" },
+            headers: { "Authorization": `Bearer ${btoa(PYTHON_HTTP_TOKEN)}`, "Content-Type": "application/json", ...apiHeaders(getSecret("GOP_ORIGIN_KEY")) },
             body: JSON.stringify({
                 season,
                 games,

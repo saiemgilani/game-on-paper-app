@@ -446,7 +446,7 @@ function emit(context: any, c: GopCollector, url: URL, res: Response | null, sta
       missing_datasets: c.missing_datasets,
     } });
     const pythonBase = getSecret('PYTHON_HTTP_URL') || 'http://python:5000';
-    const p = sendToIngest(c.events, { url: `${pythonBase}/gop/ingest`, key });
+    const p = sendToIngest(c.events, { url: `${pythonBase}/gop/ingest`, key, origin: getSecret('GOP_ORIGIN_KEY') });
     // Workers: keep the isolate alive for the POST; node dev: fire-and-forget.
     // NOTE: locals.runtime.ctx THROWS in @astrojs/cloudflare v14 (removed API);
     // the execution context now lives at locals.cfContext.
