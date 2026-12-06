@@ -1,8 +1,8 @@
 {
  "flag": "wbb",
- "generated_at": "2026-12-05T21:03:17.498Z",
+ "generated_at": "2026-12-05T23:15:27.279Z",
  "base": "https://gameonpaper.com",
- "commit": "d1abe02e6caf615afdaab77f55845f5d7c4790b8",
+ "commit": "4c81c56f71882ee32cab6ee109c1da7c084b62a0",
  "method": "production-preview",
  "summary": "Women's college basketball (pages/wbb/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off, in a one-line commit: the sitemap then lists /wbb, the Header's pages and the season's 363 team pages (D38).",
  "manifest": {
@@ -210,21 +210,21 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/wbb: CLS 0.000, LCP 2576 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/wbb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2575.5072500000006,
+     "lcp_ms": 2305.4965,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/wbb/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2320.3660499999996,
+     "lcp_ms": 2475.0994,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -369,8 +369,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "d1abe02e6caf615afdaab77f55845f5d7c4790b8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47566029411"
+    "sha": "4c81c56f71882ee32cab6ee109c1da7c084b62a0",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47580985771"
    }
   },
   "E6": {
@@ -383,7 +383,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T21:03:17.498Z"
+   "generated_at": "2026-12-05T23:15:27.279Z"
   },
   "E5": {
    "status": "n/a",
@@ -441,5 +441,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "25ac449134f783361cd7266b18c8649b1d74995c612a83e6514045caaa29c4cb"
+ "verdict_digest": "3ca0fb4adc05b83aca943ed6d8ddaddf8d903e4c76466ce8fce64ad8d509d150"
 }

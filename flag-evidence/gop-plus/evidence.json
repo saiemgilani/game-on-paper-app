@@ -1,8 +1,8 @@
 {
  "flag": "gop-plus",
- "generated_at": "2026-12-05T21:03:17.498Z",
+ "generated_at": "2026-12-05T23:15:27.279Z",
  "base": "https://gameonpaper.com",
- "commit": "d1abe02e6caf615afdaab77f55845f5d7c4790b8",
+ "commit": "4c81c56f71882ee32cab6ee109c1da7c084b62a0",
  "method": "production-preview",
  "summary": "Game on Paper Plus, the consumer tier (utils/plus.ts, resources/plus.ts): /plus/** (the subscriber page, the game page's CSV exports, the saved-teams API and the fourth-down decision history), the Plus card on /pricing, the game header's \"Download CSV\" line, and \"My teams\" on the CFB and NFL scoreboards (localStorage, synced to KV for a subscriber). A `plus` entitlement row is written from /admin like Pro's and signs in through /pro/login; every Pro tier includes Plus, and a Plus row opens nothing under /pro. Gated in middleware like 'pro': off, /plus/** is the site's 404, the admin form has no `plus` tier and every page is today's.",
  "manifest": {
@@ -61,7 +61,7 @@
     {
      "route": "/pricing",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2002.4593000000004,
+     "lcp_ms": 2154.7665000000006,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -87,8 +87,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "d1abe02e6caf615afdaab77f55845f5d7c4790b8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47566029411"
+    "sha": "4c81c56f71882ee32cab6ee109c1da7c084b62a0",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47580985771"
    }
   },
   "E6": {
@@ -101,7 +101,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T21:03:17.498Z"
+   "generated_at": "2026-12-05T23:15:27.279Z"
   },
   "E5": {
    "status": "n/a",

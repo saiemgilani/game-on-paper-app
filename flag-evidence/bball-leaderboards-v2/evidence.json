@@ -1,8 +1,8 @@
 {
  "flag": "bball-leaderboards-v2",
- "generated_at": "2026-12-05T21:03:17.498Z",
+ "generated_at": "2026-12-05T23:15:27.279Z",
  "base": "https://gameonpaper.com",
- "commit": "d1abe02e6caf615afdaab77f55845f5d7c4790b8",
+ "commit": "4c81c56f71882ee32cab6ee109c1da7c084b62a0",
  "method": "production-preview",
  "summary": "The basketball leaderboards (BB-G8): /<league>/leaderboards inside each league's flag, with the Impact, Teams and Lineups boards; basis, qualified and Values/Percentiles selects; the NBA Impact board's Season vs Current view adds current_impact (BB-D39). sdv-db's player_impact / ncaa_rapm, team_season_rates, team_strength, team_season_flow and lineup_seasons: every value, rank and percentile is the producer's. Off: the page is the site's 404, and no other page links to it.",
  "manifest": {
@@ -110,7 +110,7 @@
      "read": "nba_stats/team_season_flow",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-05T20:36:23.851733+00:00",
+     "ingested_at": "2026-12-05T21:05:26.620078+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -118,7 +118,7 @@
      "read": "nba_stats/lineup_seasons",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-05T20:36:18.143063+00:00",
+     "ingested_at": "2026-12-05T21:05:12.976523+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -166,7 +166,7 @@
      "read": "mbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-05T20:40:01.039940+00:00",
+     "ingested_at": "2026-12-05T22:30:31.365653+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -198,7 +198,7 @@
      "read": "wbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-05T20:44:46.125664+00:00",
+     "ingested_at": "2026-12-05T22:31:25.316806+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -282,7 +282,7 @@
     {
      "route": "/nba/leaderboards?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2002.1824500000005,
+     "lcp_ms": 2154.8412,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -290,7 +290,7 @@
     {
      "route": "/mbb/leaderboards?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2004.3963,
+     "lcp_ms": 2156.4895500000002,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -316,8 +316,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "d1abe02e6caf615afdaab77f55845f5d7c4790b8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47566029411"
+    "sha": "4c81c56f71882ee32cab6ee109c1da7c084b62a0",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47580985771"
    }
   },
   "E6": {
@@ -329,7 +329,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-05T21:03:17.498Z"
+   "generated_at": "2026-12-05T23:15:27.279Z"
   },
   "E5": {
    "status": "n/a",
