@@ -21,6 +21,8 @@ export const CACHE_KEY_PARAMS: ReadonlySet<string> = new Set([
     'session_id',
     // the invoice-list cursor on /account (pages/account.astro)
     'inv_after',
+    // which part's plan /billing/portal opens the plan-change page for (pages/billing/portal.ts)
+    'change',
     // seasons and pickers, read across the football and basketball routes
     'season', 'team', 'player', 'conference', 'group', 'date', 'view', 'poll',
     // sortable tables and leaderboards (utils/leaderboards.ts parseControls, routes/basketball/*)

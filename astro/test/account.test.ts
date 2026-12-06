@@ -39,8 +39,8 @@ afterEach(() => {
 });
 
 describe('GET /billing/portal', () => {
-    const open = async (email: string | null, preview = true) => portal({
-        request: new Request('https://gameonpaper.com/billing/portal', { headers: email ? { cookie: await cookie(email) } : {} }),
+    const open = async (email: string | null, preview = true, query = '') => portal({
+        request: new Request(`https://gameonpaper.com/billing/portal${query}`, { headers: email ? { cookie: await cookie(email) } : {} }),
         locals: { preview },
     } as any);
 
@@ -59,6 +59,90 @@ describe('GET /billing/portal', () => {
         expect(r.headers.get('cache-control')).toBe('no-store');
         expect(calls[0]).toContain('customer=cus_a');
         expect(calls[0]).toContain(`return_url=${encodeURIComponent('https://gameonpaper.com/account')}`);
+    });
+});
+
+describe('GET /billing/portal?change=', () => {
+    const open = async (email: string, query: string) => portal({
+        request: new Request(`https://gameonpaper.com/billing/portal${query}`, { headers: { cookie: await cookie(email) } }),
+        locals: { preview: true },
+    } as any);
+    const body = (i: number) => new URLSearchParams(calls[i].split(' ').slice(2).join(' '));
+    beforeEach(async () => {
+        await kv.put('pro:cust:a@example.com', 'cus_a');
+        await kv.put('pro:ent:a@example.com', JSON.stringify({ tier: 'pro', expires: future(30), sub: 'sub_pro' }));
+    });
+
+    test("opens the plan-change page for that part's subscription, taken from the row, returning with a note", async () => {
+        await kv.put('pro:ent:a@example.com', JSON.stringify({ tier: 'plus', expires: future(200), sub: 'sub_plus' }));
+        expect((await open('a@example.com', '?change=plus')).headers.get('location')).toBe('https://billing.stripe.com/p/session/x');
+        const b = body(0);
+        expect(b.get('customer')).toBe('cus_a');
+        expect(b.get('flow_data[type]')).toBe('subscription_update');
+        expect(b.get('flow_data[subscription_update][subscription]')).toBe('sub_plus');
+        expect(b.get('flow_data[after_completion][redirect][return_url]')).toBe('https://gameonpaper.com/account?billing=changed');
+        calls = [];
+        await kv.put('pro:ent:a@example.com', JSON.stringify({ tier: 'pro', expires: future(30), sub: 'sub_pro' }));
+        await open('a@example.com', '?change=pro');
+        expect(body(0).get('flow_data[subscription_update][subscription]')).toBe('sub_pro');
+    });
+
+    test('a typed URL gets no switch the page hides: Pro and Plus on two subscriptions, or Plus beside a live Pro', async () => {
+        await kv.put('pro:ent:a@example.com', JSON.stringify({ tier: 'pro', expires: future(30), sub: 'sub_pro', plusExpires: future(200), plusSub: 'sub_plus' }));
+        for (const q of ['?change=pro', '?change=plus']) {
+            calls = [];
+            await open('a@example.com', q);
+            expect(body(0).has('flow_data[type]'), q).toBe(false);
+        }
+        // one subscription carrying both: Pro may switch, Plus may not
+        await kv.put('pro:ent:a@example.com', JSON.stringify({ tier: 'pro', expires: future(30), sub: 'sub_pro', plusExpires: future(200), plusSub: 'sub_pro' }));
+        calls = [];
+        await open('a@example.com', '?change=pro');
+        expect(body(0).get('flow_data[subscription_update][subscription]')).toBe('sub_pro');
+        calls = [];
+        await open('a@example.com', '?change=plus');
+        expect(body(0).has('flow_data[type]')).toBe(false);
+    });
+
+    test('no request parameter picks the subscription: an unknown part or injected flow fields open the plain Portal', async () => {
+        await open('a@example.com', `?change=other&${encodeURIComponent('flow_data[subscription_update][subscription]')}=sub_x`);
+        expect(body(0).has('flow_data[type]')).toBe(false);
+        expect(calls[0]).not.toContain('sub_x');
+        // a valid part with a subscription offered beside it: the row's id is used, the offered one never sent
+        calls = [];
+        await open('a@example.com', `?change=pro&sub=sub_evil&subscription=sub_evil&${encodeURIComponent('flow_data[subscription_update][subscription]')}=sub_evil`);
+        expect(body(0).get('flow_data[subscription_update][subscription]')).toBe('sub_pro');
+        expect(calls[0]).not.toContain('sub_evil');
+        // another address's row is never read: b@ has a customer but no row of its own
+        await kv.put('pro:cust:b@example.com', 'cus_b');
+        calls = [];
+        await open('b@example.com', '?change=pro');
+        expect(body(0).get('customer')).toBe('cus_b');
+        expect(body(0).has('flow_data[type]')).toBe(false);
+    });
+
+    test('Stripe refuses the flow (a subscription set to end): the whole Portal instead', async () => {
+        vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit = {}) => {
+            calls.push(`${init.method ?? 'GET'} ${url} ${init.body ?? ''}`);
+            const flow = String(init.body).includes('flow_data');
+            return new Response(JSON.stringify(flow ? { error: { message: 'cannot update' } } : { url: 'https://billing.stripe.com/p/session/y' }), { status: flow ? 400 : 200 });
+        }));
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        expect((await open('a@example.com', '?change=pro')).headers.get('location')).toBe('https://billing.stripe.com/p/session/y');
+        expect(calls).toHaveLength(2);
+        expect(body(1).has('flow_data[type]')).toBe(false);
+        warn.mockRestore();
+    });
+
+    test('a session without a url, or a server error, goes back to /account to retry (no "undefined" redirect)', async () => {
+        vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({}))));
+        const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+        expect((await open('a@example.com', '?change=pro')).headers.get('location')).toBe('/account?billing=retry');
+        const down = vi.fn(async () => new Response(JSON.stringify({ error: { message: 'down' } }), { status: 500 }));
+        vi.stubGlobal('fetch', down);
+        expect((await open('a@example.com', '?change=pro')).headers.get('location')).toBe('/account?billing=retry');
+        expect(down).toHaveBeenCalledTimes(1);  // an outage is not a refused flow: no second session
+        err.mockRestore();
     });
 });
 
@@ -130,7 +214,7 @@ describe('/account subscription status', () => {
     const END = Math.floor(Date.now() / 1000) + 40 * 86_400;
     const endDay = new Date(END * 1000).toISOString().slice(0, 10);
     const view = (o: object = {}) => ({ status: 'active', plan: 'gop_pro_monthly', periodEnd: END,
-        cancelAtPeriodEnd: false, cancelAt: null, at: Date.now(), ...o });
+        cancelAtPeriodEnd: false, cancelAt: null, customer: 'cus_a', at: Date.now(), ...o });
 
     test('a renewing plan says when it renews; a canceled one when it ends; ids never shown', async () => {
         await kv.put('pro:ent:a@example.com', JSON.stringify({ tier: 'pro', expires: future(30), sub: 'sub_p' }));
@@ -160,6 +244,44 @@ describe('/account subscription status', () => {
         expect(await render('a@example.com')).not.toContain('account-pro-status');
         await kv.put('bill:subs:a@example.com', JSON.stringify({ sub_old: view({ cancelAtPeriodEnd: true }) }));
         expect(await render('a@example.com')).not.toContain('account-pro-status');
+    });
+
+    test('a live subscription offers a plan change for its own part; a past-due or ended one does not', async () => {
+        vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(JSON.stringify(String(url).includes('/v1/invoices') ? { data: [], has_more: false } : { data: [] }))));
+        await kv.put('pro:cust:a@example.com', 'cus_a');
+        await kv.put('pro:ent:a@example.com', JSON.stringify({ tier: 'pro', expires: future(30), sub: 'sub_p' }));
+        await kv.put('bill:subs:a@example.com', JSON.stringify({ sub_p: view() }));
+        let html = await render('a@example.com');
+        expect(html).toContain('href="/billing/portal?change=pro"');
+        expect(html).not.toContain('account-change-plus');
+        // set to end, at the period's end or on a date, or past due: no link (Stripe refuses the flow)
+        for (const o of [{ cancelAtPeriodEnd: true }, { cancelAt: END }, { status: 'past_due' }, { pending: true }, { customer: undefined }]) {
+            await kv.put('pro:ent:a@example.com', JSON.stringify({ tier: 'pro', expires: future(30), sub: 'sub_p' }));
+            await kv.put('bill:subs:a@example.com', JSON.stringify({ sub_p: view(o) }));
+            expect(await render('a@example.com'), JSON.stringify(o)).not.toContain('account-change-pro');
+        }
+        // another Stripe customer's subscription (a second guest checkout): no link
+        await kv.put('pro:cust:a@example.com', 'cus_first');
+        await kv.put('bill:subs:a@example.com', JSON.stringify({ sub_p: view({ customer: 'cus_second' }) }));
+        expect(await render('a@example.com')).not.toContain('account-change-pro');
+        await kv.put('bill:subs:a@example.com', JSON.stringify({ sub_p: view({ customer: 'cus_first' }) }));
+        expect(await render('a@example.com')).toContain('account-change-pro');
+        // no stored customer: ownership unknown, no link
+        await kv.delete('pro:cust:a@example.com');
+        expect(await render('a@example.com')).not.toContain('account-change-pro');
+        await kv.put('pro:cust:a@example.com', 'cus_a');
+        // Pro and Plus on two subscriptions: neither row offers it
+        await kv.put('pro:ent:a@example.com', JSON.stringify({ tier: 'pro', expires: future(30), sub: 'sub_p', plusExpires: future(200), plusSub: 'sub_l' }));
+        await kv.put('bill:subs:a@example.com', JSON.stringify({ sub_p: view(), sub_l: view({ plan: 'gop_plus_annual' }) }));
+        expect(await render('a@example.com')).not.toMatch(/account-change-(pro|plus)/);
+        // Plus alone
+        await kv.put('pro:ent:a@example.com', JSON.stringify({ tier: 'plus', expires: future(200), sub: 'sub_l' }));
+        await kv.put('bill:subs:a@example.com', JSON.stringify({ sub_l: view({ plan: 'gop_plus_annual' }) }));
+        html = await render('a@example.com');
+        expect(html).not.toContain('account-change-pro');
+        expect(html).toContain('href="/billing/portal?change=plus"');
+        delete secrets.STRIPE_SECRET_KEY;  // billing closed: no Portal links at all
+        expect(await render('a@example.com')).not.toContain('?change=');
     });
 
     test('an unpaid latest invoice says the payment is being collected, not a renewal date', async () => {
@@ -195,6 +317,8 @@ describe('/account subscription status', () => {
         const html = await render('a@example.com');
         expect(html).toContain('Active: renewal in progress.');
         expect(html).not.toContain('renews on');
+        // the Plan row keeps the stored date, not the past period end
+        expect(html).toContain(`Pro, through ${new Date(Date.parse(future(2)) - 3 * 86_400_000).toISOString().slice(0, 10)}`);
     });
 
     test('an unknown ?billing= note, an inherited name included, shows nothing', async () => {

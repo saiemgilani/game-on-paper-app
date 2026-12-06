@@ -32,8 +32,14 @@ const parts = entitlementParts(raw);  // the Stripe subscription ids, which ent 
 const pro = ent && isProTier(ent.tier) ? ent : null;
 const plusThrough = ent ? (pro ? ent.plusExpires ?? null : ent.expires) : null;
 const day = (iso: string) => iso.slice(0, 10);
-// a Checkout plan's stored date runs three days past its paid period (utils/billing.ts GRACE_MS); show the paid date
-const paidTo = (iso: string, sub: unknown) => day(sub ? new Date(Date.parse(iso) - GRACE_MS).toISOString() : iso);
+// a Checkout plan's stored date runs three days past its paid period, and never moves back (utils/entitlements.ts),
+// so a plan switched from annual to monthly keeps the annual date there: Stripe's paid period, while it's live and
+// still ahead, is the date
+const paidTo = (iso: string, sub: string | undefined) => {
+    const v = sub && Object.hasOwn(views, sub) ? views[sub] : null;
+    if (v && v.periodEnd && v.periodEnd * 1000 > Date.now() && !v.pending && ['active', 'trialing'].includes(v.status)) return day(new Date(v.periodEnd * 1000).toISOString());
+    return day(sub ? new Date(Date.parse(iso) - GRACE_MS).toISOString() : iso);
+};
 const ADDON = { portal: 'Portal Board', dossier: 'Coach Dossiers' } as Record<string, string>;
 // usage is shown, never needed: an R2 outage leaves it blank, not the page
 const noViews = (err: unknown) => { console.warn(`[account] bill:subs not read: ${(err as Error)?.message}`); return null; };
@@ -46,6 +52,12 @@ const views = stored && billingConfigured() ? await fillSubscriptionViews(email,
 const status = (sub: string | undefined) => (sub && Object.hasOwn(views, sub) ? subscriptionLine(views[sub]) : null);
 const proStatus = pro ? status(parts.pro?.sub) : null;
 const plusStatus = plusThrough ? status(parts.plus?.sub) : null;
+// a live, renewing subscription of the stored customer can change plan (tier, monthly or annual) in the Portal; one
+// canceled, set to end, unpaid, or not known to be the stored customer's can't (Stripe would refuse the flow). With Plus and Pro on two
+// subscriptions, neither offers it: switching one onto the other's product would pay for it twice.
+const changeable = (sub: string | undefined) => !!sub && Object.hasOwn(views, sub) && ['active', 'trialing'].includes(views[sub].status)
+    && !views[sub].pending && !views[sub].cancelAtPeriodEnd && views[sub].cancelAt === null && !!customer && views[sub].customer === customer;
+const twoSubs = !!parts.pro?.sub && !!parts.plus?.sub && parts.pro.sub !== parts.plus.sub;
 // billing history and the card: live from Stripe for this address's own stored customer (only the webhook writes
 // pro:cust), lapsed buyers included. ?inv_after= is only a list cursor; the customer filter is always the stored one.
 const billingOn = billingConfigured();
@@ -70,6 +82,7 @@ const NOTES: Record<string, string> = {
     none: "This plan wasn't bought through Checkout, so it has no billing page. Reply to your receipt email to change or cancel it.",
     unavailable: "Billing isn't open right now. Try again later.",
     retry: "Stripe didn't answer. Try again in a minute.",
+    changed: 'Plan change saved. It shows here within a minute.',
 };
 const noteKey = Astro.url.searchParams.get('billing') ?? '';
 const note = Object.hasOwn(NOTES, noteKey) ? NOTES[noteKey] : null;
@@ -90,10 +103,10 @@ const note = Object.hasOwn(NOTES, noteKey) ? NOTES[noteKey] : null;
                 <table class="table table-sm" id="account-plan" style="max-width: 40rem">
                     <tbody>
                         {pro && <tr><th class="text-left">Plan</th><td class="text-left">{TIER_LABEL[pro.tier] ?? pro.tier}{pro.team ? `, ${pro.team}` : ''}, through {paidTo(pro.expires, parts.pro?.sub)}. Includes Plus.</td></tr>}
-                        {proStatus && <tr><th class="text-left">Status</th><td class="text-left" id="account-pro-status">{proStatus}</td></tr>}
+                        {proStatus && <tr><th class="text-left">Status</th><td class="text-left" id="account-pro-status">{proStatus}{!twoSubs && changeable(parts.pro?.sub) && billingOn && <Fragment> <a href="/billing/portal?change=pro" id="account-change-pro">Change plan</a></Fragment>}</td></tr>}
                         {pro && <tr><th class="text-left">Add-ons</th><td class="text-left">{pro.addons?.length ? pro.addons.map((a) => ADDON[a] ?? a).join(', ') : 'None'}</td></tr>}
                         {plusThrough && <tr><th class="text-left">{pro ? 'Plus (paid)' : 'Plan'}</th><td class="text-left">Plus, through {paidTo(plusThrough, parts.plus?.sub)}</td></tr>}
-                        {plusStatus && <tr><th class="text-left">{pro ? 'Plus status' : 'Status'}</th><td class="text-left" id="account-plus-status">{plusStatus}</td></tr>}
+                        {plusStatus && <tr><th class="text-left">{pro ? 'Plus status' : 'Status'}</th><td class="text-left" id="account-plus-status">{plusStatus}{!pro && changeable(parts.plus?.sub) && billingOn && <Fragment> <a href="/billing/portal?change=plus" id="account-change-plus">Change plan</a></Fragment>}</td></tr>}
                         {pro && dl && <tr><th class="text-left">Downloads today</th><td class="text-left numeral">{dl.today} of {PRO_FILES_PER_DAY}</td></tr>}
                         {pro?.tier === 'analyst' && dl && <tr><th class="text-left">PDFs this month</th><td class="text-left numeral">{dl.pdfs} of {PRO_ANALYST_PDFS_PER_MONTH}</td></tr>}
                         {csv !== null && <tr><th class="text-left">CSV exports today</th><td class="text-left numeral">{csv} of {PLUS_EXPORTS_PER_DAY}</td></tr>}
