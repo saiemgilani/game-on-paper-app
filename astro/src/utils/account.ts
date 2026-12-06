@@ -76,3 +76,39 @@ export function subscriptionLine(v: SubscriptionView, now = Date.now()): string 
 
 /** Every tier's name, for the account and billing-success pages. */
 export const TIER_LABEL: Record<string, string> = { plus: 'Plus', analyst: 'Analyst', pro: 'Pro', program: 'Program', agency: 'Agency' };
+
+/** One invoice as /account and the data export show it. */
+export interface InvoiceRow {
+    id: string; number: string | null; created: number; total: number; currency: string; status: string
+    hostedUrl: string | null; pdfUrl: string | null
+}
+
+const https = (v: unknown) => (typeof v === 'string' && v.startsWith('https://') ? v : null);
+
+/** A Stripe invoice reduced to what the customer sees; null for a draft (not sent, may still change). */
+export function invoiceRow(inv: any): InvoiceRow | null {
+    if (typeof inv?.id !== 'string' || inv.status === 'draft') return null;
+    return {
+        id: inv.id,
+        number: typeof inv.number === 'string' ? inv.number : null,
+        created: num(inv.created) ?? 0,
+        total: num(inv.total) ?? 0,
+        currency: typeof inv.currency === 'string' ? inv.currency : 'usd',
+        status: String(inv.status ?? ''),
+        hostedUrl: https(inv.hosted_invoice_url),
+        pdfUrl: https(inv.invoice_pdf),
+    };
+}
+
+/** The card a customer pays with, as shown: brand, last four, expiry. */
+export interface CardView { brand: string; last4: string; expMonth: number; expYear: number }
+
+export function cardView(pm: any): CardView | null {
+    const c = pm?.card;
+    if (!c || typeof c.last4 !== 'string') return null;
+    return { brand: String(c.display_brand ?? c.brand ?? 'card'), last4: c.last4, expMonth: num(c.exp_month) ?? 0, expYear: num(c.exp_year) ?? 0 };
+}
+
+/** A Stripe list cursor the page may pass back: an invoice id, nothing else. */
+export const INVOICE_CURSOR = /^in_[A-Za-z0-9]{1,100}$/;
+export const INVOICES_PER_PAGE = 10;

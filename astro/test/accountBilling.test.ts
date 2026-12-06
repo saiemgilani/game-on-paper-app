@@ -1,0 +1,160 @@
+/**
+ * /account billing history and card on file (lane G7): read live from Stripe for the signed-in address's own stored
+ * customer only. Owner isolation is the point: no request parameter ever reaches the customer filter.
+ */
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { loadRenderers } from 'astro:container';
+import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
+
+const secrets = vi.hoisted(() => ({} as Record<string, string>));
+vi.mock('astro:env/server', () => ({ getSecret: (k: string) => secrets[k] }));
+vi.mock('astro:middleware', () => ({ defineMiddleware: (fn: unknown) => fn }));
+vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV')).memEnv }));
+
+import { memEnv } from './helpers/memKV';
+import { mintProCookie, PRO_COOKIE } from '../src/utils/pro';
+import { cardView, invoiceRow } from '../src/utils/account';
+
+const kv = memEnv.SESSION;
+const future = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
+const T = Math.floor(Date.parse('2026-11-01T12:00:00Z') / 1000);
+
+/** Each customer's invoices, newest first, as Stripe holds them. */
+const INVOICES: Record<string, any[]> = {
+    cus_a: Array.from({ length: 12 }, (_, i) => ({
+        id: `in_a${String(i).padStart(2, '0')}`, number: `A-${i}`, created: T - i * 30 * 86_400, total: 500, currency: 'usd',
+        status: i === 0 ? 'open' : 'paid', hosted_invoice_url: `https://invoice.stripe.com/i/a${i}`, invoice_pdf: `https://pay.stripe.com/invoice/a${i}/pdf`,
+    })),
+    cus_b: [{ id: 'in_b00', number: 'B-SECRET', created: T, total: 99_900, currency: 'usd', status: 'paid', hosted_invoice_url: 'https://invoice.stripe.com/i/bsecret', invoice_pdf: null }],
+};
+const CARDS: Record<string, any> = {
+    cus_a: { invoice_settings: { default_payment_method: { card: { display_brand: 'visa', last4: '4242', exp_month: 4, exp_year: 2030 } } } },
+    cus_b: { invoice_settings: { default_payment_method: { card: { brand: 'amex', last4: '0005', exp_month: 1, exp_year: 2031 } } } },
+};
+let calls: string[] = [];
+let down = false;
+
+beforeEach(() => {
+    kv.m.clear();
+    calls = [];
+    down = false;
+    Object.assign(secrets, { PRO_COOKIE_SECRET: 'pro-secret', STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: 'whsec_x' });
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+        const u = new URL(String(url));
+        calls.push(`${u.pathname}${u.search}`);
+        const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status });
+        if (down) return json({ error: { message: 'down' } }, 500);
+        if (u.pathname === '/v1/invoices') {
+            // like Stripe: the customer filter first, then the cursor within that customer's list
+            const list = INVOICES[u.searchParams.get('customer') ?? ''] ?? [];
+            const after = u.searchParams.get('starting_after');
+            const from = after ? list.findIndex((x) => x.id === after) : -1;
+            if (after && from < 0) return json({ error: { message: 'No such invoice' } }, 400);
+            const n = Number(u.searchParams.get('limit'));
+            const page = list.slice(from + 1, from + 1 + n);
+            return json({ data: page, has_more: from + 1 + n < list.length });
+        }
+        const pm = u.pathname.match(/^\/v1\/customers\/(cus_\w+)\/payment_methods$/);
+        if (pm) return json({ data: [] });
+        const c = u.pathname.match(/^\/v1\/customers\/(cus_\w+)$/);
+        if (c) return CARDS[c[1]] ? json(CARDS[c[1]]) : json({ error: { message: 'No such customer' } }, 404);
+        throw new Error(`unexpected fetch: ${url}`);
+    }));
+});
+afterEach(() => {
+    vi.unstubAllGlobals();
+    for (const k of Object.keys(secrets)) delete secrets[k];
+});
+
+const render = async (email: string, query = '') => {
+    const { default: Page } = await import('../src/pages/account.astro');
+    const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
+    return (await container.renderToResponse(Page, {
+        request: new Request(`https://gameonpaper.com/account${query}`, { headers: { cookie: `${PRO_COOKIE}=${await mintProCookie(email, 'pro-secret')}` } }),
+        locals: { preview: true } as any,
+    })).text();
+};
+const seedTwo = async () => {
+    await kv.put('pro:cust:a@example.com', 'cus_a');
+    await kv.put('pro:cust:b@example.com', 'cus_b');
+    await kv.put('pro:ent:a@example.com', JSON.stringify({ tier: 'pro', expires: future(30) }));
+};
+
+describe('/account billing history', () => {
+    test("shows the signed-in owner's invoices and card, and only theirs", async () => {
+        await seedTwo();
+        const html = await render('a@example.com');
+        expect(html).toContain('visa ending 4242, expires 04/2030');
+        expect(html).toContain('A-0');
+        expect(html).toContain('A-9');
+        expect(html).not.toContain('A-10');  // the second page
+        expect(html).toContain('href="https://invoice.stripe.com/i/a0"');
+        expect(html).toContain('>Pay</a>');  // the open one
+        expect(html).toContain('href="https://pay.stripe.com/invoice/a1/pdf"');
+        expect(html).toContain('5.00 USD');
+        expect(html).not.toMatch(/B-SECRET|bsecret|0005|amex/);
+        expect(calls.every((c) => !c.includes('cus_b'))).toBe(true);
+        expect(calls.some((c) => c.startsWith('/v1/invoices?customer=cus_a'))).toBe(true);
+    });
+
+    test('no request parameter reaches the customer filter: a foreign cursor, an injected customer', async () => {
+        await seedTwo();
+        // another customer's invoice as the cursor: Stripe is still asked about cus_a only, and nothing of cus_b shows
+        let html = await render('a@example.com', '?inv_after=in_b00&customer=cus_b');
+        expect(html).not.toMatch(/B-SECRET|bsecret/);
+        expect(calls.filter((c) => c.startsWith('/v1/invoices')).every((c) => c.includes('customer=cus_a') && !c.includes('cus_b'))).toBe(true);
+        // a cursor that isn't an invoice id never reaches Stripe
+        calls = [];
+        html = await render('a@example.com', `?inv_after=${encodeURIComponent('in_a00&customer=cus_b')}`);
+        expect(calls.find((c) => c.startsWith('/v1/invoices'))).toBe('/v1/invoices?customer=cus_a&limit=10');
+        expect(html).toContain('A-0');
+    });
+
+    test('pages through older invoices and back to the newest', async () => {
+        await seedTwo();
+        let html = await render('a@example.com');
+        expect(html).toContain('href="/account?inv_after=in_a09#account-billing"');
+        expect(html).not.toContain('account-invoices-newest');
+        html = await render('a@example.com', '?inv_after=in_a09');
+        expect(html).toContain('A-10');
+        expect(html).toContain('A-11');
+        expect(html).not.toContain('>A-9<');
+        expect(html).toContain('account-invoices-newest');
+        expect(html).not.toContain('account-invoices-older');
+    });
+
+    test('a lapsed buyer still sees their history; an address with no Stripe customer gets no section and no calls', async () => {
+        await kv.put('pro:cust:a@example.com', 'cus_a');
+        expect(await render('a@example.com')).toContain('A-0');
+        calls = [];
+        const html = await render('c@example.com');
+        expect(html).not.toContain('account-billing');
+        expect(calls).toEqual([]);
+    });
+
+    test('Stripe down: the page still renders, saying history is unavailable, and logs no customer id', async () => {
+        await seedTwo();
+        down = true;
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const html = await render('a@example.com');
+        expect(html).toContain("Billing history isn't available right now");
+        expect(html).toContain('Pro, through');
+        expect(warn.mock.calls.flat().join(' ')).not.toContain('cus_a');
+        warn.mockRestore();
+    });
+});
+
+describe('utils/account invoice and card rows', () => {
+    test('drafts are hidden; links must be https', () => {
+        expect(invoiceRow({ id: 'in_1', status: 'draft' })).toBeNull();
+        const r = invoiceRow({ id: 'in_1', status: 'paid', hosted_invoice_url: 'javascript:alert(1)', invoice_pdf: 'http://x' });
+        expect(r?.hostedUrl).toBeNull();
+        expect(r?.pdfUrl).toBeNull();
+    });
+
+    test('a card needs its last four; brand falls back', () => {
+        expect(cardView({ card: { brand: 'visa', last4: '4242', exp_month: 1, exp_year: 2030 } })).toEqual({ brand: 'visa', last4: '4242', expMonth: 1, expYear: 2030 });
+        expect(cardView({ type: 'us_bank_account' })).toBeNull();
+    });
+});

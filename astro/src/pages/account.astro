@@ -14,10 +14,10 @@ import { entitlementParts } from '../utils/entitlements';
 import { readCookie } from '../utils/preview';
 import { readDownloadUsage } from '../resources/pro';
 import { PLUS_EXPORTS_PER_DAY, readExportUsage } from '../resources/plus';
-import { billingConfigured } from '../resources/billing';
-import { GRACE_MS } from '../utils/billing';
-import { subscriptionLine, TIER_LABEL, type SubscriptionView } from '../utils/account';
-import { fillSubscriptionViews, readSubscriptionViews } from '../resources/account';
+import { billingConfigured, readCustomer, StripeError } from '../resources/billing';
+import { GRACE_MS, money } from '../utils/billing';
+import { INVOICE_CURSOR, subscriptionLine, TIER_LABEL, type CardView, type InvoiceRow, type SubscriptionView } from '../utils/account';
+import { defaultCard, fillSubscriptionViews, listInvoices, readSubscriptionViews } from '../resources/account';
 
 export const prerender = false;
 
@@ -46,6 +46,24 @@ const views = stored && billingConfigured() ? await fillSubscriptionViews(email,
 const status = (sub: string | undefined) => (sub && Object.hasOwn(views, sub) ? subscriptionLine(views[sub]) : null);
 const proStatus = pro ? status(parts.pro?.sub) : null;
 const plusStatus = plusThrough ? status(parts.plus?.sub) : null;
+// billing history and the card: live from Stripe for this address's own stored customer (only the webhook writes
+// pro:cust), lapsed buyers included. ?inv_after= is only a list cursor; the customer filter is always the stored one.
+const billingOn = billingConfigured();
+const customer = billingOn ? await readCustomer(email) : null;
+const after = Astro.url.searchParams.get('inv_after');
+let invoices: { rows: InvoiceRow[]; next: string | null } | null = null;
+let card: CardView | null = null;
+let billingDown = false;
+if (customer) {
+    const [inv, pm] = await Promise.allSettled([listInvoices(customer, after && INVOICE_CURSOR.test(after) ? after : null), defaultCard(customer)]);
+    // the error names the customer; the log line carries only the status
+    const code = (e: unknown) => (e instanceof StripeError ? e.status : 'error');
+    if (inv.status === 'fulfilled') invoices = inv.value; else console.warn(`[account] invoices not read (${code(inv.reason)})`);
+    if (pm.status === 'fulfilled') card = pm.value; else console.warn(`[account] card not read (${code(pm.reason)})`);
+    billingDown = inv.status === 'rejected';
+}
+const STATUS: Record<string, string> = { paid: 'Paid', open: 'Due', void: 'Void', uncollectible: 'Unpaid' };
+const when = (s: number) => new Date(s * 1000).toISOString().slice(0, 10);
 const NOTES: Record<string, string> = {
     none: "This plan wasn't bought through Checkout, so it has no billing page. Reply to your receipt email to change or cancel it.",
     unavailable: "Billing isn't open right now. Try again later.",
@@ -84,9 +102,47 @@ const note = Object.hasOwn(NOTES, noteKey) ? NOTES[noteKey] : null;
         ) : (
             <p id="account-none">No active plan on this address. See <a href="/pricing">pricing</a>.</p>
         )}
-        {billingConfigured() && (
+        {billingOn && (
             <p><a class="btn btn-sm btn-outline-secondary" href="/billing/portal" id="account-manage">Manage billing</a>
             <span class="text-small text-muted ms-2">Change or cancel your plan, update your card, get invoices (Stripe).</span></p>
+        )}
+        {customer && (
+            <section id="account-billing" class="mt-4" style="max-width: 48rem">
+                <h2 class="fs-5">Billing</h2>
+                <p id="account-card">{card
+                    ? <Fragment>Card on file: {card.brand} ending {card.last4}, expires {String(card.expMonth).padStart(2, '0')}/{card.expYear}. Change it under Manage billing.</Fragment>
+                    : 'No card on file.'}</p>
+                {billingDown ? (
+                    <p class="text-muted" id="account-invoices-down">Billing history isn't available right now. Try again in a minute.</p>
+                ) : invoices && invoices.rows.length ? (
+                    <Fragment>
+                        <table class="table table-sm" id="account-invoices">
+                            <thead><tr><th class="text-left">Date</th><th class="text-left">Invoice</th><th class="text-right">Amount</th><th class="text-left">Status</th><th class="text-left"></th></tr></thead>
+                            <tbody>
+                                {invoices.rows.map((r) => (
+                                    <tr>
+                                        <td class="text-left numeral">{when(r.created)}</td>
+                                        <td class="text-left">{r.number ?? ''}</td>
+                                        <td class="text-right numeral">{money(r.total, r.currency)}</td>
+                                        <td class="text-left">{STATUS[r.status] ?? r.status}</td>
+                                        <td class="text-left">
+                                            {r.hostedUrl && <a href={r.hostedUrl} rel="noopener noreferrer" target="_blank">{r.status === 'open' ? 'Pay' : 'View'}</a>}
+                                            {r.pdfUrl && <Fragment> · <a href={r.pdfUrl} rel="noopener noreferrer">PDF</a></Fragment>}
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                        <p class="text-small">
+                            {after && <a href="/account#account-billing" id="account-invoices-newest">Newest</a>}
+                            {after && invoices.next && ' · '}
+                            {invoices.next && <a href={`/account?inv_after=${invoices.next}#account-billing`} id="account-invoices-older">Older invoices</a>}
+                        </p>
+                    </Fragment>
+                ) : (
+                    <p class="text-muted" id="account-invoices-none">No invoices yet.</p>
+                )}
+            </section>
         )}
     </div>
 </GenericPage>
