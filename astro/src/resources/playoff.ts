@@ -125,7 +125,10 @@ async function refreshCommittee(season: number, key: string, last: CommitteeRank
         console.warn(`ESPN rankings feed malformed for ${season}: ${e}`);
     }
     // ESPN down or no poll in the answer: keep the last ranking; an older poll never replaces a newer one
-    const ranking = !read ? last : (last && last.date > read.date ? last : read);
+    let ranking = !read ? last : (last && last.date > read.date ? last : read);
+    // the same poll read without its announced seeds (a stale ESPN edge) keeps the seeds already read: once out, the
+    // bracket never drops back to the "if the season ended today" view
+    if (ranking && !ranking.seeds && last?.seeds && last.date === ranking.date) ranking = { ...ranking, seeds: last.seeds };
     const entry: CommitteeCache = { at: Date.now(), ranking };
     lastRead.set(season, entry);
     // after a failed KV read the stored ranking is unknown: never overwrite it with less

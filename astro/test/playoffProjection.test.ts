@@ -232,6 +232,17 @@ describe('retrievePlayoffProjection', () => {
         expect([...kv.keys()].find((k) => k.startsWith('playoff-projection:'))).not.toBe(withSeeds);
     });
 
+    test('a later read of the same poll without its seeds keeps the seeds already read', async () => {
+        const { retrievePlayoffProjection } = await import('../src/resources/playoff');
+        const ids = Array.from({ length: 12 }, (_, i) => String(100 + i));
+        const stored = { at: Date.now() - 2 * 3600_000, ranking: { date: CFP.date, ids: ['2390', '61', '254'], ranks: { '2390': 1, '61': 2, '254': 3 }, seeds: ids } };
+        kv.set('playoff-committee:v3:2026', JSON.stringify(stored));
+        rankings = async () => ({ rankings: [CFP] });
+        await retrievePlayoffProjection(2026);
+        expect(posts[0].body.seeds).toEqual(ids);
+        expect(JSON.parse(kv.get('playoff-committee:v3:2026')!).ranking.seeds).toEqual(ids);
+    });
+
     test('the announced seeds are exactly seeds 1-12 of this season, or nothing', async () => {
         const { committeeRanking } = await import('../src/utils/playoff');
         const ids = Array.from({ length: 12 }, (_, i) => String(100 + i));
