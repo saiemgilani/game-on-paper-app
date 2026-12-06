@@ -82,6 +82,8 @@ export default withSentry((env: Env) => sentryOptions(env as any), {
             console.info(`Skipping scheduled refresh of scoreboard, cadence: every ${refreshMinutes} min.`)
         }
 
+        // Each cron task's failure goes to Sentry too (captureException beside its console.error). ponytail: the SDK
+        // flushes at most 2s after this handler returns, so a task that fails later than that keeps only its log line.
         // The model prediction tracker's snapshot ('prediction-tracker', utils/predictions.ts): every 30 minutes while the
         // flag is not 'off', college football's scheduled games get the pregame projection before kickoff and finals get scored.
         if (shouldSnapshot(scheduledMinute, FLAGS['prediction-tracker'])) {

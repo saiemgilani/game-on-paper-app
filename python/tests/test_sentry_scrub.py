@@ -89,6 +89,12 @@ def test_a_bad_dsn_fails_open(monkeypatch):
     assert sentry_scrub.init_sentry() is False
 
 
+def test_ipv4_literals_in_free_text():
+    assert scrub_string("[python] 203.0.113.9 GET /x 200") == f"[python] {FILTERED} GET /x 200"
+    assert scrub_string("from 10.0.0.3.") == f"from {FILTERED}."
+    assert scrub_string("sportsdataverse 0.5.12 ok") == "sportsdataverse 0.5.12 ok"
+
+
 def test_the_gop_key_header_is_dropped():
     out = scrub_event({"request": {"headers": {"X-GOP-Key": "k" * 40, "Accept": "*/*"}}})
     assert out["request"]["headers"] == {"X-GOP-Key": FILTERED, "Accept": "*/*"}

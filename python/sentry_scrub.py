@@ -83,6 +83,8 @@ _SECRET_RULES: list[tuple[re.Pattern[str], str]] = [
         re.compile(r"\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}"),
         FILTERED,
     ),
+    # IPv4 literals in free text (a logged remote_addr). ponytail: IPv6 is not matched; add if the API logs it.
+    (re.compile(r"(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?!\w|\.\d)"), FILTERED),
     # email addresses, plain or URL-encoded; the lookbehind starts a match only at the beginning of a run
     (
         re.compile(
@@ -181,10 +183,11 @@ def init_sentry() -> bool:
         import sentry_sdk
         from sentry_sdk.integrations.logging import LoggingIntegration
 
-        # handled errors count too: a logger.error/exception (the auth decorator's route failures) becomes an event
+        # handled errors count too: a logger.error/exception (the auth decorator's route failures) becomes an event.
+        # level=None: no log lines as breadcrumbs (the access log carries client IPs).
         sentry_sdk.init(
             **sentry_options(dsn),
-            integrations=[LoggingIntegration(event_level=logging.ERROR)],
+            integrations=[LoggingIntegration(level=None, event_level=logging.ERROR)],
         )
     # fail open: a bad DSN or an SDK error must never take the API down
     except Exception as e:

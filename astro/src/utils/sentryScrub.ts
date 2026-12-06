@@ -77,8 +77,11 @@ function applyRules(value: string, rules: ReadonlyArray<readonly [RegExp, string
   return out;
 }
 
+// IPv4 literals in free text (a logged client address). ponytail: IPv6 is not matched; add if a log line carries one.
+const IPV4_RULE: readonly [RegExp, string] = [/(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?!\w|\.\d)/g, FILTERED];
+
 export function scrubString(value: string): string {
-  return applyRules(applyRules(truncate(value), SECRET_RULES), [EMAIL_RULE]);
+  return applyRules(applyRules(truncate(value), SECRET_RULES), [EMAIL_RULE, IPV4_RULE]);
 }
 
 /**

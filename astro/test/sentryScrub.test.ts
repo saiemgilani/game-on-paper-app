@@ -246,6 +246,12 @@ test('truncating a long delimiter-free run that ends in a delimiter stays linear
   assert.equal(scrubString('x '.repeat(6_000)).endsWith(' …[truncated]'), true);
 });
 
+test('IPv4 literals in free text are dropped, version numbers are not', () => {
+  assert.equal(scrubString('client 203.0.113.9 hit /x'), `client ${FILTERED} hit /x`);
+  assert.equal(scrubString('from 10.0.0.3.'), `from ${FILTERED}.`);
+  assert.equal(scrubString('/node_modules/.pnpm/astro@7.4.4/dist'), '/node_modules/.pnpm/astro@7.4.4/dist');
+});
+
 test('the X-GOP-Key header (telemetry ingest key) is dropped', () => {
   const out = scrubEvent({ request: { headers: { 'X-GOP-Key': 'k'.repeat(40), accept: '*/*' } } });
   assert.deepEqual(out.request.headers, { 'X-GOP-Key': FILTERED, accept: '*/*' });
