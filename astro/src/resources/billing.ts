@@ -37,7 +37,7 @@ export function siteUrl(): string {
 }
 
 /** One Stripe API call. `params` are flat form fields (`line_items[0][price]` style). */
-export async function stripe(path: string, params: Record<string, string> = {}, method: 'GET' | 'POST' | 'DELETE' = 'POST'): Promise<any> {
+export async function stripe(path: string, params: Record<string, string> = {}, method: 'GET' | 'POST' | 'DELETE' = 'POST', timeoutMs = 15_000): Promise<any> {
     const key = getSecret('STRIPE_SECRET_KEY');
     if (!key) throw new StripeError(503, 'STRIPE_SECRET_KEY unset');
     const body = new URLSearchParams(params).toString();
@@ -52,7 +52,7 @@ export async function stripe(path: string, params: Record<string, string> = {}, 
                 ...(method !== 'GET' ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}),
             },
             ...(method !== 'GET' && body ? { body } : {}),
-            signal: AbortSignal.timeout(15_000),
+            signal: AbortSignal.timeout(timeoutMs),
         });
     } catch (err) {
         throw new StripeError(0, `stripe ${method} ${path}: ${err}`);

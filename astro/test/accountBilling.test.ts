@@ -31,7 +31,13 @@ const INVOICES: Record<string, any[]> = {
 const CARDS: Record<string, any> = {
     cus_a: { invoice_settings: { default_payment_method: { card: { display_brand: 'visa', last4: '4242', exp_month: 4, exp_year: 2030 } } } },
     cus_b: { invoice_settings: { default_payment_method: { card: { brand: 'amex', last4: '0005', exp_month: 1, exp_year: 2031 } } } },
+    cus_c: { invoice_settings: { default_payment_method: null } },  // as Checkout leaves it: the card is on the subscription
 };
+/** Each customer's live subscriptions, with their own default card. */
+const SUBS: Record<string, any[]> = {
+    cus_c: [{ id: 'sub_c', default_payment_method: { card: { brand: 'mastercard', last4: '4444', exp_month: 9, exp_year: 2029 } } }],
+};
+let cardDown = false;
 let calls: string[] = [];
 let down = false;
 
@@ -39,6 +45,7 @@ beforeEach(() => {
     kv.m.clear();
     calls = [];
     down = false;
+    cardDown = false;
     Object.assign(secrets, { PRO_COOKIE_SECRET: 'pro-secret', STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: 'whsec_x' });
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
         const u = new URL(String(url));
@@ -55,6 +62,8 @@ beforeEach(() => {
             const page = list.slice(from + 1, from + 1 + n);
             return json({ data: page, has_more: from + 1 + n < list.length });
         }
+        if (u.pathname === '/v1/subscriptions') return json({ data: SUBS[u.searchParams.get('customer') ?? ''] ?? [] });
+        if (cardDown && u.pathname.startsWith('/v1/customers/')) return json({ error: { message: 'down' } }, 500);
         const pm = u.pathname.match(/^\/v1\/customers\/(cus_\w+)\/payment_methods$/);
         if (pm) return json({ data: [] });
         const c = u.pathname.match(/^\/v1\/customers\/(cus_\w+)$/);
@@ -142,6 +151,38 @@ describe('/account billing history', () => {
         expect(html).toContain('Pro, through');
         expect(warn.mock.calls.flat().join(' ')).not.toContain('cus_a');
         warn.mockRestore();
+    });
+});
+
+describe('/account billing: fallbacks', () => {
+    test("Checkout's card, saved on the subscription rather than the customer, is the one shown", async () => {
+        await kv.put('pro:cust:c@example.com', 'cus_c');
+        const html = await render('c@example.com');
+        expect(html).toContain('mastercard ending 4444, expires 09/2029');
+        expect(calls.some((c) => c.startsWith('/v1/subscriptions?customer=cus_c'))).toBe(true);
+        expect(calls.some((c) => c.includes('/payment_methods'))).toBe(false);
+    });
+
+    test("a card read that fails says so, not 'No card on file', while invoices still show", async () => {
+        await seedTwo();
+        cardDown = true;
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const html = await render('a@example.com');
+        expect(html).toMatch(/Card details aren(&#39;|')t available right now\./);
+        expect(html).not.toContain('No card on file');
+        expect(html).toContain('A-0');
+        warn.mockRestore();
+    });
+
+    test('a cursor Stripe refuses reads the first page; a cursor past the last invoice offers the way back', async () => {
+        await seedTwo();
+        let html = await render('a@example.com', '?inv_after=in_zz99');
+        expect(html).toContain('A-0');
+        expect(html).not.toContain("isn't available");
+        expect(html).not.toContain('account-invoices-newest');
+        html = await render('a@example.com', '?inv_after=in_a11');
+        expect(html).toContain('id="account-invoices-end"');
+        expect(html).toContain('account-invoices-newest');
     });
 });
 

@@ -77,7 +77,7 @@ export function subscriptionLine(v: SubscriptionView, now = Date.now()): string 
 /** Every tier's name, for the account and billing-success pages. */
 export const TIER_LABEL: Record<string, string> = { plus: 'Plus', analyst: 'Analyst', pro: 'Pro', program: 'Program', agency: 'Agency' };
 
-/** One invoice as /account and the data export show it. */
+/** One invoice as /account shows it. */
 export interface InvoiceRow {
     id: string; number: string | null; created: number; total: number; currency: string; status: string
     hostedUrl: string | null; pdfUrl: string | null

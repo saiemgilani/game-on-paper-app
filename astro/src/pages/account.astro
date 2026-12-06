@@ -53,6 +53,7 @@ const customer = billingOn ? await readCustomer(email) : null;
 const after = Astro.url.searchParams.get('inv_after');
 let invoices: { rows: InvoiceRow[]; next: string | null } | null = null;
 let card: CardView | null = null;
+let cardDown = false;
 let billingDown = false;
 if (customer) {
     const [inv, pm] = await Promise.allSettled([listInvoices(customer, after && INVOICE_CURSOR.test(after) ? after : null), defaultCard(customer)]);
@@ -60,6 +61,7 @@ if (customer) {
     const code = (e: unknown) => (e instanceof StripeError ? e.status : 'error');
     if (inv.status === 'fulfilled') invoices = inv.value; else console.warn(`[account] invoices not read (${code(inv.reason)})`);
     if (pm.status === 'fulfilled') card = pm.value; else console.warn(`[account] card not read (${code(pm.reason)})`);
+    cardDown = pm.status === 'rejected';
     billingDown = inv.status === 'rejected';
 }
 const STATUS: Record<string, string> = { paid: 'Paid', open: 'Due', void: 'Void', uncollectible: 'Unpaid' };
@@ -111,7 +113,7 @@ const note = Object.hasOwn(NOTES, noteKey) ? NOTES[noteKey] : null;
                 <h2 class="fs-5">Billing</h2>
                 <p id="account-card">{card
                     ? <Fragment>Card on file: {card.brand} ending {card.last4}, expires {String(card.expMonth).padStart(2, '0')}/{card.expYear}. Change it under Manage billing.</Fragment>
-                    : 'No card on file.'}</p>
+                    : cardDown ? "Card details aren't available right now." : 'No card on file.'}</p>
                 {billingDown ? (
                     <p class="text-muted" id="account-invoices-down">Billing history isn't available right now. Try again in a minute.</p>
                 ) : invoices && invoices.rows.length ? (
@@ -127,18 +129,20 @@ const note = Object.hasOwn(NOTES, noteKey) ? NOTES[noteKey] : null;
                                         <td class="text-left">{STATUS[r.status] ?? r.status}</td>
                                         <td class="text-left">
                                             {r.hostedUrl && <a href={r.hostedUrl} rel="noopener noreferrer" target="_blank">{r.status === 'open' ? 'Pay' : 'View'}</a>}
-                                            {r.pdfUrl && <Fragment> · <a href={r.pdfUrl} rel="noopener noreferrer">PDF</a></Fragment>}
+                                            {r.pdfUrl && <Fragment> · <a href={r.pdfUrl} rel="noopener noreferrer" target="_blank">PDF</a></Fragment>}
                                         </td>
                                     </tr>
                                 ))}
                             </tbody>
                         </table>
                         <p class="text-small">
-                            {after && <a href="/account#account-billing" id="account-invoices-newest">Newest</a>}
-                            {after && invoices.next && ' · '}
+                            {!invoices.first && <a href="/account#account-billing" id="account-invoices-newest">Newest</a>}
+                            {!invoices.first && invoices.next && ' · '}
                             {invoices.next && <a href={`/account?inv_after=${invoices.next}#account-billing`} id="account-invoices-older">Older invoices</a>}
                         </p>
                     </Fragment>
+                ) : invoices && !invoices.first ? (
+                    <p class="text-muted" id="account-invoices-end">No older invoices. <a href="/account#account-billing" id="account-invoices-newest">Newest</a></p>
                 ) : (
                     <p class="text-muted" id="account-invoices-none">No invoices yet.</p>
                 )}

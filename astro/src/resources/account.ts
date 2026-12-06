@@ -6,7 +6,7 @@
 import { env } from 'cloudflare:workers';
 import { cardView, INVOICE_CURSOR, invoiceRow, INVOICES_PER_PAGE, mergeViews, subscriptionView, type CardView, type InvoiceRow, type SubscriptionView } from '../utils/account';
 import { subscriptionState } from '../utils/billing';
-import { getSubscription, stripe } from './billing';
+import { getSubscription, stripe, StripeError } from './billing';
 
 const kv = (): KVNamespace => (env as any).SESSION;
 
@@ -67,22 +67,39 @@ export async function fillSubscriptionViews(email: string, have: Record<string, 
 // (pro:cust:<email>, written only by the webhook). Never a customer id from the request. The restricted key
 // needs Invoices read, Customers read and PaymentMethods read.
 
-/** One page of the customer's invoices, newest first; `after` = the last invoice id of the page before. */
-export async function listInvoices(customer: string, after?: string | null): Promise<{ rows: InvoiceRow[]; next: string | null }> {
+/** Reads only shown on /account: a hung Stripe costs the page seconds, not the 15 s a write may wait. */
+const DISPLAY_MS = 5_000;
+
+/** One page of the customer's invoices, newest first; `after` = the last invoice id of the page before. A cursor
+ * Stripe refuses (not this customer's, or gone) reads the first page instead. */
+export async function listInvoices(customer: string, after?: string | null): Promise<{ rows: InvoiceRow[]; next: string | null; first: boolean }> {
     const params: Record<string, string> = { customer, limit: String(INVOICES_PER_PAGE) };
-    if (after && INVOICE_CURSOR.test(after)) params.starting_after = after;
-    const page = await stripe('invoices', params, 'GET');
+    const cursor = !!after && INVOICE_CURSOR.test(after);
+    if (cursor) params.starting_after = after!;
+    let page: any;
+    try {
+        page = await stripe('invoices', params, 'GET', DISPLAY_MS);
+    } catch (err) {
+        if (!cursor || !(err instanceof StripeError) || err.status < 400 || err.status >= 500) throw err;
+        return { ...(await listInvoices(customer, null)), first: true };
+    }
     const data: any[] = Array.isArray(page?.data) ? page.data : [];
     // the cursor is the last invoice Stripe returned, a hidden draft included, so no page is skipped
     const last = data.length ? String(data[data.length - 1]?.id ?? '') : '';
-    return { rows: data.map(invoiceRow).filter((r): r is InvoiceRow => r !== null), next: page?.has_more && INVOICE_CURSOR.test(last) ? last : null };
+    return { rows: data.map(invoiceRow).filter((r): r is InvoiceRow => r !== null), next: page?.has_more && INVOICE_CURSOR.test(last) ? last : null, first: !cursor };
 }
 
-/** The card Stripe charges: the customer's invoice default, else the first card saved on the customer. */
+/** The card Stripe charges: the customer's invoice default; else, as Checkout leaves it, a live subscription's own
+ * default; else the newest card saved on the customer. */
 export async function defaultCard(customer: string): Promise<CardView | null> {
-    const c = await stripe(`customers/${encodeURIComponent(customer)}`, { 'expand[]': 'invoice_settings.default_payment_method' }, 'GET');
+    const c = await stripe(`customers/${encodeURIComponent(customer)}`, { 'expand[]': 'invoice_settings.default_payment_method' }, 'GET', DISPLAY_MS);
     const own = cardView(c?.invoice_settings?.default_payment_method);
     if (own) return own;
-    const pms = await stripe(`customers/${encodeURIComponent(customer)}/payment_methods`, { type: 'card', limit: '1' }, 'GET');
+    const subs = await stripe('subscriptions', { customer, limit: '3', 'expand[]': 'data.default_payment_method' }, 'GET', DISPLAY_MS);
+    for (const s of Array.isArray(subs?.data) ? subs.data : []) {
+        const v = cardView(s?.default_payment_method);
+        if (v) return v;
+    }
+    const pms = await stripe(`customers/${encodeURIComponent(customer)}/payment_methods`, { type: 'card', limit: '1' }, 'GET', DISPLAY_MS);
     return cardView(pms?.data?.[0]);
 }
