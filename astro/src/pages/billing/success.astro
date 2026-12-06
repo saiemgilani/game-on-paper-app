@@ -14,7 +14,8 @@ import { activeStoredEntitlement, PRO_COOKIE, verifyProCookie } from '../../util
 import { readCookie } from '../../utils/preview';
 import { planByKey, type Plan } from '../../utils/billing';
 import { TIER_LABEL } from '../../utils/account';
-import { billingConfigured, stripe } from '../../resources/billing';
+import { billingConfigured, stripe, StripeError } from '../../resources/billing';
+import { stripeLookupLimited } from '../../resources/account';
 
 export const prerender = false;
 
@@ -25,22 +26,27 @@ const signedIn = await verifyProCookie(readCookie(Astro.request.headers.get('coo
 const id = Astro.url.searchParams.get('session_id') ?? '';
 let plan: Plan | null = null;
 let buyer: string | null = null;
-if (/^cs_(test|live)_[A-Za-z0-9]{1,200}$/.test(id) && billingConfigured()) {
+// a well-formed id is read from Stripe, at most a few times a minute per visitor (anyone can request this page)
+if (/^cs_(test|live)_[A-Za-z0-9]{1,200}$/.test(id) && billingConfigured() && !await stripeLookupLimited(Astro.request.headers)) {
     try {
         const s = await stripe(`checkout/sessions/${encodeURIComponent(id)}`, {}, 'GET');
-        if (s?.status === 'complete') {
+        // complete with the money in (a delayed method such as a bank debit completes 'unpaid' first)
+        if (s?.status === 'complete' && (s?.payment_status === 'paid' || s?.payment_status === 'no_payment_required')) {
             plan = planByKey(s?.metadata?.gop_plan);
             buyer = typeof s?.metadata?.gop_email === 'string' ? s.metadata.gop_email.trim().toLowerCase() : null;
         }
     } catch (err) {
-        console.warn(`[billing] success page: ${(err as Error).message}`);
+        // the error names the session id; the log line doesn't
+        console.warn(`[billing] success page: checkout session not read (${err instanceof StripeError ? err.status : 'error'})`);
     }
 }
 const mine = !!signedIn && !!buyer && signedIn === buyer;
 const ent = mine ? activeStoredEntitlement(await (env as any).SESSION.get(`pro:ent:${signedIn}`, 'json')) : null;
-// switched on once the row holds the tier bought (every tier includes Plus)
-const on = !!ent && !!plan && (plan.product === 'plus' || ent.tier === plan.tier);
-const home = ent && ent.tier !== 'plus' && isFeatureEnabled('pro', Astro.locals) ? '/pro' : '/plus';
+// switched on once the row holds the tier bought or a higher one (every tier includes Plus)
+const RANK: Record<string, number> = { plus: 0, analyst: 1, pro: 2, program: 3, agency: 3 };
+const on = !!ent && !!plan && (RANK[ent.tier] ?? -1) >= RANK[plan.tier];
+// where the tier held starts, if its flag is on here
+const home = !ent ? null : ent.tier !== 'plus' && isFeatureEnabled('pro', Astro.locals) ? '/pro' : isFeatureEnabled('gop-plus', Astro.locals) ? '/plus' : null;
 ---
 <GenericPage title="Payment received | Game on Paper" subtitle="Your Game on Paper purchase" slug="/billing/success" heading="Payment received"
     breadcrumbs={[{ title: 'Home', url: '/', active: false }, { title: 'Payment', active: true }]}>
@@ -51,7 +57,7 @@ const home = ent && ent.tier !== 'plus' && isFeatureEnabled('pro', Astro.locals)
                 <p id="billing-success-plan">You bought <strong>{plan.label}</strong>. Your receipt comes from Stripe by email.</p>
                 {on ? (
                     <p id="billing-success-on">Your account now has <strong>{TIER_LABEL[ent!.tier] ?? ent!.tier}</strong>.
-                        <a href={home}>Start here</a>, or see <a href="/account">your account</a>.</p>
+                        {home ? <Fragment><a href={home}>Start here</a>, or see <a href="/account">your account</a>.</Fragment> : <Fragment>See <a href="/account">your account</a>.</Fragment>}</p>
                 ) : mine ? (
                     <p id="billing-success-wait">We're switching it on; this takes a few seconds. <a href={`/billing/success?session_id=${encodeURIComponent(id)}`}>Refresh</a>.</p>
                 ) : signedIn ? (

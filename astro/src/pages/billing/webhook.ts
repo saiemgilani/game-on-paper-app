@@ -34,6 +34,7 @@ const dashboard = (live: boolean, path: string) => `https://dashboard.stripe.com
 
 /** Apply the current state of every subscription of `id`'s address; returns them too (read fresh, never from search). */
 async function syncSubscription(id: string): Promise<{ detail: string; subs: SubscriptionState[] }> {
+    const readAt = Date.now();  // before any read: a sync that read later wins in bill:subs
     const raw = await getSubscription(id);
     const s = subscriptionState(raw);
     // ponytail: only subscriptions this Worker's Checkout made carry gop_email; Payment Links stay on /admin
@@ -48,7 +49,7 @@ async function syncSubscription(id: string): Promise<{ detail: string; subs: Sub
         return r.changed ? r.row : undefined;  // unchanged: no write
     });
     // what /account shows (status, renews or ends on); after the grant, so a failed write retries an idempotent sync
-    await writeSubscriptionViews(s.email, [raw, ...others]);
+    await writeSubscriptionViews(s.email, [raw, ...others], readAt);
     return { detail, subs };
 }
 

@@ -162,6 +162,33 @@ describe('/account subscription status', () => {
         expect(await render('a@example.com')).not.toContain('account-pro-status');
     });
 
+    test('an unpaid latest invoice says the payment is being collected, not a renewal date', async () => {
+        await kv.put('pro:ent:a@example.com', JSON.stringify({ tier: 'pro', expires: future(30), sub: 'sub_p' }));
+        await kv.put('bill:subs:a@example.com', JSON.stringify({ sub_p: view({ pending: true }) }));
+        const html = await render('a@example.com');
+        expect(html).toContain('Active: the latest payment is still being collected.');
+        expect(html).not.toContain('renews on');
+    });
+
+    test('a part with no stored status is read from Stripe once, stored, and only if it names this address', async () => {
+        await kv.put('pro:ent:a@example.com', JSON.stringify({ tier: 'pro', expires: future(30), sub: 'sub_p', plusExpires: future(60), plusSub: 'sub_x' }));
+        const stripeSub = (id: string, email: string) => ({ id, status: 'active', cancel_at_period_end: true, metadata: { gop_email: email },
+            latest_invoice: { status: 'paid' }, items: { data: [{ current_period_end: END, price: { lookup_key: 'gop_pro_monthly' } }] } });
+        vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+            calls.push(`GET ${url}`);
+            const m = String(url).match(/\/v1\/subscriptions\/(sub_\w+)/);
+            if (m) return new Response(JSON.stringify(stripeSub(m[1], m[1] === 'sub_p' ? 'a@example.com' : 'b@example.com')));
+            throw new Error(`unexpected fetch: ${url}`);
+        }));
+        const html = await render('a@example.com');
+        expect(html).toContain(`Active, canceled: ends on ${endDay}.`);
+        expect(html).not.toContain('account-plus-status');  // sub_x names another address: not shown, not stored
+        expect(Object.keys(await kv.get('bill:subs:a@example.com', 'json'))).toEqual(['sub_p']);
+        calls = [];
+        await render('a@example.com');
+        expect(calls.filter((c) => c.includes('sub_p'))).toEqual([]);  // stored: not read again
+    });
+
     test('a period end already past says the renewal is in progress, not a past date', async () => {
         await kv.put('pro:ent:a@example.com', JSON.stringify({ tier: 'pro', expires: future(2), sub: 'sub_p' }));
         await kv.put('bill:subs:a@example.com', JSON.stringify({ sub_p: view({ periodEnd: Math.floor(Date.now() / 1000) - 60 }) }));
@@ -194,7 +221,7 @@ describe('/billing/success', () => {
         })).text();
     };
     beforeEach(() => {
-        session = { status: 'complete', metadata: { gop_email: 'buyer@example.com', gop_plan: 'gop_analyst_monthly' } };
+        session = { status: 'complete', payment_status: 'paid', metadata: { gop_email: 'buyer@example.com', gop_plan: 'gop_analyst_monthly' } };
         vi.stubGlobal('fetch', vi.fn(async (url: string) => {
             calls.push(`GET ${url}`);
             if (/\/v1\/checkout\/sessions\/cs_test_abc123$/.test(String(url))) return new Response(JSON.stringify(session));
@@ -226,8 +253,27 @@ describe('/billing/success', () => {
         expect(html).not.toContain('buyer@example.com');
     });
 
+    test('a higher tier already held counts as on; the start link only where its flag is on', async () => {
+        await kv.put('pro:ent:buyer@example.com', JSON.stringify({ tier: 'pro', expires: future(30) }));
+        const html = await render('buyer@example.com');
+        expect(html).toContain('Your account now has <strong>Pro</strong>');
+        expect(html).toContain('href="/pro"');
+    });
+
+    test('a visitor past the per-IP limit gets no Stripe read', async () => {
+        memEnv.PRO_LOGIN_RATE = { limit: async ({ key }: { key: string }) => ({ success: !key.startsWith('billing-success:') }) };
+        calls = [];
+        try {
+            expect(await render(null)).toContain('Payment not confirmed yet');
+            expect(calls).toEqual([]);
+        } finally { delete memEnv.PRO_LOGIN_RATE; }
+    });
+
     test('an unpaid session, an unknown id or a malformed one confirms nothing; a malformed id never reaches Stripe', async () => {
         session.status = 'open';
+        expect(await render('buyer@example.com')).toContain('Payment not confirmed yet');
+        // completed, but a delayed payment method hasn't paid yet
+        session = { ...session, status: 'complete', payment_status: 'unpaid' };
         expect(await render('buyer@example.com')).toContain('Payment not confirmed yet');
         expect(await render('buyer@example.com', 'cs_test_nope')).toContain('Payment not confirmed yet');
         calls = [];
@@ -246,5 +292,8 @@ describe('utils/account', () => {
         expect(out).not.toHaveProperty('junk');
         expect(out).not.toHaveProperty('sub_1');  // among the oldest
         expect(mergeViews('nonsense', {})).toEqual({});
+        // a view from an earlier read never replaces one from a later read
+        const later = mergeViews({ sub_a: { status: 'canceled', at: 200 } }, { sub_a: subscriptionView({ status: 'active' }, 100) });
+        expect(later.sub_a.status).toBe('canceled');
     });
 });

@@ -17,7 +17,7 @@ import { PLUS_EXPORTS_PER_DAY, readExportUsage } from '../resources/plus';
 import { billingConfigured } from '../resources/billing';
 import { GRACE_MS } from '../utils/billing';
 import { subscriptionLine, TIER_LABEL, type SubscriptionView } from '../utils/account';
-import { readSubscriptionViews } from '../resources/account';
+import { fillSubscriptionViews, readSubscriptionViews } from '../resources/account';
 
 export const prerender = false;
 
@@ -36,9 +36,12 @@ const day = (iso: string) => iso.slice(0, 10);
 const paidTo = (iso: string, sub: unknown) => day(sub ? new Date(Date.parse(iso) - GRACE_MS).toISOString() : iso);
 const ADDON = { portal: 'Portal Board', dossier: 'Coach Dossiers' } as Record<string, string>;
 // usage is shown, never needed: an R2 outage leaves it blank, not the page
-const [dl, csv, views] = ent
-    ? await Promise.all([readDownloadUsage(email).catch(() => null), readExportUsage(email).catch(() => null), readSubscriptionViews(email).catch(() => ({} as Record<string, SubscriptionView>))])
+const noViews = (err: unknown) => { console.warn(`[account] bill:subs not read: ${(err as Error)?.message}`); return null; };
+const [dl, csv, stored] = ent
+    ? await Promise.all([readDownloadUsage(email).catch(() => null), readExportUsage(email).catch(() => null), readSubscriptionViews(email).catch(noViews)])
     : [null, null, {} as Record<string, SubscriptionView>];
+// a part whose subscription the webhook hasn't described yet is read from Stripe once (KV down: no rows, no Stripe calls)
+const views = stored && billingConfigured() ? await fillSubscriptionViews(email, stored, [parts.pro?.sub, parts.plus?.sub]) : (stored ?? {});
 // each Checkout part's subscription as the webhook last read it: status, and renews or ends on
 const status = (sub: string | undefined) => (sub && Object.hasOwn(views, sub) ? subscriptionLine(views[sub]) : null);
 const proStatus = pro ? status(parts.pro?.sub) : null;
