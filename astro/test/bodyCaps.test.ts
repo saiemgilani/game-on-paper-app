@@ -15,6 +15,9 @@ import { POST as entitlementPost } from '../src/pages/admin/api/pro-entitlement'
 import { POST as previewLinkPost } from '../src/pages/admin/api/preview-link';
 import { POST as purgePost } from '../src/pages/admin/api/purge-game';
 import { POST as clientLogPost } from '../src/pages/api/client-log';
+import { POST as loginPost } from '../src/pages/admin/api/login';
+import { POST as previewPost } from '../src/pages/admin/api/preview';
+import { POST as overridePost } from '../src/pages/admin/api/source-override';
 
 const big = (n: number) => 'a='.concat('x'.repeat(n));
 /** a body sent the way a chunked upload arrives: a stream with no Content-Length */
@@ -24,6 +27,9 @@ const chunked = (s: string) => new ReadableStream<Uint8Array>({
 const post = (path: string, body: BodyInit, headers: Record<string, string> = {}) =>
     new Request(`https://gameonpaper.com${path}`, { method: 'POST', body, headers, duplex: 'half' } as RequestInit);
 const form = { 'content-type': 'application/x-www-form-urlencoded' };
+const jsonType = { 'content-type': 'application/json' };
+/** a stream that sends a little, then fails, as an upload cut off mid-way */
+const broken = () => new ReadableStream<Uint8Array>({ start(c) { c.enqueue(new TextEncoder().encode('{"pa')); c.error(new Error('reset')); } });
 
 describe('capRequest', () => {
     test('a body under the cap reads as before', async () => {
@@ -36,7 +42,10 @@ describe('capRequest', () => {
         expect(req.bodyUsed).toBe(false);
     });
     test('a chunked body stops being read at the cap', async () => {
-        expect(await capRequest(post('/x', chunked(big(5000)), form), 1024)).toBeNull();
+        let pulled = 0;
+        const endless = new ReadableStream<Uint8Array>({ pull(c) { pulled++; c.enqueue(new Uint8Array(512)); } }, { highWaterMark: 0 });
+        expect(await capRequest(post('/x', endless, form), 1024)).toBeNull();
+        expect(pulled).toBeLessThanOrEqual(4); // 1 KB is 2-3 chunks of 512 bytes; an unbounded read would never return
     });
     test('no body is no body', async () => {
         const r = await capRequest(new Request('https://gameonpaper.com/x', { method: 'POST' }), 100);
@@ -49,7 +58,7 @@ describe('ipRateKey', () => {
         for (const ip of ['2001:db8:aa:bb::1', '2001:0db8:00aa:00bb:1:2:3:4', '2001:DB8:AA:BB:ffff::'])
             expect(ipRateKey(ip), ip).toBe('2001:db8:aa:bb::/64');
         expect(ipRateKey('::1')).toBe('0:0:0:0::/64');
-        for (const ip of ['203.0.113.9', '::ffff:203.0.113.9', 'unknown', '1:2:3:4:5:6:7:8:9', 'zz::1']) expect(ipRateKey(ip), ip).toBe(ip);
+        for (const ip of ['203.0.113.9', '::ffff:203.0.113.9', 'unknown', '1:2:3:4:5:6:7:8:9', 'zz::1', '1::2::3']) expect(ipRateKey(ip), ip).toBe(ip);
     });
 });
 
@@ -57,20 +66,38 @@ describe('the write routes answer 413 past their cap', () => {
     const ctx = (request: Request, locals: Record<string, unknown> = {}) =>
         ({ request, locals, url: new URL(request.url), params: {} }) as any;
     test.each([
-        ['/pro/board', boardPost, 4 * 1024, { pro: { email: 'coach@example.edu' } }],
-        ['/admin/api/pro-entitlement', entitlementPost, 4 * 1024, {}],
-        ['/admin/api/preview-link', previewLinkPost, 4 * 1024, {}],
-        ['/admin/api/purge-game', purgePost, 64 * 1024, {}],
-        ['/api/client-log', clientLogPost, 16 * 1024, {}],
-    ] as const)('%s', async (path, handler, cap, locals) => {
-        expect((await handler(ctx(post(path, chunked(big(cap + 1)), form), locals))).status, 'chunked').toBe(413);
-        expect((await handler(ctx(post(path, 'a=1', { ...form, 'content-length': String(cap + 1) }), locals))).status, 'declared').toBe(413);
+        ['/pro/board', boardPost, 4 * 1024, { pro: { email: 'coach@example.edu' } }, form],
+        ['/admin/api/pro-entitlement', entitlementPost, 4 * 1024, {}, form],
+        ['/admin/api/preview-link', previewLinkPost, 4 * 1024, {}, form],
+        ['/admin/api/purge-game', purgePost, 64 * 1024, {}, form],
+        ['/api/client-log', clientLogPost, 16 * 1024, {}, form],
+        ['/admin/api/login', loginPost, 8 * 1024, {}, form],
+        ['/admin/api/preview', previewPost, 1024, {}, jsonType],
+        ['/admin/api/source-override', overridePost, 4 * 1024, {}, jsonType],
+    ] as const)('%s', async (path, handler, cap, locals, type) => {
+        expect((await handler(ctx(post(path, chunked(big(cap + 1)), type), locals))).status, 'chunked').toBe(413);
+        expect((await handler(ctx(post(path, 'a=1', { ...type, 'content-length': String(cap + 1) }), locals))).status, 'declared').toBe(413);
     });
-    test('a body under the cap still works', async () => {
+    test('a body under the cap still reaches the handler', async () => {
         const res = await boardPost(ctx(post('/pro/board', 'action=clear-filters', form), { pro: { email: 'coach@example.edu' } }));
         expect(res.status).toBe(303);
-        const link = await previewLinkPost(ctx(post('/admin/api/preview-link', JSON.stringify({ path: '/nba' }), { 'content-type': 'application/json' })));
+        const link = await previewLinkPost(ctx(post('/admin/api/preview-link', JSON.stringify({ path: '/nba' }), jsonType)));
         expect(link.status).toBe(200);
+        expect(new URL((await link.json()).url).pathname).toBe('/nba'); // the body was read, not defaulted to /
+        const cache = { invalidate: async () => {}, set: () => {} };
+        const purged = await purgePost({ ...ctx(post('/admin/api/purge-game', JSON.stringify({ ids: ['401628374'] }), jsonType)), cache });
+        expect(Object.keys((await purged.json()).results)).toEqual(['401628374']); // the id came from the body
+        const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status: 204 }));
+        const logged = await clientLogPost(ctx(post('/api/client-log', JSON.stringify({ type: 'web_vital', name: 'LCP', value: 1200, path: '/' }), jsonType)));
+        expect(logged.status).toBe(200);
+        fetchSpy.mockRestore();
+    });
+    test('an upload that breaks off is a 400, never a partial action', async () => {
+        expect((await previewLinkPost(ctx(post('/admin/api/preview-link', broken(), jsonType)))).status).toBe(400);
+        const cache = { invalidate: vi.fn(async () => {}), set: () => {} };
+        const res = await purgePost({ ...ctx(post('/admin/api/purge-game?ids=401628374', broken(), jsonType)), cache });
+        expect(res.status).toBe(400);
+        expect(cache.invalidate).not.toHaveBeenCalled(); // not even the query-string ids
     });
 });
 
@@ -90,7 +117,11 @@ describe('/pricing request form', () => {
             return { success: seen.get(key)! <= 5 };
         });
         memEnv.PRICING_FORM_RATE = { limit };
-        for (let i = 0; i < 5; i++) expect((await render(send())).status, `post ${i + 1}`).toBe(200);
+        for (let i = 0; i < 5; i++) {
+            const ok = await render(send());
+            expect(ok.status, `post ${i + 1}`).toBe(200);
+            if (i === 0) expect(await ok.text()).toContain('id="pricing-sent"'); // the capped body was parsed (else: 'invalid')
+        }
         const refused = send();
         const res = await render(refused);
         expect(res.status).toBe(429);

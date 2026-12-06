@@ -247,12 +247,15 @@ export async function capRequest(request: Request, max: number): Promise<Request
 /** The 413 a capped route answers with. */
 export const tooLarge = () => new Response('Payload Too Large', { status: 413, headers: { 'Cache-Control': 'no-store' } });
 
+/** The 400 a capped route answers when the upload broke off mid-read: never act on part of a request. */
+export const brokenUpload = () => Response.json({ ok: false, error: 'the request body broke off' }, { status: 400, headers: { 'Cache-Control': 'no-store' } });
+
 /**
  * The rate-limit key for a client address: an IPv6 address by its /64 (one subscriber holds a whole /64, so a key per
  * address would give every post a fresh budget); IPv4, an IPv4-mapped address or anything unparsable as is.
  */
 export function ipRateKey(ip: string): string {
-    if (!ip.includes(':') || ip.includes('.')) return ip;
+    if (!ip.includes(':') || ip.includes('.') || ip.split('::').length > 2) return ip;
     const [h, t = ''] = ip.toLowerCase().split('::');
     const head = h ? h.split(':') : [];
     const tail = t ? t.split(':') : [];

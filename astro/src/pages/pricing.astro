@@ -59,7 +59,8 @@ const plusPlan = plusOn ? plusPlans(getSecret) : null;
 let sent: 'no' | 'ok' | 'invalid' | 'failed' = 'no';
 if (proOn && Astro.request.method === 'POST') {
     // Each post mails the owner, so it is limited per IP before the body is read (PRICING_FORM_RATE, wrangler.jsonc:
-    // 5 a minute) and the body is capped (a few fields of up to 2,000 characters). The limiter fails open.
+    // 5 a minute) and the body is capped at 32 KB: a full form in ASCII is about 9 KB urlencoded, but each CJK character
+    // costs 9 bytes, so two maxed fields of CJK text can pass the cap and get a 413. The limiter fails open.
     const rate = (env as unknown as { PRICING_FORM_RATE?: RateLimit }).PRICING_FORM_RATE;
     const ip = Astro.request.headers.get('cf-connecting-ip') ?? 'unknown';
     let limited = false;

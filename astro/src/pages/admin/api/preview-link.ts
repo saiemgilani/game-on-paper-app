@@ -2,7 +2,7 @@ import type { APIRoute } from 'astro';
 import { getSecret } from 'astro:env/server';
 import { PREVIEW_LINK_PARAM, PREVIEW_LINK_TTL_S, mintPreviewLink } from '../../../utils/preview';
 import { auditAdmin } from '../../../utils/telemetry';
-import { capRequest, tooLarge } from '../../../utils/feedback';
+import { brokenUpload, capRequest, tooLarge } from '../../../utils/feedback';
 
 export const prerender = false;
 
@@ -15,9 +15,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
     if (!secret) return Response.json({ ok: false, error: 'ADMIN_PASS not set' }, { status: 500 });
     let path = '/';
     const capped = await capRequest(request, 4 * 1024).catch(() => undefined); // one path; undefined: the upload broke off
+    if (capped === undefined) return brokenUpload();
     if (capped === null) return tooLarge();
     try {
-        const body = (await capped?.json()) as { path?: unknown } | undefined;
+        const body = (await capped.json()) as { path?: unknown } | undefined;
         if (typeof body?.path === 'string' && body.path.length > 0) path = body.path;
     } catch { /* empty body -> site root */ }
     // Same-site paths only: no scheme/host smuggling into the copied link.

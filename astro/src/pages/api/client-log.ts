@@ -20,7 +20,8 @@ export const POST: APIRoute = async (context) => {
     buckets.set(ip, b);
     if (b.n > 60) return json({ ok: false }, 429);
 
-    // one event: the longest field kept is a 4,000-character stack
+    // one event: the server keeps at most a 4,000-character stack (utils/telemetry.ts), and the sender
+    // (components/Scripts.astro) already cuts it to 2,000; 16 KB leaves room to spare
     const capped = await capRequest(context.request, 16 * 1024).catch(() => undefined); // undefined: the upload broke off
     if (capped === null) return json({ ok: false }, 413);
     const body = await capped?.json().catch(() => null);
