@@ -34,7 +34,7 @@ const token = Astro.url.searchParams.get('t') ?? '';
 ---
 <GenericPage title="Confirm your new address | Game on Paper" subtitle="Confirm a new email address" slug="/account/email" heading="Confirm your new address" noAnalytics
     breadcrumbs={[{ title: 'Account', url: '/account', active: false }, { title: 'New address', active: true }]}>
-    <div class="container mb-4" id="account-email">
+    <div class="container mb-4" id="account-email" data-flag={isFeatureEnabled('gop-plus', Astro.locals) ? 'gop-plus' : 'pro'}>
         <h1 class="fs-3">Confirm your new address</h1>
         {signedIn ? (
             <form method="post" action="/account/email">

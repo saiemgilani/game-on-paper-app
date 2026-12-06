@@ -38,7 +38,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
     if (!(Date.now() / 1000 - proCookieIssuedS(raw!) <= REAUTH_S)) return back('email-reauth');
     // per IP, and a few a day per account; kept apart from the sign-in links' cooldown, so a change request can't hold back the new address's own sign-in mail
     if (await proLoginLimited(request.headers) || !(await claimChangeSend(email))) return back('email-wait');
-    const link = `${siteUrl()}/account/email?t=${await startEmailChange(email, to)}`;
+    let link: string;
+    try { link = `${siteUrl()}/account/email?t=${await startEmailChange(email, to)}`; } catch { return back('email-failed'); }
     const sent = await sendEmail({
         to,
         subject: 'Confirm your new Game on Paper address',

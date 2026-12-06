@@ -216,6 +216,8 @@ describe('the magic link', () => {
         expect(first.headers.get('Location')).toBe('/pro');
         const cookie = (first.headers.get('Set-Cookie') ?? '').split(';')[0].split('=').slice(1).join('=');
         expect(await verifyProCookie(cookie, 'pro-secret')).toBe('coach@example.edu');
+        // the sign-in method is recorded for /account
+        expect((await SESSION.get('pro:acct:coach@example.edu', 'json'))?.providers?.email).toMatch(/^\d{4}-\d{2}-\d{2}$/);
         // its response lost, the same browser presses Sign in again and finishes
         expect((await post(nonce)).headers.get('Location')).toBe('/pro');
         // another browser with the same link does not

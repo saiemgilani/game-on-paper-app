@@ -15,7 +15,7 @@ import { entitlementParts } from '../utils/entitlements';
 import { SAVED_TEAM_LEAGUES } from '../utils/plus';
 import { PRO_TOKEN_TTL_S } from '../utils/pro';
 import { applySubscriptions, subscriptionState } from '../utils/billing';
-import { getSubscription, stripe, StripeError, subscriptionsFor } from './billing';
+import { expireOpenCheckouts, getSubscription, stripe, StripeError, subscriptionsFor } from './billing';
 import { sendEmail, sha256Hex, updateEntitlement } from './pro';
 
 const kv = (): KVNamespace => (env as any).SESSION;
@@ -125,7 +125,9 @@ export async function readAccount(email: string): Promise<AccountRecord> {
     return parseAccount(await kv().get(`pro:acct:${email}`, 'json'));
 }
 
-/** `patch` laid over the stored record (providers merged); written only when it changes. */
+/** `patch` laid over the stored record (providers merged); written only when it changes.
+ * ponytail: read-modify-write, so a name saved and a sign-in recorded in the same moment can lose one of the two
+ * (KV has no compare-and-swap); both are cosmetic and the next save or sign-in restores it. */
 export async function writeAccount(email: string, patch: AccountRecord): Promise<void> {
     const cur = await readAccount(email);
     const next = parseAccount({ ...cur, ...patch, providers: { ...cur.providers, ...patch.providers } });
@@ -172,8 +174,9 @@ export async function claimChangeSend(email: string, now = new Date()): Promise<
     } catch { return false; }
 }
 
-/** The KV rows kept under an address, copied to the new one when it changes (the entitlement row is merged). */
-const ROWS = (e: string) => [`pro:cust:${e}`, `bill:subs:${e}`, `pro:acct:${e}`, `pro:board:${e}`, `pro:filters:${e}`, `bill:open:${e}`,
+/** The KV rows kept under an address, copied to the new one when it changes (the entitlement row is merged; open
+ * checkouts, bill:open, are expired instead). */
+const ROWS = (e: string) => [`pro:cust:${e}`, `bill:subs:${e}`, `pro:acct:${e}`, `pro:board:${e}`, `pro:filters:${e}`,
     ...SAVED_TEAM_LEAGUES.map((lg) => `plus:teams:${e}:${lg}`)];
 /** The download and export counters (R2, keyed by a hash of the address): moved too, so a new address is no new quota. */
 const QUOTAS = async (e: string) => { const h = await sha256Hex(e); return [`quota/dl/${h}.json`, `quota/plus/${h}.json`]; };
@@ -181,15 +184,15 @@ const ENDED = new Set(['canceled', 'incomplete_expired']);
 const lockKey = async (from: string) => `chg/lock/${await sha256Hex(from)}.json`;
 
 /**
- * One change at a time per old address: an R2 create-only lock naming the change's token, taken when it starts
- * and dropped when it finishes. 'mine': this change holds it (a retry); 'new': just taken; 'busy': another
+ * One change at a time per address, old or new: an R2 create-only lock naming the change's token, taken on both
+ * addresses when it starts and dropped when it finishes. 'mine': this change holds it (a retry); 'new': just taken; 'busy': another
  * change holds it and its token is still live (its link finishes it). A lock whose token is gone is taken over.
  * No bucket (dev): always 'new'.
  */
-async function lockChange(from: string, token: string): Promise<'mine' | 'new' | 'busy'> {
+async function lockChange(address: string, token: string): Promise<'mine' | 'new' | 'busy'> {
     const b = bucket();
     if (!b) return 'new';
-    const k = await lockKey(from);
+    const k = await lockKey(address);
     for (let i = 0; i < 2; i++) {
         if (await b.put(k, token, { onlyIf: { etagDoesNotMatch: '*' } })) return 'new';
         const cur = await b.get(k);
@@ -239,6 +242,14 @@ async function moveAccount(token: string, signedIn: string | null): Promise<Emai
     // a started change, by its record or (when KV reads stale) by holding the lock
     const lock = t.started === true ? 'mine' : await lockChange(from, token);
     if (lock === 'busy') return { result: 'busy' };
+    // the locks this change holds (a started one took both)
+    const held = lock === 'mine' ? [from, to] : [from];
+    const release = async () => { const b = bucket(); if (b) await b.delete(await Promise.all(held.map(lockKey))); };
+    if (lock === 'new') {
+        // two accounts moving to one address at once would mix their rows there
+        if ((await lockChange(to, token)) === 'busy') { await release(); return { result: 'busy' }; }
+        held.push(to);
+    }
     const oldEnt = await kv().get(`pro:ent:${from}`, 'json');
     const old = await Promise.all(ROWS(from).map((k) => kv().get(k)));
     let subs: any[];
@@ -246,7 +257,10 @@ async function moveAccount(token: string, signedIn: string | null): Promise<Emai
         const parts = entitlementParts(oldEnt);
         // the row's own (search lags up to a minute) and the search's (a second purchase, a part past its grace)
         const ids = new Set([parts.pro?.sub, parts.plus?.sub].filter((s): s is string => !!s && /^sub_\w+$/.test(s)));
-        for (const s of await subscriptionsFor(from)) if (typeof s?.id === 'string' && !ENDED.has(s?.status)) ids.add(s.id);
+        // on a retry, also the ones the first try already moved (search lists those under the new address now)
+        for (const who of lock === 'mine' ? [from, to] : [from]) {
+            for (const s of await subscriptionsFor(who)) if (typeof s?.id === 'string' && !ENDED.has(s?.status)) ids.add(s.id);
+        }
         // read fresh: the states applied below; a stale row's ended subscription is left alone, and so is one that
         // names another address by now (another change finished, and search still lists it under the old one)
         const mine = (s: any) => { const e = subscriptionState(s).email; return e === from || (lock === 'mine' && e === to); };
@@ -256,12 +270,18 @@ async function moveAccount(token: string, signedIn: string | null): Promise<Emai
         return { result: 'failed' };
     }
     if (lock === 'new') {
-        const release = async () => { const b = bucket(); if (b) await b.delete(await lockKey(from)); };
-        if ((await kv().get(`pro:ent:${to}`)) !== null || (await kv().get(`pro:cust:${to}`)) !== null) { await release(); return { result: 'taken' }; }
+        // the new address's own plan (a lapsed row doesn't count), customer, or a subscription whose webhook hasn't landed
+        const toParts = entitlementParts(await kv().get(`pro:ent:${to}`, 'json'));
+        const taken = toParts.pro || toParts.plus || (await kv().get(`pro:cust:${to}`)) !== null
+            || (await subscriptionsFor(to)).some((s) => !ENDED.has(s?.status));
+        if (taken) { await release(); return { result: 'taken' }; }
         // nothing left to move: another change from this address already finished
         if (oldEnt === null && old.every((v) => v === null) && !subs.length) { await release(); return { result: 'expired' }; }
         await kv().put(key, JSON.stringify({ from, to, started: true }), { expirationTtl: STARTED_TTL_S });
     }
+    // an open Checkout tab of the old address, paid after the move, would grant the old address: expired first; one
+    // paid whose webhook hasn't landed yet (or Stripe unsure) waits, and the retry moves what it made
+    if ((await expireOpenCheckouts(from)) !== 'clear') return { result: 'failed' };
     try {
         for (const s of subs) if (s?.metadata?.gop_email !== to) await stripe(`subscriptions/${encodeURIComponent(s.id)}`, { 'metadata[gop_email]': to });
         // every customer a moved subscription bills (a signed-out purchase made its own), and the stored one
@@ -289,15 +309,16 @@ async function moveAccount(token: string, signedIn: string | null): Promise<Emai
         const b = bucket();
         if (b) {
             const [src, dst] = [await QUOTAS(from), await QUOTAS(to)];
-            // ponytail: a counter already at the new address wins (only a lapsed grant leaves one)
+            // the old address's count wins: the new one can't have downloaded since (it has no cookie until this ends),
+            // and a lapsed account's leftover counter is no allowance
             for (const [i, k] of src.entries()) {
                 const o = await b.get(k);
-                if (o) await b.put(dst[i], await o.text(), { onlyIf: { etagDoesNotMatch: '*' } });
+                if (o) await b.put(dst[i], await o.text());
             }
             await b.delete(src);
         }
         await Promise.all([`pro:ent:${from}`, ...ROWS(from)].map((k) => kv().delete(k)));
-        if (b) await b.delete(await lockKey(from));
+        await release();
     } catch (err) {
         console.warn(`[account] email change: rows not moved (${(err as Error)?.name ?? 'error'})`);
         return { result: 'failed' };

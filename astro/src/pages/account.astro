@@ -87,7 +87,7 @@ const NOTES: Record<string, string> = {
 const noteKey = Astro.url.searchParams.get('billing') ?? '';
 const note = Object.hasOwn(NOTES, noteKey) ? NOTES[noteKey] : null;
 // the profile: display name, a change of address (resources/account.ts), and the sign-in methods this address used
-const acct = await readAccount(email).catch(() => ({}) as Awaited<ReturnType<typeof readAccount>>);
+const acct = await readAccount(email).catch((err) => { console.warn(`[account] profile not read: ${(err as Error)?.name ?? 'error'}`); return {} as Awaited<ReturnType<typeof readAccount>>; });
 const PROFILE_NOTES: Record<string, string> = {
     'name-saved': 'Name saved.',
     invalid: "That didn't work. Try again.",
@@ -183,7 +183,7 @@ const METHODS: [string, string][] = [['email', 'Email link'], ['google', 'Google
                 )}
             </section>
         )}
-        <section id="account-profile" class="mt-4" style="max-width: 40rem">
+        <section id="account-profile" class="mt-4" style="max-width: 40rem" data-flag={isFeatureEnabled('gop-plus', Astro.locals) ? 'gop-plus' : 'pro'}>
             <h2 class="fs-5">Profile</h2>
             <form method="post" action="/account/profile" class="d-flex flex-wrap gap-2 align-items-center mb-2">
                 <input type="hidden" name="action" value="name" />

@@ -132,9 +132,10 @@ export interface AccountRecord {
 
 export const NAME_MAX = 80;
 
-/** A display name as stored: control and format characters gone, single-spaced, at most NAME_MAX; '' clears it. */
+/** A display name as stored: control characters as spaces, invisible format characters dropped (but the joiners
+ * that emoji and Indic scripts need), single-spaced, at most NAME_MAX; '' clears it. */
 export function cleanName(raw: unknown): string {
-    return String(raw ?? '').replace(/[\p{Cc}\p{Cf}]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX).trim();
+    return String(raw ?? '').replace(/\p{Cc}/gu, ' ').replace(/(?![\u200C\u200D])\p{Cf}/gu, '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX).trim();
 }
 
 /** A stored record with anything malformed left out. */

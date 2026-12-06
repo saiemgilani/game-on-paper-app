@@ -31,6 +31,8 @@ let SUBS: Record<string, any> = {};
 let failOnce: { path: string; status: number } | null = null;
 /** Search lag: the address Stripe's search still lists a subscription under, by id. */
 let lagged: Record<string, string> = {};
+/** Checkout sessions' statuses, by id. */
+let CHECKOUT: Record<string, string> = {};
 const END = Math.floor(Date.now() / 1000) + 60 * 86_400;
 const sub = (id: string, key: string, email: string, status = 'active') => ({
     id, status, metadata: { gop_email: email }, latest_invoice: { status: 'paid' },
@@ -45,6 +47,7 @@ beforeEach(() => {
     stripeDown = false;
     failOnce = null;
     lagged = {};
+    CHECKOUT = {};
     SUBS = {
         sub_p: sub('sub_p', 'gop_pro_monthly', 'old@example.com'),
         sub_l: sub('sub_l', 'gop_plus_annual', 'old@example.com'),
@@ -66,6 +69,8 @@ beforeEach(() => {
             const who = /'([^']+)'$/.exec(u.searchParams.get('query') ?? '')?.[1];
             return json({ data: Object.values(SUBS).filter((s) => (lagged[s.id] ?? s.metadata.gop_email) === who) });
         }
+        const cs = u.pathname.match(/^\/v1\/checkout\/sessions\/(cs_\w+)(\/expire)?$/);
+        if (cs) { if (cs[2]) CHECKOUT[cs[1]] = 'expired'; return json({ id: cs[1], status: CHECKOUT[cs[1]] ?? 'expired' }); }
         const m = u.pathname.match(/^\/v1\/subscriptions\/(sub_\w+)$/);
         if (m) {
             const s = SUBS[m[1]];
@@ -143,6 +148,9 @@ describe('/account profile: name', () => {
 
     test('names and providers are parsed defensively', () => {
         expect(cleanName('x'.repeat(200))).toHaveLength(80);
+        // an invisible character inside a name is dropped, not turned into a space; the joiners emoji need stay
+        expect(cleanName('Jo\u200Bhn')).toBe('John');
+        expect(cleanName('\u{1F469}\u200D\u{1F4BB}')).toBe('\u{1F469}\u200D\u{1F4BB}');
         expect(parseAccount({ name: 3, providers: { email: '2026-12-01', google: 'yesterday', x: '2026-01-01' } })).toEqual({ name: '3', providers: { email: '2026-12-01' } });
         expect(parseAccount('junk')).toEqual({});
     });
@@ -209,7 +217,7 @@ describe('/account profile: email change', () => {
         expect(Date.parse(ent.expires)).toBeGreaterThan(Date.now() + 59 * 86_400_000);
         expect(ent.plusSub).toBe('sub_l');
         // the download counter moved: a new address is no new quota
-        expect(memEnv.PRO_BUCKET.m.has(`quota/dl/${await sha256Hex('new@example.com')}.json`)).toBe(true);
+        expect(memEnv.PRO_BUCKET.m.get(`quota/dl/${await sha256Hex('new@example.com')}.json`)!.v).toBe('{"day":"2026-12-06","n":40}');
         expect(memEnv.PRO_BUCKET.m.has(`quota/dl/${await sha256Hex('old@example.com')}.json`)).toBe(false);
         // the old address is told
         expect(mails.map((m) => m.to[0])).toEqual(['old@example.com']);
@@ -345,6 +353,84 @@ describe('/account profile: email change', () => {
             locals: { preview: true },
         } as any);
         expect(note(r)).toBe('email-reauth');
+        expect(mails).toEqual([]);
+    });
+
+    test("the new address can't be another account's destination at the same time", async () => {
+        await seedOld();
+        await kv.put('pro:ent:b@example.com', JSON.stringify({ tier: 'plus', expires: future(100) }));
+        const ta = await startEmailChange('old@example.com', 'new@example.com');
+        failOnce = { path: '/v1/subscriptions/sub_l', status: 500 };
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        expect(note(await confirm(ta, 'old@example.com'))).toBe('email-retry');
+        warn.mockRestore();
+        const tb = await startEmailChange('b@example.com', 'new@example.com');
+        expect(note(await confirm(tb, 'b@example.com'))).toBe('email-busy');
+        expect(await kv.get('pro:ent:b@example.com')).not.toBeNull();
+        // and a lock it couldn't take isn't dropped: the first change still holds the new address
+        expect(note(await confirm(tb, 'b@example.com'))).toBe('email-busy');
+    });
+
+    test("a subscription at the new address whose webhook hasn't landed makes it taken; a lapsed row doesn't", async () => {
+        await seedOld();
+        const t = await startEmailChange('old@example.com', 'new@example.com');
+        SUBS.sub_n = sub('sub_n', 'gop_plus_monthly', 'new@example.com');
+        expect(note(await confirm(t, 'old@example.com'))).toBe('email-taken');
+        // a refused change lets go of both addresses: another account isn't told the new one is busy
+        await kv.put('pro:ent:b@example.com', JSON.stringify({ tier: 'plus', expires: future(100) }));
+        expect(note(await confirm(await startEmailChange('b@example.com', 'new@example.com'), 'b@example.com'))).toBe('email-taken');
+        delete SUBS.sub_n;
+        await kv.put('pro:ent:new@example.com', JSON.stringify({ tier: 'plus', expires: future(-5) }));
+        expect(note(await confirm(t, 'old@example.com'))).toBe('email-done');
+    });
+
+    test('a retry finishes a subscription the first try moved that the row never named', async () => {
+        await seedOld();
+        const t = await startEmailChange('old@example.com', 'new@example.com');
+        failOnce = { path: '/v1/customers/cus_old', status: 500 };
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        expect(note(await confirm(t, 'old@example.com'))).toBe('email-retry');
+        warn.mockRestore();
+        expect(SUBS.sub_x.metadata.gop_email).toBe('new@example.com');
+        calls = [];
+        expect(note(await confirm(t, 'old@example.com'))).toBe('email-done');
+        expect(calls.map((c) => c.path)).toContain('/v1/customers/cus_x');
+        expect(Object.keys(await kv.get('bill:subs:new@example.com', 'json'))).toContain('sub_x');
+    });
+
+    test("the old address's open checkout is expired, not moved; one paid but not yet landed makes the move wait", async () => {
+        await seedOld();
+        await kv.put('bill:open:old@example.com', JSON.stringify(['cs_open']));
+        CHECKOUT.cs_open = 'open';
+        const t = await startEmailChange('old@example.com', 'new@example.com');
+        expect(note(await confirm(t, 'old@example.com'))).toBe('email-done');
+        expect(calls.map((c) => c.path)).toContain('/v1/checkout/sessions/cs_open/expire');
+        expect(await kv.get('bill:open:new@example.com')).toBeNull();
+        expect(await kv.get('bill:open:old@example.com')).toBeNull();
+
+        kv.m.clear(); calls = [];
+        await seedOld();
+        await kv.put('bill:open:old@example.com', JSON.stringify(['cs_paid']));
+        CHECKOUT.cs_paid = 'complete';
+        const t2 = await startEmailChange('old@example.com', 'new2@example.com');
+        expect(note(await confirm(t2, 'old@example.com'))).toBe('email-retry');
+        expect(calls.filter((c) => c.path.startsWith('/v1/subscriptions/'))).toEqual([]);
+        expect(await kv.get('pro:ent:old@example.com')).not.toBeNull();
+    });
+
+    test("the new address's leftover counter doesn't reset the old one's count", async () => {
+        await seedOld();
+        await memEnv.PRO_BUCKET.put(`quota/dl/${await sha256Hex('new@example.com')}.json`, '{"day":"2026-12-06","n":1}');
+        const t = await startEmailChange('old@example.com', 'new@example.com');
+        expect(note(await confirm(t, 'old@example.com'))).toBe('email-done');
+        expect(memEnv.PRO_BUCKET.m.get(`quota/dl/${await sha256Hex('new@example.com')}.json`)!.v).toContain('"n":40');
+    });
+
+    test('a refused token write answers email-failed, not a 500', async () => {
+        const put = kv.put.bind(kv);
+        vi.spyOn(kv, 'put').mockImplementation(async (k: string, ...rest: any[]) => { if (k.startsWith('pro:chg:')) throw new Error('429'); return put(k, ...rest); });
+        expect(note(await post({ action: 'email', email: 'new@example.com' }, 'old@example.com'))).toBe('email-failed');
+        vi.restoreAllMocks();
         expect(mails).toEqual([]);
     });
 
