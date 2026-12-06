@@ -344,6 +344,18 @@ for (const [k, v] of Object.entries(out)) console.log(k, v.length);
 '
 ```
 
+## `nfl-situational-2025.json`
+The Data API's `GET /v1/nfl/team_summaries?season=2025&limit=40` body (all 32 NFL
+teams), trimmed by `select` to `pos_team`, `team_id`, `season`, `conference`,
+`division`, the eight columns of the NFL Situational board (early-down EPA, third-down
+success and distance, red-zone success, offense and defense) and their `_rank`s.
+
+**Provenance (2026-12-06):** captured from the live API; rows sorted by `team_id`, no
+other edits.
+
+**Used by:** `test/nflPlusBoards.render.test.ts` (the Situational board renders its
+columns and sorts with the producer's rank 1 first).
+
 ## `team-summaries-cfb-2025.json` / `team-summaries-nfl-2025.json`
 The Data API's `GET /v1/{cfb|nfl}/team_summaries?season=2025&limit=200` bodies
 (every team: 136 CFB, 32 NFL), trimmed by `select` to `team_id`, `pos_team`,

@@ -470,14 +470,14 @@ function safeClientAddress(context: any): string | null {
 }
 
 /**
- * The public pages a Plus entitlement opens once 'gop-plus' is on: three college team boards, the stat search, the
+ * The public pages a Plus entitlement opens once 'gop-plus' is on: three college and two NFL team boards, the stat search, the
  * all-time boards, and a chart builder URL plotting a Plus stat or players (utils/plus.ts isPlusBuilderChart). Only a page its own flag (and, for a board, its first season) renders: any other is its route's 404
  * for everyone, never a sale of a page that does not exist.
  */
 export function isPlusGatedPage(path: string, locals?: { flagOverrides?: Record<string, boolean> }, query = new URLSearchParams()): boolean {
   const on = (flag: string) => isFeatureEnabled(flag, locals);
   const board = plusTeamBoard(path);
-  if (board) return teamBoardLive(board.slug, board.year, on);
+  if (board) return teamBoardLive(board.slug, board.year, on, board.league);
   return (isStatSearchPath(path) && on('stat-search')) || (isAllTimePath(path) && on('all-time-leaderboards'))
     || isPlusBuilderChart(path, query, on);
 }

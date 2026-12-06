@@ -6,7 +6,7 @@
  * components.
  */
 import type { AstroGlobal } from 'astro';
-import { CFB_FLAGGED_TEAM_CATEGORIES, CURRENT_YEAR, METRIC_YEAR, SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_UNRANKED_COLUMNS, teamCategoryFirstSeason } from '../utils/constants';
+import { CFB_FLAGGED_TEAM_CATEGORIES, CURRENT_YEAR, NFL_FLAGGED_TEAM_CATEGORIES, METRIC_YEAR, SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_UNRANKED_COLUMNS, teamCategoryFirstSeason } from '../utils/constants';
 import { leaguePath, teamCategoriesFor, type League } from '../utils/league';
 import { modifyMetricForCategory } from '../utils/misc';
 import { isFeatureEnabled } from '../utils/features';
@@ -51,8 +51,15 @@ export const DRIVE_EFFICIENCY = 'drive-efficiency';
 export const DESERVED_WINS = 'deserved-wins'; // CFBE-5g
 // TFD-2g: the defense-vs-position board, its rows read from cfb.defense_vs_position
 export const DEFENSE_VS_POSITION = 'position-defense';
+// The NFL Plus boards (owner 2026-12-06): published nfl.team_summaries columns behind their own flags
+export const TURNOVER_LUCK = 'turnover-luck';
+export const SITUATIONAL = 'situational';
+/** A league's flagged team categories, [slug, flag]; none for a league without any. */
+export function flaggedTeamCategoryFlags(league: League): readonly (readonly [string, string])[] {
+    return league === 'cfb' ? CFB_FLAGGED_TEAM_CATEGORIES : league === 'nfl' ? NFL_FLAGGED_TEAM_CATEGORIES : [];
+}
 export function flaggedTeamCategories(league: League, locals: AstroGlobal['locals']): string[] {
-    return league === 'cfb' ? CFB_FLAGGED_TEAM_CATEGORIES.filter(([, flag]) => isFeatureEnabled(flag, locals)).map(([c]) => c) : [];
+    return flaggedTeamCategoryFlags(league).filter(([, flag]) => isFeatureEnabled(flag, locals)).map(([c]) => c);
 }
 
 // An unknown category (/teams/offense, /teams/bogus) rendered as HTTP 200 with a

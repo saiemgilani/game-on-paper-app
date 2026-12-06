@@ -66,7 +66,9 @@ import { activeEntitlement, activeStoredEntitlement, hasPlus, mintProCookie, PRO
 import { csvCell, toCsv } from '../src/utils/csv';
 import { isPlusBuilderMetric } from '../src/utils/chartBuilder';
 import { SDV_TEAM_SUMMARY_AVAILABLE_COLUMNS } from '../src/utils/constants';
-import { BOX_CSV_COLUMNS, boxCsv, isPlusTeamBoardPath, parseSavedTeams, PLAYS_CSV_COLUMNS, playsCsv, plusPlans, SAVED_TEAMS_MAX, signInLanding } from '../src/utils/plus';
+import { BOX_CSV_COLUMNS, boxCsv, isPlusTeamBoardPath, parseSavedTeams, PLAYS_CSV_COLUMNS, playsCsv, plusGatedPageNames, plusPlans, SAVED_TEAMS_MAX, signInLanding } from '../src/utils/plus';
+import { flaggedTeamCategories } from '../src/routes/leaderboards';
+import { shouldInvertSortForMetric } from '../src/utils/misc';
 import { claimExport, exportQuotaKey, PLUS_EXPORTS_PER_DAY, readSavedState, readSavedTeams, refundExport, writeSavedTeams } from '../src/resources/plus';
 import { processorRead } from '../src/routes/game';
 import { retrieveProcessedGame } from '../src/resources/python';
@@ -216,6 +218,41 @@ describe('the public pages Plus gates', () => {
         expect(isPlusTeamBoardPath('/nfl/year/2025/teams/deserved-wins')).toBe(false);
     });
 
+    test('the NFL boards: gated only with their own flag on; the public NFL categories and a CFB slug stay free', () => {
+        const NFL = ['/nfl/year/2025/teams/turnover-luck', '/nfl/year/2025/teams/situational/'];
+        const on = { flagOverrides: { 'nfl-turnover-luck': true, 'nfl-situational': true } };
+        const off = { flagOverrides: { 'nfl-turnover-luck': false, 'nfl-situational': false } };
+        for (const p of NFL) {
+            expect(isPlusTeamBoardPath(p), p).toBe(true);
+            expect(isPlusGatedPage(p, on), p).toBe(true);
+            // flag off, the route is the site's 404 for everyone: Plus never sells a page that does not render
+            expect(isPlusGatedPage(p, off), p).toBe(false);
+        }
+        for (const p of ['/nfl/year/2025/teams/luck', '/nfl/year/2025/teams/offensive', '/nfl/year/2025/teams/deserved-wins', '/year/2025/teams/turnover-luck']) {
+            expect(isPlusGatedPage(p, on), p).toBe(false);
+        }
+        expect(plusGatedPageNames((f) => f in on.flagOverrides || FLAGS[f as keyof typeof FLAGS] === 'on'))
+            .toContain('the Turnover Luck and Situational NFL team boards');
+        expect(plusGatedPageNames((f) => FLAGS[f as keyof typeof FLAGS] === 'on').join(' ')).not.toContain('NFL team');
+        // the boards on but the NFL site off: their route is a 404, so neither the gate nor the Plus copy sells them
+        const nflOff = { flagOverrides: { ...on.flagOverrides, nfl: false } };
+        for (const p of NFL) expect(isPlusGatedPage(p, nflOff), p).toBe(false);
+        expect(plusGatedPageNames((f) => f in nflOff.flagOverrides ? nflOff.flagOverrides[f as keyof typeof nflOff.flagOverrides] : FLAGS[f as keyof typeof FLAGS] === 'on').join(' ')).not.toContain('NFL team');
+    });
+
+    test('the NFL boards are flagged categories of the nfl only, and sort with the better end first', () => {
+        const locals = { flagOverrides: { 'nfl-turnover-luck': true, 'nfl-situational': true } } as any;
+        expect(flaggedTeamCategories('nfl', locals)).toEqual(['turnover-luck', 'situational']);
+        expect(flaggedTeamCategories('nfl', { flagOverrides: { 'nfl-turnover-luck': false, 'nfl-situational': false } } as any)).toEqual([]);
+        expect(flaggedTeamCategories('cfb', locals)).not.toContain('turnover-luck');
+        // ascending (lowest first) exactly where the producer's rank 1 is the lowest value
+        const asc = (c: string, m: string) => shouldInvertSortForMetric(c, m);
+        expect(['turnovers_off', 'expected_turnovers_off'].every((m) => asc('turnover-luck', m))).toBe(true);
+        expect(['turnovers_def', 'turnover_margin', 'turnover_luck', 'turnover_luck_def'].some((m) => asc('turnover-luck', m))).toBe(false);
+        expect(['early_down_EPA_def', 'third_down_success_def', 'red_zone_success_def', 'third_down_distance_off'].every((m) => asc('situational', m))).toBe(true);
+        expect(['early_down_EPA_off', 'third_down_success_off', 'red_zone_success_off', 'third_down_distance_def'].some((m) => asc('situational', m))).toBe(false);
+    });
+
     test("while 'gop-plus' is off for the viewer: the pages are today's, free and cacheable", async () => {
         for (const p of GATED) {
             const { res, locals, rewrittenTo } = await run(p);
@@ -246,6 +283,19 @@ describe('the public pages Plus gates', () => {
         FLAGS['gop-plus'] = 'on';
         expect((await run(GATED[1])).res.headers.get('Location')).toBe('/pricing#plus');
         expect((await run(GATED[1], { email: 'fan@example.com' })).rewrittenTo).toBeUndefined();
+    });
+
+    test('on: the NFL Plus boards go through the same gate, trailing slash included', async () => {
+        const NFL = ['/nfl/year/2025/teams/turnover-luck', '/nfl/year/2025/teams/situational/'];
+        for (const p of NFL) {
+            const anon = (await run(p, { preview: true })).res;
+            expect(anon.status, p).toBe(302);
+            expect(anon.headers.get('Location'), p).toBe('/pricing#plus');
+            expect(anon.headers.get('Cache-Control'), p).toBe('no-store');
+            const fan = await run(p, { preview: true, email: 'fan@example.com' });
+            expect(fan.rewrittenTo, p).toBeUndefined();
+            expect(fan.res.headers.get('Cache-Control'), p).toBe('no-store');
+        }
     });
 
     test("a page its own flag does not render is its route's 404 for everyone, never a sale", async () => {

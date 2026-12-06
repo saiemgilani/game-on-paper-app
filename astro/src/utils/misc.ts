@@ -1023,9 +1023,13 @@ export function shouldInvertSortForMetric(category: string, metric: string, want
     if (category == "drive-efficiency") return ["fei_def", "pts_per_drive_def", "def_strength_faced"].includes(metric);
     // every 'cfb-defense-vs-position' column is what a defense allowed, so the least allowed leads
     if (category == "position-defense") return true;
+    // the NFL 'turnover-luck' board: fewer giveaways (actual or expected) lead; takeaways, margins and luck lead high
+    if (category == "turnover-luck") return ["turnovers_off", "expected_turnovers_off"].includes(metric);
     // the stat with its side and _pass/_rush split taken off: havoc_def_pass -> havoc, def
     const [, stat, side] = metric.match(/^(.*?)(?:_(off|def)(?:_pass|_rush)?)?$/)!;
     const exception = (s: string) => wantsLow.includes(stat) && (side === undefined || side === s);
+    // the NFL 'situational' board mixes sides: a defense column flips unless its stat wants to be high for the defense
+    if (category == "situational") return side === "def" ? !exception("def") : exception("off");
     return (category == "defensive" && !exception("def")) || (category == "offensive" && exception("off"))
 }
 

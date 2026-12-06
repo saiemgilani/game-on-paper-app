@@ -838,6 +838,11 @@ export const DVP_FIRST_SEASON = 2014;
 export const CFB_FLAGGED_TEAM_CATEGORIES: readonly (readonly [string, string])[] = [
     ['drive-efficiency', 'cfb-drive-efficiency'], ['deserved-wins', 'cfb-deserved-wins'], ['position-defense', 'cfb-defense-vs-position'],
 ];
+// The NFL team boards behind their own flags (Plus boards, owner 2026-12-06), [category slug, flag]: published
+// nfl.team_summaries columns, read like the public NFL categories (retrieveTeamSummaries selects each with its `_rank`)
+export const NFL_FLAGGED_TEAM_CATEGORIES: readonly (readonly [string, string])[] = [
+    ['turnover-luck', 'nfl-turnover-luck'], ['situational', 'nfl-situational'],
+];
 /** A flagged team board's first season, when its producer starts later than the site's seasons (the route 404s before it). */
 export const teamCategoryFirstSeason = (category: string): number | undefined => (category === 'position-defense' ? DVP_FIRST_SEASON : undefined);
 
@@ -867,6 +872,31 @@ export const SDV_TEAM_METRIC_CATEGORIES: Record<string, Record<string, string>> 
         "luck_fumble_rec_pct_off": "Own Fumbles Recovered",
         "luck_fumble_rec_pct_def": "Opp Fumbles Recovered",
         "luck_opp_fg_pct_def": "Opp FG%",
+    },
+    // NFL only, behind 'nfl-turnover-luck' (routes/leaderboards.ts flaggedTeamCategories): per-game giveaways and takeaways
+    // against the producer's expected count from the plays that could turn the ball over. Every column carries a `_rank`, 1 best;
+    // the luck columns lead, so the board opens sorted by turnover luck (utils/misc.ts modifyMetricForCategory)
+    "turnover-luck": {
+        "turnover_luck": "Turnover Luck (pts/G)",
+        "turnover_luck_off": "Offense Luck (pts/G)",
+        "turnover_luck_def": "Defense Luck (pts/G)",
+        "turnovers_off": "Giveaways/G",
+        "expected_turnovers_off": "Exp Giveaways/G",
+        "turnovers_def": "Takeaways/G",
+        "expected_turnovers_def": "Exp Takeaways/G",
+        "turnover_margin": "TO Margin/G",
+        "expected_turnover_margin": "Exp TO Margin/G",
+    },
+    // NFL only, behind 'nfl-situational': early downs, third downs and the red zone, offense and defense
+    "situational": {
+        "early_down_EPA_off": "Early Down EPA/Play",
+        "early_down_EPA_def": "Opp Early Down EPA/Play",
+        "third_down_success_off": "3rd Down SR%",
+        "third_down_success_def": "Opp 3rd Down SR%",
+        "third_down_distance_off": "3rd Down Distance",
+        "third_down_distance_def": "Opp 3rd Down Distance",
+        "red_zone_success_off": "Red Zone SR%",
+        "red_zone_success_def": "Opp Red Zone SR%",
     },
     // CFBE-1g, college only, behind 'cfb-drive-efficiency' (routes/leaderboards.ts flaggedTeamCategories): the fei_*
     // columns are cfb.ratings', the rest team_summaries' (resources/sdv.ts retrieveDriveEfficiency)
@@ -974,6 +1004,27 @@ export const SDV_TEAM_METRIC_FORMATTING_VALUES: Record<string, Record<string, nu
         "luck_fumble_rec_pct_off": [ 100, 2, 1 ],
         "luck_fumble_rec_pct_def": [ 100, 2, 1 ],
         "luck_opp_fg_pct_def": [ 100, 2, 1 ],
+    },
+    "turnover-luck": {
+        "turnovers_off": [ 1, 2, 2 ],
+        "expected_turnovers_off": [ 1, 2, 2 ],
+        "turnovers_def": [ 1, 2, 2 ],
+        "expected_turnovers_def": [ 1, 2, 2 ],
+        "turnover_margin": [ 1, 2, 2 ],
+        "expected_turnover_margin": [ 1, 2, 2 ],
+        "turnover_luck_off": [ 1, 2, 2 ],
+        "turnover_luck_def": [ 1, 2, 2 ],
+        "turnover_luck": [ 1, 2, 2 ],
+    },
+    "situational": {
+        "early_down_EPA_off": [ 1, 2, 2 ],
+        "early_down_EPA_def": [ 1, 2, 2 ],
+        "third_down_success_off": [ 100, 2, 1 ],
+        "third_down_success_def": [ 100, 2, 1 ],
+        "third_down_distance_off": [ 1, 2, 1 ],
+        "third_down_distance_def": [ 1, 2, 1 ],
+        "red_zone_success_off": [ 100, 2, 1 ],
+        "red_zone_success_def": [ 100, 2, 1 ],
     },
     "drive-efficiency": {
         "fei_net": [ 1, 2, 2 ],
@@ -1085,6 +1136,24 @@ export const SDV_TEAM_METRIC_HOVER_TEXT: Record<string, Record<string, string>> 
     },
     "luck": {
         "luck_opp_fg_pct_def": "Opponents' field-goal percentage against this team. Lower is luckier; ranked with the lowest first.",
+    },
+    "turnover-luck": {
+        "turnovers_off": "Turnovers lost per game. Lower is better; ranked with the lowest first.",
+        "expected_turnovers_off": "Turnovers per game an average team would lose on this offense's plays, from the producer's expected-turnover model. Lower is better.",
+        "turnovers_def": "Takeaways per game.",
+        "expected_turnovers_def": "Takeaways per game an average defense would get on the plays this defense faced, from the same model.",
+        "turnover_margin": "Takeaways minus giveaways, per game.",
+        "expected_turnover_margin": "Expected takeaways minus expected giveaways, per game.",
+        "turnover_luck_off": "Points per game the offense's giveaways were worth against expectation: 5 x (expected - actual giveaways). Positive: fewer giveaways than expected (lucky). Ranked luckiest first.",
+        "turnover_luck_def": "Points per game the defense's takeaways were worth against expectation: 5 x (actual - expected takeaways). Positive: more takeaways than expected (lucky). Ranked luckiest first.",
+        "turnover_luck": "Offense luck plus defense luck, in points per game. Turnover luck tends not to persist from one stretch of games to the next. Ranked luckiest first.",
+    },
+    "situational": {
+        "early_down_EPA_def": "EPA per play allowed on first and second down. Lower is better; ranked with the lowest first.",
+        "third_down_success_def": "Opponents' success rate on third down. Lower is better; ranked with the lowest first.",
+        "third_down_distance_off": "Average yards to go on third down. Shorter is better; ranked with the shortest first.",
+        "third_down_distance_def": "Average yards to go on opponents' third downs. Longer is better for the defense; ranked with the longest first.",
+        "red_zone_success_def": "Opponents' success rate inside this team's 20. Lower is better; ranked with the lowest first.",
     },
     "drive-efficiency": {
         "fei_net": "Opponent-adjusted EPA per drive, offense minus defense: each drive's summed EPA (special-teams snaps included) fit through a ridge regression on opponent and home field.",
@@ -1329,6 +1398,8 @@ export const SDV_RADAR_COLUMNS: Record<string, string[]> = {
     "tendencies": [],
     "fourth-downs": [],
     "luck": [],
+    "turnover-luck": [],
+    "situational": [],
     "defensive": [
         "EPAplay_def",
         "early_down_EPA_def",
@@ -1371,6 +1442,8 @@ export const SDV_TEAM_CARD_COLUMNS: Record<string, string[]> = {
     "tendencies": [],
     "fourth-downs": [],
     "luck": [],
+    "turnover-luck": [],
+    "situational": [],
     "differential": [
         "available_yards_pct_margin",
         "yardsplay_margin",
