@@ -6,14 +6,14 @@
     import { AVAILABLE_SEASONS, SDV_TEAM_SUMMARY_AVAILABLE_COLUMNS, SPECIAL_IMAGES, SPECIAL_IMAGES_DARK } from '../../utils/constants';
     import { formatNumberForMetric, getAxisTitleSizeForViewport, getCurrentViewport, getImageSizeForViewport, getTitleSizeForViewport, roundNumber, waitForElement, metricHasBetterSide, generateCategoryForMetric, generateSubCategoryForMetric, STANDARD_THEME_COLOR, cleanField, generateColorRampValue, isTeamFavorite, escapeHtml } from '../../utils/misc'
     import "../../styles/bootstrap-icons-subset.css";
-    import { builderUrl, carriedFilters, CHART_TEXT, chartLabelLayout, compareAxis, chartSummary, chartTitle, dotColor, emptyChartMessage, filterPlayers, formatPlayerAxis, keepPreviewSurface, LABEL_PX, labelOrder, lowerIsBetter, metricRail, metricTitle, PLAYER_AXES, PLAYER_CATEGORY_TITLES, PLAYER_DEFAULT_AXES, PLAYER_NOUN, PLAYER_VOLUME, playerBuilderUrl, playerChartHref, playerMetricTitle, playerRail, placeLabels, plottedMedians, positionsPresent, quadrantLabels, randomAxes } from '../../utils/chartBuilder';
+    import { builderUrl, carriedFilters, CHART_TEXT, chartLabelLayout, compareAxis, chartSummary, chartTitle, dotColor, emptyChartMessage, filterPlayers, formatPlayerAxis, keepPreviewSurface, LABEL_PX, labelOrder, lowerIsBetter, metricRail, metricTitle, PLAYER_AXES, PLAYER_CATEGORY_TITLES, PLAYER_DEFAULT_AXES, PLAYER_NOUN, PLAYER_VOLUME, playerBuilderUrl, playerChartHref, playerMetricTitle, playerRail, placeLabels, plottedMedians, positionsPresent, quadrantLabels, randomAxes, isPlusBuilderMetric } from '../../utils/chartBuilder';
     import { GAME_BACKGROUNDS } from '../../utils/misc';
     import { PLAYER_CATEGORIES } from '../../utils/players';
 
     // `league` comes from the SSR page; the FBS group/conference filters and
     // copy only make sense for college football
     // `players` / `player` ('chart-builder-players', S4.2): the Teams / Players select, and player mode's data
-    const { season, x, y, points, league = 'cfb', v2 = false, highlight = '', mode = 'logos', registry = false, players = false, player = null } = $props();
+    const { season, x, y, points, league = 'cfb', v2 = false, highlight = '', mode = 'logos', registry = false, players = false, player = null, plus = false } = $props();
     // player mode: every title, format and flip below reads the category's columns instead of the team ones
     const cat = player?.category;
     const teamTitle = (m: string) => metricTitle(m, registry);
@@ -644,7 +644,7 @@
             <label class="form-label text-muted text-small mb-0" for="builder-entity">Chart</label>
             <select id="builder-entity" class="form-select form-select-md w-auto" bind:value={formEntity} onchange={onEntityChange}>
                 <option value="team">Teams</option>
-                <option value="player">Players</option>
+                <option value="player">Players{plus ? ' (Plus)' : ''}</option>
             </select>
         </div>
         {#if formEntity === 'player'}
@@ -667,7 +667,7 @@
         {#snippet metricOptions()}
             {#each metricFamilies as fam}
                 <optgroup label={fam.family}>
-                    {#each fam.metrics as m}<option value={m.key} title={m.title !== m.label ? m.label : undefined}>{m.title}</option>{/each}
+                    {#each fam.metrics as m}<option value={m.key} title={m.title !== m.label ? m.label : undefined}>{m.title}{plus && formEntity === 'team' && isPlusBuilderMetric(m.key) ? ' (Plus)' : ''}</option>{/each}
                 </optgroup>
             {/each}
         {/snippet}

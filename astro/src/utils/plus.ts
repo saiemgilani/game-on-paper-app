@@ -14,6 +14,7 @@ import type { StoredEntitlement } from './pro';
 import { cleanAbbreviation, formatDistance, formatYardline } from './misc';
 import { toCsv } from './csv';
 import { CFB_FLAGGED_TEAM_CATEGORIES, teamCategoryFirstSeason } from './constants';
+import { isPlusBuilderMetric } from './chartBuilder';
 
 /** What the middleware puts on `locals.plus` for a viewer with any live entitlement. */
 export interface PlusViewer extends StoredEntitlement { email: string }
@@ -47,6 +48,16 @@ export function teamBoardLive(slug: string, year: number, enabled: (flag: string
     return !!flag && enabled(flag) && (first === undefined || year >= first);
 }
 
+/**
+ * Whether a chart builder URL (/charts/builder, /nfl/charts/builder) draws a Plus chart: Players mode, where the viewer's
+ * flags render it (routes/charts.ts reads ?entity= only then), or a Plus stat on either team axis.
+ */
+export function isPlusBuilderChart(path: string, query: URLSearchParams, enabled: (flag: string) => boolean): boolean {
+    if (!/^(\/nfl)?\/charts\/builder\/?$/.test(path)) return false;
+    if (query.get('entity') === 'player' && enabled('chart-builder-v2') && enabled('chart-builder-players')) return true;
+    return [query.get('x'), query.get('y')].some((m) => !!m && isPlusBuilderMetric(m));
+}
+
 /** The public pages Plus adds, as the pricing card names them: only those whose own flags are on for the viewer. */
 export function plusGatedPageNames(enabled: (flag: string) => boolean): string[] {
     const boards = PLUS_TEAM_BOARDS.filter((c) => teamBoardLive(c, Number.MAX_SAFE_INTEGER, enabled)).map((c) => PLUS_TEAM_BOARD_NAMES[c]);
@@ -54,6 +65,7 @@ export function plusGatedPageNames(enabled: (flag: string) => boolean): string[]
         ...(boards.length ? [`the ${listPhrase(boards)} college team ${boards.length > 1 ? 'boards' : 'board'}`] : []),
         ...(enabled('stat-search') ? ['Season Search'] : []),
         ...(enabled('all-time-leaderboards') ? ['the all-time player boards'] : []),
+        'the chart builder\'s advanced efficiency stats' + (enabled('chart-builder-v2') && enabled('chart-builder-players') ? ' and player charts' : ''),
     ];
 }
 
