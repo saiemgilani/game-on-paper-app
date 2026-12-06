@@ -457,6 +457,20 @@ describe('/account profile: email change', () => {
         expect(await r.text()).toContain('id="account-email-confirm"');
     });
 
+    test("a refused sign-out write for the old address fails before anything there is removed; the link retries it", async () => {
+        await seedOld();
+        const t = await startEmailChange('old@example.com', 'new@example.com');
+        const put = kv.put.bind(kv);
+        const spy = vi.spyOn(kv, 'put').mockImplementation(async (k: string, ...rest: any[]) => { if (k === 'pro:since:old@example.com') throw new Error('429'); return (put as any)(k, ...rest); });
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        expect(note(await confirm(t, 'old@example.com'))).toBe('email-retry');
+        spy.mockRestore(); warn.mockRestore();
+        for (const k of ['pro:ent', 'pro:acct', 'pro:board']) expect(await kv.get(`${k}:old@example.com`), k).not.toBeNull();
+        expect(note(await confirm(t, 'old@example.com'))).toBe('email-done');
+        expect(await kv.get('pro:since:old@example.com')).not.toBeNull();
+        expect(await kv.get('pro:ent:old@example.com')).toBeNull();
+    });
+
     test('Stripe down: nothing moves, and the same link finishes it later', async () => {
         await seedOld();
         const t = await startEmailChange('old@example.com', 'new@example.com');

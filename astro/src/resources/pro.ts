@@ -47,6 +47,12 @@ const bucket = (): R2Bucket | undefined => (env as any).PRO_BUCKET;
  */
 const sinceKey = (email: string) => `pro:since:${email}`;
 
+/** A stored sign-out time: unix seconds, or 'bad' for a value signOutEverywhere never writes (refused, not ignored). */
+function parseSince(raw: string | null): number | null | 'bad' {
+    if (raw === null) return null;
+    return /^\d{1,12}$/.test(raw) && Number(raw) > 0 ? Number(raw) : 'bad';
+}
+
 /** Refuse every gop_pro cookie for `email` minted before `nowS`. A key of its own, written only here, so no other
  * writer's stale read-modify-write can drop it; it lapses with the last cookie it could refuse. */
 export async function signOutEverywhere(email: string, nowS = Math.floor(Date.now() / 1000)): Promise<void> {
@@ -60,12 +66,11 @@ export async function proSession(cookieHeader: string | null, secret: string | u
     const email = await verifyProCookie(value, secret);
     if (!email || !value) return null;
     try {
-        const raw = await kv().get(sinceKey(email));
+        const since = parseSince(await kv().get(sinceKey(email)));
         const issuedS = proCookieIssuedS(value);
-        if (raw === null) return { email, issuedS, since: null };
         // a key present but unreadable refuses (only signOutEverywhere writes it)
-        const since = Number(raw);
-        return Number.isFinite(since) && issuedS >= since ? { email, issuedS, since } : null;
+        if (since === 'bad') return null;
+        return since === null || issuedS >= since ? { email, issuedS, since } : null;
     } catch (err) {
         console.warn(`[pro] session check: KV did not answer (${(err as Error)?.name ?? 'error'})`);
         return null;
@@ -145,14 +150,14 @@ export async function signInEntitlement(email: string, locals: App.Locals): Prom
 /** The signed-in redirect both sign-ins end with: the gop_pro cookie for `email` and the landing.
  * 'gop-plus': a Plus-only subscriber lands on /plus (/pro would send them to /pricing), and so does
  * everyone while 'pro' is off (its pages are the 404). Off: /pro, as before. */
-export async function proSignInResponse(email: string, secret: string, requestUrl: string, locals: App.Locals): Promise<Response> {
+export async function proSignInResponse(email: string, secret: string, requestUrl: string, locals: App.Locals, issuedS?: number): Promise<Response> {
     const plusOn = isFeatureEnabled('gop-plus', locals);
     const landing = signInLanding(plusOn ? (await readStoredEntitlement(email))?.tier : undefined, isFeatureEnabled('pro', locals), plusOn);
     return new Response(null, {
         status: 303,
         headers: {
             Location: landing,
-            'Set-Cookie': sessionCookie(PRO_COOKIE, await mintProCookie(email, secret), PRO_COOKIE_TTL_S, requestUrl),
+            'Set-Cookie': sessionCookie(PRO_COOKIE, await mintProCookie(email, secret, issuedS), PRO_COOKIE_TTL_S, requestUrl),
             'Cache-Control': 'no-store',
         },
     });
@@ -205,20 +210,28 @@ export async function readSignInForm(request: Request, deadlineMs = PRO_FORM_DEA
  */
 export async function redeemLoginToken(token: string | null | undefined, nonce: string | null | undefined,
                                        now = Date.now()): Promise<string | null> {
+    return (await redeemLoginSession(token, nonce, now))?.email ?? null;
+}
+
+/** redeemLoginToken, with the time the session counts from: now for the first spend, the first spend's time for a
+ * retry (so a "sign out everywhere" after that spend still refuses the cookie the retry mints, once KV agrees). */
+export async function redeemLoginSession(token: string | null | undefined, nonce: string | null | undefined,
+                                         now = Date.now()): Promise<{ email: string; issuedS: number } | null> {
     if (!token || !/^[0-9a-f]{64}$/.test(token) || !nonce || !/^[0-9a-f]{64}$/.test(nonce)) return null;
     const email = await kv().get(`pro:tok:${token}`);
     if (!email) return null;
     const b = bucket();
-    if (!b) return LOCAL ? email : null;  // no bucket outside a Worker: no one-time check locally
+    if (!b) return LOCAL ? { email, issuedS: Math.floor(now / 1000) } : null;  // no bucket outside a Worker: no one-time check locally
     const key = `auth/tok/${await sha256Hex(token)}.json`;
     const n = await sha256Hex(nonce);
-    if (await b.put(key, JSON.stringify({ n, at: now }), { onlyIf: { etagDoesNotMatch: '*' } })) return email;
+    if (await b.put(key, JSON.stringify({ n, at: now }), { onlyIf: { etagDoesNotMatch: '*' } })) return { email, issuedS: Math.floor(now / 1000) };
     // already spent: only the browser that spent it, and only inside the window
     const prior = (await (await b.get(key))?.json().catch(() => null)) as { n?: string; at?: number } | null;
     if (!(prior?.n === n && typeof prior.at === 'number' && now - prior.at <= PRO_AUTH_RETRY_S * 1000)) return null;
     // not past a "sign out everywhere" pressed after the link was spent (it would mint a cookie newer than it)
-    const since = Number(await kv().get(sinceKey(email)));
-    return since > 0 && since > prior.at / 1000 ? null : email;
+    const since = parseSince(await kv().get(sinceKey(email)));
+    if (since === 'bad' || (since !== null && since > prior.at / 1000)) return null;
+    return { email, issuedS: Math.floor(prior.at / 1000) };
 }
 
 /** Delete sign-in markers older than a day: spent magic links (their tokens died after 15 minutes)

@@ -317,10 +317,11 @@ async function moveAccount(token: string, signedIn: string | null): Promise<Emai
             }
             await b.delete(src);
         }
+        // the old address's cookies, before its rows go: a refused write fails here with nothing at `from` removed yet,
+        // and the same link retries it
+        await signOutEverywhere(from);
         await Promise.all([`pro:ent:${from}`, ...ROWS(from)].map((k) => kv().delete(k)));
         await release();
-        // the old address's cookies: nothing left to reach, and a sign-out pressed under it stays done
-        await signOutEverywhere(from);
     } catch (err) {
         console.warn(`[account] email change: rows not moved (${(err as Error)?.name ?? 'error'})`);
         return { result: 'failed' };

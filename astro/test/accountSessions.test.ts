@@ -16,8 +16,11 @@ vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV
 import { memEnv } from './helpers/memKV';
 import { onRequest } from '../src/middleware';
 import { mintPreviewCookie, PREVIEW_COOKIE } from '../src/utils/preview';
-import { mintProCookie, PRO_COOKIE } from '../src/utils/pro';
-import { createLoginToken, proSessionEmail, redeemLoginToken, signOutEverywhere } from '../src/resources/pro';
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { loadRenderers } from 'astro:container';
+import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
+import { mintProCookie, PRO_AUTH_NONCE_COOKIE, PRO_COOKIE, PRO_COOKIE_TTL_S, proCookieIssuedS } from '../src/utils/pro';
+import { createLoginToken, proSessionEmail, redeemLoginSession, redeemLoginToken, signOutEverywhere } from '../src/resources/pro';
 import { POST as profile } from '../src/pages/account/profile';
 
 const kv = memEnv.SESSION;
@@ -147,14 +150,25 @@ describe('sign out everywhere', () => {
     });
 
     test('the key lives as long as the cookies it refuses; a failed write says so; junk in it refuses', async () => {
+        const pressed = Date.now();
         await press(await header('a@example.com', nowS() - 600));
-        expect(kv.m.get('pro:since:a@example.com')!.exp! - Date.now()).toBeGreaterThan(29 * 86_400_000);
+        // every cookie minted before the press expires before the key does
+        expect(kv.m.get('pro:since:a@example.com')!.exp!).toBeGreaterThanOrEqual(Math.floor(pressed / 1000) * 1000 + PRO_COOKIE_TTL_S * 1000);
         const put = kv.put.bind(kv);
         vi.spyOn(kv, 'put').mockImplementation(async (k: string, ...rest: any[]) => { if (k.startsWith('pro:since:')) throw new Error('429'); return put(k, ...rest); });
         expect((await press(await header('a@example.com', nowS()))).headers.get('location')).toContain('signout-failed');
         vi.restoreAllMocks();
-        await kv.put('pro:since:a@example.com', 'junk');
-        expect(await proSessionEmail(await header('a@example.com', nowS()), 'pro-secret')).toBeNull();
+        for (const junk of ['junk', '', ' ', '0', '-5', '1e3']) {
+            await kv.put('pro:since:a@example.com', junk);
+            expect(await proSessionEmail(await header('a@example.com', nowS()), 'pro-secret'), JSON.stringify(junk)).toBeNull();
+        }
+        // and a spent link's retry
+        const t = await createLoginToken('a@example.com');
+        const nonce = 'e'.repeat(64);
+        await kv.delete('pro:since:a@example.com');
+        expect(await redeemLoginToken(t, nonce)).toBe('a@example.com');
+        await kv.put('pro:since:a@example.com', '');
+        expect(await redeemLoginToken(t, nonce)).toBeNull();
     });
 
     test("a spent magic link's retry window can't sign back in past a later sign-out", async () => {
@@ -167,6 +181,49 @@ describe('sign out everywhere', () => {
         expect(await redeemLoginToken(t, nonce, at + 3_000)).toBeNull();
     });
 
+    test("a retry's cookie counts from the first spend, so a sign-out after that refuses it even if the retry read KV stale", async () => {
+        const t = await createLoginToken('a@example.com');
+        const nonce = 'f'.repeat(64);
+        const at = Date.now() - 20_000;
+        expect(await redeemLoginSession(t, nonce, at)).toEqual({ email: 'a@example.com', issuedS: Math.floor(at / 1000) });
+        const retry = await redeemLoginSession(t, nonce, at + 10_000);   // the sign-out below not seen yet
+        expect(retry).toEqual({ email: 'a@example.com', issuedS: Math.floor(at / 1000) });
+        await signOutEverywhere('a@example.com', Math.floor(at / 1000) + 5);
+        expect(await proSessionEmail(await header('a@example.com', retry!.issuedS), 'pro-secret')).toBeNull();
+    });
+
+    test('/pro/auth mints the retry its cookie at the first spend', async () => {
+        const { default: Page } = await import('../src/pages/pro/auth.astro');
+        const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
+        const t = await createLoginToken('a@example.com');
+        const spend = async () => (await container.renderToResponse(Page, {
+            request: new Request('https://gameonpaper.com/pro/auth', {
+                method: 'POST', body: new URLSearchParams({ t }),
+                headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: `${PRO_AUTH_NONCE_COOKIE}=${'a'.repeat(64)}` },
+            }),
+            locals: { preview: true } as any,
+        })).headers.get('set-cookie')!.split(';')[0].slice(PRO_COOKIE.length + 1);
+        const first = proCookieIssuedS(await spend());
+        vi.useFakeTimers({ now: Date.now() + 20_000, toFake: ['Date'] });
+        try {
+            expect(proCookieIssuedS(await spend())).toBe(first);
+        } finally { vi.useRealTimers(); }
+    });
+
+    test('a cookie stolen within the hour can press the button, but the owner signing in again and pressing it revokes that', async () => {
+        const stolen = await header('a@example.com', nowS() - 120);
+        const theirs = (await press(stolen)).headers.get('set-cookie')!.split(';')[0];
+        expect(await proSessionEmail(theirs, 'pro-secret')).toBe('a@example.com');
+        // the owner, a fresh sign-in a few seconds later (the inbox proved it), presses it
+        vi.useFakeTimers({ now: Date.now() + 3_000, toFake: ['Date'] });
+        try {
+            const r2 = await press(await header('a@example.com', nowS()));
+            expect(r2.headers.get('location')).toContain('profile=signed-out-all');
+            expect(await proSessionEmail(theirs, 'pro-secret')).toBeNull();
+            expect(await proSessionEmail(r2.headers.get('set-cookie')!.split(';')[0], 'pro-secret')).toBe('a@example.com');
+        } finally { vi.useRealTimers(); }
+    });
+
     test('every reader of the gop_pro cookie goes through proSessionEmail', { timeout: 30_000 }, () => {
         const src = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
         const files: string[] = [];
@@ -176,8 +233,8 @@ describe('sign out everywhere', () => {
         const direct = files.filter((f) => {
             if (/[\\/](utils|resources)[\\/]pro\.ts$/.test(f)) return false;
             const src = readFileSync(f, 'utf8');
-            // verifying the cookie directly, or reading it raw without the session check beside it
-            return /verifyProCookie\b/.test(src) || (/readCookie\([^)]*PRO_COOKIE/.test(src) && !/proSessionEmail\(/.test(src));
+            // verifying the cookie directly, or reading it raw at all (proSession reads it itself)
+            return /verifyProCookie\b/.test(src) || /readCookie\([^)]*\bPRO_COOKIE\b/.test(src);
         });
         expect(direct).toEqual([]);
     });
