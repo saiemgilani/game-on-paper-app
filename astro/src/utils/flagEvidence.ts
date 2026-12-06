@@ -486,7 +486,7 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     },
     'gop-plus': {
         // Promoting this takes the routes after /pricing from free readers (#720): they go to the Plus card without Plus.
-        // (one board stands for the three; a card names at most 4 routes)
+        // (one board stands for the three college and two NFL boards; a card names at most 4 routes)
         leagues: ['cfb', 'nfl'], routes: ['/pricing', '/year/2025/teams/deserved-wins', '/search/seasons', '/all-time/players/passing'],
         reads: [], sources: ['KV: saved teams', 'the game page\'s payload (CSV export)'],
         gates: ['owner-decision'], prs: [541, 720, 721],

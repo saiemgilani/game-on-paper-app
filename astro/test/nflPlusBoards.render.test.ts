@@ -17,7 +17,12 @@ vi.mock('../src/utils/telemetry', async (orig) => ({
 }));
 vi.mock('../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../src/resources/sdv')>()),
-    retrieveTeamSummaries: async ({ category }: { category?: string }) => (category === 'situational' ? situational : luck),
+    // only the two boards' categories get rows: a read sent with any other category fails the test
+    retrieveTeamSummaries: async ({ category }: { category?: string }) => {
+        if (category === 'situational') return situational;
+        if (category === 'turnover-luck') return luck;
+        throw new Error(`unexpected team_summaries category ${category}`);
+    },
     retrievePercentiles: async () => [],
     sdvIngestStamp: async () => undefined,
 }));
@@ -62,8 +67,9 @@ describe('NFL Plus team boards', () => {
 
     test('Situational: its columns, and a defense column sorts lowest first', async () => {
         const html = await render('situational', 'red_zone_success_def');
-        for (const h of ['Early Down EPA/Play', 'Opp 3rd Down SR%', 'Red Zone SR%', 'Opp 3rd Down Distance']) expect(html).toContain(h);
+        for (const h of ['Early Down EPA/Play', 'Opp 3rd Down SR<', 'Red Zone SR<', 'Opp 3rd Down Distance']) expect(html).toContain(h);
         expect(html).toContain('data-flag="nfl-situational"');
+        expect(html).toMatch(/\d\.\d%</);
         expect(html).not.toContain('Adj EPA/Play accounts for');
         expect(html).not.toContain('>N/A<');
         const ids = order(html);

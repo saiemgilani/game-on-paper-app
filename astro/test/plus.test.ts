@@ -233,7 +233,7 @@ describe('the public pages Plus gates', () => {
         }
         expect(plusGatedPageNames((f) => f in on.flagOverrides || FLAGS[f as keyof typeof FLAGS] === 'on'))
             .toContain('the Turnover Luck and Situational NFL team boards');
-        expect(plusGatedPageNames((f) => FLAGS[f as keyof typeof FLAGS] === 'on').join(' ')).not.toContain('NFL team');
+        expect(plusGatedPageNames((f) => f in off.flagOverrides ? false : FLAGS[f as keyof typeof FLAGS] === 'on').join(' ')).not.toContain('NFL team');
         // the boards on but the NFL site off: their route is a 404, so neither the gate nor the Plus copy sells them
         const nflOff = { flagOverrides: { ...on.flagOverrides, nfl: false } };
         for (const p of NFL) expect(isPlusGatedPage(p, nflOff), p).toBe(false);

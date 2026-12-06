@@ -891,12 +891,12 @@ export const SDV_TEAM_METRIC_CATEGORIES: Record<string, Record<string, string>> 
     "situational": {
         "early_down_EPA_off": "Early Down EPA/Play",
         "early_down_EPA_def": "Opp Early Down EPA/Play",
-        "third_down_success_off": "3rd Down SR%",
-        "third_down_success_def": "Opp 3rd Down SR%",
+        "third_down_success_off": "3rd Down SR",
+        "third_down_success_def": "Opp 3rd Down SR",
         "third_down_distance_off": "3rd Down Distance",
         "third_down_distance_def": "Opp 3rd Down Distance",
-        "red_zone_success_off": "Red Zone SR%",
-        "red_zone_success_def": "Opp Red Zone SR%",
+        "red_zone_success_off": "Red Zone SR",
+        "red_zone_success_def": "Opp Red Zone SR",
     },
     // CFBE-1g, college only, behind 'cfb-drive-efficiency' (routes/leaderboards.ts flaggedTeamCategories): the fei_*
     // columns are cfb.ratings', the rest team_summaries' (resources/sdv.ts retrieveDriveEfficiency)
@@ -1139,9 +1139,9 @@ export const SDV_TEAM_METRIC_HOVER_TEXT: Record<string, Record<string, string>> 
     },
     "turnover-luck": {
         "turnovers_off": "Turnovers lost per game. Lower is better; ranked with the lowest first.",
-        "expected_turnovers_off": "Turnovers per game an average team would lose on this offense's plays, from the producer's expected-turnover model. Lower is better.",
+        "expected_turnovers_off": "Turnovers per game an average team would lose on this offense's plays, counting fumbles as 50/50 and interceptions at the league share of passes defensed. Lower is better.",
         "turnovers_def": "Takeaways per game.",
-        "expected_turnovers_def": "Takeaways per game an average defense would get on the plays this defense faced, from the same model.",
+        "expected_turnovers_def": "Takeaways per game an average defense would get on the plays this defense faced, counted the same way.",
         "turnover_margin": "Takeaways minus giveaways, per game.",
         "expected_turnover_margin": "Expected takeaways minus expected giveaways, per game.",
         "turnover_luck_off": "Points per game the offense's giveaways were worth against expectation: 5 x (expected - actual giveaways). Positive: fewer giveaways than expected (lucky). Ranked luckiest first.",
@@ -1325,6 +1325,8 @@ export const SDV_TEAM_STYLE_COLUMNS: string[] = [
     // the deserved-wins board: luck is not quality, so the luckiest team gets no "best" color; the other three have no
     // producer rank to shade by (SDV_TEAM_UNRANKED_COLUMNS)
     "luck_wins", "luck_z", "paper_index_wins", "deserved_wins", "paper_index_games_n",
+    // the NFL turnover-luck board: the same rule, luck is not quality
+    "turnover_luck", "turnover_luck_off", "turnover_luck_def",
 ];
 
 // Team-board columns shown without a producer `_rank`. They are not offered as a sort: the table drops every row
@@ -1348,6 +1350,7 @@ export const SDV_TEAM_PERCENT_COLUMNS: string[] = [
     "fourth_go_rate_off", "fourth_go_expected_off", "fourth_go_over_expected_off", "fourth_go_when_recommended_off",
     "luck_fumble_rec_pct_off", "luck_fumble_rec_pct_def", "luck_opp_fg_pct_def",
     "series_conv_off", "series_conv_def",
+    "third_down_success_off", "third_down_success_def", "red_zone_success_off", "red_zone_success_def",
     "success",
     "success_off",
     "success_def",
