@@ -264,6 +264,19 @@ describe('the public pages Plus gates', () => {
         } finally { FLAGS['stat-search'] = was.ss; FLAGS['cfb-deserved-wins'] = was.dw; }
     });
 
+    test('a failed entitlement read goes to the Plus card, never a 500', async () => {
+        FLAGS['gop-plus'] = 'on';
+        const get = SESSION.get.bind(SESSION);
+        // only the entitlement row fails: the cookie's own session read must still pass, so this reaches the gate's read
+        SESSION.get = (async (k: string, ...rest: any[]) => { if (k.startsWith('pro:ent:')) throw new Error('KV down'); return (get as any)(k, ...rest); }) as any;
+        try {
+            const { res } = await run('/year/2025/teams/deserved-wins', { email: 'fan@example.com' });
+            expect(res.status).toBe(302);
+            expect(res.headers.get('Location')).toBe('/pricing#plus');
+            expect(res.headers.get('Cache-Control')).toBe('no-store');
+        } finally { SESSION.get = get; }
+    });
+
     test("promoted: a subscriber's render never enters Workers Caching (the guard, not the preview cookie)", async () => {
         FLAGS['gop-plus'] = 'on';
         for (const p of GATED) {

@@ -263,7 +263,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
       previewRewrite = '/404';
     } else {
       const email = await proSessionEmail(context.request.headers.get('cookie'), getSecret('PRO_COOKIE_SECRET'));
-      const ent = email ? await readStoredEntitlement(email) : null;
+      // A KV failure reads as no entitlement (the Plus card, no-store), never a 500 on a page that was free before 'gop-plus'.
+      const ent = email ? await readStoredEntitlement(email).catch((err) => { captureException(err); return null; }) : null;
       context.locals.plus = ent && email && hasPlus(ent) ? { ...ent, email } : null;
       if (!context.locals.plus) {
         const headers = { 'Cache-Control': 'no-store' };
