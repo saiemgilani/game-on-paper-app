@@ -28,7 +28,7 @@ const googleOn = !!(getSecret('GOOGLE_CLIENT_ID') && getSecret('GOOGLE_CLIENT_SE
 const ERRORS: Record<string, string> = {
     'google': 'Google sign-in did not finish. Try again, or use an email link.',
     'google-address': 'That Google account does not prove its email address. Use an email link instead.',
-    'google-none': `That Google account's address has no Game on Paper ${plusOn ? 'Pro or Plus' : 'Pro'} subscription.`,
+    'google-none': `That Google account's address has no Game on Paper ${plusOn ? 'Pro or Plus' : 'Pro'} subscription. If you subscribed with another address, use an email link for it.`,
 };
 const err = Astro.url.searchParams.get('err');
 let state: 'form' | 'sent' | 'invalid' = err ? 'invalid' : 'form';
@@ -69,7 +69,7 @@ if (Astro.request.method === 'POST') {
                     <form method="post" action="/pro/login" id="pro-login-form">
                         <label class="form-label" for="pro-email">Email</label>
                         <input class="form-control mb-2" type="email" id="pro-email" name="email" autocomplete="email" required />
-                        {state === 'invalid' && <p class="text-danger text-small" id="pro-login-error">{(err && ERRORS[err]) ?? 'That link or address did not work. Enter your email for a new link.'}</p>}
+                        {state === 'invalid' && <p class="text-danger text-small" id="pro-login-error">{err && Object.hasOwn(ERRORS, err) ? ERRORS[err] : 'That link or address did not work. Enter your email for a new link.'}</p>}
                         <button class="btn btn-sm btn-outline-secondary" type="submit">Email me a sign-in link</button>
                     </form>
                     )}

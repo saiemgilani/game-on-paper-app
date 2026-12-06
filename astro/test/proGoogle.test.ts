@@ -13,7 +13,7 @@ vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV
 import { memEnv, SESSION } from './helpers/memKV';
 import { GOOGLE_CERTS_URL, GOOGLE_FLOW_COOKIE, GOOGLE_TOKEN_URL, parseGoogleFlow, verifyGoogleIdToken, type GoogleKeys } from '../src/utils/googleAuth';
 import { PRO_COOKIE, verifyProCookie } from '../src/utils/pro';
-import { PRO_FORM_MAX_BYTES } from '../src/resources/pro';
+import { PRO_FORM_MAX_BYTES, readSignInForm } from '../src/resources/pro';
 
 const CLIENT = secrets.GOOGLE_CLIENT_ID;
 const NONCE = 'n'.repeat(43);
@@ -178,6 +178,19 @@ describe('/pro/google and its callback', () => {
         expect((await callback(`code=good-code&state=${flow.state}`, flowCookie)).headers.get('Location')).toBe('/pro/login?err=google-address');
     });
 
+    test('429 past the per-IP limit, before any call to Google', async () => {
+        memEnv.PRO_LOGIN_RATE = { limit: async () => ({ success: false }) };
+        const calls: string[] = [];
+        vi.stubGlobal('fetch', async (input: RequestInfo | URL) => { calls.push(String(input)); return new Response('{}'); });
+        try {
+            const { flow, flowCookie } = await start();
+            const res = await callback(`code=good-code&state=${flow.state}`, flowCookie);
+            expect(res.status).toBe(429);
+            expect(res.headers.get('Retry-After')).toBe('60');
+            expect(calls).toEqual([]);
+        } finally { delete memEnv.PRO_LOGIN_RATE; }
+    });
+
     test('Google sign-in stays off until both secrets are set', async () => {
         const saved = secrets.GOOGLE_CLIENT_SECRET;
         delete secrets.GOOGLE_CLIENT_SECRET;
@@ -210,11 +223,17 @@ describe('/pro/login hardening', () => {
         expect(html).toContain('href="/pro/google"');
         expect(await container.renderToString(Login, { request: new Request('https://gameonpaper.com/pro/login?err=google-none'), locals }))
             .toContain('has no Game on Paper');
+        // an inherited key is no message of ours
+        expect(await container.renderToString(Login, { request: new Request('https://gameonpaper.com/pro/login?err=__proto__'), locals }))
+            .toContain('That link or address did not work');
     }, 30_000);
 
     test('413 past the cap, by header or by the bytes themselves', async () => {
         const big = `email=${'a'.repeat(PRO_FORM_MAX_BYTES)}@example.edu`;
         expect((await login({ body: new URLSearchParams({ email: 'a'.repeat(PRO_FORM_MAX_BYTES) }) })).status).toBe(413);
+        // a declared length past the cap is refused before a byte is read (undici won't set the header itself)
+        const unread = { headers: new Headers({ 'content-length': String(PRO_FORM_MAX_BYTES + 1) }), get body(): never { throw new Error('read the body'); } };
+        expect(await readSignInForm(unread as unknown as Request)).toBe('too-large');
         // a streamed body with no Content-Length is read only up to the cap
         const stream = new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode(big)); c.close(); } });
         const res = await login({ body: stream, headers: { 'content-type': 'application/x-www-form-urlencoded' }, duplex: 'half' } as any);

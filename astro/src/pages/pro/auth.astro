@@ -13,6 +13,10 @@
  * already has one; no server state). The POST spends the token for that nonce, so
  * if its response is lost, the same browser can press Sign in again, or reopen the
  * link, and finish within PRO_AUTH_RETRY_S. A different browser cannot.
+ *
+ * The POST is body-capped (413) but, unlike /pro/login, not rate limited: a token is 256 random
+ * bits, so guessing costs nothing but one KV read each, and a limit would only risk blocking a real
+ * click from a busy shared IP.
  */
 import { getSecret } from 'astro:env/server';
 import GenericPage from '../../layouts/GenericPage.astro';
