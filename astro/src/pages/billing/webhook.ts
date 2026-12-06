@@ -4,20 +4,21 @@ import { getSecret } from 'astro:env/server';
 import { readCapped } from '../../utils/feedback';
 import { entitlementParts } from '../../utils/entitlements';
 import {
-    applySubscription, invoiceSubscription, MAX_WEBHOOK_BYTES, money, paymentFailedEmail, subscriptionState, verifyStripeSignature,
+    applySubscriptions, invoiceSubscription, type SubscriptionState, MAX_WEBHOOK_BYTES, money, paymentFailedEmail, subscriptionState, verifyStripeSignature,
 } from '../../utils/billing';
 import { sendEmail, updateEntitlement } from '../../resources/pro';
 import {
-    alertDiscord, billingConfigured, eventSeen, getSubscription, markEvent, readOpenCheckouts, siteUrl, StripeError, writeCustomer,
-    writeOpenCheckouts,
+    alertDiscord, billingConfigured, eventSeen, getSubscription, markEvent, readOpenCheckouts, siteUrl, StripeError, subscriptionIdsFor,
+    writeCustomer, writeOpenCheckouts,
 } from '../../resources/billing';
 
 export const prerender = false;
 
 // POST /billing/webhook  (lane G5). Stripe calls this; nothing else can: the signature is checked over the
 // raw bytes, under a size cap, before anything is parsed. Each event id is applied once (KV, 30 days).
-// Any subscription event re-reads the subscription and applies its current state through the shared
-// entitlement merge (utils/entitlements.ts), so deliveries may arrive late, twice or out of order.
+// Any subscription event re-reads every subscription of that address and applies their current states in one
+// merge (utils/billing.ts applySubscriptions), so deliveries may arrive late, twice or out of order, and ending
+// one subscription never ends access another live one pays for.
 // Answers: 2xx = done (Stripe stops), 4xx = never ours, 5xx = try again later (Stripe retries ~3 days).
 // ponytail: deliveries for one subscription can run at once (invoice.paid beside subscription.updated); a
 // handler that read `active` just before a cancel can write its grant after the cancel's revoke. The grant
@@ -30,18 +31,20 @@ const reply = (status: number, body: string) => new Response(body, { status, hea
 const mask = (email: string | null | undefined) => (email ? email.replace(/^(.).*(@.*)$/, '$1***$2') : '(no email)');
 const dashboard = (live: boolean, path: string) => `https://dashboard.stripe.com/${live ? '' : 'test/'}${path}`;
 
-async function syncSubscription(id: string): Promise<string> {
+/** Apply the current state of every subscription of `id`'s address; returns them too (read fresh, never from search). */
+async function syncSubscription(id: string): Promise<{ detail: string; subs: SubscriptionState[] }> {
     const s = subscriptionState(await getSubscription(id));
     // ponytail: only subscriptions this Worker's Checkout made carry gop_email; Payment Links stay on /admin
-    if (!s.email) return `${id}: no gop_email; left to /admin`;
+    if (!s.email) return { detail: `${id}: no gop_email; left to /admin`, subs: [s] };
+    const others = await Promise.all((await subscriptionIdsFor(s.email)).filter((x) => x !== id).map(getSubscription));
+    const subs = [s, ...others.map(subscriptionState).filter((o) => o.email === s.email)];
     let detail = '';
     await updateEntitlement(s.email, (cur) => {
-        const r = applySubscription(cur, s);
+        const r = applySubscriptions(cur, subs);
         detail = r.detail;
         return r.changed ? r.row : undefined;  // unchanged: no write
     });
-    if (s.customer) await writeCustomer(s.email, s.customer);
-    return detail;
+    return { detail, subs };
 }
 
 async function paymentFailed(event: any): Promise<string> {
@@ -83,25 +86,27 @@ async function handle(event: any): Promise<string> {
             if (typeof obj.customer === 'string') await writeCustomer(email, obj.customer);
             await writeOpenCheckouts(email, (await readOpenCheckouts(email)).filter((id) => id !== obj.id));
             if (typeof obj.subscription !== 'string') return 'checkout without a subscription';
+            const { detail, subs } = await syncSubscription(obj.subscription);
             // a typed address isn't checked for a plan before Checkout (that would tell anyone whether it subscribes):
-            // a buyer who already had one has now paid twice, so the owner hears of it to refund one
-            const before = entitlementParts(await (env as any).SESSION.get(`pro:ent:${email}`, 'json'));
-            const other = [before.pro, before.plus].find((p) => p && p.sub !== obj.subscription);
-            if (other) {
+            // a buyer who already had one has now paid twice, so the owner hears of it to refund one. Read from
+            // Stripe, not the row, so the order events arrive in doesn't matter. Synced first: a failed alert
+            // retries this event, and the sync is idempotent.
+            const other = subs.filter((x) => x.id !== obj.subscription && ['active', 'trialing', 'past_due'].includes(x.status));
+            if (other.length) {
                 await alert('Possible double subscription', [
-                    `${mask(email)} bought ${obj.metadata?.gop_plan ?? '?'} (${obj.subscription}) while holding a plan to ${other.expires.slice(0, 10)} (${other.sub ?? 'hand-made'})`,
+                    `${mask(email)} bought ${obj.metadata?.gop_plan ?? '?'} (${obj.subscription}) while ${other.map((x) => `${x.id} (${x.plan?.key ?? '?'}, ${x.status})`).join(', ')} is live`,
                     dashboard(live, `customers/${obj.customer ?? ''}`),
                 ]);
             }
-            return syncSubscription(obj.subscription);
+            return detail;
         }
         case 'customer.subscription.created':
         case 'customer.subscription.updated':
         case 'customer.subscription.deleted':
-            return syncSubscription(String(obj.id));
+            return (await syncSubscription(String(obj.id))).detail;
         case 'invoice.paid': {
             const id = invoiceSubscription(obj);
-            return id ? syncSubscription(id) : 'not a subscription invoice';
+            return id ? (await syncSubscription(id)).detail : 'not a subscription invoice';
         }
         case 'invoice.payment_failed':
             return paymentFailed(event);
@@ -142,14 +147,16 @@ export const POST: APIRoute = async ({ request }) => {
     } catch (err) {
         const msg = (err as Error).message;
         console.error(`[billing] ${event.type} ${event.id}: ${msg}`);
-        // a Stripe outage, a rate limit, an email or alert not sent: Stripe sends it again
-        if (err instanceof RetryLater || (err instanceof StripeError && (err.status === 0 || err.status === 429 || err.status >= 500))) {
-            return reply(503, 'try again');
-        }
-        // Stripe's own final answer (no such subscription, another account's object): retrying can't change it
-        if (err instanceof StripeError) {
+        // no such object (another account's, or deleted): retrying can't change it
+        if (err instanceof StripeError && err.status === 404) {
             await markEvent(event.id, `${event.type}: ${msg}`);
             return reply(200, 'not applied');
+        }
+        // anything else Stripe answered (an outage, a rate limit, a revoked key or one missing a permission) and an
+        // email or alert not sent: Stripe sends it again, so fixing the key in time loses no purchase
+        if (err instanceof RetryLater || err instanceof StripeError) {
+            if (err instanceof StripeError && (err.status === 401 || err.status === 403)) console.error('[billing] STRIPE_SECRET_KEY refused: fix the key; Stripe retries for ~3 days');
+            return reply(503, 'try again');
         }
         return reply(500, 'failed');  // a bug here: Stripe retries for ~3 days, time to deploy a fix
     }

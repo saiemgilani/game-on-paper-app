@@ -20,10 +20,11 @@ export const prerender = false;
 // whole surface stays behind the preview flags. The session names the buyer three ways Stripe keeps:
 // customer_email (or the stored customer), metadata.gop_email on the session and on its subscription
 // (what the webhook grants to), and a random client_reference_id. Stripe Tax is on unless
-// BILLING_AUTOMATIC_TAX=0. Earlier open checkouts for the address are expired first, so two tabs can't both
-// be paid. Only a signed-in buyer is checked for a plan they already have (sent to manage it instead): for a
-// typed address that answer would tell anyone whether it subscribes. A typed address that already has a plan
-// buys a second one; the webhook flags that to Discord for a refund.
+// BILLING_AUTOMATIC_TAX=0. Only a signed-in buyer's own records are touched: their plan checked (sent to manage
+// it instead), their stored Stripe customer reused, their earlier open checkouts expired so two tabs can't both
+// be paid. A typed address gets none of that: the answer would tell anyone whether it subscribes, and a stranger
+// must not reach its customer or its open checkouts. A typed address that already has a plan buys a second
+// one; the webhook flags that to Discord for a refund.
 const MAX_BODY = 4 * 1024;
 /** Checkouts per client IP per minute (a KV counter: approximate across colos, by design). */
 const PER_MINUTE = 10;
@@ -61,12 +62,12 @@ export const POST: APIRoute = async ({ request, locals }) => {
     if (signedIn && plan.product === 'plus' && await readEntitlement(email)) return back(with_('included'));
 
     try {
-        const customer = await readCustomer(email);
-        if (signedIn && customer && await hasLiveSubscription(customer)) return back(with_('subscribed'));
+        const customer = signedIn ? await readCustomer(email) : null;
+        if (customer && await hasLiveSubscription(customer)) return back(with_('subscribed'));
         const price = await priceFor(plan.key);
         if (!price) return back(with_('unavailable'));
         // paid in another tab, its webhook not in yet
-        if (await expireOpenCheckouts(email) && signedIn) return back(with_('subscribed'));
+        if (signedIn && await expireOpenCheckouts(email)) return back(with_('subscribed'));
 
         const site = siteUrl();
         const params: Record<string, string> = {
@@ -89,7 +90,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
             if (customer) params['customer_update[address]'] = 'auto';
         }
         const session = await stripe('checkout/sessions', params);
-        await writeOpenCheckouts(email, [...await readOpenCheckouts(email), String(session.id)]);
+        if (signedIn) await writeOpenCheckouts(email, [...await readOpenCheckouts(email), String(session.id)]);
         return back(String(session.url));
     } catch (err) {
         console.error(`[billing] checkout ${plan.key}: ${(err as Error).message}`);

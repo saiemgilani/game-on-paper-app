@@ -2,13 +2,13 @@
 // half is utils/billing.ts. No Stripe SDK: a few form-encoded calls over fetch, with the API version
 // pinned so the shapes utils/billing.ts reads never move under it.
 //
-//   pro:cust:<email>   the buyer's Stripe customer id (set by the first completed checkout; the Portal reads it)
+//   pro:cust:<email>   the buyer's Stripe customer id (the first completed checkout's, never replaced; the Portal reads it)
 //   bill:evt:<id>      a webhook event already applied (30 days: Stripe retries for 3)
 //   bill:open:<email>  [checkout session ids] this buyer's open checkouts, expired on the next attempt
 //
-// Secrets: STRIPE_SECRET_KEY (a restricted key is enough: Checkout Sessions, Customers, Subscriptions,
-// Prices read, Customer Portal), STRIPE_WEBHOOK_SECRET. Until both
-// are set the routes answer 503 and nothing else changes.
+// Secrets: STRIPE_SECRET_KEY (a restricted key is enough: Checkout Sessions write, Customer Portal write,
+// Subscriptions read, Prices read), STRIPE_WEBHOOK_SECRET. Until both are set the routes answer 503 or
+// "unavailable" and nothing else changes.
 
 import { env } from 'cloudflare:workers';
 import { getSecret } from 'astro:env/server';
@@ -74,12 +74,25 @@ export async function getSubscription(id: string): Promise<any> {
     return stripe(`subscriptions/${encodeURIComponent(id)}`, {}, 'GET');
 }
 
+/**
+ * Every subscription this Worker's Checkout made for the address (metadata.gop_email), any status.
+ * ponytail: Stripe's search index lags up to a minute, so a subscription created seconds ago may be missing;
+ * the event's own subscription is always read directly. More than 20 for one address: the first 20.
+ */
+export async function subscriptionIdsFor(email: string): Promise<string[]> {
+    const q = `metadata['gop_email']:'${email.replace(/[\\']/g, (c) => `\\${c}`)}'`;
+    const found = await stripe('subscriptions/search', { query: q, limit: '20' }, 'GET');
+    return (found?.data ?? []).map((s: any) => String(s?.id ?? '')).filter(Boolean);
+}
+
 export async function readCustomer(email: string): Promise<string | null> {
     return email ? await kv().get(`pro:cust:${email}`) : null;
 }
 
+/** Store the address's Stripe customer once: the first purchase's. Anyone can buy for a typed address, so a
+ * later buyer's customer (their card, their billing address) never replaces it behind the owner's Portal. */
 export async function writeCustomer(email: string, customer: string): Promise<void> {
-    await kv().put(`pro:cust:${email}`, customer);
+    if (!(await readCustomer(email))) await kv().put(`pro:cust:${email}`, customer);
 }
 
 export async function eventSeen(id: string): Promise<boolean> {
@@ -107,16 +120,20 @@ export async function writeOpenCheckouts(email: string, ids: string[]): Promise<
  */
 export async function expireOpenCheckouts(email: string): Promise<boolean> {
     let paid = false;
+    const left: string[] = [];
     for (const id of await readOpenCheckouts(email)) {
         try {
             const s = await stripe(`checkout/sessions/${encodeURIComponent(id)}`, {}, 'GET');
             if (s?.status === 'complete') paid = true;
             else if (s?.status === 'open') await stripe(`checkout/sessions/${encodeURIComponent(id)}/expire`);
         } catch (err) {
+            // still payable, as far as we know: kept, and tried again next time
+            if (!(err instanceof StripeError && err.status === 404)) left.push(id);
             console.warn(`[billing] checkout ${id} not expired: ${(err as Error).message}`);
         }
     }
-    await writeOpenCheckouts(email, []);
+    // ponytail: read-modify-write without a lock; two checkouts in the same second can each miss the other's id
+    await writeOpenCheckouts(email, left);
     return paid;
 }
 
@@ -137,9 +154,10 @@ export async function hasLiveSubscription(customer: string): Promise<boolean> {
 /**
  * One line to the #gop-inbox Discord webhook (DISCORD_INBOX_WEBHOOK_URL): a forum post, or a plain
  * message when the webhook isn't on a forum. Mentions are never parsed. 'failed' = try again (the
- * webhook answers 503 so Stripe retries); 'unset' = no webhook configured, logged, nothing to retry.
+ * webhook answers 503 so Stripe retries); 'unset' (no webhook configured) and 'refused' (Discord's final 4xx,
+ * such as a deleted webhook) are logged, and retrying can't help.
  */
-export async function alertDiscord(title: string, text: string): Promise<'sent' | 'unset' | 'failed'> {
+export async function alertDiscord(title: string, text: string): Promise<'sent' | 'unset' | 'refused' | 'failed'> {
     const hook = webhookUrl(getSecret('DISCORD_INBOX_WEBHOOK_URL'));
     if (!hook) { console.error(`[billing] DISCORD_INBOX_WEBHOOK_URL unset: "${title}" not posted`); return 'unset'; }
     const post = async (forum: boolean) => fetch(`${hook}?wait=true`, {
@@ -158,6 +176,7 @@ export async function alertDiscord(title: string, text: string): Promise<'sent' 
         if (res.status === 400 && /220003/.test(await res.clone().text())) res = await post(false);
         if (res.ok) return 'sent';
         console.error(`[billing] Discord ${res.status} for "${title}"`);
+        if (res.status >= 400 && res.status < 500 && res.status !== 429) return 'refused';
     } catch (err) {
         console.error(`[billing] Discord: ${err}`);
     }

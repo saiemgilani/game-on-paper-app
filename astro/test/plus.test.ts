@@ -103,6 +103,15 @@ async function run(path: string, opts: { preview?: boolean; email?: string; meth
     return { res, locals, rewrittenTo };
 }
 
+describe('per-subscriber billing pages stay out of the cache', () => {
+    test('/account (any trailing slash) and /billing/* are no-store even when public; /pricing is not', async () => {
+        for (const path of ['/account', '/account/', '/billing/portal', '/billing/checkout']) {
+            expect((await run(path, { email: 'fan@example.com' })).res.headers.get('cache-control'), path).toBe('no-store');
+        }
+        expect((await run('/accounts')).res.headers.get('cache-control')).toBeNull();
+    });
+});
+
 describe('the entitlement', () => {
     test('a plus row is a stored entitlement with Plus, never a Pro entitlement', () => {
         const row = plusRow();

@@ -2,8 +2,8 @@
 /**
  * The subscriber's account (lane G7): plan, tier, end date, add-ons, today's downloads and exports, and
  * "Manage billing" (the Stripe Customer Portal, /billing/portal). Behind the 'gop-plus' or 'pro' flag. Needs only
- * the sign-in cookie, not a live plan, so a lapsed subscriber can still see what ended and renew. Per viewer:
- * the middleware keeps it out of the cache.
+ * the sign-in cookie, not a live plan, so a lapsed subscriber still gets the page (no active plan, the way to
+ * pricing). Per viewer: never cached (the middleware, and this page's own header).
  */
 import { getSecret } from 'astro:env/server';
 import GenericPage from '../layouts/GenericPage.astro';
@@ -19,6 +19,7 @@ export const prerender = false;
 if (!isFeatureEnabled('gop-plus', Astro.locals) && !isFeatureEnabled('pro', Astro.locals)) return Astro.rewrite('/404');
 const email = await verifyProCookie(readCookie(Astro.request.headers.get('cookie'), PRO_COOKIE), getSecret('PRO_COOKIE_SECRET'));
 if (!email) return Astro.redirect('/pro/login', 302);
+Astro.response.headers.set('Cache-Control', 'no-store');
 
 const ent = await readStoredEntitlement(email);
 const pro = ent && isProTier(ent.tier) ? ent : null;

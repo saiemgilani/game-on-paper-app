@@ -2,15 +2,17 @@
 // resources/billing.ts; the routes are pages/billing/*.ts.
 //
 // Plans are Stripe prices found by lookup key (created once per mode, test and live, with the same
-// keys), so no price id lives in env. Every webhook event about a subscription re-reads the
-// subscription from Stripe and applies its current state through utils/entitlements.ts: Stripe
-// does not order deliveries, and the current state is always right however late an event arrives.
+// keys), so no price id lives in env. Every webhook event about a subscription re-reads every
+// subscription of that address from Stripe and applies their current states through
+// utils/entitlements.ts: Stripe does not order deliveries, and the current state is always right
+// however late an event arrives. A Portal switch to a price without one of these keys leaves the row
+// as it was, so the Portal must offer only these prices.
 //
 // The entitlement row's email comes from the subscription's `metadata.gop_email`, which only this
 // Worker sets (the Checkout route, with the secret key). A subscription without it (a Payment Link,
 // one made in the dashboard) is left to /admin, as every sale was before this.
 
-import { grantEntitlement, revokeEntitlement, type EntitlementRow, type EntitlementTier } from './entitlements';
+import { entitlementParts, entitlementRow, grantEntitlement, revokeEntitlement, type EntitlementRow, type EntitlementTier } from './entitlements';
 
 export type Interval = 'monthly' | 'annual';
 export interface Plan { key: string; product: 'plus' | 'pro'; tier: EntitlementTier; interval: Interval; label: string; flag: 'gop-plus' | 'pro' }
@@ -93,26 +95,44 @@ export function subscriptionState(sub: any): SubscriptionState {
 
 /** Statuses that end access; `past_due`, `incomplete` and the rest leave the row as it is. */
 const OVER = new Set(['canceled', 'unpaid', 'incomplete_expired', 'paused']);
+const PAID = new Set(['active', 'trialing']);
+const RANK: Record<string, number> = { plus: 0, analyst: 1, pro: 2 };
 
 /**
- * The row after this subscription's current state. Paid (active, trialing): grant its tier to the period
- * end plus grace, forward only. Over (canceled, unpaid, ...): end the part this subscription paid for.
- * Anything else (past_due while Stripe retries, incomplete): no change, so past_due never raises a tier
- * and never extends one; an unpaid renewal lapses at the old period end plus grace.
- * `{changed: false}` = leave the stored row alone.
+ * The row after every subscription of one address, in their current states, in one merge. Over (canceled,
+ * unpaid, ...): end the part that subscription paid for. Paid (active, trialing): grant its tier to the period
+ * end plus grace, forward only, lowest tier first so the highest is applied last. Anything else (past_due while
+ * Stripe retries, incomplete): nothing, so past_due never raises or extends a tier; an unpaid renewal lapses at
+ * the old period end plus grace. Ending one subscription while another is live re-grants the live one here.
+ * `{changed: false}` = the stored row already says this: leave it alone (no write).
  */
-export function applySubscription(current: unknown, s: SubscriptionState, now = Date.now()):
+export function applySubscriptions(current: unknown, subs: SubscriptionState[], now = Date.now()):
     { changed: true; row: EntitlementRow | null; detail: string } | { changed: false; detail: string } {
-    if (OVER.has(s.status)) {
-        const row = revokeEntitlement(revokeEntitlement(current, 'pro', { now, sub: s.id }), 'plus', { now, sub: s.id });
-        return { changed: true, row, detail: `${s.id} ${s.status}: its part ended` };
+    let row: unknown = current;
+    const notes: string[] = [];
+    for (const s of subs.filter((x) => OVER.has(x.status))) {
+        row = revokeEntitlement(revokeEntitlement(row, 'pro', { now, sub: s.id }), 'plus', { now, sub: s.id });
+        notes.push(`${s.id} ${s.status}: its part ended`);
     }
-    if (s.status !== 'active' && s.status !== 'trialing') return { changed: false, detail: `${s.id} ${s.status}: unchanged` };
-    if (!s.plan) return { changed: false, detail: `${s.id}: no price with a known lookup key; unchanged` };
-    if (s.periodEnd === null) return { changed: false, detail: `${s.id}: no period end; unchanged` };
-    const expires = new Date(s.periodEnd * 1000 + GRACE_MS).toISOString();
-    const row = grantEntitlement(current, { tier: s.plan.tier, expires, sub: s.id }, { now, extend: true });
-    return { changed: true, row, detail: `${s.id} ${s.status}: ${s.plan.tier} to ${expires.slice(0, 10)}` };
+    const paid = subs.filter((x) => PAID.has(x.status) && x.plan && x.periodEnd !== null)
+        .sort((x, y) => RANK[x.plan!.tier] - RANK[y.plan!.tier]);
+    for (const s of paid) {
+        const expires = new Date(s.periodEnd! * 1000 + GRACE_MS).toISOString();
+        row = grantEntitlement(row, { tier: s.plan!.tier, expires, sub: s.id }, { now, extend: true });
+        notes.push(`${s.id} ${s.status}: ${s.plan!.tier} to ${expires.slice(0, 10)}`);
+    }
+    for (const s of subs.filter((x) => !OVER.has(x.status) && !paid.includes(x))) {
+        notes.push(`${s.id} ${s.status}${PAID.has(s.status) ? ': no known price or period' : ''}: unchanged`);
+    }
+    const detail = notes.join('; ');
+    const next = entitlementRow(entitlementParts(row, now));
+    const same = JSON.stringify(next) === JSON.stringify(entitlementRow(entitlementParts(current, now)));
+    return same ? { changed: false, detail } : { changed: true, row: next, detail };
+}
+
+/** One subscription's state applied alone (see applySubscriptions). */
+export function applySubscription(current: unknown, s: SubscriptionState, now = Date.now()) {
+    return applySubscriptions(current, [s], now);
 }
 
 /** The invoice's subscription id (`parent.subscription_details` since 2025-03-31, `subscription` before). */
