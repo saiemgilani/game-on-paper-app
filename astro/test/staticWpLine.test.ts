@@ -158,6 +158,9 @@ describe('the server copy against the chart', () => {
         const bare = await renderChart({ ...props, staticHead: true });
         expect(bare).not.toContain('Win Probability</h2>');
         expect(bare).not.toContain('wp-download');
+        expect(bare).not.toContain('ESPN does not list betting odds');
+        expect(bare).not.toContain('Game Excitement Index');
+        expect(bare).not.toContain('Odds:');
         expect(bare).toContain('id="wpChart"');
         // the chart's binding is what lifts it
         const src = readFileSync('src/components/charts/WinProbabilityChart.svelte', 'utf8');
