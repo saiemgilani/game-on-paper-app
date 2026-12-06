@@ -1,5 +1,7 @@
-# Dependency updates (lane G12, ACC-2026-0183). Security updates come as their own PRs as soon as an advisory lands;
-# the weekly version updates are grouped so a week is one PR per ecosystem, not one per package. An astro or svelte
+# Dependency updates (lane G12, ACC-2026-0183): weekly, grouped so a week is one PR per ecosystem, not one per
+# package; major versions come as their own PRs. Security-update PRs (one per advisory, majors included) also need the
+# repository's "Dependabot security updates" setting, which is off as of 2026-12-05; until then the `audit` job in
+# test.yml is what flags an advisory. An astro or svelte
 # bump can change the rendered HTML, so the byte-identity tests in astro/test/ decide whether a grouped PR merges.
 version: 2
 updates:
