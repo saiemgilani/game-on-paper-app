@@ -11,7 +11,7 @@ import {
 } from './utils/preview';
 import { hasPlus, isOpenProPath, isProPath, proAllows } from './utils/pro';
 import { proSessionEmail, readEntitlement, readStoredEntitlement } from './resources/pro';
-import { isPlusApiPath, isPlusPath, isSharedSignInPath } from './utils/plus';
+import { isPlusApiPath, isPlusPath, isSharedSignInPath, plusTeamBoard, teamBoardLive } from './utils/plus';
 import { ADMIN_COOKIE } from './utils/adminSession';
 import { failBuckets, firstThrottleInWindow, loginIp, loginLocked, recordLoginFailure, resolveAdminCookie, serviceUser } from './utils/adminAuth';
 import { applyAdminView } from './utils/adminView';
@@ -255,12 +255,16 @@ export const onRequest = defineMiddleware(async (context, next) => {
   // Game on Paper Plus: /plus/** is its own 'preview' namespace. Past the flag, every /plus path needs a live
   // entitlement of any tier (Pro includes Plus), read from the same signed gop_pro cookie and KV row, and only on
   // /plus paths. None: the API answers 401, a page or a download goes to the Plus card on /pricing.
-  if (isPlusPath(effectivePath)) {
+  // Plus also opens a few public pages (isPlusGatedPage), and gates them only while 'gop-plus' is on for this viewer:
+  // off, they stay free and cacheable, byte-for-byte today's. A page its own flag already 404s is left to that 404.
+  const plusGatedPage = plusOn && previewRewrite !== '/404' && isPlusGatedPage(effectivePath, context.locals);
+  if (isPlusPath(effectivePath) || plusGatedPage) {
     if (!plusOn) {
       previewRewrite = '/404';
     } else {
       const email = await proSessionEmail(context.request.headers.get('cookie'), getSecret('PRO_COOKIE_SECRET'));
-      const ent = email ? await readStoredEntitlement(email) : null;
+      // A KV failure reads as no entitlement (the Plus card, no-store), never a 500 on a page that was free before 'gop-plus'.
+      const ent = email ? await readStoredEntitlement(email).catch((err) => { captureException(err); return null; }) : null;
       context.locals.plus = ent && email && hasPlus(ent) ? { ...ent, email } : null;
       if (!context.locals.plus) {
         const headers = { 'Cache-Control': 'no-store' };
@@ -465,10 +469,23 @@ function safeClientAddress(context: any): string | null {
   try { return context.clientAddress ?? null; } catch { return null; }
 }
 
+/**
+ * The public pages a Plus entitlement opens once 'gop-plus' is on: three college team boards, the stat search and the
+ * all-time boards. Only a page its own flag (and, for a board, its first season) renders: any other is its route's 404
+ * for everyone, never a sale of a page that does not exist.
+ */
+export function isPlusGatedPage(path: string, locals?: { flagOverrides?: Record<string, boolean> }): boolean {
+  const on = (flag: string) => isFeatureEnabled(flag, locals);
+  const board = plusTeamBoard(path);
+  if (board) return teamBoardLive(board.slug, board.year, on);
+  return (isStatSearchPath(path) && on('stat-search')) || (isAllTimePath(path) && on('all-time-leaderboards'));
+}
+
 // A previewing admin's render must never enter Workers Caching. set(false)
 // alone emits no header (heuristic 2h cache -- see 311d80e); no-store is the
 // explicit opt-out, and cache.set(false) after render wins over any options
 // the page itself accumulated.
+
 export function withPreviewCacheGuard(context: any, response: Response): Response {
   const url = new URL(context.request.url);
   const isAdmin = url.pathname.startsWith('/admin');
@@ -489,6 +506,7 @@ export function withPreviewCacheGuard(context: any, response: Response): Respons
   // Pro and Plus pages, /account and the billing routes are per subscriber, and a HIT would skip the entitlement check.
   if (context.locals?.preview === true || context.locals?.adminAuthed === true
       || isAdmin || carriesPreviewKey || isPreviewPath || isProPath(url.pathname) || isPlusPath(url.pathname)
+      || (isPlusGatedPage(url.pathname, context.locals) && isFeatureEnabled('gop-plus', context.locals))
       || /^\/(account(\/|$)|billing\/)/.test(url.pathname)) {
     try { context.cache?.set(false); } catch { /* cache provider absent in dev */ }
     response.headers.set('Cache-Control', 'no-store');

@@ -474,7 +474,10 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         todo: 'the season tree stays grey until nfl.adv_player_usage is reloaded with target_epa (the rev16 release carries it)',
     },
     'gop-plus': {
-        leagues: ['cfb', 'nfl'], routes: ['/pricing'], reads: [], sources: ['KV: saved teams', 'the game page\'s payload (CSV export)'],
-        gates: ['owner-decision'], prs: [541],
+        // Promoting this takes the routes after /pricing from free readers (#720): they go to the Plus card without Plus.
+        // (one board stands for the three; a card names at most 4 routes)
+        leagues: ['cfb', 'nfl'], routes: ['/pricing', '/year/2025/teams/deserved-wins', '/search/seasons', '/all-time/players/passing'],
+        reads: [], sources: ['KV: saved teams', 'the game page\'s payload (CSV export)'],
+        gates: ['owner-decision'], prs: [541, 720],
     },
 };

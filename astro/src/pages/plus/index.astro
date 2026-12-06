@@ -6,6 +6,9 @@
  */
 import GenericPage from '../../layouts/GenericPage.astro';
 import { PLUS_TIER } from '../../utils/pro';
+import { METRIC_YEAR } from '../../utils/constants';
+import { isFeatureEnabled } from '../../utils/features';
+import { teamBoardLive } from '../../utils/plus';
 
 export const prerender = false;
 
@@ -13,6 +16,8 @@ const viewer = Astro.locals.plus ?? null;
 if (!viewer) return Astro.redirect('/pricing#plus', 302);
 const planName = viewer.tier === PLUS_TIER ? 'Plus' : `Pro (${viewer.tier}), which includes Plus`;
 // a Pro holder with Plus paid past the Pro date keeps Plus to that date (utils/entitlements.ts)
+const BOARD_NAMES = [['drive-efficiency', 'Drive Efficiency'], ['deserved-wins', 'Deserved Wins'], ['position-defense', 'Position Defense']] as const;
+const boards = BOARD_NAMES.filter(([slug]) => teamBoardLive(slug, METRIC_YEAR, (f) => isFeatureEnabled(f, Astro.locals)));
 const through = (viewer.plusExpires && Date.parse(viewer.plusExpires) > Date.parse(viewer.expires) ? viewer.plusExpires : viewer.expires).slice(0, 10);
 ---
 <GenericPage title="Plus | Game on Paper" subtitle="Your Game on Paper Plus subscription" slug="/plus" heading="Game on Paper Plus"
@@ -31,6 +36,11 @@ const through = (viewer.plusExpires && Date.parse(viewer.plusExpires) > Date.par
             <li><strong>CSV export.</strong> Every college and NFL game page has a "Download CSV" line under the header: the play-by-play and the advanced box score.</li>
             <li><strong>My teams.</strong> Star teams on the scoreboard and filter it to their games. Once you open this page signed in on a browser, your list follows you there too.</li>
             <li><strong><a href="/plus/fourth-downs">Fourth-down decisions</a>.</strong> Every graded fourth down by team and season, searchable by situation, the bot's call and the win probability left on the field.</li>
+            {boards.length > 0 && <li><strong>Advanced team boards.</strong> College football's {boards.map(([slug, name], i) => (
+                <>{i === 0 ? '' : i === boards.length - 1 ? ' and ' : ', '}<a href={`/year/${METRIC_YEAR}/teams/${slug}`}>{name}</a></>
+            ))} {boards.length > 1 ? 'boards' : 'board'}, every season.</li>}
+            {isFeatureEnabled('stat-search', Astro.locals) && <li><strong><a href="/search/seasons">Season search</a>.</strong> Find every player season that clears the stat thresholds you set.</li>}
+            {isFeatureEnabled('all-time-leaderboards', Astro.locals) && <li><strong><a href="/all-time/players/passing">All-time boards</a>.</strong> Player leaders across every season on the site.</li>}
         </ul>
     </div>
     <script>

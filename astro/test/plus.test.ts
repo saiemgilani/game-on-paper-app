@@ -59,12 +59,12 @@ vi.mock('../src/utils/telemetry', async (orig) => ({
 }));
 
 import { PRO_BUCKET, SESSION } from './helpers/memKV';
-import { onRequest } from '../src/middleware';
+import { isPlusGatedPage, onRequest } from '../src/middleware';
 import { FLAGS } from '../src/utils/features';
 import { mintPreviewCookie, PREVIEW_COOKIE } from '../src/utils/preview';
 import { activeEntitlement, activeStoredEntitlement, hasPlus, mintProCookie, PRO_COOKIE } from '../src/utils/pro';
 import { csvCell, toCsv } from '../src/utils/csv';
-import { BOX_CSV_COLUMNS, boxCsv, parseSavedTeams, PLAYS_CSV_COLUMNS, playsCsv, plusPlans, SAVED_TEAMS_MAX, signInLanding } from '../src/utils/plus';
+import { BOX_CSV_COLUMNS, boxCsv, isPlusTeamBoardPath, parseSavedTeams, PLAYS_CSV_COLUMNS, playsCsv, plusPlans, SAVED_TEAMS_MAX, signInLanding } from '../src/utils/plus';
 import { claimExport, exportQuotaKey, PLUS_EXPORTS_PER_DAY, readSavedState, readSavedTeams, refundExport, writeSavedTeams } from '../src/resources/plus';
 import { processorRead } from '../src/routes/game';
 import { retrieveProcessedGame } from '../src/resources/python';
@@ -200,6 +200,96 @@ describe('the /plus gate', () => {
 
     test('a public page pays no KV read and gets no locals.plus', async () => {
         expect((await run('/', { preview: true, email: 'fan@example.com' })).locals.plus).toBeUndefined();
+    });
+});
+
+describe('the public pages Plus gates', () => {
+    const GATED = ['/year/2025/teams/drive-efficiency', '/year/2025/teams/deserved-wins', '/year/2025/teams/position-defense/',
+        '/search/seasons', '/nfl/search/seasons', '/all-time/players/passing', '/nfl/all-time/players/rushing'];
+    const FREE = ['/year/2025/teams/offensive', '/year/2025/teams', '/year/2025/players/passing', '/plays'];
+
+    test('the paths: three college team boards, the stat search and the all-time boards; nothing else', () => {
+        for (const p of GATED) expect(isPlusGatedPage(p), p).toBe(true);
+        for (const p of FREE) expect(isPlusGatedPage(p), p).toBe(false);
+        expect(isPlusTeamBoardPath('/nfl/year/2025/teams/deserved-wins')).toBe(false);
+    });
+
+    test("while 'gop-plus' is off for the viewer: the pages are today's, free and cacheable", async () => {
+        for (const p of GATED) {
+            const { res, locals, rewrittenTo } = await run(p);
+            expect(rewrittenTo, p).toBeUndefined();
+            expect(res.headers.get('Cache-Control'), p).toBeNull();
+            expect(locals.plus, p).toBeUndefined();
+        }
+    });
+
+    test('on: no entitlement goes to the Plus card, uncached; Plus or any Pro tier opens the page, uncached', async () => {
+        for (const email of [undefined, 'lapsed@example.com']) {
+            for (const p of GATED) {
+                const { res } = await run(p, { preview: true, email });
+                expect(res.status, `${p} ${email}`).toBe(302);
+                expect(res.headers.get('Location'), p).toBe('/pricing#plus');
+                expect(res.headers.get('Cache-Control'), p).toBe('no-store');
+            }
+        }
+        for (const email of ['fan@example.com', 'coach@example.edu']) {
+            for (const p of GATED) {
+                const { res, locals, rewrittenTo } = await run(p, { preview: true, email });
+                expect(rewrittenTo, `${p} ${email}`).toBeUndefined();
+                expect(locals.plus, p).toMatchObject({ email });
+                expect(res.headers.get('Cache-Control'), p).toBe('no-store');
+            }
+        }
+        // promoted to everyone: the same gate without the preview cookie
+        FLAGS['gop-plus'] = 'on';
+        expect((await run(GATED[1])).res.headers.get('Location')).toBe('/pricing#plus');
+        expect((await run(GATED[1], { email: 'fan@example.com' })).rewrittenTo).toBeUndefined();
+    });
+
+    test("a page its own flag does not render is its route's 404 for everyone, never a sale", async () => {
+        FLAGS['gop-plus'] = 'on';
+        const was = { ss: FLAGS['stat-search'], dw: FLAGS['cfb-deserved-wins'] };
+        try {
+            FLAGS['stat-search'] = 'off';
+            expect((await run('/search/seasons')).rewrittenTo).toBe('/404');
+            FLAGS['cfb-deserved-wins'] = 'off';
+            // the board's route renders the 404 itself (routes/leaderboards.ts): the gate lets it through, uncached as before
+            const off = await run('/year/2025/teams/deserved-wins');
+            expect(off.res.status).toBe(200);
+            expect(off.res.headers.get('Location')).toBeNull();
+            // before the board's first season (Position Defense: 2014) likewise
+            const early = await run('/year/2013/teams/position-defense');
+            expect(early.res.headers.get('Location')).toBeNull();
+            expect((await run('/year/2014/teams/position-defense')).res.headers.get('Location')).toBe('/pricing#plus');
+        } finally { FLAGS['stat-search'] = was.ss; FLAGS['cfb-deserved-wins'] = was.dw; }
+    });
+
+    test('a failed entitlement read goes to the Plus card, never a 500', async () => {
+        FLAGS['gop-plus'] = 'on';
+        const get = SESSION.get.bind(SESSION);
+        // only the entitlement row fails: the cookie's own session read must still pass, so this reaches the gate's read
+        SESSION.get = (async (k: string, ...rest: any[]) => { if (k.startsWith('pro:ent:')) throw new Error('KV down'); return (get as any)(k, ...rest); }) as any;
+        try {
+            const { res } = await run('/year/2025/teams/deserved-wins', { email: 'fan@example.com' });
+            expect(res.status).toBe(302);
+            expect(res.headers.get('Location')).toBe('/pricing#plus');
+            expect(res.headers.get('Cache-Control')).toBe('no-store');
+        } finally { SESSION.get = get; }
+    });
+
+    test("promoted: a subscriber's render never enters Workers Caching (the guard, not the preview cookie)", async () => {
+        FLAGS['gop-plus'] = 'on';
+        for (const p of GATED) {
+            const set = vi.fn();
+            const ctx: any = {
+                request: new Request(`https://gameonpaper.com${p}`, { headers: { cookie: `${PRO_COOKIE}=${await mintProCookie('fan@example.com', 'pro-secret')}` } }),
+                locals: {}, cache: { set }, redirect: (l: string, status = 302) => new Response(null, { status, headers: { Location: l } }),
+            };
+            const res: Response = await (onRequest as any)(ctx, async () => new Response('ok', { headers: { 'content-type': 'text/html' } }));
+            expect(ctx.locals.preview ?? false, p).toBe(false);
+            expect(set, p).toHaveBeenCalledWith(false);
+            expect(res.headers.get('Cache-Control'), p).toBe('no-store');
+        }
     });
 });
 

@@ -96,7 +96,10 @@ export function entitlementGated(route) {
     const path = (route ?? '').split(/[?#]/)[0].replace(/\/$/, '') || '/';
     const pro = path === '/pro' || path.startsWith('/pro/');
     const plus = path === '/plus' || path.startsWith('/plus/');
-    return (pro && !OPEN_PRO_PATHS.includes(path)) || plus;
+    // the public pages 'gop-plus' gates (src/middleware.ts isPlusGatedPage), which /preview turns on
+    const plusPage = /^\/year\/\d{4}\/teams\/(drive-efficiency|deserved-wins|position-defense)$/.test(path)
+        || /^(\/nfl)?\/search\/seasons$/.test(path) || /^(\/nfl)?\/all-time(\/|$)/.test(path);
+    return (pro && !OPEN_PRO_PATHS.includes(path)) || plus || plusPage;
 }
 
 /**

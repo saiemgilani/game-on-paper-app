@@ -676,7 +676,12 @@ export const FLAGS: Record<string, FeatureState> = {
     // the game header's "Download CSV" line, and "My teams" on the CFB and NFL scoreboards (localStorage, synced to KV
     // for a subscriber). A `plus` entitlement row is written from /admin like Pro's and signs in through /pro/login;
     // every Pro tier includes Plus, and a Plus row opens nothing under /pro. Gated in middleware like 'pro': off,
-    // /plus/** is the site's 404, the admin form has no `plus` tier and every page is today's.
+    // /plus/** is the site's 404, the admin form has no `plus` tier and every page is today's. On, Plus also gates
+    // some public pages (middleware.ts isPlusGatedPage: the Drive Efficiency, Deserved Wins and Position Defense team
+    // boards, the stat search and the all-time boards): no entitlement goes to the Plus card on /pricing, and those
+    // pages leave Workers Caching and the sitemap. Promoting this to 'on' takes them from everyone else, so purge the
+    // page cache (PAGE_CACHE_TAG) with it, or a cached free copy is served until it expires. Purge once the deploy is fully
+    // live, then again a minute later: a render that began before the flip can still land a free copy after the first.
     'gop-plus': 'preview',
     // The model prediction tracker: /predictions (college football; the NFL pregame page has no projection to track), the
     // pregame page's projection (Net Adj EPA/play margin and win probability, GameEssentials) for every scheduled game,
