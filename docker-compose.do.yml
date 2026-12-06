@@ -33,8 +33,8 @@ services:
       # `3000:5000` left the API reachable from the internet, past Cloudflare and the nginx rate limit (2026-12-03).
       - 127.0.0.1:3000:5000
     # Docker's default is 1024 open files per process. Under the 2026-11-16 crawl a worker passed it
-    # and /process failed with EMFILE (os error 24). Workers recycle every ~400 requests
-    # (gunicorn.conf.py max_requests), so a higher ceiling covers what one accumulates meanwhile.
+    # and /process failed with EMFILE (os error 24). A worker past 4096 open files is replaced
+    # (gunicorn.conf.py RECYCLE_FDS), so this ceiling is never the one a leak reaches.
     ulimits:
       nofile:
         soft: 65536
