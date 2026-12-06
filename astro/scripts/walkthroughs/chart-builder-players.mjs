@@ -8,6 +8,11 @@ export default async (page, base) => {
   await page.selectOption('#builder-entity', 'player');
   await page.selectOption('#builder-category', 'receiving');
   await page.waitForTimeout(600);
+  // 'gop-plus' on for this run (the select reads "Players (Plus)"): without an entitlement, Plot lands on the Plus card
+  if (/\(Plus\)/.test(await page.locator('#builder-entity option[value="player"]').innerText())) {
+    await Promise.all([page.waitForURL(/\/pricing/, { timeout: 90_000 }), page.click('#plot-chart')]);
+    return;
+  }
   await Promise.all([page.waitForURL(/entity=player/, { timeout: 90_000 }), page.click('#plot-chart')]);
   await page.waitForLoadState('networkidle', { timeout: 90_000 });
   await page.waitForTimeout(1500);

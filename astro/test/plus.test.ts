@@ -64,6 +64,8 @@ import { FLAGS } from '../src/utils/features';
 import { mintPreviewCookie, PREVIEW_COOKIE } from '../src/utils/preview';
 import { activeEntitlement, activeStoredEntitlement, hasPlus, mintProCookie, PRO_COOKIE } from '../src/utils/pro';
 import { csvCell, toCsv } from '../src/utils/csv';
+import { isPlusBuilderMetric } from '../src/utils/chartBuilder';
+import { SDV_TEAM_SUMMARY_AVAILABLE_COLUMNS } from '../src/utils/constants';
 import { BOX_CSV_COLUMNS, boxCsv, isPlusTeamBoardPath, parseSavedTeams, PLAYS_CSV_COLUMNS, playsCsv, plusPlans, SAVED_TEAMS_MAX, signInLanding } from '../src/utils/plus';
 import { claimExport, exportQuotaKey, PLUS_EXPORTS_PER_DAY, readSavedState, readSavedTeams, refundExport, writeSavedTeams } from '../src/resources/plus';
 import { processorRead } from '../src/routes/game';
@@ -277,8 +279,61 @@ describe('the public pages Plus gates', () => {
         } finally { SESSION.get = get; }
     });
 
+    test("the chart builder: a Plus stat on either axis, or Players mode, is gated; every other chart is free", async () => {
+        expect(isPlusBuilderMetric('line_yards_off_rush')).toBe(true);
+        expect(isPlusBuilderMetric('available_yards_pct_margin')).toBe(true);
+        expect(isPlusBuilderMetric('early_down_EPA_def')).toBe(true);
+        expect(isPlusBuilderMetric('nonExplosiveEpaPerPlay_off_pass')).toBe(true);
+        // a Plus stat's rank orders teams by it: Plus too
+        expect(isPlusBuilderMetric('line_yards_off_rank')).toBe(true);
+        expect(isPlusBuilderMetric('havoc_def_pass_rank')).toBe(true);
+        expect(isPlusBuilderMetric('yards_off_rank')).toBe(false);
+        // the six bases on every side and split the builder offers: 33 columns
+        expect(SDV_TEAM_SUMMARY_AVAILABLE_COLUMNS.filter((c) => !c.endsWith('_rank') && isPlusBuilderMetric(c))).toHaveLength(33);
+        for (const m of ['yards_off', 'EPAplay_off', 'total_available_yards_off', 'adj_off_epa', 'success_def_pass']) expect(isPlusBuilderMetric(m), m).toBe(false);
+        const gated = ['/charts/builder?season=2025&x=line_yards_off&y=adj_def_epa', '/charts/builder?x=EPAplay_off&y=opportunity_rate_def_rank', '/charts/builder?x=EPAplay_off&y=havoc_def_pass',
+            '/nfl/charts/builder?x=opportunity_rate_off&y=success_def', '/charts/builder?entity=player&category=passing&season=2025'];
+        const free = ['/charts/builder', '/charts/builder?season=2025&x=EPAplay_off&y=success_def', '/nfl/charts/builder?x=adj_off_epa&y=adj_def_epa'];
+        for (const p of gated) {
+            const { res } = await run(p, { preview: true });
+            expect(res.status, p).toBe(302);
+            expect(res.headers.get('Location'), p).toBe('/pricing#plus');
+            expect((await run(p, { preview: true, email: 'fan@example.com' })).rewrittenTo, p).toBeUndefined();
+        }
+        for (const p of free) expect((await run(p, { preview: true })).res.headers.get('Location'), p).toBeNull();
+        // flag off for the viewer: every chart is today's, cacheable
+        for (const p of gated) expect((await run(p)).res.headers.get('Cache-Control'), p).toBeNull();
+        // Players mode is gated only where its flags render it; off, the route draws teams, so only the axes count
+        FLAGS['gop-plus'] = 'on';
+        const was = FLAGS['chart-builder-players'];
+        try {
+            FLAGS['chart-builder-players'] = 'off';
+            expect((await run('/charts/builder?entity=player&category=passing')).res.headers.get('Location')).toBeNull();
+        } finally { FLAGS['chart-builder-players'] = was; }
+    });
+
     test("promoted: a subscriber's render never enters Workers Caching (the guard, not the preview cookie)", async () => {
         FLAGS['gop-plus'] = 'on';
+        const promoted = async (p: string) => {
+            const set = vi.fn();
+            const ctx: any = {
+                request: new Request(`https://gameonpaper.com${p}`, { headers: { cookie: `${PRO_COOKIE}=${await mintProCookie('fan@example.com', 'pro-secret')}` } }),
+                locals: {}, cache: { set }, redirect: (l: string, status = 302) => new Response(null, { status, headers: { Location: l } }),
+            };
+            const res: Response = await (onRequest as any)(ctx, async () => new Response('ok', { headers: { 'content-type': 'text/html' } }));
+            return { set, res, ctx };
+        };
+        // the builder's gate reads the query: a Plus chart is uncached, a free chart keeps its cache
+        for (const p of ['/charts/builder?x=line_yards_off&y=adj_def_epa', '/nfl/charts/builder?entity=player&category=passing']) {
+            const { set, res } = await promoted(p);
+            expect(set, p).toHaveBeenCalledWith(false);
+            expect(res.headers.get('Cache-Control'), p).toBe('no-store');
+        }
+        for (const p of ['/charts/builder', '/charts/builder?x=EPAplay_off&y=success_def']) {
+            const { set, res } = await promoted(p);
+            expect(set, p).not.toHaveBeenCalledWith(false);
+            expect(res.headers.get('Cache-Control'), p).toBeNull();
+        }
         for (const p of GATED) {
             const set = vi.fn();
             const ctx: any = {

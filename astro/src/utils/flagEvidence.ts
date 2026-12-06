@@ -478,6 +478,6 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         // (one board stands for the three; a card names at most 4 routes)
         leagues: ['cfb', 'nfl'], routes: ['/pricing', '/year/2025/teams/deserved-wins', '/search/seasons', '/all-time/players/passing'],
         reads: [], sources: ['KV: saved teams', 'the game page\'s payload (CSV export)'],
-        gates: ['owner-decision'], prs: [541, 720],
+        gates: ['owner-decision'], prs: [541, 720, 721],
     },
 };
