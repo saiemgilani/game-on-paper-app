@@ -20,8 +20,10 @@ export const prerender = false;
 // whole surface stays behind the preview flags. The session names the buyer three ways Stripe keeps:
 // customer_email (or the stored customer), metadata.gop_email on the session and on its subscription
 // (what the webhook grants to), and a random client_reference_id. Stripe Tax is on unless
-// BILLING_AUTOMATIC_TAX=0. A buyer who already has a live subscription is sent to manage it instead,
-// and earlier open checkouts are expired first, so nobody is billed twice.
+// BILLING_AUTOMATIC_TAX=0. Earlier open checkouts for the address are expired first, so two tabs can't both
+// be paid. Only a signed-in buyer is checked for a plan they already have (sent to manage it instead): for a
+// typed address that answer would tell anyone whether it subscribes. A typed address that already has a plan
+// buys a second one; the webhook flags that to Discord for a refund.
 const MAX_BODY = 4 * 1024;
 /** Checkouts per client IP per minute (a KV counter: approximate across colos, by design). */
 const PER_MINUTE = 10;
@@ -56,14 +58,15 @@ export const POST: APIRoute = async ({ request, locals }) => {
     await (env as any).SESSION.put(rateKey, String(used + 1), { expirationTtl: 120 });
 
     // every Pro tier includes Plus: no second bill for what the buyer already has
-    if (plan.product === 'plus' && await readEntitlement(email)) return back(with_('included'));
+    if (signedIn && plan.product === 'plus' && await readEntitlement(email)) return back(with_('included'));
 
     try {
         const customer = await readCustomer(email);
-        if (customer && await hasLiveSubscription(customer)) return back(with_('subscribed'));
+        if (signedIn && customer && await hasLiveSubscription(customer)) return back(with_('subscribed'));
         const price = await priceFor(plan.key);
         if (!price) return back(with_('unavailable'));
-        await expireOpenCheckouts(email);
+        // paid in another tab, its webhook not in yet
+        if (await expireOpenCheckouts(email) && signedIn) return back(with_('subscribed'));
 
         const site = siteUrl();
         const params: Record<string, string> = {

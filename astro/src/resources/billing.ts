@@ -13,6 +13,7 @@
 import { env } from 'cloudflare:workers';
 import { getSecret } from 'astro:env/server';
 import { webhookUrl } from '../utils/feedback';
+import { redactAddresses } from './pro';
 
 export const STRIPE_API_VERSION = '2026-11-18.endive';
 const API = 'https://api.stripe.com/v1/';
@@ -57,7 +58,8 @@ export async function stripe(path: string, params: Record<string, string> = {}, 
     }
     const data: any = await res.json().catch(() => null);
     // Stripe's error message names the parameter, never the key; the key itself is never logged
-    if (!res.ok) throw new StripeError(res.status, `stripe ${method} ${path} ${res.status}: ${String(data?.error?.message ?? '').slice(0, 200)}`);
+    // an error message can echo the email it was given: addresses never reach the logs
+    if (!res.ok) throw new StripeError(res.status, `stripe ${method} ${path} ${res.status}: ${redactAddresses(String(data?.error?.message ?? '')).slice(0, 200)}`);
     return data;
 }
 
@@ -100,26 +102,36 @@ export async function writeOpenCheckouts(email: string, ids: string[]): Promise<
 
 /**
  * Expire this buyer's earlier open checkouts, so a tab left open can't be paid as well (a second
- * subscription). Best effort: a session already paid or expired answers 4xx and is skipped.
+ * subscription). true = one of them was already paid (its webhook may not have landed yet). Best effort:
+ * a session Stripe can't find or won't expire is skipped.
  */
-export async function expireOpenCheckouts(email: string): Promise<void> {
+export async function expireOpenCheckouts(email: string): Promise<boolean> {
+    let paid = false;
     for (const id of await readOpenCheckouts(email)) {
-        try { await stripe(`checkout/sessions/${encodeURIComponent(id)}/expire`); } catch (err) {
+        try {
+            const s = await stripe(`checkout/sessions/${encodeURIComponent(id)}`, {}, 'GET');
+            if (s?.status === 'complete') paid = true;
+            else if (s?.status === 'open') await stripe(`checkout/sessions/${encodeURIComponent(id)}/expire`);
+        } catch (err) {
             console.warn(`[billing] checkout ${id} not expired: ${(err as Error).message}`);
         }
     }
     await writeOpenCheckouts(email, []);
+    return paid;
 }
 
+/** Statuses the buyer manages in the Portal (pay, change plan, cancel) instead of buying a second plan. */
+const LIVE = new Set(['active', 'trialing', 'past_due', 'incomplete']);
+
 /**
- * Whether the Stripe customer has a subscription that isn't over: the buyer manages it in the Portal
- * instead of buying a second one. Asked of Stripe, not KV, so a payment whose webhook hasn't arrived
- * yet still counts. More than a page of subscriptions fails closed.
+ * Whether the Stripe customer has a live subscription. Asked of Stripe, not KV, so a payment whose webhook
+ * hasn't arrived yet still counts. An ended one (canceled, unpaid, paused) doesn't: buying again is the way
+ * back. More than a page of subscriptions fails closed.
  */
 export async function hasLiveSubscription(customer: string): Promise<boolean> {
     const found = await stripe('subscriptions', { customer, status: 'all', limit: '20' }, 'GET');
     if (found?.has_more) return true;
-    return (found?.data ?? []).some((s: any) => !['canceled', 'incomplete_expired'].includes(s?.status));
+    return (found?.data ?? []).some((s: any) => LIVE.has(s?.status));
 }
 
 /**

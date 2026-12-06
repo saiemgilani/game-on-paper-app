@@ -2,7 +2,7 @@ import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
 import { getSecret } from 'astro:env/server';
 import { readCapped } from '../../utils/feedback';
-import { entitlementParts, type EntitlementRow } from '../../utils/entitlements';
+import { entitlementParts } from '../../utils/entitlements';
 import {
     applySubscription, invoiceSubscription, MAX_WEBHOOK_BYTES, money, paymentFailedEmail, subscriptionState, verifyStripeSignature,
 } from '../../utils/billing';
@@ -19,6 +19,9 @@ export const prerender = false;
 // Any subscription event re-reads the subscription and applies its current state through the shared
 // entitlement merge (utils/entitlements.ts), so deliveries may arrive late, twice or out of order.
 // Answers: 2xx = done (Stripe stops), 4xx = never ours, 5xx = try again later (Stripe retries ~3 days).
+// ponytail: deliveries for one subscription can run at once (invoice.paid beside subscription.updated); a
+// handler that read `active` just before a cancel can write its grant after the cancel's revoke. The grant
+// runs only to the paid period's end plus grace; a per-email Durable Object if that ever matters.
 
 /** Not done yet: answer 503 so Stripe sends it again. */
 class RetryLater extends Error {}
@@ -35,7 +38,7 @@ async function syncSubscription(id: string): Promise<string> {
     await updateEntitlement(s.email, (cur) => {
         const r = applySubscription(cur, s);
         detail = r.detail;
-        return r.changed ? r.row : (cur as EntitlementRow | null);  // unchanged: written back as it was
+        return r.changed ? r.row : undefined;  // unchanged: no write
     });
     if (s.customer) await writeCustomer(s.email, s.customer);
     return detail;
@@ -79,7 +82,18 @@ async function handle(event: any): Promise<string> {
             if (!email) return 'checkout without gop_email (not ours)';
             if (typeof obj.customer === 'string') await writeCustomer(email, obj.customer);
             await writeOpenCheckouts(email, (await readOpenCheckouts(email)).filter((id) => id !== obj.id));
-            return typeof obj.subscription === 'string' ? syncSubscription(obj.subscription) : 'checkout without a subscription';
+            if (typeof obj.subscription !== 'string') return 'checkout without a subscription';
+            // a typed address isn't checked for a plan before Checkout (that would tell anyone whether it subscribes):
+            // a buyer who already had one has now paid twice, so the owner hears of it to refund one
+            const before = entitlementParts(await (env as any).SESSION.get(`pro:ent:${email}`, 'json'));
+            const other = [before.pro, before.plus].find((p) => p && p.sub !== obj.subscription);
+            if (other) {
+                await alert('Possible double subscription', [
+                    `${mask(email)} bought ${obj.metadata?.gop_plan ?? '?'} (${obj.subscription}) while holding a plan to ${other.expires.slice(0, 10)} (${other.sub ?? 'hand-made'})`,
+                    dashboard(live, `customers/${obj.customer ?? ''}`),
+                ]);
+            }
+            return syncSubscription(obj.subscription);
         }
         case 'customer.subscription.created':
         case 'customer.subscription.updated':
@@ -132,7 +146,12 @@ export const POST: APIRoute = async ({ request }) => {
         if (err instanceof RetryLater || (err instanceof StripeError && (err.status === 0 || err.status === 429 || err.status >= 500))) {
             return reply(503, 'try again');
         }
-        return reply(500, 'failed');
+        // Stripe's own final answer (no such subscription, another account's object): retrying can't change it
+        if (err instanceof StripeError) {
+            await markEvent(event.id, `${event.type}: ${msg}`);
+            return reply(200, 'not applied');
+        }
+        return reply(500, 'failed');  // a bug here: Stripe retries for ~3 days, time to deploy a fix
     }
     await markEvent(event.id, `${event.type}: ${detail}`);
     console.log(`[billing] ${event.type} ${event.id}: ${detail}`);

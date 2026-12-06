@@ -14,6 +14,7 @@ import { memEnv } from './helpers/memKV';
 import { applySubscription, GRACE_MS, subscriptionState, verifyStripeSignature } from '../src/utils/billing';
 import { POST as webhook } from '../src/pages/billing/webhook';
 import { POST as checkout } from '../src/pages/billing/checkout';
+import { mintProCookie, PRO_COOKIE } from '../src/utils/pro';
 
 const WHSEC = 'whsec_test_only';
 const NOW_S = Math.floor(Date.now() / 1000);
@@ -31,12 +32,14 @@ const sub = (o: Partial<{ id: string; status: string; key: string; end: number; 
 let calls: { url: string; method: string; body: string; headers: Record<string, string> }[] = [];
 let subs: Record<string, any> = {};
 let resendDown = false;
+let sessionStatus = 'open';
 beforeEach(() => {
     kv.m.clear();
     calls = [];
     resendDown = false;
+    sessionStatus = 'open';
     subs = { sub_1: sub() };
-    Object.assign(secrets, { STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: WHSEC, DISCORD_INBOX_WEBHOOK_URL: 'https://discord.com/api/webhooks/123456/abcdefghijklmnopqrstuvwxyz' });
+    Object.assign(secrets, { PRO_COOKIE_SECRET: 'pro-secret', STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: WHSEC, DISCORD_INBOX_WEBHOOK_URL: 'https://discord.com/api/webhooks/123456/abcdefghijklmnopqrstuvwxyz' });
     memEnv.RESEND_API_KEY = 're_test';
     vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit = {}) => {
         const u = String(url);
@@ -48,6 +51,7 @@ beforeEach(() => {
         if (u.includes('/v1/subscriptions?')) return json({ data: [], has_more: false });
         if (u.endsWith('/v1/checkout/sessions')) return json({ id: 'cs_test_1', url: 'https://checkout.stripe.com/c/pay/cs_test_1' });
         if (u.includes('/expire')) return json({});
+        if (/\/v1\/checkout\/sessions\/cs_[^/]+$/.test(u)) return json({ status: sessionStatus });
         if (u.startsWith('https://api.resend.com/')) return resendDown ? json({ message: 'down' }, 500) : json({ id: 'em_1' });
         if (u.startsWith('https://discord.com/')) return json({ id: 'msg_1' });
         throw new Error(`unexpected fetch: ${u}`);
@@ -136,6 +140,45 @@ describe('POST /billing/webhook', () => {
         expect(await ent('buyer@example.com')).toBeNull();
     });
 
+    test('a malformed signature header, or a declared length over the cap, is refused before anything is read', async () => {
+        for (const sig of ['', 't=abc,v1=zz', `t=${NOW_S}`, `v1=${'0'.repeat(64)}`, `t=${NOW_S},v1=${'g'.repeat(64)}`]) {
+            expect((await deliver(completed, { sig })).status).toBe(400);
+        }
+        const declared = new Request('https://gameonpaper.com/billing/webhook', { method: 'POST', body: '{}', headers: { 'content-length': String(300 * 1024), 'stripe-signature': sign('{}') } });
+        expect((await webhook({ request: declared } as any)).status).toBe(413);
+        expect(calls).toEqual([]);
+    });
+
+    test('an event that changes nothing writes nothing (a stale read never overwrites an /admin save)', async () => {
+        const hand = JSON.stringify({ tier: 'program', expires: new Date(Date.now() + 9e9).toISOString(), team: 'State' });
+        await kv.put('pro:ent:buyer@example.com', hand);
+        const stored = kv.m.get('pro:ent:buyer@example.com');
+        subs.sub_1 = sub({ status: 'past_due' });
+        expect((await deliver({ id: 'evt_p1', type: 'customer.subscription.updated', data: { object: { id: 'sub_1' } } })).status).toBe(200);
+        expect(kv.m.get('pro:ent:buyer@example.com')).toBe(stored);
+    });
+
+    test("Stripe's own final 4xx is marked and answered 200; a code error asks for a retry", async () => {
+        const r = await deliver({ id: 'evt_404', type: 'customer.subscription.updated', data: { object: { id: 'sub_gone' } } });
+        expect(r.status).toBe(200);
+        expect(await kv.get('bill:evt:evt_404')).toContain('404');
+        expect((await deliver({ id: 'evt_bad', type: 'invoice.payment_failed', data: null })).status).toBe(500);
+        expect(await kv.get('bill:evt:evt_bad')).toBeNull();
+    });
+
+    test('a buyer who already held a plan and paid again is flagged to Discord', async () => {
+        await kv.put('pro:ent:buyer@example.com', JSON.stringify({ tier: 'plus', expires: new Date(Date.now() + 9e9).toISOString(), sub: 'sub_old' }));
+        expect((await deliver(completed)).status).toBe(200);
+        const post = calls.find((c) => c.url.startsWith('https://discord.com/'))!;
+        expect(JSON.parse(post.body).thread_name).toBe('Possible double subscription');
+        expect(post.body).toContain('sub_old');
+        expect(post.body).not.toContain('buyer@');
+        // a first purchase posts nothing
+        kv.m.clear(); calls = [];
+        await deliver({ ...completed, id: 'evt_c2' });
+        expect(calls.some((c) => c.url.startsWith('https://discord.com/'))).toBe(false);
+    });
+
     test('a subscription without gop_email (a Payment Link) is left to /admin', async () => {
         subs.sub_9 = sub({ id: 'sub_9', email: null });
         const r = await deliver({ id: 'evt_x', type: 'customer.subscription.updated', data: { object: { id: 'sub_9' } } });
@@ -188,6 +231,7 @@ describe('POST /billing/webhook', () => {
 });
 
 describe('POST /billing/checkout', () => {
+    const as = async (email: string) => ({ cookie: `${PRO_COOKIE}=${await mintProCookie(email, 'pro-secret')}` });
     const buy = (fields: Record<string, string>, preview = true, headers: Record<string, string> = {}) => checkout({
         request: new Request('https://gameonpaper.com/billing/checkout', {
             method: 'POST', body: new URLSearchParams(fields).toString(),
@@ -217,17 +261,28 @@ describe('POST /billing/checkout', () => {
         expect(await kv.get('bill:open:a@example.com', 'json')).toEqual(['cs_test_1']);
     });
 
-    test('a second attempt expires the first; a live subscription goes to manage it; Plus on a Pro holder is included', async () => {
+    test('a second attempt expires the first; one already paid sends a signed-in buyer to manage it', async () => {
         await buy({ plan: 'gop_plus_annual', email: 'a@example.com' });
         await buy({ plan: 'gop_plus_monthly', email: 'a@example.com' });
         expect(calls.some((c) => c.url.includes('/checkout/sessions/cs_test_1/expire'))).toBe(true);
+        sessionStatus = 'complete';
+        const before = calls.length;
+        expect((await buy({ plan: 'gop_plus_annual' }, true, await as('a@example.com'))).headers.get('location')).toBe('/pricing?billing=subscribed#plus');
+        expect(calls.slice(before).some((c) => c.url.includes('/expire'))).toBe(false);
+    });
 
+    test('only a signed-in buyer is checked for a plan they hold; a typed address learns nothing', async () => {
         await kv.put('pro:cust:b@example.com', 'cus_b');
         vi.mocked(fetch).mockImplementationOnce(async () => new Response(JSON.stringify({ data: [{ status: 'active' }], has_more: false })));
-        expect((await buy({ plan: 'gop_plus_annual', email: 'b@example.com' })).headers.get('location')).toBe('/pricing?billing=subscribed#plus');
+        expect((await buy({ plan: 'gop_plus_annual' }, true, await as('b@example.com'))).headers.get('location')).toBe('/pricing?billing=subscribed#plus');
+        // the same address typed by anyone: straight to Stripe, no subscription lookup
+        const before = calls.length;
+        expect((await buy({ plan: 'gop_plus_annual', email: 'b@example.com' })).headers.get('location')).toMatch(/^https:\/\/checkout\.stripe\.com\//);
+        expect(calls.slice(before).some((c) => c.url.includes('/v1/subscriptions?'))).toBe(false);
 
         await kv.put('pro:ent:c@example.com', JSON.stringify({ tier: 'pro', expires: new Date(Date.now() + 9e9).toISOString() }));
-        expect((await buy({ plan: 'gop_plus_annual', email: 'c@example.com' })).headers.get('location')).toBe('/pricing?billing=included#plus');
+        expect((await buy({ plan: 'gop_plus_annual' }, true, await as('c@example.com'))).headers.get('location')).toBe('/pricing?billing=included#plus');
+        expect((await buy({ plan: 'gop_plus_annual', email: 'c@example.com' })).headers.get('location')).toMatch(/^https:\/\/checkout\.stripe\.com\//);
     });
 
     test('unconfigured or no email: back to the card with a reason', async () => {

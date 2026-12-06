@@ -57,14 +57,17 @@ export async function deleteEntitlement(email: string): Promise<void> {
 /**
  * Read-merge-write the shared row through utils/entitlements.ts (grantEntitlement / revokeEntitlement):
  * the only way /admin and the Stripe webhook change it. `merge` gets the stored row (expired or not) and
- * returns the row to keep, or null to delete it. Returns what was stored.
+ * returns the row to keep, null to delete it, or undefined to leave it untouched (no write: a stale read can't
+ * overwrite anything). Returns what is stored.
  * ponytail: KV has no compare-and-set and its reads are cached for up to ~60 s per location, so an /admin
  * save within a minute of a webhook write (or two webhook deliveries at once) can drop one change. The
  * webhook re-applies Stripe's current state on every event, so the next event about that subscription
  * repairs its part; an /admin save is not repaired. A per-email Durable Object if that ever bites.
  */
-export async function updateEntitlement(email: string, merge: (current: unknown) => EntitlementRow | null): Promise<EntitlementRow | null> {
-    const next = merge(await kv().get(`pro:ent:${email}`, 'json'));
+export async function updateEntitlement(email: string, merge: (current: unknown) => EntitlementRow | null | undefined): Promise<EntitlementRow | null> {
+    const current = await kv().get(`pro:ent:${email}`, 'json');
+    const next = merge(current);
+    if (next === undefined) return current as EntitlementRow | null;
     if (next) await kv().put(`pro:ent:${email}`, JSON.stringify(next));
     else await kv().delete(`pro:ent:${email}`);
     return next;
