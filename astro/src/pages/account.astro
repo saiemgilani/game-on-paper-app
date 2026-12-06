@@ -103,6 +103,11 @@ const PROFILE_NOTES: Record<string, string> = {
     'email-retry': "The move didn't finish. Open the link again in a few minutes; if it keeps failing, reply to your receipt.",
     'signed-out-all': 'Every other browser and device will be signed out within about a minute. This one stays signed in.',
     'signout-failed': "That didn't go through. Try again in a minute.",
+    'delete-sent': 'We sent a link to this address. Open it in this browser within 15 minutes to delete the account.',
+    'delete-expired': 'That link has expired or was already used. Ask for a new one.',
+    'delete-elsewhere': 'Open the link in the browser where you are signed in with this address.',
+    'delete-busy': 'An email change for this account is part-way through. Open its link to finish it, then delete.',
+    'delete-retry': "The deletion didn't finish. Open the link again in a few minutes; if it keeps failing, reply to your receipt.",
 };
 const profileKey = Astro.url.searchParams.get('profile') ?? '';
 const profileNote = Object.hasOwn(PROFILE_NOTES, profileKey) ? PROFILE_NOTES[profileKey] : null;
@@ -205,6 +210,12 @@ const METHODS: [string, string][] = [['email', 'Email link'], ['google', 'Google
                 <input type="hidden" name="action" value="signout-all" />
                 <button class="btn btn-sm btn-outline-secondary" type="submit" id="account-signout-all">Sign out everywhere</button>
                 <span class="text-small text-muted ms-2">Signs out every other browser and device within about a minute. This one stays signed in if you signed in within the last hour.</span>
+            </form>
+            <p class="text-small mt-3 mb-2"><a href="/account/export" id="account-export">Download my data</a> (JSON: profile, plan, usage, saved lists, invoices).</p>
+            <form method="post" action="/account/profile">
+                <input type="hidden" name="action" value="delete" />
+                <button class="btn btn-sm btn-outline-danger" type="submit" id="account-delete">Delete account</button>
+                <span class="text-small text-muted ms-2">We email a link to confirm. Deleting cancels any subscription at once, without a refund.</span>
             </form>
         </section>
     </div>
