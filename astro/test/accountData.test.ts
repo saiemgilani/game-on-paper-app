@@ -435,6 +435,12 @@ describe('account deletion', () => {
         vi.spyOn(kv, 'delete').mockImplementation(async (k: string) => { if (k === `pro:del:${t1}`) throw new Error('429'); return del(k); });
         expect((await confirm(t1, await cookie('a@example.com'))).headers.get('location')).toBe('/account/delete?deleted=1');
         expect(await kv.get(`pro:del:${t1}`)).not.toBeNull();
+        // the link stays spent past the day's marker: its own record says so
+        const done = `auth/deldone/${await sha256Hex('a@example.com')}.json`;
+        const marker = memEnv.PRO_BUCKET.m.get(done);
+        memEnv.PRO_BUCKET.m.delete(done);
+        expect(note(await confirm(t1, await cookie('a@example.com', Math.floor(Date.now() / 1000) + 2)))).toBe('delete-expired');
+        memEnv.PRO_BUCKET.m.set(done, marker!);
         // a new account under the address, signed in afresh
         await new Promise((r) => setTimeout(r, 1_100));
         await kv.put('pro:acct:a@example.com', JSON.stringify({ name: 'New Ada' }));
@@ -446,6 +452,15 @@ describe('account deletion', () => {
         const t3 = await startDeletion('a@example.com');
         expect((await confirm(t3, fresh)).headers.get('location')).toBe('/account/delete?deleted=1');
         expect(await kv.get('pro:acct:a@example.com')).toBeNull();
+    });
+
+    test('an R2 read that fails before anything starts answers retry, not an error', async () => {
+        await seedTwo();
+        const t = await startDeletion('a@example.com');
+        vi.spyOn(memEnv.PRO_BUCKET, 'get').mockRejectedValueOnce(new Error('R2 down'));
+        expect(note(await confirm(t, await cookie('a@example.com')))).toBe('delete-retry');
+        expect(calls).toEqual([]);
+        expect((await confirm(t, await cookie('a@example.com'))).headers.get('location')).toBe('/account/delete?deleted=1');
     });
 
     test('a first try that fails with nothing to cancel still keeps the link 7 days for the retry', async () => {

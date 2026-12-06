@@ -452,13 +452,19 @@ export async function finishDeletion(token: string, signedIn: string | null): Pr
     const b = bucket();
     const at = typeof t.at === 'number' ? t.at : 0;
     const doneKey = `auth/deldone/${await sha256Hex(email)}.json`;   // under auth/: the daily sweep removes it
-    if (at < (Number(b ? await (await b.get(doneKey))?.text() : await kv().get(`pro:deldone:${email}`)) || 0)) return 'expired';
     const lock = await lockKey(email);
     const started = `del/${await sha256Hex(token)}.json`;
+    let doneAt = 0;
+    let recorded: unknown = null;
+    try {
+        doneAt = Number(b ? await (await b.get(doneKey))?.text() : await kv().get(`pro:deldone:${email}`)) || 0;
+        const raw = b ? await (await b.get(started))?.text() : null;
+        try { recorded = JSON.parse(raw ?? 'null'); } catch { /* unreadable: the token's list */ }
+    } catch { return 'failed'; }
+    // spent: a deletion finished after this link was mailed, or this link's own finished with its KV delete refused
+    if (at < doneAt || recorded === 'done') return 'expired';
     try {
         if ((await lockChange(email, token)) === 'busy') return 'busy';
-        let recorded: unknown = null;
-        try { recorded = b ? JSON.parse((await (await b.get(started))?.text()) ?? 'null') : null; } catch { /* unreadable: the token's list */ }
         const cleared = [...new Set([t.subs, recorded].flatMap((l) => (Array.isArray(l) ? l : [])))]
             .filter((s): s is string => typeof s === 'string' && SUB_ID.test(s));
         const subs = await liveSubscriptions(email, await kv().get(`pro:ent:${email}`, 'json'), { cleared });
@@ -490,7 +496,7 @@ export async function finishDeletion(token: string, signedIn: string | null): Pr
             const h = await sha256Hex(email);
             const day = new Date().toISOString().slice(0, 10);
             const mine = (await (await b.get(lock))?.text()) === token;
-            await b.delete([...(await QUOTAS(email)), started, ...(mine ? [lock] : []), ...Array.from({ length: CHANGE_SENDS_PER_DAY }, (_, i) => `auth/chgn/${h}/${day}/${i}.json`)]);
+            await b.delete([...(await QUOTAS(email)), ...(mine ? [lock] : []), ...Array.from({ length: CHANGE_SENDS_PER_DAY }, (_, i) => `auth/chgn/${h}/${day}/${i}.json`)]);
         }
         // last: a retry after a failure above must not find its own link spent
         if (b) await b.put(doneKey, String(Date.now()));
@@ -500,7 +506,10 @@ export async function finishDeletion(token: string, signedIn: string | null): Pr
         return 'failed';
     }
     // a spent link left live could delete the address's next account: one more try past KV's one-write-a-second limit
-    await kv().delete(key).catch(async () => { await new Promise((r) => setTimeout(r, 1_100)); await kv().delete(key).catch(() => {}); });
+    const drop = () => kv().delete(key).then(() => true, () => false);
+    const gone = (await drop()) || (await new Promise((r) => setTimeout(r, 1_100)), await drop());
+    // its R2 record goes with it; a link still in KV keeps it, marked spent for the link's 7 days (no address in it)
+    if (b) await (gone ? b.delete(started) : b.put(started, '"done"')).catch(() => {});
     await sendEmail({
         to: email,
         subject: 'Your Game on Paper account is deleted',
