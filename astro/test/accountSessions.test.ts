@@ -17,7 +17,7 @@ import { memEnv } from './helpers/memKV';
 import { onRequest } from '../src/middleware';
 import { mintPreviewCookie, PREVIEW_COOKIE } from '../src/utils/preview';
 import { mintProCookie, PRO_COOKIE } from '../src/utils/pro';
-import { proSessionEmail } from '../src/resources/pro';
+import { createLoginToken, proSessionEmail, redeemLoginToken, signOutEverywhere } from '../src/resources/pro';
 import { POST as profile } from '../src/pages/account/profile';
 
 const kv = memEnv.SESSION;
@@ -27,6 +27,7 @@ const soon = () => new Date(Date.now() + 30 * 86_400_000).toISOString();
 
 beforeEach(async () => {
     kv.m.clear();
+    memEnv.PRO_BUCKET.m.clear();
     await kv.put('pro:ent:a@example.com', JSON.stringify({ tier: 'pro', expires: soon() }));
 });
 afterEach(() => vi.restoreAllMocks());
@@ -119,7 +120,7 @@ describe('sign out everywhere', () => {
     test('pressed from a sign-in older than an hour (a stolen cookie, say), this browser is signed out too', async () => {
         const stale = await header('a@example.com', nowS() - 2 * 3_600);
         const r = await press(stale);
-        expect(r.headers.get('location')).toBe('/pro/login');
+        expect(r.headers.get('location')).toBe('/pro/login?err=signed-out-all');
         expect(r.headers.get('set-cookie')).toMatch(/^gop_pro=;/);
         expect(await proSessionEmail(stale, 'pro-secret')).toBeNull();
     });
@@ -130,7 +131,40 @@ describe('sign out everywhere', () => {
             locals: { preview: true },
         } as any);
         expect(r.headers.get('location')).toBe('/pro/login');
-        expect(await kv.get('pro:acct:a@example.com')).toBeNull();
+        expect([...kv.m.keys()].filter((k) => k.startsWith('pro:since:'))).toEqual([]);
+    });
+
+    test("the button's own cookie is no sign-in: it can't press again to renew itself, nor change the email", async () => {
+        const r = await press(await header('a@example.com', nowS() - 600));
+        const given = r.headers.get('set-cookie')!.split(';')[0];
+        expect(await proSessionEmail(given, 'pro-secret')).toBe('a@example.com');
+        const change = await profile({
+            request: new Request('https://gameonpaper.com/account/profile', { method: 'POST', body: new URLSearchParams({ action: 'email', email: 'x@example.com' }), headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: given } }),
+            locals: { preview: true },
+        } as any);
+        expect(change.headers.get('location')).toContain('email-reauth');
+        expect((await press(given)).headers.get('location')).toBe('/pro/login?err=signed-out-all');
+    });
+
+    test('the key lives as long as the cookies it refuses; a failed write says so; junk in it refuses', async () => {
+        await press(await header('a@example.com', nowS() - 600));
+        expect(kv.m.get('pro:since:a@example.com')!.exp! - Date.now()).toBeGreaterThan(29 * 86_400_000);
+        const put = kv.put.bind(kv);
+        vi.spyOn(kv, 'put').mockImplementation(async (k: string, ...rest: any[]) => { if (k.startsWith('pro:since:')) throw new Error('429'); return put(k, ...rest); });
+        expect((await press(await header('a@example.com', nowS()))).headers.get('location')).toContain('signout-failed');
+        vi.restoreAllMocks();
+        await kv.put('pro:since:a@example.com', 'junk');
+        expect(await proSessionEmail(await header('a@example.com', nowS()), 'pro-secret')).toBeNull();
+    });
+
+    test("a spent magic link's retry window can't sign back in past a later sign-out", async () => {
+        const t = await createLoginToken('a@example.com');
+        const nonce = 'c'.repeat(64);
+        const at = Date.now();
+        expect(await redeemLoginToken(t, nonce, at)).toBe('a@example.com');
+        expect(await redeemLoginToken(t, nonce, at + 1_000)).toBe('a@example.com');   // its response lost: the same browser again
+        await signOutEverywhere('a@example.com', Math.floor(at / 1000) + 2);
+        expect(await redeemLoginToken(t, nonce, at + 3_000)).toBeNull();
     });
 
     test('every reader of the gop_pro cookie goes through proSessionEmail', { timeout: 30_000 }, () => {

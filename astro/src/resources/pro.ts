@@ -53,17 +53,27 @@ export async function signOutEverywhere(email: string, nowS = Math.floor(Date.no
     await kv().put(sinceKey(email), String(nowS), { expirationTtl: PRO_COOKIE_TTL_S });
 }
 
-export async function proSessionEmail(cookieHeader: string | null, secret: string | undefined): Promise<string | null> {
+/** The session behind the cookie: its address, when it was minted, and the account's last sign-out (null: none).
+ * `issuedS === since` is a cookie "Sign out everywhere" minted itself, not a sign-in. */
+export async function proSession(cookieHeader: string | null, secret: string | undefined): Promise<{ email: string; issuedS: number; since: number | null } | null> {
     const value = readCookie(cookieHeader, PRO_COOKIE);
     const email = await verifyProCookie(value, secret);
     if (!email || !value) return null;
     try {
-        const since = Number(await kv().get(sinceKey(email)));
-        return since > 0 && proCookieIssuedS(value) < since ? null : email;
+        const raw = await kv().get(sinceKey(email));
+        const issuedS = proCookieIssuedS(value);
+        if (raw === null) return { email, issuedS, since: null };
+        // a key present but unreadable refuses (only signOutEverywhere writes it)
+        const since = Number(raw);
+        return Number.isFinite(since) && issuedS >= since ? { email, issuedS, since } : null;
     } catch (err) {
         console.warn(`[pro] session check: KV did not answer (${(err as Error)?.name ?? 'error'})`);
         return null;
     }
+}
+
+export async function proSessionEmail(cookieHeader: string | null, secret: string | undefined): Promise<string | null> {
+    return (await proSession(cookieHeader, secret))?.email ?? null;
 }
 
 export async function sha256Hex(text: string): Promise<string> {
@@ -205,7 +215,10 @@ export async function redeemLoginToken(token: string | null | undefined, nonce: 
     if (await b.put(key, JSON.stringify({ n, at: now }), { onlyIf: { etagDoesNotMatch: '*' } })) return email;
     // already spent: only the browser that spent it, and only inside the window
     const prior = (await (await b.get(key))?.json().catch(() => null)) as { n?: string; at?: number } | null;
-    return prior?.n === n && typeof prior.at === 'number' && now - prior.at <= PRO_AUTH_RETRY_S * 1000 ? email : null;
+    if (!(prior?.n === n && typeof prior.at === 'number' && now - prior.at <= PRO_AUTH_RETRY_S * 1000)) return null;
+    // not past a "sign out everywhere" pressed after the link was spent (it would mint a cookie newer than it)
+    const since = Number(await kv().get(sinceKey(email)));
+    return since > 0 && since > prior.at / 1000 ? null : email;
 }
 
 /** Delete sign-in markers older than a day: spent magic links (their tokens died after 15 minutes)

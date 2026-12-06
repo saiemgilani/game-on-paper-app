@@ -15,6 +15,7 @@ import { toCsv } from './csv';
 import { ENTITLEMENT_TIERS, entitlementParts, entitlementRow, isProTier, type EntitlementTier, type ProAddon, type ProTier } from './entitlements';
 
 export const PRO_COOKIE = 'gop_pro';
+// a cookie's mint time is its expiry minus this (proCookieIssuedS): shortening it makes older cookies look newer
 export const PRO_COOKIE_TTL_S = 30 * 24 * 60 * 60;
 /** A magic link is good for 15 minutes and one use (resources/pro.ts redeemLoginToken). */
 export const PRO_TOKEN_TTL_S = 15 * 60;
