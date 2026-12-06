@@ -99,13 +99,17 @@ describe('the scheduled purge', () => {
             { SDV_API_CACHE: kv } as unknown as Env, { waitUntil: (p: Promise<unknown>) => waits.push(p), exports: { Site: { purge: (tags: string[]) => purge({ tags }) } } } as unknown as ExecutionContext);
         await Promise.all(waits);
         expect(getCurrentScoreboard).toHaveBeenCalled();
-        expect(waits).toHaveLength(1);
+        // the purge and the API uptime probe (minute 0 is a multiple of 15 and of 5); the probe exits at once here, no PYTHON_HTTP_URL
+        expect(waits).toHaveLength(2);
         expect(kv.put).toHaveBeenCalled();
     });
     it('is registered before the scoreboard refresh is awaited', () => {
         const src = readFileSync(new URL('../src/worker.ts', import.meta.url), 'utf8');
         expect(src.indexOf('ctx.waitUntil(purgePagesAfterIngest(env, ctx))')).toBeGreaterThan(-1);
         expect(src.indexOf('ctx.waitUntil(purgePagesAfterIngest(env, ctx))')).toBeLessThan(src.indexOf('await getCurrentScoreboard'));
+        // the uptime probe too: a hung ESPN fetch must not stop it
+        expect(src.indexOf('ctx.waitUntil(runUptimeProbe(env))')).toBeGreaterThan(-1);
+        expect(src.indexOf('ctx.waitUntil(runUptimeProbe(env))')).toBeLessThan(src.indexOf('await getCurrentScoreboard'));
     });
 });
 
