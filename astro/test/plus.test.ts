@@ -306,6 +306,26 @@ describe('the public pages Plus gates', () => {
 
     test("promoted: a subscriber's render never enters Workers Caching (the guard, not the preview cookie)", async () => {
         FLAGS['gop-plus'] = 'on';
+        const promoted = async (p: string) => {
+            const set = vi.fn();
+            const ctx: any = {
+                request: new Request(`https://gameonpaper.com${p}`, { headers: { cookie: `${PRO_COOKIE}=${await mintProCookie('fan@example.com', 'pro-secret')}` } }),
+                locals: {}, cache: { set }, redirect: (l: string, status = 302) => new Response(null, { status, headers: { Location: l } }),
+            };
+            const res: Response = await (onRequest as any)(ctx, async () => new Response('ok', { headers: { 'content-type': 'text/html' } }));
+            return { set, res, ctx };
+        };
+        // the builder's gate reads the query: a Plus chart is uncached, a free chart keeps its cache
+        for (const p of ['/charts/builder?x=line_yards_off&y=adj_def_epa', '/nfl/charts/builder?entity=player&category=passing']) {
+            const { set, res } = await promoted(p);
+            expect(set, p).toHaveBeenCalledWith(false);
+            expect(res.headers.get('Cache-Control'), p).toBe('no-store');
+        }
+        for (const p of ['/charts/builder', '/charts/builder?x=EPAplay_off&y=success_def']) {
+            const { set, res } = await promoted(p);
+            expect(set, p).not.toHaveBeenCalledWith(false);
+            expect(res.headers.get('Cache-Control'), p).toBeNull();
+        }
         for (const p of GATED) {
             const set = vi.fn();
             const ctx: any = {
