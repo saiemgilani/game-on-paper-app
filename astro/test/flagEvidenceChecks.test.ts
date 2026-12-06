@@ -181,6 +181,11 @@ describe('entitlementRedirect / missingRoots', () => {
             expect(entitlementRedirect(r, '/preview/pricing'), r).toBe(true);
         }
         expect(entitlementRedirect('/year/2025/teams/offensive', '/preview/pricing')).toBe(false);
+        // the chart builder: a Plus stat on an axis or Players mode (#721); any other chart is the route's own failure
+        for (const r of ['/charts/builder?x=line_yards_off&y=adj_def_epa', '/nfl/charts/builder?entity=player&category=passing']) {
+            expect(entitlementRedirect(r, '/preview/pricing'), r).toBe(true);
+        }
+        expect(entitlementRedirect('/charts/builder?x=EPAplay_off&y=success_def', '/preview/pricing')).toBe(false);
         expect(entitlementRedirect('/pricing', '/preview/pricing')).toBe(false);
         expect(entitlementRedirect('/pricing?plan=pro', '/preview/pricing')).toBe(false);
         expect(entitlementRedirect('/pro/odds', '/preview/pro/odds')).toBe(false);

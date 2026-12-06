@@ -40,7 +40,8 @@
     let formX = $state(x);
     let formY = $state(y);
     function onRandom() {
-        const [nx, ny] = randomAxes(metricKeys);
+        // once 'gop-plus' is on, Random draws from the free stats only, for everyone: the page is one cached render
+        const [nx, ny] = randomAxes(plus && formEntity === 'team' ? metricKeys.filter((k) => !isPlusBuilderMetric(k)) : metricKeys);
         formX = nx;
         formY = ny;
     }

@@ -678,7 +678,8 @@ export const FLAGS: Record<string, FeatureState> = {
     // every Pro tier includes Plus, and a Plus row opens nothing under /pro. Gated in middleware like 'pro': off,
     // /plus/** is the site's 404, the admin form has no `plus` tier and every page is today's. On, Plus also gates
     // some public pages (middleware.ts isPlusGatedPage: the Drive Efficiency, Deserved Wins and Position Defense team
-    // boards, the stat search and the all-time boards): no entitlement goes to the Plus card on /pricing, and those
+    // boards, the stat search, the all-time boards, and chart builder URLs plotting an advanced efficiency stat or players):
+    // no entitlement goes to the Plus card on /pricing, and those
     // pages leave Workers Caching and the sitemap. Promoting this to 'on' takes them from everyone else, so purge the
     // page cache (PAGE_CACHE_TAG) with it, or a cached free copy is served until it expires. Purge once the deploy is fully
     // live, then again a minute later: a render that began before the flip can still land a free copy after the first.

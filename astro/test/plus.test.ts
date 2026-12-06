@@ -65,6 +65,7 @@ import { mintPreviewCookie, PREVIEW_COOKIE } from '../src/utils/preview';
 import { activeEntitlement, activeStoredEntitlement, hasPlus, mintProCookie, PRO_COOKIE } from '../src/utils/pro';
 import { csvCell, toCsv } from '../src/utils/csv';
 import { isPlusBuilderMetric } from '../src/utils/chartBuilder';
+import { SDV_TEAM_SUMMARY_AVAILABLE_COLUMNS } from '../src/utils/constants';
 import { BOX_CSV_COLUMNS, boxCsv, isPlusTeamBoardPath, parseSavedTeams, PLAYS_CSV_COLUMNS, playsCsv, plusPlans, SAVED_TEAMS_MAX, signInLanding } from '../src/utils/plus';
 import { claimExport, exportQuotaKey, PLUS_EXPORTS_PER_DAY, readSavedState, readSavedTeams, refundExport, writeSavedTeams } from '../src/resources/plus';
 import { processorRead } from '../src/routes/game';
@@ -282,6 +283,9 @@ describe('the public pages Plus gates', () => {
         expect(isPlusBuilderMetric('line_yards_off_rush')).toBe(true);
         expect(isPlusBuilderMetric('available_yards_pct_margin')).toBe(true);
         expect(isPlusBuilderMetric('early_down_EPA_def')).toBe(true);
+        expect(isPlusBuilderMetric('nonExplosiveEpaPerPlay_off_pass')).toBe(true);
+        // the six bases on every side and split the builder offers: 33 columns
+        expect(SDV_TEAM_SUMMARY_AVAILABLE_COLUMNS.filter(isPlusBuilderMetric)).toHaveLength(33);
         for (const m of ['yards_off', 'EPAplay_off', 'total_available_yards_off', 'adj_off_epa', 'success_def_pass']) expect(isPlusBuilderMetric(m), m).toBe(false);
         const gated = ['/charts/builder?season=2025&x=line_yards_off&y=adj_def_epa', '/charts/builder?x=EPAplay_off&y=havoc_def_pass',
             '/nfl/charts/builder?x=opportunity_rate_off&y=success_def', '/charts/builder?entity=player&category=passing&season=2025'];
