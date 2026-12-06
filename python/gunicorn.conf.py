@@ -33,15 +33,33 @@ def _cores():
         return max(1, os.cpu_count() or 1)
 
 
+def _cgroup_limit_mb():
+    # A container memory limit (cgroup v2, then v1), which /proc/meminfo doesn't
+    # show: it reports the host's RAM. None when unlimited (production sets none).
+    for path in ("/sys/fs/cgroup/memory.max", "/sys/fs/cgroup/memory/memory.limit_in_bytes"):
+        try:
+            with open(path) as f:
+                raw = f.read().strip()
+        except OSError:
+            continue
+        if raw.isdigit() and int(raw) < 1 << 60:  # v1 reports "unlimited" as a huge number
+            return int(raw) / _MB
+        return None
+    return None
+
+
 def _total_mem_mb():
+    total = None
     try:
         with open("/proc/meminfo") as f:
             for line in f:
                 if line.startswith("MemTotal:"):
-                    return float(line.split()[1]) / 1024.0
+                    total = float(line.split()[1]) / 1024.0
+                    break
     except (OSError, ValueError):
         pass
-    return None
+    limit = _cgroup_limit_mb()
+    return min(total, limit) if total and limit else total
 
 
 def _pick_workers():
@@ -133,6 +151,9 @@ def post_request(worker, req, environ, resp):
         return
     cap = getattr(worker, "gop_rss_cap", None)
     rss = _rss_mb() if cap else None
+    if cap and rss is None and not getattr(worker, "gop_rss_unreadable", False):
+        worker.gop_rss_unreadable = True  # once per worker: the memory check is off from here
+        worker.log.warning("gop recycle: /proc/self/statm unreadable, RSS check off for this worker")
     fds = _open_fds()
     if rss and rss > cap:
         worker.log.info("gop recycle: rss=%dMB > %dMB", rss, cap)

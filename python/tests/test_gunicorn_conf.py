@@ -76,3 +76,18 @@ def test_rss_reads_resident_memory():
     vmrss_mb = int(next(line.split()[1] for line in status.splitlines() if line.startswith("VmRSS:"))) / 1024
     assert abs(conf._rss_mb() - vmrss_mb) < 8
     assert conf._open_fds() > 0
+
+
+def test_an_unreadable_statm_is_logged_once(monkeypatch, caplog):
+    w = _worker(monkeypatch, rss=None)
+    with caplog.at_level(logging.WARNING, logger="t"):
+        for _ in range(3):
+            conf.post_request(w, None, None, None)
+    assert w.alive is True
+    assert sum("statm unreadable" in r.message for r in caplog.records) == 1
+
+
+def test_a_container_limit_below_the_host_wins(monkeypatch):
+    monkeypatch.setattr(conf, "_cgroup_limit_mb", lambda: 4096.0)
+    total = conf._total_mem_mb()
+    assert total is None or total <= 4096.0  # None where /proc/meminfo is missing

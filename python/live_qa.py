@@ -64,7 +64,7 @@ SEVERITY = {
 _MAX_TRACKED = 64
 
 # ponytail: per-worker state. gunicorn runs several workers (and two threads
-# each, and recycles them every ~400 requests), so `polls` counts the polls THIS
+# each, and recycles them on memory, open files or 5000+ requests), so `polls` counts the polls THIS
 # worker saw since ITS last recycle, not the game's total, and a cross-poll rule
 # only fires when consecutive polls land on the same worker. That is a sampling
 # rate, not a correctness problem -- every finding is still a real pair of real
