@@ -60,7 +60,7 @@ beforeEach(() => {
         if (u.includes('/v1/subscriptions?')) return json({ data: [], has_more: false });
         if (u.endsWith('/v1/checkout/sessions')) return json({ id: 'cs_test_1', url: 'https://checkout.stripe.com/c/pay/cs_test_1' });
         if (u.includes('/expire')) return json({});
-        if (/\/v1\/checkout\/sessions\/cs_[^/]+$/.test(u)) return json({ status: sessionStatus });
+        if (/\/v1\/checkout\/sessions\/cs_[^/]+$/.test(u)) return sessionStatus === 'error' ? json({ error: { message: 'down' } }, 500) : json({ status: sessionStatus });
         if (u.startsWith('https://api.resend.com/')) return resendDown ? json({ message: 'down' }, 500) : json({ id: 'em_1' });
         if (u.startsWith('https://discord.com/')) return json({ id: 'msg_1' }, discordStatus);
         throw new Error(`unexpected fetch: ${u}`);
@@ -68,6 +68,7 @@ beforeEach(() => {
 });
 afterEach(() => {
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
     for (const k of Object.keys(secrets)) delete secrets[k];
 });
 
@@ -267,14 +268,19 @@ describe('POST /billing/webhook', () => {
 
     test("the first payment's failure sends no email (Checkout shows it); an unsent email asks Stripe to retry", async () => {
         const first = { id: 'evt_f0', type: 'invoice.payment_failed', data: { object: { billing_reason: 'subscription_create', parent: { subscription_details: { subscription: 'sub_1' } } } } };
+        const mails = () => calls.filter((c) => c.url.startsWith('https://api.resend.com/'));
         expect((await deliver(first)).status).toBe(200);
+        expect(mails()).toHaveLength(0);
         subs.sub_1 = sub({ status: 'past_due' });
         resendDown = true;
         const r = await deliver({ ...first, id: 'evt_f2', data: { object: { ...first.data.object, billing_reason: 'subscription_cycle' } } });
         expect(r.status).toBe(503);
         expect(await kv.get('bill:evt:evt_f2')).toBeNull();
         resendDown = false;
+        const tried = mails().length;
         expect((await deliver({ ...first, id: 'evt_f2', data: { object: { ...first.data.object, billing_reason: 'subscription_cycle' } } })).status).toBe(200);
+        expect(mails()).toHaveLength(tried + 1);
+        expect(mails().at(-1)!.headers['Idempotency-Key']).toBe('stripe-evt_f2');
     });
 
     test('refunds and disputes post to Discord with the email masked; a Stripe outage answers 503', async () => {
@@ -334,6 +340,23 @@ describe('POST /billing/checkout', () => {
         expect(calls.slice(before).some((c) => c.url.includes('/expire'))).toBe(false);
     });
 
+    test('an open checkout Stripe cannot confirm blocks a new one; a failed tracking write still sends the buyer on', async () => {
+        await buy({ plan: 'gop_plus_annual' }, true, await as('a@example.com'));
+        sessionStatus = 'error';
+        const before = calls.length;
+        expect((await buy({ plan: 'gop_plus_annual' }, true, await as('a@example.com'))).headers.get('location')).toBe('/pricing?billing=retry#plus');
+        expect(calls.slice(before).some((c) => c.url.endsWith('/v1/checkout/sessions'))).toBe(false);
+        expect(await kv.get('bill:open:a@example.com', 'json')).toEqual(['cs_test_1']);
+        sessionStatus = 'open';
+        await kv.delete('bill:open:a@example.com');
+        const put = kv.put.bind(kv);
+        vi.spyOn(kv, 'put').mockImplementation(async (k: string, ...rest: any[]) => {
+            if (k.startsWith('bill:open:')) throw new Error('KV down');
+            return (put as any)(k, ...rest);
+        });
+        expect((await buy({ plan: 'gop_plus_annual' }, true, await as('a@example.com'))).headers.get('location')).toBe('https://checkout.stripe.com/c/pay/cs_test_1');
+    });
+
     test('only a signed-in buyer is checked for a plan they hold; a typed address learns nothing', async () => {
         await kv.put('pro:cust:b@example.com', 'cus_b');
         vi.mocked(fetch).mockImplementationOnce(async () => new Response(JSON.stringify({ data: [{ status: 'active' }], has_more: false })));
@@ -352,8 +375,11 @@ describe('POST /billing/checkout', () => {
         expect((await buy({ plan: 'gop_plus_annual', email: 'c@example.com' })).headers.get('location')).toMatch(/^https:\/\/checkout\.stripe\.com\//);
     });
 
-    test('unconfigured or no email: back to the card with a reason', async () => {
+    test('unconfigured (either secret missing) or no email: back to the card with a reason', async () => {
         expect((await buy({ plan: 'gop_pro_monthly' })).headers.get('location')).toBe('/pricing?billing=email#pricing-card');
+        delete secrets.STRIPE_WEBHOOK_SECRET;  // a Checkout with no webhook would charge and never grant
+        expect((await buy({ plan: 'gop_pro_monthly', email: 'a@example.com' })).headers.get('location')).toBe('/pricing?billing=unavailable#pricing-card');
+        secrets.STRIPE_WEBHOOK_SECRET = WHSEC;
         delete secrets.STRIPE_SECRET_KEY;
         expect((await buy({ plan: 'gop_pro_monthly', email: 'a@example.com' })).headers.get('location')).toBe('/pricing?billing=unavailable#pricing-card');
     });

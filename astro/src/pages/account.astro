@@ -5,14 +5,17 @@
  * the sign-in cookie, not a live plan, so a lapsed subscriber still gets the page (no active plan, the way to
  * pricing). Per viewer: never cached (the middleware, and this page's own header).
  */
+import { env } from 'cloudflare:workers';
 import { getSecret } from 'astro:env/server';
 import GenericPage from '../layouts/GenericPage.astro';
 import { isFeatureEnabled } from '../utils/features';
-import { isProTier, PRO_ANALYST_PDFS_PER_MONTH, PRO_COOKIE, PRO_FILES_PER_DAY, verifyProCookie } from '../utils/pro';
+import { activeStoredEntitlement, isProTier, PRO_ANALYST_PDFS_PER_MONTH, PRO_COOKIE, PRO_FILES_PER_DAY, verifyProCookie } from '../utils/pro';
+import { entitlementParts } from '../utils/entitlements';
 import { readCookie } from '../utils/preview';
-import { readDownloadUsage, readStoredEntitlement } from '../resources/pro';
+import { readDownloadUsage } from '../resources/pro';
 import { PLUS_EXPORTS_PER_DAY, readExportUsage } from '../resources/plus';
 import { billingConfigured } from '../resources/billing';
+import { GRACE_MS } from '../utils/billing';
 
 export const prerender = false;
 
@@ -21,13 +24,18 @@ const email = await verifyProCookie(readCookie(Astro.request.headers.get('cookie
 if (!email) return Astro.redirect('/pro/login', 302);
 Astro.response.headers.set('Cache-Control', 'no-store');
 
-const ent = await readStoredEntitlement(email);
+const raw = await (env as any).SESSION.get(`pro:ent:${email}`, 'json');
+const ent = activeStoredEntitlement(raw);
+const parts = entitlementParts(raw);  // the Stripe subscription ids, which ent leaves out
 const pro = ent && isProTier(ent.tier) ? ent : null;
 const plusThrough = ent ? (pro ? ent.plusExpires ?? null : ent.expires) : null;
 const day = (iso: string) => iso.slice(0, 10);
+// a Checkout plan's stored date runs three days past its paid period (utils/billing.ts GRACE_MS); show the paid date
+const paidTo = (iso: string, sub: unknown) => day(sub ? new Date(Date.parse(iso) - GRACE_MS).toISOString() : iso);
 const TIER = { analyst: 'Analyst', pro: 'Pro', program: 'Program', agency: 'Agency' } as Record<string, string>;
 const ADDON = { portal: 'Portal Board', dossier: 'Coach Dossiers' } as Record<string, string>;
-const [dl, csv] = ent ? await Promise.all([readDownloadUsage(email), readExportUsage(email)]) : [null, 0];
+// usage is shown, never needed: an R2 outage leaves it blank, not the page
+const [dl, csv] = ent ? await Promise.all([readDownloadUsage(email).catch(() => null), readExportUsage(email).catch(() => null)]) : [null, null];
 const note = ({
     none: "This plan wasn't bought through Checkout, so it has no billing page. Reply to your receipt email to change or cancel it.",
     unavailable: "Billing isn't open right now. Try again later.",
@@ -49,15 +57,15 @@ const note = ({
             <Fragment>
                 <table class="table table-sm" id="account-plan" style="max-width: 40rem">
                     <tbody>
-                        {pro && <tr><th class="text-left">Plan</th><td class="text-left">{TIER[pro.tier] ?? pro.tier}{pro.team ? `, ${pro.team}` : ''}, through {day(pro.expires)}. Includes Plus.</td></tr>}
+                        {pro && <tr><th class="text-left">Plan</th><td class="text-left">{TIER[pro.tier] ?? pro.tier}{pro.team ? `, ${pro.team}` : ''}, through {paidTo(pro.expires, parts.pro?.sub)}. Includes Plus.</td></tr>}
                         {pro && <tr><th class="text-left">Add-ons</th><td class="text-left">{pro.addons?.length ? pro.addons.map((a) => ADDON[a] ?? a).join(', ') : 'None'}</td></tr>}
-                        {plusThrough && <tr><th class="text-left">{pro ? 'Plus (paid)' : 'Plan'}</th><td class="text-left">Plus, through {day(plusThrough)}</td></tr>}
+                        {plusThrough && <tr><th class="text-left">{pro ? 'Plus (paid)' : 'Plan'}</th><td class="text-left">Plus, through {paidTo(plusThrough, parts.plus?.sub)}</td></tr>}
                         {pro && dl && <tr><th class="text-left">Downloads today</th><td class="text-left numeral">{dl.today} of {PRO_FILES_PER_DAY}</td></tr>}
                         {pro?.tier === 'analyst' && dl && <tr><th class="text-left">PDFs this month</th><td class="text-left numeral">{dl.pdfs} of {PRO_ANALYST_PDFS_PER_MONTH}</td></tr>}
-                        <tr><th class="text-left">CSV exports today</th><td class="text-left numeral">{csv} of {PLUS_EXPORTS_PER_DAY}</td></tr>
+                        {csv !== null && <tr><th class="text-left">CSV exports today</th><td class="text-left numeral">{csv} of {PLUS_EXPORTS_PER_DAY}</td></tr>}
                     </tbody>
                 </table>
-                <p class="text-small text-muted">A plan renews at its end date and stays open for three days after it while a payment is retried.</p>
+                <p class="text-small text-muted">A plan bought here renews on that date, and stays open for three days after it while a payment is retried.</p>
             </Fragment>
         ) : (
             <p id="account-none">No active plan on this address. See <a href="/pricing">pricing</a>.</p>

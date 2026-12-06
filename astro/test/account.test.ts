@@ -26,7 +26,7 @@ beforeEach(() => {
     kv.m.clear();
     memEnv.PRO_BUCKET.m.clear();
     calls = [];
-    Object.assign(secrets, { PRO_COOKIE_SECRET: 'pro-secret', ADMIN_PASS: 'test-secret', STRIPE_SECRET_KEY: 'sk_test_x' });
+    Object.assign(secrets, { PRO_COOKIE_SECRET: 'pro-secret', ADMIN_PASS: 'test-secret', STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: 'whsec_x' });
     vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit = {}) => {
         calls.push(`${init.method ?? 'GET'} ${url} ${init.body ?? ''}`);
         if (String(url).endsWith('/v1/billing_portal/sessions')) return new Response(JSON.stringify({ url: 'https://billing.stripe.com/p/session/x' }));
@@ -87,7 +87,8 @@ describe('/account', () => {
         await memEnv.PRO_BUCKET.put(`quota/dl/${sha}.json`, JSON.stringify({ day: today, n: 7, month: today.slice(0, 7), pdf: 3 }));
         await memEnv.PRO_BUCKET.put(await exportQuotaKey('a@example.com'), JSON.stringify({ day: today, n: 4 }));
         const html = await (await render('a@example.com')).text();
-        expect(html).toContain(`Analyst, State, through ${future(20).slice(0, 10)}`);
+        // a Checkout part shows its paid period's end, three days before access ends; a hand-made one its own date
+        expect(html).toContain(`Analyst, State, through ${new Date(Date.parse(future(20)) - 3 * 86_400_000).toISOString().slice(0, 10)}`);
         expect(html).toContain('Portal Board');
         expect(html).toContain(`Plus, through ${future(300).slice(0, 10)}`);
         expect(html).toMatch(/Downloads today<\/th><td[^>]*>7 of 150/);
@@ -95,6 +96,17 @@ describe('/account', () => {
         expect(html).toMatch(/CSV exports today<\/th><td[^>]*>4 of 100/);
         expect(html).toContain('href="/billing/portal"');
         expect(html).not.toContain('sub_secret');
+    });
+
+    test('a usage storage outage hides the counters, not the plan or the billing link', async () => {
+        await kv.put('pro:ent:a@example.com', JSON.stringify({ tier: 'pro', expires: future(20) }));
+        vi.spyOn(memEnv.PRO_BUCKET, 'get').mockRejectedValue(new Error('R2 down'));
+        const html = await (await render('a@example.com')).text();
+        expect(html).toContain(`Pro, through ${future(20).slice(0, 10)}`);
+        expect(html).not.toContain('Downloads today');
+        expect(html).not.toContain('CSV exports today');
+        expect(html).toContain('href="/billing/portal"');
+        vi.restoreAllMocks();
     });
 
     test('a lapsed subscriber still gets the page, with no plan and the way back', async () => {

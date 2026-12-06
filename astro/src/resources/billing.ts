@@ -25,8 +25,9 @@ export class StripeError extends Error {
     constructor(public status: number, message: string) { super(message); }
 }
 
+/** Both secrets: a Checkout without the webhook secret would charge and never grant. */
 export function billingConfigured(): boolean {
-    return !!getSecret('STRIPE_SECRET_KEY');
+    return !!getSecret('STRIPE_SECRET_KEY') && !!getSecret('STRIPE_WEBHOOK_SECRET');
 }
 
 /** The site every Stripe return URL names: fixed, never taken from the request. */
@@ -115,10 +116,10 @@ export async function writeOpenCheckouts(email: string, ids: string[]): Promise<
 
 /**
  * Expire this buyer's earlier open checkouts, so a tab left open can't be paid as well (a second
- * subscription). true = one of them was already paid (its webhook may not have landed yet). Best effort:
- * a session Stripe can't find or won't expire is skipped.
+ * subscription). 'paid' = one of them was already paid (its webhook may not have landed yet); 'unconfirmed' =
+ * Stripe couldn't say whether one is still payable (kept for next time; no new checkout until then).
  */
-export async function expireOpenCheckouts(email: string): Promise<boolean> {
+export async function expireOpenCheckouts(email: string): Promise<'paid' | 'unconfirmed' | 'clear'> {
     let paid = false;
     const left: string[] = [];
     for (const id of await readOpenCheckouts(email)) {
@@ -134,7 +135,7 @@ export async function expireOpenCheckouts(email: string): Promise<boolean> {
     }
     // ponytail: read-modify-write without a lock; two checkouts in the same second can each miss the other's id
     await writeOpenCheckouts(email, left);
-    return paid;
+    return paid ? 'paid' : left.length ? 'unconfirmed' : 'clear';
 }
 
 /** Statuses the buyer manages in the Portal (pay, change plan, cancel) instead of buying a second plan. */

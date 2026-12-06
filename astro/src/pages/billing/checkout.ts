@@ -66,8 +66,12 @@ export const POST: APIRoute = async ({ request, locals }) => {
         if (customer && await hasLiveSubscription(customer)) return back(with_('subscribed'));
         const price = await priceFor(plan.key);
         if (!price) return back(with_('unavailable'));
-        // paid in another tab, its webhook not in yet
-        if (signedIn && await expireOpenCheckouts(email)) return back(with_('subscribed'));
+        if (signedIn) {
+            const open = await expireOpenCheckouts(email);
+            // paid in another tab, its webhook not in yet; or one Stripe couldn't confirm is still unpaid
+            if (open === 'paid') return back(with_('subscribed'));
+            if (open === 'unconfirmed') return back(with_('retry'));
+        }
 
         const site = siteUrl();
         const params: Record<string, string> = {
@@ -90,7 +94,12 @@ export const POST: APIRoute = async ({ request, locals }) => {
             if (customer) params['customer_update[address]'] = 'auto';
         }
         const session = await stripe('checkout/sessions', params);
-        if (signedIn) await writeOpenCheckouts(email, [...await readOpenCheckouts(email), String(session.id)]);
+        // a failed tracking write still sends the buyer on: Stripe expires the session in 24 h, and a second
+        // subscription from it is flagged by the webhook
+        if (signedIn) {
+            try { await writeOpenCheckouts(email, [...await readOpenCheckouts(email), String(session.id)]); }
+            catch (err) { console.error(`[billing] checkout ${session.id} not tracked: ${(err as Error).message}`); }
+        }
         return back(String(session.url));
     } catch (err) {
         console.error(`[billing] checkout ${plan.key}: ${(err as Error).message}`);

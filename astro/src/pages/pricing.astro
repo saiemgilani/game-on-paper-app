@@ -57,8 +57,11 @@ const extras = [
 const requestable = [...invoiced, ...extras].map((t) => t.tier).concat('Consulting');
 const proOn = isFeatureEnabled('pro', Astro.locals);
 const plusOn = isFeatureEnabled('gop-plus', Astro.locals);
-const plusPlan = plusOn ? plusPlans(getSecret) : null;
 const checkout = billingConfigured();
+// Checkout charges the lookup-key prices (owner, 2026-12-05); the PLUS_PRICE_* / PLUS_LINK_* env is the Payment-Link fallback
+const plusPlan = !plusOn ? null : checkout
+    ? { annual: { price: '$40/yr', href: null }, monthly: { price: '$5/mo', href: null } }
+    : plusPlans(getSecret);
 const billingNote = ({
     unavailable: "Checkout isn't open right now. Try again later, or ask us below.",
     retry: "Stripe didn't answer. Try again in a minute.",
