@@ -1,0 +1,50 @@
+---
+/**
+ * The account-deletion link's landing (lane G7): /account/delete?t=<token>. Like the sign-in link, GET only shows a
+ * button and the POST spends it, so a mail scanner's prefetch deletes nothing. The POST must come from the browser
+ * signed in as the address the link was mailed to. Done: resources/account.ts finishDeletion, this browser's
+ * cookie cleared, and /account/delete?deleted=1 says so. Behind the 'gop-plus' or 'pro' flag; never cached.
+ */
+import { getSecret } from 'astro:env/server';
+import GenericPage from '../../layouts/GenericPage.astro';
+import { isFeatureEnabled } from '../../utils/features';
+import { PRO_COOKIE } from '../../utils/pro';
+import { sessionCookie } from '../../utils/preview';
+import { proSessionEmail, readSignInForm } from '../../resources/pro';
+import { finishDeletion } from '../../resources/account';
+
+export const prerender = false;
+
+if (!isFeatureEnabled('gop-plus', Astro.locals) && !isFeatureEnabled('pro', Astro.locals)) return Astro.rewrite('/404');
+Astro.response.headers.set('Cache-Control', 'no-store');
+// the URL carries the token: no Referer from this page
+Astro.response.headers.set('Referrer-Policy', 'no-referrer');
+const signedIn = await proSessionEmail(Astro.request.headers.get('cookie'), getSecret('PRO_COOKIE_SECRET'));
+if (Astro.request.method === 'POST') {
+    const form = await readSignInForm(Astro.request);
+    if (form === 'too-large') return new Response('Payload too large', { status: 413, headers: { 'Cache-Control': 'no-store' } });
+    const r = await finishDeletion(String(form?.get('t') ?? ''), signedIn);
+    if (r !== 'done') return new Response(null, { status: 303, headers: { Location: `/account?profile=delete-${r === 'failed' ? 'retry' : r}#account-profile`, 'Cache-Control': 'no-store' } });
+    return new Response(null, { status: 303, headers: { Location: '/account/delete?deleted=1', 'Cache-Control': 'no-store', 'Set-Cookie': sessionCookie(PRO_COOKIE, '', 0, Astro.request.url) } });
+}
+const deleted = Astro.url.searchParams.get('deleted') === '1';
+const token = Astro.url.searchParams.get('t') ?? '';
+---
+<GenericPage title="Delete your account | Game on Paper" subtitle="Delete your Game on Paper account" slug="/account/delete" heading="Delete your account" noAnalytics
+    breadcrumbs={[{ title: 'Account', url: '/account', active: false }, { title: 'Delete', active: true }]}>
+    <div class="container mb-4" id="account-delete-page">
+        {deleted ? (
+            <p id="account-deleted">Your account is deleted, and any subscription is canceled. Stripe keeps your receipts.</p>
+        ) : signedIn ? (
+            <form method="post" action="/account/delete">
+                <h1 class="fs-3">Delete your account</h1>
+                <input type="hidden" name="t" value={token} />
+                <p>This cancels any subscription at once, without a refund, and removes your profile, plan and saved lists. It can't be undone.</p>
+                <button class="btn btn-sm btn-danger" type="submit" id="account-delete-confirm">Delete my account</button>
+                <a class="btn btn-sm btn-outline-secondary ms-2" href="/account">Keep it</a>
+            </form>
+        ) : (
+            <p id="account-delete-signin">Sign in with this address first, then open the link again. <a href="/pro/login">Sign in</a></p>
+        )}
+    </div>
+</GenericPage>

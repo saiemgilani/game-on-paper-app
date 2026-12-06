@@ -5,13 +5,14 @@ import { isEmail, mintProCookie, normalizeEmail, PRO_COOKIE, PRO_COOKIE_TTL_S } 
 import { sessionCookie } from '../../utils/preview';
 import { cleanName } from '../../utils/account';
 import { proLoginLimited, proSession, readSignInForm, sendEmail, signOutEverywhere } from '../../resources/pro';
-import { claimChangeSend, startEmailChange, writeAccount } from '../../resources/account';
+import { claimChangeSend, startDeletion, startEmailChange, writeAccount } from '../../resources/account';
 import { siteUrl } from '../../resources/billing';
 
 export const prerender = false;
 
 // POST /account/profile (lane G7): the profile forms on /account. action=name saves the display name;
 // action=signout-all refuses every cookie minted before now (this browser gets a new one if it signed in within the hour);
+// action=delete mails a link to the address itself that deletes the account (/account/delete);
 // action=email mails a confirm link to the new address (the old one stays until that link is opened, signed in
 // as the old one: /account/email). Answers 303 back to /account with a note. Astro's origin check refuses a
 // cross-site POST before this runs; the body is capped like the sign-in form's.
@@ -47,6 +48,20 @@ export const POST: APIRoute = async ({ request, locals }) => {
         const headers = new Headers({ Location: '/account?profile=signed-out-all#account-profile', 'Cache-Control': 'no-store' });
         headers.append('Set-Cookie', sessionCookie(PRO_COOKIE, await mintProCookie(email, secret, nowS), PRO_COOKIE_TTL_S, request.url));
         return new Response(null, { status: 303, headers });
+    }
+    if (action === 'delete') {
+        if (await proLoginLimited(request.headers) || !(await claimChangeSend(email))) return back('email-wait');
+        const link = `${siteUrl()}/account/delete?t=${await startDeletion(email)}`;
+        const sent = await sendEmail({
+            to: email,
+            subject: 'Confirm deleting your Game on Paper account',
+            text: `Someone signed in to Game on Paper asked to delete this account. To confirm, open this link in the browser where you're signed in:
+
+${link}
+
+Deleting cancels any subscription at once, without a refund, and removes your saved data. Stripe keeps your receipts. The link works for 15 minutes. If you didn't ask for this, ignore this email.`,
+        });
+        return back(sent ? 'delete-sent' : 'email-failed');
     }
     if (action !== 'email') return back('invalid');
     const to = normalizeEmail(form?.get('email'));

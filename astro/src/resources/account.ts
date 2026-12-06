@@ -4,7 +4,8 @@
 //                      written by the webhook from the reads it already makes; /account shows it
 //   pro:acct:<email>   AccountRecord                 display name, and the date each sign-in method last signed in
 //   pro:chg:<hex>      {from, to, started?}, 15 min   an email change waiting on the link mailed to the new address
-//   pro:chgn:<email>:<day>  count, 2 days            change links sent today (claimChangeSend)
+//   pro:chgn:<email>:<day>  count, 2 days            account links mailed today: change, delete (claimChangeSend)
+//   pro:del:<hex>      {email}, 15 min               a deletion waiting on the link mailed to the address
 
 import { env } from 'cloudflare:workers';
 import {
@@ -13,10 +14,11 @@ import {
 } from '../utils/account';
 import { entitlementParts } from '../utils/entitlements';
 import { SAVED_TEAM_LEAGUES } from '../utils/plus';
-import { PRO_TOKEN_TTL_S } from '../utils/pro';
+import { PRO_COOKIE_TTL_S, PRO_TOKEN_TTL_S } from '../utils/pro';
 import { applySubscriptions, subscriptionState } from '../utils/billing';
 import { expireOpenCheckouts, getSubscription, stripe, StripeError, subscriptionsFor } from './billing';
-import { sendEmail, sha256Hex, signOutEverywhere, updateEntitlement } from './pro';
+import { readDownloadUsage, sendEmail, sha256Hex, signOutEverywhere, updateEntitlement } from './pro';
+import { readExportUsage } from './plus';
 
 const kv = (): KVNamespace => (env as any).SESSION;
 const bucket = (): R2Bucket | undefined => (env as any).PRO_BUCKET;
@@ -205,6 +207,19 @@ async function lockChange(address: string, token: string): Promise<'mine' | 'new
     return 'busy';
 }
 
+/** The address's subscriptions not yet ended, read fresh: its plan row's own (Stripe's search lags up to a minute)
+ * and the search's (a second purchase, a part past its grace). Left out: a stale row's ended subscription, and one
+ * naming another address by now (an email change moved it, and search still lists it here) unless it is `alsoNaming`. */
+async function liveSubscriptions(email: string, ent: unknown, alsoNaming?: string): Promise<any[]> {
+    const parts = entitlementParts(ent);
+    const ids = new Set([parts.pro?.sub, parts.plus?.sub].filter((s): s is string => !!s && /^sub_\w+$/.test(s)));
+    for (const who of alsoNaming ? [email, alsoNaming] : [email]) {
+        for (const s of await subscriptionsFor(who)) if (typeof s?.id === 'string' && !ENDED.has(s?.status)) ids.add(s.id);
+    }
+    const mine = (s: any) => { const e = subscriptionState(s).email ?? ''; return e === email || (alsoNaming !== undefined && e === alsoNaming); };
+    return (await Promise.all([...ids].map(getSubscription))).filter((s) => !ENDED.has(s?.status) && mine(s));
+}
+
 export type EmailChange = { result: 'done'; to: string } | { result: 'expired' | 'elsewhere' | 'taken' | 'failed' | 'busy' };
 
 /**
@@ -254,17 +269,8 @@ async function moveAccount(token: string, signedIn: string | null): Promise<Emai
     const old = await Promise.all(ROWS(from).map((k) => kv().get(k)));
     let subs: any[];
     try {
-        const parts = entitlementParts(oldEnt);
-        // the row's own (search lags up to a minute) and the search's (a second purchase, a part past its grace)
-        const ids = new Set([parts.pro?.sub, parts.plus?.sub].filter((s): s is string => !!s && /^sub_\w+$/.test(s)));
         // on a retry, also the ones the first try already moved (search lists those under the new address now)
-        for (const who of lock === 'mine' ? [from, to] : [from]) {
-            for (const s of await subscriptionsFor(who)) if (typeof s?.id === 'string' && !ENDED.has(s?.status)) ids.add(s.id);
-        }
-        // read fresh: the states applied below; a stale row's ended subscription is left alone, and so is one that
-        // names another address by now (another change finished, and search still lists it under the old one)
-        const mine = (s: any) => { const e = subscriptionState(s).email; return e === from || (lock === 'mine' && e === to); };
-        subs = (await Promise.all([...ids].map(getSubscription))).filter((s) => !ENDED.has(s?.status) && mine(s));
+        subs = await liveSubscriptions(from, oldEnt, lock === 'mine' ? to : undefined);
     } catch (err) {
         console.warn(`[account] email change: subscriptions not read (${err instanceof StripeError ? err.status : 'error'})`);
         return { result: 'failed' };
@@ -334,4 +340,96 @@ async function moveAccount(token: string, signedIn: string | null): Promise<Emai
         text: `Your Game on Paper account now uses ${to}. Sign in with that address from now on; your plan and receipts moved with it.\n\nIf you didn't make this change, reply to this email.`,
     }).catch(() => false);
     return { result: 'done', to };
+}
+
+/** The most invoices an export lists, newest first. */
+export const EXPORT_INVOICES = 100;
+
+/** Everything kept under the signed-in address, for its owner (/account/export): profile, plan, subscriptions, usage,
+ * saved lists and invoices. Read only from the address's own keys and the customer stored for it. */
+export async function exportAccount(email: string, now = new Date()): Promise<Record<string, unknown>> {
+    const json = (k: string) => kv().get(k, 'json').catch(() => null);
+    const customer = await kv().get(`pro:cust:${email}`).catch(() => null);
+    const invoices: InvoiceRow[] = [];
+    let complete = true;
+    if (customer) {
+        try {
+            let after: string | null = null;
+            do {
+                const page = await listInvoices(customer, after);
+                invoices.push(...page.rows);
+                after = page.next;
+            } while (after && invoices.length < EXPORT_INVOICES);
+            complete = !after;
+        } catch { complete = false; }
+    }
+    return {
+        exported_at: now.toISOString(),
+        email,
+        profile: parseAccount(await json(`pro:acct:${email}`)),
+        plan: await json(`pro:ent:${email}`),
+        subscriptions: await readSubscriptionViews(email).catch(() => null),
+        usage: { downloads: await readDownloadUsage(email, now).catch(() => null), csv_exports_today: await readExportUsage(email, now).catch(() => null) },
+        saved: {
+            board: await json(`pro:board:${email}`),
+            filters: await json(`pro:filters:${email}`),
+            teams: Object.fromEntries(await Promise.all(SAVED_TEAM_LEAGUES.map(async (lg) => [lg, await json(`plus:teams:${email}:${lg}`)]))),
+        },
+        invoices: invoices.slice(0, EXPORT_INVOICES),
+        invoices_complete: complete,
+    };
+}
+
+/** A deletion waiting on the link mailed to the address. */
+export async function startDeletion(email: string): Promise<string> {
+    const token = [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, '0')).join('');
+    await kv().put(`pro:del:${token}`, JSON.stringify({ email }), { expirationTtl: PRO_TOKEN_TTL_S });
+    return token;
+}
+
+export type Deletion = 'done' | 'expired' | 'elsewhere' | 'failed';
+
+/**
+ * Delete the account the link was mailed for, from the browser signed in as it.
+ * 1. Stripe: each live subscription loses metadata.gop_email (so its cancel webhook writes nothing back under the
+ *    address), then is canceled at once, without a refund. The customer and its invoices stay: the business's records.
+ * 2. KV and R2: every row and counter under the address goes. pro:acct shrinks to {since: now} for the cookie's
+ *    lifetime, so every cookie for the address is refused (proSessionEmail), and then the record expires.
+ * Safe to repeat: a failure part-way answers 'failed' and the same link finishes it.
+ */
+export async function finishDeletion(token: string, signedIn: string | null): Promise<Deletion> {
+    if (!/^[0-9a-f]{64}$/.test(token)) return 'expired';
+    const key = `pro:del:${token}`;
+    const t = await kv().get(key, 'json') as { email?: unknown } | null;
+    if (!t || typeof t.email !== 'string') return 'expired';
+    if (t.email !== signedIn) return 'elsewhere';
+    const email = t.email;
+    try {
+        // '': one whose address a first try already cleared
+        for (const s of await liveSubscriptions(email, await kv().get(`pro:ent:${email}`, 'json'), '')) {
+            const id = encodeURIComponent(s.id);
+            if (s?.metadata?.gop_email) await stripe(`subscriptions/${id}`, { 'metadata[gop_email]': '' });
+            await stripe(`subscriptions/${id}`, {}, 'DELETE');
+        }
+    } catch (err) {
+        const status = err instanceof StripeError ? err.status : 'error';
+        if (status === 401 || status === 403) console.error(`[account] delete: Stripe refused the key (${status})`);
+        else console.warn(`[account] delete: subscriptions not canceled (${status})`);
+        return 'failed';
+    }
+    try {
+        await Promise.all([`pro:ent:${email}`, ...ROWS(email).filter((k) => k !== `pro:acct:${email}`)].map((k) => kv().delete(k)));
+        await kv().put(`pro:acct:${email}`, JSON.stringify({ since: Math.floor(Date.now() / 1000) }), { expirationTtl: PRO_COOKIE_TTL_S });
+        await bucket()?.delete(await QUOTAS(email));
+    } catch (err) {
+        console.warn(`[account] delete: rows not removed (${(err as Error)?.name ?? 'error'})`);
+        return 'failed';
+    }
+    await kv().delete(key).catch(() => {});
+    await sendEmail({
+        to: email,
+        subject: 'Your Game on Paper account is deleted',
+        text: `Your Game on Paper account for ${email} is deleted, and any subscription is canceled. Stripe keeps your receipts and invoices; reply to this email if you need a copy.`,
+    }).catch(() => false);
+    return 'done';
 }
