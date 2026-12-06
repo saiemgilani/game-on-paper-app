@@ -1,0 +1,78 @@
+// The self-serve account (lane G7): the pure half. Storage is resources/account.ts; the page is pages/account.astro.
+
+import { planByKey } from './billing';
+
+/** What /account shows of one Stripe subscription, stored by the webhook (bill:subs:<email>). */
+export interface SubscriptionView {
+    status: string
+    plan: string | null           // lookup key
+    periodEnd: number | null      // unix s: the current period's end as Stripe has it, paid or not
+    cancelAtPeriodEnd: boolean
+    cancelAt: number | null       // unix s: a scheduled end (the Portal's cancel sets it, as may the dashboard)
+    pending?: boolean             // the latest invoice is open or a draft: the new period isn't paid yet
+    at: number                    // ms: when the sync that read this began (a later read wins)
+}
+
+const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+
+export function subscriptionView(sub: any, now = Date.now()): SubscriptionView {
+    const items: any[] = Array.isArray(sub?.items?.data) ? sub.items.data : [];
+    const item = items.find((i) => planByKey(i?.price?.lookup_key)) ?? items[0];
+    // getSubscription expands latest_invoice (resources/billing.ts): unpaid = the renewal or switch isn't paid yet
+    const inv = sub?.latest_invoice;
+    const pending = !!inv && typeof inv === 'object' && (inv.status === 'open' || inv.status === 'draft');
+    return {
+        status: String(sub?.status ?? ''),
+        plan: planByKey(item?.price?.lookup_key)?.key ?? null,
+        periodEnd: num(item?.current_period_end ?? sub?.current_period_end),
+        cancelAtPeriodEnd: sub?.cancel_at_period_end === true,
+        cancelAt: num(sub?.cancel_at),
+        ...(pending ? { pending } : {}),
+        at: now,
+    };
+}
+
+/** Most kept per address: the newest by `at`. */
+export const MAX_VIEWS = 20;
+
+/** `stored` with `fresh` laid over it (a subscription the search index hasn't caught up with stays), newest MAX_VIEWS kept.
+ * A fresh view never replaces one stored from a later read (two syncs finishing out of order). */
+export function mergeViews(stored: unknown, fresh: Record<string, SubscriptionView>): Record<string, SubscriptionView> {
+    const old = stored && typeof stored === 'object' && !Array.isArray(stored) ? stored as Record<string, SubscriptionView> : {};
+    const ok = ([id, v]: [string, unknown]) => /^sub_\w+$/.test(id) && !!v && typeof v === 'object';
+    const merged: Record<string, SubscriptionView> = Object.fromEntries(Object.entries(old).filter(ok));
+    for (const [id, v] of Object.entries(fresh).filter(ok)) {
+        if (!merged[id] || !((merged[id].at ?? 0) > (v.at ?? 0))) merged[id] = v;
+    }
+    const all = Object.entries(merged);
+    return Object.fromEntries(all.sort(([, a], [, b]) => (b.at ?? 0) - (a.at ?? 0)).slice(0, MAX_VIEWS));
+}
+
+const day = (s: number) => new Date(s * 1000).toISOString().slice(0, 10);
+
+/** The date a canceled subscription stops, or null while it renews. */
+export function endsOn(v: SubscriptionView): number | null {
+    return v.cancelAt ?? (v.cancelAtPeriodEnd ? v.periodEnd : null);
+}
+
+/** One line for the account page: the subscription's state and its next date. */
+export function subscriptionLine(v: SubscriptionView, now = Date.now()): string {
+    const end = endsOn(v);
+    switch (v.status) {
+        case 'past_due': return 'Payment failed. Stripe is trying the card again; update it under Manage billing.';
+        case 'incomplete': return 'Waiting for the first payment.';
+        case 'paused': return 'Paused.';
+        case 'canceled': case 'unpaid': case 'incomplete_expired': return 'Ended.';
+        case 'active': case 'trialing': {
+            const what = v.status === 'trialing' ? 'Trial' : 'Active';
+            if (end !== null) return `${what}, canceled: ends on ${day(end)}. Resume it under Manage billing to keep it.`;
+            if (v.pending) return `${what}: the latest payment is still being collected.`;
+            // a period end already past: the renewal hasn't reached us yet, so no date that reads wrong
+            return v.periodEnd !== null && v.periodEnd * 1000 > now ? `${what}: renews on ${day(v.periodEnd)}.` : `${what}: renewal in progress.`;
+        }
+        default: return v.status ? `${v.status}.` : 'Unknown.';
+    }
+}
+
+/** Every tier's name, for the account and billing-success pages. */
+export const TIER_LABEL: Record<string, string> = { plus: 'Plus', analyst: 'Analyst', pro: 'Pro', program: 'Program', agency: 'Agency' };

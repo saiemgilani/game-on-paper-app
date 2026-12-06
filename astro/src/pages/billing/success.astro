@@ -1,0 +1,82 @@
+---
+/**
+ * Where Stripe Checkout returns a buyer (lane G7): /billing/success?session_id=cs_... Reads that Checkout session from
+ * Stripe and says what was bought. The buyer signed in as the address the session paid for sees the tier their
+ * account now holds (the webhook usually lands within seconds; until then, a refresh link). Anyone else holding the
+ * link sees only the plan's name, never the address: a session id is a secret only the buyer's browser was given.
+ * Behind the 'gop-plus' or 'pro' flag; never cached.
+ */
+import { env } from 'cloudflare:workers';
+import { getSecret } from 'astro:env/server';
+import GenericPage from '../../layouts/GenericPage.astro';
+import { isFeatureEnabled } from '../../utils/features';
+import { activeStoredEntitlement, PRO_COOKIE, verifyProCookie } from '../../utils/pro';
+import { readCookie } from '../../utils/preview';
+import { planByKey, type Plan } from '../../utils/billing';
+import { TIER_LABEL } from '../../utils/account';
+import { billingConfigured, stripe, StripeError } from '../../resources/billing';
+import { stripeLookupLimited } from '../../resources/account';
+
+export const prerender = false;
+
+if (!isFeatureEnabled('gop-plus', Astro.locals) && !isFeatureEnabled('pro', Astro.locals)) return Astro.rewrite('/404');
+Astro.response.headers.set('Cache-Control', 'no-store');
+const signedIn = await verifyProCookie(readCookie(Astro.request.headers.get('cookie'), PRO_COOKIE), getSecret('PRO_COOKIE_SECRET'));
+
+const id = Astro.url.searchParams.get('session_id') ?? '';
+let plan: Plan | null = null;
+let buyer: string | null = null;
+let limited = false;
+// a well-formed id is read from Stripe, at most a few times a minute per visitor (anyone can request this page)
+const wellFormed = /^cs_(test|live)_[A-Za-z0-9]{1,200}$/.test(id);
+if (wellFormed && billingConfigured() && !(limited = await stripeLookupLimited(Astro.request.headers))) {
+    try {
+        const s = await stripe(`checkout/sessions/${encodeURIComponent(id)}`, {}, 'GET');
+        // complete with the money in (a delayed method such as a bank debit completes 'unpaid' first)
+        if (s?.status === 'complete' && (s?.payment_status === 'paid' || s?.payment_status === 'no_payment_required')) {
+            plan = planByKey(s?.metadata?.gop_plan);
+            buyer = typeof s?.metadata?.gop_email === 'string' ? s.metadata.gop_email.trim().toLowerCase() : null;
+        }
+    } catch (err) {
+        // the error names the session id; the log line doesn't
+        console.warn(`[billing] success page: checkout session not read (${err instanceof StripeError ? err.status : 'error'})`);
+    }
+}
+const mine = !!signedIn && !!buyer && signedIn === buyer;
+const ent = mine ? activeStoredEntitlement(await (env as any).SESSION.get(`pro:ent:${signedIn}`, 'json')) : null;
+// switched on once the row holds the tier bought or a higher one (every tier includes Plus)
+const RANK: Record<string, number> = { plus: 0, analyst: 1, pro: 2, program: 3, agency: 3 };
+const on = !!ent && !!plan && (RANK[ent.tier] ?? -1) >= RANK[plan.tier];
+// where the tier held starts, if its flag is on here
+const home = !ent ? null : ent.tier !== 'plus' && isFeatureEnabled('pro', Astro.locals) ? '/pro' : isFeatureEnabled('gop-plus', Astro.locals) ? '/plus' : null;
+---
+<GenericPage title="Payment received | Game on Paper" subtitle="Your Game on Paper purchase" slug="/billing/success" heading="Payment received"
+    breadcrumbs={[{ title: 'Home', url: '/', active: false }, { title: 'Payment', active: true }]}>
+    <div class="container mb-4" id="billing-success">
+        {plan ? (
+            <Fragment>
+                <h1 class="fs-3">Thanks: payment received</h1>
+                <p id="billing-success-plan">You bought <strong>{plan.label}</strong>. Your receipt comes from Stripe by email.</p>
+                {on ? (
+                    <p id="billing-success-on">Your account now has <strong>{TIER_LABEL[ent!.tier] ?? ent!.tier}</strong>.
+                        {home ? <Fragment><a href={home}>Start here</a>, or see <a href="/account">your account</a>.</Fragment> : <Fragment>See <a href="/account">your account</a>.</Fragment>}</p>
+                ) : mine ? (
+                    <p id="billing-success-wait">We're switching it on; this can take up to a minute. <a href={`/billing/success?session_id=${encodeURIComponent(id)}`}>Refresh</a>.</p>
+                ) : signedIn ? (
+                    <p id="billing-success-other">This purchase is for another address. Sign out, then sign in with the email you paid with.</p>
+                ) : (
+                    <p id="billing-success-signin"><a class="btn btn-sm btn-outline-secondary" href="/pro/login">Sign in</a>
+                        <span class="text-small text-muted ms-2">with the email you paid with.</span></p>
+                )}
+            </Fragment>
+        ) : limited ? (
+            <p id="billing-success-limited">Still checking your payment. <a href={`/billing/success?session_id=${encodeURIComponent(id)}`}>Refresh</a> in a minute.</p>
+        ) : (
+            <Fragment>
+                <h1 class="fs-3">Payment not confirmed yet</h1>
+                <p id="billing-success-unknown">If you paid, Stripe emails a receipt, and you can <a href="/pro/login">sign in</a> with the email you paid with in a minute.
+                    Questions: reply to the receipt.</p>
+            </Fragment>
+        )}
+    </div>
+</GenericPage>

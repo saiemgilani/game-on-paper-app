@@ -64,6 +64,8 @@ if (Astro.request.method === 'POST') {
         <div class="row mb-3">
             <div class="col-lg-6 col-12">
                 <h1 class="fs-3">Sign in</h1>
+                {/* Checkouts opened before /billing/success existed still return here */}
+                {state === 'form' && Astro.url.searchParams.get('billing') === 'success' && <p id="pro-login-paid">Payment received. Sign in with the email you paid with.</p>}
                 {state === 'sent'
                     ? <p id="pro-login-sent">If that address has a Game on Paper {plusOn ? 'Pro or Plus' : 'Pro'} subscription, a sign-in link is on its way. It works once, for 15 minutes.</p>
                     : (

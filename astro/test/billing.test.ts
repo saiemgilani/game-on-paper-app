@@ -152,6 +152,81 @@ describe('POST /billing/webhook', () => {
         expect(await ent('buyer@example.com')).toBeNull();
     });
 
+    test('each sync stores what /account shows: status, period end, and a scheduled cancel', async () => {
+        await deliver(completed);
+        const end = subs.sub_1.items.data[0].current_period_end;
+        expect(await kv.get('bill:subs:buyer@example.com', 'json')).toMatchObject({
+            sub_1: { status: 'active', plan: 'gop_plus_annual', periodEnd: end, cancelAtPeriodEnd: false, cancelAt: null } });
+        // canceled in the Portal: still active, ends at the period end; access is unchanged
+        subs.sub_1 = { ...sub(), cancel_at_period_end: true, cancel_at: end };
+        const before = await ent('buyer@example.com');
+        await deliver({ id: 'evt_cx', type: 'customer.subscription.updated', data: { object: { id: 'sub_1' } } });
+        expect(await kv.get('bill:subs:buyer@example.com', 'json')).toMatchObject({ sub_1: { status: 'active', cancelAtPeriodEnd: true, cancelAt: end } });
+        expect(await ent('buyer@example.com')).toEqual(before);
+        // resumed
+        subs.sub_1 = sub();
+        await deliver({ id: 'evt_rs', type: 'customer.subscription.updated', data: { object: { id: 'sub_1' } } });
+        expect(await kv.get('bill:subs:buyer@example.com', 'json')).toMatchObject({ sub_1: { cancelAtPeriodEnd: false, cancelAt: null } });
+    });
+
+    test('a failed status write after the grant answers 5xx and is not marked, so Stripe sends it again', async () => {
+        const put = kv.put.bind(kv);
+        const spy = vi.spyOn(kv, 'put').mockImplementation(async (k: string, ...rest: any[]) => {
+            if (k.startsWith('bill:subs:')) throw new Error('KV down');
+            return (put as any)(k, ...rest);
+        });
+        expect((await deliver(completed)).status).toBe(503);  // KV refused (a 429 in a burst): Stripe sends it again
+        expect(await kv.get('bill:evt:evt_c1')).toBeNull();
+        spy.mockRestore();
+        expect((await deliver(completed)).status).toBe(200);
+        expect(await kv.get('bill:subs:buyer@example.com', 'json')).toHaveProperty('sub_1');
+    });
+
+    test('an open latest invoice stores pending; a void one does not', async () => {
+        subs.sub_1 = sub({ invoice: 'open' });
+        await deliver(completed);
+        expect(await kv.get('bill:subs:buyer@example.com', 'json')).toMatchObject({ sub_1: { pending: true } });
+        subs.sub_1 = sub({ invoice: 'void' });
+        await deliver({ id: 'evt_v1', type: 'customer.subscription.updated', data: { object: { id: 'sub_1' } } });
+        expect((await kv.get('bill:subs:buyer@example.com', 'json') as any).sub_1.pending).toBeUndefined();
+    });
+
+    test("a subscription the search returns that names another address isn't stored under this one", async () => {
+        subs.sub_9 = sub({ id: 'sub_9', email: 'other@example.com' });
+        const base = fetch;
+        vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => (String(url).includes('/v1/subscriptions/search?')
+            ? new Response(JSON.stringify({ data: [subs.sub_1, subs.sub_9] }), { headers: { 'content-type': 'application/json' } })
+            : base(url, init))));
+        await deliver(completed);
+        const views = await kv.get('bill:subs:buyer@example.com', 'json') as any;
+        expect(views).toHaveProperty('sub_1');
+        expect(views).not.toHaveProperty('sub_9');
+    });
+
+    test('a sync whose reads began before a stored view keeps that newer view', async () => {
+        const t0 = Date.now();
+        // stored by a sync that read at t0 + 5 s, while this one's Stripe reads run past it
+        await kv.put('bill:subs:buyer@example.com', JSON.stringify({ sub_1: { status: 'past_due', plan: null, periodEnd: null, cancelAtPeriodEnd: false, cancelAt: null, at: t0 + 5000 } }));
+        vi.useFakeTimers({ toFake: ['Date'], now: t0 });
+        try {
+            const base = fetch;
+            vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+                if (String(url).startsWith('https://api.stripe.com/')) vi.setSystemTime(t0 + 10_000);
+                return base(url, init);
+            }));
+            await deliver(completed);
+        } finally { vi.useRealTimers(); }
+        expect(await kv.get('bill:subs:buyer@example.com', 'json')).toMatchObject({ sub_1: { status: 'past_due', at: t0 + 5000 } });
+    });
+
+    test('events that change nothing /account shows write nothing (KV takes one write per key per second)', async () => {
+        await deliver(completed);
+        const spy = vi.spyOn(kv, 'put');
+        await deliver({ id: 'evt_s2', type: 'customer.subscription.updated', data: { object: { id: 'sub_1' } } });
+        await deliver({ id: 'evt_i2', type: 'invoice.paid', data: { object: { parent: { subscription_details: { subscription: 'sub_1' } } } } });
+        expect(spy.mock.calls.filter(([k]) => String(k).startsWith('bill:subs:'))).toEqual([]);
+    });
+
     test('a malformed signature header, or a declared length over the cap, is refused before anything is read', async () => {
         for (const sig of ['', 't=abc,v1=zz', `t=${NOW_S}`, `v1=${'0'.repeat(64)}`, `t=${NOW_S},v1=${'g'.repeat(64)}`]) {
             expect((await deliver(completed, { sig })).status).toBe(400);
@@ -352,7 +427,7 @@ describe('POST /billing/checkout', () => {
             mode: 'subscription', 'line_items[0][price]': 'price_x', customer_email: 'a@example.com',
             'metadata[gop_email]': 'a@example.com', 'subscription_data[metadata][gop_email]': 'a@example.com',
             'subscription_data[metadata][gop_plan]': 'gop_plus_annual', 'automatic_tax[enabled]': 'true',
-            success_url: 'https://gameonpaper.com/pro/login?billing=success',
+            success_url: 'https://gameonpaper.com/billing/success?session_id={CHECKOUT_SESSION_ID}',
         });
         expect(made.get('client_reference_id')).toMatch(/^[0-9a-f]{32}$/);
         expect(await kv.get('bill:open:a@example.com', 'json')).toBeNull();  // a typed address's checkouts are never tracked

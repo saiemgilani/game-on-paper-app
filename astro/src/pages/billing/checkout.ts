@@ -83,7 +83,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
             'metadata[gop_plan]': plan.key,
             'subscription_data[metadata][gop_email]': email,
             'subscription_data[metadata][gop_plan]': plan.key,
-            success_url: `${site}/pro/login?billing=success`,
+            // {CHECKOUT_SESSION_ID} is filled in by Stripe; the page reads that session to show what was bought
+            success_url: `${site}/billing/success?session_id={CHECKOUT_SESSION_ID}`,
             cancel_url: `${site}${with_('cancel')}`,
         };
         if (customer) params.customer = customer;
