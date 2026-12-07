@@ -148,8 +148,6 @@ describe('chart-builder-v2 on: the public builder is what main renders', () => {
     });
 });
 
-// Phone CLS 0.36 on /charts/builder (team and player mode alike): the builder is client:only, so the server sent only a
-// spinner, the footer sat in the first viewport, and the mounted builder pushed it off. The fallback now holds a viewport.
 describe('team axes: the builder reads only the columns its dropdowns offer', () => {
     test.each(['cfb', 'nfl'] as const)('%s: a Plus board column or an unknown name in ?x=/?y= asks the Data API for the default axes, uncached', async (league) => {
         const season = league === 'cfb' ? 2026 : 2025;
@@ -166,6 +164,8 @@ describe('team axes: the builder reads only the columns its dropdowns offer', ()
     });
 });
 
+// Phone CLS 0.36 on /charts/builder (team and player mode alike): the builder is client:only, so the server sent only a
+// spinner, the footer sat in the first viewport, and the mounted builder pushed it off. The fallback now holds a viewport.
 describe('the builder island reserves a viewport before it mounts', () => {
     test.each(['cfb', 'nfl'] as const)('%s: the server-sent fallback is a min-height: 100vh box around the spinner', async (league) => {
         const html = await render(league, QUERY[league]);
