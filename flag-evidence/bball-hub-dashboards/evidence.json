@@ -1,8 +1,8 @@
 {
  "flag": "bball-hub-dashboards",
- "generated_at": "2026-12-07T11:13:06.777Z",
+ "generated_at": "2026-12-07T12:11:49.938Z",
  "base": "https://gameonpaper.com",
- "commit": "7df72684a8a74c65c341cb77c7bbfa496cfa4bc8",
+ "commit": "10db867aa296138a9bbe89768849e929dd471730",
  "method": "production-preview",
  "summary": "BB-G49's dashboards on that hub (again only where 'bball-hub' is on): the season's top 25 by WAR from player_war (the league's stats schema) and \"follow a team\", a picker whose choice the browser keeps (localStorage, no account, no new route) and whose card is the team's last and next game, record and rank from `{league}.schedule`. Off: no such section, byte for byte, and no player_war or schedule read.",
  "manifest": {
@@ -198,24 +198,24 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/mbb?follow=150: CLS 0.000, LCP 2580 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/nba?follow=25",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2427.39375,
+     "lcp_ms": 2422.7983999999997,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
      "route": "/mbb?follow=150",
-     "cls": 0,
-     "lcp_ms": 2580.0502500000007,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2197.55935,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     }
    ]
   },
@@ -234,8 +234,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "7df72684a8a74c65c341cb77c7bbfa496cfa4bc8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47761576533"
+    "sha": "d38865c15f92f87e39b4501296ca01be8fa82aca",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47816889429"
    }
   },
   "E6": {
@@ -247,7 +247,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-07T11:13:06.777Z"
+   "generated_at": "2026-12-07T12:11:49.938Z"
   },
   "E5": {
    "status": "n/a",
@@ -305,5 +305,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "3e1c851085d5f11955bfa2eee844f2c768c9790081383ef13724f110c96df0fb"
+ "verdict_digest": "c466fcdf1e023f1827863b116c5d8313aa99b908e5de3b649eca61713c3b9f92"
 }

@@ -1,0 +1,195 @@
+{
+ "flag": "cfb-turnover-luck",
+ "generated_at": "2026-12-07T12:11:49.938Z",
+ "base": "https://gameonpaper.com",
+ "commit": "10db867aa296138a9bbe89768849e929dd471730",
+ "method": "production-preview",
+ "summary": "The college Turnover Luck Plus board (owner 2026-12-07): /year/<y>/teams/turnover-luck, the NFL board's columns from cfb.team_summaries (every season 2004 on carries them, with ranks). While 'gop-plus' is on it is a Plus page (utils/plus.ts PLUS_TEAM_BOARDS), and the season team page's Five Factors table drops its Expected and Luck rows (utils/fiveFactors.ts). Off: the route 404s and the category menu does not offer it, as today. Promoting it while 'gop-plus' is already on: the college season team pages cached before it still show those rows, so purge PAGE_CACHE_TAG then.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/year/2025/teams/turnover-luck",
+   "/year/2012/teams/turnover-luck"
+  ],
+  "reads": [
+   "cfb/team_summaries"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   729
+  ],
+  "todo": "while 'gop-plus' is in preview a preview viewer without Plus is sent to the Plus card, so the live check needs a Plus session; promoted while 'gop-plus' is on, purge PAGE_CACHE_TAG (cached season team pages still show the Five Factors Expected and Luck rows)"
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "1 reads current",
+   "reads": [
+    {
+     "read": "cfb/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-06T15:01:47.946744+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "reason": "4 of 4 loads not measured: /year/2025/teams/turnover-luck @ mobile: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /year/2025/teams/turnover-luck @ desktop: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /year/2012/teams/turnover-luck @ mobile: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /year/2012/teams/turnover-luck @ desktop: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)",
+   "loads": [
+    {
+     "route": "/year/2025/teams/turnover-luck",
+     "device": "mobile",
+     "http": 200,
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/year/2025/teams/turnover-luck",
+     "device": "desktop",
+     "http": 200,
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/year/2012/teams/turnover-luck",
+     "device": "mobile",
+     "http": 200,
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/year/2012/teams/turnover-luck",
+     "device": "desktop",
+     "http": 200,
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "reason": "/year/2025/teams/turnover-luck: not measured: needs an entitlement the job does not hold (redirected to /pricing); /year/2012/teams/turnover-luck: not measured: needs an entitlement the job does not hold (redirected to /pricing)",
+   "routes": [
+    {
+     "route": "/year/2025/teams/turnover-luck",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "error": "not measured: needs an entitlement the job does not hold (redirected to /pricing)"
+    },
+    {
+     "route": "/year/2012/teams/turnover-luck",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "error": "not measured: needs an entitlement the job does not hold (redirected to /pricing)"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/fiveFactors.test.ts",
+    "astro/test/plus.test.ts"
+   ],
+   "naming": [
+    "astro/test/fiveFactors.test.ts",
+    "astro/test/plus.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "d38865c15f92f87e39b4501296ca01be8fa82aca",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47816889429"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    729
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-07T12:11:49.938Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": false,
+   "shots": [
+    {
+     "route": "/year/2025/teams/turnover-luck",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/year/2025/teams/turnover-luck",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/year/2025/teams/turnover-luck",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/year-2025-teams-turnover-luck/public-mobile.jpg"
+    },
+    {
+     "route": "/year/2025/teams/turnover-luck",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/year-2025-teams-turnover-luck/public-desktop.jpg"
+    },
+    {
+     "route": "/year/2012/teams/turnover-luck",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/year/2012/teams/turnover-luck",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/year/2012/teams/turnover-luck",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/year-2012-teams-turnover-luck/public-mobile.jpg"
+    },
+    {
+     "route": "/year/2012/teams/turnover-luck",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/year-2012-teams-turnover-luck/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "incomplete",
+ "verdict_digest": "208dd49b518b2b9944f4951d46c5c06e8bb496b770a26c3351420083fd0fc802"
+}

@@ -1,8 +1,8 @@
 {
  "flag": "bball-schedule-context",
- "generated_at": "2026-12-07T11:13:06.777Z",
+ "generated_at": "2026-12-07T12:11:49.938Z",
  "base": "https://gameonpaper.com",
- "commit": "7df72684a8a74c65c341cb77c7bbfa496cfa4bc8",
+ "commit": "10db867aa296138a9bbe89768849e929dd471730",
  "method": "production-preview",
  "summary": "BB-G53: schedule context and rotation on /<league>/team/[id], inside 'bball-team-season'. The schedule gains each game's rest (back-to-back, third in four nights), road-trip position, opponent strength (team_strength) and closing line with the ATS result (game_lines, where lines exist), plus the ATS and back-to-back records; a Rotation section adds a minutes strip (players x games, starts marked) from player_box. Off: none of the three reads and the page unchanged.",
  "manifest": {
@@ -244,22 +244,22 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2725 ms; /mbb/team/150?season=2027: CLS 0.000, LCP 2647 ms",
+   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2584 ms; /mbb/team/150?season=2027: CLS 0.000, LCP 2607 ms",
    "routes": [
     {
      "route": "/nba/team/1610612751?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2724.8377999999993,
+     "lcp_ms": 2583.762,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/mbb/team/150?season=2027",
-     "cls": 0,
-     "lcp_ms": 2647.005149999999,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2607.3054,
      "runs": 3,
-     "cls_observed": 0.0003227095699652541,
+     "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     }
    ]
@@ -275,8 +275,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "7df72684a8a74c65c341cb77c7bbfa496cfa4bc8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47761576533"
+    "sha": "d38865c15f92f87e39b4501296ca01be8fa82aca",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47816889429"
    }
   },
   "E6": {
@@ -289,7 +289,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-07T11:13:06.777Z"
+   "generated_at": "2026-12-07T12:11:49.938Z"
   },
   "E5": {
    "status": "n/a",

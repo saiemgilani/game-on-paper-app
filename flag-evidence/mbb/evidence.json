@@ -1,8 +1,8 @@
 {
  "flag": "mbb",
- "generated_at": "2026-12-07T11:13:06.777Z",
+ "generated_at": "2026-12-07T12:11:49.938Z",
  "base": "https://gameonpaper.com",
- "commit": "7df72684a8a74c65c341cb77c7bbfa496cfa4bc8",
+ "commit": "10db867aa296138a9bbe89768849e929dd471730",
  "method": "production-preview",
  "summary": "Men's college basketball (pages/mbb/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off, in a one-line commit: the sitemap then lists /mbb, the Header's pages and the 365 member team pages.",
  "manifest": {
@@ -211,29 +211,29 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/mbb: CLS 0.000, LCP 2579 ms; /mbb/teams: CLS 0.000, LCP 2505 ms",
+   "reason": "/mbb: CLS 0.000, LCP 2637 ms",
    "routes": [
     {
      "route": "/mbb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2579.2213854980464,
+     "lcp_ms": 2636.6479499999996,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/mbb/teams",
-     "cls": 0,
-     "lcp_ms": 2504.9934000000003,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2199.1218,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     }
    ]
   },
   "E4": {
    "status": "pass",
-   "reason": "70 tests turn it on",
+   "reason": "71 tests turn it on",
    "covering": [
     "astro/test/adminNavLink.render.test.ts",
     "astro/test/basketballCompare.test.ts",
@@ -249,6 +249,7 @@
     "astro/test/depthLadder.test.ts",
     "astro/test/epvBox.test.ts",
     "astro/test/factorPoints.test.ts",
+    "astro/test/fiveFactors.test.ts",
     "astro/test/gameFlow.test.ts",
     "astro/test/gameInfo.test.ts",
     "astro/test/gameLeaders.test.ts",
@@ -321,6 +322,7 @@
     "astro/test/depthLadder.test.ts",
     "astro/test/epvBox.test.ts",
     "astro/test/factorPoints.test.ts",
+    "astro/test/fiveFactors.test.ts",
     "astro/test/gameFlow.test.ts",
     "astro/test/gameInfo.test.ts",
     "astro/test/gameLeaders.test.ts",
@@ -418,8 +420,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "7df72684a8a74c65c341cb77c7bbfa496cfa4bc8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47761576533"
+    "sha": "d38865c15f92f87e39b4501296ca01be8fa82aca",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47816889429"
    }
   },
   "E6": {
@@ -432,7 +434,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-07T11:13:06.777Z"
+   "generated_at": "2026-12-07T12:11:49.938Z"
   },
   "E5": {
    "status": "n/a",
