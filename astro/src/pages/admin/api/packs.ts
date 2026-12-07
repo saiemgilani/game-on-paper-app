@@ -7,7 +7,7 @@ export const prerender = false;
 
 /**
  * R2 precompute of settled finals (A4/F2, notes in ClaudeCowork 2026-12-07). Behind /admin auth; the builder
- * (python/tools/build_packs.py) POSTs `{ league, ids, force?, dryRun? }` with basic auth, in the quiet hours.
+ * (scripts/build_packs.py) POSTs `{ league, ids, force?, dryRun? }` with basic auth, in the quiet hours.
  * Each id is processed in turn, so one request holds one processor worker: the builder's lanes are its concurrency.
  * A dry run only reports each copy's state (fresh, stale, missing): the builder's coverage check and the launch gate.
  */

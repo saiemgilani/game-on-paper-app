@@ -109,6 +109,17 @@ def settled_finals(league: str, season: int, key: str, now: dt.datetime) -> list
         try:
             rows = get_json(f"{DATA_API}/v1/{league}/schedule?{q}", {"Authorization": f"Bearer {key}"}).get("data", [])
             break
+        except urllib.error.HTTPError as e:
+            if e.code in (401, 403):
+                # the Data API refused the key: every season would fail the same way, so stop the run here
+                STOP_EXIT[0] = 2
+                STOP.set()
+                log(f"{e.code} from the Data API: check SDV_API_KEY; stopping")
+                raise Stop from e
+            if e.code < 500 or attempt == 2:
+                raise
+            log(f"{league} {season}: schedule fetch failed ({e}), retrying")
+            STOP.wait(30 * (attempt + 1))
         except (urllib.error.URLError, TimeoutError) as e:
             if attempt == 2:
                 raise
@@ -143,7 +154,7 @@ def wait_for_window(window: list[tuple[int, int]], stop: threading.Event) -> Non
 def packs(base: str, auth: str, body: dict) -> dict:
     """One /admin/api/packs call, spaced MIN_GAP_S apart across lanes; a 429 waits out its Retry-After, a 5xx or a
     network error is tried 4 times."""
-    tries = 0
+    tries = limited = 0
     while True:
         if STOP.is_set():
             raise Stop
@@ -164,13 +175,16 @@ def packs(base: str, auth: str, body: dict) -> dict:
                 # a wrong password counts against this IP's sign-in lockout on every retry: stop at the first one
                 STOP_EXIT[0] = 2
                 STOP.set()
-                log(f"{e.code} from the admin API: check ADMIN_USER and ADMIN_PASS; stopping")
+                log(f"{e.code} from the admin API: check ADMIN_USER and ADMIN_PASS (a 403 can be a challenge); stopping")
                 raise Stop from e
             if e.code == 429:
                 ra = e.headers.get("Retry-After") or ""
                 wait = int(ra) if ra.isdigit() else 60
                 # a long wait is the sign-in lockout (failed logins from this IP), not the request rate
                 log(f"429 from the admin API, waiting {wait}s" + (" (sign-in lockout?)" if wait > 120 else ""))
+                limited += 1
+                if limited > 5:
+                    raise  # still limited after six waits: this league stops rather than idling to the timeout
                 STOP.wait(wait)
                 continue
             if e.code < 500:
@@ -302,6 +316,7 @@ def main() -> int:
                 f"{league}: processor {processor}: fresh {count['fresh']}, stale {count['stale']},"
                 f" missing {count['missing']}, unknown {count['failed']}"
             )
+            errors += count["failed"]  # a copy whose state could not be read is not coverage
 
             todo = [g for g in games if state[g["id"]]["state"] == "missing"]
             if args.stale:
