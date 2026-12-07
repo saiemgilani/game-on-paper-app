@@ -1,4 +1,4 @@
-// 'pbp-text-row': on a phone each play's text takes its own line above the numbers. Flag off, the football PlaysTable
+// 'pbp-text-row': on a phone each play's text takes its own line below the numbers. Flag off, the football PlaysTable
 // (a CFB and an NFL game) and basketball's period tables (both the plain table and the 'bball-pbp-controls' one, all four
 // leagues) render byte for byte main's: the files under __pbp_text_row_byte_identity__ were captured ON MAIN (7df72684a),
 // a detached worktree with only this harness copied in, and are never regenerated from a branch. Flag on, the markup is
@@ -52,11 +52,11 @@ describe("'pbp-text-row'", () => {
     test('is a preview flag', () => { expect(FLAGS['pbp-text-row']).toBe('preview'); });
 
     // strip() drops the stylesheet whole, so pin the rules the layout leans on: the accordion's detail row hidden unless
-    // open or opening, the text on its own full-width line, and the clock column plus --pbp-cols equal ones
+    // open or opening, the text on its own full-width second line, and the clock column plus --pbp-cols equal ones
     test('the stylesheet keeps the rules the layout needs', async () => {
         const css = (await football('cfb', FOOTBALL[0][1], true)).match(/<style>[\s\S]*?<\/style>/)![0];
         expect(css).toContain('tr.accordion-body:not(.show):not(.collapsing) { display: none; }');
-        expect(css).toContain('.pbp-text { grid-column: 1 / -1; grid-row: 1;');
+        expect(css).toContain('.pbp-text { grid-column: 1 / -1; grid-row: 2; }');
         expect(css).toContain('grid-template-columns: minmax(0, 1.4fr) repeat(var(--pbp-cols), minmax(0, 1fr));');
     });
 
