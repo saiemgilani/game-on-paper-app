@@ -403,12 +403,6 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         leagues: ['cfb'], routes: ['/', '/?sort=quality', '/?sort=wp'], reads: ['cfb/team_summaries'],
         sources: ['ESPN scoreboard'], gates: ['live-game-check'], prs: [568],
     },
-    'nfl-playoff-borders': {
-        leagues: ['nfl'], routes: ['/nfl/year/2025/type/3/week/1', '/nfl/year/2025/type/3/week/5'], reads: [],
-        sources: ['ESPN schedule (the postseason game notes the cards already carry)'],
-        gates: ['owner-decision'], prs: [629],
-        todo: 'owner: are the AFC/NFC title games gold (as built) or their conference colour?',
-    },
     'nfl-schedule-effect': {
         leagues: ['nfl'], routes: ['/nfl/year/2025/team/12', '/nfl/year/2024/team/2'], reads: ['nfl/team_adjustment_ledger'],
         releases: ['nfl_team_adjustment_ledger'], prs: [663],

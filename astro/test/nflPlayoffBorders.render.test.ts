@@ -6,7 +6,7 @@ import { gunzipSync } from 'node:zlib';
 import { beforeAll, describe, expect, test } from 'vitest';
 import { nflPlayoffBorder } from '../src/utils/misc';
 
-// N7 ('nfl-playoff-borders', preview): NFL postseason cards and phone rows are outlined by conference (AFC red, NFC
+// N7 ('nfl-playoff-borders', on since the owner's go on 2026-12-07; title games gold, as built): NFL postseason cards and phone rows are outlined by conference (AFC red, NFC
 // blue), and the AFC/NFC title games and the Super Bowl are gold; the border guide names each outline the page's games
 // carry. Every game is real (fixtures/README.md): the whole 2025 postseason (ESPN's title-case notes) and the whole 2019
 // one (its upper-case notes, which the public "Championship" test misses), the 2026 week 13 NFL scoreboard and the 2025
@@ -23,7 +23,11 @@ const label = (e: any) => `${e.season.year} ${note(e)}`;
 const week = (games: any[], n: number) => games.filter((e) => e.week.number === n);
 
 const ON = { league: 'nfl', preview: true };
-const OFF = { league: 'nfl', preview: false };
+// the flag is public: off is an explicit override, and a public viewer (no preview cookie) gets it on
+const OFF = { league: 'nfl', preview: false, flagOverrides: { 'nfl-playoff-borders': false } };
+const PUBLIC = { league: 'nfl', preview: false };
+// OFF plus another override from a test case, without dropping OFF's own
+const off = (c: any) => ({ ...OFF, ...c, flagOverrides: { ...c.flagOverrides, ...OFF.flagOverrides } });
 
 // what each real postseason note must draw with the flag on
 const EXPECTED: Record<string, string | null> = {
@@ -83,6 +87,10 @@ describe.each([['GameThumb', CARD], ['GameCompactRow', ROW]] as const)('%s', (fi
     test.each(POST.map((e) => [label(e), e]))('flag on: %s', async (_, e) => {
         const want = EXPECTED[note(e)];
         expect(outlines(await render(file, e, ON), root)).toEqual(want ? [want] : []);
+    });
+
+    test.each(POST.map((e) => [label(e), e]))('a public viewer sees it on: %s', async (_, e) => {
+        expect(stable(await render(file, e, PUBLIC))).toEqual(stable(await render(file, e, ON)));
     });
 
     test.each(POST.map((e) => [label(e), e]))('flag off: %s keeps today\'s outline', async (_, e) => {
@@ -160,7 +168,7 @@ describe('the border colour guide names the outlines on the page', () => {
 
     test.each(Object.entries(cues))('flag off, %s: no playoff rows', async (_, c) => {
         for (const games of [P2025, P2019]) for (const n of [1, 2, 3, 4, 5]) {
-            expect(await legend(week(games, n), { ...OFF, ...c })).toEqual(['Gray', 'Green']);
+            expect(await legend(week(games, n), off(c))).toEqual(['Gray', 'Green']);
         }
     });
 
@@ -180,7 +188,7 @@ describe('the border colour guide names the outlines on the page', () => {
         };
         expect(await rows(week(P2025, 1), { ...ON, ...c })).toEqual({ roots: 1, inRoot: ['Red', 'Blue'], all: ['Gray', 'Green', 'Red', 'Blue'] });
         expect(await rows(week(P2025, 5), { ...ON, ...c })).toEqual({ roots: 1, inRoot: ['Gold'], all: ['Gray', 'Green', 'Gold'] });
-        expect(await rows(week(P2025, 1), { ...OFF, ...c })).toEqual({ roots: 0, inRoot: [], all: ['Gray', 'Green'] });
+        expect(await rows(week(P2025, 1), off(c))).toEqual({ roots: 0, inRoot: [], all: ['Gray', 'Green'] });
         // the guide reads only NFL notes: the College Football Playoff final's "Championship" note adds no Gold row to the
         // college page, flag on or off
         const college = { league: 'cfb', preview: true, ...c };
@@ -207,7 +215,7 @@ describe('the border colour guide names the outlines on the page', () => {
         expect(await lists(week(P2025, 1), { ...ON, ...c })).toEqual({ label: want, lists: [['Gray', 'Green'], ['Red', 'Blue']] });
         expect(await lists(week(P2019, 3), { ...ON, ...c })).toEqual({ label: want, lists: [['Gray', 'Green'], ['Gold']] });
         expect(await lists(W13, { ...ON, ...c })).toEqual({ label: false, lists: [['Gray', 'Green']] });
-        expect(await lists(week(P2025, 1), { ...OFF, ...c })).toEqual({ label: false, lists: [['Gray', 'Green']] });
+        expect(await lists(week(P2025, 1), off(c))).toEqual({ label: false, lists: [['Gray', 'Green']] });
     });
 });
 
