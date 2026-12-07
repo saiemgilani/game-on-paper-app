@@ -4,6 +4,7 @@
  * processor change marks copies stale without taking one away from the pages that read it.
  */
 import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { gunzipSync } from 'node:zlib';
 import { loadGzJson } from './helpers/tables';
 
 const net = vi.hoisted(() => ({ body: '' as string, status: 200, calls: 0 }));
@@ -49,6 +50,19 @@ describe('buildSettledPack', () => {
         expect(json.results[0]).toMatchObject({ id: ID, state: 'built', processor: PROCESSOR_VERSION });
         expect(net.calls).toBe(1);
         expect(bucket.get(settledKey('cfb', ID))?.meta.processor).toBe(PROCESSOR_VERSION);
+        // the kept bytes are the payload a page will read
+        const kept = JSON.parse(gunzipSync(Buffer.from(bucket.get(settledKey('cfb', ID))!.body)).toString());
+        expect(kept.header.id).toBe(GAME.header.id);
+        expect(kept.plays).toHaveLength(GAME.plays.length);
+    });
+
+    test('a game ESPN does not call a settled final is never kept as one', async () => {
+        const comp = GAME.header.competitions[0];
+        for (const c of [{ ...comp, status: { ...comp.status, type: { ...comp.status.type, completed: false } } }, { ...comp, date: new Date().toISOString() }]) {
+            net.body = JSON.stringify({ ...GAME, header: { ...GAME.header, competitions: [c] } });
+            expect((await post({ league: 'cfb', ids: [ID] })).json.results[0]).toMatchObject({ state: 'failed', error: expect.stringContaining('not a settled final') });
+        }
+        expect(bucket.size).toBe(0);
     });
 
     test("this processor's copy is kept without a processor call, unless forced", async () => {

@@ -5,14 +5,17 @@ processor wrote, else runs /process through the API and writes the payload to R2
 time, so `--lanes` is how many processor workers this holds. Run it in the quiet hours, newest season first:
 
   ADMIN_USER=... ADMIN_PASS=... SDV_API_KEY=... PYTHONUNBUFFERED=1 \
-    python -I tools/build_packs.py --leagues cfb,nfl --seasons 2026-2004 --window 07-10,13-16 >> build_packs.log 2>&1
+    python -I scripts/build_packs.py --leagues cfb,nfl --seasons 2026-2004 --window 07-10,13-16 >> build_packs.log 2>&1
 
 Pass 1 builds the missing copies (each one a crawler would otherwise compute on the page's clock), every season newest
 first; pass 2 rebuilds the stale ones (another processor wrote them; pages keep serving them meanwhile). The manifest
 (`--out`/manifest-<league>-<season>.json) is what this run decided was final, and what each game's copy is now: a
 settled final is `completed` and kicked off two days ago or more, as the page's isSettledFinal. `--dry-run` only
 reports coverage (the per-league launch gate). R2 is the state: a stopped run started again asks what each copy is and
-goes on from there.
+goes on from there. It lives outside python/ on purpose: PROCESSOR_VERSION hashes that tree, so an edit here would
+mark every copy stale. The run stops (exit 3) if the processor or CACHE_GENERATION changes under it (a deploy):
+start it again to re-read what each copy is.
+Exit codes: 0 done, 1 some games failed, 2 login refused, 3 deploy, 130 Ctrl-C.
 Rate knobs are flags only (lanes, batch, window); the admin API also caps basic auth at 10 requests a minute per IP.
 """
 
@@ -29,6 +32,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import re
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -49,25 +53,33 @@ SCHEDULE = {
         lambda r: r["completed"] is True,
     ),
     "nfl": (
-        {"select": "espn,gameday,away_score", "limit": "1000"},
+        {"select": "espn,gameday,gametime,away_score", "limit": "1000"},
         lambda r: r["espn"],
-        # gameday is a US date with no time: the next UTC midnight is past any kickoff on it, so a Sunday-night game
-        # is not called settled before the page's isSettledFinal would
-        lambda r: f"{dt.date.fromisoformat(r['gameday']) + dt.timedelta(days=1)}T00:00:00Z" if r.get("gameday")
-        else None,
+        # gameday + gametime are US Eastern; +5 h (EST) is never earlier than the real UTC kickoff, so a game is not
+        # called settled before the page's isSettledFinal would (in EDT it is an hour later: conservative)
+        lambda r: nfl_kickoff(r),
         lambda r: r["away_score"] is not None,
     ),
 }
+GAME_ID = re.compile(r"^\d{6,12}$")  # the endpoint's own id rule: one bad id refuses the whole request
 STATUS_CHUNK = 200  # ids per dry-run request (R2 heads only)
 MIN_GAP_S = 7.0  # between request starts, all lanes together: under the admin API's 10 basic-auth calls a minute
 
 _lock = threading.Lock()
 _last_start = [0.0]
-STOP = threading.Event()  # Ctrl-C or a refused login: every wait below ends early on it
+STOP = threading.Event()  # Ctrl-C, a refused login or a deploy: every wait below ends early on it
+STOP_EXIT = [130]  # the exit code for why STOP was set (130 Ctrl-C, 2 login refused, 3 deploy)
 
 
 class Stop(Exception):
     """Raised by packs() once STOP is set, so a lane ends instead of sending another request."""
+
+
+def nfl_kickoff(r: dict) -> str | None:
+    if not r.get("gameday"):
+        return None
+    t = dt.datetime.fromisoformat(f"{r['gameday']}T{r.get('gametime') or '23:59'}") + dt.timedelta(hours=5)
+    return f"{t:%Y-%m-%dT%H:%M}:00Z"
 
 
 def log(msg: str) -> None:
@@ -93,9 +105,15 @@ def get_json(
 def settled_finals(league: str, season: int, key: str, now: dt.datetime) -> list[dict]:
     params, gid, start, done = SCHEDULE[league]
     q = urllib.parse.urlencode({**params, "season": str(season)})
-    rows = get_json(
-        f"{DATA_API}/v1/{league}/schedule?{q}", {"Authorization": f"Bearer {key}"}
-    ).get("data", [])
+    for attempt in range(3):
+        try:
+            rows = get_json(f"{DATA_API}/v1/{league}/schedule?{q}", {"Authorization": f"Bearer {key}"}).get("data", [])
+            break
+        except (urllib.error.URLError, TimeoutError) as e:
+            if attempt == 2:
+                raise
+            log(f"{league} {season}: schedule fetch failed ({e}), retrying")
+            STOP.wait(30 * (attempt + 1))
     out = []
     for r in rows:
         game_id, kickoff = gid(r), start(r)
@@ -104,13 +122,16 @@ def settled_finals(league: str, season: int, key: str, now: dt.datetime) -> list
         ko = dt.datetime.fromisoformat(kickoff.replace("Z", "+00:00"))
         if ko.tzinfo is None:
             ko = ko.replace(tzinfo=dt.UTC)
-        if done(r) and now - ko >= SETTLED_AFTER:
+        if not GAME_ID.match(str(game_id)):
+            log(f"{league} {season}: skipping id {game_id!r} (not a game id)")
+        elif done(r) and now - ko >= SETTLED_AFTER:
             out.append({"id": str(game_id), "season": season, "kickoff": kickoff})
     return out
 
 
 def in_window(window: list[tuple[int, int]], hour: int) -> bool:
-    return not window or any(a <= hour < b for a, b in window)
+    # a range that wraps midnight (22-02) is the hours from a to b through 00
+    return not window or any((a <= hour < b) if a <= b else (hour >= a or hour < b) for a, b in window)
 
 
 def wait_for_window(window: list[tuple[int, int]], stop: threading.Event) -> None:
@@ -120,7 +141,9 @@ def wait_for_window(window: list[tuple[int, int]], stop: threading.Event) -> Non
 
 
 def packs(base: str, auth: str, body: dict) -> dict:
-    """One /admin/api/packs call, spaced MIN_GAP_S apart across lanes; a 429 waits out its Retry-After."""
+    """One /admin/api/packs call, spaced MIN_GAP_S apart across lanes; a 429 waits out its Retry-After, a 5xx or a
+    network error is tried 4 times."""
+    tries = 0
     while True:
         if STOP.is_set():
             raise Stop
@@ -139,19 +162,32 @@ def packs(base: str, auth: str, body: dict) -> dict:
         except urllib.error.HTTPError as e:
             if e.code in (401, 403):
                 # a wrong password counts against this IP's sign-in lockout on every retry: stop at the first one
+                STOP_EXIT[0] = 2
                 STOP.set()
                 log(f"{e.code} from the admin API: check ADMIN_USER and ADMIN_PASS; stopping")
                 raise Stop from e
             if e.code == 429:
-                wait = int(e.headers.get("Retry-After") or 60)
+                ra = e.headers.get("Retry-After") or ""
+                wait = int(ra) if ra.isdigit() else 60
                 # a long wait is the sign-in lockout (failed logins from this IP), not the request rate
                 log(f"429 from the admin API, waiting {wait}s" + (" (sign-in lockout?)" if wait > 120 else ""))
                 STOP.wait(wait)
                 continue
-            raise
+            if e.code < 500:
+                raise
+            err: Exception = e
+        except (urllib.error.URLError, TimeoutError) as e:
+            err = e
+        tries += 1
+        if tries >= 4:
+            raise err
+        log(f"admin API: {err}; retry {tries} of 3")
+        STOP.wait(30 * tries)
 
 
-def write_manifests(out: Path, league: str, seasons: list[int], games: list[dict], state: dict, processor) -> None:
+def write_manifests(
+    out: Path, league: str, seasons: list[int], games: list[dict], state: dict, processor, generation
+) -> None:
     """manifest-<league>-<season>.json: what this run decided was final, and what each game's copy is now."""
     for s in seasons:
         rows = [
@@ -160,19 +196,23 @@ def write_manifests(out: Path, league: str, seasons: list[int], games: list[dict
             if g["season"] == s
         ]
         if rows:
-            (out / f"manifest-{league}-{s}.json").write_text(
+            # a Ctrl-C mid-write must not leave half a file: write aside, then swap it in
+            tmp = out / f"manifest-{league}-{s}.json.tmp"
+            tmp.write_text(
                 json.dumps(
                     {
                         "league": league,
                         "season": s,
                         "generated": f"{dt.datetime.now(dt.UTC):%Y-%m-%dT%H:%M:%SZ}",
-                        "rule": "completed and kicked off >= 2 days ago (NFL: from the day after gameday)",
+                        "rule": "completed and kicked off >= 2 days ago (NFL kickoff: gameday + gametime ET, as EST)",
                         "processor": processor,
+                        "generation": generation,
                         "games": rows,
                     },
                     indent=1,
                 )
             )
+            os.replace(tmp, out / f"manifest-{league}-{s}.json")
 
 
 def main() -> int:
@@ -203,7 +243,7 @@ def main() -> int:
         "--max-builds",
         type=int,
         default=0,
-        help="stop after this many processed (0: no cap)",
+        help="build at most this many games per league (0: no cap)",
     )
     ap.add_argument(
         "--stale", action="store_true", help="also rebuild stale copies (pass 2)"
@@ -229,20 +269,27 @@ def main() -> int:
     out.mkdir(parents=True, exist_ok=True)
     now = dt.datetime.now(dt.UTC)
     exit_code = 0
+    errors = 0  # failed games and skipped seasons, all leagues: any makes the exit code 1
     counts_lock = threading.Lock()
 
     for league in args.leagues.split(","):
         games: list[dict] = []
         state: dict[str, dict] = {}
-        processor = None
+        processor = generation = None
         built = failed = 0
         try:
-            games = [g for s in seasons for g in settled_finals(league, s, key, now)]
+            for s in seasons:
+                try:
+                    games += settled_finals(league, s, key, now)
+                except (urllib.error.URLError, TimeoutError) as e:
+                    # one season the Data API cannot list is skipped, not the run: the manifest says so by its absence
+                    log(f"{league} {s}: schedule unavailable, season skipped: {e}")
+                    errors += 1
             log(f"{league}: {len(games)} settled finals over {len(seasons)} seasons")
             for i in range(0, len(games), STATUS_CHUNK):
                 chunk = games[i : i + STATUS_CHUNK]
                 r = packs(args.base, auth, {"league": league, "ids": [g["id"] for g in chunk], "dryRun": True})
-                processor = r["processor"]
+                processor, generation = r["processor"], r.get("generation")
                 state.update({x["id"]: x for x in r["results"]})
             count = Counter(state[g["id"]]["state"] for g in games)
             log(
@@ -259,7 +306,7 @@ def main() -> int:
                 batches = [todo[i : i + args.batch] for i in range(0, len(todo), args.batch)]
 
                 # the pool finishes inside this iteration; the defaults only pin the names for the linter
-                def run(batch: list[dict], league=league, state=state, todo=todo) -> None:
+                def run(batch: list[dict], league=league, state=state, todo=todo, was=(processor, generation)) -> None:
                     nonlocal built, failed
                     wait_for_window(window, STOP)
                     try:
@@ -268,8 +315,18 @@ def main() -> int:
                         return
                     except Exception as e:  # noqa: BLE001
                         log(f"{league}: batch {batch[0]['id']}.. failed: {e}")
+                        with counts_lock:
+                            for g in batch:
+                                state[g["id"]] = {"state": "failed", "error": f"request: {e}"[:200]}
+                            failed += len(batch)
                         STOP.wait(60)
                         return
+                    now_is = (r["processor"], r.get("generation"))
+                    if now_is != was:
+                        # a deploy mid-run: what is fresh, stale or missing was decided against the old processor
+                        log(f"{league}: processor/generation {was} is now {now_is}; stopping: start again to re-read")
+                        STOP_EXIT[0] = 3
+                        STOP.set()
                     with counts_lock:
                         for x in r["results"]:
                             state[x["id"]] = x
@@ -291,19 +348,27 @@ def main() -> int:
                 finally:
                     # on Ctrl-C the queued batches are dropped; a request in flight ends on its own (R2 keeps it)
                     pool.shutdown(wait=not STOP.is_set(), cancel_futures=True)
+        except (urllib.error.URLError, TimeoutError) as e:
+            # the admin API failed past its retries: this league stops, the next one is tried
+            log(f"{league}: admin API unavailable, league stopped: {e}")
+            errors += 1
         except KeyboardInterrupt:
             STOP.set()
-            log("stopping: queued batches dropped, the manifests below hold what is known")
+            log("stopping: queued batches dropped; a request in flight finishes before exit (R2 keeps it)")
         except Stop:
             pass
         finally:
-            write_manifests(out, league, seasons, games, state, processor)
+            write_manifests(out, league, seasons, games, state, processor, generation)
             covered = sum(1 for g in games if state.get(g["id"], {}).get("state") in ("fresh", "built", "stale"))
             pct = 100 * covered / max(1, len(games))
             log(f"{league}: copies for {covered}/{len(games)} finals ({pct:.1f}%), built {built}, failed {failed}")
+        errors += failed
         if STOP.is_set():
-            exit_code = 130
+            exit_code = STOP_EXIT[0]
             break
+    if exit_code == 0 and errors:
+        log(f"{errors} failed games or skipped seasons: exit 1 (the manifests list them)")
+        exit_code = 1
     return exit_code
 
 

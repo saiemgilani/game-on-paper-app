@@ -1754,6 +1754,8 @@ export interface PackResult {
  * The caller must only ask for settled finals (the builder's manifest: completed, kicked off two days ago or more,
  * isSettledFinal's rule): a page reads the copy only when ESPN agrees the game is settled.
  */
+// ponytail: a CFB /process is 9 s at p50 and 18 s at p95 in prod; past a minute the game is failed and retried next run
+const PACK_PROCESS_TIMEOUT_MS = 60_000;
 export async function buildSettledPack(league: PackLeague, gameId: string, force = false, dryRun = false): Promise<PackResult> {
     const t0 = Date.now();
     const key = settledKey(league, gameId);
@@ -1772,9 +1774,16 @@ export async function buildSettledPack(league: PackLeague, gameId: string, force
         return { state: 'failed', processor, error: `r2 head: ${e}`, ms: Date.now() - t0 };
     }
     try {
-        // a year at the edge, as a final's page holds it; the entry is keyed on PROCESSOR_VERSION, so no stale answer
-        const content = await requestProcess(gameId, 60 * 60 * 24 * 365, league);
-        shapeProcessedGame(parsePlays(gameId, content)); // kept only if it renders, as retrieveProcessedGame does
+        // a year at the edge, as a final's page holds it, under the page's own cache entry (same path, no query); the
+        // entry is keyed on PROCESSOR_VERSION, so no stale answer. A bound per id: one stalled game fails alone.
+        const content = await requestProcessor(`${league}/${gameId}/process`, 60 * 60 * 24 * 365, '', PACK_PROCESS_TIMEOUT_MS);
+        const game = parsePlays(gameId, content);
+        shapeProcessedGame(game); // kept only if it renders, as retrieveProcessedGame does
+        // ESPN's word, by the page's own rule: a game still live, or final under two days, is never kept as settled
+        const { isSettledFinal } = await import('../routes/game');
+        if (!isSettledFinal((game as any).header?.competitions?.[0] ?? {})) {
+            return { state: 'failed', processor, error: 'not a settled final (ESPN: not completed, or under two days)', ms: Date.now() - t0 };
+        }
         const gzipBytes = await writeSettled(key, content);
         if (gzipBytes === null) return { state: 'failed', processor, error: 'r2 write failed', ms: Date.now() - t0 };
         return { state: 'built', processor: PROCESSOR_VERSION, gzipBytes, ms: Date.now() - t0 };

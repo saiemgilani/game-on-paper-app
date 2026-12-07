@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { auditAdmin } from '../../../utils/telemetry';
 import { brokenUpload, capRequest, tooLarge } from '../../../utils/feedback';
-import { buildSettledPack, CACHE_GENERATION, PACK_LEAGUES, PROCESSOR_VERSION, type PackLeague } from '../../../resources/python';
+import { buildSettledPack, CACHE_GENERATION, PACK_LEAGUES, PROCESSOR_VERSION, type PackLeague, type PackResult } from '../../../resources/python';
 
 export const prerender = false;
 
@@ -39,7 +39,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     if (ids.length === 0 || ids.length > max || !ids.every((id) => ID.test(id))) {
         return Response.json({ ok: false, error: `ids: 1 to ${max} game ids` }, { status: 400, headers: noStore });
     }
-    const results = [];
+    const results: Array<{ id: string } & PackResult> = [];
     // a build holds a processor worker, so its ids go one at a time; a status read is R2 heads, so a few at once
     const step = dryRun ? STATUS_PARALLEL : 1;
     for (let i = 0; i < ids.length; i += step) {
