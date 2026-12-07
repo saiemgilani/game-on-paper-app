@@ -1595,6 +1595,8 @@ export class NoPlaysError extends Error {
 // /process (python/app.py one_heavy_at_a_time). Another worker is usually idle, so try again; when
 // every worker is busy, the backoff (0.5, 1, 2, 4 s: 7.5 s in all) waits here, in the Worker, where
 // waiting costs the processor nothing, instead of answering a peak with an error page at once.
+// The same retry covers nginx's queue-full 503 (the #734 pool bound) and an ESPN fetch failure (football and basketball
+// answer AssetFetchError with 503 + Retry-After): during an ESPN outage each render asks up to 5 times, 7.5 s of waiting.
 const BUSY_RETRIES = 4;
 const BUSY_DELAY_MS = 500;
 

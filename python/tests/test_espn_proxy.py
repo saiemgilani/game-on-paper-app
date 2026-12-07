@@ -207,11 +207,11 @@ def test_an_invalid_url_from_a_redirect_is_a_retryable_503_not_a_400(client, esp
 
 @pytest.mark.parametrize("port", ["abc", "99999"])
 def test_an_unparseable_port_is_a_400_not_a_retryable_503(client, port):
-    # the real requests.get: an InvalidURL is raised while preparing, before any connection
+    # refused by the allow-list itself (only the https port is allowed), before any connection
     url = f"https://site.api.espn.com:{port}/apis/site/v2/x"
     r = client.get("/espn/proxy", query_string={"url": url}, headers=auth())
     assert r.status_code == 400 and "Retry-After" not in r.headers
-    assert r.get_json() == {"status": "bad", "message": "invalid url"}
+    assert r.get_json() == {"status": "bad", "message": "url not allowed"}
 
 
 @pytest.mark.parametrize("status", [200, 404, 429, 500, 503])
@@ -333,6 +333,9 @@ CDN = "https://cdn.espn.com/core/college-football/playbyplay?gameId=1&xhr=1"
         "https://[::1]/x",
         "https://[::1/x",  # malformed IPv6: refused, not a 500
         "ftp://cdn.espn.com/x",
+        "http://cdn.espn.com:8080/x",  # an upgrade keeps no other port
+        "https://cdn.espn.com:22/x",
+        "https://cdn.espn.com:99999/x",
     ],
 )
 def test_a_redirect_off_the_allow_list_is_never_followed(client, espn, location):
@@ -386,3 +389,16 @@ def test_a_malformed_or_ipv6_url_is_a_400_not_a_500(client, espn, url):
     assert not espn_proxy.espn_url_allowed(url)
     r = client.get("/espn/proxy", query_string={"url": url}, headers=auth())
     assert r.status_code == 400 and seen == []
+
+
+def test_an_uppercase_cleartext_redirect_is_upgraded_too(client, espn):
+    answers, seen = espn
+    answers[CDN] = Resp(302, b"", location="HTTP://cdn.espn.com/nfl/scoreboard")
+    answers["https://cdn.espn.com/nfl/scoreboard"] = Resp(200, b"<html>", "text/html")
+    r = client.get("/espn/proxy", query_string={"url": CDN}, headers=auth())
+    assert r.status_code == 200 and seen[-1] == "https://cdn.espn.com/nfl/scoreboard"
+
+
+def test_only_the_https_port_is_allowed():
+    assert espn_proxy.espn_url_allowed("https://cdn.espn.com:443/x")
+    assert not espn_proxy.espn_url_allowed("https://cdn.espn.com:8443/x")

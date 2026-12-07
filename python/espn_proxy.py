@@ -24,7 +24,7 @@ import base64
 import hmac
 import logging
 import os
-from urllib.parse import urljoin, urlparse
+from urllib.parse import urljoin, urlparse, urlunparse
 
 import requests
 from flask import Blueprint, Response, jsonify, request
@@ -54,22 +54,24 @@ MAX_REDIRECTS = 5  # ESPN's own chains are one hop; requests' default is 30
 
 
 def espn_url_allowed(url: str) -> bool:
-    try:  # a malformed IPv6 netloc ("https://[::1/x") raises here: refused, not a 500
+    try:  # a malformed IPv6 netloc ("https://[::1/x") or port raises here: refused, not a 500
         p = urlparse(url)
-        host = (p.hostname or "").lower()
+        host, port = (p.hostname or "").lower(), p.port
     except ValueError:
         return False
-    return p.scheme == "https" and host in ESPN_HOSTS
+    # https on its own port only: the allow-list names hosts, not every service on them
+    return p.scheme == "https" and host in ESPN_HOSTS and port in (None, 443)
 
 
 def _redirect_target(url: str, location: str) -> str:
     """Where a redirect from `url` points, as an allowed URL; raises InvalidURL (upstream's fault: 503) otherwise."""
     try:
-        nxt = urljoin(url, location)
-    except ValueError:  # a malformed IPv6 Location
+        p = urlparse(urljoin(url, location))
+        if p.scheme.lower() == "http" and p.port is None:  # ESPN's not-found 302 is cleartext: ask over https
+            p = p._replace(scheme="https")
+        nxt = urlunparse(p)
+    except ValueError:  # a malformed IPv6 Location or port
         raise requests.exceptions.InvalidURL(f"unparseable redirect: {location[:200]}") from None
-    if nxt.startswith("http://"):  # ESPN's not-found 302 is cleartext; an allowed host is asked over https
-        nxt = "https://" + nxt[len("http://") :]
     if not espn_url_allowed(nxt):
         raise requests.exceptions.InvalidURL(f"redirect to a URL off the allow-list: {nxt[:200]}")
     return nxt
