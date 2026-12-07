@@ -13,13 +13,18 @@ ESPN also denies this host's IP on site.api.espn.com while site.web.api.espn.com
 on the other, and the twin's answer is relayed only when it is a 2xx; otherwise the
 first answer is relayed as it was. The pairing and the SDV_PY_ESPN_TWIN=0
 off-switch come from sportsdataverse.dl_utils, as in its download().
+
+Redirects are followed by hand, each target checked against the same allow-list,
+so an ESPN redirect can never send this host to anything else (SSRF). ESPN
+answers an unknown game id with a 302 to http://cdn.espn.com/<league>/scoreboard:
+an ESPN host over http is fetched over https instead, never in cleartext.
 """
 
 import base64
 import hmac
 import logging
 import os
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 import requests
 from flask import Blueprint, Response, jsonify, request
@@ -45,11 +50,40 @@ ESPN_UA = (
     "(KHTML, like Gecko) Version/26.5.2 Safari/605.1.15"
 )
 TIMEOUT_S = 15
+MAX_REDIRECTS = 5  # ESPN's own chains are one hop; requests' default is 30
 
 
 def espn_url_allowed(url: str) -> bool:
-    p = urlparse(url)
-    return p.scheme == "https" and (p.hostname or "").lower() in ESPN_HOSTS
+    try:  # a malformed IPv6 netloc ("https://[::1/x") raises here: refused, not a 500
+        p = urlparse(url)
+        host = (p.hostname or "").lower()
+    except ValueError:
+        return False
+    return p.scheme == "https" and host in ESPN_HOSTS
+
+
+def _redirect_target(url: str, location: str) -> str:
+    """Where a redirect from `url` points, as an allowed URL; raises InvalidURL (upstream's fault: 503) otherwise."""
+    try:
+        nxt = urljoin(url, location)
+    except ValueError:  # a malformed IPv6 Location
+        raise requests.exceptions.InvalidURL(f"unparseable redirect: {location[:200]}") from None
+    if nxt.startswith("http://"):  # ESPN's not-found 302 is cleartext; an allowed host is asked over https
+        nxt = "https://" + nxt[len("http://") :]
+    if not espn_url_allowed(nxt):
+        raise requests.exceptions.InvalidURL(f"redirect to a URL off the allow-list: {nxt[:200]}")
+    return nxt
+
+
+def _get(url: str):
+    """GET an allowed URL, following up to MAX_REDIRECTS redirects, each re-checked against the allow-list."""
+    for _ in range(MAX_REDIRECTS + 1):
+        r = requests.get(url, headers={"User-Agent": ESPN_UA}, timeout=TIMEOUT_S, allow_redirects=False)
+        location = r.headers.get("Location") if 300 <= r.status_code < 400 else None
+        if not location:
+            return r
+        url = _redirect_target(url, location)
+    raise requests.TooManyRedirects(f"more than {MAX_REDIRECTS} redirects")
 
 
 def _authorized() -> bool:
@@ -92,7 +126,7 @@ def espn_proxy():
     except requests.exceptions.InvalidURL:
         return jsonify({"status": "bad", "message": "invalid url"}), 400
     try:
-        r = requests.get(url, headers={"User-Agent": ESPN_UA}, timeout=TIMEOUT_S)
+        r = _get(url)
     except requests.RequestException as e:  # an InvalidURL here came from a redirect: upstream's fault
         log.error(f"espn proxy: {url} failed: {e}")
         # 503 + Retry-After, not 502: nginx would swap a 502's body for its own "backend unavailable" 503
@@ -103,7 +137,7 @@ def espn_proxy():
     if twin and espn_url_allowed(twin):
         log.warning(f"espn proxy: 403 from {url}; trying {twin}")
         try:
-            alt = requests.get(twin, headers={"User-Agent": ESPN_UA}, timeout=TIMEOUT_S)
+            alt = _get(twin)
         except requests.RequestException as e:
             log.warning(f"espn proxy: {twin} failed: {e}")
             alt = None
