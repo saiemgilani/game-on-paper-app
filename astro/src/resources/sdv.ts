@@ -616,6 +616,25 @@ const SDV_META_TTL = 60 * 5;
 let sdvMeta: { at: number, datasets: Promise<Record<string, string> | null> } | undefined;
 export const SDV_META_TIMEOUT_MS = 5_000;
 
+/** The wait before the one retry of a read the Data API shed. An API process over its in-flight cap (or holding a request
+ *  queued too long) refuses it at once with 503 + Retry-After: 1, before auth or the meter (sdv-db admission control, #358),
+ *  so one retry a second later usually lands; without it the section renders empty (or a strict page fails) for that
+ *  render. */
+export const SDV_RETRY_503_MS = 1_000;
+
+/** A Data API fetch, tried once more after SDV_RETRY_503_MS when the API shed it: a 503 with Retry-After: 1. Any other
+ *  failure is returned as it is: a 503 with a longer Retry-After (a query or lock timeout, a full pool) already did its
+ *  work and would only add load, a 429 is the account's own limit, and other 5xx are not shed load. `deadline` (epoch
+ *  ms) is the caller's timeout: no retry when the wait would outlast it. */
+async function fetchSDV(url: string, init: RequestInit, deadline = Infinity): Promise<Response> {
+    const res = await wrappedFetch(url, init);
+    if (res.status !== 503 || res.headers.get('retry-after') !== '1' || Date.now() + SDV_RETRY_503_MS >= deadline) return res;
+    await res.body?.cancel();
+    console.warn(`SDV API shed the read (503), retrying once in ${SDV_RETRY_503_MS} ms: ${url}`)
+    await new Promise((resolve) => setTimeout(resolve, SDV_RETRY_503_MS));
+    return wrappedFetch(url, init);
+}
+
 // `fresh` skips the shared KV copy (a pinned read's post-fetch check; see requestSDV).
 async function fetchSDVDatasets(fresh = false): Promise<Record<string, string> | null> {
     try {
@@ -623,7 +642,7 @@ async function fetchSDVDatasets(fresh = false): Promise<Record<string, string> |
         if (cached) return cached as Record<string, string>;
         // every Data API read awaits this first (and the isolate memoises the promise), so a
         // stalled /v1/meta must give up rather than hold every read behind it
-        const req = await wrappedFetch(SDV_META_URL, { headers: { "Authorization": `Bearer ${SDV_AUTH_TOKEN}` }, signal: AbortSignal.timeout(SDV_META_TIMEOUT_MS) });
+        const req = await fetchSDV(SDV_META_URL, { headers: { "Authorization": `Bearer ${SDV_AUTH_TOKEN}` }, signal: AbortSignal.timeout(SDV_META_TIMEOUT_MS) }, Date.now() + SDV_META_TIMEOUT_MS);
         if (!req.ok) throw new Error(`status ${req.status}`);
         const datasets = (await req.json() as any)?.datasets;
         if (!datasets || typeof datasets !== 'object') throw new Error('no datasets in the response');
@@ -708,12 +727,6 @@ function rowMissing(body: string): boolean {
     }
 }
 
-/** The wait before the one retry of a Data API 503. An API process over its in-flight cap (or with a request queued
- *  too long) sheds it at once with 503 + Retry-After: 1 (sdv-db admission control, #358), so one retry a second later
- *  usually lands; without it the section renders empty (or a strict page fails) for that render. Only a 503: a 429 is
- *  the account's own limit and other 5xx are not shed load. A caller's timeout still bounds both tries. */
-export const SDV_RETRY_503_MS = 1_000;
-
 // `pin` replaces the meta lookup for a stamped render; without it, meta is asked here.
 async function requestSDV(endpoint: string, query?: URLSearchParams, body?: URLSearchParams, cacheTTL: number | ((content: any) => number) = 60, cacheEnabled = true, source: SdvSource = leagueSource('cfb'), strict = false, timeoutMs?: number, pin?: SdvPin): Promise<any> {
     if (!SDV_AUTH_TOKEN) {
@@ -748,6 +761,7 @@ async function requestSDV(endpoint: string, query?: URLSearchParams, body?: URLS
     }
 
     console.info(`SDV API cache miss: ${endpointURL}`)
+    const deadline = timeoutMs ? Date.now() + timeoutMs : Infinity;
     const config: RequestInit = {
         headers: {
             "Authorization": `Bearer ${SDV_AUTH_TOKEN}`
@@ -757,13 +771,7 @@ async function requestSDV(endpoint: string, query?: URLSearchParams, body?: URLS
     }
     try {
         console.info(`SDV API live request: ${SDV_HTTP_URL}/${endpointURL}`)
-        let req = await wrappedFetch(`${SDV_HTTP_URL}/${endpointURL}`, config);
-        if (req.status === 503) {
-            await req.body?.cancel();
-            console.warn(`SDV API 503, retrying once in ${SDV_RETRY_503_MS} ms: ${endpointURL}`)
-            await new Promise((resolve) => setTimeout(resolve, SDV_RETRY_503_MS));
-            req = await wrappedFetch(`${SDV_HTTP_URL}/${endpointURL}`, config);
-        }
+        const req = await fetchSDV(`${SDV_HTTP_URL}/${endpointURL}`, config, deadline);
         const contentRaw: string = await req.text();
         if (!req.ok) {
             // Not under a pin: its key is the render's stamp, which a 404 from a newer ingest can't vouch for.
