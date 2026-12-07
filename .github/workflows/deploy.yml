@@ -30,7 +30,7 @@ jobs:
           repository: saiemgilani/game-on-paper-app
       # astro needs node >=22.23.4 (astro/package.json engines); check-latest so a runner's
       # older cached 22.x is not used for the build wrangler-action runs below
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           check-latest: true
@@ -41,7 +41,7 @@ jobs:
       # python/CACHE_GENERATION: it is in the tree.
       # an artifact, not a job output: GitHub blanks a job output that contains a secret's value, and a
       # secret here is "1", so nearly every sha was dropped on the way to this job
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: sdv-py-sha
       - name: Processor version
@@ -135,7 +135,7 @@ jobs:
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "sportsdataverse-py main @ $sha"
       - name: Publish Python container to GitHub
-        uses: mr-smithers-excellent/docker-build-push@v7.0
+        uses: mr-smithers-excellent/docker-build-push@v7.2
         with:
           image: saiemgilani/game-on-paper-python-api
           registry: ghcr.io
@@ -155,7 +155,7 @@ jobs:
           [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::the image reports no sportsdataverse-py sha: '$sha'"; exit 1; }
           printf '%s' "$sha" > sdv_py_sha.txt
           echo "image installed sportsdataverse-py @ $sha"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: sdv-py-sha
           path: sdv_py_sha.txt
