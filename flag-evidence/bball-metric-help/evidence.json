@@ -1,8 +1,8 @@
 {
  "flag": "bball-metric-help",
- "generated_at": "2026-12-07T18:09:28.726Z",
+ "generated_at": "2026-12-07T20:32:16.289Z",
  "base": "https://gameonpaper.com",
- "commit": "5119315216d990eaad43a4125362046d88a2dc2a",
+ "commit": "a9e6a3edd59e0301edd963714913cec0c6f345c4",
  "method": "production-preview",
  "summary": "The basketball leaderboards' metric help: a \"?\" beside each column the glossary defines, opening the entry in a popover on tap, as the football boards' 'metric-help' does (utils/metricHelp.ts BASKETBALL_METRIC_GLOSSARY_TERMS, components/routes/BasketballLeaderboardsRoute.astro). Off: the boards are unchanged.",
  "manifest": {
@@ -78,16 +78,16 @@
    "routes": [
     {
      "route": "/mbb/leaderboards?season=2026",
-     "cls": 0.000008198966910101925,
-     "lcp_ms": 2484.1498,
+     "cls": 0,
+     "lcp_ms": 2400.0301,
      "runs": 3,
      "cls_observed": 0.00000421149569865906,
      "status": "pass"
     },
     {
      "route": "/nba/leaderboards?season=2027&qualified=all",
-     "cls": 0.000008198966910101925,
-     "lcp_ms": 2317.8881999999994,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2391.5294000000004,
      "runs": 3,
      "cls_observed": 0.000005852899150444129,
      "status": "pass"
@@ -107,8 +107,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "734e1588304535a6eb51d3861396cd6aa88d06e8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47883186846"
+    "sha": "a9e6a3edd59e0301edd963714913cec0c6f345c4",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47911498428"
    }
   },
   "E6": {
@@ -120,7 +120,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-07T18:09:28.726Z"
+   "generated_at": "2026-12-07T20:32:16.289Z"
   },
   "E5": {
    "status": "n/a",

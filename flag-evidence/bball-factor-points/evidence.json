@@ -1,8 +1,8 @@
 {
  "flag": "bball-factor-points",
- "generated_at": "2026-12-07T18:09:28.726Z",
+ "generated_at": "2026-12-07T20:32:16.289Z",
  "base": "https://gameonpaper.com",
- "commit": "5119315216d990eaad43a4125362046d88a2dc2a",
+ "commit": "a9e6a3edd59e0301edd963714913cec0c6f345c4",
  "method": "production-preview",
  "summary": "BB-G58: four-factor point accounting, inside 'bball-team-season' (the season block's factor-points table) and 'bball-lineups' (a Four-factor points basis): the net rating per 100 split into eFG, turnover, rebounding and free-throw points against the league average, for offense and defense, read from sdv-db's team_season_rates and lineup_seasons (sdv-py BB-D42; the parts add up to the net rating). Off: the block and tab are unchanged.",
  "manifest": {
@@ -111,10 +111,38 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "4 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x5, not counted)",
+   "reason": "4 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x6, not counted)",
    "loads": [
     {
      "route": "/nba/team/1610612751?season=2027",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/nba/team/1610612751?season=2027",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/nba/team/1610612750?season=2026&basis=points#lineups",
      "device": "mobile",
      "http": 200,
      "ok": true,
@@ -128,34 +156,6 @@
      ]
     },
     {
-     "route": "/nba/team/1610612751?season=2027",
-     "device": "desktop",
-     "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": [],
-     "notices": [
-      {
-       "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
-      }
-     ]
-    },
-    {
-     "route": "/nba/team/1610612750?season=2026&basis=points#lineups",
-     "device": "mobile",
-     "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": [],
-     "notices": [
-      {
-       "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
-      }
-     ]
-    },
-    {
      "route": "/nba/team/1610612750?season=2026&basis=points#lineups",
      "device": "desktop",
      "http": 200,
@@ -165,7 +165,7 @@
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
+       "count": 2
       }
      ]
     }
@@ -173,12 +173,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2574 ms; /nba/team/1610612750?season=2026&basis=points#lineups: CLS 0.000, LCP 2873 ms",
+   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2787 ms; /nba/team/1610612750?season=2026&basis=points#lineups: CLS 0.000, LCP 3069 ms",
    "routes": [
     {
      "route": "/nba/team/1610612751?season=2027",
      "cls": 0,
-     "lcp_ms": 2573.6182999999996,
+     "lcp_ms": 2786.814799999999,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -186,7 +186,7 @@
     {
      "route": "/nba/team/1610612750?season=2026&basis=points#lineups",
      "cls": 0,
-     "lcp_ms": 2873.1104854980476,
+     "lcp_ms": 3068.557614623773,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -204,8 +204,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "734e1588304535a6eb51d3861396cd6aa88d06e8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47883186846"
+    "sha": "a9e6a3edd59e0301edd963714913cec0c6f345c4",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47911498428"
    }
   },
   "E6": {
@@ -219,7 +219,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-07T18:09:28.726Z"
+   "generated_at": "2026-12-07T20:32:16.289Z"
   },
   "E5": {
    "status": "n/a",

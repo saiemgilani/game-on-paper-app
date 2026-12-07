@@ -1,8 +1,8 @@
 {
  "flag": "bball-series",
- "generated_at": "2026-12-07T18:09:28.726Z",
+ "generated_at": "2026-12-07T20:32:16.289Z",
  "base": "https://gameonpaper.com",
- "commit": "5119315216d990eaad43a4125362046d88a2dc2a",
+ "commit": "a9e6a3edd59e0301edd963714913cec0c6f345c4",
  "method": "production-preview",
  "summary": "BB-G59: /<league>/series (a season's playoff series by round) and /<league>/series/<id> (one series: the game strip with the series score after each game, both teams' totals, each player's per-game line and his shift from the regular season), NBA and WNBA, read from sdv-db's playoff_series_games / _teams / _players (sdv-py BB-D43). Off: both routes are the site's 404. MBB / WBB: /<league>/tournaments (a season's tournaments, each with its teams' runs) and /<league>/tournaments/<run_id> (one team's run in the NCAA tournament, a conference tournament, the NIT ...), from tournament_run_games / _teams / _players.",
  "manifest": {
@@ -203,7 +203,7 @@
     {
      "route": "/nba/series?season=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2157.78975,
+     "lcp_ms": 2091.1533,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -211,7 +211,7 @@
     {
      "route": "/nba/series/2025-11-25",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2476.9007,
+     "lcp_ms": 2393.9214,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -219,7 +219,7 @@
     {
      "route": "/mbb/tournaments?season=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2488.1724,
+     "lcp_ms": 2395.5833,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -245,8 +245,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "734e1588304535a6eb51d3861396cd6aa88d06e8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47883186846"
+    "sha": "a9e6a3edd59e0301edd963714913cec0c6f345c4",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47911498428"
    }
   },
   "E6": {
@@ -260,7 +260,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-07T18:09:28.726Z"
+   "generated_at": "2026-12-07T20:32:16.289Z"
   },
   "E5": {
    "status": "n/a",

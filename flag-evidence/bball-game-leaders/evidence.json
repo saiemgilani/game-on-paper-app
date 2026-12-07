@@ -1,8 +1,8 @@
 {
  "flag": "bball-game-leaders",
- "generated_at": "2026-12-07T18:09:28.726Z",
+ "generated_at": "2026-12-07T20:32:16.289Z",
  "base": "https://gameonpaper.com",
- "commit": "5119315216d990eaad43a4125362046d88a2dc2a",
+ "commit": "a9e6a3edd59e0301edd963714913cec0c6f345c4",
  "method": "production-preview",
  "summary": "BB-G35's Leaders panel on /<league>/game/[id], live or final: each side's leader by category (from the box), the assist web (who assisted whom, from the play-by-play's assister on made shots; assisted and unassisted points by zone) and, for a final, the players over and under their season scoring average (player_season_stats). Off: no read, no panel, and the game page is today's, byte for byte.",
  "manifest": {
@@ -130,12 +130,12 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/nba/game/401909834: CLS 0.000, LCP 4323 ms; /mbb/game/401920536: CLS 0.000, LCP 2788 ms",
+   "reason": "/nba/game/401909834: CLS 0.000, LCP 4651 ms; /mbb/game/401920536: CLS 0.000, LCP 3000 ms",
    "routes": [
     {
      "route": "/nba/game/401909834",
      "cls": 0,
-     "lcp_ms": 4322.624450000001,
+     "lcp_ms": 4650.972150000001,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "fail"
@@ -143,7 +143,7 @@
     {
      "route": "/mbb/game/401920536",
      "cls": 0,
-     "lcp_ms": 2787.845,
+     "lcp_ms": 3000.0878000000007,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -165,8 +165,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "734e1588304535a6eb51d3861396cd6aa88d06e8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47883186846"
+    "sha": "a9e6a3edd59e0301edd963714913cec0c6f345c4",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47911498428"
    }
   },
   "E6": {
@@ -178,7 +178,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-07T18:09:28.726Z"
+   "generated_at": "2026-12-07T20:32:16.289Z"
   },
   "E5": {
    "status": "n/a",

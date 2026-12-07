@@ -1,8 +1,8 @@
 {
  "flag": "lean-game-html",
- "generated_at": "2026-12-07T18:09:28.726Z",
+ "generated_at": "2026-12-07T20:32:16.289Z",
  "base": "https://gameonpaper.com",
- "commit": "5119315216d990eaad43a4125362046d88a2dc2a",
+ "commit": "a9e6a3edd59e0301edd963714913cec0c6f345c4",
  "method": "production-preview",
  "summary": "Phone LCP step 2 (ClaudeCowork specs/2026-12-05-gop-render-blocking-css-design.md): on a settled final, the Team Stats island's props carry the Game box, the span keys and the percentile columns the Overall box ranks against; the quarter, half and overtime boxes load from /game/<id>/spans.json the first time a span is picked (utils/leanGameHtml.ts, routes/gameSpans.ts). About 500 KB less HTML on /game/401856682. A live game or an admin's ?source= render keeps every span inline. Off: the island's props are byte-for-byte today's and spans.json is 404.",
  "manifest": {
@@ -71,12 +71,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/game/401856682: CLS 0.000, LCP 2785 ms; /nfl/game/401772944: CLS 0.000, LCP 2643 ms",
+   "reason": "/game/401856682: CLS 0.000, LCP 2639 ms; /nfl/game/401772944: CLS 0.000, LCP 2547 ms",
    "routes": [
     {
      "route": "/game/401856682",
      "cls": 0,
-     "lcp_ms": 2784.6519500000004,
+     "lcp_ms": 2639.0962,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -84,7 +84,7 @@
     {
      "route": "/nfl/game/401772944",
      "cls": 0,
-     "lcp_ms": 2643.3255,
+     "lcp_ms": 2546.7522500000005,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -103,8 +103,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "734e1588304535a6eb51d3861396cd6aa88d06e8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47883186846"
+    "sha": "a9e6a3edd59e0301edd963714913cec0c6f345c4",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47911498428"
    }
   },
   "E6": {
@@ -115,7 +115,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-07T18:09:28.726Z"
+   "generated_at": "2026-12-07T20:32:16.289Z"
   },
   "E5": {
    "status": "n/a",

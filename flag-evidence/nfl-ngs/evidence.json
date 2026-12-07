@@ -1,0 +1,267 @@
+{
+ "flag": "nfl-ngs",
+ "generated_at": "2026-12-07T20:32:16.289Z",
+ "base": "https://gameonpaper.com",
+ "commit": "a9e6a3edd59e0301edd963714913cec0c6f345c4",
+ "method": "production-preview",
+ "summary": "The NFL Next Gen Stats player boards (ACC-2026-0181, owner 2026-12-06): /nfl/year/<y>/ngs/<passing|receiving|rushing> from the Data API's nfl.ngs_passing / ngs_receiving / ngs_rushing, 2016 on (utils/ngs.ts). The season board is free; a week's board (?week=N) is a Plus page while 'gop-plus' is on (utils/plus.ts isPlusGatedPage). NGS is NFL-owned data: do not promote this with 'gop-plus' on before counsel answers whether Plus may show NGS-derived boards (ACC-2026-0185). Off: the routes 404 and the NFL player boards do not link them, as today.",
+ "manifest": {
+  "leagues": [
+   "nfl"
+  ],
+  "routes": [
+   "/nfl/year/2025/ngs/passing",
+   "/nfl/year/2025/ngs/receiving",
+   "/nfl/year/2019/ngs/rushing"
+  ],
+  "reads": [
+   "nfl/ngs_passing",
+   "nfl/ngs_receiving",
+   "nfl/ngs_rushing",
+   "nfl/team_info"
+  ],
+  "gates": [
+   "owner-decision",
+   "counsel-ngs-licensing"
+  ],
+  "prs": [
+   738
+  ],
+  "todo": "NGS is NFL-owned data: counsel (ACC-2026-0185) answers whether Plus may show the weekly NGS boards before this goes on with gop-plus"
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "4 reads current",
+   "reads": [
+    {
+     "read": "nfl/ngs_passing",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-07T15:09:53.830946+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/ngs_receiving",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-07T15:09:54.386170+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/ngs_rushing",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-07T15:09:55.041109+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/team_info",
+     "http": 200,
+     "newest_season": null,
+     "ingested_at": "2026-12-07T15:22:21.949265+00:00",
+     "status": "pass",
+     "reason": "rows present (no season column)"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "6 loads clean",
+   "loads": [
+    {
+     "route": "/nfl/year/2025/ngs/passing",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/year/2025/ngs/passing",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/year/2025/ngs/receiving",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/year/2025/ngs/receiving",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/year/2019/ngs/rushing",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/year/2019/ngs/rushing",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 3 routes",
+   "routes": [
+    {
+     "route": "/nfl/year/2025/ngs/passing",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2095.6452000000004,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/nfl/year/2025/ngs/receiving",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2402.0354999999995,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/nfl/year/2019/ngs/rushing",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2250.48165,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "3 tests turn it on",
+   "covering": [
+    "astro/test/leaderboardConsistency.render.test.ts",
+    "astro/test/nflNgsBoards.test.ts",
+    "astro/test/plus.test.ts"
+   ],
+   "naming": [
+    "astro/test/explicitRoutes.test.ts",
+    "astro/test/leaderboardConsistency.render.test.ts",
+    "astro/test/nflNgsBoards.test.ts",
+    "astro/test/plus.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "a9e6a3edd59e0301edd963714913cec0c6f345c4",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47911498428"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    738
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-07T20:32:16.289Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nfl/year/2025/ngs/passing",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-ngs-passing/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/ngs/passing",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-ngs-passing/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/ngs/passing",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-ngs-passing/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/ngs/passing",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-ngs-passing/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/ngs/receiving",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-ngs-receiving/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/ngs/receiving",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-ngs-receiving/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/ngs/receiving",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-ngs-receiving/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/ngs/receiving",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-ngs-receiving/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2019/ngs/rushing",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-year-2019-ngs-rushing/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2019/ngs/rushing",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-year-2019-ngs-rushing/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2019/ngs/rushing",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-year-2019-ngs-rushing/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2019/ngs/rushing",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-year-2019-ngs-rushing/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "8447f955d6d22bf2eaf0da90503c33318cf2ddf5fe318ac1cab3f83950f41225"
+}
