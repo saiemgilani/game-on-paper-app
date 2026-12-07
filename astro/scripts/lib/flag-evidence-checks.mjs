@@ -106,7 +106,8 @@ export function entitlementGated(route) {
     const plusPage = /^\/year\/\d{4}\/teams\/(drive-efficiency|deserved-wins|position-defense|turnover-luck)$/.test(path)
         || /^\/nfl\/year\/\d{4}\/teams\/(turnover-luck|situational)$/.test(path)
         // a week's NFL Next Gen Stats board (src/utils/ngs.ts isNgsPlusView); the season board stays free
-        || (/^\/nfl\/year\/\d{4}\/ngs\/(passing|receiving|rushing)$/.test(path) && /^\d{1,2}$/.test(q.get('week') ?? ''))
+        || (/^\/nfl\/year\/(201[6-9]|20[2-9]\d)\/ngs\/(passing|receiving|rushing)$/.test(path) && /^\d{1,2}$/.test(q.get('week') ?? '')
+            && Number(q.get('week')) >= 1 && Number(q.get('week')) <= 22)
         || /^(\/nfl)?\/search\/seasons$/.test(path) || /^(\/nfl)?\/all-time(\/|$)/.test(path);
     return (pro && !OPEN_PRO_PATHS.includes(path)) || plus || plusPage;
 }

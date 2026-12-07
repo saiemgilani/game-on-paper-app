@@ -357,12 +357,12 @@ describe('the public pages Plus gates', () => {
         expect(plusGatedPageNames((f) => f === 'nfl-ngs' || FLAGS[f as keyof typeof FLAGS] === 'on')).toContain('the weekly NFL Next Gen Stats boards');
         expect(plusGatedPageNames((f) => f !== 'nfl-ngs' && FLAGS[f as keyof typeof FLAGS] === 'on')).not.toContain('the weekly NFL Next Gen Stats boards');
         // with 'gop-plus' and 'nfl-ngs' on for everyone the week board leaves Workers Caching; the season board does not
-        const was = FLAGS['nfl-ngs'];
-        FLAGS['gop-plus'] = 'on'; FLAGS['nfl-ngs'] = 'on';
+        const was = { ngs: FLAGS['nfl-ngs'], nfl: FLAGS['nfl'] };
+        FLAGS['gop-plus'] = 'on'; FLAGS['nfl-ngs'] = 'on'; FLAGS['nfl'] = 'on';
         try {
             expect(skipsCache(new Request('https://gameonpaper.com/nfl/year/2025/ngs/receiving?week=3'))).toBe(true);
             expect(skipsCache(new Request('https://gameonpaper.com/nfl/year/2025/ngs/receiving'))).toBe(false);
-        } finally { FLAGS['nfl-ngs'] = was; }
+        } finally { FLAGS['nfl-ngs'] = was.ngs; FLAGS['nfl'] = was.nfl; }
     });
 
     test("a page its own flag does not render is its route's 404 for everyone, never a sale", async () => {
