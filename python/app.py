@@ -354,6 +354,12 @@ def _frameless_features(game):
     return skipped
 
 
+def _completed(processed_game) -> bool:
+    """ESPN's own final flag for the game, as sportsdataverse's corrupt_pbp_check reads it."""
+    comps = (processed_game.get("header") or {}).get("competitions") or [{}]
+    return ((comps[0].get("status") or {}).get("type") or {}).get("completed") is True
+
+
 def _reshape_records(plays):
     """Fold sdv-py's flat dotted columns back into ESPN's nested shape.
 
@@ -629,6 +635,13 @@ def _process_game(league: str, game_id: int, source: str | None = None):
         if processed_game is None:
             with stage(timings, "pipeline"):
                 processed_game = game.run_processing_pipeline()
+            # sportsdataverse skips the models for a final with too few (<50) or too many (>500)
+            # plays and hands back the feed's plays unmodelled: nothing to page, so the clean 404,
+            # not a KeyError in _reshape_records (Sentry GAMEONPAPER-3, 2002-16 partial CFB games).
+            # Final only: a pregame game has no plays either, and its page still renders.
+            corrupt = getattr(game, "corrupt_pbp_check", None)  # test doubles lack it
+            if corrupt is not None and corrupt() and _completed(processed_game):
+                raise NoDataError(f"{len(processed_game['plays'])} plays on a final: pbp too partial to model")
 
         _fill_success(processed_game["plays"])
         _reshape_records(processed_game["plays"])
