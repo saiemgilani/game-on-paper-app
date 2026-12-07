@@ -1,8 +1,8 @@
 {
  "flag": "gop-plus",
- "generated_at": "2026-12-07T20:32:16.289Z",
+ "generated_at": "2026-12-07T21:40:19.725Z",
  "base": "https://gameonpaper.com",
- "commit": "a9e6a3edd59e0301edd963714913cec0c6f345c4",
+ "commit": "b722d669295c4e70cb9c9d3ae090eeab06023222",
  "method": "production-preview",
  "summary": "Game on Paper Plus, the consumer tier (utils/plus.ts, resources/plus.ts): /plus/** (the subscriber page, the game page's CSV exports, the saved-teams API and the fourth-down decision history), the Plus card on /pricing, the game header's \"Download CSV\" line, and \"My teams\" on the CFB and NFL scoreboards (localStorage, synced to KV for a subscriber). A `plus` entitlement row is written from /admin like Pro's and signs in through /pro/login; every Pro tier includes Plus, and a Plus row opens nothing under /pro. Gated in middleware like 'pro': off, /plus/** is the site's 404, the admin form has no `plus` tier and every page is today's. On, Plus also gates some public pages (utils/plus.ts isPlusGatedPage: the Drive Efficiency, Deserved Wins and Position Defense team boards, the college and NFL Turnover Luck boards and the NFL Situational board, the stat search, the all-time boards, and chart builder URLs plotting an advanced efficiency stat or players): no entitlement goes to the Plus card on /pricing, and those pages leave Workers Caching and the sitemap. The gate needs no purge: once on, gated pages bypass Workers Caching (cacheKey.ts skipsCache), so a free copy cached before the flip is never served. It holds once the rollout reaches 100%; isolates still on the old version keep serving free copies until then. Then purge PAGE_CACHE_TAG once at 100% (required): cached free pages pick up the Plus entry points (the CSV line, \"My teams\", the builder's Plus marker), and no free page cached before the flip that isn't gated itself (a builder URL from before #726) outlives it.",
  "manifest": {
@@ -124,9 +124,9 @@
     {
      "route": "/pricing",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2248.6653,
+     "lcp_ms": 2174.5236,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0,
      "status": "pass"
     },
     {
@@ -181,8 +181,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a9e6a3edd59e0301edd963714913cec0c6f345c4",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47911498428"
+    "sha": "b722d669295c4e70cb9c9d3ae090eeab06023222",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47916920480"
    }
   },
   "E6": {
@@ -203,7 +203,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-07T20:32:16.289Z"
+   "generated_at": "2026-12-07T21:40:19.725Z"
   },
   "E5": {
    "status": "n/a",

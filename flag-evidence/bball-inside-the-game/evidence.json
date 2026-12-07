@@ -1,8 +1,8 @@
 {
  "flag": "bball-inside-the-game",
- "generated_at": "2026-12-07T20:32:16.289Z",
+ "generated_at": "2026-12-07T21:40:19.725Z",
  "base": "https://gameonpaper.com",
- "commit": "a9e6a3edd59e0301edd963714913cec0c6f345c4",
+ "commit": "b722d669295c4e70cb9c9d3ae090eeab06023222",
  "method": "production-preview",
  "summary": "nba.com's Inside the Game numbers inside each league's flag (resources/insideTheGame.ts): on the NBA player page his shot quality, gravity, leverage, best handle scores and dunk scores (2025-26 on; dunks 2024-25 on), and on the NBA team page zone defense and the team's leaders. The WNBA player panel and the NBA game report (2026-27 on) are built but held off by SERVED in resources/insideTheGame.ts until sdv-db serves their routes. Off: no read, today's pages byte for byte.",
  "manifest": {
@@ -28,8 +28,8 @@
  },
  "checks": {
   "E1": {
-   "status": "fail",
-   "reason": "nba_stats/handle_scores: HTTP 503; nba_stats/dunk_scores: HTTP 503; nba_stats/zone_defense: HTTP 503",
+   "status": "pass",
+   "reason": "6 reads current",
    "reads": [
     {
      "read": "nba_stats/shot_quality",
@@ -57,27 +57,27 @@
     },
     {
      "read": "nba_stats/handle_scores",
-     "http": 503,
-     "newest_season": null,
-     "ingested_at": null,
-     "status": "fail",
-     "reason": "HTTP 503"
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-07T21:06:21.638892+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "nba_stats/dunk_scores",
-     "http": 503,
-     "newest_season": null,
-     "ingested_at": null,
-     "status": "fail",
-     "reason": "HTTP 503"
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-07T21:19:55.736005+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
     },
     {
      "read": "nba_stats/zone_defense",
-     "http": 503,
-     "newest_season": null,
-     "ingested_at": null,
-     "status": "fail",
-     "reason": "HTTP 503"
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-07T20:51:45.161050+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
     }
    ],
    "releases": []
@@ -146,20 +146,20 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/players/1629029?season=2027: CLS 0.000, LCP 3520 ms; /nba/team/1610612751?season=2027: CLS 0.000, LCP 2787 ms",
+   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2626 ms",
    "routes": [
     {
      "route": "/nba/players/1629029?season=2027",
-     "cls": 0,
-     "lcp_ms": 3520.0351999999993,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2352.0716,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "cls_observed": 0.0003227095699652541,
+     "status": "pass"
     },
     {
      "route": "/nba/team/1610612751?season=2027",
-     "cls": 0,
-     "lcp_ms": 2786.814799999999,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2625.9138000000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -179,8 +179,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a9e6a3edd59e0301edd963714913cec0c6f345c4",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47911498428"
+    "sha": "b722d669295c4e70cb9c9d3ae090eeab06023222",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47916920480"
    }
   },
   "E6": {
@@ -191,7 +191,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-07T20:32:16.289Z"
+   "generated_at": "2026-12-07T21:40:19.725Z"
   },
   "E5": {
    "status": "n/a",
@@ -248,6 +248,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "7f644ae9ea18c594a711c35df368feffca78871d18c017cf0be6f6238058338e"
+ "automated_state": "passing",
+ "verdict_digest": "9492d95af35e366efb1db2e6cb96339e41d6966d38a79b34de97879341abff3d"
 }

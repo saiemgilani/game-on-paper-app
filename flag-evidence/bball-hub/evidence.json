@@ -1,8 +1,8 @@
 {
  "flag": "bball-hub",
- "generated_at": "2026-12-07T20:32:16.289Z",
+ "generated_at": "2026-12-07T21:40:19.725Z",
  "base": "https://gameonpaper.com",
- "commit": "a9e6a3edd59e0301edd963714913cec0c6f345c4",
+ "commit": "b722d669295c4e70cb9c9d3ae090eeab06023222",
  "method": "production-preview",
  "summary": "BB-G47's league hub at /nba, /wnba, /mbb and /wbb: today's games (the scoreboard's own read and cards, live first, then upcoming, then final) with the market line and win probability from `{league}.game_lines` (BB-D33) where it has the game, and an index of the league's pages. Off: the landing is today's (the NBA's featured team, the others' teams index), byte for byte, and no game_lines read is made. On, the NBA's Nets landing moves to /nba/roster (Nov 17, #458; /nba?season= redirects there), a new public URL on promotion: smoke it, and purge /nba/roster's cached 404 and the cached /nba landing (tag `nba`, held six hours; the ingest purge does not clear it).",
  "manifest": {
@@ -182,7 +182,7 @@
     {
      "route": "/nba",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2076.4049999999997,
+     "lcp_ms": 2334.7144999999996,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -190,15 +190,15 @@
     {
      "route": "/wnba",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2146.1063,
+     "lcp_ms": 2327.8538000000003,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0,
      "status": "pass"
     },
     {
      "route": "/mbb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2223.7354,
+     "lcp_ms": 2475.8637,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -206,7 +206,7 @@
     {
      "route": "/wbb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2220.9573,
+     "lcp_ms": 2328.794,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -238,8 +238,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a9e6a3edd59e0301edd963714913cec0c6f345c4",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47911498428"
+    "sha": "b722d669295c4e70cb9c9d3ae090eeab06023222",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47916920480"
    }
   },
   "E6": {
@@ -252,7 +252,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-07T20:32:16.289Z"
+   "generated_at": "2026-12-07T21:40:19.725Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,8 +1,8 @@
 {
  "flag": "bball-game-leaders",
- "generated_at": "2026-12-07T20:32:16.289Z",
+ "generated_at": "2026-12-07T21:40:19.725Z",
  "base": "https://gameonpaper.com",
- "commit": "a9e6a3edd59e0301edd963714913cec0c6f345c4",
+ "commit": "b722d669295c4e70cb9c9d3ae090eeab06023222",
  "method": "production-preview",
  "summary": "BB-G35's Leaders panel on /<league>/game/[id], live or final: each side's leader by category (from the box), the assist web (who assisted whom, from the play-by-play's assister on made shots; assisted and unassisted points by zone) and, for a final, the players over and under their season scoring average (player_season_stats). Off: no read, no panel, and the game page is today's, byte for byte.",
  "manifest": {
@@ -130,12 +130,12 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/nba/game/401909834: CLS 0.000, LCP 4651 ms; /mbb/game/401920536: CLS 0.000, LCP 3000 ms",
+   "reason": "/nba/game/401909834: CLS 0.000, LCP 4452 ms; /mbb/game/401920536: CLS 0.000, LCP 3078 ms",
    "routes": [
     {
      "route": "/nba/game/401909834",
-     "cls": 0,
-     "lcp_ms": 4650.972150000001,
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 4451.990250000003,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "fail"
@@ -143,7 +143,7 @@
     {
      "route": "/mbb/game/401920536",
      "cls": 0,
-     "lcp_ms": 3000.0878000000007,
+     "lcp_ms": 3077.6083499999995,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -165,8 +165,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a9e6a3edd59e0301edd963714913cec0c6f345c4",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47911498428"
+    "sha": "b722d669295c4e70cb9c9d3ae090eeab06023222",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47916920480"
    }
   },
   "E6": {
@@ -178,7 +178,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-07T20:32:16.289Z"
+   "generated_at": "2026-12-07T21:40:19.725Z"
   },
   "E5": {
    "status": "n/a",

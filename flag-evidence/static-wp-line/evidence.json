@@ -1,8 +1,8 @@
 {
  "flag": "static-wp-line",
- "generated_at": "2026-12-07T20:32:16.289Z",
+ "generated_at": "2026-12-07T21:40:19.725Z",
  "base": "https://gameonpaper.com",
- "commit": "a9e6a3edd59e0301edd963714913cec0c6f345c4",
+ "commit": "b722d669295c4e70cb9c9d3ae090eeab06023222",
  "method": "production-preview",
  "summary": "Phone LCP step 3 (ClaudeCowork specs/2026-12-05-gop-render-blocking-css-design.md): on a football game that is not live, the Win Probability heading, the no-odds note and the GEI / odds / Download Chart line render with the page (components/game/WinProbabilityHead.astro) instead of inside the client:only chart, so that line, the phone LCP element, paints with the page instead of after the chart's script. The chart gets staticHead and leaves them out. Same markup and colours as the chart's (utils/geiRamp.ts is shared). A live game or a game with no plays is unchanged. Off: the page and the chart's props are byte-for-byte today's.",
  "manifest": {
@@ -69,12 +69,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/game/401856682: CLS 0.000, LCP 2639 ms; /nfl/game/401772944: CLS 0.000, LCP 2547 ms",
+   "reason": "/game/401856682: CLS 0.000, LCP 2728 ms; /nfl/game/401772944: CLS 0.000, LCP 2711 ms",
    "routes": [
     {
      "route": "/game/401856682",
      "cls": 0,
-     "lcp_ms": 2639.0962,
+     "lcp_ms": 2727.9424500000005,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -82,7 +82,7 @@
     {
      "route": "/nfl/game/401772944",
      "cls": 0,
-     "lcp_ms": 2546.7522500000005,
+     "lcp_ms": 2710.790875,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -102,8 +102,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a9e6a3edd59e0301edd963714913cec0c6f345c4",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47911498428"
+    "sha": "b722d669295c4e70cb9c9d3ae090eeab06023222",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47916920480"
    }
   },
   "E6": {
@@ -114,7 +114,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-07T20:32:16.289Z"
+   "generated_at": "2026-12-07T21:40:19.725Z"
   },
   "E5": {
    "status": "n/a",
