@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { env } from 'cloudflare:workers';
 import { isFeatureEnabled } from '../../../../../utils/features';
 import { gameSource } from '../../../../../utils/sourceOverride';
 import { claimExport, PLUS_EXPORTS_PER_DAY, refundExport } from '../../../../../resources/plus';
@@ -6,6 +7,8 @@ import { retrieveProcessedGameAsPage } from '../../../../../routes/game';
 import { boxCsv, exportFilename, isExportFile, isExportLeague, isGameId, playsCsv } from '../../../../../utils/plus';
 
 export const prerender = false;
+
+let warnedNoLimiter = false;
 
 // 'gop-plus': /plus/export/<cfb|nfl>/<game id>/<plays|box>.csv, a football game page's play-by-play or advanced
 // box score as CSV. The middleware has checked the flag and the entitlement and keeps it no-store; the check below
@@ -20,6 +23,16 @@ export const GET: APIRoute = async ({ params, locals }) => {
         return new Response('Not found', { status: 404, headers });
     }
     const email = locals.plus.email;
+    // Per subscriber, before a quota slot is taken (PLUS_EXPORT_RATE, wrangler.jsonc): exports go to the same processor
+    // as page views, so a burst is spread out instead of queued behind them. A limiter error fails open; the daily cap still holds.
+    const rate = (env as unknown as { PLUS_EXPORT_RATE?: RateLimit }).PLUS_EXPORT_RATE;
+    if (!rate && !warnedNoLimiter) { warnedNoLimiter = true; console.warn('PLUS_EXPORT_RATE binding missing: exports are not rate limited'); }
+    let limited = false;
+    try { limited = !!rate && !(await rate.limit({ key: `plus-export:${email}` })).success; }
+    catch (e) { console.warn(`plus export limiter failed open: ${e}`); }
+    if (limited) {
+        return new Response('Too many downloads at once. Try again in a few seconds.', { status: 429, headers: { ...headers, 'Retry-After': '10' } });
+    }
     const claimedAt = new Date();
     const claim = await claimExport(email, claimedAt);
     if (claim === 'over') {
