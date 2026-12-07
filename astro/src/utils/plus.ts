@@ -6,7 +6,7 @@
 //   /plus/export/<league>/<id>/plays.csv  a game page's play-by-play, as the page renders it
 //   /plus/export/<league>/<id>/box.csv    its advanced box score, one stat per row
 //   /plus/api/teams                       GET / PUT the saved teams ("My teams" on the scoreboard)
-//   /plus/fourth-downs                    the searchable fourth-down decision history (CFB)
+//   /plus/fourth-downs                    the searchable fourth-down decision history (CFB; the NFL with 'nfl-fourth-down')
 
 import type { League } from './league';
 import type { ProcessedGame, ProcessedPlay } from '../resources/python';

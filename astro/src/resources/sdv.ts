@@ -1859,17 +1859,18 @@ export const TEAM_FOURTH_DOWNS_LIMIT = 1000;
 /**
  * 'gop-plus': one team-season's graded fourth downs on offense from the pbp table (start.down 4 with a
  * fourth_down_recommendation, the plays the game page's Fourth Down Bot card grades), carrying only
- * `FOURTH_DOWN_COLUMNS`. College only: the NFL pbp table does not carry the bot's columns. Null on any failure, a
- * timeout or a truncated page included, so the page says so rather than list part of a season.
+ * `FOURTH_DOWN_COLUMNS`. The NFL reads espn_pbp ('nfl-fourth-down'): nfl/pbp is the nflverse mirror and has no bot
+ * columns, while espn_pbp is the ESPN-shaped table built like the college pbp. Null on any failure, a timeout or a
+ * truncated page included, so the page says so rather than list part of a season.
  */
 export async function retrieveTeamFourthDowns(season: number, teamId: string | number, league: League = 'cfb'): Promise<FourthDownRow[] | null> {
-    if (league !== 'cfb' || !LEAGUES[league].sdvEnabled) return null;
+    if ((league !== 'cfb' && league !== 'nfl') || !LEAGUES[league].sdvEnabled) return null;
     const query = new URLSearchParams({
         season: String(season), pos_team_id: String(teamId), 'start.down': '4', fourth_down_recommendation__isnull: 'false',
         select: FOURTH_DOWN_COLUMNS.join(','), limit: String(TEAM_FOURTH_DOWNS_LIMIT),
     });
     try {
-        const content = await requestSDV('pbp', query, undefined, 60 * 60 * 24, true, leagueSource(league), true, TEAM_FOURTH_DOWNS_TIMEOUT_MS);
+        const content = await requestSDV(league === 'nfl' ? 'espn_pbp' : 'pbp', query, undefined, 60 * 60 * 24, true, leagueSource(league), true, TEAM_FOURTH_DOWNS_TIMEOUT_MS);
         if (!Array.isArray(content?.data)) throw new Error(`no data array for team_id=${teamId}`);
         if (content.next || content.data.length >= TEAM_FOURTH_DOWNS_LIMIT) throw new Error(`more rows than one ${TEAM_FOURTH_DOWNS_LIMIT}-row page for team_id=${teamId}`);
         return content.data;

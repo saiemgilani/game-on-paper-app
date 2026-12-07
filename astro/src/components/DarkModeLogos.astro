@@ -1,11 +1,13 @@
 ---
 import { SPECIAL_IMAGES, SPECIAL_IMAGES_DARK } from '../utils/constants';
-import { teamLogoUrl } from '../utils/league';
+import { teamLogoUrl, type League } from '../utils/league';
 
 interface Props {
     teamIds: (string | number)[]
+    /** the logos' league where the page's own (locals.league) is not it, as on /plus */
+    league?: League
 }
-const { teamIds } = Astro.props;
+const { teamIds, league = Astro.locals.league } = Astro.props;
 
 // Dark logos through ESPN's resizing combiner. teamLogoUrl picks the path that exists:
 // NFL dark logos live under the team abbreviation, not the numeric id (this used to
@@ -13,7 +15,7 @@ const { teamIds } = Astro.props;
 // A site-hosted logo (WNBA defunct franchises) is root-relative: it is served as-is, since
 // ESPN's combiner can't resize a file it doesn't host (and `new URL` needs an absolute URL).
 let teamIdCSS = teamIds.map(p => {
-    const url = teamLogoUrl(Astro.locals.league, p, true);
+    const url = teamLogoUrl(league, p, true);
     const src = url.startsWith('/') ? url : `https://a.espncdn.com/combiner/i?img=${new URL(url).pathname}&h=120&w=120`;
     return `
     img.team-logo-${p} {

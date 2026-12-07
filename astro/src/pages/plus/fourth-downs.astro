@@ -2,14 +2,16 @@
 /**
  * 'gop-plus': the fourth-down decision history. One team-season of graded fourth downs on offense (the plays the
  * game page's Fourth Down Bot card grades), searchable by the call, the bot's recommendation, agreement, field zone,
- * distance, score, quarter and play text, sortable by the win probability left on the field. College only (the NFL
- * pbp table has no bot columns). The middleware has checked the flag and the entitlement and keeps it no-store.
+ * distance, score, quarter and play text, sortable by the win probability left on the field. College football, and
+ * with 'nfl-fourth-down' the NFL (?league=nfl), which also gets a season board of every team before one is picked.
+ * The middleware has checked the flag and the entitlement and keeps it no-store.
  */
 import GenericPage from '../../layouts/GenericPage.astro';
 import DarkModeLogos from '../../components/DarkModeLogos.astro';
 import { retrieveTeamFourthDowns, retrieveTeamTendencies } from '../../resources/sdv';
 import { CURRENT_YEAR } from '../../utils/constants';
-import { teamLogoUrl } from '../../utils/league';
+import { isFeatureEnabled } from '../../utils/features';
+import { LEAGUES, teamLogoUrl } from '../../utils/league';
 import { roundNumber } from '../../utils/misc';
 import {
     applyFilters, CHOICE_LABEL, DISTANCES, parseFilters, QUARTERS, SCORES, SORTS, toDecision, totals, VERDICTS, ZONES,
@@ -20,23 +22,36 @@ export const prerender = false;
 
 if (!Astro.locals.plus) return Astro.redirect('/pricing#plus', 302);
 
-/** The first season the Data API's pbp carries the bot's columns for. */
-const FIRST_SEASON = 2014;
-const seasons = Array.from({ length: CURRENT_YEAR - FIRST_SEASON + 1 }, (_, i) => CURRENT_YEAR - i);
 const params = Astro.url.searchParams;
+// 'nfl-fourth-down' (and the NFL site itself): ?league=nfl reads the NFL; off, the parameter is ignored
+const nflOn = isFeatureEnabled('nfl', Astro.locals) && isFeatureEnabled('nfl-fourth-down', Astro.locals);
+const league = nflOn && params.get('league') === 'nfl' ? 'nfl' : 'cfb';
+/** The first season the Data API's pbp carries the bot's columns for (nfl/espn_pbp: 2002, the NFL site's first). */
+const FIRST_SEASON = league === 'nfl' ? 2002 : 2014;
+const seasons = Array.from({ length: CURRENT_YEAR - FIRST_SEASON + 1 }, (_, i) => CURRENT_YEAR - i);
 const seasonParam = Number(params.get('season'));
 const season = Number.isInteger(seasonParam) && seasonParam >= FIRST_SEASON && seasonParam <= CURRENT_YEAR ? seasonParam : CURRENT_YEAR;
-const teams = (await retrieveTeamTendencies({ season, league: 'cfb', columns: ['fourth_decisions'] }))
+/** The NFL season board's nfl/team_tendencies columns (the same producer columns the college coach board reads). */
+const BOARD_COLUMNS = ['fourth_decisions', 'go_rate', 'fourth_agreement_rate', 'go_rate_when_model_says_go', 'fourth_wp_left_per_decision', 'fourth_wp_left'];
+const teams = (await retrieveTeamTendencies({ season, league, columns: league === 'nfl' ? BOARD_COLUMNS : ['fourth_decisions'] }))
     .filter((t) => t.pos_team_id != null && t.pos_team)
     .sort((a, b) => String(a.pos_team).localeCompare(String(b.pos_team)));
-const teamParam = params.get('team') ?? '';
+// an NFL link opened with the NFL view off falls back to college: its team id would name another (college 12 is Arizona)
+const teamParam = params.get('league') === 'nfl' && league !== 'nfl' ? '' : (params.get('team') ?? '');
 const team = teams.find((t) => String(t.pos_team_id) === teamParam) ?? null;
 const filters = parseFilters(params);
+const leagueQuery = league === 'nfl' ? 'league=nfl&' : '';
+const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+const pctCell = (v: unknown) => { const n = num(v); return n === null ? '' : `${roundNumber(n * 100, 1, 1)}%`; };
+// the NFL season board, highest go rate first; a team with no graded decision has nothing to rank
+const board = league === 'nfl' && !team
+    ? teams.filter((t) => (num(t.fourth_decisions) ?? 0) > 0).sort((a, b) => (num(b.go_rate) ?? -1) - (num(a.go_rate) ?? -1))
+    : [];
 
 let rows: FourthDownDecisionRow[] | null = null;
 let failed = false;
 if (team) {
-    const raw = await retrieveTeamFourthDowns(season, String(team.pos_team_id), 'cfb');
+    const raw = await retrieveTeamFourthDowns(season, String(team.pos_team_id), league);
     failed = raw === null;
     rows = raw ? applyFilters(raw.map(toDecision).filter((r): r is FourthDownDecisionRow => r !== null), filters) : null;
 }
@@ -60,8 +75,20 @@ const selects: [string, string, Record<string, string>, string | undefined][] = 
     breadcrumbs={[{ title: 'Plus', url: '/plus', active: false }, { title: 'Fourth-down decisions', active: true }]}>
     <div class="container mb-4" id="fourth-down-history">
         <h1 class="fs-3">Fourth-down decisions</h1>
-        <p class="text-muted text-small">College football. Each row is a fourth down the Fourth Down Bot graded, with what the offense did and the win probability its call left on the field.</p>
+        <p class="text-muted text-small">{league === 'nfl' ? 'NFL' : 'College football'}. Each row is a fourth down the Fourth Down Bot graded, with what the offense did and the win probability its call left on the field.</p>
         <form method="get" action="/plus/fourth-downs" class="d-flex flex-wrap gap-2 align-items-end mb-3" id="fourth-down-form">
+            {nflOn && (
+                // the league is a link, not a field: a switch drops the team and season, whose ids and ranges are the
+                // other league's (college id 2 is Auburn, NFL id 2 is Buffalo)
+                <div data-flag="nfl-fourth-down" id="fd-league">
+                    <span class="form-label text-small mb-0 d-block">League</span>
+                    <div class="btn-group btn-group-sm" role="group" aria-label="League">
+                        <a class:list={['btn', league === 'cfb' ? 'btn-secondary' : 'btn-outline-secondary']} href="/plus/fourth-downs" aria-current={league === 'cfb' ? 'page' : undefined}>College</a>
+                        <a class:list={['btn', league === 'nfl' ? 'btn-secondary' : 'btn-outline-secondary']} href="/plus/fourth-downs?league=nfl" aria-current={league === 'nfl' ? 'page' : undefined}>NFL</a>
+                    </div>
+                    {league === 'nfl' && <input type="hidden" name="league" value="nfl" />}
+                </div>
+            )}
             <div>
                 <label class="form-label text-small mb-0" for="fd-season">Season</label>
                 <select class="form-select form-select-sm" id="fd-season" name="season">
@@ -99,6 +126,37 @@ const selects: [string, string, Record<string, string>, string | undefined][] = 
 
         {teams.length === 0 && <p class="text-danger">The team list for that season could not be loaded. Try again in a minute.</p>}
         {teams.length > 0 && !team && <p>Pick a team and a season.</p>}
+        {board.length > 0 && (
+            <div class="table-responsive" data-flag="nfl-fourth-down">
+                <table class="table table-sm" id="fourth-down-board">
+                    <caption class="text-small">{season} season, highest go rate first, from the season stats (the same counts as the free Fourth Downs board). Agreement counts a punt and a field goal both as a kick; WP left is in percentage points of win probability, lower is better. A team's decision list counts only the snap that stands, as the game page does, and needs the exact call to agree, so its totals can differ from this row.</caption>
+                    <thead>
+                        <tr>
+                            <th class="text-left">Team</th>
+                            <th class="text-center" title="Fourth downs where the bot had a recommendation">Decisions</th>
+                            <th class="text-center" title="Share of fourth-down decisions where the offense went for it">Go Rate</th>
+                            <th class="text-center" title="Share of decisions matching the bot on go or kick">Bot Agreement</th>
+                            <th class="text-center" title="Go rate on the fourth downs where the bot said go">Went When Told Go</th>
+                            <th class="text-center" title="Win probability left on the field per decision, in percentage points; lower is better">WP Left/Decision</th>
+                            <th class="text-center" title="Win probability left on the field over every decision, in percentage points; lower is better">Total WP Left</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {board.map((t) => (
+                            <tr>
+                                <td class="text-left text-nowrap"><a href={`/plus/fourth-downs?${leagueQuery}season=${season}&team=${t.pos_team_id}`}>{t.pos_team}</a></td>
+                                <td class="text-center numeral">{t.fourth_decisions}</td>
+                                <td class="text-center numeral">{pctCell(t.go_rate)}</td>
+                                <td class="text-center numeral">{pctCell(t.fourth_agreement_rate)}</td>
+                                <td class="text-center numeral">{pctCell(t.go_rate_when_model_says_go)}</td>
+                                <td class="text-center numeral">{num(t.fourth_wp_left_per_decision) === null ? '' : `${roundNumber(num(t.fourth_wp_left_per_decision), 2, 2)}%`}</td>
+                                <td class="text-center numeral">{num(t.fourth_wp_left) === null ? '' : roundNumber(num(t.fourth_wp_left), 1, 1)}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+        )}
         {failed && <p class="text-danger">The play-by-play for that season could not be loaded. Try again in a minute.</p>}
         {sum && (
             <p id="fourth-down-totals">
@@ -128,8 +186,8 @@ const selects: [string, string, Record<string, string>, string | undefined][] = 
                         {rows.map((r) => (
                             <tr>
                                 <td class="text-left text-nowrap">
-                                    <a href={`/game/${r.gameId}`}>{weekLabel(r)}</a>
-                                    {r.opponentId && <img class={`team-logo-${r.opponentId} ms-1`} width="20" height="20" loading="lazy" src={teamLogoUrl('cfb', r.opponentId, false)} alt={r.opponentName ?? `ESPN team id ${r.opponentId}`} />}
+                                    <a href={`${LEAGUES[league].urlPrefix}/game/${r.gameId}`}>{weekLabel(r)}</a>
+                                    {r.opponentId && <img class={`team-logo-${r.opponentId} ms-1`} width="20" height="20" loading="lazy" src={teamLogoUrl(league, r.opponentId, false)} alt={r.opponentName ?? `ESPN team id ${r.opponentId}`} />}
                                 </td>
                                 <td class="text-center text-nowrap">{r.period >= 5 ? 'OT' : `Q${r.period} ${r.clock}`}</td>
                                 <td class="text-center text-nowrap">4th & {r.distance ?? '?'} at {yardline(r.yardsToEndzone)}</td>
@@ -145,5 +203,5 @@ const selects: [string, string, Record<string, string>, string | undefined][] = 
             </div>
         )}
     </div>
-    <DarkModeLogos teamIds={opponentIds} />
+    <DarkModeLogos teamIds={opponentIds} league={league} />
 </GenericPage>

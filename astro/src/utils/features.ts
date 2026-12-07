@@ -378,6 +378,13 @@ export const FLAGS: Record<string, FeatureState> = {
     // season team pages cached before it still show the Five Factors Expected and Luck rows, so purge PAGE_CACHE_TAG then.
     'nfl-turnover-luck': 'preview',
     'nfl-situational': 'preview',
+    // N6 (owner 2026-12-06, "start now"): the NFL in the Plus fourth-down decision history (/plus/fourth-downs?league=nfl):
+    // a team-season's graded fourth downs from nfl/espn_pbp (the ESPN-shaped NFL table that carries the bot's columns,
+    // 2002+), and, before a team is picked, a season board of all 32 teams' go rate, agreement with the bot and win
+    // probability left (nfl/team_tendencies). A /plus page, so Plus-only like the rest of /plus; it also needs the 'nfl'
+    // site flag. The game page's per-game Fourth Down Decisions panel ('decision-summary') already covers the NFL and
+    // stays free. Off: ?league=nfl is ignored and the page is today's college-only history.
+    'nfl-fourth-down': 'preview',
     // The NFL Next Gen Stats player boards (ACC-2026-0181, owner 2026-12-06): /nfl/year/<y>/ngs/<passing|receiving|rushing>
     // from the Data API's nfl.ngs_passing / ngs_receiving / ngs_rushing, 2016 on (utils/ngs.ts). The season board is free;
     // a week's board (?week=N) is a Plus page while 'gop-plus' is on (utils/plus.ts isPlusGatedPage). NGS is NFL-owned data:
