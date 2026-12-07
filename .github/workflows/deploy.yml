@@ -172,7 +172,11 @@ jobs:
           mkdir -p ~/.ssh
           echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -p ${{ secrets.PORT }} ${{ secrets.API_HOST }} >> ~/.ssh/known_hosts
+          # the API host's own key (api-gameonpaper, 104.248.6.191), pinned rather than taken from ssh-keyscan on
+          # every run. HostKeyAlias=gop-api on each ssh/sftp call checks the host against it whatever API_HOST and
+          # PORT say. If the host is rebuilt or moved, replace the key in all three workflows that pin it: deploy.yml,
+          # purge-game-cache.yml and packs-backfill.yml (grep gop-api).
+          echo "gop-api ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKtbUCULJ6s6NsqIFsDujPRg4JZD7tKhSZQuCqNPBKwF" > ~/.ssh/known_hosts
       - name: Restart Docker Compose
         env:
           SSH_HOST: ${{ secrets.API_HOST }}
@@ -202,12 +206,13 @@ jobs:
             printf 'SENTRY_RELEASE=%s\n' "$SENTRY_RELEASE"
           } > deploy.env
 
-          sftp -i ~/.ssh/deploy_key -P $SSH_PORT $SSH_USER@$SSH_HOST bash << 'ENDSSH'
+          # -b -: a failed put fails the step, before the containers are touched
+          sftp -b - -i ~/.ssh/deploy_key -P "$SSH_PORT" -o HostKeyAlias=gop-api -o StrictHostKeyChecking=yes "$SSH_USER@$SSH_HOST" << 'ENDSSH'
             put docker-compose.do.yml docker-compose.yml
             put deploy.env .env
           ENDSSH
 
-          ssh -i ~/.ssh/deploy_key -p $SSH_PORT $SSH_USER@$SSH_HOST bash << 'ENDSSH'
+          ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" -o HostKeyAlias=gop-api -o StrictHostKeyChecking=yes "$SSH_USER@$SSH_HOST" bash << 'ENDSSH'
             set -e
             chmod 600 .env
             echo ${{ secrets.GITHUB_TOKEN }} | docker login ghcr.io -u ${{ secrets.GH_USERNAME }} --password-stdin
