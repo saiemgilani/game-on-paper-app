@@ -71,6 +71,8 @@ export function rateKey(ip: string): string {
 
 export function classifyTarget(url: string, pythonBase?: string, summaryBase?: string): string {
   if (!url) return 'other';
+  // first: the relayed ESPN URL rides in its query string and would match the ESPN targets below
+  if (url.includes('/espn/proxy')) return 'espn_relay';
   if (url.includes('cdn.espn.com') && url.includes('playbyplay')) return 'espn_pbp';
   if (url.includes('espn.com') && url.includes('scoreboard')) return 'espn_scoreboard';
   if (url.includes('sports.core.api.espn.com')) return 'espn_team';
@@ -118,8 +120,9 @@ export function auditAdmin(locals: { adminActor?: string }, action: string, deta
     } });
 }
 
-// retry: a second attempt after a timed-out first (espn.ts requestESPN). Its row's target carries `_retry`, so a timeout
-// row with no failed `_retry` row after it was recovered and never reached the user.
+// retry: a second attempt after a timed-out first (espn.ts requestESPN); its row's target carries `_retry`. Count recovered
+// stalls as the ok `_retry` rows. A base-target timeout row is not only a stall: a caller-deadline timeout and a timeout
+// inside the status retries get no `_retry` row and did reach the user.
 export type TimedFetchExtra = { game_id?: string | null; pythonBase?: string; summaryBase?: string; retry?: boolean };
 
 export async function wrappedFetch(url: string, init?: RequestInit, extra?: TimedFetchExtra): Promise<Response> {
@@ -132,7 +135,7 @@ export async function wrappedFetch(url: string, init?: RequestInit, extra?: Time
 export async function timedFetch(url: string, init?: RequestInit, extra: TimedFetchExtra = {}): Promise<Response> {
   const c = gopStorage.getStore();
   const t0 = Date.now();
-  const gameId = extra.game_id ?? (url.match(/gameId=(\d+)/) || [])[1] ?? (url.match(/\/cfb\/(\d+)\/process\b/) || [])[1] ?? null;
+  const gameId = extra.game_id ?? (url.match(/gameId(?:=|%3D)(\d+)/i) || [])[1] ?? (url.match(/\/cfb\/(\d+)\/process\b/) || [])[1] ?? null;
   const target = () => classifyTarget(url, extra.pythonBase, extra.summaryBase) + (extra.retry ? '_retry' : '');
   try {
     const resp = await fetch(url, init);
