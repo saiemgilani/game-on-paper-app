@@ -11,8 +11,8 @@
 #   dry_run: coverage only, the per-league launch gate (every settled final of the current and previous season)
 #   stale:   also rewrite copies another processor wrote (run only after a change that alters payloads)
 #
-# Exit codes from the builder: 0 done, 1 some games failed (a warning here), 2 login refused, 3 deploy mid-run,
-# 130 the window ended. Manifests (what was decided final, and each copy's state) are uploaded as an artifact.
+# Exit codes from the builder: 0 done, 4 some games failed (a warning here), 2 login refused, 3 deploy mid-run,
+# 130 the window ended; anything else (1 is a traceback or a missing secret) fails the run. Manifests (what was decided final, and each copy's state) are uploaded as an artifact.
 name: packs-backfill
 
 on:
@@ -36,7 +36,7 @@ on:
         type: boolean
         default: false
       minutes:
-        description: "stop after this many minutes"
+        description: "stop after this many minutes (1-175)"
         default: "170"
 
 concurrency:
@@ -73,28 +73,33 @@ jobs:
           DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
           STALE: ${{ inputs.stale && '--stale' || '' }}
           MINUTES: ${{ inputs.minutes || '170' }}
-          RUN_DIR: /tmp/gop-packs-${{ github.run_id }}
+          RUN_DIR: /tmp/gop-packs-${{ github.run_id }}-${{ github.run_attempt }}
         run: |
           # inputs are checked here, so the remote command below only ever sees these shapes
           [[ "$LEAGUES" =~ ^(cfb|nfl)(,(cfb|nfl))*$ ]] || { echo "::error::leagues: cfb and/or nfl"; exit 1; }
           [[ "$SEASONS" =~ ^[0-9]{4}(-[0-9]{4}|(,[0-9]{4})*)$ ]] || { echo "::error::seasons: 2026-2004 or 2026,2025"; exit 1; }
-          [[ "$MINUTES" =~ ^[0-9]{1,3}$ ]] || { echo "::error::minutes: a number"; exit 1; }
+          # 0 would mean no limit, and past ~175 the job's own timeout kills it before the manifests come back
+          [[ "$MINUTES" =~ ^[1-9][0-9]{0,2}$ ]] && [ "$MINUTES" -le 175 ] || { echo "::error::minutes: 1 to 175"; exit 1; }
+          [ -n "$ADMIN_USER" ] && [ -n "$ADMIN_PASS" ] && [ -n "$SDV_API_KEY" ] || { echo "::error::ADMIN_USER, ADMIN_PASS or SDV_AUTH_TOKEN is not set"; exit 1; }
           # scheduled runs keep to the quiet windows even when GitHub starts them late
           window=""; [ "${{ github.event_name }}" = "schedule" ] && window="--window 07-10,13-16"
+          # a run idles for minutes at a time (outside the window, between retries): keep the session up
+          ssh_opts=(-i ~/.ssh/deploy_key -p "$SSH_PORT" -o ServerAliveInterval=30 -o ServerAliveCountMax=6)
           set +e
           { printf '%s\n%s\n%s\n' "$ADMIN_USER" "$ADMIN_PASS" "$SDV_API_KEY"; cat scripts/build_packs.py; } | \
-            ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" \
-            "read -r u; read -r p; read -r k; mkdir -p '$RUN_DIR' && cat > '$RUN_DIR/build_packs.py' && cd '$RUN_DIR' && \
-             ADMIN_USER=\"\$u\" ADMIN_PASS=\"\$p\" SDV_API_KEY=\"\$k\" PYTHONUNBUFFERED=1 \
+            ssh "${ssh_opts[@]}" "$SSH_USER@$SSH_HOST" \
+            "IFS= read -r u; IFS= read -r p; IFS= read -r k; umask 077; mkdir '$RUN_DIR' && cat > '$RUN_DIR/build_packs.py' && cd '$RUN_DIR' && \
+             ADMIN_USER=\"\$u\" ADMIN_PASS=\"\$p\" SDV_API_KEY=\"\$k\" \
              timeout --preserve-status -k 5m -s INT ${MINUTES}m python3 -I build_packs.py --leagues '$LEAGUES' --seasons '$SEASONS' --out out \
              $window $DRY_RUN $STALE 2>&1"
           code=$?
           set -e
-          ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" "tar cz -C '$RUN_DIR' out; rm -rf '$RUN_DIR'" > manifests.tgz || true
+          ssh "${ssh_opts[@]}" "$SSH_USER@$SSH_HOST" "[ -d '$RUN_DIR/out' ] && tar cz -C '$RUN_DIR' out; rm -rf '$RUN_DIR'" > manifests.tgz || true
+          [ -s manifests.tgz ] || rm -f manifests.tgz
           echo "builder exit $code"
           case $code in
             0|130) ;;
-            1) echo "::warning::some games failed; the manifests list them (they are tried again next run)" ;;
+            4) echo "::warning::some games failed; the manifests list them (they are tried again next run)" ;;
             2) echo "::error::the admin API refused the login (ADMIN_USER/ADMIN_PASS)"; exit 1 ;;
             3) echo "::notice::a deploy changed the processor or generation mid-run; the next run re-reads every copy" ;;
             *) echo "::error::builder exit $code"; exit 1 ;;
