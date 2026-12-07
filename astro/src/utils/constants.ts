@@ -837,6 +837,7 @@ export const DVP_FIRST_SEASON = 2014;
 // sitemap both read this, so a board's promotion is one flag flip for both
 export const CFB_FLAGGED_TEAM_CATEGORIES: readonly (readonly [string, string])[] = [
     ['drive-efficiency', 'cfb-drive-efficiency'], ['deserved-wins', 'cfb-deserved-wins'], ['position-defense', 'cfb-defense-vs-position'],
+    ['turnover-luck', 'cfb-turnover-luck'],
 ];
 // The NFL team boards behind their own flags (Plus boards, owner 2026-12-06), [category slug, flag]: published
 // nfl.team_summaries columns, read like the public NFL categories (retrieveTeamSummaries selects each with its `_rank`)
@@ -873,7 +874,7 @@ export const SDV_TEAM_METRIC_CATEGORIES: Record<string, Record<string, string>> 
         "luck_fumble_rec_pct_def": "Opp Fumbles Recovered",
         "luck_opp_fg_pct_def": "Opp FG%",
     },
-    // NFL only, behind 'nfl-turnover-luck' (routes/leaderboards.ts flaggedTeamCategories): per-game giveaways and takeaways
+    // Both leagues, behind 'nfl-turnover-luck' and 'cfb-turnover-luck' (routes/leaderboards.ts flaggedTeamCategories): per-game giveaways and takeaways
     // against the producer's expected count from the plays that could turn the ball over. Every column carries a `_rank`, 1 best;
     // the luck columns lead, so the board opens sorted by turnover luck (utils/misc.ts modifyMetricForCategory)
     "turnover-luck": {
@@ -1325,7 +1326,7 @@ export const SDV_TEAM_STYLE_COLUMNS: string[] = [
     // the deserved-wins board: luck is not quality, so the luckiest team gets no "best" color; the other three have no
     // producer rank to shade by (SDV_TEAM_UNRANKED_COLUMNS)
     "luck_wins", "luck_z", "paper_index_wins", "deserved_wins", "paper_index_games_n",
-    // the NFL turnover-luck board: the same rule, luck is not quality
+    // the turnover-luck boards (college and NFL): the same rule, luck is not quality
     "turnover_luck", "turnover_luck_off", "turnover_luck_def",
 ];
 

@@ -336,7 +336,7 @@ export const LEADERBOARD_COPY: Record<string, LeaderboardCopy> = {
         description: (s, l) => `Every ${poolNoun(l)} team in ${s} by the share of its own fumbles it recovered, the share of opponent fumbles it recovered, and its opponents' field-goal percentage.`,
         intro: 'Who recovers a loose ball and whether the other kicker misses are close to coin flips over a season. Teams far from the middle here have been lucky or unlucky in ways that tend not to persist.',
     },
-    // NFL only, behind 'nfl-turnover-luck' (a Plus board while 'gop-plus' is on)
+    // both leagues, behind 'nfl-turnover-luck' and 'cfb-turnover-luck' (a Plus board while 'gop-plus' is on)
     'turnover-luck': {
         h1: (s, l) => `${s} ${sportTitle(l)} Turnover Luck Rankings`,
         title: (s, l) => `${s} ${sportTitle(l)} Turnover Luck: Giveaways and Takeaways vs Expected | Game on Paper`,

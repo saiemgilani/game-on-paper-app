@@ -418,12 +418,18 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         // a Plus board: promoting it with 'gop-plus' on puts it behind the Plus card
         leagues: ['nfl'], routes: ['/nfl/year/2025/teams/turnover-luck', '/nfl/year/2021/teams/turnover-luck'], reads: ['nfl/team_summaries'],
         gates: ['owner-decision'], prs: [723],
-        todo: "while 'gop-plus' is in preview a preview viewer without Plus is sent to the Plus card, so the live check needs a Plus session",
+        todo: "while 'gop-plus' is in preview a preview viewer without Plus is sent to the Plus card, so the live check needs a Plus session; promoted while 'gop-plus' is on, purge PAGE_CACHE_TAG (cached season team pages still show the Five Factors Expected and Luck rows)",
     },
     'nfl-situational': {
         leagues: ['nfl'], routes: ['/nfl/year/2025/teams/situational', '/nfl/year/2021/teams/situational'], reads: ['nfl/team_summaries'],
         gates: ['owner-decision'], prs: [723],
         todo: "while 'gop-plus' is in preview a preview viewer without Plus is sent to the Plus card, so the live check needs a Plus session",
+    },
+    'cfb-turnover-luck': {
+        // a Plus board: promoting it with 'gop-plus' on puts it behind the Plus card
+        leagues: ['cfb'], routes: ['/year/2025/teams/turnover-luck', '/year/2012/teams/turnover-luck'], reads: ['cfb/team_summaries'],
+        gates: ['owner-decision'], prs: [729],
+        todo: "while 'gop-plus' is in preview a preview viewer without Plus is sent to the Plus card, so the live check needs a Plus session; promoted while 'gop-plus' is on, purge PAGE_CACHE_TAG (cached season team pages still show the Five Factors Expected and Luck rows)",
     },
     'prediction-tracker': {
         leagues: ['cfb'], routes: ['/predictions'], reads: ['cfb/team_summaries'], sources: ['KV: pred:v1: (the 30-minute pregame snapshot)'],

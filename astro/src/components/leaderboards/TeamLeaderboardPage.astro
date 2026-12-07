@@ -36,8 +36,8 @@ const driveBoard = category === DRIVE_EFFICIENCY && flagged.includes(category);
 const luckBoard = category === DESERVED_WINS && flagged.includes(category);
 // TFD-2g: the defense-vs-position board reads cfb.defense_vs_position, and its stamp is that table's
 const dvpBoard = category === DEFENSE_VS_POSITION && flagged.includes(category);
-// the NFL Plus boards read team_summaries like the free boards; only their notes differ
-const turnoverBoard = league === 'nfl' && category === TURNOVER_LUCK && flagged.includes(category);
+// the Plus boards on team_summaries (Turnover Luck in both leagues, NFL Situational) read it like the free boards; only their notes differ
+const turnoverBoard = category === TURNOVER_LUCK && flagged.includes(category);
 const situationalBoard = league === 'nfl' && category === SITUATIONAL && flagged.includes(category);
 const pin = sdvPin(await sdvIngestStamp(league, dvpBoard ? 'defense_vs_position' : 'team_summaries'));
 // ACC-2026-0092: the conference and Power / Group filter, college only. The board already reads every
@@ -106,7 +106,7 @@ const breadcrumbs: PageBreadcrumb[] = [
                 <p class="m-0 text-muted"><strong>Available Seasons:</strong> {AVAILABLE_SEASONS[0]} to {AVAILABLE_SEASONS[AVAILABLE_SEASONS.length - 1]}{league === 'cfb' && !luckBoard && " - Data shown is from FBS vs FBS games only."}{luckBoard && " - Every game the model scores counts, FCS opponents and the postseason included."}{league === 'nfl' && " - Regular season games only."}</p>
                 )}
                 {luckBoard && <p class="m-0 text-muted text-small" data-flag="cfb-deserved-wins"><strong>Deserved wins are a model estimate.{spanNote && ` ${spanNote[0]}:`}</strong>{spanNote && ` ${spanNote[1]}`}{fewGames && " Some teams have played fewer than 8 games here; their luck z-scores are not on a normal scale yet."}</p>}
-                {(turnoverBoard || situationalBoard) && <p class="m-0 text-muted text-small" data-flag={turnoverBoard ? 'nfl-turnover-luck' : 'nfl-situational'}>{turnoverBoard ? <><strong>Expected turnovers are a model estimate.</strong> Luck counts each turnover above or below it as 5 points, per game.</> : <><strong>Season splits:</strong> early downs (1st and 2nd), 3rd down and the red zone, for the offense and against the defense.</>}</p>}
+                {(turnoverBoard || situationalBoard) && <p class="m-0 text-muted text-small" data-flag={turnoverBoard ? (league === 'nfl' ? 'nfl-turnover-luck' : 'cfb-turnover-luck') : 'nfl-situational'}>{turnoverBoard ? <><strong>Expected turnovers are a model estimate.</strong> Luck counts each turnover above or below it as 5 points, per game.</> : <><strong>Season splits:</strong> early downs (1st and 2nd), 3rd down and the red zone, for the offense and against the defense.</>}</p>}
                 <PhoneFold>
                 {dvpBoard ? (
                 <p class="m-0 mb-2 text-muted text-small">Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>, may differ from ESPN due to data availability/quality. Note: these metrics are <strong>not</strong> adjusted for quality of opponent or garbage time.</p>

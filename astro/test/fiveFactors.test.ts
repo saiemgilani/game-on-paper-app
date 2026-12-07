@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
-import { FIVE_FACTORS, fiveFactorColumns } from '../src/utils/fiveFactors';
+import { FIVE_FACTORS, fiveFactorColumns, fiveFactorsFor, turnoverLuckGated } from '../src/utils/fiveFactors';
 import { METRIC_FORMATS, formatMetricValue } from '../src/utils/misc';
 
 // Both fixtures are the Data API's own 2025 team_summaries bodies, trimmed by
@@ -61,6 +61,31 @@ describe('fiveFactorColumns', () => {
         // retrieveTeamSummaries appends `_rank` to every column it is handed, and
         // one unknown column in `select` (a `_rank_rank`) is a 400 from the API
         expect(cols.filter((c) => c.endsWith('_rank'))).toEqual([]);
+    });
+});
+
+describe('turnoverLuckGated', () => {
+    const on = (flags: Record<string, boolean>) => ({ flagOverrides: flags });
+    test("gated only while gop-plus is on and that league's Turnover Luck board is live", () => {
+        for (const league of ['cfb', 'nfl'] as const) {
+            const board = `${league}-turnover-luck`;
+            expect(turnoverLuckGated(league, 2025, on({ 'gop-plus': true, [board]: true })), league).toBe(true);
+            expect(turnoverLuckGated(league, 2025, on({ 'gop-plus': false, [board]: true })), league).toBe(false);
+            expect(turnoverLuckGated(league, 2025, on({ 'gop-plus': true, [board]: false })), league).toBe(false);
+        }
+        // a public viewer (no preview, no overrides) while the flags are still in preview: no gate
+        expect(turnoverLuckGated('cfb', 2025)).toBe(false);
+        expect(turnoverLuckGated('nfl', 2025, {})).toBe(false);
+        // no Turnover Luck board outside football
+        expect(turnoverLuckGated('mbb', 2025, on({ 'gop-plus': true, 'cfb-turnover-luck': true, 'nfl-turnover-luck': true }))).toBe(false);
+    });
+
+    test('gated, the table and its columns lose exactly the Expected and Luck rows', () => {
+        expect(fiveFactorsFor(false)).toBe(FIVE_FACTORS);
+        expect(fiveFactorsFor(true).map((f) => f.label)).toEqual(FIVE_FACTORS.map((f) => f.label).filter((l) => l !== 'Expected' && l !== 'Luck (pts)'));
+        const gone = ['expected_turnovers_off', 'expected_turnovers_def', 'expected_turnover_margin', 'turnover_luck_off', 'turnover_luck_def', 'turnover_luck'];
+        expect(fiveFactorColumns(true)).toEqual(fiveFactorColumns().filter((c) => !gone.includes(c)));
+        expect(fiveFactorColumns(true)).toContain('turnover_margin');
     });
 });
 

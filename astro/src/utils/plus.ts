@@ -27,10 +27,11 @@ export function isPlusPath(path: string): boolean {
 }
 
 /** The college team boards Plus opens beyond /plus/** (/year/<y>/teams/<slug>); the middleware gates them only while 'gop-plus' is on. */
-export const PLUS_TEAM_BOARDS = ['drive-efficiency', 'deserved-wins', 'position-defense'] as const;
+export const PLUS_TEAM_BOARDS = ['drive-efficiency', 'deserved-wins', 'position-defense', 'turnover-luck'] as const;
 
 const PLUS_TEAM_BOARD_NAMES: Record<typeof PLUS_TEAM_BOARDS[number], string> = {
     'drive-efficiency': 'Drive Efficiency', 'deserved-wins': 'Deserved Wins', 'position-defense': 'Position Defense',
+    'turnover-luck': 'Turnover Luck',
 };
 
 /** The NFL team boards Plus opens (/nfl/year/<y>/teams/<slug>), owner 2026-12-06; gated the same way. */
@@ -73,7 +74,7 @@ export function isPlusBuilderChart(path: string, query: URLSearchParams, enabled
 }
 
 /**
- * The public pages a Plus entitlement opens once 'gop-plus' is on: three college and two NFL team boards, the stat search, the
+ * The public pages a Plus entitlement opens once 'gop-plus' is on: four college and two NFL team boards, the stat search, the
  * all-time boards, and a chart builder URL plotting a Plus stat or players (isPlusBuilderChart). Only a page its own flag (and, for a board, its first season) renders: any other is its route's 404
  * for everyone, never a sale of a page that does not exist. The middleware gates on it, and utils/cacheKey.ts skipsCache keeps
  * these pages out of Workers Caching while they are gated for everyone.

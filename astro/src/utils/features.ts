@@ -368,9 +368,16 @@ export const FLAGS: Record<string, FeatureState> = {
     // against the producer's expected turnovers, and its turnover luck) and /nfl/year/<y>/teams/situational (early downs,
     // third downs, red zone), from published nfl.team_summaries columns (routes/leaderboards.ts NFL_FLAGGED_TEAM_CATEGORIES).
     // While 'gop-plus' is on they are Plus pages (utils/plus.ts PLUS_NFL_TEAM_BOARDS). Off: the routes 404 and the
-    // category menu does not offer them, as today.
+    // category menu does not offer them, as today. Promoting 'nfl-turnover-luck' while 'gop-plus' is already on: the NFL
+    // season team pages cached before it still show the Five Factors Expected and Luck rows, so purge PAGE_CACHE_TAG then.
     'nfl-turnover-luck': 'preview',
     'nfl-situational': 'preview',
+    // The college Turnover Luck Plus board (owner 2026-12-07): /year/<y>/teams/turnover-luck, the NFL board's columns from
+    // cfb.team_summaries (every season 2004 on carries them, with ranks). While 'gop-plus' is on it is a Plus page
+    // (utils/plus.ts PLUS_TEAM_BOARDS), and the season team page's Five Factors table drops its Expected and Luck rows
+    // (utils/fiveFactors.ts). Off: the route 404s and the category menu does not offer it, as today. Promoting it while
+    // 'gop-plus' is already on: the college season team pages cached before it still show those rows, so purge PAGE_CACHE_TAG then.
+    'cfb-turnover-luck': 'preview',
     // The college football team-season page's Adjusted Breakdowns table, from the producer's adjusted_breakdowns release
     // (sdv-py cfb_adjusted_breakdowns): EPA/play and success rate by play type, down, half and quarter for offense and
     // defense, shrunk toward the national average by sample size, each marked Adjusted (opponent-adjusted) or Raw (where
@@ -685,7 +692,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // every Pro tier includes Plus, and a Plus row opens nothing under /pro. Gated in middleware like 'pro': off,
     // /plus/** is the site's 404, the admin form has no `plus` tier and every page is today's. On, Plus also gates
     // some public pages (utils/plus.ts isPlusGatedPage: the Drive Efficiency, Deserved Wins and Position Defense team
-    // boards and the NFL Turnover Luck and Situational boards, the stat search, the all-time boards, and chart builder URLs plotting an advanced efficiency stat or players):
+    // boards, the college and NFL Turnover Luck boards and the NFL Situational board, the stat search, the all-time boards, and chart builder URLs plotting an advanced efficiency stat or players):
     // no entitlement goes to the Plus card on /pricing, and those
     // pages leave Workers Caching and the sitemap. The gate needs no purge: once on, gated pages bypass Workers Caching
     // (cacheKey.ts skipsCache), so a free copy cached before the flip is never served. It holds once the rollout reaches

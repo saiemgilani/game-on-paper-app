@@ -55,14 +55,16 @@ beforeEach(() => {
     feed.calls = [];
 });
 
-async function render(league: 'cfb' | 'nfl', id: string, preview: boolean) {
+// `plus`: whether 'gop-plus' is on. Off by default, so `preview` alone shows the whole table; with it on (and the
+// league's Turnover Luck board live) the Expected and Luck rows move to that Plus board.
+async function render(league: 'cfb' | 'nfl', id: string, preview: boolean, flags: Record<string, boolean> = { 'gop-plus': false }) {
     const { default: Page } = await import(
         league === 'nfl' ? '../src/pages/nfl/year/[year]/team/[id].astro' : '../src/pages/year/[year]/team/[id].astro');
     return container.renderToString(Page, {
         params: { year: '2025', id },
         request: new Request(`https://gameonpaper.com${league === 'nfl' ? '/nfl' : ''}/year/2025/team/${id}`),
         // the pages never read cfContext; the cast keeps astro check quiet about it
-        locals: (preview ? { preview: true } : {}) as App.Locals,
+        locals: (preview ? { preview: true, flagOverrides: flags } : {}) as App.Locals,
     });
 }
 
@@ -150,6 +152,32 @@ describe.each([
         const own = feed.calls.filter((c) => c.team_id !== undefined);
         expect(own).toHaveLength(1);
         expect(own[0].columns).toEqual([...teamSummaryColumns(league), ...fiveFactorColumns()]);
+    }, 60_000);
+});
+
+describe.each([['cfb', '333'], ['nfl', '12']] as const)('%s season team page, gop-plus on', (league, id) => {
+    const labels = (html: string) => tds(panelOf(html)).filter((_, i) => i % 5 === 0).map((c) => tag(c.html, 'abbr')?.[2]);
+    const free = EXPECTED.filter(([l]) => l !== 'Expected' && l !== 'Luck (pts)').map(([l]) => l);
+
+    test('the Expected and Luck rows drop, the Turnovers row stays', async () => {
+        const html = await render(league, id, true, { 'gop-plus': true });
+        expect(labels(html)).toEqual(free);
+        expect(panelOf(html)).not.toContain('turnover_luck');
+        const { teamSummaryColumns } = await import('../src/resources/sdv');
+        const { fiveFactorColumns } = await import('../src/utils/fiveFactors');
+        const own = feed.calls.filter((c) => c.team_id !== undefined);
+        expect(own[0].columns).toEqual([...teamSummaryColumns(league), ...fiveFactorColumns(true)]);
+        for (const c of ['expected_turnovers_off', 'turnover_luck_off', 'turnover_luck']) expect(own[0].columns).not.toContain(c);
+    }, 60_000);
+
+    test("with the league's board flag off there is no board to sell, so the rows stay", async () => {
+        const html = await render(league, id, true, { 'gop-plus': true, [`${league}-turnover-luck`]: false });
+        expect(labels(html)).toEqual(EXPECTED.map(([l]) => l));
+        // and the rows' columns are requested: the mock returns the whole fixture row, so the labels alone would pass without them
+        const { fiveFactorColumns } = await import('../src/utils/fiveFactors');
+        const own = feed.calls.filter((c) => c.team_id !== undefined);
+        expect(own[0].columns).toEqual(expect.arrayContaining(fiveFactorColumns()));
+        for (const c of ['expected_turnovers_off', 'turnover_luck_off', 'turnover_luck']) expect(own[0].columns).toContain(c);
     }, 60_000);
 });
 

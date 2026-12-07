@@ -10,6 +10,8 @@ import { beforeAll, describe, expect, test, vi } from 'vitest';
 // manifest's root, utils/flagEvidence.ts), the only byte difference.
 // All three were refreshed for the leaders card's team logo, width="50px" -> width="50" height="50" (TeamPlayerCard.astro,
 // which reserves its images' size), the only byte difference.
+// cfb-preview-flag-off and nfl-preview were refreshed for the Five Factors table dropping its Expected and Luck (pts) rows
+// while 'gop-plus' and the league's Turnover Luck board are on (utils/fiveFactors.ts turnoverLuckGated), the only byte difference.
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const splitReads: unknown[][] = [];

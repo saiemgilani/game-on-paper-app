@@ -241,6 +241,20 @@ describe('the public pages Plus gates', () => {
         expect(plusGatedPageNames((f) => f in nflOff.flagOverrides ? nflOff.flagOverrides[f as keyof typeof nflOff.flagOverrides] : FLAGS[f as keyof typeof FLAGS] === 'on').join(' ')).not.toContain('NFL team');
     });
 
+    test('the college Turnover Luck board: gated only with its own flag on, and a flagged category of college only', () => {
+        const p = '/year/2025/teams/turnover-luck';
+        const on = { flagOverrides: { 'cfb-turnover-luck': true } };
+        expect(isPlusTeamBoardPath(p)).toBe(true);
+        expect(isPlusGatedPage(p, on)).toBe(true);
+        expect(isPlusGatedPage(p, { flagOverrides: { 'cfb-turnover-luck': false } })).toBe(false);
+        expect(flaggedTeamCategories('cfb', on as any)).toContain('turnover-luck');
+        expect(flaggedTeamCategories('cfb', { flagOverrides: { 'cfb-turnover-luck': false } } as any)).not.toContain('turnover-luck');
+        // the college flag does not open the NFL board, nor the NFL flag the college one
+        expect(flaggedTeamCategories('nfl', { flagOverrides: { 'cfb-turnover-luck': true, 'nfl-turnover-luck': false } } as any)).not.toContain('turnover-luck');
+        expect(isPlusGatedPage(p, { flagOverrides: { 'cfb-turnover-luck': false, 'nfl-turnover-luck': true } })).toBe(false);
+        expect(plusGatedPageNames((f) => f in on.flagOverrides || FLAGS[f as keyof typeof FLAGS] === 'on').join(' ')).toMatch(/Turnover Luck college team boards?/);
+    });
+
     test('the NFL boards are flagged categories of the nfl only, and sort with the better end first', () => {
         const locals = { flagOverrides: { 'nfl-turnover-luck': true, 'nfl-situational': true } } as any;
         expect(flaggedTeamCategories('nfl', locals)).toEqual(['turnover-luck', 'situational']);
