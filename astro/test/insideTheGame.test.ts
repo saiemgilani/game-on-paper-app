@@ -44,7 +44,7 @@ import { SERVED, hasGameReport, hasTeamItg, playerTables, retrieveGameItg, retri
 import { prepareBasketballPlayer } from '../src/routes/basketball/player';
 import { prepareBasketballTeam } from '../src/routes/basketball/team';
 import { FLAGS } from '../src/utils/features';
-import { clockSeconds, shotsInOrder, signed, spotlightsByModule, teamLeaders, teamShotLines, zoneByType } from '../src/utils/insideTheGame';
+import { clipHref, clockSeconds, shotsInOrder, signed, spotlightsByModule, teamLeaders, teamShotLines, zoneByType } from '../src/utils/insideTheGame';
 
 // stats.nba.com 2025-26 regular season (sdv-py tests/nba/fixtures/cap_*leaders_nba.json)
 const DEROZAN = { player_id: 201942, first_name: 'DeMar', last_name: 'DeRozan', team_id: 1610612758, team_abbreviation: 'SAC', fga: 984, fgm: 496, fg_pct: 0.50406504065,
@@ -157,6 +157,15 @@ describe('the pure steps', () => {
         expect(line).toMatchObject({ team: 'SAC', shots: 3, makes: 1, counted: 3 });
         expect(line.expected).toBeCloseTo(1.4);
     });
+    test('an unreadable clock follows the period’s readable ones in read order; a shot without a result or xFG% is not counted', () => {
+        const mixed = [shot({ game_clock: '5:00' }), shot({ game_clock: null, shot_type: 'a' }), shot({ game_clock: '10:00' }), shot({ game_clock: 'x', shot_type: 'b' })] as any[];
+        expect(shotsInOrder(mixed).map((s) => s.game_clock ?? s.shot_type)).toEqual(['10:00', '5:00', 'a', 'x']);
+        const [line] = teamShotLines([shot({ shot_made: null }), shot({ exp_fg_pct: null }), shot({ shot_made: true })] as any[]);
+        expect(line).toMatchObject({ shots: 3, makes: 1, counted: 1 });
+    });
+    test('a clip link is drawn only for an https URL', () => {
+        expect([clipHref('https://videos.nba.com/a.mp4'), clipHref('javascript:alert(1)'), clipHref('http://x'), clipHref(null)]).toEqual(['https://videos.nba.com/a.mp4', null, null, null]);
+    });
     test('spotlights by module, in nba.com’s order, a row without a player left out', () => {
         const rows = [{ module: 'defensive', player_id: 1 }, { module: 'gravity', player_id: 2 }, { module: 'leverage', player_id: null }] as any[];
         expect(spotlightsByModule(rows).map((g) => g.module)).toEqual(['gravity', 'defensive']);
@@ -241,7 +250,8 @@ describe('the panels', () => {
         const render = (data: unknown) => container.renderToString(TeamInsideTheGame, { props: { data, season: 2026, teamName: 'Atlanta Hawks', q: '?season=2026' }, locals: { league: 'nba' } as any });
         const html = await render({ zone: [ATL_ZONE], shotQuality: [DEROZAN], gravity: [DURANT], leverage: [SGA] });
         expect(html).toContain('data-view="defense"');
-        expect(html).toContain('1.1% (89 of 7,992)');
+        expect(html).toContain('Share of possessions</th><td class="numeral text-end">1.1%</td>');
+        expect(html).toContain('Possessions</th><td class="numeral text-end">89</td><td class="numeral text-end">7,903</td>');
         expect(html).toContain('<a href="/nba/players/201942?season=2026">DeMar DeRozan</a>');
         clean(html);
         const down = await render({ zone: null, shotQuality: null, gravity: null, leverage: null });

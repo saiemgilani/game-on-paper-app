@@ -19,7 +19,8 @@ const VIEWS: { key: 'defense' | 'offense'; title: string; note: string }[] = [
     { key: 'offense', title: 'Facing zone', note: 'its offense against a zone, and the points it scored per possession against zone and man' },
 ];
 const zoneRows = (r: ZoneRow) => [
-    ['Possessions in zone', `${fmtPct(r.pct_poss_zone)} (${fmtInt(r.poss_zone)} of ${fmtInt(r.poss)})`, null],
+    ['Share of possessions', fmtPct(r.pct_poss_zone), null],
+    ['Possessions', fmtInt(r.poss_zone), r.poss != null && r.poss_zone != null ? fmtInt(r.poss - r.poss_zone) : fmtInt(null)],
     ['Points per possession', fmtDec(r.pts_per_poss_zone, 3), fmtDec(r.pts_per_poss_no_zone, 3)],
     ['FG%', fmtPct(r.fg_pct_zone), fmtPct(r.fg_pct_no_zone)],
     ['3P%', fmtPct(r.fg3_pct_zone), fmtPct(r.fg3_pct_no_zone)],
@@ -52,7 +53,7 @@ const LEADERS = [
       {l.rows === null ? (<p class="text-muted small">{l.title} is temporarily unavailable.</p>) : l.lead.length === 0 ? (<p class="text-muted small">No {teamName} player is on nba.com’s qualified list yet.</p>) : (<ol class="small ps-3 mb-0">
         {l.lead.map((r: any) => (<li><a href={playerHref(r.player_id, q, league)}>{fullName(r.first_name, r.last_name)}</a> <span class="numeral">{l.value(r)}</span></li>))}
       </ol>)}
-      <p class="small text-muted mb-0">By {l.note}, qualified players.</p>
+      {l.lead.length > 0 && <p class="small text-muted mb-0">By {l.note}, qualified players.</p>}
     </div>))}
   </div>
 </section>

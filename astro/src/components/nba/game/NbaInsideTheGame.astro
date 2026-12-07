@@ -5,7 +5,7 @@
 // with its shooter, closest defender and expected FG% (resources/insideTheGame.ts retrieveGameItg). `itg` null: a read
 // failed; no stats game id or no rows: nba.com has no report for the game.
 import type { GameItg } from '../../../resources/insideTheGame';
-import { fullName, ITG_SOURCE, shotsInOrder, signed, SPOTLIGHT_LABEL, spotlightsByModule, teamShotLines } from '../../../utils/insideTheGame';
+import { clipHref, fullName, ITG_SOURCE, shotsInOrder, signed, SPOTLIGHT_LABEL, spotlightsByModule, teamShotLines } from '../../../utils/insideTheGame';
 import { fmtDec, fmtInt, fmtPct } from '../../../nba/format';
 import { playerHref } from '../../../nba/links';
 import { basketball } from '../../../basketball/config';
@@ -27,9 +27,9 @@ const person = (id: number | null, first: string | null, last: string | null) =>
   {itg === null ? (<p class="text-muted" id="itg-game-unavailable">The Inside the Game report is temporarily unavailable.</p>) : empty ? (<p class="text-muted" id="itg-game-empty">nba.com has no Inside the Game report for this game yet.</p>) : (<Fragment>
     {lines.length > 0 && (<div class="table-responsive col-lg-6 px-0 mb-3">
       <table class="table table-sm align-middle mb-0" id="itg-team-shots">
-        <caption class="small text-muted">Expected makes add up nba.com’s expected FG% of each team’s shots.</caption>
+        <caption class="small text-muted">Expected makes add up nba.com’s expected FG% of each team’s shots; a dash when a shot lacks one or its result.</caption>
         <thead><tr><th scope="col">Team</th><th scope="col" class="text-end">FGM/FGA</th><th scope="col" class="text-end">Expected</th><th scope="col" class="text-end">Over expected</th></tr></thead>
-        <tbody>{lines.map((l) => (<tr data-team={l.teamId}><th scope="row" class="fw-normal">{l.team}</th><td class="numeral text-end">{fmtInt(l.makes)}/{fmtInt(l.shots)}</td><td class="numeral text-end">{l.counted ? fmtDec(l.expected, 1) : '—'}</td><td class="numeral text-end">{l.counted ? signed(l.makes - l.expected, 1) : '—'}</td></tr>))}</tbody>
+        <tbody>{lines.map((l) => (<tr data-team={l.teamId}><th scope="row" class="fw-normal">{l.team}</th><td class="numeral text-end">{fmtInt(l.makes)}/{fmtInt(l.shots)}</td><td class="numeral text-end">{l.counted === l.shots ? fmtDec(l.expected, 1) : '—'}</td><td class="numeral text-end">{l.counted === l.shots ? signed(l.makes - l.expected, 1) : '—'}</td></tr>))}</tbody>
       </table>
     </div>)}
     {groups.length > 0 && (<div class="row mb-2" id="itg-spotlights">
@@ -46,14 +46,14 @@ const person = (id: number | null, first: string | null, last: string | null) =>
     </div>)}
     {moments.length > 0 && (<div class="mb-3" id="itg-moments">
       <h3 class="h6">Defining moments</h3>
-      <ol class="small ps-3 mb-0">{moments.map((m) => (<li class="mb-1"><span class="fw-bold">{m.title}</span>{m.summary && <span class="text-muted"> {m.summary}</span>}{m.medium_url && <Fragment> <a href={m.medium_url} rel="noopener" aria-label={`Clip: ${m.title}`}>Clip</a></Fragment>}</li>))}</ol>
+      <ol class="small ps-3 mb-0">{moments.map((m) => (<li class="mb-1"><span class="fw-bold">{m.title}</span>{m.summary && <span class="text-muted"> {m.summary}</span>}{clipHref(m.medium_url) && <Fragment> <a href={clipHref(m.medium_url)} rel="noopener" aria-label={`Clip: ${m.title}`}>Clip</a></Fragment>}</li>))}</ol>
     </div>)}
     {shots.length > 0 && (<details id="itg-shots">
       <summary class="small">Every shot ({fmtInt(shots.length)}) with its expected FG%</summary>
       <div class="table-responsive">
-        <table class="table table-sm align-middle mb-0">
-          <thead><tr><th scope="col">Q</th><th scope="col">Clock</th><th scope="col">Shooter</th><th scope="col">Defender</th><th scope="col">Shot</th><th scope="col" class="text-end">xFG%</th></tr></thead>
-          <tbody>{shots.map((s) => (<tr class:list={[s.shot_made ? 'fw-bold' : '']}><td class="numeral">{s.period ?? ''}</td><td class="numeral text-nowrap">{s.game_clock ?? ''}</td><td class="text-nowrap">{s.shooter_player_id != null ? (<a href={playerHref(s.shooter_player_id, q, league)}>{fullName(s.shooter_first_name, s.shooter_last_name)}</a>) : ''} <span class="text-muted small">{s.shooter_team_abbreviation ?? ''}</span></td><td class="text-nowrap">{fullName(s.defender_first_name, s.defender_last_name)}</td><td class="text-nowrap small">{s.shot_type ?? ''} {s.shot_made ? 'made' : 'missed'}</td><td class="numeral text-end">{s.exp_fg_pct == null ? '—' : fmtPct(s.exp_fg_pct, 0)}</td></tr>))}</tbody>
+        <table class="table table-sm align-middle mb-0 table-fix-first-col" aria-label="Every shot with nba.com’s expected field-goal percentage">
+          <thead><tr><th scope="col">Shooter</th><th scope="col">Q</th><th scope="col">Clock</th><th scope="col">Defender</th><th scope="col">Shot</th><th scope="col" class="text-end"><abbr title="Expected field-goal percentage">xFG%</abbr></th></tr></thead>
+          <tbody>{shots.map((s) => (<tr class:list={[s.shot_made === true ? 'fw-bold' : '']}><td class="text-nowrap">{s.shooter_player_id != null ? (<a href={playerHref(s.shooter_player_id, q, league)}>{fullName(s.shooter_first_name, s.shooter_last_name)}</a>) : ''} <span class="text-muted small">{s.shooter_team_abbreviation ?? ''}</span></td><td class="numeral">{s.period ?? ''}</td><td class="numeral text-nowrap">{s.game_clock ?? ''}</td><td class="text-nowrap">{fullName(s.defender_first_name, s.defender_last_name)}</td><td class="text-nowrap small">{s.shot_type ?? ''} {s.shot_made == null ? '—' : s.shot_made ? 'made' : 'missed'}</td><td class="numeral text-end">{s.exp_fg_pct == null ? '—' : fmtPct(s.exp_fg_pct, 0)}</td></tr>))}</tbody>
         </table>
       </div>
       <p class="small text-muted mt-1 mb-0">Made shots in bold. The defender is nba.com’s closest defender at the release.</p>

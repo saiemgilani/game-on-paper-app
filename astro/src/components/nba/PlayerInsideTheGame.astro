@@ -6,7 +6,7 @@
 // have is absent from `data` and draws nothing; a failed read (null) is its own "unavailable" line.
 import type { PlayerItg } from '../../resources/insideTheGame';
 import { GRAVITY_SPLITS, LEVERAGE_PARTS } from '../../resources/insideTheGame';
-import { ITG_SOURCE, signed } from '../../utils/insideTheGame';
+import { clipHref, ITG_SOURCE, signed } from '../../utils/insideTheGame';
 import { fmtDate, fmtDec, fmtInt, fmtPct } from '../../nba/format';
 import { basketball, seasonLabelFor } from '../../basketball/config';
 
@@ -23,7 +23,7 @@ const GRAVITY_LABEL: Record<(typeof GRAVITY_SPLITS)[number], string> = { on_ball
 const LEVERAGE_LABEL: Record<(typeof LEVERAGE_PARTS)[number], string> = { full: 'Overall', offense: 'Offense', defense: 'Defense', shooting: 'Shooting', creation: 'Creation', turnovers: 'Turnovers', rebounds: 'Rebounding', on_ball_def: 'On-ball defense' };
 const unavailable = (what: string) => `${what} is temporarily unavailable.`;
 const notListed = (what: string) => `${name} is not on nba.com’s ${label} ${what} list: ${QUALIFIER}.`;
-const clipTitle = (game: string) => `Watch the clip on nba.com (${game})`;
+const clipLabel = (game: string) => `Clip on nba.com: ${game}`;
 ---
 <section id="inside-the-game" aria-label="Inside the Game" class="mb-4" data-flag="bball-inside-the-game">
   <h2 class="h5">Inside the Game</h2>
@@ -34,10 +34,14 @@ const clipTitle = (game: string) => `Watch the clip on nba.com (${game})`;
       <table class="table table-sm align-middle mb-0">
         <caption class="small text-muted">Shot quality is nba.com’s chance a league-average shooter makes the shot, from the shot and the defense; a qualified shooter ({fmtInt(sq.fga)} FGA).</caption>
         <tbody>
-          <tr><th scope="row" class="fw-normal">Average shot quality</th><td class="numeral text-end">{fmtPct(sq.avg_shot_quality)}{sq.avg_shot_quality_rank != null && <span class="text-muted small"> (#{sq.avg_shot_quality_rank})</span>}</td></tr>
-          <tr><th scope="row" class="fw-normal">On makes / on misses</th><td class="numeral text-end">{fmtPct(sq.avg_made_shot_quality)} / {fmtPct(sq.avg_missed_shot_quality)}</td></tr>
-          <tr><th scope="row" class="fw-normal">FG%</th><td class="numeral text-end">{fmtPct(sq.fg_pct)} ({fmtInt(sq.fgm)}/{fmtInt(sq.fga)})</td></tr>
-          <tr><th scope="row" class="fw-normal">FG% above expected</th><td class="numeral text-end">{sq.fg_pct_above_expected == null ? dash : `${signed(sq.fg_pct_above_expected * 100, 1)} pts`}{sq.fg_pct_above_expected_rank != null && <span class="text-muted small"> (#{sq.fg_pct_above_expected_rank})</span>}</td></tr>
+          <tr><th scope="row" class="fw-normal">Average shot quality</th><td class="numeral text-end">{fmtPct(sq.avg_shot_quality)}</td></tr>
+          {sq.avg_shot_quality_rank != null && <tr><th scope="row" class="fw-normal">&emsp;&emsp;nba.com rank</th><td class="numeral text-end">#{sq.avg_shot_quality_rank}</td></tr>}
+          <tr><th scope="row" class="fw-normal">&emsp;&emsp;On makes</th><td class="numeral text-end">{fmtPct(sq.avg_made_shot_quality)}</td></tr>
+          <tr><th scope="row" class="fw-normal">&emsp;&emsp;On misses</th><td class="numeral text-end">{fmtPct(sq.avg_missed_shot_quality)}</td></tr>
+          <tr><th scope="row" class="fw-normal">FG%</th><td class="numeral text-end">{fmtPct(sq.fg_pct)}</td></tr>
+          <tr><th scope="row" class="fw-normal">&emsp;&emsp;FGM/FGA</th><td class="numeral text-end">{fmtInt(sq.fgm)}/{fmtInt(sq.fga)}</td></tr>
+          <tr><th scope="row" class="fw-normal">FG% above expected</th><td class="numeral text-end">{sq.fg_pct_above_expected == null ? dash : `${signed(sq.fg_pct_above_expected * 100, 1)} pts`}</td></tr>
+          {sq.fg_pct_above_expected_rank != null && <tr><th scope="row" class="fw-normal">&emsp;&emsp;nba.com rank</th><td class="numeral text-end">#{sq.fg_pct_above_expected_rank}</td></tr>}
           <tr><th scope="row" class="fw-normal">3P% above expected</th><td class="numeral text-end">{sq.fg3_pct_above_expected == null ? dash : `${signed(sq.fg3_pct_above_expected * 100, 1)} pts`}</td></tr>
           <tr><th scope="row" class="fw-normal">Defender pressure</th><td class="numeral text-end">{sq.avg_defender_pressure_score == null ? dash : fmtDec(sq.avg_defender_pressure_score, 2)}</td></tr>
         </tbody>
@@ -75,7 +79,7 @@ const clipTitle = (game: string) => `Watch the clip on nba.com (${game})`;
         <caption class="small text-muted">His best handles of the season (nba.com publishes handles scoring 60 or more).</caption>
         <thead><tr><th scope="col">Game</th><th scope="col" class="text-end">Score</th><th scope="col" class="text-end">Dribbles</th><th scope="col" class="text-end">Moves</th><th scope="col"><span class="visually-hidden">Clip</span></th></tr></thead>
         <tbody>
-          {data.handles.map((h) => { const game = `${h.away_team_abbreviation ?? ''} at ${h.home_team_abbreviation ?? ''}${h.game_date ? `, ${fmtDate(h.game_date)}` : ''}`; return (<tr><td class="text-nowrap small">{game}</td><td class="numeral text-end fw-bold">{fmtDec(h.handle_score, 1)}</td><td class="numeral text-end">{fmtInt(h.dribbles)}</td><td class="numeral text-end">{fmtInt(h.total_maneuvers)}</td><td>{h.video_med_url ? (<a href={h.video_med_url} rel="noopener" title={clipTitle(game)}>Clip</a>) : ''}</td></tr>); })}
+          {data.handles.map((h) => { const game = `${h.away_team_abbreviation ?? ''} at ${h.home_team_abbreviation ?? ''}${h.game_date ? `, ${fmtDate(h.game_date)}` : ''}`; return (<tr><td class="text-nowrap small">{game}</td><td class="numeral text-end fw-bold">{fmtDec(h.handle_score, 1)}</td><td class="numeral text-end">{fmtInt(h.dribbles)}</td><td class="numeral text-end">{fmtInt(h.total_maneuvers)}</td><td>{clipHref(h.video_med_url) ? (<a href={clipHref(h.video_med_url)} rel="noopener" aria-label={clipLabel(game)}>Clip</a>) : ''}</td></tr>); })}
         </tbody>
       </table>
     </div>)}

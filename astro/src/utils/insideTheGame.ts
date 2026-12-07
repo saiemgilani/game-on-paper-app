@@ -34,19 +34,23 @@ export function clockSeconds(clock: string | null | undefined): number | null {
     return mmss ? Number(mmss[1]) * 60 + Number(mmss[2]) : null;
 }
 
-/** The game's shots in game order: by period, then the clock running down; an unreadable clock keeps its read order. */
+/** The game's shots in game order: by period, then the clock running down; shots with an unreadable clock follow the
+ * period's readable ones in read order (one total order, so the sort is stable for any mix). */
 export function shotsInOrder(shots: ReportShotRow[]): ReportShotRow[] {
-    return shots.map((s, i) => ({ s, i })).sort((a, b) => {
-        const p = (a.s.period ?? 0) - (b.s.period ?? 0);
-        if (p !== 0) return p;
-        const [ca, cb] = [clockSeconds(a.s.game_clock), clockSeconds(b.s.game_clock)];
-        return ca != null && cb != null && ca !== cb ? cb - ca : a.i - b.i;
-    }).map(({ s }) => s);
+    return shots.map((s, i) => ({ s, i, c: clockSeconds(s.game_clock) })).sort((a, b) =>
+        (a.s.period ?? 0) - (b.s.period ?? 0)
+        || (a.c == null ? 1 : 0) - (b.c == null ? 1 : 0)
+        || (a.c != null && b.c != null ? b.c - a.c : 0)
+        || a.i - b.i).map(({ s }) => s);
 }
+
+/** A clip link from the data, only when it is an https URL (a `javascript:` or other scheme draws no link). */
+export const clipHref = (url: string | null | undefined): string | null => (url && /^https:\/\//i.test(url) ? url : null);
 
 export interface TeamShotLine { teamId: number; team: string; shots: number; makes: number; expected: number; counted: number }
 
-/** Each shooting team's attempts, makes and expected makes (the sum of its shots' expected FG%, over the shots that have one). */
+/** Each shooting team's attempts, makes and expected makes (the sum of its shots' expected FG%, over the shots that have one
+ * and a known result: `counted`). The panel shows expected only when `counted === shots`, so both sides cover the same shots. */
 export function teamShotLines(shots: ReportShotRow[]): TeamShotLine[] {
     const by = new Map<number, TeamShotLine>();
     for (const s of shots) {
@@ -54,7 +58,7 @@ export function teamShotLines(shots: ReportShotRow[]): TeamShotLine[] {
         const t = by.get(s.shooter_team_id) ?? { teamId: s.shooter_team_id, team: s.shooter_team_abbreviation ?? '', shots: 0, makes: 0, expected: 0, counted: 0 };
         t.shots += 1;
         if (s.shot_made) t.makes += 1;
-        if (s.exp_fg_pct != null && Number.isFinite(s.exp_fg_pct)) { t.expected += s.exp_fg_pct; t.counted += 1; }
+        if (s.shot_made != null && s.exp_fg_pct != null && Number.isFinite(s.exp_fg_pct)) { t.expected += s.exp_fg_pct; t.counted += 1; }
         by.set(s.shooter_team_id, t);
     }
     return [...by.values()];
