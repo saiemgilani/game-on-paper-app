@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { ESPN_TIMEOUT_MS, retrieveGamePage, retrieveGameSummary } from '../src/resources/espn';
+import { ESPN_STALL_RETRY_MS, ESPN_TIMEOUT_MS, retrieveGamePage, retrieveGameSummary } from '../src/resources/espn';
 
 // the 403 relay needs its URL; everything else reads the real (dummy) secrets
 vi.mock('astro:env/server', async (orig) => {
@@ -87,4 +87,51 @@ test('without a caller signal the relay gets its own 10 s window, and a stalled 
     expect(made.map((m) => m.ms)).toEqual([10_000, 10_000]);
     expect(seen.espn).toBe(made[0].signal);
     expect(seen.relay).toBe(made[1].signal); // a fresh window, not the spent ESPN one
+});
+
+/** fetch that stalls until its signal fires, for the first `stalls` calls, then answers `PBP`; signals fire at once */
+const stallThenAnswer = (stalls: number) => {
+    const made: { ms: number; signal: AbortSignal }[] = [];
+    vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms: number) => {
+        const signal = AbortSignal.abort(new DOMException('timed out', 'TimeoutError'));
+        made.push({ ms, signal });
+        return signal;
+    });
+    let n = 0;
+    const fetch = vi.fn((_u: unknown, init?: RequestInit) => {
+        if (n++ >= stalls) return Promise.resolve(new Response(PBP, { status: 200 }));
+        return Promise.reject(init?.signal?.reason);
+    });
+    vi.stubGlobal('fetch', fetch);
+    return { made, fetch };
+};
+
+test('a stalled ESPN fetch is tried once more, on a shorter window (GAMEONPAPER-4)', async () => {
+    const { made, fetch } = stallThenAnswer(1);
+    await expect(retrieveGamePage(401856682)).resolves.toEqual({ gamepackageJSON: {} });
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(made.map((m) => m.ms)).toEqual([ESPN_TIMEOUT_MS, ESPN_STALL_RETRY_MS]);
+    expect(ESPN_STALL_RETRY_MS).toBe(5_000);
+});
+
+test('a second stall gives up: one retry, never a loop', async () => {
+    const { fetch } = stallThenAnswer(2);
+    await expect(retrieveGamePage(401856682)).rejects.toMatchObject({ name: 'TimeoutError' });
+    expect(fetch).toHaveBeenCalledTimes(2);
+});
+
+test("a caller's own deadline is never retried past", async () => {
+    stallThenAnswer(1);
+    const caller = AbortSignal.abort(new DOMException('timed out', 'TimeoutError'));
+    const fetch = vi.fn((_u: unknown, init?: RequestInit) => Promise.reject(init?.signal?.reason));
+    vi.stubGlobal('fetch', fetch);
+    expect(await retrieveGameSummary(7, 'nba', caller)).toBeNull();
+    expect(fetch).toHaveBeenCalledTimes(1);
+});
+
+test('a dropped connection (not a timeout) is not retried here', async () => {
+    const fetch = vi.fn(() => Promise.reject(new TypeError('Network connection lost.')));
+    vi.stubGlobal('fetch', fetch);
+    await expect(retrieveGamePage(401856682)).rejects.toThrow('Network connection lost.');
+    expect(fetch).toHaveBeenCalledTimes(1);
 });
