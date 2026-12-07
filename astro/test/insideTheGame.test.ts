@@ -3,6 +3,8 @@
 // cap_*leaders_nba.json, renamed to the compile's snake_case columns); the game report rows follow sdv-py's
 // nba_game_report parser. The tables do not exist on the Data API until the first nightly after the releases, so the
 // reads answer 500 today: every read here is mocked, and a 500 is checked to be the panel's "unavailable" line.
+// Only the six NBA season tables are served (SERVED in resources/insideTheGame.ts); the held-off WNBA and game report
+// paths are tested with SERVED patched.
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
@@ -29,6 +31,7 @@ vi.mock('../src/resources/nbaShots', async (orig) => ({
     retrieveSeasonPlayerRows: async () => seasonPlayerRows(),
     retrieveLeagueContextRows: async () => [{ season: 2026, kind: 'total', key1: null, key2: null, attempts: 2000, makes: 890, fg3a: 0, fg3m: 0 }],
     retrievePlayerShots: async () => [],
+    retrieveTeamShots: async () => [{ game_id: '0022500001', x_legacy: 0, y_legacy: 40, shot_distance: 4, shot_value: 2, shot_result: 'Made Shot' }],
     retrievePlayerGameRows: async () => [],
     retrievePlayerSeasons: async () => [2026],
 }));
@@ -37,8 +40,9 @@ import PlayerInsideTheGame from '../src/components/nba/PlayerInsideTheGame.astro
 import TeamInsideTheGame from '../src/components/nba/TeamInsideTheGame.astro';
 import NbaInsideTheGame from '../src/components/nba/game/NbaInsideTheGame.astro';
 import { NBA_READ_TIMEOUT_MS } from '../src/resources/nbaGames';
-import { hasGameReport, hasTeamItg, playerTables, retrieveGameItg, retrievePlayerItg, retrieveTeamItg } from '../src/resources/insideTheGame';
+import { SERVED, hasGameReport, hasTeamItg, playerTables, retrieveGameItg, retrievePlayerItg, retrieveTeamItg } from '../src/resources/insideTheGame';
 import { prepareBasketballPlayer } from '../src/routes/basketball/player';
+import { prepareBasketballTeam } from '../src/routes/basketball/team';
 import { FLAGS } from '../src/utils/features';
 import { clockSeconds, shotsInOrder, signed, spotlightsByModule, teamLeaders, teamShotLines, zoneByType } from '../src/utils/insideTheGame';
 
@@ -70,20 +74,32 @@ beforeAll(async () => {
 afterAll(() => { vi.useRealTimers(); });
 beforeEach(() => { sdv.rows.mockReset(); sdv.from.mockReset(); pro.game.mockReset(); });
 
+/** Run `fn` with SERVED patched, restoring it after (the held-off reads' code paths stay tested). */
+const served = async (patch: Partial<typeof SERVED>, fn: () => unknown) => {
+    const was = { ...SERVED };
+    Object.assign(SERVED, patch);
+    try { await fn(); } finally { Object.assign(SERVED, was); }
+};
+
 describe('the seasons each surface has', () => {
     test("the flag is 'preview'", () => { expect(FLAGS['bball-inside-the-game']).toBe('preview'); });
-    test('player tables: NBA 2025-26 on (dunks 2024-25 on), WNBA shot quality and gravity 2025 on, nothing else', () => {
+    test('only the six NBA season tables are served: the game reports and the WNBA stay off', () => {
+        expect(SERVED).toEqual({ gameReports: false, wnba: false });
+        expect(playerTables('wnba', 2025)).toEqual([]);
+        expect(hasGameReport('nba', 2027)).toBe(false);
+    });
+    test('player tables: NBA 2025-26 on (dunks 2024-25 on), WNBA (once served) shot quality and gravity 2025 on, nothing else', () => served({ wnba: true }, () => {
         expect(playerTables('nba', 2026)).toEqual(['shot_quality', 'gravity', 'leverage', 'handle_scores', 'dunk_scores']);
         expect(playerTables('nba', 2025)).toEqual(['dunk_scores']);
         expect(playerTables('nba', 2024)).toEqual([]);
         expect(playerTables('wnba', 2025)).toEqual(['shot_quality', 'gravity']);
         expect(playerTables('wnba', 2024)).toEqual([]);
         expect(playerTables('mbb', 2026)).toEqual([]);
-    });
-    test('team: the NBA from 2025-26; game reports: the NBA from 2026-27', () => {
+    }));
+    test('team: the NBA from 2025-26; game reports (once served): the NBA from 2026-27', () => served({ gameReports: true }, () => {
         expect([hasTeamItg('nba', 2026), hasTeamItg('nba', 2025), hasTeamItg('wnba', 2026)]).toEqual([true, false, false]);
         expect([hasGameReport('nba', 2027), hasGameReport('nba', 2026), hasGameReport('wnba', 2027), hasGameReport('nba', null)]).toEqual([true, false, false, false]);
-    });
+    }));
 });
 
 describe('the reads', () => {
@@ -99,10 +115,14 @@ describe('the reads', () => {
         }
         expect(sdv.from.mock.calls.find((c) => c[1] === 'handle_scores')![2]).toMatchObject({ order: '-handle_score', limit: '10' });
     });
-    test('WNBA: wnba_stats shot quality and gravity only', async () => {
+    test('WNBA: no read while not served; once served, wnba_stats shot quality and gravity only', async () => {
         sdv.from.mockResolvedValue([]);
-        expect(Object.keys(await retrievePlayerItg('wnba', 2025, 1628932))).toEqual(['shotQuality', 'gravity']);
-        expect(sdv.from.mock.calls.map((c) => [c[0].schema, c[1]])).toEqual([['wnba_stats', 'shot_quality'], ['wnba_stats', 'gravity']]);
+        expect(await retrievePlayerItg('wnba', 2025, 1628932)).toEqual({});
+        expect(sdv.from).not.toHaveBeenCalled();
+        await served({ wnba: true }, async () => {
+            expect(Object.keys(await retrievePlayerItg('wnba', 2025, 1628932))).toEqual(['shotQuality', 'gravity']);
+            expect(sdv.from.mock.calls.map((c) => [c[0].schema, c[1]])).toEqual([['wnba_stats', 'shot_quality'], ['wnba_stats', 'gravity']]);
+        });
     });
     test('team: zone rows and the three leaders tables by team id; every read failing is four nulls, never a throw', async () => {
         sdv.from.mockRejectedValue(err500());
@@ -166,6 +186,31 @@ describe('the player page step', () => {
         const r = ok(await prepareBasketballPlayer(fake(true, 2024).astro, 'nba'));
         expect('itg' in r).toBe(false);
         expect(sdv.from).not.toHaveBeenCalled();
+    });
+});
+
+describe('the team page step', () => {
+    const NETS = 1610612751;
+    const fake = (on: boolean, season = 2026) => {
+        const cache: unknown[] = [];
+        return { astro: { params: { id: String(NETS) }, url: new URL(`https://gameonpaper.com/nba/team/${NETS}?season=${season}`), locals: { preview: true, flagOverrides: { ...bballOnly(), 'bball-inside-the-game': on } }, cache: { set: (v: unknown) => cache.push(v) }, response: { headers: new Headers() } } as any, cache };
+    };
+    const ITG = ['zone_defense', 'shot_quality', 'gravity', 'leverage'];
+    test('off: no Inside the Game read and no itg key', async () => {
+        const r: any = await prepareBasketballTeam(fake(false).astro, 'nba');
+        expect('roster' in r && !('itg' in r)).toBe(true);
+        expect(sdv.from.mock.calls.filter((c) => ITG.includes(c[1]))).toEqual([]);
+    });
+    test('on, the tables not there yet (500): the page renders, every part null, never cached', async () => {
+        sdv.from.mockRejectedValue(err500());
+        const a = fake(true);
+        const r: any = await prepareBasketballTeam(a.astro, 'nba');
+        expect(r.itg).toEqual({ zone: null, shotQuality: null, gravity: null, leverage: null });
+        expect(a.cache.at(-1)).toBe(false);
+    });
+    test('on, a season before zone defense (2024-25): no read', async () => {
+        await prepareBasketballTeam(fake(true, 2025).astro, 'nba');
+        expect(sdv.from.mock.calls.filter((c) => ITG.includes(c[1]))).toEqual([]);
     });
 });
 

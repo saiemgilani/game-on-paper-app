@@ -46,7 +46,7 @@ const person = (id: number | null, first: string | null, last: string | null) =>
     </div>)}
     {moments.length > 0 && (<div class="mb-3" id="itg-moments">
       <h3 class="h6">Defining moments</h3>
-      <ol class="small ps-3 mb-0">{moments.map((m) => (<li class="mb-1"><span class="fw-bold">{m.title}</span>{m.summary && <span class="text-muted"> {m.summary}</span>}{m.medium_url && <Fragment> <a href={m.medium_url} rel="noopener">Clip</a></Fragment>}</li>))}</ol>
+      <ol class="small ps-3 mb-0">{moments.map((m) => (<li class="mb-1"><span class="fw-bold">{m.title}</span>{m.summary && <span class="text-muted"> {m.summary}</span>}{m.medium_url && <Fragment> <a href={m.medium_url} rel="noopener" aria-label={`Clip: ${m.title}`}>Clip</a></Fragment>}</li>))}</ol>
     </div>)}
     {shots.length > 0 && (<details id="itg-shots">
       <summary class="small">Every shot ({fmtInt(shots.length)}) with its expected FG%</summary>

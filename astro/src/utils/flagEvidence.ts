@@ -301,11 +301,10 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         prs: [470], evidence: [596],
     },
     'bball-inside-the-game': {
-        leagues: PRO, routes: [NBA_PLAYER, NBA_TEAM, NBA_FINAL, '/wnba/players/1628932?season=2026'],
-        reads: [...stats(['shot_quality', 'gravity'], PRO), ...stats(['leverage', 'handle_scores', 'dunk_scores', 'zone_defense', 'game_report_shots', 'game_report_spotlights', 'game_report_moments'], ['nba']),
-            ...games(['schedule_crosswalk'], ['nba'])],
+        leagues: ['nba'], routes: [NBA_PLAYER, NBA_TEAM],
+        reads: stats(['shot_quality', 'gravity', 'leverage', 'handle_scores', 'dunk_scores', 'zone_defense'], ['nba']),
         prs: [731],
-        todo: 'The tables arrive with the first nightly after the Inside the Game releases are published; until then every read answers 500 and the panels say unavailable.',
+        todo: 'The six nba_stats routes answer 500 until the first nightly after the Inside the Game releases are published, so the panels say unavailable. The game report and the WNBA reads are built but held off by SERVED in resources/insideTheGame.ts until sdv-db serves their routes.',
     },
 
     // ---- basketball game page ----

@@ -188,10 +188,10 @@ export const FLAGS: Record<string, FeatureState> = {
     // (BB-D35), the team's allowed side, and where the points come from. Off: no read, today's pages byte for byte.
     'bball-shot-profile': 'preview',
     // nba.com's Inside the Game numbers inside each league's flag (resources/insideTheGame.ts): on the NBA player page his
-    // shot quality, gravity, leverage, best handle scores and dunk scores (2025-26 on; dunks 2024-25 on), on the WNBA
-    // player page shot quality and gravity (2025 on), on the NBA team page zone defense and the team's leaders, and on an
-    // NBA game page from 2026-27 the game's report (shots against expected FG%, spotlights, defining moments). Off: no
-    // read, today's pages byte for byte.
+    // shot quality, gravity, leverage, best handle scores and dunk scores (2025-26 on; dunks 2024-25 on), and on the NBA
+    // team page zone defense and the team's leaders. The WNBA player panel and the NBA game report (2026-27 on) are built
+    // but held off by SERVED in resources/insideTheGame.ts until sdv-db serves their routes. Off: no read, today's pages
+    // byte for byte.
     'bball-inside-the-game': 'preview',
     // Season impact and Current impact (BB-G56) as two rows of the NBA player page's Impact table, inside 'nba': the
     // season's prior-informed RAPM (player_impact's reml_rapm, BB-D38) beside his expected impact as of the season's latest

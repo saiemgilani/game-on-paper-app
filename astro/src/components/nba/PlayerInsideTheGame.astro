@@ -49,7 +49,7 @@ const clipTitle = (game: string) => `Watch the clip on nba.com (${game})`;
     {data.gravity === null ? (<p class="text-muted small">{unavailable('Gravity')}</p>) : !grav ? (<p class="text-muted small" id="itg-gravity-empty">{notListed('gravity')}</p>) : (<div class="table-responsive col-lg-6 px-0">
       <table class="table table-sm align-middle mb-0">
         <caption class="small text-muted">Gravity is how much a player pulls defenders toward him, per tracking frame; {fmtInt(grav.games_played)} GP.</caption>
-        <thead><tr><th scope="col"></th><th scope="col" class="text-end">Score</th><th scope="col" class="text-end">Frames</th></tr></thead>
+        <thead><tr><th scope="col"><span class="visually-hidden">Split</span></th><th scope="col" class="text-end">Score</th><th scope="col" class="text-end">Frames</th></tr></thead>
         <tbody>
           <tr><th scope="row" class="fw-normal">Overall</th><td class="numeral text-end fw-bold">{fmtDec(grav.avg_gravity_score, 1)}</td><td class="numeral text-end">{fmtInt(grav.frames)}</td></tr>
           {GRAVITY_SPLITS.map((s) => (<tr data-split={s}><th scope="row" class="fw-normal">{GRAVITY_LABEL[s]}</th><td class="numeral text-end">{fmtDec(grav[`avg_${s}_gravity_score`], 1)}</td><td class="numeral text-end">{fmtInt(grav[`${s}_frames`])}</td></tr>))}

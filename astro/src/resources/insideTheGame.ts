@@ -9,6 +9,7 @@
  *   and nba.com's expected FG%), `game_report_spotlights` (one gravity, leverage and defensive player per team) and
  *   `game_report_moments` (the defining moments).
  * The WNBA has shot quality and gravity only. Every number is nba.com's (rule B6): the panels read and format.
+ * Only the six NBA season tables are served today; `SERVED` below holds the game reports and the WNBA reads off.
  *
  * This file is the one place the column names live (the row types and the selects). The season tables' names are the
  * compile's (hoopR-nba-stats-data `models.py`); the game report tables' are sdv-py's `nba_game_report` parser's and may
@@ -35,14 +36,22 @@ export const ZONE_FIRST_SEASON = 2026;
 /** The game reports: the NBA from 2026-27 (preseason included); none for any earlier season or the WNBA. */
 export const REPORT_FIRST_SEASON = 2027;
 
+/**
+ * Which tables the Data API serves. sdv-db #363 serves the six NBA season tables only (typed from hoopR-nba-stats-data's
+ * reshape/inside_the_game.py); the game reports and the WNBA tables have no producer yet, so their panels stay off even
+ * with the flag on and spend no read. Turn each on once its route is served (and check its columns against the producer).
+ */
+export const SERVED: { gameReports: boolean; wnba: boolean } = { gameReports: false, wnba: false };
+
 export type PlayerTable = 'shot_quality' | 'gravity' | 'leverage' | 'handle_scores' | 'dunk_scores';
 /** The player tables the league and season have; [] spends no read. */
 export const playerTables = (league: BasketballLeague, season: number): PlayerTable[] =>
-    Object.entries(PLAYER_FIRST[league] ?? {}).filter(([, first]) => season >= (first as number)).map(([t]) => t as PlayerTable);
+    league === 'wnba' && !SERVED.wnba ? []
+        : Object.entries(PLAYER_FIRST[league] ?? {}).filter(([, first]) => season >= (first as number)).map(([t]) => t as PlayerTable);
 /** Whether the team page has anything: zone defense and the three leaders tables share the NBA's 2025-26 start. */
 export const hasTeamItg = (league: BasketballLeague, season: number) => league === 'nba' && season >= ZONE_FIRST_SEASON;
-/** Whether a game can have a report: an NBA game from 2026-27. */
-export const hasGameReport = (league: BasketballLeague, season: number | null) => league === 'nba' && season != null && season >= REPORT_FIRST_SEASON;
+/** Whether a game can have a report: an NBA game from 2026-27, once the report tables are served. */
+export const hasGameReport = (league: BasketballLeague, season: number | null) => SERVED.gameReports && league === 'nba' && season != null && season >= REPORT_FIRST_SEASON;
 
 interface Who { player_id: number; first_name: string | null; last_name: string | null; team_id: number | null; team_abbreviation: string | null }
 
