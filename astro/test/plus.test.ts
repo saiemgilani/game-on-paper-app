@@ -26,7 +26,8 @@ const FOURTH_DOWN_FIXTURE = vi.hoisted(() => [
       'start.pos_score_diff': 7, def_pos_team_id: 99, 'start.def_pos_team.name': 'Opponent U', text: 'QB sneak for 1 yard, TOUCHDOWN', fourth_down_recommendation: 'go',
       go_wp: 0.95, fg_wp: 0.93, punt_wp: null, rush: true },
 ]);
-// three rows of the Data API's nfl/team_tendencies, season 2025, as served 2026-12-07 (the board's columns only)
+// four rows of the Data API's nfl/team_tendencies, season 2025, as served 2026-12-07 (the board's columns only);
+// Denver sorts first by name and last by go rate, so the board's order is the go-rate sort, not the alphabetical one
 const NFL_BOARD_FIXTURE = vi.hoisted(() => [
     { pos_team_id: 12, pos_team: 'Kansas City Chiefs', fourth_decisions: 123, go_rate: 0.2601626016260163, fourth_agreement_rate: 0.6991869918699187,
       go_rate_when_model_says_go: 0.463768115942029, fourth_wp_left_per_decision: 0.5369654322020023, fourth_wp_left: 66.04674816084629 },
@@ -34,6 +35,8 @@ const NFL_BOARD_FIXTURE = vi.hoisted(() => [
       go_rate_when_model_says_go: 0.4153846153846154, fourth_wp_left_per_decision: 0.36786900435977693, fourth_wp_left: 50.030184592929665 },
     { pos_team_id: 21, pos_team: 'Philadelphia Eagles', fourth_decisions: 128, go_rate: 0.1953125, fourth_agreement_rate: 0.75,
       go_rate_when_model_says_go: 0.43636363636363634, fourth_wp_left_per_decision: 0.29413585045226986, fourth_wp_left: 37.64938885789054 },
+    { pos_team_id: 7, pos_team: 'Denver Broncos', fourth_decisions: 140, go_rate: 0.15714285714285714, fourth_agreement_rate: 0.6,
+      go_rate_when_model_says_go: 0.24242424242424243, fourth_wp_left_per_decision: 0.5799059930291901, fourth_wp_left: 81.18683902408661 },
 ]);
 const sdvCalls = vi.hoisted(() => [] as unknown[][]);
 const PAYLOAD = gunzipSync(readFileSync(new URL('./fixtures/game-401729745.json.gz', import.meta.url))).toString();
@@ -866,14 +869,17 @@ describe('the public pages Plus gates', () => {
             expect(board).toContain('<input type="hidden" name="league" value="nfl">');
             expect(board).toContain('<option value="2002"');  // nfl/espn_pbp carries the bot's columns from 2002
             const rows = board.split('id="fourth-down-board"')[1].split('</table>')[0].split('<tr').slice(2);
-            // highest go rate first: KC 26.0%, NE 20.6%, PHI 19.5%
-            expect(rows.map((r) => r.match(/>([A-Z][a-z]+(?: [A-Z][a-z]+)+)</)?.[1])).toEqual(['Kansas City Chiefs', 'New England Patriots', 'Philadelphia Eagles']);
+            // highest go rate first: KC 26.0%, NE 20.6%, PHI 19.5%, DEN 15.7% (by name, Denver would lead)
+            expect(rows.map((r) => r.match(/>([A-Z][a-z]+(?: [A-Z][a-z]+)+)</)?.[1])).toEqual(['Kansas City Chiefs', 'New England Patriots', 'Philadelphia Eagles', 'Denver Broncos']);
             expect(rows[0]).toContain('href="/plus/fourth-downs?league=nfl&amp;season=2025&amp;team=12"');
             for (const cell of ['>123<', '>26.0%<', '>69.9%<', '>46.4%<', '>0.54%<', '>66.0<']) expect(rows[0]).toContain(cell);
             expect(sdvCalls).toEqual([['team_tendencies', 2025, 'nfl']]);  // the board is one team_tendencies read, no pbp
             sdvCalls.length = 0;
             const team = await page('/plus/fourth-downs?league=nfl&season=2025&team=12');
             expect(sdvCalls).toEqual([['team_tendencies', 2025, 'nfl'], ['fourth_downs', 2025, '12', 'nfl']]);
+            // both league links drop the team: neither carries team=12 into college (Arizona there)
+            expect(team).toMatch(/<a\b[^>]*\bhref="\/plus\/fourth-downs"[^>]*>College<\/a>/);
+            expect(team).toMatch(/<a\b[^>]*\bhref="\/plus\/fourth-downs\?league=nfl"[^>]*>NFL<\/a>/);
             expect(team).toContain('2 decisions: 1 agreed with the bot (50%)');
             expect(team).toContain('href="/nfl/game/401"');
             expect(team).toContain('https://a.espncdn.com/i/teamlogos/nfl/');
@@ -884,6 +890,9 @@ describe('the public pages Plus gates', () => {
             expect(college).not.toContain('<input type="hidden" name="league"');
             expect(college).not.toContain('id="fourth-down-board"');
             expect(college).toContain('>Alabama</option>');
+            const collegeTeam = await page('/plus/fourth-downs?season=2025&team=333');
+            expect(collegeTeam).toMatch(/<a\b[^>]*\bhref="\/plus\/fourth-downs\?league=nfl"[^>]*>NFL<\/a>/);
+            expect(collegeTeam).toMatch(/<a\b[^>]*\bhref="\/plus\/fourth-downs"[^>]*>College<\/a>/);
             // off ('nfl-fourth-down' or the NFL site): no league control, ?league=nfl is the college page and drops its team
             // (NFL 12, Kansas City, would be college 12, Arizona), no NFL read
             for (const off of [{ 'nfl-fourth-down': false }, { nfl: false }]) {
