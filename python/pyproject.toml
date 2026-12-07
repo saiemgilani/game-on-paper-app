@@ -6,12 +6,12 @@ dependencies = [
     "Flask",
     "sportsdataverse>=0.2.0b1",
     "gunicorn",
-    "flask-compress>=1.25",
+    "flask-compress>=1.26",
     "orjson>=3.13",
     "psycopg[binary]>=3.3.9",
     "pillow>=12",
     "matplotlib>=3.10",
-    "tzdata>=2026.2",
+    "tzdata>=2026.6",
     "sentry-sdk[flask]>=3.0.2",
 ]
 [tool.uv.sources]
@@ -19,5 +19,5 @@ sportsdataverse = { git = "https://github.com/sportsdataverse/sportsdataverse-py
 
 [dependency-groups]
 dev = [
-    "pytest>=9.1.1",
+    "pytest>=9.2.0",
 ]
