@@ -93,8 +93,8 @@ worker_connections = 1000    # gunicorn's default
 #          game stops accepting, so the next request waits in the kernel queue for an idle worker. With a
 #          spare thread it accepted it and answered 503 busy while other workers sat idle: cold football
 #          went from ~0.66 to ~1.0 games/s on the load-test copy (ClaudeCowork
-#          notes/2026-12-07-gop-load-test-results.md, fix B). nginx bounds that queue (limit_conn on
-#          api_backend), so an overload is a quick 503 the Worker retries, not minutes of dead work.
+#          notes/2026-12-07-gop-load-test-results.md, fix B). nginx bounds that queue (limit_conn heavy_q on
+#          its `location /`), so an overload is a quick 503 the Worker retries, not minutes of dead work.
 #   light: cards, the ESPN proxy, /gop/ingest, /sources and /healthcheck (nginx's api_light upstream).
 #          Sub-second, so they never wait behind a game in the heavy pool's queue. 8 threads: the proxy and
 #          ingest mostly wait on I/O, and a thread costs no model memory, so ingest isn't stuck behind a card.

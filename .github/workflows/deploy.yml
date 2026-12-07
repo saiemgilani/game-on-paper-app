@@ -219,6 +219,10 @@ jobs:
             docker container prune -f
             docker image prune -af
             docker builder prune -af
+            # The pool split needs nginx's api_light upstream and heavy_q bound (ClaudeCowork tools/gop-monitoring,
+            # game-on-paper-app#734). Without them the heavy pool runs one request per worker unbounded, and cards,
+            # ingest and /healthcheck wait behind games. Checked before anything goes down.
+            grep -qs 'upstream api_light' /etc/nginx/sites-enabled/api.gameonpaper.com               || { echo "nginx has no api_light upstream: deploy the tools/gop-monitoring nginx files first"; exit 1; }
             # Pull with the old container still serving. If this fails (disk,
             # registry, network) `set -e` stops here and nothing goes down.
             docker compose -f docker-compose.yml pull

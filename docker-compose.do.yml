@@ -1,6 +1,6 @@
 services:
   # Two pools from one image (python/gunicorn.conf.py GOP_POOL): `python` runs /process one request per worker
-  # on 127.0.0.1:3000; `python-light` serves cards, the ESPN proxy, /gop/ingest and /healthcheck on
+  # on 127.0.0.1:3000; `python-light` serves cards, the ESPN proxy, /gop/ingest, /sources and /healthcheck on
   # 127.0.0.1:3001 (nginx's api_light upstream, ClaudeCowork tools/gop-monitoring). Same env, same budget.
   python:
     image: ghcr.io/saiemgilani/saiemgilani/game-on-paper-python-api:REPLACE_ME

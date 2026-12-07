@@ -285,3 +285,17 @@ def test_caller_without_forwarded_headers_is_the_direct_peer():
     from telemetry import caller
 
     assert caller(_Req({"User-Agent": "curl", "Referer": "gameonpaper.com"}), True) == ("172.18.0.1", "curl", "gameonpaper.com")
+
+
+def test_the_light_pool_never_reports_the_host(monkeypatch):
+    # its container has its own /tmp, so it would win its own lock and double every python-host row
+    import pytest
+    import telemetry as tmod
+
+    monkeypatch.setenv("GOP_POOL", "light")
+    # pytest.fail is a BaseException, so the election's `except Exception` can't swallow it
+    monkeypatch.setattr(tmod.os, "open", lambda *a, **k: pytest.fail("the light pool took the host lock"))
+    monkeypatch.setitem(sys.modules, "fcntl", type(sys)("fcntl"))  # importable on any OS, so os.open is reached
+    tel = tmod.Telemetry.__new__(tmod.Telemetry)
+    tel._host_lock = None
+    assert tel._is_host_reporter() is False
