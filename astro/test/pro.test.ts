@@ -437,7 +437,8 @@ describe('the pages', () => {
         // the copy promises only what the gates deliver (ACC-2026-0345): Agency opens /pro/market, Pro has no monthly PDF cap
         expect(proAllows({ ...analyst, tier: 'agency' }, '/pro/market')).toBe(true);
         expect(row('Agency')).toContain('market valuation');
-        for (const s of ['unlimited PDFs', 'weekly Scout Pack', "clients' profiles refreshed"]) expect(html, s).not.toContain(s);
+        // (apostrophe-free strings: Astro escapes ' in rendered text, so a quoted one would never match)
+        for (const s of ['unlimited PDFs', 'weekly Scout Pack', 'profiles refreshed at each portal window']) expect(html, s).not.toContain(s);
         for (const t of ['Agency', 'Program', 'Portal Board', 'Coach Dossier', 'Consulting']) expect(html, t).toContain(`<option value="${t}">`);
     }, 60_000);
 
@@ -502,6 +503,7 @@ describe('the pages', () => {
         const index = await render('../src/pages/pro/teams/index.astro', '/pro/teams');
         expect(index).toContain('href="/pro/teams/1"');
         expect(index).toContain('next: Fixture Tech');
+        expect(index).not.toContain('Refreshed every week');  // no weekly refresh runs yet (ACC-2026-0345)
         expect(index).toContain('through week 10');
         const missing = await render('../src/pages/pro/teams/[id].astro', '/pro/teams/x', { id: 'x' }).catch((e) => String(e));
         expect(missing).not.toContain('Fixture State');
