@@ -25,8 +25,11 @@ on:
         description: "leagues (comma-separated: cfb, nfl)"
         default: "cfb,nfl"
       seasons:
-        description: "newest-oldest (2026-2004) or a comma list"
-        default: "2026-2004"
+        description: "2026-2004 or a comma list; empty = the current season back to 2004"
+        default: ""
+      window:
+        description: "build only in these UTC hours; empty = any hour (dry runs read at any hour regardless)"
+        default: "07-10,13-16"
       dry_run:
         description: "coverage only (R2 reads, no processing)"
         type: boolean
@@ -59,7 +62,9 @@ jobs:
           mkdir -p ~/.ssh
           echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -p ${{ secrets.PORT }} ${{ secrets.API_HOST }} >> ~/.ssh/known_hosts
+          # the API host's own key (api-gameonpaper, 104.248.6.191), pinned rather than taken from ssh-keyscan on
+          # every run: the session carries the admin login. If the host is rebuilt or moved, replace this line.
+          echo "gop-api ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKtbUCULJ6s6NsqIFsDujPRg4JZD7tKhSZQuCqNPBKwF" > ~/.ssh/known_hosts
       - name: Build packs from the API host
         env:
           SSH_HOST: ${{ secrets.API_HOST }}
@@ -67,9 +72,10 @@ jobs:
           SSH_PORT: ${{ secrets.PORT }}
           ADMIN_USER: ${{ secrets.ADMIN_USER }}
           ADMIN_PASS: ${{ secrets.ADMIN_PASS }}
-          SDV_API_KEY: ${{ secrets.SDV_AUTH_TOKEN }}
+          SDV_API_KEY: ${{ secrets.SDV_AUTH_TOKEN_API || secrets.SDV_AUTH_TOKEN }}
           LEAGUES: ${{ inputs.leagues || 'cfb,nfl' }}
-          SEASONS: ${{ inputs.seasons || '2026-2004' }}
+          SEASONS: ${{ inputs.seasons }}
+          WINDOW: ${{ github.event_name == 'schedule' && '07-10,13-16' || inputs.window }}
           DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
           STALE: ${{ inputs.stale && '--stale' || '' }}
           MINUTES: ${{ inputs.minutes || '170' }}
@@ -77,25 +83,30 @@ jobs:
         run: |
           # inputs are checked here, so the remote command below only ever sees these shapes
           [[ "$LEAGUES" =~ ^(cfb|nfl)(,(cfb|nfl))*$ ]] || { echo "::error::leagues: cfb and/or nfl"; exit 1; }
+          # both leagues label a season by the year it starts (August/September): before August it is last year's
+          [ -n "$SEASONS" ] || SEASONS="$(( $(date -u +%Y) - ($(date -u +%-m) < 8 ? 1 : 0) ))-2004"
+          [[ "$WINDOW" =~ ^([0-9]{1,2}-[0-9]{1,2}(,[0-9]{1,2}-[0-9]{1,2})*)?$ ]] || { echo "::error::window: 07-10,13-16 or empty"; exit 1; }
           [[ "$SEASONS" =~ ^[0-9]{4}(-[0-9]{4}|(,[0-9]{4})*)$ ]] || { echo "::error::seasons: 2026-2004 or 2026,2025"; exit 1; }
           # 0 would mean no limit, and past ~175 the job's own timeout kills it before the manifests come back
           [[ "$MINUTES" =~ ^[1-9][0-9]{0,2}$ ]] && [ "$MINUTES" -le 175 ] || { echo "::error::minutes: 1 to 175"; exit 1; }
           [ -n "$ADMIN_USER" ] && [ -n "$ADMIN_PASS" ] && [ -n "$SDV_API_KEY" ] || { echo "::error::ADMIN_USER, ADMIN_PASS or SDV_AUTH_TOKEN is not set"; exit 1; }
-          # scheduled runs keep to the quiet windows even when GitHub starts them late
-          window=""; [ "${{ github.event_name }}" = "schedule" ] && window="--window 07-10,13-16"
-          # a run idles for minutes at a time (outside the window, between retries): keep the session up
-          ssh_opts=(-i ~/.ssh/deploy_key -p "$SSH_PORT" -o ServerAliveInterval=30 -o ServerAliveCountMax=6)
+          # builds keep to the quiet windows even when GitHub starts a run late; only a dispatch with an empty window skips it
+          window=""; [ -n "$WINDOW" ] && window="--window $WINDOW"
+          # a run idles for minutes at a time (outside the window, between retries): keep the session up.
+          # HostKeyAlias: the host is checked against the pinned key above, whatever API_HOST and PORT say
+          ssh_opts=(-i ~/.ssh/deploy_key -p "$SSH_PORT" -o HostKeyAlias=gop-api -o StrictHostKeyChecking=yes
+                    -o ServerAliveInterval=30 -o ServerAliveCountMax=6)
           set +e
           { printf '%s\n%s\n%s\n' "$ADMIN_USER" "$ADMIN_PASS" "$SDV_API_KEY"; cat scripts/build_packs.py; } | \
             ssh "${ssh_opts[@]}" "$SSH_USER@$SSH_HOST" \
             "IFS= read -r u; IFS= read -r p; IFS= read -r k; umask 077; mkdir '$RUN_DIR' && cat > '$RUN_DIR/build_packs.py' && cd '$RUN_DIR' && \
              ADMIN_USER=\"\$u\" ADMIN_PASS=\"\$p\" SDV_API_KEY=\"\$k\" \
-             timeout --preserve-status -k 5m -s INT ${MINUTES}m python3 -I build_packs.py --leagues '$LEAGUES' --seasons '$SEASONS' --out out \
+             timeout --preserve-status -k 6m -s INT ${MINUTES}m python3 -I build_packs.py --leagues '$LEAGUES' --seasons '$SEASONS' --out out \
              $window $DRY_RUN $STALE 2>&1"
           code=$?
           set -e
           ssh "${ssh_opts[@]}" "$SSH_USER@$SSH_HOST" "[ -d '$RUN_DIR/out' ] && tar cz -C '$RUN_DIR' out; rm -rf '$RUN_DIR'" > manifests.tgz || true
-          [ -s manifests.tgz ] || rm -f manifests.tgz
+          [ -s manifests.tgz ] || { rm -f manifests.tgz; echo "::warning::no manifests came back from the host"; }
           echo "builder exit $code"
           case $code in
             0|130) ;;
@@ -107,7 +118,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: packs-manifests-${{ github.run_id }}
+          name: packs-manifests-${{ github.run_id }}-${{ github.run_attempt }}
           path: manifests.tgz
           if-no-files-found: ignore
           retention-days: 14

@@ -260,7 +260,7 @@ def main() -> int:
         sys.exit("set ADMIN_USER, ADMIN_PASS and SDV_API_KEY")
     auth = base64.b64encode(f"{user}:{pw}".encode()).decode()
     if "-" in args.seasons:
-        hi, lo = (int(x) for x in args.seasons.split("-"))
+        lo, hi = sorted(int(x) for x in args.seasons.split("-"))  # 2004-2026 means the same as 2026-2004
         seasons = list(range(hi, lo - 1, -1))
     else:
         seasons = [int(x) for x in args.seasons.split(",")]
@@ -289,6 +289,12 @@ def main() -> int:
             for i in range(0, len(games), STATUS_CHUNK):
                 chunk = games[i : i + STATUS_CHUNK]
                 r = packs(args.base, auth, {"league": league, "ids": [g["id"] for g in chunk], "dryRun": True})
+                if processor is not None and (r["processor"], r.get("generation")) != (processor, generation):
+                    # a deploy between chunks: the earlier states were read against another processor
+                    log(f"{league}: processor/generation changed during the coverage read; stopping: start again")
+                    STOP_EXIT[0] = 3
+                    STOP.set()
+                    raise Stop
                 processor, generation = r["processor"], r.get("generation")
                 state.update({x["id"]: x for x in r["results"]})
             count = Counter(state[g["id"]]["state"] for g in games)
@@ -346,8 +352,10 @@ def main() -> int:
                     STOP.set()
                     raise
                 finally:
-                    # on Ctrl-C the queued batches are dropped; a request in flight ends on its own (R2 keeps it)
-                    pool.shutdown(wait=not STOP.is_set(), cancel_futures=True)
+                    # on a stop the queued batches are dropped and a request in flight is waited for, so the manifest
+                    # records what it built: a batch is usually under a minute, and its 300 s request timeout is inside
+                    # the workflow's 6-minute kill grace
+                    pool.shutdown(wait=True, cancel_futures=True)
         except (urllib.error.URLError, TimeoutError) as e:
             # the admin API failed past its retries: this league stops, the next one is tried
             log(f"{league}: admin API unavailable, league stopped: {e}")
