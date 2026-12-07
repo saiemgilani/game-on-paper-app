@@ -326,21 +326,34 @@ def main() -> int:
             if not args.dry_run and todo:
                 batches = [todo[i : i + args.batch] for i in range(0, len(todo), args.batch)]
 
+                # a request that used up its retries (429s, 5xx, network) stops this league: its queued batches
+                # would only spend their own retries on the same trouble. The next league still runs.
+                league_stop = threading.Event()
+
                 # the pool finishes inside this iteration; the defaults only pin the names for the linter
-                def run(batch: list[dict], league=league, state=state, todo=todo, was=(processor, generation)) -> None:
+                def run(
+                    batch: list[dict],
+                    league=league,
+                    state=state,
+                    todo=todo,
+                    was=(processor, generation),
+                    league_stop=league_stop,
+                ) -> None:
                     nonlocal built, failed
                     wait_for_window(window, STOP)
+                    if league_stop.is_set():
+                        return
                     try:
                         r = packs(args.base, auth, {"league": league, "ids": [g["id"] for g in batch]})
                     except Stop:
                         return
                     except Exception as e:  # noqa: BLE001
-                        log(f"{league}: batch {batch[0]['id']}.. failed: {e}")
+                        log(f"{league}: batch {batch[0]['id']}.. failed: {e}; this league stops")
+                        league_stop.set()
                         with counts_lock:
                             for g in batch:
                                 state[g["id"]] = {"state": "failed", "error": f"request: {e}"[:200]}
                             failed += len(batch)
-                        STOP.wait(60)
                         return
                     now_is = (r["processor"], r.get("generation"))
                     if now_is != was:

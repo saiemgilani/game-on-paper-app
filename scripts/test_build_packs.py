@@ -148,6 +148,22 @@ def test_exit_codes():
     assert run_main(["--leagues", "cfb", "--seasons", "2026", "--dry-run"], lambda u, b: status(b, "failed"), one_game) == 4
     assert run_main(["--leagues", "cfb", "--seasons", "2026", "--dry-run"], lambda u, b: status(b, "fresh"), one_game) == 0
 
+    calls = []
+
+    def throttled(url, body):
+        if body.get("dryRun"):
+            return status(body)
+        calls.append(1)
+        raise http_error(429, "5")
+
+    def three_games(league, season):
+        return [{"id": f"40{season}0{n}", "season": season, "kickoff": "2020-01-01T00:00Z"} for n in range(3)]
+
+    # a 429 that outlasts its six waits stops the league: the next batches do not each spend their own budget
+    argv = ["--leagues", "cfb", "--seasons", "2026", "--lanes", "1", "--batch", "1"]
+    assert run_main(argv, throttled, three_games) == 4
+    assert len(calls) == 6
+
 
 if __name__ == "__main__":
     for name, f in list(globals().items()):
