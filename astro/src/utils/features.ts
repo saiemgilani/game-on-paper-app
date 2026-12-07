@@ -552,7 +552,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // case, which the public "Championship" test misses); the border guide adds a row for each outline the page's games
     // carry (utils/misc.ts nflPlayoffBorder). NFL only. Off: every new branch is behind the flag, so the cards and guide
     // are today's (test/nflPlayoffBorders.render.test.ts pins the flag-off classes, roots and guide rows).
-    'nfl-playoff-borders': 'preview',
+    'nfl-playoff-borders': 'on',
     // The championship gold's text (title games on the scoreboard, the bracket's champion) and its outline button are
     // #b3a369, 2.5:1 on white: under WCAG AA. With this on, light mode darkens them (and the button's border) to #7d6e31
     // (5.1:1); the card and row outlines and dark mode are unchanged. Each gold element (GameThumb, GameCompactRow, PlayoffBracket) gets the class
