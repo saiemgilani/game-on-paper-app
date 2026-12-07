@@ -420,6 +420,13 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         gates: ['owner-decision'], prs: [723],
         todo: "while 'gop-plus' is in preview a preview viewer without Plus is sent to the Plus card, so the live check needs a Plus session; promoted while 'gop-plus' is on, purge PAGE_CACHE_TAG (cached season team pages still show the Five Factors Expected and Luck rows)",
     },
+    'nfl-ngs': {
+        // the season board is free; a week's board is a Plus page while 'gop-plus' is on
+        leagues: ['nfl'], routes: ['/nfl/year/2025/ngs/passing', '/nfl/year/2025/ngs/receiving', '/nfl/year/2019/ngs/rushing'],
+        reads: ['nfl/ngs_passing', 'nfl/ngs_receiving', 'nfl/ngs_rushing', 'nfl/team_info'],
+        gates: ['owner-decision', 'counsel-ngs-licensing'], prs: [0],
+        todo: 'NGS is NFL-owned data: counsel (ACC-2026-0185) answers whether Plus may show the weekly NGS boards before this goes on with gop-plus',
+    },
     'nfl-situational': {
         leagues: ['nfl'], routes: ['/nfl/year/2025/teams/situational', '/nfl/year/2021/teams/situational'], reads: ['nfl/team_summaries'],
         gates: ['owner-decision'], prs: [723],

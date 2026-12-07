@@ -333,6 +333,38 @@ describe('the public pages Plus gates', () => {
         }
     });
 
+    test("on: an NFL Next Gen Stats week board is a Plus page; the season board stays free ('nfl-ngs', ACC-2026-0181)", async () => {
+        for (const p of ['/nfl/year/2025/ngs/receiving?week=3', '/nfl/year/2019/ngs/rushing/?week=20&sort=efficiency']) {
+            const anon = (await run(p, { preview: true })).res;
+            expect(anon.status, p).toBe(302);
+            expect(anon.headers.get('Location'), p).toBe('/pricing#plus');
+            const fan = await run(p, { preview: true, email: 'fan@example.com' });
+            expect(fan.rewrittenTo, p).toBeUndefined();
+            expect(fan.res.headers.get('Cache-Control'), p).toBe('no-store');
+        }
+        // the season board, a week outside 1-22, a season before NGS, and a board NGS does not have: never a sale
+        for (const p of ['/nfl/year/2025/ngs/passing', '/nfl/year/2025/ngs/passing?week=0', '/nfl/year/2025/ngs/passing?week=x',
+            '/nfl/year/2025/ngs/passing?week=23', '/nfl/year/2015/ngs/passing?week=3', '/nfl/year/2025/ngs/defense?week=3']) {
+            const anon = await run(p, { preview: true });
+            expect(anon.res.status, p).not.toBe(302);
+            expect(anon.rewrittenTo, p).toBeUndefined();
+        }
+        const on = { flagOverrides: { 'nfl-ngs': true } };
+        expect(isPlusGatedPage('/nfl/year/2025/ngs/passing', on, new URLSearchParams('week=3'))).toBe(true);
+        // flag off, or the NFL site off: the route is the 404 for everyone, so Plus does not sell it
+        expect(isPlusGatedPage('/nfl/year/2025/ngs/passing', { flagOverrides: { 'nfl-ngs': false } }, new URLSearchParams('week=3'))).toBe(false);
+        expect(isPlusGatedPage('/nfl/year/2025/ngs/passing', { flagOverrides: { 'nfl-ngs': true, nfl: false } }, new URLSearchParams('week=3'))).toBe(false);
+        expect(plusGatedPageNames((f) => f === 'nfl-ngs' || FLAGS[f as keyof typeof FLAGS] === 'on')).toContain('the weekly NFL Next Gen Stats boards');
+        expect(plusGatedPageNames((f) => f !== 'nfl-ngs' && FLAGS[f as keyof typeof FLAGS] === 'on')).not.toContain('the weekly NFL Next Gen Stats boards');
+        // with 'gop-plus' and 'nfl-ngs' on for everyone the week board leaves Workers Caching; the season board does not
+        const was = FLAGS['nfl-ngs'];
+        FLAGS['gop-plus'] = 'on'; FLAGS['nfl-ngs'] = 'on';
+        try {
+            expect(skipsCache(new Request('https://gameonpaper.com/nfl/year/2025/ngs/receiving?week=3'))).toBe(true);
+            expect(skipsCache(new Request('https://gameonpaper.com/nfl/year/2025/ngs/receiving'))).toBe(false);
+        } finally { FLAGS['nfl-ngs'] = was; }
+    });
+
     test("a page its own flag does not render is its route's 404 for everyone, never a sale", async () => {
         FLAGS['gop-plus'] = 'on';
         const was = { ss: FLAGS['stat-search'], dw: FLAGS['cfb-deserved-wins'] };

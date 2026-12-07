@@ -94,9 +94,9 @@ const OPEN_PRO_PATHS = ['/pro/login', '/pro/auth', '/pro/logout', '/pro/methodol
  */
 export function entitlementGated(route) {
     const path = (route ?? '').split(/[?#]/)[0].replace(/\/$/, '') || '/';
+    const q = new URLSearchParams((route ?? '').split('#')[0].split('?')[1] ?? '');
     // a chart builder URL plotting a Plus stat or players (src/utils/plus.ts isPlusBuilderChart, utils/chartBuilder.ts)
     if (/^(\/nfl)?\/charts\/builder$/.test(path)) {
-        const q = new URLSearchParams((route ?? '').split('#')[0].split('?')[1] ?? '');
         const plusStat = (m) => !!m && /^(early_down_EPA|nonExplosiveEpaPerPlay|line_yards|opportunity_rate|available_yards_pct|havoc)_(off|def|margin)(_pass|_rush)?(_rank)?$/.test(m);
         return q.get('entity') === 'player' || plusStat(q.get('x')) || plusStat(q.get('y'));
     }
@@ -105,6 +105,8 @@ export function entitlementGated(route) {
     // the public pages 'gop-plus' gates (src/middleware.ts isPlusGatedPage), which /preview turns on
     const plusPage = /^\/year\/\d{4}\/teams\/(drive-efficiency|deserved-wins|position-defense|turnover-luck)$/.test(path)
         || /^\/nfl\/year\/\d{4}\/teams\/(turnover-luck|situational)$/.test(path)
+        // a week's NFL Next Gen Stats board (src/utils/ngs.ts isNgsPlusView); the season board stays free
+        || (/^\/nfl\/year\/\d{4}\/ngs\/(passing|receiving|rushing)$/.test(path) && /^\d{1,2}$/.test(q.get('week') ?? ''))
         || /^(\/nfl)?\/search\/seasons$/.test(path) || /^(\/nfl)?\/all-time(\/|$)/.test(path);
     return (pro && !OPEN_PRO_PATHS.includes(path)) || plus || plusPage;
 }
