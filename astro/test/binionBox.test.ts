@@ -50,7 +50,8 @@ vi.mock('../src/utils/telemetry', async (orig) => ({
         if (u.includes('/percentiles?')) {
             percentileRequests.push(u);
             const rows = LADDERS[new URL(u).searchParams.get('season') ?? ''] ?? [];
-            return rows === 'outage' ? json({ detail: 'upstream down' }, 503) : json({ count: rows.length, data: rows });
+            // a 502, not a 503: a 503 is retried once (sdvRetry503.test.ts), which this test is not about
+            return rows === 'outage' ? json({ detail: 'upstream down' }, 502) : json({ count: rows.length, data: rows });
         }
         if (u.includes('sportsdataverse.org')) return json({ data: [] });
         throw new Error(`unexpected fetch in test: ${u}`);
