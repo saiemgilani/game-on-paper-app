@@ -1,0 +1,108 @@
+# R2 precompute of settled finals (scripts/build_packs.py, /admin/api/packs): builds the copy a crawler would
+# otherwise compute on the page's clock. Runs from the API host, like purge-game-cache.yml, because GitHub runners
+# get a Cloudflare bot challenge on /admin/*. Credentials and the script travel on stdin, never on a command line or
+# in a file on the host. R2 is the state: each run asks what every copy is and goes on from there, newest season
+# first, so a run cut off at the window's end loses nothing.
+#
+# Scheduled in the two least busy windows (07-10Z, 13-16Z; ClaudeCowork notes/2026-12-07-api-5x-gop-readiness.md),
+# stopped by SIGINT before the window closes. Once the dry run shows every settled final covered, disable the
+# schedule (gh workflow disable packs-backfill.yml) or leave it: a covered run is status reads only.
+#
+#   dry_run: coverage only, the per-league launch gate (every settled final of the current and previous season)
+#   stale:   also rewrite copies another processor wrote (run only after a change that alters payloads)
+#
+# Exit codes from the builder: 0 done, 1 some games failed (a warning here), 2 login refused, 3 deploy mid-run,
+# 130 the window ended. Manifests (what was decided final, and each copy's state) are uploaded as an artifact.
+name: packs-backfill
+
+on:
+  schedule:
+    - cron: '5 7 * * *'
+    - cron: '5 13 * * *'
+  workflow_dispatch:
+    inputs:
+      leagues:
+        description: "leagues (comma-separated: cfb, nfl)"
+        default: "cfb,nfl"
+      seasons:
+        description: "newest-oldest (2026-2004) or a comma list"
+        default: "2026-2004"
+      dry_run:
+        description: "coverage only (R2 reads, no processing)"
+        type: boolean
+        default: false
+      stale:
+        description: "also rewrite stale copies (pass 2)"
+        type: boolean
+        default: false
+      minutes:
+        description: "stop after this many minutes"
+        default: "170"
+
+concurrency:
+  group: packs-backfill
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 195
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Configure SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p ${{ secrets.PORT }} ${{ secrets.API_HOST }} >> ~/.ssh/known_hosts
+      - name: Build packs from the API host
+        env:
+          SSH_HOST: ${{ secrets.API_HOST }}
+          SSH_USER: ${{ secrets.API_USERNAME }}
+          SSH_PORT: ${{ secrets.PORT }}
+          ADMIN_USER: ${{ secrets.ADMIN_USER }}
+          ADMIN_PASS: ${{ secrets.ADMIN_PASS }}
+          SDV_API_KEY: ${{ secrets.SDV_AUTH_TOKEN }}
+          LEAGUES: ${{ inputs.leagues || 'cfb,nfl' }}
+          SEASONS: ${{ inputs.seasons || '2026-2004' }}
+          DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
+          STALE: ${{ inputs.stale && '--stale' || '' }}
+          MINUTES: ${{ inputs.minutes || '170' }}
+          RUN_DIR: /tmp/gop-packs-${{ github.run_id }}
+        run: |
+          # inputs are checked here, so the remote command below only ever sees these shapes
+          [[ "$LEAGUES" =~ ^(cfb|nfl)(,(cfb|nfl))*$ ]] || { echo "::error::leagues: cfb and/or nfl"; exit 1; }
+          [[ "$SEASONS" =~ ^[0-9]{4}(-[0-9]{4}|(,[0-9]{4})*)$ ]] || { echo "::error::seasons: 2026-2004 or 2026,2025"; exit 1; }
+          [[ "$MINUTES" =~ ^[0-9]{1,3}$ ]] || { echo "::error::minutes: a number"; exit 1; }
+          # scheduled runs keep to the quiet windows even when GitHub starts them late
+          window=""; [ "${{ github.event_name }}" = "schedule" ] && window="--window 07-10,13-16"
+          set +e
+          { printf '%s\n%s\n%s\n' "$ADMIN_USER" "$ADMIN_PASS" "$SDV_API_KEY"; cat scripts/build_packs.py; } | \
+            ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" \
+            "read -r u; read -r p; read -r k; mkdir -p '$RUN_DIR' && cat > '$RUN_DIR/build_packs.py' && cd '$RUN_DIR' && \
+             ADMIN_USER=\"\$u\" ADMIN_PASS=\"\$p\" SDV_API_KEY=\"\$k\" PYTHONUNBUFFERED=1 \
+             timeout --preserve-status -k 5m -s INT ${MINUTES}m python3 -I build_packs.py --leagues '$LEAGUES' --seasons '$SEASONS' --out out \
+             $window $DRY_RUN $STALE 2>&1"
+          code=$?
+          set -e
+          ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" "tar cz -C '$RUN_DIR' out; rm -rf '$RUN_DIR'" > manifests.tgz || true
+          echo "builder exit $code"
+          case $code in
+            0|130) ;;
+            1) echo "::warning::some games failed; the manifests list them (they are tried again next run)" ;;
+            2) echo "::error::the admin API refused the login (ADMIN_USER/ADMIN_PASS)"; exit 1 ;;
+            3) echo "::notice::a deploy changed the processor or generation mid-run; the next run re-reads every copy" ;;
+            *) echo "::error::builder exit $code"; exit 1 ;;
+          esac
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: packs-manifests-${{ github.run_id }}
+          path: manifests.tgz
+          if-no-files-found: ignore
+          retention-days: 14
