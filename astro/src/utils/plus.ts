@@ -13,7 +13,7 @@ import type { ProcessedGame, ProcessedPlay } from '../resources/python';
 import type { StoredEntitlement } from './pro';
 import { cleanAbbreviation, formatDistance, formatYardline } from './misc';
 import { toCsv } from './csv';
-import { CFB_FLAGGED_TEAM_CATEGORIES, teamCategoryFirstSeason } from './constants';
+import { CFB_FLAGGED_TEAM_CATEGORIES, NFL_FLAGGED_TEAM_CATEGORIES, teamCategoryFirstSeason } from './constants';
 import { isPlusBuilderMetric } from './chartBuilder';
 
 /** What the middleware puts on `locals.plus` for a viewer with any live entitlement. */
@@ -30,10 +30,20 @@ const PLUS_TEAM_BOARD_NAMES: Record<typeof PLUS_TEAM_BOARDS[number], string> = {
     'drive-efficiency': 'Drive Efficiency', 'deserved-wins': 'Deserved Wins', 'position-defense': 'Position Defense',
 };
 
-/** A team-board URL Plus gates, as its slug and season; null for any other path. */
-export function plusTeamBoard(path: string): { slug: string; year: number } | null {
-    const m = /^\/year\/(\d{4})\/teams\/([a-z-]+)\/?$/.exec(path);
-    return m && (PLUS_TEAM_BOARDS as readonly string[]).includes(m[2]) ? { slug: m[2], year: Number(m[1]) } : null;
+/** The NFL team boards Plus opens (/nfl/year/<y>/teams/<slug>), owner 2026-12-06; gated the same way. */
+export const PLUS_NFL_TEAM_BOARDS = ['turnover-luck', 'situational'] as const;
+
+const PLUS_NFL_TEAM_BOARD_NAMES: Record<typeof PLUS_NFL_TEAM_BOARDS[number], string> = {
+    'turnover-luck': 'Turnover Luck', 'situational': 'Situational',
+};
+
+/** A team-board URL Plus gates, as its league, slug and season; null for any other path. */
+export function plusTeamBoard(path: string): { league: 'cfb' | 'nfl'; slug: string; year: number } | null {
+    const m = /^(\/nfl)?\/year\/(\d{4})\/teams\/([a-z-]+)\/?$/.exec(path);
+    if (!m) return null;
+    const league = m[1] ? 'nfl' : 'cfb';
+    const boards: readonly string[] = league === 'nfl' ? PLUS_NFL_TEAM_BOARDS : PLUS_TEAM_BOARDS;
+    return boards.includes(m[3]) ? { league, slug: m[3], year: Number(m[2]) } : null;
 }
 
 export const isPlusTeamBoardPath = (path: string): boolean => plusTeamBoard(path) !== null;
@@ -42,10 +52,11 @@ export const isPlusTeamBoardPath = (path: string): boolean => plusTeamBoard(path
  * Whether a board's own route renders it: its flag on for the viewer and the season at or past its first. Otherwise
  * the route 404s (routes/leaderboards.ts), and Plus must not sell it: the gate leaves that 404 to everyone.
  */
-export function teamBoardLive(slug: string, year: number, enabled: (flag: string) => boolean): boolean {
-    const flag = CFB_FLAGGED_TEAM_CATEGORIES.find(([c]) => c === slug)?.[1];
+export function teamBoardLive(slug: string, year: number, enabled: (flag: string) => boolean, league: 'cfb' | 'nfl' = 'cfb'): boolean {
+    const flag = (league === 'nfl' ? NFL_FLAGGED_TEAM_CATEGORIES : CFB_FLAGGED_TEAM_CATEGORIES).find(([c]) => c === slug)?.[1];
     const first = teamCategoryFirstSeason(slug);
-    return !!flag && enabled(flag) && (first === undefined || year >= first);
+    // an NFL board also needs the NFL site itself: with 'nfl' off its route is a 404, so Plus must not sell it
+    return (league !== 'nfl' || enabled('nfl')) && !!flag && enabled(flag) && (first === undefined || year >= first);
 }
 
 /**
@@ -61,8 +72,10 @@ export function isPlusBuilderChart(path: string, query: URLSearchParams, enabled
 /** The public pages Plus adds, as the pricing card names them: only those whose own flags are on for the viewer. */
 export function plusGatedPageNames(enabled: (flag: string) => boolean): string[] {
     const boards = PLUS_TEAM_BOARDS.filter((c) => teamBoardLive(c, Number.MAX_SAFE_INTEGER, enabled)).map((c) => PLUS_TEAM_BOARD_NAMES[c]);
+    const nflBoards = PLUS_NFL_TEAM_BOARDS.filter((c) => teamBoardLive(c, Number.MAX_SAFE_INTEGER, enabled, 'nfl')).map((c) => PLUS_NFL_TEAM_BOARD_NAMES[c]);
     return [
         ...(boards.length ? [`the ${listPhrase(boards)} college team ${boards.length > 1 ? 'boards' : 'board'}`] : []),
+        ...(nflBoards.length ? [`the ${listPhrase(nflBoards)} NFL team ${nflBoards.length > 1 ? 'boards' : 'board'}`] : []),
         ...(enabled('stat-search') ? ['Season Search'] : []),
         ...(enabled('all-time-leaderboards') ? ['the all-time player boards'] : []),
         'the chart builder\'s advanced efficiency stats' + (enabled('chart-builder-v2') && enabled('chart-builder-players') ? ' and player charts' : ''),

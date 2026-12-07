@@ -177,10 +177,13 @@ describe('entitlementRedirect / missingRoots', () => {
         expect(entitlementRedirect('/pro/odds', '/preview/pricing')).toBe(true);
         expect(entitlementRedirect('/plus/export?x=1', '/pricing')).toBe(true);
         // the public pages 'gop-plus' gates (#720), which /preview turns on; their free siblings are not
-        for (const r of ['/year/2025/teams/deserved-wins', '/search/seasons', '/nfl/search/seasons', '/all-time/players/passing']) {
+        for (const r of ['/year/2025/teams/deserved-wins', '/search/seasons', '/nfl/search/seasons', '/all-time/players/passing',
+            '/nfl/year/2025/teams/turnover-luck', '/nfl/year/2021/teams/situational/']) {
             expect(entitlementRedirect(r, '/preview/pricing'), r).toBe(true);
         }
         expect(entitlementRedirect('/year/2025/teams/offensive', '/preview/pricing')).toBe(false);
+        expect(entitlementRedirect('/nfl/year/2025/teams/luck', '/preview/pricing')).toBe(false);
+        expect(entitlementRedirect('/year/2025/teams/turnover-luck', '/preview/pricing')).toBe(false);
         // the chart builder: a Plus stat on an axis or Players mode (#721); any other chart is the route's own failure
         for (const r of ['/charts/builder?x=line_yards_off&y=adj_def_epa', '/nfl/charts/builder?entity=player&category=passing']) {
             expect(entitlementRedirect(r, '/preview/pricing'), r).toBe(true);

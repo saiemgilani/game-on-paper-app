@@ -75,6 +75,9 @@ describe('chart builder helpers', () => {
         const inverted = Object.entries(SDV_TEAM_METRIC_CATEGORIES)
             .flatMap(([c, cols]) => Object.keys(cols).filter((m) => shouldInvertSortForMetric(c, m)).map((m) => `${c}/${m}`));
         expect(inverted).toEqual(['tendencies/series_conv_def', 'luck/luck_opp_fg_pct_def',
+            // the NFL Plus boards: giveaways and what a defense allowed lead lowest, and so does the offense's 3rd-down distance
+            'turnover-luck/turnovers_off', 'turnover-luck/expected_turnovers_off',
+            ...['early_down_EPA_def', 'third_down_success_def', 'third_down_distance_off', 'red_zone_success_def'].map((m) => `situational/${m}`),
             // CFBE-1g: the drive board's lower-first columns (the lowest def_strength_faced is the toughest schedule)
             ...['fei_def', 'pts_per_drive_def', 'def_strength_faced'].map((m) => `drive-efficiency/${m}`),
             // TFD-2g: every defense-vs-position column is what a defense allowed

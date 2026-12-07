@@ -414,6 +414,17 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         releases: ['nfl_team_adjustment_ledger'], prs: [663],
         todo: 'the Data API serves nfl/team_adjustment_ledger once sdv-db loads it (sdv-db#295 + its schema-snapshot PR); until then a preview NFL team page makes the read, gets nothing and is not cached',
     },
+    'nfl-turnover-luck': {
+        // a Plus board: promoting it with 'gop-plus' on puts it behind the Plus card
+        leagues: ['nfl'], routes: ['/nfl/year/2025/teams/turnover-luck', '/nfl/year/2021/teams/turnover-luck'], reads: ['nfl/team_summaries'],
+        gates: ['owner-decision'], prs: [723],
+        todo: "while 'gop-plus' is in preview a preview viewer without Plus is sent to the Plus card, so the live check needs a Plus session",
+    },
+    'nfl-situational': {
+        leagues: ['nfl'], routes: ['/nfl/year/2025/teams/situational', '/nfl/year/2021/teams/situational'], reads: ['nfl/team_summaries'],
+        gates: ['owner-decision'], prs: [723],
+        todo: "while 'gop-plus' is in preview a preview viewer without Plus is sent to the Plus card, so the live check needs a Plus session",
+    },
     'prediction-tracker': {
         leagues: ['cfb'], routes: ['/predictions'], reads: ['cfb/team_summaries'], sources: ['KV: pred:v1: (the 30-minute pregame snapshot)'],
         gates: ['enough-settled-games'], prs: [542],
@@ -475,7 +486,7 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     },
     'gop-plus': {
         // Promoting this takes the routes after /pricing from free readers (#720): they go to the Plus card without Plus.
-        // (one board stands for the three; a card names at most 4 routes)
+        // (one board stands for the three college and two NFL boards; a card names at most 4 routes)
         leagues: ['cfb', 'nfl'], routes: ['/pricing', '/year/2025/teams/deserved-wins', '/search/seasons', '/all-time/players/passing'],
         reads: [], sources: ['KV: saved teams', 'the game page\'s payload (CSV export)'],
         gates: ['owner-decision'], prs: [541, 720, 721],

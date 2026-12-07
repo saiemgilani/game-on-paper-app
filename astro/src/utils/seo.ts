@@ -336,6 +336,20 @@ export const LEADERBOARD_COPY: Record<string, LeaderboardCopy> = {
         description: (s, l) => `Every ${poolNoun(l)} team in ${s} by the share of its own fumbles it recovered, the share of opponent fumbles it recovered, and its opponents' field-goal percentage.`,
         intro: 'Who recovers a loose ball and whether the other kicker misses are close to coin flips over a season. Teams far from the middle here have been lucky or unlucky in ways that tend not to persist.',
     },
+    // NFL only, behind 'nfl-turnover-luck' (a Plus board while 'gop-plus' is on)
+    'turnover-luck': {
+        h1: (s, l) => `${s} ${sportTitle(l)} Turnover Luck Rankings`,
+        title: (s, l) => `${s} ${sportTitle(l)} Turnover Luck: Giveaways and Takeaways vs Expected | Game on Paper`,
+        description: (s, l) => `Every ${poolNoun(l)} team in ${s} by giveaways and takeaways per game, the counts a model expects from the plays each offense and defense ran, and the turnover luck between them.`,
+        intro: 'Turnovers swing games, and a large share of them comes down to bounces. Expected turnovers count what an average team would give away or take away on the same plays; turnover luck is the gap, and it tends not to last.',
+    },
+    // NFL only, behind 'nfl-situational' (a Plus board while 'gop-plus' is on)
+    situational: {
+        h1: (s, l) => `${s} ${sportTitle(l)} Situational Rankings: Early Downs, Third Downs, Red Zone`,
+        title: (s, l) => `${s} ${sportTitle(l)} Situational Efficiency: Early-Down EPA, Third Down and Red Zone Success | Game on Paper`,
+        description: (s, l) => `Every ${poolNoun(l)} offense and defense in ${s} by EPA per play on early downs, success rate and distance to go on third down, and success rate in the red zone.`,
+        intro: 'Early downs set up everything else: an offense that wins first and second down faces shorter third downs. Third-down and red-zone success are where drives are finished or lost.',
+    },
     // college only, behind 'cfb-drive-efficiency'
     'drive-efficiency': {
         h1: (s, l) => `${s} ${sportTitle(l)} Drive Efficiency Rankings`,

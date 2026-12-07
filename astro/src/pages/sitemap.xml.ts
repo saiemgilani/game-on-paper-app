@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { retrieveAllTeams } from '../utils/teams';
-import { AVAILABLE_SEASONS, CFB_FLAGGED_TEAM_CATEGORIES, CURRENT_YEAR, METRIC_YEAR, teamCategoryFirstSeason } from '../utils/constants';
+import { AVAILABLE_SEASONS, CFB_FLAGGED_TEAM_CATEGORIES, CURRENT_YEAR, METRIC_YEAR, NFL_FLAGGED_TEAM_CATEGORIES, teamCategoryFirstSeason } from '../utils/constants';
 import { BASKETBALL_LEAGUES, LEAGUES, leaguePath, nflPostseasonWeeks, teamCategoriesFor } from '../utils/league';
 import { LEADERBOARD_CATEGORIES, PLAYER_LEADERBOARD_CATEGORIES } from '../utils/seo';
 import { FLAGS } from '../utils/features';
@@ -70,6 +70,10 @@ function buildEntries(): SitemapEntry[] {
             out.push({ loc: `/nfl/year/${year}/teams`, lastmod, changefreq: freq, priority: '0.5' });
             out.push({ loc: `/nfl/year/${year}/players`, lastmod, changefreq: freq, priority: '0.5' });
             for (const c of teamCategoriesFor('nfl')) out.push({ loc: `/nfl/year/${year}/teams/${c}`, lastmod, changefreq: freq, priority: '0.6' });
+            // the NFL Plus boards once public, and only while free: once 'gop-plus' is on a crawler would get a redirect
+            for (const [c, flag] of NFL_FLAGGED_TEAM_CATEGORIES) {
+                if (FLAGS[flag] === 'on' && FLAGS['gop-plus'] !== 'on') out.push({ loc: `/nfl/year/${year}/teams/${c}`, lastmod, changefreq: freq, priority: '0.6' });
+            }
             for (const c of PLAYER_LEADERBOARD_CATEGORIES) out.push({ loc: `/nfl/year/${year}/players/${c}`, lastmod, changefreq: freq, priority: '0.6' });
             out.push({ loc: `/nfl/year/${year}/coaches`, lastmod, changefreq: freq, priority: '0.5' });
             for (const b of COACH_BOARD_SLUGS) {

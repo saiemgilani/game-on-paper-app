@@ -364,6 +364,13 @@ export const FLAGS: Record<string, FeatureState> = {
     // as nfl/team_adjustment_ledger; the season Adj EPA/Play of the NFL team summaries, regular season only). Its own flag,
     // so the NFL panel is promoted on its own. Off: no read, and the page is today's.
     'nfl-schedule-effect': 'preview',
+    // The NFL Plus team boards (owner 2026-12-06, Option 1): /nfl/year/<y>/teams/turnover-luck (giveaways and takeaways
+    // against the producer's expected turnovers, and its turnover luck) and /nfl/year/<y>/teams/situational (early downs,
+    // third downs, red zone), from published nfl.team_summaries columns (routes/leaderboards.ts NFL_FLAGGED_TEAM_CATEGORIES).
+    // While 'gop-plus' is on they are Plus pages (utils/plus.ts PLUS_NFL_TEAM_BOARDS). Off: the routes 404 and the
+    // category menu does not offer them, as today.
+    'nfl-turnover-luck': 'preview',
+    'nfl-situational': 'preview',
     // The college football team-season page's Adjusted Breakdowns table, from the producer's adjusted_breakdowns release
     // (sdv-py cfb_adjusted_breakdowns): EPA/play and success rate by play type, down, half and quarter for offense and
     // defense, shrunk toward the national average by sample size, each marked Adjusted (opponent-adjusted) or Raw (where
@@ -678,7 +685,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // every Pro tier includes Plus, and a Plus row opens nothing under /pro. Gated in middleware like 'pro': off,
     // /plus/** is the site's 404, the admin form has no `plus` tier and every page is today's. On, Plus also gates
     // some public pages (middleware.ts isPlusGatedPage: the Drive Efficiency, Deserved Wins and Position Defense team
-    // boards, the stat search, the all-time boards, and chart builder URLs plotting an advanced efficiency stat or players):
+    // boards and the NFL Turnover Luck and Situational boards, the stat search, the all-time boards, and chart builder URLs plotting an advanced efficiency stat or players):
     // no entitlement goes to the Plus card on /pricing, and those
     // pages leave Workers Caching and the sitemap. Promoting this to 'on' takes them from everyone else, so purge the
     // page cache (PAGE_CACHE_TAG) with it, or a cached free copy is served until it expires. Purge once the deploy is fully
