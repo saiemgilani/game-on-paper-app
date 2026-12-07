@@ -26,11 +26,25 @@ const FOURTH_DOWN_FIXTURE = vi.hoisted(() => [
       'start.pos_score_diff': 7, def_pos_team_id: 99, 'start.def_pos_team.name': 'Opponent U', text: 'QB sneak for 1 yard, TOUCHDOWN', fourth_down_recommendation: 'go',
       go_wp: 0.95, fg_wp: 0.93, punt_wp: null, rush: true },
 ]);
+// three rows of the Data API's nfl/team_tendencies, season 2025, as served 2026-12-07 (the board's columns only)
+const NFL_BOARD_FIXTURE = vi.hoisted(() => [
+    { pos_team_id: 12, pos_team: 'Kansas City Chiefs', fourth_decisions: 123, go_rate: 0.2601626016260163, fourth_agreement_rate: 0.6991869918699187,
+      go_rate_when_model_says_go: 0.463768115942029, fourth_wp_left_per_decision: 0.5369654322020023, fourth_wp_left: 66.04674816084629 },
+    { pos_team_id: 17, pos_team: 'New England Patriots', fourth_decisions: 136, go_rate: 0.20588235294117646, fourth_agreement_rate: 0.7132352941176471,
+      go_rate_when_model_says_go: 0.4153846153846154, fourth_wp_left_per_decision: 0.36786900435977693, fourth_wp_left: 50.030184592929665 },
+    { pos_team_id: 21, pos_team: 'Philadelphia Eagles', fourth_decisions: 128, go_rate: 0.1953125, fourth_agreement_rate: 0.75,
+      go_rate_when_model_says_go: 0.43636363636363634, fourth_wp_left_per_decision: 0.29413585045226986, fourth_wp_left: 37.64938885789054 },
+]);
+const sdvCalls = vi.hoisted(() => [] as unknown[][]);
 const PAYLOAD = gunzipSync(readFileSync(new URL('./fixtures/game-401729745.json.gz', import.meta.url))).toString();
 vi.mock('../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../src/resources/sdv')>()),
-    retrieveTeamTendencies: async ({ season }: { season: number }) => (season === 2014 ? [] : [{ pos_team_id: 2, pos_team: 'Auburn' }, { pos_team_id: 333, pos_team: 'Alabama' }]),
-    retrieveTeamFourthDowns: async (season: number, team: string) => (season === 2025 && team === '333' ? FOURTH_DOWN_FIXTURE : null),
+    retrieveTeamTendencies: async ({ season, league = 'cfb' }: { season: number; league?: string }) => (
+        league === 'nfl' ? (season === 2025 ? NFL_BOARD_FIXTURE : []) : season === 2014 ? [] : [{ pos_team_id: 2, pos_team: 'Auburn' }, { pos_team_id: 333, pos_team: 'Alabama' }]),
+    retrieveTeamFourthDowns: async (season: number, team: string, league = 'cfb') => {
+        sdvCalls.push([season, team, league]);
+        return season === 2025 && team === (league === 'nfl' ? '12' : '333') ? FOURTH_DOWN_FIXTURE : null;
+    },
 }));
 // the export asks the way the game page asks (routes/game.ts retrieveProcessedGameAsPage): ESPN's header, then the processor
 // a recent final by default (the game page processes it); tests swap in other states and put this back
@@ -830,6 +844,48 @@ describe('pages', () => {
         // an unknown team is no read, and a failed read says so
         expect(await render('../src/pages/plus/fourth-downs.astro', '/plus/fourth-downs?season=2025&team=999', { preview: true, plus })).toContain('Pick a team');
         expect(await render('../src/pages/plus/fourth-downs.astro', '/plus/fourth-downs?season=2024&team=333', { preview: true, plus })).toContain('could not be loaded');
+    }, 60_000);
+
+    test("'nfl-fourth-down': the NFL season board, an NFL team's decisions; off, ?league=nfl is the college page", async () => {
+        const plus = { email: 'fan@example.com', ...plusRow() };
+        const page = (url: string, locals: Record<string, unknown> = {}) => render('../src/pages/plus/fourth-downs.astro', url, { preview: true, plus, ...locals });
+        sdvCalls.length = 0;
+        const board = await page('/plus/fourth-downs?league=nfl&season=2025');
+        expect(board).toContain('>NFL.');
+        expect(board).toMatch(/<option value="nfl" selected/);
+        expect(board).toContain('<option value="2002"');  // nfl/espn_pbp carries the bot's columns from 2002
+        const rows = board.split('id="fourth-down-board"')[1].split('</table>')[0].split('<tr').slice(2);
+        // highest go rate first: KC 26.0%, NE 20.6%, PHI 19.5%
+        expect(rows.map((r) => r.match(/>([A-Z][a-z]+(?: [A-Z][a-z]+)+)</)?.[1])).toEqual(['Kansas City Chiefs', 'New England Patriots', 'Philadelphia Eagles']);
+        expect(rows[0]).toContain('href="/plus/fourth-downs?league=nfl&amp;season=2025&amp;team=12"');
+        for (const cell of ['>123<', '>26.0%<', '>69.9%<', '>46.4%<', '>0.54<', '>66.0<']) expect(rows[0]).toContain(cell);
+        expect(sdvCalls).toEqual([]);  // the board is one team_tendencies read, no pbp
+        const team = await page('/plus/fourth-downs?league=nfl&season=2025&team=12');
+        expect(sdvCalls).toEqual([[2025, '12', 'nfl']]);
+        expect(team).toContain('2 decisions: 1 agreed with the bot (50%)');
+        expect(team).toContain('href="/nfl/game/401"');
+        expect(team).toContain('https://a.espncdn.com/i/teamlogos/nfl/');
+        expect(team).not.toContain('id="fourth-down-board"');
+        // college is unchanged with the flag on: no board, the college team list, /game links
+        const college = await page('/plus/fourth-downs?season=2025');
+        expect(college).toContain('>College football.');
+        expect(college).not.toContain('id="fourth-down-board"');
+        expect(college).toContain('>Alabama</option>');
+        // off ('nfl-fourth-down' or the NFL site): no league select, ?league=nfl is the college page, no NFL read
+        for (const off of [{ 'nfl-fourth-down': false }, { nfl: false }]) {
+            sdvCalls.length = 0;
+            const html = await page('/plus/fourth-downs?league=nfl&season=2025&team=12', { flagOverrides: off });
+            expect(html).not.toContain('id="fd-league"');
+            expect(html).toContain('>College football.');
+            expect(html).not.toContain('id="fourth-down-board"');
+            expect(html).toContain('Pick a team');
+            expect(sdvCalls).toEqual([]);
+        }
+        const index = await render('../src/pages/plus/index.astro', '/plus', { preview: true, plus });
+        expect(index).toContain('href="/plus/fourth-downs?league=nfl"');
+        const indexOff = await render('../src/pages/plus/index.astro', '/plus', { preview: true, plus, flagOverrides: { 'nfl-fourth-down': false } });
+        expect(indexOff).not.toContain('league=nfl');
+        expect(indexOff).toContain('href="/plus/fourth-downs"');
     }, 60_000);
 
     test('the game header: the Download CSV line for a processed football game; off, none', async () => {

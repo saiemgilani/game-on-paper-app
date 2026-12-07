@@ -37,7 +37,7 @@ const through = (viewer.plusExpires && Date.parse(viewer.plusExpires) > Date.par
         <ul>
             <li><strong>CSV export.</strong> Every college and NFL game page has a "Download CSV" line under the header: the play-by-play and the advanced box score.</li>
             <li><strong>My teams.</strong> Star teams on the scoreboard and filter it to their games. Once you open this page signed in on a browser, your list follows you there too.</li>
-            <li><strong><a href="/plus/fourth-downs">Fourth-down decisions</a>.</strong> Every graded fourth down by team and season, searchable by situation, the bot's call and the win probability left on the field.</li>
+            <li><strong><a href="/plus/fourth-downs">Fourth-down decisions</a>.</strong> Every graded fourth down by team and season, searchable by situation, the bot's call and the win probability left on the field{isFeatureEnabled('nfl', Astro.locals) && isFeatureEnabled('nfl-fourth-down', Astro.locals) && <>, in college football and <a href="/plus/fourth-downs?league=nfl">the NFL</a>, with a season board of every NFL team's go rate and agreement with the bot</>}.</li>
             {boards.length > 0 && <li><strong>Advanced team boards.</strong> College football's {boards.map(([slug, name], i) => (
                 <>{i === 0 ? '' : i === boards.length - 1 ? ' and ' : ', '}<a href={`/year/${METRIC_YEAR}/teams/${slug}`}>{name}</a></>
             ))} {boards.length > 1 ? 'boards' : 'board'}, every season.</li>}
