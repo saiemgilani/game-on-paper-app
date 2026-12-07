@@ -344,7 +344,7 @@ describe('the public pages Plus gates', () => {
         }
         // the season board, a week outside 1-22, a season before NGS, and a board NGS does not have: never a sale
         for (const p of ['/nfl/year/2025/ngs/passing', '/nfl/year/2025/ngs/passing?week=0', '/nfl/year/2025/ngs/passing?week=x',
-            '/nfl/year/2025/ngs/passing?week=23', '/nfl/year/2015/ngs/passing?week=3', '/nfl/year/2025/ngs/defense?week=3']) {
+            '/nfl/year/2025/ngs/passing?week=23', '/nfl/year/2019/ngs/passing?week=22', '/nfl/year/2015/ngs/passing?week=3', '/nfl/year/2025/ngs/defense?week=3']) {
             const anon = await run(p, { preview: true });
             expect(anon.res.status, p).not.toBe(302);
             expect(anon.rewrittenTo, p).toBeUndefined();

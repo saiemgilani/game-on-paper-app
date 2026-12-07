@@ -184,11 +184,11 @@ describe('entitlementRedirect / missingRoots', () => {
         }
         expect(entitlementRedirect('/year/2025/teams/offensive', '/preview/pricing')).toBe(false);
         // a week's NFL Next Gen Stats board is a Plus page (src/utils/ngs.ts isNgsPlusView); the season board and an invalid week are free
-        for (const r of ['/nfl/year/2025/ngs/receiving?week=3', '/nfl/year/2016/ngs/rushing/?week=22&sort=efficiency']) {
+        for (const r of ['/nfl/year/2025/ngs/receiving?week=3', '/nfl/year/2016/ngs/rushing/?week=21&sort=efficiency']) {
             expect(entitlementRedirect(r, '/preview/pricing'), r).toBe(true);
         }
         for (const r of ['/nfl/year/2025/ngs/receiving', '/nfl/year/2025/ngs/receiving?week=0', '/nfl/year/2025/ngs/receiving?week=23',
-            '/nfl/year/2015/ngs/passing?week=3', '/nfl/year/2025/ngs/defense?week=3']) {
+            '/nfl/year/2015/ngs/passing?week=3', '/nfl/year/2019/ngs/passing?week=22', '/nfl/year/2099/ngs/passing?week=3', '/nfl/year/2025/ngs/defense?week=3']) {
             expect(entitlementRedirect(r, '/preview/pricing'), r).toBe(false);
         }
         expect(entitlementRedirect('/nfl/year/2025/teams/luck', '/preview/pricing')).toBe(false);

@@ -84,6 +84,14 @@ export function isChallenge({ status, headers = {}, body = '' }) {
     return 'cf-mitigated' in headers || status === 429 || (status === 403 && CF_BLOCK_PAGE.test(body));
 }
 
+/** A week's NFL Next Gen Stats board (src/utils/ngs.ts ngsBoardPath + ngsWeek); the year bound is the calendar year here. */
+function ngsWeekBoard(path, week) {
+    const m = /^\/nfl\/year\/(\d{4})\/ngs\/(passing|receiving|rushing)$/.exec(path);
+    if (!m || !/^\d{1,2}$/.test(week ?? '')) return false;
+    const season = Number(m[1]), w = Number(week);
+    return season >= 2016 && season <= new Date().getUTCFullYear() && w >= 1 && w <= (season < 2021 ? 17 : 18) + 4;
+}
+
 /** Pro pages anyone may open (src/utils/pro.ts isOpenProPath): one of these landing on /pricing is a failure */
 const OPEN_PRO_PATHS = ['/pro/login', '/pro/auth', '/pro/logout', '/pro/methodology'];
 
@@ -105,9 +113,9 @@ export function entitlementGated(route) {
     // the public pages 'gop-plus' gates (src/middleware.ts isPlusGatedPage), which /preview turns on
     const plusPage = /^\/year\/\d{4}\/teams\/(drive-efficiency|deserved-wins|position-defense|turnover-luck)$/.test(path)
         || /^\/nfl\/year\/\d{4}\/teams\/(turnover-luck|situational)$/.test(path)
-        // a week's NFL Next Gen Stats board (src/utils/ngs.ts isNgsPlusView); the season board stays free
-        || (/^\/nfl\/year\/(201[6-9]|20[2-9]\d)\/ngs\/(passing|receiving|rushing)$/.test(path) && /^\d{1,2}$/.test(q.get('week') ?? '')
-            && Number(q.get('week')) >= 1 && Number(q.get('week')) <= 22)
+        // a week's NFL Next Gen Stats board (src/utils/ngs.ts isNgsPlusView: 2016 to the current season, weeks 1 to the
+        // season's last postseason week, 17 + 4 before 2021 and 18 + 4 since); the season board stays free
+        || ngsWeekBoard(path, q.get('week'))
         || /^(\/nfl)?\/search\/seasons$/.test(path) || /^(\/nfl)?\/all-time(\/|$)/.test(path);
     return (pro && !OPEN_PRO_PATHS.includes(path)) || plus || plusPage;
 }

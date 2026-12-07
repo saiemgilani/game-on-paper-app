@@ -3,7 +3,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
-import { NGS_BOARDS, formatNgs, ngsBoard, ngsBoardPath, ngsRows, ngsSeasons, ngsWeek } from '../src/utils/ngs';
+import { NGS_BOARDS, formatNgs, ngsBoard, ngsBoardPath, ngsRows, ngsSeasons, ngsWeek, ngsWeekLabel } from '../src/utils/ngs';
 
 // The NFL Next Gen Stats boards ('nfl-ngs', ACC-2026-0181), from real 2025 rows: test/fixtures/nfl-ngs-2025.json
 // (captured 2026-12-07; the season boards, week 3 receiving with its preseason rows, and nfl.team_info).
@@ -33,11 +33,23 @@ describe('the NGS boards (pure)', () => {
         expect(ngsSeasons()[0]).toBe(2016);
     });
 
-    test('?week= is 1 to 22 or the season board', () => {
-        expect(ngsWeek(new URLSearchParams('week=3'))).toBe(3);
-        expect(ngsWeek(new URLSearchParams('week=22'))).toBe(22);
-        for (const w of ['0', '23', '3.5', 'x', '', '-1', '003']) expect(ngsWeek(new URLSearchParams({ week: w })), w).toBeNull();
-        expect(ngsWeek(new URLSearchParams())).toBeNull();
+    test("?week= is 1 to the season's last postseason week (18 + 4 since 2021, 17 + 4 before) or the season board", () => {
+        const wk = (q: string, season = 2025) => ngsWeek(new URLSearchParams(q), season);
+        expect(wk('week=3')).toBe(3);
+        expect(wk('week=22')).toBe(22);
+        expect(wk('week=21', 2019)).toBe(21);
+        expect(wk('week=22', 2019)).toBeNull();
+        for (const w of ['0', '23', '3.5', 'x', '', '-1', '003']) expect(wk(`week=${w}`), w).toBeNull();
+        expect(wk('')).toBeNull();
+    });
+
+    test('postseason weeks read as their round: the count runs on from 17 regular-season weeks before 2021, 18 since', () => {
+        expect(ngsWeekLabel(5, 2025)).toBe('Week 5');
+        expect(ngsWeekLabel(18, 2025)).toBe('Week 18');
+        expect(ngsWeekLabel(19, 2025)).toBe('Wild Card');
+        expect(ngsWeekLabel(22, 2025)).toBe('Super Bowl');
+        expect(ngsWeekLabel(18, 2019)).toBe('Wild Card');
+        expect(ngsWeekLabel(21, 2019)).toBe('Super Bowl');
     });
 
     test('every board column is a column of its Data API rows', () => {
@@ -56,6 +68,14 @@ describe('the NGS boards (pure)', () => {
         const best = fx.receiving.reduce((a: any, b: any) => (b.avg_separation > a.avg_separation ? b : a));
         expect(rows[0].gsis).toBe(best.player_gsis_id);
         for (let i = 1; i < rows.length; i++) expect(rows[i - 1].values.avg_separation!).toBeGreaterThanOrEqual(rows[i].values.avg_separation!);
+    });
+
+    test('efficiency sorts lowest first (lower is more north-south), missing values still last', () => {
+        const rows = ngsRows(fx.rushing, teams, ngsBoard('rushing')!, 'efficiency');
+        const best = fx.rushing.reduce((a: any, b: any) => (b.efficiency < a.efficiency ? b : a));
+        expect(rows[0].gsis).toBe(best.player_gsis_id);
+        const withNull = ngsRows([{ ...fx.rushing[0], player_gsis_id: '00-0000001', efficiency: null }, ...fx.rushing], teams, ngsBoard('rushing')!, 'efficiency');
+        expect(withNull[withNull.length - 1].gsis).toBe('00-0000001');
     });
 
     test('a week: preseason rows that share the week number are dropped', () => {
@@ -104,13 +124,13 @@ describe('the NGS board pages', () => {
         expect(ids[0]).toBe(best.player_gsis_id);
         expect(html).toMatch(/href="\/nfl\/year\/2025\/team\/\d+">[A-Z]{2,3}</);
         // the week links: the season and every week with rows
-        expect(html).toContain('href="/nfl/year/2025/ngs/receiving?week=19"');
+        expect(html).toContain('href="/nfl/year/2025/ngs/receiving?week=19">Wild Card<');
     }, 60_000);
 
     test('?sort= a board column re-sorts; any other value keeps the default', async () => {
         const html = await (await render('rushing', '?sort=efficiency')).text();
-        const most = fx.rushing.reduce((a: any, b: any) => (b.efficiency > a.efficiency ? b : a));
-        expect(order(html)[0]).toBe(most.player_gsis_id);
+        const least = fx.rushing.reduce((a: any, b: any) => (b.efficiency < a.efficiency ? b : a));
+        expect(order(html)[0]).toBe(least.player_gsis_id);
         const dflt = await (await render('rushing', '?sort=passer_rating')).text();
         const best = fx.rushing.reduce((a: any, b: any) => (b.rush_yards_over_expected_per_att > a.rush_yards_over_expected_per_att ? b : a));
         expect(order(dflt)[0]).toBe(best.player_gsis_id);

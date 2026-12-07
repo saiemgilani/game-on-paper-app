@@ -5,9 +5,10 @@
 import GenericPage, { type PageBreadcrumb } from "../../../../../layouts/GenericPage.astro";
 import PlayerLink from "../../../../../components/player/PlayerLink.astro";
 import { isFeatureEnabled } from "../../../../../utils/features";
-import { NGS_BOARDS, formatNgs, ngsBoardPath, ngsLive, ngsRows, ngsSeasons, ngsWeek, type NgsRow } from "../../../../../utils/ngs";
+import { NGS_BOARDS, formatNgs, ngsBoardPath, ngsLive, ngsRows, ngsSeasons, ngsWeek, ngsWeekLabel, type NgsRow } from "../../../../../utils/ngs";
 import { retrieveNgsRows, retrieveNgsTeams, retrieveNgsWeeks } from "../../../../../resources/ngs";
 import { uncacheable } from "../../../../../routes/player";
+import { nflRegularSeasonWeeks } from "../../../../../utils/league";
 
 Astro.locals.league = 'nfl';
 const at = ngsBoardPath(`/nfl/year/${Astro.params.year}/ngs/${Astro.params.board}`);
@@ -15,7 +16,7 @@ if (!at || !ngsLive((f) => isFeatureEnabled(f, Astro.locals))) {
     return Astro.rewrite("/404");
 }
 const { board, season } = at;
-const week = ngsWeek(Astro.url.searchParams);
+const week = ngsWeek(Astro.url.searchParams, season);
 const sortParam = Astro.url.searchParams.get("sort");
 const sort = sortParam && board.columns.some((c) => c.key === sortParam) ? sortParam : board.sort;
 const plusLabel = isFeatureEnabled('gop-plus', Astro.locals);
@@ -40,9 +41,9 @@ const href = (params: Record<string, string | number | null>) => {
     const s = q.toString();
     return s ? `${base}?${s}` : base;
 };
-const when = week === null ? `${season} regular season` : `${season}, week ${week}`;
+const when = week === null ? `${season} regular season` : `${season}, ${ngsWeekLabel(week, season)}`;
 const title = `${when} NFL Next Gen Stats ${board.title} | Game on Paper`;
-const heading = `${season} NFL Next Gen Stats: ${board.title}${week === null ? '' : `, Week ${week}`}`;
+const heading = `${season} NFL Next Gen Stats: ${board.title}${week === null ? '' : `, ${ngsWeekLabel(week, season)}`}`;
 const breadcrumbs: PageBreadcrumb[] = [
     { title: "Seasons", active: false },
     { title: `${season}`, url: `/nfl/year/${season}`, active: false },
@@ -50,7 +51,7 @@ const breadcrumbs: PageBreadcrumb[] = [
 ];
 ---
 <GenericPage title={title} subtitle={`Next Gen Stats ${board.title.toLowerCase()} during the ${season} season`}
-    description={`Every qualified NFL ${board.title.toLowerCase()} leader in ${season} by the NFL's Next Gen Stats tracking metrics.`}
+    description={week === null ? `Every qualified NFL ${board.title.toLowerCase()} leader in ${season} by the NFL's Next Gen Stats tracking metrics.` : `NFL Next Gen Stats ${board.title.toLowerCase()} for ${when}: every player NGS lists, by its tracking metrics.`}
     slug={base} breadcrumbs={breadcrumbs}>
     <div class="container" data-flag="nfl-ngs">
         <div class="row mb-2">
@@ -61,7 +62,7 @@ const breadcrumbs: PageBreadcrumb[] = [
                 </p>
                 <p class="m-0 text-muted text-small"><strong>Seasons:</strong> {ngsSeasons().map((s, i) => <>{i > 0 && ' '}{s === season ? <strong>{s}</strong> : <a href={`/nfl/year/${s}/ngs/${board.slug}`}>{s}</a>}</>)}</p>
                 {weeks.length > 0 && (
-                <p class="m-0 text-muted text-small" data-ngs-weeks><strong>Weekly boards{plusLabel && ' (Plus)'}:</strong> {week === null ? <strong>Season</strong> : <a href={href({ sort: sortParam })}>Season</a>}{weeks.map((w) => <>{' '}{w === week ? <strong>{w}</strong> : <a href={href({ week: w, sort: sortParam })}>{w}</a>}</>)}</p>
+                <p class="m-0 text-muted text-small" data-ngs-weeks><strong>Weekly boards{plusLabel && ' (Plus)'}:</strong> {week === null ? <strong>Season</strong> : <a href={href({ sort: sortParam })}>Season</a>}{weeks.map((w) => { const t = w > nflRegularSeasonWeeks(season) ? ngsWeekLabel(w, season) : String(w); return <>{' '}{w === week ? <strong>{t}</strong> : <a href={href({ week: w, sort: sortParam })}>{t}</a>}</>; })}</p>
                 )}
                 <p class="m-0 mb-2 text-muted text-small">Data: NFL Next Gen Stats, via <a href="https://nflverse.nflverse.com">nflverse</a> and <a href="https://www.sportsdataverse.org">Sportsdataverse</a>. {week === null ? "The NFL's qualified players for the regular season (its own minimum attempts, targets or carries)." : 'Every player NGS lists for the week, postseason weeks included.'}</p>
             </div>

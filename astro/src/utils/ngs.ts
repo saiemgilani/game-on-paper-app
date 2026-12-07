@@ -6,12 +6,15 @@
 // gated like the other Plus pages while 'gop-plus' is on (utils/plus.ts isPlusGatedPage). NGS is NFL-owned data: whether
 // Plus may sell any NGS-derived view is with counsel (ACC-2026-0185), so the weekly gate must not go live before that answer.
 
-import { LEAGUES } from './league';
+import { LEAGUES, nflRegularSeasonWeeks, weekLabel } from './league';
 
 /** The first season NGS publishes (the Data API's ngs_* tables start in 2016). */
 export const NGS_FIRST_SEASON = 2016;
-/** The last week a season's NGS rows can carry: 18 regular-season weeks plus four postseason rounds. */
-export const NGS_MAX_WEEK = 22;
+/**
+ * The last week a season's NGS rows can carry: its regular-season weeks (17 before 2021, 18 since) plus the four
+ * postseason rounds, which nflverse numbers on from the regular season (2025: weeks 19-22; 2016-2020: 18-21).
+ */
+export const ngsMaxWeek = (season: number): number => nflRegularSeasonWeeks(season) + 4;
 
 export interface NgsColumn {
     key: string;
@@ -23,6 +26,8 @@ export interface NgsColumn {
     scale?: number;
     /** show a + on positive values (the over-expected columns) */
     signed?: boolean;
+    /** lower is better: the sort puts the lowest first (efficiency) */
+    lowFirst?: boolean;
 }
 
 export interface NgsBoard {
@@ -56,7 +61,7 @@ export const NGS_BOARDS: readonly NgsBoard[] = [
             n('targets', 'Tgt', 'Targets.', 0),
             n('receptions', 'Rec', 'Receptions.', 0),
             n('avg_separation', 'Separation', 'Yards between the receiver and the nearest defender at the catch or incompletion, on average.', 1),
-            n('avg_cushion', 'Cushion', 'Yards between the receiver and the nearest defender at the snap, on average.', 1),
+            n('avg_cushion', 'Cushion', 'Yards between the receiver and the defender lined up across from him at the snap, on targets, on average.', 1),
             n('avg_intended_air_yards', 'Intended Air Yds', 'Air yards per target.', 1),
             n('percent_share_of_intended_air_yards', 'Air Yds Share', "Share of the team's intended air yards thrown at this receiver.", 1),
             n('catch_percentage', 'Catch %', 'Receptions per target.', 1),
@@ -71,7 +76,7 @@ export const NGS_BOARDS: readonly NgsBoard[] = [
             n('rush_yards_over_expected', 'RYOE', 'Rush yards over expected: yards gained minus what NGS expects from the blockers and defenders around the ball carrier at the handoff.', 0, { signed: true }),
             n('rush_yards_over_expected_per_att', 'RYOE/Att', 'Rush yards over expected, per attempt.', 2, { signed: true }),
             n('rush_pct_over_expected', 'Rush % over Exp', 'Share of carries that gained more than NGS expected.', 1, { scale: 100 }),
-            n('efficiency', 'Efficiency', 'Yards the runner travelled for every yard gained. Lower is more north-south.', 2),
+            n('efficiency', 'Efficiency', 'Yards the runner travelled for every yard gained. Lower is more north-south; sorted lowest first.', 2, { lowFirst: true }),
             n('percent_attempts_gte_eight_defenders', '8+ Box %', 'Share of carries against eight or more defenders in the box.', 1),
             n('avg_time_to_los', 'Time to LOS', 'Seconds the ball carrier takes to reach the line of scrimmage, on average.', 2),
         ],
@@ -94,18 +99,23 @@ export function ngsBoardPath(path: string): { board: NgsBoard; season: number } 
     return ngsSeasons().includes(season) ? { board, season } : null;
 }
 
-/** `?week=N`, a whole number from 1 to NGS_MAX_WEEK; null (the season board) for anything else. */
-export function ngsWeek(query: URLSearchParams): number | null {
+/** `?week=N`, a whole number from 1 to the season's last postseason week; null (the season board) for anything else. */
+export function ngsWeek(query: URLSearchParams, season: number): number | null {
     const w = query.get('week');
-    return w && /^\d{1,2}$/.test(w) && Number(w) >= 1 && Number(w) <= NGS_MAX_WEEK ? Number(w) : null;
+    return w && /^\d{1,2}$/.test(w) && Number(w) >= 1 && Number(w) <= ngsMaxWeek(season) ? Number(w) : null;
 }
+
+/** A week as a reader names it: 'Week 5', or the postseason round ('Wild Card' ... 'Super Bowl'). */
+export const ngsWeekLabel = (week: number, season: number): string =>
+    weekLabel('nfl', week, week > nflRegularSeasonWeeks(season) ? 'POST' : 'REG', season);
 
 /** Whether the viewer's flags render the NGS boards at all: the NFL site and 'nfl-ngs'. Off, the route is the 404. */
 export const ngsLive = (enabled: (flag: string) => boolean): boolean => enabled('nfl') && enabled('nfl-ngs');
 
 /** The view Plus gates: a week's board on a board URL the viewer's flags render. The season board stays free. */
 export function isNgsPlusView(path: string, query: URLSearchParams, enabled: (flag: string) => boolean): boolean {
-    return ngsLive(enabled) && ngsBoardPath(path) !== null && ngsWeek(query) !== null;
+    const at = ngsBoardPath(path);
+    return ngsLive(enabled) && at !== null && ngsWeek(query, at.season) !== null;
 }
 
 /** One board row as the table shows it. */
@@ -119,10 +129,11 @@ export interface NgsRow {
 
 /**
  * The Data API rows as the board shows them: preseason rows dropped (a week number repeats across PRE and REG), a team from
- * nfl.team_info (keyed by its nflverse_team_id, which NGS's zero-padded team_id names), sorted by `sort` high first with
- * missing values last. A relocated team shows its current abbreviation in older seasons (the id does not change).
+ * nfl.team_info (keyed by its nflverse_team_id, which NGS's zero-padded team_id names), sorted by `sort` high first (low first for a
+ * `lowFirst` column) with missing values last. A relocated team shows its current abbreviation in older seasons (the id does not change).
  */
 export function ngsRows(rows: Record<string, any>[], teams: Map<number, { abbr: string; espnId: string }>, board: NgsBoard, sort: string): NgsRow[] {
+    const low = board.columns.find((c) => c.key === sort)?.lowFirst === true;
     const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
     return rows
         .filter((r) => r.season_type !== 'PRE' && typeof r.player_gsis_id === 'string')
@@ -133,7 +144,11 @@ export function ngsRows(rows: Record<string, any>[], teams: Map<number, { abbr: 
             team: teams.get(Number(r.team_id)),
             values: Object.fromEntries(board.columns.map((c) => [c.key, num(r[c.key])])),
         }))
-        .sort((a, b) => (b.values[sort] ?? -Infinity) - (a.values[sort] ?? -Infinity));
+        .sort((a, b) => {
+            const x = a.values[sort], y = b.values[sort];
+            if (x === null || y === null) return (x === null ? 1 : 0) - (y === null ? 1 : 0);
+            return low ? x - y : y - x;
+        });
 }
 
 /** A value as its column shows it. */
