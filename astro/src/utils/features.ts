@@ -368,13 +368,15 @@ export const FLAGS: Record<string, FeatureState> = {
     // against the producer's expected turnovers, and its turnover luck) and /nfl/year/<y>/teams/situational (early downs,
     // third downs, red zone), from published nfl.team_summaries columns (routes/leaderboards.ts NFL_FLAGGED_TEAM_CATEGORIES).
     // While 'gop-plus' is on they are Plus pages (utils/plus.ts PLUS_NFL_TEAM_BOARDS). Off: the routes 404 and the
-    // category menu does not offer them, as today.
+    // category menu does not offer them, as today. Promoting 'nfl-turnover-luck' while 'gop-plus' is already on: the NFL
+    // season team pages cached before it still show the Five Factors Expected and Luck rows, so purge PAGE_CACHE_TAG then.
     'nfl-turnover-luck': 'preview',
     'nfl-situational': 'preview',
     // The college Turnover Luck Plus board (owner 2026-12-07): /year/<y>/teams/turnover-luck, the NFL board's columns from
     // cfb.team_summaries (every season 2004 on carries them, with ranks). While 'gop-plus' is on it is a Plus page
     // (utils/plus.ts PLUS_TEAM_BOARDS), and the season team page's Five Factors table drops its Expected and Luck rows
-    // (utils/fiveFactors.ts). Off: the route 404s and the category menu does not offer it, as today.
+    // (utils/fiveFactors.ts). Off: the route 404s and the category menu does not offer it, as today. Promoting it while
+    // 'gop-plus' is already on: the college season team pages cached before it still show those rows, so purge PAGE_CACHE_TAG then.
     'cfb-turnover-luck': 'preview',
     // The college football team-season page's Adjusted Breakdowns table, from the producer's adjusted_breakdowns release
     // (sdv-py cfb_adjusted_breakdowns): EPA/play and success rate by play type, down, half and quarter for offense and
