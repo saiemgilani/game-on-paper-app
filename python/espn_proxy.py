@@ -28,6 +28,7 @@ from urllib.parse import urljoin, urlparse, urlunparse
 
 import requests
 from flask import Blueprint, Response, jsonify, request
+from urllib3.util import parse_url
 
 try:  # private to sportsdataverse-py, which the image tracks at main: a rename must not stop the app
     from sportsdataverse.dl_utils import _espn_twin_order
@@ -53,14 +54,25 @@ TIMEOUT_S = 15
 MAX_REDIRECTS = 5  # ESPN's own chains are one hop; requests' default is 30
 
 
-def espn_url_allowed(url: str) -> bool:
-    try:  # a malformed IPv6 netloc ("https://[::1/x") or port raises here: refused, not a 500
-        p = urlparse(url)
-        host, port = (p.hostname or "").lower(), p.port
-    except ValueError:
-        return False
+def espn_canonical(url: str) -> str | None:
+    """The URL exactly as requests will send it, when that is an allowed one; else None.
+
+    Checked with urllib3's own parser on the prepared URL, never urllib.parse on the raw one:
+    "https://evil.com\\@site.api.espn.com/" reads as an ESPN host to urlparse but connects to
+    evil.com. A malformed IPv6 netloc or port is refused here too, not a 500.
+    """
+    try:
+        u = requests.Request("GET", url).prepare().url
+        p = parse_url(u)
+    except (requests.RequestException, ValueError):
+        return None
     # https on its own port only: the allow-list names hosts, not every service on them
-    return p.scheme == "https" and host in ESPN_HOSTS and port in (None, 443)
+    ok = p.scheme == "https" and (p.host or "").lower() in ESPN_HOSTS and p.port in (None, 443) and not p.auth
+    return u if ok else None
+
+
+def espn_url_allowed(url: str) -> bool:
+    return espn_canonical(url) is not None
 
 
 def _redirect_target(url: str, location: str) -> str:
@@ -72,15 +84,21 @@ def _redirect_target(url: str, location: str) -> str:
         nxt = urlunparse(p)
     except ValueError:  # a malformed IPv6 Location or port
         raise requests.exceptions.InvalidURL(f"unparseable redirect: {location[:200]}") from None
-    if not espn_url_allowed(nxt):
+    allowed = espn_canonical(nxt)
+    if allowed is None:
         raise requests.exceptions.InvalidURL(f"redirect to a URL off the allow-list: {nxt[:200]}")
-    return nxt
+    return allowed
 
 
 def _get(url: str):
     """GET an allowed URL, following up to MAX_REDIRECTS redirects, each re-checked against the allow-list."""
     for _ in range(MAX_REDIRECTS + 1):
-        r = requests.get(url, headers={"User-Agent": ESPN_UA}, timeout=TIMEOUT_S, allow_redirects=False)
+        try:
+            r = requests.get(url, headers={"User-Agent": ESPN_UA}, timeout=TIMEOUT_S, allow_redirects=False)
+        except ValueError as e:  # requests parses a Location even unfollowed (r._next): a bad one is upstream's
+            if isinstance(e, requests.RequestException):
+                raise
+            raise requests.exceptions.InvalidURL(f"unparseable redirect from {url[:200]}: {e}") from None
         location = r.headers.get("Location") if 300 <= r.status_code < 400 else None
         if not location:
             return r
@@ -120,13 +138,9 @@ def _twin_of(url: str) -> str | None:
 def espn_proxy():
     if not _authorized():
         return jsonify({"status": "bad", "message": "Access denied"}), 401
-    url = request.args.get("url", "")
-    if not espn_url_allowed(url):
+    url = espn_canonical(request.args.get("url", ""))  # fetched exactly as checked
+    if url is None:  # the caller's own URL: off the list or unparseable is their error, not retryable
         return jsonify({"status": "bad", "message": "url not allowed"}), 400
-    try:  # the caller's own URL: an unparseable port is their error, not retryable
-        requests.Request("GET", url).prepare()
-    except requests.exceptions.InvalidURL:
-        return jsonify({"status": "bad", "message": "invalid url"}), 400
     try:
         r = _get(url)
     except requests.RequestException as e:  # an InvalidURL here came from a redirect: upstream's fault
@@ -136,7 +150,8 @@ def espn_proxy():
         resp.headers["Retry-After"] = "5"
         return resp, 503
     twin = _twin_of(url) if r.status_code == 403 else None
-    if twin and espn_url_allowed(twin):
+    twin = espn_canonical(twin) if twin else None
+    if twin:
         log.warning(f"espn proxy: 403 from {url}; trying {twin}")
         try:
             alt = _get(twin)

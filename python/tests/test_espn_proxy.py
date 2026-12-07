@@ -402,3 +402,49 @@ def test_an_uppercase_cleartext_redirect_is_upgraded_too(client, espn):
 def test_only_the_https_port_is_allowed():
     assert espn_proxy.espn_url_allowed("https://cdn.espn.com:443/x")
     assert not espn_proxy.espn_url_allowed("https://cdn.espn.com:8443/x")
+
+
+
+# --- security round 1: validate the URL requests sends, not urlparse's reading of it -----------
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://evil.com\\@site.api.espn.com/",  # urlparse: ESPN; urllib3: evil.com
+        "https://evil.com:443\\@site.api.espn.com/",
+        "https://user@cdn.espn.com/x",  # credentials are never sent on
+        "\x00https://site.api.espn.com/",
+    ],
+)
+def test_a_parser_differential_is_refused_before_any_fetch(client, espn, url):
+    _, seen = espn
+    r = client.get("/espn/proxy", query_string={"url": url}, headers=auth())
+    assert r.status_code == 400 and seen == []
+
+
+def test_a_backslash_redirect_is_never_followed(client, espn):
+    answers, seen = espn
+    answers[CDN] = Resp(302, b"", location="https://evil.com\\@site.api.espn.com/")
+    r = client.get("/espn/proxy", query_string={"url": CDN}, headers=auth())
+    assert r.status_code == 503 and seen == [CDN]
+
+
+@pytest.mark.parametrize(
+    "location", ["https://[::1/x", "https://site.api.espn.com:abc/", "https://site.api.espn.com:99999/"]
+)
+def test_a_malformed_location_from_real_requests_is_a_503_not_a_500(client, monkeypatch, location):
+    # requests parses Location while building r._next, even with allow_redirects=False
+    sent = []
+
+    def send(self, req, **kw):
+        sent.append(req.url)
+        resp = espn_proxy.requests.Response()
+        resp.status_code, resp.url, resp.request, resp._content = 302, req.url, req, b""
+        resp.headers["Location"] = location
+        return resp
+
+    monkeypatch.setattr(espn_proxy.requests.adapters.HTTPAdapter, "send", send)
+    r = client.get("/espn/proxy", query_string={"url": CDN}, headers=auth())
+    assert r.status_code == 503 and r.headers["Retry-After"] == "5"
+    assert sent == [CDN]
