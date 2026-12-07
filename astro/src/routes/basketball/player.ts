@@ -25,6 +25,7 @@ import { hasMatchups, hasPlayTypes, retrievePlayerHustle, retrievePlayerMatchupR
 import { hasCurrentImpact, retrieveCurrentImpact, type CurrentImpactRow } from '../../resources/currentImpact';
 import { hasEpv, retrievePlayerEpv, retrievePlayerWar, type EpvPlayerSeasonRow, type PlayerWarRow } from '../../resources/playerWar';
 import { retrievePlayerShotQuality, type ShotQualityRow } from '../../resources/shotQuality';
+import { playerTables, retrievePlayerItg, type PlayerItg } from '../../resources/insideTheGame';
 import { retrieveNcaaPlayerId, retrievePlayerShotZones, retrieveSeasonFt, retrieveTeamPlayerShotZones, type SeasonFt, type ShotZoneRow } from '../../resources/shotZones';
 import { retrievePlayerGameLog, type PlayerLogReads } from '../../resources/bballGameLogs';
 import { bbGameSetOf, type BbGameSet } from '../../utils/bballGameSet';
@@ -90,6 +91,8 @@ export interface BasketballPlayerParams {
     gameSet?: BbGameSet;
     /** BB-G50, only with 'bball-game-logs' on and his per-game rows read: the log's reads; null when the box read failed */
     gameLog?: PlayerLogReads | null;
+    /** 'bball-inside-the-game', NBA from 2024-25 / WNBA from 2025 only: his nba.com rows, each table null when its read failed */
+    itg?: PlayerItg;
 }
 
 /** BB-G19's rows, each null when its read failed. */
@@ -202,6 +205,8 @@ export async function prepareBasketballPlayer(Astro: AstroGlobal, league: Basket
     const withCurrent = isFeatureEnabled('bball-current-impact', Astro.locals) && hasCurrentImpact(league, season);
     const seasonImpactP = withCurrent ? impactP ?? readPlayerImpact(league, season, personId) : undefined;
     const currentP = withCurrent ? readDecorative('current impact', league, season, personId, retrieveCurrentImpact) : undefined;
+    // Inside the Game: the same rule; each table settles on its own (resources/insideTheGame.ts), a season without any spends no read
+    const itgP = isFeatureEnabled('bball-inside-the-game', Astro.locals) && playerTables(league, season).length > 0 ? retrievePlayerItg(league, season, personId) : undefined;
     // BB-G15: read only once the page will render; decorative, so a failed read keeps the page and turns caching off
     const poe = isFeatureEnabled('bball-poe', Astro.locals) ? { poe: await readPlayerPoe(league, season, personId) } : {};
     if (poe.poe === null) degraded = true;
@@ -223,6 +228,8 @@ export async function prepareBasketballPlayer(Astro: AstroGlobal, league: Basket
     if (zones.zones === null) degraded = true;
     const currentImpact = seasonImpactP && currentP ? { currentImpact: { seasonRows: await seasonImpactP, current: await currentP } } : {};
     if (currentImpact.currentImpact && (currentImpact.currentImpact.seasonRows === null || currentImpact.currentImpact.current === null)) degraded = true;
+    const itg = itgP ? { itg: await itgP } : {};
+    if (itg.itg && Object.values(itg.itg).includes(null)) degraded = true;
     // BB-G50: read only once the page will render and his games are known (the log's rows); off, nothing is read
     let gameLog: PlayerLogReads | null | undefined;
     if (games && isFeatureEnabled('bball-game-logs', Astro.locals)) {
@@ -270,6 +277,7 @@ export async function prepareBasketballPlayer(Astro: AstroGlobal, league: Basket
         ...career,
         ...zones,
         ...currentImpact,
+        ...itg,
         // off: ?games= is never read and the params are BB-G5's
         ...(isFeatureEnabled('bball-game-set', Astro.locals) ? { gameSet: bbGameSetOf(Astro.url.searchParams.get('games')) } : {}),
         ...(gameLog !== undefined ? { gameLog } : {}),

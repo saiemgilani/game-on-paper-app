@@ -187,6 +187,12 @@ export const FLAGS: Record<string, FeatureState> = {
     // 3 attempts, share, FG% and assisted share with the producer's ranks, from sdv-db's player_shot_zones / team_shot_zones
     // (BB-D35), the team's allowed side, and where the points come from. Off: no read, today's pages byte for byte.
     'bball-shot-profile': 'preview',
+    // nba.com's Inside the Game numbers inside each league's flag (resources/insideTheGame.ts): on the NBA player page his
+    // shot quality, gravity, leverage, best handle scores and dunk scores (2025-26 on; dunks 2024-25 on), and on the NBA
+    // team page zone defense and the team's leaders. The WNBA player panel and the NBA game report (2026-27 on) are built
+    // but held off by SERVED in resources/insideTheGame.ts until sdv-db serves their routes. Off: no read, today's pages
+    // byte for byte.
+    'bball-inside-the-game': 'preview',
     // Season impact and Current impact (BB-G56) as two rows of the NBA player page's Impact table, inside 'nba': the
     // season's prior-informed RAPM (player_impact's reml_rapm, BB-D38) beside his expected impact as of the season's latest
     // weekly date (current_impact, BB-D39), each with its prior in the hover and Current impact's date in the table caption.

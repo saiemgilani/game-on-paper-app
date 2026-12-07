@@ -77,6 +77,15 @@
             "definition": "The player page's Impact panel: plus-minus ratings in points per 100 possessions for offense, defense and net, positive better at both ends. RAPM (regularized adjusted plus-minus) is a ridge regression of each possession's points on the ten players on the floor, so a player's number is his team's scoring margin with him, adjusted for teammates and opponents and shrunk toward 0; Adj. RAPM shrinks it toward a box-score prior instead. SPM (statistical plus-minus) fits box-score stats to the season's RAPM, BPM is box plus-minus, and BOBAN is a Kalman-filtered estimate of current skill across his seasons. NBA and WNBA ratings cover the regular season; college shows RAPM, from lineup data, and box BPM. Impact WAR is a separate estimate from <a href='#glossary-section-W'>WAR</a> in the Value block, with no interval.",
             "source": "",
             "flag": "bball-impact"
+        },
+        {
+            "term": "Inside the Game (shot quality, gravity, leverage)",
+            "definition": "nba.com's Inside the Game numbers on the NBA player and team pages, shown as nba.com publishes them, from 2025-26: shot quality (the expected field-goal percentage of his shots, with his FG% and 3P% above expected), gravity (a score for how much attention he draws from the defense, overall and on or off the ball), leverage (nba.com's value score, in total and split into offense, defense, shooting, creation, turnovers, rebounds and on-ball defense), his best handle scores with their clips and his top dunk scores. nba.com lists only qualified players, so a player below its games, minutes or attempts bar has no row. The team page adds nba.com's zone defense numbers (as the defense and against opponents' zones) and the team's leaders in each.",
+            "source": "https://www.nba.com/inside-the-game",
+            "flag": "bball-inside-the-game",
+            "leagues": [
+                "nba"
+            ]
         }
     ],
     "L": [

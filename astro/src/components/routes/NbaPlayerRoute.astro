@@ -11,6 +11,7 @@ import PlayerCareer from '../nba/PlayerCareer.astro';
 import PlayerImpact from '../nba/PlayerImpact.astro';
 import PlayerOnOff from '../nba/PlayerOnOff.astro';
 import PlayerPlayTypes from '../nba/PlayerPlayTypes.astro';
+import PlayerInsideTheGame from '../nba/PlayerInsideTheGame.astro';
 import PlayerShotQuality from '../nba/PlayerShotQuality.astro';
 import PlayStyleChips from '../nba/PlayStyleChips.astro';
 import PlayerValue from '../nba/PlayerValue.astro';
@@ -33,7 +34,7 @@ import ShareButton from '../game/ShareButton.svelte';
 import { statShareImage } from '../../basketball/statCard';
 
 interface Props { data: NbaPlayerParams }
-const { season, seasons, current, q, player, line, teams, headshot, prev, next, explorer, ranks, hisSeasons, min, unlocated, coverage, situations, poe, impact, onOff, playStyles, war, epv, playTypes, career, zones, zonesFt, currentImpact, gameSet, gameLog } = Astro.props.data;
+const { season, seasons, current, q, player, line, teams, headshot, prev, next, explorer, ranks, hisSeasons, min, unlocated, coverage, situations, poe, impact, onOff, playStyles, war, epv, playTypes, career, zones, zonesFt, currentImpact, gameSet, gameLog, itg } = Astro.props.data;
 const cfg = basketball(Astro.locals.league);
 const league = cfg.league;
 const name = LEAGUES[league].shortName;
@@ -63,7 +64,7 @@ const zonesView = zones == null ? null : ((v) => (v ? [v] : []))(playerView(zone
 // BB-G14 ('bball-game-set'): the explorer starts from the ?games= set's games (absent for All, so the island's props are today's)
 const startSet = gameSet && explorer.games ? playerGameSet(explorer.games, gameSet) : null;
 const initial = startSet && startSet.set !== 'all' ? { initial: startSet.gameIds } : {};
-const sections = [...(impact !== undefined || currentImpact !== undefined ? [['#impact', 'Impact']] : []), ...(war !== undefined && impact === undefined ? [['#value', 'Value']] : []), ...(zones !== undefined ? [['#shot-profile', 'Shot profile']] : []), ...(career !== undefined ? [['#career', 'Career']] : []), ...(playTypes !== undefined ? [['#play-types', 'Play types'], ['#defense', 'Defense']] : []), ...(onOff !== undefined ? [['#on-off', 'On/Off']] : []), ['#ranks', 'League ranks'], ...(situations ? [['#situations', 'Situations']] : []), ...(explorer.games ? [['#nba-games-panel', 'Games']] : []), ['#charts', 'Shot charts'], ...(explorer.games ? [['#nba-rolling-panel', 'Rolling shooting'], ['#nba-versus-panel', 'Versus each opponent']] : [])];
+const sections = [...(impact !== undefined || currentImpact !== undefined ? [['#impact', 'Impact']] : []), ...(war !== undefined && impact === undefined ? [['#value', 'Value']] : []), ...(zones !== undefined ? [['#shot-profile', 'Shot profile']] : []), ...(career !== undefined ? [['#career', 'Career']] : []), ...(playTypes !== undefined ? [['#play-types', 'Play types'], ['#defense', 'Defense']] : []), ...(itg !== undefined ? [['#inside-the-game', 'Inside the Game']] : []), ...(onOff !== undefined ? [['#on-off', 'On/Off']] : []), ['#ranks', 'League ranks'], ...(situations ? [['#situations', 'Situations']] : []), ...(explorer.games ? [['#nba-games-panel', 'Games']] : []), ['#charts', 'Shot charts'], ...(explorer.games ? [['#nba-rolling-panel', 'Rolling shooting'], ['#nba-versus-panel', 'Versus each opponent']] : [])];
 ---
 <GenericPage title={title} subtitle={description} slug={lp(`/players/${player.person_id}`)} breadcrumbs={breadcrumbs} description={description} canonicalPath={canonical} image={shareImage} jsonLd={[jsonLd]}>
   <div class="container">
@@ -91,6 +92,7 @@ const sections = [...(impact !== undefined || currentImpact !== undefined ? [['#
     {zones !== undefined && <ShotProfile views={zonesView} season={season} name={player.player_name} />}
     {career !== undefined && <PlayerCareer war={career.war} {...('impact' in career ? { impact: career.impact } : {})} season={season} current={current} hisSeasons={hisSeasons} personId={player.person_id} name={player.player_name} />}
     {playTypes !== undefined && <PlayerPlayTypes data={playTypes} season={season} name={player.player_name} q={q} />}
+    {itg !== undefined && <PlayerInsideTheGame data={itg} season={season} name={player.player_name} />}
     {onOff !== undefined && <PlayerOnOff data={onOff} season={season} q={q} name={player.player_name} />}
     <NbaRankLists ranks={ranks} personId={player.person_id} seasonQuery={q} min={min} {...(scope.noun === 'regular season' ? {} : { scope: scope.noun })} />{situations && (<PlayerSituations data={situations} season={season} current={current} basePath={lp(`/players/${player.person_id}`)} playerName={player.player_name} teamTricode={player.team_tricode} />)}
     {unlocated && <p class="small text-muted">{placeholderNote(unlocated.count, unlocated.total, 'season')}</p>}

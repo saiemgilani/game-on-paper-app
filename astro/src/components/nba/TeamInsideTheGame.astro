@@ -1,0 +1,59 @@
+---
+// src/components/nba/TeamInsideTheGame.astro
+// 'bball-inside-the-game': the NBA team page's Inside the Game panel. Zone defense as nba.com publishes it, both views
+// (the team playing zone, and the team's offense facing one), and the team's leaders among nba.com's qualified players in
+// shot quality, gravity and leverage (resources/insideTheGame.ts retrieveTeamItg). A failed read is its own line.
+import type { TeamItg, ZoneRow } from '../../resources/insideTheGame';
+import { fullName, ITG_SOURCE, signed, teamLeaders, zoneByType } from '../../utils/insideTheGame';
+import { fmtDec, fmtInt, fmtPct } from '../../nba/format';
+import { playerHref } from '../../nba/links';
+import { basketball, seasonLabelFor } from '../../basketball/config';
+
+interface Props { data: TeamItg; season: number; teamName: string; q: string }
+const { data, season, teamName, q } = Astro.props;
+const league = basketball(Astro.locals.league).league;
+const label = seasonLabelFor(league, season);
+const zone = data.zone ? zoneByType(data.zone) : null;
+const VIEWS: { key: 'defense' | 'offense'; title: string; note: string }[] = [
+    { key: 'defense', title: 'Playing zone', note: 'its defense in zone, and the points it allowed per possession in and out of zone' },
+    { key: 'offense', title: 'Facing zone', note: 'its offense against a zone, and the points it scored per possession against zone and man' },
+];
+const zoneRows = (r: ZoneRow) => [
+    ['Share of possessions', fmtPct(r.pct_poss_zone), null],
+    ['Possessions', fmtInt(r.poss_zone), r.poss != null && r.poss_zone != null ? fmtInt(r.poss - r.poss_zone) : fmtInt(null)],
+    ['Points per possession', fmtDec(r.pts_per_poss_zone, 3), fmtDec(r.pts_per_poss_no_zone, 3)],
+    ['FG%', fmtPct(r.fg_pct_zone), fmtPct(r.fg_pct_no_zone)],
+    ['3P%', fmtPct(r.fg3_pct_zone), fmtPct(r.fg3_pct_no_zone)],
+    ['Turnover rate', fmtPct(r.pct_tov_zone), fmtPct(r.pct_tov_no_zone)],
+] as const;
+const LEADERS = [
+    { key: 'shot-quality', title: 'Shot quality', rows: data.shotQuality, lead: data.shotQuality ? teamLeaders(data.shotQuality, (r) => r.fg_pct_above_expected) : [], value: (r: any) => `${signed(r.fg_pct_above_expected * 100, 1)} pts`, note: 'FG% above expected' },
+    { key: 'gravity', title: 'Gravity', rows: data.gravity, lead: data.gravity ? teamLeaders(data.gravity, (r) => r.avg_gravity_score) : [], value: (r: any) => fmtDec(r.avg_gravity_score, 1), note: 'gravity score' },
+    { key: 'leverage', title: 'Leverage', rows: data.leverage, lead: data.leverage ? teamLeaders(data.leverage, (r) => r.full) : [], value: (r: any) => signed(r.full, 3), note: 'overall leverage' },
+];
+---
+<section id="inside-the-game" aria-label="Inside the Game" class="mb-4" data-flag="bball-inside-the-game">
+  <h2 class="h5">Inside the Game</h2>
+  <p class="small text-muted mb-2">nba.com’s player-tracking measures, {label} regular season. Source: <a href={ITG_SOURCE.href}>{ITG_SOURCE.label}</a>.</p>
+  <div class="mb-3" id="itg-zone">
+    <h3 class="h6">Zone defense</h3>
+    {zone === null ? (<p class="text-muted small">Zone defense is temporarily unavailable.</p>) : !zone.defense && !zone.offense ? (<p class="text-muted small" id="itg-zone-empty">No {label} zone numbers for {teamName} yet.</p>) : (<div class="row">
+      {VIEWS.map((v) => { const r = zone[v.key]; return r && (<div class="col-12 col-lg-6 mb-2" data-view={v.key}><div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <caption class="small text-muted">{v.title}: {v.note}; {fmtInt(r.gp)} GP.</caption>
+          <thead><tr><th scope="col">{v.title}</th><th scope="col" class="text-end">Zone</th><th scope="col" class="text-end">Not zone</th></tr></thead>
+          <tbody>{zoneRows(r).map(([k, z, nz]) => (<tr><th scope="row" class="fw-normal">{k}</th><td class="numeral text-end">{z}</td><td class="numeral text-end">{nz ?? ''}</td></tr>))}</tbody>
+        </table>
+      </div></div>); })}
+    </div>)}
+  </div>
+  <div class="row" id="itg-leaders">
+    {LEADERS.map((l) => (<div class="col-12 col-md-4 mb-3" data-board={l.key}>
+      <h3 class="h6">{l.title}</h3>
+      {l.rows === null ? (<p class="text-muted small">{l.title} is temporarily unavailable.</p>) : l.lead.length === 0 ? (<p class="text-muted small">No {teamName} player is on nba.com’s qualified list yet.</p>) : (<ol class="small ps-3 mb-0">
+        {l.lead.map((r: any) => (<li><a href={playerHref(r.player_id, q, league)}>{fullName(r.first_name, r.last_name)}</a> <span class="numeral">{l.value(r)}</span></li>))}
+      </ol>)}
+      {l.lead.length > 0 && <p class="small text-muted mb-0">By {l.note}, qualified players.</p>}
+    </div>))}
+  </div>
+</section>
