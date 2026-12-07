@@ -18,10 +18,12 @@ const proc = (lg: BasketballLeague, id: string) => fromProcessor(read(lg, `game_
 
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create(); });
-const render = (game: NbaGame, search = '', on = true) => container.renderToString(NbaPlaysTable, {
+// the stacked phone row's roles and hooks are pinned in pbpTextRow.render.test.ts; these tests read the controls' own markup
+const unstack = (h: string) => h.replace(/ role="(?:table|rowgroup|row|cell|columnheader)"/g, '').replace(/ class="pbp-text"/g, '');
+const render = async (game: NbaGame, search = '', on = true) => unstack(await container.renderToString(NbaPlaysTable, {
     props: { game }, request: new Request(`https://gameonpaper.com/nba/game/${game.id}${search}`),
-    locals: { preview: true, flagOverrides: { 'bball-pbp-controls': on, 'pbp-text-row': false } } as App.Locals,
-});
+    locals: { preview: true, flagOverrides: { 'bball-pbp-controls': on } } as App.Locals,
+}));
 const live = (g: NbaGame, period: number | null = 3): NbaGame => ({ ...g, status: { ...g.status, completed: false, name: 'STATUS_IN_PROGRESS', period } });
 const periodsOf = (h: string) => [...h.matchAll(/<details[^>]*data-period="(\d+)"/g)].map((m) => Number(m[1]));
 const firstText = (h: string) => h.match(/<tbody>\s*<tr[^>]*>\s*<td>[^<]*<\/td><td[^>]*>[^<]*<\/td><td>([^<]*)<\/td>/)?.[1];

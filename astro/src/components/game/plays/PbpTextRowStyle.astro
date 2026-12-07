@@ -1,28 +1,34 @@
 ---
 /**
- * 'pbp-text-row' (features.ts): the phone layout of a play-by-play table carrying `pbp-tr`. Rendered just before each
- * table it styles, inline, so the rule is parsed before the rows paint (no shift) and ships only with the flag.
- * ponytail: the football page repeats it once per PlaysTable (up to six, about 1 KB each); hoist it into GamePage
- * if that ever matters.
- * Under 768 px each play's row becomes a grid: the clock, logo or score and the numbers share a compact first line,
- * the clock a wider column, then `--pbp-cols` equal ones (set on the table), and the cell marked `pbp-text` takes a
- * full-width second line. The numbers line drops its bottom border so the play reads as one block. Still one <tr> per
- * play, so the football accordion, the filters' inline `display` and the order toggles work as before. The table, its row groups, rows and cells carry explicit roles: some browsers drop a table's semantics
- * once its parts stop being display: table-*.
+ * The phone layout of a play-by-play table carrying `pbp-tr` (football's PlaysTable, basketball's period and controls
+ * tables). Under 768 px each play's row becomes a grid: the clock, logo or score and the numbers share a compact first
+ * line, the clock a wider column, then `--pbp-cols` equal ones (set on the table), and the cell marked `pbp-text` takes
+ * a full-width second line. The numbers line drops its bottom border so the play reads as one block. Still one <tr>
+ * per play, so the football accordion, the filters' inline `display` and the order toggles work as before. The table,
+ * its row groups, rows and cells carry explicit roles: some browsers drop a table's semantics once its parts stop
+ * being display: table-*.
+ * Rendered inline just before each table it styles, so the rule is parsed before the rows paint (no shift).
+ * ponytail: the football page repeats it once per PlaysTable (up to six, about 1 KB each); hoist it into GamePage if
+ * that ever matters.
+ * Desktop keeps the one-line row: stacked there, the same pages measured about 80% longer
+ * (ClaudeCowork notes/2026-12-07-gop-pbp-text-row).
  */
 ---
 <style is:inline>
 @media (max-width: 767.98px) {
-    table.pbp-tr { display: flex; flex-direction: column; }
+    /* overflow: table-responsive on the table itself would scroll it once it is a flex box; its wrapper scrolls */
+    table.pbp-tr { display: flex; flex-direction: column; overflow: visible; }
     table.pbp-tr > caption { order: 1; }
     table.pbp-tr > thead, table.pbp-tr > tbody { display: block; }
     table.pbp-tr > * > tr { display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(var(--pbp-cols), minmax(0, 1fr)); }
+    /* football's wrapper carries `table`, so Bootstrap pads and borders the <tr> itself, which a grid row honours */
+    table.pbp-tr > * > tr { padding: 0; border-bottom-width: 0; }
     table.pbp-tr > tbody > tr.accordion-body, table.pbp-tr > tbody > tr.accordion-body > td { display: block; }
     table.pbp-tr > tbody > tr.accordion-body:not(.show):not(.collapsing) { display: none; }
     table.pbp-tr .pbp-text { grid-column: 1 / -1; grid-row: 2; }
-    table.pbp-tr > tbody > tr:has(> td.pbp-text) > td:not(.pbp-text) { border-bottom-width: 0; }
+    table.pbp-tr > tbody > tr:not(.accordion-body) > td:not(.pbp-text) { border-bottom-width: 0; }
     table.pbp-tr > thead .pbp-text { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
     table.pbp-tr > tbody > tr > td > a > img { width: 22px; }
-    table.pbp-tr > tbody > tr > td.text-nowrap { white-space: normal; }
+    table.pbp-tr > tbody > tr > td.text-nowrap { white-space: normal !important; } /* beats Bootstrap's !important nowrap */
 }
 </style>

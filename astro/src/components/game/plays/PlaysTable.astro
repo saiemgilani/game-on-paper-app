@@ -5,7 +5,6 @@ import PlayRow from './PlayRow.astro'
 import { PLAY_ICON_LABEL, PLAY_ICON_LEGEND, PLAY_PILL_TEXT } from '../../../utils/playIcons'
 import ExplosivePlayMarkSprite from './ExplosivePlayMarkSprite.astro'
 import PbpTextRowStyle from './PbpTextRowStyle.astro'
-import { isFeatureEnabled } from '../../../utils/features'
 
 
 interface Props {
@@ -17,16 +16,11 @@ interface Props {
 }
 
 const { plays, prefix, expandable, caption, showGuide } = Astro.props;
-// 'pbp-text-row': on a phone the play text takes its own line (PbpTextRowStyle); off, every attribute below is absent
-const tr = isFeatureEnabled('pbp-text-row', Astro.locals);
-const rowgroup = tr ? 'rowgroup' : undefined;
-const row = tr ? 'row' : undefined;
-const colheader = tr ? 'columnheader' : undefined;
 
 ---
 
-{tr && <PbpTextRowStyle />}<div class="table table-responsive">
-    <table class={tr ? "table table-sm table-responsive pbp-tr" : "table table-sm table-responsive"} style={tr ? "border-collapse:collapse;--pbp-cols:4" : "border-collapse:collapse;"} role={tr ? "table" : undefined} data-flag={tr ? 'pbp-text-row' : undefined}>
+{/* on a phone each play stacks its numbers over its text: PbpTextRowStyle, the `pbp-tr` class, the explicit roles */}<PbpTextRowStyle /><div class="table table-responsive">
+    <table class="table table-sm table-responsive pbp-tr" style="border-collapse:collapse;--pbp-cols:4" role="table">
         {
             (caption && !showGuide) && (
                 <caption>{caption}</caption>
@@ -63,17 +57,17 @@ const colheader = tr ? 'columnheader' : undefined;
                 </caption>
             )
         }
-        <thead role={rowgroup}>
-            <tr role={row}>
-                <th role={colheader} style="text-align: left;">Time</th>
-                <th role={colheader} class="text-center">Offense</th>
-                <th role={colheader} class={tr ? "pbp-text" : undefined} style="text-align: left;">Play Description</th>
-                <th role={colheader} style="text-align: center;">EPA</th>
-                <th role={colheader} style="text-align: center;">WP%</th>
-                <th role={colheader} style="text-align: right;">WPA</th>
+        <thead role="rowgroup">
+            <tr role="row">
+                <th role="columnheader" style="text-align: left;">Time</th>
+                <th role="columnheader" class="text-center">Offense</th>
+                <th role="columnheader" class="pbp-text" style="text-align: left;">Play Description</th>
+                <th role="columnheader" style="text-align: center;">EPA</th>
+                <th role="columnheader" style="text-align: center;">WP%</th>
+                <th role="columnheader" style="text-align: right;">WPA</th>
             </tr>
         </thead>
-        <tbody role={rowgroup} data-plays-body={prefix}>
+        <tbody role="rowgroup" data-plays-body={prefix}>
             {
                 (plays.map(p => (
                     <PlayRow play={p} expandable={expandable} prefix={prefix}>
