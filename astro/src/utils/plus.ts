@@ -15,6 +15,9 @@ import { cleanAbbreviation, formatDistance, formatYardline } from './misc';
 import { toCsv } from './csv';
 import { CFB_FLAGGED_TEAM_CATEGORIES, NFL_FLAGGED_TEAM_CATEGORIES, teamCategoryFirstSeason } from './constants';
 import { isPlusBuilderMetric } from './chartBuilder';
+import { isFeatureEnabled } from './features';
+import { isAllTimePath } from './players';
+import { isStatSearchPath } from './statSearch';
 
 /** What the middleware puts on `locals.plus` for a viewer with any live entitlement. */
 export interface PlusViewer extends StoredEntitlement { email: string }
@@ -67,6 +70,20 @@ export function isPlusBuilderChart(path: string, query: URLSearchParams, enabled
     if (!/^(\/nfl)?\/charts\/builder\/?$/.test(path)) return false;
     if (query.get('entity') === 'player' && enabled('chart-builder-v2') && enabled('chart-builder-players')) return true;
     return [query.get('x'), query.get('y')].some((m) => !!m && isPlusBuilderMetric(m));
+}
+
+/**
+ * The public pages a Plus entitlement opens once 'gop-plus' is on: three college and two NFL team boards, the stat search, the
+ * all-time boards, and a chart builder URL plotting a Plus stat or players (isPlusBuilderChart). Only a page its own flag (and, for a board, its first season) renders: any other is its route's 404
+ * for everyone, never a sale of a page that does not exist. The middleware gates on it, and utils/cacheKey.ts skipsCache keeps
+ * these pages out of Workers Caching while they are gated for everyone.
+ */
+export function isPlusGatedPage(path: string, locals?: { preview?: boolean; flagOverrides?: Record<string, boolean> }, query = new URLSearchParams()): boolean {
+    const on = (flag: string) => isFeatureEnabled(flag, locals);
+    const board = plusTeamBoard(path);
+    if (board) return teamBoardLive(board.slug, board.year, on, board.league);
+    return (isStatSearchPath(path) && on('stat-search')) || (isAllTimePath(path) && on('all-time-leaderboards'))
+        || isPlusBuilderChart(path, query, on);
 }
 
 /** The public pages Plus adds, as the pricing card names them: only those whose own flags are on for the viewer. */

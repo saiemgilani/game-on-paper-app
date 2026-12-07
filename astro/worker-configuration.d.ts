@@ -12,6 +12,7 @@ interface __BaseEnv_Env {
 	PRO_LOGIN_RATE: RateLimit;
 	PRICING_FORM_RATE: RateLimit;
 	CHECKOUT_RATE: RateLimit;
+	PLUS_EXPORT_RATE: RateLimit;
 	ASSETS: Fetcher;
 	PYTHON_HTTP_URL: "https://api.gameonpaper.com";
 	APP_VERSION: "2026-07-30";

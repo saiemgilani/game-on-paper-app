@@ -11,7 +11,7 @@ import {
 } from './utils/preview';
 import { hasPlus, isOpenProPath, isProPath, proAllows } from './utils/pro';
 import { proSessionEmail, readEntitlement, readStoredEntitlement } from './resources/pro';
-import { isPlusApiPath, isPlusBuilderChart, isPlusPath, isSharedSignInPath, plusTeamBoard, teamBoardLive } from './utils/plus';
+import { isPlusApiPath, isPlusGatedPage, isPlusPath, isSharedSignInPath } from './utils/plus';
 import { ADMIN_COOKIE } from './utils/adminSession';
 import { failBuckets, firstThrottleInWindow, loginIp, loginLocked, recordLoginFailure, resolveAdminCookie, serviceUser } from './utils/adminAuth';
 import { applyAdminView } from './utils/adminView';
@@ -469,18 +469,8 @@ function safeClientAddress(context: any): string | null {
   try { return context.clientAddress ?? null; } catch { return null; }
 }
 
-/**
- * The public pages a Plus entitlement opens once 'gop-plus' is on: three college and two NFL team boards, the stat search, the
- * all-time boards, and a chart builder URL plotting a Plus stat or players (utils/plus.ts isPlusBuilderChart). Only a page its own flag (and, for a board, its first season) renders: any other is its route's 404
- * for everyone, never a sale of a page that does not exist.
- */
-export function isPlusGatedPage(path: string, locals?: { flagOverrides?: Record<string, boolean> }, query = new URLSearchParams()): boolean {
-  const on = (flag: string) => isFeatureEnabled(flag, locals);
-  const board = plusTeamBoard(path);
-  if (board) return teamBoardLive(board.slug, board.year, on, board.league);
-  return (isStatSearchPath(path) && on('stat-search')) || (isAllTimePath(path) && on('all-time-leaderboards'))
-    || isPlusBuilderChart(path, query, on);
-}
+// isPlusGatedPage lives in utils/plus.ts (worker.ts's cache-key layer reads it too); re-exported for the tests.
+export { isPlusGatedPage };
 
 // A previewing admin's render must never enter Workers Caching. set(false)
 // alone emits no header (heuristic 2h cache -- see 311d80e); no-store is the

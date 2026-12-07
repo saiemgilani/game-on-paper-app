@@ -100,6 +100,14 @@
 			"name": "CHECKOUT_RATE",
 			"namespace_id": "6121",
 			"simple": { "limit": 10, "period": 60 }
+		},
+		// Plus CSV exports (pages/plus/export), per subscriber: each one can be a cold /process on the origin (~5-8 s of
+		// CPU, one gunicorn worker), so a script firing its whole 100-a-day quota at once can't hold the processor.
+		// 10 a minute is more than a person clicking downloads.
+		{
+			"name": "PLUS_EXPORT_RATE",
+			"namespace_id": "6122",
+			"simple": { "limit": 10, "period": 60 }
 		}
 	],
 	"r2_buckets": [

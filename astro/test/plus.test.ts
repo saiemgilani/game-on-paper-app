@@ -58,8 +58,9 @@ vi.mock('../src/utils/telemetry', async (orig) => ({
     },
 }));
 
-import { PRO_BUCKET, SESSION } from './helpers/memKV';
+import { memEnv, PRO_BUCKET, SESSION } from './helpers/memKV';
 import { isPlusGatedPage, onRequest } from '../src/middleware';
+import { skipsCache } from '../src/utils/cacheKey';
 import { FLAGS } from '../src/utils/features';
 import { mintPreviewCookie, PREVIEW_COOKIE } from '../src/utils/preview';
 import { activeEntitlement, activeStoredEntitlement, hasPlus, mintProCookie, PRO_COOKIE } from '../src/utils/pro';
@@ -285,6 +286,18 @@ describe('the public pages Plus gates', () => {
         expect((await run(GATED[1], { email: 'fan@example.com' })).rewrittenTo).toBeUndefined();
     });
 
+    test("once on for everyone, the gated pages skip Workers Caching: a copy cached while they were free can't be served past the gate", () => {
+        const req = (p: string) => new Request(`https://gameonpaper.com${p}`);
+        // preview: free for the public, so they stay in the cache like any page
+        for (const p of GATED) expect(skipsCache(req(p)), p).toBe(false);
+        FLAGS['gop-plus'] = 'on';
+        for (const p of GATED) expect(skipsCache(req(p)), p).toBe(true);
+        expect(skipsCache(req('/charts/builder?season=2025&x=line_yards_off&y=adj_def_epa')), 'a Plus stat on a builder axis').toBe(true);
+        for (const p of [...FREE, '/', '/game/401729745', '/charts/builder', '/charts/builder?x=EPAplay_off&y=success_def']) expect(skipsCache(req(p)), p).toBe(false);
+        // only reads: a POST is never sent around the cache by this rule
+        expect(skipsCache(new Request(`https://gameonpaper.com${GATED[0]}`, { method: 'POST', body: 'x' }))).toBe(false);
+    });
+
     test('on: the NFL Plus boards go through the same gate, trailing slash included', async () => {
         const NFL = ['/nfl/year/2025/teams/turnover-luck', '/nfl/year/2025/teams/situational/'];
         for (const p of NFL) {
@@ -475,6 +488,28 @@ describe('CSV', () => {
             expect(res.headers.get('Retry-After')).toBe('5');
         } finally { (PRO_BUCKET as any).put = put; }
         expect(procCalls).toEqual([]);
+    });
+
+    test('PLUS_EXPORT_RATE limits each subscriber before a quota slot or the processor; a limiter error fails open', async () => {
+        const { GET } = await import('../src/pages/plus/export/[league]/[id]/[file].ts');
+        const call = (email: string) => (GET as any)({ params: { league: 'cfb', id: GAME_ID, file: 'plays.csv' }, locals: { plus: { email, ...plusRow() } } });
+        const keys: string[] = [];
+        let left = 1;
+        (memEnv as any).PLUS_EXPORT_RATE = { limit: async ({ key }: { key: string }) => { keys.push(key); return { success: left-- > 0 }; } };
+        try {
+            await PRO_BUCKET.delete(await exportQuotaKey('rate@example.com'));
+            expect((await call('rate@example.com')).status).toBe(200);
+            procCalls.length = 0;
+            const limited: Response = await call('rate@example.com');
+            expect(limited.status).toBe(429);
+            expect(limited.headers.get('Retry-After')).toBe('60');
+            expect(limited.headers.get('Cache-Control')).toBe('no-store');
+            expect(procCalls).toEqual([]);
+            expect((await (await PRO_BUCKET.get(await exportQuotaKey('rate@example.com')))!.json()).n).toBe(1);  // no slot taken
+            expect(keys).toEqual(['plus-export:rate@example.com', 'plus-export:rate@example.com']);
+            (memEnv as any).PLUS_EXPORT_RATE = { limit: async () => { throw new Error('binding down'); } };
+            expect((await call('rate@example.com')).status).toBe(200);
+        } finally { delete (memEnv as any).PLUS_EXPORT_RATE; }
     });
 
     test("a postponed or abandoned game is not processed, as on the game page", async () => {

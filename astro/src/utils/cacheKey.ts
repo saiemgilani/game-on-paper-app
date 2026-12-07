@@ -10,7 +10,9 @@
  * literal searchParams read and fails when one is missing here.
  */
 import { ADMIN_COOKIE } from './adminSession';
+import { FLAGS } from './features';
 import { FINDER_STATS } from './gameFinder';
+import { isPlusGatedPage } from './plus';
 import { readCookie } from './preview';
 import { STAT_FILTERS } from './statSearch';
 
@@ -92,6 +94,21 @@ export function keyedRequest(request: Request): Request {
  */
 export function skipsCache(request: Request): boolean {
     if (request.method !== 'GET' && request.method !== 'HEAD') return false;
-    if (UNKEYED.test(new URL(request.url).pathname)) return false;
+    const url = new URL(request.url);
+    if (UNKEYED.test(url.pathname)) return false;
+    if (plusGatedForEveryone(url)) return true;
     return !!readCookie(request.headers.get('cookie'), ADMIN_COOKIE);
+}
+
+/**
+ * A page Plus gates for every viewer ('gop-plus' on, and the page's own flags on: utils/plus.ts isPlusGatedPage) never
+ * reaches Workers Caching. While 'gop-plus' was 'preview' these were free, public pages and cached for up to 3 days
+ * (astro.config.mjs route rules: /year/** team boards, /charts/** builder). A HIT never runs the middleware, so the
+ * copies cached before the flip would keep serving the page free, past the entitlement check, until they expired. Skipping
+ * the cache here means the flip takes effect on the deploy, with no purge to time. The gated render is no-store anyway
+ * (middleware.ts withPreviewCacheGuard), so nothing cacheable is lost; its Data API reads still come from SDV_API_CACHE.
+ * Public flag states only (no locals here): a viewer previewing 'gop-plus' or a page flag uses /preview/<path>, as above.
+ */
+export function plusGatedForEveryone(url: URL): boolean {
+    return FLAGS['gop-plus'] === 'on' && isPlusGatedPage(url.pathname, undefined, url.searchParams);
 }

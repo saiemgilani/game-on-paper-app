@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { env } from 'cloudflare:workers';
 import { isFeatureEnabled } from '../../../../../utils/features';
 import { gameSource } from '../../../../../utils/sourceOverride';
 import { claimExport, PLUS_EXPORTS_PER_DAY, refundExport } from '../../../../../resources/plus';
@@ -20,6 +21,15 @@ export const GET: APIRoute = async ({ params, locals }) => {
         return new Response('Not found', { status: 404, headers });
     }
     const email = locals.plus.email;
+    // Per subscriber, before a quota slot is taken (PLUS_EXPORT_RATE, wrangler.jsonc): exports go to the same processor
+    // as page views, so a burst is spread out instead of queued behind them. A limiter error fails open; the daily cap still holds.
+    const rate = (env as unknown as { PLUS_EXPORT_RATE?: RateLimit }).PLUS_EXPORT_RATE;
+    let limited = false;
+    try { limited = !!rate && !(await rate.limit({ key: `plus-export:${email}` })).success; }
+    catch (e) { console.warn(`plus export limiter failed open: ${e}`); }
+    if (limited) {
+        return new Response('Too many downloads in a minute. Try again shortly.', { status: 429, headers: { ...headers, 'Retry-After': '60' } });
+    }
     const claimedAt = new Date();
     const claim = await claimExport(email, claimedAt);
     if (claim === 'over') {
