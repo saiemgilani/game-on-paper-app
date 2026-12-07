@@ -20,7 +20,7 @@ let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create(); });
 const render = (game: NbaGame, search = '', on = true) => container.renderToString(NbaPlaysTable, {
     props: { game }, request: new Request(`https://gameonpaper.com/nba/game/${game.id}${search}`),
-    locals: { preview: true, flagOverrides: { 'bball-pbp-controls': on } } as App.Locals,
+    locals: { preview: true, flagOverrides: { 'bball-pbp-controls': on, 'pbp-text-row': false } } as App.Locals,
 });
 const live = (g: NbaGame, period: number | null = 3): NbaGame => ({ ...g, status: { ...g.status, completed: false, name: 'STATUS_IN_PROGRESS', period } });
 const periodsOf = (h: string) => [...h.matchAll(/<details[^>]*data-period="(\d+)"/g)].map((m) => Number(m[1]));

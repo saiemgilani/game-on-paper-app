@@ -818,6 +818,14 @@ export const FLAGS: Record<string, FeatureState> = {
     // out. Same markup and colours as the chart's (utils/geiRamp.ts is shared). A live game or a game with no plays
     // is unchanged. Off: the page and the chart's props are byte-for-byte today's.
     'static-wp-line': 'preview',
+    // The play-by-play on a phone (under 768 px, the game page's phone rule): each play's text takes a full-width line
+    // above a compact line of the clock, logo or score and the numbers, instead of wrapping down a narrow middle column.
+    // Football's PlaysTable (CFB and NFL: all, scoring, big, most important and latest plays) and basketball's period
+    // tables (all four leagues, the 'bball-pbp-controls' tables too) carry a class and an inline phone-only stylesheet
+    // (components/game/plays/PbpTextRowStyle.astro). Still one <tr> per play, so the accordion opens from either line and
+    // the filters and order toggles are untouched; explicit table roles keep the text paired with its numbers for a screen
+    // reader. Desktop is unchanged. Off: the tables are byte-for-byte today's.
+    'pbp-text-row': 'preview',
 };
 
 /** The flags an admin can flip per request -- what the admin tools list. */

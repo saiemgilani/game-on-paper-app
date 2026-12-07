@@ -9,6 +9,7 @@ import { dash } from '../../../nba/data/game';
 import { fmtPct, fmtPts } from '../../../nba/format';
 import { periodLong } from '../../../basketball/periods';
 import { ORDER_PARAM, isLiveGame, newestFirstFor, playControls, type ControlledPlay } from '../../../basketball/playControls';
+import { isFeatureEnabled } from '../../../utils/features';
 
 interface Props { game: NbaGame }
 const { game } = Astro.props;
@@ -26,6 +27,12 @@ const signed = (n: number) => `${n > 0 ? '+' : '−'}${Math.abs(n)}`;
 const points = (x: ControlledPlay) => [x.awayPts && `${signed(x.awayPts)} ${away}`, x.homePts && `${signed(x.homePts)} ${home}`].filter(Boolean).join(', ');
 const orderHref = (newest: boolean) => { const u = new URL(Astro.url); u.searchParams.set(ORDER_PARAM, newest ? 'newest' : 'oldest'); return `${u.search}#plays`; };
 const label = (newest: boolean) => (newest ? 'Newest first' : 'Oldest first');
+// 'pbp-text-row': the roles and hooks of the phone grid (NbaPlaysTable renders its style); off, these attributes are absent
+const tr = isFeatureEnabled('pbp-text-row', Astro.locals);
+const rowgroup = tr ? 'rowgroup' : undefined;
+const row = tr ? 'row' : undefined;
+const cell = tr ? 'cell' : undefined;
+const colheader = tr ? 'columnheader' : undefined;
 ---
 {periods.length === 0 ? <p class="text-muted">No plays yet.</p> : (
 <Fragment>
@@ -68,12 +75,12 @@ const label = (newest: boolean) => (newest ? 'Newest first' : 'Oldest first');
         <details open={q >= current} data-period={String(q)}>
             <summary class="h6 mt-3">{periodLong(q, game.regulation, game.periodKind)}</summary>
             <div class="table-responsive">
-            <table class="table table-sm numeral table-fix-first-col" aria-label={`${periodLong(q, game.regulation, game.periodKind)} plays`}>
-                <thead><tr><th scope="col">Clock</th><th scope="col" class="text-end">Score ({away}-{home})</th><th scope="col">Play</th><th scope="col" class="text-end">Points</th><th scope="col" class="text-end">{home} WP</th><th scope="col" class="text-end"><abbr title={`Change in ${home} win probability on the play, in percentage points`}>WPA</abbr></th></tr></thead>
-                <tbody>
+            <table class={tr ? "table table-sm numeral table-fix-first-col pbp-tr" : "table table-sm numeral table-fix-first-col"} aria-label={`${periodLong(q, game.regulation, game.periodKind)} plays`} role={tr ? "table" : undefined} style={tr ? "--pbp-cols:5" : undefined} data-flag={tr ? 'pbp-text-row' : undefined}>
+                <thead role={rowgroup}><tr role={row}><th role={colheader} scope="col">Clock</th><th role={colheader} scope="col" class="text-end">Score ({away}-{home})</th><th role={colheader} scope="col" class={tr ? "pbp-text" : undefined}>Play</th><th role={colheader} scope="col" class="text-end">Points</th><th role={colheader} scope="col" class="text-end">{home} WP</th><th role={colheader} scope="col" class="text-end"><abbr title={`Change in ${home} win probability on the play, in percentage points`}>WPA</abbr></th></tr></thead>
+                <tbody role={rowgroup}>
                     {rowsOf(q).map((x) => (
-                        <tr class:list={[{ 'nba-scoring-play fw-bold': x.play.scoringPlay }]} data-k={x.kinds.join(' ')} data-team={x.play.teamId == null ? '' : String(x.play.teamId)} data-player={x.play.athleteId == null ? '' : String(x.play.athleteId)} data-big={x.big ? '1' : undefined}>
-                            <td>{x.play.clock}</td><td class="text-end numeral">{x.play.awayScore}-{x.play.homeScore}</td><td>{x.play.text}</td><td class="text-end text-nowrap numeral">{points(x)}</td><td class="text-end numeral">{dash(x.play.homeWinProb, (v) => fmtPct(v, 0))}</td><td class="text-end numeral">{dash(x.wpa, fmtPts)}</td>
+                        <tr role={row} class:list={[{ 'nba-scoring-play fw-bold': x.play.scoringPlay }]} data-k={x.kinds.join(' ')} data-team={x.play.teamId == null ? '' : String(x.play.teamId)} data-player={x.play.athleteId == null ? '' : String(x.play.athleteId)} data-big={x.big ? '1' : undefined}>
+                            <td role={cell}>{x.play.clock}</td><td role={cell} class="text-end numeral">{x.play.awayScore}-{x.play.homeScore}</td><td role={cell} class={tr ? 'pbp-text' : undefined}>{x.play.text}</td><td role={cell} class="text-end text-nowrap numeral">{points(x)}</td><td role={cell} class="text-end numeral">{dash(x.play.homeWinProb, (v) => fmtPct(v, 0))}</td><td role={cell} class="text-end numeral">{dash(x.wpa, fmtPts)}</td>
                         </tr>
                     ))}
                 </tbody>

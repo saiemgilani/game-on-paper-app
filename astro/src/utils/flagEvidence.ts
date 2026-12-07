@@ -478,6 +478,10 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         sources: ["the game page's own payload (GEI, odds, the WP plays) and the season's GEI ladder it already reads"],
         prs: [688],
     },
+    'pbp-text-row': {
+        leagues: ['cfb', 'nfl', ...BB], routes: [CFB_FINAL, '/nfl/game/401772944', NBA_FINAL, MBB_FINAL], reads: [],
+        sources: ["the game page's own plays"], gates: ['owner-decision'], prs: [728],
+    },
     'target-tree-epa-nfl': {
         leagues: ['nfl'], routes: ['/nfl/game/401772944', '/nfl/year/2025/team/12'], reads: ['nfl/adv_player_usage'],
         sources: ["the game page's own payload (the processor's player_usage target_epa)"], releases: ['espn_nfl_adv_player_usage'],
