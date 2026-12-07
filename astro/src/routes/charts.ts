@@ -4,7 +4,7 @@
  */
 import type { AstroGlobal } from 'astro';
 import { retrieveRankedRows, retrieveTeamColors, retrieveTeamSummaries } from '../resources/sdv';
-import { PLAYER_AXES, PLAYER_VOLUME, playerAxes, playerCategory, playerMinimum, playerPosition, type MarkMode } from '../utils/chartBuilder';
+import { builderTeamAxis, PLAYER_AXES, PLAYER_VOLUME, playerAxes, playerCategory, playerMinimum, playerPosition, type MarkMode } from '../utils/chartBuilder';
 import { METRIC_YEAR } from '../utils/constants';
 import { isFeatureEnabled } from '../utils/features';
 import type { League } from '../utils/league';
@@ -119,8 +119,8 @@ export async function loadChartBuilder(Astro: AstroGlobal, league: League): Prom
             },
         };
     }
-    const metricX = query.get("x") || "adj_off_epa";
-    const metricY = query.get("y") || "adj_def_epa";
+    const metricX = builderTeamAxis(query.get("x"), "adj_off_epa");
+    const metricY = builderTeamAxis(query.get("y"), "adj_def_epa");
     const teamData = await retrieveTeamSummaries({ season: Number(season), columns: [metricX, metricY], maxLookback: Number(season), league })
     const points: ChartPoint[] = teamData.map((t: any) => {
         return {

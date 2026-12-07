@@ -65,9 +65,9 @@ import { FLAGS } from '../src/utils/features';
 import { mintPreviewCookie, PREVIEW_COOKIE } from '../src/utils/preview';
 import { activeEntitlement, activeStoredEntitlement, hasPlus, mintProCookie, PRO_COOKIE } from '../src/utils/pro';
 import { csvCell, toCsv } from '../src/utils/csv';
-import { isPlusBuilderMetric } from '../src/utils/chartBuilder';
-import { SDV_TEAM_SUMMARY_AVAILABLE_COLUMNS } from '../src/utils/constants';
-import { BOX_CSV_COLUMNS, boxCsv, isPlusTeamBoardPath, parseSavedTeams, PLAYS_CSV_COLUMNS, playsCsv, plusGatedPageNames, plusPlans, SAVED_TEAMS_MAX, signInLanding } from '../src/utils/plus';
+import { builderTeamAxis, isPlusBuilderMetric } from '../src/utils/chartBuilder';
+import { SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_SUMMARY_AVAILABLE_COLUMNS } from '../src/utils/constants';
+import { BOX_CSV_COLUMNS, boxCsv, isPlusTeamBoardPath, PLUS_NFL_TEAM_BOARDS, PLUS_TEAM_BOARDS, parseSavedTeams, PLAYS_CSV_COLUMNS, playsCsv, plusGatedPageNames, plusPlans, SAVED_TEAMS_MAX, signInLanding } from '../src/utils/plus';
 import { flaggedTeamCategories } from '../src/routes/leaderboards';
 import { shouldInvertSortForMetric } from '../src/utils/misc';
 import { claimExport, exportQuotaKey, PLUS_EXPORTS_PER_DAY, readSavedState, readSavedTeams, refundExport, writeSavedTeams } from '../src/resources/plus';
@@ -381,6 +381,23 @@ describe('the public pages Plus gates', () => {
             FLAGS['chart-builder-players'] = 'off';
             expect((await run('/charts/builder?entity=player&category=passing')).res.headers.get('Location')).toBeNull();
         } finally { FLAGS['chart-builder-players'] = was; }
+    });
+
+    test('the builder plots only the metrics its dropdowns offer, so a Plus board column typed into ?x= is not free', () => {
+        // the boards' derived columns are not in the dropdown; typed into the URL they fall back to the default axis
+        const derived = ['luck_wins', 'luck_z', 'deserved_wins', 'pts_per_drive_off', 'fei_net', 'qb_epa_per_play_allowed',
+            'turnover_luck', 'turnover_luck_def', 'expected_turnovers_off', 'expected_turnover_margin'];
+        for (const m of derived) expect(builderTeamAxis(m, 'adj_off_epa'), m).toBe('adj_off_epa');
+        // every Plus board column the builder does plot is a dropdown stat the owner left free, or a gated Plus stat
+        const freeInBuilder = ['drivesgame_off', 'def_strength_faced', 'off_strength_faced', 'turnovers_off', 'turnovers_def', 'turnover_margin',
+            'third_down_success_off', 'third_down_success_def', 'third_down_distance_off', 'third_down_distance_def', 'red_zone_success_off', 'red_zone_success_def'];
+        for (const board of [...PLUS_TEAM_BOARDS, ...PLUS_NFL_TEAM_BOARDS]) {
+            for (const c of Object.keys(SDV_TEAM_METRIC_CATEGORIES[board])) {
+                if (builderTeamAxis(c, '') === c) expect(isPlusBuilderMetric(c) || freeInBuilder.includes(c), `${board} ${c}`).toBe(true);
+            }
+        }
+        for (const m of ['adj_off_epa', 'EPAplay_off', 'line_yards_off']) expect(builderTeamAxis(m, 'x'), m).toBe(m);
+        for (const m of [null, '', 'adj_off_epa_rank', 'no_such_column']) expect(builderTeamAxis(m, 'adj_def_epa'), String(m)).toBe('adj_def_epa');
     });
 
     test("promoted: a subscriber's render never enters Workers Caching (the guard, not the preview cookie)", async () => {
