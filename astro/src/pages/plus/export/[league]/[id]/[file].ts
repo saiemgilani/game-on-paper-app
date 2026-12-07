@@ -8,6 +8,8 @@ import { boxCsv, exportFilename, isExportFile, isExportLeague, isGameId, playsCs
 
 export const prerender = false;
 
+let warnedNoLimiter = false;
+
 // 'gop-plus': /plus/export/<cfb|nfl>/<game id>/<plays|box>.csv, a football game page's play-by-play or advanced
 // box score as CSV. The middleware has checked the flag and the entitlement and keeps it no-store; the check below
 // is a second lock. The game is the one the page renders: the game route's own processor call (its TTLs and the
@@ -24,11 +26,12 @@ export const GET: APIRoute = async ({ params, locals }) => {
     // Per subscriber, before a quota slot is taken (PLUS_EXPORT_RATE, wrangler.jsonc): exports go to the same processor
     // as page views, so a burst is spread out instead of queued behind them. A limiter error fails open; the daily cap still holds.
     const rate = (env as unknown as { PLUS_EXPORT_RATE?: RateLimit }).PLUS_EXPORT_RATE;
+    if (!rate && !warnedNoLimiter) { warnedNoLimiter = true; console.warn('PLUS_EXPORT_RATE binding missing: exports are not rate limited'); }
     let limited = false;
     try { limited = !!rate && !(await rate.limit({ key: `plus-export:${email}` })).success; }
     catch (e) { console.warn(`plus export limiter failed open: ${e}`); }
     if (limited) {
-        return new Response('Too many downloads in a minute. Try again shortly.', { status: 429, headers: { ...headers, 'Retry-After': '60' } });
+        return new Response('Too many downloads at once. Try again in a few seconds.', { status: 429, headers: { ...headers, 'Retry-After': '10' } });
     }
     const claimedAt = new Date();
     const claim = await claimExport(email, claimedAt);

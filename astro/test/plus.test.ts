@@ -510,7 +510,7 @@ describe('CSV', () => {
             procCalls.length = 0;
             const limited: Response = await call('rate@example.com');
             expect(limited.status).toBe(429);
-            expect(limited.headers.get('Retry-After')).toBe('60');
+            expect(limited.headers.get('Retry-After')).toBe('10');
             expect(limited.headers.get('Cache-Control')).toBe('no-store');
             expect(procCalls).toEqual([]);
             expect((await (await PRO_BUCKET.get(await exportQuotaKey('rate@example.com')))!.json()).n).toBe(1);  // no slot taken

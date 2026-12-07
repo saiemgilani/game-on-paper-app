@@ -102,12 +102,13 @@
 			"simple": { "limit": 10, "period": 60 }
 		},
 		// Plus CSV exports (pages/plus/export), per subscriber: each one can be a cold /process on the origin (~5-8 s of
-		// CPU, one gunicorn worker), so a script firing its whole 100-a-day quota at once can't hold the processor.
-		// 10 a minute is more than a person clicking downloads.
+		// CPU, one of 8 gunicorn workers). 3 per 10 s caps one subscriber's burst at 3 workers and spreads a 100-a-day
+		// script over minutes; a person clicking downloads never hits it. Per subscriber and counted per location, so it
+		// is a brake, not a global cap: the processor's one-job-per-worker 503 and R2 for finished games are the rest.
 		{
 			"name": "PLUS_EXPORT_RATE",
 			"namespace_id": "6122",
-			"simple": { "limit": 10, "period": 60 }
+			"simple": { "limit": 3, "period": 10 }
 		}
 	],
 	"r2_buckets": [

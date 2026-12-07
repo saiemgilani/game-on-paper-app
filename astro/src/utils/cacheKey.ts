@@ -105,7 +105,8 @@ export function skipsCache(request: Request): boolean {
  * reaches Workers Caching. While 'gop-plus' was 'preview' these were free, public pages and cached for up to 3 days
  * (astro.config.mjs route rules: /year/** team boards, /charts/** builder). A HIT never runs the middleware, so the
  * copies cached before the flip would keep serving the page free, past the entitlement check, until they expired. Skipping
- * the cache here means the flip takes effect on the deploy, with no purge to time. The gated render is no-store anyway
+ * the cache here means the gate takes effect once the deploy reaches 100% (isolates on the old version keep serving until
+ * then), with no purge to time; features.ts 'gop-plus' says when to purge for the entry points. The gated render is no-store anyway
  * (middleware.ts withPreviewCacheGuard), so nothing cacheable is lost; its Data API reads still come from SDV_API_CACHE.
  * Public flag states only (no locals here): a viewer previewing 'gop-plus' or a page flag uses /preview/<path>, as above.
  */
