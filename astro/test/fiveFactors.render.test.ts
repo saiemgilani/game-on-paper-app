@@ -173,6 +173,11 @@ describe.each([['cfb', '333'], ['nfl', '12']] as const)('%s season team page, go
     test("with the league's board flag off there is no board to sell, so the rows stay", async () => {
         const html = await render(league, id, true, { 'gop-plus': true, [`${league}-turnover-luck`]: false });
         expect(labels(html)).toEqual(EXPECTED.map(([l]) => l));
+        // and the rows' columns are requested: the mock returns the whole fixture row, so the labels alone would pass without them
+        const { fiveFactorColumns } = await import('../src/utils/fiveFactors');
+        const own = feed.calls.filter((c) => c.team_id !== undefined);
+        expect(own[0].columns).toEqual(expect.arrayContaining(fiveFactorColumns()));
+        for (const c of ['expected_turnovers_off', 'turnover_luck_off', 'turnover_luck']) expect(own[0].columns).toContain(c);
     }, 60_000);
 });
 
