@@ -51,6 +51,15 @@ const strip = (h: string) => h
 describe("'pbp-text-row'", () => {
     test('is a preview flag', () => { expect(FLAGS['pbp-text-row']).toBe('preview'); });
 
+    // strip() drops the stylesheet whole, so pin the rules the layout leans on: the accordion's detail row hidden unless
+    // open or opening, the text on its own full-width line, and the clock column plus --pbp-cols equal ones
+    test('the stylesheet keeps the rules the layout needs', async () => {
+        const css = (await football('cfb', FOOTBALL[0][1], true)).match(/<style>[\s\S]*?<\/style>/)![0];
+        expect(css).toContain('tr.accordion-body:not(.show):not(.collapsing) { display: none; }');
+        expect(css).toContain('.pbp-text { grid-column: 1 / -1; grid-row: 1;');
+        expect(css).toContain('grid-template-columns: minmax(0, 1.4fr) repeat(var(--pbp-cols), minmax(0, 1fr));');
+    });
+
     test.each(FOOTBALL)('%s PlaysTable: off is main byte for byte; on adds only roles, hooks and the style', async (league, file) => {
         const off = await football(league, file, false);
         await expect(off).toMatchFileSnapshot(snap(`${league}-plays-table`));
