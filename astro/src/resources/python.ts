@@ -1747,7 +1747,8 @@ export interface PackResult {
 /**
  * Precompute (pages/admin/api/packs.ts): one settled final's R2 copy, built before a crawler's first visit makes the
  * processor do it on the page's clock. A copy this processor wrote (customMetadata.processor === PROCESSOR_VERSION) is
- * kept unless `force`. Any other copy is processed again and replaced in place, so a processor change marks every copy
+ * kept unless `force`, which only rewrites R2 from the processor's answer at this version: the edge may still hold that
+ * answer (requestProcessor's cacheKey; no purge reaches it), so `force` repairs a bad copy, not an ESPN correction. Any other copy is processed again and replaced in place, so a processor change marks every copy
  * stale and the builder rewrites them, newest season first, while pages keep serving the copy that is there
  * (retrieveProcessedGame reads whatever this generation holds). A CACHE_GENERATION bump stays the hard reset.
  * The caller must only ask for settled finals (the builder's manifest: completed, kicked off two days ago or more,
@@ -1757,8 +1758,11 @@ export async function buildSettledPack(league: PackLeague, gameId: string, force
     const t0 = Date.now();
     const key = settledKey(league, gameId);
     let processor: string | undefined;
+    const bucket = (env as any).PRO_BUCKET;
+    // without the binding every copy would read as missing and the processor would run for a write that cannot land
+    if (!bucket) return { state: 'failed', error: 'no PRO_BUCKET binding', ms: 0 };
     try {
-        const head = await within(Promise.resolve((env as any).PRO_BUCKET?.head(key)), 'head');
+        const head = await within(Promise.resolve(bucket.head(key)), 'head');
         processor = head?.customMetadata?.processor;
         if (head && !force && processor === PROCESSOR_VERSION) return { state: 'fresh', processor, gzipBytes: head.size, ms: Date.now() - t0 };
         // a status read (the builder's coverage check, the launch gate): what is there, and nothing processed

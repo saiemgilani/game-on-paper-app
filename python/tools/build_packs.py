@@ -51,7 +51,10 @@ SCHEDULE = {
     "nfl": (
         {"select": "espn,gameday,away_score", "limit": "1000"},
         lambda r: r["espn"],
-        lambda r: f"{r['gameday']}T00:00:00Z" if r.get("gameday") else None,
+        # gameday is a US date with no time: the next UTC midnight is past any kickoff on it, so a Sunday-night game
+        # is not called settled before the page's isSettledFinal would
+        lambda r: f"{dt.date.fromisoformat(r['gameday']) + dt.timedelta(days=1)}T00:00:00Z" if r.get("gameday")
+        else None,
         lambda r: r["away_score"] is not None,
     ),
 }
@@ -60,6 +63,11 @@ MIN_GAP_S = 7.0  # between request starts, all lanes together: under the admin A
 
 _lock = threading.Lock()
 _last_start = [0.0]
+STOP = threading.Event()  # Ctrl-C or a refused login: every wait below ends early on it
+
+
+class Stop(Exception):
+    """Raised by packs() once STOP is set, so a lane ends instead of sending another request."""
 
 
 def log(msg: str) -> None:
@@ -94,6 +102,8 @@ def settled_finals(league: str, season: int, key: str, now: dt.datetime) -> list
         if not game_id or not kickoff:
             continue
         ko = dt.datetime.fromisoformat(kickoff.replace("Z", "+00:00"))
+        if ko.tzinfo is None:
+            ko = ko.replace(tzinfo=dt.UTC)
         if done(r) and now - ko >= SETTLED_AFTER:
             out.append({"id": str(game_id), "season": season, "kickoff": kickoff})
     return out
@@ -112,6 +122,8 @@ def wait_for_window(window: list[tuple[int, int]], stop: threading.Event) -> Non
 def packs(base: str, auth: str, body: dict) -> dict:
     """One /admin/api/packs call, spaced MIN_GAP_S apart across lanes; a 429 waits out its Retry-After."""
     while True:
+        if STOP.is_set():
+            raise Stop
         with _lock:
             gap = _last_start[0] + MIN_GAP_S - time.monotonic()
             if gap > 0:
@@ -125,12 +137,42 @@ def packs(base: str, auth: str, body: dict) -> dict:
                 timeout=300,
             )
         except urllib.error.HTTPError as e:
+            if e.code in (401, 403):
+                # a wrong password counts against this IP's sign-in lockout on every retry: stop at the first one
+                STOP.set()
+                log(f"{e.code} from the admin API: check ADMIN_USER and ADMIN_PASS; stopping")
+                raise Stop from e
             if e.code == 429:
                 wait = int(e.headers.get("Retry-After") or 60)
-                log(f"429 from the admin API, waiting {wait}s")
-                time.sleep(wait)
+                # a long wait is the sign-in lockout (failed logins from this IP), not the request rate
+                log(f"429 from the admin API, waiting {wait}s" + (" (sign-in lockout?)" if wait > 120 else ""))
+                STOP.wait(wait)
                 continue
             raise
+
+
+def write_manifests(out: Path, league: str, seasons: list[int], games: list[dict], state: dict, processor) -> None:
+    """manifest-<league>-<season>.json: what this run decided was final, and what each game's copy is now."""
+    for s in seasons:
+        rows = [
+            {**g, **{k: state.get(g["id"], {}).get(k) for k in ("state", "processor", "gzipBytes", "status", "error")}}
+            for g in games
+            if g["season"] == s
+        ]
+        if rows:
+            (out / f"manifest-{league}-{s}.json").write_text(
+                json.dumps(
+                    {
+                        "league": league,
+                        "season": s,
+                        "generated": f"{dt.datetime.now(dt.UTC):%Y-%m-%dT%H:%M:%SZ}",
+                        "rule": "completed and kicked off >= 2 days ago (NFL: from the day after gameday)",
+                        "processor": processor,
+                        "games": rows,
+                    },
+                    indent=1,
+                )
+            )
 
 
 def main() -> int:
@@ -186,117 +228,81 @@ def main() -> int:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     now = dt.datetime.now(dt.UTC)
-    stop = threading.Event()
     exit_code = 0
+    counts_lock = threading.Lock()
 
     for league in args.leagues.split(","):
-        games = [g for s in seasons for g in settled_finals(league, s, key, now)]
-        log(f"{league}: {len(games)} settled finals over {len(seasons)} seasons")
+        games: list[dict] = []
         state: dict[str, dict] = {}
         processor = None
-        for i in range(0, len(games), STATUS_CHUNK):
-            chunk = games[i : i + STATUS_CHUNK]
-            r = packs(
-                args.base,
-                auth,
-                {"league": league, "ids": [g["id"] for g in chunk], "dryRun": True},
-            )
-            processor = r["processor"]
-            state.update({x["id"]: x for x in r["results"]})
-        count = Counter(state[g["id"]]["state"] for g in games)
-        log(
-            f"{league}: processor {processor}: fresh {count['fresh']}, stale {count['stale']},"
-            f" missing {count['missing']}, unknown {count['failed']}"
-        )
-
-        todo = [g for g in games if state[g["id"]]["state"] == "missing"]
-        if args.stale:
-            todo += [g for g in games if state[g["id"]]["state"] == "stale"]
-        if args.max_builds:
-            todo = todo[: args.max_builds]
         built = failed = 0
-        if not args.dry_run and todo:
-            batches = [
-                todo[i : i + args.batch] for i in range(0, len(todo), args.batch)
-            ]
+        try:
+            games = [g for s in seasons for g in settled_finals(league, s, key, now)]
+            log(f"{league}: {len(games)} settled finals over {len(seasons)} seasons")
+            for i in range(0, len(games), STATUS_CHUNK):
+                chunk = games[i : i + STATUS_CHUNK]
+                r = packs(args.base, auth, {"league": league, "ids": [g["id"] for g in chunk], "dryRun": True})
+                processor = r["processor"]
+                state.update({x["id"]: x for x in r["results"]})
+            count = Counter(state[g["id"]]["state"] for g in games)
+            log(
+                f"{league}: processor {processor}: fresh {count['fresh']}, stale {count['stale']},"
+                f" missing {count['missing']}, unknown {count['failed']}"
+            )
 
-            # the pool finishes inside this iteration; the defaults only pin the names for the linter
-            def run(batch: list[dict], league=league, state=state, todo=todo) -> None:
-                nonlocal built, failed
-                wait_for_window(window, stop)
-                if stop.is_set():
-                    return
+            todo = [g for g in games if state[g["id"]]["state"] == "missing"]
+            if args.stale:
+                todo += [g for g in games if state[g["id"]]["state"] == "stale"]
+            if args.max_builds:
+                todo = todo[: args.max_builds]
+            if not args.dry_run and todo:
+                batches = [todo[i : i + args.batch] for i in range(0, len(todo), args.batch)]
+
+                # the pool finishes inside this iteration; the defaults only pin the names for the linter
+                def run(batch: list[dict], league=league, state=state, todo=todo) -> None:
+                    nonlocal built, failed
+                    wait_for_window(window, STOP)
+                    try:
+                        r = packs(args.base, auth, {"league": league, "ids": [g["id"] for g in batch]})
+                    except Stop:
+                        return
+                    except Exception as e:  # noqa: BLE001
+                        log(f"{league}: batch {batch[0]['id']}.. failed: {e}")
+                        STOP.wait(60)
+                        return
+                    with counts_lock:
+                        for x in r["results"]:
+                            state[x["id"]] = x
+                            built += x["state"] == "built"
+                            failed += x["state"] == "failed"
+                        line = f"built {built} failed {failed} of {len(todo)}"
+                    done = ",".join(f"{x['id']}:{x['state']}" for x in r["results"])
+                    log(f"{league}: {batch[0]['season']} {done} | {line}")
+                    if any(x.get("status") in (503, 504) for x in r["results"]):
+                        # the processor is full: give the crawl its workers back for a moment
+                        STOP.wait(30)
+
+                pool = ThreadPoolExecutor(args.lanes)
                 try:
-                    r = packs(
-                        args.base,
-                        auth,
-                        {"league": league, "ids": [g["id"] for g in batch]},
-                    )
-                except Exception as e:  # noqa: BLE001
-                    log(f"{league}: batch {batch[0]['id']}.. failed: {e}")
-                    time.sleep(60)
-                    return
-                for x in r["results"]:
-                    state[x["id"]] = x
-                    if x["state"] == "built":
-                        built += 1
-                    elif x["state"] == "failed":
-                        failed += 1
-                busy = sum(1 for x in r["results"] if x.get("status") in (503, 504))
-                done = ",".join(f"{x['id']}:{x['state']}" for x in r["results"])
-                log(
-                    f"{league}: {batch[0]['season']} {done} | built {built} failed {failed} of {len(todo)}"
-                )
-                if busy:
-                    # the processor is full: give the crawl its workers back for a moment
-                    time.sleep(30)
-
-            pool = ThreadPoolExecutor(args.lanes)
-            try:
-                list(pool.map(run, batches))
-            except KeyboardInterrupt:
-                stop.set()
-                exit_code = 130
-                log(
-                    "stopping after the requests in flight; the manifests below hold what was done"
-                )
-            finally:
-                pool.shutdown(wait=True, cancel_futures=True)
-
-        for s in seasons:
-            rows = [
-                {
-                    **g,
-                    **{
-                        k: state[g["id"]].get(k)
-                        for k in ("state", "processor", "gzipBytes", "status", "error")
-                    },
-                }
-                for g in games
-                if g["season"] == s
-            ]
-            if rows:
-                (out / f"manifest-{league}-{s}.json").write_text(
-                    json.dumps(
-                        {
-                            "league": league,
-                            "season": s,
-                            "generated": f"{dt.datetime.now(dt.UTC):%Y-%m-%dT%H:%M:%SZ}",
-                            "rule": "completed and kicked off >= 2 days ago",
-                            "processor": processor,
-                            "games": rows,
-                        },
-                        indent=1,
-                    )
-                )
-        covered = sum(
-            1 for g in games if state[g["id"]]["state"] in ("fresh", "built", "stale")
-        )
-        pct = 100 * covered / max(1, len(games))
-        log(
-            f"{league}: copies for {covered}/{len(games)} settled finals ({pct:.1f}%), built {built}, failed {failed}"
-        )
-        if stop.is_set():
+                    list(pool.map(run, batches))
+                except KeyboardInterrupt:
+                    STOP.set()
+                    raise
+                finally:
+                    # on Ctrl-C the queued batches are dropped; a request in flight ends on its own (R2 keeps it)
+                    pool.shutdown(wait=not STOP.is_set(), cancel_futures=True)
+        except KeyboardInterrupt:
+            STOP.set()
+            log("stopping: queued batches dropped, the manifests below hold what is known")
+        except Stop:
+            pass
+        finally:
+            write_manifests(out, league, seasons, games, state, processor)
+            covered = sum(1 for g in games if state.get(g["id"], {}).get("state") in ("fresh", "built", "stale"))
+            pct = 100 * covered / max(1, len(games))
+            log(f"{league}: copies for {covered}/{len(games)} finals ({pct:.1f}%), built {built}, failed {failed}")
+        if STOP.is_set():
+            exit_code = 130
             break
     return exit_code
 

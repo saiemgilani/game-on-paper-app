@@ -8,6 +8,7 @@ import { loadGzJson } from './helpers/tables';
 
 const net = vi.hoisted(() => ({ body: '' as string, status: 200, calls: 0 }));
 const bucket = vi.hoisted(() => new Map<string, { body: ArrayBuffer; meta: Record<string, string> }>());
+const noBucket = vi.hoisted(() => ({ on: false }));
 vi.mock('cloudflare:workers', async (orig) => {
     const real = await orig<typeof import('cloudflare:workers')>();
     const PRO_BUCKET = {
@@ -15,7 +16,7 @@ vi.mock('cloudflare:workers', async (orig) => {
         get: async (k: string) => (bucket.has(k) ? { body: new Blob([bucket.get(k)!.body]).stream() } : null),
         put: async (k: string, body: ArrayBuffer, o?: { customMetadata?: Record<string, string> }) => { bucket.set(k, { body, meta: o?.customMetadata ?? {} }); },
     };
-    return { ...real, env: new Proxy(real.env, { get: (t, k) => (k === 'PRO_BUCKET' ? PRO_BUCKET : (t as any)[k]) }) };
+    return { ...real, env: new Proxy(real.env, { get: (t, k) => (k === 'PRO_BUCKET' ? (noBucket.on ? undefined : PRO_BUCKET) : (t as any)[k]) }) };
 });
 vi.mock('../src/utils/telemetry', async (orig) => ({
     ...(await orig<typeof import('../src/utils/telemetry')>()),
@@ -64,6 +65,8 @@ describe('buildSettledPack', () => {
         bucket.set(settledKey('cfb', ID), { body: new ArrayBuffer(10), meta: { processor: 'older' } });
         expect((await post({ league: 'cfb', ids: [ID, '400869271'], dryRun: true })).json.results.map((r: any) => r.state)).toEqual(['stale', 'missing']);
         expect(net.calls).toBe(0);
+        expect(bucket.get(settledKey('cfb', ID))?.meta.processor).toBe('older'); // a dry run writes nothing
+        expect(bucket.size).toBe(1);
         expect((await post({ league: 'cfb', ids: [ID] })).json.results[0]).toMatchObject({ state: 'built', processor: PROCESSOR_VERSION });
         expect(bucket.get(settledKey('cfb', ID))?.meta.processor).toBe(PROCESSOR_VERSION);
     });
@@ -74,6 +77,16 @@ describe('buildSettledPack', () => {
         net.status = 404;
         expect((await post({ league: 'nfl', ids: [ID] })).json.results[0]).toMatchObject({ state: 'failed', status: 404 });
         expect(bucket.size).toBe(0);
+    });
+});
+
+describe('buildSettledPack without R2', () => {
+    test('a missing PRO_BUCKET binding fails before any processor call', async () => {
+        noBucket.on = true;
+        try {
+            expect((await post({ league: 'cfb', ids: [ID] })).json.results[0]).toMatchObject({ state: 'failed', error: 'no PRO_BUCKET binding' });
+            expect(net.calls).toBe(0);
+        } finally { noBucket.on = false; }
     });
 });
 
