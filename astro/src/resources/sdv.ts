@@ -708,6 +708,12 @@ function rowMissing(body: string): boolean {
     }
 }
 
+/** The wait before the one retry of a Data API 503. An API process over its in-flight cap (or with a request queued
+ *  too long) sheds it at once with 503 + Retry-After: 1 (sdv-db admission control, #358), so one retry a second later
+ *  usually lands; without it the section renders empty (or a strict page fails) for that render. Only a 503: a 429 is
+ *  the account's own limit and other 5xx are not shed load. A caller's timeout still bounds both tries. */
+export const SDV_RETRY_503_MS = 1_000;
+
 // `pin` replaces the meta lookup for a stamped render; without it, meta is asked here.
 async function requestSDV(endpoint: string, query?: URLSearchParams, body?: URLSearchParams, cacheTTL: number | ((content: any) => number) = 60, cacheEnabled = true, source: SdvSource = leagueSource('cfb'), strict = false, timeoutMs?: number, pin?: SdvPin): Promise<any> {
     if (!SDV_AUTH_TOKEN) {
@@ -751,7 +757,13 @@ async function requestSDV(endpoint: string, query?: URLSearchParams, body?: URLS
     }
     try {
         console.info(`SDV API live request: ${SDV_HTTP_URL}/${endpointURL}`)
-        const req = await wrappedFetch(`${SDV_HTTP_URL}/${endpointURL}`, config);
+        let req = await wrappedFetch(`${SDV_HTTP_URL}/${endpointURL}`, config);
+        if (req.status === 503) {
+            await req.body?.cancel();
+            console.warn(`SDV API 503, retrying once in ${SDV_RETRY_503_MS} ms: ${endpointURL}`)
+            await new Promise((resolve) => setTimeout(resolve, SDV_RETRY_503_MS));
+            req = await wrappedFetch(`${SDV_HTTP_URL}/${endpointURL}`, config);
+        }
         const contentRaw: string = await req.text();
         if (!req.ok) {
             // Not under a pin: its key is the render's stamp, which a 404 from a newer ingest can't vouch for.
