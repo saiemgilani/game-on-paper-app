@@ -88,6 +88,19 @@ export function metricRail(columns: string[] = SDV_TEAM_SUMMARY_AVAILABLE_COLUMN
     return FAMILY_ORDER.filter((f) => byFamily.has(f)).map((f) => byFamily.get(f)!);
 }
 
+let builderTeamMetrics: Set<string> | undefined;
+
+/**
+ * A team-mode ?x=/?y= the builder plots: one its dropdowns offer (metricRail), else the fallback axis. The value goes
+ * straight into the Data API select, so without this any team_summaries column could be plotted, the Plus boards'
+ * derived columns included (luck, expected turnovers, points per drive), past the Plus gate (utils/plus.ts
+ * isPlusBuilderChart gates only the dropdown's Plus stats), and each made-up column would mint its own cache key.
+ */
+export function builderTeamAxis(metric: string | null, fallback: string): string {
+    builderTeamMetrics ??= new Set(metricRail().flatMap((f) => f.metrics.map((m) => m.key)));
+    return metric && builderTeamMetrics.has(metric) ? metric : fallback;
+}
+
 /**
  * The builder's Plus stats (owner 2026-12-06), as their base columns: early-down EPA, non-explosive EPA/play, line
  * yards, opportunity rate, available-yards % and havoc. Each counts with its offense / defense / margin side and its

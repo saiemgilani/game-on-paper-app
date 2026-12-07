@@ -4,7 +4,7 @@
  */
 import type { AstroGlobal } from 'astro';
 import { retrieveRankedRows, retrieveTeamColors, retrieveTeamSummaries } from '../resources/sdv';
-import { PLAYER_AXES, PLAYER_VOLUME, playerAxes, playerCategory, playerMinimum, playerPosition, type MarkMode } from '../utils/chartBuilder';
+import { builderTeamAxis, PLAYER_AXES, PLAYER_VOLUME, playerAxes, playerCategory, playerMinimum, playerPosition, type MarkMode } from '../utils/chartBuilder';
 import { METRIC_YEAR } from '../utils/constants';
 import { isFeatureEnabled } from '../utils/features';
 import type { League } from '../utils/league';
@@ -119,8 +119,11 @@ export async function loadChartBuilder(Astro: AstroGlobal, league: League): Prom
             },
         };
     }
-    const metricX = query.get("x") || "adj_off_epa";
-    const metricY = query.get("y") || "adj_def_epa";
+    const metricX = builderTeamAxis(query.get("x"), "adj_off_epa");
+    const metricY = builderTeamAxis(query.get("y"), "adj_def_epa");
+    // an axis off the dropdown was replaced by the default: render it, but don't cache the default chart under every
+    // made-up ?x=/?y= (x and y are cache-key params, utils/cacheKey.ts), where junk names would crowd out real charts
+    const replaced = [[query.get("x"), metricX], [query.get("y"), metricY]].some(([asked, used]) => !!asked && asked !== used);
     const teamData = await retrieveTeamSummaries({ season: Number(season), columns: [metricX, metricY], maxLookback: Number(season), league })
     const points: ChartPoint[] = teamData.map((t: any) => {
         return {
@@ -134,7 +137,7 @@ export async function loadChartBuilder(Astro: AstroGlobal, league: League): Prom
             fbs_class: t.fbs_class
         }
     })
-    if (points.length > 0) {
+    if (points.length > 0 && !replaced) {
         Astro.cache.set({
             maxAge: 60 * 60 * 24, // one day
             tags: ['chart', "favorites-enabled"],
