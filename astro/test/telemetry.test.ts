@@ -17,6 +17,8 @@ describe('classifyTarget', () => {
     expect(classifyTarget('http://python:7000/cfb/process', py, sm)).toBe('flask_process');
     expect(classifyTarget('http://summary:3000/', py, sm)).toBe('summary');
     expect(classifyTarget('https://collegefootballdata.com', py, sm)).toBe('other');
+    const relayed = `https://api.gameonpaper.com/espn/proxy?url=${encodeURIComponent('https://cdn.espn.com/core/college-football/playbyplay?xhr=1&gameId=401')}`;
+    expect(classifyTarget(relayed, py, sm)).toBe('espn_relay');
   });
 });
 
@@ -115,4 +117,23 @@ describe('callerHeaders', () => {
         c.client = { ip: null, ua: '', page: '/' };
         expect(gopStorage.run(c, () => callerHeaders())).toEqual({ 'X-GOP-Client-UA': '', 'X-GOP-Page': '/' });
     });
+});
+
+test('a relay row keeps the relayed game id', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 200 })));
+  const c = createCollector();
+  const url = `https://api.gameonpaper.com/espn/proxy?url=${encodeURIComponent('https://cdn.espn.com/core/college-football/playbyplay?xhr=1&gameId=401')}`;
+  await gopStorage.run(c, () => timedFetch(url));
+  expect(c.events[0].row).toMatchObject({ target: 'espn_relay', game_id: '401' });
+});
+
+test('ingest sends every event, in batches the server reads whole', async () => {
+  const posted: number[] = [];
+  vi.stubGlobal('fetch', vi.fn(async (_u: unknown, init?: RequestInit) => {
+    posted.push(JSON.parse(String(init?.body)).events.length);
+    return new Response('{}');
+  }));
+  const events = Array.from({ length: 450 }, (_, i) => ({ table: 'upstream_log', row: { i } })) as any;
+  await sendToIngest(events, { url: 'http://python:7000/gop/ingest', key: 'k' });
+  expect(posted).toEqual([200, 200, 50]);
 });

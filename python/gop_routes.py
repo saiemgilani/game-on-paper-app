@@ -145,8 +145,9 @@ def _games(args):
             LEFT JOIN LATERAL (
                 SELECT status AS espn_status, duration_ms AS espn_ms
                 FROM gop.upstream_log
-                WHERE game_id = gm.game_id::text AND target = 'espn_pbp'
-                ORDER BY ts DESC LIMIT 1
+                -- a recovered stall's latest row is its _retry (astro telemetry.ts TimedFetchExtra.retry)
+                WHERE game_id = gm.game_id::text AND target IN ('espn_pbp', 'espn_pbp_retry')
+                ORDER BY ts DESC, target DESC LIMIT 1  -- a tie goes to the _retry, pushed after its timeout
             ) f ON true
             LEFT JOIN LATERAL (
                 SELECT count(*) FILTER (WHERE delta > 0)::int AS lints_flagged
@@ -169,8 +170,8 @@ def _games(args):
             WHERE ts > now() - interval '30 minutes' AND game_id IS NOT NULL
             GROUP BY game_id ORDER BY req_30m DESC LIMIT 25"""),
         "lastFetch": _q("""SELECT DISTINCT ON (game_id) game_id, ts, status, duration_ms, ok
-            FROM gop.upstream_log WHERE target = 'espn_pbp' AND ts > now() - interval '2 hours'
-            ORDER BY game_id, ts DESC"""),
+            FROM gop.upstream_log WHERE target IN ('espn_pbp', 'espn_pbp_retry') AND ts > now() - interval '2 hours'
+            ORDER BY game_id, ts DESC, target DESC"""),
     }
 
 

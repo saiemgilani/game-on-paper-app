@@ -71,6 +71,8 @@ export function rateKey(ip: string): string {
 
 export function classifyTarget(url: string, pythonBase?: string, summaryBase?: string): string {
   if (!url) return 'other';
+  // first: the relayed ESPN URL rides in its query string and would match the ESPN targets below
+  if (url.includes('/espn/proxy')) return 'espn_relay';
   if (url.includes('cdn.espn.com') && url.includes('playbyplay')) return 'espn_pbp';
   if (url.includes('espn.com') && url.includes('scoreboard')) return 'espn_scoreboard';
   if (url.includes('sports.core.api.espn.com')) return 'espn_team';
@@ -88,19 +90,25 @@ export function classifyTarget(url: string, pythonBase?: string, summaryBase?: s
 /** origin: GOP_ORIGIN_KEY (apiHeaders); ingest has its own nginx bucket, so no visitor headers */
 export type IngestConfig = { url: string; key: string; origin?: string | null };
 
+// python/gop_routes.py ingest reads at most this many events per POST
+export const INGEST_BATCH = 200;
+
 export async function sendToIngest(events: GopEvent[], cfg: IngestConfig): Promise<void> {
   if (!events.length || !cfg.url || !cfg.key) return;
-  try {
-    const r = await fetch(cfg.url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-GOP-Key': cfg.key, ...(cfg.origin ? { 'X-GOP-Origin': cfg.origin } : {}) },
-      body: JSON.stringify({ events }),
-      signal: AbortSignal.timeout(3000),
-    });
-    // a 403 here is most likely a GOP_ORIGIN_KEY that nginx does not hold (ClaudeCowork tools/gop-monitoring)
-    if (!r.ok) console.warn(`[gop ingest] ${r.status}: ${events.length} events dropped`);
-  } catch {
-    /* fail-open: telemetry loss is acceptable, page impact is not */
+  for (let i = 0; i < events.length; i += INGEST_BATCH) {
+    const batch = events.slice(i, i + INGEST_BATCH);
+    try {
+      const r = await fetch(cfg.url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-GOP-Key': cfg.key, ...(cfg.origin ? { 'X-GOP-Origin': cfg.origin } : {}) },
+        body: JSON.stringify({ events: batch }),
+        signal: AbortSignal.timeout(3000),
+      });
+      // a 403 here is most likely a GOP_ORIGIN_KEY that nginx does not hold (ClaudeCowork tools/gop-monitoring)
+      if (!r.ok) console.warn(`[gop ingest] ${r.status}: ${batch.length} events dropped`);
+    } catch {
+      /* fail-open: telemetry loss is acceptable, page impact is not */
+    }
   }
 }
 
@@ -118,11 +126,14 @@ export function auditAdmin(locals: { adminActor?: string }, action: string, deta
     } });
 }
 
-export type TimedFetchExtra = { game_id?: string | null; pythonBase?: string; summaryBase?: string };
+// retry: a second attempt after a timed-out first (espn.ts requestESPN); its row's target carries `_retry`. Count recovered
+// stalls as the ok `_retry` rows. A base-target timeout row is not only a stall: a caller-deadline timeout and a timeout
+// inside the status retries get no `_retry` row and did reach the user.
+export type TimedFetchExtra = { game_id?: string | null; pythonBase?: string; summaryBase?: string; retry?: boolean };
 
-export async function wrappedFetch(url: string, init?: RequestInit): Promise<Response> {
+export async function wrappedFetch(url: string, init?: RequestInit, extra?: TimedFetchExtra): Promise<Response> {
     const start = Date.now();
-    const resp = await timedFetch(url, init)
+    const resp = await timedFetch(url, init, extra)
     console.info(`[request] ${init?.method || "GET"} ${url} - time: ${Date.now() - start} ms`)
     return resp;
 }
@@ -130,8 +141,8 @@ export async function wrappedFetch(url: string, init?: RequestInit): Promise<Res
 export async function timedFetch(url: string, init?: RequestInit, extra: TimedFetchExtra = {}): Promise<Response> {
   const c = gopStorage.getStore();
   const t0 = Date.now();
-  const gameId = extra.game_id ?? (url.match(/gameId=(\d+)/) || [])[1] ?? (url.match(/\/cfb\/(\d+)\/process\b/) || [])[1] ?? null;
-  const target = () => classifyTarget(url, extra.pythonBase, extra.summaryBase);
+  const gameId = extra.game_id ?? (url.match(/gameId(?:=|%3D)(\d+)/i) || [])[1] ?? (url.match(/\/cfb\/(\d+)\/process\b/) || [])[1] ?? null;
+  const target = () => classifyTarget(url, extra.pythonBase, extra.summaryBase) + (extra.retry ? '_retry' : '');
   try {
     const resp = await fetch(url, init);
     c?.events.push({ table: 'upstream_log', row: {

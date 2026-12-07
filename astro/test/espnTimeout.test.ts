@@ -1,5 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { ESPN_STALL_RETRY_MS, ESPN_TIMEOUT_MS, retrieveGamePage, retrieveGameSummary } from '../src/resources/espn';
+import { createCollector, gopStorage } from '../src/utils/telemetry';
 
 // the 403 relay needs its URL; everything else reads the real (dummy) secrets
 vi.mock('astro:env/server', async (orig) => {
@@ -53,7 +54,7 @@ test("the 403 relay runs under the caller's own deadline, not a fresh 10 s", asy
     const seen: Record<string, AbortSignal | null | undefined> = {};
     vi.stubGlobal('fetch', vi.fn(async (u: unknown, init?: RequestInit) => {
         const url = String(u);
-        if (url.includes('/espn/proxy')) { seen.relay = init?.signal; return new Response('{}', { status: 200 }); }
+        if (url.includes('/espn/proxy')) { seen.relay = init?.signal; return new Response('{}', { status: 200, headers: { 'X-Espn-Proxy': '1' } }); }
         seen.espn = init?.signal;
         return new Response('denied', { status: 403 });
     }));
@@ -134,4 +135,40 @@ test('a dropped connection (not a timeout) is not retried here', async () => {
     vi.stubGlobal('fetch', fetch);
     await expect(retrieveGamePage(401856682)).rejects.toThrow('Network connection lost.');
     expect(fetch).toHaveBeenCalledTimes(1);
+});
+
+test('the stall retry logs its own `_retry` row, so a recovered stall reads as recovered', async () => {
+    stallThenAnswer(1);
+    const c = createCollector();
+    await gopStorage.run(c, () => retrieveGamePage(401856682));
+    const rows = c.events.map((e) => e.row as any).map((r) => [r.target, r.ok]);
+    expect(rows).toEqual([['espn_pbp', false], ['espn_pbp_retry', true]]);
+});
+
+/** ESPN denies with a 403; the relay answers `relay`. Returns the status retrieveGameSummary saw. */
+const viaRelay = async (relay: Response) => {
+    vi.stubGlobal('fetch', vi.fn(async (u: unknown) =>
+        String(u).includes('/espn/proxy') ? relay : new Response('denied', { status: 403 })));
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const out = await retrieveGameSummary(7, 'nba');
+    const seen = warn.mock.calls.map((c) => String(c[0])).find((m) => m.startsWith('ESPN summary '));
+    return { out, seen };
+};
+
+test.each([
+    ['its own 503', new Response('{"status":"bad"}', { status: 503 })],
+    ['its own 401', new Response('{"status":"bad"}', { status: 401 })],
+    ['its own 400', new Response('{"status":"bad"}', { status: 400 })],
+])("the relay's %s is not ESPN's answer: the caller keeps the 403", async (_n, relay) => {
+    const { out, seen } = await viaRelay(relay);
+    expect(out).toBeNull();
+    expect(seen).toBe('ESPN summary 403 for game 7');
+});
+
+test("ESPN's own answer through the relay is returned, error statuses included", async () => {
+    const ok = await viaRelay(new Response('{"header":{}}', { status: 200, headers: { 'X-Espn-Proxy': '1' } }));
+    expect(ok.out).toEqual({ header: {} });
+    const missing = await viaRelay(new Response('{}', { status: 404, headers: { 'X-Espn-Proxy': '1' } }));
+    expect(missing.seen).toBe('ESPN summary 404 for game 7');
 });

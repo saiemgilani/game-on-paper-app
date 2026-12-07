@@ -24,6 +24,7 @@ import base64
 import hmac
 import logging
 import os
+import time
 from urllib.parse import urljoin, urlparse, urlunparse
 
 import requests
@@ -50,7 +51,12 @@ ESPN_UA = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 "
     "(KHTML, like Gecko) Version/26.5.2 Safari/605.1.15"
 )
-TIMEOUT_S = 15
+# The whole relay (every hop and the twin) answers inside this, under the Worker's 10 s relay window
+# (astro/src/resources/espn.ts relayESPN, ESPN_TIMEOUT_MS): an answer later than that is thrown away there.
+# shortcut: requests' timeout bounds the connect and each read gap separately (and not DNS), not a hop's whole time;
+# a slow connect followed by a slow first byte, or a trickling body, can run past the budget. The Worker then keeps
+# its 403, as it did before; enforce a wall-clock limit only if relay logs show answers past 10 s.
+RELAY_BUDGET_S = 9.0
 MAX_REDIRECTS = 5  # ESPN's own chains are one hop; requests' default is 30
 REDIRECT_STATUSES = frozenset({301, 302, 303, 307, 308})  # the ones requests follows; a 300/304/305 is relayed as is
 
@@ -91,11 +97,15 @@ def _redirect_target(url: str, location: str) -> str:
     return allowed
 
 
-def _get(url: str):
-    """GET an allowed URL, following up to MAX_REDIRECTS redirects, each re-checked against the allow-list."""
+def _get(url: str, deadline: float):
+    """GET an allowed URL, following up to MAX_REDIRECTS redirects, each re-checked against the allow-list,
+    each hop inside what is left of `deadline` (a time.monotonic() value)."""
     for _ in range(MAX_REDIRECTS + 1):
+        left = deadline - time.monotonic()
+        if left <= 0:
+            raise requests.exceptions.Timeout(f"relay budget of {RELAY_BUDGET_S:.0f}s spent before {url[:200]}")
         try:
-            r = requests.get(url, headers={"User-Agent": ESPN_UA}, timeout=TIMEOUT_S, allow_redirects=False)
+            r = requests.get(url, headers={"User-Agent": ESPN_UA}, timeout=left, allow_redirects=False)
         except ValueError as e:  # requests parses a Location even unfollowed (r._next): a bad one is upstream's
             if isinstance(e, requests.RequestException):
                 raise
@@ -142,8 +152,9 @@ def espn_proxy():
     url = espn_canonical(request.args.get("url", ""))  # fetched exactly as checked
     if url is None:  # the caller's own URL: off the list or unparseable is their error, not retryable
         return jsonify({"status": "bad", "message": "url not allowed"}), 400
+    deadline = time.monotonic() + RELAY_BUDGET_S
     try:
-        r = _get(url)
+        r = _get(url, deadline)
     except requests.RequestException as e:  # an InvalidURL here came from a redirect: upstream's fault
         log.error(f"espn proxy: {url} failed: {e}")
         # 503 + Retry-After, not 502: nginx would swap a 502's body for its own "backend unavailable" 503
@@ -155,7 +166,7 @@ def espn_proxy():
     if twin:
         log.warning(f"espn proxy: 403 from {url}; trying {twin}")
         try:
-            alt = _get(twin)
+            alt = _get(twin, deadline)
         except requests.RequestException as e:
             log.warning(f"espn proxy: {twin} failed: {e}")
             alt = None

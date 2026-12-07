@@ -99,7 +99,7 @@ def test_relays_team_information(client, monkeypatch, league, team_id):
     def fake_get(request_url, headers, timeout, allow_redirects):
         assert request_url == url
         assert headers["User-Agent"] == espn_proxy.ESPN_UA
-        assert timeout == espn_proxy.TIMEOUT_S
+        assert 0 < timeout <= espn_proxy.RELAY_BUDGET_S
         return R()
 
     monkeypatch.setattr(espn_proxy.requests, "get", fake_get)
@@ -456,3 +456,87 @@ def test_a_malformed_location_from_real_requests_is_a_503_not_a_500(client, monk
     r = client.get("/espn/proxy", query_string={"url": CDN}, headers=auth())
     assert r.status_code == 503 and r.headers["Retry-After"] == "5"
     assert sent == [CDN]
+
+
+# --- one budget for the whole relay, under the Worker's 10 s window ----------------------------
+
+
+@pytest.fixture
+def clock(monkeypatch):
+    """A fake time.monotonic that each fetch advances by `step[0]` seconds; records each hop's timeout."""
+    now, step, timeouts = [100.0], [0.0], []
+    monkeypatch.setattr(espn_proxy.time, "monotonic", lambda: now[0])
+    return now, step, timeouts
+
+
+def _timed(espn, clock, monkeypatch):
+    answers, seen = espn
+    now, step, timeouts = clock
+    inner = espn_proxy.requests.get
+
+    def fake_get(url, headers, timeout, allow_redirects):
+        timeouts.append(timeout)
+        now[0] += step[0]
+        return inner(url, headers=headers, timeout=timeout, allow_redirects=allow_redirects)
+
+    monkeypatch.setattr(espn_proxy.requests, "get", fake_get)
+    return answers, seen
+
+
+def test_redirect_hops_share_one_budget_and_a_spent_budget_is_a_503(client, espn, clock, monkeypatch):
+    answers, seen = _timed(espn, clock, monkeypatch)
+    now, step, timeouts = clock
+    step[0] = 4.0
+    hops = [f"https://cdn.espn.com/core/x{i}" for i in range(4)]
+    for here, nxt in zip(hops, hops[1:]):
+        answers[here] = Resp(302, b"", location=nxt)
+    r = client.get("/espn/proxy", query_string={"url": hops[0]}, headers=auth())
+    assert timeouts == [9.0, 5.0, 1.0]  # each hop gets what is left of the 9 s
+    assert r.status_code == 503 and r.headers["Retry-After"] == "5"
+    assert seen == hops[:3]  # the fourth hop is never fetched
+
+
+def test_the_twin_gets_only_what_is_left(client, espn, clock, monkeypatch):
+    answers, seen = _timed(espn, clock, monkeypatch)
+    now, step, timeouts = clock
+    step[0] = 7.0
+    answers[SITE_API] = Resp(403, b"<HTML>Access Denied", "text/html")
+    answers[SITE_WEB] = Resp(200, b'{"header":{}}')
+    r = client.get("/espn/proxy", query_string={"url": SITE_API}, headers=auth())
+    assert timeouts == [9.0, 2.0]
+    assert r.status_code == 200 and seen == [SITE_API, SITE_WEB]
+
+
+def test_no_twin_once_the_budget_is_spent(client, espn, clock, monkeypatch):
+    answers, seen = _timed(espn, clock, monkeypatch)
+    now, step, timeouts = clock
+    step[0] = 9.5
+    answers[SITE_API] = Resp(403, b"<HTML>Access Denied", "text/html")
+    answers[SITE_WEB] = Resp(200, b'{"header":{}}')
+    r = client.get("/espn/proxy", query_string={"url": SITE_API}, headers=auth())
+    assert r.status_code == 403 and r.data == b"<HTML>Access Denied"  # the original answer, relayed in time
+    assert seen == [SITE_API]
+
+
+def test_the_relays_own_errors_never_carry_the_espn_marker(client, espn):
+    """astro relayESPN treats an answer without X-Espn-Proxy as the relay's own refusal and keeps ESPN's 403."""
+    answers, _ = espn
+    answers[SITE_API] = espn_proxy.requests.ConnectionError("reset")
+    own = [
+        client.get("/espn/proxy", query_string={"url": SITE_API}),  # 401
+        client.get("/espn/proxy", query_string={"url": "https://evil.example/x"}, headers=auth()),  # 400
+        client.get("/espn/proxy", query_string={"url": SITE_API}, headers=auth()),  # 503
+    ]
+    assert [r.status_code for r in own] == [401, 400, 503]
+    assert all("X-Espn-Proxy" not in r.headers for r in own)
+
+
+def test_a_read_timeout_is_a_503_and_a_timed_out_twin_keeps_the_403(client, espn):
+    answers, seen = espn
+    answers[SITE_API] = espn_proxy.requests.ReadTimeout("stalled")
+    r = client.get("/espn/proxy", query_string={"url": SITE_API}, headers=auth())
+    assert r.status_code == 503 and r.headers["Retry-After"] == "5"
+    answers[SITE_API] = Resp(403, b"<HTML>Access Denied", "text/html")
+    answers[SITE_WEB] = espn_proxy.requests.ReadTimeout("stalled")
+    r = client.get("/espn/proxy", query_string={"url": SITE_API}, headers=auth())
+    assert r.status_code == 403 and r.headers["X-Espn-Proxy"] == "1"
