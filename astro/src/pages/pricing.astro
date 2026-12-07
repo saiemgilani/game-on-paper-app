@@ -266,7 +266,7 @@ if (proOn && Astro.request.method === 'POST') {
                         <label class="form-label" for="pricing-org">School or organization</label>
                         <input class="form-control mb-2" id="pricing-org" name="org" autocomplete="organization" maxlength="2000" />
                         <label class="form-label" for="pricing-message">Anything we should know</label>
-                        <textarea class="form-control mb-2" id="pricing-message" name="message" rows="3" maxlength="2000"></textarea>
+                        <textarea class="form-control mb-2" id="pricing-message" name="message" rows="3" maxlength="2000" placeholder="Agencies: your client count"></textarea>
                         <input class="visually-hidden" tabindex="-1" autocomplete="off" name="website" aria-hidden="true" />
                         <Turnstile action="pricing-request" />
                         <button class="btn btn-sm btn-outline-secondary" type="submit">Send request</button>
