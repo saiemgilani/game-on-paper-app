@@ -1,8 +1,8 @@
 {
  "flag": "mbb",
- "generated_at": "2026-12-07T05:08:50.357Z",
+ "generated_at": "2026-12-07T11:13:06.777Z",
  "base": "https://gameonpaper.com",
- "commit": "b2c781e51916e8137ea08ba41130fb47ab9c4e1e",
+ "commit": "7df72684a8a74c65c341cb77c7bbfa496cfa4bc8",
  "method": "production-preview",
  "summary": "Men's college basketball (pages/mbb/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off, in a one-line commit: the sitemap then lists /mbb, the Header's pages and the 365 member team pages.",
  "manifest": {
@@ -210,24 +210,24 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "status": "warn",
+   "reason": "/mbb: CLS 0.000, LCP 2579 ms; /mbb/teams: CLS 0.000, LCP 2505 ms",
    "routes": [
     {
      "route": "/mbb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2301.889,
+     "lcp_ms": 2579.2213854980464,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/mbb/teams",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2469.2405000000003,
+     "cls": 0,
+     "lcp_ms": 2504.9934000000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "warn"
     }
    ]
   },
@@ -337,6 +337,7 @@
     "astro/test/mbbFlag.test.ts",
     "astro/test/nbaHeaderOverride.test.ts",
     "astro/test/onOff.test.ts",
+    "astro/test/packs.test.ts",
     "astro/test/pbpControls.test.ts",
     "astro/test/playStyles.test.ts",
     "astro/test/playerBoxViews.test.ts",
@@ -417,8 +418,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "6dbb6dca3b6664bdc2d11d112590f2baa5649601",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47748617963"
+    "sha": "7df72684a8a74c65c341cb77c7bbfa496cfa4bc8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47761576533"
    }
   },
   "E6": {
@@ -431,7 +432,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-07T05:08:50.357Z"
+   "generated_at": "2026-12-07T11:13:06.777Z"
   },
   "E5": {
    "status": "n/a",
@@ -489,5 +490,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "da2b2af7407e766cf7c51f090b6cc0fa902e1d7bb0dc5f5010bd359e0db46655"
+ "verdict_digest": "e359afb76f3a470a5bcf7512b48a3d0ee75bbe4cd65e4473765617e4dd25ee33"
 }

@@ -1,8 +1,8 @@
 {
  "flag": "bball-impact-scatter",
- "generated_at": "2026-12-07T05:08:50.357Z",
+ "generated_at": "2026-12-07T11:13:06.777Z",
  "base": "https://gameonpaper.com",
- "commit": "b2c781e51916e8137ea08ba41130fb47ab9c4e1e",
+ "commit": "7df72684a8a74c65c341cb77c7bbfa496cfa4bc8",
  "method": "production-preview",
  "summary": "The scatter's impact and team views (BB-G10) on /nba/scatter and /wnba/scatter, inside each league's flag: the player view adds player_impact's RAPM and SPM families (O- and D-RAPM, never the offset o_adj_rapm / d_adj_rapm) to the shooting axes and opens on O-RAPM against D-RAPM with the median crosshair; `?view=teams` plots team_strength's ratings and four factors. Off: no read and the scatter page is today's, byte for byte. College is unchanged either way.",
  "manifest": {
@@ -165,7 +165,7 @@
     {
      "route": "/nba/scatter?season=2027",
      "cls": 0.01232524079412613,
-     "lcp_ms": 2303.17395,
+     "lcp_ms": 2323.624950000001,
      "runs": 3,
      "cls_observed": 0.020629392778991073,
      "status": "pass"
@@ -173,7 +173,7 @@
     {
      "route": "/nba/scatter?season=2027&view=teams",
      "cls": 0.005591327455672651,
-     "lcp_ms": 2452.7364500000003,
+     "lcp_ms": 2330.256,
      "runs": 3,
      "cls_observed": 0.012995844225629046,
      "status": "pass"
@@ -181,7 +181,7 @@
     {
      "route": "/wnba/scatter",
      "cls": 0.01232524079412613,
-     "lcp_ms": 2465.1781,
+     "lcp_ms": 2324.2593,
      "runs": 3,
      "cls_observed": 0.020629392778991073,
      "status": "pass"
@@ -205,8 +205,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "6dbb6dca3b6664bdc2d11d112590f2baa5649601",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47748617963"
+    "sha": "7df72684a8a74c65c341cb77c7bbfa496cfa4bc8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47761576533"
    }
   },
   "E6": {
@@ -219,7 +219,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-07T05:08:50.357Z"
+   "generated_at": "2026-12-07T11:13:06.777Z"
   },
   "E5": {
    "status": "n/a",
