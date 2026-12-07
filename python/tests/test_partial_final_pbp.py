@@ -4,7 +4,8 @@ sportsdataverse's corrupt_pbp_check flags a completed game with fewer than 50 (o
 plays, and run_processing_pipeline then returns the feed's plays without the model columns.
 _reshape_records read `clock.minutes` off them and raised KeyError, which /process logged at
 error level as "ESPN payload is malformed": Sentry GAMEONPAPER-3, 69 events on 2002-2016 CFB
-partials between 2026-12-05 and 12-07.
+partials between 2026-12-05 and 12-07. A game with no plays at all (pregame, or a final ESPN
+never charted) is also "corrupt" to sportsdataverse and keeps its 200 with an empty list.
 
 Fixture: cfb_summary_322450006.json.gz is ESPN's site.api summary for 322450006 (2013, final,
 26 plays), captured 2026-12-07 and gzipped unchanged.
@@ -14,6 +15,7 @@ import gzip
 import importlib
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from sportsdataverse.cfb import CFBPlayProcess
@@ -70,3 +72,37 @@ def test_same_plays_not_final_still_render(app_mod, monkeypatch):
     r = app_mod.app.test_client().get("/cfb/322450006/process", headers=_auth())
     assert r.status_code == 200, r.get_data(as_text=True)[:300]
     assert len(r.get_json()["plays"]) == 26
+
+
+def test_final_with_no_plays_keeps_its_200(app_mod, monkeypatch):
+    # sportsdataverse calls zero plays corrupt too; that answer (200, empty list) is unchanged
+    s = _summary()
+    s["drives"] = {}
+    monkeypatch.setattr(_CapturedPartial, "summary", s)
+    r = app_mod.app.test_client().get("/cfb/322450006/process", headers=_auth())
+    assert r.status_code == 200, r.get_data(as_text=True)[:300]
+    assert r.get_json()["plays"] == []
+
+
+def test_a_full_final_still_renders(app_mod, monkeypatch):
+    # the regression that matters: a modelled final (400869270, 2016, full pbp) is not caught
+    with gzip.open(FIX.parent / "cfb_summary_400869270.json.gz", "rt", encoding="utf-8") as fh:
+        monkeypatch.setattr(_CapturedPartial, "summary", json.load(fh))
+    r = app_mod.app.test_client().get("/cfb/400869270/process", headers=_auth())
+    assert r.status_code == 200, r.get_data(as_text=True)[:300]
+    assert len(r.get_json()["plays"]) >= 50
+
+
+def test_partial_final_through_a_named_source_is_the_same_404(app_mod, monkeypatch):
+    # ?source= dispatch runs the same pipeline, so it must take the same branch
+    def dispatch(league, game_id, *, source):
+        proc = _CapturedPartial(gameId=game_id)
+        proc.espn_cfb_pbp()
+        prov = {"requested": source, "served": "espn", "fallback": True}
+        return SimpleNamespace(processor=proc, game=proc.run_processing_pipeline(), provenance=prov)
+
+    monkeypatch.setattr(app_mod, "_SOURCE_ORDER", {"cfb": ("espn", "cfbd")})
+    monkeypatch.setattr(app_mod, "_dispatch_game", dispatch)
+    r = app_mod.app.test_client().get("/cfb/322450006/process?source=cfbd", headers=_auth())
+    assert r.status_code == 404, r.get_data(as_text=True)[:300]
+    assert r.get_json()["message"] == "No data available for this game."
