@@ -132,3 +132,11 @@ def test_split_pools_share_the_hosts_budget():
 def test_an_unknown_pool_refuses_to_boot():
     with pytest.raises(ValueError):
         conf._pool_sizing("hevy", 8)
+
+
+def test_a_small_host_stays_within_its_budget_and_keeps_two_heavy_workers():
+    for box in range(2, 9):
+        heavy, light = conf._pool_sizing("heavy", box)[0], conf._pool_sizing("light", box)[0]
+        assert heavy + light == box, box
+        if box >= 3:
+            assert heavy >= 2, box

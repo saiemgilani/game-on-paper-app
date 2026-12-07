@@ -100,18 +100,22 @@ worker_connections = 1000    # gunicorn's default
 #          ingest mostly wait on I/O, and a thread costs no model memory, so ingest isn't stuck behind a card.
 # On the 8-worker box heavy is 6 workers, so /process runs 6 at a time where it ran 8.
 # The light pool's workers come out of the host's budget, so memory and CPU stay as one pool's.
-LIGHT_WORKERS = 2
+LIGHT_WORKERS = 2  # 1 below SPLIT_FULL_AT box workers, so the two pools never exceed the box's budget
+SPLIT_FULL_AT = 6
 LIGHT_THREADS = 8
 POOL = os.getenv("GOP_POOL", "").strip().lower()
 
 
 def _pool_sizing(pool, box_workers):
     """(workers, threads, worker_connections) for one pool on a host sized for `box_workers`.
-    ponytail: a 2-worker host gets 1 heavy + 2 light, one over its budget; split pools are for the 8-core box."""
+    Heavy + light = the budget from 2 workers up. A small host's light pool is 1 worker, so heavy keeps at least 2 from
+    3 up, and app.OLD_GAME_SLOTS (heavy workers - 1) always leaves current-season games a worker. A 1-2 worker host
+    (heavy 1) has no such reserve: split pools are for the 8-core box."""
+    light = LIGHT_WORKERS if box_workers >= SPLIT_FULL_AT else 1
     if pool == "heavy":
-        return max(1, box_workers - LIGHT_WORKERS), 1, 1
+        return max(1, box_workers - light), 1, 1
     if pool == "light":
-        return LIGHT_WORKERS, LIGHT_THREADS, 1000
+        return light, LIGHT_THREADS, 1000
     if pool:
         raise ValueError(f"GOP_POOL must be heavy, light or unset, not {pool!r}")
     return box_workers, 2, 1000
