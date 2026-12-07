@@ -74,10 +74,10 @@ beforeEach(() => { feed.calls = []; feed.ranked = []; feed.colors = 0; feed.colo
 
 /** What pages/{,nfl/}charts/builder.astro do: the loader (with a stub Astro, since the container has
  *  no Workers Caching), then the route component with its result spread in. */
-async function render(league: 'cfb' | 'nfl', query: string, locals = {} as App.Locals) {
+async function render(league: 'cfb' | 'nfl', query: string, locals = {} as App.Locals, cacheSets: unknown[] = []) {
     const url = `https://gameonpaper.com${league === 'nfl' ? '/nfl' : ''}/charts/builder?${query}`;
     const { loadChartBuilder } = await import('../src/routes/charts');
-    const data = await loadChartBuilder({ url: new URL(url), locals, cache: { set: () => {} } } as any, league);
+    const data = await loadChartBuilder({ url: new URL(url), locals, cache: { set: (v: unknown) => { cacheSets.push(v); } } } as any, league);
     const { default: Route } = await import('../src/components/routes/ChartBuilderRoute.astro');
     return container.renderToString(Route, { props: { ...data }, request: new Request(url), locals });
 }
@@ -151,12 +151,18 @@ describe('chart-builder-v2 on: the public builder is what main renders', () => {
 // Phone CLS 0.36 on /charts/builder (team and player mode alike): the builder is client:only, so the server sent only a
 // spinner, the footer sat in the first viewport, and the mounted builder pushed it off. The fallback now holds a viewport.
 describe('team axes: the builder reads only the columns its dropdowns offer', () => {
-    test.each(['cfb', 'nfl'] as const)('%s: a Plus board column or an unknown name in ?x=/?y= asks the Data API for the default axes', async (league) => {
+    test.each(['cfb', 'nfl'] as const)('%s: a Plus board column or an unknown name in ?x=/?y= asks the Data API for the default axes, uncached', async (league) => {
         const season = league === 'cfb' ? 2026 : 2025;
         const x = league === 'cfb' ? 'luck_wins' : 'turnover_luck';
-        const props = island(await render(league, `season=${season}&x=${x}&y=no_such_column`));
+        const sets: unknown[] = [];
+        const props = island(await render(league, `season=${season}&x=${x}&y=no_such_column`, undefined, sets));
         expect(feed.calls).toEqual([{ season, columns: ['adj_off_epa', 'adj_def_epa'], maxLookback: season, league }]);
         expect([props.x, props.y]).toEqual(['adj_off_epa', 'adj_def_epa']);
+        expect(sets).toEqual([false]);
+        // the same chart asked for by its real names is cached
+        sets.length = 0;
+        await render(league, `season=${season}&x=adj_off_epa&y=adj_def_epa`, undefined, sets);
+        expect(sets).toEqual([expect.objectContaining({ maxAge: 60 * 60 * 24 })]);
     });
 });
 
