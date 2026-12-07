@@ -1,8 +1,8 @@
 /**
  * 'gop-plus': the fourth-down decision history (/plus/fourth-downs). One team-season's graded fourth downs from the
- * Data API's pbp table (resources/sdv.ts retrieveTeamFourthDowns), read the way the game page's Fourth Down Bot card
- * and Decision Summary read them (utils/fourthDown.ts): the same "what the offense did" rule, the same per-option win
- * probabilities, nothing re-modelled. College only: the NFL pbp table does not carry the bot's columns.
+ * Data API's pbp table (cfb/pbp; for the NFL, 'nfl-fourth-down', nfl/espn_pbp: resources/sdv.ts
+ * retrieveTeamFourthDowns), read the way the game page's Fourth Down Bot card and Decision Summary read them
+ * (utils/fourthDown.ts): the same "what the offense did" rule, the same per-option win probabilities, nothing re-modelled.
  */
 import { fourthDownDecision, fourthDownGap, type FourthDownChoice } from './fourthDown';
 

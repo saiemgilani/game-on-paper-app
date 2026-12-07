@@ -12,7 +12,7 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 
 vi.mock('astro:env/server', () => ({
-    getSecret: (k: string) => ({ ADMIN_PASS: 'test-secret', PRO_COOKIE_SECRET: 'pro-secret', PYTHON_HTTP_TOKEN: 'test' } as Record<string, string>)[k],
+    getSecret: (k: string) => ({ ADMIN_PASS: 'test-secret', PRO_COOKIE_SECRET: 'pro-secret', PYTHON_HTTP_TOKEN: 'test', SDV_AUTH_TOKEN: 'test' } as Record<string, string>)[k],
 }));
 vi.mock('astro:middleware', () => ({ defineMiddleware: (fn: unknown) => fn }));
 vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV')).memEnv }));
@@ -40,9 +40,9 @@ const PAYLOAD = gunzipSync(readFileSync(new URL('./fixtures/game-401729745.json.
 vi.mock('../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../src/resources/sdv')>()),
     retrieveTeamTendencies: async ({ season, league = 'cfb' }: { season: number; league?: string }) => (
-        league === 'nfl' ? (season === 2025 ? NFL_BOARD_FIXTURE : []) : season === 2014 ? [] : [{ pos_team_id: 2, pos_team: 'Auburn' }, { pos_team_id: 333, pos_team: 'Alabama' }]),
+        sdvCalls.push(['team_tendencies', season, league]), league === 'nfl' ? (season === 2025 ? NFL_BOARD_FIXTURE : []) : season === 2014 ? [] : [{ pos_team_id: 2, pos_team: 'Auburn' }, { pos_team_id: 333, pos_team: 'Alabama' }]),
     retrieveTeamFourthDowns: async (season: number, team: string, league = 'cfb') => {
-        sdvCalls.push([season, team, league]);
+        sdvCalls.push(['fourth_downs', season, team, league]);
         return season === 2025 && team === (league === 'nfl' ? '12' : '333') ? FOURTH_DOWN_FIXTURE : null;
     },
 }));
@@ -55,6 +55,7 @@ vi.mock('../src/resources/espn', async (orig) => ({
     retrieveGamePageGuarded: async () => ({ page: espn.comp ? { gamepackageJSON: { header: { competitions: [espn.comp] } } } : null, regressed: false }),
 }));
 const procCalls = vi.hoisted(() => [] as unknown[][]);
+const sdvFetches = vi.hoisted(() => [] as string[]);
 vi.mock('../src/resources/python', async (orig) => {
     const m = await orig<typeof import('../src/resources/python')>();
     return { ...m, retrieveProcessedGame: (...a: Parameters<typeof m.retrieveProcessedGame>) => { procCalls.push(a); return m.retrieveProcessedGame(...a); } };
@@ -62,6 +63,11 @@ vi.mock('../src/resources/python', async (orig) => {
 vi.mock('../src/utils/telemetry', async (orig) => ({
     ...(await orig<typeof import('../src/utils/telemetry')>()),
     wrappedFetch: async (url: string) => {
+        // the Data API (the real retrieveTeamFourthDowns): record the URL, answer an empty page
+        if (String(url).startsWith('https://data.sportsdataverse.org/')) {
+            sdvFetches.push(String(url));
+            return new Response(JSON.stringify({ data: [] }), { status: 200, headers: { 'content-type': 'application/json' } });
+        }
         // EMPTY_ID: the same game processed with no plays yet (a real export path that yields no file)
         if (String(url).includes(`/cfb/${EMPTY_ID}/process`)) {
             const empty = { ...JSON.parse(PAYLOAD), plays: [], scoringPlays: [] };
@@ -852,16 +858,20 @@ describe('pages', () => {
         sdvCalls.length = 0;
         const board = await page('/plus/fourth-downs?league=nfl&season=2025');
         expect(board).toContain('>NFL.');
-        expect(board).toMatch(/<option value="nfl" selected/);
+        expect(board).toMatch(/aria-current="page"[^>]*>NFL</);
+        // the league is a pair of links that drop the team and season (an id means another team in the other league)
+        expect(board).toContain('href="/plus/fourth-downs?league=nfl"');
+        expect(board).toContain('<input type="hidden" name="league" value="nfl">');
         expect(board).toContain('<option value="2002"');  // nfl/espn_pbp carries the bot's columns from 2002
         const rows = board.split('id="fourth-down-board"')[1].split('</table>')[0].split('<tr').slice(2);
         // highest go rate first: KC 26.0%, NE 20.6%, PHI 19.5%
         expect(rows.map((r) => r.match(/>([A-Z][a-z]+(?: [A-Z][a-z]+)+)</)?.[1])).toEqual(['Kansas City Chiefs', 'New England Patriots', 'Philadelphia Eagles']);
         expect(rows[0]).toContain('href="/plus/fourth-downs?league=nfl&amp;season=2025&amp;team=12"');
-        for (const cell of ['>123<', '>26.0%<', '>69.9%<', '>46.4%<', '>0.54<', '>66.0<']) expect(rows[0]).toContain(cell);
-        expect(sdvCalls).toEqual([]);  // the board is one team_tendencies read, no pbp
+        for (const cell of ['>123<', '>26.0%<', '>69.9%<', '>46.4%<', '>0.54%<', '>66.0<']) expect(rows[0]).toContain(cell);
+        expect(sdvCalls).toEqual([['team_tendencies', 2025, 'nfl']]);  // the board is one team_tendencies read, no pbp
+        sdvCalls.length = 0;
         const team = await page('/plus/fourth-downs?league=nfl&season=2025&team=12');
-        expect(sdvCalls).toEqual([[2025, '12', 'nfl']]);
+        expect(sdvCalls).toEqual([['team_tendencies', 2025, 'nfl'], ['fourth_downs', 2025, '12', 'nfl']]);
         expect(team).toContain('2 decisions: 1 agreed with the bot (50%)');
         expect(team).toContain('href="/nfl/game/401"');
         expect(team).toContain('https://a.espncdn.com/i/teamlogos/nfl/');
@@ -869,6 +879,7 @@ describe('pages', () => {
         // college is unchanged with the flag on: no board, the college team list, /game links
         const college = await page('/plus/fourth-downs?season=2025');
         expect(college).toContain('>College football.');
+        expect(college).not.toContain('<input type="hidden" name="league"');
         expect(college).not.toContain('id="fourth-down-board"');
         expect(college).toContain('>Alabama</option>');
         // off ('nfl-fourth-down' or the NFL site): no league select, ?league=nfl is the college page, no NFL read
@@ -879,13 +890,31 @@ describe('pages', () => {
             expect(html).toContain('>College football.');
             expect(html).not.toContain('id="fourth-down-board"');
             expect(html).toContain('Pick a team');
-            expect(sdvCalls).toEqual([]);
+            // only the college team list: no NFL read of any table
+            expect(sdvCalls).toEqual([['team_tendencies', 2025, 'cfb']]);
         }
         const index = await render('../src/pages/plus/index.astro', '/plus', { preview: true, plus });
         expect(index).toContain('href="/plus/fourth-downs?league=nfl"');
         const indexOff = await render('../src/pages/plus/index.astro', '/plus', { preview: true, plus, flagOverrides: { 'nfl-fourth-down': false } });
         expect(indexOff).not.toContain('league=nfl');
         expect(indexOff).toContain('href="/plus/fourth-downs"');
+    }, 60_000);
+
+    test("retrieveTeamFourthDowns: the NFL reads nfl/espn_pbp (nfl/pbp, the nflverse mirror, has no bot columns)", async () => {
+        const real = await vi.importActual<typeof import('../src/resources/sdv')>('../src/resources/sdv');
+        sdvFetches.length = 0;
+        expect(await real.retrieveTeamFourthDowns(2025, 12, 'nfl')).toEqual([]);
+        expect(await real.retrieveTeamFourthDowns(2025, 333, 'cfb')).toEqual([]);
+        const [nfl, cfb] = sdvFetches.filter((u) => /\/(espn_)?pbp\?/.test(u)).map((u) => new URL(u));
+        expect(nfl.pathname).toBe('/v1/nfl/espn_pbp');
+        expect(cfb.pathname).toBe('/v1/cfb/pbp');
+        for (const u of [nfl, cfb]) {
+            expect(u.searchParams.get('start.down')).toBe('4');
+            expect(u.searchParams.get('fourth_down_recommendation__isnull')).toBe('false');
+            expect(u.searchParams.get('select')!.split(',')).toContain('fourth_down_recommendation');
+        }
+        expect(nfl.searchParams.get('pos_team_id')).toBe('12');
+        expect(await real.retrieveTeamFourthDowns(2025, 12, 'nba')).toBeNull();
     }, 60_000);
 
     test('the game header: the Download CSV line for a processed football game; off, none', async () => {

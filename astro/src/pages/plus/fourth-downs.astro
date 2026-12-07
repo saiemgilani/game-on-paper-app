@@ -77,12 +77,15 @@ const selects: [string, string, Record<string, string>, string | undefined][] = 
         <p class="text-muted text-small">{league === 'nfl' ? 'NFL' : 'College football'}. Each row is a fourth down the Fourth Down Bot graded, with what the offense did and the win probability its call left on the field.</p>
         <form method="get" action="/plus/fourth-downs" class="d-flex flex-wrap gap-2 align-items-end mb-3" id="fourth-down-form">
             {nflOn && (
-                <div data-flag="nfl-fourth-down">
-                    <label class="form-label text-small mb-0" for="fd-league">League</label>
-                    <select class="form-select form-select-sm" id="fd-league" name="league">
-                        <option value="cfb" selected={league === 'cfb'}>College football</option>
-                        <option value="nfl" selected={league === 'nfl'}>NFL</option>
-                    </select>
+                // the league is a link, not a field: a switch drops the team and season, whose ids and ranges are the
+                // other league's (college id 2 is Auburn, NFL id 2 is Buffalo)
+                <div data-flag="nfl-fourth-down" id="fd-league">
+                    <span class="form-label text-small mb-0 d-block">League</span>
+                    <div class="btn-group btn-group-sm" role="group" aria-label="League">
+                        <a class:list={['btn', league === 'cfb' ? 'btn-secondary' : 'btn-outline-secondary']} href="/plus/fourth-downs" aria-current={league === 'cfb' ? 'page' : undefined}>College</a>
+                        <a class:list={['btn', league === 'nfl' ? 'btn-secondary' : 'btn-outline-secondary']} href="/plus/fourth-downs?league=nfl" aria-current={league === 'nfl' ? 'page' : undefined}>NFL</a>
+                    </div>
+                    {league === 'nfl' && <input type="hidden" name="league" value="nfl" />}
                 </div>
             )}
             <div>
@@ -125,7 +128,7 @@ const selects: [string, string, Record<string, string>, string | undefined][] = 
         {board.length > 0 && (
             <div class="table-responsive" data-flag="nfl-fourth-down">
                 <table class="table table-sm" id="fourth-down-board">
-                    <caption class="text-small">{season} season, every graded fourth-down decision on offense, highest go rate first. Agreement counts a punt and a field goal both as a kick; WP left is in percentage points, lower is better.</caption>
+                    <caption class="text-small">{season} season, every graded fourth-down decision on offense, highest go rate first. Agreement counts a punt and a field goal both as a kick (the decisions below need the exact call); WP left is in percentage points of win probability, lower is better.</caption>
                     <thead>
                         <tr>
                             <th class="text-left">Team</th>
@@ -145,7 +148,7 @@ const selects: [string, string, Record<string, string>, string | undefined][] = 
                                 <td class="text-center numeral">{pctCell(t.go_rate)}</td>
                                 <td class="text-center numeral">{pctCell(t.fourth_agreement_rate)}</td>
                                 <td class="text-center numeral">{pctCell(t.go_rate_when_model_says_go)}</td>
-                                <td class="text-center numeral">{num(t.fourth_wp_left_per_decision) === null ? '' : roundNumber(num(t.fourth_wp_left_per_decision), 2, 2)}</td>
+                                <td class="text-center numeral">{num(t.fourth_wp_left_per_decision) === null ? '' : `${roundNumber(num(t.fourth_wp_left_per_decision), 2, 2)}%`}</td>
                                 <td class="text-center numeral">{num(t.fourth_wp_left) === null ? '' : roundNumber(num(t.fourth_wp_left), 1, 1)}</td>
                             </tr>
                         ))}
@@ -183,7 +186,7 @@ const selects: [string, string, Record<string, string>, string | undefined][] = 
                             <tr>
                                 <td class="text-left text-nowrap">
                                     <a href={`${LEAGUES[league].urlPrefix}/game/${r.gameId}`}>{weekLabel(r)}</a>
-                                    {r.opponentId && <img class={`team-logo-${r.opponentId} ms-1`} width="20" height="20" loading="lazy" src={teamLogoUrl(league, r.opponentId, false)}alt={r.opponentName ?? `ESPN team id ${r.opponentId}`} />}
+                                    {r.opponentId && <img class={`team-logo-${r.opponentId} ms-1`} width="20" height="20" loading="lazy" src={teamLogoUrl(league, r.opponentId, false)} alt={r.opponentName ?? `ESPN team id ${r.opponentId}`} />}
                                 </td>
                                 <td class="text-center text-nowrap">{r.period >= 5 ? 'OT' : `Q${r.period} ${r.clock}`}</td>
                                 <td class="text-center text-nowrap">4th & {r.distance ?? '?'} at {yardline(r.yardsToEndzone)}</td>
