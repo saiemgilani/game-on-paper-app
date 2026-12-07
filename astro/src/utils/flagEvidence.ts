@@ -428,7 +428,7 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     'nfl-fourth-down': {
         // a /plus page: Plus-only whatever this flag's state
         leagues: ['nfl', 'site'], routes: ['/plus/fourth-downs?league=nfl&season=2025', '/plus/fourth-downs?league=nfl&season=2025&team=12'],
-        reads: ['nfl/team_tendencies', 'nfl/espn_pbp'], gates: ['owner-decision'], prs: [],
+        reads: ['nfl/team_tendencies', 'nfl/espn_pbp'], gates: ['owner-decision'], prs: [737],
         todo: "a /plus page, so the live check needs a Plus session while 'gop-plus' is in preview",
     },
     'cfb-turnover-luck': {
