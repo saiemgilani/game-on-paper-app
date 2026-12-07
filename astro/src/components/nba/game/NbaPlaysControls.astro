@@ -8,6 +8,7 @@ import { cleanAbbreviation } from '../../../utils/misc';
 import { dash } from '../../../nba/data/game';
 import { fmtPct, fmtPts } from '../../../nba/format';
 import { periodLong } from '../../../basketball/periods';
+import PbpTextRowStyle from '../../game/plays/PbpTextRowStyle.astro';
 import { ORDER_PARAM, isLiveGame, newestFirstFor, playControls, type ControlledPlay } from '../../../basketball/playControls';
 
 interface Props { game: NbaGame }
@@ -63,17 +64,18 @@ const label = (newest: boolean) => (newest ? 'Newest first' : 'Oldest first');
         <a class="btn btn-sm btn-outline-secondary ms-auto" href={orderHref(!newestFirst)} data-pbp-order={newestFirst ? 'newest' : 'oldest'} title="Reverse the order">{label(newestFirst)}</a>
     </div>
     <p class="text-muted" data-pbp-none hidden>No plays match these filters.</p>
+    {/* on a phone each play stacks its numbers over its text, up to where that stops being shorter */}<PbpTextRowStyle max={405.98} />
     <div data-pbp-groups>
     {shown.map((q) => (
         <details open={q >= current} data-period={String(q)}>
             <summary class="h6 mt-3">{periodLong(q, game.regulation, game.periodKind)}</summary>
             <div class="table-responsive">
-            <table class="table table-sm numeral table-fix-first-col" aria-label={`${periodLong(q, game.regulation, game.periodKind)} plays`}>
-                <thead><tr><th scope="col">Clock</th><th scope="col" class="text-end">Score ({away}-{home})</th><th scope="col">Play</th><th scope="col" class="text-end">Points</th><th scope="col" class="text-end">{home} WP</th><th scope="col" class="text-end"><abbr title={`Change in ${home} win probability on the play, in percentage points`}>WPA</abbr></th></tr></thead>
-                <tbody>
+            <table class="table table-sm numeral table-fix-first-col pbp-tr" aria-label={`${periodLong(q, game.regulation, game.periodKind)} plays`} role="table" style="--pbp-cols:4">
+                <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Clock</th><th role="columnheader" scope="col" class="text-end">Score ({away}-{home})</th><th role="columnheader" scope="col" class="pbp-text">Play</th><th role="columnheader" scope="col" class="text-end">Points</th><th role="columnheader" scope="col" class="text-end">{home} WP</th><th role="columnheader" scope="col" class="text-end"><abbr title={`Change in ${home} win probability on the play, in percentage points`}>WPA</abbr></th></tr></thead>
+                <tbody role="rowgroup">
                     {rowsOf(q).map((x) => (
-                        <tr class:list={[{ 'nba-scoring-play fw-bold': x.play.scoringPlay }]} data-k={x.kinds.join(' ')} data-team={x.play.teamId == null ? '' : String(x.play.teamId)} data-player={x.play.athleteId == null ? '' : String(x.play.athleteId)} data-big={x.big ? '1' : undefined}>
-                            <td>{x.play.clock}</td><td class="text-end numeral">{x.play.awayScore}-{x.play.homeScore}</td><td>{x.play.text}</td><td class="text-end text-nowrap numeral">{points(x)}</td><td class="text-end numeral">{dash(x.play.homeWinProb, (v) => fmtPct(v, 0))}</td><td class="text-end numeral">{dash(x.wpa, fmtPts)}</td>
+                        <tr role="row" class:list={[{ 'nba-scoring-play fw-bold': x.play.scoringPlay }]} data-k={x.kinds.join(' ')} data-team={x.play.teamId == null ? '' : String(x.play.teamId)} data-player={x.play.athleteId == null ? '' : String(x.play.athleteId)} data-big={x.big ? '1' : undefined}>
+                            <td role="cell">{x.play.clock}</td><td role="cell" class="text-end numeral">{x.play.awayScore}-{x.play.homeScore}</td><td role="cell" class="pbp-text">{x.play.text}</td><td role="cell" class="text-end text-nowrap numeral">{points(x)}</td><td role="cell" class="text-end numeral">{dash(x.play.homeWinProb, (v) => fmtPct(v, 0))}</td><td role="cell" class="text-end numeral">{dash(x.wpa, fmtPts)}</td>
                         </tr>
                     ))}
                 </tbody>

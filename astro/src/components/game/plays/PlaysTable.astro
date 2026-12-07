@@ -4,6 +4,7 @@ import ExpandedPlayRow from './ExpandedPlayRow.astro'
 import PlayRow from './PlayRow.astro'
 import { PLAY_ICON_LABEL, PLAY_ICON_LEGEND, PLAY_PILL_TEXT } from '../../../utils/playIcons'
 import ExplosivePlayMarkSprite from './ExplosivePlayMarkSprite.astro'
+import PbpTextRowStyle from './PbpTextRowStyle.astro'
 
 
 interface Props {
@@ -18,8 +19,8 @@ const { plays, prefix, expandable, caption, showGuide } = Astro.props;
 
 ---
 
-<div class="table table-responsive">
-    <table class="table table-sm table-responsive" style="border-collapse:collapse;">
+{/* on a phone each play stacks its numbers over its text: PbpTextRowStyle, the `pbp-tr` class, the explicit roles */}<PbpTextRowStyle max={449.98} /><div class="table table-responsive">
+    <table class="table table-sm table-responsive pbp-tr" style="border-collapse:collapse;--pbp-cols:4" role="table">
         {
             (caption && !showGuide) && (
                 <caption>{caption}</caption>
@@ -56,17 +57,17 @@ const { plays, prefix, expandable, caption, showGuide } = Astro.props;
                 </caption>
             )
         }
-        <thead>
-            <tr>
-                <th style="text-align: left;">Time</th>
-                <th class="text-center">Offense</th>
-                <th style="text-align: left;">Play Description</th>
-                <th style="text-align: center;">EPA</th>
-                <th style="text-align: center;">WP%</th>
-                <th style="text-align: right;">WPA</th>
+        <thead role="rowgroup">
+            <tr role="row">
+                <th role="columnheader" style="text-align: left;">Time</th>
+                <th role="columnheader" class="text-center">Offense</th>
+                <th role="columnheader" class="pbp-text" style="text-align: left;">Play Description</th>
+                <th role="columnheader" style="text-align: center;">EPA</th>
+                <th role="columnheader" style="text-align: center;">WP%</th>
+                <th role="columnheader" style="text-align: right;">WPA</th>
             </tr>
         </thead>
-        <tbody data-plays-body={prefix}>
+        <tbody role="rowgroup" data-plays-body={prefix}>
             {
                 (plays.map(p => (
                     <PlayRow play={p} expandable={expandable} prefix={prefix}>

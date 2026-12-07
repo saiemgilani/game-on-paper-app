@@ -1,0 +1,42 @@
+---
+/**
+ * The phone layout of a play-by-play table carrying `pbp-tr` (football's PlaysTable, basketball's controls table). Up
+ * to `max` px wide each play's row becomes a grid: the clock, logo or score and the numbers share a compact first line,
+ * the clock a wider column, then `--pbp-cols` equal ones (set on the table), and the cell marked `pbp-text` takes a
+ * full-width second line. The numbers line drops its bottom border so the play reads as one block. Still one <tr> per
+ * play, so the football accordion, the filters' inline `display` and the order toggles work as before. The table, its
+ * row groups, rows and cells carry explicit roles: some browsers drop a table's semantics once its parts stop being
+ * display: table-*.
+ * `max` is where the stacked row stops being shorter: wider, the one-line row's text wraps less than the stacked
+ * row's second line costs. Measured per game and per table (ClaudeCowork notes/2026-12-07-gop-pbp-text-row): football's
+ * tables all stay shorter through 469 px (scoring plays first to lose, from about 511) but a few five-play runs (a live
+ * game's Latest) lose from 460, so football stacks below 450; every basketball controls game is shorter through 405 px.
+ * Desktop stacked was +73.8% (football about +22%, basketball about +94%).
+ * One `max` per page: the rules target every `table.pbp-tr`, and football (GamePage) and basketball (NbaGamePage) never
+ * share a page. Give each its own class if they ever do.
+ * Rendered inline just before each table it styles, so the rule is parsed before the rows paint (no shift).
+ * ponytail: the football page repeats it once per PlaysTable (up to five, about 1 KB each); hoist it into GamePage if
+ * that ever matters.
+ */
+interface Props { max: number }
+const { max } = Astro.props;
+const css = `
+@media (max-width: ${max}px) {
+    /* overflow: table-responsive on the table itself would scroll it once it is a flex box; its wrapper scrolls */
+    table.pbp-tr { display: flex; flex-direction: column; overflow: visible; }
+    table.pbp-tr > caption { order: 1; }
+    table.pbp-tr > thead, table.pbp-tr > tbody { display: block; }
+    table.pbp-tr > * > tr { display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(var(--pbp-cols), minmax(0, 1fr)); }
+    /* football's wrapper carries \`table\`, so Bootstrap pads and borders the <tr> itself, which a grid row honours */
+    table.pbp-tr > * > tr { padding: 0; border-bottom-width: 0; }
+    table.pbp-tr > tbody > tr.accordion-body, table.pbp-tr > tbody > tr.accordion-body > td { display: block; }
+    table.pbp-tr > tbody > tr.accordion-body:not(.show):not(.collapsing) { display: none; }
+    table.pbp-tr .pbp-text { grid-column: 1 / -1; grid-row: 2; }
+    table.pbp-tr > tbody > tr:not(.accordion-body) > td:not(.pbp-text) { border-bottom-width: 0; }
+    table.pbp-tr > thead .pbp-text { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+    table.pbp-tr > tbody > tr > td > a > img { width: 22px; }
+    table.pbp-tr > tbody > tr > td.text-nowrap { white-space: normal !important; } /* beats Bootstrap's !important nowrap */
+}
+`;
+---
+<style is:inline set:html={css}></style>
