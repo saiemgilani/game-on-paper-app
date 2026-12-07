@@ -184,9 +184,8 @@ export async function prepareBasketballTeam(Astro: AstroGlobal, league: Basketba
     const trendScope: TrendScope | undefined = trendOn && conferences ? (Astro.url.searchParams.get('trend') === 'd1' ? 'd1' : 'conference') : undefined;
     const nearby = isFeatureEnabled('bball-rank-neighbors', Astro.locals); // BB-G12, started with the block's reads
     const neighborsP = nearby ? readTeamNeighbors(league, season, teamId, resolved.q) : undefined;
-    // Inside the Game: started with the block's reads; each table settles on its own (resources/insideTheGame.ts). A team
-    // with no shots renders only the empty note, so it spends no read
-    const itgP = hasShots && isFeatureEnabled('bball-inside-the-game', Astro.locals) && hasTeamItg(league, season) ? retrieveTeamItg(league, season, teamId) : undefined;
+    // Inside the Game: started with the block's reads; each table settles on its own (resources/insideTheGame.ts)
+    const itgP = isFeatureEnabled('bball-inside-the-game', Astro.locals) && hasTeamItg(league, season) ? retrieveTeamItg(league, season, teamId) : undefined;
     const [seasonBlock, lineups, onOff, situations, poe, shotZones, playStyles, depthLadder, trend] = await Promise.all([
         flagged ? readSeasonBlock(league, season, teamId) : undefined,
         lineupsOn ? readLineups(Astro, league, season, teamId, rows) : undefined,

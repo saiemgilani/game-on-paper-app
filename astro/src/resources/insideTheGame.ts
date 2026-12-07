@@ -9,7 +9,8 @@
  *   and nba.com's expected FG%), `game_report_spotlights` (one gravity, leverage and defensive player per team) and
  *   `game_report_moments` (the defining moments).
  * The WNBA has shot quality and gravity only. Every number is nba.com's (rule B6): the panels read and format.
- * Only the six NBA season tables are served today; `SERVED` below holds the game reports and the WNBA reads off.
+ * Only the six NBA season tables have routes (sdv-db #363; they answer 500 until their first nightly after the releases);
+ * `SERVED` below holds the game reports and the WNBA reads off.
  *
  * This file is the one place the column names live (the row types and the selects). The season tables' names are the
  * compile's (hoopR-nba-stats-data `models.py`); the game report tables' are sdv-py's `nba_game_report` parser's and may
