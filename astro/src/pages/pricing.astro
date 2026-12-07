@@ -43,11 +43,11 @@ const card = [
       includes: 'Every player profile, compare, CSV export, 10 PDFs a month, and the player and agent reports (Career and Market, Market History)',
       monthly: ['$29/mo', link('PRO_LINK_ANALYST_MONTHLY')], annual: ['$249/yr', link('PRO_LINK_ANALYST_ANNUAL')] },
     { tier: 'Pro', who: 'A coach, GM, collective or AD staffer. The seat is yours and follows you to a new job',
-      includes: 'Analyst, plus unlimited PDFs, the weekly Scout Pack and self-scout, roster, position and market valuation, and the program reports (Program History, Budget and Allocation, Program Benchmark)',
+      includes: 'Analyst with no monthly PDF limit, plus the Scout Pack and self-scout, roster, position and market valuation, and the program reports (Program History, Budget and Allocation, Program Benchmark)',
       monthly: ['$179/mo', link('PRO_LINK_PRO_MONTHLY')], annual: ['$1,499/yr', link('PRO_LINK_PRO_ANNUAL')] },
 ] as const;
 const invoiced = [
-    { tier: 'Agency', who: 'Agencies', includes: "Analyst for the whole agency, the market valuation, and your clients' profiles refreshed at each portal window and at season end",
+    { tier: 'Agency', who: 'Agencies', includes: 'Analyst for the whole agency, and the market valuation',
       price: '$750 / $1,500 / $2,500 per month for up to 25 / 75 / 200 clients, billed annually' },
     { tier: 'Program', who: "A school's whole staff, its collective and the AD's office", includes: 'Pro for everyone',
       price: 'P4 $7,500 / G5 $4,000 / FCS $2,000 / D-II, NAIA, JUCO and high school $750, per year' },
