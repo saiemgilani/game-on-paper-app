@@ -1,0 +1,164 @@
+{
+ "flag": "pro",
+ "generated_at": "2026-12-07T05:08:50.357Z",
+ "base": "https://gameonpaper.com",
+ "commit": "b2c781e51916e8137ea08ba41130fb47ab9c4e1e",
+ "method": "production-preview",
+ "summary": "Game on Paper Pro: /pro/** (the paid player profiles, portal board and their files), /pricing, the \"Pro profile\" link on the free player page and the header's Pro entry. Gated in middleware like 'nfl': without the preview cookie every one of those paths is the site's 404. Behind the flag, /pro/** also needs a live entitlement (utils/pro.ts, resources/pro.ts) except login, auth, logout and methodology. Promote to 'on' at launch.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/pricing"
+  ],
+  "reads": [
+   "unknown"
+  ],
+  "sources": [
+   "R2: PRO_BUCKET (gop-pro files)",
+   "KV: entitlements"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   381
+  ],
+  "todo": "list the Data API tables and gop-pro files behind /pro/** profiles; most pages need a live entitlement"
+ },
+ "checks": {
+  "E1": {
+   "status": "fail",
+   "reason": "reads not traced yet: list the Data API tables and gop-pro files behind /pro/** profiles; most pages need a live entitlement",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "2 loads clean",
+   "loads": [
+    {
+     "route": "/pricing",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/pricing",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 1 routes",
+   "routes": [
+    {
+     "route": "/pricing",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2006.31615,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "13 tests turn it on",
+   "covering": [
+    "astro/test/account.test.ts",
+    "astro/test/accountBilling.test.ts",
+    "astro/test/accountData.test.ts",
+    "astro/test/accountProfile.test.ts",
+    "astro/test/accountSessions.test.ts",
+    "astro/test/adminChangelog.test.ts",
+    "astro/test/entitlements.test.ts",
+    "astro/test/mailCaps.test.ts",
+    "astro/test/playerPages.render.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/pro.test.ts",
+    "astro/test/proGoogle.test.ts",
+    "astro/test/proOdds.test.ts"
+   ],
+   "naming": [
+    "astro/test/account.test.ts",
+    "astro/test/accountBilling.test.ts",
+    "astro/test/accountData.test.ts",
+    "astro/test/accountProfile.test.ts",
+    "astro/test/accountSessions.test.ts",
+    "astro/test/adminChangelog.test.ts",
+    "astro/test/billing.test.ts",
+    "astro/test/entitlements.test.ts",
+    "astro/test/localStoreFixtures.test.ts",
+    "astro/test/mailCaps.test.ts",
+    "astro/test/playerPages.render.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/pro.test.ts",
+    "astro/test/proGoogle.test.ts",
+    "astro/test/proOdds.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "6dbb6dca3b6664bdc2d11d112590f2baa5649601",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47748617963"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    381,
+    541,
+    613,
+    692,
+    695,
+    706,
+    711,
+    713
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-07T05:08:50.357Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/pricing",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/pricing/preview-mobile.jpg"
+    },
+    {
+     "route": "/pricing",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/pricing/preview-desktop.jpg"
+    },
+    {
+     "route": "/pricing",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/pricing/public-mobile.jpg"
+    },
+    {
+     "route": "/pricing",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/pricing/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "89f05bc12f3095a11328cd0b4b20a0d47c91c53a9b8fb563e52d548ca87ab3dd"
+}

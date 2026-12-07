@@ -1,0 +1,309 @@
+{
+ "flag": "bball-hub-dashboards",
+ "generated_at": "2026-12-07T05:08:50.357Z",
+ "base": "https://gameonpaper.com",
+ "commit": "b2c781e51916e8137ea08ba41130fb47ab9c4e1e",
+ "method": "production-preview",
+ "summary": "BB-G49's dashboards on that hub (again only where 'bball-hub' is on): the season's top 25 by WAR from player_war (the league's stats schema) and \"follow a team\", a picker whose choice the browser keeps (localStorage, no account, no new route) and whose card is the team's last and next game, record and rank from `{league}.schedule`. Off: no such section, byte for byte, and no player_war or schedule read.",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba?follow=25",
+   "/mbb?follow=150"
+  ],
+  "reads": [
+   "nba_stats/player_war",
+   "nba_stats/team_strength",
+   "wnba_stats/player_war",
+   "wnba_stats/team_strength",
+   "mbb/player_war",
+   "mbb/team_strength",
+   "wbb/player_war",
+   "wbb/team_strength",
+   "nba_stats/season_standings",
+   "wnba_stats/season_standings",
+   "nba/schedule",
+   "wnba/schedule",
+   "mbb/schedule",
+   "wbb/schedule"
+  ],
+  "requires": [
+   "bball-hub"
+  ],
+  "prs": [
+   461
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "14 reads current",
+   "reads": [
+    {
+     "read": "nba_stats/player_war",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T16:01:55.839147+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/team_strength",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T16:00:13.680039+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba_stats/player_war",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-06T16:03:14.199135+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba_stats/team_strength",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-06T16:02:38.060695+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/player_war",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T16:05:45.559280+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/team_strength",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T22:30:14.176723+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/player_war",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T16:08:42.335297+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/team_strength",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T22:30:52.381525+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/season_standings",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T16:00:15.281372+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba_stats/season_standings",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-06T16:02:38.684738+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nba/schedule",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T15:04:53.632795+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba/schedule",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-11-14T21:37:11.276583+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/schedule",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T15:04:03.994488+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/schedule",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T15:15:47.500553+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/nba?follow=25",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nba?follow=25",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/mbb?follow=150",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/mbb?follow=150",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "routes": [
+    {
+     "route": "/nba?follow=25",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2303.1407000000004,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/mbb?follow=150",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2321.362600000001,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "3 tests turn it on",
+   "covering": [
+    "astro/test/basketball/hub.test.ts",
+    "astro/test/basketball/hubDashboards.test.ts",
+    "astro/test/basketball/hubTonight.test.ts"
+   ],
+   "naming": [
+    "astro/test/basketball/hub.test.ts",
+    "astro/test/basketball/hubDashboards.test.ts",
+    "astro/test/basketball/hubTonight.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "6dbb6dca3b6664bdc2d11d112590f2baa5649601",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47748617963"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    461,
+    613
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-07T05:08:50.357Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba?follow=25",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba_follow_25/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba?follow=25",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba_follow_25/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba?follow=25",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba_follow_25/public-mobile.jpg"
+    },
+    {
+     "route": "/nba?follow=25",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba_follow_25/public-desktop.jpg"
+    },
+    {
+     "route": "/mbb?follow=150",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb_follow_150/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb?follow=150",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb_follow_150/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb?follow=150",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb_follow_150/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb?follow=150",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb_follow_150/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "c466fcdf1e023f1827863b116c5d8313aa99b908e5de3b649eca61713c3b9f92"
+}

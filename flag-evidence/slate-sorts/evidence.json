@@ -1,0 +1,245 @@
+{
+ "flag": "slate-sorts",
+ "generated_at": "2026-12-07T05:08:50.357Z",
+ "base": "https://gameonpaper.com",
+ "commit": "b2c781e51916e8137ea08ba41130fb47ab9c4e1e",
+ "method": "production-preview",
+ "summary": "TFD-3: the CFB scoreboard gets a sort row (live first, the default; closest projected margin; closest win %, live for games in progress; a game-quality index, from current ratings) and a \"red zone now\" row of the games in progress with the ball inside the 20 (utils/slateSort.ts, components/schedule/SchedulePage.astro). CFB only until the NFL has a projection fit. Off: `?sort=` is never read and the scoreboard is unchanged.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/",
+   "/?sort=quality",
+   "/?sort=wp"
+  ],
+  "reads": [
+   "cfb/team_summaries"
+  ],
+  "sources": [
+   "ESPN scoreboard"
+  ],
+  "gates": [
+   "live-game-check"
+  ],
+  "prs": [
+   568
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "1 reads current",
+   "reads": [
+    {
+     "read": "cfb/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-06T15:01:47.946744+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "6 loads clean",
+   "loads": [
+    {
+     "route": "/",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/?sort=quality",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/?sort=quality",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/?sort=wp",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/?sort=wp",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 3 routes",
+   "routes": [
+    {
+     "route": "/",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2301.0420000000004,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/?sort=quality",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2148.04545,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/?sort=wp",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2307.425200000001,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "3 tests turn it on",
+   "covering": [
+    "astro/test/slateSort.byteIdentity.test.ts",
+    "astro/test/slateSort.test.ts",
+    "astro/test/weeklyLeaders.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/flagReadyNotify.test.ts",
+    "astro/test/slateSort.byteIdentity.test.ts",
+    "astro/test/slateSort.test.ts",
+    "astro/test/weeklyLeaders.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "6dbb6dca3b6664bdc2d11d112590f2baa5649601",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47748617963"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    568,
+    601,
+    613,
+    628,
+    635
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-07T05:08:50.357Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/home/preview-mobile.jpg"
+    },
+    {
+     "route": "/",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/home/preview-desktop.jpg"
+    },
+    {
+     "route": "/",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/home/public-mobile.jpg"
+    },
+    {
+     "route": "/",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/home/public-desktop.jpg"
+    },
+    {
+     "route": "/?sort=quality",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/home_sort_quality/preview-mobile.jpg"
+    },
+    {
+     "route": "/?sort=quality",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/home_sort_quality/preview-desktop.jpg"
+    },
+    {
+     "route": "/?sort=quality",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/home_sort_quality/public-mobile.jpg"
+    },
+    {
+     "route": "/?sort=quality",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/home_sort_quality/public-desktop.jpg"
+    },
+    {
+     "route": "/?sort=wp",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/home_sort_wp/preview-mobile.jpg"
+    },
+    {
+     "route": "/?sort=wp",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/home_sort_wp/preview-desktop.jpg"
+    },
+    {
+     "route": "/?sort=wp",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/home_sort_wp/public-mobile.jpg"
+    },
+    {
+     "route": "/?sort=wp",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/home_sort_wp/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "1e135daf77897dee034a16c0535066f1d751e395b561f1a78ef83a0501e61155"
+}

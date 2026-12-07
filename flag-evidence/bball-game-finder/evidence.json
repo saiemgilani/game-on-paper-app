@@ -1,0 +1,267 @@
+{
+ "flag": "bball-game-finder",
+ "generated_at": "2026-12-07T05:08:50.357Z",
+ "base": "https://gameonpaper.com",
+ "commit": "b2c781e51916e8137ea08ba41130fb47ab9c4e1e",
+ "method": "production-preview",
+ "summary": "BB-G57: /<league>/games/find?unit=&pts=&reb=&...&from=&to=&type=&ha=&res=, the game finder: every player (or team) game with at least the given stats over a season range, home / away, result and season type, the \"how many N+ games\" table and the game rows linking to their game pages, all from one read of sdv-db's /v1/<league>/game_finder (BB-D41: the totals and counts are the route's). Off: the route is the site's 404.",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba/games/find",
+   "/wnba/games/find",
+   "/mbb/games/find"
+  ],
+  "reads": [
+   "nba/game_finder?unit=player&season_from={season}&season_to={season}&order=-game_date",
+   "wnba/game_finder?unit=player&season_from={season}&season_to={season}&order=-game_date",
+   "mbb/game_finder?unit=player&season_from={season}&season_to={season}&order=-game_date",
+   "wbb/game_finder?unit=player&season_from={season}&season_to={season}&order=-game_date"
+  ],
+  "prs": [
+   507
+  ],
+  "evidence": [
+   596
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "4 reads current",
+   "reads": [
+    {
+     "read": "nba/game_finder?unit=player&season_from={season}&season_to={season}&order=-game_date",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": null,
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba/game_finder?unit=player&season_from={season}&season_to={season}&order=-game_date",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": null,
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/game_finder?unit=player&season_from={season}&season_to={season}&order=-game_date",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": null,
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/game_finder?unit=player&season_from={season}&season_to={season}&order=-game_date",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": null,
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "6 loads clean",
+   "loads": [
+    {
+     "route": "/nba/games/find",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nba/games/find",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/wnba/games/find",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/wnba/games/find",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/mbb/games/find",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/mbb/games/find",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 3 routes",
+   "routes": [
+    {
+     "route": "/nba/games/find",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2148.7727999999997,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/wnba/games/find",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2152.9659,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/mbb/games/find",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2155.3874999999994,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/gameFinder.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/gameFinder.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "6dbb6dca3b6664bdc2d11d112590f2baa5649601",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47748617963"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    507,
+    596,
+    613
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-07T05:08:50.357Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/games/find",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-games-find/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/games/find",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-games-find/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/games/find",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-games-find/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/games/find",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-games-find/public-desktop.jpg"
+    },
+    {
+     "route": "/wnba/games/find",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/wnba-games-find/preview-mobile.jpg"
+    },
+    {
+     "route": "/wnba/games/find",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/wnba-games-find/preview-desktop.jpg"
+    },
+    {
+     "route": "/wnba/games/find",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/wnba-games-find/public-mobile.jpg"
+    },
+    {
+     "route": "/wnba/games/find",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/wnba-games-find/public-desktop.jpg"
+    },
+    {
+     "route": "/mbb/games/find",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-games-find/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/games/find",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-games-find/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/games/find",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-games-find/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/games/find",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-games-find/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "095c75ff6f601658928477fdc7887efd31d77e7b49ad2d3d1457f3336ecdde03"
+}

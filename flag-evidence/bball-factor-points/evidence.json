@@ -1,0 +1,281 @@
+{
+ "flag": "bball-factor-points",
+ "generated_at": "2026-12-07T05:08:50.357Z",
+ "base": "https://gameonpaper.com",
+ "commit": "b2c781e51916e8137ea08ba41130fb47ab9c4e1e",
+ "method": "production-preview",
+ "summary": "BB-G58: four-factor point accounting, inside 'bball-team-season' (the season block's factor-points table) and 'bball-lineups' (a Four-factor points basis): the net rating per 100 split into eFG, turnover, rebounding and free-throw points against the league average, for offense and defense, read from sdv-db's team_season_rates and lineup_seasons (sdv-py BB-D42; the parts add up to the net rating). Off: the block and tab are unchanged.",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba/team/1610612751?season=2027",
+   "/nba/team/1610612750?season=2026&basis=points#lineups"
+  ],
+  "reads": [
+   "nba_stats/team_season_rates",
+   "nba_stats/lineup_seasons",
+   "wnba_stats/team_season_rates",
+   "wnba_stats/lineup_seasons",
+   "mbb/team_season_rates",
+   "mbb/lineup_seasons",
+   "wbb/team_season_rates",
+   "wbb/lineup_seasons"
+  ],
+  "requires": [
+   "bball-team-season",
+   "bball-lineups"
+  ],
+  "prs": [
+   500
+  ],
+  "evidence": [
+   596
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "8 reads current",
+   "reads": [
+    {
+     "read": "nba_stats/team_season_rates",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T16:00:13.029212+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/lineup_seasons",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T16:01:19.961036+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba_stats/team_season_rates",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-06T16:02:37.665100+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba_stats/lineup_seasons",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-06T16:02:47.815269+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/team_season_rates",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T16:03:53.497668+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/lineup_seasons",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T16:04:54.903501+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/team_season_rates",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T16:06:51.441833+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/lineup_seasons",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T16:07:52.188936+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x4, not counted)",
+   "loads": [
+    {
+     "route": "/nba/team/1610612751?season=2027",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/nba/team/1610612751?season=2027",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/nba/team/1610612750?season=2026&basis=points#lineups",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/nba/team/1610612750?season=2026&basis=points#lineups",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2621 ms; /nba/team/1610612750?season=2026&basis=points#lineups: CLS 0.000, LCP 2752 ms",
+   "routes": [
+    {
+     "route": "/nba/team/1610612751?season=2027",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2620.8312,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    },
+    {
+     "route": "/nba/team/1610612750?season=2026&basis=points#lineups",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2751.7645999999995,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/factorPoints.test.ts"
+   ],
+   "naming": [
+    "astro/test/factorPoints.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "6dbb6dca3b6664bdc2d11d112590f2baa5649601",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47748617963"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    500,
+    503,
+    596,
+    613
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-07T05:08:50.357Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/team/1610612751?season=2027",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-team-1610612751_season_2027/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/team/1610612751?season=2027",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-team-1610612751_season_2027/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/team/1610612751?season=2027",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-team-1610612751_season_2027/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/team/1610612751?season=2027",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-team-1610612751_season_2027/public-desktop.jpg"
+    },
+    {
+     "route": "/nba/team/1610612750?season=2026&basis=points#lineups",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-team-1610612750_season_2026_basis_points_lineups/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/team/1610612750?season=2026&basis=points#lineups",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-team-1610612750_season_2026_basis_points_lineups/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/team/1610612750?season=2026&basis=points#lineups",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-team-1610612750_season_2026_basis_points_lineups/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/team/1610612750?season=2026&basis=points#lineups",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-team-1610612750_season_2026_basis_points_lineups/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "02657781c99925283bc0569256e2d3bacecdc4bc89b5ea31df673352fe3310b5"
+}

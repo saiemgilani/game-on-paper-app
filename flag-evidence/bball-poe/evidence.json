@@ -1,0 +1,368 @@
+{
+ "flag": "bball-poe",
+ "generated_at": "2026-12-07T05:08:50.357Z",
+ "base": "https://gameonpaper.com",
+ "commit": "b2c781e51916e8137ea08ba41130fb47ab9c4e1e",
+ "method": "production-preview",
+ "summary": "Points over expected (BB-G15) inside each league's flag: a table in the game page's Four factors panel (each team), a section on /<league>/team/[id] (the team and its shooters) and a line on /<league>/players/[id], from sdv-db's shot_quality_game / shot_quality_season (BB-D9). Off: no read and the three pages are today's, byte for byte.",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba/team/1610612751?season=2027",
+   "/nba/players/1629029?season=2027",
+   "/nba/game/401811022"
+  ],
+  "reads": [
+   "nba_stats/shot_quality_game",
+   "nba_stats/shot_quality_season",
+   "wnba_stats/shot_quality_game",
+   "wnba_stats/shot_quality_season",
+   "mbb/shot_quality_game",
+   "mbb/shot_quality_season",
+   "wbb/shot_quality_game",
+   "wbb/shot_quality_season"
+  ],
+  "prs": [
+   470
+  ],
+  "evidence": [
+   596
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "8 reads current",
+   "reads": [
+    {
+     "read": "nba_stats/shot_quality_game",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T18:18:09.785372+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/shot_quality_season",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T18:18:10.684434+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba_stats/shot_quality_game",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-06T18:18:29.697778+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba_stats/shot_quality_season",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-06T18:18:29.878436+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/shot_quality_game",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T18:19:55.191057+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/shot_quality_season",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T18:19:56.371203+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/shot_quality_game",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T18:21:29.125442+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/shot_quality_season",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T18:21:30.043817+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "6 loads clean (6 loads reported ResizeObserver loop completed with undelivered notifications. x6, not counted)",
+   "loads": [
+    {
+     "route": "/nba/team/1610612751?season=2027",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/nba/team/1610612751?season=2027",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/nba/players/1629029?season=2027",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/nba/players/1629029?season=2027",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/nba/game/401811022",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/nba/game/401811022",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2621 ms; /nba/game/401811022: CLS 0.000, LCP 4633 ms",
+   "routes": [
+    {
+     "route": "/nba/team/1610612751?season=2027",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2620.8312,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    },
+    {
+     "route": "/nba/players/1629029?season=2027",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2483.9682,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/nba/game/401811022",
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 4632.919599999999,
+     "runs": 3,
+     "cls_observed": 0.000005140184493747981,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "16 tests turn it on",
+   "covering": [
+    "astro/test/gamePageFlagRoots.test.ts",
+    "astro/test/shotQuality.test.ts",
+    "astro/test/teamSeason.test.ts",
+    "astro/test/basketball/sourceAdmin.route.test.ts",
+    "astro/test/mbb/game.render.test.ts",
+    "astro/test/mbb/pages.render.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/nba/game.render.test.ts",
+    "astro/test/nba/gameRoute.test.ts",
+    "astro/test/nba/player.render.test.ts",
+    "astro/test/nba/team.render.test.ts",
+    "astro/test/wbb/copy.test.ts",
+    "astro/test/wbb/game.render.test.ts",
+    "astro/test/wbb/pages.render.test.ts",
+    "astro/test/wnba/game.render.test.ts",
+    "astro/test/wnba/pages.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/gamePageFlagRoots.test.ts",
+    "astro/test/shotQuality.test.ts",
+    "astro/test/teamSeason.test.ts",
+    "astro/test/basketball/sourceAdmin.route.test.ts",
+    "astro/test/mbb/game.render.test.ts",
+    "astro/test/mbb/pages.render.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/nba/game.render.test.ts",
+    "astro/test/nba/gameRoute.test.ts",
+    "astro/test/nba/player.render.test.ts",
+    "astro/test/nba/team.render.test.ts",
+    "astro/test/wbb/copy.test.ts",
+    "astro/test/wbb/game.render.test.ts",
+    "astro/test/wbb/pages.render.test.ts",
+    "astro/test/wnba/game.render.test.ts",
+    "astro/test/wnba/pages.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "6dbb6dca3b6664bdc2d11d112590f2baa5649601",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47748617963"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    470,
+    596,
+    613,
+    683
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-07T05:08:50.357Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/team/1610612751?season=2027",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-team-1610612751_season_2027/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/team/1610612751?season=2027",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-team-1610612751_season_2027/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/team/1610612751?season=2027",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-team-1610612751_season_2027/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/team/1610612751?season=2027",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-team-1610612751_season_2027/public-desktop.jpg"
+    },
+    {
+     "route": "/nba/players/1629029?season=2027",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-players-1629029_season_2027/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/1629029?season=2027",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-players-1629029_season_2027/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/players/1629029?season=2027",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-players-1629029_season_2027/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/1629029?season=2027",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-players-1629029_season_2027/public-desktop.jpg"
+    },
+    {
+     "route": "/nba/game/401811022",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-game-401811022/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/game/401811022",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-game-401811022/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/game/401811022",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-game-401811022/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/game/401811022",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-game-401811022/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "7657f751e5216290d3ad075965d2f7e137f7e1677afcc93a8a14eb051b01b0bc"
+}

@@ -1,0 +1,290 @@
+{
+ "flag": "bball-impact",
+ "generated_at": "2026-12-07T05:08:50.357Z",
+ "base": "https://gameonpaper.com",
+ "commit": "b2c781e51916e8137ea08ba41130fb47ab9c4e1e",
+ "method": "production-preview",
+ "summary": "The player page's Impact panel (BB-G6) inside each league's flag: RAPM, adjusted RAPM, SPM, BPM, BOBAN and WAR with their possessions from sdv-db's player_impact (NBA/WNBA). Off: no read and the player page is today's, byte for byte. player_impact's <m>_rank / <m>_pct have shipped (#408, landed in #470): nba 2026 and 2027 and wnba 2026 each carry 16 _rank columns with _pct twins, so the Rank columns and shading render with no GOP change. The flag is still held at 'preview' pending promotion. College's panel: RAPM (ncaa_rapm, through ncaa_player_crosswalk) and box BPM.",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba/players/1629029?season=2027",
+   "/nba/players/1629008?season=2026"
+  ],
+  "reads": [
+   "nba/player_impact",
+   "wnba/player_impact",
+   "mbb/ncaa_rapm",
+   "mbb/player_value",
+   "mbb/ncaa_player_crosswalk",
+   "wbb/ncaa_rapm",
+   "wbb/player_value",
+   "wbb/ncaa_player_crosswalk"
+  ],
+  "prs": [
+   470
+  ],
+  "todo": "college ncaa_rapm had no 2026-27 rows at the 12-02 evidence run"
+ },
+ "checks": {
+  "E1": {
+   "status": "warn",
+   "reason": "mbb/ncaa_rapm: newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date); wbb/ncaa_rapm: newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date)",
+   "reads": [
+    {
+     "read": "nba/player_impact",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T15:04:49.406179+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba/player_impact",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-11-10T02:50:21.324309+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/ncaa_rapm",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-10-12T03:54:04.292816+00:00",
+     "status": "warn",
+     "reason": "newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date)"
+    },
+    {
+     "read": "mbb/player_value",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T15:03:59.696567+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/ncaa_player_crosswalk",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-11-30T15:02:47.030313+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/ncaa_rapm",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-10-12T03:54:43.996102+00:00",
+     "status": "warn",
+     "reason": "newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date)"
+    },
+    {
+     "read": "wbb/player_value",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T15:15:43.948698+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/ncaa_player_crosswalk",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-11-30T15:21:34.780532+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x4, not counted)",
+   "loads": [
+    {
+     "route": "/nba/players/1629029?season=2027",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/nba/players/1629029?season=2027",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/nba/players/1629008?season=2026",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/nba/players/1629008?season=2026",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/nba/players/1629008?season=2026: CLS 0.000, LCP 2631 ms",
+   "routes": [
+    {
+     "route": "/nba/players/1629029?season=2027",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2483.9682,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/nba/players/1629008?season=2026",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2630.624,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "10 tests turn it on",
+   "covering": [
+    "astro/test/basketballCompare.test.ts",
+    "astro/test/currentImpact.test.ts",
+    "astro/test/playerImpact.test.ts",
+    "astro/test/playerWar.test.ts",
+    "astro/test/shotQuality.test.ts",
+    "astro/test/mbb/pages.render.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/nba/player.render.test.ts",
+    "astro/test/wbb/pages.render.test.ts",
+    "astro/test/wnba/pages.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/basketballCompare.test.ts",
+    "astro/test/currentImpact.test.ts",
+    "astro/test/playerImpact.test.ts",
+    "astro/test/playerWar.test.ts",
+    "astro/test/shotQuality.test.ts",
+    "astro/test/mbb/pages.render.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/nba/player.render.test.ts",
+    "astro/test/wbb/pages.render.test.ts",
+    "astro/test/wnba/pages.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "6dbb6dca3b6664bdc2d11d112590f2baa5649601",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47748617963"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    470
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-07T05:08:50.357Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/players/1629029?season=2027",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-players-1629029_season_2027/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/1629029?season=2027",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-players-1629029_season_2027/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/players/1629029?season=2027",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-players-1629029_season_2027/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/1629029?season=2027",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-players-1629029_season_2027/public-desktop.jpg"
+    },
+    {
+     "route": "/nba/players/1629008?season=2026",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-players-1629008_season_2026/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/1629008?season=2026",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-players-1629008_season_2026/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/players/1629008?season=2026",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-players-1629008_season_2026/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/1629008?season=2026",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-players-1629008_season_2026/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "d406c2282ab3bd91ef1567a5c508fd6934ba9529fcdf83af03d93980bfe74d15"
+}

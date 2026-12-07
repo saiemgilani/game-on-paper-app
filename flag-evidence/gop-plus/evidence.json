@@ -1,0 +1,312 @@
+{
+ "flag": "gop-plus",
+ "generated_at": "2026-12-07T05:08:50.357Z",
+ "base": "https://gameonpaper.com",
+ "commit": "b2c781e51916e8137ea08ba41130fb47ab9c4e1e",
+ "method": "production-preview",
+ "summary": "Game on Paper Plus, the consumer tier (utils/plus.ts, resources/plus.ts): /plus/** (the subscriber page, the game page's CSV exports, the saved-teams API and the fourth-down decision history), the Plus card on /pricing, the game header's \"Download CSV\" line, and \"My teams\" on the CFB and NFL scoreboards (localStorage, synced to KV for a subscriber). A `plus` entitlement row is written from /admin like Pro's and signs in through /pro/login; every Pro tier includes Plus, and a Plus row opens nothing under /pro. Gated in middleware like 'pro': off, /plus/** is the site's 404, the admin form has no `plus` tier and every page is today's. On, Plus also gates some public pages (utils/plus.ts isPlusGatedPage: the Drive Efficiency, Deserved Wins and Position Defense team boards and the NFL Turnover Luck and Situational boards, the stat search, the all-time boards, and chart builder URLs plotting an advanced efficiency stat or players): no entitlement goes to the Plus card on /pricing, and those pages leave Workers Caching and the sitemap. The gate needs no purge: once on, gated pages bypass Workers Caching (cacheKey.ts skipsCache), so a free copy cached before the flip is never served. It holds once the rollout reaches 100%; isolates still on the old version keep serving free copies until then. Then purge PAGE_CACHE_TAG once at 100% (required): cached free pages pick up the Plus entry points (the CSV line, \"My teams\", the builder's Plus marker), and no free page cached before the flip that isn't gated itself (a builder URL from before #726) outlives it.",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl"
+  ],
+  "routes": [
+   "/pricing",
+   "/year/2025/teams/deserved-wins",
+   "/search/seasons",
+   "/all-time/players/passing"
+  ],
+  "reads": [],
+  "sources": [
+   "KV: saved teams",
+   "the game page's payload (CSV export)"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   541,
+   720,
+   721
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (KV: saved teams; the game page's payload (CSV export))",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "reason": "6 of 8 loads not measured: /year/2025/teams/deserved-wins @ mobile: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /year/2025/teams/deserved-wins @ desktop: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /search/seasons @ mobile: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /search/seasons @ desktop: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /all-time/players/passing @ mobile: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /all-time/players/passing @ desktop: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)",
+   "loads": [
+    {
+     "route": "/pricing",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/pricing",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/year/2025/teams/deserved-wins",
+     "device": "mobile",
+     "http": 200,
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/year/2025/teams/deserved-wins",
+     "device": "desktop",
+     "http": 200,
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/search/seasons",
+     "device": "mobile",
+     "http": 200,
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/search/seasons",
+     "device": "desktop",
+     "http": 200,
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/all-time/players/passing",
+     "device": "mobile",
+     "http": 200,
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/all-time/players/passing",
+     "device": "desktop",
+     "http": 200,
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "reason": "/year/2025/teams/deserved-wins: not measured: needs an entitlement the job does not hold (redirected to /pricing); /search/seasons: not measured: needs an entitlement the job does not hold (redirected to /pricing); /all-time/players/passing: not measured: needs an entitlement the job does not hold (redirected to /pricing)",
+   "routes": [
+    {
+     "route": "/pricing",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2006.31615,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/year/2025/teams/deserved-wins",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "error": "not measured: needs an entitlement the job does not hold (redirected to /pricing)"
+    },
+    {
+     "route": "/search/seasons",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "error": "not measured: needs an entitlement the job does not hold (redirected to /pricing)"
+    },
+    {
+     "route": "/all-time/players/passing",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "error": "not measured: needs an entitlement the job does not hold (redirected to /pricing)"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "6 tests turn it on",
+   "covering": [
+    "astro/test/disagreedResults.render.test.ts",
+    "astro/test/myTeams.render.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/scoreboardFullNames.render.test.ts",
+    "astro/test/sitemapAllTimeOn.test.ts",
+    "astro/test/sitemapTeamBoards.test.ts"
+   ],
+   "naming": [
+    "astro/test/disagreedResults.render.test.ts",
+    "astro/test/localStoreFixtures.test.ts",
+    "astro/test/myTeams.render.test.ts",
+    "astro/test/myTeams.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/scoreboardFullNames.render.test.ts",
+    "astro/test/sitemapAllTimeOn.test.ts",
+    "astro/test/sitemapTeamBoards.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "6dbb6dca3b6664bdc2d11d112590f2baa5649601",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47748617963"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    541,
+    548,
+    613,
+    692,
+    695,
+    706,
+    711,
+    713,
+    720,
+    721
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-07T05:08:50.357Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": false,
+   "shots": [
+    {
+     "route": "/pricing",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/pricing/preview-mobile.jpg"
+    },
+    {
+     "route": "/pricing",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/pricing/preview-desktop.jpg"
+    },
+    {
+     "route": "/pricing",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/pricing/public-mobile.jpg"
+    },
+    {
+     "route": "/pricing",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/pricing/public-desktop.jpg"
+    },
+    {
+     "route": "/year/2025/teams/deserved-wins",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/year/2025/teams/deserved-wins",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/year/2025/teams/deserved-wins",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/year-2025-teams-deserved-wins/public-mobile.jpg"
+    },
+    {
+     "route": "/year/2025/teams/deserved-wins",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/year-2025-teams-deserved-wins/public-desktop.jpg"
+    },
+    {
+     "route": "/search/seasons",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/search/seasons",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/search/seasons",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/search-seasons/public-mobile.jpg"
+    },
+    {
+     "route": "/search/seasons",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/search-seasons/public-desktop.jpg"
+    },
+    {
+     "route": "/all-time/players/passing",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/all-time/players/passing",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/all-time/players/passing",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/all-time-players-passing/public-mobile.jpg"
+    },
+    {
+     "route": "/all-time/players/passing",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/all-time-players-passing/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "incomplete",
+ "verdict_digest": "3bd77e4afb33380c1bb29c01381ec8e06605025b584bddbf6f6e7bce034d8799"
+}

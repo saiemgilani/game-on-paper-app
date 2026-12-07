@@ -1,0 +1,393 @@
+{
+ "flag": "bball-epv",
+ "generated_at": "2026-12-07T05:08:50.357Z",
+ "base": "https://gameonpaper.com",
+ "commit": "b2c781e51916e8137ea08ba41130fb47ab9c4e1e",
+ "method": "production-preview",
+ "summary": "BB-G26's EPV box: on /<league>/game/[id] for a final from 2021-22 on, each side's EPV added with the ball and allowed and each player's EPV added on their own events and on-court EPV +/- (sdv-db's epv_player_games / epv_team_games, BB-D24). All four leagues (BB-G46 added the WNBA and college). Off: no read and the game page is today's, byte for byte.",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba/game/401909088",
+   "/mbb/game/401920536"
+  ],
+  "reads": [
+   "nba_stats/epv_player_games",
+   "nba_stats/epv_team_games",
+   "nba_stats/shot_season_players",
+   "wnba_stats/epv_player_games",
+   "wnba_stats/epv_team_games",
+   "wnba_stats/shot_season_players",
+   "mbb/epv_player_games",
+   "mbb/epv_team_games",
+   "mbb/shot_season_players",
+   "wbb/epv_player_games",
+   "wbb/epv_team_games",
+   "wbb/shot_season_players",
+   "nba_stats/epv_plays",
+   "nba/schedule_crosswalk",
+   "wnba/schedule_crosswalk",
+   "nba_stats/player_box",
+   "wnba/player_crosswalk",
+   "mbb/ncaa_player_box",
+   "mbb/ncaa_player_crosswalk",
+   "wbb/ncaa_player_box",
+   "wbb/ncaa_player_crosswalk"
+  ],
+  "prs": [
+   470
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "21 reads current",
+   "reads": [
+    {
+     "read": "nba_stats/epv_player_games",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T16:01:54.395279+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/epv_team_games",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T16:01:54.697786+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/shot_season_players",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T15:21:28.302111+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba_stats/epv_player_games",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-06T16:03:12.711357+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba_stats/epv_team_games",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-06T16:03:12.977661+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba_stats/shot_season_players",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-06T15:38:48.090224+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/epv_player_games",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-05T20:51:23.264416+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/epv_team_games",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-05T20:51:24.142048+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/shot_season_players",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T17:57:18.906870+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/epv_player_games",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-05T20:54:11.800263+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/epv_team_games",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-05T20:54:12.480520+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/shot_season_players",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T18:08:22.100982+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/epv_plays",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T16:01:54.228530+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba/schedule_crosswalk",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T15:04:54.741789+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba/schedule_crosswalk",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-06T15:16:06.377707+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nba_stats/player_box",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T15:05:41.077883+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba/player_crosswalk",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-06T15:16:02.610314+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/ncaa_player_box",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T15:02:46.093906+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/ncaa_player_crosswalk",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-11-30T15:02:47.030313+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/ncaa_player_box",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T15:14:28.999952+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/ncaa_player_crosswalk",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-11-30T15:21:34.780532+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x4, not counted)",
+   "loads": [
+    {
+     "route": "/nba/game/401909088",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/nba/game/401909088",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/mbb/game/401920536",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/mbb/game/401920536",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 4572 ms; /mbb/game/401920536: CLS 0.000, LCP 3051 ms",
+   "routes": [
+    {
+     "route": "/nba/game/401909088",
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 4571.761,
+     "runs": 3,
+     "cls_observed": 0.000005140184493747981,
+     "status": "fail"
+    },
+    {
+     "route": "/mbb/game/401920536",
+     "cls": 0,
+     "lcp_ms": 3051.039450000001,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "3 tests turn it on",
+   "covering": [
+    "astro/test/epvBox.test.ts",
+    "astro/test/basketball/sourceAdmin.route.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/epvBox.test.ts",
+    "astro/test/basketball/sourceAdmin.route.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "6dbb6dca3b6664bdc2d11d112590f2baa5649601",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47748617963"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    470,
+    613
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-07T05:08:50.357Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/game/401909088",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-game-401909088/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/game/401909088",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-game-401909088/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/game/401909088",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-game-401909088/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/game/401909088",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-game-401909088/public-desktop.jpg"
+    },
+    {
+     "route": "/mbb/game/401920536",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-game-401920536/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/game/401920536",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-game-401920536/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/game/401920536",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-game-401920536/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/game/401920536",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-game-401920536/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "38f19ca77618010e0de0af7df9532488c69fe00625e430288fd53d2345b98a42"
+}

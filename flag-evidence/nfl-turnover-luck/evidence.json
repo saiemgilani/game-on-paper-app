@@ -1,0 +1,195 @@
+{
+ "flag": "nfl-turnover-luck",
+ "generated_at": "2026-12-07T05:08:50.357Z",
+ "base": "https://gameonpaper.com",
+ "commit": "b2c781e51916e8137ea08ba41130fb47ab9c4e1e",
+ "method": "production-preview",
+ "summary": "The NFL Plus team boards (owner 2026-12-06, Option 1): /nfl/year/<y>/teams/turnover-luck (giveaways and takeaways against the producer's expected turnovers, and its turnover luck) and /nfl/year/<y>/teams/situational (early downs, third downs, red zone), from published nfl.team_summaries columns (routes/leaderboards.ts NFL_FLAGGED_TEAM_CATEGORIES). While 'gop-plus' is on they are Plus pages (utils/plus.ts PLUS_NFL_TEAM_BOARDS). Off: the routes 404 and the category menu does not offer them, as today.",
+ "manifest": {
+  "leagues": [
+   "nfl"
+  ],
+  "routes": [
+   "/nfl/year/2025/teams/turnover-luck",
+   "/nfl/year/2021/teams/turnover-luck"
+  ],
+  "reads": [
+   "nfl/team_summaries"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   723
+  ],
+  "todo": "while 'gop-plus' is in preview a preview viewer without Plus is sent to the Plus card, so the live check needs a Plus session"
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "1 reads current",
+   "reads": [
+    {
+     "read": "nfl/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-07T02:00:25.200422+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "reason": "4 of 4 loads not measured: /nfl/year/2025/teams/turnover-luck @ mobile: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /nfl/year/2025/teams/turnover-luck @ desktop: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /nfl/year/2021/teams/turnover-luck @ mobile: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /nfl/year/2021/teams/turnover-luck @ desktop: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)",
+   "loads": [
+    {
+     "route": "/nfl/year/2025/teams/turnover-luck",
+     "device": "mobile",
+     "http": 200,
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/nfl/year/2025/teams/turnover-luck",
+     "device": "desktop",
+     "http": 200,
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/nfl/year/2021/teams/turnover-luck",
+     "device": "mobile",
+     "http": 200,
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/nfl/year/2021/teams/turnover-luck",
+     "device": "desktop",
+     "http": 200,
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "reason": "/nfl/year/2025/teams/turnover-luck: not measured: needs an entitlement the job does not hold (redirected to /pricing); /nfl/year/2021/teams/turnover-luck: not measured: needs an entitlement the job does not hold (redirected to /pricing)",
+   "routes": [
+    {
+     "route": "/nfl/year/2025/teams/turnover-luck",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "error": "not measured: needs an entitlement the job does not hold (redirected to /pricing)"
+    },
+    {
+     "route": "/nfl/year/2021/teams/turnover-luck",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "error": "not measured: needs an entitlement the job does not hold (redirected to /pricing)"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/nflPlusBoards.render.test.ts",
+    "astro/test/plus.test.ts"
+   ],
+   "naming": [
+    "astro/test/nflPlusBoards.render.test.ts",
+    "astro/test/plus.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "6dbb6dca3b6664bdc2d11d112590f2baa5649601",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47748617963"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    723
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-07T05:08:50.357Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": false,
+   "shots": [
+    {
+     "route": "/nfl/year/2025/teams/turnover-luck",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/nfl/year/2025/teams/turnover-luck",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/nfl/year/2025/teams/turnover-luck",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-teams-turnover-luck/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/teams/turnover-luck",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-teams-turnover-luck/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2021/teams/turnover-luck",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/nfl/year/2021/teams/turnover-luck",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/nfl/year/2021/teams/turnover-luck",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-year-2021-teams-turnover-luck/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2021/teams/turnover-luck",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-year-2021-teams-turnover-luck/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "incomplete",
+ "verdict_digest": "eda594120c725eb4f145d0a0f95cadd4cb1bca3de20abc85afe9248dab04af91"
+}

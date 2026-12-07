@@ -1,0 +1,224 @@
+{
+ "flag": "bball-pregame-projection",
+ "generated_at": "2026-12-07T05:08:50.357Z",
+ "base": "https://gameonpaper.com",
+ "commit": "b2c781e51916e8137ea08ba41130fb47ab9c4e1e",
+ "method": "production-preview",
+ "summary": "BB-G18's pregame projection: on /<league>/game/[id] before tip, a Projection card (the favourite, the expected margin and its win chance) read as published from the game's {lg}.rated_priors row (sdv-py#1193, sdv-db#229; the pros' rated prior, the wp_prior_* columns, sdv-db#236); no card when the row is missing or its prediction is null. The bracketology bracket keeps its bid chances. Off: no read, and the pregame page is today's, byte for byte.",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba/game/401910696",
+   "/mbb/game/401926127"
+  ],
+  "reads": [
+   "nba/rated_priors",
+   "wnba/rated_priors",
+   "mbb/rated_priors",
+   "wbb/rated_priors"
+  ],
+  "prs": [
+   470
+  ],
+  "todo": "renders before tip only: replace the sample games once they are played"
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "4 reads current",
+   "reads": [
+    {
+     "read": "nba/rated_priors",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T16:02:26.860139+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba/rated_priors",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-06T16:03:44.263585+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/rated_priors",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T16:06:39.960938+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/rated_priors",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T16:09:33.008898+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/nba/game/401910696",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nba/game/401910696",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/mbb/game/401926127",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/mbb/game/401926127",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "routes": [
+    {
+     "route": "/nba/game/401910696",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2468.366499999999,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/mbb/game/401926127",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2298.5483,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "6 tests turn it on",
+   "covering": [
+    "astro/test/pregameProjection.test.ts",
+    "astro/test/pregameProjectionOff.test.ts",
+    "astro/test/mbb/game.render.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/nba/game.render.test.ts",
+    "astro/test/wbb/game.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/pregameProjection.test.ts",
+    "astro/test/pregameProjectionOff.test.ts",
+    "astro/test/mbb/game.render.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/nba/game.render.test.ts",
+    "astro/test/wbb/game.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "6dbb6dca3b6664bdc2d11d112590f2baa5649601",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47748617963"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    470,
+    478,
+    613
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-07T05:08:50.357Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/game/401910696",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-game-401910696/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/game/401910696",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-game-401910696/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/game/401910696",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-game-401910696/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/game/401910696",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-game-401910696/public-desktop.jpg"
+    },
+    {
+     "route": "/mbb/game/401926127",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-game-401926127/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/game/401926127",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-game-401926127/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/game/401926127",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-game-401926127/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/game/401926127",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-game-401926127/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "5731ce06f65fe19fb1e5f10a391b48fae3b06b0f492c54e0978bd3786a4686db"
+}

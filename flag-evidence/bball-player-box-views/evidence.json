@@ -1,0 +1,249 @@
+{
+ "flag": "bball-player-box-views",
+ "generated_at": "2026-12-07T05:08:50.357Z",
+ "base": "https://gameonpaper.com",
+ "commit": "b2c781e51916e8137ea08ba41130fb47ab9c4e1e",
+ "method": "production-preview",
+ "summary": "BB-G34's player box views on /<league>/game/[id], live or final: Basic / Advanced / Shooting / Vs average, each cell shaded against everyone who played. Advanced's possession columns and Shooting come from sdv-py's BB-D31 player splits (the processor only); Vs average reads sdv-db player_season_stats. Also the box's visual fixes (no wrapped made-attempted cells, a visible bench rule, short names on phones, the teams stacked rather than overflowing two up). Off: no read, the game page is today's, byte for byte.",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba/game/401909088",
+   "/mbb/game/401920536"
+  ],
+  "reads": [
+   "nba/player_season_stats",
+   "wnba/player_season_stats",
+   "mbb/player_season_stats",
+   "wbb/player_season_stats"
+  ],
+  "sources": [
+   "processor: BB-D31 player splits"
+  ],
+  "prs": [
+   470
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "4 reads current",
+   "reads": [
+    {
+     "read": "nba/player_season_stats",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T15:04:51.871477+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba/player_season_stats",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-01T15:47:28.712757+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/player_season_stats",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T15:03:58.534143+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/player_season_stats",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T15:15:43.132189+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x4, not counted)",
+   "loads": [
+    {
+     "route": "/nba/game/401909088",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/nba/game/401909088",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/mbb/game/401920536",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/mbb/game/401920536",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 4572 ms; /mbb/game/401920536: CLS 0.000, LCP 3051 ms",
+   "routes": [
+    {
+     "route": "/nba/game/401909088",
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 4571.761,
+     "runs": 3,
+     "cls_observed": 0.000005140184493747981,
+     "status": "fail"
+    },
+    {
+     "route": "/mbb/game/401920536",
+     "cls": 0,
+     "lcp_ms": 3051.039450000001,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "6 tests turn it on",
+   "covering": [
+    "astro/test/playerBoxViews.test.ts",
+    "astro/test/teamGrid.test.ts",
+    "astro/test/basketball/sourceAdmin.route.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/nba/game.render.test.ts",
+    "astro/test/wbb/game.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/playerBoxViews.test.ts",
+    "astro/test/teamGrid.test.ts",
+    "astro/test/basketball/sourceAdmin.route.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/nba/game.render.test.ts",
+    "astro/test/wbb/game.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "6dbb6dca3b6664bdc2d11d112590f2baa5649601",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47748617963"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    470,
+    613
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-07T05:08:50.357Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/game/401909088",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-game-401909088/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/game/401909088",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-game-401909088/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/game/401909088",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-game-401909088/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/game/401909088",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-game-401909088/public-desktop.jpg"
+    },
+    {
+     "route": "/mbb/game/401920536",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-game-401920536/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/game/401920536",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-game-401920536/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/game/401920536",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-game-401920536/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/game/401920536",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-game-401920536/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "38f19ca77618010e0de0af7df9532488c69fe00625e430288fd53d2345b98a42"
+}

@@ -1,0 +1,305 @@
+{
+ "flag": "bball-team-trend",
+ "generated_at": "2026-12-07T05:08:50.357Z",
+ "base": "https://gameonpaper.com",
+ "commit": "b2c781e51916e8137ea08ba41130fb47ab9c4e1e",
+ "method": "production-preview",
+ "summary": "ACC-2026-0067: the trend board and the starting-five split on /<league>/team/[id], inside 'bball-team-season'. The board plots every team's win% against its margin per game with the producer's Pythagorean expectation (team_luck, BB-D22; college shows the team's conference, ?trend=d1 all of Division I); the split, under the Rotation strip (so with 'bball-schedule-context' on too), is the team's possession-weighted ratings before and after its latest starting-five change, with the season's changes on expand. Off: no team_luck read, and neither panel renders.",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba/team/1610612738?season=2027#trend",
+   "/mbb/team/150?season=2027#trend",
+   "/mbb/team/150?season=2027&trend=d1#trend"
+  ],
+  "reads": [
+   "nba_stats/team_luck",
+   "wnba_stats/team_luck",
+   "mbb/team_luck",
+   "wbb/team_luck"
+  ],
+  "requires": [
+   "bball-team-season"
+  ],
+  "prs": [
+   525
+  ],
+  "evidence": [
+   596
+  ],
+  "todo": "the board needs bball-team-season only; its five-game split (#five-split) also needs bball-schedule-context"
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "4 reads current",
+   "reads": [
+    {
+     "read": "nba_stats/team_luck",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T16:00:14.209076+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba_stats/team_luck",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-06T16:02:38.506365+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/team_luck",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T16:04:01.879551+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/team_luck",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T16:06:59.245268+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "6 loads clean (6 loads reported ResizeObserver loop completed with undelivered notifications. x6, not counted)",
+   "loads": [
+    {
+     "route": "/nba/team/1610612738?season=2027#trend",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/nba/team/1610612738?season=2027#trend",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/mbb/team/150?season=2027#trend",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/mbb/team/150?season=2027#trend",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/mbb/team/150?season=2027&trend=d1#trend",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/mbb/team/150?season=2027&trend=d1#trend",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/nba/team/1610612738?season=2027#trend: CLS 0.000, LCP 2898 ms; /mbb/team/150?season=2027#trend: CLS 0.000, LCP 2601 ms; /mbb/team/150?season=2027&trend=d1#trend: CLS 0.000, LCP 2604 ms",
+   "routes": [
+    {
+     "route": "/nba/team/1610612738?season=2027#trend",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2897.8289999999997,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    },
+    {
+     "route": "/mbb/team/150?season=2027#trend",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2601.3432000000007,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    },
+    {
+     "route": "/mbb/team/150?season=2027&trend=d1#trend",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2603.9065500000006,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/teamTrend.test.ts"
+   ],
+   "naming": [
+    "astro/test/teamTrend.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "6dbb6dca3b6664bdc2d11d112590f2baa5649601",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47748617963"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    525,
+    596,
+    613
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-07T05:08:50.357Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/team/1610612738?season=2027#trend",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-team-1610612738_season_2027_trend/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/team/1610612738?season=2027#trend",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-team-1610612738_season_2027_trend/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/team/1610612738?season=2027#trend",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-team-1610612738_season_2027_trend/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/team/1610612738?season=2027#trend",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-team-1610612738_season_2027_trend/public-desktop.jpg"
+    },
+    {
+     "route": "/mbb/team/150?season=2027#trend",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-team-150_season_2027_trend/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/team/150?season=2027#trend",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-team-150_season_2027_trend/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/team/150?season=2027#trend",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-team-150_season_2027_trend/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/team/150?season=2027#trend",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-team-150_season_2027_trend/public-desktop.jpg"
+    },
+    {
+     "route": "/mbb/team/150?season=2027&trend=d1#trend",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-team-150_season_2027_trend_d1_trend/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/team/150?season=2027&trend=d1#trend",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-team-150_season_2027_trend_d1_trend/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/team/150?season=2027&trend=d1#trend",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-team-150_season_2027_trend_d1_trend/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/team/150?season=2027&trend=d1#trend",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-team-150_season_2027_trend_d1_trend/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "b07a4c1f10fa26026524870d1e40dc8edce2ab9c01600c9c8cfad61e3fe915d8"
+}

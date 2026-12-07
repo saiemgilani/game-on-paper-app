@@ -1,0 +1,445 @@
+{
+ "flag": "wbb",
+ "generated_at": "2026-12-07T05:08:50.357Z",
+ "base": "https://gameonpaper.com",
+ "commit": "b2c781e51916e8137ea08ba41130fb47ab9c4e1e",
+ "method": "production-preview",
+ "summary": "Women's college basketball (pages/wbb/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off, in a one-line commit: the sitemap then lists /wbb, the Header's pages and the season's 363 team pages (D38).",
+ "manifest": {
+  "leagues": [
+   "wbb"
+  ],
+  "routes": [
+   "/wbb",
+   "/wbb/teams"
+  ],
+  "reads": [
+   "wbb/schedule",
+   "wbb/pbp?season={season}",
+   "wbb/team_box",
+   "wbb/player_box",
+   "wbb/play_wp",
+   "wbb/game_team_rates",
+   "wbb/game_player_rates",
+   "wbb/shot_rows",
+   "wbb/shot_player_games",
+   "wbb/shot_season_players",
+   "wbb/shot_team_context",
+   "wbb/shot_league_context",
+   "wbb/shot_coverage",
+   "wbb/team_group_seasons",
+   "wbb/group_seasons"
+  ],
+  "sources": [
+   "processor: GET /wbb/<id>/process"
+  ],
+  "gates": [
+   "design-owner-signoff"
+  ],
+  "prs": [
+   343
+  ],
+  "evidence": [
+   595
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "15 reads current",
+   "reads": [
+    {
+     "read": "wbb/schedule",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T15:15:47.500553+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/pbp?season={season}",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T15:15:33.973445+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/team_box",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T15:15:54.144658+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/player_box",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T15:15:37.268519+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/play_wp",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T17:54:46.787059+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/game_team_rates",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T17:54:44.808981+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/game_player_rates",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T17:54:45.202053+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/shot_rows",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T18:07:25.744941+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/shot_player_games",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T18:08:44.644156+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/shot_season_players",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T18:08:22.100982+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/shot_team_context",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T18:16:03.770800+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/shot_league_context",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T18:07:45.974102+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/shot_coverage",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T18:07:27.028806+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/team_group_seasons",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-10-12T15:20:01.499766+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/group_seasons",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-10-11T15:17:35.009290+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/wbb",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/wbb",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/wbb/teams",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/wbb/teams",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "routes": [
+    {
+     "route": "/wbb",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2299.376,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/wbb/teams",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2300.8576,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "51 tests turn it on",
+   "covering": [
+    "astro/test/adminNavLink.render.test.ts",
+    "astro/test/basketballCompare.test.ts",
+    "astro/test/bestGames.test.ts",
+    "astro/test/bracketology.test.ts",
+    "astro/test/epvBox.test.ts",
+    "astro/test/feedback.test.ts",
+    "astro/test/gameFlow.test.ts",
+    "astro/test/gameInfo.test.ts",
+    "astro/test/gameLeaders.test.ts",
+    "astro/test/gameLines.test.ts",
+    "astro/test/gameShooting.test.ts",
+    "astro/test/gameSituations.test.ts",
+    "astro/test/garbageTime.test.ts",
+    "astro/test/headerLeagueSwitch.test.ts",
+    "astro/test/impactBox.test.ts",
+    "astro/test/inGameLineups.test.ts",
+    "astro/test/latestStrip.test.ts",
+    "astro/test/leaderboardsV2.test.ts",
+    "astro/test/lineups.test.ts",
+    "astro/test/nbaHeaderOverride.test.ts",
+    "astro/test/pbpControls.test.ts",
+    "astro/test/playStyles.test.ts",
+    "astro/test/playerBoxViews.test.ts",
+    "astro/test/playerCareer.test.ts",
+    "astro/test/playerImpact.test.ts",
+    "astro/test/playerPlayTypes.test.ts",
+    "astro/test/playerProps.test.ts",
+    "astro/test/playerWar.test.ts",
+    "astro/test/pregameProjection.test.ts",
+    "astro/test/shiftChart.test.ts",
+    "astro/test/shotFilters.test.ts",
+    "astro/test/sitemapBasketballPlayersOn.test.ts",
+    "astro/test/situationalBox.test.ts",
+    "astro/test/situations.test.ts",
+    "astro/test/teamGrid.test.ts",
+    "astro/test/teamStrength.test.ts",
+    "astro/test/tournamentRuns.test.ts",
+    "astro/test/wbbFlag.test.ts",
+    "astro/test/wpLenses.test.ts",
+    "astro/test/basketball/hub.test.ts",
+    "astro/test/basketball/hubDashboards.test.ts",
+    "astro/test/basketball/hubTonight.test.ts",
+    "astro/test/basketball/leagueShots.test.ts",
+    "astro/test/basketball/rollingMovers.render.test.ts",
+    "astro/test/basketball/sourceAdmin.route.test.ts",
+    "astro/test/wbb/copy.test.ts",
+    "astro/test/wbb/game.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wbb/pages.render.test.ts",
+    "astro/test/wbb/scoreboard.render.test.ts",
+    "astro/test/wbb/scoreboardDay.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/adminNavLink.render.test.ts",
+    "astro/test/basketballCompare.test.ts",
+    "astro/test/bestGames.test.ts",
+    "astro/test/bracketology.test.ts",
+    "astro/test/epvBox.test.ts",
+    "astro/test/feedback.test.ts",
+    "astro/test/gameFlow.test.ts",
+    "astro/test/gameInfo.test.ts",
+    "astro/test/gameLeaders.test.ts",
+    "astro/test/gameLines.test.ts",
+    "astro/test/gameShooting.test.ts",
+    "astro/test/gameSituations.test.ts",
+    "astro/test/garbageTime.test.ts",
+    "astro/test/glossaryBySport.test.ts",
+    "astro/test/headerLeagueSwitch.test.ts",
+    "astro/test/impactBox.test.ts",
+    "astro/test/inGameLineups.test.ts",
+    "astro/test/latestStrip.test.ts",
+    "astro/test/leaderboardsV2.test.ts",
+    "astro/test/lineupShots.test.ts",
+    "astro/test/lineupShotsReads.test.ts",
+    "astro/test/lineups.test.ts",
+    "astro/test/nbaHeaderOverride.test.ts",
+    "astro/test/pbpControls.test.ts",
+    "astro/test/playStyles.test.ts",
+    "astro/test/playerBoxViews.test.ts",
+    "astro/test/playerCareer.test.ts",
+    "astro/test/playerImpact.test.ts",
+    "astro/test/playerPlayTypes.test.ts",
+    "astro/test/playerProps.test.ts",
+    "astro/test/playerWar.test.ts",
+    "astro/test/pregameProjection.test.ts",
+    "astro/test/purgeGame.test.ts",
+    "astro/test/shiftChart.test.ts",
+    "astro/test/shotFilters.test.ts",
+    "astro/test/sitemapBasketballPlayersOn.test.ts",
+    "astro/test/situationalBox.test.ts",
+    "astro/test/situations.test.ts",
+    "astro/test/teamGrid.test.ts",
+    "astro/test/teamStrength.test.ts",
+    "astro/test/tournamentRuns.test.ts",
+    "astro/test/wbbFlag.test.ts",
+    "astro/test/wpLenses.test.ts",
+    "astro/test/basketball/config.test.ts",
+    "astro/test/basketball/hub.test.ts",
+    "astro/test/basketball/hubDashboards.test.ts",
+    "astro/test/basketball/hubTonight.test.ts",
+    "astro/test/basketball/jsonLd.test.ts",
+    "astro/test/basketball/leagueShots.test.ts",
+    "astro/test/basketball/rollingMovers.render.test.ts",
+    "astro/test/basketball/shareCard.test.ts",
+    "astro/test/basketball/sourceAdmin.route.test.ts",
+    "astro/test/basketball/sourceAdmin.test.ts",
+    "astro/test/mbb/config.test.ts",
+    "astro/test/wbb/config.test.ts",
+    "astro/test/wbb/copy.test.ts",
+    "astro/test/wbb/dashboardConfig.test.ts",
+    "astro/test/wbb/dashboardRoutes.test.ts",
+    "astro/test/wbb/espnGuard.test.ts",
+    "astro/test/wbb/game.render.test.ts",
+    "astro/test/wbb/game.test.ts",
+    "astro/test/wbb/gameRoute.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wbb/leaders.test.ts",
+    "astro/test/wbb/leadersIsland.test.ts",
+    "astro/test/wbb/memberSeasons.test.ts",
+    "astro/test/wbb/membership.test.ts",
+    "astro/test/wbb/pages.render.test.ts",
+    "astro/test/wbb/parity.test.ts",
+    "astro/test/wbb/scoreboard.render.test.ts",
+    "astro/test/wbb/scoreboard.test.ts",
+    "astro/test/wbb/scoreboardDay.render.test.ts",
+    "astro/test/wbb/scoreboardGroups.test.ts",
+    "astro/test/wbb/shotReads.test.ts",
+    "astro/test/wbb/shots.test.ts",
+    "astro/test/wbb/shotsFlag.test.ts",
+    "astro/test/wbb/teamsIndex.test.ts",
+    "astro/test/wnba/config.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "6dbb6dca3b6664bdc2d11d112590f2baa5649601",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47748617963"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    343,
+    431,
+    595
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-07T05:08:50.357Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/wbb",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/wbb/preview-mobile.jpg"
+    },
+    {
+     "route": "/wbb",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/wbb/preview-desktop.jpg"
+    },
+    {
+     "route": "/wbb",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/wbb/public-mobile.jpg"
+    },
+    {
+     "route": "/wbb",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/wbb/public-desktop.jpg"
+    },
+    {
+     "route": "/wbb/teams",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/wbb-teams/preview-mobile.jpg"
+    },
+    {
+     "route": "/wbb/teams",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/wbb-teams/preview-desktop.jpg"
+    },
+    {
+     "route": "/wbb/teams",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/wbb-teams/public-mobile.jpg"
+    },
+    {
+     "route": "/wbb/teams",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/wbb-teams/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "3ca0fb4adc05b83aca943ed6d8ddaddf8d903e4c76466ce8fce64ad8d509d150"
+}

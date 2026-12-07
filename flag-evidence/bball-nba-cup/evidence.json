@@ -1,0 +1,252 @@
+{
+ "flag": "bball-nba-cup",
+ "generated_at": "2026-12-07T05:08:50.357Z",
+ "base": "https://gameonpaper.com",
+ "commit": "b2c781e51916e8137ea08ba41130fb47ab9c4e1e",
+ "method": "production-preview",
+ "summary": "The NBA Cup (BB-G30): /nba/cup inside 'nba', linked from /nba/standings and, in the Cup window (November and December, utils/nbaCup.ts isCupWindow), from the NBA Header. sdv-db's daily Cup snapshots (cup_standings, cup_sims): the six groups in the Cup's tiebreak order, the wild-card race, the knockout on the CFP page's bracket component and the odds to advance and win. Off: the page is the site's 404, and the standings page and the Header have no link.",
+ "manifest": {
+  "leagues": [
+   "nba"
+  ],
+  "routes": [
+   "/nba/cup",
+   "/nba/cup?view=odds",
+   "/nba/standings"
+  ],
+  "reads": [
+   "nba_stats/cup_standings",
+   "nba_stats/cup_sims"
+  ],
+  "prs": [
+   470
+  ],
+  "evidence": [
+   597
+  ],
+  "todo": "time-boxed: the Cup runs through December"
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "2 reads current",
+   "reads": [
+    {
+     "read": "nba_stats/cup_standings",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T16:00:35.010898+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/cup_sims",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T16:01:14.010579+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "6 loads clean",
+   "loads": [
+    {
+     "route": "/nba/cup",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nba/cup",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nba/cup?view=odds",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nba/cup?view=odds",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nba/standings",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nba/standings",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 3 routes",
+   "routes": [
+    {
+     "route": "/nba/cup",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2304.2787,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/nba/cup?view=odds",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2453.9016000000006,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/nba/standings",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2300.20305,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "4 tests turn it on",
+   "covering": [
+    "astro/test/adminNavLink.render.test.ts",
+    "astro/test/nbaCup.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/adminNavLink.render.test.ts",
+    "astro/test/flagReadyNotify.test.ts",
+    "astro/test/nbaCup.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "6dbb6dca3b6664bdc2d11d112590f2baa5649601",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47748617963"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    470,
+    597,
+    613
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-07T05:08:50.357Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/cup",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-cup/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/cup",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-cup/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/cup",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-cup/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/cup",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-cup/public-desktop.jpg"
+    },
+    {
+     "route": "/nba/cup?view=odds",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-cup_view_odds/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/cup?view=odds",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-cup_view_odds/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/cup?view=odds",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-cup_view_odds/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/cup?view=odds",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-cup_view_odds/public-desktop.jpg"
+    },
+    {
+     "route": "/nba/standings",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-standings/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/standings",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-standings/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/standings",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-standings/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/standings",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-standings/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "fec674cafbef0102c47bb67fd31a5359028c32e9569b3166c6cc47411241a2b6"
+}

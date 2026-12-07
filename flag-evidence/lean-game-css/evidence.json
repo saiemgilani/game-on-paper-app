@@ -1,0 +1,176 @@
+{
+ "flag": "lean-game-css",
+ "generated_at": "2026-12-07T05:08:50.357Z",
+ "base": "https://gameonpaper.com",
+ "commit": "b2c781e51916e8137ea08ba41130fb47ab9c4e1e",
+ "method": "production-preview",
+ "summary": "Phone LCP step 1 (ClaudeCowork specs/2026-12-05-gop-render-blocking-css-design.md): the game page links one stylesheet, public/assets/css/game-lean.css, in place of bootstrap.min, base, nav-header and dark-game. It holds those four sheets' rules in the same order, less the rules no file the page renders can match (scripts/lean-css.mjs, a PurgeCSS token scan; test/leanCss.test.ts fails when it is stale, and the deploy regenerates it). 261 KB of render-blocking CSS becomes 93 KB; on the wire about 46 KB becomes about 21 KB. Off: the four links, and the page is byte-for-byte main's. Before promotion, see the flag's todo in flagEvidence.ts.",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl"
+  ],
+  "routes": [
+   "/game/401856682",
+   "/nfl/game/401772944"
+  ],
+  "reads": [],
+  "sources": [
+   "public/assets/css/game-lean.css (scripts/lean-css.mjs, from the four sheets it replaces)"
+  ],
+  "selector": "link[rel=\"stylesheet\"][href*=\"/game-lean.\"]",
+  "prs": [
+   686
+  ],
+  "todo": "before promotion: (1) a final game page caches for a year and an old game-lean hash is answered with the current sheet, so a later regenerate that drops a rule an old cached page still uses unstyles it: make the generator only add (prune with a cache purge) or purge html whenever its hash changes; (2) measure a warm navigation (scoreboard, then game): today the four shared sheets are already cached there, the lean sheet is not"
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (public/assets/css/game-lean.css (scripts/lean-css.mjs, from the four sheets it replaces))",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/game/401856682",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/game/401856682",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/game/401772944",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/game/401772944",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/game/401856682: CLS 0.000, LCP 2840 ms; /nfl/game/401772944: CLS 0.000, LCP 2702 ms",
+   "routes": [
+    {
+     "route": "/game/401856682",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2840.46035,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    },
+    {
+     "route": "/nfl/game/401772944",
+     "cls": 0,
+     "lcp_ms": 2701.6319750000002,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/leanCss.test.ts"
+   ],
+   "naming": [
+    "astro/test/leanCss.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "6dbb6dca3b6664bdc2d11d112590f2baa5649601",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47748617963"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    686
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-07T05:08:50.357Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/game/401856682",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/game-401856682/preview-mobile.jpg"
+    },
+    {
+     "route": "/game/401856682",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/game-401856682/preview-desktop.jpg"
+    },
+    {
+     "route": "/game/401856682",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/game-401856682/public-mobile.jpg"
+    },
+    {
+     "route": "/game/401856682",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/game-401856682/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/game/401772944",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-game-401772944/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/game/401772944",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-game-401772944/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/game/401772944",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-game-401772944/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/game/401772944",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-game-401772944/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "74ba809c02f2635f986e810a7ebdd2acac98e67a70853f790bb1d4e680063e44"
+}

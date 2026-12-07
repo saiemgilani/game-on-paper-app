@@ -1,0 +1,143 @@
+{
+ "flag": "prediction-tracker",
+ "generated_at": "2026-12-07T05:08:50.357Z",
+ "base": "https://gameonpaper.com",
+ "commit": "b2c781e51916e8137ea08ba41130fb47ab9c4e1e",
+ "method": "production-preview",
+ "summary": "The model prediction tracker: /predictions (college football; the NFL pregame page has no projection to track), the pregame page's projection (Net Adj EPA/play margin and win probability, GameEssentials) for every scheduled game, recorded before kickoff by a 30-minute cron snapshot (resources/predictions.ts, worker.ts) and scored once final: accuracy, Brier score, margin error and a calibration chart by season and week. The snapshot runs while this is 'preview' too, so the page has data when it is promoted; it writes only KV keys under pred:v1:. Nothing is backfilled, so tracking starts from the deploy. The Header's Tools menu links it. Off: the snapshot does not run, the page is the site's 404 and Tools has no link.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/predictions"
+  ],
+  "reads": [
+   "cfb/team_summaries"
+  ],
+  "sources": [
+   "KV: pred:v1: (the 30-minute pregame snapshot)"
+  ],
+  "gates": [
+   "enough-settled-games"
+  ],
+  "prs": [
+   542
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "1 reads current",
+   "reads": [
+    {
+     "read": "cfb/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-06T15:01:47.946744+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "2 loads clean",
+   "loads": [
+    {
+     "route": "/predictions",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/predictions",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 1 routes",
+   "routes": [
+    {
+     "route": "/predictions",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2301.7241000000004,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/predictionTrackerNav.render.test.ts",
+    "astro/test/predictions.test.ts"
+   ],
+   "naming": [
+    "astro/test/localStoreFixtures.test.ts",
+    "astro/test/predictionTrackerNav.render.test.ts",
+    "astro/test/predictions.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "6dbb6dca3b6664bdc2d11d112590f2baa5649601",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47748617963"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    542,
+    545,
+    613
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-07T05:08:50.357Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/predictions",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/predictions/preview-mobile.jpg"
+    },
+    {
+     "route": "/predictions",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/predictions/preview-desktop.jpg"
+    },
+    {
+     "route": "/predictions",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/predictions/public-mobile.jpg"
+    },
+    {
+     "route": "/predictions",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/predictions/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "0e3a7bef3c793b292183169276b1a92c9de7037fc863afd07f583409484f899f"
+}

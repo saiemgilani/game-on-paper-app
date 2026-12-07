@@ -1,0 +1,134 @@
+{
+ "flag": "about-page",
+ "generated_at": "2026-12-07T05:08:50.357Z",
+ "base": "https://gameonpaper.com",
+ "commit": "b2c781e51916e8137ea08ba41130fb47ab9c4e1e",
+ "method": "production-preview",
+ "summary": "The About page (/about): who builds the site, with each person's bio. Stays in preview until all three bios are in; promote to 'on' to publish the URL and the footer link.",
+ "manifest": {
+  "leagues": [
+   "site"
+  ],
+  "routes": [
+   "/about"
+  ],
+  "reads": [],
+  "sources": [
+   "the page's own copy"
+  ],
+  "gates": [
+   "all-bios-in"
+  ],
+  "prs": [
+   376
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (the page's own copy)",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "2 loads clean",
+   "loads": [
+    {
+     "route": "/about",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/about",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 1 routes",
+   "routes": [
+    {
+     "route": "/about",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2177.3339,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "4 tests turn it on",
+   "covering": [
+    "astro/test/aboutPage.render.test.ts",
+    "astro/test/adminGameTools.test.ts",
+    "astro/test/sitemapAboutOn.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/aboutPage.render.test.ts",
+    "astro/test/adminGameTools.test.ts",
+    "astro/test/sitemapAboutOn.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "6dbb6dca3b6664bdc2d11d112590f2baa5649601",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47748617963"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    376,
+    613
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-07T05:08:50.357Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/about",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/about/preview-mobile.jpg"
+    },
+    {
+     "route": "/about",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/about/preview-desktop.jpg"
+    },
+    {
+     "route": "/about",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/about/public-mobile.jpg"
+    },
+    {
+     "route": "/about",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/about/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "e01f025a8a0a45bc363f1884e5fe43e11d8fee6cb6480ad6f0bd1ef372b06bbd"
+}

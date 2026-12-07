@@ -1,0 +1,517 @@
+{
+ "flag": "nba",
+ "generated_at": "2026-12-07T05:08:50.357Z",
+ "base": "https://gameonpaper.com",
+ "commit": "b2c781e51916e8137ea08ba41130fb47ab9c4e1e",
+ "method": "production-preview",
+ "summary": "The whole NBA surface (pages/nba/**, the Header's league menu entry). Gated once in middleware like 'nfl': a viewer without the preview cookie gets the site's 404 for any /nba path. The Blazing the Nets shooting dashboards, read live from the Data API's nba_stats tables. Promote to 'on' when the design owner signs off: that is the flag flip alone (PR 2 and PR 3 shipped the routes; the Header's league menu and the sitemap react to 'on', see nbaHeaderOn.test.ts and sitemapNbaOn.test.ts).",
+ "manifest": {
+  "leagues": [
+   "nba"
+  ],
+  "routes": [
+   "/nba",
+   "/nba/teams"
+  ],
+  "reads": [
+   "nba/schedule",
+   "nba/pbp?season={season}",
+   "nba/team_box",
+   "nba/player_box",
+   "nba/play_wp",
+   "nba/game_team_rates",
+   "nba/game_player_rates",
+   "nba_stats/shots",
+   "nba_stats/shot_player_games",
+   "nba_stats/shot_season_players",
+   "nba_stats/shot_team_context",
+   "nba_stats/shot_league_context"
+  ],
+  "sources": [
+   "processor: GET /nba/<id>/process (games not in the Data API)"
+  ],
+  "gates": [
+   "design-owner-signoff"
+  ],
+  "prs": [
+   312
+  ],
+  "evidence": [
+   595,
+   597
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "12 reads current",
+   "reads": [
+    {
+     "read": "nba/schedule",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T15:04:53.632795+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba/pbp?season={season}",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T15:04:45.638994+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba/team_box",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T15:04:58.312074+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba/player_box",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T15:04:46.830078+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba/play_wp",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T15:38:35.204903+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba/game_team_rates",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T15:38:34.622679+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba/game_player_rates",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T15:38:34.751993+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/shots",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T15:06:02.174381+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/shot_player_games",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T15:24:32.727550+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/shot_season_players",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T15:21:28.302111+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/shot_team_context",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T15:24:51.057863+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/shot_league_context",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T15:19:45.954226+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/nba",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nba",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nba/teams",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nba/teams",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "routes": [
+    {
+     "route": "/nba",
+     "cls": 0,
+     "lcp_ms": 2301.6749000000004,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/nba/teams",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2151.3950999999997,
+     "runs": 3,
+     "cls_observed": 0.0003227095699652541,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "82 tests turn it on",
+   "covering": [
+    "astro/test/adminNavLink.render.test.ts",
+    "astro/test/basketballCompare.test.ts",
+    "astro/test/basketballGameCls.render.test.ts",
+    "astro/test/bballCoaches.test.ts",
+    "astro/test/bballGameLogs.test.ts",
+    "astro/test/bballGameSet.test.ts",
+    "astro/test/bballNeighbors.test.ts",
+    "astro/test/bballScheduleContext.test.ts",
+    "astro/test/bestGames.test.ts",
+    "astro/test/bracketology.test.ts",
+    "astro/test/currentImpact.test.ts",
+    "astro/test/depthLadder.test.ts",
+    "astro/test/epvBox.test.ts",
+    "astro/test/factorPoints.test.ts",
+    "astro/test/finalScore.test.ts",
+    "astro/test/gameFlow.test.ts",
+    "astro/test/gameInfo.test.ts",
+    "astro/test/gameLeaders.test.ts",
+    "astro/test/gameLines.test.ts",
+    "astro/test/gamePageFlagRoots.test.ts",
+    "astro/test/gameShooting.test.ts",
+    "astro/test/gameSituations.test.ts",
+    "astro/test/garbageTime.test.ts",
+    "astro/test/headerLeagueSwitch.test.ts",
+    "astro/test/impactBox.test.ts",
+    "astro/test/inGameLineups.test.ts",
+    "astro/test/latestStrip.test.ts",
+    "astro/test/leaderboardsV2.test.ts",
+    "astro/test/lineups.test.ts",
+    "astro/test/nbaCup.test.ts",
+    "astro/test/nbaFlag.test.ts",
+    "astro/test/nbaHeaderOverride.test.ts",
+    "astro/test/onOff.test.ts",
+    "astro/test/pbpControls.test.ts",
+    "astro/test/playStyles.test.ts",
+    "astro/test/playerBoxViews.test.ts",
+    "astro/test/playerCareer.test.ts",
+    "astro/test/playerImpact.test.ts",
+    "astro/test/playerOnOff.test.ts",
+    "astro/test/playerPlayTypes.test.ts",
+    "astro/test/playerProps.test.ts",
+    "astro/test/playerWar.test.ts",
+    "astro/test/playoffPicture.test.ts",
+    "astro/test/playoffSeries.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/pregameProjection.test.ts",
+    "astro/test/seriesCard.test.ts",
+    "astro/test/shiftChart.test.ts",
+    "astro/test/shotFilters.test.ts",
+    "astro/test/shotProfile.test.ts",
+    "astro/test/shotQuality.test.ts",
+    "astro/test/sitemapBasketballPlayersOn.test.ts",
+    "astro/test/sitemapNbaOn.test.ts",
+    "astro/test/situationalBox.test.ts",
+    "astro/test/situations.test.ts",
+    "astro/test/sourceOverride.test.ts",
+    "astro/test/targetEpaShade.test.ts",
+    "astro/test/teamCompare.test.ts",
+    "astro/test/teamGrid.test.ts",
+    "astro/test/teamSeason.test.ts",
+    "astro/test/teamStrength.test.ts",
+    "astro/test/teamTrend.test.ts",
+    "astro/test/tournamentRuns.test.ts",
+    "astro/test/warBoards.test.ts",
+    "astro/test/wnbaFlag.test.ts",
+    "astro/test/wpLenses.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/basketball/hub.test.ts",
+    "astro/test/basketball/hubDashboards.test.ts",
+    "astro/test/basketball/hubTonight.test.ts",
+    "astro/test/basketball/leagueShots.test.ts",
+    "astro/test/basketball/rollingMovers.render.test.ts",
+    "astro/test/basketball/sourceAdmin.route.test.ts",
+    "astro/test/mbb/scoreboardSections.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/nba/game.render.test.ts",
+    "astro/test/nba/gameRoute.test.ts",
+    "astro/test/nba/impactScatter.test.ts",
+    "astro/test/nba/player.render.test.ts",
+    "astro/test/nba/scoreboard.render.test.ts",
+    "astro/test/nba/scoreboardFinalWave.test.ts",
+    "astro/test/wnba/courts.test.ts"
+   ],
+   "naming": [
+    "astro/test/adminNavLink.render.test.ts",
+    "astro/test/archiveGameNoindex.test.ts",
+    "astro/test/basketballCompare.test.ts",
+    "astro/test/basketballGameCls.render.test.ts",
+    "astro/test/basketballGate.test.ts",
+    "astro/test/bballCoaches.test.ts",
+    "astro/test/bballGameLogs.test.ts",
+    "astro/test/bballGameSet.test.ts",
+    "astro/test/bballNeighbors.test.ts",
+    "astro/test/bballScheduleContext.test.ts",
+    "astro/test/bestGames.test.ts",
+    "astro/test/bracketology.test.ts",
+    "astro/test/currentImpact.test.ts",
+    "astro/test/depthLadder.test.ts",
+    "astro/test/epvBox.test.ts",
+    "astro/test/espnTimeout.test.ts",
+    "astro/test/factorPoints.test.ts",
+    "astro/test/finalScore.test.ts",
+    "astro/test/flagReadyNotify.test.ts",
+    "astro/test/gameFlow.test.ts",
+    "astro/test/gameInfo.test.ts",
+    "astro/test/gameLeaders.test.ts",
+    "astro/test/gameLines.test.ts",
+    "astro/test/gamePageFlagRoots.test.ts",
+    "astro/test/gameShooting.test.ts",
+    "astro/test/gameSituations.test.ts",
+    "astro/test/gameStoryRead.test.ts",
+    "astro/test/garbageTime.test.ts",
+    "astro/test/glossaryBySport.test.ts",
+    "astro/test/headerLeagueSwitch.test.ts",
+    "astro/test/impactBox.test.ts",
+    "astro/test/inGameLineups.test.ts",
+    "astro/test/latestStrip.test.ts",
+    "astro/test/leaderboardsV2.test.ts",
+    "astro/test/league.test.ts",
+    "astro/test/lineupShots.test.ts",
+    "astro/test/lineupShotsReads.test.ts",
+    "astro/test/lineups.test.ts",
+    "astro/test/methodNotes.test.ts",
+    "astro/test/nbaCup.test.ts",
+    "astro/test/nbaFlag.test.ts",
+    "astro/test/nbaHeaderOverride.test.ts",
+    "astro/test/onOff.test.ts",
+    "astro/test/pbpControls.test.ts",
+    "astro/test/playStyles.test.ts",
+    "astro/test/playerBoxViews.test.ts",
+    "astro/test/playerCareer.test.ts",
+    "astro/test/playerImpact.test.ts",
+    "astro/test/playerOnOff.test.ts",
+    "astro/test/playerPlayTypes.test.ts",
+    "astro/test/playerProps.test.ts",
+    "astro/test/playerWar.test.ts",
+    "astro/test/playoffPicture.test.ts",
+    "astro/test/playoffSeries.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/pregameProjection.test.ts",
+    "astro/test/purgeGame.test.ts",
+    "astro/test/seriesCard.test.ts",
+    "astro/test/shiftChart.test.ts",
+    "astro/test/shotFilters.test.ts",
+    "astro/test/shotProfile.test.ts",
+    "astro/test/shotQuality.test.ts",
+    "astro/test/sitemapBasketballPlayersOn.test.ts",
+    "astro/test/sitemapNbaOn.test.ts",
+    "astro/test/situationalBox.test.ts",
+    "astro/test/situations.test.ts",
+    "astro/test/sourceOverride.test.ts",
+    "astro/test/targetEpaShade.test.ts",
+    "astro/test/teamAdjustmentLedger.test.ts",
+    "astro/test/teamCompare.test.ts",
+    "astro/test/teamGrid.test.ts",
+    "astro/test/teamSeason.test.ts",
+    "astro/test/teamStrength.test.ts",
+    "astro/test/teamTrend.test.ts",
+    "astro/test/tournamentRuns.test.ts",
+    "astro/test/warBoards.test.ts",
+    "astro/test/wnbaFlag.test.ts",
+    "astro/test/wpLenses.test.ts",
+    "astro/test/basketball/config.test.ts",
+    "astro/test/basketball/courtThreading.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/basketball/hub.test.ts",
+    "astro/test/basketball/hubDashboards.test.ts",
+    "astro/test/basketball/hubTonight.test.ts",
+    "astro/test/basketball/islandProps.test.ts",
+    "astro/test/basketball/jsonLd.test.ts",
+    "astro/test/basketball/leagueShots.test.ts",
+    "astro/test/basketball/links.test.ts",
+    "astro/test/basketball/placeholder.test.ts",
+    "astro/test/basketball/regulation.test.ts",
+    "astro/test/basketball/resources.test.ts",
+    "astro/test/basketball/rollingMovers.render.test.ts",
+    "astro/test/basketball/routes.test.ts",
+    "astro/test/basketball/shareCard.test.ts",
+    "astro/test/basketball/sourceAdmin.route.test.ts",
+    "astro/test/basketball/sourceAdmin.test.ts",
+    "astro/test/basketball/statCard.test.ts",
+    "astro/test/basketball/strings.test.ts",
+    "astro/test/mbb/config.test.ts",
+    "astro/test/mbb/copy.test.ts",
+    "astro/test/mbb/dashboardConfig.test.ts",
+    "astro/test/mbb/game.test.ts",
+    "astro/test/mbb/leaders.test.ts",
+    "astro/test/mbb/lineNote.test.ts",
+    "astro/test/mbb/membership.test.ts",
+    "astro/test/mbb/scoreboard.test.ts",
+    "astro/test/mbb/scoreboardRoute.test.ts",
+    "astro/test/mbb/scoreboardSections.test.ts",
+    "astro/test/mbb/shotReads.test.ts",
+    "astro/test/mbb/teamLinks.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/nba/distanceBarsToggle.test.ts",
+    "astro/test/nba/espnGuard.test.ts",
+    "astro/test/nba/espnSummaryUrl.test.ts",
+    "astro/test/nba/game.render.test.ts",
+    "astro/test/nba/game.test.ts",
+    "astro/test/nba/gameReads.test.ts",
+    "astro/test/nba/gameRoute.test.ts",
+    "astro/test/nba/gameShotChart.test.ts",
+    "astro/test/nba/homeRoute.test.ts",
+    "astro/test/nba/impactScatter.test.ts",
+    "astro/test/nba/leadersRoute.test.ts",
+    "astro/test/nba/player.render.test.ts",
+    "astro/test/nba/playersRoute.test.ts",
+    "astro/test/nba/retrieveRows.test.ts",
+    "astro/test/nba/scatterRoute.test.ts",
+    "astro/test/nba/scoreboard.render.test.ts",
+    "astro/test/nba/scoreboardCachePolicy.test.ts",
+    "astro/test/nba/scoreboardFetch.test.ts",
+    "astro/test/nba/scoreboardFinalWave.test.ts",
+    "astro/test/nba/scoreboardRoute.test.ts",
+    "astro/test/nba/shotsCap.test.ts",
+    "astro/test/nba/tables.test.ts",
+    "astro/test/nba/teamRoute.test.ts",
+    "astro/test/nba/teamsRoute.test.ts",
+    "astro/test/wbb/config.test.ts",
+    "astro/test/wbb/leaders.test.ts",
+    "astro/test/wbb/membership.test.ts",
+    "astro/test/wnba/config.test.ts",
+    "astro/test/wnba/courts.test.ts",
+    "astro/test/wnba/scoreboard.test.ts",
+    "astro/test/wnba/teamsBySeason.test.ts",
+    "astro/test/wnba/thresholds.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "6dbb6dca3b6664bdc2d11d112590f2baa5649601",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47748617963"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    312,
+    314,
+    324,
+    595,
+    597
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-07T05:08:50.357Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba/public-mobile.jpg"
+    },
+    {
+     "route": "/nba",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba/public-desktop.jpg"
+    },
+    {
+     "route": "/nba/teams",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-teams/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/teams",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-teams/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/teams",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-teams/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/teams",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-teams/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "0fd2a280e2c4bcffdacab0fccc39c84805b775c0677d74857b0d34bec43f1674"
+}

@@ -1,0 +1,438 @@
+{
+ "flag": "wnba",
+ "generated_at": "2026-12-07T05:08:50.357Z",
+ "base": "https://gameonpaper.com",
+ "commit": "b2c781e51916e8137ea08ba41130fb47ab9c4e1e",
+ "method": "production-preview",
+ "summary": "The whole WNBA surface (pages/wnba/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off, in a one-line commit as for 'nba': the sitemap then lists /wnba, the Header's pages and the team pages.",
+ "manifest": {
+  "leagues": [
+   "wnba"
+  ],
+  "routes": [
+   "/wnba",
+   "/wnba/teams"
+  ],
+  "reads": [
+   "wnba/schedule",
+   "wnba/pbp?season={season}",
+   "wnba/team_box",
+   "wnba/player_box",
+   "wnba/play_wp",
+   "wnba/game_team_rates",
+   "wnba/game_player_rates",
+   "wnba_stats/shots",
+   "wnba_stats/shot_player_games",
+   "wnba_stats/shot_season_players",
+   "wnba_stats/shot_team_context",
+   "wnba_stats/shot_league_context"
+  ],
+  "sources": [
+   "processor: GET /wnba/<id>/process"
+  ],
+  "gates": [
+   "design-owner-signoff"
+  ],
+  "prs": [
+   332
+  ],
+  "evidence": [
+   595
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "12 reads current",
+   "reads": [
+    {
+     "read": "wnba/schedule",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-11-14T21:37:11.276583+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba/pbp?season={season}",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-05T15:25:42.139117+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba/team_box",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-05T15:25:51.633620+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba/player_box",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-05T15:25:43.001961+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba/play_wp",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-06T15:42:00.715145+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba/game_team_rates",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-06T15:42:00.152433+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba/game_player_rates",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-06T15:42:00.267915+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba_stats/shots",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-10-31T15:16:54.738981+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba_stats/shot_player_games",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-06T15:38:50.421354+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba_stats/shot_season_players",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-06T15:38:48.090224+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba_stats/shot_team_context",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-06T15:38:53.014086+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba_stats/shot_league_context",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-06T15:38:42.829850+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/wnba",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/wnba",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/wnba/teams",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/wnba/teams",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "routes": [
+    {
+     "route": "/wnba",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2305.5067,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/wnba/teams",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2306.2640000000006,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "59 tests turn it on",
+   "covering": [
+    "astro/test/adminNavLink.render.test.ts",
+    "astro/test/basketballCompare.test.ts",
+    "astro/test/bballCoaches.test.ts",
+    "astro/test/bestGames.test.ts",
+    "astro/test/currentImpact.test.ts",
+    "astro/test/epvBox.test.ts",
+    "astro/test/gameFinder.test.ts",
+    "astro/test/gameFlow.test.ts",
+    "astro/test/gameLeaders.test.ts",
+    "astro/test/gameLines.test.ts",
+    "astro/test/gameShooting.test.ts",
+    "astro/test/gameSituations.test.ts",
+    "astro/test/garbageTime.test.ts",
+    "astro/test/headerLeagueSwitch.test.ts",
+    "astro/test/impactBox.test.ts",
+    "astro/test/inGameLineups.test.ts",
+    "astro/test/latestStrip.test.ts",
+    "astro/test/leaderboardsV2.test.ts",
+    "astro/test/lineups.test.ts",
+    "astro/test/nbaCup.test.ts",
+    "astro/test/nbaHeaderOverride.test.ts",
+    "astro/test/pbpControls.test.ts",
+    "astro/test/playStyles.test.ts",
+    "astro/test/playerBoxViews.test.ts",
+    "astro/test/playerCareer.test.ts",
+    "astro/test/playerImpact.test.ts",
+    "astro/test/playerOnOff.test.ts",
+    "astro/test/playerPlayTypes.test.ts",
+    "astro/test/playerWar.test.ts",
+    "astro/test/playoffPicture.test.ts",
+    "astro/test/playoffSeries.test.ts",
+    "astro/test/pregameProjection.test.ts",
+    "astro/test/seriesCard.test.ts",
+    "astro/test/shiftChart.test.ts",
+    "astro/test/shotFilters.test.ts",
+    "astro/test/shotProfile.test.ts",
+    "astro/test/shotQuality.test.ts",
+    "astro/test/sitemapBasketballPlayersOn.test.ts",
+    "astro/test/sitemapWnbaOn.test.ts",
+    "astro/test/situationalBox.test.ts",
+    "astro/test/situations.test.ts",
+    "astro/test/teamCompare.test.ts",
+    "astro/test/teamGrid.test.ts",
+    "astro/test/teamStrength.test.ts",
+    "astro/test/wnbaFlag.test.ts",
+    "astro/test/wpLenses.test.ts",
+    "astro/test/basketball/hub.test.ts",
+    "astro/test/basketball/hubDashboards.test.ts",
+    "astro/test/basketball/hubTonight.test.ts",
+    "astro/test/basketball/leagueShots.test.ts",
+    "astro/test/basketball/rollingMovers.render.test.ts",
+    "astro/test/basketball/sourceAdmin.route.test.ts",
+    "astro/test/mbb/scoreboardSections.test.ts",
+    "astro/test/nba/impactScatter.test.ts",
+    "astro/test/wnba/courts.test.ts",
+    "astro/test/wnba/game.render.test.ts",
+    "astro/test/wnba/header.test.ts",
+    "astro/test/wnba/pages.render.test.ts",
+    "astro/test/wnba/scoreboard.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/adminNavLink.render.test.ts",
+    "astro/test/basketballCompare.test.ts",
+    "astro/test/bballCoaches.test.ts",
+    "astro/test/bestGames.test.ts",
+    "astro/test/currentImpact.test.ts",
+    "astro/test/epvBox.test.ts",
+    "astro/test/gameFinder.test.ts",
+    "astro/test/gameFlow.test.ts",
+    "astro/test/gameLeaders.test.ts",
+    "astro/test/gameLines.test.ts",
+    "astro/test/gameShooting.test.ts",
+    "astro/test/gameSituations.test.ts",
+    "astro/test/garbageTime.test.ts",
+    "astro/test/glossaryBySport.test.ts",
+    "astro/test/headerLeagueSwitch.test.ts",
+    "astro/test/impactBox.test.ts",
+    "astro/test/inGameLineups.test.ts",
+    "astro/test/latestStrip.test.ts",
+    "astro/test/leaderboardsV2.test.ts",
+    "astro/test/league.test.ts",
+    "astro/test/lineups.test.ts",
+    "astro/test/logoFallbacks.test.ts",
+    "astro/test/nbaCup.test.ts",
+    "astro/test/nbaHeaderOverride.test.ts",
+    "astro/test/pbpControls.test.ts",
+    "astro/test/playStyles.test.ts",
+    "astro/test/playerBoxViews.test.ts",
+    "astro/test/playerCareer.test.ts",
+    "astro/test/playerImpact.test.ts",
+    "astro/test/playerOnOff.test.ts",
+    "astro/test/playerPlayTypes.test.ts",
+    "astro/test/playerWar.test.ts",
+    "astro/test/playoffPicture.test.ts",
+    "astro/test/playoffSeries.test.ts",
+    "astro/test/pregameProjection.test.ts",
+    "astro/test/purgeGame.test.ts",
+    "astro/test/seriesCard.test.ts",
+    "astro/test/shiftChart.test.ts",
+    "astro/test/shotFilters.test.ts",
+    "astro/test/shotProfile.test.ts",
+    "astro/test/shotQuality.test.ts",
+    "astro/test/sitemapBasketballPlayersOn.test.ts",
+    "astro/test/sitemapWnbaOn.test.ts",
+    "astro/test/situationalBox.test.ts",
+    "astro/test/situations.test.ts",
+    "astro/test/teamCompare.test.ts",
+    "astro/test/teamGrid.test.ts",
+    "astro/test/teamStrength.test.ts",
+    "astro/test/wnbaFlag.test.ts",
+    "astro/test/wpLenses.test.ts",
+    "astro/test/basketball/config.test.ts",
+    "astro/test/basketball/hub.test.ts",
+    "astro/test/basketball/hubDashboards.test.ts",
+    "astro/test/basketball/hubTonight.test.ts",
+    "astro/test/basketball/islandProps.test.ts",
+    "astro/test/basketball/jsonLd.test.ts",
+    "astro/test/basketball/leagueShots.test.ts",
+    "astro/test/basketball/parity.test.ts",
+    "astro/test/basketball/rollingMovers.render.test.ts",
+    "astro/test/basketball/shareCard.test.ts",
+    "astro/test/basketball/sourceAdmin.route.test.ts",
+    "astro/test/basketball/sourceAdmin.test.ts",
+    "astro/test/mbb/config.test.ts",
+    "astro/test/mbb/dashboardConfig.test.ts",
+    "astro/test/mbb/game.test.ts",
+    "astro/test/mbb/lineNote.test.ts",
+    "astro/test/mbb/membership.test.ts",
+    "astro/test/mbb/scoreboardRoute.test.ts",
+    "astro/test/mbb/scoreboardSections.test.ts",
+    "astro/test/mbb/shotReads.test.ts",
+    "astro/test/nba/impactScatter.test.ts",
+    "astro/test/wbb/config.test.ts",
+    "astro/test/wbb/membership.test.ts",
+    "astro/test/wnba/config.test.ts",
+    "astro/test/wnba/courts.test.ts",
+    "astro/test/wnba/dashboardRoutes.test.ts",
+    "astro/test/wnba/espnGuard.test.ts",
+    "astro/test/wnba/game.render.test.ts",
+    "astro/test/wnba/game.test.ts",
+    "astro/test/wnba/gameRoute.test.ts",
+    "astro/test/wnba/header.test.ts",
+    "astro/test/wnba/hexCourt.test.ts",
+    "astro/test/wnba/leadersIsland.test.ts",
+    "astro/test/wnba/pages.render.test.ts",
+    "astro/test/wnba/parity.test.ts",
+    "astro/test/wnba/scoreboard.render.test.ts",
+    "astro/test/wnba/scoreboard.test.ts",
+    "astro/test/wnba/shotsFlag.test.ts",
+    "astro/test/wnba/teamsBySeason.test.ts",
+    "astro/test/wnba/thresholds.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "6dbb6dca3b6664bdc2d11d112590f2baa5649601",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47748617963"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    332,
+    431,
+    595
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-07T05:08:50.357Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/wnba",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/wnba/preview-mobile.jpg"
+    },
+    {
+     "route": "/wnba",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/wnba/preview-desktop.jpg"
+    },
+    {
+     "route": "/wnba",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/wnba/public-mobile.jpg"
+    },
+    {
+     "route": "/wnba",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/wnba/public-desktop.jpg"
+    },
+    {
+     "route": "/wnba/teams",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/wnba-teams/preview-mobile.jpg"
+    },
+    {
+     "route": "/wnba/teams",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/wnba-teams/preview-desktop.jpg"
+    },
+    {
+     "route": "/wnba/teams",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/wnba-teams/public-mobile.jpg"
+    },
+    {
+     "route": "/wnba/teams",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/wnba-teams/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "6e08f8731409ef4c6295510b2a9df57b455c2d1a04e35b34eae7d8e3e7943b51"
+}

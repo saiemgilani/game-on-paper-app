@@ -1,0 +1,305 @@
+{
+ "flag": "bball-impact-scatter",
+ "generated_at": "2026-12-07T05:08:50.357Z",
+ "base": "https://gameonpaper.com",
+ "commit": "b2c781e51916e8137ea08ba41130fb47ab9c4e1e",
+ "method": "production-preview",
+ "summary": "The scatter's impact and team views (BB-G10) on /nba/scatter and /wnba/scatter, inside each league's flag: the player view adds player_impact's RAPM and SPM families (O- and D-RAPM, never the offset o_adj_rapm / d_adj_rapm) to the shooting axes and opens on O-RAPM against D-RAPM with the median crosshair; `?view=teams` plots team_strength's ratings and four factors. Off: no read and the scatter page is today's, byte for byte. College is unchanged either way.",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba"
+  ],
+  "routes": [
+   "/nba/scatter?season=2027",
+   "/nba/scatter?season=2027&view=teams",
+   "/wnba/scatter"
+  ],
+  "reads": [
+   "nba/player_impact",
+   "wnba/player_impact",
+   "nba_stats/team_strength",
+   "wnba_stats/team_strength"
+  ],
+  "prs": [
+   470
+  ],
+  "evidence": [
+   596
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "4 reads current",
+   "reads": [
+    {
+     "read": "nba/player_impact",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T15:04:49.406179+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba/player_impact",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-11-10T02:50:21.324309+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nba_stats/team_strength",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-06T16:00:13.680039+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba_stats/team_strength",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-06T16:02:38.060695+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "6 loads clean (6 loads reported ResizeObserver loop completed with undelivered notifications. x6, not counted)",
+   "loads": [
+    {
+     "route": "/nba/scatter?season=2027",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/nba/scatter?season=2027",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/nba/scatter?season=2027&view=teams",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/nba/scatter?season=2027&view=teams",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/wnba/scatter",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/wnba/scatter",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 3 routes",
+   "routes": [
+    {
+     "route": "/nba/scatter?season=2027",
+     "cls": 0.01232524079412613,
+     "lcp_ms": 2303.17395,
+     "runs": 3,
+     "cls_observed": 0.020629392778991073,
+     "status": "pass"
+    },
+    {
+     "route": "/nba/scatter?season=2027&view=teams",
+     "cls": 0.005591327455672651,
+     "lcp_ms": 2452.7364500000003,
+     "runs": 3,
+     "cls_observed": 0.012995844225629046,
+     "status": "pass"
+    },
+    {
+     "route": "/wnba/scatter",
+     "cls": 0.01232524079412613,
+     "lcp_ms": 2465.1781,
+     "runs": 3,
+     "cls_observed": 0.020629392778991073,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "4 tests turn it on",
+   "covering": [
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/nba/impactScatter.test.ts",
+    "astro/test/nba/scatter.render.test.ts",
+    "astro/test/wnba/pages.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/nba/impactScatter.test.ts",
+    "astro/test/nba/scatter.render.test.ts",
+    "astro/test/wnba/pages.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "6dbb6dca3b6664bdc2d11d112590f2baa5649601",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47748617963"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    470,
+    596,
+    613
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-07T05:08:50.357Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/scatter?season=2027",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-scatter_season_2027/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/scatter?season=2027",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-scatter_season_2027/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/scatter?season=2027",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-scatter_season_2027/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/scatter?season=2027",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-scatter_season_2027/public-desktop.jpg"
+    },
+    {
+     "route": "/nba/scatter?season=2027&view=teams",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-scatter_season_2027_view_teams/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/scatter?season=2027&view=teams",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-scatter_season_2027_view_teams/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/scatter?season=2027&view=teams",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-scatter_season_2027_view_teams/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/scatter?season=2027&view=teams",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-scatter_season_2027_view_teams/public-desktop.jpg"
+    },
+    {
+     "route": "/wnba/scatter",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/wnba-scatter/preview-mobile.jpg"
+    },
+    {
+     "route": "/wnba/scatter",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/wnba-scatter/preview-desktop.jpg"
+    },
+    {
+     "route": "/wnba/scatter",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/wnba-scatter/public-mobile.jpg"
+    },
+    {
+     "route": "/wnba/scatter",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/wnba-scatter/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "03317f86145a6e6dc5245dfd09cdcd1e8298de3016d1bcd6bf65cfd5effd87e5"
+}

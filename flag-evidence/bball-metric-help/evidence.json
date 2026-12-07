@@ -1,0 +1,182 @@
+{
+ "flag": "bball-metric-help",
+ "generated_at": "2026-12-07T05:08:50.357Z",
+ "base": "https://gameonpaper.com",
+ "commit": "b2c781e51916e8137ea08ba41130fb47ab9c4e1e",
+ "method": "production-preview",
+ "summary": "The basketball leaderboards' metric help: a \"?\" beside each column the glossary defines, opening the entry in a popover on tap, as the football boards' 'metric-help' does (utils/metricHelp.ts BASKETBALL_METRIC_GLOSSARY_TERMS, components/routes/BasketballLeaderboardsRoute.astro). Off: the boards are unchanged.",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/mbb/leaderboards?season=2026",
+   "/nba/leaderboards?season=2027&qualified=all"
+  ],
+  "reads": [],
+  "sources": [
+   "static: glossary.json"
+  ],
+  "requires": [
+   "bball-leaderboards-v2"
+  ],
+  "prs": [
+   605
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (static: glossary.json)",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/mbb/leaderboards?season=2026",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/mbb/leaderboards?season=2026",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nba/leaderboards?season=2027&qualified=all",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nba/leaderboards?season=2027&qualified=all",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "routes": [
+    {
+     "route": "/mbb/leaderboards?season=2026",
+     "cls": 0.000008198966910101925,
+     "lcp_ms": 2468.8439,
+     "runs": 3,
+     "cls_observed": 0.00000421149569865906,
+     "status": "pass"
+    },
+    {
+     "route": "/nba/leaderboards?season=2027&qualified=all",
+     "cls": 0.000008198966910101925,
+     "lcp_ms": 2300.5915000000005,
+     "runs": 3,
+     "cls_observed": 0.000005852899150444129,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/classFilter.byteIdentity.test.ts",
+    "astro/test/leaderboardsV2.test.ts"
+   ],
+   "naming": [
+    "astro/test/classFilter.byteIdentity.test.ts",
+    "astro/test/leaderboardsV2.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "6dbb6dca3b6664bdc2d11d112590f2baa5649601",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47748617963"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    605,
+    613
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-07T05:08:50.357Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/mbb/leaderboards?season=2026",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-leaderboards_season_2026/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/leaderboards?season=2026",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-leaderboards_season_2026/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/leaderboards?season=2026",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-leaderboards_season_2026/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/leaderboards?season=2026",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-leaderboards_season_2026/public-desktop.jpg"
+    },
+    {
+     "route": "/nba/leaderboards?season=2027&qualified=all",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-leaderboards_season_2027_qualified_all/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/leaderboards?season=2027&qualified=all",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-leaderboards_season_2027_qualified_all/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/leaderboards?season=2027&qualified=all",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-leaderboards_season_2027_qualified_all/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/leaderboards?season=2027&qualified=all",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-leaderboards_season_2027_qualified_all/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "dd782a7ab38059c46adaeeb773253a342856ffcb49f64a22161ad986d34ce509"
+}
