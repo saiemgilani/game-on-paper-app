@@ -17,7 +17,8 @@ const periods = [...new Set(game.plays.map((p) => p.period))].sort((a, b) => a -
 const current = game.status.completed ? -Infinity : (game.status.period ?? -Infinity);
 const home = cleanAbbreviation(game.home.team);
 const away = cleanAbbreviation(game.away.team);
-// BB-G40: filters, the points and WPA columns and the `?order=` sort; off, the table below byte for byte
+// BB-G40: filters, the points and WPA columns and the `?order=` sort; off, the plain per-period table below (its markup
+// under the stacked phone row's roles and hooks is pinned in test/__pbp_text_row_main__)
 const controls = isFeatureEnabled('bball-pbp-controls', Astro.locals);
 ---
 {/* on a phone each play stacks its numbers over its text: once for every period's table and the controls' alike */}<PbpTextRowStyle />{controls ? <NbaPlaysControls game={game} /> : periods.length === 0 ? <p class="text-muted">No plays yet.</p> : periods.map((q) => (

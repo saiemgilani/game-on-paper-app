@@ -54,7 +54,13 @@ describe('stacked phone row', () => {
     // row itself unpadded, and one border per play (under the text)
     test('the stylesheet keeps the rules the layout needs, all under the phone width', async () => {
         const css = (await football('cfb', FOOTBALL[0][1])).match(/<style>[\s\S]*?<\/style>/)![0];
-        expect(css).toMatch(/^<style>\s*@media \(max-width: 767\.98px\) \{[^{]*\{/);
+        // one @media block and nothing outside it, so no rule can reach desktop
+        const body = css.replace(/^<style>\s*/, '').replace(/\s*<\/style>$/, '');
+        expect(body.startsWith('@media (max-width: 767.98px) {')).toBe(true);
+        let depth = 0, end = -1;
+        for (let i = 0; i < body.length && end < 0; i++) { if (body[i] === '{') depth++; else if (body[i] === '}' && --depth === 0) end = i; }
+        expect(body.slice(end + 1).trim()).toBe('');
+        expect(body.match(/@media/g)).toHaveLength(1);
         expect(css).toContain('tr.accordion-body:not(.show):not(.collapsing) { display: none; }');
         expect(css).toContain('.pbp-text { grid-column: 1 / -1; grid-row: 2; }');
         expect(css).toContain('grid-template-columns: minmax(0, 1.4fr) repeat(var(--pbp-cols), minmax(0, 1fr));');
@@ -90,6 +96,24 @@ describe('stacked phone row', () => {
         expect(latest).toMatch(/<\/thead>/);
         expect(latest.indexOf('<caption')).toBeLessThan(latest.indexOf('<thead'));
     });
+
+    // the grid is a 1.4fr clock column plus --pbp-cols equal ones, so every row (header and plays) of every table must have
+    // exactly --pbp-cols + 1 cells besides its one text cell, or the numbers slide out from under their headers
+    test.each([...FOOTBALL.map(([lg, f]) => ['football', lg, f, false] as const), ...BASKETBALL.flatMap(([lg, id]) => [['basketball', lg, id, false] as const, ['basketball', lg, id, true] as const])])(
+        '%s %s %s (controls %s): every row fits the grid', async (sport, lg, idOrFile, controls) => {
+            const html = sport === 'football' ? await football(lg, idOrFile) : await basketball(lg as BasketballLeague, idOrFile, controls);
+            const tables = [...html.matchAll(/<table [^>]*--pbp-cols:(\d)[^>]*>([\s\S]*?)<\/table>/g)];
+            expect(tables.length).toBeGreaterThan(0);
+            for (const [, cols, inner] of tables) {
+                const rows = [...inner.matchAll(/<tr role="row"(?![^>]*accordion-body)[^>]*>([\s\S]*?)<\/tr>/g)].map((m) => m[1]);
+                expect(rows.length).toBeGreaterThan(1);
+                for (const r of rows) {
+                    const cells = r.match(/<t[hd] role="(?:cell|columnheader)"[^>]*>/g)!;
+                    expect(cells.filter((c) => c.includes('class="pbp-text"'))).toHaveLength(1);
+                    expect(cells.length - 1).toBe(Number(cols) + 1);
+                }
+            }
+        });
 
     test.each(BASKETBALL)('%s period tables: main plus only the roles, hooks and the style, plain and with controls', async (lg, id) => {
         for (const controls of [false, true]) {
