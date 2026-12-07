@@ -15,7 +15,7 @@ reports coverage (the per-league launch gate). R2 is the state: a stopped run st
 goes on from there. It lives outside python/ on purpose: PROCESSOR_VERSION hashes that tree, so an edit here would
 mark every copy stale. The run stops (exit 3) if the processor or CACHE_GENERATION changes under it (a deploy):
 start it again to re-read what each copy is.
-Exit codes: 0 done, 1 some games failed, 2 login refused, 3 deploy, 130 Ctrl-C.
+Exit codes: 0 done, 4 some games failed, 2 login refused, 3 deploy, 130 Ctrl-C; 1 is a crash or missing credentials.
 Rate knobs are flags only (lanes, batch, window); the admin API also caps basic auth at 10 requests a minute per IP.
 """
 
@@ -109,6 +109,17 @@ def settled_finals(league: str, season: int, key: str, now: dt.datetime) -> list
         try:
             rows = get_json(f"{DATA_API}/v1/{league}/schedule?{q}", {"Authorization": f"Bearer {key}"}).get("data", [])
             break
+        except urllib.error.HTTPError as e:
+            if e.code in (401, 403):
+                # the Data API refused the key: every season would fail the same way, so stop the run here
+                STOP_EXIT[0] = 2
+                STOP.set()
+                log(f"{e.code} from the Data API: check SDV_API_KEY; stopping")
+                raise Stop from e
+            if e.code < 500 or attempt == 2:
+                raise
+            log(f"{league} {season}: schedule fetch failed ({e}), retrying")
+            STOP.wait(30 * (attempt + 1))
         except (urllib.error.URLError, TimeoutError) as e:
             if attempt == 2:
                 raise
@@ -143,7 +154,7 @@ def wait_for_window(window: list[tuple[int, int]], stop: threading.Event) -> Non
 def packs(base: str, auth: str, body: dict) -> dict:
     """One /admin/api/packs call, spaced MIN_GAP_S apart across lanes; a 429 waits out its Retry-After, a 5xx or a
     network error is tried 4 times."""
-    tries = 0
+    tries = limited = 0
     while True:
         if STOP.is_set():
             raise Stop
@@ -164,13 +175,16 @@ def packs(base: str, auth: str, body: dict) -> dict:
                 # a wrong password counts against this IP's sign-in lockout on every retry: stop at the first one
                 STOP_EXIT[0] = 2
                 STOP.set()
-                log(f"{e.code} from the admin API: check ADMIN_USER and ADMIN_PASS; stopping")
+                log(f"{e.code} from the admin API: check ADMIN_USER and ADMIN_PASS (a 403 can be a challenge); stopping")
                 raise Stop from e
             if e.code == 429:
                 ra = e.headers.get("Retry-After") or ""
                 wait = int(ra) if ra.isdigit() else 60
                 # a long wait is the sign-in lockout (failed logins from this IP), not the request rate
                 log(f"429 from the admin API, waiting {wait}s" + (" (sign-in lockout?)" if wait > 120 else ""))
+                limited += 1
+                if limited > 5:
+                    raise  # still limited after six waits: this league stops rather than idling to the timeout
                 STOP.wait(wait)
                 continue
             if e.code < 500:
@@ -260,7 +274,7 @@ def main() -> int:
         sys.exit("set ADMIN_USER, ADMIN_PASS and SDV_API_KEY")
     auth = base64.b64encode(f"{user}:{pw}".encode()).decode()
     if "-" in args.seasons:
-        hi, lo = (int(x) for x in args.seasons.split("-"))
+        lo, hi = sorted(int(x) for x in args.seasons.split("-"))  # 2004-2026 means the same as 2026-2004
         seasons = list(range(hi, lo - 1, -1))
     else:
         seasons = [int(x) for x in args.seasons.split(",")]
@@ -269,7 +283,7 @@ def main() -> int:
     out.mkdir(parents=True, exist_ok=True)
     now = dt.datetime.now(dt.UTC)
     exit_code = 0
-    errors = 0  # failed games and skipped seasons, all leagues: any makes the exit code 1
+    errors = 0  # failed games and skipped seasons, all leagues: any makes the exit code 4
     counts_lock = threading.Lock()
 
     for league in args.leagues.split(","):
@@ -289,6 +303,12 @@ def main() -> int:
             for i in range(0, len(games), STATUS_CHUNK):
                 chunk = games[i : i + STATUS_CHUNK]
                 r = packs(args.base, auth, {"league": league, "ids": [g["id"] for g in chunk], "dryRun": True})
+                if processor is not None and (r["processor"], r.get("generation")) != (processor, generation):
+                    # a deploy between chunks: the earlier states were read against another processor
+                    log(f"{league}: processor/generation changed during the coverage read; stopping: start again")
+                    STOP_EXIT[0] = 3
+                    STOP.set()
+                    raise Stop
                 processor, generation = r["processor"], r.get("generation")
                 state.update({x["id"]: x for x in r["results"]})
             count = Counter(state[g["id"]]["state"] for g in games)
@@ -296,6 +316,7 @@ def main() -> int:
                 f"{league}: processor {processor}: fresh {count['fresh']}, stale {count['stale']},"
                 f" missing {count['missing']}, unknown {count['failed']}"
             )
+            errors += count["failed"]  # a copy whose state could not be read is not coverage
 
             todo = [g for g in games if state[g["id"]]["state"] == "missing"]
             if args.stale:
@@ -305,21 +326,34 @@ def main() -> int:
             if not args.dry_run and todo:
                 batches = [todo[i : i + args.batch] for i in range(0, len(todo), args.batch)]
 
+                # a request that used up its retries (429s, 5xx, network) stops this league: its queued batches
+                # would only spend their own retries on the same trouble. The next league still runs.
+                league_stop = threading.Event()
+
                 # the pool finishes inside this iteration; the defaults only pin the names for the linter
-                def run(batch: list[dict], league=league, state=state, todo=todo, was=(processor, generation)) -> None:
+                def run(
+                    batch: list[dict],
+                    league=league,
+                    state=state,
+                    todo=todo,
+                    was=(processor, generation),
+                    league_stop=league_stop,
+                ) -> None:
                     nonlocal built, failed
                     wait_for_window(window, STOP)
+                    if league_stop.is_set():
+                        return
                     try:
                         r = packs(args.base, auth, {"league": league, "ids": [g["id"] for g in batch]})
                     except Stop:
                         return
                     except Exception as e:  # noqa: BLE001
-                        log(f"{league}: batch {batch[0]['id']}.. failed: {e}")
+                        log(f"{league}: batch {batch[0]['id']}.. failed: {e}; this league stops")
+                        league_stop.set()
                         with counts_lock:
                             for g in batch:
                                 state[g["id"]] = {"state": "failed", "error": f"request: {e}"[:200]}
                             failed += len(batch)
-                        STOP.wait(60)
                         return
                     now_is = (r["processor"], r.get("generation"))
                     if now_is != was:
@@ -346,8 +380,10 @@ def main() -> int:
                     STOP.set()
                     raise
                 finally:
-                    # on Ctrl-C the queued batches are dropped; a request in flight ends on its own (R2 keeps it)
-                    pool.shutdown(wait=not STOP.is_set(), cancel_futures=True)
+                    # on a stop the queued batches are dropped and a request in flight is waited for, so the manifest
+                    # records what it built: a batch is usually under a minute, and its 300 s request timeout is inside
+                    # the workflow's 6-minute kill grace
+                    pool.shutdown(wait=True, cancel_futures=True)
         except (urllib.error.URLError, TimeoutError) as e:
             # the admin API failed past its retries: this league stops, the next one is tried
             log(f"{league}: admin API unavailable, league stopped: {e}")
@@ -367,8 +403,8 @@ def main() -> int:
             exit_code = STOP_EXIT[0]
             break
     if exit_code == 0 and errors:
-        log(f"{errors} failed games or skipped seasons: exit 1 (the manifests list them)")
-        exit_code = 1
+        log(f"{errors} failed games or skipped seasons: exit 4 (the manifests list them)")
+        exit_code = 4  # not 1: Python exits 1 on a traceback, which must not read as "some failed"
     return exit_code
 
 

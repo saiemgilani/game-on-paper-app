@@ -100,6 +100,71 @@ def test_5xx_and_429_are_retried_4xx_is_not():
         assert e.code == 503
 
 
+def run_main(argv, get_json, finals=None):
+    """main() with the network stubbed: get_json(url, headers, body) answers; finals(league, season) lists games."""
+    import os
+    import sys
+    import tempfile
+
+    reset()
+    os.environ.update(ADMIN_USER="u", ADMIN_PASS="p", SDV_API_KEY="k")
+    bp.get_json = lambda url, headers, body=None, timeout=60: get_json(url, body)
+    real = bp.settled_finals
+    if finals:
+        bp.settled_finals = lambda league, season, key, now: finals(league, season)
+    sys.argv = ["build_packs.py", "--out", tempfile.mkdtemp(), *argv]
+    try:
+        return bp.main()
+    finally:
+        bp.settled_finals = real
+
+
+def status(body, state="missing"):
+    return {"processor": "p1", "generation": "3", "results": [{"id": i, "state": state} for i in body["ids"]]}
+
+
+def test_exit_codes():
+    def refuse_schedule(url, body):
+        raise http_error(401)
+
+    # the Data API refusing the key stops the run as a refused login, not as skipped seasons
+    assert run_main(["--leagues", "cfb", "--seasons", "2026,2025"], refuse_schedule) == 2
+
+    seen = []
+
+    def one_game(league, season):
+        seen.append(season)
+        return [{"id": f"40{season}01", "season": season, "kickoff": "2020-01-01T00:00Z"}]
+
+    def build_fails(url, body):
+        if body.get("dryRun"):
+            return status(body)
+        return {"processor": "p1", "generation": "3", "results": [{"id": i, "state": "failed"} for i in body["ids"]]}
+
+    # a game that failed to build is exit 4 (a warning), never 1 (a traceback)
+    assert run_main(["--leagues", "cfb", "--seasons", "2024-2026"], build_fails, one_game) == 4
+    assert seen == [2026, 2025, 2024]  # an ascending range still runs newest first
+    # a copy whose state could not be read is not coverage, even in a dry run
+    assert run_main(["--leagues", "cfb", "--seasons", "2026", "--dry-run"], lambda u, b: status(b, "failed"), one_game) == 4
+    assert run_main(["--leagues", "cfb", "--seasons", "2026", "--dry-run"], lambda u, b: status(b, "fresh"), one_game) == 0
+
+    calls = []
+
+    def throttled(url, body):
+        if body.get("dryRun"):
+            return status(body)
+        calls.append(1)
+        raise http_error(429, "5")
+
+    def three_games(league, season):
+        return [{"id": f"40{season}0{n}", "season": season, "kickoff": "2020-01-01T00:00Z"} for n in range(3)]
+
+    # a 429 that outlasts its six waits stops the league: the next batches do not each spend their own budget
+    argv = ["--leagues", "cfb", "--seasons", "2026", "--lanes", "1", "--batch", "1"]
+    assert run_main(argv, throttled, three_games) == 4
+    assert len(calls) == 6
+
+
 if __name__ == "__main__":
     for name, f in list(globals().items()):
         if name.startswith("test_"):
