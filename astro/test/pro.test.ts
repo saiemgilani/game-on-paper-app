@@ -438,7 +438,7 @@ describe('the pages', () => {
         expect(proAllows({ ...analyst, tier: 'agency' }, '/pro/market')).toBe(true);
         expect(row('Agency')).toContain('market valuation');
         // the client count is an honour-system bound nothing tracks (owner 2026-12-07, ACC-2026-0345 O3), and the row says so
-        expect(row('Agency')).toContain('You tell us your client count');
+        expect(row('Agency')).toContain('Give your client count in the invoice request below');
         // (apostrophe-free strings: Astro escapes ' in rendered text, so a quoted one would never match)
         for (const s of ['unlimited PDFs', 'weekly Scout Pack', 'profiles refreshed at each portal window']) expect(html, s).not.toContain(s);
         for (const t of ['Agency', 'Program', 'Portal Board', 'Coach Dossier', 'Consulting']) expect(html, t).toContain(`<option value="${t}">`);
