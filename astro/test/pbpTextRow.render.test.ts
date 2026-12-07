@@ -45,7 +45,7 @@ const strip = (h: string) => h
     .replace(/ data-flag="pbp-text-row"/g, '')
     .replace(/ class="pbp-text"/g, '')
     .replace(/ pbp-tr"/g, '"')
-    .replace(/;--pbp-cols:5"/g, ';"')
+    .replace(/;--pbp-cols:4"/g, ';"')
     .replace(/ style="--pbp-cols:\d"/g, '');
 
 describe("'pbp-text-row'", () => {
@@ -82,7 +82,7 @@ describe("'pbp-text-row'", () => {
             expect(on.match(/<style>/g)).toHaveLength(1);
             const tables = on.match(/<table [^>]*>/g)!;
             expect(tables.length).toBeGreaterThan(1);
-            for (const t of tables) expect(t).toMatch(new RegExp(`pbp-tr.*role="table".*--pbp-cols:${controls ? 5 : 3}.*data-flag="pbp-text-row"`));
+            for (const t of tables) expect(t).toMatch(new RegExp(`pbp-tr.*role="table".*--pbp-cols:${controls ? 4 : 2}.*data-flag="pbp-text-row"`));
             // every play is one row with one text cell; the controls' filter hooks stay on the row
             const rows = on.match(/<tr role="row"[^>]*>(?:(?!<\/tr>)[\s\S])*<\/tr>/g)!.filter((r) => !r.includes('<th'));
             expect(rows.length).toBe(bball(lg, id).plays.length);

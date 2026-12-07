@@ -31,7 +31,7 @@ const colheader = tr ? 'columnheader' : undefined;
     <details open={q >= current}>
         <summary class="h6 mt-3">{periodLong(q, game.regulation, game.periodKind)}</summary>
         <div class="table-responsive">
-        <table class={tr ? "table table-sm numeral table-fix-first-col pbp-tr" : "table table-sm numeral table-fix-first-col"} aria-label={`${periodLong(q, game.regulation, game.periodKind)} plays`} role={tr ? "table" : undefined} style={tr ? "--pbp-cols:3" : undefined} data-flag={tr ? 'pbp-text-row' : undefined}>
+        <table class={tr ? "table table-sm numeral table-fix-first-col pbp-tr" : "table table-sm numeral table-fix-first-col"} aria-label={`${periodLong(q, game.regulation, game.periodKind)} plays`} role={tr ? "table" : undefined} style={tr ? "--pbp-cols:2" : undefined} data-flag={tr ? 'pbp-text-row' : undefined}>
             <thead role={rowgroup}><tr role={row}><th role={colheader} scope="col">Clock</th><th role={colheader} scope="col" class="text-end">Score ({away}-{home})</th><th role={colheader} scope="col" class={tr ? "pbp-text" : undefined}>Play</th><th role={colheader} scope="col" class="text-end">{home} WP</th></tr></thead>
             <tbody role={rowgroup}>
                 {game.plays.filter((p) => p.period === q).map((p) => (

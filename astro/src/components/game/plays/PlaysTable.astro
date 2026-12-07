@@ -26,7 +26,7 @@ const colheader = tr ? 'columnheader' : undefined;
 ---
 
 {tr && <PbpTextRowStyle />}<div class="table table-responsive">
-    <table class={tr ? "table table-sm table-responsive pbp-tr" : "table table-sm table-responsive"} style={tr ? "border-collapse:collapse;--pbp-cols:5" : "border-collapse:collapse;"} role={tr ? "table" : undefined} data-flag={tr ? 'pbp-text-row' : undefined}>
+    <table class={tr ? "table table-sm table-responsive pbp-tr" : "table table-sm table-responsive"} style={tr ? "border-collapse:collapse;--pbp-cols:4" : "border-collapse:collapse;"} role={tr ? "table" : undefined} data-flag={tr ? 'pbp-text-row' : undefined}>
         {
             (caption && !showGuide) && (
                 <caption>{caption}</caption>

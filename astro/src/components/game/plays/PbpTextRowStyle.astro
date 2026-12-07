@@ -3,9 +3,10 @@
  * 'pbp-text-row' (features.ts): the phone layout of a play-by-play table carrying `pbp-tr`. Rendered just before each
  * table it styles, inline, so the rule is parsed before the rows paint (no shift) and ships only with the flag.
  * Under 768 px each play's row becomes a grid: the cell marked `pbp-text` takes a full-width first line and the other
- * cells share the second, `--pbp-cols` columns set on the table. Still one <tr> per play, so the football accordion,
- * the filters' inline `display` and the order toggles work as before. The table, its row groups, rows and cells carry
- * explicit roles: some browsers drop a table's semantics once its parts stop being display: table-*.
+ * cells share the second, the first of them (the clock) a wider column, then `--pbp-cols` equal ones (set on the
+ * table). Still one <tr> per play, so the football accordion, the filters' inline `display` and the order toggles work
+ * as before. The table, its row groups, rows and cells carry explicit roles: some browsers drop a table's semantics
+ * once its parts stop being display: table-*.
  */
 ---
 <style is:inline>
@@ -13,7 +14,7 @@
     table.pbp-tr { display: flex; flex-direction: column; }
     table.pbp-tr > caption { order: 1; }
     table.pbp-tr > thead, table.pbp-tr > tbody { display: block; }
-    table.pbp-tr > * > tr { display: grid; grid-template-columns: repeat(var(--pbp-cols), minmax(0, 1fr)); }
+    table.pbp-tr > * > tr { display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(var(--pbp-cols), minmax(0, 1fr)); }
     table.pbp-tr > tbody > tr.accordion-body, table.pbp-tr > tbody > tr.accordion-body > td { display: block; }
     table.pbp-tr > tbody > tr.accordion-body:not(.show):not(.collapsing) { display: none; }
     table.pbp-tr .pbp-text { grid-column: 1 / -1; grid-row: 1; border-bottom: 0; }
