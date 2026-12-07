@@ -171,3 +171,24 @@ def test_nfl_route_processes_and_reshapes(client):
 def test_cfb_route_still_registered(client):
     # the extraction must not have unregistered the original route
     assert client.get("/cfb/1/process").status_code == 401
+
+
+def test_an_espn_outage_is_a_retryable_503_not_a_500(client, monkeypatch):
+    # NM-0120: football had no AssetFetchError branch, so an ESPN outage answered 500 with a stack trace
+    import app as app_mod
+    from sportsdataverse.errors import AssetFetchError
+
+    class _Down(_FakeNFL):
+        def espn_nfl_pbp(self):
+            raise AssetFetchError("ESPN answered 503 after retries")
+
+    monkeypatch.setitem(app_mod._PROCESSORS, "nfl", (_Down, "espn_nfl_pbp"))
+    pushes, errors = [], []
+    monkeypatch.setattr(app_mod.TEL, "push", lambda kind, row: pushes.append((kind, row)))
+    monkeypatch.setattr(app_mod.TEL, "log_error", lambda *a, **k: errors.append(a))
+    r = client.get("/nfl/401772944/process", headers=auth())
+    assert r.status_code == 503 and r.headers["Retry-After"] == "5"
+    assert r.get_json()["status"] == "bad"
+    assert errors == []  # an outage is not a bug in this service
+    up = [row for kind, row in pushes if kind == "upstream_log"]
+    assert len(up) == 1 and up[0]["ok"] is False and up[0]["error"].startswith("AssetFetchError")
