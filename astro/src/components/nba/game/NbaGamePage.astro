@@ -17,6 +17,8 @@ import NbaGameFlow from './NbaGameFlow.astro';
 import GameStory from '../../GameStory.astro';
 import { basketballStoryHeader, storyView } from '../../../utils/gameStory';
 import NbaEpvBox from './NbaEpvBox.astro';
+import NbaInsideTheGame from './NbaInsideTheGame.astro';
+import type { GameItg } from '../../../resources/insideTheGame';
 import NbaGarbageTime from './NbaGarbageTime.astro';
 import NbaGameLeaders from './NbaGameLeaders.astro';
 import NbaTeamGrid from './NbaTeamGrid.astro';
@@ -69,6 +71,8 @@ interface Props {
   flow?: GameFlowReads | null;
   /** BB-G26, 'bball-epv', an NBA final from 2021-22 only: the EPV rows; null when a read failed; absent: no panel */
   epv?: EpvBoxReads | null;
+  /** 'bball-inside-the-game', an NBA final from 2026-27: nba.com's game report; null when a read failed; absent: no panel */
+  itg?: GameItg | null;
   /** BB-G2, 'bball-garbage-time' with the Impact box and a final only: the possession log and `?garbage=out`; absent: no toggle */
   garbage?: { reads: GarbageReads | null; out: boolean };
   /** BB-G35, 'bball-game-leaders' and a final only: the season averages; null when the read failed; absent: none drawn */
@@ -92,7 +96,7 @@ interface Props {
   /** #459, beside `lines`: our pregame home win chance (the game's rated prior); null: none to show */
   ourHomeWp?: number | null;
 }
-const { game, sourceTools, situations, poe, impact, flow, epv, garbage, averages, shooting, shotFilters, shift, season, playerSeason, info, playerProps, lines, ourHomeWp } = Astro.props;
+const { game, sourceTools, situations, poe, impact, flow, epv, garbage, averages, shooting, shotFilters, shift, season, playerSeason, info, playerProps, lines, ourHomeWp, itg } = Astro.props;
 // BB-G44: the props panel's view (null: the read failed; undefined: no props for the game)
 const propLines = playerProps === null ? null : playerProps ? propsView(playerProps, game) : undefined;
 const withProps = playerProps === null || propLines != null;
@@ -128,7 +132,7 @@ const story = isFeatureEnabled('game-story', Astro.locals) && game.status.comple
     ? storyView(game.story, false, basketballStoryHeader(game))
     : null;
 const storyAbbr = story ? { [game.home.team.id]: cleanAbbreviation(game.home.team), [game.away.team.id]: cleanAbbreviation(game.away.team) } : {};
-const items: ScrollerItem[] = [...(latest ? [{ href: '#latest', title: 'Latest' }] : []), { href: '#wp', title: 'Win probability' }, ...(flow !== undefined ? [{ href: '#flow', title: 'Game flow' }] : []), ...(lines !== undefined ? [{ href: '#lines', title: 'Lines' }] : []), ...(story ? [{ href: '#story', title: 'How they won it' }] : []), { href: '#factors', title: 'Four factors' }, { href: '#teambox', title: 'Team box' }, ...(poeShown ? [{ href: '#poe', title: 'Points over expected' }] : []), ...(situational ? [{ href: '#possession-factors', title: 'Possession factors' }] : []), ...(situations ? [{ href: '#situations', title: 'Situations' }] : []), { href: '#players', title: 'Players' }, ...(withProps ? [{ href: '#props', title: 'Player props' }] : []), ...(impact !== undefined ? [{ href: '#impact', title: 'Impact' }] : []), ...(shift !== undefined ? [{ href: '#shifts', title: 'Shifts' }] : []), ...(epv !== undefined ? [{ href: '#epv', title: 'EPV' }] : []), { href: '#shots', title: 'Shots' }, { href: '#plays', title: 'Plays' }, ...(info !== undefined ? [{ href: '#info', title: 'Game info' }] : [])];
+const items: ScrollerItem[] = [...(latest ? [{ href: '#latest', title: 'Latest' }] : []), { href: '#wp', title: 'Win probability' }, ...(flow !== undefined ? [{ href: '#flow', title: 'Game flow' }] : []), ...(lines !== undefined ? [{ href: '#lines', title: 'Lines' }] : []), ...(story ? [{ href: '#story', title: 'How they won it' }] : []), { href: '#factors', title: 'Four factors' }, { href: '#teambox', title: 'Team box' }, ...(poeShown ? [{ href: '#poe', title: 'Points over expected' }] : []), ...(situational ? [{ href: '#possession-factors', title: 'Possession factors' }] : []), ...(situations ? [{ href: '#situations', title: 'Situations' }] : []), { href: '#players', title: 'Players' }, ...(withProps ? [{ href: '#props', title: 'Player props' }] : []), ...(impact !== undefined ? [{ href: '#impact', title: 'Impact' }] : []), ...(shift !== undefined ? [{ href: '#shifts', title: 'Shifts' }] : []), ...(epv !== undefined ? [{ href: '#epv', title: 'EPV' }] : []), ...(itg !== undefined ? [{ href: '#inside-the-game', title: 'Inside the Game' }] : []), { href: '#shots', title: 'Shots' }, { href: '#plays', title: 'Plays' }, ...(info !== undefined ? [{ href: '#info', title: 'Game info' }] : [])];
 // BB-G35: the Leaders panel, live or final, after the box score
 const withLeaders = isFeatureEnabled('bball-game-leaders', Astro.locals);
 if (withLeaders) items.splice(items.findIndex((i) => i.href === '#shots'), 0, { href: '#leaders', title: 'Leaders' });
@@ -150,6 +154,7 @@ const shareImage = isFeatureEnabled('bball-share-card', Astro.locals) ? basketba
     {situations && <Panel id="situations" title="Situations" show={true}><div slot="panel-body" data-flag="bball-situational"><GameSituations game={game} data={situations} /></div></Panel>}
     <Panel id="players" title="Players" show={true}><div slot="panel-body">{split && <NbaGarbageTime game={game} view={split} part="whole" />}{boxViews ? <NbaPlayerBoxViews game={game} league={league} playerSeason={playerSeason} /> : <div class="row"><div class="col-12 col-xl-6"><NbaPlayerBox side={game.away} id="box-away" league={league} /></div><div class="col-12 col-xl-6"><NbaPlayerBox side={game.home} id="box-home" league={league} /></div></div>}</div></Panel>{impact !== undefined && (<Panel id="impact" title="Impact and lineups" show={true}><div slot="panel-body" data-flag="bball-impact-box">{gt && <NbaGarbageTime game={game} view={gt} part="toggle" />}<NbaImpactBox game={game} impact={gt?.impact ?? impact} fromLog={gt?.impact !== undefined} /></div></Panel>)}{epv !== undefined && (<Panel id="epv" title="EPV added" show={true}><div slot="panel-body" data-flag="bball-epv"><NbaEpvBox game={game} epv={epv} /></div></Panel>)}{withLeaders && (<Panel id="leaders" title="Leaders" show={true}><div slot="panel-body" data-flag="bball-game-leaders"><NbaGameLeaders game={game} league={league} averages={averages} /></div></Panel>)}{withProps && (<Panel id="props" title="Player props" show={true}><div slot="panel-body" data-flag="bball-props"><NbaPlayerProps game={game} view={propLines ?? null} /></div></Panel>)}
     {shift !== undefined && (<Panel id="shifts" title="Shift chart" show={true}><div slot="panel-body" data-flag="bball-shift-chart"><NbaShiftChart game={game} reads={shift} periodMinutes={pickRegulation(cfg.regulation, game.season, game.regulation).periodMinutes} /></div></Panel>)}{situational && (<Panel id="possession-factors" title="Possession factors" show={true}><div slot="panel-body" data-flag="bball-situational-box"><NbaSituationalBox game={game} league={league} /></div></Panel>)}
+    {itg !== undefined && game.season != null && (<Panel id="inside-the-game" title="Inside the Game" show={true}><div slot="panel-body" data-flag="bball-inside-the-game"><NbaInsideTheGame itg={itg} season={game.season} /></div></Panel>)}
     <Panel id="shots" title="Shot charts" show={true}><div slot="panel-body"><NbaGameShotCharts game={game} shooting={shooting} filters={shotFilters} /></div></Panel>
     <Panel id="plays" title="Play-by-play" show={true}><div slot="panel-body"><NbaPlaysTable game={game} /></div></Panel>{info !== undefined && (<Panel id="info" title="Game info" show={true}><div slot="panel-body" data-flag="bball-game-info"><NbaGameInfo info={info} home={game.home.team} away={game.away.team} season={game.season} players={{ home: game.home.players, away: game.away.players }} /></div></Panel>)}
   </div>

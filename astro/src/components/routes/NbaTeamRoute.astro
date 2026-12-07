@@ -4,6 +4,7 @@
 // colour bar and shooting line (the same text as blazing's team header, which carries no 3PM/3PA
 // pair, so the parity gate's team mode matches it), the six-chart Dashboard island
 // (subjectLabel Team), the roster.
+import TeamInsideTheGame from '../nba/TeamInsideTheGame.astro';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import Dashboard from '../nba/Dashboard.svelte';
 import LineupShotChart from '../nba/LineupShotChart.astro';
@@ -37,7 +38,7 @@ import { LEAGUES, leaguePath } from '../../utils/league';
 import { assetUrl } from '../../utils/assetUrl';
 
 interface Props { data: NbaTeamParams }
-const { season, seasons, current, q, team, line, roster, dashboard, sort, dir, mode, coverage, empty, noPlayers, seasonBlock, poe, lineups, situations, onOff, lineupShots, playStyles, shotZones, gameSet, gameSetCounts, teamFlow, scheduleContext, neighbors, depthLadder, depthLadderView, trend } = Astro.props.data;
+const { season, seasons, current, q, team, line, roster, dashboard, sort, dir, mode, coverage, empty, noPlayers, seasonBlock, poe, lineups, situations, onOff, lineupShots, playStyles, shotZones, gameSet, gameSetCounts, teamFlow, scheduleContext, neighbors, depthLadder, depthLadderView, trend, itg } = Astro.props.data;
 const cfg = basketball(Astro.locals.league);
 const league = cfg.league;
 const name = LEAGUES[league].shortName;
@@ -86,10 +87,11 @@ const shareImage = shareCard ? statShareImage('team', league, team.team_id, seas
       <NeighborRanks lists={neighbors} kind="team" /></Fragment>)}
     </section>)}
     {empty ? (<p class="text-muted" id="nba-empty">{emptyNote}</p>) : (<Fragment><nav aria-label="On this page" class="small mb-3">
-      <span class="text-muted">On this page:</span>{seasonBlock !== undefined && (<a href="#season" class="ms-2">Season</a>)}{trend && (<a href="#trend" class="ms-2">Record vs. margin</a>)}{lineups !== undefined && (<a href="#lineups" class="ms-2">Lineups</a>)}{onOff !== undefined && (<a href="#on-off" class="ms-2">On/Off</a>)}{situations !== undefined && (<a href="#situations" class="ms-2">Situations</a>)}{depthLadder !== undefined && (<a href="#depth-ladder" class="ms-2">Depth ladder</a>)}{poeShown && (<a href="#poe" class="ms-2">Points over expected</a>)}{shotZones !== undefined && (<a href="#shot-profile" class="ms-2">Shot profile</a>)}{neighbors !== undefined && (<a href="#nearby-ranks" class="ms-2">Nearby ranks</a>)}
+      <span class="text-muted">On this page:</span>{seasonBlock !== undefined && (<a href="#season" class="ms-2">Season</a>)}{trend && (<a href="#trend" class="ms-2">Record vs. margin</a>)}{lineups !== undefined && (<a href="#lineups" class="ms-2">Lineups</a>)}{onOff !== undefined && (<a href="#on-off" class="ms-2">On/Off</a>)}{situations !== undefined && (<a href="#situations" class="ms-2">Situations</a>)}{depthLadder !== undefined && (<a href="#depth-ladder" class="ms-2">Depth ladder</a>)}{poeShown && (<a href="#poe" class="ms-2">Points over expected</a>)}{shotZones !== undefined && (<a href="#shot-profile" class="ms-2">Shot profile</a>)}{itg && (<a href="#inside-the-game" class="ms-2">Inside the Game</a>)}{neighbors !== undefined && (<a href="#nearby-ranks" class="ms-2">Nearby ranks</a>)}
       <a href="#charts" class="ms-2">Shot charts</a>{lineupShots && (<a href="#lineup-shots" class="ms-2">Lineup shot chart</a>)}
       <a href="#roster" class="ms-2">Roster</a>
     </nav>
+    {itg && <TeamInsideTheGame data={itg} season={season} teamName={team.name} q={q} />}
     <div id="charts">
       {dashboard!.unlocated && <p class="small text-muted">{placeholderNote(dashboard!.unlocated.count, dashboard!.unlocated.total, 'season')}</p>}
       <Dashboard client:load data={dashboard!} subject={`${team.name} ${label}`} subjectLabel="Team" />

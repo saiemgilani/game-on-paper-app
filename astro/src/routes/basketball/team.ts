@@ -19,6 +19,7 @@ import { hasFactorPoints, retrieveLineups } from '../../resources/lineups';
 import { retrieveConferenceRows, retrieveLeagueContextRows, retrieveScheduleTeamRows, retrieveSeasonPlayerRows, retrieveTeamShots, type SeasonPlayerRow } from '../../resources/nbaShots';
 import { retrieveBioNames, retrieveOnOff } from '../../resources/onOff';
 import { retrieveTeamPlayStyle } from '../../resources/playStyles';
+import { hasTeamItg, retrieveTeamItg, type TeamItg } from '../../resources/insideTheGame';
 import { retrieveTeamShotQuality, type ShotQualityRow } from '../../resources/shotQuality';
 import { retrieveDepthLadder, type DepthLadderReads, type DepthLadderResult } from '../../resources/depthLadder';
 import { parseTierView, scopeOf, type TierView } from '../../utils/depthLadder';
@@ -80,6 +81,8 @@ export interface BasketballTeamParams {
     playStyles?: PlayStyleChip[] | null;
     /** BB-G51, only with 'bball-shot-profile' on: the team_shot_zones row and its season FGM/FTM (team_season_stats); null when a read failed */
     shotZones?: TeamZoneReads | null;
+    /** 'bball-inside-the-game', NBA from 2025-26: zone defense and the team's qualified players; each table null when its read failed */
+    itg?: TeamItg;
     /** BB-G14, only with 'bball-game-set' on too: the `?games=` set the block's game-set line shows */
     gameSet?: BbGameSet;
     /** BB-G14, a summed set only: its per-game possessions reads; null when one failed (the line says so) */
@@ -181,6 +184,8 @@ export async function prepareBasketballTeam(Astro: AstroGlobal, league: Basketba
     const trendScope: TrendScope | undefined = trendOn && conferences ? (Astro.url.searchParams.get('trend') === 'd1' ? 'd1' : 'conference') : undefined;
     const nearby = isFeatureEnabled('bball-rank-neighbors', Astro.locals); // BB-G12, started with the block's reads
     const neighborsP = nearby ? readTeamNeighbors(league, season, teamId, resolved.q) : undefined;
+    // Inside the Game: started with the block's reads; each table settles on its own (resources/insideTheGame.ts)
+    const itgP = isFeatureEnabled('bball-inside-the-game', Astro.locals) && hasTeamItg(league, season) ? retrieveTeamItg(league, season, teamId) : undefined;
     const [seasonBlock, lineups, onOff, situations, poe, shotZones, playStyles, depthLadder, trend] = await Promise.all([
         flagged ? readSeasonBlock(league, season, teamId) : undefined,
         lineupsOn ? readLineups(Astro, league, season, teamId, rows) : undefined,
@@ -196,6 +201,8 @@ export async function prepareBasketballTeam(Astro: AstroGlobal, league: Basketba
     if (seasonBlock === null || lineups?.units === null || onOff?.players === null || situations?.reads === null || poe === null || shotZones === null || playStyles === null || depthLadder === null || depthLadder === 'pending' || trend === null) uncacheable(Astro);
     const neighbors = await neighborsP;
     if (neighbors === null) uncacheable(Astro);
+    const itg = await itgP;
+    if (itg && Object.values(itg).includes(null)) uncacheable(Astro);
     // BB-G14 rides on the block's reads; a summed set (wins, losses, last N, conference) adds the per-game possessions reads. Off,
     // ?games= is never read
     const gameSet = flagged && isFeatureEnabled('bball-game-set', Astro.locals) ? bbGameSetOf(Astro.url.searchParams.get('games')) : undefined;
@@ -209,7 +216,7 @@ export async function prepareBasketballTeam(Astro: AstroGlobal, league: Basketba
     const scheduleContext = seasonBlock && seasonBlock.games.length > 0 && isFeatureEnabled('bball-schedule-context', Astro.locals)
         ? await retrieveScheduleContext(league, season, espnIdOf(league, season, teamId)) : undefined;
     if (scheduleContext && (!scheduleContext.lines || !scheduleContext.strength || !scheduleContext.box || !scheduleContext.proj)) uncacheable(Astro);
-    const block = { ...(flagged ? { seasonBlock, ...(gameSet ? { gameSet } : {}), ...(gameSetCounts !== undefined ? { gameSetCounts } : {}), ...(teamFlow !== undefined ? { teamFlow } : {}), ...(scheduleContext ? { scheduleContext } : {}), ...(trend ? { trend } : {}) } : {}), ...(lineupsOn ? { lineups } : {}), ...(onOffOn ? { onOff } : {}), ...(situationsOn ? { situations } : {}), ...(poeOn ? { poe } : {}), ...(zonesOn ? { shotZones } : {}), ...(stylesOn ? { playStyles } : {}), ...(nearby ? { neighbors } : {}), ...(depthLadder !== undefined && depthLadder !== 'none' && depthLadder !== 'pending' ? { depthLadder, ...(ladderView ? { depthLadderView: ladderView } : {}) } : {}) };
+    const block = { ...(itg ? { itg } : {}), ...(flagged ? { seasonBlock, ...(gameSet ? { gameSet } : {}), ...(gameSetCounts !== undefined ? { gameSetCounts } : {}), ...(teamFlow !== undefined ? { teamFlow } : {}), ...(scheduleContext ? { scheduleContext } : {}), ...(trend ? { trend } : {}) } : {}), ...(lineupsOn ? { lineups } : {}), ...(onOffOn ? { onOff } : {}), ...(situationsOn ? { situations } : {}), ...(poeOn ? { poe } : {}), ...(zonesOn ? { shotZones } : {}), ...(stylesOn ? { playStyles } : {}), ...(nearby ? { neighbors } : {}), ...(depthLadder !== undefined && depthLadder !== 'none' && depthLadder !== 'pending' ? { depthLadder, ...(ladderView ? { depthLadderView: ladderView } : {}) } : {}) };
     // the picker lists only the franchise's seasons (Golden State: 2025-2026), so no option is a 404; the NBA's: all of them;
     // college: the team's member seasons (R-P11), already filtered from resolved.seasons
     const members = memberSeasonsOf(league, teamId, season, resolved.seasons);

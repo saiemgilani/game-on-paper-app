@@ -300,6 +300,13 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         leagues: ['nba'], routes: [NBA_PLAYER, NBA_PLAYER_2026], reads: stats(['synergy', 'hustle_player', 'matchups_rollup', 'matchups'], ['nba']),
         prs: [470], evidence: [596],
     },
+    'bball-inside-the-game': {
+        leagues: PRO, routes: [NBA_PLAYER, NBA_TEAM, NBA_FINAL, '/wnba/players/1628932?season=2026'],
+        reads: [...stats(['shot_quality', 'gravity'], PRO), ...stats(['leverage', 'handle_scores', 'dunk_scores', 'zone_defense', 'game_report_shots', 'game_report_spotlights', 'game_report_moments'], ['nba']),
+            ...games(['schedule_crosswalk'], ['nba'])],
+        prs: [731],
+        todo: 'The tables arrive with the first nightly after the Inside the Game releases are published; until then every read answers 500 and the panels say unavailable.',
+    },
 
     // ---- basketball game page ----
     'bball-gei': {

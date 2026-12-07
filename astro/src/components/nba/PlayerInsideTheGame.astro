@@ -1,0 +1,95 @@
+---
+// src/components/nba/PlayerInsideTheGame.astro
+// 'bball-inside-the-game': the NBA / WNBA player page's Inside the Game panel, nba.com's tracking numbers as published
+// (sdv-db nba_stats / wnba_stats: shot_quality, gravity, leverage, handle_scores, dunk_scores; resources/insideTheGame.ts).
+// The season tables list qualified players only, so no row is "not qualified", never zero. A table the season does not
+// have is absent from `data` and draws nothing; a failed read (null) is its own "unavailable" line.
+import type { PlayerItg } from '../../resources/insideTheGame';
+import { GRAVITY_SPLITS, LEVERAGE_PARTS } from '../../resources/insideTheGame';
+import { ITG_SOURCE, signed } from '../../utils/insideTheGame';
+import { fmtDate, fmtDec, fmtInt, fmtPct } from '../../nba/format';
+import { basketball, seasonLabelFor } from '../../basketball/config';
+
+interface Props { data: PlayerItg; season: number; name: string }
+const { data, season, name } = Astro.props;
+const league = basketball(Astro.locals.league).league;
+const label = seasonLabelFor(league, season);
+const sq = data.shotQuality?.[0] ?? null;
+const grav = data.gravity?.[0] ?? null;
+const lev = data.leverage?.[0] ?? null;
+const dash = '—';
+const QUALIFIER = 'nba.com lists only qualified players (shot quality: a minimum of field goal attempts; gravity and leverage: games and minutes), and the bar rises through the season';
+const GRAVITY_LABEL: Record<(typeof GRAVITY_SPLITS)[number], string> = { on_ball_perimeter: 'On ball, perimeter', off_ball_perimeter: 'Off ball, perimeter', on_ball_interior: 'On ball, interior', off_ball_interior: 'Off ball, interior' };
+const LEVERAGE_LABEL: Record<(typeof LEVERAGE_PARTS)[number], string> = { full: 'Overall', offense: 'Offense', defense: 'Defense', shooting: 'Shooting', creation: 'Creation', turnovers: 'Turnovers', rebounds: 'Rebounding', on_ball_def: 'On-ball defense' };
+const unavailable = (what: string) => `${what} is temporarily unavailable.`;
+const notListed = (what: string) => `${name} is not on nba.com’s ${label} ${what} list: ${QUALIFIER}.`;
+const clipTitle = (game: string) => `Watch the clip on nba.com (${game})`;
+---
+<section id="inside-the-game" aria-label="Inside the Game" class="mb-4" data-flag="bball-inside-the-game">
+  <h2 class="h5">Inside the Game</h2>
+  <p class="small text-muted mb-2">nba.com’s player-tracking measures, {label} regular season. Source: <a href={ITG_SOURCE.href}>{ITG_SOURCE.label}</a>.</p>
+  {data.shotQuality !== undefined && (<div class="mb-3" id="itg-shot-quality">
+    <h3 class="h6">Shot quality</h3>
+    {data.shotQuality === null ? (<p class="text-muted small">{unavailable('Shot quality')}</p>) : !sq ? (<p class="text-muted small" id="itg-shot-quality-empty">{notListed('shot quality')}</p>) : (<div class="table-responsive col-lg-6 px-0">
+      <table class="table table-sm align-middle mb-0">
+        <caption class="small text-muted">Shot quality is nba.com’s chance a league-average shooter makes the shot, from the shot and the defense; a qualified shooter ({fmtInt(sq.fga)} FGA).</caption>
+        <tbody>
+          <tr><th scope="row" class="fw-normal">Average shot quality</th><td class="numeral text-end">{fmtPct(sq.avg_shot_quality)}{sq.avg_shot_quality_rank != null && <span class="text-muted small"> (#{sq.avg_shot_quality_rank})</span>}</td></tr>
+          <tr><th scope="row" class="fw-normal">On makes / on misses</th><td class="numeral text-end">{fmtPct(sq.avg_made_shot_quality)} / {fmtPct(sq.avg_missed_shot_quality)}</td></tr>
+          <tr><th scope="row" class="fw-normal">FG%</th><td class="numeral text-end">{fmtPct(sq.fg_pct)} ({fmtInt(sq.fgm)}/{fmtInt(sq.fga)})</td></tr>
+          <tr><th scope="row" class="fw-normal">FG% above expected</th><td class="numeral text-end">{sq.fg_pct_above_expected == null ? dash : `${signed(sq.fg_pct_above_expected * 100, 1)} pts`}{sq.fg_pct_above_expected_rank != null && <span class="text-muted small"> (#{sq.fg_pct_above_expected_rank})</span>}</td></tr>
+          <tr><th scope="row" class="fw-normal">3P% above expected</th><td class="numeral text-end">{sq.fg3_pct_above_expected == null ? dash : `${signed(sq.fg3_pct_above_expected * 100, 1)} pts`}</td></tr>
+          <tr><th scope="row" class="fw-normal">Defender pressure</th><td class="numeral text-end">{sq.avg_defender_pressure_score == null ? dash : fmtDec(sq.avg_defender_pressure_score, 2)}</td></tr>
+        </tbody>
+      </table>
+    </div>)}
+  </div>)}
+  {data.gravity !== undefined && (<div class="mb-3" id="itg-gravity">
+    <h3 class="h6">Gravity</h3>
+    {data.gravity === null ? (<p class="text-muted small">{unavailable('Gravity')}</p>) : !grav ? (<p class="text-muted small" id="itg-gravity-empty">{notListed('gravity')}</p>) : (<div class="table-responsive col-lg-6 px-0">
+      <table class="table table-sm align-middle mb-0">
+        <caption class="small text-muted">Gravity is how much a player pulls defenders toward him, per tracking frame; {fmtInt(grav.games_played)} GP.</caption>
+        <thead><tr><th scope="col"></th><th scope="col" class="text-end">Score</th><th scope="col" class="text-end">Frames</th></tr></thead>
+        <tbody>
+          <tr><th scope="row" class="fw-normal">Overall</th><td class="numeral text-end fw-bold">{fmtDec(grav.avg_gravity_score, 1)}</td><td class="numeral text-end">{fmtInt(grav.frames)}</td></tr>
+          {GRAVITY_SPLITS.map((s) => (<tr data-split={s}><th scope="row" class="fw-normal">{GRAVITY_LABEL[s]}</th><td class="numeral text-end">{fmtDec(grav[`avg_${s}_gravity_score`], 1)}</td><td class="numeral text-end">{fmtInt(grav[`${s}_frames`])}</td></tr>))}
+        </tbody>
+      </table>
+    </div>)}
+  </div>)}
+  {data.leverage !== undefined && (<div class="mb-3" id="itg-leverage">
+    <h3 class="h6">Leverage</h3>
+    {data.leverage === null ? (<p class="text-muted small">{unavailable('Leverage')}</p>) : !lev ? (<p class="text-muted small" id="itg-leverage-empty">{notListed('leverage')}</p>) : (<div class="table-responsive col-lg-6 px-0">
+      <table class="table table-sm align-middle mb-0">
+        <caption class="small text-muted">Leverage is nba.com’s value of a player’s plays, by component; {fmtInt(lev.games_played)} GP.</caption>
+        <tbody>
+          {LEVERAGE_PARTS.map((p) => (<tr data-part={p}><th scope="row" class:list={['fw-normal', p === 'full' ? 'fw-bold' : '']}>{LEVERAGE_LABEL[p]}</th><td class:list={['numeral', 'text-end', p === 'full' ? 'fw-bold' : '']}>{signed(lev[p], 3)}</td></tr>))}
+        </tbody>
+      </table>
+    </div>)}
+  </div>)}
+  {data.handles !== undefined && (<div class="mb-3" id="itg-handles">
+    <h3 class="h6">Handle scores</h3>
+    {data.handles === null ? (<p class="text-muted small">{unavailable('Handle scores')}</p>) : data.handles.length === 0 ? (<p class="text-muted small" id="itg-handles-empty">No {label} handle of {name} scored 60 or more, the bar nba.com publishes a handle at.</p>) : (<div class="table-responsive col-lg-6 px-0">
+      <table class="table table-sm align-middle mb-0">
+        <caption class="small text-muted">His best handles of the season (nba.com publishes handles scoring 60 or more).</caption>
+        <thead><tr><th scope="col">Game</th><th scope="col" class="text-end">Score</th><th scope="col" class="text-end">Dribbles</th><th scope="col" class="text-end">Moves</th><th scope="col"><span class="visually-hidden">Clip</span></th></tr></thead>
+        <tbody>
+          {data.handles.map((h) => { const game = `${h.away_team_abbreviation ?? ''} at ${h.home_team_abbreviation ?? ''}${h.game_date ? `, ${fmtDate(h.game_date)}` : ''}`; return (<tr><td class="text-nowrap small">{game}</td><td class="numeral text-end fw-bold">{fmtDec(h.handle_score, 1)}</td><td class="numeral text-end">{fmtInt(h.dribbles)}</td><td class="numeral text-end">{fmtInt(h.total_maneuvers)}</td><td>{h.video_med_url ? (<a href={h.video_med_url} rel="noopener" title={clipTitle(game)}>Clip</a>) : ''}</td></tr>); })}
+        </tbody>
+      </table>
+    </div>)}
+  </div>)}
+  {data.dunks !== undefined && (<div class="mb-3" id="itg-dunks">
+    <h3 class="h6">Dunk scores</h3>
+    {data.dunks === null ? (<p class="text-muted small">{unavailable('Dunk scores')}</p>) : data.dunks.length === 0 ? (<p class="text-muted small" id="itg-dunks-empty">No {label} dunks for {name}.</p>) : (<div class="table-responsive col-lg-6 px-0">
+      <table class="table table-sm align-middle mb-0">
+        <caption class="small text-muted">His highest-scoring dunks, with nba.com’s jump, power and style subscores.</caption>
+        <thead><tr><th scope="col">Game</th><th scope="col" class="text-end">Score</th><th scope="col" class="text-end">Jump</th><th scope="col" class="text-end">Power</th><th scope="col" class="text-end">Style</th></tr></thead>
+        <tbody>
+          {data.dunks.map((d) => (<tr><td class="text-nowrap small">{d.matchup ?? ''}{d.game_date ? ` ${fmtDate(d.game_date)}` : ''}</td><td class="numeral text-end fw-bold">{fmtDec(d.dunk_score, 1)}</td><td class="numeral text-end">{fmtDec(d.jump_subscore, 1)}</td><td class="numeral text-end">{fmtDec(d.power_subscore, 1)}</td><td class="numeral text-end">{fmtDec(d.style_subscore, 1)}</td></tr>))}
+        </tbody>
+      </table>
+    </div>)}
+  </div>)}
+</section>
