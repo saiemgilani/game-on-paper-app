@@ -26,6 +26,8 @@ const ON = { league: 'nfl', preview: true };
 // the flag is public: off is an explicit override, and a public viewer (no preview cookie) gets it on
 const OFF = { league: 'nfl', preview: false, flagOverrides: { 'nfl-playoff-borders': false } };
 const PUBLIC = { league: 'nfl', preview: false };
+// on by override with no preview cookie: compared with PUBLIC, so another preview flag can't move one side only
+const FORCED = { league: 'nfl', preview: false, flagOverrides: { 'nfl-playoff-borders': true } };
 // OFF plus another override from a test case, without dropping OFF's own
 const off = (c: any) => ({ ...OFF, ...c, flagOverrides: { ...c.flagOverrides, ...OFF.flagOverrides } });
 
@@ -90,7 +92,7 @@ describe.each([['GameThumb', CARD], ['GameCompactRow', ROW]] as const)('%s', (fi
     });
 
     test.each(POST.map((e) => [label(e), e]))('a public viewer sees it on: %s', async (_, e) => {
-        expect(stable(await render(file, e, PUBLIC))).toEqual(stable(await render(file, e, ON)));
+        expect(stable(await render(file, e, PUBLIC))).toEqual(stable(await render(file, e, FORCED)));
     });
 
     test.each(POST.map((e) => [label(e), e]))('flag off: %s keeps today\'s outline', async (_, e) => {
