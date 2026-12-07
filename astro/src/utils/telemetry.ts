@@ -90,19 +90,25 @@ export function classifyTarget(url: string, pythonBase?: string, summaryBase?: s
 /** origin: GOP_ORIGIN_KEY (apiHeaders); ingest has its own nginx bucket, so no visitor headers */
 export type IngestConfig = { url: string; key: string; origin?: string | null };
 
+// python/gop_routes.py ingest reads at most this many events per POST
+export const INGEST_BATCH = 200;
+
 export async function sendToIngest(events: GopEvent[], cfg: IngestConfig): Promise<void> {
   if (!events.length || !cfg.url || !cfg.key) return;
-  try {
-    const r = await fetch(cfg.url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-GOP-Key': cfg.key, ...(cfg.origin ? { 'X-GOP-Origin': cfg.origin } : {}) },
-      body: JSON.stringify({ events }),
-      signal: AbortSignal.timeout(3000),
-    });
-    // a 403 here is most likely a GOP_ORIGIN_KEY that nginx does not hold (ClaudeCowork tools/gop-monitoring)
-    if (!r.ok) console.warn(`[gop ingest] ${r.status}: ${events.length} events dropped`);
-  } catch {
-    /* fail-open: telemetry loss is acceptable, page impact is not */
+  for (let i = 0; i < events.length; i += INGEST_BATCH) {
+    const batch = events.slice(i, i + INGEST_BATCH);
+    try {
+      const r = await fetch(cfg.url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-GOP-Key': cfg.key, ...(cfg.origin ? { 'X-GOP-Origin': cfg.origin } : {}) },
+        body: JSON.stringify({ events: batch }),
+        signal: AbortSignal.timeout(3000),
+      });
+      // a 403 here is most likely a GOP_ORIGIN_KEY that nginx does not hold (ClaudeCowork tools/gop-monitoring)
+      if (!r.ok) console.warn(`[gop ingest] ${r.status}: ${batch.length} events dropped`);
+    } catch {
+      /* fail-open: telemetry loss is acceptable, page impact is not */
+    }
   }
 }
 

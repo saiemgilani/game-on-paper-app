@@ -126,3 +126,14 @@ test('a relay row keeps the relayed game id', async () => {
   await gopStorage.run(c, () => timedFetch(url));
   expect(c.events[0].row).toMatchObject({ target: 'espn_relay', game_id: '401' });
 });
+
+test('ingest sends every event, in batches the server reads whole', async () => {
+  const posted: number[] = [];
+  vi.stubGlobal('fetch', vi.fn(async (_u: unknown, init?: RequestInit) => {
+    posted.push(JSON.parse(String(init?.body)).events.length);
+    return new Response('{}');
+  }));
+  const events = Array.from({ length: 450 }, (_, i) => ({ table: 'upstream_log', row: { i } })) as any;
+  await sendToIngest(events, { url: 'http://python:7000/gop/ingest', key: 'k' });
+  expect(posted).toEqual([200, 200, 50]);
+});
