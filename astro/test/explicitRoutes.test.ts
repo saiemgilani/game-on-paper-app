@@ -55,7 +55,9 @@ describe('explicit /nfl pages', () => {
         // (the Power / Group split it ranks within is a college one), and so are the conference hubs it links to.
         const cfbOnly = /^(rankings\.|playoff\.|predictions\.|conferences\.|conference\/|pro\/|for\/)/;
         const cfb = walk(PAGES).filter((p) => !leagueless.test(p) && !cfbOnly.test(p)).sort();
-        const nfl = walk(join(PAGES, 'nfl')).sort();
+        // NFL-only: the Next Gen Stats boards ('nfl-ngs'); NGS is the NFL's own player tracking, with no college version.
+        const nflOnly = /^year\/\[year\]\/ngs\//;
+        const nfl = walk(join(PAGES, 'nfl')).filter((p) => !nflOnly.test(p)).sort();
         expect(nfl).toEqual(cfb);
     });
 
