@@ -116,3 +116,27 @@ def test_the_smaller_of_host_memory_and_a_container_limit(monkeypatch):
         monkeypatch.setattr(conf, "_host_mem_mb", lambda h=host: h)
         monkeypatch.setattr(conf, "_cgroup_limit_mb", lambda m=limit: m)
         assert conf._total_mem_mb() == want, (host, limit)
+
+
+def test_unset_pool_is_the_single_pool_of_today():
+    assert conf._pool_sizing("", 8) == (8, 2, 1000)
+
+
+def test_split_pools_share_the_hosts_budget():
+    heavy, light = conf._pool_sizing("heavy", 8), conf._pool_sizing("light", 8)
+    assert heavy == (6, 1, 1)  # one request per worker: a busy worker stops accepting
+    assert light == (2, 8, 1000)
+    assert heavy[0] + light[0] == 8
+
+
+def test_an_unknown_pool_refuses_to_boot():
+    with pytest.raises(ValueError):
+        conf._pool_sizing("hevy", 8)
+
+
+def test_a_small_host_stays_within_its_budget_and_keeps_two_heavy_workers():
+    for box in range(2, 9):
+        heavy, light = conf._pool_sizing("heavy", box)[0], conf._pool_sizing("light", box)[0]
+        assert heavy + light == box, box
+        if box >= 3:
+            assert heavy >= 2, box

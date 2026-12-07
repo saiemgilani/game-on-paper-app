@@ -373,6 +373,10 @@ class Telemetry:
         """
         if self._host_lock is not None:
             return self._host_lock is not False
+        if os.getenv("GOP_POOL", "").strip().lower() == "light":
+            # each container has its own /tmp, so the heavy pool reports the host once for both
+            self._host_lock = False
+            return False
         try:
             import fcntl
 

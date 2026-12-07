@@ -1,4 +1,7 @@
 services:
+  # Two pools from one image (python/gunicorn.conf.py GOP_POOL): `python` runs /process one request per worker
+  # on 127.0.0.1:3000; `python-light` serves cards, the ESPN proxy, /gop/ingest, /sources and /healthcheck on
+  # 127.0.0.1:3001 (nginx's api_light upstream, ClaudeCowork tools/gop-monitoring). Same env, same budget.
   python:
     image: ghcr.io/saiemgilani/saiemgilani/game-on-paper-python-api:REPLACE_ME
     # Restarts the API after a crash or an unclean dockerd exit; without it the container stayed down until the next
@@ -28,6 +31,7 @@ services:
       # Sentry error monitoring (python/sentry_scrub.py), PII-scrubbed; unset = off
       - SENTRY_DSN=${SENTRY_DSN:-}
       - SENTRY_RELEASE=${SENTRY_RELEASE:-}
+      - GOP_POOL=heavy
     ports:
       # Loopback only: nginx on the droplet proxies 127.0.0.1:3000. Docker-published ports bypass ufw, so the old
       # `3000:5000` left the API reachable from the internet, past Cloudflare and the nginx rate limit (2026-12-03).
@@ -40,8 +44,18 @@ services:
         soft: 65536
         hard: 65536
     healthcheck:
-      test: curl --fail http://python:5000/healthcheck || exit 1
+      # localhost, not the service name: the light pool shares this block and must check itself
+      test: curl --fail http://localhost:5000/healthcheck || exit 1
       interval: 60s
       retries: 5
       start_period: 20s
-      timeout: 10s
+      # the heavy pool answers one request per worker, so its check can wait behind a game (~7 s each)
+      timeout: 30s
+
+  python-light:
+    # the same service (image, env, limits, healthcheck) with its own pool and port
+    extends: python
+    environment:
+      - GOP_POOL=light
+    ports: !override
+      - 127.0.0.1:3001:5000

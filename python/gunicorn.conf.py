@@ -74,7 +74,7 @@ def _pick_workers():
 
 
 workers, _cores_found, _mem_found, _by_mem = _pick_workers()
-os.environ["GOP_WORKERS"] = str(workers)  # read by app.OLD_GAME_SLOTS, which leaves one worker free
+_box_workers = workers  # the whole host's worker budget, both pools together
 
 bind = "0.0.0.0:5000"
 # gthread, not sync: on a ~2-worker droplet, sync workers each held by an 8s
@@ -86,6 +86,43 @@ bind = "0.0.0.0:5000"
 # Dockerfile caps sportsdataverse's timeout and retries.
 worker_class = "gthread"
 threads = 2                  # a spare for the light requests above
+worker_connections = 1000    # gunicorn's default
+
+# Two pools (GOP_POOL, set per container by docker-compose.do.yml; unset = the one pool above).
+#   heavy: /process and every other route. One request per worker: a worker busy with a ~7 s football
+#          game stops accepting, so the next request waits in the kernel queue for an idle worker. With a
+#          spare thread it accepted it and answered 503 busy while other workers sat idle: cold football
+#          went from ~0.66 to ~1.0 games/s on the load-test copy (ClaudeCowork
+#          notes/2026-12-07-gop-load-test-results.md, fix B). nginx bounds that queue (limit_conn heavy_q on
+#          its `location /`), so an overload is a quick 503 the Worker retries, not minutes of dead work.
+#   light: cards, the ESPN proxy, /gop/ingest, /sources and /healthcheck (nginx's api_light upstream).
+#          Sub-second, so they never wait behind a game in the heavy pool's queue. 8 threads: the proxy and
+#          ingest mostly wait on I/O, and a thread costs no model memory, so ingest isn't stuck behind a card.
+# On the 8-worker box heavy is 6 workers, so /process runs 6 at a time where it ran 8.
+# The light pool's workers come out of the host's budget, so memory and CPU stay as one pool's.
+LIGHT_WORKERS = 2  # 1 below SPLIT_FULL_AT box workers, so the two pools never exceed the box's budget
+SPLIT_FULL_AT = 6
+LIGHT_THREADS = 8
+POOL = os.getenv("GOP_POOL", "").strip().lower()
+
+
+def _pool_sizing(pool, box_workers):
+    """(workers, threads, worker_connections) for one pool on a host sized for `box_workers`.
+    Heavy + light = the budget from 2 workers up. A small host's light pool is 1 worker, so heavy keeps at least 2 from
+    3 up, and app.OLD_GAME_SLOTS (heavy workers - 1) always leaves current-season games a worker. A 1-2 worker host
+    (heavy 1) has no such reserve: split pools are for the 8-core box."""
+    light = LIGHT_WORKERS if box_workers >= SPLIT_FULL_AT else 1
+    if pool == "heavy":
+        return max(1, box_workers - light), 1, 1
+    if pool == "light":
+        return light, LIGHT_THREADS, 1000
+    if pool:
+        raise ValueError(f"GOP_POOL must be heavy, light or unset, not {pool!r}")
+    return box_workers, 2, 1000
+
+
+workers, threads, worker_connections = _pool_sizing(POOL, _box_workers)
+os.environ["GOP_WORKERS"] = str(workers)  # read by app.OLD_GAME_SLOTS, which leaves one worker free
 timeout = 120
 graceful_timeout = 30
 # Recycling. The model stack leaks slowly, so a worker is replaced once it
@@ -98,6 +135,10 @@ graceful_timeout = 30
 # about 2 hours per worker at that deploy window's rate.
 max_requests = 5000
 max_requests_jitter = 1000
+if POOL == "light":
+    # 2 workers take nearly all the high-volume cheap requests (~140k ingest + cards a day) that 8 shared,
+    # so the same ~2 hours per worker is about 4x the count
+    max_requests = 20000
 # Open files are the other leak: the 2026-11-16 crawl passed 1024 within ~400
 # requests (EMFILE; docker-compose.do.yml nofile), so at least ~2.5 a request.
 # A worker past 4096 is replaced: well above a healthy one (nginx sends
@@ -119,7 +160,7 @@ def _recycle_share(mem_mb, n_workers):
     return max(int(mem_mb * MEM_FRACTION / n_workers), _RSS_FLOOR_MB)
 
 
-RECYCLE_RSS_MB = _recycle_share(_mem_found, workers)
+RECYCLE_RSS_MB = _recycle_share(_mem_found, _box_workers)  # a share of the host's budget, whichever pool
 accesslog = "-"
 loglevel = "info"
 
@@ -181,12 +222,12 @@ def post_request(worker, req, environ, resp):
 
 def on_starting(server):
     server.log.info(
-        "gop sizing: workers=%s (cores=%s, mem=%sMB -> mem allows %s), "
-        "threads=%s, class=%s, recycle past rss %s-%sMB, %s open files "
+        "gop sizing: pool=%s workers=%s of %s (cores=%s, mem=%sMB -> mem allows %s), "
+        "threads=%s, worker_connections=%s, class=%s, recycle past rss %s-%sMB, %s open files "
         "or %s+%s requests",
-        workers, _cores_found,
+        POOL or "single", workers, _box_workers, _cores_found,
         int(_mem_found) if _mem_found else "unknown",
-        _by_mem, threads, worker_class,
+        _by_mem, threads, worker_connections, worker_class,
         max(int(RECYCLE_RSS_MB * 0.85), _RSS_FLOOR_MB) if RECYCLE_RSS_MB else None,
         RECYCLE_RSS_MB, RECYCLE_FDS, max_requests, max_requests_jitter,
     )
