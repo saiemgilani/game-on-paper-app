@@ -16,7 +16,7 @@ const viewer = Astro.locals.plus ?? null;
 if (!viewer) return Astro.redirect('/pricing#plus', 302);
 const planName = viewer.tier === PLUS_TIER ? 'Plus' : `Pro (${viewer.tier}), which includes Plus`;
 // a Pro holder with Plus paid past the Pro date keeps Plus to that date (utils/entitlements.ts)
-const BOARD_NAMES = [['drive-efficiency', 'Drive Efficiency'], ['deserved-wins', 'Deserved Wins'], ['position-defense', 'Position Defense']] as const;
+const BOARD_NAMES = [['drive-efficiency', 'Drive Efficiency'], ['deserved-wins', 'Deserved Wins'], ['position-defense', 'Position Defense'], ['turnover-luck', 'Turnover Luck']] as const;
 const boards = BOARD_NAMES.filter(([slug]) => teamBoardLive(slug, METRIC_YEAR, (f) => isFeatureEnabled(f, Astro.locals)));
 const NFL_BOARD_NAMES = [['turnover-luck', 'Turnover Luck'], ['situational', 'Situational']] as const;
 const nflBoards = NFL_BOARD_NAMES.filter(([slug]) => teamBoardLive(slug, METRIC_YEAR, (f) => isFeatureEnabled(f, Astro.locals), 'nfl'));

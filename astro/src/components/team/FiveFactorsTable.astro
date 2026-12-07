@@ -1,6 +1,6 @@
 ---
 import type { SDVTeamSummary } from '../../resources/sdv';
-import { FIVE_FACTORS } from '../../utils/fiveFactors';
+import { fiveFactorsFor, turnoverLuckGated } from '../../utils/fiveFactors';
 import { DEFAULT_LEAGUE, teamCountOf } from '../../utils/league';
 import { formatMetricValue, formatRank, generateColorRampValue, numberOrNull } from '../../utils/misc';
 import TeamPlayerTable from './tables/TeamPlayerTable.astro';
@@ -10,6 +10,8 @@ interface Props {
 }
 
 const { summary } = Astro.props;
+// the Expected and Luck turnover rows are the Turnover Luck Plus board's while it is gated (utils/fiveFactors.ts)
+const factors = fiveFactorsFor(turnoverLuckGated(Astro.locals.league ?? DEFAULT_LEAGUE, Astro.locals));
 // the rank colour ramp scales to the season's team count, as in TeamCard
 const teamCount = teamCountOf(summary, Astro.locals.league ?? DEFAULT_LEAGUE);
 const row = (summary ?? {}) as Record<string, unknown>;
@@ -29,7 +31,7 @@ const rankOf = (k: string) => (numberOrNull(row[k]) === null ? null : numberOrNu
 
     <Fragment slot="rows">
         {/* the label carries the definition as a hover only below md, where the Metric column is hidden */}
-        {FIVE_FACTORS.map((f) => (
+        {factors.map((f) => (
             <tr>
                 <td class:list={["text-left", "text-nowrap", f.sub && "ps-4 text-muted text-small"]}><abbr class="d-md-none" title={f.hover}>{f.label}</abbr><span class="d-none d-md-inline">{f.label}</span></td>
                 <td class="d-none d-md-table-cell text-left text-nowrap text-muted text-small">{f.metric}</td>

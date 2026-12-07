@@ -10,7 +10,7 @@ import {
     type SDVPassingSummary, type SDVReceivingSummary, type SDVRushingSummary, type SDVTeamSeasonInformation, type SDVTeamSummary, type SDVTeamTendency,
 } from '../resources/sdv';
 import { isFeatureEnabled } from '../utils/features';
-import { fiveFactorColumns } from '../utils/fiveFactors';
+import { fiveFactorColumns, turnoverLuckGated } from '../utils/fiveFactors';
 import { gameSetOf, gameSetTable, seasonTeams, type GameSetTable, type GameSplits } from '../utils/gameSet';
 import type { League } from '../utils/league';
 import { TEAM_NEIGHBOR_METRICS, teamNeighborLists, type NeighborList } from '../utils/neighbors';
@@ -78,7 +78,7 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
         team = await retrieveTeamInformation(id, league);
         teamSeason = await retrieveTeamSeasonInformation(year, id, league);
         // flag off: no `columns`, so the request and its cache key are unchanged
-        const columns = isFeatureEnabled('five-factors', Astro.locals) ? [...teamSummaryColumns(league), ...fiveFactorColumns()] : undefined;
+        const columns = isFeatureEnabled('five-factors', Astro.locals) ? [...teamSummaryColumns(league), ...fiveFactorColumns(turnoverLuckGated(league, Astro.locals))] : undefined;
         teamSummaries = await retrieveTeamSummaries({ season: Number(year), team_id: Number(id), league, columns });
     } catch (e: any) {
         console.error(`ERROR while loading team information: ${e}, ${e.stack}`)
