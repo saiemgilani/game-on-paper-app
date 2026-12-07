@@ -428,7 +428,7 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     'cfb-turnover-luck': {
         // a Plus board: promoting it with 'gop-plus' on puts it behind the Plus card
         leagues: ['cfb'], routes: ['/year/2025/teams/turnover-luck', '/year/2012/teams/turnover-luck'], reads: ['cfb/team_summaries'],
-        gates: ['owner-decision'], prs: [],
+        gates: ['owner-decision'], prs: [729],
         todo: "while 'gop-plus' is in preview a preview viewer without Plus is sent to the Plus card, so the live check needs a Plus session",
     },
     'prediction-tracker': {
