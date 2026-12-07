@@ -1710,14 +1710,72 @@ async function readSettled(key: string): Promise<string | null | typeof READ_FAI
     }
 }
 
-async function writeSettled(key: string, content: string): Promise<void> {
+/** the gzipped size written, or null when the write failed (the page goes on without it; the builder reports it) */
+async function writeSettled(key: string, content: string): Promise<number | null> {
     try {
-        await within((async () => {
+        return await within((async () => {
             const gz = await new Response(new Blob([content]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
-            await (env as any).PRO_BUCKET?.put(key, gz, { customMetadata: { processor: PROCESSOR_VERSION } });
+            const bucket = (env as any).PRO_BUCKET;
+            if (!bucket) throw new Error('no PRO_BUCKET binding');
+            await bucket.put(key, gz, { customMetadata: { processor: PROCESSOR_VERSION } });
+            return gz.byteLength;
         })(), 'write');
     } catch (e) {
         console.warn(`settled-final write failed for ${key}: ${e}`);
+        return null;
+    }
+}
+
+/** The leagues whose settled finals keep a processed payload in R2 (the football /process payload; basketball finals render from the Data API). */
+export const PACK_LEAGUES = ['cfb', 'nfl'] as const satisfies readonly League[];
+export type PackLeague = typeof PACK_LEAGUES[number];
+
+export interface PackResult {
+    /**
+     * fresh: this processor already wrote the copy; built: processed now and kept; failed: see error (status: the
+     * processor's). A dry run answers stale (another processor's copy) or missing instead of building.
+     */
+    state: 'fresh' | 'built' | 'failed' | 'stale' | 'missing';
+    /** the processor version of the copy now in R2, when there is one */
+    processor?: string;
+    gzipBytes?: number;
+    ms: number;
+    status?: number;
+    error?: string;
+}
+
+/**
+ * Precompute (pages/admin/api/packs.ts): one settled final's R2 copy, built before a crawler's first visit makes the
+ * processor do it on the page's clock. A copy this processor wrote (customMetadata.processor === PROCESSOR_VERSION) is
+ * kept unless `force`. Any other copy is processed again and replaced in place, so a processor change marks every copy
+ * stale and the builder rewrites them, newest season first, while pages keep serving the copy that is there
+ * (retrieveProcessedGame reads whatever this generation holds). A CACHE_GENERATION bump stays the hard reset.
+ * The caller must only ask for settled finals (the builder's manifest: completed, kicked off two days ago or more,
+ * isSettledFinal's rule): a page reads the copy only when ESPN agrees the game is settled.
+ */
+export async function buildSettledPack(league: PackLeague, gameId: string, force = false, dryRun = false): Promise<PackResult> {
+    const t0 = Date.now();
+    const key = settledKey(league, gameId);
+    let processor: string | undefined;
+    try {
+        const head = await within(Promise.resolve((env as any).PRO_BUCKET?.head(key)), 'head');
+        processor = head?.customMetadata?.processor;
+        if (head && !force && processor === PROCESSOR_VERSION) return { state: 'fresh', processor, gzipBytes: head.size, ms: Date.now() - t0 };
+        // a status read (the builder's coverage check, the launch gate): what is there, and nothing processed
+        if (dryRun) return { state: head ? 'stale' : 'missing', processor, gzipBytes: head?.size, ms: Date.now() - t0 };
+    } catch (e) {
+        // an unknown copy is not a missing one: building over it would be safe, but a stalled R2 would also fail the write
+        return { state: 'failed', processor, error: `r2 head: ${e}`, ms: Date.now() - t0 };
+    }
+    try {
+        // a year at the edge, as a final's page holds it; the entry is keyed on PROCESSOR_VERSION, so no stale answer
+        const content = await requestProcess(gameId, 60 * 60 * 24 * 365, league);
+        shapeProcessedGame(parsePlays(gameId, content)); // kept only if it renders, as retrieveProcessedGame does
+        const gzipBytes = await writeSettled(key, content);
+        if (gzipBytes === null) return { state: 'failed', processor, error: 'r2 write failed', ms: Date.now() - t0 };
+        return { state: 'built', processor: PROCESSOR_VERSION, gzipBytes, ms: Date.now() - t0 };
+    } catch (e: any) {
+        return { state: 'failed', processor, status: e instanceof ProcessorError ? e.status : undefined, error: String(e?.message ?? e).slice(0, 200), ms: Date.now() - t0 };
     }
 }
 
