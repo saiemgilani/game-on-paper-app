@@ -110,10 +110,10 @@ describe('Data API 404s are cached', () => {
     });
 
     test('a 5xx is never cached', async () => {
-        tableStatus = 503;
+        tableStatus = 500;  // not a 503: that one is retried once first (sdvRetry503.test.ts)
         const { sdv, lg } = await load();
         const read = () => sdv.retrieveRowsFrom(lg.leagueSource('cfb'), 'players', { espn_id: '999' }, 60, true).catch((e) => e.status);
-        expect([await read(), await read()]).toEqual([503, 503]);
+        expect([await read(), await read()]).toEqual([500, 500]);
         expect(tableCalls()).toBe(2);
         expect(tablePuts()).toEqual([]);
     });

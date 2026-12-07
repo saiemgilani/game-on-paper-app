@@ -616,6 +616,32 @@ const SDV_META_TTL = 60 * 5;
 let sdvMeta: { at: number, datasets: Promise<Record<string, string> | null> } | undefined;
 export const SDV_META_TIMEOUT_MS = 5_000;
 
+/** The wait before the one retry of a read the Data API shed. An API process over its in-flight cap (or holding a request
+ *  queued too long) refuses it at once with 503 + Retry-After: 1, before auth or the meter (sdv-db admission control, #358),
+ *  so one retry a second later usually lands; without it the section renders empty (or a strict page fails) for that
+ *  render. */
+export const SDV_RETRY_503_MS = 1_000;
+/** Up to this much more, at random, so the reads one overload shed do not all come back in the same instant. */
+export const SDV_RETRY_JITTER_MS = 500;
+
+/** A Data API fetch, tried once more after SDV_RETRY_503_MS (plus jitter) when the API shed it at once: a 503 with
+ *  Retry-After: 1 (sdv-db admission control, admission.py RETRY_AFTER_S) that came back within SDV_RETRY_503_MS. Any
+ *  other failure is returned as it is: a shed that came back late had queued (sdv-db also sheds a request that waited
+ *  past its max queue time), and a retry would queue on the same process again; a 503 with a longer Retry-After (a
+ *  query or lock timeout, a full pool) already did its work; a 429 is the account's own limit; other 5xx are not shed
+ *  load. `deadline` (epoch ms) is the caller's timeout: no retry when the wait would outlast it. */
+async function fetchSDV(url: string, init: RequestInit, deadline = Infinity): Promise<Response> {
+    const started = Date.now();
+    const res = await wrappedFetch(url, init);
+    if (res.status !== 503 || res.headers.get('retry-after') !== '1' || Date.now() - started >= SDV_RETRY_503_MS) return res;
+    const wait = SDV_RETRY_503_MS + Math.floor(Math.random() * SDV_RETRY_JITTER_MS);
+    if (Date.now() + wait >= deadline) return res;
+    await res.body?.cancel().catch(() => {});  // best effort: an errored body must not skip the retry
+    console.warn(`SDV API shed the read (503), retrying once in ${wait} ms: ${url}`)
+    await new Promise((resolve) => setTimeout(resolve, wait));
+    return wrappedFetch(url, init);
+}
+
 // `fresh` skips the shared KV copy (a pinned read's post-fetch check; see requestSDV).
 async function fetchSDVDatasets(fresh = false): Promise<Record<string, string> | null> {
     try {
@@ -623,7 +649,7 @@ async function fetchSDVDatasets(fresh = false): Promise<Record<string, string> |
         if (cached) return cached as Record<string, string>;
         // every Data API read awaits this first (and the isolate memoises the promise), so a
         // stalled /v1/meta must give up rather than hold every read behind it
-        const req = await wrappedFetch(SDV_META_URL, { headers: { "Authorization": `Bearer ${SDV_AUTH_TOKEN}` }, signal: AbortSignal.timeout(SDV_META_TIMEOUT_MS) });
+        const req = await fetchSDV(SDV_META_URL, { headers: { "Authorization": `Bearer ${SDV_AUTH_TOKEN}` }, signal: AbortSignal.timeout(SDV_META_TIMEOUT_MS) }, Date.now() + SDV_META_TIMEOUT_MS);
         if (!req.ok) throw new Error(`status ${req.status}`);
         const datasets = (await req.json() as any)?.datasets;
         if (!datasets || typeof datasets !== 'object') throw new Error('no datasets in the response');
@@ -742,6 +768,7 @@ async function requestSDV(endpoint: string, query?: URLSearchParams, body?: URLS
     }
 
     console.info(`SDV API cache miss: ${endpointURL}`)
+    const deadline = timeoutMs ? Date.now() + timeoutMs : Infinity;
     const config: RequestInit = {
         headers: {
             "Authorization": `Bearer ${SDV_AUTH_TOKEN}`
@@ -751,7 +778,7 @@ async function requestSDV(endpoint: string, query?: URLSearchParams, body?: URLS
     }
     try {
         console.info(`SDV API live request: ${SDV_HTTP_URL}/${endpointURL}`)
-        const req = await wrappedFetch(`${SDV_HTTP_URL}/${endpointURL}`, config);
+        const req = await fetchSDV(`${SDV_HTTP_URL}/${endpointURL}`, config, deadline);
         const contentRaw: string = await req.text();
         if (!req.ok) {
             // Not under a pin: its key is the render's stamp, which a 404 from a newer ingest can't vouch for.
