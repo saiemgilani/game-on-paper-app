@@ -1,8 +1,8 @@
 {
  "flag": "bball-league-shots",
- "generated_at": "2026-12-07T17:06:38.192Z",
+ "generated_at": "2026-12-07T18:09:28.726Z",
  "base": "https://gameonpaper.com",
- "commit": "3b00534864a3c4892f20dd47c5b571d421ebc7d5",
+ "commit": "5119315216d990eaad43a4125362046d88a2dc2a",
  "method": "production-preview",
  "summary": "League shot charts (BB-G16): /<league>/shots for the NBA, WNBA, MBB and WBB, every team's square chart as small multiples, coloured against sdv-db's exact league squares (shot_league_context kind='square', #191). College shows one conference at a time. Linked from /<league>/teams (no Header entry). Off: the page is the site's 404 and the teams index has no link.",
  "manifest": {
@@ -168,24 +168,24 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "status": "warn",
+   "reason": "/mbb/shots: CLS 0.000, LCP 2500 ms",
    "routes": [
     {
      "route": "/nba/shots",
      "cls": 0.03550262617246123,
-     "lcp_ms": 2462.87245,
+     "lcp_ms": 2472.5134,
      "runs": 3,
      "cls_observed": 0.038373790868786214,
      "status": "pass"
     },
     {
      "route": "/mbb/shots",
-     "cls": 0.02056702249084127,
-     "lcp_ms": 2494.0218000000004,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2500.0795500000004,
      "runs": 3,
      "cls_observed": 0.02276318644500233,
-     "status": "pass"
+     "status": "warn"
     }
    ]
   },
@@ -202,8 +202,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3b00534864a3c4892f20dd47c5b571d421ebc7d5",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47873493589"
+    "sha": "734e1588304535a6eb51d3861396cd6aa88d06e8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47883186846"
    }
   },
   "E6": {
@@ -216,7 +216,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-07T17:06:38.192Z"
+   "generated_at": "2026-12-07T18:09:28.726Z"
   },
   "E5": {
    "status": "n/a",
@@ -274,5 +274,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "03317f86145a6e6dc5245dfd09cdcd1e8298de3016d1bcd6bf65cfd5effd87e5"
+ "verdict_digest": "46893363316560d2a367be733a400ff1e46a2973340a4c149930b1becbcd3e9a"
 }

@@ -1,8 +1,8 @@
 {
  "flag": "bball-impact-scatter",
- "generated_at": "2026-12-07T17:06:38.192Z",
+ "generated_at": "2026-12-07T18:09:28.726Z",
  "base": "https://gameonpaper.com",
- "commit": "3b00534864a3c4892f20dd47c5b571d421ebc7d5",
+ "commit": "5119315216d990eaad43a4125362046d88a2dc2a",
  "method": "production-preview",
  "summary": "The scatter's impact and team views (BB-G10) on /nba/scatter and /wnba/scatter, inside each league's flag: the player view adds player_impact's RAPM and SPM families (O- and D-RAPM, never the offset o_adj_rapm / d_adj_rapm) to the shooting axes and opens on O-RAPM against D-RAPM with the median crosshair; `?view=teams` plots team_strength's ratings and four factors. Off: no read and the scatter page is today's, byte for byte. College is unchanged either way.",
  "manifest": {
@@ -159,13 +159,13 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 3 routes",
+   "status": "warn",
+   "reason": "/wnba/scatter: CLS 0.012, LCP 2661 ms",
    "routes": [
     {
      "route": "/nba/scatter?season=2027",
      "cls": 0.01232524079412613,
-     "lcp_ms": 2315.8503,
+     "lcp_ms": 2324.8672999999994,
      "runs": 3,
      "cls_observed": 0.020629392778991073,
      "status": "pass"
@@ -173,7 +173,7 @@
     {
      "route": "/nba/scatter?season=2027&view=teams",
      "cls": 0.005591327455672651,
-     "lcp_ms": 2318.1049000000003,
+     "lcp_ms": 2341.9317499999993,
      "runs": 3,
      "cls_observed": 0.012995844225629046,
      "status": "pass"
@@ -181,10 +181,10 @@
     {
      "route": "/wnba/scatter",
      "cls": 0.01232524079412613,
-     "lcp_ms": 2326.6057499999997,
+     "lcp_ms": 2660.5320000000006,
      "runs": 3,
-     "cls_observed": 0.020629392778991073,
-     "status": "pass"
+     "cls_observed": 0.0206268226867442,
+     "status": "warn"
     }
    ]
   },
@@ -205,8 +205,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3b00534864a3c4892f20dd47c5b571d421ebc7d5",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47873493589"
+    "sha": "734e1588304535a6eb51d3861396cd6aa88d06e8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47883186846"
    }
   },
   "E6": {
@@ -219,7 +219,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-07T17:06:38.192Z"
+   "generated_at": "2026-12-07T18:09:28.726Z"
   },
   "E5": {
    "status": "n/a",
@@ -301,5 +301,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "03317f86145a6e6dc5245dfd09cdcd1e8298de3016d1bcd6bf65cfd5effd87e5"
+ "verdict_digest": "46893363316560d2a367be733a400ff1e46a2973340a4c149930b1becbcd3e9a"
 }

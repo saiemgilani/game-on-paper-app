@@ -1,8 +1,8 @@
 {
  "flag": "bball-impact",
- "generated_at": "2026-12-07T17:06:38.192Z",
+ "generated_at": "2026-12-07T18:09:28.726Z",
  "base": "https://gameonpaper.com",
- "commit": "3b00534864a3c4892f20dd47c5b571d421ebc7d5",
+ "commit": "5119315216d990eaad43a4125362046d88a2dc2a",
  "method": "production-preview",
  "summary": "The player page's Impact panel (BB-G6) inside each league's flag: RAPM, adjusted RAPM, SPM, BPM, BOBAN and WAR with their possessions from sdv-db's player_impact (NBA/WNBA). Off: no read and the player page is today's, byte for byte. player_impact's <m>_rank / <m>_pct have shipped (#408, landed in #470): nba 2026 and 2027 and wnba 2026 each carry 16 _rank columns with _pct twins, so the Rank columns and shading render with no GOP change. The flag is still held at 'preview' pending promotion. College's panel: RAPM (ncaa_rapm, through ncaa_player_crosswalk) and box BPM.",
  "manifest": {
@@ -167,20 +167,20 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/players/1629008?season=2026: CLS 0.000, LCP 3626 ms",
+   "reason": "/nba/players/1629029?season=2027: CLS 0.000, LCP 3553 ms; /nba/players/1629008?season=2026: CLS 0.000, LCP 3554 ms",
    "routes": [
     {
      "route": "/nba/players/1629029?season=2027",
      "cls": 0,
-     "lcp_ms": 2478.7440000000006,
+     "lcp_ms": 3552.7258999999995,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/nba/players/1629008?season=2026",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 3626.218397457338,
+     "cls": 0,
+     "lcp_ms": 3553.94675,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -216,8 +216,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3b00534864a3c4892f20dd47c5b571d421ebc7d5",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47873493589"
+    "sha": "734e1588304535a6eb51d3861396cd6aa88d06e8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47883186846"
    }
   },
   "E6": {
@@ -228,7 +228,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-07T17:06:38.192Z"
+   "generated_at": "2026-12-07T18:09:28.726Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,8 +1,8 @@
 {
  "flag": "bball-impact-box",
- "generated_at": "2026-12-07T17:06:38.192Z",
+ "generated_at": "2026-12-07T18:09:28.726Z",
  "base": "https://gameonpaper.com",
- "commit": "3b00534864a3c4892f20dd47c5b571d421ebc7d5",
+ "commit": "5119315216d990eaad43a4125362046d88a2dc2a",
  "method": "production-preview",
  "summary": "The game page's Impact box and Lineups used (BB-G1) on /<league>/game/[id] for a final, inside each league's flag: each side's on-court minutes, possessions, +/- and ratings and its five most-used units (sdv-db's game_player_impact and game_lineups_used, BB-D6). Names link to player pages: a pro's stats id is his page's id; college maps through ncaa_player_crosswalk (BB-D37) and leaves a player with no pair unlinked. Off: no read and the game page is today's, byte for byte.",
  "manifest": {
@@ -274,20 +274,20 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/nba/game/401909088: CLS 0.000, LCP 4518 ms; /mbb/game/401920536: CLS 0.000, LCP 3057 ms",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 4476 ms; /mbb/game/401920536: CLS 0.000, LCP 2788 ms",
    "routes": [
     {
      "route": "/nba/game/401909088",
-     "cls": 0.000007224264550159739,
-     "lcp_ms": 4517.780699999998,
+     "cls": 0,
+     "lcp_ms": 4475.984250000001,
      "runs": 3,
-     "cls_observed": 0.000005140184493747981,
+     "cls_observed": 0.0000025700922468739904,
      "status": "fail"
     },
     {
      "route": "/mbb/game/401920536",
      "cls": 0,
-     "lcp_ms": 3056.54985,
+     "lcp_ms": 2787.845,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -313,8 +313,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3b00534864a3c4892f20dd47c5b571d421ebc7d5",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47873493589"
+    "sha": "734e1588304535a6eb51d3861396cd6aa88d06e8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47883186846"
    }
   },
   "E6": {
@@ -326,7 +326,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-07T17:06:38.192Z"
+   "generated_at": "2026-12-07T18:09:28.726Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,8 +1,8 @@
 {
  "flag": "target-tree-epa-nfl",
- "generated_at": "2026-12-07T17:06:38.192Z",
+ "generated_at": "2026-12-07T18:09:28.726Z",
  "base": "https://gameonpaper.com",
- "commit": "3b00534864a3c4892f20dd47c5b571d421ebc7d5",
+ "commit": "5119315216d990eaad43a4125362046d88a2dc2a",
  "method": "production-preview",
  "summary": "The same receiver colouring on the NFL's game-page tree, against NFL figures for 2008-2025 measured from espn_nfl_pbp (python/tools/target_epa_base.py), not in 2002-2007, whose play-by-play names a receiver only on catches. Needs 'target-tree-epa' too. The season team page's tree is coloured the same way, from the Data API's nfl.adv_player_usage target_epa (utils/targetEpaShade.ts SEASON_TARGET_EPA); until that table carries the column, it stays grey. Off: NFL arcs keep their grey and the season read selects no target_epa, as today.",
  "manifest": {
@@ -97,22 +97,22 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/game/401772944: CLS 0.000, LCP 2501 ms; /nfl/year/2025/team/12: CLS 0.000, LCP 2733 ms",
+   "reason": "/nfl/game/401772944: CLS 0.000, LCP 2643 ms; /nfl/year/2025/team/12: CLS 0.000, LCP 2724 ms",
    "routes": [
     {
      "route": "/nfl/game/401772944",
      "cls": 0,
-     "lcp_ms": 2501.21375,
+     "lcp_ms": 2643.3255,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/nfl/year/2025/team/12",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2732.9511,
+     "cls": 0,
+     "lcp_ms": 2723.8699500000002,
      "runs": 3,
-     "cls_observed": 0.000034488145251534995,
+     "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     }
    ]
@@ -132,8 +132,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3b00534864a3c4892f20dd47c5b571d421ebc7d5",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47873493589"
+    "sha": "734e1588304535a6eb51d3861396cd6aa88d06e8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47883186846"
    }
   },
   "E6": {
@@ -145,7 +145,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-07T17:06:38.192Z"
+   "generated_at": "2026-12-07T18:09:28.726Z"
   },
   "E5": {
    "status": "n/a",
