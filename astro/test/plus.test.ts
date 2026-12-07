@@ -42,8 +42,12 @@ const sdvCalls = vi.hoisted(() => [] as unknown[][]);
 const PAYLOAD = gunzipSync(readFileSync(new URL('./fixtures/game-401729745.json.gz', import.meta.url))).toString();
 vi.mock('../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../src/resources/sdv')>()),
-    retrieveTeamTendencies: async ({ season, league = 'cfb' }: { season: number; league?: string }) => (
-        sdvCalls.push(['team_tendencies', season, league]), league === 'nfl' ? (season === 2025 ? NFL_BOARD_FIXTURE : []) : season === 2014 ? [] : [{ pos_team_id: 2, pos_team: 'Auburn' }, { pos_team_id: 12, pos_team: 'Arizona' }, { pos_team_id: 333, pos_team: 'Alabama' }]),
+    // the NFL rows keep only the keys and the requested columns, as the Data API's select does, so a board column the
+    // page forgets to request renders empty and fails the board's cell checks
+    retrieveTeamTendencies: async ({ season, league = 'cfb', columns = [] }: { season: number; league?: string; columns?: string[] }) => (
+        sdvCalls.push(['team_tendencies', season, league]), league === 'nfl'
+            ? (season === 2025 ? NFL_BOARD_FIXTURE.map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => ['pos_team_id', 'pos_team', ...columns].includes(k)))) : [])
+            : season === 2014 ? [] : [{ pos_team_id: 2, pos_team: 'Auburn' }, { pos_team_id: 12, pos_team: 'Arizona' }, { pos_team_id: 333, pos_team: 'Alabama' }]),
     retrieveTeamFourthDowns: async (season: number, team: string, league = 'cfb') => {
         sdvCalls.push(['fourth_downs', season, team, league]);
         return season === 2025 && team === (league === 'nfl' ? '12' : '333') ? FOURTH_DOWN_FIXTURE : null;
