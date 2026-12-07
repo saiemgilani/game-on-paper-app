@@ -9,9 +9,9 @@
  * display: table-*.
  * `max` is where the stacked row stops being shorter: wider, the one-line row's text wraps less than the stacked
  * row's second line costs. Measured per game and per table (ClaudeCowork notes/2026-12-07-gop-pbp-text-row): football's
- * scoring-plays table is the first to lose, from about 511 px, and short runs (a live game's five Latest plays) from about
- * 480 px, so football stacks below 470; every basketball controls game is shorter through 405 px. Desktop stacked was
- * +73.8% (football about +22%, basketball about +94%).
+ * tables all stay shorter through 469 px (scoring plays first to lose, from about 511) but a few five-play runs (a live
+ * game's Latest) lose from 460, so football stacks below 450; every basketball controls game is shorter through 405 px.
+ * Desktop stacked was +73.8% (football about +22%, basketball about +94%).
  * One `max` per page: the rules target every `table.pbp-tr`, and football (GamePage) and basketball (NbaGamePage) never
  * share a page. Give each its own class if they ever do.
  * Rendered inline just before each table it styles, so the rule is parsed before the rows paint (no shift).

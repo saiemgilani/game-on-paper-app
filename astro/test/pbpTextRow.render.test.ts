@@ -50,8 +50,8 @@ const strip = (h: string) => h
 
 describe('stacked phone row', () => {
     // strip() drops the stylesheet whole, so pin all of it, and its width per sport: the widths where every measured game
-    // stopped being shorter stacked (football below 470 px, basketball controls below 406 px; ClaudeCowork notes/2026-12-07-gop-pbp-text-row)
-    test.each([['football', 469.98], ['basketball', 405.98]] as const)('%s: the stylesheet, all under %s px', async (sport, max) => {
+    // stopped being shorter stacked (football below 450 px, basketball controls below 406 px; ClaudeCowork notes/2026-12-07-gop-pbp-text-row)
+    test.each([['football', 449.98], ['basketball', 405.98]] as const)('%s: the stylesheet, all under %s px', async (sport, max) => {
         const html = sport === 'football' ? await football('cfb', FOOTBALL[0][1]) : await basketball('nba', BASKETBALL[0][1], true);
         const css = html.match(/<style>[\s\S]*?<\/style>/)![0];
         // one @media block and nothing outside it, so no rule can reach a wider screen
