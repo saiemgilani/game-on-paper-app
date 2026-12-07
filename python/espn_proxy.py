@@ -53,8 +53,9 @@ ESPN_UA = (
 )
 # The whole relay (every hop and the twin) answers inside this, under the Worker's 10 s relay window
 # (astro/src/resources/espn.ts relayESPN, ESPN_TIMEOUT_MS): an answer later than that is thrown away there.
-# shortcut: requests' timeout bounds the connect and each read gap, not the whole body; a body that trickles
-# can still run past the budget (none has been seen; ESPN payloads arrive in under 3 s).
+# shortcut: requests' timeout bounds the connect and each read gap separately (and not DNS), not a hop's whole time;
+# a slow connect followed by a slow first byte, or a trickling body, can run past the budget. The Worker then keeps
+# its 403, as it did before; enforce a wall-clock limit only if relay logs show answers past 10 s.
 RELAY_BUDGET_S = 9.0
 MAX_REDIRECTS = 5  # ESPN's own chains are one hop; requests' default is 30
 REDIRECT_STATUSES = frozenset({301, 302, 303, 307, 308})  # the ones requests follows; a 300/304/305 is relayed as is

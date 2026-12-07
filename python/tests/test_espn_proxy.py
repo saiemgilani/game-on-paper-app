@@ -516,3 +516,27 @@ def test_no_twin_once_the_budget_is_spent(client, espn, clock, monkeypatch):
     r = client.get("/espn/proxy", query_string={"url": SITE_API}, headers=auth())
     assert r.status_code == 403 and r.data == b"<HTML>Access Denied"  # the original answer, relayed in time
     assert seen == [SITE_API]
+
+
+def test_the_relays_own_errors_never_carry_the_espn_marker(client, espn):
+    """astro relayESPN treats an answer without X-Espn-Proxy as the relay's own refusal and keeps ESPN's 403."""
+    answers, _ = espn
+    answers[SITE_API] = espn_proxy.requests.ConnectionError("reset")
+    own = [
+        client.get("/espn/proxy", query_string={"url": SITE_API}),  # 401
+        client.get("/espn/proxy", query_string={"url": "https://evil.example/x"}, headers=auth()),  # 400
+        client.get("/espn/proxy", query_string={"url": SITE_API}, headers=auth()),  # 503
+    ]
+    assert [r.status_code for r in own] == [401, 400, 503]
+    assert all("X-Espn-Proxy" not in r.headers for r in own)
+
+
+def test_a_read_timeout_is_a_503_and_a_timed_out_twin_keeps_the_403(client, espn):
+    answers, seen = espn
+    answers[SITE_API] = espn_proxy.requests.ReadTimeout("stalled")
+    r = client.get("/espn/proxy", query_string={"url": SITE_API}, headers=auth())
+    assert r.status_code == 503 and r.headers["Retry-After"] == "5"
+    answers[SITE_API] = Resp(403, b"<HTML>Access Denied", "text/html")
+    answers[SITE_WEB] = espn_proxy.requests.ReadTimeout("stalled")
+    r = client.get("/espn/proxy", query_string={"url": SITE_API}, headers=auth())
+    assert r.status_code == 403 and r.headers["X-Espn-Proxy"] == "1"
