@@ -1,8 +1,8 @@
 {
  "flag": "bball-poe",
- "generated_at": "2026-12-07T12:11:49.938Z",
+ "generated_at": "2026-12-07T17:06:38.192Z",
  "base": "https://gameonpaper.com",
- "commit": "10db867aa296138a9bbe89768849e929dd471730",
+ "commit": "3b00534864a3c4892f20dd47c5b571d421ebc7d5",
  "method": "production-preview",
  "summary": "Points over expected (BB-G15) inside each league's flag: a table in the game page's Four factors panel (each team), a section on /<league>/team/[id] (the team and its shooters) and a line on /<league>/players/[id], from sdv-db's shot_quality_game / shot_quality_season (BB-D9). Off: no read and the three pages are today's, byte for byte.",
  "manifest": {
@@ -43,7 +43,7 @@
      "read": "nba_stats/shot_quality_game",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-06T18:18:09.785372+00:00",
+     "ingested_at": "2026-12-07T16:16:52.353835+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -51,7 +51,7 @@
      "read": "nba_stats/shot_quality_season",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-06T18:18:10.684434+00:00",
+     "ingested_at": "2026-12-07T16:16:53.249748+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -59,7 +59,7 @@
      "read": "wnba_stats/shot_quality_game",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-06T18:18:29.697778+00:00",
+     "ingested_at": "2026-12-07T16:17:13.489819+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -67,7 +67,7 @@
      "read": "wnba_stats/shot_quality_season",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-06T18:18:29.878436+00:00",
+     "ingested_at": "2026-12-07T16:17:13.670347+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -75,7 +75,7 @@
      "read": "mbb/shot_quality_game",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-06T18:19:55.191057+00:00",
+     "ingested_at": "2026-12-07T16:18:48.385042+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -83,7 +83,7 @@
      "read": "mbb/shot_quality_season",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-06T18:19:56.371203+00:00",
+     "ingested_at": "2026-12-07T16:18:49.400595+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -91,7 +91,7 @@
      "read": "wbb/shot_quality_game",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-06T18:21:29.125442+00:00",
+     "ingested_at": "2026-12-07T16:20:19.819184+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -99,7 +99,7 @@
      "read": "wbb/shot_quality_season",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-06T18:21:30.043817+00:00",
+     "ingested_at": "2026-12-07T16:20:20.920265+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -108,7 +108,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "6 loads clean (6 loads reported ResizeObserver loop completed with undelivered notifications. x6, not counted)",
+   "reason": "6 loads clean (6 loads reported ResizeObserver loop completed with undelivered notifications. x7, not counted)",
    "loads": [
     {
      "route": "/nba/team/1610612751?season=2027",
@@ -120,7 +120,7 @@
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
+       "count": 2
       }
      ]
     },
@@ -198,20 +198,20 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2584 ms; /nba/game/401811022: CLS 0.000, LCP 4473 ms",
+   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2609 ms; /nba/game/401811022: CLS 0.000, LCP 4641 ms",
    "routes": [
     {
      "route": "/nba/team/1610612751?season=2027",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2583.762,
+     "cls": 0,
+     "lcp_ms": 2609.0213999999996,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/nba/players/1629029?season=2027",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2481.409,
+     "cls": 0,
+     "lcp_ms": 2478.7440000000006,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -219,9 +219,9 @@
     {
      "route": "/nba/game/401811022",
      "cls": 0,
-     "lcp_ms": 4473.299550000001,
+     "lcp_ms": 4641.31985,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.000005140184493747981,
      "status": "fail"
     }
    ]
@@ -267,8 +267,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "d38865c15f92f87e39b4501296ca01be8fa82aca",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47816889429"
+    "sha": "3b00534864a3c4892f20dd47c5b571d421ebc7d5",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47873493589"
    }
   },
   "E6": {
@@ -282,7 +282,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-07T12:11:49.938Z"
+   "generated_at": "2026-12-07T17:06:38.192Z"
   },
   "E5": {
    "status": "n/a",

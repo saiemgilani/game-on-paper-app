@@ -1,8 +1,8 @@
 {
  "flag": "bball-hub",
- "generated_at": "2026-12-07T12:11:49.938Z",
+ "generated_at": "2026-12-07T17:06:38.192Z",
  "base": "https://gameonpaper.com",
- "commit": "10db867aa296138a9bbe89768849e929dd471730",
+ "commit": "3b00534864a3c4892f20dd47c5b571d421ebc7d5",
  "method": "production-preview",
  "summary": "BB-G47's league hub at /nba, /wnba, /mbb and /wbb: today's games (the scoreboard's own read and cards, live first, then upcoming, then final) with the market line and win probability from `{league}.game_lines` (BB-D33) where it has the game, and an index of the league's pages. Off: the landing is today's (the NBA's featured team, the others' teams index), byte for byte, and no game_lines read is made. On, the NBA's Nets landing moves to /nba/roster (Nov 17, #458; /nba?season= redirects there), a new public URL on promotion: smoke it, and purge /nba/roster's cached 404 and the cached /nba landing (tag `nba`, held six hours; the ingest purge does not clear it).",
  "manifest": {
@@ -42,7 +42,7 @@
      "read": "nba/schedule",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-06T15:04:53.632795+00:00",
+     "ingested_at": "2026-12-07T15:04:47.031685+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -74,7 +74,7 @@
      "read": "mbb/schedule",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-06T15:04:03.994488+00:00",
+     "ingested_at": "2026-12-07T15:03:58.616168+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -90,7 +90,7 @@
      "read": "wbb/schedule",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-06T15:15:47.500553+00:00",
+     "ingested_at": "2026-12-07T15:19:16.779280+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -176,13 +176,13 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/mbb: CLS 0.000, LCP 2637 ms; /wbb: CLS 0.000, LCP 2580 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 4 routes",
    "routes": [
     {
      "route": "/nba",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2421.6923,
+     "lcp_ms": 2152.35915,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -190,7 +190,7 @@
     {
      "route": "/wnba",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2270.6032,
+     "lcp_ms": 2301.2061,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -198,18 +198,18 @@
     {
      "route": "/mbb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2636.6479499999996,
+     "lcp_ms": 2467.9587,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/wbb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2579.5218000000004,
+     "lcp_ms": 2306.8304,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     }
    ]
   },
@@ -238,8 +238,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "d38865c15f92f87e39b4501296ca01be8fa82aca",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47816889429"
+    "sha": "3b00534864a3c4892f20dd47c5b571d421ebc7d5",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47873493589"
    }
   },
   "E6": {
@@ -252,7 +252,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-07T12:11:49.938Z"
+   "generated_at": "2026-12-07T17:06:38.192Z"
   },
   "E5": {
    "status": "n/a",
@@ -358,5 +358,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "e6c6e44fce046295deda98d890eec1ab994b9703f9b975eb099d290e558e3735"
+ "verdict_digest": "bdf9ea408ded47ed6d0215e87c8d7f2e175a588018f36ff670feda1ad20b7acc"
 }

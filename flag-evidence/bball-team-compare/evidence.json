@@ -1,8 +1,8 @@
 {
  "flag": "bball-team-compare",
- "generated_at": "2026-12-07T12:11:49.938Z",
+ "generated_at": "2026-12-07T17:06:38.192Z",
  "base": "https://gameonpaper.com",
- "commit": "10db867aa296138a9bbe89768849e929dd471730",
+ "commit": "3b00534864a3c4892f20dd47c5b571d421ebc7d5",
  "method": "production-preview",
  "summary": "BB-G60: /<league>/teams/compare?ids=&season=, two to four teams' season blocks side by side (the player compare page's layout): each team's team_season_rates all split and team_strength rows, the team page's reads, with the producer's ranks and percentiles. Off: the route is the site's 404.",
  "manifest": {
@@ -42,7 +42,7 @@
      "read": "nba_stats/team_season_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-06T16:00:13.029212+00:00",
+     "ingested_at": "2026-12-07T16:00:12.816583+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -50,7 +50,7 @@
      "read": "nba_stats/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-06T16:00:13.680039+00:00",
+     "ingested_at": "2026-12-07T16:00:13.420956+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -58,7 +58,7 @@
      "read": "wnba_stats/team_season_rates",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-06T16:02:37.665100+00:00",
+     "ingested_at": "2026-12-07T16:02:34.293592+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -66,7 +66,7 @@
      "read": "wnba_stats/team_strength",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-06T16:02:38.060695+00:00",
+     "ingested_at": "2026-12-07T16:02:34.733158+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -74,7 +74,7 @@
      "read": "mbb/team_season_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-06T16:03:53.497668+00:00",
+     "ingested_at": "2026-12-07T16:03:54.932941+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -82,7 +82,7 @@
      "read": "mbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-06T22:30:14.176723+00:00",
+     "ingested_at": "2026-12-07T16:04:02.313353+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -90,7 +90,7 @@
      "read": "wbb/team_season_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-06T16:06:51.441833+00:00",
+     "ingested_at": "2026-12-07T16:07:19.561529+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -98,7 +98,7 @@
      "read": "wbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-06T22:30:52.381525+00:00",
+     "ingested_at": "2026-12-07T16:07:27.248423+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -150,7 +150,7 @@
     {
      "route": "/nba/teams/compare?ids=1610612751,1610612738&season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2164.1487,
+     "lcp_ms": 2163.4842,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -158,7 +158,7 @@
     {
      "route": "/mbb/teams/compare?ids=150,153&season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2303.8511999999996,
+     "lcp_ms": 2309.1139000000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -176,8 +176,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "d38865c15f92f87e39b4501296ca01be8fa82aca",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47816889429"
+    "sha": "3b00534864a3c4892f20dd47c5b571d421ebc7d5",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47873493589"
    }
   },
   "E6": {
@@ -190,7 +190,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-07T12:11:49.938Z"
+   "generated_at": "2026-12-07T17:06:38.192Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,8 +1,8 @@
 {
  "flag": "bball-war-boards",
- "generated_at": "2026-12-07T12:11:49.938Z",
+ "generated_at": "2026-12-07T17:06:38.192Z",
  "base": "https://gameonpaper.com",
- "commit": "10db867aa296138a9bbe89768849e929dd471730",
+ "commit": "3b00534864a3c4892f20dd47c5b571d421ebc7d5",
  "method": "production-preview",
  "summary": "BB-G27's boards inside 'bball-leaderboards-v2': \"Players: WAR and VORP\" (sdv-db's player_war, BB-D26; WAR always with its 90% interval) and \"Players: Points over expected\" (shot_quality_season, BB-D9); the impact board keeps player_impact's WAR. Off: the board select and every board are today's, byte for byte.",
  "manifest": {
@@ -46,7 +46,7 @@
      "read": "nba_stats/player_war",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-06T16:01:55.839147+00:00",
+     "ingested_at": "2026-12-07T16:01:53.133814+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -54,7 +54,7 @@
      "read": "nba_stats/shot_quality_season",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-06T18:18:10.684434+00:00",
+     "ingested_at": "2026-12-07T16:16:53.249748+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -62,7 +62,7 @@
      "read": "nba_stats/shot_season_players",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-06T15:21:28.302111+00:00",
+     "ingested_at": "2026-12-07T15:25:49.059137+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -70,7 +70,7 @@
      "read": "wnba_stats/player_war",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-06T16:03:14.199135+00:00",
+     "ingested_at": "2026-12-07T16:03:11.021940+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -78,7 +78,7 @@
      "read": "wnba_stats/shot_quality_season",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-06T18:18:29.878436+00:00",
+     "ingested_at": "2026-12-07T16:17:13.670347+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -86,7 +86,7 @@
      "read": "wnba_stats/shot_season_players",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-06T15:38:48.090224+00:00",
+     "ingested_at": "2026-12-07T15:31:21.206185+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -94,7 +94,7 @@
      "read": "mbb/player_war",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-06T16:05:45.559280+00:00",
+     "ingested_at": "2026-12-07T16:05:59.662532+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -102,7 +102,7 @@
      "read": "mbb/shot_quality_season",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-06T18:19:56.371203+00:00",
+     "ingested_at": "2026-12-07T16:18:49.400595+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -110,7 +110,7 @@
      "read": "mbb/shot_season_players",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-06T17:57:18.906870+00:00",
+     "ingested_at": "2026-12-07T15:54:55.012374+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -118,7 +118,7 @@
      "read": "wbb/player_war",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-06T16:08:42.335297+00:00",
+     "ingested_at": "2026-12-07T16:09:20.408141+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -126,7 +126,7 @@
      "read": "wbb/shot_quality_season",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-06T18:21:30.043817+00:00",
+     "ingested_at": "2026-12-07T16:20:20.920265+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -134,7 +134,7 @@
      "read": "wbb/shot_season_players",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-06T18:08:22.100982+00:00",
+     "ingested_at": "2026-12-07T16:06:33.548804+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -186,7 +186,7 @@
     {
      "route": "/nba/leaderboards?season=2027&board=value",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2159.42805,
+     "lcp_ms": 2162.8458,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -194,7 +194,7 @@
     {
      "route": "/mbb/leaderboards?season=2027&board=poe",
      "cls": 0.00001192577005105735,
-     "lcp_ms": 2473.9546000000005,
+     "lcp_ms": 2323.4822,
      "runs": 3,
      "cls_observed": 0.000005852899150444129,
      "status": "pass"
@@ -218,8 +218,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "d38865c15f92f87e39b4501296ca01be8fa82aca",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47816889429"
+    "sha": "3b00534864a3c4892f20dd47c5b571d421ebc7d5",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47873493589"
    }
   },
   "E6": {
@@ -230,7 +230,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-07T12:11:49.938Z"
+   "generated_at": "2026-12-07T17:06:38.192Z"
   },
   "E5": {
    "status": "n/a",

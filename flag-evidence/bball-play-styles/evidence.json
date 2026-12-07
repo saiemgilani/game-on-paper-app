@@ -1,8 +1,8 @@
 {
  "flag": "bball-play-styles",
- "generated_at": "2026-12-07T12:11:49.938Z",
+ "generated_at": "2026-12-07T17:06:38.192Z",
  "base": "https://gameonpaper.com",
- "commit": "10db867aa296138a9bbe89768849e929dd471730",
+ "commit": "3b00534864a3c4892f20dd47c5b571d421ebc7d5",
  "method": "production-preview",
  "summary": "Play-style archetype chips (BB-G17) inside each league's flag, from sdv-db's player_play_styles / team_play_styles (BB-D20): offense and defense on /nba/players/[id], one box-based style on the college player pages, defense with its runner-up on /nba/team/[id]. No WNBA table and no team offense archetype. Off: no read and both pages are today's, byte for byte.",
  "manifest": {
@@ -37,7 +37,7 @@
      "read": "nba_stats/player_play_styles",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-06T16:01:40.899581+00:00",
+     "ingested_at": "2026-12-07T16:01:37.360872+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -45,7 +45,7 @@
      "read": "mbb/player_play_styles",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-06T16:05:41.554897+00:00",
+     "ingested_at": "2026-12-07T16:05:55.947105+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -53,7 +53,7 @@
      "read": "wbb/player_play_styles",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-06T16:08:37.932841+00:00",
+     "ingested_at": "2026-12-07T16:09:17.113402+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -61,7 +61,7 @@
      "read": "nba_stats/team_play_styles",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-06T16:01:40.991785+00:00",
+     "ingested_at": "2026-12-07T16:01:37.450952+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -70,7 +70,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "4 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x4, not counted)",
+   "reason": "4 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x5, not counted)",
    "loads": [
     {
      "route": "/nba/team/1610612751?season=2027",
@@ -82,7 +82,7 @@
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
+       "count": 2
       }
      ]
     },
@@ -132,20 +132,20 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2584 ms",
+   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2609 ms",
    "routes": [
     {
      "route": "/nba/team/1610612751?season=2027",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2583.762,
+     "cls": 0,
+     "lcp_ms": 2609.0213999999996,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/nba/players/1629029?season=2027",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2481.409,
+     "cls": 0,
+     "lcp_ms": 2478.7440000000006,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -179,8 +179,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "d38865c15f92f87e39b4501296ca01be8fa82aca",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47816889429"
+    "sha": "3b00534864a3c4892f20dd47c5b571d421ebc7d5",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47873493589"
    }
   },
   "E6": {
@@ -193,7 +193,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-07T12:11:49.938Z"
+   "generated_at": "2026-12-07T17:06:38.192Z"
   },
   "E5": {
    "status": "n/a",
