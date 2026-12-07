@@ -434,6 +434,10 @@ describe('the pages', () => {
             if (!proAllows({ ...analyst, tier: 'agency' }, path)) expect(row('Agency'), v.title).not.toContain(v.title);
         }
         expect(row('Pro')).toContain('roster, position and market valuation');
+        // the copy promises only what the gates deliver (ACC-2026-0345): Agency opens /pro/market, Pro has no monthly PDF cap
+        expect(proAllows({ ...analyst, tier: 'agency' }, '/pro/market')).toBe(true);
+        expect(row('Agency')).toContain('market valuation');
+        for (const s of ['unlimited PDFs', 'weekly Scout Pack', "clients' profiles refreshed"]) expect(html, s).not.toContain(s);
         for (const t of ['Agency', 'Program', 'Portal Board', 'Coach Dossier', 'Consulting']) expect(html, t).toContain(`<option value="${t}">`);
     }, 60_000);
 

@@ -47,7 +47,7 @@ const card = [
       monthly: ['$179/mo', link('PRO_LINK_PRO_MONTHLY')], annual: ['$1,499/yr', link('PRO_LINK_PRO_ANNUAL')] },
 ] as const;
 const invoiced = [
-    { tier: 'Agency', who: 'Agencies', includes: 'Analyst for the whole agency, and the market valuation',
+    { tier: 'Agency', who: 'Agencies', includes: 'Analyst with no monthly PDF limit for the whole agency, plus market valuation',
       price: '$750 / $1,500 / $2,500 per month for up to 25 / 75 / 200 clients, billed annually' },
     { tier: 'Program', who: "A school's whole staff, its collective and the AD's office", includes: 'Pro for everyone',
       price: 'P4 $7,500 / G5 $4,000 / FCS $2,000 / D-II, NAIA, JUCO and high school $750, per year' },
@@ -172,8 +172,8 @@ if (proOn && Astro.request.method === 'POST') {
     <div class="container mb-4" data-flag="pro">
         <h1 class="fs-3">Game on Paper Pro</h1>
         <p>
-            Player profiles with percentile bands, PFF grades, the transfer portal board, scouting reports, and player and roster
-            valuation. Dollar figures are model estimates at revenue-share rates, never reported NIL deals.
+            Player profiles with percentile bands, PFF grades and player valuation on every plan. Pro adds the Scout Pack with
+            self-scout and roster and position valuation. The transfer portal board is an add-on to any plan. Dollar figures are model estimates at revenue-share rates, never reported NIL deals.
             Every number is explained on the <a href="/pro/methodology">methodology</a> page. Already subscribed? <a href="/pro/login">Sign in</a> or <a href="/account">manage your plan</a>.
         </p>
 
