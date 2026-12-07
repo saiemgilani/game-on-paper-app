@@ -36,7 +36,8 @@ const BOARD_COLUMNS = ['fourth_decisions', 'go_rate', 'fourth_agreement_rate', '
 const teams = (await retrieveTeamTendencies({ season, league, columns: league === 'nfl' ? BOARD_COLUMNS : ['fourth_decisions'] }))
     .filter((t) => t.pos_team_id != null && t.pos_team)
     .sort((a, b) => String(a.pos_team).localeCompare(String(b.pos_team)));
-const teamParam = params.get('team') ?? '';
+// an NFL link opened with the NFL view off falls back to college: its team id would name another (college 12 is Arizona)
+const teamParam = params.get('league') === 'nfl' && league !== 'nfl' ? '' : (params.get('team') ?? '');
 const team = teams.find((t) => String(t.pos_team_id) === teamParam) ?? null;
 const filters = parseFilters(params);
 const leagueQuery = league === 'nfl' ? 'league=nfl&' : '';
@@ -128,7 +129,7 @@ const selects: [string, string, Record<string, string>, string | undefined][] = 
         {board.length > 0 && (
             <div class="table-responsive" data-flag="nfl-fourth-down">
                 <table class="table table-sm" id="fourth-down-board">
-                    <caption class="text-small">{season} season, every graded fourth-down decision on offense, highest go rate first. Agreement counts a punt and a field goal both as a kick (the decisions below need the exact call); WP left is in percentage points of win probability, lower is better.</caption>
+                    <caption class="text-small">{season} season, highest go rate first, from the season stats (the same counts as the free Fourth Downs board). Agreement counts a punt and a field goal both as a kick; WP left is in percentage points of win probability, lower is better. A team's decision list counts only the snap that stands, as the game page does, and needs the exact call to agree, so its totals can differ from this row.</caption>
                     <thead>
                         <tr>
                             <th class="text-left">Team</th>
