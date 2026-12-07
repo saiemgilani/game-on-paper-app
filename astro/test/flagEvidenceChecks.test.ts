@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { PLUS_NFL_TEAM_BOARDS, PLUS_TEAM_BOARDS } from '../src/utils/plus';
 import {
     automatedState, beaconErrors, entitlementRedirect, expectedSeason, fallbackReason, gradeLocalStoreLoads, gradeRead, gradeVitals, isChallenge,
     lighthouseChallenged, localStores, median, missingRoots, prsFromSubjects, readProbe, splitThrottled, testCoverage, verdictDigest, worst,
@@ -184,6 +185,9 @@ describe('entitlementRedirect / missingRoots', () => {
         expect(entitlementRedirect('/year/2025/teams/offensive', '/preview/pricing')).toBe(false);
         expect(entitlementRedirect('/nfl/year/2025/teams/luck', '/preview/pricing')).toBe(false);
         expect(entitlementRedirect('/year/2025/teams/situational', '/preview/pricing')).toBe(false);
+        // the harness keeps its own copy of the Plus team boards: every board in utils/plus.ts must be in it
+        for (const b of PLUS_TEAM_BOARDS) expect(entitlementRedirect(`/year/2025/teams/${b}`, '/preview/pricing'), b).toBe(true);
+        for (const b of PLUS_NFL_TEAM_BOARDS) expect(entitlementRedirect(`/nfl/year/2025/teams/${b}`, '/preview/pricing'), `nfl ${b}`).toBe(true);
         // the chart builder: a Plus stat on an axis or Players mode (#721); any other chart is the route's own failure
         for (const r of ['/charts/builder?x=line_yards_off&y=adj_def_epa', '/nfl/charts/builder?entity=player&category=passing']) {
             expect(entitlementRedirect(r, '/preview/pricing'), r).toBe(true);

@@ -43,9 +43,10 @@ export const FIVE_FACTORS: FiveFactor[] = [
  * that league's board is live: with its flag off there is no board to sell, and the rows stay. Game pages keep the
  * per-game value.
  */
-export function turnoverLuckGated(league: League, locals?: Parameters<typeof isFeatureEnabled>[1]): boolean {
+export function turnoverLuckGated(league: League, season: number, locals?: Parameters<typeof isFeatureEnabled>[1]): boolean {
     const on = (flag: string) => isFeatureEnabled(flag, locals);
-    return (league === 'cfb' || league === 'nfl') && on('gop-plus') && teamBoardLive('turnover-luck', Number.MAX_SAFE_INTEGER, on, league);
+    // the page's own season: a season the board does not cover keeps its rows, so the values are never shown nowhere
+    return (league === 'cfb' || league === 'nfl') && on('gop-plus') && teamBoardLive('turnover-luck', season, on, league);
 }
 
 /** The table's rows for this viewer: every factor, less the Plus rows while the Turnover Luck board is gated. */

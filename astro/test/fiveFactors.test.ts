@@ -69,12 +69,15 @@ describe('turnoverLuckGated', () => {
     test("gated only while gop-plus is on and that league's Turnover Luck board is live", () => {
         for (const league of ['cfb', 'nfl'] as const) {
             const board = `${league}-turnover-luck`;
-            expect(turnoverLuckGated(league, on({ 'gop-plus': true, [board]: true })), league).toBe(true);
-            expect(turnoverLuckGated(league, on({ 'gop-plus': false, [board]: true })), league).toBe(false);
-            expect(turnoverLuckGated(league, on({ 'gop-plus': true, [board]: false })), league).toBe(false);
+            expect(turnoverLuckGated(league, 2025, on({ 'gop-plus': true, [board]: true })), league).toBe(true);
+            expect(turnoverLuckGated(league, 2025, on({ 'gop-plus': false, [board]: true })), league).toBe(false);
+            expect(turnoverLuckGated(league, 2025, on({ 'gop-plus': true, [board]: false })), league).toBe(false);
         }
+        // a public viewer (no preview, no overrides) while the flags are still in preview: no gate
+        expect(turnoverLuckGated('cfb', 2025)).toBe(false);
+        expect(turnoverLuckGated('nfl', 2025, {})).toBe(false);
         // no Turnover Luck board outside football
-        expect(turnoverLuckGated('mbb', on({ 'gop-plus': true, 'cfb-turnover-luck': true, 'nfl-turnover-luck': true }))).toBe(false);
+        expect(turnoverLuckGated('mbb', 2025, on({ 'gop-plus': true, 'cfb-turnover-luck': true, 'nfl-turnover-luck': true }))).toBe(false);
     });
 
     test('gated, the table and its columns lose exactly the Expected and Luck rows', () => {

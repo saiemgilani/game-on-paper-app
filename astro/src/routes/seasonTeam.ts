@@ -78,7 +78,7 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
         team = await retrieveTeamInformation(id, league);
         teamSeason = await retrieveTeamSeasonInformation(year, id, league);
         // flag off: no `columns`, so the request and its cache key are unchanged
-        const columns = isFeatureEnabled('five-factors', Astro.locals) ? [...teamSummaryColumns(league), ...fiveFactorColumns(turnoverLuckGated(league, Astro.locals))] : undefined;
+        const columns = isFeatureEnabled('five-factors', Astro.locals) ? [...teamSummaryColumns(league), ...fiveFactorColumns(turnoverLuckGated(league, Number(year), Astro.locals))] : undefined;
         teamSummaries = await retrieveTeamSummaries({ season: Number(year), team_id: Number(id), league, columns });
     } catch (e: any) {
         console.error(`ERROR while loading team information: ${e}, ${e.stack}`)

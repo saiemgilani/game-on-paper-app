@@ -11,7 +11,7 @@ interface Props {
 
 const { summary } = Astro.props;
 // the Expected and Luck turnover rows are the Turnover Luck Plus board's while it is gated (utils/fiveFactors.ts)
-const factors = fiveFactorsFor(turnoverLuckGated(Astro.locals.league ?? DEFAULT_LEAGUE, Astro.locals));
+const factors = fiveFactorsFor(turnoverLuckGated(Astro.locals.league ?? DEFAULT_LEAGUE, Number(summary?.season), Astro.locals));
 // the rank colour ramp scales to the season's team count, as in TeamCard
 const teamCount = teamCountOf(summary, Astro.locals.league ?? DEFAULT_LEAGUE);
 const row = (summary ?? {}) as Record<string, unknown>;
