@@ -23,7 +23,8 @@ export const RANKINGS_TIMEOUT_MS = 3_000;
 // 888 FBS-participant games in 2026 (11-02); a full page would mean a truncated schedule
 const SCHEDULE_LIMIT = 5000;
 
-const SCHEDULE_COLUMNS = ['game_id', 'week', 'season_type', 'completed', 'neutral_site', 'home_id', 'home_points', 'away_id', 'away_points'];
+// notes name the conference title games (python/playoff_projection.py tags them)
+const SCHEDULE_COLUMNS = ['game_id', 'week', 'season_type', 'completed', 'neutral_site', 'home_id', 'home_points', 'away_id', 'away_points', 'notes'];
 const TEAM_COLUMNS = ['team_id', 'pos_team', 'conference', 'net_adj_epa'];
 
 export type PlayoffRound = 'quarterfinal' | 'semifinal' | 'final' | 'champion';

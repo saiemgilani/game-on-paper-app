@@ -1,7 +1,8 @@
 """CFB playoff projection: sportsdataverse-py season sims + the 2026 CFP rules.
 
 sportsdataverse-py's ``cfb_simulations`` plays out the rest of the regular season and
-the conference title games (its cfbseedR tiebreakers pick each title game). This module
+the conference title games (its cfbseedR tiebreakers pick each title game not yet on the
+schedule; a scheduled one is played as given, a finished one decides its champion). This module
 replaces the two pieces that don't match the 2026 playoff:
 
 * selection: sdv-py takes the five highest-ranked conference champions (the 2025 rule).
@@ -122,6 +123,14 @@ def _inputs(payload):
             continue
         home, away = str(g["home_id"]), str(g["away_id"])
         fcs.update(t for t in (home, away) if t not in fbs)
+        # a conference title game, as sdv-py's cfb_games_from_schedule tags it: the engine
+        # builds none for its conference, and a finished one crowns its winner in every sim
+        title = (
+            "championship" in (g.get("notes") or "").lower()
+            and home in fbs
+            and away in fbs
+            and fbs[home]["conference"] == fbs[away]["conference"]
+        )
         done = (
             bool(g.get("completed"))
             and g.get("home_points") is not None
@@ -131,7 +140,7 @@ def _inputs(payload):
             {
                 "season": int(payload["season"]),
                 "week": int(g["week"]),
-                "game_type": "REG",
+                "game_type": "CONF_CHAMP" if title else "REG",
                 "home_team": home,
                 "away_team": away,
                 "result": float(g["home_points"] - g["away_points"]) if done else None,
@@ -189,14 +198,15 @@ def select_field(rows):
     return field, rest[FIELD - len(auto) : FIELD - len(auto) + LAST_OUT], set(auto)
 
 
-def committee_rows(ranking, teams_out):
+def committee_rows(ranking, teams_out, title_winners=()):
     """``select_field`` rows from the committee's ranking, as if the season ended today.
 
-    ``ranking``: team ids, the committee's No. 1 first. Its order is the score; each
-    conference's highest-ranked team stands in as its champion (the CFP's own "if the
-    season ended today" convention). Unranked teams sort below every ranked one, by the
-    page's stand-in (rating minus the loss penalty on today's record), which only matters
-    when the committee ranks no champion from the other six conferences.
+    ``ranking``: team ids, the committee's No. 1 first. Its order is the score. A conference
+    whose title game has been played has its winner (``title_winners``) as champion; until
+    then its highest-ranked team stands in (the CFP's own "if the season ended today"
+    convention). Unranked teams sort below every ranked one, by the page's stand-in (rating
+    minus the loss penalty on today's record), which only matters when the committee ranks
+    no champion from the other six conferences.
     """
     pos = {t: i for i, t in enumerate(ranking)}
     score = {
@@ -208,11 +218,12 @@ def committee_rows(ranking, teams_out):
         for r in teams_out
     }
     conf = {r["team_id"]: r["conference"] for r in teams_out}
+    decided = {conf[t]: t for t in title_winners if t in conf}
     best = {}
     for t, v in score.items():
         if conf[t] in P4 + G6 and v > score.get(best.get(conf[t]), float("-inf")):
             best[conf[t]] = t
-    champs = set(best.values())
+    champs = set((best | decided).values())
     return {t: (score[t], conf[t], t in champs) for t in score}
 
 
@@ -400,7 +411,17 @@ def project(payload):
     committee = None
     ranking = [str(t) for t in payload.get("committee") or [] if str(t) in fbs]
     if ranking:
-        c_field, c_last_out, c_auto = select_field(committee_rows(ranking, teams_out))
+        title_winners = [
+            h if res > 0 else a
+            for h, a, res in games.filter(
+                (pl.col("game_type") == "CONF_CHAMP") & (pl.col("result") != 0)
+            )
+            .select("home_team", "away_team", "result")
+            .iter_rows()
+        ]
+        c_field, c_last_out, c_auto = select_field(
+            committee_rows(ranking, teams_out, title_winners)
+        )
         committee = {
             "ranking": ranking,
             "field": _field_out(c_field, c_auto, _bracket_probs(c_field, ratings, model)),
