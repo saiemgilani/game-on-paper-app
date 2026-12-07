@@ -621,17 +621,24 @@ export const SDV_META_TIMEOUT_MS = 5_000;
  *  so one retry a second later usually lands; without it the section renders empty (or a strict page fails) for that
  *  render. */
 export const SDV_RETRY_503_MS = 1_000;
+/** Up to this much more, at random, so the reads one overload shed do not all come back in the same instant. */
+export const SDV_RETRY_JITTER_MS = 500;
 
-/** A Data API fetch, tried once more after SDV_RETRY_503_MS when the API shed it: a 503 with Retry-After: 1. Any other
- *  failure is returned as it is: a 503 with a longer Retry-After (a query or lock timeout, a full pool) already did its
- *  work and would only add load, a 429 is the account's own limit, and other 5xx are not shed load. `deadline` (epoch
- *  ms) is the caller's timeout: no retry when the wait would outlast it. */
+/** A Data API fetch, tried once more after SDV_RETRY_503_MS (plus jitter) when the API shed it at once: a 503 with
+ *  Retry-After: 1 (sdv-db admission control, admission.py RETRY_AFTER_S) that came back within SDV_RETRY_503_MS. Any
+ *  other failure is returned as it is: a shed that came back late had queued (sdv-db also sheds a request that waited
+ *  past its max queue time), and a retry would queue on the same process again; a 503 with a longer Retry-After (a
+ *  query or lock timeout, a full pool) already did its work; a 429 is the account's own limit; other 5xx are not shed
+ *  load. `deadline` (epoch ms) is the caller's timeout: no retry when the wait would outlast it. */
 async function fetchSDV(url: string, init: RequestInit, deadline = Infinity): Promise<Response> {
+    const started = Date.now();
     const res = await wrappedFetch(url, init);
-    if (res.status !== 503 || res.headers.get('retry-after') !== '1' || Date.now() + SDV_RETRY_503_MS >= deadline) return res;
-    await res.body?.cancel();
-    console.warn(`SDV API shed the read (503), retrying once in ${SDV_RETRY_503_MS} ms: ${url}`)
-    await new Promise((resolve) => setTimeout(resolve, SDV_RETRY_503_MS));
+    if (res.status !== 503 || res.headers.get('retry-after') !== '1' || Date.now() - started >= SDV_RETRY_503_MS) return res;
+    const wait = SDV_RETRY_503_MS + Math.floor(Math.random() * SDV_RETRY_JITTER_MS);
+    if (Date.now() + wait >= deadline) return res;
+    await res.body?.cancel().catch(() => {});  // best effort: an errored body must not skip the retry
+    console.warn(`SDV API shed the read (503), retrying once in ${wait} ms: ${url}`)
+    await new Promise((resolve) => setTimeout(resolve, wait));
     return wrappedFetch(url, init);
 }
 
