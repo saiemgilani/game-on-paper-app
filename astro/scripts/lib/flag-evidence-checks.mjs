@@ -104,6 +104,7 @@ export function entitlementGated(route) {
     const plus = path === '/plus' || path.startsWith('/plus/');
     // the public pages 'gop-plus' gates (src/middleware.ts isPlusGatedPage), which /preview turns on
     const plusPage = /^\/year\/\d{4}\/teams\/(drive-efficiency|deserved-wins|position-defense)$/.test(path)
+        || /^\/nfl\/year\/\d{4}\/teams\/(turnover-luck|situational)$/.test(path)
         || /^(\/nfl)?\/search\/seasons$/.test(path) || /^(\/nfl)?\/all-time(\/|$)/.test(path);
     return (pro && !OPEN_PRO_PATHS.includes(path)) || plus || plusPage;
 }
