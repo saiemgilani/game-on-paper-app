@@ -1,8 +1,7 @@
 // BB-G40: the game page's play-by-play controls behind 'bball-pbp-controls' -- event-type, team, period and player
 // filters, a "big WP swings only" switch, the points and WPA columns beside home WP, and the `?order=` sort (newest first
 // while live, oldest first otherwise). Real processor and Data API fixtures from all four leagues; flag off is the
-// byte-identity snapshots' business (test/nba/byteIdentity.render.test.ts, which include the stacked phone row;
-// test/__pbp_text_row_main__ pins main's markup under it) plus the `?order=`-ignored check here.
+// byte-identity snapshots' business (test/nba/byteIdentity.render.test.ts) plus the `?order=`-ignored check here.
 import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { beforeAll, describe, expect, test } from 'vitest';

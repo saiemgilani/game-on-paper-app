@@ -8,6 +8,7 @@ import { cleanAbbreviation } from '../../../utils/misc';
 import { dash } from '../../../nba/data/game';
 import { fmtPct, fmtPts } from '../../../nba/format';
 import { periodLong } from '../../../basketball/periods';
+import PbpTextRowStyle from '../../game/plays/PbpTextRowStyle.astro';
 import { ORDER_PARAM, isLiveGame, newestFirstFor, playControls, type ControlledPlay } from '../../../basketball/playControls';
 
 interface Props { game: NbaGame }
@@ -26,7 +27,6 @@ const signed = (n: number) => `${n > 0 ? '+' : '−'}${Math.abs(n)}`;
 const points = (x: ControlledPlay) => [x.awayPts && `${signed(x.awayPts)} ${away}`, x.homePts && `${signed(x.homePts)} ${home}`].filter(Boolean).join(', ');
 const orderHref = (newest: boolean) => { const u = new URL(Astro.url); u.searchParams.set(ORDER_PARAM, newest ? 'newest' : 'oldest'); return `${u.search}#plays`; };
 const label = (newest: boolean) => (newest ? 'Newest first' : 'Oldest first');
-// the roles and hooks of the phone grid; NbaPlaysTable renders its style (PbpTextRowStyle)
 ---
 {periods.length === 0 ? <p class="text-muted">No plays yet.</p> : (
 <Fragment>
@@ -64,6 +64,7 @@ const label = (newest: boolean) => (newest ? 'Newest first' : 'Oldest first');
         <a class="btn btn-sm btn-outline-secondary ms-auto" href={orderHref(!newestFirst)} data-pbp-order={newestFirst ? 'newest' : 'oldest'} title="Reverse the order">{label(newestFirst)}</a>
     </div>
     <p class="text-muted" data-pbp-none hidden>No plays match these filters.</p>
+    {/* on a phone each play stacks its numbers over its text, up to where that stops being shorter */}<PbpTextRowStyle max={405.98} />
     <div data-pbp-groups>
     {shown.map((q) => (
         <details open={q >= current} data-period={String(q)}>
