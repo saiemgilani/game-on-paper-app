@@ -10,7 +10,7 @@ try:  # private to sportsdataverse-py, which the image tracks at main: a rename 
     from sportsdataverse.cfb.cfb_game_rosters import _game_roster_entries
 except ImportError:  # the processor then fetches the roster itself, unbounded, as before app._bounded_roster
     _game_roster_entries = None
-from sportsdataverse.errors import NoDataError
+from sportsdataverse.errors import AssetFetchError, NoDataError
 import requests
 import time
 from sportsdataverse.nfl import NFLPlayProcess
@@ -855,6 +855,30 @@ def _process_game(league: str, game_id: int, source: str | None = None):
         response.headers["X-Result-Cache"] = "MISS"
         # _emit_metrics(timings, gameId, 200)
         return response, 200
+    except AssetFetchError as e:
+        # the fetch FAILED (an ESPN outage, a rate limit): the answer is unknown, not a bug here, so no
+        # 500 and stack trace. 503 + Retry-After as the basketball route answers: the Worker holds an older
+        # copy 5 minutes, not the hour it holds one after a 500. X-GOP-No-Retry: sdv-py already retried
+        # ESPN, so the Worker's busy retry would only hold a heavy worker 4 more times per render.
+        logging.getLogger("root").warning(f"{league} {game_id}: ESPN fetch failed: {e}")
+        if not locals().get("espn_logged"):
+            TEL.push(
+                "upstream_log",
+                {
+                    "service": "python",
+                    "target": "espn_pbp",
+                    "status": None,
+                    "duration_ms": timings.get("espn_fetch_ms", timings.get("source_dispatch_ms")),
+                    "ok": False,
+                    "game_id": str(game_id),
+                    "error": ("AssetFetchError: %s" % (e,))[:500],
+                },
+            )
+        g.gop_meta = {**getattr(g, "gop_meta", {}), "render_outcome": "failed"}
+        resp = jsonify({"status": "bad", "message": "ESPN is unavailable. Try again shortly."})
+        resp.headers["Retry-After"] = "5"
+        resp.headers["X-GOP-No-Retry"] = "1"
+        return resp, 503
     except KeyError as e:
         logging.getLogger("root").error(
             "Error while processing PBP on Python side, threw 404: %r (%s)" % (e, e)
@@ -985,7 +1009,6 @@ def _process_basketball(league: str, game_id: int, source: str | None = None):
         return _unknown_source(league, source)
     import importlib
 
-    from sportsdataverse.errors import AssetFetchError, NoDataError
     from sportsdataverse.nba.nba_game_page import game_page_frames
 
     from nba_game import build_payload
@@ -1068,6 +1091,7 @@ def _process_basketball(league: str, game_id: int, source: str | None = None):
         # body), and the Worker retries only a 503 (resources/python.ts requestProcessor)
         resp, code = failed({"status": "bad", "message": "ESPN is unavailable. Try again shortly."}, 503)
         resp.headers["Retry-After"] = "5"
+        resp.headers["X-GOP-No-Retry"] = "1"  # sdv-py already retried ESPN: no Worker busy retry (python.ts)
         return resp, code
     except KeyError as e:
         # 502, not the football routes' 404: the page reads a basketball 404 as "no plays yet" and would
