@@ -1571,7 +1571,8 @@ export async function retrieveBasketballStatCard(league: League, kind: 'players'
 
 /** A processor answer that was not a 2xx (or never arrived): `status` is the HTTP status, 504 for a timeout. */
 export class ProcessorError extends Error {
-    constructor(public status: number, message: string) {
+    /** `noRetry`: the processor's X-GOP-No-Retry, on a 503 whose cause it has already retried (an ESPN fetch failure) */
+    constructor(public status: number, message: string, public noRetry = false) {
         super(message);
         this.name = 'ProcessorError';
     }
@@ -1595,8 +1596,9 @@ export class NoPlaysError extends Error {
 // /process (python/app.py one_heavy_at_a_time). Another worker is usually idle, so try again; when
 // every worker is busy, the backoff (0.5, 1, 2, 4 s: 7.5 s in all) waits here, in the Worker, where
 // waiting costs the processor nothing, instead of answering a peak with an error page at once.
-// The same retry covers nginx's queue-full 503 (the #734 pool bound) and an ESPN fetch failure (football and basketball
-// answer AssetFetchError with 503 + Retry-After): during an ESPN outage each render asks up to 5 times, 7.5 s of waiting.
+// The same retry covers nginx's queue-full 503 (the #734 pool bound). An ESPN fetch failure is a 503 too (football and
+// basketball AssetFetchError), but sdv-py has already retried ESPN, so it carries X-GOP-No-Retry and is not asked again:
+// each retry would hold a heavy worker for up to a minute of ESPN retries during an outage.
 const BUSY_RETRIES = 4;
 const BUSY_DELAY_MS = 500;
 
@@ -1605,7 +1607,7 @@ export async function requestProcessor(path: string, cacheTTL: number, query = '
         try {
             return await requestProcessorOnce(path, cacheTTL, query, timeoutMs, notFoundTtl);
         } catch (e) {
-            if (!(e instanceof ProcessorError) || e.status !== 503 || attempt >= BUSY_RETRIES) throw e;
+            if (!(e instanceof ProcessorError) || e.status !== 503 || e.noRetry || attempt >= BUSY_RETRIES) throw e;
             await new Promise((r) => setTimeout(r, BUSY_DELAY_MS * 2 ** attempt));
         }
     }
@@ -1646,7 +1648,7 @@ async function requestProcessorOnce(path: string, cacheTTL: number, query: strin
         if (timeoutMs && (e?.name === 'TimeoutError' || e?.name === 'AbortError')) throw new ProcessorError(504, `processor timed out after ${timeoutMs}ms: ${path}`);
         throw e;
     }
-    if (!req.ok) throw new ProcessorError(req.status, text.slice(0, 500));
+    if (!req.ok) throw new ProcessorError(req.status, text.slice(0, 500), req.headers.get('X-GOP-No-Retry') === '1');
     return text;
 }
 

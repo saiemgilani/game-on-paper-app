@@ -857,8 +857,9 @@ def _process_game(league: str, game_id: int, source: str | None = None):
         return response, 200
     except AssetFetchError as e:
         # the fetch FAILED (an ESPN outage, a rate limit): the answer is unknown, not a bug here, so no
-        # 500 and stack trace. 503 + Retry-After as the basketball route answers (the Worker retries a
-        # 503 and holds an older copy 5 minutes, not the hour it holds one after a 500).
+        # 500 and stack trace. 503 + Retry-After as the basketball route answers: the Worker holds an older
+        # copy 5 minutes, not the hour it holds one after a 500. X-GOP-No-Retry: sdv-py already retried
+        # ESPN, so the Worker's busy retry would only hold a heavy worker 4 more times per render.
         logging.getLogger("root").warning(f"{league} {game_id}: ESPN fetch failed: {e}")
         if not locals().get("espn_logged"):
             TEL.push(
@@ -876,6 +877,7 @@ def _process_game(league: str, game_id: int, source: str | None = None):
         g.gop_meta = {**getattr(g, "gop_meta", {}), "render_outcome": "failed"}
         resp = jsonify({"status": "bad", "message": "ESPN is unavailable. Try again shortly."})
         resp.headers["Retry-After"] = "5"
+        resp.headers["X-GOP-No-Retry"] = "1"
         return resp, 503
     except KeyError as e:
         logging.getLogger("root").error(
@@ -1089,6 +1091,7 @@ def _process_basketball(league: str, game_id: int, source: str | None = None):
         # body), and the Worker retries only a 503 (resources/python.ts requestProcessor)
         resp, code = failed({"status": "bad", "message": "ESPN is unavailable. Try again shortly."}, 503)
         resp.headers["Retry-After"] = "5"
+        resp.headers["X-GOP-No-Retry"] = "1"  # sdv-py already retried ESPN: no Worker busy retry (python.ts)
         return resp, code
     except KeyError as e:
         # 502, not the football routes' 404: the page reads a basketball 404 as "no plays yet" and would

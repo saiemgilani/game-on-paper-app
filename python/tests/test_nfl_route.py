@@ -188,6 +188,7 @@ def test_an_espn_outage_is_a_retryable_503_not_a_500(client, monkeypatch):
     monkeypatch.setattr(app_mod.TEL, "log_error", lambda *a, **k: errors.append(a))
     r = client.get("/nfl/401772944/process", headers=auth())
     assert r.status_code == 503 and r.headers["Retry-After"] == "5"
+    assert r.headers["X-GOP-No-Retry"] == "1"  # the Worker must not re-run the outage 4 more times
     assert r.get_json()["status"] == "bad"
     assert errors == []  # an outage is not a bug in this service
     up = [row for kind, row in pushes if kind == "upstream_log"]

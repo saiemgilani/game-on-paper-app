@@ -365,6 +365,14 @@ def test_a_relative_redirect_on_an_allowed_host_is_followed(client, espn):
     assert r.status_code == 200 and seen == [CDN, "https://cdn.espn.com/core/moved"]
 
 
+@pytest.mark.parametrize("status", [300, 304, 305])
+def test_a_3xx_requests_would_not_follow_is_relayed_as_is(client, espn, status):
+    answers, seen = espn
+    answers[CDN] = Resp(status, b"", location="https://cdn.espn.com/core/moved")
+    r = client.get("/espn/proxy", query_string={"url": CDN}, headers=auth())
+    assert r.status_code == status and seen == [CDN]
+
+
 def test_a_redirect_loop_stops_at_the_cap(client, espn):
     answers, seen = espn
     answers[CDN] = Resp(302, b"", location=CDN)

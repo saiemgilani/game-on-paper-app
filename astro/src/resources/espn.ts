@@ -363,9 +363,10 @@ const ESPN_RETRY_DELAYS_MS = [120, 400];
 //: throws, as a dropped connection already did. A caller's own signal wins.
 export const ESPN_TIMEOUT_MS = 10_000;
 //: A timed-out ESPN fetch is a stalled connection, not a slow ESPN (Sentry GAMEONPAPER-4). In gop.upstream_log, all 620
-//: ESPN timeouts in the 14 days to 2026-12-07 hit the 10 s cap and 553 were followed by an answer on the same target
-//: within 15 s; from 11-29 each day's p99 of the fetches that answered stayed under 3 s. So a timed-out first attempt
-//: gets one more, on a new connection and a shorter window: that attempt takes at most 15 s instead of failing at 10 s
+//: ESPN timeouts in the 14 days to 2026-12-07 hit the 10 s cap, while from 11-29 each day's p99 of the fetches that
+//: answered stayed under 3 s, and other fetches of the same kind kept answering around them (an outage would stop them
+//: all). Whether a fresh connection to the same URL answers is unmeasured: the log has no URL. So a timed-out first
+//: attempt gets one more, on a new connection and a shorter window: that attempt takes at most 15 s instead of failing at 10 s
 //: (the status retries and the relay below keep their own 10 s windows, as before).
 export const ESPN_STALL_RETRY_MS = 5_000;
 

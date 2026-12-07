@@ -52,6 +52,7 @@ ESPN_UA = (
 )
 TIMEOUT_S = 15
 MAX_REDIRECTS = 5  # ESPN's own chains are one hop; requests' default is 30
+REDIRECT_STATUSES = frozenset({301, 302, 303, 307, 308})  # the ones requests follows; a 300/304/305 is relayed as is
 
 
 def espn_canonical(url: str) -> str | None:
@@ -99,7 +100,7 @@ def _get(url: str):
             if isinstance(e, requests.RequestException):
                 raise
             raise requests.exceptions.InvalidURL(f"unparseable redirect from {url[:200]}: {e}") from None
-        location = r.headers.get("Location") if 300 <= r.status_code < 400 else None
+        location = r.headers.get("Location") if r.status_code in REDIRECT_STATUSES else None
         if not location:
             return r
         url = _redirect_target(url, location)
