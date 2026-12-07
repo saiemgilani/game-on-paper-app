@@ -152,6 +152,7 @@ def test_nba_espn_outage_is_503_retry_after_without_error_row(monkeypatch):
     r = c.get("/nba/401585607/process", headers=auth())
     assert r.status_code == 503 and logged == []
     assert r.headers["Retry-After"] == "5"
+    assert r.headers["X-GOP-No-Retry"] == "1"  # sdv-py retried ESPN already: no Worker busy retry
     assert r.get_json() == {"status": "bad", "message": "ESPN is unavailable. Try again shortly."}
     row = [r for k, r in pushes if k == "upstream_log"][-1]
     assert row["target"] == "espn_nba_pbp" and row["ok"] is False

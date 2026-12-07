@@ -1,0 +1,99 @@
+---
+// The NFL Next Gen Stats player boards ('nfl-ngs', ACC-2026-0181; utils/ngs.ts). The season board is free; a week's board
+// (?week=N) is a Plus page while 'gop-plus' is on (utils/plus.ts isPlusGatedPage). Flag off, NFL off, an unknown board or a
+// season NGS does not cover: the site's 404.
+import GenericPage, { type PageBreadcrumb } from "../../../../../layouts/GenericPage.astro";
+import PlayerLink from "../../../../../components/player/PlayerLink.astro";
+import { isFeatureEnabled } from "../../../../../utils/features";
+import { NGS_BOARDS, formatNgs, ngsBoardPath, ngsLive, ngsRows, ngsSeasons, ngsWeek, ngsWeekLabel, type NgsRow } from "../../../../../utils/ngs";
+import { retrieveNgsRows, retrieveNgsTeams, retrieveNgsWeeks } from "../../../../../resources/ngs";
+import { uncacheable } from "../../../../../routes/player";
+import { nflRegularSeasonWeeks } from "../../../../../utils/league";
+
+Astro.locals.league = 'nfl';
+const at = ngsBoardPath(`/nfl/year/${Astro.params.year}/ngs/${Astro.params.board}`);
+if (!at || !ngsLive((f) => isFeatureEnabled(f, Astro.locals))) {
+    return Astro.rewrite("/404");
+}
+const { board, season } = at;
+const week = ngsWeek(Astro.url.searchParams, season);
+const sortParam = Astro.url.searchParams.get("sort");
+const sort = sortParam && board.columns.some((c) => c.key === sortParam) ? sortParam : board.sort;
+const plusLabel = isFeatureEnabled('gop-plus', Astro.locals);
+
+let rows: NgsRow[] = [];
+let weeks: number[] = [];
+let failed = false;
+try {
+    const [raw, teams, w] = await Promise.all([retrieveNgsRows(board, season, week), retrieveNgsTeams(), retrieveNgsWeeks(board, season)]);
+    rows = ngsRows(raw, teams, board, sort);
+    weeks = w;
+} catch (err) {
+    console.error(`ERROR while loading NGS ${board.slug} ${season} week ${week}: ${err}`);
+    failed = true;
+    uncacheable(Astro);
+}
+
+const base = `/nfl/year/${season}/ngs/${board.slug}`;
+const href = (params: Record<string, string | number | null>) => {
+    const q = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) if (v !== null && v !== undefined) q.set(k, String(v));
+    const s = q.toString();
+    return s ? `${base}?${s}` : base;
+};
+const when = week === null ? `${season} regular season` : `${season}, ${ngsWeekLabel(week, season)}`;
+const title = `${when} NFL Next Gen Stats ${board.title} | Game on Paper`;
+const heading = `${season} NFL Next Gen Stats: ${board.title}${week === null ? '' : `, ${ngsWeekLabel(week, season)}`}`;
+const breadcrumbs: PageBreadcrumb[] = [
+    { title: "Seasons", active: false },
+    { title: `${season}`, url: `/nfl/year/${season}`, active: false },
+    { title: `Next Gen Stats ${board.title}`, url: base, active: true },
+];
+---
+<GenericPage title={title} subtitle={`Next Gen Stats ${board.title.toLowerCase()} during the ${season} season`}
+    description={week === null ? `Every qualified NFL ${board.title.toLowerCase()} leader in ${season} by the NFL's Next Gen Stats tracking metrics.` : `NFL Next Gen Stats ${board.title.toLowerCase()} for ${when}: every player NGS lists, by its tracking metrics.`}
+    slug={base} breadcrumbs={breadcrumbs}>
+    <div class="container" data-flag="nfl-ngs">
+        <div class="row mb-2">
+            <div class="col-12">
+                <h1 class="h3 board-title">{heading}</h1>
+                <p class="m-0 text-muted text-small">
+                    {NGS_BOARDS.map((b, i) => <>{i > 0 && ' · '}{b.slug === board.slug ? <strong>{b.title}</strong> : <a href={`/nfl/year/${season}/ngs/${b.slug}${week === null ? '' : `?week=${week}`}`}>{b.title}</a>}</>)}
+                </p>
+                <p class="m-0 text-muted text-small"><strong>Seasons:</strong> {ngsSeasons().map((s, i) => <>{i > 0 && ' '}{s === season ? <strong>{s}</strong> : <a href={`/nfl/year/${s}/ngs/${board.slug}`}>{s}</a>}</>)}</p>
+                {weeks.length > 0 && (
+                <p class="m-0 text-muted text-small" data-ngs-weeks><strong>Weekly boards{plusLabel && ' (Plus)'}:</strong> {week === null ? <strong>Season</strong> : <a href={href({ sort: sortParam })}>Season</a>}{weeks.map((w) => { const t = w > nflRegularSeasonWeeks(season) ? ngsWeekLabel(w, season) : String(w); return <>{' '}{w === week ? <strong>{t}</strong> : <a href={href({ week: w, sort: sortParam })}>{t}</a>}</>; })}</p>
+                )}
+                <p class="m-0 mb-2 text-muted text-small">Data: NFL Next Gen Stats, via <a href="https://nflverse.nflverse.com">nflverse</a> and <a href="https://www.sportsdataverse.org">Sportsdataverse</a>. {week === null ? "The NFL's qualified players for the regular season (its own minimum attempts, targets or carries)." : 'Every player NGS lists for the week, postseason weeks included.'}</p>
+            </div>
+        </div>
+        {failed ? (
+        <p class="text-muted">Next Gen Stats are unavailable right now. Try again in a few minutes.</p>
+        ) : rows.length === 0 ? (
+        <p class="text-muted">No Next Gen Stats {board.title.toLowerCase()} rows for {when}.</p>
+        ) : (
+        <div class="table-responsive">
+            <table class="table table-sm">
+                <thead>
+                    <tr>
+                        <th class="text-right">Rk</th>
+                        <th class="text-left">Player</th>
+                        <th class="text-left">Team</th>
+                        {board.columns.map((c) => <th class="text-center"><a href={href({ week, sort: c.key })} title={c.help}>{c.key === sort ? <strong>{c.label}</strong> : c.label}</a></th>)}
+                    </tr>
+                </thead>
+                <tbody>
+                    {rows.map((r, i) => (
+                    <tr>
+                        <td class="text-right">{r.values[sort] === null ? '' : i + 1}</td>
+                        <td class="text-left text-nowrap"><PlayerLink id={r.gsis} season={season}><strong>{r.name}</strong></PlayerLink> <span class="text-muted text-small">{r.position}</span></td>
+                        <td class="text-left">{r.team ? <a href={`/nfl/year/${season}/team/${r.team.espnId}`}>{r.team.abbr}</a> : ''}</td>
+                        {board.columns.map((c) => <td class="text-center">{formatNgs(r.values[c.key], c)}</td>)}
+                    </tr>
+                    ))}
+                </tbody>
+            </table>
+        </div>
+        )}
+    </div>
+</GenericPage>

@@ -63,7 +63,8 @@ def test_relays_body_status_and_content_type(client, monkeypatch):
 
     seen = {}
 
-    def fake_get(url, headers, timeout):
+    def fake_get(url, headers, timeout, allow_redirects):
+        assert allow_redirects is False  # redirects are followed by hand (_get)
         seen["url"], seen["ua"] = url, headers["User-Agent"]
         return R()
 
@@ -95,7 +96,7 @@ def test_relays_team_information(client, monkeypatch, league, team_id):
         def __init__(self):
             self.headers = {"Content-Type": "application/json"}
 
-    def fake_get(request_url, headers, timeout):
+    def fake_get(request_url, headers, timeout, allow_redirects):
         assert request_url == url
         assert headers["User-Agent"] == espn_proxy.ESPN_UA
         assert timeout == espn_proxy.TIMEOUT_S
@@ -116,12 +117,14 @@ SITE_WEB = "https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/sum
 
 
 class Resp:
-    def __init__(self, status, content, ctype="application/json"):
+    def __init__(self, status, content, ctype="application/json", location=None):
         self.status_code, self.content, self.headers = (
             status,
             content,
             {"Content-Type": ctype},
         )
+        if location is not None:
+            self.headers["Location"] = location
 
 
 @pytest.fixture
@@ -135,7 +138,8 @@ def espn(monkeypatch):
     )  # no 403 memory from other tests
     answers, seen = {}, []
 
-    def fake_get(url, headers, timeout):
+    def fake_get(url, headers, timeout, allow_redirects):
+        assert allow_redirects is False
         seen.append(url)
         a = answers[url]
         if isinstance(a, Exception):
@@ -203,11 +207,11 @@ def test_an_invalid_url_from_a_redirect_is_a_retryable_503_not_a_400(client, esp
 
 @pytest.mark.parametrize("port", ["abc", "99999"])
 def test_an_unparseable_port_is_a_400_not_a_retryable_503(client, port):
-    # the real requests.get: an InvalidURL is raised while preparing, before any connection
+    # refused by the allow-list itself (only the https port is allowed), before any connection
     url = f"https://site.api.espn.com:{port}/apis/site/v2/x"
     r = client.get("/espn/proxy", query_string={"url": url}, headers=auth())
     assert r.status_code == 400 and "Retry-After" not in r.headers
-    assert r.get_json() == {"status": "bad", "message": "invalid url"}
+    assert r.get_json() == {"status": "bad", "message": "url not allowed"}
 
 
 @pytest.mark.parametrize("status", [200, 404, 429, 500, 503])
@@ -313,3 +317,142 @@ def test_token_compared_in_constant_time(client, monkeypatch):
     monkeypatch.setattr(espn_proxy.hmac, "compare_digest", lambda a, b: seen.append((a, b)) or real(a, b))
     assert client.get("/espn/proxy?url=https://example.com/x", headers=auth("wrong")).status_code == 401
     assert seen == [("wrong", "secret")]
+
+
+# --- redirects: each hop re-checked against the allow-list (NM-0120) --------------------------
+
+CDN = "https://cdn.espn.com/core/college-football/playbyplay?gameId=1&xhr=1"
+
+
+@pytest.mark.parametrize(
+    "location",
+    [
+        "https://evil.example/steal",
+        "https://cdn.espn.com.evil.example/x",
+        "https://169.254.169.254/latest/meta-data/",
+        "https://[::1]/x",
+        "https://[::1/x",  # malformed IPv6: refused, not a 500
+        "ftp://cdn.espn.com/x",
+        "http://cdn.espn.com:8080/x",  # an upgrade keeps no other port
+        "https://cdn.espn.com:22/x",
+        "https://cdn.espn.com:99999/x",
+    ],
+)
+def test_a_redirect_off_the_allow_list_is_never_followed(client, espn, location):
+    answers, seen = espn
+    answers[CDN] = Resp(302, b"", location=location)
+    r = client.get("/espn/proxy", query_string={"url": CDN}, headers=auth())
+    assert r.status_code == 503 and r.headers["Retry-After"] == "5"
+    assert r.get_json() == {"status": "bad", "message": "upstream fetch failed"}
+    assert seen == [CDN]
+
+
+def test_espns_cleartext_not_found_redirect_is_fetched_over_https(client, espn):
+    # what cdn.espn.com really answers for an unknown game id (checked 2026-12-07)
+    answers, seen = espn
+    answers[CDN] = Resp(302, b"", location="http://cdn.espn.com/college-football/scoreboard")
+    answers["https://cdn.espn.com/college-football/scoreboard"] = Resp(200, b"<html>", "text/html")
+    r = client.get("/espn/proxy", query_string={"url": CDN}, headers=auth())
+    assert r.status_code == 200 and r.data == b"<html>"
+    assert seen == [CDN, "https://cdn.espn.com/college-football/scoreboard"]
+
+
+def test_a_relative_redirect_on_an_allowed_host_is_followed(client, espn):
+    answers, seen = espn
+    answers[CDN] = Resp(301, b"", location="/core/moved")
+    answers["https://cdn.espn.com/core/moved"] = Resp(200, b"{}")
+    r = client.get("/espn/proxy", query_string={"url": CDN}, headers=auth())
+    assert r.status_code == 200 and seen == [CDN, "https://cdn.espn.com/core/moved"]
+
+
+@pytest.mark.parametrize("status", [300, 304, 305])
+def test_a_3xx_requests_would_not_follow_is_relayed_as_is(client, espn, status):
+    answers, seen = espn
+    answers[CDN] = Resp(status, b"", location="https://cdn.espn.com/core/moved")
+    r = client.get("/espn/proxy", query_string={"url": CDN}, headers=auth())
+    assert r.status_code == status and seen == [CDN]
+
+
+def test_a_redirect_loop_stops_at_the_cap(client, espn):
+    answers, seen = espn
+    answers[CDN] = Resp(302, b"", location=CDN)
+    r = client.get("/espn/proxy", query_string={"url": CDN}, headers=auth())
+    assert r.status_code == 503
+    assert len(seen) == espn_proxy.MAX_REDIRECTS + 1
+
+
+def test_a_twin_redirect_off_the_allow_list_leaves_the_original_403(client, espn):
+    answers, seen = espn
+    answers[SITE_API] = Resp(403, b"<HTML>Access Denied", "text/html")
+    answers[SITE_WEB] = Resp(302, b"", location="https://evil.example/x")
+    r = client.get("/espn/proxy", query_string={"url": SITE_API}, headers=auth())
+    assert r.status_code == 403 and seen == [SITE_API, SITE_WEB]
+
+
+@pytest.mark.parametrize(
+    "url", ["https://[::1/x", "https://[cdn.espn.com]/x", "https://[::1]/x", "https://[fe80::1%25eth0]/x"]
+)
+def test_a_malformed_or_ipv6_url_is_a_400_not_a_500(client, espn, url):
+    _, seen = espn
+    assert not espn_proxy.espn_url_allowed(url)
+    r = client.get("/espn/proxy", query_string={"url": url}, headers=auth())
+    assert r.status_code == 400 and seen == []
+
+
+def test_an_uppercase_cleartext_redirect_is_upgraded_too(client, espn):
+    answers, seen = espn
+    answers[CDN] = Resp(302, b"", location="HTTP://cdn.espn.com/nfl/scoreboard")
+    answers["https://cdn.espn.com/nfl/scoreboard"] = Resp(200, b"<html>", "text/html")
+    r = client.get("/espn/proxy", query_string={"url": CDN}, headers=auth())
+    assert r.status_code == 200 and seen[-1] == "https://cdn.espn.com/nfl/scoreboard"
+
+
+def test_only_the_https_port_is_allowed():
+    assert espn_proxy.espn_url_allowed("https://cdn.espn.com:443/x")
+    assert not espn_proxy.espn_url_allowed("https://cdn.espn.com:8443/x")
+
+
+
+# --- security round 1: validate the URL requests sends, not urlparse's reading of it -----------
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://evil.com\\@site.api.espn.com/",  # urlparse: ESPN; urllib3: evil.com
+        "https://evil.com:443\\@site.api.espn.com/",
+        "https://user@cdn.espn.com/x",  # credentials are never sent on
+        "\x00https://site.api.espn.com/",
+    ],
+)
+def test_a_parser_differential_is_refused_before_any_fetch(client, espn, url):
+    _, seen = espn
+    r = client.get("/espn/proxy", query_string={"url": url}, headers=auth())
+    assert r.status_code == 400 and seen == []
+
+
+def test_a_backslash_redirect_is_never_followed(client, espn):
+    answers, seen = espn
+    answers[CDN] = Resp(302, b"", location="https://evil.com\\@site.api.espn.com/")
+    r = client.get("/espn/proxy", query_string={"url": CDN}, headers=auth())
+    assert r.status_code == 503 and seen == [CDN]
+
+
+@pytest.mark.parametrize(
+    "location", ["https://[::1/x", "https://site.api.espn.com:abc/", "https://site.api.espn.com:99999/"]
+)
+def test_a_malformed_location_from_real_requests_is_a_503_not_a_500(client, monkeypatch, location):
+    # requests parses Location while building r._next, even with allow_redirects=False
+    sent = []
+
+    def send(self, req, **kw):
+        sent.append(req.url)
+        resp = espn_proxy.requests.Response()
+        resp.status_code, resp.url, resp.request, resp._content = 302, req.url, req, b""
+        resp.headers["Location"] = location
+        return resp
+
+    monkeypatch.setattr(espn_proxy.requests.adapters.HTTPAdapter, "send", send)
+    r = client.get("/espn/proxy", query_string={"url": CDN}, headers=auth())
+    assert r.status_code == 503 and r.headers["Retry-After"] == "5"
+    assert sent == [CDN]

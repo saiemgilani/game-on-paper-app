@@ -63,10 +63,10 @@ test('every src file that fetches from PYTHON_HTTP_URL sends GOP_ORIGIN_KEY', ()
     const count = (s: string, re: RegExp) => (s.match(re) ?? []).length;
     // A tripwire, pinned per file: [fetch calls of any kind, apiHeaders( or origin: uses]. A new or removed fetch in
     // one of these files changes the first number: check whether it goes to the API and sends apiHeaders(), then
-    // update the pin. python.ts: the two card fetches share one `auth` (7 fetches, 6 uses). espn.ts: two fetches go to
+    // update the pin. python.ts: the two card fetches share one `auth` (7 fetches, 6 uses). espn.ts: three fetches go to
     // ESPN. uptime.ts: one goes to Discord.
     const PINNED: Record<string, [number, number]> = {
-        'resources/python.ts': [7, 6], 'resources/espn.ts': [3, 1], 'resources/playoff.ts': [1, 1],
+        'resources/python.ts': [7, 6], 'resources/espn.ts': [4, 1], 'resources/playoff.ts': [1, 1],
         'resources/uptime.ts': [2, 1], 'pages/admin/api/version.ts': [1, 1], 'pages/admin/api/[name].ts': [1, 1],
         'middleware.ts': [1, 1], 'pages/api/client-log.ts': [1, 1],
         'utils/telemetry.ts': [6, 1], // the definitions: sendToIngest, wrappedFetch, timedFetch, apiHeaders

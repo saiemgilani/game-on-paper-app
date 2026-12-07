@@ -385,6 +385,12 @@ export const FLAGS: Record<string, FeatureState> = {
     // site flag. The game page's per-game Fourth Down Decisions panel ('decision-summary') already covers the NFL and
     // stays free. Off: ?league=nfl is ignored and the page is today's college-only history.
     'nfl-fourth-down': 'preview',
+    // The NFL Next Gen Stats player boards (ACC-2026-0181, owner 2026-12-06): /nfl/year/<y>/ngs/<passing|receiving|rushing>
+    // from the Data API's nfl.ngs_passing / ngs_receiving / ngs_rushing, 2016 on (utils/ngs.ts). The season board is free;
+    // a week's board (?week=N) is a Plus page while 'gop-plus' is on (utils/plus.ts isPlusGatedPage). NGS is NFL-owned data:
+    // do not promote this with 'gop-plus' on before counsel answers whether Plus may show NGS-derived boards (ACC-2026-0185).
+    // Off: the routes 404 and the NFL player boards do not link them, as today.
+    'nfl-ngs': 'preview',
     // The college Turnover Luck Plus board (owner 2026-12-07): /year/<y>/teams/turnover-luck, the NFL board's columns from
     // cfb.team_summaries (every season 2004 on carries them, with ranks). While 'gop-plus' is on it is a Plus page
     // (utils/plus.ts PLUS_TEAM_BOARDS), and the season team page's Five Factors table drops its Expected and Luck rows
