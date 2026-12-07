@@ -9,6 +9,7 @@ vi.mock('../src/utils/features', async (orig) => {
 });
 
 import { GET } from '../src/pages/sitemap.xml';
+import { FLAGS } from '../src/utils/features';
 
 describe('sitemap.xml with the all-time-leaderboards flag on', () => {
     test('lists each cfb all-time board', async () => {
@@ -17,5 +18,15 @@ describe('sitemap.xml with the all-time-leaderboards flag on', () => {
             expect(xml).toContain(`<loc>https://gameonpaper.com/all-time/players/${c}</loc>`);
         }
         expect(xml).toContain('/nfl/all-time/');
+    });
+
+    test("'gop-plus' on: the all-time boards leave the sitemap (Plus gates them; a crawler would get a redirect)", async () => {
+        const was = FLAGS['gop-plus'];
+        FLAGS['gop-plus'] = 'on';
+        try {
+            const xml: string = await ((GET as any)({} as any) as Response).text();
+            expect(xml).not.toContain('/all-time/players/');
+            expect(xml).toContain('/teams/offensive</loc>');
+        } finally { FLAGS['gop-plus'] = was; }
     });
 });

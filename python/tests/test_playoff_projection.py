@@ -1,9 +1,12 @@
 """`POST /cfb/playoff/projection` and the 2026 CFP rules it applies on top of sdv-py's sims."""
 
 import base64
+import gzip
 import importlib
 import itertools
+import json
 import math
+import pathlib
 
 import numpy as np
 import pytest
@@ -270,6 +273,46 @@ def test_committee_rows_follow_the_ranking_and_crown_each_conference_s_highest_r
     # no Sun Belt team is ranked: the stand-in (rating - penalty x losses) picks its champion
     assert rows["d"][2] and not rows["e"][2]
     assert rows["d"][0] < rows["c"][0]
+    # a played title game crowns its winner, ranked or not, over the highest-ranked team
+    rows = pp.committee_rows(["b", "a", "c"], teams, title_winners=["a", "e"])
+    assert rows["a"][2] and not rows["b"][2] and rows["e"][2] and not rows["d"][2]
+
+
+FIXTURE_2026_1206 = "playoff_projection_2026_1206.json.gz"
+
+
+def _real_2026_after_title_games():
+    """The real inputs on 2026-12-06: every conference title game played (Data API schedule
+    with its notes, team summaries) and the committee's 2026-12-01 ranking, which ranks no
+    champion of the other six conferences."""
+    path = pathlib.Path(__file__).parent / "fixtures" / FIXTURE_2026_1206
+    return json.loads(gzip.decompress(path.read_bytes()))
+
+
+def test_played_title_games_decide_the_champions_in_both_fields():
+    out = pp.project({**_real_2026_after_title_games(), "sims": 100, "seed": 1})
+    by_id = {t["team_id"]: t for t in out["teams"]}
+    # each conference's title game winner, not a re-simulated title game
+    champs = {"61", "154", "84", "254", "55", "290", "68", "167", "2649", "2636"}
+    assert {t for t, r in by_id.items() if r["conf_title"] == 1.0} == champs
+    # Liberty lost the Conference USA title game to Jacksonville State
+    assert by_id["2335"]["conf_title"] == 0.0
+    g6_champs = {"55", "290", "68", "167", "2649", "2636"}
+    for field in (out["field"], out["committee"]["field"]):
+        auto = {f["team_id"] for f in field if f["auto"]}
+        # the four P4 title game winners (not Miami, ranked above Wake Forest; not Iowa, above Indiana)
+        assert {"61", "154", "84", "254"} <= auto and not {"2390", "2294"} & auto
+        assert len(auto & g6_champs) == 1 and "2335" not in auto
+    # unranked Liberty is no longer the committee field's G6 bid, so it is not in it at all
+    assert "2335" not in {f["team_id"] for f in out["committee"]["field"]}
+    # no G6 champion is ranked: the bid goes to the best stand-in among the actual champions
+    ranked = set(out["committee"]["ranking"])
+    stand_in = {
+        t: by_id[t]["rating"] - pp.LOSS_PENALTY * by_id[t]["record"][1]
+        for t in g6_champs - ranked
+    }
+    g6_bid = {f["team_id"] for f in out["committee"]["field"] if f["auto"]} & g6_champs
+    assert g6_bid == {max(stand_in, key=stand_in.get)}
 
 
 def test_project_adds_the_committee_field_only_when_given_a_ranking():
@@ -286,6 +329,31 @@ def test_project_adds_the_committee_field_only_when_given_a_ranking():
     assert [f["team_id"] for f in c["field"]] == field
     assert c["last_out"] == last_out
     assert {f["team_id"] for f in c["field"] if f["auto"]} == auto
+
+
+def test_project_prices_the_announced_seeds_only_when_given_twelve_known_teams():
+    league = _league()
+    assert pp.project(league)["official"] is None
+    ids = [str(t["team_id"]) for t in league["teams"]]
+    seeds = ids[7:19]
+    out = pp.project({**league, "seeds": seeds})
+    f = out["official"]["field"]
+    # the committee's order is the field as given, never re-selected by the rules
+    assert [s["team_id"] for s in f] == seeds
+    assert [s["seed"] for s in f] == list(range(1, 13))
+    assert sum(s["reach"]["champion"] for s in f) == pytest.approx(1)
+    # priced exactly as the projection's own field is: given that field as the seeds, the odds are its odds
+    own = pp.project(league)["field"]
+    again = pp.project({**league, "seeds": [s["team_id"] for s in own]})["official"]["field"]
+    assert len(again) == len(own) == 12
+    for a, b in zip(again, own):
+        assert a["team_id"] == b["team_id"]
+        assert a["reach"] == pytest.approx(b["reach"])
+    # no AQ marks: the feed carries none, and the sims' champions are not the real ones
+    assert not any(s["auto"] for s in again)
+    # eleven seeds, a repeat, or an unknown team is no bracket
+    for bad in (seeds[:11], [*seeds[:11], seeds[0]], [*seeds[:11], "unknown"]):
+        assert pp.project({**league, "seeds": bad})["official"] is None
 
 
 # --- project_once: one simulation per payload per worker ---------------------------------------

@@ -213,12 +213,83 @@ describe('retrievePlayoffProjection', () => {
         expect(p?.committee?.ranks).toEqual({ '2390': 1, '61': 2, '254': 3 });
     });
 
+    test('on selection day the announced seeds ride along too: posted, in the key, and absent before', async () => {
+        const { retrievePlayoffProjection } = await import('../src/resources/playoff');
+        const ids = Array.from({ length: 12 }, (_, i) => String(100 + i));
+        // ESPN's "CFP Seedings" poll, ranks out of order in the feed
+        const SEEDS = { type: 'tournament', season: { year: 2026 }, date: '2026-12-06T08:00Z', ranks: ids.map((id, i) => ({ current: i + 1, team: { id } })).reverse() };
+        rankings = async () => ({ rankings: [CFP, SEEDS] });
+        python = () => Response.json({ ...fixture(), official: { field: fixture().field } });
+        const p = await retrievePlayoffProjection(2026);
+        expect(posts[0].body.seeds).toEqual(ids);
+        expect(p?.official?.field).toHaveLength(12);
+        const withSeeds = [...kv.keys()].find((k) => k.startsWith('playoff-projection:'))!;
+        // the same ranking without the seeds is a different projection key
+        kv.clear(); posts.length = 0; vi.resetModules();
+        rankings = async () => ({ rankings: [CFP] });
+        await (await import('../src/resources/playoff')).retrievePlayoffProjection(2026);
+        expect(posts[0].body.seeds).toBeNull();
+        expect([...kv.keys()].find((k) => k.startsWith('playoff-projection:'))).not.toBe(withSeeds);
+    });
+
+    test('seeds read beside an older ranking still ride on the newer one kept', async () => {
+        const { retrievePlayoffProjection } = await import('../src/resources/playoff');
+        const ids = Array.from({ length: 12 }, (_, i) => String(100 + i));
+        const newer = { date: '2026-12-06T08:00Z', ids: ['61', '2390', '254'], ranks: { '61': 1, '2390': 2, '254': 3 } };
+        kv.set('playoff-committee:v3:2026', JSON.stringify({ at: Date.now() - 2 * 3600_000, ranking: newer }));
+        const SEEDS = { type: 'tournament', season: { year: 2026 }, date: '2026-12-06T08:00Z', ranks: ids.map((id, i) => ({ current: i + 1, team: { id } })) };
+        rankings = async () => ({ rankings: [CFP, SEEDS] });  // CFP is the older (Nov 3) ranking
+        await retrievePlayoffProjection(2026);
+        expect(posts[0].body.committee).toEqual(newer.ids);
+        expect(posts[0].body.seeds).toEqual(ids);
+    });
+
+    test("the first read after the v3 bump falls back to v2's ranking when ESPN fails", async () => {
+        const { retrievePlayoffProjection } = await import('../src/resources/playoff');
+        kv.set('playoff-committee:v2:2026', JSON.stringify({ at: Date.now(), ranking: { date: CFP.date, ids: ['2390', '61', '254'], ranks: { '2390': 1, '61': 2, '254': 3 } } }));
+        rankings = async () => { throw new Error('ESPN 403'); };
+        await retrievePlayoffProjection(2026);
+        // v2's ranking is read as stale, so ESPN is asked; its failure keeps v2's ranking, now stored under v3
+        expect(rankingsCalls).toBe(1);
+        expect(posts[0].body.committee).toEqual(['2390', '61', '254']);
+        expect(JSON.parse(kv.get('playoff-committee:v3:2026')!).ranking.ids).toEqual(['2390', '61', '254']);
+    });
+
+    test('a later read of the same poll without its seeds keeps the seeds already read', async () => {
+        const { retrievePlayoffProjection } = await import('../src/resources/playoff');
+        const ids = Array.from({ length: 12 }, (_, i) => String(100 + i));
+        const stored = { at: Date.now() - 2 * 3600_000, ranking: { date: CFP.date, ids: ['2390', '61', '254'], ranks: { '2390': 1, '61': 2, '254': 3 }, seeds: ids } };
+        kv.set('playoff-committee:v3:2026', JSON.stringify(stored));
+        rankings = async () => ({ rankings: [CFP] });
+        await retrievePlayoffProjection(2026);
+        expect(posts[0].body.seeds).toEqual(ids);
+        expect(JSON.parse(kv.get('playoff-committee:v3:2026')!).ranking.seeds).toEqual(ids);
+    });
+
+    test('the announced seeds are exactly seeds 1-12 of this season, or nothing', async () => {
+        const { committeeRanking } = await import('../src/utils/playoff');
+        const ids = Array.from({ length: 12 }, (_, i) => String(100 + i));
+        const poll = (ranks: { current: number, team: { id: string } }[], year = 2026) => ({ type: 'tournament', season: { year }, date: '2026-12-06T08:00Z', ranks });
+        const full = ids.map((id, i) => ({ current: i + 1, team: { id } }));
+        expect(committeeRanking({ rankings: [CFP, poll(full)] } as any, 2026)?.seeds).toEqual(ids);
+        for (const bad of [full.slice(0, 11), [...full.slice(0, 11), { current: 12, team: { id: '100' } }], [...full.slice(0, 11), { current: 13, team: { id: '999' } }]]) {
+            expect(committeeRanking({ rankings: [CFP, poll(bad)] } as any, 2026)?.seeds, JSON.stringify(bad.at(-1))).toBeUndefined();
+        }
+        expect(committeeRanking({ rankings: [CFP, poll(full, 2025)] } as any, 2026)?.seeds).toBeUndefined();
+        // last season's poll ahead of this season's is skipped, not taken as "no seeds"
+        expect(committeeRanking({ rankings: [CFP, poll(full, 2025), poll(full)] } as any, 2026)?.seeds).toEqual(ids);
+        // fractional ranks are not seeds
+        expect(committeeRanking({ rankings: [CFP, poll(full.map((x) => ({ ...x, current: x.current - 0.5 })))] } as any, 2026)?.seeds).toBeUndefined();
+        // no committee ranking at all: still no seeds
+        expect(committeeRanking({ rankings: [poll(full)] } as any, 2026)).toBeNull();
+    });
+
     test('the committee ranking is read from ESPN at most hourly: a new ingest reuses it from KV', async () => {
         const { retrievePlayoffProjection } = await import('../src/resources/playoff');
         rankings = async () => ({ rankings: [CFP] });
         await retrievePlayoffProjection(2026);
         expect(rankingsCalls).toBe(1);
-        expect(kv.has('playoff-committee:v2:2026')).toBe(true);
+        expect(kv.has('playoff-committee:v3:2026')).toBe(true);
         // a new projection key (the cached answer gone) still takes the ranking from KV, even with ESPN down
         for (const k of [...kv.keys()]) if (k.startsWith('playoff-projection:')) kv.delete(k);
         rankings = async () => { throw new Error('ESPN down'); };
@@ -238,7 +309,7 @@ describe('retrievePlayoffProjection', () => {
             expect(p?.field).toHaveLength(12);
             expect(posts[0].body.committee).toBeNull();
             // the stall is cached for the hour too: the next render does not wait on ESPN again
-            expect(JSON.parse(kv.get('playoff-committee:v2:2026')!).ranking).toBeNull();
+            expect(JSON.parse(kv.get('playoff-committee:v3:2026')!).ranking).toBeNull();
         } finally {
             vi.useRealTimers();
         }
@@ -257,12 +328,12 @@ describe('retrievePlayoffProjection', () => {
     test("ESPN failing after the hour keeps the last ranking: the bracket the page had never drops", async () => {
         const { retrievePlayoffProjection } = await import('../src/resources/playoff');
         const last = committeeRanking({ rankings: [CFP as any] }, 2026);
-        kv.set('playoff-committee:v2:2026', JSON.stringify({ at: Date.now() - 2 * 3600_000, ranking: last }));
+        kv.set('playoff-committee:v3:2026', JSON.stringify({ at: Date.now() - 2 * 3600_000, ranking: last }));
         rankings = async () => { throw new Error('ESPN down'); };
         await retrievePlayoffProjection(2026);
         expect(rankingsCalls).toBe(1);
         expect(posts[0].body.committee).toEqual(['2390', '61', '254']);
-        const cached = JSON.parse(kv.get('playoff-committee:v2:2026')!);
+        const cached = JSON.parse(kv.get('playoff-committee:v3:2026')!);
         expect(cached.ranking).toEqual(last);
         expect(Date.now() - cached.at).toBeLessThan(60_000); // retried again only in an hour
     });
@@ -270,10 +341,10 @@ describe('retrievePlayoffProjection', () => {
     test('an older poll never replaces a newer one', async () => {
         const { retrievePlayoffProjection } = await import('../src/resources/playoff');
         const newer = { ...committeeRanking({ rankings: [CFP as any] }, 2026)!, date: '2026-11-10T08:00Z' };
-        kv.set('playoff-committee:v2:2026', JSON.stringify({ at: Date.now() - 2 * 3600_000, ranking: newer }));
+        kv.set('playoff-committee:v3:2026', JSON.stringify({ at: Date.now() - 2 * 3600_000, ranking: newer }));
         rankings = async () => ({ rankings: [CFP] }); // a lagging edge still serving the 11-03 poll
         const p = await retrievePlayoffProjection(2026);
-        expect(JSON.parse(kv.get('playoff-committee:v2:2026')!).ranking.date).toBe('2026-11-10T08:00Z');
+        expect(JSON.parse(kv.get('playoff-committee:v3:2026')!).ranking.date).toBe('2026-11-10T08:00Z');
         expect(p).not.toBeNull();
     });
 
@@ -326,11 +397,11 @@ describe('retrievePlayoffProjection', () => {
     test('a failed KV read never overwrites the stored ranking with less', async () => {
         const { retrievePlayoffProjection } = await import('../src/resources/playoff');
         const stored = JSON.stringify({ at: Date.now() - 2 * 3600_000, ranking: committeeRanking({ rankings: [CFP as any] }, 2026) });
-        kv.set('playoff-committee:v2:2026', stored);
+        kv.set('playoff-committee:v3:2026', stored);
         kvFailReads = true;
         rankings = async () => { throw new Error('ESPN down'); };
         await retrievePlayoffProjection(2026);
-        expect(kv.get('playoff-committee:v2:2026')).toBe(stored);
+        expect(kv.get('playoff-committee:v3:2026')).toBe(stored);
     });
 
     test('failed KV writes still hold the hourly cooldown in the isolate', async () => {

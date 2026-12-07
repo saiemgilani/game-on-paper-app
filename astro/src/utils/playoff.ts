@@ -79,6 +79,8 @@ export interface CommitteeRanking {
     ids: string[]
     /** each team's rank as the committee printed it (a skipped entry never shifts the rest) */
     ranks: Record<string, number>
+    /** the announced bracket once it is out (ESPN's "CFP Seedings" poll): 12 team ids, seed 1 first */
+    seeds?: string[]
 }
 
 /**
@@ -97,9 +99,27 @@ export function committeeRanking(r: ESPNRankingsResponse | null, season: number)
         .filter((x) => x?.team?.id && Number.isFinite(x.current))
         .sort((a, b) => a.current - b.current);
     if (!ranked.length) return null;
+    const seeds = announcedSeeds(polls, season);
     return {
         date: cfp.date ?? '',
         ids: ranked.map((x) => String(x.team.id)),
         ranks: Object.fromEntries(ranked.map((x) => [String(x.team.id), x.current])),
+        ...(seeds ? { seeds } : {}),
     };
+}
+
+/**
+ * The committee's announced bracket from the same feed: the "tournament" poll ESPN publishes on selection day
+ * ("CFP Seedings"), as 12 distinct team ids, seed 1 first. null before selection day, for another season's
+ * poll, or for anything that is not exactly seeds 1-12.
+ */
+function announcedSeeds(polls: ESPNRankingsResponse['rankings'], season: number): string[] | null {
+    const seasonOf = (x: typeof polls[number]) => x?.season?.year ?? (x?.date ? new Date(x.date).getUTCFullYear() : undefined);
+    const poll = polls.find((x) => x?.type === 'tournament' && seasonOf(x) === season);
+    if (!poll) return null;
+    const ranks = (Array.isArray(poll.ranks) ? poll.ranks : []).filter((x) => x?.team?.id && Number.isFinite(x.current));
+    const seeds = [...ranks].sort((a, b) => a.current - b.current).map((x) => String(x.team.id));
+    const ok = seeds.length === 12 && new Set(seeds).size === 12 && ranks.every((x) => Number.isInteger(x.current) && x.current >= 1 && x.current <= 12)
+        && new Set(ranks.map((x) => x.current)).size === 12;
+    return ok ? seeds : null;
 }

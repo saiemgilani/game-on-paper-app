@@ -26,7 +26,7 @@ export default async (page, base) => {
   if (page.url() !== loaded) throw new Error('a select or Random navigated before Plot');
   if (x === y) throw new Error(`Random put ${x} on both axes`);
   if (x === 'adj_off_epa' && y === 'adj_def_epa') throw new Error('Random kept the loaded pair ten times');
-  const titles = await page.evaluate(() => ['#builder-x', '#builder-y'].map((s) => document.querySelector(s).selectedOptions[0].text));
+  const titles = await page.evaluate(() => ['#builder-x', '#builder-y'].map((s) => document.querySelector(s).selectedOptions[0].text.replace(/ \(Plus\)$/, '')));
 
   await Promise.all([page.waitForURL((u) => u.toString() !== loaded, { timeout: 90_000 }), page.click('#plot-chart')]);
   await page.waitForLoadState('networkidle');

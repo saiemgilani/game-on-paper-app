@@ -51,6 +51,8 @@ export interface ChartBuilderData {
     highlight: string;
     mode: MarkMode;
     registry: boolean;
+    /** 'gop-plus' admits the viewer: the island tags the Plus stats and Players mode */
+    plus?: true;
     /** 'chart-builder-players' admits the viewer: the island shows the Teams / Players select */
     players?: true;
     player?: PlayerModeData;
@@ -93,6 +95,7 @@ export async function loadChartBuilder(Astro: AstroGlobal, league: League): Prom
     const v2 = isFeatureEnabled('chart-builder-v2', Astro.locals);
     const highlight = v2 ? (query.get('hl') ?? '').slice(0, 60) : '';
     const registry = isFeatureEnabled('metric-registry', Astro.locals);
+    const plus = isFeatureEnabled('gop-plus', Astro.locals) ? { plus: true as const } : {};
     // 'chart-builder-players': ?entity= is read only for a viewer the flag admits (and only on v2)
     const players = v2 && isFeatureEnabled('chart-builder-players', Astro.locals);
     if (players && query.get('entity') === 'player') {
@@ -109,7 +112,7 @@ export async function loadChartBuilder(Astro: AstroGlobal, league: League): Prom
         // player marks default to dots (a few hundred logos crowd the chart); ?mode=logos asks for logos
         const mode: MarkMode = query.get('mode') === 'logos' ? 'logos' : 'dots';
         return {
-            league, season, metricX, metricY, points, v2, highlight, mode, registry, players: true,
+            league, season, metricX, metricY, points, v2, highlight, mode, registry, players: true, ...plus,
             player: {
                 entity: 'player', category, pos: playerPosition(query.get('pos')), min: playerMinimum(query.get('min')), colors,
                 links: isFeatureEnabled('player-pages', Astro.locals),
@@ -140,5 +143,5 @@ export async function loadChartBuilder(Astro: AstroGlobal, league: League): Prom
         Astro.cache.set(false);
     }
     const mode: MarkMode = v2 && query.get('mode') === 'dots' ? 'dots' : 'logos';
-    return { league, season, metricX, metricY, points, v2, highlight, mode, registry, ...(players ? { players: true as const } : {}) };
+    return { league, season, metricX, metricY, points, v2, highlight, mode, registry, ...(players ? { players: true as const } : {}), ...plus };
 }

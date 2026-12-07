@@ -12,7 +12,7 @@ import type { ChartBuilderData } from '../../routes/charts';
 // Route component: routes/charts.ts (per-league page) read the query, the
 // season table and set the cache policy; this renders.
 type Props = ChartBuilderData;
-const { league, season, metricX, metricY, points, v2, highlight, mode, registry, players, player } = Astro.props;
+const { league, season, metricX, metricY, points, v2, highlight, mode, registry, players, player, plus } = Astro.props;
 // the v2 props reach the island only for a viewer the flag admits, so the public island is unchanged
 const v2Props = v2 ? { v2, highlight, mode } : {};
 // likewise 'metric-registry'
@@ -42,7 +42,7 @@ const pool = league === 'nfl' ? 'NFL' : 'FBS';
 
 <GenericPage title={title} subtitle={`${season}: ${subtitleTitle(metricX)} vs ${subtitleTitle(metricY)}`} description={`Plot any two ${season} ${sport} advanced stats against each other: EPA per play, success rate, explosiveness, havoc and win probability for every ${pool} team.`} slug={leaguePath(league, "/charts/builder")} breadcrumbs={breadcrumbs}>
     <DarkModeLogos teamIds={player ? logoIds : points.map(t => t.team_id)} />
-    <ChartBuilder client:only season={season} x={metricX} y={metricY} points={points} league={league} {...v2Props} {...registryProps} {...playerProps}>
+    <ChartBuilder client:only season={season} x={metricX} y={metricY} points={points} league={league} {...v2Props} {...registryProps} {...playerProps} {...(plus ? { plus } : {})}>
         <!-- The builder is client:only, so the server sends only this. At a viewport tall it keeps the footer below
              the fold until the builder (controls, chart and its table, always taller) replaces it: phone CLS was 0.36. -->
         <div slot="fallback" style="min-height: 100vh"><FallbackSpinner /></div>

@@ -232,6 +232,10 @@ function prepareTree(name) {
       /(['"])([\w-]+)\1(\s*:\s*)(['"])preview\4/g,
       (m, q, key, colon, q2) => {
         if (only && !only.has(key)) return m;
+        // 'gop-plus' on sends a cookie-less load of its gated public pages (the team boards, Season Search, the all-time
+        // boards, a chart builder URL plotting a Plus stat or players) to /pricing, so the head would measure the pricing page
+        // against the base's page: on only when named.
+        if (key === 'gop-plus' && !only) return m;
         flagsOn.push(key);
         return `${q}${key}${q}${colon}${q2}on${q2}`;
       },

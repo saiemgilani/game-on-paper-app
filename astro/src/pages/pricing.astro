@@ -30,7 +30,7 @@ import { claimMailBudget, sendEmail } from '../resources/pro';
 import { verifyTurnstile } from '../utils/turnstile';
 import Turnstile from '../components/Turnstile.astro';
 import { isFeatureEnabled } from '../utils/features';
-import { plusPlans } from '../utils/plus';
+import { listPhrase, plusGatedPageNames, plusPlans } from '../utils/plus';
 import { env } from 'cloudflare:workers';
 import { capRequest, ipRateKey, tooLarge } from '../utils/feedback';
 
@@ -61,6 +61,8 @@ const extras = [
 const requestable = [...invoiced, ...extras].map((t) => t.tier).concat('Consulting');
 const proOn = isFeatureEnabled('pro', Astro.locals);
 const plusOn = isFeatureEnabled('gop-plus', Astro.locals);
+const plusIncludes = listPhrase(['CSV export of the play-by-play and box score from any college or NFL game page', 'saved teams on the scoreboard',
+    'the searchable college football fourth-down decision history', ...plusGatedPageNames((f) => isFeatureEnabled(f, Astro.locals))]);
 const checkout = billingConfigured();
 // Checkout charges the lookup-key prices (owner, 2026-12-05); the PLUS_PRICE_* / PLUS_LINK_* env is the Payment-Link fallback
 const plusPlan = !plusOn ? null : checkout
@@ -147,7 +149,7 @@ if (proOn && Astro.request.method === 'POST') {
                 <tbody>
                     <tr>
                         <td class="text-left" colspan="1"><strong>Plus</strong><br /><span class="text-muted text-small">Fans, writers and students</span></td>
-                        <td class="text-left" colspan="1">CSV export of the play-by-play and box score from any college or NFL game page, saved teams on the scoreboard, and the searchable college football fourth-down decision history. Every Pro plan includes Plus.</td>
+                        <td class="text-left" colspan="1">{plusIncludes}. Every Pro plan includes Plus.</td>
                         {(plusPlan ? [[plusPlan.annual, 'gop_plus_annual'], [plusPlan.monthly, 'gop_plus_monthly']] as const : []).map(([{ price, href }, plan]) => (
                             <td class="text-center" colspan="1">
                                 {price

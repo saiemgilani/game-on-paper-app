@@ -87,7 +87,7 @@ jobs:
         # fetch-depth 0 would also fetch pr-previews' gigabytes of media
         run: git fetch -q --unshallow --no-tags origin "+refs/heads/main:refs/remotes/origin/main"
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           check-latest: true
@@ -138,7 +138,7 @@ jobs:
           if [ "$code" = 3 ]; then echo "fallback=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           exit "$code"
 
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v7
         if: steps.production.outputs.fallback == 'true'
         with:
           enable-cache: true
@@ -208,7 +208,7 @@ jobs:
 
       - name: Keep the cards as an artifact
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: flag-evidence-${{ github.run_id }}
           path: ${{ runner.temp }}/flag-evidence
