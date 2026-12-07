@@ -118,11 +118,13 @@ export function auditAdmin(locals: { adminActor?: string }, action: string, deta
     } });
 }
 
-export type TimedFetchExtra = { game_id?: string | null; pythonBase?: string; summaryBase?: string };
+// retry: a second attempt after a timed-out first (espn.ts requestESPN). Its row's target carries `_retry`, so a timeout
+// row with no failed `_retry` row after it was recovered and never reached the user.
+export type TimedFetchExtra = { game_id?: string | null; pythonBase?: string; summaryBase?: string; retry?: boolean };
 
-export async function wrappedFetch(url: string, init?: RequestInit): Promise<Response> {
+export async function wrappedFetch(url: string, init?: RequestInit, extra?: TimedFetchExtra): Promise<Response> {
     const start = Date.now();
-    const resp = await timedFetch(url, init)
+    const resp = await timedFetch(url, init, extra)
     console.info(`[request] ${init?.method || "GET"} ${url} - time: ${Date.now() - start} ms`)
     return resp;
 }
@@ -131,7 +133,7 @@ export async function timedFetch(url: string, init?: RequestInit, extra: TimedFe
   const c = gopStorage.getStore();
   const t0 = Date.now();
   const gameId = extra.game_id ?? (url.match(/gameId=(\d+)/) || [])[1] ?? (url.match(/\/cfb\/(\d+)\/process\b/) || [])[1] ?? null;
-  const target = () => classifyTarget(url, extra.pythonBase, extra.summaryBase);
+  const target = () => classifyTarget(url, extra.pythonBase, extra.summaryBase) + (extra.retry ? '_retry' : '');
   try {
     const resp = await fetch(url, init);
     c?.events.push({ table: 'upstream_log', row: {

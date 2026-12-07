@@ -386,7 +386,7 @@ async function requestESPN(url: string, init?: RequestInit): Promise<Response> {
         // a caller's own signal is its whole budget: never retried past it
         if (init?.signal || (e as Error)?.name !== 'TimeoutError') throw e;
         console.warn(`ESPN stalled ${ESPN_TIMEOUT_MS}ms for ${url}; retrying once`);
-        resp = await wrappedFetch(url, options(ESPN_STALL_RETRY_MS));
+        resp = await wrappedFetch(url, options(ESPN_STALL_RETRY_MS), { retry: true });
     }
     for (const delay of ESPN_RETRY_DELAYS_MS) {
         if (!ESPN_RETRY_STATUSES.has(resp.status)) return resp;
@@ -406,7 +406,7 @@ async function requestESPN(url: string, init?: RequestInit): Promise<Response> {
 //: (2026-08-29: 24 scoreboard 403s in one hour, in runs of consecutive minutes)
 //: while the same URL from the API host succeeds every time. On a 403 the fetch
 //: is retried through the API host (python/espn_proxy.py). Null = relay
-//: unavailable; the caller keeps the original 403.
+//: unavailable or refused (its own 400/401/503, which carry no X-Espn-Proxy); the caller keeps the original 403.
 async function relayESPN(url: string, signal?: AbortSignal | null): Promise<Response | null> {
     const base = getSecret("PYTHON_HTTP_URL");
     const token = getSecret("PYTHON_HTTP_TOKEN");
@@ -435,6 +435,10 @@ async function relayESPN(url: string, signal?: AbortSignal | null): Promise<Resp
         });
         if (resp.status >= 300 && resp.status < 400) {
             console.error(`ESPN relay refused: redirect (${resp.status}) from the API host`);
+            return null;
+        }
+        if (resp.headers.get("X-Espn-Proxy") !== "1") {
+            console.error(`ESPN relay failed for ${url}: HTTP ${resp.status} from the relay itself`);
             return null;
         }
         console.warn(`ESPN 403 for ${url}; relayed via API host -> ${resp.status}`);
