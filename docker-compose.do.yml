@@ -49,7 +49,8 @@ services:
       interval: 60s
       retries: 5
       start_period: 20s
-      timeout: 10s
+      # the heavy pool answers one request per worker, so its check can wait behind a game (~7 s each)
+      timeout: 30s
 
   python-light:
     # the same service (image, env, limits, healthcheck) with its own pool and port

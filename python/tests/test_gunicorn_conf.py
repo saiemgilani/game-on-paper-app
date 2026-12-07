@@ -125,7 +125,7 @@ def test_unset_pool_is_the_single_pool_of_today():
 def test_split_pools_share_the_hosts_budget():
     heavy, light = conf._pool_sizing("heavy", 8), conf._pool_sizing("light", 8)
     assert heavy == (6, 1, 1)  # one request per worker: a busy worker stops accepting
-    assert light == (2, 2, 1000)
+    assert light == (2, 8, 1000)
     assert heavy[0] + light[0] == 8
 
 
