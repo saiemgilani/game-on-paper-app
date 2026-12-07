@@ -294,6 +294,14 @@ describe('the public pages Plus gates', () => {
         for (const p of GATED) expect(skipsCache(req(p)), p).toBe(true);
         expect(skipsCache(req('/charts/builder?season=2025&x=line_yards_off&y=adj_def_epa')), 'a Plus stat on a builder axis').toBe(true);
         for (const p of [...FREE, '/', '/game/401729745', '/charts/builder', '/charts/builder?x=EPAplay_off&y=success_def']) expect(skipsCache(req(p)), p).toBe(false);
+        expect(skipsCache(new Request(`https://gameonpaper.com${GATED[0]}`, { method: 'HEAD' })), 'HEAD').toBe(true);
+        // the NFL boards once their own flags are public too
+        const was = { tl: FLAGS['nfl-turnover-luck'], sit: FLAGS['nfl-situational'], nfl: FLAGS['nfl'] };
+        try {
+            FLAGS['nfl-turnover-luck'] = 'on'; FLAGS['nfl-situational'] = 'on'; FLAGS['nfl'] = 'on';
+            for (const p of ['/nfl/year/2025/teams/turnover-luck', '/nfl/year/2025/teams/situational/', '/nfl/charts/builder?x=opportunity_rate_off&y=success_def'])
+                expect(skipsCache(req(p)), p).toBe(true);
+        } finally { FLAGS['nfl-turnover-luck'] = was.tl; FLAGS['nfl-situational'] = was.sit; FLAGS['nfl'] = was.nfl; }
         // only reads: a POST is never sent around the cache by this rule
         expect(skipsCache(new Request(`https://gameonpaper.com${GATED[0]}`, { method: 'POST', body: 'x' }))).toBe(false);
     });
