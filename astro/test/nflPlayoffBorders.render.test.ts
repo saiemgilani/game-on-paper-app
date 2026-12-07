@@ -166,6 +166,11 @@ describe('the border colour guide names the outlines on the page', () => {
             expect(await legend(W13, { ...ON, ...c })).toEqual(['Gray', 'Green']);
         });
 
+    test('a public viewer gets the playoff rows', async () => {
+        expect(await legend(week(P2025, 1), PUBLIC)).toEqual(['Gray', 'Green', 'Red', 'Blue']);
+        expect(await legend(week(P2025, 5), PUBLIC)).toEqual(['Gray', 'Green', 'Gold']);
+    });
+
     test.each(Object.entries(cues))('flag off, %s: no playoff rows', async (_, c) => {
         for (const games of [P2025, P2019]) for (const n of [1, 2, 3, 4, 5]) {
             expect(await legend(week(games, n), off(c))).toEqual(['Gray', 'Green']);
