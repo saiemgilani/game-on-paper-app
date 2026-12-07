@@ -4,6 +4,7 @@ import { AVAILABLE_SEASONS, CFB_FLAGGED_TEAM_CATEGORIES, CURRENT_YEAR, METRIC_YE
 import { BASKETBALL_LEAGUES, LEAGUES, leaguePath, nflPostseasonWeeks, teamCategoriesFor } from '../utils/league';
 import { LEADERBOARD_CATEGORIES, PLAYER_LEADERBOARD_CATEGORIES } from '../utils/seo';
 import { FLAGS } from '../utils/features';
+import { NGS_BOARDS, NGS_FIRST_SEASON } from '../utils/ngs';
 import { BASKETBALL, hasTeamPages } from '../basketball/config';
 import { COACH_BOARD_SLUGS } from '../utils/coaches';
 import { seasonLastmod, urlsetXml, type SitemapEntry } from '../utils/sitemap';
@@ -75,6 +76,8 @@ function buildEntries(): SitemapEntry[] {
                 if (FLAGS[flag] === 'on' && FLAGS['gop-plus'] !== 'on') out.push({ loc: `/nfl/year/${year}/teams/${c}`, lastmod, changefreq: freq, priority: '0.6' });
             }
             for (const c of PLAYER_LEADERBOARD_CATEGORIES) out.push({ loc: `/nfl/year/${year}/players/${c}`, lastmod, changefreq: freq, priority: '0.6' });
+            // the NFL Next Gen Stats season boards once public (free; only a week's board is a Plus page)
+            if (FLAGS['nfl-ngs'] === 'on' && year >= NGS_FIRST_SEASON) for (const b of NGS_BOARDS) out.push({ loc: `/nfl/year/${year}/ngs/${b.slug}`, lastmod, changefreq: freq, priority: '0.5' });
             out.push({ loc: `/nfl/year/${year}/coaches`, lastmod, changefreq: freq, priority: '0.5' });
             for (const b of COACH_BOARD_SLUGS) {
                 out.push({ loc: `/nfl/year/${year}/coaches/${b}`, lastmod, changefreq: freq, priority: '0.6' });

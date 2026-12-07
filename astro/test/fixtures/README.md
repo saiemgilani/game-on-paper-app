@@ -344,6 +344,20 @@ for (const [k, v] of Object.entries(out)) console.log(k, v.length);
 '
 ```
 
+## `nfl-ngs-2025.json`
+The Data API's NFL Next Gen Stats rows the `nfl-ngs` boards read (src/resources/ngs.ts), trimmed by `select` to
+`season_type`, `team_id`, `player_gsis_id`, `player_display_name`, `player_position` and each board's eight columns:
+- `passing`, `receiving`, `rushing`: `GET /v1/nfl/ngs_<board>?season=2025&week=0&season_type=REG` (42, 120 and 51
+  qualified players);
+- `receiving_week3`: `GET /v1/nfl/ngs_receiving?season=2025&week=3` (109 rows: 69 regular season, 40 preseason, which
+  share the week number);
+- `team_info`: `GET /v1/nfl/team_info?select=team_id,abbreviation,nflverse_team_id` (all 32 teams).
+
+**Provenance (2026-12-07):** captured from the live API; rows sorted by `player_gsis_id` (week 3 by `season_type`
+first, team_info by `team_id`), one row per line, no other edits.
+
+**Used by:** `test/nflNgsBoards.test.ts` (the boards' rows, sort and preseason filter, and the rendered pages).
+
 ## `nfl-situational-2025.json`
 The Data API's `GET /v1/nfl/team_summaries?season=2025&limit=40` body (all 32 NFL
 teams), trimmed by `select` to `pos_team`, `team_id`, `season`, `conference`,

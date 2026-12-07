@@ -18,6 +18,7 @@ import { isPlusBuilderMetric } from './chartBuilder';
 import { isFeatureEnabled } from './features';
 import { isAllTimePath } from './players';
 import { isStatSearchPath } from './statSearch';
+import { isNgsPlusView, ngsLive } from './ngs';
 
 /** What the middleware puts on `locals.plus` for a viewer with any live entitlement. */
 export interface PlusViewer extends StoredEntitlement { email: string }
@@ -75,7 +76,8 @@ export function isPlusBuilderChart(path: string, query: URLSearchParams, enabled
 
 /**
  * The public pages a Plus entitlement opens once 'gop-plus' is on: four college and two NFL team boards, the stat search, the
- * all-time boards, and a chart builder URL plotting a Plus stat or players (isPlusBuilderChart). Only a page its own flag (and, for a board, its first season) renders: any other is its route's 404
+ * all-time boards, a chart builder URL plotting a Plus stat or players (isPlusBuilderChart), and a week's NFL Next Gen Stats
+ * board (utils/ngs.ts isNgsPlusView; the season board stays free). Only a page its own flag (and, for a board, its first season) renders: any other is its route's 404
  * for everyone, never a sale of a page that does not exist. The middleware gates on it, and utils/cacheKey.ts skipsCache keeps
  * these pages out of Workers Caching while they are gated for everyone.
  */
@@ -84,7 +86,7 @@ export function isPlusGatedPage(path: string, locals?: { preview?: boolean; flag
     const board = plusTeamBoard(path);
     if (board) return teamBoardLive(board.slug, board.year, on, board.league);
     return (isStatSearchPath(path) && on('stat-search')) || (isAllTimePath(path) && on('all-time-leaderboards'))
-        || isPlusBuilderChart(path, query, on);
+        || isPlusBuilderChart(path, query, on) || isNgsPlusView(path, query, on);
 }
 
 /** The public pages Plus adds, as the pricing card names them: only those whose own flags are on for the viewer. */
@@ -94,6 +96,7 @@ export function plusGatedPageNames(enabled: (flag: string) => boolean): string[]
     return [
         ...(boards.length ? [`the ${listPhrase(boards)} college team ${boards.length > 1 ? 'boards' : 'board'}`] : []),
         ...(nflBoards.length ? [`the ${listPhrase(nflBoards)} NFL team ${nflBoards.length > 1 ? 'boards' : 'board'}`] : []),
+        ...(ngsLive(enabled) ? ['the weekly NFL Next Gen Stats boards'] : []),
         ...(enabled('stat-search') ? ['Season Search'] : []),
         ...(enabled('all-time-leaderboards') ? ['the all-time player boards'] : []),
         'the chart builder\'s advanced efficiency stats' + (enabled('chart-builder-v2') && enabled('chart-builder-players') ? ' and player charts' : ''),

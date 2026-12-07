@@ -70,7 +70,8 @@ describe('flag off: the boards are byte for byte main\'s', () => {
         });
     }
     test('the NFL board ignores the flag', async () => {
-        const html = await render('passing', 'TEPA', { preview: true, flagOverrides: { ...ON, 'image-fallback': false } }, 'nfl', 2025);
+        // 'nfl-ngs' (a preview flag the preview cookie turns on) adds its own link to the NFL board; this snapshot is about the consistency flag
+        const html = await render('passing', 'TEPA', { preview: true, flagOverrides: { ...ON, 'image-fallback': false, 'nfl-ngs': false } }, 'nfl', 2025);
         await expect(normalize(html)).toMatchFileSnapshot('./__consistency_byte_identity__/nfl-passing-TEPA.html');
     });
 });
