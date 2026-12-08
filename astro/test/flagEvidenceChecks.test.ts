@@ -201,6 +201,11 @@ describe('entitlementRedirect / missingRoots', () => {
             expect(entitlementRedirect(r, '/preview/pricing'), r).toBe(true);
         }
         expect(entitlementRedirect('/charts/builder?x=EPAplay_off&y=success_def', '/preview/pricing')).toBe(false);
+        // the game finder of every league ('game-finder', src/utils/plus.ts isGameFinderPage)
+        for (const r of ['/games/find', '/nfl/games/find?pass_yds=300', '/nba/games/find/', '/wnba/games/find', '/mbb/games/find', '/wbb/games/find?unit=team&pts=90']) {
+            expect(entitlementRedirect(r, '/preview/pricing'), r).toBe(true);
+        }
+        for (const r of ['/games', '/nfl/games/finder', '/nhl/games/find']) expect(entitlementRedirect(r, '/preview/pricing'), r).toBe(false);
         expect(entitlementRedirect('/pricing', '/preview/pricing')).toBe(false);
         expect(entitlementRedirect('/pricing?plan=pro', '/preview/pricing')).toBe(false);
         expect(entitlementRedirect('/pro/odds', '/preview/pro/odds')).toBe(false);

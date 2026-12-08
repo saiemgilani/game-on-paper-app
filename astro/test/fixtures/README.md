@@ -2001,7 +2001,7 @@ and `/v1/mbb/tournament_run_players?season=2025&run_id=2025-22-57` (and the WBB'
 the same releases.
 
 ## `game-finder-wnba-2025.json.gz`
-BB-G57's game finder reads (`routes/basketball/gameFinder.ts`: one `/v1/<league>/game_finder` answer per search), as
+BB-G57's game finder reads (`routes/gameFinder.ts`: one `/v1/<league>/game_finder` answer per search), as
 `{<case>: {query, body}}`. Each body is sdv-db's own `find_games` (BB-D41, `python/src/sdv_db/api/game_finder_routes.py`)
 run on 2026-11-25 over the whole 2025 WNBA release season (sdv-db's `tests/fixtures/game_finder`: the `load_wnba_*`
 player box, team box and schedule releases), the route's SQL on SQLite. Three searches: 30+ point player games
@@ -2013,6 +2013,22 @@ player box, team box and schedule releases), the route's SQL on SQLite. Three se
 **To regenerate:** in an sdv-db checkout, call `find_games` over that fixture (as `tests/test_game_finder_api.py` loads it)
 with each case's `query`, or capture `/v1/wnba/game_finder?<query>&limit=100&counts_limit=25` once the route is live, and
 wrap the answers as above.
+
+## `game-finder-football-coach.json.gz`
+The game finder's football and coach reads (ACC-2026-0355, `routes/gameFinder.ts`), as `{<case>: {league, query, body}}`, where
+`query` is the page's whole query (utils/gameFinder.ts `finderQuery`: its sort and caps too; the test checks it exactly). Each body
+is sdv-db #372's own `find_games` (`python/src/sdv_db/api/game_finder_routes.py` at 1a118e9) run on 2026-12-07 over that PR's
+warehouse fixtures (`tests/fixtures/game_finder`: the whole 2024 NFL ESPN boxes and nflverse coaches, CFB 2024 week 1 and the
+postseason, the WNBA 2025 coach seasons and Memphis's 2025 NBA coaches), the route's SQL on SQLite as its tests run it. Eight
+searches: NFL 300-yard passers, 8-catch 100-yard receivers, 35-point home teams and 30-point coaches; CFB 150-yard rushers and
+500-yard bowl teams; WNBA 90-point and NBA 120-point coaches. The one edit: SQLite answers `team_winner` as 1/0, and it is
+written as the warehouse's true/false.
+
+**Used by:** `test/gameFinder.test.ts`.
+
+**To regenerate:** in an sdv-db checkout, load that fixture into SQLite as `tests/test_game_finder_api.py` does and call
+`find_games` with each case's `query` (less `unit`, `limit` and `counts_limit`, passed as arguments), or capture
+`/v1/<league>/game_finder?<query>` from the live route (then the counts cover every season the warehouse holds).
 
 ## `game-set-playoffs-wnba-2025.json.gz`
 BB-G14's Playoffs set: the playoff `team_game_possessions` rows (split `all`, `season_type` `playoffs`) of the 2025 WNBA team with

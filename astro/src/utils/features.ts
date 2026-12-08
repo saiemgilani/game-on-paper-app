@@ -213,11 +213,16 @@ export const FLAGS: Record<string, FeatureState> = {
     // /<league>/tournaments/<run_id> (one team's run in the NCAA tournament, a conference tournament, the NIT ...), from
     // tournament_run_games / _teams / _players.
     'bball-series': 'preview',
-    // BB-G57: /<league>/games/find?unit=&pts=&reb=&...&from=&to=&type=&ha=&res=, the game finder: every player (or team) game
-    // with at least the given stats over a season range, home / away, result and season type, the "how many N+ games" table
-    // and the game rows linking to their game pages, all from one read of sdv-db's /v1/<league>/game_finder (BB-D41: the
-    // totals and counts are the route's). Off: the route is the site's 404.
-    'bball-game-finder': 'preview',
+    // BB-G57, every league (ACC-2026-0355, owner 2026-12-07): /games/find (college football), /nfl/games/find and
+    // /<nba|wnba|mbb|wbb>/games/find?unit=&pts=&...&from=&to=&type=&ha=&res=, the game finder: every player, team or head
+    // coach's game with at least the given stats over a season range, home / away, result and season type, the "how many N+
+    // games" table and the game rows linking to their game pages, all from one read of sdv-db's /v1/<league>/game_finder
+    // (BB-D41; football and the coach unit sdv-db #372: the totals and counts are the route's). Coaches for the NBA, WNBA
+    // and NFL, the leagues with a head coach of record per game. While 'gop-plus' is on it is a Plus page (utils/plus.ts
+    // isGameFinderPage), like the Plus team boards: a viewer without Plus gets the Plus card. Off: the route is the site's
+    // 404. Replaces 'bball-game-finder' (#507); #596's flip of that flag is dropped on its rebase. Promoting this one is the
+    // owner's call.
+    'game-finder': 'preview',
     // BB-G58: four-factor point accounting, inside 'bball-team-season' (the season block's factor-points table) and
     // 'bball-lineups' (a Four-factor points basis): the net rating per 100 split into eFG, turnover, rebounding and
     // free-throw points against the league average, for offense and defense, read from sdv-db's team_season_rates and
@@ -852,21 +857,21 @@ export const PREVIEW_FLAG_NAMES = Object.keys(FLAGS).filter((n) => FLAGS[n] === 
 
 /**
  * The basketball depth layer Plus sells (owner 2026-12-06, Option B; gap G-B on ACC-2026-0181): lineups and on/off, the
- * impact and WAR family, play types and styles, situational splits, shot filters, the league shot map, the game finder
- * and careers. Free keeps scoreboards, game pages, traditional stats, standings and the basic boards.
+ * impact and WAR family, play types and styles, situational splits, shot filters, the league shot map and careers. The
+ * game finder, every league's, is a Plus page of its own ('game-finder', utils/plus.ts isGameFinderPage), not a section. Free keeps scoreboards, game pages, traditional stats, standings and the basic boards.
  *
  * While 'gop-plus' is on for the viewer, each of these flags is on only for a Plus viewer (`locals.plus`), so every
  * section that checks its flag drops out of the free page by itself. The middleware reads a signed-in visitor's
  * entitlement on basketball paths (utils/plus.ts isBasketballPath), the page a Plus viewer gets is no-store, and
  * cacheKey.ts skipsCache keeps a signed-in visitor off the shared copy; anonymous visitors get the cached free page.
- * The two depth pages of their own (league shots, game finder) and the value/POE leaderboards go to the Plus card
+ * The league shot map, a depth page of its own, and the value/POE leaderboards go to the Plus card
  * instead of a 404 (utils/plus.ts isPlusGatedPage). With 'gop-plus' off, nothing changes.
  */
 export const BBALL_PLUS_FLAGS: ReadonlySet<string> = new Set([
     'bball-lineups', 'bball-on-off', 'bball-player-on-off', 'bball-ingame-lineups', 'bball-lineup-shotchart',
     'bball-impact', 'bball-current-impact', 'bball-war', 'bball-war-boards', 'bball-epv', 'bball-poe',
     'bball-impact-scatter', 'bball-impact-box', 'bball-play-types', 'bball-play-styles', 'bball-situational',
-    'bball-shot-filters', 'bball-league-shots', 'bball-game-finder', 'bball-career',
+    'bball-shot-filters', 'bball-league-shots', 'bball-career',
 ]);
 
 /** Whether a flag's own state (and an admin override) turns it on for this viewer, before any Plus gate. */

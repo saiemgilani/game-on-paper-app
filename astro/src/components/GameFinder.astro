@@ -1,0 +1,208 @@
+---
+// src/components/GameFinder.astro: /<league>/games/find for every league (BB-G57, ACC-2026-0355, behind 'game-finder'). The form
+// is a GET on the page's own path (select-of-URLs: every search is a shareable link); the totals, the "how many N+ games" table and
+// the game rows are sdv-db's game finder (BB-D41). Every number is the producer's; this template formats them, and each row links
+// to its game page.
+import GenericPage, { type PageBreadcrumb } from '../layouts/GenericPage.astro';
+import type { GameFinderParams } from '../routes/gameFinder';
+import { FINDER_ROWS, finderHref, finderStats, finderUnits, thresholdLabel } from '../utils/gameFinder';
+import { isBasketball, LEAGUES, leaguePath, type BasketballLeague } from '../utils/league';
+import { seasonLabelFor } from '../basketball/config';
+import { gameHref, playerHref as bballPlayerHref, seasonQuery, teamHrefFromEspn } from '../nba/links';
+import { playerHref } from '../utils/players';
+import { roundNumber } from '../utils/misc';
+import { assetUrl } from '../utils/assetUrl';
+
+interface Props { data: GameFinderParams }
+const { league, seasons, current, filter, body } = Astro.props.data;
+const bb = isBasketball(league);
+const path = leaguePath(league, '/games/find');
+const name = LEAGUES[league].name;
+const unit = filter.unit;
+const player = unit === 'player';
+const units = finderUnits(league);
+const unitNames = { player: 'Players', team: 'Teams', coach: 'Coaches' } as const;
+const unitHead = { player: 'Player', team: 'Team', coach: 'Coach' }[unit];
+const plural = (n: number) => (n === 1 ? unit : unit === 'coach' ? 'coaches' : `${unit}s`);
+const stats = finderStats(league, unit);
+// football's catalogs are long: the form groups them as the box does, and the table shows the groups a threshold touches
+const groups = [...new Set(stats.map(([, s]) => s.group ?? ''))];
+const touched = new Set(Object.keys(filter.stats).map((k) => stats.find(([key]) => key === k)?.[1].group ?? ''));
+const columns = bb ? stats : stats.filter(([, s]) => touched.has(s.group ?? ''));
+const asked = thresholdLabel(league, filter);
+const seasonLabel = (s: number) => (bb ? seasonLabelFor(league as BasketballLeague, s) : String(s));
+const span = filter.from === filter.to ? seasonLabel(filter.from) : `${seasonLabel(filter.from)} to ${seasonLabel(filter.to)}`;
+const post = bb ? 'Playoffs' : 'Postseason';
+const scope = [filter.type === 2 ? 'regular season' : filter.type === 3 ? post.toLowerCase() : null, filter.homeAway, filter.result === 'W' ? 'wins' : filter.result === 'L' ? 'losses' : filter.result === 'T' ? 'ties' : null].filter(Boolean).join(', ');
+const title = `${name} Game Finder`;
+const description = `Find every ${name} ${unit} game that matches a stat line, and who has the most of them.`;
+const breadcrumbs: PageBreadcrumb[] = [{ title: LEAGUES[league].shortName, url: leaguePath(league, '/'), active: false }, { title: 'Game Finder', active: true }];
+const canonical = finderHref(path, filter, current);
+// basketball's game_date is the day; football's the kickoff in UTC, so an evening game in the US is the next day in UTC
+const day = (d: string) => (bb ? new Date(`${d.slice(0, 10)}T00:00:00Z`) : new Date(d)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: bb ? 'UTC' : 'America/New_York' });
+const cell = (v: unknown, key: string) => (v == null ? '—' : key === 'min' ? roundNumber(Number(v), 0, 0) : String(v));
+const example = finderHref(path, { ...filter, stats: bb ? (player ? { pts: 30, reb: 10 } : { pts: 120 }) : (player ? { pass_yds: 300 } : { pts: 40 }) }, current);
+const exampleText = bb ? (player ? '30+ points and 10+ rebounds' : '120+ points') : (player ? '300+ passing yards' : '40+ points');
+const opponent = (r: { home_away: string | null }) => (r.home_away === 'away' ? '@' : 'vs');
+const game = (id: number) => (bb ? gameHref(league as BasketballLeague, id) : leaguePath(league, `/game/${id}`));
+// A player's page key: the stats person id for the NBA / WNBA (sdv-db pairs it through the player crosswalk; null when unpaired,
+// then no link), the ESPN athlete id for college basketball and football. A row links that game's season; a count, which spans
+// the range, its last season.
+const pro = league === 'nba' || league === 'wnba';
+const playerLink = (espnId: number | string | undefined, statsId: string | null | undefined, season: number) => {
+    if (!bb) return playerHref(espnId, Astro.locals, season);
+    const key = pro ? statsId : espnId;
+    return key ? bballPlayerHref(Number(key), seasonQuery(season, current), league as BasketballLeague) : null;
+};
+const teamLink = (id: number | string) => (bb ? teamHrefFromEspn({ id }, league as BasketballLeague, filter.to) : leaguePath(league, `/team/${id}`));
+// a coach has no page of their own (the coach boards are by season), so a coach's name is plain text
+const countLink = (c: { id: number | string; stats_player_id?: string | null }) => (player ? playerLink(c.id, c.stats_player_id, filter.to) : unit === 'team' ? teamLink(c.id) : null);
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={canonical}>
+  <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+  <div class="container my-4" data-flag="game-finder">
+    <h1 class="fs-3">{title}</h1>
+    {/* a GET form on the page's own path; empty fields and the season selects left on the current season (data-default) stay out of
+        the URL, so a search is its shortest link (a missing from or to is the current season) */}
+    <form id="game-finder-form" method="get" action="" class="row g-2 align-items-end mb-3" onsubmit="const off = [...this.elements].filter((e) => e.name && (!e.value || e.value === e.dataset.default)); off.forEach((e) => (e.disabled = true)); setTimeout(() => off.forEach((e) => (e.disabled = false)))">
+      <div class="col-auto">
+        <label class="form-label small text-muted mb-0" for="game-finder-unit">Games of</label>
+        <select id="game-finder-unit" name="unit" class="form-select form-select-sm">
+          {units.map((u) => (<option value={u === 'player' ? '' : u} selected={u === unit}>{unitNames[u]}</option>))}
+        </select>
+      </div>
+      {groups.map((g, i) => {
+        const inputs = stats.filter(([, s]) => (s.group ?? '') === g).map(([key, s]) => (
+          <div class="col-auto" style="width: 5.5rem">
+            <label class="form-label small text-muted mb-0 text-nowrap" for={`game-finder-${key}`} title={`${s.title}, at least`}>{s.label} ≥</label>
+            <input id={`game-finder-${key}`} type="number" name={key} min="0" step="1" class="form-control form-control-sm" value={filter.stats[key] ?? undefined} />
+          </div>
+        ));
+        // basketball's one short list stays inline; a football category folds, open when it holds a threshold (the first when none does)
+        return g ? (
+          <details class="col-12" data-group={g} open={touched.has(g) || (touched.size === 0 && i === 0)}>
+            <summary class="small fw-bold">{g}</summary>
+            <div class="row g-2">{inputs}</div>
+          </details>
+        ) : inputs;
+      })}
+      <div class="col-auto">
+        <label class="form-label small text-muted mb-0" for="game-finder-from">Seasons</label>
+        <div class="d-flex align-items-center gap-1">
+          <select id="game-finder-from" name="from" data-default={String(current)} class="form-select form-select-sm w-auto">
+            {[...seasons].reverse().map((s) => (<option value={String(s)} selected={s === filter.from}>{seasonLabel(s)}</option>))}
+          </select>
+          <span class="small text-muted">to</span>
+          <label class="visually-hidden" for="game-finder-to">Last season</label>
+          <select id="game-finder-to" name="to" data-default={String(current)} class="form-select form-select-sm w-auto">
+            {[...seasons].reverse().map((s) => (<option value={String(s)} selected={s === filter.to}>{seasonLabel(s)}</option>))}
+          </select>
+        </div>
+      </div>
+      <div class="col-auto">
+        <label class="form-label small text-muted mb-0" for="game-finder-type">Games</label>
+        <select id="game-finder-type" name="type" class="form-select form-select-sm">
+          <option value="" selected={filter.type === null}>All games</option>
+          <option value="2" selected={filter.type === 2}>Regular season</option>
+          <option value="3" selected={filter.type === 3}>{post}</option>
+        </select>
+      </div>
+      <div class="col-auto">
+        <label class="form-label small text-muted mb-0" for="game-finder-ha">Site</label>
+        <select id="game-finder-ha" name="ha" class="form-select form-select-sm">
+          <option value="" selected={filter.homeAway === null}>Home or away</option>
+          <option value="home" selected={filter.homeAway === 'home'}>Home</option>
+          <option value="away" selected={filter.homeAway === 'away'}>Away</option>
+        </select>
+      </div>
+      <div class="col-auto">
+        <label class="form-label small text-muted mb-0" for="game-finder-res">Result</label>
+        <select id="game-finder-res" name="res" class="form-select form-select-sm">
+          <option value="" selected={filter.result === null}>Wins or losses</option>
+          <option value="W" selected={filter.result === 'W'}>Wins</option>
+          <option value="L" selected={filter.result === 'L'}>Losses</option>
+          {!bb && (<option value="T" selected={filter.result === 'T'}>Ties</option>)}
+        </select>
+      </div>
+      <div class="col-auto">
+        <button type="submit" class="btn btn-sm btn-primary">Find games</button>
+        {body && (<a class="btn btn-sm btn-link" href={path} id="game-finder-clear">Clear</a>)}
+      </div>
+    </form>
+    {!units.includes('coach') && (<p class="small text-muted" id="game-finder-coach-note">Coach games are coming to the {LEAGUES[league].shortName} finder.</p>)}
+
+    {!body && (
+      <p class="text-muted" id="game-finder-start">Set at least one stat to find the games that match it, for example <a href={example}>{exampleText}</a>. Every threshold is "at least".</p>
+    )}
+
+    {body && (
+      <p id="game-finder-summary">
+        <span class="fw-bold numeral">{body.count.toLocaleString()}</span> {unit} {body.count === 1 ? 'game' : 'games'} with {asked}, {span}{scope ? ` (${scope})` : ''}{body.count > 0 && (<Fragment>, by <span class="numeral">{body.entities.toLocaleString()}</span> {plural(body.entities)}</Fragment>)}.
+      </p>
+    )}
+
+    {body && body.counts.length > 0 && (
+      <section class="mb-4" id="game-finder-counts">
+        <h2 class="fs-5">Most games with {asked}</h2>
+        <table class="table table-sm align-middle w-auto">
+          <thead><tr><th>{unitHead}</th><th class="text-center">Games</th></tr></thead>
+          <tbody>
+            {body.counts.map((c) => {
+              const href = countLink(c);
+              return (
+                <tr data-count-id={c.id}>
+                  <td class="text-start">{href ? (<a href={href}>{c.name ?? c.id}</a>) : (c.name ?? c.id)}</td>
+                  <td class="text-center numeral fw-bold">{c.games}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        {body.entities > body.counts.length && (<p class="small text-muted">The top {body.counts.length} of {body.entities.toLocaleString()}.</p>)}
+      </section>
+    )}
+
+    {body && body.data.length > 0 && (
+      <section id="game-finder-games">
+        <h2 class="fs-5">The games{body.count > body.data.length ? `: the first ${body.data.length} of ${body.count.toLocaleString()}` : ''}</h2>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle table-fix-first-col" id="game-finder-table">
+            <thead>
+              <tr>
+                <th>{unitHead}</th>
+                <th class="text-center">Date</th>
+                <th class="text-center">Game</th>
+                {columns.map(([, s]) => (<th class="text-center text-nowrap"><abbr title={s.title}>{s.label}</abbr></th>))}
+              </tr>
+            </thead>
+            <tbody>
+              {body.data.map((r) => (
+                <tr data-game-id={r.game_id}>
+                  <td class="text-start text-nowrap">{player ? (() => { const href = playerLink(r.athlete_id, r.stats_player_id, r.season); const who = r.athlete_display_name ?? r.athlete_id; return href ? (<a href={href}>{who}</a>) : who; })() : unit === 'coach' ? (r.coach ?? r.coach_id) : (r.team_display_name ?? r.team_id)}{unit !== 'team' && (<span class="text-muted small ms-1">{r.team_abbreviation}</span>)}</td>
+                  <td class="text-center text-nowrap">{day(r.game_date)}{r.season_type === 3 && (<span class="badge text-bg-secondary ms-1" title={post}><span aria-hidden="true">P</span><span class="visually-hidden">{post}</span></span>)}</td>
+                  <td class="text-center text-nowrap">
+                    <a href={game(r.game_id)}>{r.team_winner === true ? 'W' : r.team_winner === false ? 'L' : r.team_score != null && r.team_score === r.opponent_team_score ? 'T' : ''} <span class="numeral">{r.team_score ?? '—'}-{r.opponent_team_score ?? '—'}</span> {opponent(r)} {r.opponent_team_abbreviation}</a>
+                  </td>
+                  {columns.map(([key]) => (<td class:list={['text-center', 'numeral', key in filter.stats && 'fw-bold']}>{cell(r[key], key)}</td>))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    )}
+
+    {body && body.count === 0 && (
+      <p class="text-muted" id="game-finder-none">No {unit} game matches {asked}, {span}{scope ? ` (${scope})` : ''}.</p>
+    )}
+
+    <p class="small text-muted mt-3" id="game-finder-method">
+      How this works: the search runs over the ESPN box scores, one row per {unit === 'player' ? 'player' : 'team'} per game, from the {seasonLabel(seasons[0])} season on.
+      {bb ? " A player's game counts only when the player got in, and All-Star games and other exhibitions are left out." : ' Preseason and all-star games are left out.'}
+      {unit === 'coach' && (league === 'nfl'
+        ? " A coach's games are the team's games under the head coach of record in nflverse's schedules, which from 2024 name the opening-day coach for every game, so an interim coach since then is not credited."
+        : " A coach's games are the team's games under the head coach of record; a team-season no single coach's span fits is left out, never guessed.")}
+      The totals and the most-games table cover every matching game; the list shows up to {FINDER_ROWS}, the highest first by the first stat set.
+    </p>
+  </div>
+</GenericPage>

@@ -1,15 +1,24 @@
 /**
- * The basketball game finder's URL (BB-G57): `/<league>/games/find?pts=40&reb=10&from=2020&to=2026&type=2&ha=home&res=W&unit=player`,
- * and the Data API query it becomes (sdv-db's `/v1/<league>/game_finder`, BB-D41). Pure, so the page and the tests share it.
+ * The game finder's URL (BB-G57; every league, ACC-2026-0355): `/<league>/games/find?pts=40&reb=10&from=2020&to=2026&type=2&ha=home&res=W&unit=player`
+ * (`/games/find` for college football), and the Data API query it becomes (sdv-db's `/v1/<league>/game_finder`, BB-D41). Pure,
+ * so the page and the tests share it.
  *
  * Every threshold is "at least N". The whitelist is the only thing between the query string and the API; the route answers 400 to
  * an unknown key, so an unlisted one would turn the page into "unavailable" rather than a quiet unfiltered list, and is dropped here.
  */
+import { isBasketball, type League } from './league';
 
-export type FinderUnit = 'player' | 'team';
+export type FinderUnit = 'player' | 'team' | 'coach';
 
-/** Threshold keys (the API's stat keys) and their column labels, in the form's order. `min` is on the player box only. */
-export const FINDER_STATS: Record<string, { label: string; title: string; units: readonly FinderUnit[] }> = {
+/** The leagues whose route has a head coach of record per game (sdv-db COACH_LEAGUES); the rest answer 400 to unit=coach. */
+export const COACH_LEAGUES: readonly League[] = ['nba', 'wnba', 'nfl'];
+
+export const finderUnits = (league: League): FinderUnit[] => (COACH_LEAGUES.includes(league) ? ['player', 'team', 'coach'] : ['player', 'team']);
+
+export interface FinderStat { label: string; title: string; units?: readonly FinderUnit[]; group?: string; nflOnly?: boolean }
+
+/** Basketball threshold keys (the API's stat keys) and their column labels, in the form's order. `min` is on the player box only. */
+export const FINDER_STATS: Record<string, FinderStat & { units: readonly FinderUnit[] }> = {
     pts: { label: 'PTS', title: 'Points', units: ['player', 'team'] },
     reb: { label: 'REB', title: 'Rebounds', units: ['player', 'team'] },
     ast: { label: 'AST', title: 'Assists', units: ['player', 'team'] },
@@ -20,6 +29,61 @@ export const FINDER_STATS: Record<string, { label: string; title: string; units:
     tov: { label: 'TOV', title: 'Turnovers', units: ['player', 'team'] },
     min: { label: 'MIN', title: 'Minutes', units: ['player'] },
 };
+
+/** Football player keys, grouped as the box's categories. `nflOnly`: the CFB box lacks the column (the route answers 400). */
+export const FOOTBALL_PLAYER_STATS: Record<string, FinderStat> = {
+    cmp: { label: 'CMP', title: 'Completions', group: 'Passing' },
+    att: { label: 'ATT', title: 'Pass attempts', group: 'Passing' },
+    pass_yds: { label: 'PASS YDS', title: 'Passing yards', group: 'Passing' },
+    pass_td: { label: 'PASS TD', title: 'Passing touchdowns', group: 'Passing' },
+    int: { label: 'INT', title: 'Interceptions thrown', group: 'Passing' },
+    rush_att: { label: 'CAR', title: 'Rushes', group: 'Rushing' },
+    rush_yds: { label: 'RUSH YDS', title: 'Rushing yards', group: 'Rushing' },
+    rush_td: { label: 'RUSH TD', title: 'Rushing touchdowns', group: 'Rushing' },
+    fum_lost: { label: 'FUM LOST', title: 'Fumbles lost', group: 'Rushing' },
+    rec: { label: 'REC', title: 'Receptions', group: 'Receiving' },
+    rec_yds: { label: 'REC YDS', title: 'Receiving yards', group: 'Receiving' },
+    rec_td: { label: 'REC TD', title: 'Receiving touchdowns', group: 'Receiving' },
+    targets: { label: 'TGT', title: 'Targets', group: 'Receiving', nflOnly: true },
+    tackles: { label: 'TKL', title: 'Total tackles', group: 'Defense' },
+    solo: { label: 'SOLO', title: 'Solo tackles', group: 'Defense' },
+    sacks: { label: 'SACK', title: 'Sacks', group: 'Defense' },
+    tfl: { label: 'TFL', title: 'Tackles for loss', group: 'Defense' },
+    pd: { label: 'PD', title: 'Passes defended', group: 'Defense' },
+    qb_hits: { label: 'QBH', title: 'Quarterback hits', group: 'Defense', nflOnly: true },
+    def_int: { label: 'DEF INT', title: 'Interceptions', group: 'Defense' },
+    def_td: { label: 'DEF TD', title: 'Defensive touchdowns', group: 'Defense' },
+    fgm: { label: 'FGM', title: 'Field goals made', group: 'Kicking' },
+    fga: { label: 'FGA', title: 'Field goal attempts', group: 'Kicking' },
+    xpm: { label: 'XPM', title: 'Extra points made', group: 'Kicking' },
+    xpa: { label: 'XPA', title: 'Extra point attempts', group: 'Kicking' },
+    kick_pts: { label: 'K PTS', title: 'Kicking points', group: 'Kicking' },
+    punts: { label: 'PUNTS', title: 'Punts', group: 'Punting' },
+    punt_yds: { label: 'PUNT YDS', title: 'Punt yards', group: 'Punting' },
+};
+
+/** Football team (and coach) keys: the team box plus the schedule's score. */
+export const FOOTBALL_TEAM_STATS: Record<string, FinderStat> = {
+    pts: { label: 'PTS', title: 'Points', group: 'Scoring' },
+    opp_pts: { label: 'OPP PTS', title: 'Points allowed', group: 'Scoring' },
+    total_yds: { label: 'YDS', title: 'Total yards', group: 'Offense' },
+    pass_yds: { label: 'PASS YDS', title: 'Passing yards', group: 'Offense' },
+    rush_yds: { label: 'RUSH YDS', title: 'Rushing yards', group: 'Offense' },
+    rush_att: { label: 'CAR', title: 'Rushes', group: 'Offense' },
+    cmp: { label: 'CMP', title: 'Completions', group: 'Offense' },
+    att: { label: 'ATT', title: 'Pass attempts', group: 'Offense' },
+    first_downs: { label: '1ST', title: 'First downs', group: 'Offense' },
+    plays: { label: 'PLAYS', title: 'Offensive plays', group: 'Offense', nflOnly: true },
+    tov: { label: 'TO', title: 'Turnovers', group: 'Turnovers' },
+    int: { label: 'INT', title: 'Interceptions thrown', group: 'Turnovers' },
+    fum_lost: { label: 'FUM LOST', title: 'Fumbles lost', group: 'Turnovers' },
+};
+
+/** The threshold keys a league's unit offers, in the form's order (a coach's games are team games: the team keys). */
+export function finderStats(league: League, unit: FinderUnit): [string, FinderStat][] {
+    if (isBasketball(league)) return Object.entries(FINDER_STATS).filter(([, s]) => s.units.includes(unit === 'coach' ? 'team' : unit));
+    return Object.entries(unit === 'player' ? FOOTBALL_PLAYER_STATS : FOOTBALL_TEAM_STATS).filter(([, s]) => league === 'nfl' || !s.nflOnly);
+}
 
 /** The rows the page asks for and the count rows it shows (the API caps them at 500 and 200). */
 export const FINDER_ROWS = 100;
@@ -37,27 +101,30 @@ export interface FinderFilter {
     /** ESPN's season type: 2 regular season, 3 postseason; null both */
     type: 2 | 3 | null;
     homeAway: 'home' | 'away' | null;
-    result: 'W' | 'L' | null;
+    /** T, a tie: football only */
+    result: 'W' | 'L' | 'T' | null;
 }
 
 const pick = <T extends string>(raw: string | null, allowed: readonly T[]): T | null => (allowed.includes(raw as T) ? (raw as T) : null);
 
 /**
  * The filter a URL asks for. Seasons outside the league's list fall back to the current one, and a reversed range is put in
- * order; a threshold the unit lacks, a non-integer or an unknown key is dropped.
+ * order; a unit the league lacks (a coach outside COACH_LEAGUES) is the player unit; a threshold the unit lacks, a non-integer
+ * or an unknown key is dropped.
  */
-export function parseFinder(q: URLSearchParams, seasons: readonly number[], current: number): FinderFilter {
-    const unit = pick(q.get('unit'), ['player', 'team'] as const) ?? 'player';
+export function parseFinder(q: URLSearchParams, seasons: readonly number[], current: number, league: League): FinderFilter {
+    const unit = pick(q.get('unit'), finderUnits(league)) ?? 'player';
     const stats: Record<string, number> = {};
-    for (const [key, s] of Object.entries(FINDER_STATS)) {
+    for (const [key] of finderStats(league, unit)) {
         const raw = q.get(key)?.trim();
-        if (raw && THRESHOLD_RE.test(raw) && s.units.includes(unit)) stats[key] = Number(raw);
+        if (raw && THRESHOLD_RE.test(raw)) stats[key] = Number(raw);
     }
     const season = (raw: string | null) => (seasons.includes(Number(raw)) ? Number(raw) : current);
     const a = season(q.get('from'));
     const b = season(q.get('to'));
     const type = q.get('type') === '2' ? 2 : q.get('type') === '3' ? 3 : null;
-    return { unit, stats, from: Math.min(a, b), to: Math.max(a, b), type, homeAway: pick(q.get('ha'), ['home', 'away'] as const), result: pick(q.get('res'), ['W', 'L'] as const) };
+    const results = isBasketball(league) ? (['W', 'L'] as const) : (['W', 'L', 'T'] as const);
+    return { unit, stats, from: Math.min(a, b), to: Math.max(a, b), type, homeAway: pick(q.get('ha'), ['home', 'away'] as const), result: pick(q.get('res'), results) };
 }
 
 /** The API query: one `<stat>__gte` per threshold, the first threshold descending (newest first among ties). */
@@ -88,6 +155,7 @@ export function finderHref(path: string, f: FinderFilter, current: number): stri
 }
 
 /** "40+ PTS, 10+ REB": the thresholds in words, for the heading and the counts column. */
-export function thresholdLabel(stats: Record<string, number>): string {
-    return Object.entries(stats).map(([k, v]) => `${v}+ ${FINDER_STATS[k].label}`).join(', ');
+export function thresholdLabel(league: League, f: FinderFilter): string {
+    const labels = Object.fromEntries(finderStats(league, f.unit));
+    return Object.entries(f.stats).map(([k, v]) => `${v}+ ${labels[k].label}`).join(', ');
 }

@@ -3,8 +3,9 @@
 // thirty features, each with its own reads; a test that mocks only its own feature's reads names that feature here and
 // the rest stay off. Spread a test's own overrides after it: `{ ...bballOnly('bball-game-info'), 'bball-epv': true }`.
 // 'image-fallback' (ACC-2026-0153, on) is forced off too unless named: it adds the Footer's script to every page, which the
-// byte-identity captures (test/nba/__byte_identity__) predate.
+// byte-identity captures (test/nba/__byte_identity__) predate. 'game-finder' (every league, was 'bball-game-finder') is
+// forced off the same way: its Tools-menu link would otherwise land in every preview capture.
 import { FLAGS } from '../../src/utils/features';
 
 export const bballOnly = (...keep: string[]): Record<string, boolean> =>
-    Object.fromEntries(Object.keys(FLAGS).filter((k) => ((k.startsWith('bball-') && FLAGS[k] === 'preview') || k === 'image-fallback') && !keep.includes(k)).map((k) => [k, false]));
+    Object.fromEntries(Object.keys(FLAGS).filter((k) => ((k.startsWith('bball-') && FLAGS[k] === 'preview') || k === 'image-fallback' || k === 'game-finder') && !keep.includes(k)).map((k) => [k, false]));
