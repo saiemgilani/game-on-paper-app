@@ -6,6 +6,8 @@ import { deleteEntitlement, updateEntitlement } from '../../../resources/pro';
 import { grantEntitlement } from '../../../utils/entitlements';
 import { auditAdmin } from '../../../utils/telemetry';
 import { capRequest, tooLarge } from '../../../utils/feedback';
+import { readHold, writeHold } from '../../../resources/billing';
+import { readSubscriptionViews } from '../../../resources/account';
 
 export const prerender = false;
 
@@ -14,14 +16,20 @@ export const prerender = false;
 // A save merges (utils/entitlements.ts): granting `plus` to a Pro holder keeps the Pro tier and records
 // the Plus end date beside it; granting a Pro tier keeps a paid Plus end date. To take a tier away,
 // remove the row and grant again.
-//   GET  ?email=a@b.c                          -> the stored row, expired or not
+//   GET  ?email=a@b.c                          -> the stored row, expired or not, and any refund/dispute holds
+//                                                 on the address's subscriptions (bill:hold, utils/billing.ts)
 //   POST form {email, tier, expires, team?, action=save|remove} -> 303 back to /admin
+//   POST form {email, sub, action=lift-hold}   -> clears that subscription's hold (a mistaken one); access comes
+//                                                 back with its next Stripe event, or resend its latest from the dashboard
 // `expires` is a date (YYYY-MM-DD); access runs to the end of that day, UTC.
 export const GET: APIRoute = async ({ url }) => {
     const email = normalizeEmail(url.searchParams.get('email'));
     if (!isEmail(email)) return Response.json({ ok: false, error: 'email required' }, { status: 400, headers: { 'Cache-Control': 'no-store' } });
     const row = await (env as any).SESSION.get(`pro:ent:${email}`, 'json');
-    return Response.json({ ok: true, email, entitlement: row }, { headers: { 'Cache-Control': 'no-store' } });
+    // a held subscription has no part in the row any more: its id comes from what /account lists (bill:subs)
+    const subs = Object.keys(await readSubscriptionViews(email).catch(() => ({})));
+    const holds = Object.fromEntries((await Promise.all(subs.map(async (id) => [id, await readHold(id)] as const))).filter(([, h]) => h));
+    return Response.json({ ok: true, email, entitlement: row, holds }, { headers: { 'Cache-Control': 'no-store' } });
 };
 
 export const POST: APIRoute = async ({ request, locals }) => {
@@ -37,6 +45,15 @@ export const POST: APIRoute = async ({ request, locals }) => {
         status: 303, headers: { Location: `/admin?pro=${encodeURIComponent(status)}`, 'Cache-Control': 'no-store' },
     });
     if (!isEmail(email)) return back('error: not an email');
+    if (field('action') === 'lift-hold') {
+        const sub = field('sub');
+        if (!/^sub_\w{1,64}$/.test(sub)) return back('error: a subscription id (sub_...) is required');
+        const h = await readHold(sub);
+        // the closed disputes stay remembered, so a late `created` can't hold it again
+        if (h) await writeHold(sub, { ...h, refunds: [], disputes: [], lost: [] });
+        auditAdmin(locals, 'pro-entitlement', `lift-hold ${sub} (${email})`, true);
+        return back(h ? `hold lifted on ${sub}: access returns with its next Stripe event (or resend its latest)` : `no hold on ${sub}`);
+    }
     if (field('action') === 'remove') {
         await deleteEntitlement(email);
         auditAdmin(locals, 'pro-entitlement', `remove ${email}`, true);

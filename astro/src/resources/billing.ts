@@ -6,7 +6,8 @@
 //   bill:evt:<id>      a webhook event already applied (30 days: Stripe retries for 3)
 //   bill:open:<email>  [checkout session ids] this buyer's open checkouts, expired on the next attempt
 //   bill:hold:<sub id> Hold  why a refund or dispute ended this subscription's access (utils/billing.ts), kept until
-//                      it lifts (a won dispute, a later paid invoice); a lost dispute's, for good. No TTL.
+//                      it lifts (a won dispute, a renewal paid after a refund); a lost dispute's until an appeal is
+//                      won. Also the disputes closed in the merchant's favor. No TTL.
 //
 // Secrets: STRIPE_SECRET_KEY (a restricted key is enough: Checkout Sessions write, Customer Portal write,
 // Subscriptions write and Customers write (an email change, resources/account.ts), Invoices read (also the invoice
@@ -16,7 +17,7 @@
 import { env } from 'cloudflare:workers';
 import { getSecret } from 'astro:env/server';
 import { webhookUrl } from '../utils/feedback';
-import { holdReason, parseHold, type Hold, type SubscriptionState } from '../utils/billing';
+import { holdKept, holdReason, parseHold, type Hold, type SubscriptionState } from '../utils/billing';
 import { redactAddresses } from './pro';
 
 export const STRIPE_API_VERSION = '2026-11-18.endive';
@@ -124,16 +125,17 @@ export async function readHold(sub: string): Promise<Hold | null> {
     return parseHold(await kv().get(`bill:hold:${sub}`, 'json'));
 }
 
-/** Store `h` for `sub`; a hold that no longer holds anything is deleted. */
+/** Store `h` for `sub`; one that records nothing (no hold, no closed dispute) is deleted. */
 export async function writeHold(sub: string, h: Hold | null): Promise<void> {
-    if (holdReason(h)) await kv().put(`bill:hold:${sub}`, JSON.stringify(h));
+    if (holdKept(h)) await kv().put(`bill:hold:${sub}`, JSON.stringify(h));
     else await kv().delete(`bill:hold:${sub}`);
 }
 
 /** `states` with each subscription's hold read in (`fresh` = holds just written, used over a cached KV read). Every
  * caller that applies subscription states to a row goes through here, so nothing re-grants a held one.
- * ponytail: KV reads are cached up to ~60 s per location: an event handled elsewhere within a minute of a hold can
- * read none and re-grant; the next event about that subscription ends it again. A Durable Object if that bites. */
+ * ponytail: KV reads are cached up to ~60 s per location and there is no compare-and-set: an event handled elsewhere
+ * within a minute of a hold can read none and re-grant (the next event about that subscription ends it again), and two
+ * hold changes at once (two disputes opening together) can drop one. Rare; a per-subscription Durable Object if it bites. */
 export async function withHolds(states: SubscriptionState[], fresh: Record<string, Hold | null> = {}): Promise<SubscriptionState[]> {
     return Promise.all(states.map(async (s) => ({
         ...s, hold: holdReason(Object.hasOwn(fresh, s.id) ? fresh[s.id] : (s.id ? await readHold(s.id) : null)),

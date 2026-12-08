@@ -148,26 +148,37 @@ export function applySubscription(current: unknown, s: SubscriptionState, now = 
 // Refunds and disputes (owner decision 3, 2026-12-07, as sdv-db #368 does for the Data API): a cancel keeps access
 // to the period end (the subscription stays `active` until then); a full refund of the current period's payment, or
 // any dispute (an inquiry too) on one of the subscription's payments, ends the part it paid for at once. The
-// subscription is **held** (bill:hold:<sub id>), so its later events (a renewal, a plan switch) can't give it back:
-// Stripe keeps billing it until someone cancels it. A refund hold lifts when a later invoice of it is paid; a
-// dispute hold when every open dispute closes won (or an inquiry closes); a lost dispute holds for good. A new
-// subscription is new money and is never held. An admin grant (no subscription) is never touched by a hold.
+// subscription is **held** (bill:hold:<sub id>), so its later events (a plan switch, a Portal resume) can't give it
+// back: Stripe keeps billing it until someone cancels it. A refund hold lifts once a renewal (a new period) is paid
+// after it; a dispute hold when every open dispute closes won (or an inquiry closes); a lost dispute holds until an
+// appeal is won. A dispute on an older period's payment holds too (a chargeback says the card wasn't theirs), as on
+// SDV. A new subscription is new money and is never held. An admin grant (no subscription) is never touched by a hold.
 
-/** Why a subscription's access ended early: the refunded charge ids, open and lost dispute ids, and when the latest
- * refund was made (Unix s), so only an invoice made after it lifts the refund hold. */
-export interface Hold { refunds: string[]; disputes: string[]; lost: string[]; refundedAt: number }
+/** Why a subscription's access ended early: the refunded charge ids, open and lost dispute ids, disputes already
+ * closed in the merchant's favor (so a `created` delivered after its `closed` can't reopen one), and when the latest
+ * refund was made (Unix s), so only a renewal made after it lifts the refund hold. */
+export interface Hold { refunds: string[]; disputes: string[]; lost: string[]; closed: string[]; refundedAt: number }
 
 /** Dispute outcomes that give access back (an inquiry closed without a chargeback, too). Any other keeps the hold. */
 export const DISPUTE_RESTORES = new Set(['won', 'warning_closed']);
+/** The most closed dispute ids a hold remembers. */
+const CLOSED_KEPT = 20;
 
+const EMPTY: Hold = { refunds: [], disputes: [], lost: [], closed: [], refundedAt: 0 };
 const ids = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+
+/** Whether `h` records anything worth storing (a hold, or a closed dispute to remember). */
+export function holdKept(h: Hold | null): h is Hold {
+    return !!h && [h.refunds, h.disputes, h.lost, h.closed].some((a) => a.length > 0);
+}
 
 /** A stored hold, or null for nothing (or nothing readable). */
 export function parseHold(raw: unknown): Hold | null {
     if (!raw || typeof raw !== 'object') return null;
     const r = raw as Record<string, unknown>;
-    const h = { refunds: ids(r.refunds), disputes: ids(r.disputes), lost: ids(r.lost), refundedAt: typeof r.refundedAt === 'number' ? r.refundedAt : 0 };
-    return holdReason(h) ? h : null;
+    const h = { refunds: ids(r.refunds), disputes: ids(r.disputes), lost: ids(r.lost), closed: ids(r.closed),
+        refundedAt: typeof r.refundedAt === 'number' ? r.refundedAt : 0 };
+    return holdKept(h) ? h : null;
 }
 
 /** What still holds the subscription (the strongest), or null when nothing does. */
@@ -178,29 +189,36 @@ export function holdReason(h: Hold | null): string | null {
     return h.refunds.length ? `refund ${h.refunds.join(' ')}` : null;
 }
 
-/** `h` with a refund (a charge id) or a newly opened dispute (a dispute id) added at `at` (Unix s); idempotent. */
+/** `h` with a refund (a charge id) or a newly opened dispute (a dispute id) added at `at` (Unix s); idempotent. A
+ * dispute already closed or lost isn't reopened by a late `created`. */
 export function addHold(h: Hold | null, kind: 'refund' | 'dispute', ref: string, at: number): Hold {
-    const cur = h ?? { refunds: [], disputes: [], lost: [], refundedAt: 0 };
+    const cur = h ?? EMPTY;
     if (kind === 'refund') {
         return { ...cur, refunds: cur.refunds.includes(ref) ? cur.refunds : [...cur.refunds, ref], refundedAt: Math.max(cur.refundedAt, at) };
     }
-    return cur.disputes.includes(ref) || cur.lost.includes(ref) ? cur : { ...cur, disputes: [...cur.disputes, ref] };
+    return [cur.disputes, cur.lost, cur.closed].some((a) => a.includes(ref)) ? cur : { ...cur, disputes: [...cur.disputes, ref] };
 }
 
-/** `h` once dispute `ref` closed with `outcome`: a restoring outcome drops it, `lost` keeps it for good, anything
- * else leaves it open. A refund made beside it still holds. */
-export function closeDispute(h: Hold, ref: string, outcome: string): Hold {
-    const disputes = h.disputes.filter((d) => d !== ref);
-    if (DISPUTE_RESTORES.has(outcome)) return { ...h, disputes };
-    if (outcome === 'lost') return { ...h, disputes, lost: h.lost.includes(ref) ? h.lost : [...h.lost, ref] };
-    return h;
+/** `h` once dispute `ref` closed with `outcome`: a restoring outcome drops it (from lost too: an appeal won) and
+ * remembers it; `lost` holds for good; anything else leaves it as it was. A refund made beside it still holds. */
+export function closeDispute(h: Hold | null, ref: string, outcome: string): Hold {
+    const cur = h ?? EMPTY;
+    const disputes = cur.disputes.filter((d) => d !== ref);
+    if (DISPUTE_RESTORES.has(outcome)) {
+        return { ...cur, disputes, lost: cur.lost.filter((d) => d !== ref),
+            closed: cur.closed.includes(ref) ? cur.closed : [...cur.closed, ref].slice(-CLOSED_KEPT) };
+    }
+    if (outcome === 'lost') return { ...cur, disputes, lost: cur.lost.includes(ref) ? cur.lost : [...cur.lost, ref] };
+    return cur;
 }
 
-/** `h` after invoice `inv` of its subscription was paid: money paid for an invoice made after the latest refund lifts
- * the refund hold (that period is paid again). A dispute hold stays until it closes. */
+/** `h` once invoice `inv` of its subscription is seen: a renewal (a new period) paid, made after the latest refund,
+ * lifts the refund hold. A plan switch's proration invoice doesn't (it would buy back a refunded period for a few
+ * dollars), nor does the refunded invoice itself; a dispute hold stays until it closes. */
 export function liftRefunds(h: Hold, inv: any): Hold {
-    const paidAfter = typeof inv?.amount_paid === 'number' && inv.amount_paid > 0 && typeof inv?.created === 'number' && inv.created > h.refundedAt;
-    return paidAfter && h.refunds.length ? { ...h, refunds: [] } : h;
+    const renewed = inv?.billing_reason === 'subscription_cycle' && inv?.status === 'paid' && typeof inv?.amount_paid === 'number'
+        && inv.amount_paid > 0 && typeof inv?.created === 'number' && inv.created > h.refundedAt;
+    return renewed && h.refunds.length ? { ...h, refunds: [] } : h;
 }
 
 /**
