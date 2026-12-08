@@ -850,7 +850,27 @@ export const FLAGS: Record<string, FeatureState> = {
 /** The flags an admin can flip per request -- what the admin tools list. */
 export const PREVIEW_FLAG_NAMES = Object.keys(FLAGS).filter((n) => FLAGS[n] === 'preview');
 
-export function isFeatureEnabled(
+/**
+ * The basketball depth layer Plus sells (owner 2026-12-06, Option B; gap G-B on ACC-2026-0181): lineups and on/off, the
+ * impact and WAR family, play types and styles, situational splits, shot filters, the league shot map, the game finder
+ * and careers. Free keeps scoreboards, game pages, traditional stats, standings and the basic boards.
+ *
+ * While 'gop-plus' is on for the viewer, each of these flags is on only for a Plus viewer (`locals.plus`), so every
+ * section that checks its flag drops out of the free page by itself. The middleware reads a signed-in visitor's
+ * entitlement on basketball paths (utils/plus.ts isBasketballPath), the page a Plus viewer gets is no-store, and
+ * cacheKey.ts skipsCache keeps a signed-in visitor off the shared copy; anonymous visitors get the cached free page.
+ * The two depth pages of their own (league shots, game finder) and the value/POE leaderboards go to the Plus card
+ * instead of a 404 (utils/plus.ts isPlusGatedPage). With 'gop-plus' off, nothing changes.
+ */
+export const BBALL_PLUS_FLAGS: ReadonlySet<string> = new Set([
+    'bball-lineups', 'bball-on-off', 'bball-player-on-off', 'bball-ingame-lineups', 'bball-lineup-shotchart',
+    'bball-impact', 'bball-current-impact', 'bball-war', 'bball-war-boards', 'bball-epv', 'bball-poe',
+    'bball-impact-scatter', 'bball-impact-box', 'bball-play-types', 'bball-play-styles', 'bball-situational',
+    'bball-shot-filters', 'bball-league-shots', 'bball-game-finder', 'bball-career',
+]);
+
+/** Whether a flag's own state (and an admin override) turns it on for this viewer, before any Plus gate. */
+export function isFlagLive(
     name: string,
     locals: { preview?: boolean; flagOverrides?: Record<string, boolean> } | undefined,
 ): boolean {
@@ -862,6 +882,15 @@ export function isFeatureEnabled(
     if (state === 'on') return true;
     if (state === 'preview') return locals?.preview === true;
     return false;
+}
+
+/** Whether a feature renders for this viewer: its flag is live, and a Plus-only flag (BBALL_PLUS_FLAGS) has a Plus viewer. */
+export function isFeatureEnabled(
+    name: string,
+    locals: { preview?: boolean; flagOverrides?: Record<string, boolean>; plus?: unknown } | undefined,
+): boolean {
+    if (!isFlagLive(name, locals)) return false;
+    return !BBALL_PLUS_FLAGS.has(name) || !isFlagLive('gop-plus', locals) || !!locals?.plus;
 }
 
 /**

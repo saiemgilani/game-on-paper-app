@@ -11,7 +11,7 @@ import {
 } from './utils/preview';
 import { hasPlus, isOpenProPath, isProPath, proAllows } from './utils/pro';
 import { proSessionEmail, readEntitlement, readStoredEntitlement } from './resources/pro';
-import { isPlusApiPath, isPlusGatedPage, isPlusPath, isSharedSignInPath } from './utils/plus';
+import { isBasketballPath, isPlusApiPath, isPlusGatedPage, isPlusPath, isSharedSignInPath } from './utils/plus';
 import { ADMIN_COOKIE } from './utils/adminSession';
 import { failBuckets, firstThrottleInWindow, loginIp, loginLocked, recordLoginFailure, resolveAdminCookie, serviceUser } from './utils/adminAuth';
 import { applyAdminView } from './utils/adminView';
@@ -274,6 +274,13 @@ export const onRequest = defineMiddleware(async (context, next) => {
         return new Response(null, { status: 302, headers: { ...headers, Location: keepPreviewSurface('/pricing#plus', url.pathname) } });
       }
     }
+  } else if (plusOn && isBasketballPath(effectivePath)) {
+    // The basketball depth layer is a section gate on free pages (utils/features.ts BBALL_PLUS_FLAGS): a signed-in
+    // visitor's entitlement is read so the sections render for Plus; anyone else gets the free page, never a redirect.
+    // No cookie, no KV read. A KV failure reads as no entitlement: the free page, as before 'gop-plus'.
+    const email = await proSessionEmail(context.request.headers.get('cookie'), getSecret('PRO_COOKIE_SECRET'));
+    const ent = email ? await readStoredEntitlement(email).catch((err) => { captureException(err); return null; }) : null;
+    context.locals.plus = ent && email && hasPlus(ent) ? { ...ent, email } : null;
   }
 
   // The visitor rides on the collector whether or not this Worker ships telemetry: the API
@@ -498,6 +505,8 @@ export function withPreviewCacheGuard(context: any, response: Response): Respons
   if (context.locals?.preview === true || context.locals?.adminAuthed === true
       || isAdmin || carriesPreviewKey || isPreviewPath || isProPath(url.pathname) || isPlusPath(url.pathname)
       || (isPlusGatedPage(url.pathname, context.locals, url.searchParams) && isFeatureEnabled('gop-plus', context.locals))
+      // a page rendered for a Plus viewer may carry the basketball depth sections (BBALL_PLUS_FLAGS): never shared
+      || !!context.locals?.plus
       || /^\/(account(\/|$)|billing\/)/.test(url.pathname)) {
     try { context.cache?.set(false); } catch { /* cache provider absent in dev */ }
     response.headers.set('Cache-Control', 'no-store');

@@ -29,7 +29,7 @@ import { billingConfigured } from '../resources/billing';
 import { claimMailBudget, sendEmail } from '../resources/pro';
 import { verifyTurnstile } from '../utils/turnstile';
 import Turnstile from '../components/Turnstile.astro';
-import { isFeatureEnabled } from '../utils/features';
+import { isFeatureEnabled, isFlagLive } from '../utils/features';
 import { listPhrase, plusGatedPageNames, plusPlans } from '../utils/plus';
 import { env } from 'cloudflare:workers';
 import { capRequest, ipRateKey, tooLarge } from '../utils/feedback';
@@ -62,7 +62,7 @@ const requestable = [...invoiced, ...extras].map((t) => t.tier).concat('Consulti
 const proOn = isFeatureEnabled('pro', Astro.locals);
 const plusOn = isFeatureEnabled('gop-plus', Astro.locals);
 const plusIncludes = listPhrase(['CSV export of the play-by-play and box score from any college or NFL game page', 'saved teams on the scoreboard',
-    'the searchable college football fourth-down decision history', ...plusGatedPageNames((f) => isFeatureEnabled(f, Astro.locals))]);
+    'the searchable college football fourth-down decision history', ...plusGatedPageNames((f) => isFlagLive(f, Astro.locals))]);
 const checkout = billingConfigured();
 // Checkout charges the lookup-key prices (owner, 2026-12-05); the PLUS_PRICE_* / PLUS_LINK_* env is the Payment-Link fallback
 const plusPlan = !plusOn ? null : checkout
