@@ -853,7 +853,8 @@ export const PREVIEW_FLAG_NAMES = Object.keys(FLAGS).filter((n) => FLAGS[n] === 
 /**
  * The basketball depth layer Plus sells (owner 2026-12-06, Option B; gap G-B on ACC-2026-0181): lineups and on/off, the
  * impact and WAR family, play types and styles, situational splits, shot filters, the league shot map, the game finder
- * and careers. Free keeps scoreboards, game pages, traditional stats, standings and the basic boards.
+ * and careers. Free keeps scoreboards, game pages, traditional stats, standings, the basic boards and BPM, the one
+ * headline impact number (owner 2026-12-07: the player page's and compare's Impact show BPM alone without Plus).
  *
  * While 'gop-plus' is on for the viewer, each of these flags is on only for a Plus viewer (`locals.plus`), so every
  * section that checks its flag drops out of the free page by itself. The middleware reads a signed-in visitor's

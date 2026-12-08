@@ -29,7 +29,7 @@ import { playerTables, retrievePlayerItg, type PlayerItg } from '../../resources
 import { retrieveNcaaPlayerId, retrievePlayerShotZones, retrieveSeasonFt, retrieveTeamPlayerShotZones, type SeasonFt, type ShotZoneRow } from '../../resources/shotZones';
 import { retrievePlayerGameLog, type PlayerLogReads } from '../../resources/bballGameLogs';
 import { bbGameSetOf, type BbGameSet } from '../../utils/bballGameSet';
-import { isFeatureEnabled } from '../../utils/features';
+import { isFeatureEnabled, isFlagLive } from '../../utils/features';
 import { isThinPlayerSeason, seasonFga, setNoindex } from '../../utils/seo';
 import { impactShown } from '../../utils/playerImpact';
 import { collegePlayerRows } from '../../utils/shotProfile';
@@ -68,6 +68,8 @@ export interface BasketballPlayerParams {
     poe?: ShotQualityRow[] | null;
     /** BB-G6, only with 'bball-impact' on: his impact rows (player_impact, college player_value); null when the read failed */
     impact?: PlayerImpactRow[] | null;
+    /** With `impact`: the viewer lacks Plus, so the panel shows its BPM row alone */
+    impactBpmOnly?: true;
     /** BB-G7, only with 'bball-player-on-off' on: his on/off rows and top partners; `teams` null when a read failed */
     onOff?: PlayerOnOff;
     /** BB-G17, only with 'bball-play-styles' on, NBA and college: his play-style chips; null when the read failed */
@@ -180,7 +182,9 @@ export async function prepareBasketballPlayer(Astro: AstroGlobal, league: Basket
 
     // BB-G6: the same rule as BB-G15's below, started first so the two reads run together
     // college reads through ncaa_player_crosswalk (BB-D37); utils/playerImpact.ts COLLEGE_IMPACT is its kill switch
-    const impactP = isFeatureEnabled('bball-impact', Astro.locals) && impactShown(isNcaaDashboards(league)) ? readPlayerImpact(league, season, personId) : undefined;
+    // BPM is the free headline number (owner 2026-12-07, NM-0272): with the flag live but Plus-gated, the panel shows BPM only
+    const impactBpmOnly = !isFeatureEnabled('bball-impact', Astro.locals);
+    const impactP = isFlagLive('bball-impact', Astro.locals) && impactShown(isNcaaDashboards(league)) ? readPlayerImpact(league, season, personId) : undefined;
     // BB-G7: the same rule, all four leagues; college maps its stats.ncaa.org ids through ncaa_player_crosswalk (BB-D37)
     const onOffP = isFeatureEnabled('bball-player-on-off', Astro.locals) ? readPlayerOnOff(league, season, personId, player.team_id, rows) : undefined;
     // BB-G17: the same rule; the WNBA has no play-style table
@@ -269,6 +273,7 @@ export async function prepareBasketballPlayer(Astro: AstroGlobal, league: Basket
         ...(situationsOn ? { situations } : {}),
         ...poe,
         ...impact,
+        ...(impactP && impactBpmOnly ? { impactBpmOnly: true as const } : {}),
         ...onOff,
         ...playStyles,
         ...war,

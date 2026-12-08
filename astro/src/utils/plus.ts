@@ -117,7 +117,7 @@ export function isPlusGatedPage(path: string, locals?: { preview?: boolean; flag
 const BBALL_PLUS_PARTS: Record<string, string[]> = {
     lineups: ['bball-lineups', 'bball-ingame-lineups', 'bball-lineup-shotchart'],
     'on/off': ['bball-on-off', 'bball-player-on-off'],
-    'impact and WAR': ['bball-impact', 'bball-current-impact', 'bball-war', 'bball-war-boards', 'bball-epv', 'bball-poe', 'bball-impact-scatter', 'bball-impact-box', 'bball-career'],
+    'WAR and impact beyond BPM': ['bball-impact', 'bball-current-impact', 'bball-war', 'bball-war-boards', 'bball-epv', 'bball-poe', 'bball-impact-scatter', 'bball-impact-box', 'bball-career'],
     'play types': ['bball-play-types', 'bball-play-styles', 'bball-situational'],
     'the shot finder': ['bball-shot-filters', 'bball-league-shots'],
     'the game finder': ['bball-game-finder'],

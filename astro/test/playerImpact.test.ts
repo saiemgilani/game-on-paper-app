@@ -238,6 +238,19 @@ describe('the player page', () => {
         expect(ok(await prepareNbaPlayer(b.astro)).impact).toBeNull();
         expect(b.cache.at(-1)).toBe(false);
     });
+    test('gop-plus launched: a viewer without Plus still gets the rows, marked BPM only; a Plus viewer gets the full panel', async () => {
+        const launched = (plus: boolean) => {
+            const a = fakeAstro(true);
+            Object.assign(a.astro.locals, { flagOverrides: { ...a.astro.locals.flagOverrides, 'gop-plus': true }, ...(plus ? { plus: true } : {}) });
+            return a.astro;
+        };
+        const free = ok(await prepareNbaPlayer(launched(false)));
+        expect(free.impact).toEqual(PI.nba);
+        expect(free.impactBpmOnly).toBe(true);
+        expect('impactBpmOnly' in ok(await prepareNbaPlayer(launched(true)))).toBe(false);
+        // preview, Plus not launched: today's full panel
+        expect('impactBpmOnly' in ok(await prepareNbaPlayer(fakeAstro(true).astro))).toBe(false);
+    });
 });
 
 describe('the panel', () => {
@@ -255,6 +268,12 @@ describe('the panel', () => {
         expect(html).toContain(`± ${NBA.boban_projected_sd.toFixed(1)}`);
         expect(html).not.toContain('>Rank<');
         expect(html).not.toContain('hulk-bg-level');
+        // bpmOnly (no Plus once gop-plus is on): the BPM row alone, no BOBAN projection, and the caption names Plus
+        const free = await container.renderToString(PlayerImpact, { props: { rows: PI.nba, season: 2026, name: 'Him', bpmOnly: true }, locals: { league: 'nba' } as any });
+        expect(free).toContain('id="impact-bpm"');
+        for (const id of ['rapm', 'adj_rapm', 'spm', 'boban_filtered_skill', 'war']) expect(free).not.toContain(`id="impact-${id}"`);
+        expect(free).not.toContain('id="impact-projection"');
+        expect(free).toContain('come with GoP Plus');
         expect(withoutRoot(html)).not.toMatch(/undefined|NaN|darko/i);
     });
     test("with producer ranks: a Rank column per side, the cell shaded by the producer's percentile", async () => {
@@ -284,6 +303,15 @@ describe('the panel', () => {
         const only = await render([rapm], 'mbb');
         expect(only).toContain(`${rapm.def_poss.toLocaleString('en-US')} defensive possessions</p>`);
         expect(only).not.toMatch(/MIN|impact-box_bpm|n\/a/);
+        // bpmOnly: box BPM and his minutes, with no RAPM row and none of RAPM's possessions
+        const free = await container.renderToString(PlayerImpact, { props: { rows: [{ ...me, ...rapm }], season: 2026, name: 'Him', bpmOnly: true }, locals: { league: 'mbb' } as any });
+        expect(free).toContain('id="impact-box_bpm"');
+        expect(free).toContain(`${me.min.toLocaleString('en-US')} MIN`);
+        expect(free).not.toMatch(/impact-rapm_net|possessions</);
+        // bpmOnly with RAPM but no BPM row: the no-numbers note, not a row of blanks
+        const rapmOnly = await container.renderToString(PlayerImpact, { props: { rows: [rapm], season: 2026, name: 'Him', bpmOnly: true }, locals: { league: 'mbb' } as any });
+        expect(rapmOnly).toContain('id="impact-empty"');
+        expect(rapmOnly).not.toContain('impact-box_bpm');
     });
     test('college with no crosswalk pair: box BPM only, with minutes', async () => {
         const me = top(PI.mbbTeam);
@@ -320,5 +348,15 @@ describe('the page', () => {
         const section = on.match(/<section id="impact"[\s\S]*?<\/section>/)![0];
         expect(section).toContain('id="impact-rapm"');
         expect(on.replace(section, '').replace('<a href="#impact" class="ms-2">Impact</a>', '')).toBe(off.replace(/(<\/nav>)(\s*)/, '$1$2'));
+    });
+    test('gop-plus on, no Plus: the panel is BPM alone, with no projection; a Plus viewer gets the full panel', async () => {
+        const { default: Page } = await import('../src/pages/nba/players/[id].astro');
+        const render = (plus: boolean) => container.renderToString(Page, { params: { id: String(PID) }, request: new Request(`https://gameonpaper.com/nba/players/${PID}?season=2026`), locals: { ...locals(true), flagOverrides: { ...locals(true).flagOverrides, 'gop-plus': true }, ...(plus ? { plus: true } : {}) } as unknown as App.Locals });
+        const free = (await render(false)).match(/<section id="impact"[\s\S]*?<\/section>/)![0];
+        expect(free).toContain('id="impact-bpm"');
+        for (const id of ['rapm', 'spm', 'war', 'projection']) expect(free).not.toContain(`id="impact-${id}"`);
+        expect(free).toContain('come with GoP Plus');
+        const full = (await render(true)).match(/<section id="impact"[\s\S]*?<\/section>/)![0];
+        for (const id of ['rapm', 'bpm', 'projection']) expect(full).toContain(`id="impact-${id}"`);
     });
 });

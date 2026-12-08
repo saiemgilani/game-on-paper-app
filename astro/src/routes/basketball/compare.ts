@@ -19,7 +19,7 @@ import { retrievePlayerSeasons, retrieveSeasonPlayerRows, type SeasonPlayerRow }
 import type { PlayerImpactRow } from '../../resources/playerImpact';
 import { retrievePlayerWar, type PlayerWarRow } from '../../resources/playerWar';
 import { parseCompareIds } from '../../utils/compare';
-import { isFeatureEnabled } from '../../utils/features';
+import { isFeatureEnabled, isFlagLive } from '../../utils/features';
 import { setNoindex } from '../../utils/seo';
 import type { BasketballLeague } from '../../utils/league';
 import { playerCache, setCache, uncacheable } from './cache';
@@ -92,7 +92,8 @@ export async function prepareBasketballCompare(Astro: AstroGlobal, league: Baske
         return { unavailable: true };
     }
     const rows = bySeason.get(control)!;
-    const withImpact = isFeatureEnabled('bball-impact', Astro.locals);
+    // read for a viewer without Plus too: BPM is free (owner 2026-12-07); BasketballCompare shows him BPM's rows alone
+    const withImpact = isFlagLive('bball-impact', Astro.locals);
     const withWar = isFeatureEnabled('bball-war', Astro.locals);
 
     // not ingested yet: never hold the empty page for the cache window

@@ -34,7 +34,7 @@ import ShareButton from '../game/ShareButton.svelte';
 import { statShareImage } from '../../basketball/statCard';
 
 interface Props { data: NbaPlayerParams }
-const { season, seasons, current, q, player, line, teams, headshot, prev, next, explorer, ranks, hisSeasons, min, unlocated, coverage, situations, poe, impact, onOff, playStyles, war, epv, playTypes, career, zones, zonesFt, currentImpact, gameSet, gameLog, itg } = Astro.props.data;
+const { season, seasons, current, q, player, line, teams, headshot, prev, next, explorer, ranks, hisSeasons, min, unlocated, coverage, situations, poe, impact, impactBpmOnly, onOff, playStyles, war, epv, playTypes, career, zones, zonesFt, currentImpact, gameSet, gameLog, itg } = Astro.props.data;
 const cfg = basketball(Astro.locals.league);
 const league = cfg.league;
 const name = LEAGUES[league].shortName;
@@ -87,7 +87,7 @@ const sections = [...(impact !== undefined || currentImpact !== undefined ? [['#
     </nav>
     {gameSet && explorer.games && (<PlayerGameSet games={explorer.games} set={gameSet} />)}
     {gameLog !== undefined && explorer.games && (<BbPlayerGameLog games={explorer.games} reads={gameLog} {...(gameSet ? { set: gameSet } : {})} />)}
-    {(impact !== undefined || currentImpact !== undefined) && (<PlayerImpact {...(impact !== undefined ? { rows: impact } : {})} {...(currentImpact !== undefined ? { current: currentImpact } : {})} season={season} name={player.player_name} {...(impact !== undefined && war !== undefined ? { relabelWar: true } : {})}>{impact !== undefined && war !== undefined && <PlayerValue war={war} {...(epv !== undefined ? { epv } : {})} season={season} name={player.player_name} nested />}</PlayerImpact>)}
+    {(impact !== undefined || currentImpact !== undefined) && (<PlayerImpact {...(impact !== undefined ? { rows: impact, bpmOnly: impactBpmOnly === true } : {})} {...(currentImpact !== undefined ? { current: currentImpact } : {})} season={season} name={player.player_name} {...(impact !== undefined && war !== undefined ? { relabelWar: true } : {})}>{impact !== undefined && war !== undefined && <PlayerValue war={war} {...(epv !== undefined ? { epv } : {})} season={season} name={player.player_name} nested />}</PlayerImpact>)}
     {impact === undefined && war !== undefined && <PlayerValue war={war} {...(epv !== undefined ? { epv } : {})} season={season} name={player.player_name} />}
     {zones !== undefined && <ShotProfile views={zonesView} season={season} name={player.player_name} />}
     {career !== undefined && <PlayerCareer war={career.war} {...('impact' in career ? { impact: career.impact } : {})} season={season} current={current} hisSeasons={hisSeasons} personId={player.person_id} name={player.player_name} />}

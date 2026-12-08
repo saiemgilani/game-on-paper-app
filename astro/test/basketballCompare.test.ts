@@ -115,7 +115,11 @@ describe('the rows (pure)', () => {
             expect(rows.map((r) => r.key)).toEqual(valueRows([mpjWar]).map((r) => r.key));
             expect(rows.every((r) => r.text === '—' && r.rank === null && r.pct === null)).toBe(true);
             expect(impactRows(none, false, true).map((r) => r.key)).toEqual(impactRows(byId(PC.nbaImpact, MPJ), false, true).map((r) => r.key));
+            // college: no panel for an empty row is no rows (BasketballCompare leaves the section out), not a throw
+            expect(impactRows(none, true, false)).toEqual([]);
+            expect(impactRows(none, true, false, true)).toEqual([]);
         }
+        expect(impactRows(byId(PC.nbaImpact, MPJ), false, true, true).map((r) => r.key)).toEqual(['bpm', 'obpm', 'dbpm']);
     });
     test("Impact: player_impact ships no ranks yet, so no rank and no shade; 'bball-war' on names its WAR \"Impact WAR\"", () => {
         const rows = impactRows(byId(PC.nbaImpact, MPJ), false, false);
@@ -261,6 +265,14 @@ describe('the page', () => {
         expect(page).toContain('<option value="/nba/players/compare?ids=1629008,1641730">Latest</option>');
         expect(mpj).toContain('data-compare-season>2025-26</p>');
         expect(page).toContain(`value="/nba/players/compare?ids=${MPJ},${CLOWNEY}&amp;season=2026&amp;team=1610612751"`);
+    });
+    test("gop-plus launched, no Plus: Impact is BPM's rows alone (the free headline number); Value is gone", async () => {
+        const page = await render('nba', `?ids=${MPJ},${CLOWNEY}&season=2026`, on({ 'gop-plus': true }));
+        expect(cells(card(page, MPJ), 'impact').map(([label]) => label)).toEqual(['BPM', 'BPM off', 'BPM def']);
+        expect(cells(card(page, MPJ), 'value')).toEqual([]);
+        // a Plus viewer keeps the full section
+        const plus = await render('nba', `?ids=${MPJ},${CLOWNEY}&season=2026`, { ...on({ 'gop-plus': true }), plus: true });
+        expect(cells(card(plus, MPJ), 'impact').length).toBeGreaterThan(3);
     });
     test("MBB, no ?season=: each player's latest season; Texas cards, player_value BPM and player_war WAR (#48 for Swain)", async () => {
         const page = await render('mbb', `?ids=${SWAIN},${MARK}`);
