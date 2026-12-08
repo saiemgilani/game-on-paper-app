@@ -15,17 +15,19 @@ export function fourthDownActual(play: any): FourthDownChoice | null {
 
 /**
  * What the per-team summary counts: only the snap that stands, read off the processor's flags. A kneel is no decision.
- * A penalty on a punt or field goal (`punt_play` / `fg_attempt` read the play text) is skipped, and so is a no-play
- * (a false start, delay of game, or a snap wiped out and replayed). A run or pass the defense's foul turned into a
- * first down (`first_down_penalty`) is a "go". The per-play card keeps fourthDownActual.
+ * A no-play (a false start, delay of game, or a snap wiped out and replayed) is skipped, unless the defense's foul gave
+ * the offense a first down (`first_down_penalty`): then nothing is replayed and the call is what the offense lined up
+ * to do, a punt or field goal (`punt_play` reads the text, since the processor leaves `punt` false on a no-play) or else
+ * a go. A punt or field goal that stood is a kick whatever was flagged on the return. The per-play card keeps
+ * fourthDownActual.
  */
 export function fourthDownDecision(play: any): FourthDownChoice | null {
     if (play.kneel_down === true) return null;
-    if (play.penalty_flag === true) {
-        if (play.punt || play.punt_play || play.fg_attempt) return null;
-        if (play.first_down_penalty === true) return 'go';
-        if (play.penalty_no_play === true) return null;
+    if (play.penalty_flag === true && play.first_down_penalty === true) {
+        if (play.punt || play.punt_play) return 'punt';
+        return play.fg_attempt ? 'field_goal' : 'go';
     }
+    if (play.penalty_flag === true && play.penalty_no_play === true) return null;
     return fourthDownActual(play);
 }
 

@@ -1,0 +1,72 @@
+{
+ "401772729": {
+  "plays": [
+   {
+    "game_id": 401772729,
+    "id": 4017727294320,
+    "text": "S.Shrader 60 yard field goal is No Good, Short, Center-L.Rhodes, Holder-R.Sanchez.PENALTY on DEN-D.Tillman, Leverage, 15 yards, enforced at DEN 42 - No Play.",
+    "type": {
+     "text": "Penalty"
+    },
+    "start": {
+     "down": 4,
+     "distance": 9,
+     "pos_team": {
+      "id": 11
+     }
+    },
+    "penalty_flag": true,
+    "penalty_no_play": true,
+    "first_down_penalty": true,
+    "penalty_detail": "Leverage",
+    "punt": false,
+    "punt_play": false,
+    "fg_attempt": true,
+    "rush": false,
+    "pass": false,
+    "sack_vec": false,
+    "kneel_down": false,
+    "fourth_down_recommendation": "field_goal",
+    "go_wp": 0.1888159521582329,
+    "fg_wp": 0.3531548345588135,
+    "punt_wp": 0.0039241990807988274,
+    "go_boost": -16.43388824005806
+   }
+  ]
+ },
+ "401772937": {
+  "plays": [
+   {
+    "game_id": 401772937,
+    "id": 4017729373304,
+    "text": "C.Johnston punts 49 yards to MIA 2, Center-R.Ferguson, downed by BUF-S.Franklin.PENALTY on MIA-Z.Sieler, Roughing the Kicker, 15 yards, enforced at BUF 49 - No Play.",
+    "type": {
+     "text": "Penalty"
+    },
+    "start": {
+     "down": 4,
+     "distance": 7,
+     "pos_team": {
+      "id": 2
+     }
+    },
+    "penalty_flag": true,
+    "penalty_no_play": true,
+    "first_down_penalty": true,
+    "penalty_detail": "Roughing the Kicker",
+    "punt": false,
+    "punt_play": true,
+    "fg_attempt": false,
+    "rush": false,
+    "pass": false,
+    "sack_vec": false,
+    "kneel_down": false,
+    "fourth_down_recommendation": "go",
+    "go_wp": 0.644911836647714,
+    "fg_wp": 0.5254310667514801,
+    "punt_wp": 0.6326554565337482,
+    "go_boost": 1.2256380113965792
+   }
+  ]
+ }
+}
