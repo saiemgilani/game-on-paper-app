@@ -1,6 +1,6 @@
 {
  "flag": "bball-playoff-picture",
- "generated_at": "2026-12-08T04:39:00.582Z",
+ "generated_at": "2026-12-08T11:12:38.012Z",
  "base": "https://gameonpaper.com",
  "commit": "714344459c17956b5adf7625beb4d5df85acaa97",
  "method": "production-preview",
@@ -125,20 +125,20 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/nba/standings: CLS 0.000, LCP 3780 ms; /wnba/standings: CLS 0.000, LCP 4991 ms",
+   "reason": "/nba/standings: CLS 0.000, LCP 4222 ms; /wnba/standings: CLS 0.000, LCP 4228 ms",
    "routes": [
     {
      "route": "/nba/standings",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3780.2157500000003,
+     "lcp_ms": 4222.1185000000005,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "fail"
     },
     {
      "route": "/wnba/standings",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4990.585823588761,
+     "lcp_ms": 4228.3012,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "fail"
@@ -172,7 +172,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-08T04:39:00.582Z"
+   "generated_at": "2026-12-08T11:12:38.012Z"
   },
   "E5": {
    "status": "n/a",

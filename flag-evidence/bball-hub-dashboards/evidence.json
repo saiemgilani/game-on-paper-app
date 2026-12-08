@@ -1,6 +1,6 @@
 {
  "flag": "bball-hub-dashboards",
- "generated_at": "2026-12-08T04:39:00.582Z",
+ "generated_at": "2026-12-08T11:12:38.012Z",
  "base": "https://gameonpaper.com",
  "commit": "714344459c17956b5adf7625beb4d5df85acaa97",
  "method": "production-preview",
@@ -198,23 +198,23 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/nba?follow=25: CLS 0.000, LCP 2516 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/nba?follow=25",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2515.9524499999998,
+     "lcp_ms": 2348.2814,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/mbb?follow=150",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2313.6171999999997,
+     "lcp_ms": 2295.6477,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.00033688523501441845,
      "status": "pass"
     }
    ]
@@ -247,7 +247,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-08T04:39:00.582Z"
+   "generated_at": "2026-12-08T11:12:38.012Z"
   },
   "E5": {
    "status": "n/a",
@@ -305,5 +305,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "3e1c851085d5f11955bfa2eee844f2c768c9790081383ef13724f110c96df0fb"
+ "verdict_digest": "c466fcdf1e023f1827863b116c5d8313aa99b908e5de3b649eca61713c3b9f92"
 }

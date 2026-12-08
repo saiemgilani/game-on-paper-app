@@ -1,6 +1,6 @@
 {
  "flag": "bball-league-shots",
- "generated_at": "2026-12-08T04:39:00.582Z",
+ "generated_at": "2026-12-08T11:12:38.012Z",
  "base": "https://gameonpaper.com",
  "commit": "714344459c17956b5adf7625beb4d5df85acaa97",
  "method": "production-preview",
@@ -74,7 +74,7 @@
      "read": "mbb/shot_league_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-08T04:35:05.459848+00:00",
+     "ingested_at": "2026-12-08T06:28:50.528340+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -82,7 +82,7 @@
      "read": "mbb/shot_team_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-07T16:03:40.294707+00:00",
+     "ingested_at": "2026-12-08T06:37:58.259690+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -90,7 +90,7 @@
      "read": "wbb/shot_league_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-07T16:05:55.007335+00:00",
+     "ingested_at": "2026-12-08T06:40:06.690039+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -98,7 +98,7 @@
      "read": "wbb/shot_team_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-07T16:14:40.603372+00:00",
+     "ingested_at": "2026-12-08T06:48:32.667246+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -174,7 +174,7 @@
     {
      "route": "/nba/shots",
      "cls": 0.03550262617246123,
-     "lcp_ms": 2460.2815499999997,
+     "lcp_ms": 2462.3482,
      "runs": 3,
      "cls_observed": 0.038373790868786214,
      "status": "pass"
@@ -182,7 +182,7 @@
     {
      "route": "/mbb/shots",
      "cls": 0.02056702249084127,
-     "lcp_ms": 2308.3849999999993,
+     "lcp_ms": 2467.3891999999996,
      "runs": 3,
      "cls_observed": 0.02276318644500233,
      "status": "pass"
@@ -218,7 +218,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-08T04:39:00.582Z"
+   "generated_at": "2026-12-08T11:12:38.012Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,6 +1,6 @@
 {
  "flag": "bball-situational",
- "generated_at": "2026-12-08T04:39:00.582Z",
+ "generated_at": "2026-12-08T11:12:38.012Z",
  "base": "https://gameonpaper.com",
  "commit": "714344459c17956b5adf7625beb4d5df85acaa97",
  "method": "production-preview",
@@ -324,12 +324,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612750?season=2027: CLS 0.000, LCP 2728 ms; /nba/players/1630162?season=2027: CLS 0.000, LCP 3553 ms; /nba/game/401809773: CLS 0.000, LCP 3060 ms",
+   "reason": "/nba/team/1610612750?season=2027: CLS 0.000, LCP 2717 ms; /nba/game/401809773: CLS 0.000, LCP 2924 ms",
    "routes": [
     {
      "route": "/nba/team/1610612750?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2728.0106886079852,
+     "lcp_ms": 2717.1004000000007,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -337,15 +337,15 @@
     {
      "route": "/nba/players/1630162?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3553.317060498046,
+     "lcp_ms": 2477.0068000000006,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/nba/game/401809773",
-     "cls": 0,
-     "lcp_ms": 3059.8107000000005,
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 2923.6207000000004,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -398,7 +398,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-08T04:39:00.582Z"
+   "generated_at": "2026-12-08T11:12:38.012Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,6 +1,6 @@
 {
  "flag": "bball-share-card",
- "generated_at": "2026-12-08T04:39:00.582Z",
+ "generated_at": "2026-12-08T11:12:38.012Z",
  "base": "https://gameonpaper.com",
  "commit": "714344459c17956b5adf7625beb4d5df85acaa97",
  "method": "production-preview",
@@ -77,7 +77,7 @@
      "read": "mbb/shot_season_players",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-08T04:35:51.141006+00:00",
+     "ingested_at": "2026-12-08T06:29:36.934044+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -93,7 +93,7 @@
      "read": "wbb/shot_season_players",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-07T16:06:33.548804+00:00",
+     "ingested_at": "2026-12-08T06:40:42.841735+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -228,20 +228,20 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/nba/game/401909088: CLS 0.000, LCP 4490 ms; /mbb/game/401920536: CLS 0.000, LCP 3063 ms; /nba/players/1629029?season=2027: CLS 0.000, LCP 3552 ms; /nba/team/1610612751?season=2027: CLS 0.000, LCP 2737 ms",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 4389 ms; /mbb/game/401920536: CLS 0.000, LCP 2903 ms; /nba/players/1629029?season=2027: CLS 0.000, LCP 3473 ms; /nba/team/1610612751?season=2027: CLS 0.000, LCP 2598 ms",
    "routes": [
     {
      "route": "/nba/game/401909088",
-     "cls": 0.000007224264550159739,
-     "lcp_ms": 4490.025900000001,
+     "cls": 0,
+     "lcp_ms": 4389.2743,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "fail"
     },
     {
      "route": "/mbb/game/401920536",
-     "cls": 0,
-     "lcp_ms": 3063.31785,
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 2903.3923,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -249,17 +249,17 @@
     {
      "route": "/nba/players/1629029?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3551.8296249999994,
+     "lcp_ms": 3472.9573,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/nba/team/1610612751?season=2027",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2736.8455000000004,
+     "cls": 0,
+     "lcp_ms": 2597.8646999999996,
      "runs": 3,
-     "cls_observed": 0,
+     "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     }
    ]
@@ -293,7 +293,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-08T04:39:00.582Z"
+   "generated_at": "2026-12-08T11:12:38.012Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,6 +1,6 @@
 {
  "flag": "bball-garbage-time",
- "generated_at": "2026-12-08T04:39:00.582Z",
+ "generated_at": "2026-12-08T11:12:38.012Z",
  "base": "https://gameonpaper.com",
  "commit": "714344459c17956b5adf7625beb4d5df85acaa97",
  "method": "production-preview",
@@ -187,22 +187,22 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/nba/game/401909279?garbage=out: CLS 0.000, LCP 2759 ms; /wbb/game/401919954?garbage=out: CLS 0.000, LCP 4343 ms",
+   "reason": "/nba/game/401909279?garbage=out: CLS 0.000, LCP 2755 ms; /wbb/game/401919954?garbage=out: CLS 0.000, LCP 4157 ms",
    "routes": [
     {
      "route": "/nba/game/401909279?garbage=out",
-     "cls": 0.000007224264550159739,
-     "lcp_ms": 2759.0397000000007,
+     "cls": 0,
+     "lcp_ms": 2754.9846,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
     },
     {
      "route": "/wbb/game/401919954?garbage=out",
-     "cls": 0.000007224264550159739,
-     "lcp_ms": 4342.966250000001,
+     "cls": 0,
+     "lcp_ms": 4156.9557,
      "runs": 3,
-     "cls_observed": 0,
+     "cls_observed": 0.000005140184493747981,
      "status": "fail"
     }
    ]
@@ -235,7 +235,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-08T04:39:00.582Z"
+   "generated_at": "2026-12-08T11:12:38.012Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,6 +1,6 @@
 {
  "flag": "bball-bracketology",
- "generated_at": "2026-12-08T04:39:00.582Z",
+ "generated_at": "2026-12-08T11:12:38.012Z",
  "base": "https://gameonpaper.com",
  "commit": "714344459c17956b5adf7625beb4d5df85acaa97",
  "method": "production-preview",
@@ -125,12 +125,12 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/mbb/bracketology: CLS 0.000, LCP 4249 ms; /wbb/bracketology: CLS 0.000, LCP 6032 ms",
+   "reason": "/mbb/bracketology: CLS 0.000, LCP 6049 ms; /wbb/bracketology: CLS 0.000, LCP 4819 ms",
    "routes": [
     {
      "route": "/mbb/bracketology",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4249.1927,
+     "lcp_ms": 6048.567900000001,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "fail"
@@ -138,7 +138,7 @@
     {
      "route": "/wbb/bracketology",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 6032.405523756388,
+     "lcp_ms": 4818.9136499999995,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "fail"
@@ -175,7 +175,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-08T04:39:00.582Z"
+   "generated_at": "2026-12-08T11:12:38.012Z"
   },
   "E5": {
    "status": "n/a",

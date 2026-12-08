@@ -1,6 +1,6 @@
 {
  "flag": "bball-game-logs",
- "generated_at": "2026-12-08T04:39:00.582Z",
+ "generated_at": "2026-12-08T11:12:38.012Z",
  "base": "https://gameonpaper.com",
  "commit": "714344459c17956b5adf7625beb4d5df85acaa97",
  "method": "production-preview",
@@ -137,7 +137,7 @@
      "read": "mbb/shot_quality_game",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-07T16:18:48.385042+00:00",
+     "ingested_at": "2026-12-08T06:50:02.022028+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -169,7 +169,7 @@
      "read": "wbb/shot_quality_game",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-07T16:20:19.819184+00:00",
+     "ingested_at": "2026-12-08T06:51:35.698548+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -289,7 +289,7 @@
      "read": "mbb/game_player_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-08T04:33:09.892067+00:00",
+     "ingested_at": "2026-12-08T06:26:55.466239+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -436,28 +436,28 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2737 ms; /nba/players/1642962?season=2026: CLS 0.000, LCP 2647 ms; /mbb/team/150?season=2027: CLS 0.000, LCP 2612 ms",
+   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2598 ms; /nba/players/1642962?season=2026: CLS 0.000, LCP 3693 ms; /mbb/team/150?season=2027: CLS 0.000, LCP 2602 ms",
    "routes": [
     {
      "route": "/nba/team/1610612751?season=2027",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2736.8455000000004,
+     "cls": 0,
+     "lcp_ms": 2597.8646999999996,
      "runs": 3,
-     "cls_observed": 0,
+     "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/nba/players/1642962?season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2647.3489999999997,
+     "lcp_ms": 3693.0066,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/mbb/team/150?season=2027",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2611.6744499999995,
+     "cls": 0,
+     "lcp_ms": 2601.9052500000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -495,7 +495,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-08T04:39:00.582Z"
+   "generated_at": "2026-12-08T11:12:38.012Z"
   },
   "E5": {
    "status": "n/a",
