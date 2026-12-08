@@ -1,5 +1,8 @@
-// BB-G57: /<league>/games/find, behind 'bball-game-finder'. Real data only (fixtures/README.md: game-finder-wnba-2025.json.gz, sdv-db's
-// game finder run over the whole 2025 WNBA release season). Every total, count and row on the page is the route's answer.
+// BB-G57 and ACC-2026-0355: /games/find (college football), /nfl/games/find and /<nba|wnba|mbb|wbb>/games/find, behind
+// 'game-finder'. Real data only (fixtures/README.md): game-finder-wnba-2025.json.gz, sdv-db's game finder run over the whole
+// 2025 WNBA release season, and game-finder-football-coach.json.gz, sdv-db #372's route run over its own warehouse fixtures
+// (NFL 2024, CFB 2024 week 1 and postseason, the WNBA 2025 and Memphis 2025 coaches of record). Every total, count and row on
+// the page is the route's answer. The Plus gate in front of the page is test/plus.test.ts.
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
@@ -11,7 +14,11 @@ const fetched: string[] = [];
 vi.stubGlobal('fetch', async (input: RequestInfo | URL) => { fetched.push(String(input instanceof Request ? input.url : input)); throw new Error('no network in tests'); });
 afterAll(() => { vi.unstubAllGlobals(); expect(fetched).toEqual([]); });
 
-const FIX = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/game-finder-wnba-2025.json.gz', import.meta.url))).toString());
+const gz = (f: string) => JSON.parse(gunzipSync(readFileSync(new URL(`./fixtures/${f}`, import.meta.url))).toString());
+const FIX = gz('game-finder-wnba-2025.json.gz');
+const FB = gz('game-finder-football-coach.json.gz');
+// the WNBA file predates the league field; the football one also holds the page's whole query (its sort and caps), checked exactly
+const ALL = [...Object.values(FIX).map((f: any) => ({ league: 'wnba', ...f })), ...Object.values(FB).map((f: any) => ({ ...f, exact: true }))] as any[];
 const calls: [string, string, Record<string, string>][] = [];
 const read = vi.hoisted(() => ({ fail: false, bare: false }));
 // the filters a query carries, order-free (the page adds the unit, its sort and the caps)
@@ -20,61 +27,96 @@ vi.mock('../src/resources/sdv', () => ({
     retrieveBodyFrom: async (source: { apiBase: string }, endpoint: string, q: Record<string, string>) => {
         calls.push([source.apiBase, endpoint, q]);
         if (read.fail) throw new Error('503');
-        const hit = Object.values(FIX).find((f: any) => JSON.stringify(strip(f.query)) === JSON.stringify(strip(q)) && f.body.unit === q.unit) as any;
-        if (!hit) throw new Error(`no fixture for ${JSON.stringify(q)}`);
+        const hit = ALL.find((f) => source.apiBase.endsWith(`/${f.league}`) && JSON.stringify(strip(f.query)) === JSON.stringify(strip(q)) && f.body.unit === q.unit);
+        if (!hit) throw new Error(`no fixture for ${source.apiBase} ${JSON.stringify(q)}`);
+        if (hit.exact) expect(q).toEqual(hit.query);
         return read.bare ? { data: hit.body.data } : hit.body;
     },
     retrieveRows: async () => { throw new Error('unexpected read'); },
     retrieveRowsFrom: async () => { throw new Error('unexpected read'); },
 }));
 
-import { prepareGameFinder } from '../src/routes/basketball/gameFinder';
+import { prepareGameFinder } from '../src/routes/gameFinder';
 import { keyedRequest } from '../src/utils/cacheKey';
 import { FLAGS } from '../src/utils/features';
-import { finderHref, finderQuery, parseFinder } from '../src/utils/gameFinder';
+import { finderHref, finderQuery, finderStats, finderUnits, parseFinder } from '../src/utils/gameFinder';
+import type { League } from '../src/utils/league';
 import { bballOnly } from './helpers/flags';
 
-const on = () => ({ preview: true, flagOverrides: bballOnly('bball-game-finder') });
+const on = () => ({ preview: true, flagOverrides: bballOnly('game-finder') });
 const SEASONS = [2023, 2024, 2025, 2026];
-const prep = (query: string, locals: Record<string, unknown> = on()) => {
-    const astro: any = { locals, url: new URL(`https://gameonpaper.com/wnba/games/find${query}`), params: {}, response: { headers: new Headers() }, cache: { set: vi.fn() } };
-    return prepareGameFinder(astro, 'wnba');
+const pathOf = (league: League) => (league === 'cfb' ? '/games/find' : `/${league}/games/find`);
+const prep = (query: string, locals: Record<string, unknown> = on(), league: League = 'wnba') => {
+    const astro: any = { locals, url: new URL(`https://gameonpaper.com${pathOf(league)}${query}`), params: {}, response: { headers: new Headers() }, cache: { set: vi.fn() } };
+    return prepareGameFinder(astro, league);
 };
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
-const render = async (query: string, locals: Record<string, unknown> = on()) => {
-    const { default: Page } = await import('../src/pages/wnba/games/find.astro');
-    return container.renderToString(Page, { request: new Request(`https://gameonpaper.com/wnba/games/find${query}`), locals: locals as unknown as App.Locals });
+const PAGES: Record<League, () => Promise<any>> = {
+    cfb: () => import('../src/pages/games/find.astro'), nfl: () => import('../src/pages/nfl/games/find.astro'),
+    nba: () => import('../src/pages/nba/games/find.astro'), wnba: () => import('../src/pages/wnba/games/find.astro'),
+    mbb: () => import('../src/pages/mbb/games/find.astro'), wbb: () => import('../src/pages/wbb/games/find.astro'),
+};
+const render = async (query: string, locals: Record<string, unknown> = on(), league: League = 'wnba') => {
+    const { default: Page } = await PAGES[league]();
+    return container.renderToString(Page, { request: new Request(`https://gameonpaper.com${pathOf(league)}${query}`), locals: locals as unknown as App.Locals });
 };
 const section = (html: string, id: string) => html.split(`id="${id}"`)[1]?.split('</section>')[0] ?? '';
+const row = (html: string, gameId: number) => section(html, 'game-finder-games').split(`data-game-id="${gameId}"`)[1].split('</tr>')[0];
+const headers = (html: string) => [...section(html, 'game-finder-games').matchAll(/<abbr title="([^"]+)">/g)].map((m) => m[1]);
 
 describe('the URL', () => {
     test('thresholds are whole numbers on the unit, seasons are listed ones, a reversed range is put in order', () => {
-        const f = parseFinder(new URLSearchParams('pts=30&reb=x&ast=1.5&min=40&fg3m=05&from=2026&to=2023&type=3&ha=away&res=W&bogus=1'), SEASONS, 2026);
+        const f = parseFinder(new URLSearchParams('pts=30&reb=x&ast=1.5&min=40&fg3m=05&from=2026&to=2023&type=3&ha=away&res=W&bogus=1'), SEASONS, 2026, 'wnba');
         expect(f).toEqual({ unit: 'player', stats: { pts: 30, fg3m: 5, min: 40 }, from: 2023, to: 2026, type: 3, homeAway: 'away', result: 'W' });
         // minutes are not on the team box, and an unknown season is the current one
-        expect(parseFinder(new URLSearchParams('unit=team&min=40&pts=100&from=1990'), SEASONS, 2026)).toMatchObject({ unit: 'team', stats: { pts: 100 }, from: 2026, to: 2026 });
+        expect(parseFinder(new URLSearchParams('unit=team&min=40&pts=100&from=1990'), SEASONS, 2026, 'wnba')).toMatchObject({ unit: 'team', stats: { pts: 100 }, from: 2026, to: 2026 });
     });
     test("the API query: one __gte per threshold, ordered by the first, the route's caps", () => {
-        const f = parseFinder(new URLSearchParams('reb=10&pts=20&from=2025&to=2025&type=3'), SEASONS, 2026);
+        const f = parseFinder(new URLSearchParams('reb=10&pts=20&from=2025&to=2025&type=3'), SEASONS, 2026, 'wnba');
         expect(finderQuery(f)).toEqual({ unit: 'player', season_from: '2025', season_to: '2025', pts__gte: '20', reb__gte: '10', season_type: '3', order: '-pts', limit: '100', counts_limit: '25' });
     });
     test('every finder parameter is kept in the cache key, so a search never renders the default page', () => {
         const all = 'ast=1&blk=1&fg3m=1&from=2025&ftm=1&ha=home&min=1&pts=1&reb=1&res=W&stl=1&to=2025&tov=1&type=3&unit=team';
         expect(new URL(keyedRequest(new Request(`https://gameonpaper.com/wnba/games/find?${all}&utm_source=x`)).url).search).toBe(`?${all}`);
+        const fb = 'from=2024&pass_yds=300&rec_td=2&res=T&to=2024&unit=coach';
+        expect(new URL(keyedRequest(new Request(`https://gameonpaper.com/nfl/games/find?${fb}&utm_source=x`)).url).search).toBe(`?${fb}`);
     });
     test('defaults stay off the page URL', () => {
-        expect(finderHref('/wnba/games/find', parseFinder(new URLSearchParams('pts=30'), SEASONS, 2026), 2026)).toBe('/wnba/games/find?pts=30');
-        expect(finderHref('/wnba/games/find', parseFinder(new URLSearchParams('unit=team&pts=100&from=2025&to=2025&ha=home&res=W'), SEASONS, 2026), 2026))
+        expect(finderHref('/wnba/games/find', parseFinder(new URLSearchParams('pts=30'), SEASONS, 2026, 'wnba'), 2026)).toBe('/wnba/games/find?pts=30');
+        expect(finderHref('/wnba/games/find', parseFinder(new URLSearchParams('unit=team&pts=100&from=2025&to=2025&ha=home&res=W'), SEASONS, 2026, 'wnba'), 2026))
             .toBe('/wnba/games/find?unit=team&pts=100&from=2025&to=2025&ha=home&res=W');
+    });
+    test("football: the box's keys per unit, the NFL-only columns, and a tie", () => {
+        const q = new URLSearchParams('pass_yds=300&targets=10&qb_hits=2&pts=40&res=T');
+        expect(parseFinder(q, SEASONS, 2026, 'nfl')).toMatchObject({ unit: 'player', stats: { pass_yds: 300, targets: 10, qb_hits: 2 }, result: 'T' });
+        // the CFB box has no targets or QB hits (the route answers 400 to them), and a team game has no targets
+        expect(parseFinder(q, SEASONS, 2026, 'cfb')).toMatchObject({ unit: 'player', stats: { pass_yds: 300 }, result: 'T' });
+        expect(parseFinder(new URLSearchParams(`unit=team&${q}&plays=70`), SEASONS, 2026, 'nfl').stats).toEqual({ pts: 40, pass_yds: 300, plays: 70 });
+        expect(parseFinder(new URLSearchParams('unit=team&plays=70&pts=40'), SEASONS, 2026, 'cfb').stats).toEqual({ pts: 40 });
+        // basketball has no ties
+        expect(parseFinder(new URLSearchParams('pts=30&res=T'), SEASONS, 2026, 'nba').result).toBeNull();
+        // every key the page offers is one sdv-db #372 serves (its docstring's lists), in its order within each category
+        expect(finderStats('nfl', 'player').map(([k]) => k).sort()).toEqual(['cmp', 'att', 'pass_yds', 'pass_td', 'int', 'rush_att', 'rush_yds', 'rush_td', 'rec', 'rec_yds', 'rec_td', 'targets',
+            'tackles', 'solo', 'sacks', 'tfl', 'pd', 'qb_hits', 'def_td', 'def_int', 'fum_lost', 'fgm', 'fga', 'xpm', 'xpa', 'kick_pts', 'punts', 'punt_yds'].sort());
+        expect(finderStats('nfl', 'coach').map(([k]) => k).sort()).toEqual(['pts', 'opp_pts', 'total_yds', 'pass_yds', 'rush_yds', 'rush_att', 'cmp', 'att', 'first_downs', 'tov', 'int', 'fum_lost', 'plays'].sort());
+        expect(finderStats('cfb', 'player').some(([k]) => k === 'targets' || k === 'qb_hits')).toBe(false);
+    });
+    test("the coach unit: the NBA, WNBA and NFL only (sdv-db's COACH_LEAGUES); elsewhere ?unit=coach is the player unit", () => {
+        expect(['cfb', 'nfl', 'nba', 'wnba', 'mbb', 'wbb'].filter((l) => finderUnits(l as League).includes('coach'))).toEqual(['nfl', 'nba', 'wnba']);
+        for (const l of ['cfb', 'mbb', 'wbb'] as const) expect(parseFinder(new URLSearchParams('unit=coach&pts=40'), SEASONS, 2026, l).unit, l).toBe('player');
+        // a coach's games are team games: the team keys
+        expect(parseFinder(new URLSearchParams('unit=coach&pts=90&min=30'), SEASONS, 2026, 'wnba')).toMatchObject({ unit: 'coach', stats: { pts: 90 } });
     });
 });
 
-describe("'bball-game-finder'", () => {
-    test('is a preview flag; off, the page is a 404 with no read', async () => {
-        expect(FLAGS['bball-game-finder']).toBe('preview');
+describe("'game-finder'", () => {
+    test("is a preview flag, and 'bball-game-finder' is gone; off, every league's page is a 404 with no read", async () => {
+        expect(FLAGS['game-finder']).toBe('preview');
+        expect('bball-game-finder' in FLAGS).toBe(false);
         calls.length = 0;
-        expect(await prep('?pts=30', { preview: false })).toEqual({ notFound: true });
+        for (const l of ['cfb', 'nfl', 'nba', 'wnba', 'mbb', 'wbb'] as const) expect(await prep('?pts=30', { preview: false }, l), l).toEqual({ notFound: true });
+        expect(await prep('?pts=30', { preview: true, flagOverrides: { 'game-finder': false } }, 'nfl')).toEqual({ notFound: true });
         expect(calls).toEqual([]);
     });
     test('no threshold, no read', async () => {
@@ -83,12 +125,13 @@ describe("'bball-game-finder'", () => {
         expect('body' in r && r.body).toBe(null);
         expect(calls).toEqual([]);
     });
-    test("one read of the league's ESPN-keyed game finder", async () => {
+    test("one read of the league's game finder: basketball's ESPN-keyed games schema, football's own", async () => {
         calls.length = 0;
         await prep('?pts=30&from=2025&to=2025');
-        expect(calls).toHaveLength(1);
-        expect(calls[0][0]).toBe('https://data.sportsdataverse.org/v1/wnba');
-        expect(calls[0][1]).toBe('game_finder');
+        await prep('?pass_yds=300&from=2024&to=2024', on(), 'nfl');
+        await prep('?rush_yds=150&from=2024&to=2024', on(), 'cfb');
+        expect(calls.map(([base, endpoint]) => `${base} ${endpoint}`)).toEqual([
+            'https://data.sportsdataverse.org/v1/wnba game_finder', 'https://data.sportsdataverse.org/v1/nfl game_finder', 'https://data.sportsdataverse.org/v1/cfb game_finder']);
     });
     test('the bare finder is indexed; every filtered search is noindex', async () => {
         const at = async (query: string) => {
@@ -129,32 +172,32 @@ describe('the page', () => {
     test("WNBA player names link the player page by the crosswalk's stats id; an unpaired player keeps a plain name", async () => {
         const body = FIX.player_pts30.body;
         const html = await render('?pts=30&from=2025&to=2025');
-        const games = section(html, 'game-finder-games');
         for (const r of body.data.slice(0, 10)) {
-            const row = games.split(`data-game-id="${r.game_id}"`)[1].split('</tr>')[0];
-            if (r.stats_player_id) expect(row).toContain(`href="/wnba/players/${r.stats_player_id}?season=2025"`);
-            else expect(row).not.toContain('/wnba/players/');
+            if (r.stats_player_id) expect(row(html, r.game_id)).toContain(`href="/wnba/players/${r.stats_player_id}?season=2025"`);
+            else expect(row(html, r.game_id)).not.toContain('/wnba/players/');
         }
         expect(body.data.every((r: any) => r.stats_player_id)).toBe(true); // every 30-point scorer of 2025 is paired
         const c = body.counts[0];
         expect(section(html, 'game-finder-counts')).toContain(`href="/wnba/players/${c.stats_player_id}?season=2025"`);
     });
-    test('the Tools menu links the finder only while the flag is on', async () => {
+    test('the Tools menu links the finder in every league while the flag is on', async () => {
         const { default: Header } = await import('../src/components/Header.astro');
-        const header = (flag: boolean) => container.renderToString(Header, {
-            request: new Request('https://gameonpaper.com/wnba/'),
-            locals: { league: 'wnba', preview: true, flagOverrides: { ...bballOnly('bball-game-finder'), 'bball-game-finder': flag } } as unknown as App.Locals,
+        const header = (league: League, flag: boolean) => container.renderToString(Header, {
+            request: new Request(`https://gameonpaper.com${pathOf(league).replace('/games/find', '/')}`),
+            locals: { league, preview: true, flagOverrides: { ...bballOnly(), 'game-finder': flag } } as unknown as App.Locals,
         });
-        expect(await header(true)).toContain('<a href="/wnba/games/find" class="dropdown-item" id="nav-game-finder">Game Finder</a>');
-        expect(await header(false)).not.toContain('nav-game-finder');
+        for (const l of ['wnba', 'nfl', 'cfb'] as const) {
+            expect(await header(l, true), l).toContain(`<a href="${pathOf(l)}" class="dropdown-item" id="nav-game-finder">Game Finder</a>`);
+            expect(await header(l, false), l).not.toContain('nav-game-finder');
+        }
     });
     test('team games: team names link their team pages', async () => {
         const body = FIX.team_pts100_home_w.body;
         const html = await render('?unit=team&pts=100&from=2025&to=2025&ha=home&res=W');
         expect(html).toContain(`<span class="fw-bold numeral">${body.count}</span> team games with 100+ PTS, 2025 (home, wins)`);
         expect(section(html, 'game-finder-counts')).toMatch(/<a href="\/wnba\/team\/\d+/);
-        expect(section(html, 'game-finder-games')).not.toContain('<abbr title="Minutes">');
-        expect(section(html, 'game-finder-games')).toContain('<abbr title="Points">PTS</abbr>');
+        expect(headers(html)).not.toContain('Minutes');
+        expect(headers(html)).toContain('Points');
     });
     test('playoff games carry the P badge; without a threshold the page shows the form and an example', async () => {
         const html = await render('?pts=20&reb=10&from=2025&to=2025&type=3');
@@ -162,5 +205,119 @@ describe('the page', () => {
         const start = await render('');
         expect(start).toContain('id="game-finder-start"');
         expect(start).not.toContain('id="game-finder-games"');
+    });
+});
+
+describe('football (sdv-db #372)', () => {
+    test("NFL 300-yard passers: the route's totals and counts, player and game links, the passing columns, the kickoff's US day", async () => {
+        const body = FB.nfl_player_pass_yds300.body;
+        const html = await render('?pass_yds=300&from=2024&to=2024', on(), 'nfl');
+        expect(html).toContain(`<span class="fw-bold numeral">${body.count}</span> player games with 300+ PASS YDS, 2024, by <span class="numeral">${body.entities}</span> players.`);
+        const counts = section(html, 'game-finder-counts');
+        expect([...counts.matchAll(/data-count-id="(\d+)"/g)].map((m) => Number(m[1]))).toEqual(body.counts.map((c: any) => c.id));
+        expect(counts).toContain(`href="/nfl/players/${body.counts[0].id}?season=2024"`);
+        expect([...section(html, 'game-finder-games').matchAll(/data-game-id="(\d+)"/g)].map((m) => Number(m[1]))).toEqual(body.data.map((r: any) => r.game_id));
+        // Kirk Cousins' 509 yards: Thursday night, 2024-10-04T00:15Z, so October 3 in the US
+        const r = body.data[0];
+        expect([r.athlete_display_name, r.pass_yds, r.game_date]).toEqual(['Kirk Cousins', 509, '2024-10-04T00:15:00.000Z']);
+        expect(row(html, r.game_id)).toContain(`href="/nfl/players/${r.athlete_id}?season=2024"`);
+        expect(row(html, r.game_id)).toContain(`href="/nfl/game/${r.game_id}"`);
+        expect(row(html, r.game_id)).toContain('Oct 3, 2024');
+        expect(row(html, r.game_id)).toContain('W <span class="numeral">36-30</span> vs TB');
+        // only the category a threshold is in: the five passing columns
+        expect(headers(html)).toEqual(['Completions', 'Pass attempts', 'Passing yards', 'Passing touchdowns', 'Interceptions thrown']);
+        // the form folds the categories, the passing one open
+        expect(html).toMatch(/<details class="col-12" data-group="Passing" open/);
+        expect(html).not.toMatch(/<details class="col-12" data-group="Kicking" open/);
+    });
+    test('thresholds in two NFL categories show both; the first sets the order', async () => {
+        const body = FB.nfl_player_rec8_rec_yds100.body;
+        const html = await render('?rec=8&rec_yds=100&from=2024&to=2024', on(), 'nfl');
+        expect(html).toContain(`<span class="fw-bold numeral">${body.count}</span> player games with 8+ REC, 100+ REC YDS, 2024`);
+        expect(headers(html)).toEqual(['Receptions', 'Receiving yards', 'Receiving touchdowns', 'Targets']);
+    });
+    test('college: players link /players and /game, the CFB form has no NFL-only fields, and no coach unit, with a note', async () => {
+        const body = FB.cfb_player_rush_yds150.body;
+        const html = await render('?rush_yds=150&from=2024&to=2024', on(), 'cfb');
+        const r = body.data[0];
+        expect(row(html, r.game_id)).toContain(`href="/players/${r.athlete_id}?season=2024"`);
+        expect(row(html, r.game_id)).toContain(`href="/game/${r.game_id}"`);
+        expect(html).not.toContain('name="targets"');
+        expect(html).not.toContain('name="qb_hits"');
+        expect(html).not.toContain('<option value="coach"');
+        expect(html).toContain('id="game-finder-coach-note"');
+        // the coach unit asked of a league without one: the player unit, never a 400 from the route
+        expect((await prep('?unit=coach&rush_yds=150&from=2024&to=2024', on(), 'cfb') as any).filter.unit).toBe('player');
+    });
+    test('college bowl games: the team unit, the Postseason badge, team pages', async () => {
+        const body = FB.cfb_team_total_yds500_post.body;
+        const html = await render('?unit=team&total_yds=500&from=2024&to=2024&type=3', on(), 'cfb');
+        expect(html).toContain(`<span class="fw-bold numeral">${body.count}</span> team games with 500+ YDS, 2024 (postseason)`);
+        expect(section(html, 'game-finder-games')).toContain('title="Postseason"><span aria-hidden="true">P</span><span class="visually-hidden">Postseason</span>');
+        expect(section(html, 'game-finder-counts')).toContain(`href="/team/${body.counts[0].id}"`);
+        expect(headers(html)).toEqual(['Total yards', 'Passing yards', 'Rushing yards', 'Rushes', 'Completions', 'Pass attempts', 'First downs']);
+        // a team row: the full name from sm up, the abbreviation on a phone
+        const r = body.data[0];
+        expect(row(html, r.game_id)).toContain(`<span class="d-none d-sm-inline">${r.team_display_name}</span><span class="d-sm-none">${r.team_abbreviation}</span>`);
+    });
+    test("a meme-list team (ESPN 61) is lowercased wherever it is named: its row, its count, as an opponent (none in the fixture's bowls, so one row and count are relabelled here and put back)", async () => {
+        const body = FB.cfb_team_total_yds500_post.body;
+        const [r, s, c] = [body.data[0], body.data[1], body.counts[0]];
+        const saved = [{ ...r }, { ...s }, { ...c }];
+        Object.assign(r, { team_id: 61, team_display_name: 'Georgia Bulldogs', team_abbreviation: 'UGA' });
+        Object.assign(s, { opponent_team_id: 61, opponent_team_abbreviation: 'UGA' });
+        Object.assign(c, { id: 61, name: 'Georgia Bulldogs' });
+        try {
+            const html = await render('?unit=team&total_yds=500&from=2024&to=2024&type=3', on(), 'cfb');
+            expect(row(html, r.game_id)).toContain('<span class="d-none d-sm-inline">georgia bulldogs</span><span class="d-sm-none">uga</span>');
+            expect(row(html, s.game_id)).toMatch(/ (vs|@) uga<\/a>/);
+            expect(section(html, 'game-finder-counts')).toContain('<a href="/team/61">georgia bulldogs</a>');
+        } finally { Object.assign(r, saved[0]); Object.assign(s, saved[1]); Object.assign(c, saved[2]); }
+    });
+    test('NFL team games at home', async () => {
+        const body = FB.nfl_team_pts35_home.body;
+        const html = await render('?unit=team&pts=35&from=2024&to=2024&ha=home', on(), 'nfl');
+        expect(html).toContain(`<span class="fw-bold numeral">${body.count}</span> team games with 35+ PTS, 2024 (home), by <span class="numeral">${body.entities}</span> teams.`);
+        expect(section(html, 'game-finder-counts')).toContain(`href="/nfl/team/${body.counts[0].id}"`);
+    });
+    // sdv-db's NFL schedule marks a finished tie team_winner false for both sides (result > 0 / result < 0), so the level score
+    // decides, not the winner flag
+    test('a tie reads T, not L (2024 had none at 35+, so one row is levelled here and put back)', async () => {
+        const r = FB.nfl_team_pts35_home.body.data[0];
+        const saved = { ...r };
+        Object.assign(r, { opponent_team_score: r.team_score, team_winner: false });
+        try {
+            const html = await render('?unit=team&pts=35&from=2024&to=2024&ha=home', on(), 'nfl');
+            expect(row(html, r.game_id)).toMatch(new RegExp(`>T <span class="numeral">${r.team_score}-${r.team_score}</span>`));
+        } finally { Object.assign(r, saved); }
+    });
+});
+
+describe('the coach unit (sdv-db #372)', () => {
+    test("NFL coaches: the count id is the coach's name (nflverse has no id), shown as plain text, never a link", async () => {
+        const body = FB.nfl_coach_pts30.body;
+        expect(typeof body.counts[0].id).toBe('string');
+        const html = await render('?unit=coach&pts=30&from=2024&to=2024', on(), 'nfl');
+        // the coach caveat and the closing sentence stay two sentences (a JSX expression ending a line drops the space after it)
+        expect(section(html, 'game-finder-method').replace(/\s+/g, ' ')).toContain('is not credited. The totals');
+        expect(html).toContain(`<span class="fw-bold numeral">${body.count}</span> coach games with 30+ PTS, 2024, by <span class="numeral">${body.entities}</span> coaches.`);
+        const counts = section(html, 'game-finder-counts');
+        expect(counts).toContain(`<td class="text-start">${body.counts[0].name}</td>`);
+        expect(counts).not.toContain('<a ');
+        const r = body.data[0];
+        expect(row(html, r.game_id)).toContain(`${r.coach}<span class="text-muted small ms-1">${r.team_abbreviation}</span>`);
+        expect(html).toContain('<option value="coach" selected');
+        expect(html).toContain('opening-day coach');
+        expect(html).not.toContain('id="game-finder-coach-note"');
+    });
+    test("NBA and WNBA coaches: the stats coach id; Memphis 2025's mid-season change splits its 120-point games", async () => {
+        const nba = FB.nba_coach_pts120.body;
+        expect(nba.counts.map((c: any) => [c.id, c.name, c.games])).toEqual([[203624, 'Taylor Jenkins', 43], [1642453, 'Tuomas Iisalo', 6]]);
+        const html = await render('?unit=coach&pts=120&from=2025&to=2025', on(), 'nba');
+        expect([...section(html, 'game-finder-counts').matchAll(/data-count-id="(\d+)"/g)].map((m) => Number(m[1]))).toEqual([203624, 1642453]);
+        const wnba = FB.wnba_coach_pts90.body;
+        const w = await render('?unit=coach&pts=90&from=2025&to=2025', on(), 'wnba');
+        expect(w).toContain(`<span class="fw-bold numeral">${wnba.count}</span> coach games with 90+ PTS, 2025`);
+        expect(w).toContain('never guessed');
     });
 });

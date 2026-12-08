@@ -1,7 +1,7 @@
 ---
-// src/pages/mbb/games/find.astro: BB-G57's game finder, behind 'bball-game-finder'
-import GameFinder from '../../../components/nba/GameFinder.astro';
-import { prepareGameFinder } from '../../../routes/basketball/gameFinder';
+// src/pages/mbb/games/find.astro: the game finder (BB-G57, ACC-2026-0355), behind 'game-finder'; a Plus page while 'gop-plus' is on
+import GameFinder from '../../../components/GameFinder.astro';
+import { prepareGameFinder } from '../../../routes/gameFinder';
 import { unavailable } from '../../../routes/basketball/cache';
 
 const r = await prepareGameFinder(Astro, 'mbb');
