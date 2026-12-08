@@ -30,6 +30,8 @@ const ids = entries.map((e) => e.id);
 const href = (list: string[], s: number | null = season) => compareHref(league, list, s);
 const q = seasonQuery(season ?? current, current);
 const relabelWar = isFeatureEnabled('bball-war', Astro.locals);
+// without Plus once 'gop-plus' is on, Impact is BPM alone (the free headline number, owner 2026-12-07)
+const bpmOnly = !isFeatureEnabled('bball-impact', Astro.locals);
 
 const cards = entries.map((e) => {
     const remove = href(ids.filter((x) => x !== e.id));
@@ -42,7 +44,8 @@ const cards = entries.map((e) => {
         season: seasonLabelFor(league, e.season),
         href: playerHref(e.player.person_id, seasonQuery(e.season, current), league),
         sections: [
-            ...(e.impact !== undefined ? [{ id: 'impact', title: 'Impact', rows: impactRows(e.impact, college, relabelWar), failed: e.impact === null }] : []),
+            // an Impact with no rows (college with nothing to show) is left out, not an empty table; a failed read keeps its note
+            ...(e.impact !== undefined ? [{ id: 'impact', title: 'Impact', rows: impactRows(e.impact, college, relabelWar, bpmOnly), failed: e.impact === null }].filter((s) => s.failed || s.rows.length) : []),
             ...(e.war !== undefined ? [{ id: 'value', title: 'Value', rows: valueRows(e.war), failed: e.war === null }] : []),
             { id: 'shooting', title: 'Shooting', rows: shootingRows(e.player, e.row), failed: false },
         ],

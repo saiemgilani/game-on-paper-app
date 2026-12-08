@@ -29,14 +29,15 @@ const RAPM_SELECT = 'orapm,drapm,rapm_net,off_poss,def_poss';
  * The player's season rows: the regular season's for the NBA/WNBA (the page's scope), every row in college, each carrying
  * his `ncaa_rapm` columns when the crosswalk has his pair. Bounded by the game page's read timeout, so a stalled request
  * becomes the panel's "unavailable" line instead of holding the page. Strict, the crosswalk and RAPM reads included.
+ * `bpmOnly` (a viewer without Plus, who sees BPM alone): college skips the crosswalk and RAPM reads.
  */
-export async function retrievePlayerImpact(league: BasketballLeague, season: number, personId: number): Promise<PlayerImpactRow[]> {
+export async function retrievePlayerImpact(league: BasketballLeague, season: number, personId: number, bpmOnly = false): Promise<PlayerImpactRow[]> {
     const q = { season: String(season), player_id: String(personId), limit: LIMIT };
     if (PRO_LEAGUES.includes(league)) {
         return retrieveRowsFrom<PlayerImpactRow>(BASKETBALL[league].gamesSource, 'player_impact', { ...q, season_type: 'Regular Season' }, TTL, true, NBA_READ_TIMEOUT_MS);
     }
     const source = leagueSource(league);
-    const rapmR = retrieveNcaaPlayerId(source, season, personId, TTL, NBA_READ_TIMEOUT_MS).then((ncaaId) => (ncaaId === null ? []
+    const rapmR = bpmOnly ? Promise.resolve([]) : retrieveNcaaPlayerId(source, season, personId, TTL, NBA_READ_TIMEOUT_MS).then((ncaaId) => (ncaaId === null ? []
         : retrieveRowsFrom<PlayerImpactRow>(source, 'ncaa_rapm', { season: String(season), player_id: ncaaId, select: RAPM_SELECT, limit: '1' }, TTL, true, NBA_READ_TIMEOUT_MS)));
     const [rows, [rapm]] = await Promise.all([retrieveRowsFrom<PlayerImpactRow>(source, 'player_value', q, TTL, true, NBA_READ_TIMEOUT_MS), rapmR]);
     if (!rapm) return rows;

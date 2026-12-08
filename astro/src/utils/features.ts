@@ -723,7 +723,8 @@ export const FLAGS: Record<string, FeatureState> = {
     // (cacheKey.ts skipsCache), so a free copy cached before the flip is never served. It holds once the rollout reaches
     // 100%; isolates still on the old version keep serving free copies until then. Then purge PAGE_CACHE_TAG once at 100%
     // (required): cached free pages pick up the Plus entry points (the CSV line, "My teams", the builder's Plus marker),
-    // and no free page cached before the flip that isn't gated itself (a builder URL from before #726) outlives it.
+    // and no free page cached before the flip that isn't gated itself (a builder URL from before #726) outlives it; the
+    // basketball player and compare pages cached with the full depth layer drop it (Impact turns BPM alone, #747).
     'gop-plus': 'preview',
     // The model prediction tracker: /predictions (college football; the NFL pregame page has no projection to track), the
     // pregame page's projection (Net Adj EPA/play margin and win probability, GameEssentials) for every scheduled game,
@@ -858,7 +859,9 @@ export const PREVIEW_FLAG_NAMES = Object.keys(FLAGS).filter((n) => FLAGS[n] === 
 /**
  * The basketball depth layer Plus sells (owner 2026-12-06, Option B; gap G-B on ACC-2026-0181): lineups and on/off, the
  * impact and WAR family, play types and styles, situational splits, shot filters, the league shot map and careers. The
- * game finder, every league's, is a Plus page of its own ('game-finder', utils/plus.ts isGameFinderPage), not a section. Free keeps scoreboards, game pages, traditional stats, standings and the basic boards.
+ * game finder, every league's, is a Plus page of its own ('game-finder', utils/plus.ts isGameFinderPage), not a section.
+ * Free keeps scoreboards, game pages, traditional stats, standings, the basic boards and BPM, the one headline impact
+ * number (owner 2026-12-07: the player page's and compare's Impact show BPM alone without Plus).
  *
  * While 'gop-plus' is on for the viewer, each of these flags is on only for a Plus viewer (`locals.plus`), so every
  * section that checks its flag drops out of the free page by itself. The middleware reads a signed-in visitor's

@@ -74,12 +74,16 @@ const IMPACT_WAR: Spec = ['Impact WAR', 'Wins above replacement from the impact 
 /**
  * The panel for the player's rows, or null when there is none. College: the team row with the most minutes. `relabelWar`
  * (BB-G27's 'bball-war' on) keeps player_impact's WAR under its own name, "Impact WAR": the Value block below shows
- * player_war's, with its interval, and the two are different estimates (sdv-db docs/api.md).
+ * player_war's, with its interval, and the two are different estimates (sdv-db docs/api.md). `bpmOnly` (a viewer without
+ * Plus once 'gop-plus' is on): BPM alone, the free headline number (owner 2026-12-07), with no BOBAN projection and, in
+ * college, no RAPM possessions.
  */
-export function impactPanel(rows: PlayerImpactRow[], college: boolean, relabelWar = false): ImpactPanel | null {
+export function impactPanel(rows: PlayerImpactRow[], college: boolean, relabelWar = false, bpmOnly = false): ImpactPanel | null {
     const row = [...rows].sort((a, b) => (numberOrNull(b.min) ?? 0) - (numberOrNull(a.min) ?? 0))[0];
     if (!row) return null;
-    const specs = college ? COLLEGE.filter(([, , , , net]) => row[net] !== undefined) : relabelWar ? PRO.map((s) => (s[4] === 'war' ? IMPACT_WAR : s)) : PRO;
+    const all = college ? COLLEGE.filter(([, , , , net]) => row[net] !== undefined) : relabelWar ? PRO.map((s) => (s[4] === 'war' ? IMPACT_WAR : s)) : PRO;
+    // a college row with RAPM but no BPM has no BPM-only panel: the page says it has no numbers
+    const specs = bpmOnly ? all.filter(([label]) => label === 'BPM') : all;
     if (!specs.length) return null;
     const measures = specs.map(([label, hover, off, def, net]) => ({
         label, hover, off: off ? cell(row, off) : null, def: def ? cell(row, def) : null, net: cell(row, net),
@@ -88,11 +92,11 @@ export function impactPanel(rows: PlayerImpactRow[], college: boolean, relabelWa
     return {
         measures,
         ranked: measures.some((m) => [m.off, m.def, m.net].some((c) => c?.rank != null)),
-        offPoss: numberOrNull(row.off_poss),
-        defPoss: numberOrNull(row.def_poss),
+        offPoss: college && bpmOnly ? null : numberOrNull(row.off_poss),
+        defPoss: college && bpmOnly ? null : numberOrNull(row.def_poss),
         gp: numberOrNull(row.gp),
         min: numberOrNull(row.min),
         qualified: college && row.qualified != null ? isTrue(row.qualified) : null,
-        projection: college || rating == null ? null : { rating, sd: numberOrNull(row.boban_projected_sd) },
+        projection: college || bpmOnly || rating == null ? null : { rating, sd: numberOrNull(row.boban_projected_sd) },
     };
 }

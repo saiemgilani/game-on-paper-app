@@ -6,6 +6,7 @@
 // cell. Rank columns and percentile shading appear only when the producer ships `<m>_rank` / `<m>_pct` (rule B6).
 // BB-G56 ('bball-current-impact', NBA only) adds two rows, Season impact and Current impact, with Current impact's date
 // and, early in the season, the mostly-prior note in the caption; with 'bball-impact' off the table holds just those two.
+// Without Plus once 'gop-plus' is on (`bpmOnly`), the panel is BPM alone, the free headline number (owner 2026-12-07).
 import type { PlayerImpactRow } from '../../resources/playerImpact';
 import type { CurrentImpactRow } from '../../resources/currentImpact';
 import { impactPanel, type ImpactCell } from '../../utils/playerImpact';
@@ -18,13 +19,14 @@ import { isNcaaDashboards } from '../../basketball/dashboards';
 
 // `relabelWar`: BB-G27's 'bball-war' is on, so this table's WAR reads "Impact WAR" and the Value block (the default slot,
 // player_war's WAR with its interval) closes the section. `rows` is absent with 'bball-impact' off; `current` is BB-G56's
-// two reads (each null when it failed), present only with 'bball-current-impact' on
-interface Props { rows?: PlayerImpactRow[] | null; current?: { seasonRows: PlayerImpactRow[] | null; current: CurrentImpactRow[] | null }; season: number; name: string; relabelWar?: boolean }
-const { rows, current, season, name, relabelWar = false } = Astro.props;
+// two reads (each null when it failed), present only with 'bball-current-impact' on. `bpmOnly`: a viewer without Plus once
+// 'gop-plus' is on keeps BPM, the free headline number (owner 2026-12-07); the rest of the panel is Plus
+interface Props { rows?: PlayerImpactRow[] | null; current?: { seasonRows: PlayerImpactRow[] | null; current: CurrentImpactRow[] | null }; season: number; name: string; relabelWar?: boolean; bpmOnly?: boolean }
+const { rows, current, season, name, relabelWar = false, bpmOnly = false } = Astro.props;
 const league = basketball(Astro.locals.league).league;
 const college = isNcaaDashboards(league);
 const label = seasonLabelFor(league, season);
-const panel = rows ? impactPanel(rows, college, relabelWar) : null;
+const panel = rows ? impactPanel(rows, college, relabelWar, bpmOnly) : null;
 const cur = current ? currentImpactPanel(current.seasonRows ?? [], current.current ?? []) : null;
 const extra = currentImpactMeasures(cur);
 // the two rows sit with the per-100 ratings, before WAR (in wins)
@@ -63,7 +65,7 @@ const collegeSample = panel && [
   </p>)}
   <div class="table-responsive">
     <table class="table table-sm align-middle mb-0" id="impact-table">
-      <caption class="small text-muted">{!panel ? 'Per 100 possessions, regular season. Positive is better at both ends.' : college ? 'Per 100 possessions. Positive is better at both ends.' : 'Per 100 possessions (WAR in wins), regular season. Positive is better at both ends.'}{ranked && ' Rank among the league’s qualified players.'}{shaded && ' Shading by percentile.'}{currentNote}</caption>
+      <caption class="small text-muted">{!panel ? 'Per 100 possessions, regular season. Positive is better at both ends.' : bpmOnly ? `Per 100 possessions${college ? '' : ', regular season'}. Positive is better at both ends. RAPM, WAR and the rest of the impact family come with GoP Plus.` : college ? 'Per 100 possessions. Positive is better at both ends.' : 'Per 100 possessions (WAR in wins), regular season. Positive is better at both ends.'}{ranked && ' Rank among the league’s qualified players.'}{shaded && ' Shading by percentile.'}{currentNote}</caption>
       <thead><tr><th scope="col"></th>{sides.map((s) => (<Fragment><th scope="col" class="text-end">{head[s]}</th>{ranked && (<th scope="col" class="text-end">Rank</th>)}</Fragment>))}</tr></thead>
       <tbody>
         {measures.map((m) => (
