@@ -51,19 +51,21 @@ export const POST: APIRoute = async ({ request, locals }) => {
         const sub = field('sub');
         if (!/^sub_\w{1,64}$/.test(sub)) return back('error: a subscription id (sub_...) is required');
         const h = await readHold(sub);
-        if (!h || !holdReason(h)) return back(`no hold on ${sub}`);  // a closed dispute alone is a record, not a hold
-        // re-applied now, from Stripe (the sync stores the lifted hold); the closed disputes stay remembered, so a
-        // late `created` can't hold it again
+        const held = !!h && !!holdReason(h);  // a closed dispute alone is a record, not a hold
+        // re-applied now, from Stripe; the sync stores the lifted hold. With no hold it still re-applies (idempotent),
+        // so a lift that failed part-way can be pressed again. Closed disputes stay remembered, so a late `created`
+        // can't hold it again; a lifted dispute that Stripe later closes `lost` holds again (a real loss).
         let r: Awaited<ReturnType<typeof syncSubscription>>;
         try {
-            r = await syncSubscription(sub, { [sub]: { ...h, refunds: [], disputes: [], lost: [] } });
+            r = await syncSubscription(sub, held ? { [sub]: { ...h!, refunds: [], disputes: [], lost: [] } } : {});
         } catch (err) {
-            return back(`error: ${sub} not lifted (${err instanceof StripeError ? `Stripe ${err.status}` : (err as Error).message})`);
+            auditAdmin(locals, 'pro-entitlement', `lift-hold ${sub} failed (form ${email})`, false);
+            return back(`error: ${sub} not fully applied (${err instanceof StripeError ? `Stripe ${err.status}` : (err as Error).message}); press Lift again`);
         }
         const owner = r.subs[0]?.email;
         if (!owner) return back(`error: ${sub} has no gop_email (not a Checkout subscription); grant by hand instead`);
         auditAdmin(locals, 'pro-entitlement', `lift-hold ${sub} (${owner})`, true);
-        return back(`hold lifted on ${sub} (${owner}): ${r.detail}${owner === email ? '' : ` (the form said ${email})`}`);
+        return back(`${held ? 'hold lifted on' : 'no hold on'} ${sub} (${owner}), re-applied: ${r.detail}${owner === email ? '' : ` (the form said ${email})`}`);
     }
     if (field('action') === 'remove') {
         await deleteEntitlement(email);

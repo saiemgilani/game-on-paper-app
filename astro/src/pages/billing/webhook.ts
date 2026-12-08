@@ -91,14 +91,15 @@ async function endAccess(kind: 'refund' | 'dispute', ref: string, pi: unknown, a
 /** A dispute closed (or its funds came back): won, or an inquiry closed, drops it from the hold (a lost one too: an
  * appeal won), and access comes back if nothing else holds the subscription; lost holds it; any other outcome keeps
  * it as it was, for a human. A close is remembered even with no hold, so a `created` delivered after it can't hold.
- * `appealOnly` (funds reinstated): act only on a dispute recorded lost, else nothing (no write, no alert): Stripe
- * sends it beside `closed` for an ordinary win, and the two must not both write and alert. */
+ * `appealOnly` (funds reinstated): act only on a dispute recorded lost (an appeal won), or one already closed (that
+ * event's own retry after a part-way failure: re-applied, no write); else nothing, no Stripe write and no alert:
+ * Stripe sends it beside `closed` for an ordinary win, and the two must not both write and alert. */
 async function disputeClosed(d: any, appealOnly = false): Promise<{ access: string; changed: boolean }> {
     const outcome = String(d.status ?? '');
     const paid = await paidSubscription(d.payment_intent);
     if (!paid) return { access: 'not a subscription payment: access unchanged', changed: false };
     const cur = await readHold(paid.id);
-    if (appealOnly && !cur?.lost.includes(String(d.id))) return { access: `${paid.id}: not a lost dispute; left to charge.dispute.closed`, changed: false };
+    if (appealOnly && !cur?.lost.includes(String(d.id)) && !cur?.closed.includes(String(d.id))) return { access: `${paid.id}: not a lost dispute; left to charge.dispute.closed`, changed: false };
     const h = closeDispute(cur, String(d.id), outcome);
     const changed = JSON.stringify(h) !== JSON.stringify(cur ?? closeDispute(null, '', ''));
     const { detail, hold } = await syncSubscription(paid.id, changed ? { [paid.id]: h } : {});
@@ -114,14 +115,20 @@ const disputeLines = (d: any, live: boolean, access: string) => [`Access: ${acce
  * the alert still goes out, once per event, saying access is not decided yet; the error then answers 503 and
  * Stripe's retry alerts again with the outcome. A refund is never silent. A Stripe 404 is final (POST marks it
  * done), so that alert says to decide by hand.
+ * A step that returns `{ access, quiet: true }` alerts only if this event alerted (or marked `bill:pend`) before.
  * ponytail: `bill:pend` is a cached KV read; a retry within a minute, or a failed put, can send the "not decided"
  * alert twice. Harmless; the outcome alert is never suppressed. */
-async function withAlert(event: any, title: string, lines: (access: string) => string[], step: () => Promise<string>): Promise<string> {
+async function withAlert(event: any, title: string, lines: (access: string) => string[],
+    step: () => Promise<string | { access: string; quiet: true }>): Promise<string> {
+    const key = `bill:pend:${event.id}`;
     let access: string;
     try {
-        access = await step();
+        const r = await step();
+        if (typeof r !== 'string') {
+            if (!await (env as any).SESSION.get(key)) return r.access;
+            access = r.access;
+        } else access = r;
     } catch (err) {
-        const key = `bill:pend:${event.id}`;
         if (!await (env as any).SESSION.get(key)) {
             const gone = err instanceof StripeError && err.status === 404;
             const why = err instanceof StripeError ? `Stripe ${err.status}` : (err as Error)?.name ?? 'error';
@@ -198,9 +205,13 @@ async function handle(event: any): Promise<string> {
         case 'charge.dispute.closed':
             return withAlert(event, disputeTitle(obj), (access) => disputeLines(obj, live, access), async () => (await disputeClosed(obj)).access);
         case 'charge.dispute.funds_reinstated': {
-            // the funds back: only an appeal won after a loss changes anything (an ordinary win is `closed`'s)
-            const r = await disputeClosed(obj, true);
-            return r.changed ? `${r.access}; ${await alert(disputeTitle(obj), disputeLines(obj, live, r.access))}` : r.access;
+            // the funds back: only an appeal won after a loss changes anything (an ordinary win is `closed`'s). Marked
+            // before the alert, so a retry (the alert failed, or the sync failed part-way) still alerts the outcome
+            return withAlert(event, disputeTitle(obj), (access) => disputeLines(obj, live, access), async () => {
+                const r = await disputeClosed(obj, true);
+                if (r.changed) await (env as any).SESSION.put(`bill:pend:${event.id}`, '1', { expirationTtl: 4 * 86_400 });
+                return { access: r.access, quiet: true };
+            });
         }
         default:
             return `${event.type}: ignored`;

@@ -817,6 +817,38 @@ describe('refunds and disputes end access (owner decision 3)', () => {
         expect(JSON.stringify(discord().at(-1))).toContain('not applied: Stripe has no such object');
     });
 
+    test('an appeal won whose first try fails part-way (Stripe, or the alert) is applied and alerted on the retry', async () => {
+        const lose = async (n: string) => {
+            await deliver(dispute(`evt_${n}1`, 'charge.dispute.created', { id: `dp_${n}` }));
+            await deliver(dispute(`evt_${n}2`, 'charge.dispute.closed', { id: `dp_${n}`, status: 'lost' }));
+            expect(await ent('buyer@example.com')).toBeNull();
+        };
+        const won = (n: string) => dispute(`evt_${n}3`, 'charge.dispute.funds_reinstated', { id: `dp_${n}`, status: 'won' });
+        const outcome = () => discord().filter((p) => JSON.stringify(p).includes('sub_1 not held')).length;
+        await deliver(completed);
+        // the sync fails after storing the lifted hold (the address's other subscriptions unreadable)
+        await lose('a');
+        const real = vi.mocked(fetch).getMockImplementation()!;
+        let failOnce = true;
+        vi.mocked(fetch).mockImplementation(async (url: any, init?: any) => {
+            if (failOnce && String(url).includes('/v1/subscriptions/search?')) { failOnce = false; return new Response('{"error":{}}', { status: 500 }); }
+            return real(url, init);
+        });
+        expect((await deliver(won('a'))).status).toBe(503);
+        expect(await ent('buyer@example.com')).toBeNull();
+        expect((await deliver(won('a'))).status).toBe(200);
+        expect(await ent('buyer@example.com')).toMatchObject({ tier: 'plus', sub: 'sub_1' });
+        expect(outcome()).toBe(1);
+        // the alert fails after access came back
+        await lose('b');
+        discordStatus = 500;
+        expect((await deliver(won('b'))).status).toBe(503);
+        discordStatus = 200;
+        expect((await deliver(won('b'))).status).toBe(200);
+        expect(await ent('buyer@example.com')).toMatchObject({ tier: 'plus', sub: 'sub_1' });
+        expect(outcome()).toBe(3);  // the failed post (recorded by the fake), then the retry's
+    });
+
     test('/admin lift-hold re-applies the subscription from Stripe at once', async () => {
         const { POST: admin } = await import('../src/pages/admin/api/pro-entitlement');
         const lift = async (email: string) => {

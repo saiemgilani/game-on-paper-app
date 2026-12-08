@@ -237,11 +237,11 @@ describe('the admin form merges through the helper', () => {
         expect((await look()).holds).toEqual({ sub_h: { refunds: ['ch_1'], disputes: [], lost: [], closed: ['dp_0'], refundedAt: 5 } });
         // lifting re-applies the subscription from Stripe (billing.test.ts); unreadable here, so nothing changes
         const res = await post([['email', 'held@example.com'], ['sub', 'sub_h'], ['action', 'lift-hold']]);
-        expect(decodeURIComponent(res.headers.get('Location')!)).toContain('error: sub_h not lifted');
+        expect(decodeURIComponent(res.headers.get('Location')!)).toContain('error: sub_h not fully applied');
         expect(JSON.parse((await SESSION.get('bill:hold:sub_h')) as string)).toMatchObject({ refunds: ['ch_1'] });
         const loc = async (sub: string) => decodeURIComponent((await post([['email', 'held@example.com'], ['sub', sub], ['action', 'lift-hold']])).headers.get('Location')!);
         expect(await loc('nope')).toContain('error');
-        expect(await loc('sub_ok')).toContain('no hold on sub_ok');
+        expect(await loc('sub_ok')).toContain('error: sub_ok not fully applied');  // no hold: still re-applied, so it needs Stripe too
     });
 
     test('granting Pro to a Plus subscriber keeps the Plus end date', async () => {
