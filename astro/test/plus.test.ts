@@ -1009,12 +1009,14 @@ describe('the basketball depth layer (G-B, ACC-2026-0181)', () => {
         expect(isBasketballPlusPage('/nba/shots', q(), live(['nba', 'bball-league-shots']))).toBe(true);
         expect(isBasketballPlusPage('/wbb/games/find/', q(), live(['wbb', 'bball-game-finder']))).toBe(true);
         expect(isBasketballPlusPage('/mbb/leaderboards', q('board=value'), live(['mbb', 'bball-war-boards']))).toBe(true);
-        expect(isBasketballPlusPage('/mbb/leaderboards', q('board=lineups'), live(['mbb', 'bball-lineups']))).toBe(true);
+        expect(isBasketballPlusPage('/mbb/leaderboards', q('board=lineups'), live(['mbb', 'bball-leaderboards-v2']))).toBe(true);  // the board renders under the leaderboards flag
         expect(isBasketballPlusPage('/mbb/leaderboards', q('board=impact'), live(['mbb', 'bball-war-boards', 'bball-lineups']))).toBe(false);
         expect(isBasketballPlusPage('/mbb/leaderboards', q(), live(['mbb', 'bball-war-boards']))).toBe(false);
         expect(isBasketballPlusPage('/nba/shots', q(), live(['bball-league-shots'])), 'league off: its 404').toBe(false);
         expect(isBasketballPlusPage('/nba/shots', q(), live(['nba'])), 'page flag off: its 404').toBe(false);
-        expect(isPlusGatedPage('/nba/shots', { flagOverrides: { nba: true, 'bball-league-shots': true } })).toBe(true);
+        expect(isPlusGatedPage('/nba/shots', { flagOverrides: { 'gop-plus': true, nba: true, 'bball-league-shots': true } })).toBe(true);
+        // before Plus launches ('gop-plus' in preview), a preview viewer keeps today's page
+        expect(isPlusGatedPage('/nba/shots', { preview: true, flagOverrides: { nba: true, 'bball-league-shots': true } })).toBe(false);
         expect(isBasketballPath('/nba')).toBe(true);
         expect(isBasketballPath('/nba/team/2')).toBe(true);
         expect(isBasketballPath('/nfl/year/2025')).toBe(false);

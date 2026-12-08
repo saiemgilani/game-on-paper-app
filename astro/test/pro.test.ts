@@ -255,7 +255,9 @@ describe('/pro/file', () => {
         expect(ok.headers.get('Content-Type')).toContain('text/csv');
         expect(ok.headers.get('Cache-Control')).toBe('no-store');
         expect((await ok.text()).split('\n')[0]).toContain('pass_EPAplay_band_mid');
-        for (const bad of ['pro/../secrets.json', 'other/x.json', 'pro/2026/players/1.exe', 'pro//x.pdf', 'pro/2026/players/1.json']) expect(isProKey(bad), bad).toBe(false);
+        for (const bad of ['pro/../secrets.json', 'other/x.json', 'pro/2026/players/1.exe', 'pro//x.pdf', 'pro/2026/players/1.json', 'pro/2026/players/1.pff.json', 'pro/2026/players/1.x.pdf']) expect(isProKey(bad), bad).toBe(false);
+        // the PFF report is a servable key (its tier gate is proRequirement's)
+        expect(isProKey('pro/2026/players/1.pff.pdf')).toBe(true);
         const missing: Response = await (GET as any)({ params: { key: 'pro/2026/players/999.pdf' }, locals: { pro: { email: 'a@b.co', ...live } } });
         expect(missing.status).toBe(404);
         // a profile's JSON exists (and holds PFF arrays) but is never a download

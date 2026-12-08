@@ -16,7 +16,7 @@ import { ADMIN_COOKIE } from './utils/adminSession';
 import { failBuckets, firstThrottleInWindow, loginIp, loginLocked, recordLoginFailure, resolveAdminCookie, serviceUser } from './utils/adminAuth';
 import { applyAdminView } from './utils/adminView';
 import { legacyCfbTarget, staleRedirectTarget } from './utils/legacyCfb';
-import { FLAGS, isFeatureEnabled } from './utils/features';
+import { FLAGS, isFeatureEnabled, isPlusLaunched } from './utils/features';
 import { LEAGUES, PREFIXED_LEAGUES } from './utils/league';
 import { isCoachBoardPath } from './utils/coaches';
 import { isAllTimePath, isPlayerPath } from './utils/players';
@@ -274,7 +274,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
         return new Response(null, { status: 302, headers: { ...headers, Location: keepPreviewSurface('/pricing#plus', url.pathname) } });
       }
     }
-  } else if (plusOn && isBasketballPath(effectivePath)) {
+  } else if (isPlusLaunched(context.locals) && isBasketballPath(effectivePath)) {
     // The basketball depth layer is a section gate on free pages (utils/features.ts BBALL_PLUS_FLAGS): a signed-in
     // visitor's entitlement is read so the sections render for Plus; anyone else gets the free page, never a redirect.
     // No cookie, no KV read. A KV failure reads as no entitlement: the free page, as before 'gop-plus'.

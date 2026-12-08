@@ -884,13 +884,22 @@ export function isFlagLive(
     return false;
 }
 
-/** Whether a feature renders for this viewer: its flag is live, and a Plus-only flag (BBALL_PLUS_FLAGS) has a Plus viewer. */
+/**
+ * Whether 'gop-plus' has launched for this request: its state is 'on', or an admin's override says so. The basketball
+ * depth layer (BBALL_PLUS_FLAGS) turns Plus-only only then; while 'gop-plus' is in preview, a preview viewer keeps
+ * today's basketball pages (cacheKey.ts skipsCache keys on the same 'on' state).
+ */
+export function isPlusLaunched(locals: { flagOverrides?: Record<string, boolean> } | undefined): boolean {
+    return locals?.flagOverrides?.['gop-plus'] ?? FLAGS['gop-plus'] === 'on';
+}
+
+/** Whether a feature renders for this viewer: its flag is live, and a Plus-only flag (BBALL_PLUS_FLAGS) has a Plus viewer once Plus launched. */
 export function isFeatureEnabled(
     name: string,
     locals: { preview?: boolean; flagOverrides?: Record<string, boolean>; plus?: unknown } | undefined,
 ): boolean {
     if (!isFlagLive(name, locals)) return false;
-    return !BBALL_PLUS_FLAGS.has(name) || !isFlagLive('gop-plus', locals) || !!locals?.plus;
+    return !BBALL_PLUS_FLAGS.has(name) || !isPlusLaunched(locals) || !!locals?.plus;
 }
 
 /**

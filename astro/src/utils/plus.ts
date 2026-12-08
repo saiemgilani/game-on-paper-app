@@ -15,7 +15,7 @@ import { cleanAbbreviation, formatDistance, formatYardline } from './misc';
 import { toCsv } from './csv';
 import { CFB_FLAGGED_TEAM_CATEGORIES, NFL_FLAGGED_TEAM_CATEGORIES, teamCategoryFirstSeason } from './constants';
 import { isPlusBuilderMetric } from './chartBuilder';
-import { BBALL_PLUS_FLAGS, isFeatureEnabled, isFlagLive } from './features';
+import { BBALL_PLUS_FLAGS, isFeatureEnabled, isFlagLive, isPlusLaunched } from './features';
 import { isAllTimePath } from './players';
 import { isStatSearchPath } from './statSearch';
 import { isNgsPlusView, ngsLive } from './ngs';
@@ -90,7 +90,7 @@ export function isBasketballPlusPage(path: string, query: URLSearchParams, live:
     if (m[2] === 'shots') return live('bball-league-shots');
     if (m[2] === 'games/find') return live('bball-game-finder');
     const board = query.get('board');
-    return ((board === 'value' || board === 'poe') && live('bball-war-boards')) || (board === 'lineups' && live('bball-lineups'));
+    return ((board === 'value' || board === 'poe') && live('bball-war-boards')) || (board === 'lineups' && live('bball-leaderboards-v2'));
 }
 
 /**
@@ -107,7 +107,7 @@ export function isPlusGatedPage(path: string, locals?: { preview?: boolean; flag
     if (board) return teamBoardLive(board.slug, board.year, on, board.league);
     return (isStatSearchPath(path) && on('stat-search')) || (isAllTimePath(path) && on('all-time-leaderboards'))
         || isPlusBuilderChart(path, query, on) || isNgsPlusView(path, query, on)
-        || isBasketballPlusPage(path, query, (flag) => isFlagLive(flag, locals));
+        || (isPlusLaunched(locals) && isBasketballPlusPage(path, query, (flag) => isFlagLive(flag, locals)));
 }
 
 /** The public pages Plus adds, as the pricing card names them: only those whose own flags are on for the viewer. */
