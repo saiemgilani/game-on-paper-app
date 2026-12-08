@@ -172,7 +172,7 @@ describe('the player page', () => {
         const a = fakeAstro(true);
         const r = ok(await prepareNbaPlayer(a.astro));
         expect(reads.current).toHaveBeenCalledWith('nba', 2026, PID);
-        expect(reads.impact).toHaveBeenCalledWith('nba', 2026, PID);
+        expect(reads.impact).toHaveBeenCalledWith('nba', 2026, PID, false);
         expect(r.currentImpact).toEqual({ seasonRows: CI.season, current: CI.latest });
         expect(a.cache.at(-1)).not.toBe(false);
         reads.impact.mockClear();

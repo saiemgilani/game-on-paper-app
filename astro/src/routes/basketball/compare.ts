@@ -107,7 +107,7 @@ export async function prepareBasketballCompare(Astro: AstroGlobal, league: Baske
             return { id, missing: true };
         }
         const [impact, war] = await Promise.all([
-            withImpact ? readPlayerImpact(league, s, player.person_id) : undefined,
+            withImpact ? readPlayerImpact(league, s, player.person_id, !isFeatureEnabled('bball-impact', Astro.locals)) : undefined,
             withWar ? readDecorative('WAR', league, s, player.person_id, retrievePlayerWar) : undefined,
         ]);
         if (impact === null || war === null) degraded = true;

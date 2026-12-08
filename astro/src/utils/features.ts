@@ -718,7 +718,8 @@ export const FLAGS: Record<string, FeatureState> = {
     // (cacheKey.ts skipsCache), so a free copy cached before the flip is never served. It holds once the rollout reaches
     // 100%; isolates still on the old version keep serving free copies until then. Then purge PAGE_CACHE_TAG once at 100%
     // (required): cached free pages pick up the Plus entry points (the CSV line, "My teams", the builder's Plus marker),
-    // and no free page cached before the flip that isn't gated itself (a builder URL from before #726) outlives it.
+    // and no free page cached before the flip that isn't gated itself (a builder URL from before #726) outlives it; the
+    // basketball player and compare pages cached with the full depth layer drop it (Impact turns BPM alone, #747).
     'gop-plus': 'preview',
     // The model prediction tracker: /predictions (college football; the NFL pregame page has no projection to track), the
     // pregame page's projection (Net Adj EPA/play margin and win probability, GameEssentials) for every scheduled game,

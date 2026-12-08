@@ -184,7 +184,7 @@ export async function prepareBasketballPlayer(Astro: AstroGlobal, league: Basket
     // college reads through ncaa_player_crosswalk (BB-D37); utils/playerImpact.ts COLLEGE_IMPACT is its kill switch
     // BPM is the free headline number (owner 2026-12-07, NM-0272): with the flag live but Plus-gated, the panel shows BPM only
     const impactBpmOnly = !isFeatureEnabled('bball-impact', Astro.locals);
-    const impactP = isFlagLive('bball-impact', Astro.locals) && impactShown(isNcaaDashboards(league)) ? readPlayerImpact(league, season, personId) : undefined;
+    const impactP = isFlagLive('bball-impact', Astro.locals) && impactShown(isNcaaDashboards(league)) ? readPlayerImpact(league, season, personId, impactBpmOnly) : undefined;
     // BB-G7: the same rule, all four leagues; college maps its stats.ncaa.org ids through ncaa_player_crosswalk (BB-D37)
     const onOffP = isFeatureEnabled('bball-player-on-off', Astro.locals) ? readPlayerOnOff(league, season, personId, player.team_id, rows) : undefined;
     // BB-G17: the same rule; the WNBA has no play-style table
@@ -332,9 +332,9 @@ async function readShotZones(league: BasketballLeague, season: number, personId:
 }
 
 /** BB-G6's read (the same person id as readPlayerPoe's); null when it failed. */
-export async function readPlayerImpact(league: BasketballLeague, season: number, personId: number): Promise<PlayerImpactRow[] | null> {
+export async function readPlayerImpact(league: BasketballLeague, season: number, personId: number, bpmOnly = false): Promise<PlayerImpactRow[] | null> {
     try {
-        return await retrievePlayerImpact(league, season, personId);
+        return await retrievePlayerImpact(league, season, personId, bpmOnly);
     } catch (e: any) {
         console.error(`ERROR while loading the ${league} ${season} impact for player ${personId}: ${e}, ${e?.stack}`);
         return null;

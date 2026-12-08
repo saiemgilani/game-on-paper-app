@@ -267,11 +267,15 @@ describe('the page', () => {
         expect(page).toContain(`value="/nba/players/compare?ids=${MPJ},${CLOWNEY}&amp;season=2026&amp;team=1610612751"`);
     });
     test("gop-plus launched, no Plus: Impact is BPM's rows alone (the free headline number); Value is gone", async () => {
+        reads.impact.mockClear();
         const page = await render('nba', `?ids=${MPJ},${CLOWNEY}&season=2026`, on({ 'gop-plus': true }));
+        expect(reads.impact.mock.calls.map((c) => c[3])).toEqual([true, true]); // the reduced read (college skips RAPM)
         expect(cells(card(page, MPJ), 'impact').map(([label]) => label)).toEqual(['BPM', 'BPM off', 'BPM def']);
         expect(cells(card(page, MPJ), 'value')).toEqual([]);
         // a Plus viewer keeps the full section
+        reads.impact.mockClear();
         const plus = await render('nba', `?ids=${MPJ},${CLOWNEY}&season=2026`, { ...on({ 'gop-plus': true }), plus: true });
+        expect(reads.impact.mock.calls.map((c) => c[3])).toEqual([false, false]);
         expect(cells(card(plus, MPJ), 'impact').length).toBeGreaterThan(3);
     });
     test("MBB, no ?season=: each player's latest season; Texas cards, player_value BPM and player_war WAR (#48 for Swain)", async () => {

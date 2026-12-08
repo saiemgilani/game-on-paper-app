@@ -218,6 +218,14 @@ describe('the read', () => {
         sdv.from.mockImplementation(async (_s: unknown, table: string) => { if (table === 'ncaa_player_crosswalk') throw new Error('down'); return XW.mbbPv; });
         await expect(retrievePlayerImpact('mbb', 2026, 5041935)).rejects.toThrow('down');
     });
+    test('college BPM-only (no Plus): player_value alone, with no crosswalk or RAPM read', async () => {
+        const { retrievePlayerImpact } = await vi.importActual<typeof import('../src/resources/playerImpact')>('../src/resources/playerImpact');
+        sdv.from.mockReset();
+        serve({ xwalk: XW.mbbXwalk, rapm: XW.mbbRapm, pv: XW.mbbPv });
+        const rows = await retrievePlayerImpact('mbb', 2026, 5041935, true);
+        expect(rows[0]).not.toHaveProperty('rapm_net');
+        expect(sdv.from.mock.calls.map((c) => c[1])).toEqual(['player_value']);
+    });
 });
 
 describe('the player page', () => {
@@ -230,7 +238,7 @@ describe('the player page', () => {
     test('on: one read keyed by his person id, the rows on the page; a failed read is null and never cached', async () => {
         const a = fakeAstro(true);
         const r = ok(await prepareNbaPlayer(a.astro));
-        expect(impact).toHaveBeenCalledWith('nba', 2026, PID);
+        expect(impact).toHaveBeenCalledWith('nba', 2026, PID, false);
         expect(r.impact).toEqual(PI.nba);
         expect(a.cache.at(-1)).not.toBe(false);
         impact.mockRejectedValueOnce(new Error('down'));
@@ -244,7 +252,9 @@ describe('the player page', () => {
             Object.assign(a.astro.locals, { flagOverrides: { ...a.astro.locals.flagOverrides, 'gop-plus': true }, ...(plus ? { plus: true } : {}) });
             return a.astro;
         };
+        impact.mockClear();
         const free = ok(await prepareNbaPlayer(launched(false)));
+        expect(impact).toHaveBeenCalledWith('nba', 2026, PID, true); // the reduced read (college skips RAPM)
         expect(free.impact).toEqual(PI.nba);
         expect(free.impactBpmOnly).toBe(true);
         expect('impactBpmOnly' in ok(await prepareNbaPlayer(launched(true)))).toBe(false);
