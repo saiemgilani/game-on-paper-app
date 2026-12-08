@@ -503,5 +503,6 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         leagues: ['cfb', 'nfl'], routes: ['/pricing', '/year/2025/teams/deserved-wins', '/search/seasons', '/all-time/players/passing'],
         reads: [], sources: ['KV: saved teams', 'the game page\'s payload (CSV export)'],
         gates: ['owner-decision'], prs: [541, 720, 721],
+        todo: "promoting this also opens the NFL fourth-down view ('nfl-fourth-down', on since #742), which no card checks: look at /plus/fourth-downs?league=nfl&season=2025 with a Plus session first",
     },
 };
