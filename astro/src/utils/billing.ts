@@ -200,16 +200,19 @@ export function addHold(h: Hold | null, kind: 'refund' | 'dispute', ref: string,
 }
 
 /** `h` once dispute `ref` closed with `outcome`: a restoring outcome drops it (from lost too: an appeal won) and
- * remembers it; `lost` holds for good; anything else leaves it as it was. A refund made beside it still holds. */
+ * remembers it; `lost` holds until an appeal is won; anything else holds it as open, for a human (even a close
+ * delivered before its `created`). One already closed in our favor stays so: its funds came back, so a `lost`
+ * delivered late changes nothing. A refund made beside it still holds. */
 export function closeDispute(h: Hold | null, ref: string, outcome: string): Hold {
     const cur = h ?? EMPTY;
+    if (cur.closed.includes(ref)) return cur;
     const disputes = cur.disputes.filter((d) => d !== ref);
     if (DISPUTE_RESTORES.has(outcome)) {
         return { ...cur, disputes, lost: cur.lost.filter((d) => d !== ref),
             closed: cur.closed.includes(ref) ? cur.closed : [...cur.closed, ref].slice(-CLOSED_KEPT) };
     }
     if (outcome === 'lost') return { ...cur, disputes, lost: cur.lost.includes(ref) ? cur.lost : [...cur.lost, ref] };
-    return cur;
+    return cur.disputes.includes(ref) || cur.lost.includes(ref) ? cur : { ...cur, disputes: [...cur.disputes, ref] };
 }
 
 /** `h` once invoice `inv` of its subscription is seen: a renewal (a new period) paid after the latest refund lifts
@@ -227,9 +230,10 @@ export function liftRefunds(h: Hold, inv: any): Hold {
  * Whether invoice `inv` paid for a period that was already over at `at` (Unix s): every line's service period ended
  * by then. A full refund of such a payment leaves the current period, paid by a later invoice, alone. An invoice
  * whose lines carry no period counts as current (a full refund then ends access).
- * ponytail: reads the invoice's first page of lines (Stripe includes up to 10); subscription invoices have a few
+ * Lines past the first page (Stripe includes up to 10; `has_more`) are unseen, so such an invoice counts as current.
  */
 export function periodOver(inv: any, at: number): boolean {
+    if (inv?.lines?.has_more) return false;
     const ends = (Array.isArray(inv?.lines?.data) ? inv.lines.data : []).map((l: any) => l?.period?.end).filter((e: unknown): e is number => typeof e === 'number');
     return ends.length > 0 && ends.every((e: number) => e <= at);
 }

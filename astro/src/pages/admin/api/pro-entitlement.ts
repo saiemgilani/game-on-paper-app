@@ -6,7 +6,7 @@ import { deleteEntitlement, updateEntitlement } from '../../../resources/pro';
 import { grantEntitlement } from '../../../utils/entitlements';
 import { auditAdmin } from '../../../utils/telemetry';
 import { capRequest, tooLarge } from '../../../utils/feedback';
-import { readHold, StripeError } from '../../../resources/billing';
+import { readHold, StripeError, subscriptionIdsFor } from '../../../resources/billing';
 import { syncSubscription } from '../../../resources/billingSync';
 import { holdReason } from '../../../utils/billing';
 import { readSubscriptionViews } from '../../../resources/account';
@@ -28,8 +28,10 @@ export const GET: APIRoute = async ({ url }) => {
     const email = normalizeEmail(url.searchParams.get('email'));
     if (!isEmail(email)) return Response.json({ ok: false, error: 'email required' }, { status: 400, headers: { 'Cache-Control': 'no-store' } });
     const row = await (env as any).SESSION.get(`pro:ent:${email}`, 'json');
-    // a held subscription has no part in the row any more: its id comes from what /account lists (bill:subs)
-    const subs = Object.keys(await readSubscriptionViews(email).catch(() => ({})));
+    // a held subscription has no part in the row any more: its id comes from Stripe (complete) and from what
+    // /account lists (bill:subs), either one enough when the other can't be read
+    const subs = [...new Set([...Object.keys(await readSubscriptionViews(email).catch(() => ({}))),
+        ...await subscriptionIdsFor(email).catch(() => [] as string[])])];
     const holds = Object.fromEntries((await Promise.all(subs.map(async (id) => [id, await readHold(id)] as const))).filter(([, h]) => h));
     return Response.json({ ok: true, email, entitlement: row, holds }, { headers: { 'Cache-Control': 'no-store' } });
 };

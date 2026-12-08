@@ -1,4 +1,5 @@
-import { applySubscriptions, liftRefunds, subscriptionState, type Hold, type SubscriptionState } from '../utils/billing';
+import { applySubscriptions, holdReason, liftRefunds, subscriptionState, type Hold, type SubscriptionState } from '../utils/billing';
+import { revokeEntitlement } from '../utils/entitlements';
 import { updateEntitlement } from './pro';
 import { writeSubscriptionViews } from './account';
 import { getSubscription, readHold, subscriptionIdsFor, withHolds, writeHold } from './billing';
@@ -24,8 +25,17 @@ export async function syncSubscription(id: string, fresh: Record<string, Hold | 
     const own = given ? fresh[id] : await readHold(id);
     const hold = own ? liftRefunds(own, raw?.latest_invoice) : null;
     if (given || hold !== own) await writeHold(id, hold);
-    const others = (await Promise.all((await subscriptionIdsFor(s.email)).filter((x) => x !== id).map(getSubscription)))
-        .filter((o) => subscriptionState(o).email === s.email);
+    let others: any[];
+    try {
+        others = (await Promise.all((await subscriptionIdsFor(s.email)).filter((x) => x !== id).map(getSubscription)))
+            .filter((o) => subscriptionState(o).email === s.email);
+    } catch (err) {
+        // a hold doesn't wait on Stripe: end this subscription's own part now (the others' are left as they are);
+        // the retry applies the whole address
+        const product = s.plan?.product;
+        if (holdReason(hold) && product) await updateEntitlement(s.email, (cur) => revokeEntitlement(cur, product, { sub: id }));
+        throw err;
+    }
     const subs = await withHolds([s, ...others.map(subscriptionState)], { ...fresh, [id]: hold });
     let detail = '';
     await updateEntitlement(s.email, (cur) => {

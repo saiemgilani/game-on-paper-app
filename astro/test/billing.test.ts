@@ -589,12 +589,15 @@ describe('refunds and disputes end access (owner decision 3)', () => {
         expect(closeDispute(d, 'dp_1', 'won')).toEqual({ ...r, closed: ['dp_1'] });
         expect(closeDispute(d, 'dp_1', 'lost')).toMatchObject({ disputes: [], lost: ['dp_1'] });
         expect(closeDispute(d, 'dp_1', 'under_review')).toBe(d);
-        // a late `created` after its `closed` (won or lost) never reopens it
-        expect(addHold(closeDispute(d, 'dp_1', 'lost'), 'dispute', 'dp_1', at).disputes).toEqual([]);
+        // a late `created` after its `closed` (won or lost) never reopens it, and a lost one stays lost
+        expect(addHold(closeDispute(d, 'dp_1', 'lost'), 'dispute', 'dp_1', at)).toMatchObject({ disputes: [], lost: ['dp_1'] });
+        // won first (funds reinstated), then a `lost` delivered late: still won
+        expect(closeDispute(closeDispute(d, 'dp_1', 'won'), 'dp_1', 'lost')).toEqual({ ...r, closed: ['dp_1'] });
         expect(addHold(closeDispute(null, 'dp_9', 'won'), 'dispute', 'dp_9', at)).toEqual({ ...h0, closed: ['dp_9'] });
         // an appeal won after a loss gives it back
         expect(closeDispute(closeDispute(d, 'dp_1', 'lost'), 'dp_1', 'won')).toMatchObject({ lost: [], disputes: [], refunds: ['ch_1'] });
-        expect(closeDispute(null, 'dp_1', 'under_review')).toEqual(h0);
+        // an unknown outcome holds it as open, for a human, even with no `created` seen yet
+        expect(closeDispute(null, 'dp_1', 'prevented')).toEqual({ ...h0, disputes: ['dp_1'] });
         expect(liftRefunds(d, renewal({ created: at + 1 }))).toEqual({ ...d, refunds: [] });
         expect(liftRefunds(d, renewal({ created: at }))).toBe(d);  // the refunded invoice itself, delivered late
         expect(liftRefunds(d, renewal({ created: at + 1, paid: 0 }))).toBe(d);  // a $0 invoice is no payment
@@ -612,6 +615,7 @@ describe('refunds and disputes end access (owner decision 3)', () => {
         expect(periodOver(invoice({ end: at - 1 }), at)).toBe(true);
         expect(periodOver(invoice({ end: at + 1 }), at)).toBe(false);
         expect(periodOver({ lines: { data: [] } }, at)).toBe(false);
+        expect(periodOver({ lines: { data: [{ period: { end: at - 1 } }], has_more: true } }, at)).toBe(false);  // lines unseen
     });
 
     test('a held subscription ends its part whatever its status; a hand-made grant stays', () => {
@@ -707,13 +711,14 @@ describe('refunds and disputes end access (owner decision 3)', () => {
         subs.sub_1.latest_invoice = invoice({ id: 'in_3', created: NOW_S + 60, reason: 'subscription_cycle' });
         await deliver({ id: 'evt_i3', type: 'invoice.paid', data: { object: subs.sub_1.latest_invoice } });
         expect(await ent('buyer@example.com')).toBeNull();
-        // Stripe sends funds_reinstated beside `closed` for a win: only `closed` acts (no second write or alert)
+        // Stripe sends funds_reinstated beside `closed` for a win: whichever comes first restores access, and only
+        // `closed` announces it (one alert)
         const before = discord().length;
         await deliver(dispute('evt_d2r', 'charge.dispute.funds_reinstated', { status: 'won' }));
         expect(discord()).toHaveLength(before);
-        expect(await hold()).toMatchObject({ disputes: ['dp_1'] });
-        expect(await kv.get('bill:evt:evt_d2r')).toMatch(/not a lost dispute/);
+        expect(await ent('buyer@example.com')).toMatchObject({ tier: 'plus', sub: 'sub_1' });
         await deliver(dispute('evt_d2', 'charge.dispute.closed', { status: 'won' }));
+        expect(discord()).toHaveLength(before + 1);
         expect(await ent('buyer@example.com')).toMatchObject({ tier: 'plus', sub: 'sub_1' });
         expect(await kv.get('bill:evt:evt_d2')).toMatch(/: sub_1 not held/);
         expect(await hold()).toMatchObject({ closed: ['dp_1'], disputes: [] });
@@ -723,6 +728,29 @@ describe('refunds and disputes end access (owner decision 3)', () => {
         expect(discord()).toHaveLength(posts);
         expect(await ent('buyer@example.com')).toMatchObject({ tier: 'plus' });
         expect(discord().at(-1)!.thread_name).toBe('Dispute won 40.00 USD');
+        // a `lost` close delivered after the funds came back changes nothing
+        await deliver(dispute('evt_d2l', 'charge.dispute.closed', { status: 'lost' }));
+        expect(await ent('buyer@example.com')).toMatchObject({ tier: 'plus', sub: 'sub_1' });
+    });
+
+    test('a close with an unknown outcome holds even before its `created`; a sync that fails part-way still ends a held part', async () => {
+        await deliver(completed);
+        await deliver(dispute('evt_x1', 'charge.dispute.closed', { status: 'prevented' }));
+        expect(await ent('buyer@example.com')).toBeNull();
+        expect(await kv.get('bill:evt:evt_x1')).toMatch(/held \(dispute dp_1\) \(outcome prevented: decide by hand\)/);
+        await deliver(dispute('evt_x2', 'charge.dispute.closed', { status: 'won' }));
+        expect(await ent('buyer@example.com')).toMatchObject({ tier: 'plus', sub: 'sub_1' });
+        // the address's other subscriptions unreadable: this one's part ends now; the retry applies the rest
+        const real = vi.mocked(fetch).getMockImplementation()!;
+        let failOnce = true;
+        vi.mocked(fetch).mockImplementation(async (url: any, init?: any) => {
+            if (failOnce && String(url).includes('/v1/subscriptions/search?')) { failOnce = false; return new Response('{"error":{}}', { status: 500 }); }
+            return real(url, init);
+        });
+        expect((await deliver(refund('evt_x3'))).status).toBe(503);
+        expect(await ent('buyer@example.com')).toBeNull();
+        expect((await deliver(refund('evt_x3'))).status).toBe(200);
+        expect(await ent('buyer@example.com')).toBeNull();
     });
 
     test('a lost dispute holds for good; an unknown outcome stays held; two open disputes must both close', async () => {
