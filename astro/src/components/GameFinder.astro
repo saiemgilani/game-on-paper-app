@@ -181,7 +181,7 @@ const countLink = (c: { id: number | string; stats_player_id?: string | null }) 
                   <td class="text-start text-nowrap">{player ? (() => { const href = playerLink(r.athlete_id, r.stats_player_id, r.season); const who = r.athlete_display_name ?? r.athlete_id; return href ? (<a href={href}>{who}</a>) : who; })() : unit === 'coach' ? (r.coach ?? r.coach_id) : (r.team_display_name ?? r.team_id)}{unit !== 'team' && (<span class="text-muted small ms-1">{r.team_abbreviation}</span>)}</td>
                   <td class="text-center text-nowrap">{day(r.game_date)}{r.season_type === 3 && (<span class="badge text-bg-secondary ms-1" title={post}><span aria-hidden="true">P</span><span class="visually-hidden">{post}</span></span>)}</td>
                   <td class="text-center text-nowrap">
-                    <a href={game(r.game_id)}>{r.team_winner === true ? 'W' : r.team_winner === false ? 'L' : r.team_score != null && r.team_score === r.opponent_team_score ? 'T' : ''} <span class="numeral">{r.team_score ?? '—'}-{r.opponent_team_score ?? '—'}</span> {opponent(r)} {r.opponent_team_abbreviation}</a>
+                    <a href={game(r.game_id)}>{r.team_score != null && r.team_score === r.opponent_team_score ? 'T' : r.team_winner === true ? 'W' : r.team_winner === false ? 'L' : ''} <span class="numeral">{r.team_score ?? '—'}-{r.opponent_team_score ?? '—'}</span> {opponent(r)} {r.opponent_team_abbreviation}</a>
                   </td>
                   {columns.map(([key]) => (<td class:list={['text-center', 'numeral', key in filter.stats && 'fw-bold']}>{cell(r[key], key)}</td>))}
                 </tr>

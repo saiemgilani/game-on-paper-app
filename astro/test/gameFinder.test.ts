@@ -263,10 +263,12 @@ describe('football (sdv-db #372)', () => {
         expect(html).toContain(`<span class="fw-bold numeral">${body.count}</span> team games with 35+ PTS, 2024 (home), by <span class="numeral">${body.entities}</span> teams.`);
         expect(section(html, 'game-finder-counts')).toContain(`href="/nfl/team/${body.counts[0].id}"`);
     });
-    test('a tie reads T: no winner and level scores (2024 had none at 35+, so one row is levelled here and put back)', async () => {
+    // sdv-db's NFL schedule marks a finished tie team_winner false for both sides (result > 0 / result < 0), so the level score
+    // decides, not the winner flag
+    test('a tie reads T, not L (2024 had none at 35+, so one row is levelled here and put back)', async () => {
         const r = FB.nfl_team_pts35_home.body.data[0];
         const saved = { ...r };
-        Object.assign(r, { opponent_team_score: r.team_score, team_winner: null });
+        Object.assign(r, { opponent_team_score: r.team_score, team_winner: false });
         try {
             const html = await render('?unit=team&pts=35&from=2024&to=2024&ha=home', on(), 'nfl');
             expect(row(html, r.game_id)).toMatch(new RegExp(`>T <span class="numeral">${r.team_score}-${r.team_score}</span>`));
