@@ -212,12 +212,14 @@ export function closeDispute(h: Hold | null, ref: string, outcome: string): Hold
     return cur;
 }
 
-/** `h` once invoice `inv` of its subscription is seen: a renewal (a new period) paid, made after the latest refund,
- * lifts the refund hold. A plan switch's proration invoice doesn't (it would buy back a refunded period for a few
- * dollars), nor does the refunded invoice itself; a dispute hold stays until it closes. */
+/** `h` once invoice `inv` of its subscription is seen: a renewal (a new period) paid after the latest refund lifts
+ * the refund hold. Paid, not made: a renewal drafted before the refund and charged after it counts. A plan switch's
+ * proration invoice doesn't (it would buy back a refunded period for a few dollars), nor does the refunded invoice
+ * itself (paid before its refund); a dispute hold stays until it closes. */
 export function liftRefunds(h: Hold, inv: any): Hold {
+    const paidAt = inv?.status_transitions?.paid_at ?? inv?.created;  // `created` only if Stripe sent no paid_at
     const renewed = inv?.billing_reason === 'subscription_cycle' && inv?.status === 'paid' && typeof inv?.amount_paid === 'number'
-        && inv.amount_paid > 0 && typeof inv?.created === 'number' && inv.created > h.refundedAt;
+        && inv.amount_paid > 0 && typeof paidAt === 'number' && paidAt > h.refundedAt;
     return renewed && h.refunds.length ? { ...h, refunds: [] } : h;
 }
 

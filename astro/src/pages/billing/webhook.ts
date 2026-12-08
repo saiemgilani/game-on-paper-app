@@ -4,15 +4,15 @@ import { getSecret } from 'astro:env/server';
 import { readCapped } from '../../utils/feedback';
 import { entitlementParts } from '../../utils/entitlements';
 import {
-    addHold, applySubscriptions, closeDispute, DISPUTE_RESTORES, type Hold, holdReason, invoiceSubscription, liftRefunds, type SubscriptionState,
+    addHold, closeDispute, DISPUTE_RESTORES, holdReason, invoiceSubscription,
     MAX_WEBHOOK_BYTES, money, paymentFailedEmail, periodOver, subscriptionState, verifyStripeSignature,
 } from '../../utils/billing';
-import { sendEmail, updateEntitlement } from '../../resources/pro';
-import { writeSubscriptionViews } from '../../resources/account';
+import { sendEmail } from '../../resources/pro';
 import {
     alertDiscord, billingConfigured, eventSeen, getSubscription, invoiceForPayment, markEvent, readHold, readOpenCheckouts, siteUrl, StripeError,
-    subscriptionIdsFor, withHolds, writeCustomer, writeHold, writeOpenCheckouts,
+    writeCustomer, writeOpenCheckouts,
 } from '../../resources/billing';
+import { RetryLater, syncSubscription } from '../../resources/billingSync';
 
 export const prerender = false;
 
@@ -28,43 +28,9 @@ export const prerender = false;
 // handler that read `active` just before a cancel can write its grant after the cancel's revoke. The grant
 // runs only to the paid period's end plus grace; a per-email Durable Object if that ever matters.
 
-/** Not done yet: answer 503 so Stripe sends it again. */
-class RetryLater extends Error {}
-
 const reply = (status: number, body: string) => new Response(body, { status, headers: { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' } });
 const mask = (email: string | null | undefined) => (email ? email.replace(/^(.).*(@.*)$/, '$1***$2') : '(no email)');
 const dashboard = (live: boolean, path: string) => `https://dashboard.stripe.com/${live ? '' : 'test/'}${path}`;
-
-/** Apply the current state of every subscription of `id`'s address, held ones ended (`fresh`: holds just written);
- * returns them too (read fresh, never from search). */
-async function syncSubscription(id: string, fresh: Record<string, Hold | null> = {}): Promise<{ detail: string; subs: SubscriptionState[]; hold?: Hold | null }> {
-    const readAt = Date.now();  // before any read: a sync that read later wins in bill:subs
-    const raw = await getSubscription(id);
-    const s = subscriptionState(raw);
-    // ponytail: only subscriptions this Worker's Checkout made carry gop_email; Payment Links stay on /admin
-    if (!s.email) return { detail: `${id}: no gop_email; left to /admin`, subs: [s] };
-    // a renewal paid after a refund lifts the refund hold, read off the subscription itself: whichever order the
-    // refund and the renewal arrive in, the hold ends up right
-    const own = Object.hasOwn(fresh, id) ? fresh[id] : await readHold(id);
-    const lifted = own ? liftRefunds(own, raw?.latest_invoice) : null;
-    if (own && lifted !== own) await writeHold(id, lifted);
-    const others = (await Promise.all((await subscriptionIdsFor(s.email)).filter((x) => x !== id).map(getSubscription)))
-        .filter((o) => subscriptionState(o).email === s.email);
-    const subs = await withHolds([s, ...others.map(subscriptionState)], { ...fresh, [id]: lifted });
-    let detail = '';
-    await updateEntitlement(s.email, (cur) => {
-        const r = applySubscriptions(cur, subs);
-        detail = r.detail;
-        return r.changed ? r.row : undefined;  // unchanged: no write
-    });
-    // what /account shows (status, renews or ends on); after the grant, so a failed write retries an idempotent sync
-    try {
-        await writeSubscriptionViews(s.email, [raw, ...others], readAt);
-    } catch (err) {
-        throw new RetryLater(`status not stored: ${(err as Error).message}`);
-    }
-    return { detail, subs, hold: lifted };
-}
 
 async function paymentFailed(event: any): Promise<string> {
     const inv = event.data.object;
@@ -103,8 +69,8 @@ async function paidSubscription(pi: unknown): Promise<{ id: string; invoice: any
 }
 
 /** Hold the subscription payment `pi` paid for (a refund's charge id or a dispute id as `ref`) and end its access.
- * Holds are written before the sync: a retried delivery (a failed alert, a Stripe outage) repeats both, idempotently.
- * `refunded`: the refund's total, for a refund (only a refund of the whole invoice ends access). */
+ * The sync stores the hold, before the alert: a retried delivery (a failed alert, a Stripe outage) repeats both,
+ * idempotently. `refunded`: the refund's total, for a refund (only a refund of the whole invoice ends access). */
 async function endAccess(kind: 'refund' | 'dispute', ref: string, pi: unknown, at: number, refunded = 0): Promise<string> {
     const paid = await paidSubscription(pi);
     if (!paid) return 'not a subscription payment: access unchanged; end any by hand (/admin)';
@@ -115,28 +81,28 @@ async function endAccess(kind: 'refund' | 'dispute', ref: string, pi: unknown, a
         const due = paid.invoice?.amount_paid;
         if (typeof due === 'number' && refunded < due) return `${paid.id}: refunded ${refunded} of the ${due} paid for the period; access unchanged`;
     }
-    const h = addHold(await readHold(paid.id), kind, ref, at);
-    await writeHold(paid.id, h);
-    const { detail, subs, hold } = await syncSubscription(paid.id, { [paid.id]: h });
+    const { detail, subs, hold } = await syncSubscription(paid.id, { [paid.id]: addHold(await readHold(paid.id), kind, ref, at) });
     if (!subs[0]?.email) return `${paid.id}: not a Checkout subscription (no gop_email): access unchanged; end it by hand (/admin)`;
-    const still = holdReason(hold ?? null);  // after the sync: a renewal paid since lifts a late refund at once
+    const still = holdReason(hold);  // after the sync: a renewal paid since lifts a late refund at once
     return still ? `${paid.id} held (${still}): ${detail}. Stripe still bills it: cancel it in the dashboard if it should end`
         : `${paid.id}: ${detail}`;  // a dispute already closed in our favor, delivered late
 }
 
 /** A dispute closed (or its funds came back): won, or an inquiry closed, drops it from the hold (a lost one too: an
  * appeal won), and access comes back if nothing else holds the subscription; lost holds it; any other outcome keeps
- * it as it was, for a human. A close is remembered even with no hold, so a `created` delivered after it can't hold. */
-async function disputeClosed(d: any): Promise<{ access: string; changed: boolean }> {
+ * it as it was, for a human. A close is remembered even with no hold, so a `created` delivered after it can't hold.
+ * `appealOnly` (funds reinstated): act only on a dispute recorded lost, else nothing (no write, no alert): Stripe
+ * sends it beside `closed` for an ordinary win, and the two must not both write and alert. */
+async function disputeClosed(d: any, appealOnly = false): Promise<{ access: string; changed: boolean }> {
     const outcome = String(d.status ?? '');
     const paid = await paidSubscription(d.payment_intent);
     if (!paid) return { access: 'not a subscription payment: access unchanged', changed: false };
     const cur = await readHold(paid.id);
+    if (appealOnly && !cur?.lost.includes(String(d.id))) return { access: `${paid.id}: not a lost dispute; left to charge.dispute.closed`, changed: false };
     const h = closeDispute(cur, String(d.id), outcome);
     const changed = JSON.stringify(h) !== JSON.stringify(cur ?? closeDispute(null, '', ''));
-    if (changed) await writeHold(paid.id, h);
-    const { detail, hold } = await syncSubscription(paid.id, { [paid.id]: h });
-    const still = holdReason(hold === undefined ? h : hold);
+    const { detail, hold } = await syncSubscription(paid.id, changed ? { [paid.id]: h } : {});
+    const still = holdReason(hold);
     const odd = DISPUTE_RESTORES.has(outcome) || outcome === 'lost' ? '' : ` (outcome ${outcome || '?'}: decide by hand)`;
     return { access: `${paid.id} ${still ? `held (${still})` : 'not held'}${odd}: ${detail}`, changed };
 }
@@ -146,7 +112,10 @@ const disputeLines = (d: any, live: boolean, access: string) => [`Access: ${acce
 
 /** The access step, then the alert saying what it did. If the step fails (Stripe down, a key missing a permission)
  * the alert still goes out, once per event, saying access is not decided yet; the error then answers 503 and
- * Stripe's retry alerts again with the outcome. A refund is never silent. */
+ * Stripe's retry alerts again with the outcome. A refund is never silent. A Stripe 404 is final (POST marks it
+ * done), so that alert says to decide by hand.
+ * ponytail: `bill:pend` is a cached KV read; a retry within a minute, or a failed put, can send the "not decided"
+ * alert twice. Harmless; the outcome alert is never suppressed. */
 async function withAlert(event: any, title: string, lines: (access: string) => string[], step: () => Promise<string>): Promise<string> {
     let access: string;
     try {
@@ -154,8 +123,10 @@ async function withAlert(event: any, title: string, lines: (access: string) => s
     } catch (err) {
         const key = `bill:pend:${event.id}`;
         if (!await (env as any).SESSION.get(key)) {
+            const gone = err instanceof StripeError && err.status === 404;
             const why = err instanceof StripeError ? `Stripe ${err.status}` : (err as Error)?.name ?? 'error';
-            await alert(title, lines(`not decided yet (${why}); Stripe sends the event again for ~3 days`));
+            await alert(title, lines(gone ? 'not applied: Stripe has no such object (Stripe 404); decide by hand (/admin)'
+                : `not decided yet (${why}); Stripe sends the event again for ~3 days`));
             await (env as any).SESSION.put(key, '1', { expirationTtl: 4 * 86_400 });
         }
         throw err;
@@ -227,8 +198,8 @@ async function handle(event: any): Promise<string> {
         case 'charge.dispute.closed':
             return withAlert(event, disputeTitle(obj), (access) => disputeLines(obj, live, access), async () => (await disputeClosed(obj)).access);
         case 'charge.dispute.funds_reinstated': {
-            // a dispute won (an appeal too); it follows `closed`, so it alerts only when it changed something
-            const r = await disputeClosed(obj);
+            // the funds back: only an appeal won after a loss changes anything (an ordinary win is `closed`'s)
+            const r = await disputeClosed(obj, true);
             return r.changed ? `${r.access}; ${await alert(disputeTitle(obj), disputeLines(obj, live, r.access))}` : r.access;
         }
         default:

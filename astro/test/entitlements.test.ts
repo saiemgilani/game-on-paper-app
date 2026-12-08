@@ -229,16 +229,19 @@ describe('the admin form merges through the helper', () => {
         expect(await SESSION.get('pro:ent:both@example.com')).toBeNull();
     });
 
-    test("a lookup lists refund/dispute holds on the address's subscriptions; lift-hold clears one, remembering closed disputes", async () => {
+    test("a lookup lists refund/dispute holds on the address's subscriptions; lift-hold keeps it when Stripe can't be read", async () => {
         const { GET } = await import('../src/pages/admin/api/pro-entitlement.ts');
         await SESSION.put('bill:subs:held@example.com', JSON.stringify({ sub_h: { status: 'active', at: 1 }, sub_ok: { status: 'active', at: 1 } }));
         await SESSION.put('bill:hold:sub_h', JSON.stringify({ refunds: ['ch_1'], disputes: [], lost: [], closed: ['dp_0'], refundedAt: 5 }));
         const look = async () => (await (GET as any)({ url: new URL('https://gameonpaper.com/admin/api/pro-entitlement?email=held@example.com') })).json();
         expect((await look()).holds).toEqual({ sub_h: { refunds: ['ch_1'], disputes: [], lost: [], closed: ['dp_0'], refundedAt: 5 } });
+        // lifting re-applies the subscription from Stripe (billing.test.ts); unreadable here, so nothing changes
         const res = await post([['email', 'held@example.com'], ['sub', 'sub_h'], ['action', 'lift-hold']]);
-        expect(decodeURIComponent(res.headers.get('Location')!)).toContain('hold lifted on sub_h');
-        expect(JSON.parse((await SESSION.get('bill:hold:sub_h')) as string)).toMatchObject({ refunds: [], closed: ['dp_0'] });
-        expect(decodeURIComponent((await post([['email', 'held@example.com'], ['sub', 'nope'], ['action', 'lift-hold']])).headers.get('Location')!)).toContain('error');
+        expect(decodeURIComponent(res.headers.get('Location')!)).toContain('error: sub_h not lifted');
+        expect(JSON.parse((await SESSION.get('bill:hold:sub_h')) as string)).toMatchObject({ refunds: ['ch_1'] });
+        const loc = async (sub: string) => decodeURIComponent((await post([['email', 'held@example.com'], ['sub', sub], ['action', 'lift-hold']])).headers.get('Location')!);
+        expect(await loc('nope')).toContain('error');
+        expect(await loc('sub_ok')).toContain('no hold on sub_ok');
     });
 
     test('granting Pro to a Plus subscriber keeps the Plus end date', async () => {

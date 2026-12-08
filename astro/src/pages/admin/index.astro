@@ -90,7 +90,13 @@ const subtitle = "Operational dashboards for Game on Paper";
         <button class="btn btn-sm btn-outline-danger" type="submit" name="action" value="remove" formnovalidate>Remove</button>
         {proStatus && <span class="small admin-muted" id="pro-entitlement-result">{proStatus}</span>}
       </form>
-      <p class="small admin-muted mb-0 mt-1">Look one up: <code>/admin/api/pro-entitlement?email=…</code>. A save merges: <code>plus</code> on a Pro holder keeps the Pro tier, and a Pro tier keeps paid Plus. To end one part only, save it with a past date; Remove deletes the whole row (Pro and paid Plus). A save makes that part hand-made: no Stripe event ends it, so an add-on invoiced to a card subscriber needs a date covering both.</p>
+      {/* a refund or dispute holds its subscription (webhook); lifting re-applies it from Stripe at once */}
+      <form method="post" action={entitlementAction} class="d-flex flex-wrap gap-2 align-items-center mt-1">
+        <input class="form-control form-control-sm w-auto" name="email" type="email" placeholder="email" size="28" required />
+        <input class="form-control form-control-sm w-auto" name="sub" placeholder="sub_… (held)" size="24" pattern="sub_\w+" required />
+        <button class="btn btn-sm btn-outline-secondary" type="submit" name="action" value="lift-hold">Lift refund/dispute hold</button>
+      </form>
+      <p class="small admin-muted mb-0 mt-1">Look one up: <code>/admin/api/pro-entitlement?email=…</code> (lists its refund/dispute holds). A save merges: <code>plus</code> on a Pro holder keeps the Pro tier, and a Pro tier keeps paid Plus. To end one part only, save it with a past date; Remove deletes the whole row (Pro and paid Plus). A save makes that part hand-made: no Stripe event ends it, so an add-on invoiced to a card subscriber needs a date covering both.</p>
     </div>
     <h6 class="admin-label">Last 60 minutes</h6>
     <div class="grid2">

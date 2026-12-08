@@ -6,7 +6,9 @@ import { deleteEntitlement, updateEntitlement } from '../../../resources/pro';
 import { grantEntitlement } from '../../../utils/entitlements';
 import { auditAdmin } from '../../../utils/telemetry';
 import { capRequest, tooLarge } from '../../../utils/feedback';
-import { readHold, writeHold } from '../../../resources/billing';
+import { readHold, StripeError } from '../../../resources/billing';
+import { syncSubscription } from '../../../resources/billingSync';
+import { holdReason } from '../../../utils/billing';
 import { readSubscriptionViews } from '../../../resources/account';
 
 export const prerender = false;
@@ -19,8 +21,8 @@ export const prerender = false;
 //   GET  ?email=a@b.c                          -> the stored row, expired or not, and any refund/dispute holds
 //                                                 on the address's subscriptions (bill:hold, utils/billing.ts)
 //   POST form {email, tier, expires, team?, action=save|remove} -> 303 back to /admin
-//   POST form {email, sub, action=lift-hold}   -> clears that subscription's hold (a mistaken one); access comes
-//                                                 back with its next Stripe event, or resend its latest from the dashboard
+//   POST form {email, sub, action=lift-hold}   -> clears that subscription's hold (a mistaken one, an appeal won by
+//                                                 hand) and re-applies it from Stripe at once: access returns now
 // `expires` is a date (YYYY-MM-DD); access runs to the end of that day, UTC.
 export const GET: APIRoute = async ({ url }) => {
     const email = normalizeEmail(url.searchParams.get('email'));
@@ -49,10 +51,19 @@ export const POST: APIRoute = async ({ request, locals }) => {
         const sub = field('sub');
         if (!/^sub_\w{1,64}$/.test(sub)) return back('error: a subscription id (sub_...) is required');
         const h = await readHold(sub);
-        // the closed disputes stay remembered, so a late `created` can't hold it again
-        if (h) await writeHold(sub, { ...h, refunds: [], disputes: [], lost: [] });
-        auditAdmin(locals, 'pro-entitlement', `lift-hold ${sub} (${email})`, true);
-        return back(h ? `hold lifted on ${sub}: access returns with its next Stripe event (or resend its latest)` : `no hold on ${sub}`);
+        if (!h || !holdReason(h)) return back(`no hold on ${sub}`);  // a closed dispute alone is a record, not a hold
+        // re-applied now, from Stripe (the sync stores the lifted hold); the closed disputes stay remembered, so a
+        // late `created` can't hold it again
+        let r: Awaited<ReturnType<typeof syncSubscription>>;
+        try {
+            r = await syncSubscription(sub, { [sub]: { ...h, refunds: [], disputes: [], lost: [] } });
+        } catch (err) {
+            return back(`error: ${sub} not lifted (${err instanceof StripeError ? `Stripe ${err.status}` : (err as Error).message})`);
+        }
+        const owner = r.subs[0]?.email;
+        if (!owner) return back(`error: ${sub} has no gop_email (not a Checkout subscription); grant by hand instead`);
+        auditAdmin(locals, 'pro-entitlement', `lift-hold ${sub} (${owner})`, true);
+        return back(`hold lifted on ${sub} (${owner}): ${r.detail}${owner === email ? '' : ` (the form said ${email})`}`);
     }
     if (field('action') === 'remove') {
         await deleteEntitlement(email);

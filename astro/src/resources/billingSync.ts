@@ -1,0 +1,43 @@
+import { applySubscriptions, liftRefunds, subscriptionState, type Hold, type SubscriptionState } from '../utils/billing';
+import { updateEntitlement } from './pro';
+import { writeSubscriptionViews } from './account';
+import { getSubscription, readHold, subscriptionIdsFor, withHolds, writeHold } from './billing';
+
+// The one way a subscription's state reaches its address's entitlement row: the Stripe webhook after any event, and
+// /admin when it lifts a hold. Its own module so both can call it (account.ts imports billing.ts, so not there).
+
+/** Not done yet: the webhook answers 503 so Stripe sends the event again. */
+export class RetryLater extends Error {}
+
+/** Apply the current state of every subscription of `id`'s address, held ones ended, and return them (read fresh,
+ * never from search). `fresh`: a hold just decided for `id` (or another subscription), not yet stored. The hold of
+ * `id` is written here, once, after the gop_email check: one KV write per key per event (KV takes one a second),
+ * and none for a subscription this Worker never applies. A renewal paid after a refund lifts the refund hold, read
+ * off the subscription's latest invoice, so whichever order the refund and the renewal arrive in, it ends up right. */
+export async function syncSubscription(id: string, fresh: Record<string, Hold | null> = {}): Promise<{ detail: string; subs: SubscriptionState[]; hold: Hold | null }> {
+    const readAt = Date.now();  // before any read: a sync that read later wins in bill:subs
+    const raw = await getSubscription(id);
+    const s = subscriptionState(raw);
+    const given = Object.hasOwn(fresh, id);
+    // ponytail: only subscriptions this Worker's Checkout made carry gop_email; Payment Links stay on /admin
+    if (!s.email) return { detail: `${id}: no gop_email; left to /admin`, subs: [s], hold: given ? fresh[id] : null };
+    const own = given ? fresh[id] : await readHold(id);
+    const hold = own ? liftRefunds(own, raw?.latest_invoice) : null;
+    if (given || hold !== own) await writeHold(id, hold);
+    const others = (await Promise.all((await subscriptionIdsFor(s.email)).filter((x) => x !== id).map(getSubscription)))
+        .filter((o) => subscriptionState(o).email === s.email);
+    const subs = await withHolds([s, ...others.map(subscriptionState)], { ...fresh, [id]: hold });
+    let detail = '';
+    await updateEntitlement(s.email, (cur) => {
+        const r = applySubscriptions(cur, subs);
+        detail = r.detail;
+        return r.changed ? r.row : undefined;  // unchanged: no write
+    });
+    // what /account shows (status, renews or ends on); after the grant, so a failed write retries an idempotent sync
+    try {
+        await writeSubscriptionViews(s.email, [raw, ...others], readAt);
+    } catch (err) {
+        throw new RetryLater(`status not stored: ${(err as Error).message}`);
+    }
+    return { detail, subs, hold };
+}
