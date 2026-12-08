@@ -74,8 +74,9 @@ export async function verifyStripeSignature(payload: Uint8Array, header: string 
     return ok;
 }
 
-/** What the entitlement needs from a Stripe subscription (API version pinned in resources/billing.ts). */
-export interface SubscriptionState { id: string; status: string; email: string | null; plan: Plan | null; periodEnd: number | null; customer: string | null }
+/** What the entitlement needs from a Stripe subscription (API version pinned in resources/billing.ts). `hold`:
+ * why its paid access was ended before its period (holdReason), set from bill:hold:<id> by resources/billing.ts withHolds. */
+export interface SubscriptionState { id: string; status: string; email: string | null; plan: Plan | null; periodEnd: number | null; customer: string | null; hold?: string | null }
 
 export function subscriptionState(sub: any): SubscriptionState {
     const items: any[] = Array.isArray(sub?.items?.data) ? sub.items.data : [];
@@ -117,18 +118,20 @@ export function applySubscriptions(current: unknown, subs: SubscriptionState[], 
     { changed: true; row: EntitlementRow | null; detail: string } | { changed: false; detail: string } {
     let row: unknown = current;
     const notes: string[] = [];
-    for (const s of subs.filter((x) => OVER.has(x.status))) {
+    // a held subscription (refunded, disputed) ends its part whatever Stripe says it is: it still bills until canceled
+    const over = (x: SubscriptionState) => OVER.has(x.status) || !!x.hold;
+    for (const s of subs.filter(over)) {
         row = revokeEntitlement(revokeEntitlement(row, 'pro', { now, sub: s.id }), 'plus', { now, sub: s.id });
-        notes.push(`${s.id} ${s.status}: its part ended`);
+        notes.push(`${s.id} ${s.status}${s.hold ? ` held (${s.hold})` : ''}: its part ended`);
     }
-    const paid = subs.filter((x) => PAID.has(x.status) && x.plan && x.periodEnd !== null)
+    const paid = subs.filter((x) => !over(x) && PAID.has(x.status) && x.plan && x.periodEnd !== null)
         .sort((x, y) => RANK[x.plan!.tier] - RANK[y.plan!.tier]);
     for (const s of paid) {
         const expires = new Date(s.periodEnd! * 1000 + GRACE_MS).toISOString();
         row = grantEntitlement(row, { tier: s.plan!.tier, expires, sub: s.id }, { now, extend: true });
         notes.push(`${s.id} ${s.status}: ${s.plan!.tier} to ${expires.slice(0, 10)}`);
     }
-    for (const s of subs.filter((x) => !OVER.has(x.status) && !paid.includes(x))) {
+    for (const s of subs.filter((x) => !over(x) && !paid.includes(x))) {
         notes.push(`${s.id} ${s.status}${PAID.has(s.status) ? ': no known price or period' : ''}: unchanged`);
     }
     const detail = notes.join('; ');
@@ -140,6 +143,99 @@ export function applySubscriptions(current: unknown, subs: SubscriptionState[], 
 /** One subscription's state applied alone (see applySubscriptions). */
 export function applySubscription(current: unknown, s: SubscriptionState, now = Date.now()) {
     return applySubscriptions(current, [s], now);
+}
+
+// Refunds and disputes (owner decision 3, 2026-12-07, as sdv-db #368 does for the Data API): a cancel keeps access
+// to the period end (the subscription stays `active` until then); a full refund of the current period's payment, or
+// any dispute (an inquiry too) on one of the subscription's payments, ends the part it paid for at once. The
+// subscription is **held** (bill:hold:<sub id>), so its later events (a plan switch, a Portal resume) can't give it
+// back: Stripe keeps billing it until someone cancels it. A refund hold lifts once a renewal (a new period) is paid
+// after it; a dispute hold when every open dispute closes won (or an inquiry closes); a lost dispute holds until an
+// appeal is won. A dispute on an older period's payment holds too (a chargeback says the card wasn't theirs), as on
+// SDV. A new subscription is new money and is never held. An admin grant (no subscription) is never touched by a hold.
+
+/** Why a subscription's access ended early: the refunded charge ids, open and lost dispute ids, disputes already
+ * closed in the merchant's favor (so a `created` delivered after its `closed` can't reopen one), and when the latest
+ * refund was made (Unix s), so only a renewal made after it lifts the refund hold. */
+export interface Hold { refunds: string[]; disputes: string[]; lost: string[]; closed: string[]; refundedAt: number }
+
+/** Dispute outcomes that give access back (an inquiry closed without a chargeback, too). Any other keeps the hold. */
+export const DISPUTE_RESTORES = new Set(['won', 'warning_closed']);
+/** The most closed dispute ids a hold remembers. */
+const CLOSED_KEPT = 20;
+
+const EMPTY: Hold = { refunds: [], disputes: [], lost: [], closed: [], refundedAt: 0 };
+const ids = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+
+/** Whether `h` records anything worth storing (a hold, or a closed dispute to remember). */
+export function holdKept(h: Hold | null): h is Hold {
+    return !!h && [h.refunds, h.disputes, h.lost, h.closed].some((a) => a.length > 0);
+}
+
+/** A stored hold, or null for nothing (or nothing readable). */
+export function parseHold(raw: unknown): Hold | null {
+    if (!raw || typeof raw !== 'object') return null;
+    const r = raw as Record<string, unknown>;
+    const h = { refunds: ids(r.refunds), disputes: ids(r.disputes), lost: ids(r.lost), closed: ids(r.closed),
+        refundedAt: typeof r.refundedAt === 'number' ? r.refundedAt : 0 };
+    return holdKept(h) ? h : null;
+}
+
+/** What still holds the subscription (the strongest), or null when nothing does. */
+export function holdReason(h: Hold | null): string | null {
+    if (!h) return null;
+    if (h.lost.length) return `dispute lost ${h.lost.join(' ')}`;
+    if (h.disputes.length) return `dispute ${h.disputes.join(' ')}`;
+    return h.refunds.length ? `refund ${h.refunds.join(' ')}` : null;
+}
+
+/** `h` with a refund (a charge id) or a newly opened dispute (a dispute id) added at `at` (Unix s); idempotent. A
+ * dispute already closed or lost isn't reopened by a late `created`. */
+export function addHold(h: Hold | null, kind: 'refund' | 'dispute', ref: string, at: number): Hold {
+    const cur = h ?? EMPTY;
+    if (kind === 'refund') {
+        return { ...cur, refunds: cur.refunds.includes(ref) ? cur.refunds : [...cur.refunds, ref], refundedAt: Math.max(cur.refundedAt, at) };
+    }
+    return [cur.disputes, cur.lost, cur.closed].some((a) => a.includes(ref)) ? cur : { ...cur, disputes: [...cur.disputes, ref] };
+}
+
+/** `h` once dispute `ref` closed with `outcome`: a restoring outcome drops it (from lost too: an appeal won) and
+ * remembers it; `lost` holds until an appeal is won; anything else holds it as open, for a human (even a close
+ * delivered before its `created`). One already closed in our favor stays so: its funds came back, so a `lost`
+ * delivered late changes nothing. A refund made beside it still holds. */
+export function closeDispute(h: Hold | null, ref: string, outcome: string): Hold {
+    const cur = h ?? EMPTY;
+    if (cur.closed.includes(ref)) return cur;
+    const disputes = cur.disputes.filter((d) => d !== ref);
+    if (DISPUTE_RESTORES.has(outcome)) {
+        return { ...cur, disputes, lost: cur.lost.filter((d) => d !== ref),
+            closed: cur.closed.includes(ref) ? cur.closed : [...cur.closed, ref].slice(-CLOSED_KEPT) };
+    }
+    if (outcome === 'lost') return { ...cur, disputes, lost: cur.lost.includes(ref) ? cur.lost : [...cur.lost, ref] };
+    return cur.disputes.includes(ref) || cur.lost.includes(ref) ? cur : { ...cur, disputes: [...cur.disputes, ref] };
+}
+
+/** `h` once invoice `inv` of its subscription is seen: a renewal (a new period) paid after the latest refund lifts
+ * the refund hold. Paid, not made: a renewal drafted before the refund and charged after it counts. A plan switch's
+ * proration invoice doesn't (it would buy back a refunded period for a few dollars), nor does the refunded invoice
+ * itself (paid before its refund); a dispute hold stays until it closes. */
+export function liftRefunds(h: Hold, inv: any): Hold {
+    const paidAt = inv?.status_transitions?.paid_at ?? inv?.created;  // `created` only if Stripe sent no paid_at
+    const renewed = inv?.billing_reason === 'subscription_cycle' && inv?.status === 'paid' && typeof inv?.amount_paid === 'number'
+        && inv.amount_paid > 0 && typeof paidAt === 'number' && paidAt > h.refundedAt;
+    return renewed && h.refunds.length ? { ...h, refunds: [] } : h;
+}
+
+/**
+ * Whether invoice `inv` paid for a period that was already over at `at` (Unix s): every line's service period ended
+ * by then. A full refund of such a payment leaves the current period, paid by a later invoice, alone. An invoice
+ * whose lines carry no period counts as current (a full refund then ends access).
+ * Lines past the first page (Stripe includes up to 10; `has_more`) are unseen, so such an invoice counts as current.
+ */
+export function periodOver(inv: any, at: number): boolean {
+    if (inv?.lines?.has_more) return false;
+    const ends = (Array.isArray(inv?.lines?.data) ? inv.lines.data : []).map((l: any) => l?.period?.end).filter((e: unknown): e is number => typeof e === 'number');
+    return ends.length > 0 && ends.every((e: number) => e <= at);
 }
 
 /** The invoice's subscription id (`parent.subscription_details` since 2025-03-31, `subscription` before). */
