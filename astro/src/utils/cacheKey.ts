@@ -10,9 +10,10 @@
  * literal searchParams read and fails when one is missing here.
  */
 import { ADMIN_COOKIE } from './adminSession';
+import { PRO_COOKIE } from './pro';
 import { FLAGS } from './features';
 import { FINDER_STATS } from './gameFinder';
-import { isPlusGatedPage } from './plus';
+import { isBasketballPath, isPlusGatedPage } from './plus';
 import { readCookie } from './preview';
 import { STAT_FILTERS } from './statSearch';
 
@@ -97,6 +98,10 @@ export function skipsCache(request: Request): boolean {
     const url = new URL(request.url);
     if (UNKEYED.test(url.pathname)) return false;
     if (plusGatedForEveryone(url)) return true;
+    // A signed-in visitor on a basketball page may be a Plus viewer, whose render carries the depth sections
+    // (features.ts BBALL_PLUS_FLAGS): the middleware must run to read the entitlement, so no shared copy. Anonymous
+    // visitors keep the cached free page.
+    if (FLAGS['gop-plus'] === 'on' && isBasketballPath(url.pathname) && !!readCookie(request.headers.get('cookie'), PRO_COOKIE)) return true;
     return !!readCookie(request.headers.get('cookie'), ADMIN_COOKIE);
 }
 

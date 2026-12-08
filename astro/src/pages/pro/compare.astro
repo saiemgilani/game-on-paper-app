@@ -54,7 +54,7 @@ const valueRows: [string, (d: CompareProfile) => string][] = [
             <h1 class="fs-3 mb-0">Compare players</h1>
             {docs.length > 0 && <a class="btn btn-sm btn-outline-secondary text-nowrap" href={`/pro/export?ids=${shown.join(',')}`} id="pro-export">Download CSV</a>}
         </div>
-        <p class="text-muted text-small">Up to {PRO_COMPARE_MAX} players, {PRO_SEASON}. The CSV holds the derived metrics, percentile bands{hasValue ? ' and valuation' : ''}{hasGrades ? '; PFF grades stay on the profiles' : ''}.</p>
+        <p class="text-muted text-small">Up to {PRO_COMPARE_MAX} players, {PRO_SEASON}. The CSV holds the derived metrics, percentile bands{hasValue ? ' and valuation' : ''}{hasGrades ? '; PFF grade percentiles stay on the profiles' : ''}.</p>
 
         {full
             ? <p class="text-muted text-small" id="pro-compare-full">{PRO_COMPARE_MAX} players is the most a comparison holds. Remove one to add another.</p>

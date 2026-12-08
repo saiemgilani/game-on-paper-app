@@ -47,6 +47,8 @@ export interface StoredEntitlement { tier: EntitlementTier; expires: string; tea
  * is open to any tier. null = no extra requirement.
  */
 export function proRequirement(path: string): { tiers?: ProTier[]; addon?: ProAddon } | null {
+    // the PFF report: the one file with raw PFF grades and charting stats (owner NQ1, 2026-12-07)
+    if (/^\/pro\/file\/pro\/\d{4}\/players\/\d+\.pff\.pdf$/.test(path)) return { tiers: [...PFF_REPORT_TIERS] };
     if (/^\/pro\/(portal|board)(\/|$)/.test(path) || /^\/pro\/file\/pro\/\d{4}\/portal\//.test(path)) return { addon: 'portal' };
     if (/^\/pro\/teams(\/|$)/.test(path) || /^\/pro\/file\/pro\/\d{4}\/teams\//.test(path)) return { tiers: ['pro', 'program'] };
     if (/^\/pro\/file\/pro\/coaches\//.test(path)) return { addon: 'dossier' };
@@ -208,11 +210,12 @@ export function formatProDelta(key: string, v: unknown): string {
     return key.endsWith('EPAplay') ? signed(roundNumber(v, 2, 2)) : `${signed(roundNumber(v * 100, 1, 1))} pts`;
 }
 
-/** PFF figures print to 1 dp; a key ending `rate` is already a percent. */
-export function formatPffValue(key: string, v: unknown): string {
-    if (!isNum(v)) return '—';
-    return key.endsWith('rate') ? `${roundNumber(v, 1, 1)}%` : roundNumber(v, 1, 1);
-}
+/**
+ * Owner rule NQ1 (2026-12-07): values derived from PFF may be shown to every tier; raw PFF grades and
+ * charting stats only in a report, and only to Program and Agency: the profile's PFF report PDF
+ * (gop-pro `<id>.pff.pdf`). Pages and every other file show PFF percentiles only.
+ */
+export const PFF_REPORT_TIERS: readonly ProTier[] = ['program', 'agency'];
 
 // ---- valuation (contract schema 2 `value`, and the rosters/positions/market reports) ----
 
@@ -253,7 +256,7 @@ export interface BoardEntrant {
     /** band midpoint percentile per metric key */
     band_mid: Record<string, number>
     /** absent in a PFF-free build (gop-pro docs/contract.md) */
-    pff_grade?: number | null
+    pff_grade_key?: string | null
     pff_grade_pct?: number | null
     has_profile: boolean
     /** gop-pro valuation as of the cycle's season (contract: portal board `value`); null when unmatched */
@@ -318,7 +321,7 @@ export function sortBoard(rows: BoardEntrant[], sort: BoardSort | undefined, met
             case 'entered': return e.entered;
             case 'stars': return e.stars;
             case 'band': return e.band_mid?.[metric!] ?? null;
-            case 'pff': return e.pff_grade ?? null;
+            case 'pff': return e.pff_grade_pct ?? null;
             case 'prod': return e.value?.prod_usd ?? null;
             case 'next': return e.value?.proj ?? null;
             case 'projusd': return e.value?.proj_usd ?? null;
@@ -354,7 +357,7 @@ export function digestText(rows: BoardEntrant[], f: BoardFilters, origin: string
     const lines = rows.map((e) => {
         const bits = [e.position, e.from_team, `entered ${e.entered}`];
         if (f.metric && e.band_mid?.[f.metric] !== undefined) bits.push(`band ${roundNumber(e.band_mid[f.metric], 0, 0)}`);
-        if (e.pff_grade !== null && e.pff_grade !== undefined) bits.push(`PFF grade ${roundNumber(e.pff_grade, 1, 1)}`);
+        if (e.pff_grade_pct !== null && e.pff_grade_pct !== undefined) bits.push(`PFF pct ${roundNumber(e.pff_grade_pct, 0, 0)}`);
         const link = e.has_profile && e.espn_id != null ? `\n  ${origin}/pro/players/${e.espn_id}` : '';
         return `- ${e.name}: ${bits.join(', ')}${link}`;
     });

@@ -986,3 +986,81 @@ describe('pages', () => {
         expect(off).not.toContain('id="plus-export"');
     }, 60_000);
 });
+
+describe('the basketball depth layer (G-B, ACC-2026-0181)', () => {
+    const on = (extra: Record<string, boolean> = {}) => ({ flagOverrides: { 'gop-plus': true, 'bball-war': true, nba: true, ...extra } });
+
+    test('a depth flag is on only for a Plus viewer while gop-plus is on; every other flag is untouched', async () => {
+        const { isFeatureEnabled, isFlagLive, BBALL_PLUS_FLAGS } = await import('../src/utils/features');
+        expect(isFeatureEnabled('bball-war', on())).toBe(false);
+        expect(isFlagLive('bball-war', on())).toBe(true);
+        expect(isFeatureEnabled('bball-war', { ...on(), plus: { tier: 'plus' } })).toBe(true);
+        expect(isFeatureEnabled('bball-war', on({ 'gop-plus': false }))).toBe(true); // gop-plus off: today's page
+        expect(isFeatureEnabled('bball-war', { ...on({ 'bball-war': false }), plus: { tier: 'plus' } })).toBe(false); // its own flag still rules
+        expect(isFeatureEnabled('nba', on())).toBe(true); // the league and the free sections stay free
+        expect(BBALL_PLUS_FLAGS.size).toBe(20);
+        for (const f of BBALL_PLUS_FLAGS) expect(FLAGS[f as keyof typeof FLAGS], f).toBeDefined();
+    });
+
+    test('the depth pages of their own go to the Plus card; the free boards do not', async () => {
+        const { isBasketballPlusPage, isBasketballPath } = await import('../src/utils/plus');
+        const live = (flags: string[]) => (f: string) => flags.includes(f);
+        const q = (s = '') => new URLSearchParams(s);
+        expect(isBasketballPlusPage('/nba/shots', q(), live(['nba', 'bball-league-shots']))).toBe(true);
+        expect(isBasketballPlusPage('/wbb/games/find/', q(), live(['wbb', 'bball-game-finder']))).toBe(true);
+        expect(isBasketballPlusPage('/mbb/leaderboards', q('board=value'), live(['mbb', 'bball-leaderboards-v2', 'bball-war-boards']))).toBe(true);
+        expect(isBasketballPlusPage('/mbb/leaderboards', q('board=value'), live(['mbb', 'bball-war-boards'])), 'leaderboards off: its 404').toBe(false);
+        expect(isBasketballPlusPage('/mbb/leaderboards', q('board=lineups'), live(['mbb', 'bball-leaderboards-v2']))).toBe(true);  // the board renders under the leaderboards flag
+        expect(isBasketballPlusPage('/mbb/leaderboards', q('board=impact'), live(['mbb', 'bball-leaderboards-v2', 'bball-war-boards', 'bball-lineups']))).toBe(false);
+        expect(isBasketballPlusPage('/mbb/leaderboards', q(), live(['mbb', 'bball-war-boards']))).toBe(false);
+        expect(isBasketballPlusPage('/nba/shots', q(), live(['bball-league-shots'])), 'league off: its 404').toBe(false);
+        expect(isBasketballPlusPage('/nba/shots', q(), live(['nba'])), 'page flag off: its 404').toBe(false);
+        expect(isPlusGatedPage('/nba/shots', { flagOverrides: { 'gop-plus': true, nba: true, 'bball-league-shots': true } })).toBe(true);
+        // before Plus launches ('gop-plus' in preview), a preview viewer keeps today's page
+        expect(isPlusGatedPage('/nba/shots', { preview: true, flagOverrides: { nba: true, 'bball-league-shots': true } })).toBe(false);
+        expect(isBasketballPath('/nba')).toBe(true);
+        expect(isBasketballPath('/nba/team/2')).toBe(true);
+        expect(isBasketballPath('/nfl/year/2025')).toBe(false);
+        expect(isBasketballPath('/nbax')).toBe(false);
+        // the pricing card names only the live parts of the layer
+        const { plusGatedPageNames } = await import('../src/utils/plus');
+        const names = plusGatedPageNames((f) => ['nba', 'bball-game-finder', 'bball-on-off'].includes(f));
+        expect(names).toContain('basketball on/off and the game finder');
+        expect(plusGatedPageNames((f) => ['bball-game-finder'].includes(f)).join()).not.toContain('basketball');  // no league live
+    });
+
+    test('a signed-in basketball visitor skips the shared cache once gop-plus is on; anonymous visitors keep it', async () => {
+        const anon = new Request('https://gameonpaper.com/nba/team/2');
+        const signedIn = new Request('https://gameonpaper.com/nba/team/2', { headers: { cookie: `${PRO_COOKIE}=${await mintProCookie('fan@example.com', 'pro-secret')}` } });
+        const football = new Request('https://gameonpaper.com/team/2', { headers: { cookie: `${PRO_COOKIE}=x` } });
+        expect(skipsCache(signedIn), 'gop-plus preview').toBe(false);
+        const before = FLAGS['gop-plus'];
+        FLAGS['gop-plus'] = 'on';
+        try {
+            expect(skipsCache(signedIn)).toBe(true);
+            expect(skipsCache(anon)).toBe(false);
+            expect(skipsCache(football)).toBe(false);
+        } finally { FLAGS['gop-plus'] = before; }
+    });
+
+    test('the middleware reads a signed-in visitor\'s entitlement on basketball pages, and a Plus render is no-store', async () => {
+        const [plusState, nba] = [FLAGS['gop-plus'], FLAGS['nba']];
+        FLAGS['gop-plus'] = 'on';
+        FLAGS['nba'] = 'on';
+        try {
+            const plus = await run('/nba/team/2', { email: 'fan@example.com' });
+            expect(plus.locals.plus).toMatchObject({ email: 'fan@example.com' });
+            expect(plus.res.status).toBe(200);
+            expect(plus.res.headers.get('Cache-Control')).toBe('no-store');
+            for (const email of [undefined, 'lapsed@example.com', 'nobody@example.com']) {
+                const free = await run('/nba/team/2', { email });
+                expect(free.res.status, String(email)).toBe(200); // the free page, never a redirect
+                expect(free.locals.plus ?? null, String(email)).toBeNull();
+                expect(free.res.headers.get('Cache-Control'), String(email)).toBeNull();
+            }
+        } finally {
+            FLAGS['gop-plus'] = plusState;
+            FLAGS['nba'] = nba;
+        }
+    });
+});

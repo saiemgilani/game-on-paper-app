@@ -16,7 +16,6 @@
     "pass_success": 19,
     "pass_comppct": 38
    },
-   "pff_grade": 60,
    "pff_grade_pct": 0,
    "has_profile": true,
    "value": {
@@ -52,7 +51,6 @@
     "rec_EPAplay": 78,
     "rec_catchpct": 61
    },
-   "pff_grade": null,
    "pff_grade_pct": null,
    "has_profile": true,
    "value": {
@@ -83,7 +81,6 @@
     "rec_EPAplay": 74,
     "rec_catchpct": 93
    },
-   "pff_grade": null,
    "pff_grade_pct": null,
    "has_profile": false,
    "value": null
@@ -100,7 +97,6 @@
     "rec_EPAplay": 10,
     "rec_catchpct": 29
    },
-   "pff_grade": null,
    "pff_grade_pct": null,
    "has_profile": false
   },
@@ -113,7 +109,6 @@
    "stars": 2,
    "status": "withdrawn",
    "band_mid": {},
-   "pff_grade": 88,
    "pff_grade_pct": 52,
    "has_profile": false
   },
@@ -126,7 +121,6 @@
    "stars": null,
    "status": "entered",
    "band_mid": {},
-   "pff_grade": 65,
    "pff_grade_pct": 65,
    "has_profile": false
   },
@@ -142,7 +136,6 @@
     "rec_EPAplay": 20,
     "rec_catchpct": 39
    },
-   "pff_grade": null,
    "pff_grade_pct": null,
    "has_profile": false
   },
@@ -159,7 +152,6 @@
     "pass_success": 76,
     "pass_comppct": 95
    },
-   "pff_grade": 79,
    "pff_grade_pct": 91,
    "has_profile": false
   },
@@ -175,7 +167,6 @@
     "rush_EPAplay": 94,
     "rush_success": 12
    },
-   "pff_grade": null,
    "pff_grade_pct": null,
    "has_profile": false
   },
@@ -191,7 +182,6 @@
     "rec_EPAplay": 30,
     "rec_catchpct": 49
    },
-   "pff_grade": null,
    "pff_grade_pct": null,
    "has_profile": false
   },
@@ -208,7 +198,6 @@
     "pass_success": 86,
     "pass_comppct": 4
    },
-   "pff_grade": 70,
    "pff_grade_pct": 30,
    "has_profile": false
   },
@@ -224,7 +213,6 @@
     "rush_EPAplay": 3,
     "rush_success": 22
    },
-   "pff_grade": null,
    "pff_grade_pct": null,
    "has_profile": false
   },
@@ -240,7 +228,6 @@
     "rec_EPAplay": 40,
     "rec_catchpct": 59
    },
-   "pff_grade": null,
    "pff_grade_pct": null,
    "has_profile": false
   },
@@ -256,7 +243,6 @@
     "rec_EPAplay": 77,
     "rec_catchpct": 96
    },
-   "pff_grade": null,
    "pff_grade_pct": null,
    "has_profile": false
   },
@@ -269,7 +255,6 @@
    "stars": 4,
    "status": "withdrawn",
    "band_mid": {},
-   "pff_grade": 68,
    "pff_grade_pct": 82,
    "has_profile": false
   },
@@ -282,7 +267,6 @@
    "stars": 5,
    "status": "entered",
    "band_mid": {},
-   "pff_grade": 75,
    "pff_grade_pct": 95,
    "has_profile": false
   },
@@ -298,7 +282,6 @@
     "rec_EPAplay": 87,
     "rec_catchpct": 5
    },
-   "pff_grade": null,
    "pff_grade_pct": null,
    "has_profile": false
   },
@@ -315,7 +298,6 @@
     "pass_success": 42,
     "pass_comppct": 61
    },
-   "pff_grade": 89,
    "pff_grade_pct": 21,
    "has_profile": false
   },
@@ -331,7 +313,6 @@
     "rush_EPAplay": 60,
     "rush_success": 79
    },
-   "pff_grade": null,
    "pff_grade_pct": null,
    "has_profile": false
   },
@@ -347,7 +328,6 @@
     "rec_EPAplay": 97,
     "rec_catchpct": 15
    },
-   "pff_grade": null,
    "pff_grade_pct": null,
    "has_profile": false
   }

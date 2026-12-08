@@ -2,7 +2,8 @@
 /**
  * Odds board (flag 'pro-odds', preview): every book's moneyline for each upcoming game, the book's hold,
  * its no-vig fair %, the consensus and the best price per side. Read from gop-pro odds.py's
- * `pro/odds/odds.json`. Rendered only: the JSON is never offered as a file (The Odds API terms).
+ * `pro/odds/odds.json`. Rendered only: the JSON is never offered as a file. The credit line says
+ * "scraped, top books" and names no feed (owner NQ2, 2026-12-07).
  */
 import GenericPage from '../../layouts/GenericPage.astro';
 import Panel from '../../layouts/panel/GenericPanel.astro';
@@ -72,7 +73,7 @@ const league = pickLeague(doc, Astro.url.searchParams.get('league'));
             <ul class="mb-0">{doc.limits.map((l) => <li>{l}</li>)}</ul>
         </div>
         <p class="text-muted text-small" id="odds-provenance">
-            Lines from The Odds API, snapshot {doc.snapshot}, rendered {fmtStart(doc.rendered)}. Book names identify the source of each
+            Lines scraped from the top books, snapshot {doc.snapshot}, rendered {fmtStart(doc.rendered)}. Book names identify the source of each
             price only; no book endorses or sponsors this page.
         </p>
     </div>

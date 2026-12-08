@@ -457,7 +457,8 @@ async function fixtureText(key: string): Promise<string | null> {
  * (contract.md); pages read the JSON server side through proObject instead.
  */
 export function isProKey(key: string): boolean {
-    return /^pro\/[A-Za-z0-9_\-/]+\.(pdf|csv)$/.test(key) && !key.includes('//') && !key.includes('..');
+    // a name may end '.pff.pdf', the PFF report (proRequirement gates it to program/agency); never '.pff.csv'
+    return /^pro\/[A-Za-z0-9_\-/]+(\.pff\.pdf|\.pdf|\.csv)$/.test(key) && !key.includes('//') && !key.includes('..');
 }
 
 /** A JSON artifact from the bucket, parsed; null when missing or unreadable. */

@@ -15,7 +15,7 @@ import { cleanAbbreviation, formatDistance, formatYardline } from './misc';
 import { toCsv } from './csv';
 import { CFB_FLAGGED_TEAM_CATEGORIES, NFL_FLAGGED_TEAM_CATEGORIES, teamCategoryFirstSeason } from './constants';
 import { isPlusBuilderMetric } from './chartBuilder';
-import { isFeatureEnabled } from './features';
+import { BBALL_PLUS_FLAGS, isFeatureEnabled, isFlagLive, isPlusLaunched } from './features';
 import { isAllTimePath } from './players';
 import { isStatSearchPath } from './statSearch';
 import { isNgsPlusView, ngsLive } from './ngs';
@@ -74,10 +74,32 @@ export function isPlusBuilderChart(path: string, query: URLSearchParams, enabled
     return [query.get('x'), query.get('y')].some((m) => !!m && isPlusBuilderMetric(m));
 }
 
+/** A basketball league's page (/nba, /wnba, /mbb, /wbb and below): where the depth layer's sections render (features.ts BBALL_PLUS_FLAGS). */
+export function isBasketballPath(path: string): boolean {
+    return /^\/(nba|wnba|mbb|wbb)(\/|$)/.test(path);
+}
+
+/**
+ * The basketball depth pages of their own (features.ts BBALL_PLUS_FLAGS): the league shot map, the game finder, and the
+ * WAR/VORP, points-over-expected and lineup leaderboards. Live only with the league's flag and the page's own flag on
+ * (isFlagLive: the flag before its Plus gate); otherwise the route serves what it serves today.
+ */
+export function isBasketballPlusPage(path: string, query: URLSearchParams, live: (flag: string) => boolean): boolean {
+    const m = /^\/(nba|wnba|mbb|wbb)\/(shots|games\/find|leaderboards)\/?$/.exec(path);
+    if (!m || !live(m[1])) return false;
+    if (m[2] === 'shots') return live('bball-league-shots');
+    if (m[2] === 'games/find') return live('bball-game-finder');
+    // the boards live inside 'bball-leaderboards-v2': off, the route 404s, so nothing to gate
+    const board = query.get('board');
+    if (!live('bball-leaderboards-v2')) return false;
+    return ((board === 'value' || board === 'poe') && live('bball-war-boards')) || board === 'lineups';
+}
+
 /**
  * The public pages a Plus entitlement opens once 'gop-plus' is on: four college and two NFL team boards, the stat search, the
  * all-time boards, a chart builder URL plotting a Plus stat or players (isPlusBuilderChart), and a week's NFL Next Gen Stats
- * board (utils/ngs.ts isNgsPlusView; the season board stays free). Only a page its own flag (and, for a board, its first season) renders: any other is its route's 404
+ * board (utils/ngs.ts isNgsPlusView; the season board stays free), and the basketball depth pages (isBasketballPlusPage).
+ * Only a page its own flag (and, for a board, its first season) renders: any other is its route's 404
  * for everyone, never a sale of a page that does not exist. The middleware gates on it, and utils/cacheKey.ts skipsCache keeps
  * these pages out of Workers Caching while they are gated for everyone.
  */
@@ -86,17 +108,31 @@ export function isPlusGatedPage(path: string, locals?: { preview?: boolean; flag
     const board = plusTeamBoard(path);
     if (board) return teamBoardLive(board.slug, board.year, on, board.league);
     return (isStatSearchPath(path) && on('stat-search')) || (isAllTimePath(path) && on('all-time-leaderboards'))
-        || isPlusBuilderChart(path, query, on) || isNgsPlusView(path, query, on);
+        || isPlusBuilderChart(path, query, on) || isNgsPlusView(path, query, on)
+        || (isPlusLaunched(locals) && isBasketballPlusPage(path, query, (flag) => isFlagLive(flag, locals)));
 }
 
 /** The public pages Plus adds, as the pricing card names them: only those whose own flags are on for the viewer. */
+/** BBALL_PLUS_FLAGS grouped as the pricing card names them. */
+const BBALL_PLUS_PARTS: Record<string, string[]> = {
+    lineups: ['bball-lineups', 'bball-ingame-lineups', 'bball-lineup-shotchart'],
+    'on/off': ['bball-on-off', 'bball-player-on-off'],
+    'impact and WAR': ['bball-impact', 'bball-current-impact', 'bball-war', 'bball-war-boards', 'bball-epv', 'bball-poe', 'bball-impact-scatter', 'bball-impact-box', 'bball-career'],
+    'play types': ['bball-play-types', 'bball-play-styles', 'bball-situational'],
+    'the shot finder': ['bball-shot-filters', 'bball-league-shots'],
+    'the game finder': ['bball-game-finder'],
+};
+
 export function plusGatedPageNames(enabled: (flag: string) => boolean): string[] {
     const boards = PLUS_TEAM_BOARDS.filter((c) => teamBoardLive(c, Number.MAX_SAFE_INTEGER, enabled)).map((c) => PLUS_TEAM_BOARD_NAMES[c]);
     const nflBoards = PLUS_NFL_TEAM_BOARDS.filter((c) => teamBoardLive(c, Number.MAX_SAFE_INTEGER, enabled, 'nfl')).map((c) => PLUS_NFL_TEAM_BOARD_NAMES[c]);
+    // the basketball depth layer, named by the parts that are live (BBALL_PLUS_FLAGS)
+    const bballLive = Object.entries(BBALL_PLUS_PARTS).filter(([, flags]) => flags.some(enabled)).map(([name]) => name);
     return [
         ...(boards.length ? [`the ${listPhrase(boards)} college team ${boards.length > 1 ? 'boards' : 'board'}`] : []),
         ...(nflBoards.length ? [`the ${listPhrase(nflBoards)} NFL team ${nflBoards.length > 1 ? 'boards' : 'board'}`] : []),
         ...(ngsLive(enabled) ? ['the weekly NFL Next Gen Stats boards'] : []),
+        ...(['nba', 'wnba', 'mbb', 'wbb'].some(enabled) && bballLive.length ? [`basketball ${listPhrase(bballLive)}`] : []),
         ...(enabled('stat-search') ? ['Season Search'] : []),
         ...(enabled('all-time-leaderboards') ? ['the all-time player boards'] : []),
         'the chart builder\'s advanced efficiency stats' + (enabled('chart-builder-v2') && enabled('chart-builder-players') ? ' and player charts' : ''),
