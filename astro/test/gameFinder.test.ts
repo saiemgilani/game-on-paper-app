@@ -298,6 +298,8 @@ describe('the coach unit (sdv-db #372)', () => {
         const body = FB.nfl_coach_pts30.body;
         expect(typeof body.counts[0].id).toBe('string');
         const html = await render('?unit=coach&pts=30&from=2024&to=2024', on(), 'nfl');
+        // the coach caveat and the closing sentence stay two sentences (a JSX expression ending a line drops the space after it)
+        expect(section(html, 'game-finder-method').replace(/\s+/g, ' ')).toContain('is not credited. The totals');
         expect(html).toContain(`<span class="fw-bold numeral">${body.count}</span> coach games with 30+ PTS, 2024, by <span class="numeral">${body.entities}</span> coaches.`);
         const counts = section(html, 'game-finder-counts');
         expect(counts).toContain(`<td class="text-start">${body.counts[0].name}</td>`);
