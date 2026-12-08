@@ -85,12 +85,13 @@ const hasGrades = playersIndex?.grades !== false;
                 <h2 class="fs-4 mt-4">PFF figures</h2>
                 <p>
                     Grades and charting figures are from <a href="https://www.pff.com">PFF</a>, used under license, and are
-                    PFF's own estimates. We rank them, as a percentile among players rated at the same PFF position (100 or
-                    more snaps), but we don't band them. They cover part of the game for some positions: pass blocking for
+                    PFF's own estimates. Profiles, the portal board and every download show a grade's percentile among
+                    players rated at the same PFF position (100 or more snaps), not the grade itself, and we don't band them. They cover part of the game for some positions: pass blocking for
                     offensive linemen, the pass rush for defensive linemen, and coverage for linebackers and defensive backs.
                     Run blocking, run defense and tackling are not included. A player not matched to PFF, or under 100
-                    snaps, has no grade, and his profile says so. We sell analysis, not PFF's data: no raw PFF export
-                    leaves the site, and the portal board's CSV carries derived columns only.
+                    snaps, has no grade, and his profile says so. We sell analysis, not PFF's data: no page, CSV or
+                    standard PDF carries a raw PFF grade or charting stat. Program and Agency plans also get a PFF report
+                    with each profile, a PDF that prints the raw grades and charting stats for that player.
                 </p>
                 </Fragment>) : (
                 <p id="pro-no-grades">This edition carries no third-party grades and no valuation.</p>

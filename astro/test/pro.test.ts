@@ -17,7 +17,7 @@ import { PRO_BUCKET, SESSION } from './helpers/memKV';
 import { onRequest } from '../src/middleware';
 import { mintPreviewCookie, PREVIEW_COOKIE } from '../src/utils/preview';
 import {
-    describeFilters, digestEntrants, digestText, filterBoard, formatOdds, formatPffValue, formatProDelta, formatProMetric,
+    describeFilters, digestEntrants, digestText, filterBoard, formatOdds, formatProDelta, formatProMetric,
     formatUsd, mintProCookie, parseBoardFilters, PRO_COOKIE, PRO_TOKEN_TTL_S, proAllows, sortBoard, verifyProCookie, type BoardEntrant,
 } from '../src/utils/pro';
 import { claimDownload, claimLoginSend, createLoginToken, isProKey, latestBoard, redeemLoginToken, runProDigest, sweepLoginMarkers } from '../src/resources/pro';
@@ -277,8 +277,6 @@ describe('formatting follows the contract', () => {
         expect(formatProDelta('rec_catchpct', 0.063)).toBe('+6.3 pts');
         expect(formatProDelta('rec_EPAplay', 0.12)).toBe('+0.12');
         expect(formatProDelta('rec_EPAplay', null)).toBe('—');
-        expect(formatPffValue('pass_rush_win_rate', 14.25)).toBe('14.3%');
-        expect(formatPffValue('grades_pass', 84.8)).toBe('84.8');
     });
 });
 
@@ -374,6 +372,12 @@ describe('the pages', () => {
         expect(row).toContain('64 to 97');
         expect(html).toContain('id="pro-pff-table"');
         expect(html).toContain('Passing grade');
+        // owner NQ1: percentiles only on screen, even from an artifact that still carries raw values
+        const pff = html.split('id="pro-pff-table"')[1].split('</table>')[0];
+        expect(pff).not.toMatch(/>\s*70(\.0)?\s*</);
+        expect(html).not.toContain('id="pro-pff-pdf"'); // a Pro-tier viewer gets no PFF report
+        const program = await render('../src/pages/pro/players/[id].astro', '/pro/players/1', { id: '1' }, { ...pro, tier: 'program' });
+        expect(program).toContain('href="/pro/file/pro/2026/players/1.pff.pdf"');
         expect(html).toContain('Below the qualifying sample for at least one metric');
         // the second fixture: a no-band metric, a rate change in points, no PFF panel, both notes
         const wr = await render('../src/pages/pro/players/[id].astro', '/pro/players/2', { id: '2' });
@@ -687,6 +691,11 @@ describe('tiers and add-ons (spec v2 section 3)', () => {
         const pro = { ...base, tier: 'pro' as const };
         expect(proAllows(a, '/pro/players/1')).toBe(true);
         expect(proAllows(a, '/pro/file/pro/2026/players/1.pdf')).toBe(true);
+        // owner NQ1: the raw-PFF report opens to Program and Agency only
+        expect(proAllows(a, '/pro/file/pro/2026/players/1.pff.pdf')).toBe(false);
+        expect(proAllows(pro, '/pro/file/pro/2026/players/1.pff.pdf')).toBe(false);
+        expect(proAllows({ ...base, tier: 'program' }, '/pro/file/pro/2026/players/1.pff.pdf')).toBe(true);
+        expect(proAllows({ ...base, tier: 'agency' }, '/pro/file/pro/2026/players/1.pff.pdf')).toBe(true);
         expect(proAllows(a, '/pro/portal')).toBe(false);
         expect(proAllows(a, '/pro/board')).toBe(false);
         expect(proAllows(a, '/pro/file/pro/2025/portal/board.csv')).toBe(false);
@@ -819,7 +828,7 @@ describe('a PFF-free build (gop-pro GOP_PRO_PFF=0)', () => {
         'pro/2026/players/index.json': { ...fixture('players/index.json'), grades: false },
         'pro/2026/portal/board.json': {
             ...b, scarcity: [], check: [],
-            entrants: b.entrants.map(({ pff_grade_key, pff_grade, pff_grade_pct, ...e }: Record<string, unknown>) => ({ ...e, value: null })),
+            entrants: b.entrants.map(({ pff_grade_key, pff_grade_pct, ...e }: Record<string, unknown>) => ({ ...e, value: null })),
         },
     };
     const pro = { email: 'coach@example.edu', ...live };
@@ -869,14 +878,14 @@ describe('a PFF-free build (gop-pro GOP_PRO_PFF=0)', () => {
         await PRO_BUCKET.put('pro/2026/players/1.json', JSON.stringify(unvalued[0]));
         await PRO_BUCKET.put('pro/2026/players/2.json', JSON.stringify(unvalued[1]));
         await PRO_BUCKET.put('pro/2026/portal/board.json', JSON.stringify({
-            ...b, entrants: b.entrants.map((e: Record<string, unknown>) => ({ ...e, pff_grade: null, pff_grade_pct: null })),
+            ...b, entrants: b.entrants.map((e: Record<string, unknown>) => ({ ...e, pff_grade_key: null, pff_grade_pct: null })),
         }));
         try {
             expect(await render('../src/pages/pro/compare.astro', '/pro/compare?ids=1,2')).toContain('id="pro-compare-value"');
             const { compareCsv } = await import('../src/utils/pro');
             expect(compareCsv(unvalued).split('\r\n')[0]).toContain('projected_usd');
             const board = await render('../src/pages/pro/portal.astro', '/pro/portal');
-            expect(board).toContain('PFF grade');
+            expect(board).toContain('PFF pct');
             expect(board).not.toContain('id="pro-board-edition"');
         } finally {
             await PRO_BUCKET.delete(['pro/2026/players/1.json', 'pro/2026/players/2.json', 'pro/2026/portal/board.json']);
