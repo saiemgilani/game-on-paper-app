@@ -1,8 +1,8 @@
 {
  "flag": "bball-factor-points",
- "generated_at": "2026-12-07T21:40:19.725Z",
+ "generated_at": "2026-12-08T00:23:06.807Z",
  "base": "https://gameonpaper.com",
- "commit": "b722d669295c4e70cb9c9d3ae090eeab06023222",
+ "commit": "8a94f4e1b2a17f974d0fdc357aecac0d09adf808",
  "method": "production-preview",
  "summary": "BB-G58: four-factor point accounting, inside 'bball-team-season' (the season block's factor-points table) and 'bball-lineups' (a Four-factor points basis): the net rating per 100 split into eFG, turnover, rebounding and free-throw points against the league average, for offense and defense, read from sdv-db's team_season_rates and lineup_seasons (sdv-py BB-D42; the parts add up to the net rating). Off: the block and tab are unchanged.",
  "manifest": {
@@ -123,7 +123,7 @@
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
+       "count": 2
       }
      ]
     },
@@ -151,7 +151,7 @@
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 2
+       "count": 1
       }
      ]
     },
@@ -173,12 +173,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2626 ms; /nba/team/1610612750?season=2026&basis=points#lineups: CLS 0.000, LCP 2890 ms",
+   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2570 ms; /nba/team/1610612750?season=2026&basis=points#lineups: CLS 0.000, LCP 2904 ms",
    "routes": [
     {
      "route": "/nba/team/1610612751?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2625.9138000000003,
+     "lcp_ms": 2570.1587,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -186,7 +186,7 @@
     {
      "route": "/nba/team/1610612750?season=2026&basis=points#lineups",
      "cls": 0,
-     "lcp_ms": 2889.6594354980475,
+     "lcp_ms": 2904.157785498047,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -204,8 +204,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b722d669295c4e70cb9c9d3ae090eeab06023222",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47916920480"
+    "sha": "8a94f4e1b2a17f974d0fdc357aecac0d09adf808",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47952535386"
    }
   },
   "E6": {
@@ -219,7 +219,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-07T21:40:19.725Z"
+   "generated_at": "2026-12-08T00:23:06.807Z"
   },
   "E5": {
    "status": "n/a",

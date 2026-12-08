@@ -1,8 +1,8 @@
 {
  "flag": "bball-game-finder",
- "generated_at": "2026-12-07T21:40:19.725Z",
+ "generated_at": "2026-12-08T00:23:06.807Z",
  "base": "https://gameonpaper.com",
- "commit": "b722d669295c4e70cb9c9d3ae090eeab06023222",
+ "commit": "8a94f4e1b2a17f974d0fdc357aecac0d09adf808",
  "method": "production-preview",
  "summary": "BB-G57: /<league>/games/find?unit=&pts=&reb=&...&from=&to=&type=&ha=&res=, the game finder: every player (or team) game with at least the given stats over a season range, home / away, result and season type, the \"how many N+ games\" table and the game rows linking to their game pages, all from one read of sdv-db's /v1/<league>/game_finder (BB-D41: the totals and counts are the route's). Off: the route is the site's 404.",
  "manifest": {
@@ -131,7 +131,7 @@
     {
      "route": "/nba/games/find",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2177.2179000000006,
+     "lcp_ms": 1895.1571,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -139,7 +139,7 @@
     {
      "route": "/wnba/games/find",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2181.8937,
+     "lcp_ms": 1893.4984,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -147,7 +147,7 @@
     {
      "route": "/mbb/games/find",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2181.37035,
+     "lcp_ms": 1894.0554499999998,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -167,8 +167,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b722d669295c4e70cb9c9d3ae090eeab06023222",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47916920480"
+    "sha": "8a94f4e1b2a17f974d0fdc357aecac0d09adf808",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47952535386"
    }
   },
   "E6": {
@@ -181,7 +181,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-07T21:40:19.725Z"
+   "generated_at": "2026-12-08T00:23:06.807Z"
   },
   "E5": {
    "status": "n/a",

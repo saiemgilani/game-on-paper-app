@@ -1,8 +1,8 @@
 {
  "flag": "bball-schedule-context",
- "generated_at": "2026-12-07T21:40:19.725Z",
+ "generated_at": "2026-12-08T00:23:06.807Z",
  "base": "https://gameonpaper.com",
- "commit": "b722d669295c4e70cb9c9d3ae090eeab06023222",
+ "commit": "8a94f4e1b2a17f974d0fdc357aecac0d09adf808",
  "method": "production-preview",
  "summary": "BB-G53: schedule context and rotation on /<league>/team/[id], inside 'bball-team-season'. The schedule gains each game's rest (back-to-back, third in four nights), road-trip position, opponent strength (team_strength) and closing line with the ATS result (game_lines, where lines exist), plus the ATS and back-to-back records; a Rotation section adds a minutes strip (players x games, starts marked) from player_box. Off: none of the three reads and the page unchanged.",
  "manifest": {
@@ -69,7 +69,7 @@
      "read": "mbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-07T16:04:02.313353+00:00",
+     "ingested_at": "2026-12-07T22:30:12.549001+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -77,7 +77,7 @@
      "read": "wbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-07T16:07:27.248423+00:00",
+     "ingested_at": "2026-12-07T22:30:52.105416+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -182,38 +182,10 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "4 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x5, not counted)",
+   "reason": "4 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x6, not counted)",
    "loads": [
     {
      "route": "/nba/team/1610612751?season=2027",
-     "device": "mobile",
-     "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": [],
-     "notices": [
-      {
-       "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
-      }
-     ]
-    },
-    {
-     "route": "/nba/team/1610612751?season=2027",
-     "device": "desktop",
-     "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": [],
-     "notices": [
-      {
-       "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
-      }
-     ]
-    },
-    {
-     "route": "/mbb/team/150?season=2027",
      "device": "mobile",
      "http": 200,
      "ok": true,
@@ -227,7 +199,7 @@
      ]
     },
     {
-     "route": "/mbb/team/150?season=2027",
+     "route": "/nba/team/1610612751?season=2027",
      "device": "desktop",
      "http": 200,
      "ok": true,
@@ -239,28 +211,56 @@
        "count": 1
       }
      ]
+    },
+    {
+     "route": "/mbb/team/150?season=2027",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/mbb/team/150?season=2027",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 2
+      }
+     ]
     }
    ]
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2626 ms; /mbb/team/150?season=2027: CLS 0.000, LCP 2624 ms",
+   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2570 ms",
    "routes": [
     {
      "route": "/nba/team/1610612751?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2625.9138000000003,
+     "lcp_ms": 2570.1587,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/mbb/team/150?season=2027",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2624.4101999999993,
+     "cls": 0,
+     "lcp_ms": 2419.8225999999995,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     }
    ]
   },
@@ -275,8 +275,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b722d669295c4e70cb9c9d3ae090eeab06023222",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47916920480"
+    "sha": "8a94f4e1b2a17f974d0fdc357aecac0d09adf808",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47952535386"
    }
   },
   "E6": {
@@ -289,7 +289,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-07T21:40:19.725Z"
+   "generated_at": "2026-12-08T00:23:06.807Z"
   },
   "E5": {
    "status": "n/a",

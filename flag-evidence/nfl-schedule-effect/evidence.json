@@ -1,8 +1,8 @@
 {
  "flag": "nfl-schedule-effect",
- "generated_at": "2026-12-07T21:40:19.725Z",
+ "generated_at": "2026-12-08T00:23:06.807Z",
  "base": "https://gameonpaper.com",
- "commit": "b722d669295c4e70cb9c9d3ae090eeab06023222",
+ "commit": "8a94f4e1b2a17f974d0fdc357aecac0d09adf808",
  "method": "production-preview",
  "summary": "N2.3 on the NFL team-season page: the same Schedule Effect panel, from nfl-data's nfl_team_adjustment_ledger (served as nfl/team_adjustment_ledger; the season Adj EPA/Play of the NFL team summaries, regular season only). Its own flag, so the NFL panel is promoted on its own. Off: no read, and the page is today's.",
  "manifest": {
@@ -86,20 +86,20 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/year/2025/team/12: CLS 0.000, LCP 2750 ms; /nfl/year/2024/team/2: CLS 0.000, LCP 2750 ms",
+   "reason": "/nfl/year/2025/team/12: CLS 0.000, LCP 2730 ms; /nfl/year/2024/team/2: CLS 0.000, LCP 2740 ms",
    "routes": [
     {
      "route": "/nfl/year/2025/team/12",
-     "cls": 0,
-     "lcp_ms": 2749.84435,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2730.4549999999995,
      "runs": 3,
-     "cls_observed": 0.000034488145251534995,
+     "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/nfl/year/2024/team/2",
-     "cls": 0,
-     "lcp_ms": 2749.63195,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2739.7126000000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -118,8 +118,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b722d669295c4e70cb9c9d3ae090eeab06023222",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47916920480"
+    "sha": "8a94f4e1b2a17f974d0fdc357aecac0d09adf808",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47952535386"
    }
   },
   "E6": {
@@ -130,7 +130,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-07T21:40:19.725Z"
+   "generated_at": "2026-12-08T00:23:06.807Z"
   },
   "E5": {
    "status": "n/a",
