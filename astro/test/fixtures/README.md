@@ -2366,8 +2366,8 @@ join the release parquet's `target_epa` as above); the tests assert on 15 / 17 g
 two teams' receivers' `target_epa`.
 
 ## `fourth-down-kick-penalties-nfl-2025.json`
-Two real 2025 NFL fourth downs where the defense's foul on a kick gave the offense
-a first down and nothing was replayed, keyed by game: 401772729 play
+Two real 2025 NFL fourth-down kicks wiped out by the defense's foul, both with
+`first_down_penalty` set (not trustworthy on a kick), keyed by game: 401772729 play
 4017727294320 (Denver's 60-yard field goal try, no good, with a Leverage foul)
 and 401772937 play 4017729373304 (Buffalo's punt with Roughing the Kicker; the
 processor leaves `punt` false on these no-plays and `punt_play` true).

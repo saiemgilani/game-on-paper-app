@@ -22,8 +22,8 @@ const DELAY = play('401772862', '4017728624041');
 const KNEEL = play('401772862', '4017728624065');
 // LV at DEN 2025 wk 10: a Las Vegas punt with a Denver foul on the return.
 const PUNT_FOUL = nfl944.plays.find((p: any) => String(p.id) === '4017729443338');
-// DEN 2025: a 60-yard field goal try, no good, with a Leverage foul (a first down, no replay); BUF 2025: a punt with
-// Roughing the Kicker (a first down, no replay; the bot said go).
+// DEN 2025: a 60-yard field goal try, no good, wiped out by a Leverage foul; BUF 2025: a punt wiped out by Roughing the
+// Kicker. Both carry first_down_penalty, which on a kick is not trustworthy (some are followed by another fourth down).
 const FG_FIRST_DOWN = kicks['401772729'].plays[0];
 const PUNT_FIRST_DOWN = kicks['401772937'].plays[0];
 
@@ -43,14 +43,13 @@ describe('fourthDownDecision', () => {
         expect([lv.decisions, lv.agreed]).toEqual([1, 1]);
     });
 
-    test("a kick the defense's foul made a first down counts as the kick it was", () => {
+    test("a kick wiped out by the defense's foul is skipped, first_down_penalty or not", () => {
         expect([FG_FIRST_DOWN.fg_attempt, FG_FIRST_DOWN.penalty_no_play, FG_FIRST_DOWN.first_down_penalty]).toEqual([true, true, true]);
         expect([PUNT_FIRST_DOWN.punt, PUNT_FIRST_DOWN.punt_play, PUNT_FIRST_DOWN.penalty_no_play, PUNT_FIRST_DOWN.first_down_penalty]).toEqual([false, true, true, true]);
-        expect(fourthDownDecision(FG_FIRST_DOWN)).toBe('field_goal');
-        expect(fourthDownDecision(PUNT_FIRST_DOWN)).toBe('punt');
+        expect(fourthDownDecision(FG_FIRST_DOWN)).toBeNull();
+        expect(fourthDownDecision(PUNT_FIRST_DOWN)).toBeNull();
         const [den, buf] = fourthDownSummary([FG_FIRST_DOWN, PUNT_FIRST_DOWN], ['11', '2']);
-        expect([den.decisions, den.agreed, buf.decisions, buf.agreed]).toEqual([1, 1, 1, 0]);
-        expect(buf.wpLost).toBeCloseTo(PUNT_FIRST_DOWN.go_wp - PUNT_FIRST_DOWN.punt_wp, 12);
+        expect([den.decisions, buf.decisions]).toEqual([0, 0]);
     });
 
     test('a pre-snap foul or a snap wiped out and replayed is skipped', () => {
