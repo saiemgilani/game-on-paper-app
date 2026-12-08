@@ -21,7 +21,7 @@
     "penalty_detail": "Leverage",
     "punt": false,
     "punt_play": false,
-    "fg_attempt": true,
+    "fg_attempt": false,
     "rush": false,
     "pass": false,
     "sack_vec": false,
@@ -66,6 +66,40 @@
     "fg_wp": 0.5254310667514801,
     "punt_wp": 0.6326554565337482,
     "go_boost": 1.2256380113965792
+   }
+  ]
+ },
+ "401772873": {
+  "plays": [
+   {
+    "game_id": 401772873,
+    "id": 4017728732621,
+    "text": "D.Carlson 24 yard field goal is GOOD, Center-J.Bobenmoyer, Holder-A.Cole.Penalty on LV-S.Forsythe, Unnecessary Roughness, offsetting.Penalty on JAX-T.Walker, Disqualification, offsetting.",
+    "type": {
+     "text": "Field Goal Good"
+    },
+    "start": {
+     "down": 4,
+     "distance": 6,
+     "pos_team": {
+      "id": 13
+     }
+    },
+    "penalty_flag": true,
+    "penalty_no_play": false,
+    "first_down_penalty": false,
+    "punt": false,
+    "punt_play": false,
+    "fg_attempt": true,
+    "rush": false,
+    "pass": false,
+    "sack_vec": false,
+    "kneel_down": false,
+    "fourth_down_recommendation": "go",
+    "go_wp": 0.4975257419464342,
+    "fg_wp": 0.49457583045655085,
+    "punt_wp": null,
+    "go_boost": 0.2949911489883328
    }
   ]
  }

@@ -93,7 +93,7 @@
     "F": [
         {
             "term": "Fourth-down agreement rate",
-            "definition": "The share of a head coach's fourth-down decisions that matched the <a href='#glossary-section-F'>fourth-down model</a> on go or kick; a punt and a field goal both count as a kick. It is a measure of how often the coach made the higher-win-probability call, not how aggressive he was: a coach who goes for it every time the model says go and kicks every time it says kick scores 100%. Shown on the <a href='/year/{season}/coaches/fourth-downs'>head coach fourth-down board</a> next to go rate and win probability left on the field.",
+            "definition": "The share of a head coach's fourth-down decisions that matched the <a href='#glossary-section-F'>fourth-down model</a>'s exact call: go, field goal or punt (a field goal where the model said punt does not agree). It is a measure of how often the coach made the higher-win-probability call, not how aggressive he was: a coach who makes the model's call every time scores 100%. Shown on the <a href='/year/{season}/coaches/fourth-downs'>head coach fourth-down board</a> next to go rate and win probability left on the field.",
             "source": "https://cfb4th.sportsdataverse.org"
         },
         {
@@ -308,7 +308,7 @@
     "W": [
         {
             "term": "Win probability left on the field",
-            "definition": "On each fourth down where the head coach went against the <a href='#glossary-section-F'>fourth-down model</a>'s go-or-kick call, the win probability left on the field is the gap between going for it and the better of the two kicks, in percentage points; a punt where the model preferred a field goal, or the reverse, costs nothing. Summed over a season it is total WP left; divided by the number of decisions it is WP left per decision, the single number that says how costly a coach's fourth-down calls were. Lower is better; a coach who always matched the model would leave zero. Shown on the <a href='/year/{season}/coaches/fourth-downs'>head coach fourth-down board</a>.",
+            "definition": "On each fourth down where the head coach went against the <a href='#glossary-section-F'>fourth-down model</a>'s call, the win probability left on the field is the gap between the model's pick and the option the coach chose, in percentage points, so a punt where the model preferred a field goal costs the difference between the two kicks. Summed over a season it is total WP left; divided by the number of decisions it is WP left per decision, the single number that says how costly a coach's fourth-down calls were. Lower is better; a coach who always matched the model would leave zero. Shown on the <a href='/year/{season}/coaches/fourth-downs'>head coach fourth-down board</a>.",
             "source": "https://cfb4th.sportsdataverse.org"
         },
         {

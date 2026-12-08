@@ -5,6 +5,16 @@
 
 export type FourthDownChoice = 'go' | 'field_goal' | 'punt';
 
+/** "field goal" (NFL, and a pre-snap foul's "(Field Goal formation)") or CFB's "45 yd FG GOOD". */
+const FG_TEXT = /field goal|\bFG\b/i;
+
+/**
+ * A punt or field goal, standing or wiped out. A wiped-out kick carries `punt: false` and, since sdv-py #1556,
+ * `fg_attempt: false`, so `punt_play` and the text mark it, as tendencies' `_KICK` does.
+ */
+const isKick = (play: any): boolean =>
+    !!(play.punt || play.punt_play || play.fg_attempt) || FG_TEXT.test(String(play.text ?? ''));
+
 /** What the offense actually did, read off the play flags; null when ambiguous (a penalty-only row, say). */
 export function fourthDownActual(play: any): FourthDownChoice | null {
     if (play.punt) return 'punt';
@@ -15,8 +25,8 @@ export function fourthDownActual(play: any): FourthDownChoice | null {
 
 /**
  * What the per-team summary counts: only the snap that stands, read off the processor's flags. A kneel is no decision.
- * A punt or field goal that stood is a kick whatever was flagged on the return. A run or pass the defense's foul turned
- * into a first down (`first_down_penalty`) is a go. Any other no-play (a false start, delay of game, or a snap wiped
+ * A punt or field goal that stood is a kick whatever was flagged on the return. A snap that was not a kick (a pre-snap
+ * foul included) the defense's foul turned into a first down (`first_down_penalty`) is a go. Any other no-play (a false start, delay of game, or a snap wiped
  * out and replayed) is skipped, kicks included: on a kick `first_down_penalty` is not trustworthy (2025 NFL: 4 of 26
  * such kicks were followed by another fourth down, so counting them would count one decision twice).
  * ponytail: a kick the defense's foul really did make a first down (Roughing the Kicker) is missed, ~0.5% of
@@ -25,7 +35,7 @@ export function fourthDownActual(play: any): FourthDownChoice | null {
 export function fourthDownDecision(play: any): FourthDownChoice | null {
     if (play.kneel_down === true) return null;
     if (play.penalty_flag === true) {
-        if (play.first_down_penalty === true && !(play.punt || play.punt_play || play.fg_attempt)) return 'go';
+        if (play.first_down_penalty === true && !isKick(play)) return 'go';
         if (play.penalty_no_play === true) return null;
     }
     return fourthDownActual(play);
