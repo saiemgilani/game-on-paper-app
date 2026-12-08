@@ -1,8 +1,8 @@
 {
  "flag": "static-wp-line",
- "generated_at": "2026-12-08T03:38:13.847Z",
+ "generated_at": "2026-12-08T04:39:00.582Z",
  "base": "https://gameonpaper.com",
- "commit": "d1a9173b8cbe652751c839388e6ef61a834164df",
+ "commit": "714344459c17956b5adf7625beb4d5df85acaa97",
  "method": "production-preview",
  "summary": "Phone LCP step 3 (ClaudeCowork specs/2026-12-05-gop-render-blocking-css-design.md): on a football game that is not live, the Win Probability heading, the no-odds note and the GEI / odds / Download Chart line render with the page (components/game/WinProbabilityHead.astro) instead of inside the client:only chart, so that line, the phone LCP element, paints with the page instead of after the chart's script. The chart gets staticHead and leaves them out. Same markup and colours as the chart's (utils/geiRamp.ts is shared). A live game or a game with no plays is unchanged. Off: the page and the chart's props are byte-for-byte today's.",
  "manifest": {
@@ -69,12 +69,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/game/401856682: CLS 0.000, LCP 2921 ms; /nfl/game/401772944: CLS 0.000, LCP 2843 ms",
+   "reason": "/game/401856682: CLS 0.000, LCP 2779 ms; /nfl/game/401772944: CLS 0.000, LCP 2813 ms",
    "routes": [
     {
      "route": "/game/401856682",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2920.93855,
+     "cls": 0,
+     "lcp_ms": 2779.3648000000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -82,7 +82,7 @@
     {
      "route": "/nfl/game/401772944",
      "cls": 0,
-     "lcp_ms": 2843.1429000000007,
+     "lcp_ms": 2812.56815,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -102,8 +102,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "d1a9173b8cbe652751c839388e6ef61a834164df",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47979765798"
+    "sha": "714344459c17956b5adf7625beb4d5df85acaa97",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47982420465"
    }
   },
   "E6": {
@@ -114,7 +114,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-08T03:38:13.847Z"
+   "generated_at": "2026-12-08T04:39:00.582Z"
   },
   "E5": {
    "status": "n/a",

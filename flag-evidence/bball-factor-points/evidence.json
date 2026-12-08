@@ -1,8 +1,8 @@
 {
  "flag": "bball-factor-points",
- "generated_at": "2026-12-08T03:38:13.847Z",
+ "generated_at": "2026-12-08T04:39:00.582Z",
  "base": "https://gameonpaper.com",
- "commit": "d1a9173b8cbe652751c839388e6ef61a834164df",
+ "commit": "714344459c17956b5adf7625beb4d5df85acaa97",
  "method": "production-preview",
  "summary": "BB-G58: four-factor point accounting, inside 'bball-team-season' (the season block's factor-points table) and 'bball-lineups' (a Four-factor points basis): the net rating per 100 split into eFG, turnover, rebounding and free-throw points against the league average, for offense and defense, read from sdv-db's team_season_rates and lineup_seasons (sdv-py BB-D42; the parts add up to the net rating). Off: the block and tab are unchanged.",
  "manifest": {
@@ -111,7 +111,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "4 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x7, not counted)",
+   "reason": "4 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x4, not counted)",
    "loads": [
     {
      "route": "/nba/team/1610612751?season=2027",
@@ -123,7 +123,7 @@
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 2
+       "count": 1
       }
      ]
     },
@@ -137,7 +137,7 @@
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 2
+       "count": 1
       }
      ]
     },
@@ -165,7 +165,7 @@
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 2
+       "count": 1
       }
      ]
     }
@@ -173,20 +173,20 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2610 ms; /nba/team/1610612750?season=2026&basis=points#lineups: CLS 0.000, LCP 2875 ms",
+   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2737 ms; /nba/team/1610612750?season=2026&basis=points#lineups: CLS 0.000, LCP 2894 ms",
    "routes": [
     {
      "route": "/nba/team/1610612751?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2610.2544000000003,
+     "lcp_ms": 2736.8455000000004,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0,
      "status": "warn"
     },
     {
      "route": "/nba/team/1610612750?season=2026&basis=points#lineups",
      "cls": 0,
-     "lcp_ms": 2875.292899999999,
+     "lcp_ms": 2893.9668,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -204,8 +204,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "d1a9173b8cbe652751c839388e6ef61a834164df",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47979765798"
+    "sha": "714344459c17956b5adf7625beb4d5df85acaa97",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47982420465"
    }
   },
   "E6": {
@@ -219,7 +219,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-08T03:38:13.847Z"
+   "generated_at": "2026-12-08T04:39:00.582Z"
   },
   "E5": {
    "status": "n/a",
