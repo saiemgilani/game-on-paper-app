@@ -5,6 +5,21 @@
 
 export type FourthDownChoice = 'go' | 'field_goal' | 'punt';
 
+/**
+ * "field goal" (NFL, and a pre-snap foul's "(Field Goal formation)"), CFB's "45 yd FG GOOD", and the kicker fouls a CFB
+ * row may name with no kick in its text ("Roughing the Kicker ... 1ST down"). Same pattern as sdv-py's `_FG_TEXT`.
+ * shortcut: a fake field goal a defensive foul wiped out reads as a kick (no decision), as "(Punt formation)" does a
+ * fake punt; reading the next snap's down would catch it.
+ */
+const FG_TEXT = /field goal|\bFG\b|roughing the (kicker|holder)|running into (the )?kicker/i;
+
+/**
+ * A punt or field goal, standing or wiped out. A wiped-out kick carries `punt: false` and, since sdv-py #1556,
+ * `fg_attempt: false`, so `punt_play` and the text mark it, as tendencies' `_KICK` does.
+ */
+const isKick = (play: any): boolean =>
+    !!(play.punt || play.punt_play || play.fg_attempt) || FG_TEXT.test(String(play.text ?? ''));
+
 /** What the offense actually did, read off the play flags; null when ambiguous (a penalty-only row, say). */
 export function fourthDownActual(play: any): FourthDownChoice | null {
     if (play.punt) return 'punt';
@@ -15,15 +30,17 @@ export function fourthDownActual(play: any): FourthDownChoice | null {
 
 /**
  * What the per-team summary counts: only the snap that stands, read off the processor's flags. A kneel is no decision.
- * A penalty on a punt or field goal (`punt_play` / `fg_attempt` read the play text) is skipped, and so is a no-play
- * (a false start, delay of game, or a snap wiped out and replayed). A run or pass the defense's foul turned into a
- * first down (`first_down_penalty`) is a "go". The per-play card keeps fourthDownActual.
+ * A punt or field goal that stood is a kick whatever was flagged on the return. A snap that was not a kick (a pre-snap
+ * foul included) the defense's foul turned into a first down (`first_down_penalty`) is a go. Any other no-play (a false start, delay of game, or a snap wiped
+ * out and replayed) is skipped, kicks included: on a kick `first_down_penalty` is not trustworthy (2025 NFL: 4 of 26
+ * such kicks were followed by another fourth down, so counting them would count one decision twice).
+ * ponytail: a kick the defense's foul really did make a first down (Roughing the Kicker) is missed, ~0.5% of
+ * decisions; reading the next snap's down would catch it. The per-play card keeps fourthDownActual.
  */
 export function fourthDownDecision(play: any): FourthDownChoice | null {
     if (play.kneel_down === true) return null;
     if (play.penalty_flag === true) {
-        if (play.punt || play.punt_play || play.fg_attempt) return null;
-        if (play.first_down_penalty === true) return 'go';
+        if (play.first_down_penalty === true && !isKick(play)) return 'go';
         if (play.penalty_no_play === true) return null;
     }
     return fourthDownActual(play);

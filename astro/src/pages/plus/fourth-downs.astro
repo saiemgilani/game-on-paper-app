@@ -129,13 +129,13 @@ const selects: [string, string, Record<string, string>, string | undefined][] = 
         {board.length > 0 && (
             <div class="table-responsive" data-flag="nfl-fourth-down">
                 <table class="table table-sm" id="fourth-down-board">
-                    <caption class="text-small">{season} season, highest go rate first, from the season stats (the same counts as the free Fourth Downs board). Agreement counts a punt and a field goal both as a kick; WP left is in percentage points of win probability, lower is better. A team's decision list counts only the snap that stands, as the game page does, and needs the exact call to agree, so its totals can differ from this row.</caption>
+                    <caption class="text-small">{season} season, highest go rate first, from the season stats (the same rule as the free Fourth Downs board and a team's decision list: the snap that stands, and agreement needs the bot's exact call). WP left is in percentage points of win probability, lower is better.</caption>
                     <thead>
                         <tr>
                             <th class="text-left">Team</th>
                             <th class="text-center" title="Fourth downs where the bot had a recommendation">Decisions</th>
                             <th class="text-center" title="Share of fourth-down decisions where the offense went for it">Go Rate</th>
-                            <th class="text-center" title="Share of decisions matching the bot on go or kick">Bot Agreement</th>
+                            <th class="text-center" title="Share of decisions matching the bot's exact call: go, punt or field goal">Bot Agreement</th>
                             <th class="text-center" title="Go rate on the fourth downs where the bot said go">Went When Told Go</th>
                             <th class="text-center" title="Win probability left on the field per decision, in percentage points; lower is better">WP Left/Decision</th>
                             <th class="text-center" title="Win probability left on the field over every decision, in percentage points; lower is better">Total WP Left</th>

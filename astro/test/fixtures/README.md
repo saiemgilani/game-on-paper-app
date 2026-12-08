@@ -2364,3 +2364,22 @@ season, week, pos_team_id, pos_team>&limit=2000` and gzip the body, adding `SEAS
 select (the Data API refuses a select naming a column its table lacks: until `nfl.adv_player_usage` is reloaded with it,
 join the release parquet's `target_epa` as above); the tests assert on 15 / 17 games, Alabama's FCS game (2197) and the
 two teams' receivers' `target_epa`.
+
+## `fourth-down-kick-penalties-nfl-2025.json`
+Two real 2025 NFL fourth-down kicks wiped out by the defense's foul, both with
+`first_down_penalty` set (not trustworthy on a kick), keyed by game: 401772729 play
+4017727294320 (Denver's 60-yard field goal try, no good, with a Leverage foul)
+and 401772937 play 4017729373304 (Buffalo's punt with Roughing the Kicker; the
+processor leaves `punt` false on these no-plays and `punt_play` true). Also
+401772873 play 4017728732621, a Las Vegas field goal that stood with offsetting
+fouls flagged (the model said go).
+
+**Provenance (2026-12-07):** the Data API's `nfl/espn_pbp`, one row per
+`game_id` + `id`, with only the columns `fourthDownDecision` and
+`fourthDownSummary` read (dotted names nested back, e.g. `start.pos_team.id`). One
+value edited: Denver's try carries `fg_attempt: false`, which the processor emits
+on a wiped-out field goal since sdv-py #1556 (re-run on game 401772729). The Data
+API row predates that and still had `true`. With `false`, the test checks that the
+play's text marks it a kick.
+
+**Used by:** `test/fourthDownPenalties.test.ts`.

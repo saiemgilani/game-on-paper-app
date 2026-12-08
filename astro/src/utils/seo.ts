@@ -469,7 +469,7 @@ export const COACH_BOARD_COPY: Record<string, CoachBoardCopy> = {
         h1: (s, l) => `${coachScope(s, l)} Fourth Down Decisions: Go Rate and Model Agreement`,
         title: (s, l) => `${coachScope(s, l)} Fourth Down Aggressiveness: Go Rate vs the Model | Game on Paper`,
         description: (s, l) => `Fourth down decisions by ${coachPool(s, l)}: go rate, agreement with the win-probability model, go rate when the model says go or kick, conversion rate, and win probability left on the field per decision.`,
-        intro: 'On every fourth down the model compares the win probability of going for it, kicking a field goal and punting. Agreement rate is how often the head coach matched the model on go or kick (a punt and a field goal both count as a kick). Win probability left on the field is the gap between going and the best kick, summed over the decisions that went against the model, so a lower number is better.',
+        intro: 'On every fourth down the model compares the win probability of going for it, kicking a field goal and punting. Agreement rate is how often the head coach made the model\'s exact call (go, field goal or punt). Win probability left on the field is the gap between the model\'s pick and the option the coach chose, summed over the decisions that went against the model, so a lower number is better.',
         variables: ['fourth-down go rate', 'fourth-down agreement rate', 'go rate when the model says go', 'fourth-down conversion rate', 'win probability left on the field'],
     },
     defense: {

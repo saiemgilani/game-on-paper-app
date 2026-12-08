@@ -11,13 +11,13 @@ const byTerm = (t: string) => entries.find((e) => e.term === t);
 // The explainer wave-2 audit (2026-09-30) read each definition against the code
 // that computes it; these pin the corrected claims.
 describe('definitions say what the code computes', () => {
-    test('fourth downs: a three-way recommendation, but confidence, agreement and WP left are go against the best kick', () => {
+    test('fourth downs: a three-way recommendation; confidence is go against the best kick, agreement and WP left use the exact call', () => {
         const rec = byTerm('Fourth down recommendations')!.definition;
         expect(rec).toContain('each choice (go, field goal, punt)');
         expect(rec).toContain('between going for it and the better of the two kicks');
         expect(rec).not.toContain('second-highest');
-        expect(byTerm('Fourth-down agreement rate')!.definition).toContain('on go or kick; a punt and a field goal both count as a kick');
-        expect(byTerm('Win probability left on the field')!.definition).toContain('the gap between going for it and the better of the two kicks');
+        expect(byTerm('Fourth-down agreement rate')!.definition).toContain("exact call: go, field goal or punt");
+        expect(byTerm('Win probability left on the field')!.definition).toContain("the gap between the model's pick and the option the coach chose");
     });
 
     test('scoring opportunities count runs and passes; seconds per play is game clock, not a chosen tempo', () => {

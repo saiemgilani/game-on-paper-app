@@ -31,7 +31,7 @@ const allNearTies = withinLabel != null && rows.length > 0 && rows.every((r) => 
 <Panel id="decision-summary" title="Fourth Down Decisions" show={true}>
     <div class="table-responsive" slot="panel-body">
         <table class="table table-sm" style="width: auto;">
-            <caption id={phoneToggle ? 'decision-summary-explainer' : undefined} class="text-muted text-small">Decisions count the snap that stands: a run or pass the defense's penalty made a first down is a go; kneels, penalties on punts and field goals, and snaps a penalty wiped out are left out. WP Lost: the bot's win probability for its pick minus the team's choice, summed over the disagreements.{withinLabel && ` Decisions where the bot's pick was less than ${nearTieWpPoints}% WP ahead of the next-best option are left out and counted under ${withinLabel}.`}</caption>
+            <caption id={phoneToggle ? 'decision-summary-explainer' : undefined} class="text-muted text-small">Decisions count the snap that stands: a punt or field goal counts as a kick even with a flag on the return, and any other snap the defense's penalty made a first down is a go; kneels and other snaps a penalty wiped out are left out. WP Lost: the bot's win probability for its pick minus the team's choice, summed over the disagreements.{withinLabel && ` Decisions where the bot's pick was less than ${nearTieWpPoints}% WP ahead of the next-best option are left out and counted under ${withinLabel}.`}</caption>
             <thead>
                 <tr>
                     <th class="box-heading">Team</th>

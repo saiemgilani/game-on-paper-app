@@ -9,7 +9,9 @@
  *           punt at 0.92); the two punts where the bot said go (1.45, 2.33) still count
  *   401873094 (CAR at TB, NFL 2026; fixtures/game-401873094-nfl.json.gz):
  *     CAR   5 / 3 / 1.2%  ->  2 / 1 / 1.2%, within 1%: 3 (a punt at 0.05 where the bot said go, punts at 0.22, 0.24)
- *     TB    6 / 3 / 1.0%  ->  1 / 1 / 0.0%, within 1%: 5 (every disagreement was within a point)
+ *     TB    7 / 4 / 1.0%  ->  2 / 2 / 0.0%, within 1%: 5 (every disagreement was within a point)
+ *     (TB's counts include its punt with a return foul, which stood and matched the bot at 2.01; CAR's field goal
+ *     wiped out by Unnecessary Roughness is no decision)
  */
 import { gunzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
@@ -114,7 +116,7 @@ describe('fourthDownSummary with the near-tie threshold', () => {
     test('NFL 401873094: the game the request came from', () => {
         const [car, tb] = fourthDownSummary(nfl.plays, [CAR, TB], { nearTieWpPoints: NEAR_TIE_WP_POINTS });
         expect([car.decisions, car.agreed, car.nearTies]).toEqual([2, 1, 3]);
-        expect([tb.decisions, tb.agreed, tb.nearTies]).toEqual([1, 1, 5]);
+        expect([tb.decisions, tb.agreed, tb.nearTies]).toEqual([2, 2, 5]);
         expect(car.wpLost).toBeCloseTo(0.0118, 3);
         expect(tb.wpLost).toBe(0);
     });
@@ -122,7 +124,7 @@ describe('fourthDownSummary with the near-tie threshold', () => {
     test('without the option every decision counts, as before', () => {
         const [car, tb] = fourthDownSummary(nfl.plays, [CAR, TB]);
         expect([car.decisions, car.agreed, car.nearTies]).toEqual([5, 3, 0]);
-        expect([tb.decisions, tb.agreed, tb.nearTies]).toEqual([6, 3, 0]);
+        expect([tb.decisions, tb.agreed, tb.nearTies]).toEqual([7, 4, 0]);
         expect(car.wpLost).toBeCloseTo(0.0122, 3);
         expect(tb.wpLost).toBeCloseTo(0.0103, 3);
     });
@@ -173,12 +175,12 @@ describe('the game page panel', () => {
         expect(caption).toContain("Decisions where the bot&#39;s pick was less than 1% WP ahead of the next-best option are left out and counted under Within 1%.");
     });
 
-    test('flag on, NFL: the same panel, CAR 2 / 1 / 1.2% and TB 1 / 1 / 0.0%', async () => {
+    test('flag on, NFL: the same panel, CAR 2 / 1 / 1.2% and TB 2 / 2 / 0.0%', async () => {
         const t = parseTable(panelOf(await render('nfl', nfl, true))!);
         expect(t.headers).toEqual(['Team', 'Decisions', 'Agreed', 'WP Lost', 'Within 1%']);
-        expect(t.rows.slice(1)).toEqual([['CAR', '2', '1', '1.2%', '3'], ['TB', '1', '1', '0.0%', '5']]);
+        expect(t.rows.slice(1)).toEqual([['CAR', '2', '1', '1.2%', '3'], ['TB', '2', '2', '0.0%', '5']]);
         const off = parseTable(panelOf(await render('nfl', nfl, false))!);
-        expect(off.rows.slice(1)).toEqual([['CAR', '5', '3', '1.2%'], ['TB', '6', '3', '1.0%']]);
+        expect(off.rows.slice(1)).toEqual([['CAR', '5', '3', '1.2%'], ['TB', '7', '4', '1.0%']]);
     });
 
     test('a game where every decision was a near-tie still shows the panel, so nothing is hidden', async () => {
