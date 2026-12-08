@@ -1,8 +1,8 @@
 {
  "flag": "mbb",
- "generated_at": "2026-12-08T00:23:06.807Z",
+ "generated_at": "2026-12-08T02:19:14.218Z",
  "base": "https://gameonpaper.com",
- "commit": "8a94f4e1b2a17f974d0fdc357aecac0d09adf808",
+ "commit": "b0506930f22c1c3f09962bb0b3618802b7a93e62",
  "method": "production-preview",
  "summary": "Men's college basketball (pages/mbb/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off, in a one-line commit: the sitemap then lists /mbb, the Header's pages and the 365 member team pages.",
  "manifest": {
@@ -216,7 +216,7 @@
     {
      "route": "/mbb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2158.69965,
+     "lcp_ms": 2463.4994,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -224,7 +224,7 @@
     {
      "route": "/mbb/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2312.0257,
+     "lcp_ms": 2464.7927000000004,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -233,7 +233,7 @@
   },
   "E4": {
    "status": "pass",
-   "reason": "73 tests turn it on",
+   "reason": "74 tests turn it on",
    "covering": [
     "astro/test/adminNavLink.render.test.ts",
     "astro/test/basketballCompare.test.ts",
@@ -277,6 +277,7 @@
     "astro/test/playerProps.test.ts",
     "astro/test/playerWar.test.ts",
     "astro/test/playoffPicture.test.ts",
+    "astro/test/plus.test.ts",
     "astro/test/pregameProjection.test.ts",
     "astro/test/pregameProjectionOff.test.ts",
     "astro/test/shiftChart.test.ts",
@@ -354,6 +355,7 @@
     "astro/test/playerProps.test.ts",
     "astro/test/playerWar.test.ts",
     "astro/test/playoffPicture.test.ts",
+    "astro/test/plus.test.ts",
     "astro/test/pregameProjection.test.ts",
     "astro/test/pregameProjectionOff.test.ts",
     "astro/test/purgeGame.test.ts",
@@ -424,8 +426,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "8a94f4e1b2a17f974d0fdc357aecac0d09adf808",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47952535386"
+    "sha": "b0506930f22c1c3f09962bb0b3618802b7a93e62",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47969174578"
    }
   },
   "E6": {
@@ -438,7 +440,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-08T00:23:06.807Z"
+   "generated_at": "2026-12-08T02:19:14.218Z"
   },
   "E5": {
    "status": "n/a",

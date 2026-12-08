@@ -1,8 +1,8 @@
 {
  "flag": "bball-on-off",
- "generated_at": "2026-12-08T00:23:06.807Z",
+ "generated_at": "2026-12-08T02:19:14.218Z",
  "base": "https://gameonpaper.com",
- "commit": "8a94f4e1b2a17f974d0fdc357aecac0d09adf808",
+ "commit": "b0506930f22c1c3f09962bb0b3618802b7a93e62",
  "method": "production-preview",
  "summary": "The team page's On/Off and WOWY section (BB-G4) on /<league>/team/[id], inside each league's flag: each player's team on and off the floor and one player's teammate pairs (sdv-db's player_on_off and player_wowy). Off: no read and the team page is today's, byte for byte.",
  "manifest": {
@@ -187,12 +187,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612750?season=2027: CLS 0.000, LCP 2728 ms",
+   "reason": "/nba/team/1610612750?season=2027: CLS 0.000, LCP 2735 ms; /mbb/team/150?season=2027: CLS 0.000, LCP 2610 ms",
    "routes": [
     {
      "route": "/nba/team/1610612750?season=2027",
-     "cls": 0,
-     "lcp_ms": 2728.121346630668,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2735.3269999999998,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -200,18 +200,19 @@
     {
      "route": "/mbb/team/150?season=2027",
      "cls": 0,
-     "lcp_ms": 2419.8225999999995,
+     "lcp_ms": 2610.1251,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "warn"
     }
    ]
   },
   "E4": {
    "status": "pass",
-   "reason": "7 tests turn it on",
+   "reason": "8 tests turn it on",
    "covering": [
     "astro/test/onOff.test.ts",
+    "astro/test/plus.test.ts",
     "astro/test/teamSeason.test.ts",
     "astro/test/mbb/pages.render.test.ts",
     "astro/test/nba/byteIdentity.render.test.ts",
@@ -221,6 +222,7 @@
    ],
    "naming": [
     "astro/test/onOff.test.ts",
+    "astro/test/plus.test.ts",
     "astro/test/teamSeason.test.ts",
     "astro/test/mbb/pages.render.test.ts",
     "astro/test/nba/byteIdentity.render.test.ts",
@@ -230,8 +232,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "8a94f4e1b2a17f974d0fdc357aecac0d09adf808",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47952535386"
+    "sha": "b0506930f22c1c3f09962bb0b3618802b7a93e62",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47969174578"
    }
   },
   "E6": {
@@ -244,7 +246,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-08T00:23:06.807Z"
+   "generated_at": "2026-12-08T02:19:14.218Z"
   },
   "E5": {
    "status": "n/a",

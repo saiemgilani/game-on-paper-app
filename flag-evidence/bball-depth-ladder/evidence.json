@@ -1,8 +1,8 @@
 {
  "flag": "bball-depth-ladder",
- "generated_at": "2026-12-08T00:23:06.807Z",
+ "generated_at": "2026-12-08T02:19:14.218Z",
  "base": "https://gameonpaper.com",
- "commit": "8a94f4e1b2a17f974d0fdc357aecac0d09adf808",
+ "commit": "b0506930f22c1c3f09962bb0b3618802b7a93e62",
  "method": "production-preview",
  "summary": "BB-G61: a Depth ladder section on /<league>/team/[id]: the team's players on the producer's WAR tiers (sdv-db's roster_tiers: Star, Starter, Rotation, Bench, Fringe by WAR percentile among the players over a possession floor, a traded player on each of his teams; sdv-py BB-G61; college ?tiers=d1|conference) beside the league's median players per team in each tier (roster_tier_shape). No tier, no rung; a season with no ladder yet has no section. Off: no read, no section.",
  "manifest": {
@@ -107,7 +107,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "4 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x5, not counted)",
+   "reason": "4 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x4, not counted)",
    "loads": [
     {
      "route": "/nba/team/1610612751?season=2027",
@@ -119,7 +119,7 @@
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 2
+       "count": 1
       }
      ]
     },
@@ -169,12 +169,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2570 ms; /mbb/team/150?season=2026&tiers=d1: CLS 0.000, LCP 2614 ms",
+   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2593 ms; /mbb/team/150?season=2026&tiers=d1: CLS 0.000, LCP 2606 ms",
    "routes": [
     {
      "route": "/nba/team/1610612751?season=2027",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2570.1587,
+     "cls": 0,
+     "lcp_ms": 2592.5898,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -182,7 +182,7 @@
     {
      "route": "/mbb/team/150?season=2026&tiers=d1",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2613.61575,
+     "lcp_ms": 2606.1582000000008,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -202,8 +202,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "8a94f4e1b2a17f974d0fdc357aecac0d09adf808",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47952535386"
+    "sha": "b0506930f22c1c3f09962bb0b3618802b7a93e62",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47969174578"
    }
   },
   "E6": {
@@ -216,7 +216,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-08T00:23:06.807Z"
+   "generated_at": "2026-12-08T02:19:14.218Z"
   },
   "E5": {
    "status": "n/a",

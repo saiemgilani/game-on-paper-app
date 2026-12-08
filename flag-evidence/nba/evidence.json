@@ -1,8 +1,8 @@
 {
  "flag": "nba",
- "generated_at": "2026-12-08T00:23:06.807Z",
+ "generated_at": "2026-12-08T02:19:14.218Z",
  "base": "https://gameonpaper.com",
- "commit": "8a94f4e1b2a17f974d0fdc357aecac0d09adf808",
+ "commit": "b0506930f22c1c3f09962bb0b3618802b7a93e62",
  "method": "production-preview",
  "summary": "The whole NBA surface (pages/nba/**, the Header's league menu entry). Gated once in middleware like 'nfl': a viewer without the preview cookie gets the site's 404 for any /nba path. The Blazing the Nets shooting dashboards, read live from the Data API's nba_stats tables. Promote to 'on' when the design owner signs off: that is the flag flip alone (PR 2 and PR 3 shipped the routes; the Header's league menu and the sitemap react to 'on', see nbaHeaderOn.test.ts and sitemapNbaOn.test.ts).",
  "manifest": {
@@ -190,7 +190,7 @@
     {
      "route": "/nba",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2156.27445,
+     "lcp_ms": 2155.0238999999997,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -198,7 +198,7 @@
     {
      "route": "/nba/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2011.7656999999997,
+     "lcp_ms": 2003.12055,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -443,8 +443,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "8a94f4e1b2a17f974d0fdc357aecac0d09adf808",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47952535386"
+    "sha": "b0506930f22c1c3f09962bb0b3618802b7a93e62",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47969174578"
    }
   },
   "E6": {
@@ -459,7 +459,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-08T00:23:06.807Z"
+   "generated_at": "2026-12-08T02:19:14.218Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,8 +1,8 @@
 {
  "flag": "bball-leaderboards-v2",
- "generated_at": "2026-12-08T00:23:06.807Z",
+ "generated_at": "2026-12-08T02:19:14.218Z",
  "base": "https://gameonpaper.com",
- "commit": "8a94f4e1b2a17f974d0fdc357aecac0d09adf808",
+ "commit": "b0506930f22c1c3f09962bb0b3618802b7a93e62",
  "method": "production-preview",
  "summary": "The basketball leaderboards (BB-G8): /<league>/leaderboards inside each league's flag, with the Impact, Teams and Lineups boards; basis, qualified and Values/Percentiles selects; the NBA Impact board's Season vs Current view adds current_impact (BB-D39). sdv-db's player_impact / ncaa_rapm, team_season_rates, team_strength, team_season_flow and lineup_seasons: every value, rank and percentile is the producer's. Off: the page is the site's 404, and no other page links to it.",
  "manifest": {
@@ -282,7 +282,7 @@
     {
      "route": "/nba/leaderboards?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2009.4849000000002,
+     "lcp_ms": 2001.8322999999996,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -290,7 +290,7 @@
     {
      "route": "/mbb/leaderboards?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2009.9238,
+     "lcp_ms": 2002.1667,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -299,11 +299,12 @@
   },
   "E4": {
    "status": "pass",
-   "reason": "5 tests turn it on",
+   "reason": "6 tests turn it on",
    "covering": [
     "astro/test/classFilter.byteIdentity.test.ts",
     "astro/test/classFilter.test.ts",
     "astro/test/leaderboardsV2.test.ts",
+    "astro/test/plus.test.ts",
     "astro/test/warBoards.test.ts",
     "astro/test/nba/byteIdentity.render.test.ts"
    ],
@@ -311,13 +312,14 @@
     "astro/test/classFilter.byteIdentity.test.ts",
     "astro/test/classFilter.test.ts",
     "astro/test/leaderboardsV2.test.ts",
+    "astro/test/plus.test.ts",
     "astro/test/warBoards.test.ts",
     "astro/test/nba/byteIdentity.render.test.ts"
    ],
    "main": {
     "conclusion": "success",
-    "sha": "8a94f4e1b2a17f974d0fdc357aecac0d09adf808",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47952535386"
+    "sha": "b0506930f22c1c3f09962bb0b3618802b7a93e62",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47969174578"
    }
   },
   "E6": {
@@ -329,7 +331,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-08T00:23:06.807Z"
+   "generated_at": "2026-12-08T02:19:14.218Z"
   },
   "E5": {
    "status": "n/a",

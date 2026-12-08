@@ -1,8 +1,8 @@
 {
  "flag": "bball-war",
- "generated_at": "2026-12-08T00:23:06.807Z",
+ "generated_at": "2026-12-08T02:19:14.218Z",
  "base": "https://gameonpaper.com",
- "commit": "8a94f4e1b2a17f974d0fdc357aecac0d09adf808",
+ "commit": "b0506930f22c1c3f09962bb0b3618802b7a93e62",
  "method": "production-preview",
  "summary": "WAR, VORP and EPV added (BB-G27) inside each league's flag: the player page's Value block, WAR always with its 90% interval, from sdv-db's player_war (BB-D26) and, from 2021-22, epv_player_seasons (sdv-db #223); it closes the Impact panel (a section of its own with 'bball-impact' off), whose own WAR then reads \"Impact WAR\". Off: no read and the player page is today's, byte for byte.",
  "manifest": {
@@ -169,20 +169,20 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/players/1629029?season=2027: CLS 0.000, LCP 3327 ms; /nba/players/1629008?season=2026: CLS 0.000, LCP 2633 ms",
+   "reason": "/nba/players/1629008?season=2026: CLS 0.000, LCP 2641 ms",
    "routes": [
     {
      "route": "/nba/players/1629029?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3327.2526000000007,
+     "lcp_ms": 2320.6417999999994,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/nba/players/1629008?season=2026",
-     "cls": 0,
-     "lcp_ms": 2632.5039500000003,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2640.9233499999996,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -191,10 +191,11 @@
   },
   "E4": {
    "status": "pass",
-   "reason": "8 tests turn it on",
+   "reason": "9 tests turn it on",
    "covering": [
     "astro/test/basketballCompare.test.ts",
     "astro/test/playerWar.test.ts",
+    "astro/test/plus.test.ts",
     "astro/test/shotQuality.test.ts",
     "astro/test/mbb/pages.render.test.ts",
     "astro/test/nba/byteIdentity.render.test.ts",
@@ -205,6 +206,7 @@
    "naming": [
     "astro/test/basketballCompare.test.ts",
     "astro/test/playerWar.test.ts",
+    "astro/test/plus.test.ts",
     "astro/test/shotQuality.test.ts",
     "astro/test/mbb/pages.render.test.ts",
     "astro/test/nba/byteIdentity.render.test.ts",
@@ -214,8 +216,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "8a94f4e1b2a17f974d0fdc357aecac0d09adf808",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47952535386"
+    "sha": "b0506930f22c1c3f09962bb0b3618802b7a93e62",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47969174578"
    }
   },
   "E6": {
@@ -228,7 +230,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-08T00:23:06.807Z"
+   "generated_at": "2026-12-08T02:19:14.218Z"
   },
   "E5": {
    "status": "n/a",
