@@ -17,7 +17,7 @@ import { entitlementParts } from '../utils/entitlements';
 import { SAVED_TEAM_LEAGUES } from '../utils/plus';
 import { PRO_TOKEN_TTL_S } from '../utils/pro';
 import { applySubscriptions, subscriptionState } from '../utils/billing';
-import { expireOpenCheckouts, getSubscription, stripe, StripeError, subscriptionsFor } from './billing';
+import { expireOpenCheckouts, getSubscription, stripe, StripeError, subscriptionsFor, withHolds } from './billing';
 import { readDownloadUsage, sendEmail, sha256Hex, signOutEverywhere, updateEntitlement } from './pro';
 import { readExportUsage } from './plus';
 
@@ -319,7 +319,7 @@ async function moveAccount(token: string, signedIn: string | null): Promise<Emai
         return { result: 'failed' };
     }
     try {
-        const states = subs.map(subscriptionState);
+        const states = await withHolds(subs.map(subscriptionState));  // a held subscription moves held
         await updateEntitlement(to, (cur) => {
             const merged = mergeEntitlementRows(cur, oldEnt);
             const r = applySubscriptions(merged, states);

@@ -4,13 +4,14 @@ import { getSecret } from 'astro:env/server';
 import { readCapped } from '../../utils/feedback';
 import { entitlementParts } from '../../utils/entitlements';
 import {
-    applySubscriptions, invoiceSubscription, type SubscriptionState, MAX_WEBHOOK_BYTES, money, paymentFailedEmail, subscriptionState, verifyStripeSignature,
+    addHold, applySubscriptions, closeDispute, DISPUTE_RESTORES, type Hold, holdReason, invoiceSubscription, liftRefunds, type SubscriptionState,
+    MAX_WEBHOOK_BYTES, money, paymentFailedEmail, periodOver, subscriptionState, verifyStripeSignature,
 } from '../../utils/billing';
 import { sendEmail, updateEntitlement } from '../../resources/pro';
 import { writeSubscriptionViews } from '../../resources/account';
 import {
-    alertDiscord, billingConfigured, eventSeen, getSubscription, markEvent, readOpenCheckouts, siteUrl, StripeError, subscriptionIdsFor,
-    writeCustomer, writeOpenCheckouts,
+    alertDiscord, billingConfigured, eventSeen, getSubscription, invoiceForPayment, markEvent, readHold, readOpenCheckouts, siteUrl, StripeError,
+    subscriptionIdsFor, withHolds, writeCustomer, writeHold, writeOpenCheckouts,
 } from '../../resources/billing';
 
 export const prerender = false;
@@ -19,7 +20,9 @@ export const prerender = false;
 // raw bytes, under a size cap, before anything is parsed. Each event id is applied once (KV, 30 days).
 // Any subscription event re-reads every subscription of that address and applies their current states in one
 // merge (utils/billing.ts applySubscriptions), so deliveries may arrive late, twice or out of order, and ending
-// one subscription never ends access another live one pays for.
+// one subscription never ends access another live one pays for. A full refund of the current period, or a dispute,
+// holds its subscription (bill:hold, utils/billing.ts addHold): access ends at once and its later events can't give
+// it back; a won dispute or a later paid invoice lifts the hold. A cancel runs to the period end, as before.
 // Answers: 2xx = done (Stripe stops), 4xx = never ours, 5xx = try again later (Stripe retries ~3 days).
 // ponytail: deliveries for one subscription can run at once (invoice.paid beside subscription.updated); a
 // handler that read `active` just before a cancel can write its grant after the cancel's revoke. The grant
@@ -32,8 +35,9 @@ const reply = (status: number, body: string) => new Response(body, { status, hea
 const mask = (email: string | null | undefined) => (email ? email.replace(/^(.).*(@.*)$/, '$1***$2') : '(no email)');
 const dashboard = (live: boolean, path: string) => `https://dashboard.stripe.com/${live ? '' : 'test/'}${path}`;
 
-/** Apply the current state of every subscription of `id`'s address; returns them too (read fresh, never from search). */
-async function syncSubscription(id: string): Promise<{ detail: string; subs: SubscriptionState[] }> {
+/** Apply the current state of every subscription of `id`'s address, held ones ended (`fresh`: holds just written);
+ * returns them too (read fresh, never from search). */
+async function syncSubscription(id: string, fresh: Record<string, Hold | null> = {}): Promise<{ detail: string; subs: SubscriptionState[] }> {
     const readAt = Date.now();  // before any read: a sync that read later wins in bill:subs
     const raw = await getSubscription(id);
     const s = subscriptionState(raw);
@@ -41,7 +45,7 @@ async function syncSubscription(id: string): Promise<{ detail: string; subs: Sub
     if (!s.email) return { detail: `${id}: no gop_email; left to /admin`, subs: [s] };
     const others = (await Promise.all((await subscriptionIdsFor(s.email)).filter((x) => x !== id).map(getSubscription)))
         .filter((o) => subscriptionState(o).email === s.email);
-    const subs = [s, ...others.map(subscriptionState)];
+    const subs = await withHolds([s, ...others.map(subscriptionState)], fresh);
     let detail = '';
     await updateEntitlement(s.email, (cur) => {
         const r = applySubscriptions(cur, subs);
@@ -86,6 +90,41 @@ async function alert(title: string, lines: string[]): Promise<string> {
     return `${title}: ${r}`;
 }
 
+/** The subscription whose invoice PaymentIntent `pi` paid, and that invoice; null: not a subscription payment. */
+async function paidSubscription(pi: unknown): Promise<{ id: string; invoice: any } | null> {
+    const inv = typeof pi === 'string' && pi ? await invoiceForPayment(pi) : null;
+    const id = inv ? invoiceSubscription(inv) : null;
+    return id ? { id, invoice: inv } : null;
+}
+
+/** Hold the subscription payment `pi` paid for (a refund's charge id or a dispute id as `ref`) and end its access.
+ * Holds are written before the sync: a retried delivery (a failed alert, a Stripe outage) repeats both, idempotently. */
+async function endAccess(kind: 'refund' | 'dispute', ref: string, pi: unknown, at: number): Promise<string> {
+    const paid = await paidSubscription(pi);
+    if (!paid) return 'not a subscription payment: access unchanged; end any by hand (/admin)';
+    // a full refund of a period already over (last month's charge) leaves the current, paid period alone
+    if (kind === 'refund' && periodOver(paid.invoice, at)) return `${paid.id}: refunded a period already over; access unchanged`;
+    const h = addHold(await readHold(paid.id), kind, ref, at);
+    await writeHold(paid.id, h);
+    const { detail } = await syncSubscription(paid.id, { [paid.id]: h });
+    return `${paid.id} held (${holdReason(h)}): ${detail}. Stripe still bills it: cancel it in the dashboard if it should end`;
+}
+
+/** A dispute closed: won (or an inquiry closed) drops it from the hold, and access comes back if nothing else holds
+ * the subscription; lost holds it for good; any other outcome keeps it held for a human. */
+async function disputeClosed(d: any): Promise<string> {
+    const outcome = String(d.status ?? '');
+    const paid = await paidSubscription(d.payment_intent);
+    if (!paid) return 'not a subscription payment: access unchanged';
+    const cur = await readHold(paid.id);
+    if (!cur) return `${paid.id}: no hold; access unchanged`;
+    const h = closeDispute(cur, String(d.id), outcome);
+    await writeHold(paid.id, h);
+    const { detail } = await syncSubscription(paid.id, { [paid.id]: h });
+    const still = holdReason(h);
+    return `${paid.id} ${still ? `still held (${still})` : 'hold lifted'}${DISPUTE_RESTORES.has(outcome) || outcome === 'lost' ? '' : ` (outcome ${outcome || '?'}: decide by hand)`}: ${detail}`;
+}
+
 async function handle(event: any): Promise<string> {
     const obj = event.data?.object ?? {};
     const live = event.livemode === true;
@@ -121,21 +160,43 @@ async function handle(event: any): Promise<string> {
             return (await syncSubscription(String(obj.id))).detail;
         case 'invoice.paid': {
             const id = invoiceSubscription(obj);
-            return id ? (await syncSubscription(id)).detail : 'not a subscription invoice';
+            if (!id) return 'not a subscription invoice';
+            // a period paid after a refund gives access back (a dispute's hold stays until it closes)
+            const cur = await readHold(id);
+            const h = cur ? liftRefunds(cur, obj) : null;
+            if (cur && h !== cur) await writeHold(id, h);
+            return (await syncSubscription(id, h !== cur ? { [id]: h } : {})).detail;
         }
         case 'invoice.payment_failed':
             return paymentFailed(event);
-        case 'charge.refunded':
-            // ponytail: alert only; the owner decides whether a refund also ends access (/admin, Portal)
-            return alert(`Refund ${money(obj.amount_refunded, obj.currency)} (${obj.refunded ? 'full' : 'partial'})`, [
+        case 'charge.refunded': {
+            // a partial refund changes nothing; a full one (amount_refunded reached amount, over one refund or several)
+            // of the current period's payment ends that subscription's access at once
+            const at = typeof event.created === 'number' ? event.created : Math.floor(Date.now() / 1000);
+            const access = obj.refunded === true ? await endAccess('refund', String(obj.id), obj.payment_intent, at) : 'partial refund: access unchanged';
+            return `${access}; ${await alert(`Refund ${money(obj.amount_refunded, obj.currency)} (${obj.refunded ? 'full' : 'partial'})`, [
                 `Charge ${money(obj.amount, obj.currency)} by ${mask(obj.billing_details?.email ?? obj.receipt_email)}, customer ${obj.customer ?? '?'}`,
+                `Access: ${access}`,
                 dashboard(live, `payments/${obj.payment_intent ?? obj.id}`),
-            ]);
-        case 'charge.dispute.created':
-            return alert(`Dispute ${money(obj.amount, obj.currency)}: ${obj.reason ?? 'no reason'}`, [
+            ])}`;
+        }
+        case 'charge.dispute.created': {
+            // treated like a refund (owner decision 3), on any of the subscription's payments; restored if it's won
+            const at = typeof event.created === 'number' ? event.created : Math.floor(Date.now() / 1000);
+            const access = await endAccess('dispute', String(obj.id), obj.payment_intent, at);
+            return `${access}; ${await alert(`Dispute ${money(obj.amount, obj.currency)}: ${obj.reason ?? 'no reason'}`, [
                 `Respond by ${obj.evidence_details?.due_by ? new Date(obj.evidence_details.due_by * 1000).toISOString().slice(0, 10) : '?'}`,
+                `Access: ${access}`,
                 dashboard(live, `disputes/${obj.id}`),
-            ]);
+            ])}`;
+        }
+        case 'charge.dispute.closed': {
+            const access = await disputeClosed(obj);
+            return `${access}; ${await alert(`Dispute ${obj.status ?? '?'} ${money(obj.amount, obj.currency)}`, [
+                `Access: ${access}`,
+                dashboard(live, `disputes/${obj.id}`),
+            ])}`;
+        }
         default:
             return `${event.type}: ignored`;
     }

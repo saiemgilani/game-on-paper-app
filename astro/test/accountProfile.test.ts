@@ -307,6 +307,19 @@ describe('/account profile: email change', () => {
         expect(calls).toEqual([]);
     });
 
+    test('a refunded or disputed subscription moves held: the move never gives its access back', async () => {
+        await seedOld();
+        await kv.put('bill:hold:sub_p', JSON.stringify({ refunds: ['ch_1'], disputes: [], lost: [], refundedAt: 1 }));
+        const t = await startEmailChange('old@example.com', 'new@example.com');
+        expect(note(await confirm(t, 'old@example.com'))).toBe('email-done');
+        // unheld, the move grants sub_p's pro (the test above); held, its part is gone and the other subscriptions' stay
+        const ent = await kv.get('pro:ent:new@example.com', 'json');
+        expect(ent.tier).not.toBe('pro');
+        expect(ent.sub).not.toBe('sub_p');
+        expect(ent.plusSub).toBe('sub_l');
+        expect(await kv.get('bill:hold:sub_p', 'json')).toMatchObject({ refunds: ['ch_1'] });  // keyed by subscription: it moves with it
+    });
+
     test("a key without write access is logged as an error, not a hiccup; nothing moves", async () => {
         await seedOld();
         const t = await startEmailChange('old@example.com', 'new@example.com');

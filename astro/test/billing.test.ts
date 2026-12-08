@@ -11,7 +11,7 @@ vi.mock('astro:env/server', () => ({ getSecret: (k: string) => secrets[k] }));
 vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV')).memEnv }));
 
 import { memEnv } from './helpers/memKV';
-import { applySubscription, GRACE_MS, subscriptionState, verifyStripeSignature } from '../src/utils/billing';
+import { addHold, applySubscription, closeDispute, GRACE_MS, liftRefunds, parseHold, periodOver, subscriptionState, verifyStripeSignature } from '../src/utils/billing';
 import { POST as webhook } from '../src/pages/billing/webhook';
 import { POST as checkout } from '../src/pages/billing/checkout';
 import { mintProCookie, PRO_COOKIE } from '../src/utils/pro';
@@ -30,7 +30,16 @@ const sub = (o: Partial<{ id: string; status: string; key: string; end: number; 
         price: { id: 'price_x', lookup_key: o.key ?? 'gop_plus_annual' } }] },
 });
 
-/** A fake Stripe (+ Resend, Discord) on fetch; `subs` answers GET /v1/subscriptions/<id>. */
+/** A subscription invoice as invoice_payments expands it: paid `created`, its line's service period ending `end`. */
+const invoice = (o: Partial<{ id: string; sub: string; end: number; created: number; paid: number }> = {}) => ({
+    id: o.id ?? 'in_1', object: 'invoice', status: 'paid', created: o.created ?? NOW_S - 86_400, amount_paid: o.paid ?? 4000,
+    parent: { type: 'subscription_details', subscription_details: { subscription: o.sub ?? 'sub_1' } },
+    lines: { data: [{ period: { start: NOW_S - 86_400, end: o.end ?? NOW_S + 30 * 86_400 } }] },
+});
+
+/** A fake Stripe (+ Resend, Discord) on fetch; `subs` answers GET /v1/subscriptions/<id>, `payments` (PaymentIntent
+ * id -> invoice) GET /v1/invoice_payments. */
+let payments: Record<string, any> = {};
 let calls: { url: string; method: string; body: string; headers: Record<string, string> }[] = [];
 let subs: Record<string, any> = {};
 let resendDown = false;
@@ -47,6 +56,7 @@ beforeEach(() => {
     discordStatus = 200;
     siteverify = { success: true, action: 'checkout', hostname: 'gameonpaper.com' };
     subs = { sub_1: sub() };
+    payments = { pi_1: invoice() };
     Object.assign(secrets, { PRO_COOKIE_SECRET: 'pro-secret', STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: WHSEC, DISCORD_INBOX_WEBHOOK_URL: 'https://discord.com/api/webhooks/123456/abcdefghijklmnopqrstuvwxyz' });
     memEnv.RESEND_API_KEY = 're_test';
     vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit = {}) => {
@@ -54,6 +64,12 @@ beforeEach(() => {
         calls.push({ url: u, method: init.method ?? 'GET', body: String(init.body ?? ''), headers: (init.headers ?? {}) as Record<string, string> });
         const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { 'content-type': 'application/json' } });
         if (stripeStatus && u.startsWith('https://api.stripe.com/')) return json({ error: { message: 'refused' } }, stripeStatus);
+        if (u.includes('/v1/invoice_payments?')) {
+            const q = new URL(u).searchParams;
+            if (q.get('payment[type]') !== 'payment_intent' || q.get('expand[]') !== 'data.invoice') throw new Error(`bad invoice_payments query: ${u}`);
+            const inv = payments[q.get('payment[payment_intent]') ?? ''];
+            return json({ object: 'list', data: inv ? [{ id: 'inpay_1', object: 'invoice_payment', invoice: inv }] : [], has_more: false });
+        }
         if (u.includes('/v1/subscriptions/search?')) {
             const email = decodeURIComponent(new URL(u).searchParams.get('query') ?? '').match(/:'(.*)'$/)?.[1];
             return json({ data: Object.values(subs).filter((x: any) => x.metadata?.gop_email?.toLowerCase() === email) });
@@ -557,5 +573,173 @@ describe('POST /billing/checkout', () => {
             expect(forged.headers.get('location')).toBe('/pricing?billing=human#plus');
             expect(made()).toBe(2);
         });
+    });
+});
+
+describe('refunds and disputes end access (owner decision 3)', () => {
+    const at = NOW_S;
+    const h0 = { refunds: [], disputes: [], lost: [], refundedAt: 0 };
+    test('hold bookkeeping: idempotent adds, won drops, lost keeps, a later paid invoice lifts only refunds', () => {
+        const r = addHold(addHold(null, 'refund', 'ch_1', at), 'refund', 'ch_1', at);
+        expect(r).toEqual({ ...h0, refunds: ['ch_1'], refundedAt: at });
+        const d = addHold(addHold(r, 'dispute', 'dp_1', at), 'dispute', 'dp_1', at);
+        expect(d.disputes).toEqual(['dp_1']);
+        expect(closeDispute(d, 'dp_1', 'won')).toEqual({ ...r });
+        expect(closeDispute(d, 'dp_1', 'lost')).toMatchObject({ disputes: [], lost: ['dp_1'] });
+        expect(closeDispute(d, 'dp_1', 'under_review')).toBe(d);
+        expect(addHold(closeDispute(d, 'dp_1', 'lost'), 'dispute', 'dp_1', at).disputes).toEqual([]);  // a late created after closed
+        expect(liftRefunds(d, { amount_paid: 4000, created: at + 1 })).toEqual({ ...d, refunds: [] });
+        expect(liftRefunds(d, { amount_paid: 4000, created: at })).toBe(d);  // the refunded invoice itself, delivered late
+        expect(liftRefunds(d, { amount_paid: 0, created: at + 1 })).toBe(d);  // a $0 invoice is no payment
+        expect(parseHold({ refunds: [], disputes: [], lost: [] })).toBeNull();
+        expect(parseHold({ refunds: ['ch_1', 7] })).toEqual({ ...h0, refunds: ['ch_1'] });
+    });
+
+    test('periodOver: only when every line ended by then; no period counts as current', () => {
+        expect(periodOver(invoice({ end: at - 1 }), at)).toBe(true);
+        expect(periodOver(invoice({ end: at + 1 }), at)).toBe(false);
+        expect(periodOver({ lines: { data: [] } }, at)).toBe(false);
+    });
+
+    test('a held subscription ends its part whatever its status; a hand-made grant stays', () => {
+        const now = NOW_S * 1000;
+        const s = { ...subscriptionState(sub()), hold: 'refund ch_1' };
+        const granted = applySubscription(null, subscriptionState(sub()), now);
+        expect(applySubscription(granted.changed ? granted.row : null, s, now)).toMatchObject({ changed: true, row: null });
+        const manual = { tier: 'plus', expires: new Date(now + 90 * 86_400_000).toISOString() };
+        expect(applySubscription(manual, s, now).changed).toBe(false);
+    });
+
+    const completed = { id: 'evt_c1', type: 'checkout.session.completed', livemode: false,
+        data: { object: { id: 'cs_test_1', mode: 'subscription', customer: 'cus_1', subscription: 'sub_1', metadata: { gop_email: 'buyer@example.com' } } } };
+    const charge = (o: Partial<{ id: string; refunded: boolean; amount_refunded: number; pi: string | null }> = {}) => ({
+        id: o.id ?? 'ch_1', object: 'charge', amount: 4000, amount_refunded: o.amount_refunded ?? 4000, currency: 'usd', refunded: o.refunded ?? true,
+        payment_intent: o.pi === undefined ? 'pi_1' : o.pi, customer: 'cus_1', billing_details: { email: 'buyer@example.com' }, livemode: false,
+    });
+    const refund = (id: string, c = charge()) => ({ id, object: 'event', type: 'charge.refunded', created: NOW_S, livemode: false, data: { object: c } });
+    const dispute = (id: string, type: string, o: Partial<{ id: string; status: string; pi: string }> = {}) => ({
+        id, object: 'event', type, created: NOW_S, livemode: false, data: { object: {
+            id: o.id ?? 'dp_1', object: 'dispute', amount: 4000, currency: 'usd', reason: 'fraudulent', status: o.status ?? 'needs_response',
+            charge: 'ch_1', payment_intent: o.pi ?? 'pi_1', evidence_details: { due_by: NOW_S + 7 * 86_400 } } },
+    });
+    const updated = (id: string) => ({ id, type: 'customer.subscription.updated', data: { object: { id: 'sub_1' } } });
+    const discord = () => calls.filter((c) => c.url.startsWith('https://discord.com/')).map((c) => JSON.parse(c.body));
+    const hold = () => kv.get('bill:hold:sub_1', 'json');
+
+    test('a full refund of the current period ends access at once and holds it; a later paid period gives it back', async () => {
+        await deliver(completed);
+        expect(await ent('buyer@example.com')).toMatchObject({ tier: 'plus', sub: 'sub_1' });
+        const r = await deliver(refund('evt_r1'));
+        expect(r.status).toBe(200);
+        expect(await ent('buyer@example.com')).toBeNull();
+        expect(await hold()).toEqual({ refunds: ['ch_1'], disputes: [], lost: [], refundedAt: NOW_S });
+        expect(await kv.get('bill:evt:evt_r1')).toMatch(/: sub_1 held \(refund ch_1\)/);
+        const post = discord().at(-1)!;
+        expect(post.thread_name).toBe('Refund 40.00 USD (full)');
+        expect(post.content ?? JSON.stringify(post)).toContain('Access: sub_1 held');
+        // a redelivery is not applied twice
+        const before = calls.length;
+        expect(await (await deliver(refund('evt_r1'))).text()).toBe('already applied');
+        expect(calls.length).toBe(before);
+        // Stripe still bills it, and still says active: a later event never re-grants a held subscription
+        await deliver(updated('evt_u1'));
+        expect(await ent('buyer@example.com')).toBeNull();
+        // the refunded invoice's own invoice.paid, delivered late, lifts nothing
+        await deliver({ id: 'evt_i1', type: 'invoice.paid', data: { object: invoice() } });
+        expect(await ent('buyer@example.com')).toBeNull();
+        // the next period paid: access comes back, the hold is gone
+        await deliver({ id: 'evt_i2', type: 'invoice.paid', data: { object: invoice({ id: 'in_2', created: NOW_S + 60 }) } });
+        expect(await ent('buyer@example.com')).toMatchObject({ tier: 'plus', sub: 'sub_1' });
+        expect(await hold()).toBeNull();
+    });
+
+    test('a partial refund, or a full refund of a period already over, leaves access alone', async () => {
+        await deliver(completed);
+        const granted = await ent('buyer@example.com');
+        await deliver(refund('evt_p1', charge({ refunded: false, amount_refunded: 1000 })));
+        expect(calls.some((c) => c.url.includes('invoice_payments'))).toBe(false);
+        expect(await ent('buyer@example.com')).toEqual(granted);
+        expect(await kv.get('bill:evt:evt_p1')).toMatch(/: partial refund: access unchanged/);
+        expect(discord().at(-1)!.thread_name).toBe('Refund 10.00 USD (partial)');
+        payments.pi_0 = invoice({ id: 'in_0', created: NOW_S - 40 * 86_400, end: NOW_S - 10 * 86_400 });
+        await deliver(refund('evt_p2', charge({ id: 'ch_0', pi: 'pi_0' })));
+        expect(await ent('buyer@example.com')).toEqual(granted);
+        expect(await hold()).toBeNull();
+        expect(await kv.get('bill:evt:evt_p2')).toMatch(/period already over/);
+    });
+
+    test('a refund or dispute on a payment that is no subscription invoice changes nothing and asks for a hand', async () => {
+        await deliver(completed);
+        const granted = await ent('buyer@example.com');
+        await deliver(refund('evt_n1', charge({ pi: 'pi_unknown' })));
+        await deliver(refund('evt_n2', charge({ pi: null })));
+        await deliver(dispute('evt_n3', 'charge.dispute.created', { pi: 'pi_unknown' }));
+        expect(await ent('buyer@example.com')).toEqual(granted);
+        expect(await kv.get('bill:evt:evt_n3')).toMatch(/: not a subscription payment: access unchanged; end any by hand/);
+    });
+
+    test('a dispute ends access at once; won gives it back', async () => {
+        await deliver(completed);
+        await deliver(dispute('evt_d1', 'charge.dispute.created'));
+        expect(await ent('buyer@example.com')).toBeNull();
+        expect(await hold()).toMatchObject({ disputes: ['dp_1'], refunds: [] });
+        expect(discord().at(-1)!.thread_name).toBe('Dispute 40.00 USD: fraudulent');
+        // a renewal paid while it's open doesn't lift a dispute
+        await deliver({ id: 'evt_i3', type: 'invoice.paid', data: { object: invoice({ id: 'in_3', created: NOW_S + 60 }) } });
+        expect(await ent('buyer@example.com')).toBeNull();
+        await deliver(dispute('evt_d2', 'charge.dispute.closed', { status: 'won' }));
+        expect(await ent('buyer@example.com')).toMatchObject({ tier: 'plus', sub: 'sub_1' });
+        expect(await hold()).toBeNull();
+        expect(await kv.get('bill:evt:evt_d2')).toMatch(/: sub_1 hold lifted/);
+        expect(discord().at(-1)!.thread_name).toBe('Dispute won 40.00 USD');
+    });
+
+    test('a lost dispute holds for good; an unknown outcome stays held; two open disputes must both close', async () => {
+        await deliver(completed);
+        await deliver(dispute('evt_d1', 'charge.dispute.created'));
+        await deliver(dispute('evt_d2', 'charge.dispute.created', { id: 'dp_2' }));
+        await deliver(dispute('evt_d3', 'charge.dispute.closed', { status: 'won' }));
+        expect(await ent('buyer@example.com')).toBeNull();
+        expect(await hold()).toMatchObject({ disputes: ['dp_2'] });
+        await deliver(dispute('evt_d4', 'charge.dispute.closed', { id: 'dp_2', status: 'something_new' }));
+        expect(await kv.get('bill:evt:evt_d4')).toMatch(/decide by hand/);
+        expect(await hold()).toMatchObject({ disputes: ['dp_2'] });
+        await deliver(dispute('evt_d5', 'charge.dispute.closed', { id: 'dp_2', status: 'lost' }));
+        expect(await hold()).toMatchObject({ disputes: [], lost: ['dp_2'] });
+        await deliver({ id: 'evt_i4', type: 'invoice.paid', data: { object: invoice({ id: 'in_4', created: NOW_S + 60 }) } });
+        await deliver(updated('evt_u2'));
+        expect(await ent('buyer@example.com')).toBeNull();
+    });
+
+    test('a refund made beside an open dispute outlives a won dispute', async () => {
+        await deliver(completed);
+        await deliver(dispute('evt_d1', 'charge.dispute.created', { status: 'warning_needs_response' }));
+        await deliver(refund('evt_r2'));
+        await deliver(dispute('evt_d2', 'charge.dispute.closed', { status: 'warning_closed' }));
+        expect(await ent('buyer@example.com')).toBeNull();
+        expect(await hold()).toMatchObject({ refunds: ['ch_1'], disputes: [] });
+    });
+
+    test('a new subscription is new money: never held by an old one', async () => {
+        await deliver(completed);
+        await deliver(refund('evt_r1'));
+        subs.sub_2 = sub({ id: 'sub_2', key: 'gop_pro_annual' });
+        await deliver({ ...completed, id: 'evt_c2', data: { object: { ...completed.data.object, id: 'cs_test_2', subscription: 'sub_2' } } });
+        expect(await ent('buyer@example.com')).toMatchObject({ tier: 'pro', sub: 'sub_2' });
+    });
+
+    test('a Stripe outage or an undelivered alert answers 503, unmarked; the retry applies it once', async () => {
+        await deliver(completed);
+        stripeStatus = 500;
+        expect((await deliver(refund('evt_r1'))).status).toBe(503);
+        expect(await hold()).toBeNull();
+        expect(await kv.get('bill:evt:evt_r1')).toBeNull();
+        stripeStatus = 0;
+        discordStatus = 500;
+        expect((await deliver(refund('evt_r1'))).status).toBe(503);
+        expect(await ent('buyer@example.com')).toBeNull();  // the hold is written before the alert
+        discordStatus = 200;
+        expect((await deliver(refund('evt_r1'))).status).toBe(200);
+        expect(await hold()).toEqual({ refunds: ['ch_1'], disputes: [], lost: [], refundedAt: NOW_S });
     });
 });
