@@ -255,7 +255,7 @@ describe('/pro/file', () => {
         expect(ok.headers.get('Content-Type')).toContain('text/csv');
         expect(ok.headers.get('Cache-Control')).toBe('no-store');
         expect((await ok.text()).split('\n')[0]).toContain('pass_EPAplay_band_mid');
-        for (const bad of ['pro/../secrets.json', 'other/x.json', 'pro/2026/players/1.exe', 'pro//x.pdf', 'pro/2026/players/1.json', 'pro/2026/players/1.pff.json', 'pro/2026/players/1.x.pdf']) expect(isProKey(bad), bad).toBe(false);
+        for (const bad of ['pro/../secrets.json', 'other/x.json', 'pro/2026/players/1.exe', 'pro//x.pdf', 'pro/2026/players/1.json', 'pro/2026/players/1.pff.json', 'pro/2026/players/1.pff.csv', 'pro/2026/players/1.x.pdf']) expect(isProKey(bad), bad).toBe(false);
         // the PFF report is a servable key (its tier gate is proRequirement's)
         expect(isProKey('pro/2026/players/1.pff.pdf')).toBe(true);
         // the route checks the tier itself: a Pro viewer is refused the report even past the middleware

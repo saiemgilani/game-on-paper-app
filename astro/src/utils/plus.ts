@@ -89,8 +89,10 @@ export function isBasketballPlusPage(path: string, query: URLSearchParams, live:
     if (!m || !live(m[1])) return false;
     if (m[2] === 'shots') return live('bball-league-shots');
     if (m[2] === 'games/find') return live('bball-game-finder');
+    // the boards live inside 'bball-leaderboards-v2': off, the route 404s, so nothing to gate
     const board = query.get('board');
-    return ((board === 'value' || board === 'poe') && live('bball-war-boards')) || (board === 'lineups' && live('bball-leaderboards-v2'));
+    if (!live('bball-leaderboards-v2')) return false;
+    return ((board === 'value' || board === 'poe') && live('bball-war-boards')) || board === 'lineups';
 }
 
 /**
@@ -111,15 +113,26 @@ export function isPlusGatedPage(path: string, locals?: { preview?: boolean; flag
 }
 
 /** The public pages Plus adds, as the pricing card names them: only those whose own flags are on for the viewer. */
+/** BBALL_PLUS_FLAGS grouped as the pricing card names them. */
+const BBALL_PLUS_PARTS: Record<string, string[]> = {
+    lineups: ['bball-lineups', 'bball-ingame-lineups', 'bball-lineup-shotchart'],
+    'on/off': ['bball-on-off', 'bball-player-on-off'],
+    'impact and WAR': ['bball-impact', 'bball-current-impact', 'bball-war', 'bball-war-boards', 'bball-epv', 'bball-poe', 'bball-impact-scatter', 'bball-impact-box', 'bball-career'],
+    'play types': ['bball-play-types', 'bball-play-styles', 'bball-situational'],
+    'the shot finder': ['bball-shot-filters', 'bball-league-shots'],
+    'the game finder': ['bball-game-finder'],
+};
+
 export function plusGatedPageNames(enabled: (flag: string) => boolean): string[] {
     const boards = PLUS_TEAM_BOARDS.filter((c) => teamBoardLive(c, Number.MAX_SAFE_INTEGER, enabled)).map((c) => PLUS_TEAM_BOARD_NAMES[c]);
     const nflBoards = PLUS_NFL_TEAM_BOARDS.filter((c) => teamBoardLive(c, Number.MAX_SAFE_INTEGER, enabled, 'nfl')).map((c) => PLUS_NFL_TEAM_BOARD_NAMES[c]);
+    // the basketball depth layer, named by the parts that are live (BBALL_PLUS_FLAGS)
+    const bballLive = Object.entries(BBALL_PLUS_PARTS).filter(([, flags]) => flags.some(enabled)).map(([name]) => name);
     return [
         ...(boards.length ? [`the ${listPhrase(boards)} college team ${boards.length > 1 ? 'boards' : 'board'}`] : []),
         ...(nflBoards.length ? [`the ${listPhrase(nflBoards)} NFL team ${nflBoards.length > 1 ? 'boards' : 'board'}`] : []),
         ...(ngsLive(enabled) ? ['the weekly NFL Next Gen Stats boards'] : []),
-        ...(['nba', 'wnba', 'mbb', 'wbb'].some(enabled) && [...BBALL_PLUS_FLAGS].some(enabled)
-            ? ['basketball lineups, on/off, impact and WAR, play types and the shot and game finders'] : []),
+        ...(['nba', 'wnba', 'mbb', 'wbb'].some(enabled) && bballLive.length ? [`basketball ${listPhrase(bballLive)}`] : []),
         ...(enabled('stat-search') ? ['Season Search'] : []),
         ...(enabled('all-time-leaderboards') ? ['the all-time player boards'] : []),
         'the chart builder\'s advanced efficiency stats' + (enabled('chart-builder-v2') && enabled('chart-builder-players') ? ' and player charts' : ''),

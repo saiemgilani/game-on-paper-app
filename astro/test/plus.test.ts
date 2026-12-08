@@ -1008,9 +1008,10 @@ describe('the basketball depth layer (G-B, ACC-2026-0181)', () => {
         const q = (s = '') => new URLSearchParams(s);
         expect(isBasketballPlusPage('/nba/shots', q(), live(['nba', 'bball-league-shots']))).toBe(true);
         expect(isBasketballPlusPage('/wbb/games/find/', q(), live(['wbb', 'bball-game-finder']))).toBe(true);
-        expect(isBasketballPlusPage('/mbb/leaderboards', q('board=value'), live(['mbb', 'bball-war-boards']))).toBe(true);
+        expect(isBasketballPlusPage('/mbb/leaderboards', q('board=value'), live(['mbb', 'bball-leaderboards-v2', 'bball-war-boards']))).toBe(true);
+        expect(isBasketballPlusPage('/mbb/leaderboards', q('board=value'), live(['mbb', 'bball-war-boards'])), 'leaderboards off: its 404').toBe(false);
         expect(isBasketballPlusPage('/mbb/leaderboards', q('board=lineups'), live(['mbb', 'bball-leaderboards-v2']))).toBe(true);  // the board renders under the leaderboards flag
-        expect(isBasketballPlusPage('/mbb/leaderboards', q('board=impact'), live(['mbb', 'bball-war-boards', 'bball-lineups']))).toBe(false);
+        expect(isBasketballPlusPage('/mbb/leaderboards', q('board=impact'), live(['mbb', 'bball-leaderboards-v2', 'bball-war-boards', 'bball-lineups']))).toBe(false);
         expect(isBasketballPlusPage('/mbb/leaderboards', q(), live(['mbb', 'bball-war-boards']))).toBe(false);
         expect(isBasketballPlusPage('/nba/shots', q(), live(['bball-league-shots'])), 'league off: its 404').toBe(false);
         expect(isBasketballPlusPage('/nba/shots', q(), live(['nba'])), 'page flag off: its 404').toBe(false);
@@ -1021,6 +1022,11 @@ describe('the basketball depth layer (G-B, ACC-2026-0181)', () => {
         expect(isBasketballPath('/nba/team/2')).toBe(true);
         expect(isBasketballPath('/nfl/year/2025')).toBe(false);
         expect(isBasketballPath('/nbax')).toBe(false);
+        // the pricing card names only the live parts of the layer
+        const { plusGatedPageNames } = await import('../src/utils/plus');
+        const names = plusGatedPageNames((f) => ['nba', 'bball-game-finder', 'bball-on-off'].includes(f));
+        expect(names).toContain('basketball on/off and the game finder');
+        expect(plusGatedPageNames((f) => ['bball-game-finder'].includes(f)).join()).not.toContain('basketball');  // no league live
     });
 
     test('a signed-in basketball visitor skips the shared cache once gop-plus is on; anonymous visitors keep it', async () => {
@@ -1028,15 +1034,18 @@ describe('the basketball depth layer (G-B, ACC-2026-0181)', () => {
         const signedIn = new Request('https://gameonpaper.com/nba/team/2', { headers: { cookie: `${PRO_COOKIE}=${await mintProCookie('fan@example.com', 'pro-secret')}` } });
         const football = new Request('https://gameonpaper.com/team/2', { headers: { cookie: `${PRO_COOKIE}=x` } });
         expect(skipsCache(signedIn), 'gop-plus preview').toBe(false);
+        const before = FLAGS['gop-plus'];
         FLAGS['gop-plus'] = 'on';
-        expect(skipsCache(signedIn)).toBe(true);
-        expect(skipsCache(anon)).toBe(false);
-        expect(skipsCache(football)).toBe(false);
+        try {
+            expect(skipsCache(signedIn)).toBe(true);
+            expect(skipsCache(anon)).toBe(false);
+            expect(skipsCache(football)).toBe(false);
+        } finally { FLAGS['gop-plus'] = before; }
     });
 
     test('the middleware reads a signed-in visitor\'s entitlement on basketball pages, and a Plus render is no-store', async () => {
+        const [plusState, nba] = [FLAGS['gop-plus'], FLAGS['nba']];
         FLAGS['gop-plus'] = 'on';
-        const nba = FLAGS['nba'];
         FLAGS['nba'] = 'on';
         try {
             const plus = await run('/nba/team/2', { email: 'fan@example.com' });
@@ -1050,6 +1059,7 @@ describe('the basketball depth layer (G-B, ACC-2026-0181)', () => {
                 expect(free.res.headers.get('Cache-Control'), String(email)).toBeNull();
             }
         } finally {
+            FLAGS['gop-plus'] = plusState;
             FLAGS['nba'] = nba;
         }
     });
