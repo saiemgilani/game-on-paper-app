@@ -432,12 +432,6 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         gates: ['owner-decision'], prs: [723],
         todo: "while 'gop-plus' is in preview a preview viewer without Plus is sent to the Plus card, so the live check needs a Plus session",
     },
-    'nfl-fourth-down': {
-        // a /plus page: Plus-only whatever this flag's state
-        leagues: ['nfl', 'site'], routes: ['/plus/fourth-downs?league=nfl&season=2025', '/plus/fourth-downs?league=nfl&season=2025&team=12'],
-        reads: ['nfl/team_tendencies', 'nfl/espn_pbp'], gates: ['owner-decision'], prs: [737],
-        todo: "a /plus page, so the live check needs a Plus session while 'gop-plus' is in preview",
-    },
     'cfb-turnover-luck': {
         // a Plus board: promoting it with 'gop-plus' on puts it behind the Plus card
         leagues: ['cfb'], routes: ['/year/2025/teams/turnover-luck', '/year/2012/teams/turnover-luck'], reads: ['cfb/team_summaries'],
@@ -509,5 +503,6 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         leagues: ['cfb', 'nfl'], routes: ['/pricing', '/year/2025/teams/deserved-wins', '/search/seasons', '/all-time/players/passing'],
         reads: [], sources: ['KV: saved teams', 'the game page\'s payload (CSV export)'],
         gates: ['owner-decision'], prs: [541, 720, 721],
+        todo: "promoting this also opens the NFL fourth-down view ('nfl-fourth-down', on since #742), which no card checks: look at /plus/fourth-downs?league=nfl&season=2025 with a Plus session first",
     },
 };
