@@ -1,8 +1,8 @@
 {
  "flag": "bball-play-types",
- "generated_at": "2026-12-08T02:19:14.218Z",
+ "generated_at": "2026-12-08T03:38:13.847Z",
  "base": "https://gameonpaper.com",
- "commit": "b0506930f22c1c3f09962bb0b3618802b7a93e62",
+ "commit": "d1a9173b8cbe652751c839388e6ef61a834164df",
  "method": "production-preview",
  "summary": "The NBA player page's Play types and Defense panels (BB-G19), from 2015-16: his Synergy play types at both ends with stats.nba.com's frequency, PPP and percentile (sdv-db nba_stats.synergy), his hustle line (hustle_player) and, from 2017-18, his matchups by position and the players he guarded most (matchups_rollup, matchups). Off: no read and the player page is today's, byte for byte.",
  "manifest": {
@@ -130,12 +130,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/players/1629008?season=2026: CLS 0.000, LCP 2641 ms",
+   "reason": "/nba/players/1629008?season=2026: CLS 0.000, LCP 3553 ms",
    "routes": [
     {
      "route": "/nba/players/1629029?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2320.6417999999994,
+     "lcp_ms": 2482.7639000000004,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -143,7 +143,7 @@
     {
      "route": "/nba/players/1629008?season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2640.9233499999996,
+     "lcp_ms": 3552.9124,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -167,8 +167,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b0506930f22c1c3f09962bb0b3618802b7a93e62",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47969174578"
+    "sha": "d1a9173b8cbe652751c839388e6ef61a834164df",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47979765798"
    }
   },
   "E6": {
@@ -181,7 +181,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-08T02:19:14.218Z"
+   "generated_at": "2026-12-08T03:38:13.847Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,8 +1,8 @@
 {
  "flag": "wnba",
- "generated_at": "2026-12-08T02:19:14.218Z",
+ "generated_at": "2026-12-08T03:38:13.847Z",
  "base": "https://gameonpaper.com",
- "commit": "b0506930f22c1c3f09962bb0b3618802b7a93e62",
+ "commit": "d1a9173b8cbe652751c839388e6ef61a834164df",
  "method": "production-preview",
  "summary": "The whole WNBA surface (pages/wnba/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off, in a one-line commit as for 'nba': the sitemap then lists /wnba, the Header's pages and the team pages.",
  "manifest": {
@@ -189,15 +189,15 @@
     {
      "route": "/wnba",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2153.6916,
+     "lcp_ms": 2310.6435000000006,
      "runs": 3,
-     "cls_observed": 0,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
      "route": "/wnba/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2002.8580000000004,
+     "lcp_ms": 2157.78465,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -366,8 +366,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b0506930f22c1c3f09962bb0b3618802b7a93e62",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47969174578"
+    "sha": "d1a9173b8cbe652751c839388e6ef61a834164df",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47979765798"
    }
   },
   "E6": {
@@ -380,7 +380,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-08T02:19:14.218Z"
+   "generated_at": "2026-12-08T03:38:13.847Z"
   },
   "E5": {
    "status": "n/a",

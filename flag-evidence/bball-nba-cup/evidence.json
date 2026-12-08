@@ -1,8 +1,8 @@
 {
  "flag": "bball-nba-cup",
- "generated_at": "2026-12-08T02:19:14.218Z",
+ "generated_at": "2026-12-08T03:38:13.847Z",
  "base": "https://gameonpaper.com",
- "commit": "b0506930f22c1c3f09962bb0b3618802b7a93e62",
+ "commit": "d1a9173b8cbe652751c839388e6ef61a834164df",
  "method": "production-preview",
  "summary": "The NBA Cup (BB-G30): /nba/cup inside 'nba', linked from /nba/standings and, in the Cup window (November and December, utils/nbaCup.ts isCupWindow), from the NBA Header. sdv-db's daily Cup snapshots (cup_standings, cup_sims): the six groups in the Cup's tiebreak order, the wild-card race, the knockout on the CFP page's bracket component and the odds to advance and win. Off: the page is the site's 404, and the standings page and the Header have no link.",
  "manifest": {
@@ -105,13 +105,13 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/nba/cup: CLS 0.000, LCP 2769 ms; /nba/cup?view=odds: CLS 0.000, LCP 2749 ms",
+   "status": "fail",
+   "reason": "/nba/cup: CLS 0.000, LCP 3778 ms; /nba/cup?view=odds: CLS 0.000, LCP 3181 ms; /nba/standings: CLS 0.000, LCP 4229 ms",
    "routes": [
     {
      "route": "/nba/cup",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2768.8797999999997,
+     "lcp_ms": 3778.0655000000006,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -119,7 +119,7 @@
     {
      "route": "/nba/cup?view=odds",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2749.1719,
+     "lcp_ms": 3181.46441967808,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -127,10 +127,10 @@
     {
      "route": "/nba/standings",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2304.1584,
+     "lcp_ms": 4229.4875999999995,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "fail"
     }
    ]
   },
@@ -152,8 +152,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b0506930f22c1c3f09962bb0b3618802b7a93e62",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47969174578"
+    "sha": "d1a9173b8cbe652751c839388e6ef61a834164df",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47979765798"
    }
   },
   "E6": {
@@ -166,7 +166,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-08T02:19:14.218Z"
+   "generated_at": "2026-12-08T03:38:13.847Z"
   },
   "E5": {
    "status": "n/a",
@@ -247,6 +247,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "778158de44c674daf181cc1c9cb9e46bd51fd7eb78edba6014451a5ec47f77df"
+ "automated_state": "failing",
+ "verdict_digest": "9f622f84090ea3c1842d95f0518364be6bc7421d7da933906df073c376811855"
 }

@@ -1,8 +1,8 @@
 {
  "flag": "nba",
- "generated_at": "2026-12-08T02:19:14.218Z",
+ "generated_at": "2026-12-08T03:38:13.847Z",
  "base": "https://gameonpaper.com",
- "commit": "b0506930f22c1c3f09962bb0b3618802b7a93e62",
+ "commit": "d1a9173b8cbe652751c839388e6ef61a834164df",
  "method": "production-preview",
  "summary": "The whole NBA surface (pages/nba/**, the Header's league menu entry). Gated once in middleware like 'nfl': a viewer without the preview cookie gets the site's 404 for any /nba path. The Blazing the Nets shooting dashboards, read live from the Data API's nba_stats tables. Promote to 'on' when the design owner signs off: that is the flag flip alone (PR 2 and PR 3 shipped the routes; the Header's league menu and the sitemap react to 'on', see nbaHeaderOn.test.ts and sitemapNbaOn.test.ts).",
  "manifest": {
@@ -190,7 +190,7 @@
     {
      "route": "/nba",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2155.0238999999997,
+     "lcp_ms": 2311.8162,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -198,7 +198,7 @@
     {
      "route": "/nba/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2003.12055,
+     "lcp_ms": 2160.6208500000002,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -207,7 +207,7 @@
   },
   "E4": {
    "status": "pass",
-   "reason": "84 tests turn it on",
+   "reason": "85 tests turn it on",
    "covering": [
     "astro/test/adminNavLink.render.test.ts",
     "astro/test/basketballCompare.test.ts",
@@ -224,6 +224,7 @@
     "astro/test/epvBox.test.ts",
     "astro/test/factorPoints.test.ts",
     "astro/test/finalScore.test.ts",
+    "astro/test/gameFinder.test.ts",
     "astro/test/gameFlow.test.ts",
     "astro/test/gameInfo.test.ts",
     "astro/test/gameLeaders.test.ts",
@@ -314,6 +315,7 @@
     "astro/test/factorPoints.test.ts",
     "astro/test/finalScore.test.ts",
     "astro/test/flagReadyNotify.test.ts",
+    "astro/test/gameFinder.test.ts",
     "astro/test/gameFlow.test.ts",
     "astro/test/gameInfo.test.ts",
     "astro/test/gameLeaders.test.ts",
@@ -443,8 +445,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b0506930f22c1c3f09962bb0b3618802b7a93e62",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47969174578"
+    "sha": "d1a9173b8cbe652751c839388e6ef61a834164df",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47979765798"
    }
   },
   "E6": {
@@ -459,7 +461,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-08T02:19:14.218Z"
+   "generated_at": "2026-12-08T03:38:13.847Z"
   },
   "E5": {
    "status": "n/a",

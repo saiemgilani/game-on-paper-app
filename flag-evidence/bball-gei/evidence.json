@@ -1,8 +1,8 @@
 {
  "flag": "bball-gei",
- "generated_at": "2026-12-08T02:19:14.218Z",
+ "generated_at": "2026-12-08T03:38:13.847Z",
  "base": "https://gameonpaper.com",
- "commit": "b0506930f22c1c3f09962bb0b3618802b7a93e62",
+ "commit": "d1a9173b8cbe652751c839388e6ef61a834164df",
  "method": "production-preview",
  "summary": "The game excitement index on the basketball game pages (nba/wnba/mbb/wbb, so inside each league's flag): the GEI (sdv-py game_excitement: the processor's, python/nba_game.py, or on a Data API-served final sdv-db's `{lg}.game_excitement` row) on the WP chart's line, as football prints it for a final, with its lead changes and biggest WP swing beside it. Off: the chart island's props are today's, and no game_excitement read. A Data API final without a row it draws from is not held the final's year. On promotion, if the leagues went public before it, purge the basketball pages and cards cached while it was off (purge-game-cache, tags=nba,wnba,mbb,wbb,share-card).",
  "manifest": {
@@ -133,20 +133,20 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/nba/game/401909088: CLS 0.000, LCP 4451 ms; /mbb/game/401920536: CLS 0.000, LCP 2771 ms",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 4465 ms; /mbb/game/401920536: CLS 0.000, LCP 3056 ms",
    "routes": [
     {
      "route": "/nba/game/401909088",
-     "cls": 0,
-     "lcp_ms": 4451.061899999999,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 4465.005899999998,
      "runs": 3,
-     "cls_observed": 0.0003536309923104568,
+     "cls_observed": 0.000005140184493747981,
      "status": "fail"
     },
     {
      "route": "/mbb/game/401920536",
-     "cls": 0.000007224264550159739,
-     "lcp_ms": 2770.6772,
+     "cls": 0,
+     "lcp_ms": 3055.6686000000004,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -176,8 +176,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b0506930f22c1c3f09962bb0b3618802b7a93e62",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47969174578"
+    "sha": "d1a9173b8cbe652751c839388e6ef61a834164df",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47979765798"
    }
   },
   "E6": {
@@ -191,7 +191,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-08T02:19:14.218Z"
+   "generated_at": "2026-12-08T03:38:13.847Z"
   },
   "E5": {
    "status": "n/a",

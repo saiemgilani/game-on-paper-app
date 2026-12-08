@@ -1,0 +1,370 @@
+{
+ "flag": "game-finder",
+ "generated_at": "2026-12-08T03:38:13.847Z",
+ "base": "https://gameonpaper.com",
+ "commit": "d1a9173b8cbe652751c839388e6ef61a834164df",
+ "method": "production-preview",
+ "summary": "BB-G57, every league (ACC-2026-0355, owner 2026-12-07): /games/find (college football), /nfl/games/find and /<nba|wnba|mbb|wbb>/games/find?unit=&pts=&...&from=&to=&type=&ha=&res=, the game finder: every player, team or head coach's game with at least the given stats over a season range, home / away, result and season type, the \"how many N+ games\" table and the game rows linking to their game pages, all from one read of sdv-db's /v1/<league>/game_finder (BB-D41; football and the coach unit sdv-db #372: the totals and counts are the route's). Coaches for the NBA, WNBA and NFL, the leagues with a head coach of record per game. While 'gop-plus' is on it is a Plus page (utils/plus.ts isGameFinderPage), like the Plus team boards: a viewer without Plus gets the Plus card. Off: the route is the site's 404. Replaces 'bball-game-finder' (#507); #596's flip of that flag is dropped on its rebase. Promoting this one is the owner's call.",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl",
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/games/find",
+   "/nfl/games/find",
+   "/nba/games/find",
+   "/mbb/games/find"
+  ],
+  "reads": [
+   "cfb/game_finder?unit=player&season_from={season}&season_to={season}&order=-game_date",
+   "nfl/game_finder?unit=player&season_from={season}&season_to={season}&order=-game_date",
+   "nba/game_finder?unit=player&season_from={season}&season_to={season}&order=-game_date",
+   "wnba/game_finder?unit=player&season_from={season}&season_to={season}&order=-game_date",
+   "mbb/game_finder?unit=player&season_from={season}&season_to={season}&order=-game_date",
+   "wbb/game_finder?unit=player&season_from={season}&season_to={season}&order=-game_date"
+  ],
+  "prs": [
+   507,
+   746
+  ],
+  "evidence": [
+   746
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "6 reads current",
+   "reads": [
+    {
+     "read": "cfb/game_finder?unit=player&season_from={season}&season_to={season}&order=-game_date",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": null,
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/game_finder?unit=player&season_from={season}&season_to={season}&order=-game_date",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": null,
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nba/game_finder?unit=player&season_from={season}&season_to={season}&order=-game_date",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": null,
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba/game_finder?unit=player&season_from={season}&season_to={season}&order=-game_date",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": null,
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/game_finder?unit=player&season_from={season}&season_to={season}&order=-game_date",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": null,
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/game_finder?unit=player&season_from={season}&season_to={season}&order=-game_date",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": null,
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "reason": "8 of 8 loads not measured: /games/find @ mobile: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /games/find @ desktop: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /nfl/games/find @ mobile: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /nfl/games/find @ desktop: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /nba/games/find @ mobile: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /nba/games/find @ desktop: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /mbb/games/find @ mobile: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /mbb/games/find @ desktop: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)",
+   "loads": [
+    {
+     "route": "/games/find",
+     "device": "mobile",
+     "http": 200,
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/games/find",
+     "device": "desktop",
+     "http": 200,
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/nfl/games/find",
+     "device": "mobile",
+     "http": 200,
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/nfl/games/find",
+     "device": "desktop",
+     "http": 200,
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/nba/games/find",
+     "device": "mobile",
+     "http": 200,
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/nba/games/find",
+     "device": "desktop",
+     "http": 200,
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/mbb/games/find",
+     "device": "mobile",
+     "http": 200,
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/mbb/games/find",
+     "device": "desktop",
+     "http": 200,
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "reason": "/games/find: not measured: needs an entitlement the job does not hold (redirected to /pricing); /nfl/games/find: not measured: needs an entitlement the job does not hold (redirected to /pricing); /nba/games/find: not measured: needs an entitlement the job does not hold (redirected to /pricing); /mbb/games/find: not measured: needs an entitlement the job does not hold (redirected to /pricing)",
+   "routes": [
+    {
+     "route": "/games/find",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "error": "not measured: needs an entitlement the job does not hold (redirected to /pricing)"
+    },
+    {
+     "route": "/nfl/games/find",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "error": "not measured: needs an entitlement the job does not hold (redirected to /pricing)"
+    },
+    {
+     "route": "/nba/games/find",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "error": "not measured: needs an entitlement the job does not hold (redirected to /pricing)"
+    },
+    {
+     "route": "/mbb/games/find",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "error": "not measured: needs an entitlement the job does not hold (redirected to /pricing)"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "10 tests turn it on",
+   "covering": [
+    "astro/test/bestDeservingFlagOff.render.test.ts",
+    "astro/test/classFilter.byteIdentity.test.ts",
+    "astro/test/disagreedResults.render.test.ts",
+    "astro/test/gameFinder.test.ts",
+    "astro/test/leaderboardConsistency.render.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/projectedScheduleFlagOff.render.test.ts",
+    "astro/test/ratingTrajectoryFlagOff.render.test.ts",
+    "astro/test/weeklyLeaders.render.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/bestDeservingFlagOff.render.test.ts",
+    "astro/test/classFilter.byteIdentity.test.ts",
+    "astro/test/disagreedResults.render.test.ts",
+    "astro/test/gameFinder.test.ts",
+    "astro/test/leaderboardConsistency.render.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/projectedScheduleFlagOff.render.test.ts",
+    "astro/test/ratingTrajectoryFlagOff.render.test.ts",
+    "astro/test/weeklyLeaders.render.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "d1a9173b8cbe652751c839388e6ef61a834164df",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47979765798"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    507,
+    746
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-08T03:38:13.847Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": false,
+   "shots": [
+    {
+     "route": "/games/find",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/games/find",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/games/find",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/games-find/public-mobile.jpg"
+    },
+    {
+     "route": "/games/find",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/games-find/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/games/find",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/nfl/games/find",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/nfl/games/find",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-games-find/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/games/find",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-games-find/public-desktop.jpg"
+    },
+    {
+     "route": "/nba/games/find",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/nba/games/find",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/nba/games/find",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-games-find/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/games/find",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-games-find/public-desktop.jpg"
+    },
+    {
+     "route": "/mbb/games/find",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/mbb/games/find",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/mbb/games/find",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-games-find/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/games/find",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-games-find/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "incomplete",
+ "verdict_digest": "93146de5050c920973a50f2ede7a2cf2787b6485c01799e5d6375e2c4067cbd0"
+}
