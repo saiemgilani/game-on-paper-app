@@ -258,6 +258,10 @@ describe('/pro/file', () => {
         for (const bad of ['pro/../secrets.json', 'other/x.json', 'pro/2026/players/1.exe', 'pro//x.pdf', 'pro/2026/players/1.json', 'pro/2026/players/1.pff.json', 'pro/2026/players/1.x.pdf']) expect(isProKey(bad), bad).toBe(false);
         // the PFF report is a servable key (its tier gate is proRequirement's)
         expect(isProKey('pro/2026/players/1.pff.pdf')).toBe(true);
+        // the route checks the tier itself: a Pro viewer is refused the report even past the middleware
+        const pff = { key: 'pro/2026/players/1.pff.pdf' };
+        expect((await (GET as any)({ params: pff, locals: { pro: { email: 'coach@example.edu', ...live, tier: 'pro' } } })).status).toBe(403);
+        expect((await (GET as any)({ params: pff, locals: { pro: { email: 'coach@example.edu', ...live, tier: 'program' } } })).status).not.toBe(403);
         const missing: Response = await (GET as any)({ params: { key: 'pro/2026/players/999.pdf' }, locals: { pro: { email: 'a@b.co', ...live } } });
         expect(missing.status).toBe(404);
         // a profile's JSON exists (and holds PFF arrays) but is never a download

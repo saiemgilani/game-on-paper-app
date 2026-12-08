@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { claimDownload, isProKey, proFile } from '../../../resources/pro';
+import { proAllows } from '../../../utils/pro';
 
 export const prerender = false;
 
@@ -9,8 +10,9 @@ export const prerender = false;
 // object -- the bucket has no public URL, and the Worker is the only reader.
 export const GET: APIRoute = async ({ params, locals }) => {
     const headers = { 'Cache-Control': 'no-store' };
-    if (!locals.pro) return new Response('Forbidden', { status: 403, headers });
     const key = params.key ?? '';
+    // the tier too (a .pff.pdf report is program/agency only), not just a signed-in viewer
+    if (!locals.pro || !proAllows(locals.pro, `/pro/file/${key}`)) return new Response('Forbidden', { status: 403, headers });
     const file = isProKey(key) ? await proFile(key) : null;
     if (!file) return new Response('Not found', { status: 404, headers });
     if (!(await claimDownload(locals.pro, key))) {
