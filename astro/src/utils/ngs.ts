@@ -1,5 +1,6 @@
 // The NFL Next Gen Stats player boards ('nfl-ngs', ACC-2026-0181): /nfl/year/<y>/ngs/<board> for passing, receiving and
-// rushing, read from the Data API's nfl.ngs_passing / ngs_receiving / ngs_rushing (nflverse's copy of NFL Next Gen Stats).
+// rushing, read from the Data API's nfl.ngs_passing / ngs_receiving / ngs_rushing (SportsDataverse's own scrape of
+// nextgenstats.nfl.com, the nfl-ngs-raw and nfl-ngs-data repos).
 // The pure half: the boards, their seasons and weeks, and which view Plus gates. The reads are resources/ngs.ts.
 //
 // Free: the season board (the NFL's qualified players, regular season, week 0 rows). Plus: a week's board (?week=N),

@@ -64,7 +64,7 @@ const breadcrumbs: PageBreadcrumb[] = [
                 {weeks.length > 0 && (
                 <p class="m-0 text-muted text-small" data-ngs-weeks><strong>Weekly boards{plusLabel && ' (Plus)'}:</strong> {week === null ? <strong>Season</strong> : <a href={href({ sort: sortParam })}>Season</a>}{weeks.map((w) => { const t = w > nflRegularSeasonWeeks(season) ? ngsWeekLabel(w, season) : String(w); return <>{' '}{w === week ? <strong>{t}</strong> : <a href={href({ week: w, sort: sortParam })}>{t}</a>}</>; })}</p>
                 )}
-                <p class="m-0 mb-2 text-muted text-small">Data: NFL Next Gen Stats, via <a href="https://nflverse.nflverse.com">nflverse</a> and <a href="https://www.sportsdataverse.org">Sportsdataverse</a>. {week === null ? "The NFL's qualified players for the regular season (its own minimum attempts, targets or carries)." : 'Every player NGS lists for the week, postseason weeks included.'}</p>
+                <p class="m-0 mb-2 text-muted text-small">Data: NFL Next Gen Stats, collected by <a href="https://www.sportsdataverse.org">Sportsdataverse</a>. {week === null ? "The NFL's qualified players for the regular season (its own minimum attempts, targets or carries)." : 'Every player NGS lists for the week, postseason weeks included.'}</p>
             </div>
         </div>
         {failed ? (
