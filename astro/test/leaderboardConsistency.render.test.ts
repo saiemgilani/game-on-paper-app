@@ -50,7 +50,7 @@ async function render(category: string, metric: string, locals: Record<string, u
 
 // weekly-leaders (on) is off too: these renders are main's boards before either, not boards whose week read came back empty
 // 'cfb-conference-ladder' is public and adds a Conferences entry to the college header: off in main's boards
-const OFF = { 'leaderboard-consistency': false, 'leaderboard-class-filter': false, 'weekly-leaders': false, 'cfb-conference-ladder': false, 'image-fallback': false };
+const OFF = { 'leaderboard-consistency': false, 'leaderboard-class-filter': false, 'weekly-leaders': false, 'cfb-conference-ladder': false, 'image-fallback': false, 'game-finder': false };
 const ON = { 'leaderboard-consistency': true };
 
 describe('flag off: the boards are byte for byte main\'s', () => {
@@ -61,7 +61,7 @@ describe('flag off: the boards are byte for byte main\'s', () => {
         // the flag is public ('on'), so the anonymous viewer turns it off by override; 'metric-help-above' is public too, and
         // moves every header's "?", so the public render turns it off by override as well
         test(`anonymous, flag overridden off: ${category} ?sort=${metric}`, async () => {
-            const html = await render(category, metric, { flagOverrides: { 'leaderboard-consistency': false, 'leaderboard-class-filter': false, 'weekly-leaders': false, 'metric-help-above': false, 'cfb-conference-ladder': false, 'image-fallback': false } });
+            const html = await render(category, metric, { flagOverrides: { 'leaderboard-consistency': false, 'leaderboard-class-filter': false, 'weekly-leaders': false, 'metric-help-above': false, 'cfb-conference-ladder': false, 'image-fallback': false, 'game-finder': false } });
             await expect(normalize(html)).toMatchFileSnapshot(`./__consistency_byte_identity__/${category}-${metric}.html`);
         });
         test(`preview viewer, flag overridden off: ${category} ?sort=${metric}`, async () => {
@@ -71,7 +71,7 @@ describe('flag off: the boards are byte for byte main\'s', () => {
     }
     test('the NFL board ignores the flag', async () => {
         // 'nfl-ngs' (a preview flag the preview cookie turns on) adds its own link to the NFL board; this snapshot is about the consistency flag
-        const html = await render('passing', 'TEPA', { preview: true, flagOverrides: { ...ON, 'image-fallback': false, 'nfl-ngs': false } }, 'nfl', 2025);
+        const html = await render('passing', 'TEPA', { preview: true, flagOverrides: { ...ON, 'image-fallback': false, 'game-finder': false, 'nfl-ngs': false } }, 'nfl', 2025);
         await expect(normalize(html)).toMatchFileSnapshot('./__consistency_byte_identity__/nfl-passing-TEPA.html');
     });
 });

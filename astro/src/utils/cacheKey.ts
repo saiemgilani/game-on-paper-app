@@ -12,7 +12,7 @@
 import { ADMIN_COOKIE } from './adminSession';
 import { PRO_COOKIE } from './pro';
 import { FLAGS } from './features';
-import { FINDER_STATS } from './gameFinder';
+import { FINDER_STATS, FOOTBALL_PLAYER_STATS, FOOTBALL_TEAM_STATS } from './gameFinder';
 import { isBasketballPath, isPlusGatedPage } from './plus';
 import { readCookie } from './preview';
 import { STAT_FILTERS } from './statSearch';
@@ -61,8 +61,8 @@ export const CACHE_KEY_PARAMS: ReadonlySet<string> = new Set([
     'flags', 'source', 'preview_key',
     // the stat search form (utils/statSearch.ts)
     ...Object.keys(STAT_FILTERS),
-    // the basketball game finder (utils/gameFinder.ts): its thresholds, read in a loop the scan cannot see, and site / result
-    ...Object.keys(FINDER_STATS), 'ha', 'res',
+    // the game finder (utils/gameFinder.ts): every sport's thresholds, read in a loop the scan cannot see, and site / result
+    ...Object.keys(FINDER_STATS), ...Object.keys(FOOTBALL_PLAYER_STATS), ...Object.keys(FOOTBALL_TEAM_STATS), 'ha', 'res',
 ]);
 
 /** Left exactly as requested: Astro's own endpoints (server islands, actions, images) and the private,

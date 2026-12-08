@@ -412,6 +412,38 @@ describe('the public pages Plus gates', () => {
         } finally { FLAGS['stat-search'] = was.ss; FLAGS['cfb-deserved-wins'] = was.dw; }
     });
 
+    test("on: the game finder of every league is a Plus page ('game-finder', ACC-2026-0355); flag off, the route's 404, never a sale", async () => {
+        const FINDERS = ['/games/find', '/nfl/games/find?pass_yds=300', '/nba/games/find/', '/wnba/games/find?unit=coach&pts=90', '/mbb/games/find', '/wbb/games/find'];
+        for (const p of FINDERS) {
+            const anon = (await run(p, { preview: true })).res;
+            expect(anon.status, p).toBe(302);
+            expect(anon.headers.get('Location'), p).toBe('/pricing#plus');
+            expect(anon.headers.get('Cache-Control'), p).toBe('no-store');
+            // Plus ('fan') and a Pro tier ('coach') both open it, uncached
+            for (const email of ['fan@example.com', 'coach@example.edu']) {
+                const ok = await run(p, { preview: true, email });
+                expect(ok.rewrittenTo, `${p} ${email}`).toBeUndefined();
+                expect(ok.locals.plus, `${p} ${email}`).toMatchObject({ email });
+                expect(ok.res.headers.get('Cache-Control'), p).toBe('no-store');
+            }
+        }
+        // 'gop-plus' off for the viewer: today's page, free (the route's own flag decides it renders)
+        for (const p of FINDERS) expect((await run(p)).res.status, p).not.toBe(302);
+        // the flag off, or a prefixed league's site off: the route's 404, so neither the gate nor the Plus copy sells it
+        expect(isPlusGatedPage('/nfl/games/find', { flagOverrides: { 'game-finder': false, nfl: true } })).toBe(false);
+        expect(isPlusGatedPage('/nba/games/find', { flagOverrides: { 'game-finder': true, nba: false } })).toBe(false);
+        expect(isPlusGatedPage('/games/find', { flagOverrides: { 'game-finder': true } })).toBe(true);
+        for (const p of ['/games', '/nfl/games/finder', '/game/find']) expect(isPlusGatedPage(p, { flagOverrides: { 'game-finder': true } }), p).toBe(false);
+        expect(plusGatedPageNames((f) => f === 'game-finder')).toContain('the game finder');
+        expect(plusGatedPageNames((f) => f !== 'game-finder' && FLAGS[f as keyof typeof FLAGS] === 'on')).not.toContain('the game finder');
+        const was = FLAGS['game-finder'];
+        FLAGS['game-finder'] = 'off';
+        try {
+            const off = await run('/nfl/games/find', { preview: true });
+            expect(off.res.headers.get('Location')).toBeNull();
+        } finally { FLAGS['game-finder'] = was; }
+    });
+
     test('a failed entitlement read goes to the Plus card, never a 500', async () => {
         FLAGS['gop-plus'] = 'on';
         const get = SESSION.get.bind(SESSION);
@@ -998,7 +1030,8 @@ describe('the basketball depth layer (G-B, ACC-2026-0181)', () => {
         expect(isFeatureEnabled('bball-war', on({ 'gop-plus': false }))).toBe(true); // gop-plus off: today's page
         expect(isFeatureEnabled('bball-war', { ...on({ 'bball-war': false }), plus: { tier: 'plus' } })).toBe(false); // its own flag still rules
         expect(isFeatureEnabled('nba', on())).toBe(true); // the league and the free sections stay free
-        expect(BBALL_PLUS_FLAGS.size).toBe(20);
+        expect(BBALL_PLUS_FLAGS.size).toBe(19);
+        expect(BBALL_PLUS_FLAGS.has('game-finder'), 'the finder is a Plus page of its own, not a section').toBe(false);
         for (const f of BBALL_PLUS_FLAGS) expect(FLAGS[f as keyof typeof FLAGS], f).toBeDefined();
     });
 
@@ -1007,7 +1040,7 @@ describe('the basketball depth layer (G-B, ACC-2026-0181)', () => {
         const live = (flags: string[]) => (f: string) => flags.includes(f);
         const q = (s = '') => new URLSearchParams(s);
         expect(isBasketballPlusPage('/nba/shots', q(), live(['nba', 'bball-league-shots']))).toBe(true);
-        expect(isBasketballPlusPage('/wbb/games/find/', q(), live(['wbb', 'bball-game-finder']))).toBe(true);
+        expect(isBasketballPlusPage('/wbb/games/find/', q(), live(['wbb', 'game-finder'])), 'the finder is isGameFinderPage').toBe(false);
         expect(isBasketballPlusPage('/mbb/leaderboards', q('board=value'), live(['mbb', 'bball-leaderboards-v2', 'bball-war-boards']))).toBe(true);
         expect(isBasketballPlusPage('/mbb/leaderboards', q('board=value'), live(['mbb', 'bball-war-boards'])), 'leaderboards off: its 404').toBe(false);
         expect(isBasketballPlusPage('/mbb/leaderboards', q('board=lineups'), live(['mbb', 'bball-leaderboards-v2']))).toBe(true);  // the board renders under the leaderboards flag
@@ -1024,9 +1057,9 @@ describe('the basketball depth layer (G-B, ACC-2026-0181)', () => {
         expect(isBasketballPath('/nbax')).toBe(false);
         // the pricing card names only the live parts of the layer
         const { plusGatedPageNames } = await import('../src/utils/plus');
-        const names = plusGatedPageNames((f) => ['nba', 'bball-game-finder', 'bball-on-off'].includes(f));
-        expect(names).toContain('basketball on/off and the game finder');
-        expect(plusGatedPageNames((f) => ['bball-game-finder'].includes(f)).join()).not.toContain('basketball');  // no league live
+        const names = plusGatedPageNames((f) => ['nba', 'bball-shot-filters', 'bball-on-off'].includes(f));
+        expect(names).toContain('basketball on/off and the shot finder');
+        expect(plusGatedPageNames((f) => ['bball-on-off'].includes(f)).join()).not.toContain('basketball');  // no league live
     });
 
     test('a signed-in basketball visitor skips the shared cache once gop-plus is on; anonymous visitors keep it', async () => {

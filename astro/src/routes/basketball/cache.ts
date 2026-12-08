@@ -5,12 +5,12 @@
  * would be held ~2 h by the heuristic), so opting out is explicit.
  */
 import type { AstroGlobal } from 'astro';
-import { LEAGUES, type BasketballLeague } from '../../utils/league';
+import { LEAGUES, type BasketballLeague, type League } from '../../utils/league';
 
 /** Season-level pages follow the nightly ingest; tagged so /admin/api/purge-game?tags=<league> clears them. */
 export const seasonCache = (league: BasketballLeague) => ({ maxAge: 6 * 60 * 60, swr: 6 * 60 * 60, tags: [league] });
-/** A player's or team's page: the football player page's policy. */
-export const playerCache = (league: BasketballLeague) => ({ maxAge: 60 * 60, swr: 6 * 60 * 60, tags: [league] });
+/** A player's or team's page: the football player page's policy (the game finder's too, any league). */
+export const playerCache = (league: League) => ({ maxAge: 60 * 60, swr: 6 * 60 * 60, tags: [league] });
 
 /** The request's cache decision so far, keyed by its locals (one object per request): false once it was made uncacheable. */
 const decided = new WeakMap<object, { maxAge: number; swr?: number } | false>();
@@ -41,7 +41,7 @@ export function uncacheable(Astro: AstroGlobal): void {
 }
 
 /** The answer to a Data API read that failed: a 503 monitoring can see, never a 404. */
-export const unavailable = (league: BasketballLeague, message = `${LEAGUES[league].shortName} shot data is temporarily unavailable. Please try again shortly.`): Response => new Response(
+export const unavailable = (league: League, message = `${LEAGUES[league].shortName} shot data is temporarily unavailable. Please try again shortly.`): Response => new Response(
     message,
     { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': '60' } },
 );

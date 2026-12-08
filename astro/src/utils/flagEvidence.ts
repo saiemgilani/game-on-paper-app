@@ -189,9 +189,12 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
             ...games(['tournament_run_games', 'tournament_run_teams', 'tournament_run_players'], COLLEGE)],
         prs: [506], evidence: [596],
     },
-    'bball-game-finder': {
-        leagues: BB, routes: ['/nba/games/find', '/wnba/games/find', '/mbb/games/find'], reads: games(['game_finder']).map((r) => `${r}?${FINDER_PROBE}`),
-        prs: [507], evidence: [596],
+    // every league's finder ('bball-game-finder' until ACC-2026-0355); a Plus page while 'gop-plus' is on, so on /preview the
+    // job lands on the Plus card unless it holds an entitlement (scripts/lib/flag-evidence-checks.mjs entitlementGated)
+    'game-finder': {
+        leagues: ['cfb', 'nfl', ...BB], routes: ['/games/find', '/nfl/games/find', '/nba/games/find', '/mbb/games/find'],
+        reads: [...(['cfb', 'nfl'] as const).map((l) => `${LEAGUES[l].sdvSchema}/game_finder`), ...games(['game_finder'])].map((r) => `${r}?${FINDER_PROBE}`),
+        prs: [507, 746], evidence: [746],
     },
     'bball-team-compare': {
         leagues: BB, routes: ['/nba/teams/compare?ids=1610612751,1610612738&season=2027', '/mbb/teams/compare?ids=150,153&season=2027'],

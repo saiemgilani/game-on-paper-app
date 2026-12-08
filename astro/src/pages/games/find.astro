@@ -1,0 +1,16 @@
+---
+// src/pages/games/find.astro: the game finder (BB-G57, ACC-2026-0355), behind 'game-finder'; a Plus page while 'gop-plus' is on
+import GameFinder from '../../components/GameFinder.astro';
+import { prepareGameFinder } from '../../routes/gameFinder';
+import { unavailable } from '../../routes/basketball/cache';
+
+const r = await prepareGameFinder(Astro, 'cfb');
+if ('unavailable' in r) {
+    return unavailable('cfb', 'The game finder is temporarily unavailable. Please try again shortly.');
+}
+if ('notFound' in r) {
+    return Astro.rewrite('/404');
+}
+---
+
+<GameFinder data={r} />
