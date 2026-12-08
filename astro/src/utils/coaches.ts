@@ -144,7 +144,7 @@ export const COACH_BOARDS: Record<string, CoachBoard> = {
         title: 'Fourth Downs',
         defaultSort: 'go_rate',
         columns: [
-            style({ key: 'fourth_decisions', label: 'Decisions', hover: 'Fourth-down runs, passes, punts and field goals that stood (kneels and snaps a penalty wiped out are left out)', format: 'int' }),
+            style({ key: 'fourth_decisions', label: 'Decisions', hover: 'Fourth-down runs, passes, sacks, punts and field goals that stood, plus any non-kick snap the defense\'s foul made a first down; kneels and other snaps a penalty wiped out are left out', format: 'int' }),
             style(pct('go_rate', 'Go Rate', 'Share of fourth-down decisions where the offense went for it')),
             pct('fourth_agreement_rate', 'Model Agreement', 'Share of fourth-down decisions matching the model\'s exact call: go, field goal or punt'),
             pct('go_rate_when_model_says_go', 'Went When Told Go', 'Go rate on the fourth downs where the model said go'),

@@ -55,6 +55,11 @@ describe('fourthDownDecision', () => {
         expect([den.decisions, buf.decisions]).toEqual([0, 0]);
         // CFB writes a try "38 yd FG": the same wiped-out play with a real CFB kick text is still no decision
         expect(fourthDownDecision({ ...FG_FIRST_DOWN, text: 'Jayden Fielding 38 yd FG GOOD' })).toBeNull();
+        // a 2025 CFB kicker foul whose text names only the foul is still a kick, not a go
+        expect(fourthDownDecision({ ...FG_FIRST_DOWN, text: 'Oklahoma Penalty, Roughing the Kicker (Sammy Omosigho) to the MICH 31 for a 1ST down' })).toBeNull();
+        expect(fourthDownDecision({ ...FG_FIRST_DOWN, text: 'PENALTY ODU Running Into The Kicker (#15 J.Sherrill) 5 yards from ULM08 to ULM13, 1ST DOWN. NO PLAY' })).toBeNull();
+        // a defender named Holder is not a kick foul
+        expect(fourthDownDecision({ ...FG_FIRST_DOWN, text: 'Iowa Penalty, Defensive Holding (Marcus Holder) to the IOWA 40 for a 1ST down' })).toBe('go');
     });
 
     test('a field goal that stood is a field goal, whatever was flagged', () => {

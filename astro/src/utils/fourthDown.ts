@@ -5,8 +5,13 @@
 
 export type FourthDownChoice = 'go' | 'field_goal' | 'punt';
 
-/** "field goal" (NFL, and a pre-snap foul's "(Field Goal formation)") or CFB's "45 yd FG GOOD". */
-const FG_TEXT = /field goal|\bFG\b/i;
+/**
+ * "field goal" (NFL, and a pre-snap foul's "(Field Goal formation)"), CFB's "45 yd FG GOOD", and the kicker fouls a CFB
+ * row may name with no kick in its text ("Roughing the Kicker ... 1ST down"). Same pattern as sdv-py's `_FG_TEXT`.
+ * shortcut: a fake field goal a defensive foul wiped out reads as a kick (no decision), as "(Punt formation)" does a
+ * fake punt; reading the next snap's down would catch it.
+ */
+const FG_TEXT = /field goal|\bFG\b|roughing the (kicker|holder)|running into (the )?kicker/i;
 
 /**
  * A punt or field goal, standing or wiped out. A wiped-out kick carries `punt: false` and, since sdv-py #1556,
