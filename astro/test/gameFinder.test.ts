@@ -256,6 +256,23 @@ describe('football (sdv-db #372)', () => {
         expect(section(html, 'game-finder-games')).toContain('title="Postseason"><span aria-hidden="true">P</span><span class="visually-hidden">Postseason</span>');
         expect(section(html, 'game-finder-counts')).toContain(`href="/team/${body.counts[0].id}"`);
         expect(headers(html)).toEqual(['Total yards', 'Passing yards', 'Rushing yards', 'Rushes', 'Completions', 'Pass attempts', 'First downs']);
+        // a team row: the full name from sm up, the abbreviation on a phone
+        const r = body.data[0];
+        expect(row(html, r.game_id)).toContain(`<span class="d-none d-sm-inline">${r.team_display_name}</span><span class="d-sm-none">${r.team_abbreviation}</span>`);
+    });
+    test("a meme-list team (ESPN 61) is lowercased wherever it is named: its row, its count, as an opponent (none in the fixture's bowls, so one row and count are relabelled here and put back)", async () => {
+        const body = FB.cfb_team_total_yds500_post.body;
+        const [r, s, c] = [body.data[0], body.data[1], body.counts[0]];
+        const saved = [{ ...r }, { ...s }, { ...c }];
+        Object.assign(r, { team_id: 61, team_display_name: 'Georgia Bulldogs', team_abbreviation: 'UGA' });
+        Object.assign(s, { opponent_team_id: 61, opponent_team_abbreviation: 'UGA' });
+        Object.assign(c, { id: 61, name: 'Georgia Bulldogs' });
+        try {
+            const html = await render('?unit=team&total_yds=500&from=2024&to=2024&type=3', on(), 'cfb');
+            expect(row(html, r.game_id)).toContain('<span class="d-none d-sm-inline">georgia bulldogs</span><span class="d-sm-none">uga</span>');
+            expect(row(html, s.game_id)).toMatch(/ (vs|@) uga<\/a>/);
+            expect(section(html, 'game-finder-counts')).toContain('<a href="/team/61">georgia bulldogs</a>');
+        } finally { Object.assign(r, saved[0]); Object.assign(s, saved[1]); Object.assign(c, saved[2]); }
     });
     test('NFL team games at home', async () => {
         const body = FB.nfl_team_pts35_home.body;
