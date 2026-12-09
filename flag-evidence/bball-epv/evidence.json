@@ -1,6 +1,6 @@
 {
  "flag": "bball-epv",
- "generated_at": "2026-12-08T11:12:38.012Z",
+ "generated_at": "2026-12-09T11:14:53.771Z",
  "base": "https://gameonpaper.com",
  "commit": "714344459c17956b5adf7625beb4d5df85acaa97",
  "method": "production-preview",
@@ -52,7 +52,7 @@
      "read": "nba_stats/epv_player_games",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-07T16:01:51.724807+00:00",
+     "ingested_at": "2026-12-08T16:01:56.962871+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -60,7 +60,7 @@
      "read": "nba_stats/epv_team_games",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-07T16:01:52.042515+00:00",
+     "ingested_at": "2026-12-08T16:01:57.317582+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -68,7 +68,7 @@
      "read": "nba_stats/shot_season_players",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-07T21:24:03.098513+00:00",
+     "ingested_at": "2026-12-08T15:32:25.232939+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -76,7 +76,7 @@
      "read": "wnba_stats/epv_player_games",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-07T16:03:09.602963+00:00",
+     "ingested_at": "2026-12-08T16:03:08.249594+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -84,7 +84,7 @@
      "read": "wnba_stats/epv_team_games",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-07T16:03:09.913550+00:00",
+     "ingested_at": "2026-12-08T16:03:08.555178+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -92,7 +92,7 @@
      "read": "wnba_stats/shot_season_players",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-07T21:36:53.572412+00:00",
+     "ingested_at": "2026-12-08T15:38:09.317865+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -116,7 +116,7 @@
      "read": "mbb/shot_season_players",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-08T06:29:36.934044+00:00",
+     "ingested_at": "2026-12-08T16:35:36.363597+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -140,7 +140,7 @@
      "read": "wbb/shot_season_players",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-08T06:40:42.841735+00:00",
+     "ingested_at": "2026-12-08T16:48:18.064504+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -148,7 +148,7 @@
      "read": "nba_stats/epv_plays",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-07T16:01:51.543889+00:00",
+     "ingested_at": "2026-12-08T16:01:56.782720+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -156,7 +156,7 @@
      "read": "nba/schedule_crosswalk",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-07T15:04:47.879179+00:00",
+     "ingested_at": "2026-12-08T15:04:24.953544+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -172,7 +172,7 @@
      "read": "nba_stats/player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-07T15:05:27.694926+00:00",
+     "ingested_at": "2026-12-08T15:04:59.090804+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -188,7 +188,7 @@
      "read": "mbb/ncaa_player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-07T15:02:34.898342+00:00",
+     "ingested_at": "2026-12-08T15:02:19.367668+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -204,7 +204,7 @@
      "read": "wbb/ncaa_player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-07T15:17:58.946841+00:00",
+     "ingested_at": "2026-12-08T15:23:03.349363+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -283,20 +283,20 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/nba/game/401909088: CLS 0.000, LCP 4389 ms; /mbb/game/401920536: CLS 0.000, LCP 2903 ms",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 4444 ms; /mbb/game/401920536: CLS 0.000, LCP 3042 ms",
    "routes": [
     {
      "route": "/nba/game/401909088",
-     "cls": 0,
-     "lcp_ms": 4389.2743,
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 4444.474800000002,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "fail"
     },
     {
      "route": "/mbb/game/401920536",
-     "cls": 0.000007224264550159739,
-     "lcp_ms": 2903.3923,
+     "cls": 0,
+     "lcp_ms": 3042.3995999999997,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -331,7 +331,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-08T11:12:38.012Z"
+   "generated_at": "2026-12-09T11:14:53.771Z"
   },
   "E5": {
    "status": "n/a",

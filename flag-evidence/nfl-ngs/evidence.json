@@ -1,6 +1,6 @@
 {
  "flag": "nfl-ngs",
- "generated_at": "2026-12-08T11:12:38.012Z",
+ "generated_at": "2026-12-09T11:14:53.771Z",
  "base": "https://gameonpaper.com",
  "commit": "714344459c17956b5adf7625beb4d5df85acaa97",
  "method": "production-preview",
@@ -38,7 +38,7 @@
      "read": "nfl/ngs_passing",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-07T15:09:53.830946+00:00",
+     "ingested_at": "2026-12-08T15:09:15.244903+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -46,7 +46,7 @@
      "read": "nfl/ngs_receiving",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-07T15:09:54.386170+00:00",
+     "ingested_at": "2026-12-08T15:09:16.074955+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -54,7 +54,7 @@
      "read": "nfl/ngs_rushing",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-07T15:09:55.041109+00:00",
+     "ingested_at": "2026-12-08T15:09:16.651167+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -62,7 +62,7 @@
      "read": "nfl/team_info",
      "http": 200,
      "newest_season": null,
-     "ingested_at": "2026-12-08T07:08:06.880361+00:00",
+     "ingested_at": "2026-12-09T00:31:41.911920+00:00",
      "status": "pass",
      "reason": "rows present (no season column)"
     }
@@ -130,7 +130,7 @@
     {
      "route": "/nfl/year/2025/ngs/passing",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2315.7904,
+     "lcp_ms": 2276.6684499999997,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -138,7 +138,7 @@
     {
      "route": "/nfl/year/2025/ngs/receiving",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2462.0252,
+     "lcp_ms": 2453.9166000000005,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -146,7 +146,7 @@
     {
      "route": "/nfl/year/2019/ngs/rushing",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2291.2764,
+     "lcp_ms": 2302.1165999999994,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -181,7 +181,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-08T11:12:38.012Z"
+   "generated_at": "2026-12-09T11:14:53.771Z"
   },
   "E5": {
    "status": "n/a",

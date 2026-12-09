@@ -1,6 +1,6 @@
 {
  "flag": "mbb",
- "generated_at": "2026-12-08T11:12:38.012Z",
+ "generated_at": "2026-12-09T11:14:53.771Z",
  "base": "https://gameonpaper.com",
  "commit": "714344459c17956b5adf7625beb4d5df85acaa97",
  "method": "production-preview",
@@ -52,7 +52,7 @@
      "read": "mbb/schedule",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-07T15:03:58.616168+00:00",
+     "ingested_at": "2026-12-08T15:03:37.237378+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -60,7 +60,7 @@
      "read": "mbb/pbp?season={season}",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-07T15:03:43.657662+00:00",
+     "ingested_at": "2026-12-08T15:03:23.012297+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -68,7 +68,7 @@
      "read": "mbb/team_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-07T15:04:06.626079+00:00",
+     "ingested_at": "2026-12-08T15:03:44.341306+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -76,7 +76,7 @@
      "read": "mbb/player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-07T15:03:47.413624+00:00",
+     "ingested_at": "2026-12-08T15:03:26.309713+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -84,7 +84,7 @@
      "read": "mbb/play_wp",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-08T06:26:57.530425+00:00",
+     "ingested_at": "2026-12-08T15:49:18.174548+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -92,7 +92,7 @@
      "read": "mbb/game_team_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-08T06:26:54.972347+00:00",
+     "ingested_at": "2026-12-08T15:49:15.739004+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -100,7 +100,7 @@
      "read": "mbb/game_player_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-08T06:26:55.466239+00:00",
+     "ingested_at": "2026-12-08T15:49:16.305576+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -108,7 +108,7 @@
      "read": "mbb/shot_rows",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-08T06:28:30.096451+00:00",
+     "ingested_at": "2026-12-08T16:34:22.864064+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -116,7 +116,7 @@
      "read": "mbb/shot_player_games",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-08T06:29:56.009679+00:00",
+     "ingested_at": "2026-12-08T16:35:56.480176+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -124,7 +124,7 @@
      "read": "mbb/shot_season_players",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-08T06:29:36.934044+00:00",
+     "ingested_at": "2026-12-08T16:35:36.363597+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -132,7 +132,7 @@
      "read": "mbb/shot_team_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-08T06:37:58.259690+00:00",
+     "ingested_at": "2026-12-08T16:44:56.579108+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -140,7 +140,7 @@
      "read": "mbb/shot_league_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-08T06:28:50.528340+00:00",
+     "ingested_at": "2026-12-08T16:34:45.604494+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -148,7 +148,7 @@
      "read": "mbb/shot_coverage",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-08T06:28:31.396172+00:00",
+     "ingested_at": "2026-12-08T16:34:24.544655+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -210,21 +210,21 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "status": "warn",
+   "reason": "/mbb: CLS 0.000, LCP 2643 ms",
    "routes": [
     {
      "route": "/mbb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2434.3902000000003,
+     "lcp_ms": 2642.6851500000002,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/mbb/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2199.5516,
+     "lcp_ms": 2191.03895,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -442,7 +442,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-08T11:12:38.012Z"
+   "generated_at": "2026-12-09T11:14:53.771Z"
   },
   "E5": {
    "status": "n/a",
@@ -500,5 +500,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "da2b2af7407e766cf7c51f090b6cc0fa902e1d7bb0dc5f5010bd359e0db46655"
+ "verdict_digest": "e359afb76f3a470a5bcf7512b48a3d0ee75bbe4cd65e4473765617e4dd25ee33"
 }

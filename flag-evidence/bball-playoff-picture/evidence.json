@@ -1,6 +1,6 @@
 {
  "flag": "bball-playoff-picture",
- "generated_at": "2026-12-08T11:12:38.012Z",
+ "generated_at": "2026-12-09T11:14:53.771Z",
  "base": "https://gameonpaper.com",
  "commit": "714344459c17956b5adf7625beb4d5df85acaa97",
  "method": "production-preview",
@@ -38,7 +38,7 @@
      "read": "nba_stats/season_sims",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-07T16:00:32.112249+00:00",
+     "ingested_at": "2026-12-08T16:00:36.430840+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -46,7 +46,7 @@
      "read": "nba_stats/season_standings",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-07T16:00:14.951331+00:00",
+     "ingested_at": "2026-12-08T16:00:17.218157+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -54,7 +54,7 @@
      "read": "nba_stats/lottery_odds",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-07T16:00:14.240240+00:00",
+     "ingested_at": "2026-12-08T16:00:16.339037+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -62,7 +62,7 @@
      "read": "wnba_stats/season_sims",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-07T16:02:39.917164+00:00",
+     "ingested_at": "2026-12-08T16:02:41.821491+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -70,7 +70,7 @@
      "read": "wnba_stats/season_standings",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-07T16:02:35.172943+00:00",
+     "ingested_at": "2026-12-08T16:02:37.448280+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -78,7 +78,7 @@
      "read": "wnba_stats/lottery_odds",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-07T16:02:35.132985+00:00",
+     "ingested_at": "2026-12-08T16:02:37.388625+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -124,24 +124,24 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/nba/standings: CLS 0.000, LCP 4222 ms; /wnba/standings: CLS 0.000, LCP 4228 ms",
+   "status": "warn",
+   "reason": "/wnba/standings: CLS 0.000, LCP 3198 ms",
    "routes": [
     {
      "route": "/nba/standings",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4222.1185000000005,
+     "lcp_ms": 2367.4233000000004,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "fail"
+     "status": "pass"
     },
     {
      "route": "/wnba/standings",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 4228.3012,
+     "cls": 0,
+     "lcp_ms": 3198.0945629553075,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
-     "status": "fail"
+     "cls_observed": 0,
+     "status": "warn"
     }
    ]
   },
@@ -172,7 +172,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-08T11:12:38.012Z"
+   "generated_at": "2026-12-09T11:14:53.771Z"
   },
   "E5": {
    "status": "n/a",
@@ -229,6 +229,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "099264ad36f4925f5987cf219720c63abdb60c9a97b70c84a65d555f17e958c7"
+ "automated_state": "passing",
+ "verdict_digest": "46893363316560d2a367be733a400ff1e46a2973340a4c149930b1becbcd3e9a"
 }

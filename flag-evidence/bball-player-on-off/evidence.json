@@ -1,6 +1,6 @@
 {
  "flag": "bball-player-on-off",
- "generated_at": "2026-12-08T11:12:38.012Z",
+ "generated_at": "2026-12-09T11:14:53.771Z",
  "base": "https://gameonpaper.com",
  "commit": "714344459c17956b5adf7625beb4d5df85acaa97",
  "method": "production-preview",
@@ -44,7 +44,7 @@
      "read": "nba_stats/player_on_off",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-07T16:01:26.947159+00:00",
+     "ingested_at": "2026-12-08T16:01:32.929730+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -52,7 +52,7 @@
      "read": "nba_stats/player_wowy",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-07T16:01:27.185139+00:00",
+     "ingested_at": "2026-12-08T16:01:33.154265+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -60,7 +60,7 @@
      "read": "wnba_stats/player_on_off",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-07T16:02:50.753724+00:00",
+     "ingested_at": "2026-12-08T16:02:51.253992+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -68,7 +68,7 @@
      "read": "wnba_stats/player_wowy",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-07T16:02:50.936542+00:00",
+     "ingested_at": "2026-12-08T16:02:51.408192+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -76,7 +76,7 @@
      "read": "mbb/player_on_off",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-07T16:05:29.673147+00:00",
+     "ingested_at": "2026-12-08T16:05:13.761782+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -84,7 +84,7 @@
      "read": "mbb/player_wowy",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-07T16:05:30.718457+00:00",
+     "ingested_at": "2026-12-08T16:05:14.712139+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -92,7 +92,7 @@
      "read": "wbb/player_on_off",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-07T16:08:50.386412+00:00",
+     "ingested_at": "2026-12-08T16:08:02.463058+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -100,7 +100,7 @@
      "read": "wbb/player_wowy",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-07T16:08:51.208670+00:00",
+     "ingested_at": "2026-12-08T16:08:03.282541+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -187,12 +187,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/players/1629029?season=2027: CLS 0.000, LCP 3473 ms; /nba/players/1629008?season=2026: CLS 0.000, LCP 2537 ms",
+   "reason": "/nba/players/1629029?season=2027: CLS 0.000, LCP 3544 ms; /nba/players/1629008?season=2026: CLS 0.000, LCP 3542 ms",
    "routes": [
     {
      "route": "/nba/players/1629029?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3472.9573,
+     "lcp_ms": 3544.20305,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -200,7 +200,7 @@
     {
      "route": "/nba/players/1629008?season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2536.575675,
+     "lcp_ms": 3541.8730000000005,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -242,7 +242,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-08T11:12:38.012Z"
+   "generated_at": "2026-12-09T11:14:53.771Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,6 +1,6 @@
 {
  "flag": "bball-best-games",
- "generated_at": "2026-12-08T11:12:38.012Z",
+ "generated_at": "2026-12-09T11:14:53.771Z",
  "base": "https://gameonpaper.com",
  "commit": "714344459c17956b5adf7625beb4d5df85acaa97",
  "method": "production-preview",
@@ -42,7 +42,7 @@
      "read": "nba/game_excitement",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-07T15:31:07.404103+00:00",
+     "ingested_at": "2026-12-08T15:37:55.011217+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -50,7 +50,7 @@
      "read": "nba/schedule",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-07T15:04:47.031685+00:00",
+     "ingested_at": "2026-12-08T15:04:24.165934+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -74,7 +74,7 @@
      "read": "mbb/game_excitement",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-08T06:26:55.553503+00:00",
+     "ingested_at": "2026-12-08T15:49:16.424058+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -82,7 +82,7 @@
      "read": "mbb/schedule",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-07T15:03:58.616168+00:00",
+     "ingested_at": "2026-12-08T15:03:37.237378+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -90,7 +90,7 @@
      "read": "wbb/game_excitement",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-07T15:52:08.840068+00:00",
+     "ingested_at": "2026-12-08T16:32:45.921524+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -98,7 +98,7 @@
      "read": "wbb/schedule",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-07T15:19:16.779280+00:00",
+     "ingested_at": "2026-12-08T15:24:33.593848+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -152,24 +152,24 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/nba/best-games: CLS 0.000, LCP 3544 ms; /mbb/best-games: CLS 0.000, LCP 3924 ms",
+   "status": "fail",
+   "reason": "/nba/best-games: CLS 0.000, LCP 5046 ms",
    "routes": [
     {
      "route": "/nba/best-games",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3544.180494817791,
+     "lcp_ms": 5046.261600000001,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "fail"
     },
     {
      "route": "/mbb/best-games",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3924.31985,
+     "lcp_ms": 2391.379525,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     }
    ]
   },
@@ -200,7 +200,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-08T11:12:38.012Z"
+   "generated_at": "2026-12-09T11:14:53.771Z"
   },
   "E5": {
    "status": "n/a",
@@ -258,5 +258,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "cec4afc95ea416c63c2c8da319af216738b0d134dbaf18c03fcfa6bb62a81461"
+ "verdict_digest": "a2ce622ef0b5223448abe6d5f7874cef05d39822d9a4b49370e12a3a37ff5310"
 }

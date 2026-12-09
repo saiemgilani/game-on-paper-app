@@ -1,6 +1,6 @@
 {
  "flag": "bball-nba-cup",
- "generated_at": "2026-12-08T11:12:38.012Z",
+ "generated_at": "2026-12-09T11:14:53.771Z",
  "base": "https://gameonpaper.com",
  "commit": "714344459c17956b5adf7625beb4d5df85acaa97",
  "method": "production-preview",
@@ -35,7 +35,7 @@
      "read": "nba_stats/cup_standings",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-07T16:00:33.246197+00:00",
+     "ingested_at": "2026-12-08T16:00:37.431209+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -43,7 +43,7 @@
      "read": "nba_stats/cup_sims",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-07T16:01:12.879861+00:00",
+     "ingested_at": "2026-12-08T16:01:18.356578+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -105,13 +105,13 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/nba/cup: CLS 0.000, LCP 3648 ms; /nba/cup?view=odds: CLS 0.000, LCP 4972 ms; /nba/standings: CLS 0.000, LCP 4222 ms",
+   "status": "warn",
+   "reason": "/nba/cup: CLS 0.000, LCP 3620 ms; /nba/cup?view=odds: CLS 0.000, LCP 3468 ms",
    "routes": [
     {
      "route": "/nba/cup",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3647.880463634689,
+     "lcp_ms": 3620.0337000000004,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -119,18 +119,18 @@
     {
      "route": "/nba/cup?view=odds",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4971.833201220884,
+     "lcp_ms": 3468.297500000001,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "fail"
+     "status": "warn"
     },
     {
      "route": "/nba/standings",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4222.1185000000005,
+     "lcp_ms": 2367.4233000000004,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "fail"
+     "status": "pass"
     }
    ]
   },
@@ -166,7 +166,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-08T11:12:38.012Z"
+   "generated_at": "2026-12-09T11:14:53.771Z"
   },
   "E5": {
    "status": "n/a",
@@ -247,6 +247,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "9f622f84090ea3c1842d95f0518364be6bc7421d7da933906df073c376811855"
+ "automated_state": "passing",
+ "verdict_digest": "778158de44c674daf181cc1c9cb9e46bd51fd7eb78edba6014451a5ec47f77df"
 }
