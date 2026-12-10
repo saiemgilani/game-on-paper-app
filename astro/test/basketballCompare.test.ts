@@ -288,8 +288,10 @@ describe('the page', () => {
         expect(reads.impact.mock.calls.map((c) => c[3])).toEqual([false, false]);
         expect(cells(card(plus, MPJ), 'impact').length).toBeGreaterThan(3);
         expect(plus).not.toContain('data-compare-plus');
-        // gop-plus in preview: today's page, no note
-        expect(await render('nba', `?ids=${MPJ},${CLOWNEY}&season=2026`)).not.toContain('data-compare-plus');
+        // gop-plus in preview (impact live, Plus not launched): the full section, no note
+        const preview = await render('nba', `?ids=${MPJ},${CLOWNEY}&season=2026`, on());
+        expect(cells(card(preview, MPJ), 'impact').length).toBeGreaterThan(3);
+        expect(preview).not.toContain('data-compare-plus');
         // college too, wherever BPM alone applies
         const mbb = await render('mbb', `?ids=${SWAIN},${MARK}`, on({ 'gop-plus': true }));
         expect(cells(card(mbb, SWAIN), 'impact').map(([label]) => label)).toEqual(['BPM', 'BPM off', 'BPM def']);
