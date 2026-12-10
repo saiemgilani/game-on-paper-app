@@ -1,8 +1,8 @@
 {
  "flag": "pro",
- "generated_at": "2026-12-10T11:15:37.001Z",
+ "generated_at": "2026-12-10T19:52:18.876Z",
  "base": "https://gameonpaper.com",
- "commit": "714344459c17956b5adf7625beb4d5df85acaa97",
+ "commit": "a0bde9292e13b7e5d0ebe9147f5b6e857319523a",
  "method": "production-preview",
  "summary": "Game on Paper Pro: /pro/** (the paid player profiles, portal board and their files), /pricing, the \"Pro profile\" link on the free player page and the header's Pro entry. Gated in middleware like 'nfl': without the preview cookie every one of those paths is the site's 404. Behind the flag, /pro/** also needs a live entitlement (utils/pro.ts, resources/pro.ts) except login, auth, logout and methodology. Promote to 'on' at launch.",
  "manifest": {
@@ -63,7 +63,7 @@
     {
      "route": "/pricing",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2020.6532000000002,
+     "lcp_ms": 2333.1493000000005,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -108,8 +108,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "714344459c17956b5adf7625beb4d5df85acaa97",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47982420465"
+    "sha": "a0bde9292e13b7e5d0ebe9147f5b6e857319523a",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48632260180"
    }
   },
   "E6": {
@@ -127,7 +127,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-10T11:15:37.001Z"
+   "generated_at": "2026-12-10T19:52:18.876Z"
   },
   "E5": {
    "status": "n/a",

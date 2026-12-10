@@ -1,8 +1,8 @@
 {
  "flag": "bball-hub-tonight",
- "generated_at": "2026-12-10T11:15:37.001Z",
+ "generated_at": "2026-12-10T19:52:18.876Z",
  "base": "https://gameonpaper.com",
- "commit": "714344459c17956b5adf7625beb4d5df85acaa97",
+ "commit": "a0bde9292e13b7e5d0ebe9147f5b6e857319523a",
  "method": "production-preview",
  "summary": "BB-G48's \"Tonight\" on that hub (so it shows only where 'bball-hub' is on too): the night's five best games by game score from `{league}.player_box` (the board's day once the nightly has its finals, else the day before), linked to their game pages, and a win-probability sparkline from `{league}.play_wp` on each final's card. Off: the hub of 'bball-hub' alone, byte for byte, with no player_box or play_wp read.",
  "manifest": {
@@ -50,7 +50,7 @@
      "read": "nba/play_wp",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-09T15:30:46.285706+00:00",
+     "ingested_at": "2026-12-10T15:30:33.173226+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -74,7 +74,7 @@
      "read": "mbb/player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-09T15:03:34.703333+00:00",
+     "ingested_at": "2026-12-10T15:04:41.841553+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -82,7 +82,7 @@
      "read": "mbb/play_wp",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-09T15:42:04.442927+00:00",
+     "ingested_at": "2026-12-10T15:41:51.905358+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -90,7 +90,7 @@
      "read": "wbb/player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-09T15:18:03.067960+00:00",
+     "ingested_at": "2026-12-10T15:18:36.873751+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -98,7 +98,7 @@
      "read": "wbb/play_wp",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-09T15:52:50.943251+00:00",
+     "ingested_at": "2026-12-10T15:52:10.796018+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -166,7 +166,7 @@
     {
      "route": "/nba",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2419.8680999999997,
+     "lcp_ms": 2365.2712000000006,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -174,7 +174,7 @@
     {
      "route": "/mbb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2495.0391499999996,
+     "lcp_ms": 2362.6877499999996,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -196,8 +196,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "714344459c17956b5adf7625beb4d5df85acaa97",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47982420465"
+    "sha": "a0bde9292e13b7e5d0ebe9147f5b6e857319523a",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48632260180"
    }
   },
   "E6": {
@@ -209,7 +209,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-10T11:15:37.001Z"
+   "generated_at": "2026-12-10T19:52:18.876Z"
   },
   "E5": {
    "status": "n/a",

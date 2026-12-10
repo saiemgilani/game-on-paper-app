@@ -1,8 +1,8 @@
 {
  "flag": "nfl-turnover-luck",
- "generated_at": "2026-12-10T11:15:37.001Z",
+ "generated_at": "2026-12-10T19:52:18.876Z",
  "base": "https://gameonpaper.com",
- "commit": "714344459c17956b5adf7625beb4d5df85acaa97",
+ "commit": "a0bde9292e13b7e5d0ebe9147f5b6e857319523a",
  "method": "production-preview",
  "summary": "The NFL Plus team boards (owner 2026-12-06, Option 1): /nfl/year/<y>/teams/turnover-luck (giveaways and takeaways against the producer's expected turnovers, and its turnover luck) and /nfl/year/<y>/teams/situational (early downs, third downs, red zone), from published nfl.team_summaries columns (routes/leaderboards.ts NFL_FLAGGED_TEAM_CATEGORIES). While 'gop-plus' is on they are Plus pages (utils/plus.ts PLUS_NFL_TEAM_BOARDS). Off: the routes 404 and the category menu does not offer them, as today. Promoting 'nfl-turnover-luck' while 'gop-plus' is already on: the NFL season team pages cached before it still show the Five Factors Expected and Luck rows, so purge PAGE_CACHE_TAG then.",
  "manifest": {
@@ -33,7 +33,7 @@
      "read": "nfl/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-09T15:07:22.704939+00:00",
+     "ingested_at": "2026-12-10T15:08:07.187313+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -119,8 +119,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "714344459c17956b5adf7625beb4d5df85acaa97",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/47982420465"
+    "sha": "a0bde9292e13b7e5d0ebe9147f5b6e857319523a",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48632260180"
    }
   },
   "E6": {
@@ -131,7 +131,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-10T11:15:37.001Z"
+   "generated_at": "2026-12-10T19:52:18.876Z"
   },
   "E5": {
    "status": "n/a",
