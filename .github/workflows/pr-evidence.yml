@@ -75,6 +75,8 @@ jobs:
         run: |
           npm i -g --no-audit --no-fund lighthouse@12 playwright-core@1
           playwright-core install ffmpeg
+          # refresh the package lists first: the runner image's cached lists can lack ffmpeg (exit 100, 2026-12-10)
+          sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends ffmpeg >/dev/null
 
       - name: Local secrets for the preview Worker and the processor
