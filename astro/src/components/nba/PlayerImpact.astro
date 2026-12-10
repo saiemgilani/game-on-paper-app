@@ -65,7 +65,7 @@ const collegeSample = panel && [
   </p>)}
   <div class="table-responsive">
     <table class="table table-sm align-middle mb-0" id="impact-table">
-      <caption class="small text-muted">{!panel ? 'Per 100 possessions, regular season. Positive is better at both ends.' : bpmOnly ? `Per 100 possessions${college ? '' : ', regular season'}. Positive is better at both ends. RAPM, WAR and the rest of the impact family come with GoP Plus.` : college ? 'Per 100 possessions. Positive is better at both ends.' : 'Per 100 possessions (WAR in wins), regular season. Positive is better at both ends.'}{ranked && ' Rank among the league’s qualified players.'}{shaded && ' Shading by percentile.'}{currentNote}</caption>
+      <caption class="small text-muted">{!panel ? 'Per 100 possessions, regular season. Positive is better at both ends.' : bpmOnly ? <Fragment>Per 100 possessions{college ? '' : ', regular season'}. Positive is better at both ends. RAPM, WAR and the rest of the impact family come with <a href="/pricing#plus">GoP Plus</a>.</Fragment> : college ? 'Per 100 possessions. Positive is better at both ends.' : 'Per 100 possessions (WAR in wins), regular season. Positive is better at both ends.'}{ranked && ' Rank among the league’s qualified players.'}{shaded && ' Shading by percentile.'}{currentNote}</caption>
       <thead><tr><th scope="col"></th>{sides.map((s) => (<Fragment><th scope="col" class="text-end">{head[s]}</th>{ranked && (<th scope="col" class="text-end">Rank</th>)}</Fragment>))}</tr></thead>
       <tbody>
         {measures.map((m) => (

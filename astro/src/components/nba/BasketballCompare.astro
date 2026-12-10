@@ -45,7 +45,7 @@ const cards = entries.map((e) => {
         href: playerHref(e.player.person_id, seasonQuery(e.season, current), league),
         sections: [
             // an Impact with no rows (college with nothing to show) is left out, not an empty table; a failed read keeps its note
-            ...(e.impact !== undefined ? [{ id: 'impact', title: 'Impact', rows: impactRows(e.impact, college, relabelWar, bpmOnly), failed: e.impact === null }].filter((s) => s.failed || s.rows.length) : []),
+            ...(e.impact !== undefined ? [{ id: 'impact', title: 'Impact', rows: impactRows(e.impact, college, relabelWar, bpmOnly), failed: e.impact === null, plusNote: bpmOnly }].filter((s) => s.failed || s.rows.length) : []),
             ...(e.war !== undefined ? [{ id: 'value', title: 'Value', rows: valueRows(e.war), failed: e.war === null }] : []),
             { id: 'shooting', title: 'Shooting', rows: shootingRows(e.player, e.row), failed: false },
         ],
@@ -137,6 +137,8 @@ const breadcrumbs: PageBreadcrumb[] = [
                                     </tbody>
                                 </table>
                                 {s.failed && <p class="text-muted text-small mb-0" data-compare-unavailable>Temporarily unavailable.</p>}
+                                {/* BPM alone without Plus (#747): the player page's caption, with the link (owner 2026-12-10: "Link it to /pricing") */}
+                                {'plusNote' in s && s.plusNote && !s.failed && <p class="text-muted text-small mb-0 mt-1" data-compare-plus>RAPM, WAR and the rest of the impact family come with <a href="/pricing#plus">GoP Plus</a>.</p>}
                             </div>
                         ))}
                         </Fragment>
