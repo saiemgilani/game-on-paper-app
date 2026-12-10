@@ -1,6 +1,6 @@
 {
  "flag": "wnba",
- "generated_at": "2026-12-09T11:14:53.771Z",
+ "generated_at": "2026-12-10T11:15:37.001Z",
  "base": "https://gameonpaper.com",
  "commit": "714344459c17956b5adf7625beb4d5df85acaa97",
  "method": "production-preview",
@@ -113,7 +113,7 @@
      "read": "wnba_stats/shot_player_games",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-08T15:38:11.880463+00:00",
+     "ingested_at": "2026-12-09T15:31:02.907107+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -121,7 +121,7 @@
      "read": "wnba_stats/shot_season_players",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-08T15:38:09.317865+00:00",
+     "ingested_at": "2026-12-09T15:31:00.120415+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -129,7 +129,7 @@
      "read": "wnba_stats/shot_team_context",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-08T15:38:14.421385+00:00",
+     "ingested_at": "2026-12-09T15:31:05.427386+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -137,7 +137,7 @@
      "read": "wnba_stats/shot_league_context",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-08T15:38:03.466464+00:00",
+     "ingested_at": "2026-12-09T15:30:54.634543+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -189,7 +189,7 @@
     {
      "route": "/wnba",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2115.1094000000003,
+     "lcp_ms": 2194.91055,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -197,7 +197,7 @@
     {
      "route": "/wnba/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2040.4391500000004,
+     "lcp_ms": 2044.73215,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -380,7 +380,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-09T11:14:53.771Z"
+   "generated_at": "2026-12-10T11:15:37.001Z"
   },
   "E5": {
    "status": "n/a",

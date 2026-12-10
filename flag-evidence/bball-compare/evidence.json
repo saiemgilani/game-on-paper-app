@@ -1,6 +1,6 @@
 {
  "flag": "bball-compare",
- "generated_at": "2026-12-09T11:14:53.771Z",
+ "generated_at": "2026-12-10T11:15:37.001Z",
  "base": "https://gameonpaper.com",
  "commit": "714344459c17956b5adf7625beb4d5df85acaa97",
  "method": "production-preview",
@@ -86,12 +86,12 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/nba/players/compare?ids=1629008,1641730&season=2026: CLS 0.000, LCP 4223 ms; /nba/players/1629029?season=2027: CLS 0.000, LCP 3544 ms",
+   "reason": "/nba/players/compare?ids=1629008,1641730&season=2026: CLS 0.000, LCP 4228 ms; /nba/players/1629029?season=2027: CLS 0.000, LCP 3551 ms",
    "routes": [
     {
      "route": "/nba/players/compare?ids=1629008,1641730&season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4222.756032034687,
+     "lcp_ms": 4228.2433,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "fail"
@@ -99,7 +99,7 @@
     {
      "route": "/nba/players/1629029?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3544.20305,
+     "lcp_ms": 3550.5358,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -135,7 +135,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-09T11:14:53.771Z"
+   "generated_at": "2026-12-10T11:15:37.001Z"
   },
   "E5": {
    "status": "n/a",

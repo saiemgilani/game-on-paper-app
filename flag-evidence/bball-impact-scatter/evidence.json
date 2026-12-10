@@ -1,6 +1,6 @@
 {
  "flag": "bball-impact-scatter",
- "generated_at": "2026-12-09T11:14:53.771Z",
+ "generated_at": "2026-12-10T11:15:37.001Z",
  "base": "https://gameonpaper.com",
  "commit": "714344459c17956b5adf7625beb4d5df85acaa97",
  "method": "production-preview",
@@ -37,7 +37,7 @@
      "read": "nba/player_impact",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-08T15:04:21.005977+00:00",
+     "ingested_at": "2026-12-09T15:04:32.243073+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -53,7 +53,7 @@
      "read": "nba_stats/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-08T16:00:15.374727+00:00",
+     "ingested_at": "2026-12-09T16:00:12.642869+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -61,7 +61,7 @@
      "read": "wnba_stats/team_strength",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-08T16:02:36.972989+00:00",
+     "ingested_at": "2026-12-09T16:02:15.738583+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -159,21 +159,21 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 3 routes",
+   "status": "warn",
+   "reason": "/nba/scatter?season=2027: CLS 0.012, LCP 2522 ms",
    "routes": [
     {
      "route": "/nba/scatter?season=2027",
-     "cls": 0.01232162866185105,
-     "lcp_ms": 2297.0414,
+     "cls": 0.01232524079412613,
+     "lcp_ms": 2521.7557,
      "runs": 3,
      "cls_observed": 0.020629392778991073,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/nba/scatter?season=2027&view=teams",
      "cls": 0.005591327455672651,
-     "lcp_ms": 2461.8621,
+     "lcp_ms": 2464.7557500000003,
      "runs": 3,
      "cls_observed": 0.012995844225629046,
      "status": "pass"
@@ -181,7 +181,7 @@
     {
      "route": "/wnba/scatter",
      "cls": 0.01232524079412613,
-     "lcp_ms": 2457.1787999999997,
+     "lcp_ms": 2317.0495000000005,
      "runs": 3,
      "cls_observed": 0.020629392778991073,
      "status": "pass"
@@ -219,7 +219,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-09T11:14:53.771Z"
+   "generated_at": "2026-12-10T11:15:37.001Z"
   },
   "E5": {
    "status": "n/a",
@@ -301,5 +301,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "03317f86145a6e6dc5245dfd09cdcd1e8298de3016d1bcd6bf65cfd5effd87e5"
+ "verdict_digest": "46893363316560d2a367be733a400ff1e46a2973340a4c149930b1becbcd3e9a"
 }
