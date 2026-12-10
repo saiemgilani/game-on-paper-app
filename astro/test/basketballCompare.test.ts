@@ -272,11 +272,30 @@ describe('the page', () => {
         expect(reads.impact.mock.calls.map((c) => c[3])).toEqual([true, true]); // the reduced read (college skips RAPM)
         expect(cells(card(page, MPJ), 'impact').map(([label]) => label)).toEqual(['BPM', 'BPM off', 'BPM def']);
         expect(cells(card(page, MPJ), 'value')).toEqual([]);
+        // each card's Impact says the rest is Plus, linking to /pricing (owner 2026-12-10: "Link it to /pricing")
+        const note = /data-compare-plus>RAPM, WAR and the rest of the impact family come with <a href="\/pricing#plus">GoP Plus<\/a>\.<\/p>/;
+        for (const id of [MPJ, CLOWNEY]) expect(card(page, id).split(note)).toHaveLength(2);
+        // a card whose impact read failed says so, with no note
+        reads.impact.mockImplementation(async (_l: string, _s: number, id: number) => { if (id === CLOWNEY) throw new Error('Data API 502'); return byId(PC.nbaImpact, id); });
+        const failed = await render('nba', `?ids=${MPJ},${CLOWNEY}&season=2026`, on({ 'gop-plus': true }));
+        expect(card(failed, CLOWNEY)).toContain('data-compare-unavailable');
+        expect(card(failed, CLOWNEY)).not.toContain('data-compare-plus');
+        expect(card(failed, MPJ)).toContain('data-compare-plus');
+        reads.impact.mockImplementation(async (league: string, _s: number, id: number) => byId(league === 'mbb' ? PI.mbbTeam : PC.nbaImpact, id));
         // a Plus viewer keeps the full section
         reads.impact.mockClear();
         const plus = await render('nba', `?ids=${MPJ},${CLOWNEY}&season=2026`, { ...on({ 'gop-plus': true }), plus: true });
         expect(reads.impact.mock.calls.map((c) => c[3])).toEqual([false, false]);
         expect(cells(card(plus, MPJ), 'impact').length).toBeGreaterThan(3);
+        expect(plus).not.toContain('data-compare-plus');
+        // gop-plus in preview (impact live, Plus not launched): the full section, no note
+        const preview = await render('nba', `?ids=${MPJ},${CLOWNEY}&season=2026`, on());
+        expect(cells(card(preview, MPJ), 'impact').length).toBeGreaterThan(3);
+        expect(preview).not.toContain('data-compare-plus');
+        // college too, wherever BPM alone applies
+        const mbb = await render('mbb', `?ids=${SWAIN},${MARK}`, on({ 'gop-plus': true }));
+        expect(cells(card(mbb, SWAIN), 'impact').map(([label]) => label)).toEqual(['BPM', 'BPM off', 'BPM def']);
+        expect(card(mbb, SWAIN)).toMatch(note);
     });
     test("MBB, no ?season=: each player's latest season; Texas cards, player_value BPM and player_war WAR (#48 for Swain)", async () => {
         const page = await render('mbb', `?ids=${SWAIN},${MARK}`);

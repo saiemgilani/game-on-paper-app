@@ -416,7 +416,7 @@ describe('POST /admin/api/flag-vote', () => {
         cards[PLAIN].checks.E1 = { status: 'warn', reason: 'current season empty' };
         let digest = await digestFor(PLAIN);
         expect((await call(OWNER, { op: 'vote', flag: PLAIN, decision: 'approve', spotcheck: 's', digest })).json.error).toMatch(/known-lag caveat/);
-        await call(OWNER, { op: 'note', flag: PLAIN, rev: 0, text: 'lag', lag: { producer: 'cfb-data nightly', expected: '2026-12-08' } });
+        await call(OWNER, { op: 'note', flag: PLAIN, rev: 0, text: 'lag', lag: { producer: 'cfb-data nightly', expected: new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10) } });
         digest = await digestFor(PLAIN);
         expect((await call(OWNER, { op: 'vote', flag: PLAIN, decision: 'approve', spotcheck: 's', digest })).res.status).toBe(200);
     });
