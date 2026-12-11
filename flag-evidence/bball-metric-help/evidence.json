@@ -1,8 +1,8 @@
 {
  "flag": "bball-metric-help",
- "generated_at": "2026-12-11T11:14:55.154Z",
+ "generated_at": "2026-12-11T20:22:40.668Z",
  "base": "https://gameonpaper.com",
- "commit": "c8f6c298c1366609d10e49ef83d13cb4a6e9dc1b",
+ "commit": "333096d61b0637b0ff883d4e4f104815b4ddd31b",
  "method": "production-preview",
  "summary": "The basketball leaderboards' metric help: a \"?\" beside each column the glossary defines, opening the entry in a popover on tap, as the football boards' 'metric-help' does (utils/metricHelp.ts BASKETBALL_METRIC_GLOSSARY_TERMS, components/routes/BasketballLeaderboardsRoute.astro). Off: the boards are unchanged.",
  "manifest": {
@@ -73,21 +73,21 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/mbb/leaderboards?season=2026: CLS 0.000, LCP 2619 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/mbb/leaderboards?season=2026",
      "cls": 0.000008198966910101925,
-     "lcp_ms": 2619.3433999999997,
+     "lcp_ms": 2313.1543999999994,
      "runs": 3,
      "cls_observed": 0.00000421149569865906,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/nba/leaderboards?season=2027&qualified=all",
      "cls": 0.000008198966910101925,
-     "lcp_ms": 2154.7815,
+     "lcp_ms": 2314.4659,
      "runs": 3,
      "cls_observed": 0.000005852899150444129,
      "status": "pass"
@@ -107,8 +107,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c8f6c298c1366609d10e49ef83d13cb4a6e9dc1b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48758836195"
+    "sha": "333096d61b0637b0ff883d4e4f104815b4ddd31b",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48867325376"
    }
   },
   "E6": {
@@ -120,7 +120,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-11T11:14:55.154Z"
+   "generated_at": "2026-12-11T20:22:40.668Z"
   },
   "E5": {
    "status": "n/a",
@@ -178,5 +178,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "a21a9b15b70b27a275cf8e910868087ced373ff4b08d560d86e64976d11a8b82"
+ "verdict_digest": "dd782a7ab38059c46adaeeb773253a342856ffcb49f64a22161ad986d34ce509"
 }

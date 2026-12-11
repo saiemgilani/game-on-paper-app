@@ -1,8 +1,8 @@
 {
  "flag": "bball-props",
- "generated_at": "2026-12-11T11:14:55.154Z",
+ "generated_at": "2026-12-11T20:22:40.668Z",
  "base": "https://gameonpaper.com",
- "commit": "c8f6c298c1366609d10e49ef83d13cb4a6e9dc1b",
+ "commit": "333096d61b0637b0ff883d4e4f104815b4ddd31b",
  "method": "production-preview",
  "summary": "BB-G44's player props panel on /<league>/game/[id] for a final or live nba/wnba/mbb game (women's college has no props upstream: no read, no panel): each player's closing line per stat with the no-vig over probability (sdv-db's player_props, BB-D33), beside the box score's count, O / U after the final and progress toward the line live. No panel when the game has no matched lines. Off: no read and the game page is today's, byte for byte.",
  "manifest": {
@@ -120,20 +120,20 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/nba/game/401909088: CLS 0.000, LCP 4307 ms; /mbb/game/401920536: CLS 0.000, LCP 2906 ms",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 4648 ms; /mbb/game/401920536: CLS 0.000, LCP 3062 ms",
    "routes": [
     {
      "route": "/nba/game/401909088",
-     "cls": 0.000007224264550159739,
-     "lcp_ms": 4307.042399999999,
+     "cls": 0,
+     "lcp_ms": 4647.928199999999,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "fail"
     },
     {
      "route": "/mbb/game/401920536",
-     "cls": 0.000007224264550159739,
-     "lcp_ms": 2905.8048000000003,
+     "cls": 0,
+     "lcp_ms": 3062.37315,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -155,8 +155,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c8f6c298c1366609d10e49ef83d13cb4a6e9dc1b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48758836195"
+    "sha": "333096d61b0637b0ff883d4e4f104815b4ddd31b",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48867325376"
    }
   },
   "E6": {
@@ -168,7 +168,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-11T11:14:55.154Z"
+   "generated_at": "2026-12-11T20:22:40.668Z"
   },
   "E5": {
    "status": "n/a",

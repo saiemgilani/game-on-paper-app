@@ -1,8 +1,8 @@
 {
  "flag": "pro",
- "generated_at": "2026-12-11T11:14:55.154Z",
+ "generated_at": "2026-12-11T20:22:40.668Z",
  "base": "https://gameonpaper.com",
- "commit": "c8f6c298c1366609d10e49ef83d13cb4a6e9dc1b",
+ "commit": "333096d61b0637b0ff883d4e4f104815b4ddd31b",
  "method": "production-preview",
  "summary": "Game on Paper Pro: /pro/** (the paid player profiles, portal board and their files), /pricing, the \"Pro profile\" link on the free player page and the header's Pro entry. Gated in middleware like 'nfl': without the preview cookie every one of those paths is the site's 404. Behind the flag, /pro/** also needs a live entitlement (utils/pro.ts, resources/pro.ts) except login, auth, logout and methodology. Promote to 'on' at launch.",
  "manifest": {
@@ -36,41 +36,45 @@
   },
   "E2": {
    "status": "fail",
-   "reason": "/pricing @ desktop: 4 console errors: %c%d font-size:0;color:transparent NaN",
+   "reason": "/pricing @ mobile: 8 console errors: %c%d font-size:0;color:transparent NaN",
    "loads": [
     {
      "route": "/pricing",
      "device": "mobile",
      "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
-    },
-    {
-     "route": "/pricing",
-     "device": "desktop",
-     "http": 200,
      "ok": false,
      "problems": [
-      "4 console errors: %c%d font-size:0;color:transparent NaN"
+      "8 console errors: %c%d font-size:0;color:transparent NaN"
      ],
      "errors": [
       "%c%d font-size:0;color:transparent NaN",
       "%c%d font-size:0;color:transparent NaN",
       "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
       "%c%o font-size:0;color:transparent {}"
      ]
+    },
+    {
+     "route": "/pricing",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
     }
    ]
   },
   "E3": {
    "status": "warn",
-   "reason": "/pricing: CLS 0.058, LCP 2305 ms",
+   "reason": "/pricing: CLS 0.058, LCP 2566 ms",
    "routes": [
     {
      "route": "/pricing",
      "cls": 0.05806605835970177,
-     "lcp_ms": 2304.8236500000003,
+     "lcp_ms": 2565.5912499999995,
      "runs": 3,
      "cls_observed": 0.056516890041518865,
      "status": "warn"
@@ -79,7 +83,7 @@
   },
   "E4": {
    "status": "pass",
-   "reason": "14 tests turn it on",
+   "reason": "16 tests turn it on",
    "covering": [
     "astro/test/account.test.ts",
     "astro/test/accountBilling.test.ts",
@@ -89,12 +93,14 @@
     "astro/test/adminChangelog.test.ts",
     "astro/test/billing.test.ts",
     "astro/test/entitlements.test.ts",
+    "astro/test/journey.test.ts",
     "astro/test/mailCaps.test.ts",
     "astro/test/playerPages.render.test.ts",
     "astro/test/plus.test.ts",
     "astro/test/pro.test.ts",
     "astro/test/proGoogle.test.ts",
-    "astro/test/proOdds.test.ts"
+    "astro/test/proOdds.test.ts",
+    "astro/test/signinLog.test.ts"
    ],
    "naming": [
     "astro/test/account.test.ts",
@@ -103,20 +109,24 @@
     "astro/test/accountProfile.test.ts",
     "astro/test/accountSessions.test.ts",
     "astro/test/adminChangelog.test.ts",
+    "astro/test/adminCustomers.test.ts",
     "astro/test/billing.test.ts",
     "astro/test/entitlements.test.ts",
+    "astro/test/journey.test.ts",
     "astro/test/localStoreFixtures.test.ts",
     "astro/test/mailCaps.test.ts",
     "astro/test/playerPages.render.test.ts",
     "astro/test/plus.test.ts",
     "astro/test/pro.test.ts",
     "astro/test/proGoogle.test.ts",
-    "astro/test/proOdds.test.ts"
+    "astro/test/proOdds.test.ts",
+    "astro/test/signinLog.test.ts",
+    "astro/test/telemetry.test.ts"
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c8f6c298c1366609d10e49ef83d13cb4a6e9dc1b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48758836195"
+    "sha": "333096d61b0637b0ff883d4e4f104815b4ddd31b",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48867325376"
    }
   },
   "E6": {
@@ -129,12 +139,13 @@
     695,
     706,
     711,
-    713
+    713,
+    778
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-11T11:14:55.154Z"
+   "generated_at": "2026-12-11T20:22:40.668Z"
   },
   "E5": {
    "status": "n/a",
@@ -168,5 +179,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "7ca413d23fba98739a06faa756eb22288f86f659e11cbb9c2992f749ee5e608f"
+ "verdict_digest": "43024b85f212481ee2cad8d3ca6e1814eb185ae04a5dcb81bd2aefbe6f3c151f"
 }

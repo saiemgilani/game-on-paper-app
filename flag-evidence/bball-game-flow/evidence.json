@@ -1,8 +1,8 @@
 {
  "flag": "bball-game-flow",
- "generated_at": "2026-12-11T11:14:55.154Z",
+ "generated_at": "2026-12-11T20:22:40.668Z",
  "base": "https://gameonpaper.com",
- "commit": "c8f6c298c1366609d10e49ef83d13cb4a6e9dc1b",
+ "commit": "333096d61b0637b0ff883d4e4f104815b4ddd31b",
  "method": "production-preview",
  "summary": "BB-G28's Game flow: on /<league>/game/[id] for a final, the panel in football's drive-chart slot (a lead chart from the play-by-play with its lead changes and 10-0 runs, and sdv-db's game_flow totals: time leading, runs, droughts, stops, kills, game control). The season board is the leaderboards' Teams board (BB-G8). Off: no read and the game page is today's.",
  "manifest": {
@@ -39,7 +39,7 @@
      "read": "nba_stats/game_flow",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-11T00:34:40.545577+00:00",
+     "ingested_at": "2026-12-11T16:01:21.944225+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -47,7 +47,7 @@
      "read": "wnba_stats/game_flow",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-11T00:35:57.252317+00:00",
+     "ingested_at": "2026-12-11T16:02:41.264572+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -55,7 +55,7 @@
      "read": "mbb/game_flow",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-11T00:38:00.105934+00:00",
+     "ingested_at": "2026-12-11T16:04:54.273918+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -63,7 +63,7 @@
      "read": "wbb/game_flow",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-11T00:40:57.302344+00:00",
+     "ingested_at": "2026-12-11T16:08:28.008008+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -104,7 +104,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "4 loads clean (3 loads reported ResizeObserver loop completed with undelivered notifications. x3, not counted)",
+   "reason": "4 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x4, not counted)",
    "loads": [
     {
      "route": "/nba/game/401909834",
@@ -126,7 +126,13 @@
      "http": 200,
      "ok": true,
      "problems": [],
-     "errors": []
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
     },
     {
      "route": "/mbb/game/401920536",
@@ -160,20 +166,20 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/nba/game/401909834: CLS 0.000, LCP 4377 ms; /mbb/game/401920536: CLS 0.000, LCP 2906 ms",
+   "reason": "/nba/game/401909834: CLS 0.000, LCP 4634 ms; /mbb/game/401920536: CLS 0.000, LCP 3062 ms",
    "routes": [
     {
      "route": "/nba/game/401909834",
-     "cls": 0.000007224264550159739,
-     "lcp_ms": 4377.2015999999985,
+     "cls": 0,
+     "lcp_ms": 4633.785,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "fail"
     },
     {
      "route": "/mbb/game/401920536",
-     "cls": 0.000007224264550159739,
-     "lcp_ms": 2905.8048000000003,
+     "cls": 0,
+     "lcp_ms": 3062.37315,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -199,8 +205,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c8f6c298c1366609d10e49ef83d13cb4a6e9dc1b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48758836195"
+    "sha": "333096d61b0637b0ff883d4e4f104815b4ddd31b",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48867325376"
    }
   },
   "E6": {
@@ -212,7 +218,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-11T11:14:55.154Z"
+   "generated_at": "2026-12-11T20:22:40.668Z"
   },
   "E5": {
    "status": "n/a",

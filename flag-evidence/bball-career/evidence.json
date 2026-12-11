@@ -1,8 +1,8 @@
 {
  "flag": "bball-career",
- "generated_at": "2026-12-11T11:14:55.154Z",
+ "generated_at": "2026-12-11T20:22:40.668Z",
  "base": "https://gameonpaper.com",
- "commit": "c8f6c298c1366609d10e49ef83d13cb4a6e9dc1b",
+ "commit": "333096d61b0637b0ff883d4e4f104815b4ddd31b",
  "method": "production-preview",
  "summary": "The player page's Career panel (BB-G54) inside each league's flag: one row per season of sdv-db's player_war (rating, WAR, VORP; all four leagues) and, for the NBA/WNBA, player_impact's RAPM and BPM. A click on a ranked number opens its producer rank, cohort, percentile and sample; the foot row is his percentile by season. Off: no read, today's page.",
  "manifest": {
@@ -40,7 +40,7 @@
      "read": "nba_stats/player_war",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-11T00:35:08.857687+00:00",
+     "ingested_at": "2026-12-11T16:01:50.262976+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -48,7 +48,7 @@
      "read": "wnba_stats/player_war",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-11T00:36:16.628941+00:00",
+     "ingested_at": "2026-12-11T16:03:00.543043+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -56,7 +56,7 @@
      "read": "mbb/player_war",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-11T00:38:44.213423+00:00",
+     "ingested_at": "2026-12-11T16:05:45.653238+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -64,7 +64,7 @@
      "read": "wbb/player_war",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-11T00:41:38.268781+00:00",
+     "ingested_at": "2026-12-11T16:09:10.202249+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -151,12 +151,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/players/1629029?season=2027: CLS 0.000, LCP 3551 ms",
+   "reason": "/nba/players/1629029?season=2027: CLS 0.000, LCP 3479 ms; /nba/players/1629008?season=2026: CLS 0.000, LCP 2638 ms",
    "routes": [
     {
      "route": "/nba/players/1629029?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3551.352624831531,
+     "lcp_ms": 3478.7865,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -164,10 +164,10 @@
     {
      "route": "/nba/players/1629008?season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2479.0377000000003,
+     "lcp_ms": 2637.8434,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "warn"
     }
    ]
   },
@@ -194,8 +194,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c8f6c298c1366609d10e49ef83d13cb4a6e9dc1b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48758836195"
+    "sha": "333096d61b0637b0ff883d4e4f104815b4ddd31b",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48867325376"
    }
   },
   "E6": {
@@ -208,7 +208,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-11T11:14:55.154Z"
+   "generated_at": "2026-12-11T20:22:40.668Z"
   },
   "E5": {
    "status": "n/a",

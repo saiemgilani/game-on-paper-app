@@ -1,8 +1,8 @@
 {
  "flag": "cfb-plus-fourth-downs",
- "generated_at": "2026-12-11T11:14:55.154Z",
+ "generated_at": "2026-12-11T20:22:40.668Z",
  "base": "https://gameonpaper.com",
- "commit": "c8f6c298c1366609d10e49ef83d13cb4a6e9dc1b",
+ "commit": "333096d61b0637b0ff883d4e4f104815b4ddd31b",
  "method": "production-preview",
  "summary": "The college season board on the Plus fourth-down history (/plus/fourth-downs before a team is picked): every FBS team's go rate, agreement with the bot and win probability left, as the NFL view has ('nfl-fourth-down'), from cfb.team_tendencies. Off: the college page asks for a team, as today.",
  "manifest": {
@@ -26,7 +26,7 @@
   "prs": [
    758
   ],
-  "todo": "a /plus page: the live check needs a Plus session; promoting it opens nothing until 'gop-plus' is on"
+  "todo": "a /plus page: not measured until the JOURNEY_KEY secret gives the evidence job the test customer's Plus session; promoting it opens nothing until 'gop-plus' is on"
  },
  "checks": {
   "E1": {
@@ -37,7 +37,7 @@
      "read": "cfb/team_tendencies",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-08T15:01:22.657560+00:00",
+     "ingested_at": "2026-12-11T19:17:01.464258+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -45,7 +45,7 @@
      "read": "cfb/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-10T15:02:25.266411+00:00",
+     "ingested_at": "2026-12-11T15:39:04.190690+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -100,8 +100,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c8f6c298c1366609d10e49ef83d13cb4a6e9dc1b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48758836195"
+    "sha": "333096d61b0637b0ff883d4e4f104815b4ddd31b",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48867325376"
    }
   },
   "E6": {
@@ -112,7 +112,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-11T11:14:55.154Z"
+   "generated_at": "2026-12-11T20:22:40.668Z"
   },
   "E5": {
    "status": "n/a",

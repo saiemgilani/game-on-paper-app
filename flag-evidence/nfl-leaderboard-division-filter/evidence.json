@@ -1,8 +1,8 @@
 {
  "flag": "nfl-leaderboard-division-filter",
- "generated_at": "2026-12-11T11:14:55.154Z",
+ "generated_at": "2026-12-11T20:22:40.668Z",
  "base": "https://gameonpaper.com",
- "commit": "c8f6c298c1366609d10e49ef83d13cb4a6e9dc1b",
+ "commit": "333096d61b0637b0ff883d4e4f104815b4ddd31b",
  "method": "production-preview",
  "summary": "N10 (parity Q3, \"also add the division filter\"): an All NFL / AFC / NFC / division select on the NFL season and week player boards, read from ?conference=<slug> as the college filter is (utils/conferenceFilter.ts: a division option filters the rows' `division` column), each row's conference and division in that season. Off: the parameter is not read on the NFL and the boards and their reads are today's.",
  "manifest": {
@@ -123,20 +123,20 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/year/2025/players/passing?conference=afc-east: CLS 0.000, LCP 2651 ms; /nfl/year/2025/players/receiving?conference=nfc: CLS 0.000, LCP 2728 ms; /nfl/year/2002/players/rushing?conference=nfc-south: CLS 0.000, LCP 3027 ms",
+   "reason": "/nfl/year/2025/players/passing?conference=afc-east: CLS 0.000, LCP 2732 ms; /nfl/year/2025/players/receiving?conference=nfc: CLS 0.000, LCP 2731 ms; /nfl/year/2002/players/rushing?conference=nfc-south: CLS 0.000, LCP 3030 ms",
    "routes": [
     {
      "route": "/nfl/year/2025/players/passing?conference=afc-east",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 2650.6247499999995,
+     "lcp_ms": 2731.7549,
      "runs": 3,
-     "cls_observed": 0.0003536309923104568,
+     "cls_observed": 0.000005140184493747981,
      "status": "warn"
     },
     {
      "route": "/nfl/year/2025/players/receiving?conference=nfc",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 2728.129246442525,
+     "lcp_ms": 2730.5396499999997,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -144,7 +144,7 @@
     {
      "route": "/nfl/year/2002/players/rushing?conference=nfc-south",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3027.3559535420627,
+     "lcp_ms": 3030.0184999999997,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -166,8 +166,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c8f6c298c1366609d10e49ef83d13cb4a6e9dc1b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48758836195"
+    "sha": "333096d61b0637b0ff883d4e4f104815b4ddd31b",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48867325376"
    }
   },
   "E6": {
@@ -178,7 +178,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-11T11:14:55.154Z"
+   "generated_at": "2026-12-11T20:22:40.668Z"
   },
   "E5": {
    "status": "n/a",
