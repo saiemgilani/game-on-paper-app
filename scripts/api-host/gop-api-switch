@@ -22,7 +22,8 @@ if [ "${GOP_API_SWITCH_TEST:-}" = 1 ] && [ "$(id -u)" != 0 ]; then
   INC=$TEST_INC; SITE=$TEST_SITE; SLOT_FILE=$TEST_SLOT_FILE; ERROR_LOG=$TEST_ERROR_LOG; LOCK=$TEST_LOCK
 fi
 
-err() { echo "gop-api-switch: $*" >&2; }
+# never fails: a closed stderr (the deploy's SSH session gone) must not stop an undo halfway
+err() { echo "gop-api-switch: $*" >&2 || true; }
 
 render() {
   local h l
@@ -83,6 +84,8 @@ reload() {
 
 switch() {
   local new=$1 tmp had_slot=0
+  # once started, a switch runs to the end (switched, or undone): no signal from a dropped session or a cancel stops it
+  trap '' HUP PIPE INT TERM
   exec 9>"$LOCK"
   flock 9
   [ -f "$INC" ] || { err "$INC is missing (run setup-blue-green.sh)"; exit 1; }
@@ -104,7 +107,7 @@ switch() {
     exit 1
   fi
   if reload; then
-    echo "nginx serves $new"
+    echo "nginx serves $new" || true  # a closed stdout must not turn a done switch into exit 1
     exit 0
   fi
 

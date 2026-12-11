@@ -173,9 +173,14 @@ PHASE=""; TARGET=""
 # exit status, which is 0 when a signal ends the script.
 on_exit() {
   local rc=$?
-  trap '' PIPE HUP
+  trap '' PIPE HUP TERM INT
   # the runner is gone: what is left goes to a log on the host
   case "$rc" in 129|141) exec >> "$DIR/gop-api-deploy.log" 2>&1; log "$(date -u +%FT%TZ) the SSH session ended (exit $rc)" ;; esac
+  # a signal that lands as gop-api-switch returns 0 runs this before PHASE=switched: nginx may already serve $TARGET
+  if [ "$PHASE" = before-switch ] && grep -qx "# slot: $TARGET" "$NGINX_UPSTREAMS" 2>/dev/null; then
+    log "nginx already serves $TARGET: leaving both slots up" || true
+    PHASE=switched
+  fi
   if [ "$PHASE" = before-switch ]; then
     PHASE=cleanup
     log "stopped before the nginx switch: the old slot still serves; removing the $TARGET slot" || true

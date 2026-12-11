@@ -55,7 +55,9 @@ cat > "$T/bin/sudo" <<'EOF'
 #!/usr/bin/env bash
 echo "sudo $*" >> "$STUB/calls"
 [ "$1" = -n ] && shift
-exec "$@"
+[ -n "${STUB_TERM_AFTER_SWITCH:-}" ] || exec "$@"
+# a cancel that lands just as a switch returns 0
+"$@"; rc=$?; case "$2" in blue|green) kill -TERM "$PPID" ;; esac; exit "$rc"
 EOF
 cat > "$T/bin/ss" <<'EOF'
 #!/usr/bin/env bash
@@ -240,6 +242,12 @@ deploy bluegreen && fail "a TERMed deploy exited 0"
 running gop-api-blue && ! running gop-api-green && [ "$(cat "$T/active-slot")" = blue ] || fail "TERM: new slot left up"
 printf '#!/usr/bin/env bash\nexit 0\n' > "$T/bin/curl"
 ok "TERM before the switch: new slot removed"
+
+# 13h. a TERM as the switch returns: nginx serves the new slot, so it stays up
+reset blue gop-api-blue
+STUB_TERM_AFTER_SWITCH=1 deploy bluegreen && fail "a TERMed deploy exited 0"
+running gop-api-green && [ "$(cat "$T/active-slot")" = green ] || fail "TERM after the switch removed the serving slot"
+ok "TERM as the switch returns: the serving slot stays"
 
 # 14. gop-api-switch: a reload that logs [emerg] is undone and exits 1
 reset blue
