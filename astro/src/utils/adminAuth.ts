@@ -214,3 +214,13 @@ export async function recordLoginFailure(buckets: FailBucket[]): Promise<void> {
         console.error(`admin login: throttle counter unavailable (${e?.name ?? 'error'})`);
     }
 }
+
+/**
+ * The owner: a named account with that role. While named accounts are not active the shared login is the owner's
+ * (there are no reviewers without accounts), so its cookie session counts; the service account (basic auth) always
+ * carries a user and never does.
+ */
+export function isAdminOwner(locals: Pick<App.Locals, 'adminAuthed' | 'adminUser'>): boolean {
+    if (locals.adminAuthed !== true) return false;
+    return locals.adminUser ? locals.adminUser.role === 'owner' : adminAuthConfig().mode === 'shared';
+}

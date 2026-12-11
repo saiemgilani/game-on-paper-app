@@ -1,0 +1,164 @@
+import type { APIRoute } from 'astro';
+import { env } from 'cloudflare:workers';
+import { getSecret } from 'astro:env/server';
+import { isAdminOwner } from '../../../utils/adminAuth';
+import { holdReason } from '../../../utils/billing';
+import { capRequest, tooLarge } from '../../../utils/feedback';
+import { activeStoredEntitlement, customerKey, isEmail, normalizeEmail } from '../../../utils/pro';
+import { apiHeaders } from '../../../utils/telemetry';
+import { CUSTOMER_PAGE_SIZE, type CustomerDetail, type CustomerListing, type CustomerRow } from '../../../utils/adminCustomersTab';
+import type { AccountRecord, SubscriptionView } from '../../../utils/account';
+import { readAccount, readSubscriptionViews } from '../../../resources/account';
+import { readCustomer, readHold } from '../../../resources/billing';
+
+export const prerender = false;
+
+// The Customers tab's API (utils/adminCustomersTab.ts). The owner only (utils/adminAuth.ts isAdminOwner); it reads
+// and changes nothing, so it writes no audit row. Customer state is the SESSION KV's (pro:ent, bill:subs, bill:hold,
+// bill:evt, pro:acct, pro:cust); first-seen dates, sign-ins and errors come from Postgres through the API host
+// (python/gop_routes.py _customers / _customer), keyed by customerKey so no address leaves the Worker.
+//   GET  ?page=&q=&tier=   -> CustomerListing: counts by tier, one page of customers, the latest sign-in attempts
+//   POST json {email}      -> CustomerDetail: one customer's row, subscriptions, holds, webhook events, sign-ins, errors
+// The address travels in the POST body, never a URL, so it reaches no request log.
+const NO_STORE = { 'Cache-Control': 'no-store' };
+const json = (body: unknown, status = 200) => Response.json(body, { status, headers: NO_STORE });
+const kv = (): KVNamespace => (env as any).SESSION;
+
+// ponytail: the counts read every entitlement row, one KV get each, and a Worker request gets 1,000 subrequests.
+// Past READ_CAP customers the listing covers the first READ_CAP by address and says so (`capped`). The upgrade is
+// tier and expiry as KV metadata on the row, which the key listing returns without a read.
+export const READ_CAP = 700;
+// ponytail: an event stored before its key carried metadata (2026-12), or one whose object names no customer (a
+// dispute), is matched on the ids in its text, newest LEGACY_READS only. Drop the cap's first reason 30 days on.
+const LEGACY_READS = 150;
+
+type Key = { name: string; metadata?: unknown; expiration?: number };
+
+async function listKeys(prefix: string, max: number): Promise<Key[]> {
+    const out: Key[] = [];
+    let cursor: string | undefined;
+    do {
+        const page = await kv().list({ prefix, cursor });
+        out.push(...page.keys);
+        cursor = page.list_complete ? undefined : page.cursor;
+    } while (cursor && out.length < max);
+    return out.slice(0, max);
+}
+
+async function inChunks<T, R>(items: T[], fn: (item: T) => Promise<R>, size = 50): Promise<R[]> {
+    const out: R[] = [];
+    for (let i = 0; i < items.length; i += size) out.push(...await Promise.all(items.slice(i, i + size).map(fn)));
+    return out;
+}
+
+/** One of the API host's admin reads; null when it can't be reached (the tab says so and shows the KV half). */
+async function py(name: string, who: string): Promise<any | null> {
+    try {
+        const r = await fetch(`${getSecret('PYTHON_HTTP_URL') || 'http://python:5000'}/gop/admin/${name}?who=${who}`, {
+            headers: { 'X-GOP-Key': getSecret('GOP_INGEST_KEY') ?? '', ...apiHeaders(getSecret('GOP_ORIGIN_KEY')) },
+            signal: AbortSignal.timeout(10_000),
+        });
+        return r.ok ? await r.json() : null;
+    } catch { return null; }
+}
+
+const obj = (v: unknown): Record<string, any> | null => (v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, any> : null);
+// a KV read that fails shows as nothing stored, on that one customer, never as a failed page
+const subsOf = (email: string) => readSubscriptionViews(email).catch(() => ({} as Record<string, SubscriptionView>));
+const accountOf = (email: string) => readAccount(email).catch(() => ({} as AccountRecord));
+
+export const GET: APIRoute = async ({ url, locals }) => {
+    if (!isAdminOwner(locals)) return json({ ok: false, error: 'the owner only' }, 403);
+    const now = Date.now();
+    const keys = await listKeys('pro:ent:', READ_CAP + 1);
+    const emails = keys.slice(0, READ_CAP).map((k) => k.name.slice('pro:ent:'.length));
+    const raws = await inChunks(emails, (e) => kv().get(`pro:ent:${e}`, 'json').catch(() => null));
+    const all = emails.map((email, i) => ({ email, raw: obj(raws[i]), tier: activeStoredEntitlement(raws[i], now)?.tier ?? 'expired' }));
+    const counts: Record<string, number> = {};
+    for (const c of all) counts[c.tier] = (counts[c.tier] ?? 0) + 1;
+
+    const q = (url.searchParams.get('q') ?? '').trim().toLowerCase().slice(0, 100);
+    const tier = url.searchParams.get('tier') ?? '';
+    const matched = all.filter((c) => (!q || c.email.includes(q)) && (!tier || c.tier === tier));
+    const pages = Math.max(1, Math.ceil(matched.length / CUSTOMER_PAGE_SIZE));
+    const page = Math.min(pages, Math.max(1, Number.parseInt(url.searchParams.get('page') ?? '1', 10) || 1));
+    const shown = matched.slice((page - 1) * CUSTOMER_PAGE_SIZE, page * CUSTOMER_PAGE_SIZE);
+
+    // holds are keyed by subscription: one listing says which of this page's subscriptions to read
+    const held = new Set((await listKeys('bill:hold:', 1000).catch(() => [])).map((k) => k.name.slice('bill:hold:'.length)));
+    const rows: CustomerRow[] = await Promise.all(shown.map(async (c) => {
+        const [subs, account, who] = await Promise.all([
+            subsOf(c.email), accountOf(c.email), customerKey(c.email),
+        ]);
+        const holds: Record<string, string> = {};
+        for (const id of Object.keys(subs).filter((s) => held.has(s))) {
+            const reason = holdReason(await readHold(id).catch(() => null));
+            if (reason) holds[id] = reason;
+        }
+        return { email: c.email, who, tier: c.tier, entitlement: c.raw, subs, holds, providers: account.providers ?? {}, firstSeen: null, lastSignIn: null, failed7d: 0 };
+    }));
+
+    const log = await py('customers', rows.map((r) => r.who).join(','));
+    const byWho = new Map(rows.map((r) => [r.who, r]));
+    for (const s of log?.seen ?? []) { const r = byWho.get(s.who); if (r) r.firstSeen = s.first_seen ?? null; }
+    for (const s of log?.signins ?? []) { const r = byWho.get(s.who); if (r) { r.lastSignIn = s.last_ok ?? null; r.failed7d = s.failed_7d ?? 0; } }
+    // the latest attempts name a customer when their key is one of ours; a stranger's stays a key
+    const recent: any[] = log?.recent ?? [];
+    const names = recent.length ? new Map(await Promise.all(all.map(async (c) => [await customerKey(c.email), c.email] as const))) : new Map<string, string>();
+
+    const body: CustomerListing = {
+        ok: true, total: all.length, capped: keys.length > READ_CAP, counts, matched: matched.length, page, pages, rows,
+        signin: log ? { setup: log.setup === true, week: log.week ?? [], recent: recent.map((r) => ({ ...r, email: names.get(r.who) ?? null })) } : null,
+    };
+    return json(body);
+};
+
+/** The stored webhook events (bill:evt, 30 days) about these Stripe customers and subscriptions, newest first. */
+async function customerEvents(customers: Set<string>, subs: Set<string>): Promise<CustomerDetail['events']> {
+    if (!customers.size && !subs.size) return [];
+    const mine: Key[] = [], legacy: Key[] = [];
+    for (const k of await listKeys('bill:evt:', 3000)) {
+        const m = obj(k.metadata);
+        if ((m?.c && customers.has(m.c)) || (m?.s && subs.has(m.s))) mine.push(k);
+        else if (!m?.c && !m?.s) legacy.push(k);
+    }
+    const read = async (k: Key) => ({
+        id: k.name.slice('bill:evt:'.length),
+        at: obj(k.metadata)?.at ?? (k.expiration ? (k.expiration - 30 * 86_400) * 1000 : null),
+        text: await kv().get(k.name).catch(() => null),
+    });
+    const ids = [...customers, ...subs];
+    const found = [
+        ...await inChunks(mine.slice(-200), read),
+        ...(await inChunks(legacy.slice(-LEGACY_READS), read)).filter((e) => ids.some((id) => e.text?.includes(id))),
+    ];
+    return found.filter((e): e is CustomerDetail['events'][number] => e.text !== null).sort((a, b) => (b.at ?? 0) - (a.at ?? 0)).slice(0, 100);
+}
+
+export const POST: APIRoute = async ({ request, locals }) => {
+    if (!isAdminOwner(locals)) return json({ ok: false, error: 'the owner only' }, 403);
+    const origin = request.headers.get('origin');
+    if (origin !== null && origin !== new URL(request.url).origin) return json({ ok: false, error: 'cross-site request refused' }, 403);
+    const capped = await capRequest(request, 1024).catch(() => undefined);
+    if (capped === null) return tooLarge();
+    const email = normalizeEmail(obj(await capped?.json().catch(() => null))?.email);
+    if (!isEmail(email)) return json({ ok: false, error: 'an email address is required' }, 400);
+
+    const who = await customerKey(email);
+    const [entitlement, subs, account, customer, log] = await Promise.all([
+        kv().get(`pro:ent:${email}`, 'json').catch(() => null), subsOf(email), accountOf(email), readCustomer(email).catch(() => null), py('customer', who),
+    ]);
+    const holds: Record<string, string> = {};
+    for (const id of Object.keys(subs)) {
+        const reason = holdReason(await readHold(id).catch(() => null));
+        if (reason) holds[id] = reason;
+    }
+    const customers = new Set([customer, ...Object.values(subs).map((v) => v.customer)].filter((c): c is string => !!c));
+    const body: CustomerDetail = {
+        ok: true, email, who, tier: activeStoredEntitlement(entitlement)?.tier ?? (entitlement ? 'expired' : null), entitlement: obj(entitlement),
+        subs, holds, name: account.name ?? null, providers: account.providers ?? {}, customers: [...customers],
+        events: await customerEvents(customers, new Set(Object.keys(subs))).catch(() => []),
+        signin: log ? { setup: log.setup === true, firstSeen: log.seen?.first_seen ?? null, signins: log.signins ?? [], errors: log.errors ?? [] } : null,
+    };
+    return json(body);
+};

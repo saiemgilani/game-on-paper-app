@@ -409,6 +409,25 @@ account per 10 minutes). The service account and the shared login can read the t
 - **What approval does:** it only shows "ready to promote". The flip stays a reviewed PR that the owner opens.
 Logic and tests: `utils/flagVotes.ts`, `test/flagVotes.test.ts`.
 
+**Customers tab** (the `/admin` *Customers* tab, an admin tool with no flag; the owner only, `utils/adminAuth.ts`
+`isAdminOwner`: a named owner account, or the shared login while named accounts are not active). It reads and
+changes nothing: every `pro:ent:*` row with its tier, expiry, add-ons, what Stripe last said (`bill:subs:*`),
+refund and dispute holds (`bill:hold:*`), first-seen date and last sign-in, counts by tier, and one customer's
+stored webhook events (`bill:evt:*`, matched by the KV metadata `markEvent` writes), sign-in attempts and errors.
+Entitlements are still changed under Overview.
+- **Sign-in log:** every sign-in handler (`pages/pro/login.astro`, `pro/auth.astro`, `pro/google/callback.ts`)
+  logs its attempt through `resources/signinLog.ts` into `gop.signin_log`; a new entitlement row and a first
+  sign-in write `gop.customer_seen` once (`python/sql/2026-12-11_signin_log.sql`, applied by hand: until then the
+  tab says "not set up" and `telemetry.py` drops the rows).
+- **No address in Postgres:** a row names the customer by `customerKey` (`utils/pro.ts`: 32 hex of sha256 of the
+  canonical address) and the visitor by a coarse network (`coarseIp`). The Worker cannot delete from Postgres, so
+  an address there would outlive an account deletion. The tab joins keys back to addresses from the KV keys, and
+  asks the API host by key (`/gop/admin/customers`, `/gop/admin/customer`). A signed-in customer's render failure
+  or script error carries the same key in `error_log.context`.
+- **Ceiling:** the list reads every entitlement row on each load (`READ_CAP` in `pages/admin/api/customers.ts`),
+  so it loads when the tab opens and on its own controls, never on the page's 45-second timer.
+Logic and tests: `utils/adminCustomersTab.ts`, `test/adminCustomers.test.ts`, `test/signinLog.test.ts`.
+
 ## Guardrails
 - Branch + PR, never push `main`. Stage explicit paths. One logical change per PR.
 - After merging a GOP PR, the deploy runs on push to `main`; smoke the deployed
