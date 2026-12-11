@@ -14,6 +14,7 @@ import { parseClass, type PlayerClass } from '../utils/classFilter';
 import { retrieveClassIds } from '../resources/playerClass';
 import { retrieveWeek, retrieveWeeks, WEEKLY_CATEGORIES, type WeekRead, type WeeklyCategory } from '../resources/weeklyLeaders';
 import { uncacheable } from './player';
+import { retrieveDefenseVsPosition, retrieveDeservedWins, retrieveDriveEfficiency, sdvIngestStamp, sdvPin, type SdvPin, type SDVTeamSummary } from '../resources/sdv';
 import { PLAYER_LEADERBOARD_CATEGORIES } from '../utils/seo';
 import { COACH_BOARDS, COACH_SEASON_VIEW_CURRENT, DEFAULT_COACH_BOARD, coachBoardSlugs, resolveCoachSort } from '../utils/coaches';
 
@@ -88,6 +89,26 @@ export function prepareTeamCategory(Astro: AstroGlobal, league: League): Leaderb
     const unranked = !!sort && Object.hasOwn(own, sort) && (SDV_TEAM_UNRANKED_COLUMNS.includes(sort) || !Object.hasOwn(teamCategoryColumns(category, league), sort));
     const metric = sort && !unranked ? sort : modifyMetricForCategory(category, "net_adj_epa", league);
     return { season, category, metric };
+}
+
+/**
+ * The team boards with reads of their own (drive efficiency, deserved wins, position defense; both leagues): read here, in
+ * the page's frontmatter, because a failed or empty read must mark the response uncacheable (owner, #639) and a
+ * component's frontmatter runs after the response's headers are built. `rows` is null when the read failed. Undefined
+ * for every other board (TeamLeaderboardPage reads those itself), or when the viewer cannot see the board.
+ */
+export interface TeamBoardRead { rows: SDVTeamSummary[] | null; pin: SdvPin | undefined }
+export async function prepareTeamBoardRead(Astro: AstroGlobal, league: League, season: number, category: string): Promise<TeamBoardRead | undefined> {
+    if (![DRIVE_EFFICIENCY, DESERVED_WINS, DEFENSE_VS_POSITION].includes(category) || !flaggedTeamCategories(league, Astro.locals).includes(category)) return undefined;
+    const dvp = category === DEFENSE_VS_POSITION;
+    const pin = sdvPin(await sdvIngestStamp(league, dvp ? 'defense_vs_position' : 'team_summaries'));
+    const read = dvp ? retrieveDefenseVsPosition : category === DRIVE_EFFICIENCY ? retrieveDriveEfficiency : retrieveDeservedWins;
+    const rows = await read(season, pin, league).catch((e: unknown) => {
+        console.error(`ERROR while loading the ${league} ${season} ${category} board: ${e}`);
+        return null;
+    });
+    if (!rows?.length) uncacheable(Astro);
+    return { rows, pin };
 }
 
 export function preparePlayerCategory(Astro: AstroGlobal, league: League): LeaderboardPrep {

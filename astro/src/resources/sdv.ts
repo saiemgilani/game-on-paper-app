@@ -1192,11 +1192,18 @@ const NFL_DRIVE_RANKED: readonly (readonly [string, boolean])[] = [
  * strength faced: those ranks are worked out here over the 32 teams, in the producers' order. team_tendencies counts the
  * postseason too, team_summaries the regular season only (the board's note says so).
  */
+/** A board read's bound: a stalled Data API answer fails the read instead of holding the page */
+export const TEAM_BOARD_TIMEOUT_MS = 10_000;
 async function retrieveNflDriveEfficiency(season: number, pin?: SdvPin): Promise<SDVTeamSummary[]> {
+    // strict and bounded: a failed, stalled or empty read throws, and the page (routes/leaderboards.ts
+    // prepareTeamBoardRead) renders the board empty and uncacheable rather than a board with its points columns blank
+    // the pin is team_summaries' own ingest stamp, so only that read carries it (a pin is one table's version)
     const read = (endpoint: string, select: string, p?: SdvPin) =>
-        requestSDV(endpoint, new URLSearchParams({ season: String(season), select, limit: '100' }), undefined, 60 * 60 * 24 * 3, true, leagueSource('nfl'), false, undefined, p)
-            .then((c: SDVAPIResponse<Record<string, any>>) => c?.data ?? [])
-            .catch((err: unknown) => { console.error(`ERROR while loading nfl ${endpoint} from SDV: ${err}`); return [] as Record<string, any>[]; });
+        requestSDV(endpoint, new URLSearchParams({ season: String(season), select, limit: '100' }), undefined, 60 * 60 * 24 * 3, true, leagueSource('nfl'), true, TEAM_BOARD_TIMEOUT_MS, p)
+            .then((c: SDVAPIResponse<Record<string, any>>) => {
+                if (!c?.data?.length) throw new Error(`nfl ${endpoint} ${season} returned no rows`);
+                return c.data;
+            });
     const [summaries, tendencies] = await Promise.all([
         read('team_summaries', 'team_id,pos_team,season,conference,division,drivesgame_off,drivesgame_off_rank,def_strength_faced,off_strength_faced', pin),
         read('team_tendencies', 'pos_team_id,pts_per_drive,def_pts_per_drive'),

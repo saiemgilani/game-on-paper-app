@@ -19,12 +19,15 @@ import { paperIndexSpanNote } from '../src/utils/paperIndexSpan';
 const fx = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/nfl-parity-boards-2025.json.gz', import.meta.url))).toString());
 
 const reads: URL[] = [];
+/** tables whose read answers a 503, as an outage does */
+const failing = new Set<string>();
 vi.mock('../src/utils/telemetry', async (orig) => ({
     ...(await orig<typeof import('../src/utils/telemetry')>()),
     wrappedFetch: async (url: string) => {
         const u = new URL(String(url));
         reads.push(u);
         const table = u.pathname.split('/').pop();
+        if (table && failing.has(table)) return new Response('{"detail":"down"}', { status: 503 });
         const select = u.searchParams.get('select') ?? '';
         const data = table === 'defense_vs_position' ? fx.dvp
             : table === 'team_tendencies' ? fx.tendencies
@@ -42,7 +45,7 @@ vi.mock('../src/resources/sdv', async (orig) => ({
 
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
-beforeEach(() => { reads.length = 0; });
+beforeEach(() => { reads.length = 0; failing.clear(); });
 
 const ON = { 'nfl-defense-vs-position': true, 'nfl-deserved-wins': true, 'nfl-drive-efficiency': true, 'nfl-disagreed-results': true };
 
@@ -165,7 +168,7 @@ describe('NFL Drive Efficiency', () => {
         expect(html).toContain('Net Pts/Drive');
         expect(html).toContain('data-flag="nfl-drive-efficiency"');
         expect(html).toContain('except Pts/Drive, which counts the postseason too');
-        const tt = new Map(fx.tendencies.map((t: any) => [String(t.pos_team_id), t.pts_per_drive - t.def_pts_per_drive]));
+        const tt = new Map<string, number>(fx.tendencies.map((t: any) => [String(t.pos_team_id), t.pts_per_drive - t.def_pts_per_drive] as [string, number]));
         const ids = order(html);
         expect(ids.length).toBe(32);
         const top = [...tt.entries()].reduce((a, b) => (b[1] > a[1] ? b : a))[0];
@@ -191,6 +194,35 @@ describe('NFL Drive Efficiency', () => {
         // and the board's Rk cell prints the rank: rank 1 in the top row on the default sort
         const html = await board('drive-efficiency');
         expect(html).toMatch(new RegExp(`>1</td>\\s*<td[^>]*>[\\s\\S]{0,600}?href="/nfl/year/2025/team/${highest('pts_per_drive_margin')}"`));
+    });
+
+    test('the page reads the board: a failed or partial read is no-store, a whole one is left to the route\'s cache', async () => {
+        const { prepareTeamBoardRead } = await import('../src/routes/leaderboards');
+        const astro = (flags: Record<string, boolean>) => {
+            const set: unknown[] = [];
+            return { set, a: { locals: { flagOverrides: flags }, cache: { set: (c: unknown) => set.push(c) }, response: { headers: new Headers() } } as any };
+        };
+        const ok = astro(ON);
+        const whole = await prepareTeamBoardRead(ok.a, 'nfl', 2025, 'drive-efficiency');
+        expect(whole?.rows?.length).toBe(32);
+        expect(ok.set).toEqual([]);
+        expect(ok.a.response.headers.get('Cache-Control')).toBeNull();
+        // team_tendencies down while team_summaries answers: not a board with its points columns blank, a failed read
+        failing.add('team_tendencies');
+        const down = astro(ON);
+        expect(await prepareTeamBoardRead(down.a, 'nfl', 2025, 'drive-efficiency')).toMatchObject({ rows: null });
+        expect(down.set).toEqual([false]);
+        expect(down.a.response.headers.get('Cache-Control')).toBe('no-store');
+        // and the other two boards the same way, on their own tables
+        failing.add('defense_vs_position').add('team_summaries');
+        for (const c of ['position-defense', 'deserved-wins']) {
+            const x = astro(ON);
+            expect((await prepareTeamBoardRead(x.a, 'nfl', 2025, c))?.rows ?? [], c).toEqual([]);
+            expect(x.a.response.headers.get('Cache-Control'), c).toBe('no-store');
+        }
+        // no board read for a board the viewer cannot see, or one that reads like the free boards
+        expect(await prepareTeamBoardRead(astro({}).a, 'nfl', 2025, 'drive-efficiency')).toBeUndefined();
+        expect(await prepareTeamBoardRead(astro(ON).a, 'nfl', 2025, 'offensive')).toBeUndefined();
     });
 
     test('ties share their average rank', async () => {
