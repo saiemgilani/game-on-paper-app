@@ -1,6 +1,5 @@
 """processor_fingerprint.py: the R2 settled-copy key moves with what a league's /process can run, nothing else."""
 
-import ast
 import json
 from pathlib import Path
 
@@ -11,10 +10,11 @@ PY = Path(__file__).resolve().parents[1]
 
 def _pkg(root):
     files = {
-        "__init__.py": "from sportsdataverse.mbb import *\nfrom sportsdataverse._unused import x\n",  # never followed
+        "__init__.py": "from sportsdataverse.mbb import *\nfrom sportsdataverse._unused import x\nTHREADS = 1\n",
+        "py.typed": "",
         "errors.py": "class NoDataError(Exception): ...\n",
-        "dl_utils.py": "x = 1\n",
-        "_xgb.py": "import json\ndef load():\n    from sportsdataverse.odds import book\n",  # a lazy import in shared code
+        "dl_utils.py": "def ncaa():\n    from sportsdataverse.mbb.mbb_ncaa_fetch import f\n",  # KNOWN_OFF_PATH
+        "_xgb.py": "def load():\n    from sportsdataverse.odds import book\n",  # a lazy import in shared code
         "_unused.py": "x = 'shared, never imported by football'\n",
         "odds/__init__.py": "",
         "odds/book.py": "x = 1\n",
@@ -32,21 +32,24 @@ def _pkg(root):
         "cfb/cfb_pbp.py": (
             '"""Example:\n    from sportsdataverse.nhl import x\n"""\n'  # a docstring is not an import
             "from sportsdataverse._xgb import load\nfrom ..football import model\n"
-            "def run():\n    from sportsdataverse.wexp import elo\n"  # a lazy import in football code
+            "def run():\n    from sportsdataverse.wexp import elo\n"
         ),
         "cfb/cfb_drive_summary.py": "x = 1\n",
         "cfb/cfb_situational_stats.py": "x = 1\n",
         "cfb/cfb_opponent_adjust.py": "x = 1\n",
         "cfb/cfb_game_rosters.py": "x = 1\n",
+        "cfb/cfb_game_story.py": "x = 1\n",
         "cfb/models/ep_model.ubj": "model bytes\n",
         "cfb/ncaa_pbp/__init__.py": "from . import fetch\n",
         "cfb/ncaa_pbp/fetch.py": "def f():\n    from sportsdataverse.mbb.fetch import NcaaFetcher\n",  # KNOWN_OFF_PATH
         "nfl/__init__.py": "from .nfl_pbp import NFLPlayProcess\n",
         "nfl/nfl_pbp.py": "import importlib\ndef f():\n    importlib.import_module('sportsdataverse.dl_utils')\n",
+        "nfl/nfl_game_story.py": "x = 1\n",
         "nfl/models/wp.ubj": "nfl model\n",
         "parsed/cfb.py": "x = 'a per-league parser /process never imports'\n",
         "mbb/__init__.py": "",
         "mbb/fetch.py": "x = 1\n",
+        "mbb/mbb_ncaa_fetch.py": "x = 1\n",
         "mbb/models/m.ubj": "mbb model\n",
         "nhl/__init__.py": "",
     }
@@ -61,6 +64,11 @@ def _keys(root):
     return {league: fp.fingerprint(root, league) for league in fp.ROOTS}
 
 
+def _touch(root, rel):
+    with (root / rel).open("a") as f:
+        f.write("# changed\n")  # appended: the file keeps its imports
+
+
 def test_hashed_files_are_the_process_closure(tmp_path):
     files = set(fp.hashed_files(_pkg(tmp_path), "cfb"))
     for rel in (
@@ -69,20 +77,23 @@ def test_hashed_files_are_the_process_closure(tmp_path):
         "cfb/ncaa_pbp/fetch.py",
         "football/model.py",
         "_xgb.py",
+        "odds/book.py",
         "wexp/elo.py",
         "validation/core.py",
         "errors.py",
+        "cfb/cfb_game_story.py",
     ):
         assert rel in files, rel
     for rel in (
         "__init__.py",
+        "py.typed",
         "_unused.py",
-        "odds/book.py",
         "mbb/fetch.py",
         "mbb/models/m.ubj",
         "parsed/cfb.py",
         "nfl/nfl_pbp.py",
         "dl_utils.py",
+        "mbb/mbb_ncaa_fetch.py",
     ):
         assert rel not in files, rel
     nfl = set(fp.hashed_files(tmp_path, "nfl"))
@@ -92,6 +103,7 @@ def test_hashed_files_are_the_process_closure(tmp_path):
         "dl_utils.py",
         "cfb/cfb_drive_summary.py",
     } <= nfl  # import_module
+    assert "mbb/mbb_ncaa_fetch.py" not in nfl
 
 
 def test_a_shared_or_other_sport_change_keeps_the_keys(tmp_path):
@@ -99,16 +111,20 @@ def test_a_shared_or_other_sport_change_keeps_the_keys(tmp_path):
     before = _keys(root)
     for rel in (
         "_unused.py",
-        "__init__.py",
-        "odds/book.py",
+        "py.typed",
         "mbb/fetch.py",
+        "mbb/mbb_ncaa_fetch.py",
         "mbb/models/m.ubj",
         "parsed/cfb.py",
     ):
-        (root / rel).write_text("changed\n")
+        _touch(root, rel)
     (root / "mbb" / "new.py").write_text("added\n")
     (root / "cfb" / "__pycache__").mkdir()
     (root / "cfb" / "__pycache__" / "cfb_pbp.cpython-314.pyc").write_bytes(b"\x00")
+    init = root / "__init__.py"
+    init.write_text(
+        "from sportsdataverse.nhl import *\n" + init.read_text()
+    )  # a new league's star import
     assert _keys(root) == before
 
 
@@ -119,18 +135,23 @@ def test_a_change_process_can_run_moves_the_key(tmp_path):
         "cfb/models/ep_model.ubj",
         "football/model.py",
         "_xgb.py",
+        "odds/book.py",
         "wexp/elo.py",
         "validation/core.py",
         "cfb/ncaa_pbp/fetch.py",
+        "cfb/cfb_game_story.py",
     ):
         before = fp.fingerprint(root, "cfb")
-        with (root / rel).open("a") as f:
-            f.write("# changed\n")  # appended: the file keeps its imports
+        _touch(root, rel)
         assert fp.fingerprint(root, "cfb") != before, rel
-    for rel in ("nfl/nfl_pbp.py", "nfl/models/wp.ubj", "dl_utils.py"):
+    for rel in (
+        "nfl/nfl_pbp.py",
+        "nfl/models/wp.ubj",
+        "dl_utils.py",
+        "nfl/nfl_game_story.py",
+    ):
         before = _keys(root)
-        with (root / rel).open("a") as f:
-            f.write("# changed\n")
+        _touch(root, rel)
         after = _keys(root)
         assert after["nfl"] != before["nfl"] and after["cfb"] == before["cfb"], rel
     before = fp.fingerprint(root, "cfb")
@@ -138,20 +159,26 @@ def test_a_change_process_can_run_moves_the_key(tmp_path):
         "added\n"
     )  # a new data file beside the code
     assert fp.fingerprint(root, "cfb") != before
+    before = _keys(root)
+    init = root / "__init__.py"
+    init.write_text(
+        init.read_text().replace("THREADS = 1", "THREADS = 2")
+    )  # code the package runs on import
+    assert all(_keys(root)[lg] != before[lg] for lg in before)
 
 
 def test_a_new_football_import_pulls_its_target_in(tmp_path):
     root = _pkg(tmp_path)
     (root / "cfb" / "cfb_pbp.py").write_text(
-        "from sportsdataverse import _unused\nfrom .. import odds\n"
+        "from sportsdataverse import _unused\nfrom .. import mbb\n"
     )
     files = fp.hashed_files(root, "cfb")
-    assert "_unused.py" in files and "odds/__init__.py" in files
+    assert "_unused.py" in files and "mbb/__init__.py" in files
 
 
 def test_every_import_form_counts_but_not_a_docstring():
-    def names(src, module="sportsdataverse.cfb.x", everywhere=True):
-        return fp.imported_modules(src, module, False, everywhere)
+    def names(src, module="sportsdataverse.cfb.x"):
+        return fp.imported_modules(src, module, False)
 
     assert "sportsdataverse.mbb" in names("import sportsdataverse.mbb as x")
     assert {"sportsdataverse.cfb", "sportsdataverse.nhl"} <= names(
@@ -167,10 +194,14 @@ def test_every_import_form_counts_but_not_a_docstring():
     assert "sportsdataverse.nhl.pbp" in names(
         "import importlib\nimportlib.import_module('sportsdataverse.nhl.pbp')"
     )
+    assert "sportsdataverse.nba" in names("def f():\n    import sportsdataverse.nba\n")
     assert names('"""Example:\n    from sportsdataverse.nba import x\n"""') == set()
-    assert (
-        names("def f():\n    import sportsdataverse.nba\n", everywhere=False) == set()
-    )
+
+
+def test_off_path_matches_whole_module_names():
+    assert fp._under("sportsdataverse.mbb.fetch", "sportsdataverse.mbb")
+    assert fp._under("sportsdataverse.mbb", "sportsdataverse.mbb")
+    assert not fp._under("sportsdataverse.mbbx", "sportsdataverse.mbb")
 
 
 def test_dependency_versions_move_the_key(tmp_path, monkeypatch, capsys):
@@ -192,34 +223,32 @@ def test_dependency_versions_move_the_key(tmp_path, monkeypatch, capsys):
     assert outs[0]["cfb"] != outs[1]["cfb"]
 
 
-# app.py's sportsdataverse imports that a football /process never runs (not ROOTS): basketball, the ?source= dispatch
-# (a settled copy never carries one), the playoff simulator, and paper_index's package path (it reads cfb/models)
+# app.py's sportsdataverse names a football /process never runs (not ROOTS): basketball (the nba/wnba/mbb/wbb pbp
+# strings, nba_game_story), the ?source= dispatch (a settled copy never carries one) and the playoff simulator
 NOT_PROCESS = (
     "sportsdataverse.nba",
+    "sportsdataverse.wnba",
+    "sportsdataverse.mbb",
+    "sportsdataverse.wbb",
     "sportsdataverse.basketball",
-    "sportsdataverse.football.sources.dispatch",
+    "sportsdataverse.football.sources",
     "sportsdataverse.cfb.cfb_simulations",
-    "sportsdataverse.dl_utils",
 )
 
 
-def test_roots_cover_every_football_import_in_the_api():
-    imported = set()
-    for f in PY.glob("*.py"):
-        for node in ast.walk(ast.parse(f.read_text(encoding="utf-8"))):
-            if isinstance(node, ast.ImportFrom) and (node.module or "").startswith(
-                "sportsdataverse"
-            ):
-                imported.add(
-                    node.module
-                    if node.module != "sportsdataverse"
-                    else f"sportsdataverse.{node.names[0].name}"
-                )
-            elif isinstance(node, ast.Import):
-                imported.update(
-                    a.name for a in node.names if a.name.startswith("sportsdataverse.")
-                )
-    roots = {r for rs in fp.ROOTS.values() for r in rs}
-    missing = {m for m in imported if m not in roots and not m.startswith(NOT_PROCESS)}
-    # `from sportsdataverse.cfb import cfb_drive_summary` lands as sportsdataverse.cfb (a root) plus the names
+def _longest_module(root, name):
+    """`from x import Name` also reads as x.Name: the longest prefix that is a module."""
+    parts = name.split(".")
+    return next((m for i in range(len(parts), 1, -1) if fp.module_file(root, m := ".".join(parts[:i]))), name)
+
+
+def test_the_closure_covers_every_football_import_in_the_api():
+    root = fp.package_root()
+    imported = {
+        _longest_module(root, name)
+        for f in PY.glob("*.py")
+        for name in fp.imported_modules(f.read_text(encoding="utf-8"), "gop", False)
+    }
+    reached = set(fp.closure(root, "cfb")) | set(fp.closure(root, "nfl"))
+    missing = {m for m in imported if m not in reached and not m.startswith(NOT_PROCESS)}
     assert not missing, missing

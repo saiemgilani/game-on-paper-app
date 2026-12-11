@@ -11,12 +11,12 @@ CACHE_GENERATION), `<python tree>-<this hash>`, and the Worker checks a copy's c
 Prints {"cfb": "<sha12>", "nfl": "<sha12>"} (resources/python.ts PACK_LEAGUES).
 
 The closure, read with `ast` (never by importing: the package's __init__ imports every league):
-- every module-level import, in every module reached, and the packages each import runs first (a.b.c runs a and a.b);
-- in the football folders (FOLLOW_ALL), function-level imports too: the processing code imports lazily;
-- not sportsdataverse/__init__.py's own imports (it star-imports every league); its file is not hashed either;
-- not the lazy imports in KNOWN_OFF_PATH, which /process never runs.
-A function-level import in a shared module is not followed: a change it would bring in reaches football only through a
-module football calls, whose own file is hashed. python/tests/test_processor_fingerprint.py holds ROOTS to app.py.
+- every import, module-level or inside a function, in every module reached, and the packages each import runs first
+  (a.b.c runs a and a.b): fail-closed, a new import is followed until it is listed as off the path;
+- not the imports in KNOWN_OFF_PATH, lazy imports into another sport's code that a football /process never runs;
+- not sportsdataverse/__init__.py's own imports (it star-imports every league); the rest of its body (thread setup, a
+  polars extension type) runs on every import and is hashed.
+python/tests/test_processor_fingerprint.py checks that the closure reaches every football import in python/*.py.
 """
 
 from __future__ import annotations
@@ -32,7 +32,7 @@ from pathlib import Path
 PKG = "sportsdataverse"
 # what app.py's football /process imports from sportsdataverse (ESPN path: settled copies never carry a ?source=):
 # the league's PlayProcess, the drive and situational boxes (cfb modules, both leagues), span_box's garbage-time flag,
-# qa's validate_game and errors; cfb also its roster fetch
+# qa's validate_game and errors; game_story's per-league stories (import_module strings); cfb also its roster fetch
 _SHARED_ROOTS = [
     f"{PKG}.errors",
     f"{PKG}.cfb.cfb_drive_summary",
@@ -41,14 +41,23 @@ _SHARED_ROOTS = [
     f"{PKG}.validation",
 ]
 ROOTS = {
-    "cfb": [f"{PKG}.cfb", f"{PKG}.cfb.cfb_game_rosters", *_SHARED_ROOTS],
-    "nfl": [f"{PKG}.nfl", *_SHARED_ROOTS],
+    "cfb": [f"{PKG}.cfb", f"{PKG}.cfb.cfb_game_rosters", f"{PKG}.cfb.cfb_game_story", *_SHARED_ROOTS],
+    "nfl": [f"{PKG}.nfl", f"{PKG}.nfl.nfl_game_story", *_SHARED_ROOTS],
 }
-# top-level folders whose function-level imports are followed too
-FOLLOW_ALL = {"cfb", "nfl", "football"}
-# (importing module prefix, imported module prefix) never run by /process: the NCAA browser transport cfb/ncaa_pbp
-# borrows from mbb
-KNOWN_OFF_PATH = {(f"{PKG}.cfb.ncaa_pbp", f"{PKG}.mbb")}
+# (importing module, imported module), each matched with its submodules: lazy imports into another sport's code inside
+# functions a football /process never calls. The NCAA browser transport (cfb/ncaa_pbp, dl_utils' stats.ncaa fetch)
+# borrows mbb's; the shared ESPN parsers branch to golf's for golf; the crosswalk's basketball sources fetch basketball
+# schedules and teams (football imports only its FetchTally and CrosswalkSourceError).
+KNOWN_OFF_PATH = {
+    (f"{PKG}.cfb.ncaa_pbp", f"{PKG}.mbb"),
+    (f"{PKG}.dl_utils", f"{PKG}.mbb.mbb_ncaa_fetch"),
+    (f"{PKG}._common_espn_parsers", f"{PKG}.golf"),
+    *((f"{PKG}._crosswalk_basketball_sources", f"{PKG}.{lg}") for lg in ("mbb", "nba", "wbb", "wnba")),
+}
+
+
+def _under(name: str, prefix: str) -> bool:
+    return name == prefix or name.startswith(prefix + ".")
 
 
 def module_file(pkg_root: Path, module: str) -> Path | None:
@@ -62,28 +71,13 @@ def module_file(pkg_root: Path, module: str) -> Path | None:
     return None
 
 
-def _nodes(tree: ast.Module, everywhere: bool):
-    if everywhere:
-        yield from ast.walk(tree)
-        return
-    stack = list(tree.body)
-    while stack:
-        node = stack.pop()
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
-            continue
-        yield node
-        stack.extend(ast.iter_child_nodes(node))
-
-
-def imported_modules(
-    source: str, module: str, is_package: bool, everywhere: bool
-) -> set[str]:
+def imported_modules(source: str, module: str, is_package: bool) -> set[str]:
     """The dotted sportsdataverse names a module imports: absolute, relative (resolved against `module`), each name of
-    `from x import a, b` as a possible submodule, and `import_module("sportsdataverse.x")`-style strings. Module-level
-    only unless `everywhere`. A docstring is not an import."""
+    `from x import a, b` as a possible submodule, and `import_module("sportsdataverse.x")`-style strings, module-level or
+    inside a function. A docstring is not an import."""
     package = module.split(".") if is_package else module.split(".")[:-1]
     out: set[str] = set()
-    for node in _nodes(ast.parse(source), everywhere):
+    for node in ast.walk(ast.parse(source)):
         if isinstance(node, ast.Import):
             out.update(a.name for a in node.names)
         elif isinstance(node, ast.ImportFrom):
@@ -127,13 +121,12 @@ def closure(pkg_root: Path, league: str) -> dict[str, Path]:
                 f.read_text(encoding="utf-8"),
                 module,
                 f.name == "__init__.py",
-                parts[1] in FOLLOW_ALL,
             )
             todo.extend(
                 n
                 for n in names
                 if not any(
-                    module.startswith(a) and n.startswith(b) for a, b in KNOWN_OFF_PATH
+                    _under(module, a) and _under(n, b) for a, b in KNOWN_OFF_PATH
                 )
             )
     return seen
@@ -166,9 +159,23 @@ def dependencies() -> str:
     return "".join(f"{n}=={v}\n" for n, v in sorted(pins.items()) if n and n != PKG)
 
 
+class _NoImports(ast.NodeTransformer):
+    def visit_Import(self, node):
+        return None  # dropped, not replaced: a new league's import leaves the body as it was
+
+    visit_ImportFrom = visit_Import
+
+
+def package_init_body(pkg_root: Path) -> str:
+    """sportsdataverse/__init__.py without its imports: what it runs besides importing every league."""
+    tree = _NoImports().visit(ast.parse((pkg_root / "__init__.py").read_text(encoding="utf-8")))
+    return ast.unparse(tree)
+
+
 def fingerprint(pkg_root: Path, league: str, deps: str = "") -> str:
-    """sha256 over the league's hashed files (path and content) and deps."""
+    """sha256 over the league's hashed files (path and content), the package __init__'s body, and deps."""
     h = hashlib.sha256(deps.encode())
+    h.update(f"__init__.py (no imports)\0{hashlib.sha256(package_init_body(pkg_root).encode()).hexdigest()}\n".encode())
     for rel in hashed_files(pkg_root, league):
         h.update(
             f"{rel}\0{hashlib.sha256((pkg_root / rel).read_bytes()).hexdigest()}\n".encode()
