@@ -1,8 +1,8 @@
 {
  "flag": "bball-pbp-controls",
- "generated_at": "2026-12-11T01:34:57.562Z",
+ "generated_at": "2026-12-11T02:47:39.053Z",
  "base": "https://gameonpaper.com",
- "commit": "212e37b1430606a38ab9db44aafc289d55cee826",
+ "commit": "34b5ce4531cb8033108b85b87b50b4f5d7b9795d",
  "method": "production-preview",
  "summary": "BB-G40's play-by-play controls on /<league>/game/[id]: filters (event type, team, period, player, big WP swings only), a points column and WPA beside home WP, and a sort toggle kept in `?order=` (newest first while live, oldest first otherwise). Off: `?order=` is ignored and the plays table is today's, byte for byte.",
  "manifest": {
@@ -95,12 +95,12 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/nba/game/401909088: CLS 0.000, LCP 4248 ms; /mbb/game/401920536?order=desc: CLS 0.000, LCP 3055 ms",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 4443 ms; /mbb/game/401920536?order=desc: CLS 0.000, LCP 2988 ms",
    "routes": [
     {
      "route": "/nba/game/401909088",
-     "cls": 0,
-     "lcp_ms": 4247.8478000000005,
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 4442.959200000001,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "fail"
@@ -108,7 +108,7 @@
     {
      "route": "/mbb/game/401920536?order=desc",
      "cls": 0,
-     "lcp_ms": 3055.3620000000005,
+     "lcp_ms": 2987.8197,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -132,8 +132,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "212e37b1430606a38ab9db44aafc289d55cee826",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48690647295"
+    "sha": "34b5ce4531cb8033108b85b87b50b4f5d7b9795d",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48700287682"
    }
   },
   "E6": {
@@ -145,7 +145,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-11T01:34:57.562Z"
+   "generated_at": "2026-12-11T02:47:39.053Z"
   },
   "E5": {
    "status": "n/a",

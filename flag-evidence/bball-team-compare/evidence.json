@@ -1,8 +1,8 @@
 {
  "flag": "bball-team-compare",
- "generated_at": "2026-12-11T01:34:57.562Z",
+ "generated_at": "2026-12-11T02:47:39.053Z",
  "base": "https://gameonpaper.com",
- "commit": "212e37b1430606a38ab9db44aafc289d55cee826",
+ "commit": "34b5ce4531cb8033108b85b87b50b4f5d7b9795d",
  "method": "production-preview",
  "summary": "BB-G60: /<league>/teams/compare?ids=&season=, two to four teams' season blocks side by side (the player compare page's layout): each team's team_season_rates all split and team_strength rows, the team page's reads, with the producer's ranks and percentiles. Off: the route is the site's 404.",
  "manifest": {
@@ -150,17 +150,17 @@
     {
      "route": "/nba/teams/compare?ids=1610612751,1610612738&season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2005.2833999999998,
+     "lcp_ms": 2083.4556,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.0003227095699652541,
      "status": "pass"
     },
     {
      "route": "/mbb/teams/compare?ids=150,153&season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2320.8418,
+     "lcp_ms": 2384.5937000000004,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0,
      "status": "pass"
     }
    ]
@@ -176,8 +176,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "212e37b1430606a38ab9db44aafc289d55cee826",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48690647295"
+    "sha": "34b5ce4531cb8033108b85b87b50b4f5d7b9795d",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48700287682"
    }
   },
   "E6": {
@@ -190,7 +190,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-11T01:34:57.562Z"
+   "generated_at": "2026-12-11T02:47:39.053Z"
   },
   "E5": {
    "status": "n/a",
