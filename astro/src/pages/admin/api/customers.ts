@@ -1,9 +1,9 @@
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
 import { getSecret } from 'astro:env/server';
-import { isAdminOwner } from '../../../utils/adminAuth';
+import { ownerPostBody } from '../../../utils/adminAuth';
 import { holdReason } from '../../../utils/billing';
-import { capRequest, tooLarge } from '../../../utils/feedback';
+import { inChunks, listKeys as listKv, type ListedKey as Key } from '../../../utils/kvList';
 import { activeStoredEntitlement, customerKey, isEmail, normalizeEmail } from '../../../utils/pro';
 import { apiHeaders } from '../../../utils/telemetry';
 import { CUSTOMER_PAGE_SIZE, type CustomerDetail, type CustomerListing, type CustomerRow } from '../../../utils/adminCustomersTab';
@@ -34,24 +34,7 @@ export const HOLD_READS = 150;
 // dispute), is matched on the ids in its text, newest LEGACY_READS only. Drop the cap's first reason 30 days on.
 const LEGACY_READS = 150;
 
-type Key = { name: string; metadata?: unknown; expiration?: number };
-
-async function listKeys(prefix: string, max: number): Promise<Key[]> {
-    const out: Key[] = [];
-    let cursor: string | undefined;
-    do {
-        const page = await kv().list({ prefix, cursor });
-        out.push(...page.keys);
-        cursor = page.list_complete ? undefined : page.cursor;
-    } while (cursor && out.length < max);
-    return out.slice(0, max);
-}
-
-async function inChunks<T, R>(items: T[], fn: (item: T) => Promise<R>, size = 50): Promise<R[]> {
-    const out: R[] = [];
-    for (let i = 0; i < items.length; i += size) out.push(...await Promise.all(items.slice(i, i + size).map(fn)));
-    return out;
-}
+const listKeys = (prefix: string, max: number): Promise<Key[]> => listKv(kv(), prefix, max);
 
 /** One of the API host's admin reads; null when it can't be reached (the tab says so and shows the KV half). */
 async function py(name: string, who: string): Promise<any | null> {
@@ -151,13 +134,8 @@ async function customerEvents(customers: Set<string>, subs: Set<string>): Promis
 }
 
 export const POST: APIRoute = async ({ request, locals }) => {
-    if (!isAdminOwner(locals)) return json({ ok: false, error: 'the owner only' }, 403);
-    const origin = request.headers.get('origin');
-    if (origin !== null && origin !== new URL(request.url).origin) return json({ ok: false, error: 'cross-site request refused' }, 403);
-    const capped = await capRequest(request, 1024).catch(() => undefined);
-    if (capped === null) return tooLarge();
-    const ask = obj(await capped?.json().catch(() => null));
-    if (!ask) return json({ ok: false, error: 'a JSON body is required' }, 400);
+    const ask = await ownerPostBody(request, locals);
+    if (ask instanceof Response) return ask;
     if (!('email' in ask)) return listing(ask);
     const email = normalizeEmail(ask.email);
     if (!isEmail(email)) return json({ ok: false, error: 'an email address is required' }, 400);
