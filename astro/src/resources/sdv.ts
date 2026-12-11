@@ -1478,7 +1478,7 @@ export const SDV_RATINGS_PREDICTION_CONFIG: Partial<Record<League, { net_points_
 // One slope per bucket of the games behind the WEAKER team's rating (valid_games): a two-game rating is far
 // noisier than a ten-game one, and one flat slope was overconfident in September and timid in December.
 // Behind 'nfl-pregame-projection': only a caller that passes gamesPlayed gets an NFL number.
-// Numbers from sportsdataverse-py tools/models/nfl_prediction/pregame_constants.json ("summaries"), __SDVPY_REF__.
+// Numbers from sportsdataverse-py tools/models/nfl_prediction/pregame_constants.json ("summaries"), sportsdataverse-py#1616.
 // Every season 2006-2025, 4,130 games with both teams on 4+ games. Walk-forward 2011-2025 (3,126 games): MAE 10.44
 // vs the closing spread's 10.00 and an HFA-only margin's 11.27; Brier 0.221 vs the market's 0.207; calibration slope
 // 1.04 (0.94-1.07 per bucket). 2026 weeks 5-13, scored with these (never fit on): MAE 9.85 vs the market's 9.17.
