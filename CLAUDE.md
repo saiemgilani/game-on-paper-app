@@ -448,7 +448,8 @@ Logic and tests: `utils/adminCustomersTab.ts`, `test/adminCustomers.test.ts`, `t
 - **Feature and funnel events**: the names are `FEATURE_EVENTS` (`utils/telemetry.ts`); each is a
   `gop.client_event` row with `type = 'feature:<tier>'`, `name = <event>` and no ip or user agent. The browser sends
   one with `track('<name>')` (`utils/track.ts`, also a Plausible custom event), called from the component that owns
-  the action; the server counts `Sign In` and `Flag Preview Opened` with `featureEvent('<name>', ...)`. A new event
+  the action; the server counts `Sign In` and `Flag Preview Opened` with `featureEvent('<name>', ...)`. The evidence job, the
+  journey and crawlers are not counted (`isJobRequest`). A new event
   is a name in the list plus one call; `test/telemetry.test.ts` fails when the two drift. Never add the call to the
   shared layout or `Scripts.astro`: a script tag there changes every byte-identity capture under `test/`.
 
