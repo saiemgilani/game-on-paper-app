@@ -17,6 +17,7 @@ hash unless the import is listed in KNOWN_CROSS_IMPORTS (off the /process path);
 
 from __future__ import annotations
 
+import ast
 import hashlib
 import json
 import re
@@ -52,11 +53,6 @@ LEAGUE_SPORT = {"cfb": "football", "nfl": "football"}
 # football imports of another sport's subpackage that stay left out: the NCAA browser transport cfb/ncaa_pbp borrows from
 # mbb (a lazy import), off the ESPN /process path GoP runs. Any other is hashed (excluded) until it is listed here.
 KNOWN_CROSS_IMPORTS = {"cfb/ncaa_pbp/fetch.py -> mbb"}
-# an import statement, not a docstring's :mod: reference
-IMPORT = re.compile(
-    r"^\s*(?:from|import)\s+sportsdataverse\.(\w+)|^\s*from\s+sportsdataverse\s+import\s+(\w+)",
-    re.M,
-)
 
 
 def sport_of(name: str) -> str | None:
@@ -97,10 +93,40 @@ def cross_imports(pkg_root: Path, league: str) -> list[str]:
     found = set()
     for d in own:
         for f in d.rglob("*.py"):
-            for m in IMPORT.finditer(f.read_text(encoding="utf-8", errors="replace")):
-                if (name := m[1] or m[2]) in skip:
-                    found.add(f"{f.relative_to(pkg_root).as_posix()} -> {name}")
+            rel = f.relative_to(pkg_root)
+            for name in imported_subpackages(f.read_text(encoding="utf-8"), rel.parts[:-1]) & skip:
+                found.add(f"{rel.as_posix()} -> {name}")
     return sorted(found)
+
+
+def imported_subpackages(source: str, package: tuple[str, ...]) -> set[str]:
+    """The top-level sportsdataverse subpackages a module imports: absolute, relative (`from ..mbb import x`, resolved
+    against its `package` path), several per statement, and `import_module("sportsdataverse.mbb")`-style strings.
+    A docstring's `:mod:` reference or Example is not an import."""
+    names: set[str] = set()
+
+    def add(dotted: list[str], aliases: list[str]) -> None:
+        # dotted: the full module path under sportsdataverse; empty means `from sportsdataverse import a, b`
+        names.update(dotted[:1] or aliases)
+
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Import):
+            for a in node.names:
+                parts = a.name.split(".")
+                if parts[0] == "sportsdataverse" and len(parts) > 1:
+                    add(parts[1:], [])
+        elif isinstance(node, ast.ImportFrom):
+            aliases = [a.name for a in node.names]
+            module = node.module.split(".") if node.module else []
+            if node.level == 0:
+                if module[:1] == ["sportsdataverse"]:
+                    add(module[1:], aliases)
+            elif node.level - 1 <= len(package):
+                add([*package[: len(package) - (node.level - 1)], *module], aliases)
+        elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+            if m := re.fullmatch(r"sportsdataverse\.(\w+)(?:\.[\w.]*)?", node.value):
+                names.add(m[1])
+    return names
 
 
 def dependencies() -> str:

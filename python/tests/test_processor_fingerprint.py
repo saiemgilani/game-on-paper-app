@@ -116,6 +116,26 @@ def test_another_sport_football_imports_is_hashed_unless_known(tmp_path, monkeyp
     assert "mbb" in fp.excluded(root, "cfb") and "nhl" not in fp.excluded(root, "cfb")
 
 
+
+def test_every_import_form_counts_but_not_a_docstring():
+    cases = {
+        "import sportsdataverse.mbb as x": {"mbb"},
+        "import sportsdataverse.cfb, sportsdataverse.nhl": {"cfb", "nhl"},
+        "from sportsdataverse import cfb, mbb": {"cfb", "mbb"},
+        "from sportsdataverse import (\n    nba,\n)": {"nba"},
+        "from sportsdataverse.wbb.x import y": {"wbb"},
+        "from ..mbb import x": {"mbb"},
+        "from .. import mlb": {"mlb"},
+        "from . import helper": {"cfb"},
+        "import importlib\nimportlib.import_module('sportsdataverse.nhl.pbp')": {"nhl"},
+        '"""Example:\n    from sportsdataverse.nba import x\n:mod:`sportsdataverse.mbb`"""': set(),
+    }
+    for source, want in cases.items():
+        assert fp.imported_subpackages(source, ("cfb",)) - {"cfb"} == want - {"cfb"}, source
+    # one level deeper, ..mbb is cfb.mbb, not another sport
+    assert fp.imported_subpackages("from ..mbb import x", ("cfb", "ncaa_pbp")) == {"cfb"}
+
+
 def test_a_dependency_version_moves_it(tmp_path, monkeypatch, capsys):
     root = _pkg(tmp_path)
     assert fp.fingerprint(root, "cfb", "polars==2.0.0\n") != fp.fingerprint(
