@@ -160,7 +160,11 @@ class FootballField {
                     this.drawVerticalLine((i * this.fieldSegment) + 5 * hashmarkWidth, (this.fieldHeight / 2) - (fiveYardHeight / 2), (this.fieldHeight / 2) + (fiveYardHeight / 2));
                 }
 
-                if ((i % 5) == 0) {
+                // G22 (ACC-2026-0150): the 50 is the heaviest line, so midfield reads at a glance (a phone
+                // draws the 720-wide field at about half size); the goal lines stay at 5
+                if (i == 5) {
+                    this.drawVerticalLine(this.fieldSegment + (i * this.fieldSegment), 0, this.fieldHeight, 9);
+                } else if ((i % 5) == 0) {
                     this.drawVerticalLine(this.fieldSegment + (i * this.fieldSegment), 0, this.fieldHeight, 5);
                 } else {
                     this.drawVerticalLine(this.fieldSegment + (i * this.fieldSegment), 0, this.fieldHeight, 2);
