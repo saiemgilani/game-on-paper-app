@@ -56,7 +56,9 @@ describe('explicit /nfl pages', () => {
         const cfbOnly = /^(rankings\.|playoff\.|predictions\.|conferences\.|conference\/|pro\/|for\/)/;
         const cfb = walk(PAGES).filter((p) => !leagueless.test(p) && !cfbOnly.test(p)).sort();
         // NFL-only: the Next Gen Stats boards ('nfl-ngs'); NGS is the NFL's own player tracking, with no college version.
-        const nflOnly = /^year\/\[year\]\/ngs\//;
+        // And the playoff picture ('nfl-playoff-picture'): seeds and odds for a seeded bracket. College's playoff.astro
+        // is the CFP projection, a different page.
+        const nflOnly = /^(year\/\[year\]\/ngs\/|playoff-picture\.)/;
         const nfl = walk(join(PAGES, 'nfl')).filter((p) => !nflOnly.test(p)).sort();
         expect(nfl).toEqual(cfb);
     });

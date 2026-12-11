@@ -2125,6 +2125,21 @@ The Adjusted Breakdowns table ('cfb-adjusted-breakdowns'): the 2025 rows of Geor
 
 **Used by:** `test/adjustedBreakdowns.test.ts`.
 
+## `nfl-playoff-picture-2025.json.gz`
+Real sdv-db `nfl_season` output (GoP N15) for the 2025 NFL season as of Thursday 2025-12-11 (week 15, before its
+first game): `season_sims` (2,000 sims, seed 20261210) and `season_standings`, one row per team (32 each), every column
+the producer writes plus `as_of_date`, as the Data API serves `nfl.season_sims` and `nfl.season_standings`, and the
+`{ season, as_of_date }` snapshot.
+
+**Provenance (2026-12-10):** `sdv_db.nfl_season.season_sims` / `season_standings` at sdv-db `feat/nfl-season-sims`
+f1a61c9 on the sdv-db fixture `tests/fixtures/season_products/nfl_schedule_2024_2025.parquet` (nflverse
+`nfl_schedule`, 2024-2025), the Elo replay started at 2024. No hand edits. The ratings start two seasons back instead of
+1999, so the odds are not the production numbers; the structure and the official seeds are. The branch's later
+replay change (580d553: exactly the weeks with no game left) gives the same ratings on this day, the first game day of
+week 15 with every earlier game final.
+
+**Used by:** `test/nflPlayoffPicture.test.ts`.
+
 ## `playoff-picture-week-2026.json.gz`
 Real `nba_season_sim` output on two snapshot days four days apart, the seed-odds view's weekly change: the NBA on
 Monday 2026-02-09 (`ref`) and Friday 2026-02-13 (`now`), the WNBA on Monday 2026-09-21 and its final day 2026-09-25.

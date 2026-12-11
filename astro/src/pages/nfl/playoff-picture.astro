@@ -1,0 +1,17 @@
+---
+// src/pages/nfl/playoff-picture.astro
+import NflPlayoffPictureRoute from '../../components/routes/NflPlayoffPictureRoute.astro';
+import { prepareNflPlayoffPicture } from '../../routes/nflPlayoffPicture';
+import { unavailable } from '../../routes/basketball/cache';
+import { isFeatureEnabled } from '../../utils/features';
+
+if (!isFeatureEnabled('nfl-playoff-picture', Astro.locals)) {
+    return Astro.rewrite('/404');
+}
+const r = await prepareNflPlayoffPicture(Astro);
+if ('unavailable' in r) {
+    return unavailable('nfl', 'The playoff picture is temporarily unavailable. Please try again shortly.');
+}
+---
+
+<NflPlayoffPictureRoute data={r} />

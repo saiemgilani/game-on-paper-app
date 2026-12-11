@@ -14,8 +14,8 @@ vi.mock('../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../src/resources/sdv')>()),
     retrieveRows: vi.fn(async (_league: string, table: string, q: Record<string, string>) => rows.fn(table, q)),
     retrieveRowsFrom: vi.fn(async (_source: unknown, table: string, q: Record<string, string>, _ttl: unknown, _strict: unknown, timeoutMs?: number) => {
-        // the weekly reads must carry a timeout: the page waits on them beside the day's reads
-        if (q.as_of_date__lte || q.select === 'team_id,p_top6,p_playoffs') expect(timeoutMs).toBeGreaterThan(0);
+        // every read carries a timeout: a stalled fetch must reject so the page can answer its 503
+        expect(timeoutMs).toBeGreaterThan(0);
         return rows.fn(table, q);
     }),
 }));
@@ -215,7 +215,8 @@ describe('preparePlayoffPicture: the weekly reference read', () => {
     const cached = (A: any) => A.cache.set.mock.calls.at(-1)?.[0];
     const today = new Date('2026-02-14T12:00:00Z');
     let asked: Record<string, string>[];
-    beforeEach(() => { asked = []; });
+    let standingsToday: boolean;
+    beforeEach(() => { asked = []; standingsToday = true; });
     const live = (refDay: string | null, fail: 'day' | 'rows' | 'empty' | null = null) => (table: string, q: Record<string, string>) => {
         // no expect() in here: a throw from the weekly read is swallowed by design, so the queries are checked on `asked`
         asked.push(q);
@@ -229,9 +230,20 @@ describe('preparePlayoffPicture: the weekly reference read', () => {
             return fail === 'empty' ? [] : ref;
         }
         if (table === 'lottery_odds') return [];
-        return table === 'season_sims' && q.season === '2026' && q.as_of_date === '2026-02-13' ? now : [];
+        const shown = q.season === '2026' && q.as_of_date === '2026-02-13';
+        if (table === 'season_standings') return shown && standingsToday ? fixture('nba').standings : [];
+        return table === 'season_sims' && shown ? now : [];
     };
     const weekQueries = () => asked.filter((q) => q.as_of_date__lte || q.as_of_date === '2026-02-09');
+    test('a shown day whose standings step failed is shown but never cached', async () => {
+        standingsToday = false;
+        rows.fn = live('2026-02-09');
+        const A = astroFor('https://gameonpaper.com/nba/standings');
+        const r = await preparePlayoffPicture(A, 'nba', today);
+        expect('data' in r && r.data!.sims).toHaveLength(30);
+        expect(cached(A)).toBe(false);
+        expect(A.response.headers.get('Cache-Control')).toBe('no-store');
+    });
     test("the seed-odds view reads the latest day on or before the Monday before the shown day; cached", async () => {
         rows.fn = live('2026-02-09');
         const A = astroFor('https://gameonpaper.com/nba/standings?view=seeds');

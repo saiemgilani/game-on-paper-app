@@ -1,0 +1,309 @@
+---
+// src/components/routes/NflPlayoffPictureRoute.astro
+// /nfl/playoff-picture (GoP N15): the official standings with the division, bye, playoff and title odds, the seed
+// distribution, the divisions, each playoff round's odds, the wild-card round if the season ended today (on the CFP
+// page's bracket component) and the draft order, from sdv-db's daily NFL season snapshots. Every seed, rank and
+// probability is the producer's; this template orders and formats them. The layout is the NBA page's
+// (PlayoffPictureRoute.astro).
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import DarkModeLogos from '../DarkModeLogos.astro';
+import PlayoffBracket from '../PlayoffBracket.astro';
+import { NFL_VIEWS, type NflPlayoffPictureParams } from '../../routes/nflPlayoffPicture';
+import type { NflSimRow } from '../../resources/nflPlayoffPicture';
+import { snapshotDay } from '../../utils/bracketology';
+import {
+    joinNflTeams, nflConferenceTables, nflDivisionTables, nflFormat, nflRecord, nflSeedGroups, nflWildCardRound,
+    type NflBracketUnit, type NflTeam,
+} from '../../utils/nflPlayoffPicture';
+import { oddsShade, pct, type BracketSlot } from '../../utils/playoff';
+import { cleanAbbreviation, cleanName, roundNumber } from '../../utils/misc';
+import { leaguePath, teamLogoUrl } from '../../utils/league';
+import { retrieveAllTeams } from '../../utils/teams';
+import { withParams } from '../../nba/links';
+import { assetUrl } from '../../utils/assetUrl';
+
+interface Props { data: NflPlayoffPictureParams }
+const { seasons, current, pick, view } = Astro.props.data;
+// a day with no sims has nothing to project: the empty state, not tables of dashes
+const data = Astro.props.data.data?.sims.length ? Astro.props.data.data : null;
+const lp = (p: string) => leaguePath('nfl', p);
+const path = lp('/playoff-picture');
+const label = String(pick.season);
+const title = `NFL Playoff Picture, ${label}`;
+const description = 'NFL standings with projected records, division, bye, playoff and Super Bowl chances, the wild-card round if the season ended today, and the draft order odds.';
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'NFL', url: lp('/'), active: false }, { title: 'Playoff Picture', active: true }];
+
+// every select keeps the other parameters; a default value leaves its parameter out (the canonical URL)
+const params = { season: String(pick.season), view };
+const defaults = { season: String(current), view: 'standings' };
+const url = (p: Record<string, string>) => withParams(path, { ...params, ...p }, defaults);
+// on the uncacheable /preview surface stay on it (the NBA page's rule)
+const NAV = "window.location.href = (location.pathname.startsWith('/preview/') ? '/preview' : '') + this.value";
+
+const sims = data?.sims ?? [];
+const teams = joinNflTeams(sims, data?.standings ?? []);
+const n = sims[0]?.n_sims ?? 0;
+const day = pick.snapshot ? snapshotDay(pick.snapshot.as_of_date) : '';
+const format = nflFormat(pick.season);
+
+// the ESPN ids the producer writes are the site's own: names from the team index, the producer's nflverse key as the short form
+const index = new Map(retrieveAllTeams('nfl').map((t) => [String(t.team_id), t]));
+const key = (t: NflTeam) => String(t.sim.team_id);
+// through the site's team-string helpers, like every other team label
+const names: Record<string, string> = Object.fromEntries(teams.map((t) => [key(t), cleanName(index.get(key(t))) || t.sim.team]));
+const abbrs: Record<string, string> = Object.fromEntries(teams.map((t) => [key(t), cleanAbbreviation({ team_id: t.sim.team_id, abbreviation: t.sim.team })]));
+const href = (id: string) => lp(`/team/${id}`);
+const logo = (id: string) => teamLogoUrl('nfl', id, false, pick.season);
+
+const prob = (p: number | null | undefined) => (p == null ? '—' : pct(p));
+const probShade = (p: number | null | undefined) => (p == null ? null : oddsShade(p));
+const proj = (r: NflSimRow) => `${roundNumber(r.proj_wins, 1, 1)}-${roundNumber(r.proj_losses, 1, 1)}${r.proj_ties >= 0.05 ? `-${roundNumber(r.proj_ties, 1, 1)}` : ''}`;
+const projTitle = (r: NflSimRow) => (r.proj_wins_p10 == null || r.proj_wins_p90 == null ? undefined : `80% of simulated seasons: ${r.proj_wins_p10}-${r.proj_wins_p90} wins`);
+const mcTitle = (se: number | null) => (se == null ? undefined : `Monte Carlo error: ±${roundNumber(se * 100, 1, 1)} points`);
+const gb = (g: number | null | undefined) => (g == null || g === 0 ? '—' : roundNumber(g, 1, 1));
+const rec = (t: NflTeam) => nflRecord(t.sim.wins, t.sim.losses, t.sim.ties);
+
+const conferences = nflConferenceTables(teams);
+const divisions = nflDivisionTables(teams);
+const SEEDS = Array.from({ length: format.seeds }, (_, i) => i + 1);
+const seedProb = (r: NflSimRow, s: number) => r[`p_seed_${s}`] ?? 0;
+const ROUNDS = [
+    { key: 'p_playoffs', label: 'Playoffs', title: 'Chance to make the playoffs' },
+    { key: 'p_divisional', label: 'Divisional', title: 'Chance to reach the divisional round (a bye or a wild-card win)' },
+    { key: 'p_conference', label: 'Conference', title: 'Chance to reach the conference championship' },
+    { key: 'p_super_bowl', label: 'Super Bowl', title: 'Chance to reach the Super Bowl' },
+    { key: 'p_champion', label: 'Win SB', title: 'Chance to win the Super Bowl' },
+] as const;
+
+// the wild-card round, one per conference: the official seeds on this day
+const slot = (u: NflBracketUnit<NflTeam>): BracketSlot | { label: string } =>
+    // ponytail: p_playoffs is never null for a seeded team (the producer's mean over every sim)
+    'team' in u ? { seed: u.seed, teamId: key(u.team), pct: u.team.sim.p_playoffs ?? 0 } : u;
+const brackets = conferences.map((c) => {
+    const round = nflWildCardRound(pick.season, c.rows);
+    return { name: c.name, rounds: round ? [{ name: round.name, games: round.games.map(([a, b]) => [slot(a), slot(b)] as [ReturnType<typeof slot>, ReturnType<typeof slot>]) }] : null };
+});
+
+const draft = [...teams].sort((a, b) => (a.sim.mean_pick ?? Infinity) - (b.sim.mean_pick ?? Infinity));
+const shownIds = teams.map(key);
+const STANDINGS_COLS = 9;
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={url({})}>
+  <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+  <div class="container my-4" data-flag="nfl-playoff-picture">
+    <div class="row mb-2">
+      <div class="col-12 d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <h1 class="fs-3 m-0">{title}</h1>
+        <div class="d-flex flex-wrap gap-2">
+          <label class="visually-hidden" for="picture-view">View</label>
+          <select id="picture-view" class="form-select w-auto" onchange={NAV}>
+            {NFL_VIEWS.map((v) => (<option value={url({ view: v.key })} selected={v.key === view}>{v.label}</option>))}
+          </select>
+          <label class="visually-hidden" for="picture-season">Season</label>
+          <select id="picture-season" class="form-select w-auto" onchange={NAV}>
+            {[...seasons].reverse().map((s) => (<option value={url({ season: String(s) })} selected={s === pick.season}>{s}</option>))}
+          </select>
+        </div>
+      </div>
+    </div>
+    {pick.fallback && (
+      <p class="text-muted" id="picture-fallback">The {current} season has no projections yet. This is the {label} season's last snapshot, from {day}.</p>
+    )}
+    {!data && (
+      <p class="text-muted" id="picture-empty">There are no projections for {label}.</p>
+    )}
+    {data && !pick.fallback && (
+      <p class="small text-muted">As of {day}: games before that day count. {n.toLocaleString()} simulated seasons. <a href={lp('/standings')}>Live standings</a>.</p>
+    )}
+
+    {data && view === 'standings' && conferences.map((c) => (
+      <Fragment>
+        <h2 class="fs-5 mt-4 mb-2">{c.name}</h2>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle table-fix-first-col">
+            <caption class="visually-hidden">{c.name} standings by official seed, with projected records and playoff odds.</caption>
+            <thead>
+              <tr>
+                <th title="Official seed and team">Team</th>
+                <th class="text-center">Record</th>
+                <th class="text-center" title="Games behind the 1 seed">GB</th>
+                <th class="text-center" title="The Elo rating the simulation starts the team from (1500 is average)">Elo</th>
+                <th class="text-center" title="Mean simulated final record">Proj. Record</th>
+                <th class="text-center" title="Chance to win the division">Division</th>
+                <th class="text-center" title={format.byes === 1 ? 'Chance of the 1 seed (the only first-round bye)' : 'Chance of a top-2 seed (a first-round bye)'}>Bye</th>
+                <th class="text-center" title="Chance to make the playoffs">Playoffs</th>
+                <th class="text-center" title="Chance to win the Super Bowl">Win SB</th>
+              </tr>
+            </thead>
+            <tbody>
+              {nflSeedGroups(pick.season, c.rows).map((g) => (
+                <Fragment>
+                  {g.label && (<tr><td colspan={STANDINGS_COLS} class="gt_group_heading fw-bold">{g.label}</td></tr>)}
+                  {g.rows.map((t) => (
+                    <tr>
+                      <td class="text-left text-nowrap"><span class="text-muted numeral me-1">{t.standing?.seed ?? '—'}</span><a href={href(key(t))}><img class={`team-logo-${key(t)} me-1`} width="18" height="18" src={logo(key(t))} alt="" loading="lazy" /><span class="d-md-none">{abbrs[key(t)]}</span><span class="d-none d-md-inline">{names[key(t)]}</span></a></td>
+                      <td class="text-center text-nowrap" title={t.standing?.conf_tie_broken_by ? `Seed decided by: ${t.standing.conf_tie_broken_by}` : undefined}>{rec(t)}</td>
+                      <td class="text-center numeral">{gb(t.standing?.games_back)}</td>
+                      <td class="text-center numeral text-muted">{t.sim.elo == null ? '—' : roundNumber(t.sim.elo, 0, 0)}</td>
+                      <td class="text-center text-muted text-nowrap" title={projTitle(t.sim)}>{proj(t.sim)}</td>
+                      <td class:list={['text-center', 'numeral', probShade(t.sim.p_division)]}>{prob(t.sim.p_division)}</td>
+                      <td class:list={['text-center', 'numeral', probShade(t.sim.p_bye)]}>{prob(t.sim.p_bye)}</td>
+                      <td class:list={['text-center', 'numeral', 'fw-bold', probShade(t.sim.p_playoffs)]} title={mcTitle(t.sim.p_playoffs_se)}>{prob(t.sim.p_playoffs)}</td>
+                      <td class:list={['text-center', 'numeral', probShade(t.sim.p_champion)]}>{prob(t.sim.p_champion)}</td>
+                    </tr>
+                  ))}
+                </Fragment>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Fragment>
+    ))}
+
+    {data && view === 'seeds' && conferences.map((c) => (
+      <Fragment>
+        <h2 class="fs-5 mt-4 mb-2">{c.name}</h2>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle table-fix-first-col">
+            <caption class="caption-top">The chance of each final playoff seed, by average simulated seed.</caption>
+            <thead>
+              <tr>
+                <th>Team</th>
+                <th class="text-center" title="Average simulated final conference seed (1-16)">Avg Seed</th>
+                {SEEDS.map((s) => (<th class="text-center" title={`Chance of the ${s} seed`}>{s}</th>))}
+                <th class="text-center" title="Chance to make the playoffs">In</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...c.rows].sort((a, b) => (a.sim.mean_seed ?? 99) - (b.sim.mean_seed ?? 99)).map((t) => (
+                <tr>
+                  <td class="text-left text-nowrap"><a href={href(key(t))}><img class={`team-logo-${key(t)} me-1`} width="18" height="18" src={logo(key(t))} alt="" loading="lazy" /><span class="d-md-none">{abbrs[key(t)]}</span><span class="d-none d-md-inline">{names[key(t)]}</span></a></td>
+                  <td class="text-center numeral">{t.sim.mean_seed == null ? '—' : roundNumber(t.sim.mean_seed, 1, 1)}</td>
+                  {SEEDS.map((s) => (<td class:list={['text-center', 'numeral', oddsShade(seedProb(t.sim, s))]}>{seedProb(t.sim, s) > 0 ? pct(seedProb(t.sim, s)) : ''}</td>))}
+                  <td class:list={['text-center', 'numeral', 'fw-bold', probShade(t.sim.p_playoffs)]} title={mcTitle(t.sim.p_playoffs_se)}>{prob(t.sim.p_playoffs)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Fragment>
+    ))}
+
+    {data && view === 'divisions' && (
+      <div class="row">
+        {divisions.map((d) => (
+          <div class="col-lg-6 col-12 mb-3">
+            <div class="table-responsive">
+              <table class="table table-sm align-middle mb-0 table-fix-first-col">
+                <caption class="caption-top fw-bold text-body">{d.name}</caption>
+                <thead>
+                  <tr>
+                    <th title="Official division rank and team">Team</th>
+                    <th class="text-center">Record</th>
+                    <th class="text-center" title="Official conference seed">Seed</th>
+                    <th class="text-center" title="Mean simulated final record">Proj. Record</th>
+                    <th class="text-center" title="Chance to win the division">Division</th>
+                    <th class="text-center" title="Chance to make the playoffs">Playoffs</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {d.rows.map((t) => (
+                    <tr>
+                      <td class="text-left text-nowrap"><span class="text-muted numeral me-1">{t.standing?.division_rank ?? '—'}</span><a href={href(key(t))}><img class={`team-logo-${key(t)} me-1`} width="18" height="18" src={logo(key(t))} alt="" loading="lazy" /><span class="d-md-none">{abbrs[key(t)]}</span><span class="d-none d-md-inline">{names[key(t)]}</span></a></td>
+                      <td class="text-center text-nowrap" title={t.standing?.div_tie_broken_by ? `Division rank decided by: ${t.standing.div_tie_broken_by}` : undefined}>{rec(t)}</td>
+                      <td class="text-center numeral">{t.standing?.seed ?? '—'}</td>
+                      <td class="text-center text-muted text-nowrap" title={projTitle(t.sim)}>{proj(t.sim)}</td>
+                      <td class:list={['text-center', 'numeral', 'fw-bold', probShade(t.sim.p_division)]}>{prob(t.sim.p_division)}</td>
+                      <td class:list={['text-center', 'numeral', probShade(t.sim.p_playoffs)]} title={mcTitle(t.sim.p_playoffs_se)}>{prob(t.sim.p_playoffs)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ))}
+      </div>
+    )}
+
+    {data && view === 'rounds' && conferences.map((c) => (
+      <Fragment>
+        <h2 class="fs-5 mt-4 mb-2">{c.name}</h2>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle table-fix-first-col">
+            <caption class="caption-top">The chance of reaching each round, by playoff chance.</caption>
+            <thead>
+              <tr>
+                <th>Team</th>
+                <th class="text-center" title="Mean simulated final record">Proj. Record</th>
+                {ROUNDS.map((r) => (<th class="text-center" title={r.title}>{r.label}</th>))}
+              </tr>
+            </thead>
+            <tbody>
+              {[...c.rows].sort((a, b) => (b.sim.p_playoffs ?? 0) - (a.sim.p_playoffs ?? 0) || (b.sim.p_champion ?? 0) - (a.sim.p_champion ?? 0)).map((t) => (
+                <tr>
+                  <td class="text-left text-nowrap"><a href={href(key(t))}><img class={`team-logo-${key(t)} me-1`} width="18" height="18" src={logo(key(t))} alt="" loading="lazy" /><span class="d-md-none">{abbrs[key(t)]}</span><span class="d-none d-md-inline">{names[key(t)]}</span></a></td>
+                  <td class="text-center text-muted text-nowrap" title={projTitle(t.sim)}>{proj(t.sim)}</td>
+                  {ROUNDS.map((r) => (<td class:list={['text-center', 'numeral', probShade(t.sim[r.key])]}>{prob(t.sim[r.key])}</td>))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Fragment>
+    ))}
+
+    {data && view === 'bracket' && (
+      <Fragment>
+        <p class="small text-muted mt-3">The wild-card round if the season ended today, from the official seeds: {format.byes === 1 ? 'the 1 seed has a bye' : 'the 1 and 2 seeds have byes'}, and the NFL reseeds after it. Each number is the team's chance to make the playoffs.</p>
+        <div class="row">
+          {brackets.map((b) => (
+            <div class="col-lg-6 col-12 mb-3">
+              <h2 class="fs-5 mt-2 mb-2">{b.name}</h2>
+              {b.rounds
+                ? <PlayoffBracket rounds={b.rounds} names={names} abbrs={abbrs} league="nfl" href={href} pctTitle="Chance to make the playoffs" label={`Projected ${b.name} wild-card round`} />
+                : <p class="text-muted">The standings on this day do not seat every playoff seed.</p>}
+            </div>
+          ))}
+        </div>
+      </Fragment>
+    )}
+
+    {data && view === 'draft' && (
+      <div class="table-responsive">
+        <table class="table table-sm align-middle table-fix-first-col mt-3">
+          <caption class="caption-top">The draft order by average simulated pick: non-playoff teams by record, then the playoff teams by the round they go out in.</caption>
+          <thead>
+            <tr>
+              <th>Team</th>
+              <th class="text-center">Record</th>
+              <th class="text-center" title="Mean simulated final record">Proj. Record</th>
+              <th class="text-center" title="Average simulated pick">Avg Pick</th>
+              <th class="text-center" title="Chance of the No. 1 pick">No. 1 Pick</th>
+              <th class="text-center" title="Chance of a top-5 pick">Top 5</th>
+            </tr>
+          </thead>
+          <tbody>
+            {draft.map((t) => (
+              <tr>
+                <td class="text-left text-nowrap"><a href={href(key(t))}><img class={`team-logo-${key(t)} me-1`} width="18" height="18" src={logo(key(t))} alt="" loading="lazy" /><span class="d-md-none">{abbrs[key(t)]}</span><span class="d-none d-md-inline">{names[key(t)]}</span></a></td>
+                <td class="text-center text-nowrap">{rec(t)}</td>
+                <td class="text-center text-muted text-nowrap" title={projTitle(t.sim)}>{proj(t.sim)}</td>
+                <td class="text-center numeral">{t.sim.mean_pick == null ? '—' : roundNumber(t.sim.mean_pick, 1, 1)}</td>
+                <td class:list={['text-center', 'numeral', 'fw-bold', probShade(t.sim.p_pick_1)]}>{prob(t.sim.p_pick_1)}</td>
+                <td class:list={['text-center', 'numeral', probShade(t.sim.p_pick_top5)]}>{prob(t.sim.p_pick_top5)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )}
+
+    {data && (
+      <p class="small text-muted mt-3">
+        How this works: sportsdataverse-py's port of nflseedR rates every team with an Elo carried over from past seasons and updated after each game, then simulates the rest of the regular season and the playoffs {n.toLocaleString()} times with the NFL's tiebreakers, the Elo updating game by game inside each simulated season.
+        Seeds, division ranks and games back are the official standings on the day, under the NFL's tie-break rules. Hover a playoff chance for its Monte Carlo error.
+      </p>
+    )}
+  </div>
+  <DarkModeLogos teamIds={shownIds} league="nfl" />
+</GenericPage>
