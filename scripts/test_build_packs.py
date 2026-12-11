@@ -165,6 +165,28 @@ def test_exit_codes():
     assert len(calls) == 6
 
 
+def test_finals_without_pbp_are_skipped_not_failed():
+    no_pbp = sorted(bp.NO_PBP["cfb"])[0]
+    assert len(bp.NO_PBP["cfb"]) == 851 and len(bp.NO_PBP["nfl"]) == 9
+    built = []
+
+    def two_games(league, season):
+        return [{"id": g, "season": season, "kickoff": "2004-09-01T00:00Z"} for g in (no_pbp, "401999901")]
+
+    def build(url, body):
+        if body.get("dryRun"):
+            return status(body)
+        built.extend(body["ids"])
+        return {"processor": "p1", "generation": "3", "results": [{"id": i, "state": "built"} for i in body["ids"]]}
+
+    # the no-pbp final is neither requested nor counted against coverage, so the run is clean (exit 0, not 4)
+    assert run_main(["--leagues", "cfb", "--seasons", "2004"], build, two_games) == 0
+    assert built == ["401999901"]
+    # the list is per league: the same id under nfl is still built
+    assert run_main(["--leagues", "nfl", "--seasons", "2004"], build, two_games) == 0
+    assert no_pbp in built
+
+
 if __name__ == "__main__":
     for name, f in list(globals().items()):
         if name.startswith("test_"):
