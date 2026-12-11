@@ -58,13 +58,16 @@ _SECRET_RULES: list[tuple[re.Pattern[str], str]] = [
         ),
         rf"\1{FILTERED}",
     ),
-    # credential assignments in free text (a logged "token=abc123", "api_key=...", "db_password=..."): the
-    # query-parameter rule above only fires after ^ ? & #. Credential names only, so status_code=, game_id= and
-    # cache keys survive. The lookbehind starts a name only at the beginning of a run, keeping the scan linear.
+    # credential assignments in free text (a logged "token=abc123", "api_key=...", "db_password=...", 'secret="a b"'):
+    # the query-parameter rule above only fires after ^ ? & #. Credential names only, so status_code=, game_id= and
+    # cache keys survive. The lookbehind starts a name only at the beginning of a run, so the name run needs no
+    # bound and the scan stays linear. A quoted value is filtered whole, up to 256 characters.
     (
         re.compile(
-            r"((?<![\w.-])[\w.-]{0,64}?(?:token|secret|password|passwd|api[-_]?key|access[-_]?key|private[-_]?key|"
-            r"session[-_]?(?:id|key)?)=)[^&#\s\"'<>,;]*",
+            r"((?<![\w.-])[\w.-]*?(?:token|secret|password|passwd|passphrase|credentials?|signature|api[-_]?key|"
+            r"access[-_]?key|private[-_]?key|auth(?:orization)?[-_]?code|oauth[-_]?state|session)"
+            r"(?:[-_]?(?:key|hash|id|value))?=)"
+            r"(?:\"[^\"\n]{0,256}\"|'[^'\n]{0,256}'|[\"']?[^&#\s\"'<>,;]*)",
             re.I,
         ),
         rf"\1{FILTERED}",

@@ -277,13 +277,29 @@ test('a credential assigned in free text is filtered; ordinary key=value pairs a
   );
   assert.equal(scrubString('retry api_key=k1 db_password=p2, session_id=s3; x-access-key=a4'), `retry api_key=${FILTERED} db_password=${FILTERED}, session_id=${FILTERED}; x-access-key=${FILTERED}`);
   assert.equal(scrubString('Client_Secret=abc'), `Client_Secret=${FILTERED}`);
+  // a quoted value is filtered whole, separators and spaces included
+  assert.equal(scrubString('cfg password="hunter 2, x" next'), `cfg password=${FILTERED} next`);
+  assert.equal(scrubString("opt token='a,b;c#d' end"), `opt token=${FILTERED} end`);
+  // credential fields beyond the bare stems, and a name run longer than 64 characters
+  assert.equal(
+    scrubString('x signature=s1 authorization_code=c2 oauth_state=o3 secret_key=k4 password_hash=h5'),
+    `x signature=${FILTERED} authorization_code=${FILTERED} oauth_state=${FILTERED} secret_key=${FILTERED} password_hash=${FILTERED}`,
+  );
+  const longName = 'a'.repeat(70) + '_token=';
+  assert.equal(scrubString(`x ${longName}abc`), `x ${longName}${FILTERED}`);
   // mid-sentence (at the very start the query-parameter rule reads `name=` as a bare query string)
-  for (const kept of ['upstream status_code=404 game_id=401856682', 'usage input_tokens=1200 cache_key=cfb:401', 'x monkey=1 keystone=2', 'tag runtime=worker']) {
+  for (const kept of ['upstream status_code=404 game_id=401856682', 'usage input_tokens=1200 cache_key=cfb:401', 'x monkey=1 keystone=2', 'tag runtime=worker', 'x tokens=3 signatures_seen=2 keyword=k']) {
     assert.equal(scrubString(kept), kept);
   }
   // a long name-shaped run with no `=` stays linear
   const run = 'a'.repeat(9_000) + ' ';
+  const unclosed = 'x token="' + 'a'.repeat(9_000);
+  const many = 'token="a '.repeat(1_000);
   const t0 = performance.now();
-  for (let i = 0; i < 100; i++) scrubString(run);
+  for (let i = 0; i < 100; i++) {
+    scrubString(run);
+    scrubString(unclosed);
+    scrubString(many);
+  }
   assert.ok(performance.now() - t0 < 1_000);
 });

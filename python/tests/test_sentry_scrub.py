@@ -71,12 +71,23 @@ def test_a_credential_assigned_in_free_text_is_filtered():
         f"retry api_key={FILTERED} db_password={FILTERED}, session_id={FILTERED}; x-access-key={FILTERED}"
     )
     assert scrub_string("Client_Secret=abc") == f"Client_Secret={FILTERED}"
+    # a quoted value is filtered whole, separators and spaces included
+    assert scrub_string('cfg password="hunter 2, x" next') == f"cfg password={FILTERED} next"
+    assert scrub_string("opt token='a,b;c#d' end") == f"opt token={FILTERED} end"
+    # credential fields beyond the bare stems, and a name run longer than 64 characters
+    assert scrub_string("x signature=s1 authorization_code=c2 oauth_state=o3 secret_key=k4 password_hash=h5") == (
+        f"x signature={FILTERED} authorization_code={FILTERED} oauth_state={FILTERED} "
+        f"secret_key={FILTERED} password_hash={FILTERED}"
+    )
+    long_name = "a" * 70 + "_token="
+    assert scrub_string(f"x {long_name}abc") == f"x {long_name}{FILTERED}"
     # mid-sentence (at the very start the query-parameter rule reads `name=` as a bare query string)
     for kept in (
         "upstream status_code=404 game_id=401856682",
         "usage input_tokens=1200 cache_key=cfb:401",
         "x monkey=1 keystone=2",
         "tag runtime=api",
+        "x tokens=3 signatures_seen=2 keyword=k",
     ):
         assert scrub_string(kept) == kept
 
@@ -85,9 +96,14 @@ def test_a_long_name_run_without_an_equals_sign_stays_linear():
     import time
 
     run = "a" * 9_000 + " "
+    unclosed = 'x token="' + "a" * 9_000
+    many = 'token="a ' * 1_000
+    # ~100 ms when linear; a quadratic name or value scan takes seconds on even one of these strings
     t0 = time.perf_counter()
-    for _ in range(100):
+    for _ in range(20):
         scrub_string(run)
+        scrub_string(unclosed)
+        scrub_string(many)
     assert time.perf_counter() - t0 < 1.0
 
 
