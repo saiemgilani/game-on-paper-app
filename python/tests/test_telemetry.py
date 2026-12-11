@@ -371,8 +371,19 @@ def test_a_probe_that_fails_never_names_tier():
     log = []
 
     class NoProbe(FakeConn):
+        aborted = False
+
         def execute(self, *a):
+            self.aborted = True  # as Postgres does: the transaction is aborted until a rollback
             raise RuntimeError("information_schema denied")
+
+        def rollback(self):
+            self.aborted = False
+
+        def executemany(self, sql, rows):
+            if self.aborted:
+                raise RuntimeError("current transaction is aborted")
+            super().executemany(sql, rows)
 
     tel = Telemetry(enabled=True, conn_factory=lambda: NoProbe(log))
     tel.push("client_event", {"type": "feature:plus", "tier": "plus", "name": "Share Card"})

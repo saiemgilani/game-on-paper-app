@@ -240,6 +240,10 @@ class Telemetry:
             return found
         except Exception:
             log.warning("gop telemetry could not read the live column set; using the declared one")
+            try:
+                conn.rollback()  # a failed statement aborts the transaction: the batch's INSERT would fail with it
+            except Exception:
+                pass
             return {}
 
     def _columns(self, table):
