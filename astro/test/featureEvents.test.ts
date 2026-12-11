@@ -48,7 +48,7 @@ afterEach(() => vi.restoreAllMocks());
 describe('POST /api/client-log, a feature event', () => {
     test('no session: counted as free, with no ip or user agent', async () => {
         expect(await log({ type: 'feature', name: 'Paywall Seen', path: '/year/2025/teams/turnover-luck' })).toEqual({
-            status: 200, row: { type: 'feature:free', name: 'Paywall Seen', value: null, path: '/year/2025/teams/turnover-luck', game_id: null, ua: null, ip: null },
+            status: 200, row: { type: 'feature:free', tier: 'free', name: 'Paywall Seen', value: null, path: '/year/2025/teams/turnover-luck', game_id: null, ua: null, ip: null },
         });
     });
 
@@ -57,6 +57,7 @@ describe('POST /api/client-log, a feature event', () => {
         await kv.put('pro:ent:coach@example.edu', ent('program', 30));
         const plus = await log({ type: 'feature', name: 'Plus Export', path: '/game/401', game_id: '401' }, await session('fan@example.com'));
         expect(plus.row.type).toBe('feature:plus');
+        expect(plus.row.tier).toBe('plus');
         expect(JSON.stringify(plus.row)).not.toContain('fan@');
         expect((await log({ type: 'feature', name: 'Share Card', path: '/pro' }, await session('coach@example.edu'))).row.type).toBe('feature:program');
     });
@@ -138,7 +139,7 @@ describe('the events the server counts', () => {
     test('Sign In: one row under the customer\'s plan, and no new cookie', async () => {
         await kv.put('pro:ent:fan@example.com', ent('plus', 30));
         const { res, rows } = await signIn('fan@example.com');
-        expect(rows).toEqual([{ type: 'feature:plus', name: 'Sign In', value: null, path: '/pro/auth', game_id: null, ua: null, ip: null }]);
+        expect(rows).toEqual([{ type: 'feature:plus', tier: 'plus', name: 'Sign In', value: null, path: '/pro/auth', game_id: null, ua: null, ip: null }]);
         expect(res.headers.getSetCookie().map((c) => c.split('=')[0])).toEqual([PRO_COOKIE]);
         expect((await signIn('nobody@example.com')).rows[0].type).toBe('feature:free');
     });
@@ -176,7 +177,7 @@ describe('the events the server counts', () => {
     test('Flag Preview Opened: one row for a page of the /preview surface, none for a public page, a file or the evidence job', async () => {
         const preview = `${PREVIEW_COOKIE}=${await mintPreviewCookie('test-secret')}`;
         expect(await through('/preview/rankings', preview, html)).toEqual([
-            { type: 'feature:free', name: 'Flag Preview Opened', value: null, path: '/preview/rankings', game_id: null, ua: null, ip: null },
+            { type: 'feature:free', tier: 'free', name: 'Flag Preview Opened', value: null, path: '/preview/rankings', game_id: null, ua: null, ip: null },
         ]);
         expect(await through('/rankings', preview, html)).toEqual([]);
         expect(await through('/preview/rankings', preview, () => new Response('a,b', { headers: { 'content-type': 'text/csv' } }))).toEqual([]);

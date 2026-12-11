@@ -446,7 +446,7 @@ Logic and tests: `utils/adminCustomersTab.ts`, `test/adminCustomers.test.ts`, `t
   sign-in for `/plus` and `/pro` pages (its cookie is scoped to those paths, so teaser cards still read as a reader
   without Plus).
 - **Feature and funnel events**: the names are `FEATURE_EVENTS` (`utils/telemetry.ts`); each is a
-  `gop.client_event` row with `type = 'feature:<tier>'`, `name = <event>` and no ip or user agent. The browser sends
+  `gop.client_event` row with `tier = <plan>` (also in `type = 'feature:<tier>'`), `name = <event>` and no ip or user agent. The browser sends
   one with `track('<name>')` (`utils/track.ts`, also a Plausible custom event), called from the component that owns
   the action; the server counts `Sign In` and `Flag Preview Opened` with `featureEvent('<name>', ...)`. The evidence job, the
   journey and crawlers are not counted (`isJobRequest`). A new event

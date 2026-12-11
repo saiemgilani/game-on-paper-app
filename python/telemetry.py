@@ -94,7 +94,8 @@ _TABLES = {
         "game_id",
         "context",
     ],
-    "client_event": ["ts", "type", "name", "value", "path", "game_id", "ua", "ip"],
+    # tier: the plan of a feature event, null otherwise (sql/2026-12-11_client_event_tier.sql)
+    "client_event": ["ts", "type", "name", "value", "path", "game_id", "ua", "ip", "tier"],
     "system_stat": [
         "ts",
         "service",
@@ -149,7 +150,7 @@ _PROBE_SQL = """SELECT table_name, column_name FROM information_schema.columns
 # Columns written only once a probe has seen them on the live table. Added after the probe
 # existed, so a failed probe must not fall back to naming them: on an un-migrated table that
 # INSERT fails and flush drops the whole batch.
-_PROBED_ONLY = {"stage_ms"}
+_PROBED_ONLY = {"stage_ms", "tier"}
 
 log = logging.getLogger("app.telemetry")
 
@@ -239,6 +240,10 @@ class Telemetry:
             return found
         except Exception:
             log.warning("gop telemetry could not read the live column set; using the declared one")
+            try:
+                conn.rollback()  # a failed statement aborts the transaction: the batch's INSERT would fail with it
+            except Exception:
+                pass
             return {}
 
     def _columns(self, table):

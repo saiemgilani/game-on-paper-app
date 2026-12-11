@@ -344,3 +344,48 @@ def test_the_light_pool_never_reports_the_host(monkeypatch):
     tel = tmod.Telemetry.__new__(tmod.Telemetry)
     tel._host_lock = None
     assert tel._is_host_reporter() is False
+
+
+def test_client_event_tier_is_written_once_the_live_table_has_it():
+    # sql/2026-12-11_client_event_tier.sql: before it, client_event rows keep flowing without tier
+    declared = list(_TABLES["client_event"])
+    for live, want in (([c for c in declared if c != "tier"], None), (declared, ["plus", None])):
+        class Conn(SchemaConn):
+            LIVE = {"client_event": live}
+
+        log = []
+        tel = Telemetry(enabled=True, conn_factory=lambda: Conn(log))
+        tel.push("client_event", {"type": "feature:plus", "tier": "plus", "name": "Share Card"})
+        tel.push("client_event", {"type": "web_vital", "name": "LCP", "value": 2100})
+        out = tel.flush()
+        assert out["written"] == 2 and out["dropped"] == 0
+        sql, rows = log[0]
+        cols = sql.split("(", 1)[1].split(")", 1)[0].split(",")
+        if want is None:
+            assert "tier" not in cols
+        else:
+            assert [r[cols.index("tier")] for r in rows] == want
+
+
+def test_a_probe_that_fails_never_names_tier():
+    log = []
+
+    class NoProbe(FakeConn):
+        aborted = False
+
+        def execute(self, *a):
+            self.aborted = True  # as Postgres does: the transaction is aborted until a rollback
+            raise RuntimeError("information_schema denied")
+
+        def rollback(self):
+            self.aborted = False
+
+        def executemany(self, sql, rows):
+            if self.aborted:
+                raise RuntimeError("current transaction is aborted")
+            super().executemany(sql, rows)
+
+    tel = Telemetry(enabled=True, conn_factory=lambda: NoProbe(log))
+    tel.push("client_event", {"type": "feature:plus", "tier": "plus", "name": "Share Card"})
+    assert tel.flush()["written"] == 1
+    assert "tier" not in log[0][0].split("(", 1)[1].split(")", 1)[0].split(",")
