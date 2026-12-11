@@ -64,9 +64,10 @@ const plusOn = isFeatureEnabled('gop-plus', Astro.locals);
 const plusIncludes = listPhrase(['CSV export of the play-by-play and box score from any college or NFL game page', 'saved teams on the scoreboard',
     'the searchable college football fourth-down decision history', ...plusGatedPageNames((f) => isFlagLive(f, Astro.locals))]);
 const checkout = billingConfigured();
-// Checkout charges the lookup-key prices (owner, 2026-12-05); the PLUS_PRICE_* / PLUS_LINK_* env is the Payment-Link fallback
+// Checkout charges the lookup-key prices (owner, 2026-12-05; $6/mo and $55/yr from 2026-12-11), so this text must match
+// the Stripe prices behind gop_plus_monthly / gop_plus_annual; the PLUS_PRICE_* / PLUS_LINK_* env is the Payment-Link fallback
 const plusPlan = !plusOn ? null : checkout
-    ? { annual: { price: '$40/yr', href: null }, monthly: { price: '$5/mo', href: null } }
+    ? { annual: { price: '$55/yr', href: null }, monthly: { price: '$6/mo', href: null } }
     : plusPlans(getSecret);
 const billingNote = ({
     unavailable: "Checkout isn't open right now. Try again later, or ask us below.",
