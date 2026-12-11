@@ -184,6 +184,7 @@ class Telemetry:
         )  # serializes flushes; _conn only touched under it
         self._wake = threading.Event()  # signals worker to flush early at batch_rows
         self._live_cols = None  # per-connection probe result; None = not probed yet
+        self._probed_at = 0.0  # time.monotonic() of that probe
         self._sql_cache = {}
         self.dropped = 0
         self._started = False
@@ -245,7 +246,8 @@ class Telemetry:
         live = (self._live_cols or {}).get(table)
         if live is None and self._live_cols:
             # the probe ran and the table is not there (its migration is pending): no columns, so flush
-            # drops the rows instead of failing the INSERT and resetting the connection on every batch
+            # drops the rows instead of failing the INSERT and resetting the connection on every batch,
+            # and probes again every few minutes until the table appears
             return ()
         if live is None:  # not probed, or the probe failed
             return tuple(c for c in _TABLES[table] if c not in _PROBED_ONLY)
@@ -281,12 +283,17 @@ class Telemetry:
                         self._live_cols = None
                     if self._live_cols is None:
                         self._live_cols = self._probe_columns(self._conn)
+                        self._probed_at = time.monotonic()
                     cols = self._columns(table)
                     if not cols:  # the live table has none of our columns
                         log.warning("gop.%s has none of the declared columns; dropped %d rows",
                                     table, len(rows))
                         with self._lock:
                             self.dropped += len(rows)
+                        # nothing failed, so nothing reconnects: look again, at most every 5 minutes, so a
+                        # migration applied while the process is up is picked up without a restart
+                        if time.monotonic() - self._probed_at > 300:
+                            self._live_cols = None
                         continue
                     values = [tuple(r.get(c) for c in cols) for r in rows]
                     with self._conn.cursor() as cur:

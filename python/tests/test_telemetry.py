@@ -277,6 +277,25 @@ def test_a_table_the_live_database_lacks_drops_its_rows_and_keeps_the_connection
     assert len(conns) == 1 and len(log) == 1 and "gop.upstream_log" in log[0][0]
 
 
+def test_a_table_created_while_the_process_is_up_is_picked_up_without_a_restart(monkeypatch):
+    # no INSERT fails while the table is missing, so nothing reconnects: the probe has to run again on its own
+    monkeypatch.setattr(SchemaConn, "LIVE", dict(SchemaConn.LIVE))
+    tel = Telemetry(enabled=True, conn_factory=lambda: SchemaConn(log))
+    log = []
+    row = {"who": "a" * 32, "step": "signin", "method": "email", "ok": True}
+    tel.push("signin_log", row)
+    assert tel.flush() == {"written": 0, "dropped": 1}
+    SchemaConn.LIVE["signin_log"] = list(_TABLES["signin_log"])  # the migration is applied
+    tel.push("signin_log", row)
+    assert tel.flush() == {"written": 0, "dropped": 2}  # probed moments ago: not yet
+    tel._probed_at -= 301
+    tel.push("signin_log", row)
+    assert tel.flush() == {"written": 0, "dropped": 3}  # this drop schedules the probe
+    tel.push("signin_log", row)
+    assert tel.flush() == {"written": 1, "dropped": 3}
+    assert "gop.signin_log" in log[0][0]
+
+
 def test_customer_seen_is_written_once():
     # every sign-in sends the row again; the first one is the first-seen date
     assert _build_sql("customer_seen", _TABLES["customer_seen"]).endswith("VALUES (%s,%s) ON CONFLICT DO NOTHING")

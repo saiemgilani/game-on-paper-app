@@ -425,19 +425,24 @@ _WHO = re.compile(r"[0-9a-f]{32}")
 
 
 def _signin_setup():
-    """Whether sql/2026-12-11_signin_log.sql has been applied (the panel says "not set up" until then)."""
-    return bool(_q("SELECT 1 AS ok WHERE to_regclass('gop.signin_log') IS NOT NULL"))
+    """Whether sql/2026-12-11_signin_log.sql has been applied (the panel says "not set up" until then).
+
+    None when the database could not be asked (no read-only DSN, or it is down): _q is fail-open.
+    """
+    rows = _q("SELECT to_regclass('gop.signin_log') IS NOT NULL AS ok")
+    return bool(rows[0]["ok"]) if rows else None
 
 
 def _customers(args):
     """First-seen and sign-in summary for the customers on one page of the Customers tab.
 
-    `who` is a comma-joined list of address hashes (astro resources/signinLog.ts customerKey); the
+    `who` is a comma-joined list of address hashes (astro utils/pro.ts customerKey); the
     Worker holds the addresses and joins them back. `recent` is every customer's latest attempts.
     """
     who = [w for w in (args.get("who") or "").split(",") if _WHO.fullmatch(w)][:100]
-    if not _signin_setup():
-        return {"setup": False, "seen": [], "signins": [], "recent": [], "week": []}
+    setup = _signin_setup()
+    if not setup:
+        return {"setup": setup, "seen": [], "signins": [], "recent": [], "week": []}
     return {
         "setup": True,
         "seen": _q("SELECT who, first_seen, source FROM gop.customer_seen WHERE who = ANY(%(who)s)",

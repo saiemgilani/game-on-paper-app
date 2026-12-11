@@ -157,12 +157,14 @@ def test_customers_reads_only_well_formed_hashes(client, monkeypatch):
 
 
 def test_customers_says_not_set_up_until_the_tables_exist(client, monkeypatch):
-    # _q is fail-open ([]): no read-only DSN, or to_regclass() finding no gop.signin_log, both read as not set up
-    monkeypatch.setattr(gop_routes, "_q", lambda sql, params=None: [])
-    r = client.get(f"/gop/admin/customers?who={'a' * 32}", headers={"X-GOP-Key": "k"})
-    assert r.get_json() == {"setup": False, "seen": [], "signins": [], "recent": [], "week": []}
-    r = client.get(f"/gop/admin/customer?who={'a' * 32}", headers={"X-GOP-Key": "k"})
-    assert r.get_json() == {"setup": False, "seen": None, "signins": [], "errors": []}
+    # to_regclass() finds no gop.signin_log: not set up. _q is fail-open ([]) with no read-only DSN or the
+    # database down: unknown (null), which the panel reports as the host not answering, not as a missing table
+    for answer, setup in (([{"ok": False}], False), ([], None)):
+        monkeypatch.setattr(gop_routes, "_q", lambda sql, params=None: answer if "to_regclass" in sql else [])
+        r = client.get(f"/gop/admin/customers?who={'a' * 32}", headers={"X-GOP-Key": "k"})
+        assert r.get_json() == {"setup": setup, "seen": [], "signins": [], "recent": [], "week": []}
+        r = client.get(f"/gop/admin/customer?who={'a' * 32}", headers={"X-GOP-Key": "k"})
+        assert r.get_json() == {"setup": setup, "seen": None, "signins": [], "errors": []}
 
 
 def test_customer_detail_binds_the_hash_and_refuses_anything_else(client, monkeypatch):
@@ -170,7 +172,7 @@ def test_customer_detail_binds_the_hash_and_refuses_anything_else(client, monkey
 
     def fake_q(sql, params=None):
         seen.append((sql, params))
-        return [{"first_seen": "2026-12-11T00:00:00Z", "source": "signin"}]
+        return [{"ok": True, "first_seen": "2026-12-11T00:00:00Z", "source": "signin"}]
 
     monkeypatch.setattr(gop_routes, "_q", fake_q)
     r = client.get("/gop/admin/customer?who=ann@example.com", headers={"X-GOP-Key": "k"})
