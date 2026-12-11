@@ -213,7 +213,7 @@ describe('loadSeasonTeam behind cfb-schedule-effect', () => {
         expect(on.ledger).toHaveLength(rowsOf('99').length);
         ledgerReads.length = 0;
         const off: any = await loadSeasonTeam(fakeAstro(false), 'cfb');
-        const nfl: any = await loadSeasonTeam(fakeAstro(true), 'nfl');
+        const nfl: any = await loadSeasonTeam(fakeAstro(true, false), 'nfl');
         expect(ledgerReads).toEqual([]);
         expect(off.ledger).toBeNull();
         expect(nfl.ledger).toBeNull();
@@ -231,5 +231,15 @@ describe('loadSeasonTeam behind cfb-schedule-effect', () => {
         expect(ledgerReads).toEqual([]);
         expect(off.ledger).toBeNull();
         expect(cfb.ledger).toBeNull();
+    });
+
+    test("NFL, a public viewer (no override, no preview): 'nfl-schedule-effect' is on, so the page reads the ledger", async () => {
+        const { FLAGS } = await import('../src/utils/features');
+        expect(FLAGS['nfl-schedule-effect']).toBe('on');
+        const { loadSeasonTeam } = await import('../src/routes/seasonTeam');
+        ledgerReads.length = 0;
+        const pub: any = await loadSeasonTeam({ ...fakeAstro(false), locals: {} }, 'nfl');
+        expect(ledgerReads).toEqual([[2025, '99', 'nfl']]);
+        expect(pub.ledger).toHaveLength(rowsOf('99').length);
     });
 });

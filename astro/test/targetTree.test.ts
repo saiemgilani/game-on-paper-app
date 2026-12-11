@@ -237,8 +237,8 @@ describe("TargetTree.astro: 'target-tree-epa' on the game page", () => {
 });
 
 describe("TargetTree.astro: 'target-tree-epa-nfl' on an nfl game page", () => {
-    test('is preview', () => {
-        expect(FLAGS['target-tree-epa-nfl']).toBe('preview');
+    test('is on (owner 2026-12-10)', () => {
+        expect(FLAGS['target-tree-epa-nfl']).toBe('on');
     });
 
     // every receiver at exactly 2025's nfl figure (0.176 a target): a preview render keys and keeps the neutral fill
@@ -249,8 +249,14 @@ describe("TargetTree.astro: 'target-tree-epa-nfl' on an nfl game page", () => {
         return container.renderToString(Tree, { props: { box: box(), teamId: 27, league: 'nfl', year: 2025 }, ...(locals ? { locals: locals as any } : {}) });
     };
 
-    test('an anonymous viewer gets the grey tree: no root, no key, no colour', async () => {
+    test('an anonymous viewer gets the nfl root and key, as a preview viewer does', async () => {
         const html = await render();
+        expect(html).toMatch(/<div data-flag="target-tree-epa-nfl">\s*<p[^>]*data-epa-key[^>]*>Receiver colour: EPA per target against the league's 0\.18 in 2025/);
+        expect(html).toBe(await render({ preview: true }));
+    });
+
+    test('the flag off (an admin override) gives the grey tree: no root, no key, no colour', async () => {
+        const html = await render({ flagOverrides: { 'target-tree-epa-nfl': false } });
         expect(html).toContain('class="target-tree"');
         expect(html).not.toContain('data-flag="target-tree-epa');
         expect(html).not.toContain('data-epa-key');

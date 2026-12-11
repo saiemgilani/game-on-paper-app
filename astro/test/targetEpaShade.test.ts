@@ -159,9 +159,9 @@ describe('the nfl figures', () => {
 describe('targetEpaEnabled', () => {
     const anonymous = undefined;
     const preview = { preview: true };
-    test("cfb follows 'target-tree-epa' alone; nfl also needs 'target-tree-epa-nfl', a preview flag", () => {
+    test("cfb follows 'target-tree-epa' alone; nfl also needs 'target-tree-epa-nfl', on since 2026-12-10", () => {
         expect(targetEpaEnabled('cfb', anonymous)).toBe(true);
-        expect(targetEpaEnabled('nfl', anonymous)).toBe(false);
+        expect(targetEpaEnabled('nfl', anonymous)).toBe(true);
         expect(targetEpaEnabled('nfl', preview)).toBe(true);
         expect(targetEpaEnabled('cfb', preview)).toBe(true);
     });
