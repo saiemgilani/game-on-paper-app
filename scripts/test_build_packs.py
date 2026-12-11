@@ -100,6 +100,9 @@ def test_5xx_and_429_are_retried_4xx_is_not():
         assert e.code == 503
 
 
+last_out = [None]  # the --out dir of the latest run_main
+
+
 def run_main(argv, get_json, finals=None):
     """main() with the network stubbed: get_json(url, headers, body) answers; finals(league, season) lists games."""
     import os
@@ -112,7 +115,8 @@ def run_main(argv, get_json, finals=None):
     real = bp.settled_finals
     if finals:
         bp.settled_finals = lambda league, season, key, now: finals(league, season)
-    sys.argv = ["build_packs.py", "--out", tempfile.mkdtemp(), *argv]
+    last_out[0] = tempfile.mkdtemp()
+    sys.argv = ["build_packs.py", "--out", last_out[0], *argv]
     try:
         return bp.main()
     finally:
@@ -163,6 +167,38 @@ def test_exit_codes():
     argv = ["--leagues", "cfb", "--seasons", "2026", "--lanes", "1", "--batch", "1"]
     assert run_main(argv, throttled, three_games) == 4
     assert len(calls) == 6
+
+
+def test_finals_without_pbp_are_skipped_not_failed():
+    no_pbp = sorted(bp.NO_PBP["cfb"])[0]
+    built = []
+
+    def two_games(league, season):
+        return [{"id": g, "season": season, "kickoff": "2004-09-01T00:00Z"} for g in (no_pbp, "401999901")]
+
+    def build(url, body):
+        if body.get("dryRun"):
+            return status(body)
+        built.extend(body["ids"])
+        return {"processor": "p1", "generation": "3", "results": [{"id": i, "state": "built"} for i in body["ids"]]}
+
+    # the no-pbp final is neither requested nor counted against coverage, so the run is clean (exit 0, not 4)
+    lines, real_log = [], bp.log
+    bp.log = lines.append
+    try:
+        assert run_main(["--leagues", "cfb", "--seasons", "2004"], build, two_games) == 0
+    finally:
+        bp.log = real_log
+    assert any("copies for 1/1 finals (100.0%; 1 without pbp skipped)" in x for x in lines), lines
+    assert built == ["401999901"]
+    assert bp.json.loads((pathlib.Path(last_out[0]) / "manifest-cfb-2004.json").read_text())["games"][0]["state"] == "no pbp"
+    # a listed final with a stale copy is not rebuilt under --stale
+    built.clear()
+    assert run_main(["--leagues", "cfb", "--seasons", "2004", "--stale"], lambda u, b: status(b, "stale") if b.get("dryRun") else build(u, b), two_games) == 0
+    assert built == ["401999901"]
+    # the list is per league: the same id under nfl is still built
+    assert run_main(["--leagues", "nfl", "--seasons", "2004"], build, two_games) == 0
+    assert no_pbp in built
 
 
 if __name__ == "__main__":
