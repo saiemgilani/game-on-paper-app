@@ -1,6 +1,6 @@
 ---
 /**
- * A CFB player board's week mode ('weekly-leaders', resources/weeklyLeaders.ts): the season board's table shape
+ * A CFB or NFL player board's week mode ('weekly-leaders' / 'nfl-weekly-leaders', resources/weeklyLeaders.ts): the season board's table shape
  * (Rk, Player, Team, then the metric columns, the sorted one copied after Player on phones) with the game and its
  * stat line in place of Games. Cells are shaded by rank among the rows shown, the season board's fallback ramp.
  */
@@ -33,14 +33,15 @@ function cell(r: WeekRow, k: string, visibility = ""): string {
     const shade = generateColorRampValue(ranked[k].indexOf(r.stats[k]) + 1, rows.length, true);
     return `<td class="text-center ${shade ?? ""}${visibility ? ` ${visibility}` : ""}" colspan="1">${roundNumber(value, 2, c.fixed)}${c.percent ? "%" : ""}</td>`;
 }
-const lp = (path: string) => leaguePath('cfb', path);
+const league = Astro.locals.league === 'nfl' ? 'nfl' : 'cfb';
+const lp = (path: string) => leaguePath(league, path);
 ---
 <DarkModeLogos teamIds={rows.map((r) => r.team_id)} />
 <div class="container">
     <div class="row mb-3">
         <div class="col-12">
             <div class="table-responsive">
-                <table class="table table-sm table-responsive" data-week={week}>
+                <table class="table table-sm table-responsive" data-week={week} data-flag={league === 'nfl' ? 'nfl-weekly-leaders' : undefined}>
                     <thead>
                         <th class="text-right" colspan="1">Rk</th>
                         <th class="text-left" colspan="1">Player</th>
@@ -60,7 +61,7 @@ const lp = (path: string) => leaguePath('cfb', path);
                                 <td class="text-right" colspan="1">{i + 1}</td>
                                 <td class="text-left text-nowrap" colspan="1"><PlayerLink id={r.player_id} season={season}><strong>{r.name}</strong></PlayerLink></td>
                                 <Fragment set:html={cell(r, metric, PHONE_ONLY)} />
-                                <td class="text-left text-nowrap" colspan="1"><a href={lp(`/year/${season}/team/${r.team_id}`)}><img class={`img-fluid team-logo-${r.team_id} me-2`} width="20px" src={`https://a.espncdn.com/i/teamlogos/${espnLogoLeague('cfb')}/500/${r.team_id}.png`} alt={`ESPN team id ${r.team_id} ${r.team}`} title={r.team}/><span>{r.team}</span></a></td>
+                                <td class="text-left text-nowrap" colspan="1"><a href={lp(`/year/${season}/team/${r.team_id}`)}><img class={`img-fluid team-logo-${r.team_id} me-2`} width="20px" src={`https://a.espncdn.com/i/teamlogos/${espnLogoLeague(league)}/500/${r.team_id}.png`} alt={`ESPN team id ${r.team_id} ${r.team}`} title={r.team}/><span>{r.team}</span></a></td>
                                 <td class="text-left text-nowrap" colspan="1"><a href={lp(`/game/${r.game_id}`)}>{r.home ? "vs" : "at"} {r.opponent}</a></td>
                                 <td class="text-left text-nowrap" colspan="1">{r.line}</td>
                                 {Object.keys(columns).map((k) => <Fragment set:html={cell(r, k, k == metric ? DESKTOP_ONLY : "")} />)}

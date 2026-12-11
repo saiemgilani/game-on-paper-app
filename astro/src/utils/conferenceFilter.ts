@@ -1,7 +1,8 @@
 /**
  * The CFB season leaderboards' conference and Power / Group filter (ACC-2026-0092, behind
  * 'leaderboard-conference-filter'): `?conference=<slug>` and `?tier=p4|g6` on /year/N/players[/category]
- * and /year/N/teams[/category]. College only; the NFL boards never read either parameter.
+ * and /year/N/teams[/category]. The NFL player boards read `?conference=` behind 'nfl-leaderboard-division-filter'
+ * (parity Q3): AFC and NFC, then the eight divisions, each division a ConferenceOption whose `column` is 'division'; no tier.
  *
  * Season-correct by construction: every producer row (team_summaries, passing, rushing, receiving)
  * carries its team's conference IN THAT SEASON, so 2023 Oregon is Pac-12 and 2024 Oregon is Big Ten
@@ -28,7 +29,7 @@ const PAC = ['Pac-12', 'Pac-10'];
 const BIG_EAST = 'Big East';
 const BIG_EAST_LAST_SEASON = 2012;
 
-type ConferenceRow = { team_id?: string | number | null; conference?: string | null };
+type ConferenceRow = { team_id?: string | number | null; conference?: string | null; division?: string | null };
 
 /** A row's Power / Group tier in `season`, from its own season's conference. */
 export function tierOf(row: ConferenceRow, season: number): Tier {
@@ -49,14 +50,17 @@ export interface ConferenceOption {
     slug: string;
     /** the producer's name, which is what a row carries and what the Data API filters on */
     name: string;
+    /** the row column the name is in: `conference` when absent; an NFL division option says 'division' */
+    column?: 'division';
 }
 
 export const conferenceSlug = (name: string): string => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-/** The conferences a season's rows played in, by name. */
-export function conferenceOptions(rows: readonly ConferenceRow[]): ConferenceOption[] {
-    const names = [...new Set(rows.map((r) => r.conference).filter((c): c is string => typeof c === 'string' && c.length > 0))];
-    return names.sort((a, b) => a.localeCompare(b)).map((name) => ({ slug: conferenceSlug(name), name }));
+/** The conferences a season's rows played in, by name; with `column` 'division', the NFL's divisions instead. */
+export function conferenceOptions(rows: readonly ConferenceRow[], column?: 'division'): ConferenceOption[] {
+    const names = [...new Set(rows.map((r) => r[column ?? 'conference']).filter((c): c is string => typeof c === 'string' && c.length > 0))];
+    // a college option carries no `column` key at all, so its serialized island props stay today's
+    return names.sort((a, b) => a.localeCompare(b)).map((name) => ({ slug: conferenceSlug(name), name, ...(column ? { column } : {}) }));
 }
 
 export interface BoardFilter {
@@ -71,10 +75,12 @@ export interface BoardFilter {
  * is the narrower of the two and wins: `?conference=sec&tier=g6` is the SEC board, as the selects
  * (which clear one another) would have made it.
  */
-export function parseBoardFilter(params: URLSearchParams, options: readonly ConferenceOption[]): BoardFilter {
+export function parseBoardFilter(params: URLSearchParams, options: readonly ConferenceOption[], tiers = true): BoardFilter {
     const asked = (params.get('conference') ?? '').toLowerCase();
     const conference = asked ? options.find((o) => o.slug === asked) : undefined;
     if (conference) return { conference };
+    // the NFL board has no Power / Group split: its ?tier= is never read
+    if (!tiers) return {};
     const tier = (params.get('tier') ?? '').toLowerCase();
     if (tier === 'p4' || tier === 'p5') return { tier: 'p4' };
     if (tier === 'g6' || tier === 'g5') return { tier: 'g6' };
@@ -85,7 +91,7 @@ export const isFiltered = (f: BoardFilter): boolean => f.conference !== undefine
 
 /** Does a row of `season` belong on the filtered board. Both parts must hold when both are set. */
 export function keepRow(f: BoardFilter, season: number): (row: ConferenceRow) => boolean {
-    return (row) => (!f.conference || row.conference === f.conference.name) && (!f.tier || tierOf(row, season) === f.tier);
+    return (row) => (!f.conference || row[f.conference.column ?? 'conference'] === f.conference.name) && (!f.tier || tierOf(row, season) === f.tier);
 }
 
 /**
@@ -97,7 +103,7 @@ export function keepRow(f: BoardFilter, season: number): (row: ConferenceRow) =>
  * conference plus Notre Dame, and their Group read adds the Big East.
  */
 export function filterQueries(f: BoardFilter, season: number): Record<string, string>[] {
-    if (f.conference) return [{ conference: f.conference.name }];
+    if (f.conference) return [{ [f.conference.column ?? 'conference']: f.conference.name }];
     if (!f.tier) return [];
     const four = season >= POWER_FOUR_FROM;
     const bigEast = season <= BIG_EAST_LAST_SEASON;

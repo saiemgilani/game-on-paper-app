@@ -1300,14 +1300,17 @@ export async function retrievePlayerSummaries(season: number, category: SummaryT
 /**
  * The conferences a season's FBS teams played in, from that season's team_summaries (each row
  * carries its team's conference in that season): the options of the leaderboards' conference filter.
+ * The NFL's are its two conferences, then its eight divisions ('nfl-leaderboard-division-filter').
  */
 export async function retrieveSeasonConferences(season: number, league: League = 'cfb'): Promise<ConferenceOption[]> {
     if (!LEAGUES[league].sdvEnabled) return [];
-    const query = new URLSearchParams({ season: String(season), select: 'team_id,conference', limit: '500' });
+    const nfl = league === 'nfl';
+    const query = new URLSearchParams({ season: String(season), select: nfl ? 'team_id,conference,division' : 'team_id,conference', limit: '500' });
     try {
         // a season's membership is fixed once its first game is ingested, so the KV entry's 3 days cannot go stale
-        const content: SDVAPIResponse<{ team_id: number; conference: string }> = await requestSDV('team_summaries', query, undefined, 60 * 60 * 24 * 3, true, leagueSource(league));
-        return conferenceOptions(content?.data ?? []);
+        const content: SDVAPIResponse<{ team_id: number; conference: string; division?: string }> = await requestSDV('team_summaries', query, undefined, 60 * 60 * 24 * 3, true, leagueSource(league));
+        const rows = content?.data ?? [];
+        return nfl ? [...conferenceOptions(rows), ...conferenceOptions(rows, 'division')] : conferenceOptions(rows);
     } catch (err) {
         // no options: the board renders unfiltered (a ?conference= is ignored), never an error page
         console.error(`ERROR while loading the ${season} conference list from SDV: ${err}`);

@@ -423,6 +423,28 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         gates: ['owner-decision'], prs: [723],
         todo: "while 'gop-plus' is in preview a preview viewer without Plus is sent to the Plus card, so the live check needs a Plus session; promoted while 'gop-plus' is on, purge PAGE_CACHE_TAG (cached season team pages still show the Five Factors Expected and Luck rows)",
     },
+    'nfl-weekly-leaders': {
+        // the week boards' rows are ESPN's per-game rows; the season boards' are the nflverse-built season tables, so a
+        // week's volumes and EPA are not the season board's split by week
+        leagues: ['nfl'],
+        routes: ['/nfl/year/2025/players/passing?week=1', '/nfl/year/2025/players/rushing?week=13', '/nfl/year/2012/players/receiving?week=9', '/nfl/year/2025/type/2/week/13'],
+        reads: ['nfl/adv_passing', 'nfl/adv_rushing', 'nfl/adv_receiving', 'nfl/espn_player_box', 'nfl/espn_schedule', 'nfl/passing', 'nfl/rushing', 'nfl/receiving'],
+        gates: ['owner-decision'], prs: [758],
+        todo: 'before 2015 the per-game rows name players as nflverse does ("T.Brady"), so their links come only from the season tables by team and name, and a player missing from those (a few per week) is unlinked',
+    },
+    'nfl-leaderboard-consistency': {
+        leagues: ['nfl'],
+        routes: ['/nfl/year/2025/players/passing?sort=EPAplay_sd', '/nfl/year/2025/players/receiving?sort=boom_rate', '/nfl/year/2008/players/rushing?sort=EPAplay_p10'],
+        reads: ['nfl/passing', 'nfl/rushing', 'nfl/receiving'],
+        gates: ['owner-decision'], prs: [758],
+        todo: 'the column glossary (metric help) is the college one and stays off on the NFL boards, so the NFL columns have no explainer yet',
+    },
+    'nfl-leaderboard-division-filter': {
+        leagues: ['nfl'],
+        routes: ['/nfl/year/2025/players/passing?conference=afc-east', '/nfl/year/2025/players/receiving?conference=nfc', '/nfl/year/2002/players/rushing?conference=nfc-south'],
+        reads: ['nfl/team_summaries', 'nfl/passing', 'nfl/rushing', 'nfl/receiving'],
+        gates: ['owner-decision'], prs: [758],
+    },
     'nfl-ngs': {
         // the season board is free; a week's board is a Plus page while 'gop-plus' is on
         leagues: ['nfl'], routes: ['/nfl/year/2025/ngs/passing', '/nfl/year/2025/ngs/receiving', '/nfl/year/2019/ngs/rushing'],
