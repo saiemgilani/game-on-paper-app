@@ -25,7 +25,7 @@ export function subscriptionView(sub: any, now = Date.now()): SubscriptionView {
     const pending = !!inv && typeof inv === 'object' && (inv.status === 'open' || inv.status === 'draft');
     return {
         status: String(sub?.status ?? ''),
-        plan: planByKey(item?.price?.lookup_key)?.key ?? null,
+        plan: (planByKey(item?.price?.lookup_key) ?? planByKey(sub?.metadata?.gop_plan))?.key ?? null,  // as utils/billing.ts subscriptionState
         periodEnd: num(item?.current_period_end ?? sub?.current_period_end),
         cancelAtPeriodEnd: sub?.cancel_at_period_end === true,
         cancelAt: num(sub?.cancel_at),

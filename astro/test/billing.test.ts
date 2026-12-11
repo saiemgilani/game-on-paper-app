@@ -127,6 +127,21 @@ describe('applySubscription', () => {
         const r = applySubscription(null, s, now);
         expect(r.changed && r.row).toEqual({ tier: 'analyst', expires: new Date((NOW_S + 30 * 86_400) * 1000 + GRACE_MS).toISOString(), sub: 'sub_1' });
     });
+    test('a subscription left on a price whose lookup key moved keeps its plan from the Checkout metadata', async () => {
+        const old = sub();
+        old.items.data[0].price.lookup_key = null as unknown as string;
+        expect(subscriptionState(old).plan).toBeNull();  // no metadata plan: nothing to grant from
+        Object.assign(old.metadata, { gop_plan: 'gop_plus_annual' });
+        const s = subscriptionState(old);
+        expect(s.plan?.key).toBe('gop_plus_annual');
+        expect(applySubscription(null, s, now).changed).toBe(true);
+        const { subscriptionView } = await import('../src/utils/account');
+        expect(subscriptionView(old).plan).toBe('gop_plus_annual');
+        // the price's own key still wins over stale metadata (a plan switch in the Portal keeps the old metadata)
+        Object.assign(old.metadata, { gop_plan: 'gop_plus_monthly' });
+        old.items.data[0].price.lookup_key = 'gop_plus_annual';
+        expect(subscriptionState(old).plan?.key).toBe('gop_plus_annual');
+    });
     test('past_due changes nothing; canceled ends only its own part', () => {
         expect(applySubscription(null, subscriptionState(sub({ status: 'past_due' })), now).changed).toBe(false);
         const row = { tier: 'analyst', expires: new Date(now + 9e9).toISOString(), sub: 'sub_pro', plusExpires: new Date(now + 9e9).toISOString(), plusSub: 'sub_1' };

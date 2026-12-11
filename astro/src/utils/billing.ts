@@ -96,7 +96,9 @@ export function subscriptionState(sub: any): SubscriptionState {
         id: String(sub?.id ?? ''),
         status: String(sub?.status ?? ''),
         email: email || null,
-        plan: planByKey(item?.price?.lookup_key),
+        // a lookup key moved to a new price (a price change) leaves running subscriptions on the old, keyless price:
+        // they keep their plan from the metadata Checkout wrote (pages/billing/checkout.ts subscription_data)
+        plan: planByKey(item?.price?.lookup_key) ?? planByKey(sub?.metadata?.gop_plan),
         periodEnd: typeof end === 'number' && Number.isFinite(end) ? end : null,
         customer: typeof sub?.customer === 'string' ? sub.customer : (sub?.customer?.id ?? null),
     };
