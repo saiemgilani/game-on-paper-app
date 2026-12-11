@@ -62,6 +62,35 @@ def test_rules_match_the_worker():
     assert scrub_string("checkout ck_" + "Z9" * 15) == f"checkout {FILTERED}"
 
 
+def test_a_credential_assigned_in_free_text_is_filtered():
+    # the G9 smoke test (Sentry GAMEONPAPER-2) sent this message and `token=abc123` arrived as written
+    assert scrub_string(
+        "G9 test event 2 (runtime=api): fan@example.com token=abc123 should arrive scrubbed"
+    ) == f"G9 test event 2 (runtime=api): {FILTERED} token={FILTERED} should arrive scrubbed"
+    assert scrub_string("retry api_key=k1 db_password=p2, session_id=s3; x-access-key=a4") == (
+        f"retry api_key={FILTERED} db_password={FILTERED}, session_id={FILTERED}; x-access-key={FILTERED}"
+    )
+    assert scrub_string("Client_Secret=abc") == f"Client_Secret={FILTERED}"
+    # mid-sentence (at the very start the query-parameter rule reads `name=` as a bare query string)
+    for kept in (
+        "upstream status_code=404 game_id=401856682",
+        "usage input_tokens=1200 cache_key=cfb:401",
+        "x monkey=1 keystone=2",
+        "tag runtime=api",
+    ):
+        assert scrub_string(kept) == kept
+
+
+def test_a_long_name_run_without_an_equals_sign_stays_linear():
+    import time
+
+    run = "a" * 9_000 + " "
+    t0 = time.perf_counter()
+    for _ in range(100):
+        scrub_string(run)
+    assert time.perf_counter() - t0 < 1.0
+
+
 def test_truncation_is_linear_and_cuts_at_a_delimiter():
     import time
 
