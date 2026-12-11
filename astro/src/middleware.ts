@@ -9,7 +9,7 @@ import {
   PREVIEW_COOKIE, PREVIEW_LINK_PARAM, PREVIEW_PATH_PREFIX, isPrerenderedPath, keepPreviewSurface, previewSetCookie,
   readCookie, sessionCookie, verifyPreviewCookie, verifyPreviewLink,
 } from './utils/preview';
-import { isOpenProPath, isProPath, proAllows } from './utils/pro';
+import { customerKey, isOpenProPath, isProPath, proAllows } from './utils/pro';
 import { plusViewer, proSessionEmail, readEntitlement } from './resources/pro';
 import { isBasketballPath, isPlusApiPath, isPlusGatedPage, isPlusPath, isSharedSignInPath, PLUS_NEXT_COOKIE, PLUS_NEXT_TTL_S, plusNextValue, plusTeaserPage } from './utils/plus';
 import { ADMIN_COOKIE } from './utils/adminSession';
@@ -406,11 +406,14 @@ export const onRequest = defineMiddleware(async (context, next) => {
   } catch (err) {
     captureException(err); // Sentry (utils/sentry.ts); a no-op until SENTRY_DSN is set
     collector.render_outcome = 'failed';
+    // a signed-in customer's failure carries their key (never the address), for /admin's Customers tab
+    const signedIn = context.locals.pro?.email ?? context.locals.plus?.email;
+    const who = signedIn ? await customerKey(signedIn).catch(() => null) : null;
     collector.events.push({ table: 'error_log', row: {
       service: 'astro', level: 'error',
       message: String((err as Error)?.message ?? err).slice(0, 500),
       stack: String((err as Error)?.stack ?? '').slice(0, 4000),
-      path: url.pathname.slice(0, 300), game_id: collector.game_id, context: null } });
+      path: url.pathname.slice(0, 300), game_id: collector.game_id, context: who ? JSON.stringify({ who }) : null } });
     emit(context, collector, url, null, 500, t0, key);
     throw err;
   }

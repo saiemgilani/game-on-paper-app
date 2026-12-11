@@ -3,7 +3,8 @@
 // pinned so the shapes utils/billing.ts reads never move under it.
 //
 //   pro:cust:<email>   the buyer's Stripe customer id (the first completed checkout's, never replaced; the Portal reads it)
-//   bill:evt:<id>      a webhook event already applied (30 days: Stripe retries for 3)
+//   bill:evt:<id>      a webhook event already applied (30 days: Stripe retries for 3); its text is what was done,
+//                      its KV metadata the Stripe customer and subscription it was about (/admin Customers tab)
 //   bill:open:<email>  [checkout session ids] this buyer's open checkouts, expired on the next attempt
 //   bill:hold:<sub id> Hold  why a refund or dispute ended this subscription's access (utils/billing.ts), kept until
 //                      it lifts (a won dispute, a renewal paid after a refund); a lost dispute's until an appeal is
@@ -117,8 +118,16 @@ export async function eventSeen(id: string): Promise<boolean> {
     return (await kv().get(`bill:evt:${id}`)) !== null;
 }
 
-export async function markEvent(id: string, detail: string): Promise<void> {
-    await kv().put(`bill:evt:${id}`, detail.slice(0, 200), { expirationTtl: 30 * 86_400 });
+/** `about`: the event's object. Its customer and subscription ids are kept as KV metadata, so /admin's Customers tab
+ * lists one customer's events from the key listing without reading every value. */
+export async function markEvent(id: string, detail: string, about?: any): Promise<void> {
+    const ref = (v: unknown) => (typeof v === 'string' ? v : typeof (v as any)?.id === 'string' ? (v as any).id as string : undefined);
+    const metadata = {
+        c: about?.object === 'customer' ? ref(about) : ref(about?.customer),
+        s: about?.object === 'subscription' ? ref(about) : ref(about?.subscription),
+        at: Date.now(),
+    };
+    await kv().put(`bill:evt:${id}`, detail.slice(0, 200), { expirationTtl: 30 * 86_400, metadata });
 }
 
 export async function readHold(sub: string): Promise<Hold | null> {

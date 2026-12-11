@@ -241,7 +241,7 @@ export const POST: APIRoute = async ({ request }) => {
         console.error(`[billing] ${event.type} ${event.id}: ${msg}`);
         // no such object (another account's, or deleted): retrying can't change it
         if (err instanceof StripeError && err.status === 404) {
-            await markEvent(event.id, `${event.type}: ${msg}`);
+            await markEvent(event.id, `${event.type}: ${msg}`, event.data?.object);
             return reply(200, 'not applied');
         }
         // anything else Stripe answered (an outage, a rate limit, a revoked key or one missing a permission) and an
@@ -252,7 +252,7 @@ export const POST: APIRoute = async ({ request }) => {
         }
         return reply(500, 'failed');  // a bug here: Stripe retries for ~3 days, time to deploy a fix
     }
-    await markEvent(event.id, `${event.type}: ${detail}`);
+    await markEvent(event.id, `${event.type}: ${detail}`, event.data?.object);
     console.log(`[billing] ${event.type} ${event.id}: ${detail}`);
     return reply(200, 'ok');
 };

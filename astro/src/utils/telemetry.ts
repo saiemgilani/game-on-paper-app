@@ -6,7 +6,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 
 export type GopEvent = {
-  table: 'request_log' | 'upstream_log' | 'error_log' | 'client_event' | 'admin_audit' | 'game_meta';
+  table: 'request_log' | 'upstream_log' | 'error_log' | 'client_event' | 'admin_audit' | 'game_meta' | 'signin_log' | 'customer_seen';
   row: Record<string, unknown>;
 };
 
@@ -69,6 +69,14 @@ export function rateKey(ip: string): string {
   const full = tail === undefined ? h : [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill('0'), ...t];
   if (full.length !== 8 || !full.every((x) => /^[0-9a-f]{1,4}$/i.test(x))) return ip;
   return full.slice(0, 4).map((x) => parseInt(x, 16).toString(16)).join(':') + '::/64';
+}
+
+/** A visitor address coarse enough to keep in a log about a person (gop.signin_log): the /24 of an IPv4 address,
+ * the /48 of an IPv6 one (a /64 is one household, as a whole IPv4 address is). null for anything else. */
+export function coarseIp(ip: string | null | undefined): string | null {
+  const k = ip ? rateKey(ip) : '';
+  if (k.endsWith('::/64')) return `${k.split(':').slice(0, 3).join(':')}::/48`;
+  return /^\d{1,3}(\.\d{1,3}){3}$/.test(k) ? k.replace(/\.\d+$/, '.0/24') : null;
 }
 
 export function classifyTarget(url: string, pythonBase?: string, summaryBase?: string): string {

@@ -49,6 +49,22 @@ describe('the Accounts tab', () => {
     });
 });
 
+describe('the Customers tab', () => {
+    test('the owner gets the tab and its section, with no flag to enable', async () => {
+        const html = await admin({ adminUser: OWNER });
+        expect(html).toContain('data-t="customers"');
+        expect(html).toContain('id="cust-filter"');
+        expect(html).toContain('id="t-signins"');
+    });
+    test('a reviewer and the service account get neither', async () => {
+        for (const adminUser of [JACK, REV, { user: 'svc:admin', name: 'Service account', role: 'service' }]) {
+            const html = await admin({ adminUser, preview: true });
+            expect(html).not.toContain('data-t="customers"');
+            expect(html).not.toContain('id="cust-filter"');
+        }
+    });
+});
+
 describe('the password page', () => {
     test('a pending UI account chooses its password from the invite', async () => {
         const html = await password({ adminPending: JACK });

@@ -25,6 +25,7 @@ import { readCookie } from '../../utils/preview';
 import { PRO_AUTH_NONCE_COOKIE, PRO_TOKEN_TTL_S } from '../../utils/pro';
 import { proSignInResponse, readSignInForm, redeemLoginSession } from '../../resources/pro';
 import { recordSignIn } from '../../resources/account';
+import { logSignIn } from '../../resources/signinLog';
 
 if (Astro.request.method === 'POST') {
     const form = await readSignInForm(Astro.request);
@@ -35,10 +36,15 @@ if (Astro.request.method === 'POST') {
     const session = secret ? await redeemLoginSession(token, nonce) : null;
     const email = session?.email;
     if (!email || !secret) {
+        // a link that is unknown, expired or spent, or opened in another browser than the one that asked for it
+        await logSignIn(Astro.request.headers, { step: 'signin', method: 'email', ok: false, reason: secret ? 'bad-link' : 'not-configured' });
         return new Response(null, { status: 303, headers: { Location: '/pro/login?err=1', 'Cache-Control': 'no-store' } });
     }
     await recordSignIn(email, 'email');
-    return proSignInResponse(email, secret, Astro.request.url, Astro.locals, session.issuedS, Astro.request.headers.get('cookie'));
+    // the session first: if building it fails, the log must not say they signed in
+    const res = await proSignInResponse(email, secret, Astro.request.url, Astro.locals, session.issuedS, Astro.request.headers.get('cookie'));
+    await logSignIn(Astro.request.headers, { email, step: 'signin', method: 'email', ok: true });
+    return res;
 }
 const token = Astro.url.searchParams.get('t') ?? '';
 // This page's URL carries the token, and the form's POST would send it as its Referer,

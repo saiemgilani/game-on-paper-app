@@ -6,7 +6,7 @@ import FeedbackTracker from "../../components/admin/FeedbackTracker.astro";
 import { QA_WINDOWS } from "../../utils/adminQa";
 import { ENTITLEMENT_TIERS, PRO_ADDONS, PRO_TIERS } from "../../utils/pro";
 import { isFeatureEnabled } from "../../utils/features";
-import { adminAuthConfig } from "../../utils/adminAuth";
+import { adminAuthConfig, isAdminOwner } from "../../utils/adminAuth";
 
 // the Pro entitlement form's last result, handed back by its 303
 const proStatus = Astro.url.searchParams.get("pro");
@@ -22,6 +22,8 @@ const accountsError = authCfg.mode === "shared" ? authCfg.configError : undefine
 // 'admin-accounts' (ACC-2026-0141): the owner's Accounts tab, and a password link for a UI account
 const me = Astro.locals.adminUser;
 const showAccounts = isFeatureEnabled("admin-accounts", Astro.locals) && authCfg.mode === "accounts" && me?.role === "owner";
+// the Customers tab: every entitlement with its Stripe state and sign-ins. The owner only (pages/admin/api/customers.ts)
+const showCustomers = isAdminOwner(Astro.locals);
 
 const title = `Admin | Game on Paper`;
 const subtitle = "Operational dashboards for Game on Paper";
@@ -53,6 +55,7 @@ const subtitle = "Operational dashboards for Game on Paper";
     <li class="nav-item"><button class="nav-link" data-t="traffic">Traffic</button></li>
     <li class="nav-item"><button class="nav-link" data-t="system">System</button></li>
     <li class="nav-item"><button class="nav-link" data-t="staleness">Staleness</button></li>
+    {showCustomers && <li class="nav-item"><button class="nav-link" data-t="customers">Customers</button></li>}
     {showAccounts && <li class="nav-item"><button class="nav-link" data-t="accounts">Accounts</button></li>}
     <li class="nav-item"><a class="nav-link" href="/admin/changelog">Changelog</a></li>
     <li class="nav-item"><a class="nav-link" href="/admin/flags">Flags</a></li>
@@ -208,6 +211,37 @@ const subtitle = "Operational dashboards for Game on Paper";
     <div class="card mt-2"><h6 class="admin-label mt-0">Behind ESPN (s) · this session</h6><canvas id="c-stale" height="150"></canvas></div>
   </section>
   <section id="feedback"><FeedbackTracker /></section>
+  {showCustomers && (
+    <section id="customers">
+      <div class="tiles mb-2" id="cust-tiles"></div>
+      <div class="alert alert-warning py-2 small" id="cust-note" role="status" hidden></div>
+      <div class="card mb-2">
+        <form id="cust-filter" class="d-flex flex-wrap gap-2 align-items-center" autocomplete="off">
+          <input class="form-control form-control-sm w-auto" name="q" type="search" placeholder="filter by email" size="24" aria-label="Filter customers by email" />
+          <select class="form-select form-select-sm w-auto" name="tier" id="cust-tier" aria-label="Filter customers by tier">
+            <option value="">every tier</option>
+          </select>
+          <button class="btn btn-sm btn-outline-primary" type="submit">Show</button>
+          <button class="btn btn-sm btn-outline-secondary" type="button" id="cust-prev" disabled>Previous</button>
+          <button class="btn btn-sm btn-outline-secondary" type="button" id="cust-next" disabled>Next</button>
+          <span class="small admin-muted" id="cust-page" role="status"></span>
+        </form>
+      </div>
+      <div class="card twrap mb-2"><table class="table table-sm mb-0" id="t-customers"></table></div>
+      <div class="card mb-2"><h6 class="admin-label mt-0">One customer</h6>
+        <form id="cust-lookup" class="d-flex flex-wrap gap-2 align-items-center" autocomplete="off">
+          <input class="form-control form-control-sm w-auto" name="email" type="email" placeholder="email" size="28" required aria-label="Customer email" />
+          <button class="btn btn-sm btn-outline-primary" type="submit">Open</button>
+          <span class="small admin-muted" id="cust-result" role="status"></span>
+        </form>
+        <div id="cust-detail" class="mt-2" hidden></div>
+      </div>
+      <h6 class="admin-label">Sign-in attempts · latest 50</h6>
+      <p class="small admin-muted mb-1" id="cust-log-note" role="status"></p>
+      <div class="card twrap"><table class="table table-sm mb-0" id="t-signins"></table></div>
+      <p class="small admin-muted mt-1 mb-0">Every stored entitlement, 50 to a page, with what Stripe last said of its subscriptions and any refund or dispute hold. Select an address to open that customer: the stored row, subscriptions, the Stripe events applied in the last 30 days, sign-in attempts and errors logged while they were signed in; the form opens any address, with a row or without. This tab only reads: change an entitlement or lift a hold under Overview. The sign-in log keeps a hash of the address and a coarse network (a /24 or /48), so an attempt by an address that is not a customer shows as a short key.</p>
+    </section>
+  )}
   {showAccounts && (
     <section id="accounts" data-flag="admin-accounts">
       <div class="card mb-2"><h6 class="admin-label mt-0">Add a reviewer</h6>
@@ -298,6 +332,7 @@ const subtitle = "Operational dashboards for Game on Paper";
   import { qaGamesTable, qaRulesTable, qaSeasonTable, qaSummary } from '../../utils/adminQa';
   import { refreshFeedback } from '../../utils/adminFeedback';
   import { refreshAccounts, wireAccounts } from '../../utils/adminAccountsTab';
+  import { refreshCustomers, wireCustomers } from '../../utils/adminCustomersTab';
 
   const S = ['#4d8df0', '#c97a20', '#1d9e7c', '#a95cc6'];
   const STATUS = { good: '#3fae72', warn: '#d9a441', crit: '#e05561' };
@@ -695,6 +730,8 @@ const subtitle = "Operational dashboards for Game on Paper";
   const refreshers = { overview: () => Promise.all([refreshOverview(), refreshAudit()]), games: refreshGames, upstream: refreshUpstream, errors: refreshErrors, dq: refreshDq, qa: refreshQa, traffic: refreshTraffic, system: refreshSystem, staleness: refreshStaleness, feedback: refreshFeedback };
   // the Accounts tab exists only in an owner's render while 'admin-accounts' is enabled for them
   if (document.getElementById('accounts')) { (refreshers as Record<string, () => Promise<unknown>>).accounts = refreshAccounts; wireAccounts(); }
+  // the Customers tab exists only in the owner's render; it loads once per visit, then on its own controls
+  if (document.getElementById('customers')) { (refreshers as Record<string, () => Promise<unknown>>).customers = () => refreshCustomers(); wireCustomers(); }
   // The tab is in the URL fragment, so a tab can be linked and a reload comes
   // back to it. An unknown fragment falls back to the overview. ?tab=<name> also
   // picks the tab and leaves the fragment to it: /admin?tab=feedback#<threadId>

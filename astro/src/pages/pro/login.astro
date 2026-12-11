@@ -21,6 +21,7 @@ import { claimLoginSend, createLoginToken, proLoginLimited, readSignInForm, send
 import { isFeatureEnabled } from '../../utils/features';
 import { GOOGLE_ORIGIN } from '../../utils/googleAuth';
 import { verifyTurnstile } from '../../utils/turnstile';
+import { logSignIn } from '../../resources/signinLog';
 import Turnstile from '../../components/Turnstile.astro';
 
 // 'gop-plus': a Plus subscriber signs in here too, so the link goes to any live row, Plus included.
@@ -54,21 +55,35 @@ if (Astro.request.method === 'POST') {
     if (!human) {
         state = 'invalid';
         humanCheckFailed = true;
+        // no address on this row: whoever failed the check typed it, and it may be anyone's
+        await logSignIn(Astro.request.headers, { step: 'request', method: 'email', ok: false, reason: 'human-check' });
     } else if (!isEmail(email)) {
         state = 'invalid';
+        await logSignIn(Astro.request.headers, { step: 'request', method: 'email', ok: false, reason: 'bad-address' });
     } else {
         // After the response (waitUntil), so a subscriber's page comes back as fast as a stranger's and an error in the
         // lookup, the counters or Resend can't show on it. Awaited where there is no waitUntil (vitest).
         const origin = Astro.url.origin;
+        const headers = Astro.request.headers;
         const work = (async () => {
-            const entitled = await signInEntitlement(email, Astro.locals);
-            if (entitled && await claimLoginSend(email)) {
-                const link = new URL(`/pro/auth?t=${await createLoginToken(email)}`, origin).href;
-                await sendEmail({
-                    to: email,
-                    subject: 'Your Game on Paper Pro sign-in link',
-                    text: `Sign in to Game on Paper Pro:\n\n${link}\n\nThe link works once, for 15 minutes. If you did not ask for it, ignore this email.`,
-                });
+            // what the sign-in log says of this request (resources/signinLog.ts): 'error' is a lookup, counter or send that threw
+            let sent = false;
+            let reason = 'error';
+            try {
+                if (!(await signInEntitlement(email, Astro.locals))) reason = 'no-entitlement';
+                else if (!(await claimLoginSend(email))) reason = 'cooldown';  // a minute per address, five a day, the day's mail budget
+                else {
+                    const link = new URL(`/pro/auth?t=${await createLoginToken(email)}`, origin).href;
+                    sent = await sendEmail({
+                        to: email,
+                        subject: 'Your Game on Paper Pro sign-in link',
+                        text: `Sign in to Game on Paper Pro:\n\n${link}\n\nThe link works once, for 15 minutes. If you did not ask for it, ignore this email.`,
+                    });
+                    reason = 'send-failed';
+                }
+            } finally {
+                // after the response: the request's telemetry batch has gone, so this row ships on its own
+                await logSignIn(headers, { email, step: 'request', method: 'email', ok: sent, reason }, true);
             }
         })().catch((e) => console.error(`[pro login] sign-in link not sent: ${e}`));
         const cf = (Astro.locals as any).cfContext;

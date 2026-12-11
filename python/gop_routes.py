@@ -9,6 +9,7 @@ import hmac
 import ipaddress
 import logging
 import os
+import re
 import threading
 
 from flask import Blueprint, jsonify, request
@@ -57,12 +58,14 @@ def ingest():
     return jsonify({"ok": True, "accepted": accepted}), 202
 
 
-def _q(sql, params=None):
-    """Read-only query via gop_reader. Fail-open: [] on any error."""
+def _q(sql, params=None, strict=False):
+    """Read-only query via gop_reader. Fail-open: [] on any error (None with ``strict``, for a
+    caller that must tell a failed read from one with no rows)."""
     global _ro_conn
+    fail = None if strict else []
     dsn = os.environ.get("GOP_PG_DSN_RO")
     if not dsn:
-        return []
+        return fail
     with _ro_lock:
         try:
             import psycopg
@@ -81,7 +84,7 @@ def _q(sql, params=None):
             except Exception:
                 pass
             _ro_conn = None
-            return []
+            return fail
 
 
 def _days(args, default=14, cap=90):
@@ -420,6 +423,65 @@ def _page(args):
     }
 
 
+_WHO = re.compile(r"[0-9a-f]{32}")
+
+
+def _signin_setup():
+    """Whether sql/2026-12-11_signin_log.sql has been applied (the panel says "not set up" until then).
+
+    None when the database could not be asked (no read-only DSN, or it is down): _q is fail-open.
+    """
+    rows = _q("SELECT to_regclass('gop.signin_log') IS NOT NULL AS ok", strict=True)
+    return bool(rows[0]["ok"]) if rows else None
+
+
+def _customers(args):
+    """First-seen and sign-in summary for the customers on one page of the Customers tab.
+
+    `who` is a comma-joined list of address hashes (astro utils/pro.ts customerKey); the
+    Worker holds the addresses and joins them back. `recent` is every customer's latest attempts.
+    """
+    who = [w for w in (args.get("who") or "").split(",") if _WHO.fullmatch(w)][:100]
+    setup = _signin_setup()
+    empty = {"setup": setup, "seen": [], "signins": [], "recent": [], "week": []}
+    if not setup:
+        return empty
+    out = {
+        "setup": True,
+        "seen": _q("SELECT who, first_seen, source FROM gop.customer_seen WHERE who = ANY(%(who)s)",
+                   {"who": who}, strict=True) if who else [],
+        "signins": _q("""SELECT who, max(ts) FILTER (WHERE ok AND step = 'signin') AS last_ok,
+                count(*) FILTER (WHERE NOT ok AND ts > now() - interval '7 days')::int AS failed_7d
+            FROM gop.signin_log WHERE who = ANY(%(who)s) GROUP BY who""", {"who": who}, strict=True) if who else [],
+        "recent": _q("""SELECT ts, who, step, method, ok, reason, ip_net
+            FROM gop.signin_log ORDER BY ts DESC LIMIT 50""", strict=True),
+        "week": _q("""SELECT step, method, ok, count(*)::int AS n
+            FROM gop.signin_log WHERE ts > now() - interval '7 days' GROUP BY 1, 2, 3 ORDER BY 1, 2, 3""", strict=True),
+    }
+    # a read that failed after the setup check is not "no sign-ins": the tab says the database did not answer
+    return {**empty, "setup": None} if any(v is None for v in out.values()) else out
+
+
+def _customer(args):
+    """One customer's sign-in attempts and the errors logged while they were signed in."""
+    who = args.get("who") or ""
+    if not _WHO.fullmatch(who):
+        return {"setup": False, "seen": None, "signins": [], "errors": []}
+    p = {"who": who}
+    setup = _signin_setup()
+    seen = _q("SELECT first_seen, source FROM gop.customer_seen WHERE who = %(who)s", p, strict=True) if setup else []
+    signins = _q("""SELECT ts, step, method, ok, reason, ip_net FROM gop.signin_log
+        WHERE who = %(who)s ORDER BY ts DESC LIMIT 50""", p, strict=True) if setup else []
+    # error_log rows carry the hash only for a signed-in visitor (astro middleware.ts, api/client-log.ts).
+    # Fail-open like the Errors tab: this read failing must not hide the sign-ins that did load.
+    errors = _q("""SELECT ts, service, level, message, path FROM gop.error_log
+        WHERE ts > now() - interval '30 days' AND context->>'who' = %(who)s
+        ORDER BY ts DESC LIMIT 20""", p)
+    if seen is None or signins is None:  # a failed read is not "no attempts"
+        return {"setup": None, "seen": None, "signins": [], "errors": errors}
+    return {"setup": setup, "seen": (seen or [None])[0], "signins": signins, "errors": errors}
+
+
 _ADMIN = {
     "overview": _overview,
     "games": _games,
@@ -431,6 +493,8 @@ _ADMIN = {
     "traffic": _traffic,
     "system": _system,
     "page": _page,
+    "customers": _customers,
+    "customer": _customer,
 }
 
 

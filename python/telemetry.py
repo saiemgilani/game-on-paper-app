@@ -104,6 +104,9 @@ _TABLES = {
         "event_loop_lag_ms",
         "redis_mem_mb",
     ],
+    # customer sign-ins and first-seen dates (sql/2026-12-11_signin_log.sql); `who` is a hash of the address
+    "signin_log": ["ts", "who", "step", "method", "ok", "reason", "ip_net"],
+    "customer_seen": ["who", "source"],
 }
 
 # Columns whose values arrive as strings but need an explicit cast in the
@@ -130,6 +133,9 @@ def _build_sql(table, cols):
             for c in cols
             if c != "game_id"
         )
+    # written once per customer; every later sign-in sends the row again
+    if table == "customer_seen":
+        sql += " ON CONFLICT DO NOTHING"
     return sql
 
 
@@ -178,6 +184,7 @@ class Telemetry:
         )  # serializes flushes; _conn only touched under it
         self._wake = threading.Event()  # signals worker to flush early at batch_rows
         self._live_cols = None  # per-connection probe result; None = not probed yet
+        self._probed_at = 0.0  # time.monotonic() of that probe
         self._sql_cache = {}
         self.dropped = 0
         self._started = False
@@ -237,7 +244,12 @@ class Telemetry:
     def _columns(self, table):
         """The declared columns for ``table``, less any the live table lacks."""
         live = (self._live_cols or {}).get(table)
-        if live is None:  # not probed, or the probe did not see this table
+        if live is None and self._live_cols:
+            # the probe ran and the table is not there (its migration is pending): no columns, so flush
+            # drops the rows instead of failing the INSERT and resetting the connection on every batch,
+            # and probes again every few minutes until the table appears
+            return ()
+        if live is None:  # not probed, or the probe failed
             return tuple(c for c in _TABLES[table] if c not in _PROBED_ONLY)
         return tuple(c for c in _TABLES[table] if c in live)
 
@@ -269,8 +281,14 @@ class Telemetry:
                     if self._conn is None or getattr(self._conn, "closed", False):
                         self._conn = self._conn_factory()
                         self._live_cols = None
+                    # a missing table drops its rows without failing anything, so nothing reconnects: look
+                    # again before the drop, at most every 5 minutes, so a migration applied while the process
+                    # is up is picked up without a restart
+                    if self._live_cols and table not in self._live_cols and time.monotonic() - self._probed_at > 300:
+                        self._live_cols = None
                     if self._live_cols is None:
                         self._live_cols = self._probe_columns(self._conn)
+                        self._probed_at = time.monotonic()
                     cols = self._columns(table)
                     if not cols:  # the live table has none of our columns
                         log.warning("gop.%s has none of the declared columns; dropped %d rows",

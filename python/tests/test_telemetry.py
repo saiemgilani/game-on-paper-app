@@ -258,6 +258,51 @@ def test_a_probe_that_fails_never_names_a_probe_only_column():
     assert "path" in cols and "stage_ms" not in cols
 
 
+def test_a_table_the_live_database_lacks_drops_its_rows_and_keeps_the_connection():
+    # sql/2026-12-11_signin_log.sql is applied by hand after the code deploys: until then the probe sees no
+    # gop.signin_log, and an INSERT into it would fail and reset the connection on every flush
+    log = []
+    conns = []
+
+    def factory():
+        c = SchemaConn(log)
+        conns.append(c)
+        return c
+
+    tel = Telemetry(enabled=True, conn_factory=factory)
+    tel.push("signin_log", {"who": "a" * 32, "step": "signin", "method": "email", "ok": True})
+    tel.push("upstream_log", {"target": "espn_pbp", "status": 200, "ok": True})
+    out = tel.flush()
+    assert out == {"written": 1, "dropped": 1}
+    assert len(conns) == 1 and len(log) == 1 and "gop.upstream_log" in log[0][0]
+
+
+def test_a_table_created_while_the_process_is_up_is_picked_up_without_a_restart(monkeypatch):
+    # no INSERT fails while the table is missing, so nothing reconnects: the probe has to run again on its own
+    monkeypatch.setattr(SchemaConn, "LIVE", dict(SchemaConn.LIVE))
+    tel = Telemetry(enabled=True, conn_factory=lambda: SchemaConn(log))
+    log = []
+    row = {"who": "a" * 32, "step": "signin", "method": "email", "ok": True}
+    tel.push("signin_log", row)
+    assert tel.flush() == {"written": 0, "dropped": 1}
+    SchemaConn.LIVE["signin_log"] = list(_TABLES["signin_log"])  # the migration is applied
+    tel.push("signin_log", row)
+    assert tel.flush() == {"written": 0, "dropped": 2}  # probed moments ago: not yet
+    tel._probed_at -= 301
+    tel.push("signin_log", row)
+    assert tel.flush() == {"written": 1, "dropped": 2}  # five minutes on: it looks before it drops
+    assert "gop.signin_log" in log[0][0]
+
+
+def test_customer_seen_is_written_once():
+    # every sign-in sends the row again; the first one is the first-seen date
+    assert _build_sql("customer_seen", _TABLES["customer_seen"]).endswith("VALUES (%s,%s) ON CONFLICT DO NOTHING")
+    tel, log = make()
+    tel.push("customer_seen", {"who": "a" * 32, "source": "signin"})
+    assert tel.flush()["written"] == 1
+    assert log[0][1] == [("a" * 32, "signin")]  # no ts column: first_seen is the table's default
+
+
 # --- caller attribution: the visitor the Worker forwards on /process ---------------------------
 class _Req:
     def __init__(self, headers, remote_addr="172.18.0.1"):

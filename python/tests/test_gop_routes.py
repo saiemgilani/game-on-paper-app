@@ -136,3 +136,69 @@ def test_admin_requires_key_and_knows_names(client, monkeypatch):
     assert r.status_code == 200
     assert "reqPerMin" in r.get_json()
     assert client.get("/gop/admin/nope", headers={"X-GOP-Key": "k"}).status_code == 404
+
+
+def test_customers_reads_only_well_formed_hashes(client, monkeypatch):
+    seen = []
+
+    def fake_q(sql, params=None, strict=False):
+        seen.append((sql, params))
+        return [{"ok": 1}]
+
+    monkeypatch.setattr(gop_routes, "_q", fake_q)
+    who = "a" * 32
+    r = client.get(f"/gop/admin/customers?who={who},nope,{'B' * 32},'%20OR%201=1", headers={"X-GOP-Key": "k"})
+    body = r.get_json()
+    assert r.status_code == 200 and body["setup"] is True
+    assert set(body) == {"setup", "seen", "signins", "recent", "week"}
+    # the hashes ride as one bound array, never in the SQL text
+    assert [p for _, p in seen if p] == [{"who": [who]}, {"who": [who]}]
+    assert all(who not in sql for sql, _ in seen)
+
+
+def test_customers_says_not_set_up_until_the_tables_exist(client, monkeypatch):
+    # to_regclass() finds no gop.signin_log: not set up. _q is fail-open ([]) with no read-only DSN or the
+    # database down: unknown (null), which the panel reports as the host not answering, not as a missing table
+    for answer, setup in (([{"ok": False}], False), ([], None)):
+        monkeypatch.setattr(gop_routes, "_q", lambda sql, params=None, strict=False: answer if "to_regclass" in sql else [])
+        r = client.get(f"/gop/admin/customers?who={'a' * 32}", headers={"X-GOP-Key": "k"})
+        assert r.get_json() == {"setup": setup, "seen": [], "signins": [], "recent": [], "week": []}
+        r = client.get(f"/gop/admin/customer?who={'a' * 32}", headers={"X-GOP-Key": "k"})
+        assert r.get_json() == {"setup": setup, "seen": None, "signins": [], "errors": []}
+
+
+def test_a_read_that_fails_after_the_setup_check_is_not_reported_as_no_activity(client, monkeypatch):
+    # the table is there, then the database drops: every later strict read answers None, not []
+    monkeypatch.setattr(gop_routes, "_q", lambda sql, params=None, strict=False: [{"ok": True}] if "to_regclass" in sql else None if strict else [])
+    r = client.get(f"/gop/admin/customers?who={'a' * 32}", headers={"X-GOP-Key": "k"})
+    assert r.get_json() == {"setup": None, "seen": [], "signins": [], "recent": [], "week": []}
+    r = client.get(f"/gop/admin/customer?who={'a' * 32}", headers={"X-GOP-Key": "k"})
+    assert r.get_json() == {"setup": None, "seen": None, "signins": [], "errors": []}
+    # the errors read alone failing (fail-open, []) leaves the sign-ins that loaded, and "not set up" stays "not set up"
+    def errors_down(sql, params=None, strict=False):
+        return [] if "error_log" in sql else [{"ok": True, "ts": "t"}]
+    monkeypatch.setattr(gop_routes, "_q", errors_down)
+    got = client.get(f"/gop/admin/customer?who={'a' * 32}", headers={"X-GOP-Key": "k"}).get_json()
+    assert got["setup"] is True and got["signins"] == [{"ok": True, "ts": "t"}] and got["errors"] == []
+    # and _q itself: no read-only DSN is [] for the fail-open panels, None for a strict caller
+    monkeypatch.undo()
+    monkeypatch.delenv("GOP_PG_DSN_RO", raising=False)
+    assert gop_routes._q("SELECT 1") == [] and gop_routes._q("SELECT 1", strict=True) is None
+
+
+def test_customer_detail_binds_the_hash_and_refuses_anything_else(client, monkeypatch):
+    seen = []
+
+    def fake_q(sql, params=None, strict=False):
+        seen.append((sql, params))
+        return [{"ok": True, "first_seen": "2026-12-11T00:00:00Z", "source": "signin"}]
+
+    monkeypatch.setattr(gop_routes, "_q", fake_q)
+    r = client.get("/gop/admin/customer?who=ann@example.com", headers={"X-GOP-Key": "k"})
+    assert r.get_json() == {"setup": False, "seen": None, "signins": [], "errors": []} and seen == []
+    who = "0123456789abcdef" * 2
+    body = client.get(f"/gop/admin/customer?who={who}", headers={"X-GOP-Key": "k"}).get_json()
+    assert body["setup"] is True and body["seen"]["source"] == "signin"
+    assert [p for _, p in seen if p] == [{"who": who}] * 3
+    assert "context->>'who' = %(who)s" in seen[-1][0]
+
