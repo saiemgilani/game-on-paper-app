@@ -437,22 +437,22 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     },
     'nfl-defense-vs-position': {
         leagues: ['nfl'], routes: ['/nfl/year/2025/teams/position-defense', '/nfl/year/2012/teams/position-defense'], reads: ['nfl/defense_vs_position'],
-        gates: ['owner-decision'], prs: [],
+        gates: ['owner-decision'], prs: [759],
         todo: "a Plus board: while 'gop-plus' is in preview a preview viewer without Plus is sent to the Plus card, so the live check needs a Plus session",
     },
     'nfl-deserved-wins': {
         leagues: ['nfl'], routes: ['/nfl/year/2025/teams/deserved-wins', '/nfl/year/2010/teams/deserved-wins'], reads: ['nfl/team_summaries'],
-        gates: ['owner-decision'], prs: [],
+        gates: ['owner-decision'], prs: [759],
         todo: "a Plus board: while 'gop-plus' is in preview a preview viewer without Plus is sent to the Plus card, so the live check needs a Plus session",
     },
     'nfl-drive-efficiency': {
         leagues: ['nfl'], routes: ['/nfl/year/2025/teams/drive-efficiency', '/nfl/year/2015/teams/drive-efficiency'], reads: ['nfl/team_summaries', 'nfl/team_tendencies'],
-        gates: ['owner-decision'], prs: [],
+        gates: ['owner-decision'], prs: [759],
         todo: "a Plus board without the opponent-adjusted drive rating until an NFL producer publishes fei_*; while 'gop-plus' is in preview the live check needs a Plus session",
     },
     'nfl-disagreed-results': {
         leagues: ['nfl'], routes: ['/nfl/year/2025/type/2/week/10', '/nfl/year/2024/type/3/week/1'], reads: ['nfl/paper_index_games'],
-        gates: ['owner-decision'], prs: [],
+        gates: ['owner-decision'], prs: [759],
     },
     'cfb-turnover-luck': {
         // a Plus board: promoting it with 'gop-plus' on puts it behind the Plus card
