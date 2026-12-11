@@ -94,7 +94,7 @@ try {
 
 let homeSummaries: SDVTeamSummary[] = [];
 let awaySummaries: SDVTeamSummary[] = [];
-// 'nfl-pregame-projection' (preview): the NFL projection from this season's ratings to date. Shown only when
+// 'nfl-pregame-projection' (on): the NFL projection from this season's ratings to date. Shown only when
 // both teams' summaries are the game's own season (not last season's, as in the offseason or week 1), with the games
 // behind the weaker rating, which sets the slope. Off: no NFL projection and no valid_games read, as today.
 const nflProjection = league === 'nfl' && isFeatureEnabled('nfl-pregame-projection', Astro.locals);

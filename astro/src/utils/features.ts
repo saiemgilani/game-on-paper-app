@@ -379,8 +379,9 @@ export const FLAGS: Record<string, FeatureState> = {
     // N1: the NFL pregame projection (favorite, margin, win probability) on an unplayed NFL game's page and in the NFL
     // Matchup Builder, from the team summaries' net_adj_epa with sportsdataverse-py's NFL fit (NFL_PREGAME_PREDICTION in
     // resources/sdv.ts: a slope per games played, so only once both teams have 4+ games, and only on this season's
-    // ratings). Off: the NFL shows no projection, as before (the CFB constants were never fit on NFL ratings).
-    'nfl-pregame-projection': 'preview',
+    // ratings). Off: the NFL shows no projection, as before (the CFB constants were never fit on NFL ratings). 'on'
+    // (owner 2026-12-11 00:54 ET, "turn on if cfb version also available for everyone": the CFB projection has no gate).
+    'nfl-pregame-projection': 'on',
     // The NFL Plus team boards (owner 2026-12-06, Option 1): /nfl/year/<y>/teams/turnover-luck (giveaways and takeaways
     // against the producer's expected turnovers, and its turnover luck) and /nfl/year/<y>/teams/situational (early downs,
     // third downs, red zone), from published nfl.team_summaries columns (routes/leaderboards.ts NFL_FLAGGED_TEAM_CATEGORIES).

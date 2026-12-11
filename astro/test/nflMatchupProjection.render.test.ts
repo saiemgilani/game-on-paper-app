@@ -3,7 +3,7 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 
-// 'nfl-pregame-projection' (preview) in the NFL Matchup Builder: two team-seasons at a neutral site, the slope set by
+// 'nfl-pregame-projection' (on) in the NFL Matchup Builder: two team-seasons at a neutral site, the slope set by
 // the weaker team-season's valid_games. Every Data API read is mocked.
 const rows = vi.hoisted(() => ({ validGames: 17 as number | undefined, kcGames: null as number | null, selects: [] as boolean[] }));
 vi.mock('../src/resources/sdv', async (orig) => ({
@@ -40,8 +40,9 @@ describe('NFL Matchup Builder: nfl-pregame-projection', () => {
         expect(html).toContain('by 3.0 pts (59.1%) at a neutral site');
     }, 60_000);
 
-    test('flag off, or a public viewer: no projection and no valid_games read, as before', async () => {
-        for (const html of [await render({ 'nfl-pregame-projection': false }), await render({}, false)]) {
+    test("flag off (the override, for a preview or a public viewer): no projection and no valid_games read; 'on': a public viewer gets it", async () => {
+        expect(await render({}, false)).toContain('by 3.0 pts (59.1%) at a neutral site');
+        for (const html of [await render({ 'nfl-pregame-projection': false }), await render({ 'nfl-pregame-projection': false }, false)]) {
             expect(html).not.toContain(ROOT);
             expect(html).not.toContain('Projected Winner');
         }
@@ -49,8 +50,11 @@ describe('NFL Matchup Builder: nfl-pregame-projection', () => {
         await render({ 'nfl-pregame-projection': false });
         expect(rows.selects).toEqual([false, false]);
         rows.selects.length = 0;
-        await render({}, false);
+        await render({ 'nfl-pregame-projection': false }, false);
         expect(rows.selects).toEqual([false, false]);
+        rows.selects.length = 0;
+        await render({}, false);
+        expect(rows.selects).toEqual([true, true]);
         rows.selects.length = 0;
         await render();
         expect(rows.selects).toEqual([true, true]);
