@@ -63,7 +63,7 @@ export const POST: APIRoute = async ({ request, locals, url }) => {
         form = await capped.formData();
     } catch { /* falls to the 400 */ }
     const field = (k: string) => String(form?.get(k) ?? '').trim();
-    const action = field('action');
+    const action = field('action').slice(0, 24);  // only audited when unknown: keep a junk value short
     const user = field('user').toLowerCase();
     const audit = (detail: string, ok: boolean) => auditAdmin(locals, 'admin-account', detail, ok);
     const refuse = (error: string, status = 400) => { audit(`${action || 'unknown action'} refused: ${error}`, false); return json({ ok: false, error }, status); };

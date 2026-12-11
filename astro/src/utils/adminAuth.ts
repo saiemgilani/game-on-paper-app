@@ -109,7 +109,8 @@ export async function resolveAdminCookie(value: string, cfg = adminAuthConfig())
 
 /**
  * The account a sign-in names, with the secret first. A UI account is read only when the secret doesn't
- * have the name and the flag allows it; a KV that can't answer counts as no such account (fails closed).
+ * have the name and the flag allows it; a KV that can't answer is `unavailable` (the sign-in fails closed
+ * and says so, without counting a wrong password).
  * Every sign-in with named accounts makes the same KV read whether the name exists or not, so response
  * time doesn't say which store a name lives in.
  */

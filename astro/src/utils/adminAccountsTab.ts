@@ -81,7 +81,10 @@ const CONFIRM: Record<string, (u: string) => string> = {
 async function post(body: Record<string, string>): Promise<{ ok: boolean; error?: string; invite?: string; warning?: string }> {
     const form = new FormData();
     for (const [k, v] of Object.entries(body)) form.set(k, v);
-    const r = await fetch('/admin/api/accounts', { method: 'POST', body: form });
+    // a network failure or a non-JSON answer (a sign-in redirect) is a refusal, never a stuck button
+    let r: Response;
+    try { r = await fetch('/admin/api/accounts', { method: 'POST', body: form }); }
+    catch { return { ok: false, error: 'network error: try again' }; }
     try { return await r.json(); } catch { return { ok: false, error: `HTTP ${r.status}` }; }
 }
 
@@ -101,8 +104,9 @@ function say(msg: string, ok: boolean) {
 }
 
 export async function refreshAccounts() {
-    const d: { ok: boolean; error?: string; me: string; accounts: AccountView[]; storeError?: string } =
-        await fetch('/admin/api/accounts').then((r) => r.json());
+    type Listing = { ok: boolean; error?: string; me: string; accounts: AccountView[]; storeError?: string };
+    const d: Listing = await fetch('/admin/api/accounts').then((r) => r.json() as Promise<Listing>)
+        .catch(() => ({ ok: false, error: 'the account list could not be loaded', me: '', accounts: [] }));
     const t = document.getElementById('t-accounts') as HTMLTableElement | null;
     if (!t) return;
     if (!d.ok) {
