@@ -138,7 +138,7 @@ def test_admin_requires_key_and_knows_names(client, monkeypatch):
     assert client.get("/gop/admin/nope", headers={"X-GOP-Key": "k"}).status_code == 404
 
 
-def test_customers_reads_only_well_formed_hashes(client, monkeypatch):
+def test_customers_reads_only_well_formed_addresses_from_a_post_body(client, monkeypatch):
     seen = []
 
     def fake_q(sql, params=None, strict=False):
@@ -146,14 +146,20 @@ def test_customers_reads_only_well_formed_hashes(client, monkeypatch):
         return [{"ok": 1}]
 
     monkeypatch.setattr(gop_routes, "_q", fake_q)
-    who = "a" * 32
-    r = client.get(f"/gop/admin/customers?who={who},nope,{'B' * 32},'%20OR%201=1", headers={"X-GOP-Key": "k"})
+    who = "ann@x.org"
+    asked = f"{who},nope,a@b@c,' OR 1=1,x y@z.org"
+    r = client.post("/gop/admin/customers", json={"who": asked}, headers={"X-GOP-Key": "k"})
     body = r.get_json()
     assert r.status_code == 200 and body["setup"] is True
     assert set(body) == {"setup", "seen", "signins", "recent", "week"}
-    # the hashes ride as one bound array, never in the SQL text
+    # the addresses ride as one bound array, never in the SQL text
     assert [p for _, p in seen if p] == [{"who": [who]}, {"who": [who]}]
     assert all(who not in sql for sql, _ in seen)
+    # a body that is not an object, or a `who` that is not text, reads nobody rather than failing
+    seen.clear()
+    for bad in ([who], {"who": [who]}, {"who": 7}):
+        assert client.post("/gop/admin/customers", json=bad, headers={"X-GOP-Key": "k"}).status_code == 200
+    assert [p for _, p in seen if p] == []
 
 
 def test_customers_says_not_set_up_until_the_tables_exist(client, monkeypatch):
@@ -161,24 +167,24 @@ def test_customers_says_not_set_up_until_the_tables_exist(client, monkeypatch):
     # database down: unknown (null), which the panel reports as the host not answering, not as a missing table
     for answer, setup in (([{"ok": False}], False), ([], None)):
         monkeypatch.setattr(gop_routes, "_q", lambda sql, params=None, strict=False: answer if "to_regclass" in sql else [])
-        r = client.get(f"/gop/admin/customers?who={'a' * 32}", headers={"X-GOP-Key": "k"})
+        r = client.get("/gop/admin/customers?who=ann@x.org", headers={"X-GOP-Key": "k"})
         assert r.get_json() == {"setup": setup, "seen": [], "signins": [], "recent": [], "week": []}
-        r = client.get(f"/gop/admin/customer?who={'a' * 32}", headers={"X-GOP-Key": "k"})
+        r = client.get("/gop/admin/customer?who=ann@x.org", headers={"X-GOP-Key": "k"})
         assert r.get_json() == {"setup": setup, "seen": None, "signins": [], "errors": []}
 
 
 def test_a_read_that_fails_after_the_setup_check_is_not_reported_as_no_activity(client, monkeypatch):
     # the table is there, then the database drops: every later strict read answers None, not []
     monkeypatch.setattr(gop_routes, "_q", lambda sql, params=None, strict=False: [{"ok": True}] if "to_regclass" in sql else None if strict else [])
-    r = client.get(f"/gop/admin/customers?who={'a' * 32}", headers={"X-GOP-Key": "k"})
+    r = client.get("/gop/admin/customers?who=ann@x.org", headers={"X-GOP-Key": "k"})
     assert r.get_json() == {"setup": None, "seen": [], "signins": [], "recent": [], "week": []}
-    r = client.get(f"/gop/admin/customer?who={'a' * 32}", headers={"X-GOP-Key": "k"})
+    r = client.get("/gop/admin/customer?who=ann@x.org", headers={"X-GOP-Key": "k"})
     assert r.get_json() == {"setup": None, "seen": None, "signins": [], "errors": []}
     # the errors read alone failing (fail-open, []) leaves the sign-ins that loaded, and "not set up" stays "not set up"
     def errors_down(sql, params=None, strict=False):
         return [] if "error_log" in sql else [{"ok": True, "ts": "t"}]
     monkeypatch.setattr(gop_routes, "_q", errors_down)
-    got = client.get(f"/gop/admin/customer?who={'a' * 32}", headers={"X-GOP-Key": "k"}).get_json()
+    got = client.get("/gop/admin/customer?who=ann@x.org", headers={"X-GOP-Key": "k"}).get_json()
     assert got["setup"] is True and got["signins"] == [{"ok": True, "ts": "t"}] and got["errors"] == []
     # and _q itself: no read-only DSN is [] for the fail-open panels, None for a strict caller
     monkeypatch.undo()
@@ -186,7 +192,7 @@ def test_a_read_that_fails_after_the_setup_check_is_not_reported_as_no_activity(
     assert gop_routes._q("SELECT 1") == [] and gop_routes._q("SELECT 1", strict=True) is None
 
 
-def test_customer_detail_binds_the_hash_and_refuses_anything_else(client, monkeypatch):
+def test_customer_detail_binds_the_address_and_the_key_and_refuses_anything_else(client, monkeypatch):
     seen = []
 
     def fake_q(sql, params=None, strict=False):
@@ -194,13 +200,20 @@ def test_customer_detail_binds_the_hash_and_refuses_anything_else(client, monkey
         return [{"ok": True, "first_seen": "2026-12-11T00:00:00Z", "source": "signin"}]
 
     monkeypatch.setattr(gop_routes, "_q", fake_q)
-    r = client.get("/gop/admin/customer?who=ann@example.com", headers={"X-GOP-Key": "k"})
-    assert r.get_json() == {"setup": False, "seen": None, "signins": [], "errors": []} and seen == []
-    who = "0123456789abcdef" * 2
-    body = client.get(f"/gop/admin/customer?who={who}", headers={"X-GOP-Key": "k"}).get_json()
+    def ask(body):
+        return client.post("/gop/admin/customer", json=body, headers={"X-GOP-Key": "k"}).get_json()
+
+    assert ask({"who": "0123456789abcdef" * 2}) == {"setup": False, "seen": None, "signins": [], "errors": []} and seen == []
+    who, key = "ann@example.com", "0123456789abcdef" * 2
+    body = ask({"who": who, "key": key})
     assert body["setup"] is True and body["seen"]["source"] == "signin"
-    assert [p for _, p in seen if p] == [{"who": who}] * 3
-    assert "context->>'who' = %(who)s" in seen[-1][0]
+    # the sign-in log by address; error_log, which carries the customerKey, by key
+    assert [p for _, p in seen if p] == [{"who": who}, {"who": who}, {"key": key}]
+    assert "context->>'who' = %(key)s" in seen[-1][0]
+    # no well-formed key: the errors are not read, the sign-ins still are
+    seen.clear()
+    assert ask({"who": who, "key": "ann@example.com"})["errors"] == []
+    assert not any("error_log" in sql for sql, _ in seen)
 
 
 def test_the_queries_tab_runs_only_files_from_its_directory(client, monkeypatch):
@@ -350,3 +363,62 @@ def test_digest_says_unavailable_not_zero(client, monkeypatch):
     assert got["signins"] is None and got["new_customers"] is None and got["first_signins"] is None
     assert got["errors"] == [] and got["cron_failed"] == []
 
+
+
+class _FakeRw:
+    """A writer connection: answers to_regproc with `made`, the function with `rows`; records each call."""
+
+    def __init__(self, made=True, rows=3, boom=None):
+        self.made, self.rows, self.boom, self.calls = made, rows, boom, []
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+    def execute(self, sql, params=None):
+        if self.boom:
+            raise self.boom
+        self.calls.append((sql, params))
+        val = self.made if "to_regproc" in sql else self.rows
+        return type("Cur", (), {"fetchone": lambda _self: (val,)})()
+
+
+def test_forget_erases_or_moves_through_the_function(client, monkeypatch):
+    conn = _FakeRw()
+    monkeypatch.setattr(gop_routes, "_rw_connect", lambda dsn: conn)
+    monkeypatch.setenv("GOP_PG_DSN", "postgres://w")
+    def post(body, key="k"):
+        return client.post("/gop/forget", json=body, headers={"X-GOP-Key": key})
+
+    until = "2026-12-11T20:00:00.000Z"
+    assert post({"who": "a@x.org", "to": None, "until": until}, key="no").status_code == 401
+    for bad in ({"who": "nope", "until": until}, {"who": "a@x.org", "to": "x,y@z", "until": until},
+                {"who": "a@x.org", "until": "yesterday"}, {"who": "a@x.org", "until": "2026-12-11T20:00:00"},
+                {"who": ["a@x.org"], "until": until}, {"who": "a@x.org", "to": ["b@x.org"], "until": until}):
+        assert post(bad).status_code == 400
+    assert conn.calls == []
+    r = post({"who": "a@x.org", "to": None, "until": until})
+    assert r.status_code == 200 and r.get_json() == {"ok": True, "rows": 3}
+    sql, params = conn.calls[-1]
+    assert sql == "SELECT gop.forget_signins(%s, %s, %s)" and params[:2] == ("a@x.org", None)
+    assert params[2].isoformat() == "2026-12-11T20:00:00+00:00"
+    assert post({"who": "a@x.org", "to": "b@x.org", "until": until}).get_json()["ok"] is True
+    assert conn.calls[-1][1][:2] == ("a@x.org", "b@x.org")
+
+
+def test_forget_with_nothing_stored_is_done_and_a_database_down_is_503(client, monkeypatch):
+    def post():
+        return client.post("/gop/forget", json={"who": "a@x.org", "until": "2026-12-11T20:00:00Z"}, headers={"X-GOP-Key": "k"})
+
+    monkeypatch.delenv("GOP_PG_DSN", raising=False)
+    assert post().get_json() == {"ok": True, "rows": 0}  # no writer: nothing was ever logged
+    monkeypatch.setenv("GOP_PG_DSN", "postgres://w")
+    conn = _FakeRw(made=False)
+    monkeypatch.setattr(gop_routes, "_rw_connect", lambda dsn: conn)
+    assert post().get_json() == {"ok": True, "rows": 0}  # the SQL was never applied
+    assert len(conn.calls) == 1
+    monkeypatch.setattr(gop_routes, "_rw_connect", lambda dsn: _FakeRw(boom=RuntimeError("a@x.org down")))
+    r = post()
+    assert r.status_code == 503 and r.get_json() == {"ok": False}  # the Worker keeps it for the night

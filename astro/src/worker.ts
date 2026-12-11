@@ -16,6 +16,7 @@ import { runPredictionSnapshot } from './resources/predictions';
 import { sentryOptions } from './utils/sentry';
 import { runUptimeProbe } from './resources/uptime';
 import { recordCronFailure, runDailyDigest, runStripeCheck } from './resources/dailyDigest';
+import { retryForgets } from './resources/signinLog';
 
 // Clear the summary-backed pages once per Data API ingest (utils/pagePurge.ts).
 async function purgePagesAfterIngest(env: Env, ctx: ExecutionContext) {
@@ -133,6 +134,10 @@ export default withSentry((env: Env) => sentryOptions(env as any), {
             ctx.waitUntil(sweepLoginMarkers()
                 .then((n) => console.info(`Pro sign-in markers swept: ${n}`))
                 .catch(failed('the Pro sign-in marker sweep')));
+            // sign-in log erasures and moves kept by resources/signinLog.ts forgetSignIns, repeated
+            ctx.waitUntil(retryForgets()
+                .then((n) => { if (n) console.info(`sign-in log erasures done: ${n}`); })
+                .catch(failed('sign-in log erasures')));
         }
         // "Ready to proof" emails (resources/flagReadyNotify.ts), at :25 past each hour: a passing evidence card for a
         // 'preview' flag nobody has voted on and no block stands on, once per reviewer per verdict digest. Nothing is sent until the owner sets

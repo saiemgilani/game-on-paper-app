@@ -8,8 +8,6 @@ export const CUSTOMER_PAGE_SIZE = 50;
 
 export type CustomerRow = {
     email: string;
-    /** customerKey: what the sign-in log knows them by */
-    who: string;
     /** the live tier, 'expired', or 'unreadable' (the row's read failed) */
     tier: string;
     /** when the live tier's access ends (the stored row's `expires` can be an earlier part's) */
@@ -26,6 +24,7 @@ export type CustomerRow = {
     failed7d: number;
 };
 export type SignInRow = {
+    /** who: the address the attempt gave (null: none valid); email: the same, when it is a customer's */
     ts: string; who?: string | null; email?: string | null; step: string; method: string; ok: boolean
     reason: string | null; ip_net: string | null
 };
@@ -36,7 +35,7 @@ export type CustomerListing = {
     signin: { setup: boolean; week: { step: string; method: string; ok: boolean; n: number }[]; recent: SignInRow[] } | null
 };
 export type CustomerDetail = {
-    ok: true; email: string; who: string; tier: string | null; entitlement: Record<string, any> | null
+    ok: true; email: string; tier: string | null; entitlement: Record<string, any> | null
     subs: Record<string, SubscriptionView>; holds: Record<string, string>
     name: string | null; providers: { email?: string; google?: string }
     /** Stripe customer ids */
@@ -101,11 +100,11 @@ export function listNote(d: Pick<CustomerListing, 'capped' | 'holdsPartial' | 't
 }
 
 /** One sign-in attempt. `customer` false leaves the address out (one customer's own list). `capped`: the list did not
- * read every customer, so a key with no address is unmatched, not proven a stranger. */
+ * read every customer, so an address not among them is unmatched, not proven a stranger. */
 export function signInCells(s: SignInRow, customer = true, capped = false): Cell[] {
     const result: Pill = s.ok ? { label: s.step === 'request' ? 'link sent' : 'signed in', cls: 'good' }
         : { label: s.reason ?? 'failed', cls: OURS.has(s.reason ?? '') ? 'crit' : 'warn' };
-    return [stamp(s.ts), ...(customer ? [s.email ?? (s.who ? `${capped ? 'unmatched key' : 'not a customer'} (${s.who.slice(0, 8)})` : 'no address')] : []),
+    return [stamp(s.ts), ...(customer ? [s.email ?? (s.who ? `${s.who} (${capped ? 'unmatched' : 'not a customer'})` : 'no address')] : []),
         s.step === 'request' ? 'link request' : 'sign-in', s.method, [result], s.ip_net ?? '—'];
 }
 
@@ -240,7 +239,6 @@ export function showCustomer(box: HTMLElement, d: CustomerDetail) {
         ['Name on the account', d.name ?? '—'],
         ['Last sign-in by method', Object.entries(d.providers).map(([m, on]) => `${m} ${on}`).join(', ') || '—'],
         ['First seen', d.signin?.setup ? day(d.signin.firstSeen) : '—'],
-        ['Key in the sign-in log', d.who],
     ];
     for (const [k, v] of facts) { const row = el('div', undefined, 'kv'); add(row, el('span', k), el('b', v)); box.appendChild(row); }
     if (d.customers.length) {

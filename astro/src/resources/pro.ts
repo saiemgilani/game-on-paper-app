@@ -31,7 +31,7 @@ import { readCookie, sessionCookie } from '../utils/preview';
 import {
     activeEntitlement, activeStoredEntitlement, digestEntrants, digestText, hasPlus, mintProCookie, parseBoardFilters, proCookieIssuedS, verifyProCookie, PRO_ANALYST_PDFS_PER_MONTH, PRO_COOKIE, PRO_COOKIE_TTL_S,
     PRO_AUTH_RETRY_S, PRO_FILES_PER_DAY, PRO_TOKEN_TTL_S, type BoardEntrant, type BoardFilters, type ProEntitlement,
-    type ProViewer, type StoredEntitlement, customerKey,
+    type ProViewer, type StoredEntitlement, normalizeEmail,
 } from '../utils/pro';
 import { featureEvent, gopStorage } from '../utils/telemetry';
 import type { EntitlementRow } from '../utils/entitlements';
@@ -182,7 +182,7 @@ export async function updateEntitlement(email: string, merge: (current: unknown)
     forgetKv(`pro:ent:${email}`);
     // a row where there was none is a new customer: its first-seen date (gop.customer_seen, written once), on the
     // request's telemetry batch. Outside a request (no collector) it is written at their first sign-in instead.
-    if (next && !current) gopStorage.getStore()?.events.push({ table: 'customer_seen', row: { who: await customerKey(email), source: 'entitlement' } });
+    if (next && !current) gopStorage.getStore()?.events.push({ table: 'customer_seen', row: { who: normalizeEmail(email), source: 'entitlement' } });
     return next;
 }
 

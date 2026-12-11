@@ -70,7 +70,7 @@ test('every src file that fetches from PYTHON_HTTP_URL sends GOP_ORIGIN_KEY', ()
         'resources/python.ts': [7, 6], 'resources/espn.ts': [4, 1], 'resources/playoff.ts': [1, 1],
         'resources/uptime.ts': [2, 1], 'pages/admin/api/version.ts': [1, 1], 'pages/admin/api/[name].ts': [1, 1],
         'middleware.ts': [1, 1], 'pages/api/client-log.ts': [1, 1],
-        'pages/admin/api/customers.ts': [1, 1], 'resources/signinLog.ts': [1, 1],
+        'pages/admin/api/customers.ts': [1, 1], 'resources/signinLog.ts': [2, 2],
         'pages/admin/api/queries.ts': [1, 1], 'resources/dailyDigest.ts': [3, 1],
         'utils/telemetry.ts': [6, 1], // the definitions: sendToIngest, wrappedFetch, timedFetch, apiHeaders
     };

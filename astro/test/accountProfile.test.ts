@@ -203,7 +203,9 @@ describe('/account profile: email change', () => {
         expect(note(r)).toBe('email-done');
         // each live subscription's metadata (what the webhook keys on), the search's second purchase too but not
         // the ended one; and the customer's email (receipts)
-        expect(calls.map((c) => c.path).sort()).toEqual(['/v1/customers/cus_old', '/v1/customers/cus_x', '/v1/subscriptions/sub_l', '/v1/subscriptions/sub_p', '/v1/subscriptions/sub_x']);
+        expect(calls.map((c) => c.path).sort()).toEqual(['/gop/forget', '/v1/customers/cus_old', '/v1/customers/cus_x', '/v1/subscriptions/sub_l', '/v1/subscriptions/sub_p', '/v1/subscriptions/sub_x']);
+        // the sign-in log's rows move with the account (resources/signinLog.ts forgetSignIns)
+        expect(JSON.parse(calls.find((c) => c.path === '/gop/forget')!.body)).toMatchObject({ who: 'old@example.com', to: 'new@example.com' });
         expect(calls.find((c) => c.path === '/v1/subscriptions/sub_p')!.body).toContain('metadata%5Bgop_email%5D=new%40example.com');
         expect(calls.find((c) => c.path === '/v1/customers/cus_old')!.body).toContain('email=new%40example.com');
         for (const k of ['pro:ent', 'pro:cust', 'bill:subs', 'pro:acct', 'pro:board']) {
@@ -304,7 +306,7 @@ describe('/account profile: email change', () => {
         const t = await startEmailChange('old@example.com', 'new@example.com');
         expect(note(await confirm(t, 'old@example.com'))).toBe('email-done');
         expect(await kv.get('pro:ent:new@example.com', 'json')).toMatchObject({ tier: 'program', team: '333', addons: ['portal'] });
-        expect(calls).toEqual([]);
+        expect(calls.map((c) => c.path)).toEqual(['/gop/forget']);  // nothing in Stripe; the sign-in log's rows move
     });
 
     test('a refunded or disputed subscription moves held: the move never gives its access back', async () => {

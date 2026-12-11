@@ -4,18 +4,18 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 
 // The customer sign-in log (resources/signinLog.ts, python/sql/2026-12-11_signin_log.sql): what each sign-in
-// handler records, and that no row carries an address or an IP. The ingest POST is a stubbed fetch.
+// handler records (the address, never an IP), and its erasure. The ingest POST is a stubbed fetch.
 const secrets: Record<string, string> = { PRO_COOKIE_SECRET: 'pro-secret', ADMIN_PASS: 'test-secret', GOP_INGEST_KEY: 'ingest-key', PYTHON_HTTP_URL: 'https://api.test' };
 vi.mock('astro:env/server', () => ({ getSecret: (k: string) => secrets[k] }));
 vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV')).memEnv }));
 vi.mock('astro:middleware', () => ({ defineMiddleware: (fn: unknown) => fn }));
 
-import { memEnv, PRO_BUCKET, SESSION } from './helpers/memKV';
+import { memEnv, memKV, PRO_BUCKET, SESSION } from './helpers/memKV';
 import { coarseIp, createCollector, gopStorage, type GopEvent } from '../src/utils/telemetry';
 import { customerKey, mintProCookie, PRO_AUTH_NONCE_COOKIE, PRO_COOKIE } from '../src/utils/pro';
 import { grantEntitlement } from '../src/utils/entitlements';
 import { mintPreviewCookie, PREVIEW_COOKIE } from '../src/utils/preview';
-import { logSignIn, signInEvents } from '../src/resources/signinLog';
+import { forgetSignIns, logSignIn, retryForgets, signInEvents } from '../src/resources/signinLog';
 import { createLoginToken, updateEntitlement } from '../src/resources/pro';
 
 const DAY = 86_400_000;
@@ -67,14 +67,14 @@ describe('what a row may carry', () => {
         expect(await customerKey('other@example.edu')).not.toBe(key);
     });
 
-    test('a row names the customer by key and the visitor by network; a sign-in also sends first-seen', async () => {
-        const who = await customerKey('coach@example.edu');
-        const ok = await signInEvents(new Headers(VISITOR), { email: 'coach@example.edu', step: 'signin', method: 'google', ok: true, reason: 'ignored when ok' });
+    test('a row names the customer by address and the visitor by network; a sign-in also sends first-seen', async () => {
+        const who = 'coach@example.edu';
+        const ok = await signInEvents(new Headers(VISITOR), { email: ' Coach+gop@Example.edu ', step: 'signin', method: 'google', ok: true, reason: 'ignored when ok' });
         expect(ok).toEqual([
             { table: 'signin_log', row: { who, step: 'signin', method: 'google', ok: true, reason: null, ip_net: '203.0.113.0/24' } },
             { table: 'customer_seen', row: { who, source: 'signin' } },
         ]);
-        expect(JSON.stringify(ok)).not.toMatch(/coach|203\.0\.113\.77/);
+        expect(JSON.stringify(ok)).not.toMatch(/203\.0\.113\.77/);
         // a failure, a link request and an attempt without a valid address send no first-seen row
         for (const a of [
             { email: 'coach@example.edu', step: 'signin', method: 'email', ok: false, reason: 'bad-link' },
@@ -128,7 +128,7 @@ describe('the handlers', () => {
                 method: 'POST', body: new URLSearchParams({ t }), headers: { ...VISITOR, cookie: `${PRO_AUTH_NONCE_COOKIE}=${'a'.repeat(64)}` },
             }), locals,
         }));
-        const who = await customerKey('coach@example.edu');
+        const who = 'coach@example.edu';
         const good = await post(await createLoginToken('coach@example.edu'));
         expect(rows(good)).toEqual([{ who, step: 'signin', method: 'email', ok: true, reason: null, ip_net: '203.0.113.0/24' }]);
         expect(rows(good, 'customer_seen')).toEqual([{ who, source: 'signin' }]);
@@ -158,7 +158,7 @@ describe('the handlers', () => {
         const post = (email: string) => batch(() => c.renderToString(Login, {
             request: new Request('https://gameonpaper.com/pro/login', { method: 'POST', body: new URLSearchParams({ email }), headers: VISITOR }), locals,
         }));
-        const who = await customerKey('coach@example.edu');
+        const who = 'coach@example.edu';
         // the lookup and the send run after the response, so their row is posted on its own
         expect(await post('Coach@Example.edu')).toEqual([]);
         expect(await post('coach@example.edu')).toEqual([]);  // inside the address's minute
@@ -166,9 +166,9 @@ describe('the handlers', () => {
         expect(posted.map((events) => rows(events)[0])).toEqual([
             { who, step: 'request', method: 'email', ok: true, reason: null, ip_net: '203.0.113.0/24' },
             { who, step: 'request', method: 'email', ok: false, reason: 'cooldown', ip_net: '203.0.113.0/24' },
-            { who: await customerKey('stranger@example.edu'), step: 'request', method: 'email', ok: false, reason: 'no-entitlement', ip_net: '203.0.113.0/24' },
+            { who: 'stranger@example.edu', step: 'request', method: 'email', ok: false, reason: 'no-entitlement', ip_net: '203.0.113.0/24' },
         ]);
-        expect(JSON.stringify(posted)).not.toMatch(/example\.edu|203\.0\.113\.77/);
+        expect(JSON.stringify(posted)).not.toMatch(/203\.0\.113\.77/);
         // refused before anything is looked up: on the request's own batch, with no address kept
         expect(rows(await post('not an address'))).toEqual([{ who: null, step: 'request', method: 'email', ok: false, reason: 'bad-address', ip_net: '203.0.113.0/24' }]);
         expect(posted).toHaveLength(3);
@@ -179,7 +179,7 @@ describe('the handlers', () => {
         const post = (email: string) => batch(() => c.renderToString(Login, {
             request: new Request('https://gameonpaper.com/pro/login', { method: 'POST', body: new URLSearchParams({ email }), headers: VISITOR }), locals,
         }));
-        const who = await customerKey('coach@example.edu');
+        const who = 'coach@example.edu';
         const base = { step: 'request', method: 'email', ok: false, ip_net: '203.0.113.0/24' };
         // Turnstile on and no token: whoever failed the check typed the address, so the row carries no key
         Object.assign(secrets, { TURNSTILE_SITE_KEY: 'site', TURNSTILE_SECRET_KEY: 'secret' });
@@ -198,7 +198,7 @@ describe('the handlers', () => {
             request: new Request('https://gameonpaper.com/pro/login', { method: 'POST', body: new URLSearchParams({ email: 'other@example.edu' }), headers: VISITOR }), locals,
         }).finally(() => get.mockRestore());
         expect(html).toContain('<form');
-        expect(rows(posted[1])).toEqual([{ ...base, who: await customerKey('other@example.edu'), reason: 'error' }]);
+        expect(rows(posted[1])).toEqual([{ ...base, who: 'other@example.edu', reason: 'error' }]);
     }, 30_000);
 });
 
@@ -241,11 +241,59 @@ describe('first seen', () => {
     test('a new entitlement row sends it once; a change to the row does not', async () => {
         const grant = (email: string) => updateEntitlement(email, (cur) => grantEntitlement(cur, { tier: 'plus', expires: live.expires }));
         const created = await batch(() => grant('new@example.edu'));
-        expect(created).toEqual([{ table: 'customer_seen', row: { who: await customerKey('new@example.edu'), source: 'entitlement' } }]);
+        expect(created).toEqual([{ table: 'customer_seen', row: { who: 'new@example.edu', source: 'entitlement' } }]);
         expect(await batch(() => grant('new@example.edu'))).toEqual([]);
         expect(await batch(() => grant('coach@example.edu'))).toEqual([]);
         // outside a request there is no batch: the grant still lands
         await grant('cron@example.edu');
         expect(await SESSION.get('pro:ent:cron@example.edu', 'json')).toMatchObject({ tier: 'plus' });
+    });
+});
+
+describe('erasing and moving an address', () => {
+    let forgets: { url: string; body: any }[];
+    let up: boolean;
+    beforeEach(() => {
+        memEnv.GOP_ADMIN = memKV();
+        forgets = [];
+        up = true;
+        vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+            expect(new Headers(init?.headers).get('X-GOP-Key')).toBe('ingest-key');
+            forgets.push({ url: String(input), body: JSON.parse(String(init?.body)) });
+            return new Response('{}', { status: up ? 200 : 503 });
+        });
+    });
+    afterEach(() => { delete memEnv.GOP_ADMIN; });
+
+    test('a deletion asks the API host at once, and the night repeats it once (a row the host still held)', async () => {
+        await forgetSignIns(' Coach+gop@Example.edu ');
+        expect(forgets).toHaveLength(1);
+        expect(forgets[0].url).toBe('https://api.test/gop/forget');
+        expect(forgets[0].body).toMatchObject({ who: 'coach@example.edu', to: null });
+        expect(Date.parse(forgets[0].body.until)).toBeLessThanOrEqual(Date.now());
+        expect(await retryForgets()).toBe(1);
+        expect(forgets[1].body).toEqual(forgets[0].body);
+        // done: the next night has nothing to repeat; a kept key with no request is dropped
+        await memEnv.GOP_ADMIN.put('ops:forget:1:junk', '');
+        expect(await retryForgets()).toBe(0);
+        expect(forgets).toHaveLength(2);
+        expect((await memEnv.GOP_ADMIN.list({ prefix: 'ops:forget:' })).keys).toEqual([]);
+    });
+
+    test('one the API host refuses is kept until a night it answers; an email change carries the new address', async () => {
+        up = false;
+        await forgetSignIns('old@example.edu', 'New@Example.edu');
+        expect(await retryForgets()).toBe(0);
+        up = true;
+        forgets = [];
+        expect(await retryForgets()).toBe(1);
+        expect(forgets.map((f) => [f.body.who, f.body.to])).toEqual([['old@example.edu', 'new@example.edu']]);
+    });
+
+    test('never throws: no GOP_ADMIN, no API host', async () => {
+        delete memEnv.GOP_ADMIN;
+        vi.stubGlobal('fetch', async () => { throw new Error('down'); });
+        await expect(forgetSignIns('coach@example.edu')).resolves.toBeUndefined();
+        expect(await retryForgets()).toBe(0);
     });
 });

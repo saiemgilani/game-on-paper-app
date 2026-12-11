@@ -19,16 +19,19 @@ const iso = (days: number) => new Date(Date.now() + days * DAY).toISOString();
 const OWNER = { adminAuthed: true, adminUser: { user: 'saiem', name: 'Saiem', role: 'owner', source: 'secret' } };
 const sub = (over: Record<string, unknown> = {}) => ({ status: 'active', plan: 'gop_pro_monthly', periodEnd: 1_800_000_000, cancelAtPeriodEnd: false, cancelAt: null, customer: 'cus_ann', at: 1, ...over });
 
-/** What the API host answers per endpoint, and every URL it was asked for. null: it is down. */
+/** What the API host answers per endpoint, every URL it was asked for and each POST body. null: it is down. */
 let host: Record<string, unknown> | null;
 let asked: string[];
+let bodies: unknown[];
 beforeEach(async () => {
     SESSION.m.clear();
     host = { customers: { setup: true, seen: [], signins: [], recent: [], week: [] }, customer: { setup: true, seen: null, signins: [], errors: [] } };
     asked = [];
+    bodies = [];
     vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = new URL(String(input));
         asked.push(url.href);
+        if (init?.body) bodies.push(JSON.parse(String(init.body)));
         expect(new Headers(init?.headers).get('X-GOP-Key')).toBe('ingest-key');
         if (!host) throw new Error('down');
         return Response.json(host[url.pathname.split('/').pop()!]);
@@ -86,26 +89,26 @@ describe('the list', () => {
         const { body } = await list();
         expect(body).toMatchObject({ ok: true, total: 3, capped: false, matched: 3, page: 1, pages: 1, counts: { pro: 1, plus: 1, expired: 1 } });
         const [ann, bo, cy] = body.rows;
-        expect(ann).toMatchObject({ email: 'ann@x.org', who: await customerKey('ann@x.org'), tier: 'pro', holds: {}, providers: { google: '2026-12-09' } });
+        expect(ann).toMatchObject({ email: 'ann@x.org', tier: 'pro', holds: {}, providers: { google: '2026-12-09' } });
         expect(ann.entitlement).toMatchObject({ addons: ['portal'], sub: 'sub_ann' });
         expect(Object.keys(ann.subs).sort()).toEqual(['sub_ann', 'sub_old']);
         expect(bo).toMatchObject({ email: 'bo@x.org', tier: 'plus', subs: {}, providers: {} });
         expect(cy).toMatchObject({ email: 'cy@y.org', tier: 'expired', holds: { sub_cy: 'refund ch_1' } });
     });
 
-    test('the API host is asked by key, never by address, and its answer is joined back', async () => {
-        const [ann, bo, stranger] = await Promise.all(['ann@x.org', 'bo@x.org', 'stranger@z.org'].map(customerKey));
+    test('the API host is asked by address in a POST body, never a URL, and its answer is joined back', async () => {
+        const [ann, bo, stranger] = ['ann@x.org', 'bo@x.org', 'stranger@z.org'];
         host!.customers = {
             setup: true,
             seen: [{ who: ann, first_seen: 'Tue, 01 Dec 2026 10:00:00 GMT', source: 'entitlement' }],
-            signins: [{ who: ann, last_ok: 'Wed, 09 Dec 2026 10:00:00 GMT', failed_7d: 2 }, { who: 'f'.repeat(32), last_ok: null, failed_7d: 9 }],
+            signins: [{ who: ann, last_ok: 'Wed, 09 Dec 2026 10:00:00 GMT', failed_7d: 2 }, { who: 'gone@z.org', last_ok: null, failed_7d: 9 }],
             recent: [{ ts: 'x', who: bo, step: 'signin', method: 'email', ok: true, reason: null, ip_net: '203.0.113.0/24' },
                 { ts: 'x', who: stranger, step: 'request', method: 'email', ok: false, reason: 'no-entitlement', ip_net: null }],
             week: [{ step: 'signin', method: 'email', ok: true, n: 4 }],
         };
         const { body } = await list();
-        expect(asked).toEqual([`https://api.test/gop/admin/customers?who=${[ann, bo, await customerKey('cy@y.org')].join(',')}`]);
-        expect(asked[0]).not.toMatch(/@|x\.org/);
+        expect(asked).toEqual(['https://api.test/gop/admin/customers']);
+        expect(bodies).toEqual([{ who: 'ann@x.org,bo@x.org,cy@y.org' }]);
         expect(body.rows[0]).toMatchObject({ firstSeen: 'Tue, 01 Dec 2026 10:00:00 GMT', lastSignIn: 'Wed, 09 Dec 2026 10:00:00 GMT', failed7d: 2 });
         expect(body.rows[1]).toMatchObject({ firstSeen: null, lastSignIn: null, failed7d: 0 });
         expect(body.signin?.recent.map((r) => r.email)).toEqual(['bo@x.org', null]);
@@ -145,15 +148,15 @@ describe('the list', () => {
 });
 
 describe('one customer', () => {
-    test('the row, subscriptions, holds, account and the log, asked for by key', async () => {
-        const who = await customerKey('cy@y.org');
+    test('the row, subscriptions, holds, account and the log; errors asked for by key', async () => {
         host!.customer = { setup: true, seen: { first_seen: 'Tue, 01 Dec 2026 10:00:00 GMT', source: 'signin' },
             signins: [{ ts: 'x', step: 'signin', method: 'google', ok: false, reason: 'no-entitlement', ip_net: null }],
             errors: [{ ts: 'x', service: 'client', level: 'error', message: 'boom', path: '/pro' }] };
         const { body } = await open(' Cy+tag@Y.org ');
-        expect(body).toMatchObject({ ok: true, email: 'cy@y.org', who, tier: 'expired', holds: { sub_cy: 'refund ch_1' }, customers: ['cus_cy'], name: null });
+        expect(body).toMatchObject({ ok: true, email: 'cy@y.org', tier: 'expired', holds: { sub_cy: 'refund ch_1' }, customers: ['cus_cy'], name: null });
         expect(body.signin).toMatchObject({ setup: true, firstSeen: 'Tue, 01 Dec 2026 10:00:00 GMT', signins: [{ reason: 'no-entitlement' }], errors: [{ message: 'boom' }] });
-        expect(asked).toEqual([`https://api.test/gop/admin/customer?who=${who}`]);
+        expect(asked).toEqual(['https://api.test/gop/admin/customer']);
+        expect(bodies).toEqual([{ who: 'cy@y.org', key: await customerKey('cy@y.org') }]);
         const ann = (await open('ann@x.org')).body;
         expect(ann).toMatchObject({ tier: 'pro', name: 'Ann', providers: { email: '2026-12-01' }, customers: ['cus_ann'], holds: {} });
     });
@@ -240,7 +243,7 @@ describe('one customer', () => {
 
 describe('the tab\'s rows', () => {
     const row = (over: Partial<CustomerRow> = {}): CustomerRow => ({
-        email: 'ann@x.org', who: 'a'.repeat(32), tier: 'pro', entitlement: { tier: 'pro', expires: '2027-01-15T23:59:59.000Z', addons: ['portal'], team: 'State', plusExpires: '2027-03-01T00:00:00.000Z' },
+        email: 'ann@x.org', tier: 'pro', entitlement: { tier: 'pro', expires: '2027-01-15T23:59:59.000Z', addons: ['portal'], team: 'State', plusExpires: '2027-03-01T00:00:00.000Z' },
         subs: { sub_ann: sub() as any, sub_old: sub({ status: 'canceled' }) as any }, holds: {}, providers: { email: '2026-12-01', google: '2026-12-09' },
         firstSeen: 'Tue, 01 Dec 2026 10:00:00 GMT', lastSignIn: null, failed7d: 0, ...over,
     });
@@ -270,9 +273,9 @@ describe('the tab\'s rows', () => {
         expect(customerCells(row({ lastSignIn: 'Thu, 10 Dec 2026 10:00:00 GMT' }))[5]).toEqual([{ label: '2026-12-10', cls: 'muted' }]);
         expect(customerCells(row({ lastSignIn: 'Tue, 08 Dec 2026 10:00:00 GMT' }))[5]).toEqual([{ label: '2026-12-09 (google)', cls: 'muted' }]);
         // a capped list did not read every customer: a key with no address is unmatched, not a stranger
-        const stray = { ts: 'x', who: 'b'.repeat(32), email: null, step: 'signin', method: 'email', ok: true, reason: null, ip_net: null } as any;
-        expect(signInCells(stray)[1]).toBe('not a customer (bbbbbbbb)');
-        expect(signInCells(stray, true, true)[1]).toBe('unmatched key (bbbbbbbb)');
+        const stray = { ts: 'x', who: 'stray@z.org', email: null, step: 'signin', method: 'email', ok: true, reason: null, ip_net: null } as any;
+        expect(signInCells(stray)[1]).toBe('stray@z.org (not a customer)');
+        expect(signInCells(stray, true, true)[1]).toBe('stray@z.org (unmatched)');
         // only ended subscriptions: the one whose period ended last, wherever it sits in the stored object
         const ended = { sub_a: sub({ status: 'canceled', plan: 'older', periodEnd: 1_700_000_000 }), sub_b: sub({ status: 'canceled', plan: 'newer', periodEnd: 1_750_000_000 }) } as any;
         expect(customerCells(row({ subs: ended }))[3]).toEqual([{ label: 'newer canceled', cls: 'crit' }]);
@@ -281,8 +284,8 @@ describe('the tab\'s rows', () => {
     test('a sign-in attempt, and the log\'s state in a sentence', () => {
         const base = { ts: 'Wed, 09 Dec 2026 10:05:00 GMT', step: 'signin', method: 'google', ok: true, reason: null, ip_net: '203.0.113.0/24' };
         expect(signInCells({ ...base, email: 'ann@x.org' })).toEqual(['2026-12-09 10:05', 'ann@x.org', 'sign-in', 'google', [{ label: 'signed in', cls: 'good' }], '203.0.113.0/24']);
-        expect(signInCells({ ...base, step: 'request', ok: false, reason: 'no-entitlement', who: 'abcdef0123456789', ip_net: null }))
-            .toEqual(['2026-12-09 10:05', 'not a customer (abcdef01)', 'link request', 'google', [{ label: 'no-entitlement', cls: 'warn' }], '—']);
+        expect(signInCells({ ...base, step: 'request', ok: false, reason: 'no-entitlement', who: 'x@y.org', ip_net: null }))
+            .toEqual(['2026-12-09 10:05', 'x@y.org (not a customer)', 'link request', 'google', [{ label: 'no-entitlement', cls: 'warn' }], '—']);
         expect(signInCells({ ...base, ok: false, reason: 'send-failed' }, false)).toEqual(['2026-12-09 10:05', 'sign-in', 'google', [{ label: 'send-failed', cls: 'crit' }], '203.0.113.0/24']);
         expect(signInNote(null)).toContain('did not answer');
         expect(signInNote({ setup: false, week: [], recent: [] })).toContain('python/sql/2026-12-11_signin_log.sql');

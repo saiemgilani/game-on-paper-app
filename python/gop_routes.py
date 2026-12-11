@@ -65,6 +65,15 @@ def ingest():
 _READ_TIMEOUT_MS = 15_000
 
 
+def _rw_connect(dsn):
+    """A short-lived writer connection, for gop.forget_signins only (gop_writer can otherwise only INSERT)."""
+    import psycopg
+
+    conn = psycopg.connect(dsn, connect_timeout=5, autocommit=True)
+    conn.execute(f"SET statement_timeout = {_READ_TIMEOUT_MS}")
+    return conn
+
+
 def _ro_connect(dsn):
     """The panels' shared read connection. No read waits longer than the Worker does for its answer (15 s at
     most): past that nobody is listening, and the statement would hold _ro_lock against every other panel."""
@@ -440,7 +449,48 @@ def _page(args):
     }
 
 
-_WHO = re.compile(r"[0-9a-f]{32}")
+# an address as astro utils/pro.ts normalizeEmail leaves it (isEmail refuses whitespace, ',', ';' and a second '@')
+_WHO = re.compile(r"[^@\s,;]{1,64}@[^@\s,;]{1,190}")
+# customerKey, what error_log.context carries for a signed-in visitor
+_KEY = re.compile(r"[0-9a-f]{32}")
+
+
+def _text(v):
+    """A body field as text; anything else (a list, a number) is no value, never its repr."""
+    return v if isinstance(v, str) else ""
+
+
+def _iso(v):
+    try:
+        t = datetime.datetime.fromisoformat(_text(v).replace("Z", "+00:00"))
+        return t if t.tzinfo else None
+    except ValueError:
+        return None
+
+
+@bp.route("/gop/forget", methods=["POST"])
+def forget():
+    """Erase an address's sign-in rows (account deletion), or move them to `to` (email change). 200 once the
+    database has taken it, or when there is nothing to erase (no writer DSN, or the tables were never made); 503
+    when it could not be reached, so the Worker keeps the request for its nightly retry."""
+    if not _authed():
+        return jsonify({"ok": False}), 401
+    body = request.get_json(force=True, silent=True) or {}
+    who, to, until = _text(body.get("who")), body.get("to"), _iso(body.get("until"))
+    if not _WHO.fullmatch(who) or (to is not None and not _WHO.fullmatch(_text(to))) or until is None:
+        return jsonify({"ok": False, "error": "who, to and until"}), 400
+    dsn = os.environ.get("GOP_PG_DSN")
+    if not dsn:
+        return jsonify({"ok": True, "rows": 0})
+    try:
+        with _rw_connect(dsn) as conn:
+            if not conn.execute("SELECT to_regproc('gop.forget_signins') IS NOT NULL").fetchone()[0]:
+                return jsonify({"ok": True, "rows": 0})  # the log was never set up: nothing stored
+            n = conn.execute("SELECT gop.forget_signins(%s, %s, %s)", (who, to, until)).fetchone()[0]
+    except Exception as exc:
+        log.warning("gop forget failed: %s", type(exc).__name__)  # the type only: the message can carry the address
+        return jsonify({"ok": False}), 503
+    return jsonify({"ok": True, "rows": n})
 
 
 def _signin_setup():
@@ -455,10 +505,9 @@ def _signin_setup():
 def _customers(args):
     """First-seen and sign-in summary for the customers on one page of the Customers tab.
 
-    `who` is a comma-joined list of address hashes (astro utils/pro.ts customerKey); the
-    Worker holds the addresses and joins them back. `recent` is every customer's latest attempts.
+    `who` is a comma-joined list of addresses, sent in a POST body. `recent` is everyone's latest attempts.
     """
-    who = [w for w in (args.get("who") or "").split(",") if _WHO.fullmatch(w)][:100]
+    who = [w for w in _text(args.get("who")).split(",") if _WHO.fullmatch(w)][:100]
     setup = _signin_setup()
     empty = {"setup": setup, "seen": [], "signins": [], "recent": [], "week": []}
     if not setup:
@@ -480,8 +529,9 @@ def _customers(args):
 
 
 def _customer(args):
-    """One customer's sign-in attempts and the errors logged while they were signed in."""
-    who = args.get("who") or ""
+    """One customer's sign-in attempts (`who`, the address) and the errors logged while they were signed in
+    (`key`, their customerKey, which is what error_log carries)."""
+    who, key = _text(args.get("who")), _text(args.get("key"))
     if not _WHO.fullmatch(who):
         return {"setup": False, "seen": None, "signins": [], "errors": []}
     p = {"who": who}
@@ -492,8 +542,8 @@ def _customer(args):
     # error_log rows carry the hash only for a signed-in visitor (astro middleware.ts, api/client-log.ts).
     # Fail-open like the Errors tab: this read failing must not hide the sign-ins that did load.
     errors = _q("""SELECT ts, service, level, message, path FROM gop.error_log
-        WHERE ts > now() - interval '30 days' AND context->>'who' = %(who)s
-        ORDER BY ts DESC LIMIT 20""", p)
+        WHERE ts > now() - interval '30 days' AND context->>'who' = %(key)s
+        ORDER BY ts DESC LIMIT 20""", {"key": key}) if _KEY.fullmatch(key) else []
     if seen is None or signins is None:  # a failed read is not "no attempts"
         return {"setup": None, "seen": None, "signins": [], "errors": errors}
     return {"setup": setup, "seen": (seen or [None])[0], "signins": signins, "errors": errors}
@@ -645,11 +695,13 @@ _ADMIN = {
 }
 
 
-@bp.route("/gop/admin/<name>", methods=["GET"])
+@bp.route("/gop/admin/<name>", methods=["GET", "POST"])
 def admin(name):
     if not _authed():
         return jsonify({"ok": False}), 401
     fn = _ADMIN.get(name)
     if fn is None:
         return jsonify({"error": "unknown endpoint"}), 404
-    return jsonify(fn(request.args))
+    # POST: the Customers tab's addresses ride in the body, never a URL (which access logs keep)
+    body = request.get_json(silent=True) if request.method == "POST" else None
+    return jsonify(fn(body if isinstance(body, dict) else request.args))

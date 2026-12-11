@@ -264,6 +264,8 @@ describe('account deletion', () => {
             expect(mine[0].body).toBe('metadata%5Bgop_email%5D=');
         }
         expect(calls.some((c) => /sub_c|sub_b|customers/.test(c.path))).toBe(false);
+        // the address's sign-in log rows are erased (resources/signinLog.ts forgetSignIns)
+        expect(calls.filter((c) => c.path === '/gop/forget').map((c) => JSON.parse(c.body))).toMatchObject([{ who: 'a@example.com', to: null }]);
         for (const k of ['pro:ent', 'pro:cust', 'pro:board', 'pro:acct', 'pro:filters', 'bill:subs']) expect(await kv.get(`${k}:a@example.com`), k).toBeNull();
         expect(await kv.get('plus:teams:a@example.com:cfb')).toBeNull();
         const ha = await sha256Hex('a@example.com');
