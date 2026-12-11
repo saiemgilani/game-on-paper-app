@@ -63,10 +63,10 @@ SCHEDULE = {
 }
 GAME_ID = re.compile(r"^\d{6,12}$")  # the endpoint's own id rule: one bad id refuses the whole request
 STATUS_CHUNK = 200  # ids per dry-run request (R2 heads only)
-# Settled finals ESPN has no play-by-play for: every build of these answered "Game ID N has no PBP" or "No data
-# available for this game." (all 860 failures in the manifests of run 48554545451, 2026-12-10; 2004-2025, most of them
-# 2004-2007 CFB). They are not tried again and not counted as missing; one that gains a copy still counts as covered.
-# Delete an id here to try it again.
+# Settled finals with no play-by-play to build from: every build answered "Game ID N has no PBP" (the processor got
+# zero plays, python.ts parsePlays) or "No data available for this game." (all 860 failures in the manifests of run
+# 48554545451, 2026-12-10; 2004-2025, most of them 2004-2007 CFB). They are not tried again and not counted as missing;
+# one that gains a copy still counts as covered. Delete an id (or the list) to try again after a processor change.
 NO_PBP = {
     "cfb": frozenset(
         """
