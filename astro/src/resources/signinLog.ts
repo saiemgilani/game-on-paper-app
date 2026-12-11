@@ -10,7 +10,7 @@
 //   signin   google   signed in     denied | state | exchange | token | unverified | no-entitlement | not-configured
 // A request the rate limit refused gets no row (request_log has its 429). The log is still not flood-proof:
 // /pro/auth has no rate limit, so each bad link adds a row, as it already adds one to request_log.
-import { env, waitUntil } from 'cloudflare:workers';
+import { env } from 'cloudflare:workers';
 import { getSecret } from 'astro:env/server';
 import { listKeys } from '../utils/kvList';
 import { isEmail, normalizeEmail } from '../utils/pro';
@@ -49,8 +49,8 @@ export async function logSignIn(headers: Headers, a: SignInAttempt, after = fals
 type Forget = { who: string; to: string | null; until: string };
 export const FORGET_PREFIX = 'ops:forget:';
 const FORGET_TTL_S = 30 * 86_400;
-// the nightly run leaves a request this young alone: the API host may still hold its rows in its write buffer, and a
-// fresh key may not be listed yet (KV lists are eventually consistent), which could reorder a move and an erase
+// a request waits this long before it runs: the API host may still hold its rows in its write buffer, and a fresh key
+// may not be listed yet (KV lists are eventually consistent), which could reorder a move and an erase
 const FORGET_SETTLE_MS = 15 * 60_000;
 let lastKeyMs = 0;
 const store = (): KVNamespace | undefined => (env as { GOP_ADMIN?: KVNamespace }).GOP_ADMIN;
@@ -67,42 +67,47 @@ async function postForget(job: Forget): Promise<'done' | 'drop' | 'keep'> {
 }
 
 /**
- * Erase an address's sign-in rows (account deletion), or move them to `to` (email change). Never throws. The request
- * is also kept in GOP_ADMIN and repeated at 04:00 UTC (retryForgets): that finishes one the API host did not take, and
- * catches a row it still held in its write buffer. The kept request holds the address for at most 30 days: one the
- * API host refuses for 30 nights is dropped. Only the KV write is awaited: the call to the API host runs after the
- * response (waitUntil), so a slow host never slows a deletion or an email change.
+ * Erase an address's sign-in rows (account deletion), or move them to `to` (email change). Never throws, never waits
+ * on the API host: the request is kept in GOP_ADMIN and runForgets does it once, in the order requests were made, 15
+ * to 30 minutes later. Running each once and in order keeps a move from taking rows a later account wrote at the
+ * same address (A moves to B, then C moves to the freed A). The kept request holds the address for at most 30 days:
+ * one the API host refuses that long is dropped. Without GOP_ADMIN (or when the put fails) it is asked at once.
  */
 export async function forgetSignIns(email: string, to?: string): Promise<void> {
     const job: Forget = { who: normalizeEmail(email), to: to ? normalizeEmail(to) : null, until: new Date().toISOString() };
-    // keyed by time (KV lists keys by name), so the nightly run repeats requests in the order they were made; never
-    // the same millisecond twice in an isolate, and the address rides in the metadata, not the key name the KV
-    // browser shows. shortcut: metadata is capped at 1,024 bytes, which two long non-ASCII addresses can pass; the
-    // put then fails and only the call below runs
+    // keyed by time (KV lists keys by name), so requests run in the order they were made; never the same millisecond
+    // twice in an isolate, and the address rides in the metadata, not the key name the KV browser shows.
+    // shortcut: metadata is capped at 1,024 bytes, which two long non-ASCII addresses can pass; then it is asked now
     lastKeyMs = Math.max(Date.now(), lastKeyMs + 1);
-    try { await store()?.put(`${FORGET_PREFIX}${lastKeyMs}:${crypto.randomUUID()}`, '', { metadata: job, expirationTtl: FORGET_TTL_S }); } catch { /* the call below still runs */ }
-    const sent = postForget(job);
-    // no request context to wait on (a test's module mock): wait here instead
-    try { waitUntil(sent); } catch { await sent; }
+    const kv = store();
+    if (kv) {
+        try { await kv.put(`${FORGET_PREFIX}${lastKeyMs}:${crypto.randomUUID()}`, '', { metadata: job, expirationTtl: FORGET_TTL_S }); return; } catch { /* asked now, below */ }
+    }
+    await postForget(job);
 }
 
+const keyAge = (name: string) => Date.now() - Number(name.slice(FORGET_PREFIX.length).split(':', 1)[0]);
+
 /**
- * The nightly repeat, oldest first, of requests at least 15 minutes old: each the API host takes is done and removed,
- * one it answers 400 is dropped. It stops at the first it cannot take (down, or not deployed yet), so a move is never
- * overtaken by a later erase of the address it moved to. Returns how many were done.
+ * Every 15 minutes: the kept requests at least 15 minutes old, oldest first. Each the API host takes is done and
+ * removed; one it answers 400 is dropped. It stops at the first it cannot take (down, or not deployed yet), so no
+ * request ever runs before an earlier one; when that one is over a day old it throws, so the cron records a failure
+ * the daily digest shows (with no address). Returns how many were done.
  */
-export async function retryForgets(): Promise<number> {
+export async function runForgets(): Promise<number> {
     const kv = store();
     if (!kv) return 0;
     let done = 0;
-    // shortcut: 200 kept requests a night (a call and a delete each, about 400 of the cron run's 1,000 subrequests,
-    // beside the marker sweep); the rest wait a night. Deletions are a handful a day: raise it if they pile up
-    for (const k of await listKeys(kv, FORGET_PREFIX, 200)) {
+    // shortcut: 50 a run (a call and a delete each), 4,800 a day; deletions are a handful a day: raise it if they pile up
+    for (const k of await listKeys(kv, FORGET_PREFIX, 50)) {
         const job = k.metadata as Forget | undefined;
         if (!job?.who) { await kv.delete(k.name); continue; }
-        if (!(Number(k.name.slice(FORGET_PREFIX.length).split(':', 1)[0]) <= Date.now() - FORGET_SETTLE_MS)) break;
+        if (!(keyAge(k.name) >= FORGET_SETTLE_MS)) break;
         const got = await postForget(job);
-        if (got === 'keep') break;
+        if (got === 'keep') {
+            if (keyAge(k.name) > 86_400_000) throw new Error(`the API host has not taken a kept request for ${Math.floor(keyAge(k.name) / 86_400_000)} d; ${done} done this run`);
+            break;
+        }
         await kv.delete(k.name);
         if (got === 'done') done++;
     }

@@ -478,9 +478,9 @@ def _iso(v):
 @bp.route("/gop/forget", methods=["POST"])
 def forget():
     """Erase an address's sign-in rows (account deletion), or move them to `to` (email change). 200 once the
-    database has taken it, or when there is nothing to erase (no writer DSN, or the tables were never made); 503
-    when it could not be reached or the function is missing beside the tables, so the Worker keeps the request for
-    its nightly retry. 400 (a request that can never succeed) the Worker drops."""
+    database has taken it, or when the tables were never made; 503 when there is no writer DSN, the database could
+    not be reached or the function is missing beside the tables, so the Worker keeps the request for its nightly
+    retry (an unset DSN must never read as erased). 400 (a request that can never succeed) the Worker drops."""
     if not _authed():
         return jsonify({"ok": False}), 401
     body = request.get_json(force=True, silent=True) or {}
@@ -489,7 +489,7 @@ def forget():
         return jsonify({"ok": False, "error": "who, to and until"}), 400
     dsn = os.environ.get("GOP_PG_DSN")
     if not dsn:
-        return jsonify({"ok": True, "rows": 0})
+        return jsonify({"ok": False}), 503
     try:
         with _rw_connect(dsn) as conn:
             fn, made = conn.execute(
@@ -716,10 +716,10 @@ def admin(name):
     fn = _ADMIN.get(name)
     if fn is None:
         return jsonify({"error": "unknown endpoint"}), 404
-    # the Customers tab's addresses ride in a POST body, never a URL (which access logs keep)
-    if name in ("customers", "customer") and request.method != "POST":
-        return jsonify({"error": "POST"}), 405
-    body = request.get_json(silent=True) if request.method == "POST" else None
-    if name in ("customers", "customer"):  # the body only: a ?who= on the URL is not read
+    # the Customers tab's addresses ride in a POST body, never a URL (which access logs keep): a ?who= is not read
+    if name in ("customers", "customer"):
+        if request.method != "POST":
+            return jsonify({"error": "POST"}), 405
+        body = request.get_json(silent=True)
         return jsonify(fn(body if isinstance(body, dict) else {}))
-    return jsonify(fn(body if isinstance(body, dict) else request.args))
+    return jsonify(fn(request.args))

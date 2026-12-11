@@ -7,7 +7,7 @@ import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/containe
 // handler records (the address, never an IP), and its erasure. The ingest POST is a stubbed fetch.
 const secrets: Record<string, string> = { PRO_COOKIE_SECRET: 'pro-secret', ADMIN_PASS: 'test-secret', GOP_INGEST_KEY: 'ingest-key', PYTHON_HTTP_URL: 'https://api.test' };
 vi.mock('astro:env/server', () => ({ getSecret: (k: string) => secrets[k] }));
-vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV')).memEnv, waitUntil: (p: Promise<unknown>) => { void p; } }));
+vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV')).memEnv }));
 vi.mock('astro:middleware', () => ({ defineMiddleware: (fn: unknown) => fn }));
 
 import { memEnv, memKV, PRO_BUCKET, SESSION } from './helpers/memKV';
@@ -15,7 +15,7 @@ import { coarseIp, createCollector, gopStorage, type GopEvent } from '../src/uti
 import { customerKey, mintProCookie, PRO_AUTH_NONCE_COOKIE, PRO_COOKIE } from '../src/utils/pro';
 import { grantEntitlement } from '../src/utils/entitlements';
 import { mintPreviewCookie, PREVIEW_COOKIE } from '../src/utils/preview';
-import { forgetSignIns, logSignIn, retryForgets, signInEvents } from '../src/resources/signinLog';
+import { forgetSignIns, logSignIn, runForgets, signInEvents } from '../src/resources/signinLog';
 import { createLoginToken, updateEntitlement } from '../src/resources/pro';
 
 const DAY = 86_400_000;
@@ -253,11 +253,12 @@ describe('first seen', () => {
 describe('erasing and moving an address', () => {
     let forgets: { url: string; body: any }[];
     let status: number;
-    const night = () => vi.setSystemTime(Date.now() + 16 * 60_000);  // the 04:00 run, past the 15-minute settle
     let day = 0;
+    const later = (min: number) => vi.setSystemTime(Date.now() + min * 60_000);
+    const kept = async () => (await memEnv.GOP_ADMIN.list({ prefix: 'ops:forget:' })).keys;
     beforeEach(() => {
         vi.useFakeTimers({ toFake: ['Date'] });
-        vi.setSystemTime(Date.UTC(2027, 0, 1) + 86_400_000 * day++);  // each test a later day: keys only move forward
+        vi.setSystemTime(Date.UTC(2027, 0, 1) + 7 * 86_400_000 * day++);  // each test a later week: keys only move forward
         memEnv.GOP_ADMIN = memKV();
         forgets = [];
         status = 200;
@@ -269,66 +270,65 @@ describe('erasing and moving an address', () => {
     });
     afterEach(() => { delete memEnv.GOP_ADMIN; vi.useRealTimers(); });
 
-    test('a deletion asks the API host at once; the night repeats it once, not before it settles', async () => {
+    test('a deletion is kept, never waits on the API host, and runs once after it settles', async () => {
         await forgetSignIns(' Coach+gop@Example.edu ');
+        expect(forgets).toEqual([]);  // the deletion asked nothing of the API host
+        // minutes old: the host may still hold its rows in its buffer, so the run leaves it for the next one
+        expect(await runForgets()).toBe(0);
+        expect(forgets).toEqual([]);
+        later(16);
+        expect(await runForgets()).toBe(1);
         expect(forgets).toHaveLength(1);
         expect(forgets[0].url).toBe('https://api.test/gop/forget');
         expect(forgets[0].body).toMatchObject({ who: 'coach@example.edu', to: null });
-        expect(Date.parse(forgets[0].body.until)).toBeLessThanOrEqual(Date.now());
-        // minutes old: the host may still hold its rows in its buffer, so the night leaves it for the next one
-        expect(await retryForgets()).toBe(0);
-        expect(forgets).toHaveLength(1);
-        night();
-        expect(await retryForgets()).toBe(1);
-        expect(forgets[1].body).toEqual(forgets[0].body);
-        // done: the next night has nothing to repeat; a kept key with no request is dropped
+        expect(Date.parse(forgets[0].body.until)).toBeLessThan(Date.now());
+        // once: nothing runs again; a kept key with no request is dropped
         await memEnv.GOP_ADMIN.put('ops:forget:1:junk', '');
-        expect(await retryForgets()).toBe(0);
-        expect(forgets).toHaveLength(2);
-        expect((await memEnv.GOP_ADMIN.list({ prefix: 'ops:forget:' })).keys).toEqual([]);
+        expect(await runForgets()).toBe(0);
+        expect(forgets).toHaveLength(1);
+        expect(await kept()).toEqual([]);
     });
 
-    test('one the API host cannot take is kept, in order, until a night it answers; an email change carries the new address', async () => {
+    test('requests run in the order made, a refusal holds the later ones, and a day of refusals fails the run', async () => {
         status = 503;
-        await forgetSignIns('old@example.edu', 'New@Example.edu');
-        await forgetSignIns('new@example.edu');  // the same millisecond: still after the move
-        forgets = [];
-        night();
-        // the first refusal stops the night: the erase of the new address never overtakes the move to it
-        expect(await retryForgets()).toBe(0);
-        expect(forgets).toHaveLength(1);
+        await forgetSignIns('old@example.edu', 'New@Example.edu');  // A moves to B
+        await forgetSignIns('c@example.edu', 'old@example.edu');    // then C takes the freed A, the same millisecond
+        later(16);
+        expect(await runForgets()).toBe(0);
+        expect(forgets).toHaveLength(1);  // the first refusal stops the run: C's move never runs before A's
+        later(25 * 60);
+        const err = await runForgets().then(() => null, (e: Error) => e);
+        expect(err?.message).toMatch(/has not taken a kept request for 1 d; 0 done/);
+        expect(err?.message).not.toMatch(/example/);
         status = 200;
         forgets = [];
-        expect(await retryForgets()).toBe(2);
-        expect(forgets.map((f) => [f.body.who, f.body.to])).toEqual([['old@example.edu', 'new@example.edu'], ['new@example.edu', null]]);
+        expect(await runForgets()).toBe(2);
+        expect(forgets.map((f) => [f.body.who, f.body.to])).toEqual([['old@example.edu', 'new@example.edu'], ['c@example.edu', 'old@example.edu']]);
         // the kept key names no address (the KV browser shows key names)
         await forgetSignIns('coach@example.edu');
-        expect(JSON.stringify((await memEnv.GOP_ADMIN.list({ prefix: 'ops:forget:' })).keys.map((k: any) => k.name))).not.toContain('coach');
+        expect(JSON.stringify((await kept()).map((k: any) => k.name))).not.toContain('coach');
     });
 
-    test('one the API host answers 400 can never succeed: dropped, and the night goes on', async () => {
+    test('one the API host answers 400 can never succeed: dropped, and the run goes on', async () => {
         await forgetSignIns('bad@example.edu');
         await forgetSignIns('good@example.edu');
-        night();
+        later(16);
         let n = 0;
         vi.stubGlobal('fetch', async (_: RequestInfo | URL, init?: RequestInit) => {
             forgets.push({ url: '', body: JSON.parse(String(init?.body)) });
             return new Response('{}', { status: n++ === 0 ? 400 : 200 });
         });
-        forgets = [];
-        expect(await retryForgets()).toBe(1);
+        expect(await runForgets()).toBe(1);
         expect(forgets.map((f) => f.body.who)).toEqual(['bad@example.edu', 'good@example.edu']);
-        expect((await memEnv.GOP_ADMIN.list({ prefix: 'ops:forget:' })).keys).toEqual([]);
+        expect(await kept()).toEqual([]);
     });
 
-    test('never throws or waits: no GOP_ADMIN, an API host down or one that never answers', async () => {
+    test('never throws: without GOP_ADMIN it asks at once, and an API host that is down costs nothing', async () => {
         delete memEnv.GOP_ADMIN;
+        await forgetSignIns('Coach@Example.edu');
+        expect(forgets.map((f) => f.body.who)).toEqual(['coach@example.edu']);
         vi.stubGlobal('fetch', async () => { throw new Error('down'); });
         await expect(forgetSignIns('coach@example.edu')).resolves.toBeUndefined();
-        expect(await retryForgets()).toBe(0);
-        memEnv.GOP_ADMIN = memKV();
-        vi.stubGlobal('fetch', () => new Promise(() => {}));
-        await expect(forgetSignIns('coach@example.edu')).resolves.toBeUndefined();  // the deletion is not held up
-        expect((await memEnv.GOP_ADMIN.list({ prefix: 'ops:forget:' })).keys).toHaveLength(1);
+        expect(await runForgets()).toBe(0);
     });
 });

@@ -37,31 +37,34 @@ GRANT INSERT ON gop.customer_seen TO gop_writer;
 GRANT SELECT ON gop.customer_seen TO gop_reader;
 
 -- Erase an address's rows (account deletion), or with move_to move them to its new address (email change).
--- Only rows up to `until` (when the Worker asked): the nightly repeat of the same request (astro
--- resources/signinLog.ts retryForgets) then never touches what a new account at that address writes since.
--- signin_log.ts is when the API host received the row, so one it receives after the request stays (pruned at 13
--- months); customer_seen gets a minute past `until`, as its first_seen is the database's now() at the host's
--- flush, seconds after the row was made.
+-- Only rows up to a minute past `until` (when the Worker asked), so a request the Worker runs late (astro
+-- resources/signinLog.ts runForgets, 15 to 30 minutes on) never touches what a new account there writes later. The
+-- minute covers the clocks involved: signin_log.ts is when the API host received the row and customer_seen's
+-- first_seen the database's now() at the host's flush (every few seconds; a failed flush drops, never delays).
 -- SECURITY DEFINER so gop_writer, which can only INSERT, can run this and nothing wider; search_path pinned.
+-- One transaction, so the function is never executable by PUBLIC between its creation and the REVOKE.
+BEGIN;
 CREATE OR REPLACE FUNCTION gop.forget_signins(addr text, move_to text DEFAULT NULL, until timestamptz DEFAULT now())
 RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
-DECLARE n integer; seen_until timestamptz := until + interval '1 minute';
+DECLARE n integer; cut timestamptz := until + interval '1 minute';
 BEGIN
+    IF move_to = addr THEN RETURN 0; END IF;  -- a move onto itself would delete its own first-seen row
     IF move_to IS NULL THEN
-        DELETE FROM gop.signin_log WHERE who = addr AND ts <= until;
+        DELETE FROM gop.signin_log WHERE who = addr AND ts <= cut;
     ELSE
-        UPDATE gop.signin_log SET who = move_to WHERE who = addr AND ts <= until;
+        UPDATE gop.signin_log SET who = move_to WHERE who = addr AND ts <= cut;
     END IF;
     GET DIAGNOSTICS n = ROW_COUNT;
     IF move_to IS NOT NULL THEN
         -- the earlier first-seen date wins when the new address has one already
         INSERT INTO gop.customer_seen AS c (who, first_seen, source)
-            SELECT move_to, first_seen, source FROM gop.customer_seen WHERE who = addr AND first_seen <= seen_until
+            SELECT move_to, first_seen, source FROM gop.customer_seen WHERE who = addr AND first_seen <= cut
             ON CONFLICT (who) DO UPDATE SET first_seen = EXCLUDED.first_seen, source = EXCLUDED.source
             WHERE EXCLUDED.first_seen < c.first_seen;
     END IF;
-    DELETE FROM gop.customer_seen WHERE who = addr AND first_seen <= seen_until;
+    DELETE FROM gop.customer_seen WHERE who = addr AND first_seen <= cut;
     RETURN n;
 END $$;
 REVOKE ALL ON FUNCTION gop.forget_signins(text, text, timestamptz) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION gop.forget_signins(text, text, timestamptz) TO gop_writer;
+COMMIT;

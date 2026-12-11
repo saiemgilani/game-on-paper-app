@@ -424,7 +424,7 @@ def test_forget_with_nothing_stored_is_done_and_a_database_down_is_503(client, m
         return client.post("/gop/forget", json={"who": "a@x.org", "until": "2026-12-11T20:00:00Z"}, headers={"X-GOP-Key": "k"})
 
     monkeypatch.delenv("GOP_PG_DSN", raising=False)
-    assert post().get_json() == {"ok": True, "rows": 0}  # no writer: nothing was ever logged
+    assert post().status_code == 503  # no writer DSN: kept for the night, never read as erased
     monkeypatch.setenv("GOP_PG_DSN", "postgres://w")
     conn = _FakeRw(made=False)
     monkeypatch.setattr(gop_routes, "_rw_connect", lambda dsn: conn)
