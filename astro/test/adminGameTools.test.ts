@@ -255,6 +255,10 @@ describe('a navigating select (SELECT_NAV) keeps the override across a tab or se
     test('without an override the option is followed as is, on the /preview surface when the page is on it', () => {
         expect(nav('/nba/cup?view=odds', '/nba/cup?season=2026')).toBe('/nba/cup?season=2026');
         expect(nav('/preview/nba/cup', '/nba/cup?view=odds')).toBe('/preview/nba/cup?view=odds');
+        // the surface's own root counts as on it; an option already on the surface (or its root) is never re-prefixed
+        expect(nav('/preview', '/nba/standings?view=seeds')).toBe('/preview/nba/standings?view=seeds');
+        expect(nav('/preview/nba', '/preview')).toBe('/preview');
+        expect(nav('/previewer/x', '/nba')).toBe('/nba');
     });
     test('a relative option (the game-set selects: ?games=close) resolves on the page, once on the /preview surface', () => {
         expect(nav('/nba/team/2/2026?admin_view=preview', '?games=close#shots')).toBe('/nba/team/2/2026?games=close&admin_view=preview#shots');

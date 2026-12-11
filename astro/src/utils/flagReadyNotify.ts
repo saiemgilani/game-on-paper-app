@@ -225,9 +225,9 @@ export function hasCurrentVote(votes: unknown[], digest: string, now: number, ov
 
 /**
  * A site route on the preview surface, /preview/<path> (utils/preview.ts): every preview flag on, the route's own
- * query kept (/nba/cup?view=odds), and never cached. A plain URL with ?admin_view=preview would not do: Workers Caching
- * keys on `admin_view`, and an anonymous render of it (the reviewer before signing in, or a mail scanner) would be served
- * to the reviewer from cache. null for anything that is not a path on the site (the routes come from published JSON).
+ * query kept (/nba/cup?view=odds), and never cached. A plain URL with ?admin_view=preview would not do: only an admin
+ * session reads it, and a request without the admin cookie is keyed without it (utils/cacheKey.ts), so a reviewer who is
+ * not signed in as an admin gets the cached public page. null for anything that is not a path on the site (the routes come from published JSON).
  */
 export function previewUrl(origin: string, route: unknown): string | null {
     if (typeof route !== 'string' || !route.startsWith('/') || route.startsWith('//') || route.includes('\\')) return null;

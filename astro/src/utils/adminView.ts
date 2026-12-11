@@ -73,7 +73,7 @@ export function adminParams(search: string): [string, string][] {
 export const SELECT_NAV = "var w=window,u=new w.URL(this.value,w.location.href),q=new w.URLSearchParams(w.location.search)"
     + `,v=q.get('${VIEW_PARAM}');if(v!=='live'&&v!=='preview')v=q.get('${LEGACY_VIEW_PARAM}');`
     + `if(v==='live'||v==='preview')u.searchParams.set('${VIEW_PARAM}',v);var f=q.get('${FLAGS_PARAM}');if(f)u.searchParams.set('${FLAGS_PARAM}',f);`
-    + "var p=u.pathname;if(w.location.pathname.startsWith('/preview/')&&!p.startsWith('/preview/'))p='/preview'+p;"
+    + "var p=u.pathname,h=w.location.pathname;if((h==='/preview'||h.startsWith('/preview/'))&&p!=='/preview'&&!p.startsWith('/preview/'))p='/preview'+p;"
     + "w.location.href=p+u.search+u.hash";
 
 /** `game-page-v2:on,coaches:off` -> `{ 'game-page-v2': true, coaches: false }`. */

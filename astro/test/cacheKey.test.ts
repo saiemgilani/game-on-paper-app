@@ -16,7 +16,14 @@ describe('keyedRequest', () => {
     test('keeps every read parameter, in name order, repeated values in their order', () => {
         expect(keyed('/nba/team/2?season=2026&s=9&p=3&p=1&side=defense')).toBe('/nba/team/2?p=3&p=1&s=9&season=2026&side=defense');
         expect(keyed('/game/matchup?homeTeamId=59&awaySeason=2026')).toBe('/game/matchup?awaySeason=2026&homeTeamId=59');
-        expect(keyed('/game/401856682?flags=bball-poe:on&view=public&source=shield&preview_key=k')).toBe('/game/401856682?flags=bball-poe%3Aon&preview_key=k&source=shield&view=public');
+        const admin = { headers: { cookie: 'theme=dark; gop_admin=v2.abc.def' } };
+        expect(keyed('/game/401856682?flags=bball-poe:on&view=public&source=shield&preview_key=k&admin_view=live', admin))
+            .toBe('/game/401856682?admin_view=live&flags=bball-poe%3Aon&preview_key=k&source=shield&view=public');
+    });
+    test('keys a request without the admin cookie without the admin-only overrides, which only an admin render reads', () => {
+        expect(keyed('/game/401856682?flags=bball-poe:on&view=public&source=shield&preview_key=k&admin_view=live')).toBe('/game/401856682?preview_key=k&view=public');
+        expect(keyed('/nba/standings?view=seeds&admin_view=preview', { headers: { cookie: 'gop_admin=' } })).toBe('/nba/standings?view=seeds');
+        expect(keyed('/mbb/bracketology?admin_view=preview&view=standings', { headers: { cookie: 'gop_preview=1' } })).toBe('/mbb/bracketology?view=standings');
     });
     test("leaves Astro's endpoints, /admin, /pro and non-GET requests as sent", () => {
         for (const u of ['/_server-islands/X?e=1&p=2&z=3', '/admin/api/purge-game?ids=1&z=1', '/pro/portal?metric=rapm&z=1', '/preview/pro/portal?pos=QB&metric=rapm',

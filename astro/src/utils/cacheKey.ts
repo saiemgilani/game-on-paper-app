@@ -10,6 +10,7 @@
  * literal searchParams read and fails when one is missing here.
  */
 import { ADMIN_COOKIE } from './adminSession';
+import { FLAGS_PARAM, SOURCE_PARAM, VIEW_PARAM } from './adminView';
 import { FLAGS } from './features';
 import { FINDER_STATS, FOOTBALL_PLAYER_STATS, FOOTBALL_TEAM_STATS } from './gameFinder';
 import { isBasketballPath, isPlusGatedPage } from './plus';
@@ -64,6 +65,10 @@ export const CACHE_KEY_PARAMS: ReadonlySet<string> = new Set([
     ...Object.keys(FINDER_STATS), ...Object.keys(FOOTBALL_PLAYER_STATS), ...Object.keys(FOOTBALL_TEAM_STATS), 'ha', 'res',
 ]);
 
+/** Read only for an authenticated admin (middleware.ts applyAdminView, routes/game.ts and routes/basketball/game.ts
+ *  `?source=`), so a request without the admin cookie is keyed without them. */
+const ADMIN_ONLY_PARAMS: ReadonlySet<string> = new Set([VIEW_PARAM, FLAGS_PARAM, SOURCE_PARAM]);
+
 /** Left exactly as requested: Astro's own endpoints (server islands, actions, images) and the private,
  *  uncached /admin, /pro and /plus trees, which read or forward query strings wholesale, also as the admin
  *  preview surface's /preview/admin, /preview/pro and /preview/plus (middleware.ts rewrites those onto the trees);
@@ -75,8 +80,11 @@ export function keyedRequest(request: Request): Request {
     if (request.method !== 'GET' && request.method !== 'HEAD') return request;
     const url = new URL(request.url);
     if (!url.search || UNKEYED.test(url.pathname)) return request;
+    // the admin-only overrides count only for a request holding the admin cookie (which skipsCache renders uncached);
+    // for everyone else the middleware never reads them, so a shared ?admin_view= link is keyed as the clean URL
+    const admin = !!readCookie(request.headers.get('cookie'), ADMIN_COOKIE);
     // sort is stable, so a repeated name (`?p=1&p=2`) keeps its order
-    const kept = [...url.searchParams].filter(([k]) => CACHE_KEY_PARAMS.has(k)).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+    const kept = [...url.searchParams].filter(([k]) => CACHE_KEY_PARAMS.has(k) && (admin || !ADMIN_ONLY_PARAMS.has(k))).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
     url.search = new URLSearchParams(kept).toString();
     return new Request(url, request);
 }

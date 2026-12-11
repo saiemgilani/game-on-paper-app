@@ -228,8 +228,8 @@ evidence, and while it stands the flag gets no email; an owner override (`flagov
 the block it lifts by `block_id` (`block_ts` for an older block). The email holds:
 - what the flag does: whole sentences, up to 400 characters, of the first paragraph of its comment in
   `features.ts`, which the evidence job copies onto each card and index entry;
-- up to 4 of its routes on the uncached `/preview/<path>` surface, never `?admin_view=preview`, which Workers
-  Caching keys and could serve from an anonymous render; a Pro route also says it needs an entitlement;
+- up to 4 of its routes on the uncached `/preview/<path>` surface, never `?admin_view=preview`, which only an
+  admin session reads (anyone else is keyed without it and gets the cached public page); a Pro route also says it needs an entitlement;
 - the preview screenshots, the card and the vote link.
 
 It waits until the card at `<flag>/evidence.json` carries the index's digest and says `passing` (the digest leaves out
@@ -296,8 +296,11 @@ from the league switch on most pages. The preset purges every cached HTML page
 for a request the middleware authenticated with the `gop_admin` session cookie
 (`astro/src/utils/adminSession.ts`), which is distinct from the `gop_preview`
 cookie: a preview viewer is not an admin. For every other viewer the parameters
-below are never read, so the page, the API request and the Workers cache key
-are byte-for-byte what they are today. An admin's render is forced
+below are never read, so the page and the API request are byte-for-byte what
+they are today, and `keyedRequest` (`astro/src/utils/cacheKey.ts`) drops
+`?admin_view=`, `?flags=` and `?source=` from the Workers cache key of a
+request without the admin cookie, so a shared admin link is the public page's
+cached copy. An admin's render is forced
 uncacheable by `withPreviewCacheGuard`, for the same reason a preview render
 is: a cached copy would be served to the wrong viewer.
 

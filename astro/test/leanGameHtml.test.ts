@@ -96,10 +96,14 @@ describe('the Team Stats island', () => {
         expect(Object.keys(row).sort()).toEqual([...LADDER_FIELDS].filter((f) => f in LADDER[0]).sort());
     }, 60_000);
 
-    test("an admin's ?view= and ?flags= ride along on spansUrl, encoded, and nothing else from the URL does", async () => {
+    test("an admin's ?admin_view= and ?flags= ride along on spansUrl, encoded, and nothing else from the URL does", async () => {
         const html = await page({ league: 'cfb', preview: true, adminAuthed: true },
             `https://gameonpaper.com/game/${GAME_ID}?admin_view=preview&flags=lean-game-html:on&x=1&spoilers=off`);
         expect(teamStatsProps(html).spansUrl[1]).toBe(`/game/${GAME_ID}/spans.json?admin_view=preview&flags=lean-game-html%3Aon`);
+        // the override's old name reaches spans.json as the new one, or the deferred spans 404 for a cookieless admin
+        const legacy = await page({ league: 'cfb', preview: true, adminAuthed: true },
+            `https://gameonpaper.com/game/${GAME_ID}?view=preview&flags=lean-game-html:on`);
+        expect(teamStatsProps(legacy).spansUrl[1]).toBe(`/game/${GAME_ID}/spans.json?admin_view=preview&flags=lean-game-html%3Aon`);
     }, 60_000);
 
     test('public, overridden off, or an admin ?source= render: every span and the whole ladder, no spans.json', async () => {
