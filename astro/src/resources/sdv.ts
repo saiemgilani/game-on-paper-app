@@ -1,6 +1,6 @@
 import { getSecret } from "astro:env/server";
 import { URLSearchParams } from "node:url";
-import { ALL_TIME_MIN_SAMPLE, CURRENT_YEAR, MIN_PERCENTILE_WEEK, SDV_PLAYER_METRIC_CATEGORIES, SDV_RADAR_COLUMNS, SDV_TEAM_CARD_COLUMNS, SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_UNRANKED_COLUMNS, TEAM_SEASON_PCTILES } from "../utils/constants";
+import { ALL_TIME_MIN_SAMPLE, CFB_TEAM_METRIC_CATEGORIES, CURRENT_YEAR, MIN_PERCENTILE_WEEK, SDV_PLAYER_METRIC_CATEGORIES, SDV_RADAR_COLUMNS, SDV_TEAM_CARD_COLUMNS, SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_UNRANKED_COLUMNS, TEAM_SEASON_PCTILES } from "../utils/constants";
 import type { ESPNGameHeader } from "./espn";
 import { env } from "cloudflare:workers";
 import { calculateNormCdf, cleanUpParams, safeCachePut } from "../utils/misc";
@@ -1245,6 +1245,54 @@ export async function retrieveDeservedWins(season: number, pin?: SdvPin): Promis
         console.error(`ERROR while loading deserved wins from SDV: ${err}`);
         return [];
     }
+}
+
+/**
+ * 'cfb-fourth-downs' (and the Plus page's college season board, 'cfb-plus-fourth-downs'): cfb.team_tendencies' fourth-down
+ * columns for the season's FBS teams, joined on the ESPN team id to cfb.team_summaries' rows (the season's FBS population,
+ * each with its conference). team_tendencies counts a team's every game, FCS opponents and the postseason included, and
+ * publishes no rank, so each column's `_rank` is computed here over the FBS teams with a value: 1 the highest, except the
+ * two win-probability-left columns, where 1 is the lowest. Ties take their average rank, as the producers' `_rank` columns
+ * do. Model Go Rate is fourth_model_go over fourth_decisions; the producer's own rates are the same counts' ratios.
+ */
+export const CFB_FOURTH_DOWN_READS = ['fourth_decisions', 'fourth_model_go', 'go_rate', 'go_rate_when_model_says_go', 'fourth_agreement_rate',
+    'fourth_conversion_rate', 'fourth_wp_left_per_decision', 'fourth_wp_left'];
+const FOURTH_DOWN_LOWER_IS_BETTER = ['fourth_wp_left', 'fourth_wp_left_per_decision'];
+/** each of the board's two reads gives up after this, and the board says it could not be loaded */
+export const CFB_FOURTH_DOWNS_TIMEOUT_MS = 8000;
+export function rankCfbFourthDowns(teams: Record<string, any>[], tendencies: Record<string, any>[]): SDVTeamSummary[] {
+    const byTeam = new Map(tendencies.map((t) => [String(t.pos_team_id), t]));
+    const rows = teams.flatMap((s) => {
+        const t = byTeam.get(String(s.team_id));
+        if (!t) return [];
+        const row: Record<string, any> = { ...s, pos_team_id: t.pos_team_id };
+        for (const c of CFB_FOURTH_DOWN_READS) row[c] = typeof t[c] === 'number' && Number.isFinite(t[c]) ? t[c] : null;
+        row.fourth_model_go_rate = row.fourth_model_go !== null && row.fourth_decisions > 0 ? row.fourth_model_go / row.fourth_decisions : null;
+        return [row];
+    });
+    // ponytail: O(teams^2) per column, ~136 FBS teams x 8 columns
+    for (const key of Object.keys(CFB_TEAM_METRIC_CATEGORIES['fourth-downs'])) {
+        const sign = FOURTH_DOWN_LOWER_IS_BETTER.includes(key) ? -1 : 1;
+        const vals = rows.filter((r) => r[key] !== null).map((r) => sign * r[key]);
+        for (const r of rows) {
+            if (r[key] === null) continue;
+            const v = sign * r[key];
+            r[`${key}_rank`] = 1 + vals.filter((q) => q > v).length + (vals.filter((q) => q === v).length - 1) / 2;
+        }
+    }
+    return rows as SDVTeamSummary[];
+}
+export async function retrieveCfbFourthDowns(season: number, pin?: SdvPin): Promise<SDVTeamSummary[]> {
+    const read = (table: string, select: string[], limit: string, p?: SdvPin) => requestSDV(table, new URLSearchParams({ season: String(season), select: select.join(','), limit }),
+        undefined, 60 * 60 * 24 * 3, true, leagueSource('cfb'), false, CFB_FOURTH_DOWNS_TIMEOUT_MS, p)
+        .then((c: SDVAPIResponse<Record<string, any>>) => c?.data ?? [])
+        .catch((err: unknown) => { console.error(`ERROR while loading ${table} for the ${season} fourth-down board: ${err}`); return []; });
+    // the stamp the board shows is team_tendencies' (TeamLeaderboardPage.astro), so only that read is pinned
+    const [teams, tendencies] = await Promise.all([
+        read('team_summaries', ['pos_team', 'team_id', 'season', 'conference', 'division', 'fbs_class'], '150'),
+        read('team_tendencies', ['pos_team_id', ...CFB_FOURTH_DOWN_READS], '400', pin),
+    ]);
+    return rankCfbFourthDowns(teams, tendencies);
 }
 
 /** `filters`: extra equality filters on the table (`{ conference: 'SEC' }`, the conference filter's reads; utils/conferenceFilter.ts). */

@@ -1,5 +1,5 @@
 <script>
-    import { DVP_FIRST_SEASON, SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_UNRANKED_COLUMNS } from "../../utils/constants";
+    import { DVP_FIRST_SEASON, SDV_TEAM_UNRANKED_COLUMNS, teamBoardColumns } from "../../utils/constants";
     import { toTitleCase, modifyMetricForCategory } from "../../utils/misc";
     import { LEAGUES, leaguePath, teamCategoriesFor } from "../../utils/league";
     import { filterChoice, filterChoiceSearch, filterSearch } from "../../utils/conferenceFilter";
@@ -30,7 +30,7 @@
     }
 
     function onChangeValueWrapper(s, c, m) {
-        m = modifyMetricForCategory(c, m)
+        m = modifyMetricForCategory(c, m, league)
 
 		if (onChangeValue) {
             onChangeValue(s, c, m)
@@ -48,7 +48,8 @@
     }
 
     let optGroupMap = {};
-    for (const [c, metrics] of Object.entries(SDV_TEAM_METRIC_CATEGORIES)) {
+    // this category's columns for the league: a college board on an NFL slug has its own (CFB_TEAM_METRIC_CATEGORIES)
+    for (const [c, metrics] of Object.entries({ [category]: teamBoardColumns(category, league) ?? {} })) {
         if (category != c) {
             continue;
         }
