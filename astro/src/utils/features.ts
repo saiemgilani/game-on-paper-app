@@ -574,6 +574,22 @@ export const FLAGS: Record<string, FeatureState> = {
     // five best player games by total EPA (the scoreboard's latest week with rows). Off: ?week= is never read, the
     // boards and the scoreboard are today's byte for byte, and no weekly read is made (test/weeklyLeaders.render.test.ts).
     'weekly-leaders': 'on',
+    // N8 (parity Q3, owner 2026-12-10): 'weekly-leaders' for the NFL. A Week select on /nfl/year/N/players[/category] whose
+    // ?week=N board ranks that regular-season week's player games (per-game adv_passing / adv_rushing / adv_receiving,
+    // linked to ESPN athlete ids through the week's espn_player_box, or to the season tables' gsis ids where the rows
+    // carry nflverse short names, 2002-2013), and a Top performances list under the NFL scoreboard and week pages. A
+    // rusher's count is his rushes less kneel-downs, which the NFL box score counts and the EPA leaves out. Off: ?week= is
+    // never read on the NFL, the boards and the scoreboard are today's byte for byte (test/nflPlayerBoards.render.test.ts).
+    'nfl-weekly-leaders': 'preview',
+    // N9 (parity Q3): the five consistency columns ('leaderboard-consistency') on the NFL season player boards, read as
+    // the nfl-data producer publishes them on nfl.passing / rushing / receiving (same definitions as college: population
+    // σ of per-game EPA/play, linear 10th / 90th percentiles, boom / bust past one σ, null under 3 games). Off: today's boards.
+    'nfl-leaderboard-consistency': 'preview',
+    // N10 (parity Q3, "also add the division filter"): an All NFL / AFC / NFC / division select on the NFL season and week
+    // player boards, read from ?conference=<slug> as the college filter is (utils/conferenceFilter.ts: a division option
+    // filters the rows' `division` column), each row's conference and division in that season. Off: the parameter is not
+    // read on the NFL and the boards and their reads are today's.
+    'nfl-leaderboard-division-filter': 'preview',
     // TFD-3: the CFB scoreboard gets a sort row (live first, the default; closest projected margin; closest win %,
     // live for games in progress; a game-quality index, from current ratings) and a "red zone now" row of the games in progress with
     // the ball inside the 20 (utils/slateSort.ts, components/schedule/SchedulePage.astro). CFB only until the NFL has a

@@ -1,6 +1,6 @@
 ---
 import PlayerLeaderboardPage from "../../../../components/leaderboards/PlayerLeaderboardPage.astro";
-import { prepareLeaderboard } from "../../../../routes/leaderboards";
+import { prepareLeaderboard, prepareWeekRead } from "../../../../routes/leaderboards";
 
 const r = prepareLeaderboard(Astro, 'nfl', 'players');
 if ('notFound' in r) {
@@ -9,6 +9,8 @@ if ('notFound' in r) {
 if ('redirect' in r) {
     return Astro.redirect(r.redirect);
 }
+// N8 ('nfl-weekly-leaders'): the ?week= read, before the headers are built (routes/leaderboards.ts prepareWeekRead)
+const weekRead = await prepareWeekRead(Astro, 'nfl', r.season, "passing");
 ---
 
-<PlayerLeaderboardPage season={r.season} category={"passing"} metric={"EPAplay"} />
+<PlayerLeaderboardPage season={r.season} category={"passing"} metric={"EPAplay"} {...(weekRead ? { weekRead } : {})} />

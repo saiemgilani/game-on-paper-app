@@ -2424,3 +2424,25 @@ API row predates that and still had `true`. With `false`, the test checks that t
 play's text marks it a kick.
 
 **Used by:** `test/fourthDownPenalties.test.ts`.
+
+## `weekly-leaders-nfl-2026-w13.json.gz`
+The Data API reads 'nfl-weekly-leaders' (N8, `src/resources/weeklyLeaders.ts` with `league` 'nfl') makes for NFL 2026
+week 13, captured 2026-12-11T02:36Z, answers stored verbatim (`data` arrays), nothing edited: `weeks.first` /
+`weeks.last` are `nfl/adv_passing?season=2026&season_type=2&select=week&order=week|-week&limit=1` (weeks 1 and 13);
+`espn_schedule` is `nfl/espn_schedule?season=2026&week=13&season_type=regular&select=game_id,home_id,away_id,home_team,away_team,home_abbreviation,away_abbreviation&limit=1000`
+(14 games); `espn_player_box` is `nfl/espn_player_box?season=2026&week=13&season_type=2&select=game_id,team_id,athlete_name,athlete_id&limit=5000`
+(1,118 rows); `adv_passing` / `adv_rushing` / `adv_receiving` are each table's week 13 rows
+(`season=2026&week=13&season_type=2&select=game_id,pos_team_id,<name column>,<the module's ADV columns>&limit=5000`: 35,
+110 and 250 rows; 27 of the receiving rows name no receiver and are left out, so 223 receiving player-games); `passing` / `rushing` / `receiving` are the season tables' id rows
+(`season=2026&select=player_id,<name column>,team_id,conference,division&limit=10000`: 95, 299 and 484);
+`team_summaries` is `nfl/team_summaries?season=2026&select=team_id,conference,division&limit=500` (32 teams). The
+week's top player-game by total EPA is Bo Nix's (Denver vs Miami, +21.8); 17 rushing rows carry more carries than
+rushes (kneel-downs), two of them (Caleb Williams, Jarrett Stidham) nothing but kneel-downs. **Used by:**
+`test/nflPlayerBoards.render.test.ts`. **To regenerate:** the same reads (the tests name week 13's players).
+
+## `nfl-player-consistency-2025.json`
+The 12 best-ranked qualifiers (`TEPA_rank` 1-12) of each 2025 NFL player table, full rows as the Data API serves them
+(`nfl/<category>?season=2025&TEPA_rank__isnull=false&order=TEPA_rank&limit=12`), captured 2026-12-11T02:36Z, nothing
+edited; the consistency columns (`dispersion_games`, `EPAplay_sd`, `EPAplay_p10`, `EPAplay_p90`, `boom_rate`,
+`bust_rate`), `conference` and `division` are the producer's. **Used by:** `test/nflPlayerBoards.render.test.ts`
+(the consistency columns, and the season rows a filtered board's reads answer with). **To regenerate:** the same reads.
