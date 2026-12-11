@@ -62,10 +62,13 @@ install_file() {
   say "installed $dest"
 }
 
-# the site file without its two upstream blocks, with the include where the first one was
+# the site file without its two upstream blocks (and the comment lines right above each), with the include where
+# the first one was
 edited_site() {
   awk -v inc="$INC" '
+    /^#/ && !skip { held = held $0 "\n"; next }
     /^upstream api_(backend|light) \{/ {
+      held = ""
       skip = 1
       if (!done) {
         print "# api_backend and api_light: the serving blue/green slot'"'"'s ports, written by gop-api-switch on each deploy."
@@ -76,7 +79,8 @@ edited_site() {
     }
     skip && /^\}/ { skip = 0; next }
     skip { next }
-    { print }
+    { printf "%s", held; held = ""; print }
+    END { printf "%s", held }
   ' "$1"
 }
 
@@ -88,6 +92,20 @@ apply() {
   [ -f "$site" ] || die "no site file at $SITE_LINK"
   nginx -t -q || die "nginx -t fails before any change: fix that first"
   id gop-api >/dev/null || die "no gop-api user"
+  # the site file edit is checked before anything is written, so a site this setup does not expect changes nothing
+  local edited=""
+  if ! grep -Fq "include $INC;" "$site"; then
+    # move only the upstreams this setup knows: today's blue ports
+    if ! grep -Fq "server 127.0.0.1:3000 max_fails=3 fail_timeout=10s;" "$site" \
+       || ! grep -Fq "server 127.0.0.1:3001 max_fails=3" "$site"; then
+      die "$site's upstreams are not on 127.0.0.1:3000/3001 as expected: nothing was changed"
+    fi
+    edited=$(mktemp)
+    edited_site "$site" > "$edited"
+    if grep -q '^upstream api_' "$edited" || [ "$(grep -Fc "include $INC;" "$edited")" != 1 ]; then
+      rm -f "$edited"; die "could not move the upstream blocks out of $site: nothing was changed"
+    fi
+  fi
   [ "$DRY_RUN" = 1 ] || { install -d -m 755 "$STATE_DIR"; : > "$MANIFEST"; }
   say "stamp $STAMP"
 
@@ -106,19 +124,10 @@ apply() {
   rm -f "$tmp"
 
   # 2 and 3. nginx: the upstream include, and the slot nginx serves
-  if grep -Fq "include $INC;" "$site"; then
+  if [ -z "$edited" ]; then
     say "$site already includes $INC"
   else
-    # move only the upstreams this setup knows: today's blue ports
-    if ! grep -Fq "server 127.0.0.1:3000 max_fails=3 fail_timeout=10s;" "$site" \
-       || ! grep -Fq "server 127.0.0.1:3001 max_fails=3" "$site"; then
-      die "$site's upstreams are not on 127.0.0.1:3000/3001 as expected: nothing was changed"
-    fi
-    tmp=$(mktemp)
-    edited_site "$site" > "$tmp"
-    if grep -q '^upstream api_' "$tmp" || [ "$(grep -Fc "include $INC;" "$tmp")" != 1 ]; then
-      rm -f "$tmp"; die "could not move the upstream blocks out of $site: nothing was changed"
-    fi
+    tmp=$edited
     say "site file change:"
     diff -u "$site" "$tmp" || true
     if [ "$DRY_RUN" = 1 ]; then

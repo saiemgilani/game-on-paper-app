@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2015  # `check && check || fail` is the assertion form here
+# shellcheck source-path=SCRIPTDIR
 # Exercises gop-api-deploy.sh and gop-api-switch against stub docker/nginx/sudo/ss/curl/flock, in a temp dir:
 # the slot logic, the order of up / switch / down, and what each failure leaves serving. No docker or nginx needed.
 #   bash scripts/api-host/test_blue_green.sh
 set -euo pipefail
+# as root, gop-api-switch ignores the test paths and would rewrite the real nginx upstreams and slot file
+[ "$(id -u)" != 0 ] || { echo "run as a normal user, never as root"; exit 1; }
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 T=$(mktemp -d)
@@ -30,7 +33,8 @@ case "$1" in
       up) echo "$HEAVY_PORT $LIGHT_PORT" > "$STUB/projects/$p" ;;
       down) rm -f "$STUB/projects/$p" ;;
       ps) [ "${2:-}" = -q ] && echo "cid-$p-$3" ;;
-      port) read -r h l < "$STUB/projects/$p"; if [ "$2" = python ]; then echo "127.0.0.1:$h"; else echo "127.0.0.1:$l"; fi ;;
+      port) read -r h l < "$STUB/projects/$p"; [ -n "${STUB_BADPORT:-}" ] && h=$STUB_BADPORT l=$STUB_BADPORT
+            if [ "$2" = python ]; then echo "127.0.0.1:$h"; else echo "127.0.0.1:$l"; fi ;;
     esac ;;
 esac
 exit 0
@@ -49,7 +53,10 @@ exec "$@"
 EOF
 cat > "$T/bin/ss" <<'EOF'
 #!/usr/bin/env bash
-case "$*" in *-Htln*) [ -n "${STUB_LISTEN:-}" ] && echo "LISTEN 0 4096 127.0.0.1:$STUB_LISTEN" ;; esac
+case "$*" in
+  *-Htln*) [ -n "${STUB_LISTEN:-}" ] && echo "LISTEN 0 4096 127.0.0.1:$STUB_LISTEN" ;;
+  *established*) [ -n "${STUB_ESTABLISHED:-}" ] && echo "ESTAB 0 0 127.0.0.1:50000 127.0.0.1:$STUB_ESTABLISHED" ;;
+esac
 exit 0
 EOF
 printf '#!/usr/bin/env bash\nexit 0\n' > "$T/bin/curl"
@@ -147,8 +154,9 @@ STUB_LISTEN=3010 deploy bluegreen && fail "deploy ran with 3010 taken"
 running gop-api-blue && [ "$(cat "$T/active-slot")" = blue ] || fail "busy port: state changed"
 ok "busy port: refused"
 
-# 10. auto before the host setup (no gop-api-switch): the legacy down/up, no sudo
+# 10. auto before the host setup (no gop-api-switch, upstreams still in the site file): the legacy down/up, no sudo
 reset blue gop-api
+echo "upstream api_light {}" > "$T/etc/site"
 GOP_API_SWITCH=$T/nonexistent deploy auto || fail "auto/legacy failed"
 grep -q "auto: legacy" "$T/out" || fail "auto did not pick legacy"
 dn=$(line_of "compose -p gop-api .* down"); up=$(line_of "compose -p gop-api .* up -d")
@@ -175,8 +183,30 @@ deploy start || fail "boot start failed"
 grep -q "compose -p gop-api-green .* up -d" "$T/calls" || fail "boot did not start green"
 reset blue gop-api
 deploy start || fail "boot start (pre-blue/green project) failed"
-grep -q "compose -p gop-api -f docker-compose.yml .* up -d" "$T/calls" || fail "boot did not start gop-api"
-ok "boot starts the serving slot"
+grep -q "compose -p gop-api -f docker-compose.yml .* up -d --no-recreate" "$T/calls" || fail "boot recreates gop-api"
+ok "boot starts the serving slot without recreating it"
+
+# 13b. a published port nginx would not use fails the deploy before the switch
+reset blue gop-api-blue
+STUB_BADPORT=9999 deploy bluegreen && fail "deploy passed with a wrong published port"
+running gop-api-blue && ! running gop-api-green && [ "$(cat "$T/active-slot")" = blue ] || fail "bad port: wrong state"
+ok "wrong published port: refused, new slot removed"
+
+# 13c. drain: an old-slot connection that never ends holds the removal for DRAIN_MAX, then it goes ahead
+reset blue gop-api-blue
+STUB_ESTABLISHED=3000 GOP_API_DRAIN_MAX=10 deploy bluegreen || fail "deploy with a stuck connection failed"
+grep -q "still open to the blue slot after 10s" "$T/out" && ! running gop-api-blue || fail "drain cap not applied"
+reset blue gop-api-blue
+deploy bluegreen && grep -q "the blue slot drained after 0s" "$T/out" || fail "idle old slot not drained at once"
+ok "drain: waits for old-slot connections, capped"
+
+# 13d. half set up (gop-api-switch installed, nginx not moved to the include): auto stays on legacy, with a warning
+reset blue gop-api
+echo "server {}" > "$T/etc/site"
+deploy auto || fail "auto on a half-set-up host failed"
+grep -q "auto: legacy" "$T/out" && grep -q "check fails" "$T/out" && ! grep -q "sudo -n .* blue" "$T/calls" \
+  || fail "half set up: auto did not fall back to legacy"
+ok "auto on a half-set-up host: legacy"
 
 # 14. gop-api-switch: a reload that logs [emerg] is undone and exits 1
 reset blue
@@ -190,9 +220,23 @@ rc=0; bash "$HERE/gop-api-switch" green > "$T/out" 2>&1 || rc=$?
 [ "$rc" = 1 ] && [ "$(cat "$T/active-slot")" = blue ] && [ "$(slot_inc)" = blue ] || fail "emerg reload: rc=$rc slot=$(cat "$T/active-slot")"
 ok "switch: failed reload undone (exit 1)"
 
+# 14b. a reload that fails and keeps failing on the way back: exit 2, and the deploy leaves both slots up
+cat > "$T/bin/nginx" <<'EOF'
+#!/usr/bin/env bash
+echo "nginx $*" >> "$STUB/calls"
+[ "$*" = "-s reload" ] && echo "[emerg] bind() failed" >> "$TEST_ERROR_LOG"
+exit 0
+EOF
+reset blue gop-api-blue
+deploy bluegreen && fail "deploy passed with nginx failing every reload"
+grep -q "could not be undone" "$T/out" && running gop-api-blue && running gop-api-green || fail "exit 2: a slot was removed"
+ok "switch exit 2: both slots left up"
+
 # 15. setup: the site file edit moves exactly the two upstream blocks into the include
 cat > "$T/site.in" <<'EOF'
 # header comment
+
+# backend comment
 upstream api_backend {
     server 127.0.0.1:3000 max_fails=3 fail_timeout=10s;
     keepalive 32;
@@ -214,7 +258,9 @@ EOF
 # shellcheck source=setup-blue-green.sh
 ( source "$HERE/setup-blue-green.sh"; edited_site "$T/site.in" ) > "$T/site.out"
 ! grep -q '^upstream' "$T/site.out" && [ "$(grep -c '^include /etc/nginx/gop-api-upstream.conf;$' "$T/site.out")" = 1 ] \
-  && grep -q 'proxy_pass http://api_backend;' "$T/site.out" && grep -q '^server {' "$T/site.out" || { cat "$T/site.out"; fail "site edit"; }
+  && grep -q 'proxy_pass http://api_backend;' "$T/site.out" && grep -q '^server {' "$T/site.out" \
+  && grep -q '^# header comment' "$T/site.out" && ! grep -q 'backend comment\|light pool comment' "$T/site.out" \
+  || { cat "$T/site.out"; fail "site edit"; }
 ok "setup: site file edit"
 
 echo "all $PASS passed"

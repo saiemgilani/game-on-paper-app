@@ -15,7 +15,7 @@ INC=/etc/nginx/gop-api-upstream.conf
 SITE=/etc/nginx/sites-enabled/api.gameonpaper.com
 SLOT_FILE=/var/lib/gop-api/active-slot
 ERROR_LOG=/var/log/nginx/error.log
-LOCK=/run/lock/gop-api-switch.lock
+LOCK=/run/gop-api-switch.lock
 # Paths come from the environment only in scripts/api-host/test_blue_green.sh, never as root (sudo's env_reset
 # drops them on the host anyway).
 if [ "${GOP_API_SWITCH_TEST:-}" = 1 ] && [ "$(id -u)" != 0 ]; then
@@ -68,7 +68,7 @@ reload() {
   size=$(stat -c %s "$ERROR_LOG" 2>/dev/null || echo 0)
   nginx -s reload || return 1
   sleep 2
-  ! tail -c +"$((size + 1))" "$ERROR_LOG" 2>/dev/null | grep -q '\[emerg\]'
+  ! grep -q '\[emerg\]' < <(tail -c +"$((size + 1))" "$ERROR_LOG" 2>/dev/null)
 }
 
 switch() {
@@ -88,8 +88,11 @@ switch() {
     err "nginx -t failed with the $new upstreams; the upstream file is back as it was"
     exit 1
   fi
-  printf '%s\n' "$new" > "$SLOT_FILE.tmp"
-  mv -f "$SLOT_FILE.tmp" "$SLOT_FILE"
+  if ! { printf '%s\n' "$new" > "$SLOT_FILE.tmp" && mv -f "$SLOT_FILE.tmp" "$SLOT_FILE"; }; then
+    mv -f "$INC.prev" "$INC"
+    err "could not record the $new slot; the upstream file is back as it was"
+    exit 1
+  fi
   if reload; then
     echo "nginx serves $new"
     exit 0

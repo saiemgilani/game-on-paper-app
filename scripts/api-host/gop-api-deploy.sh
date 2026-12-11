@@ -3,13 +3,15 @@
 # the workflow uploads docker-compose.yml (the new image), .env and this script. Usage: gop-api-deploy.sh MODE
 #   bluegreen  bring up the idle slot, check it, point nginx at it (gop-api-switch), drain and stop the old slot
 #   legacy     the path before blue/green: compose down, then up, on 127.0.0.1:3000/3001 (the rollback switch)
-#   auto       bluegreen once setup-blue-green.sh has installed gop-api-switch on the host, legacy before that
+#   auto       bluegreen once the host setup (setup-blue-green.sh) is complete, i.e. `gop-api-switch check` passes;
+#              legacy otherwise
 #   start|stop gop-api.service's boot and shutdown commands once the setup is done
 # DRY_RUN=1 runs the read-only checks and prints each change instead of making it.
 #
 # Slots: blue = 127.0.0.1:3000/3001, compose project gop-api-blue (the pre-blue/green project gop-api also counts
 # as blue); green = 127.0.0.1:3010/3011, project gop-api-green. A slot runs from its own copy of the compose file and
-# .env, so a reboot restarts the image that slot was checked with, never one a failed deploy uploaded after it.
+# .env, and a reboot starts the containers that exist without recreating them, so it never picks up an image a failed
+# deploy uploaded.
 # Anything that fails before nginx switches leaves the old slot serving and tears the new one down.
 set -euo pipefail
 
@@ -137,8 +139,8 @@ legacy() {
   run dc gop-api up -d
   run dc gop-api ps
   check_pools gop-api
-  if [ -x "$SWITCH" ]; then
-    # 3000/3001 is blue: point nginx there and record it
+  if grep -Fqs "include $NGINX_UPSTREAMS;" "$NGINX_SITE"; then
+    # the setup moved nginx's upstreams to gop-api-switch: 3000/3001 is blue, point nginx there and record it
     run sudo -n "$SWITCH" blue || die "the API is up on 3000/3001 but nginx could not be pointed at it: run 'sudo $SWITCH blue'"
   fi
   finish
@@ -226,7 +228,8 @@ boot_start() {
   case "$slot" in blue|green) ;; *) die "bad slot file $SLOT_FILE: '$slot'" ;; esac
   for p in $(slot_projects "$slot"); do
     if [ -n "$(project_ids "$p")" ] && [ -f "$(project_file "$p")" ]; then
-      run dc "$p" up -d --remove-orphans
+      # --no-recreate: docker-compose.yml may name an image a failed deploy uploaded; start what was checked
+      run dc "$p" up -d --no-recreate --remove-orphans
       return 0
     fi
   done
@@ -247,7 +250,13 @@ cd "$DIR"
 case "$MODE" in
   start) boot_start; exit 0 ;;
   stop) boot_stop; exit 0 ;;
-  auto) if [ -x "$SWITCH" ]; then MODE=bluegreen; else MODE=legacy; fi; log "auto: $MODE" ;;
+  auto)
+    if [ -x "$SWITCH" ] && sudo -n "$SWITCH" check >/dev/null; then MODE=bluegreen
+    else
+      MODE=legacy
+      [ ! -e "$SWITCH" ] || echo "::warning::gop-api-switch is installed but its check fails (see above): legacy deploy"
+    fi
+    log "auto: $MODE" ;;
   bluegreen|legacy) ;;
   *) die "usage: $0 auto|bluegreen|legacy|start|stop" ;;
 esac
