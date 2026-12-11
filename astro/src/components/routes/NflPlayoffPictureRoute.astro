@@ -16,14 +16,16 @@ import {
     type NflBracketUnit, type NflTeam,
 } from '../../utils/nflPlayoffPicture';
 import { oddsShade, pct, type BracketSlot } from '../../utils/playoff';
-import { roundNumber } from '../../utils/misc';
+import { cleanAbbreviation, cleanName, roundNumber } from '../../utils/misc';
 import { leaguePath, teamLogoUrl } from '../../utils/league';
 import { retrieveAllTeams } from '../../utils/teams';
 import { withParams } from '../../nba/links';
 import { assetUrl } from '../../utils/assetUrl';
 
 interface Props { data: NflPlayoffPictureParams }
-const { seasons, current, pick, data, view } = Astro.props.data;
+const { seasons, current, pick, view } = Astro.props.data;
+// a day with no sims has nothing to project: the empty state, not tables of dashes
+const data = Astro.props.data.data?.sims.length ? Astro.props.data.data : null;
 const lp = (p: string) => leaguePath('nfl', p);
 const path = lp('/playoff-picture');
 const label = String(pick.season);
@@ -47,8 +49,9 @@ const format = nflFormat(pick.season);
 // the ESPN ids the producer writes are the site's own: names from the team index, the producer's nflverse key as the short form
 const index = new Map(retrieveAllTeams('nfl').map((t) => [String(t.team_id), t]));
 const key = (t: NflTeam) => String(t.sim.team_id);
-const names: Record<string, string> = Object.fromEntries(teams.map((t) => [key(t), index.get(key(t))?.name ?? t.sim.team]));
-const abbrs: Record<string, string> = Object.fromEntries(teams.map((t) => [key(t), t.sim.team]));
+// through the site's team-string helpers, like every other team label
+const names: Record<string, string> = Object.fromEntries(teams.map((t) => [key(t), cleanName(index.get(key(t))) || t.sim.team]));
+const abbrs: Record<string, string> = Object.fromEntries(teams.map((t) => [key(t), cleanAbbreviation({ team_id: t.sim.team_id, abbreviation: t.sim.team })]));
 const href = (id: string) => lp(`/team/${id}`);
 const logo = (id: string) => teamLogoUrl('nfl', id, false, pick.season);
 
@@ -106,10 +109,10 @@ const STANDINGS_COLS = 9;
     {pick.fallback && (
       <p class="text-muted" id="picture-fallback">The {current} season has no projections yet. This is the {label} season's last snapshot, from {day}.</p>
     )}
-    {!pick.snapshot && (
+    {!data && (
       <p class="text-muted" id="picture-empty">There are no projections for {label}.</p>
     )}
-    {pick.snapshot && !pick.fallback && (
+    {data && !pick.fallback && (
       <p class="small text-muted">As of {day}: games before that day count. {n.toLocaleString()} simulated seasons. <a href={lp('/standings')}>Live standings</a>.</p>
     )}
 

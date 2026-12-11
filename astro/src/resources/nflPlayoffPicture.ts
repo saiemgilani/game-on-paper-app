@@ -5,11 +5,18 @@
  * nfl_season_standings, the official tiebreakers); the page reads, orders and formats. Reads are strict, so an outage
  * (503) is never mistaken for an empty season.
  */
-import { retrieveRows } from './sdv';
+import { retrieveRowsFrom } from './sdv';
+import { NBA_READ_TIMEOUT_MS as READ_TIMEOUT_MS } from './nbaGames';
+import { leagueSource } from '../utils/league';
 import type { Snapshot } from '../utils/bracketology';
 
 /** The snapshots move once a day: the season pages' window. */
 const TTL = 6 * 60 * 60;
+/** A read that came back empty (a day whose table has not landed, a season not started) is held a minute, not the window. */
+const ttlOf = (c: { data?: unknown[] }) => (c?.data?.length ? TTL : 60);
+// every read is bounded: a stalled Data API fetch rejects, and the page answers its 503
+const read = <T>(table: string, q: Record<string, string>) =>
+    retrieveRowsFrom<T>(leagueSource('nfl'), table, q, ttlOf, true, READ_TIMEOUT_MS);
 /** One season-day is 32 rows; the cap keeps a bad filter from paging silently. */
 const LIMIT = '100';
 
@@ -92,9 +99,9 @@ export interface NflSnapshot {
 
 /** The latest snapshot day of `season`, or of any season when it is omitted; null when there is none. */
 export async function retrieveLatestNflSnapshot(season?: number): Promise<Snapshot | null> {
-    const rows = await retrieveRows<Snapshot>('nfl', 'season_sims', {
+    const rows = await read<Snapshot>('season_sims', {
         ...(season != null ? { season: String(season) } : {}), order: '-as_of_date', limit: '1', select: 'season,as_of_date',
-    }, TTL, true);
+    });
     return rows[0] ? { season: Number(rows[0].season), as_of_date: String(rows[0].as_of_date) } : null;
 }
 
@@ -102,8 +109,8 @@ export async function retrieveLatestNflSnapshot(season?: number): Promise<Snapsh
 export async function retrieveNflSnapshot({ season, as_of_date }: Snapshot): Promise<NflSnapshot> {
     const day = { season: String(season), as_of_date, limit: LIMIT };
     const [sims, standings] = await Promise.all([
-        retrieveRows<NflSimRow>('nfl', 'season_sims', day, TTL, true),
-        retrieveRows<NflStandingRow>('nfl', 'season_standings', day, TTL, true),
+        read<NflSimRow>('season_sims', day),
+        read<NflStandingRow>('season_standings', day),
     ]);
     return { sims, standings };
 }

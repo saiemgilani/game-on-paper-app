@@ -7,13 +7,23 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
-const rows = vi.hoisted(() => ({ fn: (_table: string, _q: Record<string, string>): unknown[] => [] }));
+const rows = vi.hoisted(() => ({
+    fn: (_table: string, _q: Record<string, string>): unknown[] => [],
+    ttls: [] as ((c: { data?: unknown[] }) => number)[],
+}));
 vi.mock('../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../src/resources/sdv')>()),
-    retrieveRows: vi.fn(async (_league: string, table: string, q: Record<string, string>) => rows.fn(table, q)),
+    retrieveRowsFrom: vi.fn(async (_source: unknown, table: string, q: Record<string, string>, ttl: (c: { data?: unknown[] }) => number, strict: boolean, timeoutMs?: number) => {
+        // every read is strict and bounded: a failure or a stalled fetch rejects, and the page answers its 503
+        expect(strict).toBe(true);
+        expect(timeoutMs).toBeGreaterThan(0);
+        rows.ttls.push(ttl);
+        return rows.fn(table, q);
+    }),
 }));
 import NflPlayoffPictureRoute from '../src/components/routes/NflPlayoffPictureRoute.astro';
 import StandingsRoute from '../src/components/routes/StandingsRoute.astro';
+import Header from '../src/components/Header.astro';
 import PlayoffPicturePage from '../src/pages/nfl/playoff-picture.astro';
 import { prepareNflPlayoffPicture, type NflPlayoffPictureParams } from '../src/routes/nflPlayoffPicture';
 import { SDVRequestError } from '../src/resources/sdv';
@@ -160,6 +170,12 @@ describe('prepareNflPlayoffPicture', () => {
         expect(asked[0]).toEqual(['season_sims', { season: '2023', order: '-as_of_date', limit: '1', select: 'season,as_of_date' }]);
         expect(asked.every(([, q]) => q.season === '2023')).toBe(true);
     });
+    test('a read with rows is held for the window; an empty one a minute, so a late table shows up', async () => {
+        rows.ttls = [];
+        await prepareNflPlayoffPicture(astroFor('https://gameonpaper.com/nfl/playoff-picture'), today);
+        expect(rows.ttls).toHaveLength(3);
+        for (const ttl of rows.ttls) expect([ttl({ data: [{}] }), ttl({ data: [] })]).toEqual([6 * 60 * 60, 60]);
+    });
     test('no snapshot at all: the page, empty, never cached', async () => {
         rows.fn = () => [];
         const A = astroFor('https://gameonpaper.com/nfl/playoff-picture');
@@ -219,6 +235,12 @@ describe('the page', () => {
         expect(html).not.toContain('First-round bye (1)');
         expect(html).toContain('—');
     });
+    test('a day with standings but no sims: the empty state, not tables of dashes', async () => {
+        const html = await render({ ...params('standings'), data: { sims: [], standings: fx.standings } });
+        expect(html).toContain('id="picture-empty">There are no projections for 2025.');
+        expect(html).not.toContain('<table');
+        expect(html).not.toContain('simulated seasons');
+    });
     test('no snapshot: the page says so instead of empty tables', async () => {
         const html = await render({ ...params('standings'), pick: { snapshot: null, season: 2025, fallback: false }, data: null });
         expect(html).toContain('id="picture-empty">There are no projections for 2025.');
@@ -253,6 +275,10 @@ describe("the 'nfl-playoff-picture' flag", () => {
         const cfb = await container.renderToString(StandingsRoute, { props: { league: 'cfb', conferences: [] }, locals: { league: 'cfb', preview: true } as App.Locals });
         expect(on).toContain(link);
         expect(off).not.toContain(link);
+        // the header's NFL menu too
+        const head = (preview: boolean) => container.renderToString(Header, { request: new Request('https://gameonpaper.com/nfl/standings'), locals: { league: 'nfl', preview } as App.Locals });
+        expect(await head(true)).toContain(link);
+        expect(await head(false)).not.toContain(link);
         expect(cfb).not.toContain('>playoff picture</a>');
     });
 });

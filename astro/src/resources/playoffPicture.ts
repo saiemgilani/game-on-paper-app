@@ -6,7 +6,7 @@
  * probability, seed and rank is the producer's (sdv-py nba_season_sim / nba_season_standings / nba_draft_lottery_odds);
  * the page reads, orders and formats. Reads are strict, so an outage (503) is never mistaken for an empty season.
  */
-import { retrieveRows, retrieveRowsFrom } from './sdv';
+import { retrieveRowsFrom } from './sdv';
 import { NBA_READ_TIMEOUT_MS } from './nbaGames';
 import { leagueSource } from '../utils/league';
 import type { Snapshot } from '../utils/bracketology';
@@ -14,6 +14,8 @@ import type { ProLeague, ProWeekRow } from '../utils/playoffPicture';
 
 /** The snapshots move once a day (the season-products run): the season pages' window. */
 const TTL = 6 * 60 * 60;
+/** A read that came back empty (a day whose table has not landed, a season not started) is held a minute, not the window. */
+const ttlOf = (c: { data?: unknown[] }) => (c?.data?.length ? TTL : 60);
 /** One season-day is 30 rows (NBA) and the lottery grid 196; the cap keeps a bad filter from paging silently. */
 const LIMIT = '500';
 
@@ -95,9 +97,9 @@ export interface ProSnapshot {
 
 /** The latest snapshot day of `season`, or of any season when it is omitted; null when there is none. */
 export async function retrieveLatestProSnapshot(league: ProLeague, season?: number): Promise<Snapshot | null> {
-    const rows = await retrieveRows<Snapshot>(league, 'season_sims', {
+    const rows = await retrieveRowsFrom<Snapshot>(leagueSource(league), 'season_sims', {
         ...(season != null ? { season: String(season) } : {}), order: '-as_of_date', limit: '1', select: 'season,as_of_date',
-    }, TTL, true);
+    }, ttlOf, true, NBA_READ_TIMEOUT_MS);
     return rows[0] ? { season: Number(rows[0].season), as_of_date: String(rows[0].as_of_date) } : null;
 }
 
@@ -118,9 +120,9 @@ export async function retrieveProWeekRef(league: ProLeague, season: number, day:
 export async function retrieveProSnapshot(league: ProLeague, { season, as_of_date }: Snapshot): Promise<ProSnapshot> {
     const day = { season: String(season), as_of_date, limit: LIMIT };
     const [sims, standings, lottery] = await Promise.all([
-        retrieveRows<ProSimRow>(league, 'season_sims', day, TTL, true),
-        retrieveRows<ProStandingRow>(league, 'season_standings', day, TTL, true),
-        retrieveRows<LotteryOddsRow>(league, 'lottery_odds', { season: String(season), limit: LIMIT }, TTL, true),
+        retrieveRowsFrom<ProSimRow>(leagueSource(league), 'season_sims', day, ttlOf, true, NBA_READ_TIMEOUT_MS),
+        retrieveRowsFrom<ProStandingRow>(leagueSource(league), 'season_standings', day, ttlOf, true, NBA_READ_TIMEOUT_MS),
+        retrieveRowsFrom<LotteryOddsRow>(leagueSource(league), 'lottery_odds', { season: String(season), limit: LIMIT }, ttlOf, true, NBA_READ_TIMEOUT_MS),
     ]);
     return { sims, standings, lottery };
 }

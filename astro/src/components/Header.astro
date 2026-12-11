@@ -79,6 +79,7 @@ const switchHref = (lg: League) => carryAdminParams(leaguePath(lg, "/"), Astro.u
                                 Coaches polls have no NFL equivalent. Standings has a twin. */}
                             {league === 'cfb' && (<li><a class="dropdown-item" href="/rankings">Top 25 Rankings</a></li>)}
                             <li><a class="dropdown-item" href={lp("/standings")}>{league === 'nfl' ? 'Division Standings' : 'Conference Standings'}</a></li>
+                            {league === 'nfl' && isFeatureEnabled("nfl-playoff-picture", Astro.locals) && (<li><a class="dropdown-item" href={lp("/playoff-picture")}>Playoff Picture</a></li>)}
                         </ul>
                     </li>
                     <li class="nav-item dropdown">
