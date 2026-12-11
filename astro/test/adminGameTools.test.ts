@@ -21,6 +21,7 @@ import { VIEWS as BRACKETOLOGY_VIEWS } from '../src/routes/basketball/bracketolo
 import { CUP_VIEWS } from '../src/routes/basketball/nbaCup';
 import { PRO_VIEWS } from '../src/routes/basketball/playoffPicture';
 import { NFL_VIEWS } from '../src/routes/nflPlayoffPicture';
+import { JSDOM, VirtualConsole } from 'jsdom';
 import { isFeatureEnabled } from '../src/utils/features';
 import { compareSources } from '../src/utils/sourceCompare';
 
@@ -219,11 +220,28 @@ describe('a link followed from an overridden page keeps the override', () => {
 });
 
 describe('a navigating select (SELECT_NAV) keeps the override across a tab or season switch', () => {
-    // runs the onchange body as the browser does: `this` is the <select>, location is the page's
+    test('it runs as a real inline onchange attribute: no name resolves to a document property', () => {
+        // An inline handler looks names up on the element and on `document` before the globals, so a bare `URL`
+        // is document.URL (a string) there. Render it the way Astro does (& and " escaped), fire a change and
+        // check it reached the navigation, which jsdom reports as not implemented, with no other error.
+        const errors: string[] = [];
+        const virtualConsole = new VirtualConsole();
+        virtualConsole.on('jsdomError', (e: Error) => errors.push(e.message));
+        const attr = SELECT_NAV.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+        const dom = new JSDOM(`<select id="s" onchange="${attr}"><option value="/nba/cup">Groups</option><option value="/nba/cup?view=odds">Odds</option></select>`,
+            { url: 'https://gameonpaper.com/nba/cup?admin_view=preview', runScripts: 'dangerously', virtualConsole });
+        const select = dom.window.document.getElementById('s') as HTMLSelectElement;
+        select.value = '/nba/cup?view=odds';
+        select.dispatchEvent(new dom.window.Event('change'));
+        expect(errors.filter((m) => !/navigation/i.test(m))).toEqual([]);
+        expect(errors.some((m) => /navigation/i.test(m))).toBe(true);
+    });
+
+    // runs the onchange body with a stand-in location, to read the URL it goes to (jsdom does not navigate)
     const nav = (page: string, value: string) => {
         const loc = new URL(page, 'https://gameonpaper.com');
-        const win = { location: { href: '' } };
-        new Function('location', 'window', SELECT_NAV).call({ value }, loc, win);
+        const win = { URL, URLSearchParams, location: { href: loc.href, search: loc.search, pathname: loc.pathname } };
+        new Function('window', SELECT_NAV).call({ value }, win);
         return win.location.href;
     };
     test("an admin's override rides the tab switch (the ?view= collision)", () => {

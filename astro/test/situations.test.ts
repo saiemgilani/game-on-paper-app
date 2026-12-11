@@ -2,6 +2,7 @@
 // whitelist, the page-side step (the flag gates the reads; a failed read keeps the page and is never cached; no rows yet is
 // the empty note) and the template, on sdv-db's committed situational fixtures: sdv-py's nba_situational_* /
 // mbb_situational_* over real games (fixtures/README.md: situations-*.json.gz). Every Data API read is mocked.
+import { SELECT_NAV } from '../src/utils/adminView';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
@@ -299,7 +300,7 @@ describe('SituationsTab', () => {
         expect(opts.find((o) => o[1])).toEqual([`${BASE}?season=2024&situation=p3#situations`, true, '3rd quarter']);
         expect(opts.map((o) => o[2])).toEqual(situationsFor('nba', 2024).map((s) => s.label));
         expect(sel.split('<optgroup label="By period">')[1].split('</optgroup>')[0].match(/<option/g)).toHaveLength(5);
-        expect(html.match(/onchange="window.location.href = this.value"/g)).toHaveLength(1);
+        expect(html.split(`onchange="${SELECT_NAV.replace(/&/g, '&amp;')}"`)).toHaveLength(2);
         expect(html).toContain('Possessions that start in the 3rd quarter.');
     });
     test("Minnesota on second chances: the producer's chance/second_chance team row then All, its players' rows", async () => {

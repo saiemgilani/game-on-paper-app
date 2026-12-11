@@ -3,6 +3,7 @@
 // sdv-db #186's season_products fixtures (nba_season_sim as of 2026-02-13, the 2026 WNBA final day 2026-09-25), with
 // nba_season_standings run on the same schedules to the same day and nba_draft_lottery_odds' NBA table. The Data API
 // routes serve these frames with season and as_of_date added (sdv-db season_products.write_snapshot).
+import { SELECT_NAV } from '../src/utils/adminView';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
@@ -329,9 +330,9 @@ describe('PlayoffPictureRoute', () => {
         expect(viewsFor('wnba').map((v) => v.key)).toEqual(['standings', 'seeds', 'bracket', 'lottery']);
         const html = await render(params('nba'));
         expect(html).toContain('<option value="/nba/standings?season=2026&amp;view=divisions">Divisions</option>');
-        const handlers = [...html.matchAll(/<select id="standings-[a-z]+"[^>]*onchange="([^"]+)"/g)].map((m) => m[1].replace(/&#39;/g, "'"));
+        const handlers = [...html.matchAll(/<select id="standings-[a-z]+"[^>]*onchange="([^"]+)"/g)].map((m) => m[1].replace(/&#39;/g, "'").replace(/&amp;/g, '&'));
         expect(handlers).toHaveLength(2);
-        for (const h of handlers) expect(h).toBe("window.location.href = (location.pathname.startsWith('/preview/') ? '/preview' : '') + this.value");
+        for (const h of handlers) expect(h).toBe(SELECT_NAV);
     });
     test('the bracket view: per conference, the play-in and the first round on the bracket component, no champion', async () => {
         const html = await render(params('nba', { view: 'bracket' }));

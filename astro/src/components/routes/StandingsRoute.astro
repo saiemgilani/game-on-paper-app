@@ -92,10 +92,11 @@ const teamIds = conferences.flatMap((c) => c.rows.map((r) => r.teamId));
     </div>
     <DarkModeLogos teamIds={teamIds} />
     <script>
+        import { carryAdminParams } from "../../utils/adminView";
         const sel = document.querySelector<HTMLSelectElement>("[data-conference-select]");
         const base = sel?.dataset.base ?? "/standings";
         sel?.addEventListener("change", () => {
-            window.location.href = sel.value ? `${base}?conference=${sel.value}` : base;
+            window.location.href = carryAdminParams(sel.value ? `${base}?conference=${sel.value}` : base, window.location.search);
         });
     </script>
 </GenericPage>

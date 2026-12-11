@@ -2,6 +2,7 @@
 // names), the URL controls, the names, the page-side step (the flag gates the read; a failed read keeps the page and is
 // never cached) and the template, on sdv-db's committed lineup_seasons fixtures: sdv-py's nba_lineup_seasons /
 // mbb_lineup_seasons over real games (fixtures/README.md: lineups-*-2025.json.gz). Every Data API read is mocked.
+import { SELECT_NAV } from '../src/utils/adminView';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
@@ -297,7 +298,7 @@ describe('LineupsTab', () => {
             [`${BASE}?season=2025&unit=3&basis=totals&min=200#lineups`, false],
             [`${BASE}?season=2025&unit=3&basis=totals&min=ranked#lineups`, false],
         ]);
-        expect(html.match(/onchange="window.location.href = this.value"/g)).toHaveLength(3);
+        expect(html.split(`onchange="${SELECT_NAV.replace(/&/g, '&amp;')}"`)).toHaveLength(4);
     });
     test('the column headers are sort links: the sorted one marked, a second click flips it; a new basis drops the sort', async () => {
         const units = sortUnits(api(NBA, 5, 'nba'), 'net_rtg', 'desc');

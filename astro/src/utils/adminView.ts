@@ -63,14 +63,18 @@ export function adminParams(search: string): [string, string][] {
  * page, as `?games=close`): it goes to the option,
  * on the /preview surface when the page is on it (utils/preview.ts keepPreviewSurface; the public URL may
  * answer a cached anonymous 404 before the preview cookie is read), with the page's admin override carried
- * along as `adminParams` does, so a tab or season switch keeps an admin's ?admin_view= / ?flags=. For any
- * other viewer the page has no such parameters and the option's URL is followed as is.
+ * along as `adminParams` does, so a tab or season switch keeps an admin's ?admin_view= / ?flags=. A URL
+ * without them (every ordinary visit) follows the option as is. The parameters are inert for anyone but an
+ * admin (middleware.ts), so a shared link carrying them only costs its own cache key, as ?flags= always did.
+ * Every global is named through `window`: an inline on* handler looks names up on the element and on
+ * `document` first, where a bare `URL` is document.URL, a string (test/adminGameTools.test.ts runs the
+ * handler as a real attribute in jsdom).
  */
-export const SELECT_NAV = "var u=new URL(this.value,location.href),q=new URLSearchParams(location.search)"
+export const SELECT_NAV = "var w=window,u=new w.URL(this.value,w.location.href),q=new w.URLSearchParams(w.location.search)"
     + `,v=q.get('${VIEW_PARAM}');if(v!=='live'&&v!=='preview')v=q.get('${LEGACY_VIEW_PARAM}');`
     + `if(v==='live'||v==='preview')u.searchParams.set('${VIEW_PARAM}',v);var f=q.get('${FLAGS_PARAM}');if(f)u.searchParams.set('${FLAGS_PARAM}',f);`
-    + "var p=u.pathname;if(location.pathname.startsWith('/preview/')&&!p.startsWith('/preview/'))p='/preview'+p;"
-    + "window.location.href=p+u.search+u.hash";
+    + "var p=u.pathname;if(w.location.pathname.startsWith('/preview/')&&!p.startsWith('/preview/'))p='/preview'+p;"
+    + "w.location.href=p+u.search+u.hash";
 
 /** `game-page-v2:on,coaches:off` -> `{ 'game-page-v2': true, coaches: false }`. */
 export function parseFlagOverrides(raw: string | null | undefined): Record<string, boolean> {
