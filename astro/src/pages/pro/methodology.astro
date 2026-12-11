@@ -70,22 +70,26 @@ const hasGrades = playersIndex?.grades !== false;
                     (the prior was worth about 1,000 carries; the most anyone had was 295).
                 </p>
                 {hasGrades && (
-                    <p id="pro-no-band-value">
-                        The valuation rates each position on one metric: passing EPA per play for quarterbacks, rushing
-                        success rate for running backs, receiving EPA per target for receivers and tight ends. For those, a
-                        missing band doesn't stop it: it ranks the shrunk rate among qualifiers the same way, so a value
-                        percentile in the portal board, valuation reports, role reports and history can sit beside a
-                        metric the profile marks "no band". The valuation gets no rate where there is no measurable spread
-                        between players, or where the prior is worth more than four times the busiest player's plays
-                        (targets for receivers and tight ends), because there the shrunk rate mostly measures how much a
-                        player played. Then running backs fall back to the PFF offense grade, and receivers and tight ends
-                        to receiving EPA per game, then the PFF offense grade; quarterbacks have no fallback. Receivers
-                        and tight ends from 2021 to 2024 always take that fallback, because their per-target rates aren't
-                        published (see the next section). If too many quarterbacks, running backs or (from 2025) receivers
-                        and tight ends are still left without a quality, the build stops instead of publishing. After the
-                        December 2026 data refresh, the cases with no band but a value percentile were quarterbacks'
-                        passing EPA in 2024 and receivers' receiving EPA in 2026.
-                    </p>
+                    <div id="pro-no-band-value">
+                        <p>
+                            The valuation rates each position on one metric: passing EPA per play for quarterbacks, rushing
+                            success rate for running backs, receiving EPA per target for receivers and tight ends. A metric
+                            the profile marks "no band" can still carry a value percentile in the portal board, valuation
+                            reports, role reports and history, ranked the same way among qualifiers.
+                        </p>
+                        <ul>
+                            <li>There is no rate when players show no measurable spread, or when the prior is worth more than
+                                four times the busiest player's plays (targets for receivers and tight ends): there the rate
+                                mostly measures playing time.</li>
+                            <li>Without a rate, running backs fall back to the PFF offense grade, and receivers and tight ends
+                                to receiving EPA per game, then the PFF offense grade. Quarterbacks have no fallback.
+                                Receivers and tight ends from 2021 to 2024 always fall back (see the next section).</li>
+                            <li>If too many quarterbacks, running backs or (from 2025) receivers and tight ends still have no
+                                quality, the build stops instead of publishing.</li>
+                            <li>After the December 2026 data refresh, 2024 quarterbacks' passing EPA and 2026 receivers'
+                                receiving EPA show no band but a value percentile.</li>
+                        </ul>
+                    </div>
                 )}
 
                 <h2 class="fs-4 mt-4">Receiving data, 2021&ndash;24, and comparing seasons</h2>
