@@ -3,6 +3,7 @@ import glossaryRaw from '../static/glossary.json' with { type: 'json' };
 import basketballRaw from '../static/glossary-basketball.json' with { type: 'json' };
 import { METRIC_YEAR } from '../utils/constants';
 import { FLAGS } from '../utils/features';
+import { isPlusGatedPage, PLUS_MARK } from '../utils/plus';
 import type { League } from '../utils/league';
 import { SPORT_LEAGUES, leagueIsPublic, type GlossarySport } from '../utils/glossaryNav';
 
@@ -23,6 +24,19 @@ export function withoutCoachBoards(entry: GlossaryEntry): GlossaryEntry {
         definition: entry.definition.replace(COACH_BOARD_POINTER, '').replace(COACH_BOARD_LINK, '$1'),
         source: COACH_BOARD_SOURCE.test(entry.source) ? '' : entry.source,
     };
+}
+
+// A link in the copy: <a href='...'>text</a>, as the JSON writes them (single quotes).
+const COPY_LINK = /<a href='([^']*)'>[^<]*<\/a>/g;
+
+/** PLUS_MARK after each link in the copy to a page Plus gates once 'gop-plus' is on (utils/plus.ts isPlusGatedPage), read
+ *  from the flags' build-time states like 'coaches' above: the glossary prerenders. Off, the entry is unchanged. Runs after
+ *  {season} is filled in. `plusOn` and `locals` are for the tests. */
+export function withPlusMarks(entry: GlossaryEntry, plusOn = FLAGS['gop-plus'] === 'on',
+                              locals?: { flagOverrides?: Record<string, boolean> }): GlossaryEntry {
+    if (!plusOn) return entry;
+    const definition = entry.definition.replace(COPY_LINK, (link, href: string) => link + (isPlusGatedPage(href, locals) ? PLUS_MARK : ''));
+    return definition === entry.definition ? entry : { ...entry, definition };
 }
 
 export interface GlossaryEntry {
@@ -73,7 +87,8 @@ export function generateGlossaryItems(withFlagged = false): Glossary {
                 const coachesPublic = FLAGS['coaches'] === 'on';
                 let copyRec = records
                     .map((r) => (coachesPublic ? r : withoutCoachBoards(r)))
-                    .map((r) => ({ ...r, definition: r.definition.replaceAll('{season}', String(METRIC_YEAR)) }));
+                    .map((r) => ({ ...r, definition: r.definition.replaceAll('{season}', String(METRIC_YEAR)) }))
+                    .map((r) => withPlusMarks(r));
                 copyRec.sort((a, b) => {
                     return a.term.localeCompare(b.term)
                 });

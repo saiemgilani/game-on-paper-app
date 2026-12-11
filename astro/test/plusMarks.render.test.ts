@@ -1,0 +1,153 @@
+import { readFileSync } from 'node:fs';
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { loadRenderers } from 'astro:container';
+import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
+import { beforeAll, describe, expect, test, vi } from 'vitest';
+import { modifyMetricForCategory } from '../src/utils/misc';
+import { PLUS_MARK, plusMark } from '../src/utils/plus';
+import { withPlusMarks, generateGlossaryItems } from '../src/resources/glossary';
+
+// The ' (Plus)' marker on links to pages Plus gates (NM-0071: label Plus links before 'gop-plus' turns on): the header's
+// All-Time, Season Search and Game Finder entries, the team board category select, the glossary's copy links and the
+// 2026-12-01 changelog. Each appears only while 'gop-plus' is on for the viewer, so with it off every page is today's.
+// The board renders read the same real 2025 NFL rows as nflPlusBoards.render.test.ts (team-summaries-nfl-2025.json,
+// captured 2026-09-30; nfl-situational-2025.json, captured 2026-12-06).
+const luck = JSON.parse(readFileSync(new URL('./fixtures/team-summaries-nfl-2025.json', import.meta.url)).toString()).data;
+const situational = JSON.parse(readFileSync(new URL('./fixtures/nfl-situational-2025.json', import.meta.url)).toString()).data;
+
+vi.mock('../src/utils/telemetry', async (orig) => ({
+    ...(await orig<typeof import('../src/utils/telemetry')>()),
+    wrappedFetch: async () => new Response('{"data":[]}', { status: 200 }),
+}));
+vi.mock('../src/resources/sdv', async (orig) => ({
+    ...(await orig<typeof import('../src/resources/sdv')>()),
+    retrieveTeamSummaries: async ({ category }: { category?: string }) => {
+        if (category === 'situational') return situational;
+        if (category === 'turnover-luck') return luck;
+        throw new Error(`unexpected team_summaries category ${category}`);
+    },
+    retrievePercentiles: async () => [],
+    sdvIngestStamp: async () => undefined,
+}));
+
+let container: AstroContainer;
+beforeAll(async () => {
+    container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
+});
+
+const BOARDS = { nfl: true, 'nfl-turnover-luck': true, 'nfl-situational': true };
+const PLUS_ON = { ...BOARDS, 'gop-plus': true };
+const PLUS_OFF = { ...BOARDS, 'gop-plus': false };
+
+describe('plusMark', () => {
+    test('marks a gated page only while gop-plus is on', () => {
+        expect(plusMark('/nfl/year/2025/teams/turnover-luck', { flagOverrides: PLUS_ON })).toBe(PLUS_MARK);
+        expect(plusMark('/nfl/year/2025/teams/turnover-luck', { flagOverrides: PLUS_OFF })).toBe('');
+        // a free board never carries it
+        expect(plusMark('/nfl/year/2025/teams/differential', { flagOverrides: PLUS_ON })).toBe('');
+        // a preview cookie alone is not the launch: preview viewers' pages stay byte for byte (the byte-identity tests)
+        expect(plusMark('/nfl/year/2025/teams/turnover-luck', { preview: true, flagOverrides: BOARDS })).toBe('');
+        // a board whose own flag is off is its route's 404, never sold
+        expect(plusMark('/nfl/year/2025/teams/turnover-luck', { flagOverrides: { ...PLUS_ON, 'nfl-turnover-luck': false } })).toBe('');
+    });
+});
+
+describe('the header marks its Plus entries', () => {
+    async function header(league: 'cfb' | 'nfl', flags: Record<string, boolean>) {
+        const { default: Header } = await import('../src/components/Header.astro');
+        return container.renderToString(Header, { locals: { league, flagOverrides: flags } as any });
+    }
+    const ENTRIES = { 'all-time-leaderboards': true, 'stat-search': true, 'game-finder': true, nfl: true };
+
+    test('on: All-Time, Season Search and Game Finder say Plus; free entries do not', async () => {
+        for (const league of ['cfb', 'nfl'] as const) {
+            const html = await header(league, { ...ENTRIES, 'gop-plus': true });
+            expect(html, league).toContain(`>All-Time${PLUS_MARK}</a>`);
+            expect(html, league).toContain(`>Season Search${PLUS_MARK}</a>`);
+            expect(html, league).toContain(`>Game Finder${PLUS_MARK}</a>`);
+            expect(html, league).toContain('>Net Statistics</a>');
+            expect(html.split(PLUS_MARK).length - 1, league).toBe(3);
+        }
+    });
+
+    test('off, or only a preview cookie: no entry is marked', async () => {
+        for (const league of ['cfb', 'nfl'] as const) {
+            const { default: Header } = await import('../src/components/Header.astro');
+            const preview = await container.renderToString(Header, { locals: { league, preview: true } as any });
+            expect(preview, league).not.toContain(PLUS_MARK);
+            const html = await header(league, { ...ENTRIES, 'gop-plus': false });
+            expect(html, league).toContain('>All-Time</a>');
+            expect(html, league).not.toContain(PLUS_MARK);
+        }
+    });
+});
+
+describe('the team board category select marks the Plus boards', () => {
+    async function board(flags: Record<string, boolean>) {
+        const { default: Page } = await import('../src/components/leaderboards/TeamLeaderboardPage.astro');
+        return container.renderToString(Page, {
+            props: { season: 2025, category: 'turnover-luck', metric: modifyMetricForCategory('turnover-luck', 'net_adj_epa') },
+            request: new Request('https://gameonpaper.com/nfl/year/2025/teams/turnover-luck'),
+            locals: { league: 'nfl', flagOverrides: flags } as any,
+        });
+    }
+    const options = (html: string) => [...html.matchAll(/<option value="([a-z-]+)"[^>]*>([^<]*)<\/option>/g)].map((m): [string, string] => [m[1], m[2]]);
+
+    test('on: the gated categories carry the marker, the free ones do not', async () => {
+        const opts = new Map(options(await board(PLUS_ON)));
+        expect(opts.get('turnover-luck')).toBe(`Turnover Luck${PLUS_MARK}`);
+        expect(opts.get('situational')).toBe(`Situational${PLUS_MARK}`);
+        expect(opts.get('differential')).toBe('Net Statistics');
+        expect(opts.get('offensive')).toBe('Offensive');
+    }, 60_000);
+
+    test('off: no marker, and the island gets no plusCategories prop', async () => {
+        const html = await board(PLUS_OFF);
+        const opts = new Map(options(html));
+        expect(opts.get('turnover-luck')).toBe('Turnover Luck');
+        expect(html).not.toContain(PLUS_MARK);
+        expect(html).not.toContain('plusCategories');
+    }, 60_000);
+});
+
+describe('the glossary marks its links to Plus pages', () => {
+    const entries = [...generateGlossaryItems().values()].flat();
+    const dvp = entries.find((e) => e.term === 'Defense vs position')!;
+
+    test('on: the Position Defense link is marked; a free link is not', () => {
+        const flags = { 'cfb-position-defense': true };
+        const marked = withPlusMarks(dvp, true, { flagOverrides: flags });
+        expect(marked.definition).toMatch(/teams\/position-defense'>[^<]*<\/a> \(Plus\)/);
+        const net = entries.find((e) => e.term === 'Net EPA per play')!;
+        expect(withPlusMarks(net, true, { flagOverrides: flags })).toBe(net);
+    });
+
+    test('off: the entry is untouched', () => {
+        expect(withPlusMarks(dvp, false)).toBe(dvp);
+    });
+});
+
+describe('the changelog notes what became Plus', () => {
+    async function changelog(flags: Record<string, boolean>) {
+        const { default: Layout } = await import('../src/layouts/ContentPage.astro');
+        return container.renderToString(Layout, {
+            props: { frontmatter: { title: '2026-12-01', subtitle: 'Late-Season Updates', plus: 'Since this update, X has become part of Plus.' }, url: '/changelog/2026-12-01' },
+            locals: { flagOverrides: flags } as any,
+        });
+    }
+
+    test('on: the note and its link', async () => {
+        const html = await changelog({ 'gop-plus': true });
+        expect(html).toContain('data-changelog-plus');
+        expect(html).toContain('Since this update, X has become part of Plus. They come with <a href="/pricing#plus">GoP Plus</a>.');
+    });
+
+    test('off: no note', async () => {
+        expect(await changelog({ 'gop-plus': false })).not.toContain('data-changelog-plus');
+    });
+
+    test('the 2026-12-01 entry carries its note', () => {
+        const md = readFileSync(new URL('../src/pages/changelog/2026-12-01.md', import.meta.url)).toString();
+        expect(md.split('---')[1]).toMatch(/\nplus: ".+part of Plus\."\n/);
+    });
+});

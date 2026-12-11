@@ -13,6 +13,7 @@ import TeamLeaderboardTable from "./TeamLeaderboardTable.astro";
 import PhoneFold from "./PhoneFold.astro";
 import TeamMetricDropdown from "../dropdowns/TeamMetricDropdown.svelte";
 import { isFeatureEnabled } from "../../utils/features";
+import { plusMark } from "../../utils/plus";
 import { conferenceOptions, parseBoardFilter, tierLabel, type BoardFilter } from "../../utils/conferenceFilter";
 
 interface Props {
@@ -33,6 +34,9 @@ metric = metric || "net_adj_epa";
 // that stamp clears the pin and the render shows none (the rows still render).
 // CFBE-1g: the flagged categories this viewer may pick; the drive board joins cfb.ratings, so it reads its own rows
 const flagged = flaggedTeamCategories(league, Astro.locals);
+// the flagged categories Plus gates once Plus has launched (utils/plus.ts plusMark): the category select marks them ' (Plus)', at the season it
+// lands on (TeamMetricDropdown moves an earlier season up to the board's first). Empty, the select gets today's props.
+const plusCategories = flagged.filter((c) => plusMark(leaguePath(league, `/year/${Math.max(season, teamCategoryFirstSeason(c, league) ?? 0)}/teams/${c}`), Astro.locals));
 const driveBoard = category === DRIVE_EFFICIENCY && flagged.includes(category);
 // CFBE-5g: the deserved-wins board reads its own columns (two of them have no producer rank)
 const luckBoard = category === DESERVED_WINS && flagged.includes(category);
@@ -141,7 +145,7 @@ const breadcrumbs: PageBreadcrumb[] = [
                 <FreshnessStamp stamp={stamp} />
             </div>
             <div class="ms-auto col-lg-6 col-xs-12">
-                <TeamMetricDropdown client:idle season={season} category={category} metric={metric} onChangeValue={null} league={league} {...(dropdownFilter ? { filter: dropdownFilter } : {})} {...(flagged.length ? { flaggedCategories: flagged } : {})} />
+                <TeamMetricDropdown client:idle season={season} category={category} metric={metric} onChangeValue={null} league={league} {...(dropdownFilter ? { filter: dropdownFilter } : {})} {...(flagged.length ? { flaggedCategories: flagged } : {})} {...(plusCategories.length ? { plusCategories } : {})} />
             </div>
         </div>
     </div>

@@ -123,6 +123,20 @@ export function isPlusGatedPage(path: string, locals?: { preview?: boolean; flag
         || (isPlusLaunched(locals) && isBasketballPlusPage(path, query, (flag) => isFlagLive(flag, locals)));
 }
 
+/** The marker a link to a Plus page carries (the chart builder's metric and Players options use the same words). */
+export const PLUS_MARK = ' (Plus)';
+
+/**
+ * PLUS_MARK for a link to `path` when Plus has launched for this viewer (isPlusLaunched: 'gop-plus' 'on', or an admin's
+ * ?flags=gop-plus:on) and the page is Plus-gated (isPlusGatedPage). Otherwise '' (the link reads as it always has). It waits
+ * for the launch, not a preview cookie, like the Header's other public-only entries: a preview-only marker would change
+ * every preview viewer's Header and every byte-identity snapshot cut from one. Every viewer gets it once launched,
+ * subscribers too, as in the chart builder: it says where the page belongs, not whether this viewer may open it.
+ */
+export function plusMark(path: string, locals?: { preview?: boolean; flagOverrides?: Record<string, boolean> }): string {
+    return isPlusLaunched(locals) && isPlusGatedPage(path, locals) ? PLUS_MARK : '';
+}
+
 /** The public pages Plus adds, as the pricing card names them: only those whose own flags are on for the viewer. */
 /** BBALL_PLUS_FLAGS grouped as the pricing card names them. */
 const BBALL_PLUS_PARTS: Record<string, string[]> = {
