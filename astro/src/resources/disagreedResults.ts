@@ -14,7 +14,7 @@
  */
 import type { ESPNCompetitor, ESPNScheduleEvent } from './espn';
 import { retrieveRowsFrom } from './sdv';
-import { LEAGUES, leagueSource, type League } from '../utils/league';
+import { LEAGUES, leagueSource, nflPostseasonWeeks, nflRegularSeasonWeeks, type League } from '../utils/league';
 import { isFeatureEnabled } from '../utils/features';
 import { AVAILABLE_SEASONS, CURRENT_YEAR, NFL_DESERVED_WINS_FIRST_SEASON } from '../utils/constants';
 
@@ -57,23 +57,28 @@ export interface DisagreedGame { game_id: string; loser: DisagreedSide; winner: 
  */
 export const MAX_PAPER_INDEX_WEEK: Readonly<Record<2 | 3, number>> = { 2: 17, 3: 1 };
 /**
- * nfl.paper_index_games 2002-2026 (read 2026-12-10): the regular season runs to week 17 or 18 and ESPN restarts the
- * postseason at week 1 (wild card) through 5 (the Super Bowl, after the Pro Bowl's week 4, which has no rows). The NFL
- * section starts in 2008, the first season of the unbroken scored run (constants.ts NFL_DESERVED_WINS_FIRST_SEASON).
+ * nfl.paper_index_games (read 2026-12-10): the regular season runs to week 17 (18 from 2021) and ESPN restarts the
+ * postseason at week 1 (wild card); the Super Bowl is week 4 before 2009 and 5 after a Pro Bowl week 4 from 2009 to 2025,
+ * and the Pro Bowl week has no rows (utils/league.ts nflRegularSeasonWeeks / nflPostseasonWeeks). The NFL section
+ * starts in 2008, the first season of the unbroken fully scored run (constants.ts NFL_DESERVED_WINS_FIRST_SEASON).
  */
-export const NFL_MAX_PAPER_INDEX_WEEK: Readonly<Record<2 | 3, number>> = { 2: 18, 3: 5 };
+function nflPaperIndexWeek(season: number, seasontype: number, week: number): boolean {
+    if (seasontype === 2) return week <= nflRegularSeasonWeeks(season);
+    const round = nflPostseasonWeeks(season)[week - 1];
+    return round !== undefined && round !== 'Pro Bowl';
+}
 
 /**
  * Whether a week URL names a week that can have Paper Index rows: a listed season or the one after it (so a season
- * the producer has started is read before CURRENT_YEAR moves), type 2 (CFB weeks 1-17, NFL 1-18) or 3 (CFB week 1, NFL
- * 1-5), NFL from NFL_DESERVED_WINS_FIRST_SEASON. Any other season, type or week in a URL would be a distinct cache key and
+ * the producer has started is read before CURRENT_YEAR moves), type 2 (CFB weeks 1-17, NFL the season's 17 or 18) or 3
+ * (CFB week 1, NFL the postseason's rounds but the Pro Bowl), NFL from NFL_DESERVED_WINS_FIRST_SEASON. Any other season, type or week in a URL would be a distinct cache key and
  * a distinct Data API read, so it is never read.
  */
 export function paperIndexWeekReadable(season: number, seasontype: number, week: number, league: League = 'cfb'): boolean {
     const nfl = league === 'nfl';
     const seasons = nfl ? LEAGUES.nfl.seasons.filter((s) => s >= NFL_DESERVED_WINS_FIRST_SEASON) : AVAILABLE_SEASONS;
     return (seasons.includes(season) || season === CURRENT_YEAR + 1) && (seasontype === 2 || seasontype === 3)
-        && Number.isInteger(week) && week >= 1 && week <= (nfl ? NFL_MAX_PAPER_INDEX_WEEK : MAX_PAPER_INDEX_WEEK)[seasontype];
+        && Number.isInteger(week) && week >= 1 && (nfl ? nflPaperIndexWeek(season, seasontype, week) : week <= MAX_PAPER_INDEX_WEEK[seasontype]);
 }
 
 /** Whether a league's week pages carry the section: 'disagreed-results' (CFB) or 'nfl-disagreed-results'; no other league has the table. */

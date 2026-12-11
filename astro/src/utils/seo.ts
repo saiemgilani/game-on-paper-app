@@ -357,18 +357,18 @@ export const LEADERBOARD_COPY: Record<string, LeaderboardCopy> = {
         description: (s, l) => `Every ${poolNoun(l)} team in ${s} by points per drive for and against, ${l === 'nfl' ? '' : 'opponent-adjusted EPA per drive, '}drives per game and the strength of the offenses and defenses it faced.`,
         intro: 'Points per drive counts what each possession produced. Adjusted EPA per drive values every drive by the expected points it added and corrects for opponent and home field, and the strength-faced columns show how hard the schedule was on each side of the ball.',
     },
-    // college only, behind 'cfb-defense-vs-position'
+    // behind 'cfb-defense-vs-position' (college) and 'nfl-defense-vs-position'
     'position-defense': {
         h1: (s, l) => `${s} ${sportTitle(l)} Position Defense Rankings`,
         title: (s, l) => `${s} ${sportTitle(l)} Position Defense: EPA Allowed to QBs, RBs, WRs and TEs | Game on Paper`,
         description: (s, l) => `Every ${poolNoun(l)} defense in ${s} by what opposing quarterbacks, running backs, wide receivers and tight ends produced against it: EPA per play, success rate and yards per carry or target allowed.`,
         intro: 'A defense can be stout against the run and leak to tight ends. Each column is one position group, so a team\'s row shows where opponents found room and where they did not.',
     },
-    // college only, behind 'cfb-deserved-wins'
+    // behind 'cfb-deserved-wins' (college) and 'nfl-deserved-wins'
     'deserved-wins': {
         h1: (s, l) => `${s} ${sportTitle(l)} Deserved Wins and Luck Rankings`,
         title: (s, l) => `${s} ${sportTitle(l)} Deserved Wins (Model Estimate) and Luck | Game on Paper`,
-        description: (s, l) => `Every ${poolNoun(l)} team in ${s} by how many more or fewer games it won than a model estimates its play in each game deserved, from the Deserved Win % of every game it played.`,
+        description: (s, l) => `Every ${poolNoun(l)} team in ${s} by how many more or fewer games it won than a model estimates its play in each game deserved, from the Deserved Win % of every ${l === 'nfl' ? 'regular-season game it played' : 'game it played'}.`,
         intro: "Deserved wins add up a model's read of who played better in each game. A team that won more often than the model expects is on the lucky side; one that won less, the unlucky side.",
     },
 };

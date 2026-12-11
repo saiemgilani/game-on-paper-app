@@ -175,6 +175,24 @@ describe('NFL Drive Efficiency', () => {
         expect(def[0]).toBe(String(best(fx.tendencies, 'def_pts_per_drive', true).pos_team_id));
     }, 60_000);
 
+    test('the ranks computed here run the way the college producer ranks them (checked against cfb.team_summaries 2026-12-10)', async () => {
+        const { retrieveDriveEfficiency } = await import('../src/resources/sdv');
+        const rows: any[] = await retrieveDriveEfficiency(2025, undefined, 'nfl');
+        expect(rows.length).toBe(32);
+        const rank1 = (key: string) => String(rows.find((r) => r[`${key}_rank`] === 1)?.team_id);
+        const lowest = (key: string) => String(best(rows, key, true).team_id);
+        const highest = (key: string) => String(best(rows, key).team_id);
+        expect(rank1('pts_per_drive_margin')).toBe(highest('pts_per_drive_margin'));
+        expect(rank1('pts_per_drive_off')).toBe(highest('pts_per_drive_off'));
+        expect(rank1('pts_per_drive_def')).toBe(lowest('pts_per_drive_def'));
+        // the toughest schedule leads both: the stingiest defenses faced (lowest) and the best offenses faced (highest)
+        expect(rank1('def_strength_faced')).toBe(lowest('def_strength_faced'));
+        expect(rank1('off_strength_faced')).toBe(highest('off_strength_faced'));
+        // and the board's Rk cell prints the rank: rank 1 in the top row on the default sort
+        const html = await board('drive-efficiency');
+        expect(html).toMatch(new RegExp(`>1</td>\\s*<td[^>]*>[\\s\\S]{0,600}?href="/nfl/year/2025/team/${highest('pts_per_drive_margin')}"`));
+    });
+
     test('ties share their average rank', async () => {
         const { averageRanks } = await import('../src/resources/sdv');
         expect(averageRanks([3, 1, 3, null, 2], true)).toEqual([1.5, 4, 1.5, undefined, 3]);

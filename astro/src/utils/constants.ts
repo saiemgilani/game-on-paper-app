@@ -846,8 +846,8 @@ export const NFL_FLAGGED_TEAM_CATEGORIES: readonly (readonly [string, string])[]
     ['turnover-luck', 'nfl-turnover-luck'], ['situational', 'nfl-situational'],
     ['position-defense', 'nfl-defense-vs-position'], ['deserved-wins', 'nfl-deserved-wins'], ['drive-efficiency', 'nfl-drive-efficiency'],
 ];
-// nfl.paper_index_games scores 2006 and every season from 2008 (nfl-data README: the 2002-04 and 2007 feeds are not
-// scored, 2005 holds 17 games); the board starts at the first unbroken run
+// nfl.paper_index_games (read 2026-12-10) scores every game from 2008 on and in 2006; 2002-04 and 2007 miss some games
+// (2003 week 1 has 4), and 2005 holds 17 games in all. The board starts at the first unbroken fully scored run
 export const NFL_DESERVED_WINS_FIRST_SEASON = 2008;
 /** A flagged team board's first season, when its producer starts later than the site's seasons (the route 404s before it). nfl.defense_vs_position starts in 1999, before the NFL site's 2002. */
 export const teamCategoryFirstSeason = (category: string, league: string = 'cfb'): number | undefined =>

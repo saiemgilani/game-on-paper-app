@@ -45,7 +45,7 @@ const through = (viewer.plusExpires && Date.parse(viewer.plusExpires) > Date.par
             ))} {boards.length > 1 ? 'boards' : 'board'}, every season.</li>}
             {nflBoards.length > 0 && <li><strong>NFL team boards.</strong> The NFL's {nflBoards.map(([slug, name], i) => (
                 <>{i === 0 ? '' : i === nflBoards.length - 1 ? ' and ' : ', '}<a href={`/nfl/year/${METRIC_YEAR}/teams/${slug}`}>{name}</a></>
-            ))} {nflBoards.length > 1 ? 'boards' : 'board'}, every season.</li>}
+            ))} {nflBoards.length > 1 ? 'boards' : 'board'}, every season each covers.</li>}
             {ngsLive((f) => isFeatureEnabled(f, Astro.locals)) && <li><strong>NFL Next Gen Stats weekly boards.</strong> The passing, receiving and rushing tracking boards for any week, postseason included (<a href={`/nfl/year/${METRIC_YEAR}/ngs/passing?week=1`}>week 1 passing</a>).</li>}
             {isFeatureEnabled('stat-search', Astro.locals) && <li><strong><a href="/search/seasons">Season search</a>.</strong> Find every player season that clears the stat thresholds you set.</li>}
             <li><strong><a href="/charts/builder">Chart builder</a>.</strong> Plot the advanced efficiency stats (early-down EPA, non-explosive EPA/play, line yards, opportunity rate, available-yards % and havoc, with their pass and rush splits){isFeatureEnabled('chart-builder-v2', Astro.locals) && isFeatureEnabled('chart-builder-players', Astro.locals) ? ', and chart players' : ''}.</li>

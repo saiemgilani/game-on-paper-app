@@ -106,7 +106,7 @@ export function isGameFinderPage(path: string, enabled: (flag: string) => boolea
 }
 
 /**
- * The public pages a Plus entitlement opens once 'gop-plus' is on: four college and two NFL team boards, the game finder of
+ * The public pages a Plus entitlement opens once 'gop-plus' is on: four college and five NFL team boards, the game finder of
  * every league (isGameFinderPage), the stat search, the all-time boards, a chart builder URL plotting a Plus stat or players
  * (isPlusBuilderChart), a week's NFL Next Gen Stats board (utils/ngs.ts isNgsPlusView; the season board stays free), and the
  * basketball depth pages (isBasketballPlusPage).
