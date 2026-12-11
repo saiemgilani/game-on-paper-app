@@ -5,6 +5,8 @@ Workers — the shared key is the gate; unauthenticated requests get 401 and
 nothing is buffered.
 """
 
+import datetime
+import decimal
 import hmac
 import ipaddress
 import logging
@@ -482,6 +484,121 @@ def _customer(args):
     return {"setup": setup, "seen": (seen or [None])[0], "signins": signins, "errors": errors}
 
 
+# ---- the Queries tab: a fixed list of named SQL files, nothing typed by anyone ----
+_QUERY_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sql", "queries")
+_QUERY_NAME = re.compile(r"[a-z0-9_]{1,60}")
+_QUERY_ROWS = 1000
+_QUERY_TIMEOUT_MS = 5000
+
+
+def _query_files():
+    """name -> path of every sql/queries/*.sql (the list is the directory: adding a query is adding a file)."""
+    try:
+        return {f[:-4]: os.path.join(_QUERY_DIR, f) for f in sorted(os.listdir(_QUERY_DIR))
+                if f.endswith(".sql") and _QUERY_NAME.fullmatch(f[:-4])}
+    except OSError:
+        return {}
+
+
+def _query_title(path):
+    """A query's first line, a `-- ` comment, is what the tab calls it."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            return f.readline().lstrip("- ").strip()
+    except OSError:
+        return ""
+
+
+def _queries(args):
+    return {"queries": [{"name": n, "title": _query_title(p) or n} for n, p in _query_files().items()]}
+
+
+def _cell(v):
+    """One result value as JSON: times as ISO-8601 (jsonify alone writes an HTTP date), numerics as numbers,
+    anything else (inet, arrays, json) as its text."""
+    if v is None or isinstance(v, (bool, int, float, str)):
+        return v
+    if isinstance(v, (datetime.datetime, datetime.date)):
+        return v.isoformat()
+    if isinstance(v, decimal.Decimal):
+        return float(v)
+    return str(v)
+
+
+def _run_query(sql):
+    """One named query through gop_reader, in a read-only transaction with a statement timeout.
+
+    (columns, rows, truncated), or None when it could not run: no read-only DSN, a table that is
+    not there yet, or the timeout.
+    """
+    global _ro_conn
+    dsn = os.environ.get("GOP_PG_DSN_RO")
+    if not dsn:
+        return None
+    with _ro_lock:
+        try:
+            import psycopg
+
+            if _ro_conn is None or _ro_conn.closed:
+                _ro_conn = psycopg.connect(dsn, connect_timeout=5, autocommit=True)
+            with _ro_conn.transaction(), _ro_conn.cursor() as cur:
+                # SET LOCAL: both end with the transaction, so the panels that share this connection keep theirs
+                cur.execute(f"SET LOCAL statement_timeout = {_QUERY_TIMEOUT_MS}")
+                cur.execute("SET LOCAL transaction_read_only = on")
+                cur.execute(sql)
+                cols = [d.name for d in cur.description]
+                rows = cur.fetchmany(_QUERY_ROWS + 1)
+            return cols, [[_cell(v) for v in r] for r in rows[:_QUERY_ROWS]], len(rows) > _QUERY_ROWS
+        except Exception as exc:
+            log.warning("gop named query failed: %s", exc)
+            try:
+                if _ro_conn is not None:
+                    _ro_conn.close()
+            except Exception:
+                pass
+            _ro_conn = None
+            return None
+
+
+def _query(args):
+    """Run one of sql/queries by name. The name picks a file from the directory listing; it is never a path."""
+    path = _query_files().get(args.get("name") or "")
+    if path is None:
+        return {"ok": False, "error": "unknown query"}
+    with open(path, encoding="utf-8") as f:
+        ran = _run_query(f.read())
+    if ran is None:
+        return {"ok": False, "error": "The query did not run: the database did not answer, a table it reads is not set up, "
+                f"or it passed the {_QUERY_TIMEOUT_MS // 1000} second limit."}
+    cols, rows, truncated = ran
+    return {"ok": True, "name": args.get("name"), "title": _query_title(path), "columns": cols, "rows": rows,
+            "truncated": truncated}
+
+
+def _digest(args):
+    """The last 24 hours in numbers for the daily Discord digest (astro resources/dailyDigest.ts). Each part
+    is null when its read failed or its table is not set up, so the digest says "unavailable", never zero."""
+    day = "ts > now() - interval '24 hours'"
+    setup = _signin_setup()
+    signins = _q(f"""SELECT count(*) FILTER (WHERE ok AND step = 'signin')::int AS ok,
+            count(*) FILTER (WHERE NOT ok)::int AS failed FROM gop.signin_log WHERE {day}""", strict=True) if setup else None
+    customers = _q("""SELECT count(*)::int AS n FROM gop.customer_seen
+        WHERE first_seen > now() - interval '24 hours'""", strict=True) if setup else None
+    return {
+        "signins": signins[0] if signins else None,
+        "new_customers": customers[0]["n"] if customers else None,
+        # a cron task's failure is an error_log row with service 'cron' (astro worker.ts): its own line, not a top error
+        "errors": _q(f"""SELECT left(message, 120) AS message, service, count(*)::int AS n FROM gop.error_log
+            WHERE {day} AND service <> 'cron' GROUP BY 1, 2 ORDER BY n DESC LIMIT 5""", strict=True),
+        "cron_failed": _q(f"""SELECT left(message, 120) AS message, count(*)::int AS n FROM gop.error_log
+            WHERE {day} AND service = 'cron' GROUP BY 1 ORDER BY n DESC LIMIT 5""", strict=True),
+        "slow": _q(f"""SELECT route_pattern AS route, count(*)::int AS n,
+                round(percentile_cont(0.95) WITHIN GROUP (ORDER BY duration_ms)::numeric)::int AS p95_ms
+            FROM gop.request_log WHERE {day} AND duration_ms IS NOT NULL AND route_pattern IS NOT NULL
+            GROUP BY 1 HAVING count(*) >= 20 ORDER BY p95_ms DESC LIMIT 5""", strict=True),
+    }
+
+
 _ADMIN = {
     "overview": _overview,
     "games": _games,
@@ -495,6 +612,9 @@ _ADMIN = {
     "page": _page,
     "customers": _customers,
     "customer": _customer,
+    "queries": _queries,
+    "query": _query,
+    "digest": _digest,
 }
 
 

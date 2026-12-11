@@ -202,3 +202,67 @@ def test_customer_detail_binds_the_hash_and_refuses_anything_else(client, monkey
     assert [p for _, p in seen if p] == [{"who": who}] * 3
     assert "context->>'who' = %(who)s" in seen[-1][0]
 
+
+def test_the_queries_tab_runs_only_files_from_its_directory(client, monkeypatch):
+    names = [q["name"] for q in client.get("/gop/admin/queries", headers={"X-GOP-Key": "k"}).get_json()["queries"]]
+    assert {"top_routes", "top_ips", "errors_by_route", "web_vitals_by_page", "signins_by_method_day",
+            "new_customers_by_week", "feature_events_by_tier", "slowest_upstream"} <= set(names)
+    ran = []
+    monkeypatch.setattr(gop_routes, "_run_query", lambda sql: ran.append(sql) or (["a"], [[1]], False))
+    # a name is looked up in the listing, never joined into a path, and never run as SQL
+    for bad in ["", "nope", "../2026-12-11_signin_log", "top_routes.sql", "SELECT 1", "top_routes; DROP TABLE x"]:
+        r = client.get("/gop/admin/query", query_string={"name": bad}, headers={"X-GOP-Key": "k"})
+        assert r.get_json() == {"ok": False, "error": "unknown query"}
+    assert ran == []
+    got = client.get("/gop/admin/query?name=top_routes", headers={"X-GOP-Key": "k"}).get_json()
+    assert got["ok"] is True and got["columns"] == ["a"] and got["rows"] == [[1]] and got["truncated"] is False
+    assert got["title"].startswith("Top routes") and len(ran) == 1 and "gop.request_log" in ran[0]
+    # it could not run (no read-only DSN, a missing table, the timeout): said, not a 500 and not an empty table
+    monkeypatch.setattr(gop_routes, "_run_query", lambda sql: None)
+    got = client.get("/gop/admin/query?name=top_routes", headers={"X-GOP-Key": "k"}).get_json()
+    assert got["ok"] is False and "did not run" in got["error"]
+    assert client.get("/gop/admin/query?name=top_routes").status_code == 401
+
+
+def test_every_named_query_is_one_read_only_statement():
+    files = gop_routes._query_files()
+    assert files
+    for name, path in files.items():
+        sql = open(path, encoding="utf-8").read()
+        assert gop_routes._query_title(path), name  # the tab's label
+        body = "\n".join(line for line in sql.splitlines() if not line.lstrip().startswith("--")).strip()
+        assert body.upper().startswith(("SELECT", "WITH")), name
+        assert ";" not in body, name  # one statement
+
+
+def test_run_query_without_a_database_and_cell_values(monkeypatch):
+    import datetime
+    import decimal
+    import ipaddress
+
+    monkeypatch.delenv("GOP_PG_DSN_RO", raising=False)
+    assert gop_routes._run_query("SELECT 1") is None
+    when = datetime.datetime(2026, 12, 11, 9, 30, tzinfo=datetime.timezone.utc)
+    assert [gop_routes._cell(v) for v in [None, True, 3, 1.5, "x", when, when.date(), decimal.Decimal("2.50"),
+                                          ipaddress.ip_address("203.0.113.7")]] == [
+        None, True, 3, 1.5, "x", "2026-12-11T09:30:00+00:00", "2026-12-11", 2.5, "203.0.113.7"]
+
+
+def test_digest_says_unavailable_not_zero(client, monkeypatch):
+    def fake_q(sql, params=None, strict=False):
+        if "to_regclass" in sql:
+            return [{"ok": True}]
+        if "signin_log" in sql:
+            return [{"ok": 4, "failed": 1}]
+        if "customer_seen" in sql:
+            return [{"n": 2}]
+        return None if "request_log" in sql else [{"message": "boom", "service": "astro", "n": 3}]
+    monkeypatch.setattr(gop_routes, "_q", fake_q)
+    got = client.get("/gop/admin/digest", headers={"X-GOP-Key": "k"}).get_json()
+    assert got["signins"] == {"ok": 4, "failed": 1} and got["new_customers"] == 2
+    assert got["errors"] == [{"message": "boom", "service": "astro", "n": 3}] and got["slow"] is None
+    # the sign-in tables not applied yet: those two parts are null, the rest still answer
+    monkeypatch.setattr(gop_routes, "_q", lambda sql, params=None, strict=False: [{"ok": False}] if "to_regclass" in sql else [])
+    got = client.get("/gop/admin/digest", headers={"X-GOP-Key": "k"}).get_json()
+    assert got["signins"] is None and got["new_customers"] is None and got["errors"] == [] and got["cron_failed"] == []
+

@@ -70,4 +70,6 @@ ENV POLARS_MAX_THREADS=1
 COPY *.py ./
 # the share card's Chivo (share_card.py)
 COPY assets ./assets
+# the Queries tab's named SQL files (gop_routes.py _query_files)
+COPY sql/queries ./sql/queries
 CMD ["gunicorn", "app:app"]
