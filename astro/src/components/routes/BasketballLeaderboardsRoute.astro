@@ -6,6 +6,7 @@
 // and the headers are grouped two rows deep (spec §4.2). Every select is a select of URLs (the Cup page's pattern).
 // BB-G27, behind 'bball-war-boards': the WAR and VORP board (WAR beside its 90% interval) and the points over expected board.
 // The NBA's Impact board also offers Season vs Current impact (#463 Q18), its date in the caption.
+import { SELECT_NAV } from '../../utils/adminView';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import { CLASS_ID_COL, type LeaderboardsParams } from '../../routes/basketball/leaderboards';
 import { CLASSES, CLASS_LABEL, CLASS_NOUN, classNote } from '../../utils/classFilter';
@@ -49,7 +50,7 @@ const url = (p: Record<string, string>) => withParams(path, { ...params, ...p },
 const fresh = (p: Record<string, string>) => withParams(path, { season: String(season), ...(playerClass && p.board in CLASS_ID_COL ? { class: playerClass } : {}), ...p }, { season: String(current), board: 'impact', group: 'ratings', unit: '5', impact: 'measures' });
 const impactViews = impactViewsFor(league);
 // stay on the uncacheable /preview surface (utils/preview.ts keepPreviewSurface), as on /nba/cup
-const NAV = "window.location.href = (location.pathname.startsWith('/preview/') ? '/preview' : '') + this.value";
+const NAV = SELECT_NAV;
 // a basis the board ships but this season has no values for (not backfilled yet) is hidden, and a link to it says so
 const seasonLacks = basisFallback != null && basisFallback !== 'unknown' && offeredBases(spec).includes(basisFallback);
 

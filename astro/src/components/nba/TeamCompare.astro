@@ -6,6 +6,7 @@
  * producer rank faded beside it; pace is not shaded (fast is not better). Reads only the season block's rows
  * (team_season_rates, team_strength), so every number is the team page's.
  */
+import { SELECT_NAV } from '../../utils/adminView';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import type { TeamCompareParams } from '../../routes/basketball/teamCompare';
 import { teamCompareHref } from '../../routes/basketball/teamCompare';
@@ -94,7 +95,7 @@ const tip = (r: Row) => (r.pct == null ? undefined : `${ordinal(Math.round(r.pct
             {ids.length < MAX_COMPARE ? (
             <div class="d-flex flex-wrap align-items-center gap-2" id="team-compare-add">
                 <label class="form-label text-muted text-small mb-0" for="team-compare-team">Add a team</label>
-                <select id="team-compare-team" class="form-select form-select-md w-auto" onchange="window.location.href = this.value">
+                <select id="team-compare-team" class="form-select form-select-md w-auto" onchange={SELECT_NAV}>
                     <option value={pageUrl} selected>Team</option>
                     {teams.map((t) => <option value={href([...ids, t.team_id])}>{cleanName(t)}</option>)}
                 </select>
@@ -104,7 +105,7 @@ const tip = (r: Row) => (r.pct == null ? undefined : `${ordinal(Math.round(r.pct
             )}
             <div class="d-flex align-items-center gap-2 ms-md-auto">
                 <label class="form-label text-muted text-small mb-0" for="team-compare-season">Season</label>
-                <select id="team-compare-season" class="form-select form-select-md w-auto" onchange="window.location.href = this.value">
+                <select id="team-compare-season" class="form-select form-select-md w-auto" onchange={SELECT_NAV}>
                     {[...seasons].reverse().map((s) => <option value={href(ids, s)} selected={s === season}>{seasonLabelFor(league, s)}</option>)}
                 </select>
             </div>

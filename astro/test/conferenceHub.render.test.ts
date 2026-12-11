@@ -58,7 +58,7 @@ describe('the URL contract', () => {
         expect(parseHubRequest('sec', q('season=2025&vs=big-ten'), stats)).toMatchObject({ season: 2025, vs: 'Big Ten' });
         expect(parseHubRequest('sec', q('season=2025&vs='), stats)).toMatchObject({ season: 2025, vs: null });
         // an admin's overrides pass through (the cache key already drops unlisted keys: utils/cacheKey.ts)
-        expect(parseHubRequest('sec', q('flags=cfb-conference-hub:on&season=2025&view=preview'), stats)).toMatchObject({ season: 2025 });
+        expect(parseHubRequest('sec', q('flags=cfb-conference-hub:on&season=2025&admin_view=preview'), stats)).toMatchObject({ season: 2025 });
     });
 
     test('anything else redirects to the canonical URL', () => {

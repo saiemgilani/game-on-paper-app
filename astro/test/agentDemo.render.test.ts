@@ -41,9 +41,11 @@ describe('/for/agents', () => {
         const plain = await render('', { preview: true });
         expect(plain).toMatch(/<form[^>]*id="agent-demo-form"[^>]*>/);
         expect(plain).not.toMatch(/<form[^>]*id="agent-demo-form"[^>]*action=/);
-        expect(plain).not.toMatch(/type="hidden" name="(view|flags)"/);
-        const admin = await render('?view=preview&flags=agent-demo:on', { preview: true });
-        expect(admin).toContain('type="hidden" name="view" value="preview"');
+        expect(plain).not.toMatch(/type="hidden" name="(admin_view|view|flags)"/);
+        const admin = await render('?admin_view=preview&flags=agent-demo:on', { preview: true });
+        expect(admin).toContain('type="hidden" name="admin_view" value="preview"');
+        // a legacy ?view=preview rides along under the new name
+        expect(await render('?view=preview', { preview: true })).toContain('type="hidden" name="admin_view" value="preview"');
         expect(admin).toContain('type="hidden" name="flags" value="agent-demo:on"');
     });
 

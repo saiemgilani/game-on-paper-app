@@ -1,4 +1,5 @@
 ---
+import { SELECT_NAV } from "../../utils/adminView";
 import FreshnessStamp from "../FreshnessStamp.astro";
 import { retrievePlayerSummaries, retrieveSeasonConferences, sdvIngestStamp, sdvPin, type SDVPlayerSummary, type SummaryType } from "../../resources/sdv";
 import { filterQueries, filterSearch, isFiltered, keepRow, mergeBoard, parseBoardFilter, tierLabel, type BoardFilter } from "../../utils/conferenceFilter";
@@ -102,7 +103,7 @@ const placeName = nflFilterOn ? (filter.conference ? `the ${filter.conference.na
 const filterName = playerClass ? `the ${placeName ? `${placeName} ` : ""}${CLASS_NOUN[playerClass]} class` : placeName;
 // the Class select's links: this board with the season's filter kept (the Svelte dropdowns keep ?class= on their own)
 const classUrl = (c: string) => leaguePath(league, `/year/${season}/players/${category}?sort=${metric}${filterSearch(filter.conference?.slug, filter.tier)}${c ? `&class=${c}` : ""}`);
-const CLASS_NAV = "window.location.href = (location.pathname.startsWith('/preview/') ? '/preview' : '') + this.value";
+const CLASS_NAV = SELECT_NAV;
 const dropdownFilter = filterOn && !nflFilterOn ? {
     conferences,
     conference: filter.conference?.slug ?? '',

@@ -8,6 +8,7 @@
  * Football's add box searches /api/search, which serves no basketball league; here it is two selects of URLs (the
  * season's teams, then that team's players), so the page needs no script.
  */
+import { SELECT_NAV } from '../../utils/adminView';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import NbaHeadshot from './NbaHeadshot.astro';
 import type { BasketballCompareParams } from '../../routes/basketball/compare';
@@ -74,12 +75,12 @@ const breadcrumbs: PageBreadcrumb[] = [
             {ids.length < MAX_COMPARE ? (
             <div class="d-flex flex-wrap align-items-center gap-2" id="player-compare-add">
                 <label class="form-label text-muted text-small mb-0" for="player-compare-team">Add a player</label>
-                <select id="player-compare-team" class="form-select form-select-md w-auto" onchange="window.location.href = this.value">
+                <select id="player-compare-team" class="form-select form-select-md w-auto" onchange={SELECT_NAV}>
                     <option value={pageUrl} selected={team === null}>Team</option>
                     {teams.map((t) => <option value={addRoute(t.id)} selected={t.id === team}>{t.tricode}</option>)}
                 </select>
                 {roster && (
-                <select id="player-compare-player" class="form-select form-select-md w-auto" onchange="window.location.href = this.value" aria-label="Player">
+                <select id="player-compare-player" class="form-select form-select-md w-auto" onchange={SELECT_NAV} aria-label="Player">
                     <option value="" selected>Player</option>
                     {roster.map((p) => <option value={href([...ids, String(p.person_id)])}>{p.player_name}</option>)}
                 </select>
@@ -90,7 +91,7 @@ const breadcrumbs: PageBreadcrumb[] = [
             )}
             <div class="d-flex align-items-center gap-2 ms-md-auto">
                 <label class="form-label text-muted text-small mb-0" for="player-compare-season">Season</label>
-                <select id="player-compare-season" class="form-select form-select-md w-auto" onchange="window.location.href = this.value">
+                <select id="player-compare-season" class="form-select form-select-md w-auto" onchange={SELECT_NAV}>
                     <option value={href(ids, null)} selected={season === null}>Latest</option>
                     {[...seasons].reverse().map((s) => <option value={href(ids, s)} selected={s === season}>{seasonLabelFor(league, s)}</option>)}
                 </select>

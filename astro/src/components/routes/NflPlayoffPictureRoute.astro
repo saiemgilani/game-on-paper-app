@@ -5,6 +5,7 @@
 // page's bracket component) and the draft order, from sdv-db's daily NFL season snapshots. Every seed, rank and
 // probability is the producer's; this template orders and formats them. The layout is the NBA page's
 // (PlayoffPictureRoute.astro).
+import { SELECT_NAV } from '../../utils/adminView';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import PlayoffBracket from '../PlayoffBracket.astro';
@@ -38,7 +39,7 @@ const params = { season: String(pick.season), view };
 const defaults = { season: String(current), view: 'standings' };
 const url = (p: Record<string, string>) => withParams(path, { ...params, ...p }, defaults);
 // on the uncacheable /preview surface stay on it (the NBA page's rule)
-const NAV = "window.location.href = (location.pathname.startsWith('/preview/') ? '/preview' : '') + this.value";
+const NAV = SELECT_NAV;
 
 const sims = data?.sims ?? [];
 const teams = joinNflTeams(sims, data?.standings ?? []);

@@ -19,8 +19,8 @@ describe('the Prediction Tracker link', () => {
     test("keeps an admin's ?flags= and ?view= override", async () => {
         const flags = await header('?flags=prediction-tracker:on', { adminAuthed: true, flagOverrides: { 'prediction-tracker': true } });
         expect(link(flags)).toBe('/predictions?flags=prediction-tracker%3Aon');
-        const view = await header('?view=preview', { adminAuthed: true, preview: true });
-        expect(link(view)).toBe('/predictions?view=preview');
+        const view = await header('?admin_view=preview', { adminAuthed: true, preview: true });
+        expect(link(view)).toBe('/predictions?admin_view=preview');
     }, 60_000);
 
     test('a preview-cookie viewer gets the bare link; flag off, no link', async () => {

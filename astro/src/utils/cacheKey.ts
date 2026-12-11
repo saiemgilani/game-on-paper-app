@@ -57,7 +57,7 @@ export const CACHE_KEY_PARAMS: ReadonlySet<string> = new Set([
     // /api/search
     'q', 'league', 'type',
     // admin view, flag override and source switch (utils/adminView.ts), preview links (utils/preview.ts)
-    'flags', 'source', 'preview_key',
+    'admin_view', 'flags', 'source', 'preview_key',
     // the stat search form (utils/statSearch.ts)
     ...Object.keys(STAT_FILTERS),
     // the game finder (utils/gameFinder.ts): every sport's thresholds, read in a loop the scan cannot see, and site / result

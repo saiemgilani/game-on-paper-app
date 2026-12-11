@@ -15,7 +15,7 @@
 //   { isFeatureEnabled('my-flag', Astro.locals) && <NewThing /> }
 //
 // An authenticated admin can override the resolved state for ONE request from
-// the query string (?view=live|preview, ?flags=name:on,name:off -- see
+// the query string (?admin_view=live|preview, ?flags=name:on,name:off -- see
 // utils/adminView.ts). That is an admin tool, not a flag state: the middleware
 // reads those parameters only on a request carrying a valid admin session
 // cookie, so nothing about a public request changes.
@@ -55,7 +55,7 @@ export const FLAGS: Record<string, FeatureState> = {
     //
     // Promotion checklist: after the flip deploys, cached football pages keep the old Header (no NBA
     // entry) for up to 6 h + 6 h stale -- purge, or confirm the deploy clears the cache. Before the
-    // flip, `?view=live&flags=nba:on` previews the Header entry (isFeaturePublic honours the override).
+    // flip, `?admin_view=live&flags=nba:on` previews the Header entry (isFeaturePublic honours the override).
     'nba': 'preview',
     // The whole WNBA surface (pages/wnba/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its
     // Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off,

@@ -12,6 +12,7 @@
  * Player page: every set sums his per-game shot counts (the page's shot_player_games read) and divides once; Close games,
  * Clutch and Conference games are team-page sets (no per-player-game producer rows), so his page offers the others.
  */
+import { SELECT_NAV } from './adminView';
 import { lineOf, type FieldGoals, type ShootingLine } from '../nba/data/aggregate';
 import { presetGames } from '../nba/selection';
 import type { GameSetCountReads, TeamSeasonRateRow } from '../resources/teamSeason';
@@ -75,7 +76,7 @@ export function gameSetHref(url: URL, set: BbGameSet, anchor: string): string {
  * The select's navigation: an option is the canonical URL, kept on the uncacheable /preview surface when the page is on
  * it (BracketologyRoute's pattern): the public URL is where the flag is off, and may answer a cached anonymous copy.
  */
-export const GAME_SET_NAV = "window.location.href = (location.pathname.startsWith('/preview/') ? '/preview' : '') + this.value";
+export const GAME_SET_NAV = SELECT_NAV;
 
 // ---- team page ---------------------------------------------------------------------------------------------------
 
