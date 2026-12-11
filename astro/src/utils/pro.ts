@@ -118,6 +118,16 @@ export function isEmail(email: string): boolean {
     return email.length <= 254 && /^[^\s@;,]+@[^\s@;,]+\.[^\s@;,]+$/.test(email);
 }
 
+/**
+ * A customer's key in telemetry (gop.signin_log, gop.customer_seen, error_log.context): the first 32 hex characters
+ * of sha256(canonical address), never the address. Postgres is append-only to the Worker, so an address written there
+ * would outlive an account deletion; /admin joins the key back to an address from the entitlement keys.
+ */
+export async function customerKey(email: string): Promise<string> {
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(normalizeEmail(email)));
+    return [...new Uint8Array(digest)].slice(0, 16).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 /** The Pro entitlement if it is well formed and unexpired at `now`, else null. A Plus-only row is no Pro entitlement. */
 export function activeEntitlement(raw: unknown, now = Date.now()): ProEntitlement | null {
     const e = activeStoredEntitlement(raw, now);

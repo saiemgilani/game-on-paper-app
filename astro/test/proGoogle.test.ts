@@ -12,7 +12,8 @@ vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV
 
 import { memEnv, PRO_BUCKET, SESSION } from './helpers/memKV';
 import { flowCookieName, GOOGLE_CERTS_URL, GOOGLE_TOKEN_URL, parseGoogleFlow, verifyGoogleIdToken, type GoogleKeys } from '../src/utils/googleAuth';
-import { PRO_COOKIE, verifyProCookie } from '../src/utils/pro';
+import { customerKey, PRO_COOKIE, verifyProCookie } from '../src/utils/pro';
+import { createCollector, gopStorage, type GopEvent } from '../src/utils/telemetry';
 import { claimLoginSend, PRO_FORM_MAX_BYTES, readSignInForm, sweepLoginMarkers } from '../src/resources/pro';
 
 const CLIENT = secrets.GOOGLE_CLIENT_ID;
@@ -90,6 +91,7 @@ describe('/pro/google and its callback', () => {
     const locals = { preview: true, pro: null } as any;
     let tokenFor: string | null;  // what the stubbed token endpoint returns
     let unbounded: string[];  // Google fetches sent without a timeout signal
+    let logged: GopEvent[];  // what the last callback left on its request's telemetry batch
 
     beforeEach(async () => {
         SESSION.m.clear();
@@ -122,7 +124,9 @@ describe('/pro/google and its callback', () => {
     async function callback(query: string, flowCookie: string | null) {
         const { GET } = await import('../src/pages/pro/google/callback');
         const url = new URL(`https://gameonpaper.com/pro/google/callback?${query}`);
-        return (GET as any)({ request: new Request(url, { headers: flowCookie ? { cookie: flowCookie } : {} }), url, locals }) as Promise<Response>;
+        const c = createCollector();
+        logged = c.events;
+        return gopStorage.run(c, () => (GET as any)({ request: new Request(url, { headers: flowCookie ? { cookie: flowCookie } : {} }), url, locals }) as Promise<Response>);
     }
     const session = (res: Response) => (res.headers.getSetCookie?.() ?? [res.headers.get('Set-Cookie') ?? ''])
         .find((c) => c.startsWith(`${PRO_COOKIE}=`))?.split(';')[0].split('=').slice(1).join('=');
@@ -170,6 +174,30 @@ describe('/pro/google and its callback', () => {
         // a's verifier and nonce can't finish b's attempt
         tokenFor = await idToken({ nonce: a.flow.nonce });
         expect((await callback(`code=good-code&state=${b.flow.state}`, `${flowCookieName(b.flow.state)}=${a.flowCookie.split('=').slice(1).join('=')}`)).headers.get('Location')).toBe('/pro/login?err=google');
+    });
+
+    test('each ending leaves one sign-in log row: the customer by key, the reason when it failed', async () => {
+        const who = await customerKey('coach@gmail.com');
+        const row = (ok: boolean, reason: string | null, w: string | null) => ({ table: 'signin_log', row: { who: w, step: 'signin', method: 'google', ok, reason, ip_net: null } });
+        const { flow, flowCookie } = await start();
+        tokenFor = await idToken({ nonce: flow.nonce });
+        await callback(`code=good-code&state=${flow.state}`, flowCookie);
+        expect(logged).toEqual([row(true, null, who), { table: 'customer_seen', row: { who, source: 'signin' } }]);
+        await callback(`code=good-code&state=${'s'.repeat(43)}`, flowCookie);
+        expect(logged).toEqual([row(false, 'state', null)]);
+        await callback(`code=other&state=${flow.state}`, flowCookie);
+        expect(logged).toEqual([row(false, 'exchange', null)]);
+        tokenFor = await idToken({ nonce: flow.nonce, email_verified: false });
+        await callback(`code=good-code&state=${flow.state}`, flowCookie);
+        expect(logged).toEqual([row(false, 'unverified', null)]);
+        tokenFor = await idToken({ nonce: 'z'.repeat(43) });
+        await callback(`code=good-code&state=${flow.state}`, flowCookie);
+        expect(logged).toEqual([row(false, 'token', null)]);
+        await SESSION.delete('pro:ent:coach@gmail.com');
+        tokenFor = await idToken({ nonce: flow.nonce });
+        await callback(`code=good-code&state=${flow.state}`, flowCookie);
+        expect(logged).toEqual([row(false, 'no-entitlement', who)]);
+        expect(JSON.stringify(logged)).not.toContain('coach');
     });
 
     test('no entitlement, no session', async () => {

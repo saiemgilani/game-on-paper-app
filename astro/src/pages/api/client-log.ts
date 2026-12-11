@@ -2,6 +2,8 @@ import type { APIRoute } from 'astro';
 import { getSecret } from 'astro:env/server';
 import { clientIp, sendToIngest, validateClientEvent } from '../../utils/telemetry';
 import { capRequest } from '../../utils/feedback';
+import { customerKey } from '../../utils/pro';
+import { proSessionEmail } from '../../resources/pro';
 
 export const prerender = false;
 
@@ -28,6 +30,12 @@ export const POST: APIRoute = async (context) => {
     const event = validateClientEvent(body ?? {}, context.request.headers.get('user-agent') ?? '',
       ip === 'unknown' ? null : ip);
     if (!event) return json({ ok: false }, 400);
+    // a signed-in customer's script error carries their key (never the address), for /admin's Customers tab
+    const cookie = context.request.headers.get('cookie');
+    if (event.table === 'error_log' && cookie?.includes('gop_pro=')) {
+      const email = await proSessionEmail(cookie, getSecret('PRO_COOKIE_SECRET'));
+      if (email) event.row.context = JSON.stringify({ who: await customerKey(email) });
+    }
 
     const key = getSecret('GOP_INGEST_KEY') ?? '';
     const pythonBase = getSecret('PYTHON_HTTP_URL') || 'http://python:5000';

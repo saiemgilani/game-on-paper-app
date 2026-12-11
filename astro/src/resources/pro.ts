@@ -31,8 +31,9 @@ import { readCookie, sessionCookie } from '../utils/preview';
 import {
     activeEntitlement, activeStoredEntitlement, digestEntrants, digestText, hasPlus, mintProCookie, parseBoardFilters, proCookieIssuedS, verifyProCookie, PRO_ANALYST_PDFS_PER_MONTH, PRO_COOKIE, PRO_COOKIE_TTL_S,
     PRO_AUTH_RETRY_S, PRO_FILES_PER_DAY, PRO_TOKEN_TTL_S, type BoardEntrant, type BoardFilters, type ProEntitlement,
-    type ProViewer, type StoredEntitlement,
+    type ProViewer, type StoredEntitlement, customerKey,
 } from '../utils/pro';
+import { gopStorage } from '../utils/telemetry';
 import type { EntitlementRow } from '../utils/entitlements';
 
 /** The season every Pro route reads: the site's current CFB season. */
@@ -179,6 +180,9 @@ export async function updateEntitlement(email: string, merge: (current: unknown)
     if (next) await kv().put(`pro:ent:${email}`, JSON.stringify(next));
     else await kv().delete(`pro:ent:${email}`);
     forgetKv(`pro:ent:${email}`);
+    // a row where there was none is a new customer: its first-seen date (gop.customer_seen, written once), on the
+    // request's telemetry batch. Outside a request (no collector) it is written at their first sign-in instead.
+    if (next && !current) gopStorage.getStore()?.events.push({ table: 'customer_seen', row: { who: await customerKey(email), source: 'entitlement' } });
     return next;
 }
 
