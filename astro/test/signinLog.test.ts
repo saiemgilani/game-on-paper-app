@@ -280,14 +280,21 @@ describe('erasing and moving an address', () => {
         expect((await memEnv.GOP_ADMIN.list({ prefix: 'ops:forget:' })).keys).toEqual([]);
     });
 
-    test('one the API host refuses is kept until a night it answers; an email change carries the new address', async () => {
+    test('one the API host refuses is kept, in order, until a night it answers; an email change carries the new address', async () => {
         up = false;
         await forgetSignIns('old@example.edu', 'New@Example.edu');
+        await forgetSignIns('new@example.edu');
+        forgets = [];
+        // the first refusal stops the night: the erase of the new address never overtakes the move to it
         expect(await retryForgets()).toBe(0);
+        expect(forgets).toHaveLength(1);
         up = true;
         forgets = [];
-        expect(await retryForgets()).toBe(1);
-        expect(forgets.map((f) => [f.body.who, f.body.to])).toEqual([['old@example.edu', 'new@example.edu']]);
+        expect(await retryForgets()).toBe(2);
+        expect(forgets.map((f) => [f.body.who, f.body.to])).toEqual([['old@example.edu', 'new@example.edu'], ['new@example.edu', null]]);
+        // the kept key names no address (the KV browser shows key names)
+        await forgetSignIns('coach@example.edu');
+        expect(JSON.stringify((await memEnv.GOP_ADMIN.list({ prefix: 'ops:forget:' })).keys.map((k: any) => k.name))).not.toContain('coach');
     });
 
     test('never throws: no GOP_ADMIN, no API host', async () => {

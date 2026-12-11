@@ -39,10 +39,12 @@ GRANT SELECT ON gop.customer_seen TO gop_reader;
 -- Erase an address's rows (account deletion), or with move_to move them to its new address (email change).
 -- Only rows written up to `until` (when the Worker asked): the nightly repeat of the same request (astro
 -- resources/signinLog.ts retryForgets) then never touches what a new account at that address writes since.
+-- customer_seen gets a minute past it: its first_seen is the database's now() when the API host flushes its
+-- buffer, seconds after the row was made.
 -- SECURITY DEFINER so gop_writer, which can only INSERT, can run this and nothing wider; search_path pinned.
 CREATE OR REPLACE FUNCTION gop.forget_signins(addr text, move_to text DEFAULT NULL, until timestamptz DEFAULT now())
 RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
-DECLARE n integer;
+DECLARE n integer; seen_until timestamptz := until + interval '1 minute';
 BEGIN
     IF move_to IS NULL THEN
         DELETE FROM gop.signin_log WHERE who = addr AND ts <= until;
@@ -53,11 +55,11 @@ BEGIN
     IF move_to IS NOT NULL THEN
         -- the earlier first-seen date wins when the new address has one already
         INSERT INTO gop.customer_seen AS c (who, first_seen, source)
-            SELECT move_to, first_seen, source FROM gop.customer_seen WHERE who = addr AND first_seen <= until
+            SELECT move_to, first_seen, source FROM gop.customer_seen WHERE who = addr AND first_seen <= seen_until
             ON CONFLICT (who) DO UPDATE SET first_seen = EXCLUDED.first_seen, source = EXCLUDED.source
             WHERE EXCLUDED.first_seen < c.first_seen;
     END IF;
-    DELETE FROM gop.customer_seen WHERE who = addr AND first_seen <= until;
+    DELETE FROM gop.customer_seen WHERE who = addr AND first_seen <= seen_until;
     RETURN n;
 END $$;
 REVOKE ALL ON FUNCTION gop.forget_signins(text, text, timestamptz) FROM PUBLIC;

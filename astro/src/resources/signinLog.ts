@@ -64,16 +64,21 @@ async function postForget(job: Forget): Promise<boolean> {
 /**
  * Erase an address's sign-in rows (account deletion), or move them to `to` (email change). Never throws. The request
  * is also kept in GOP_ADMIN and repeated at 04:00 UTC (retryForgets): that finishes one the API host did not take, and
- * catches a row it still held in its write buffer. The kept request holds the address for at most 30 days.
+ * catches a row it still held in its write buffer. The kept request holds the address for at most 30 days: one the
+ * API host refuses for 30 nights is dropped.
  */
 export async function forgetSignIns(email: string, to?: string): Promise<void> {
     const job: Forget = { who: normalizeEmail(email), to: to ? normalizeEmail(to) : null, until: new Date().toISOString() };
-    // key by time, so the nightly run repeats requests in the order they were made
-    try { await store()?.put(`${FORGET_PREFIX}${Date.now()}:${job.who}`, '', { metadata: job, expirationTtl: FORGET_TTL_S }); } catch { /* the call below still runs */ }
+    // keyed by time (KV lists keys in order), so the nightly run repeats requests in the order they were made; the
+    // address rides in the metadata only, not the key name the KV browser shows
+    try { await store()?.put(`${FORGET_PREFIX}${Date.now()}:${crypto.randomUUID()}`, '', { metadata: job, expirationTtl: FORGET_TTL_S }); } catch { /* the call below still runs */ }
     await postForget(job);
 }
 
-/** The nightly repeat: each kept request the API host takes is done and removed. Returns how many. */
+/**
+ * The nightly repeat, oldest first: each kept request the API host takes is done and removed. It stops at the first
+ * one refused, so a move is never overtaken by a later erase of the address it moved to. Returns how many were done.
+ */
 export async function retryForgets(): Promise<number> {
     const kv = store();
     if (!kv) return 0;
@@ -82,7 +87,9 @@ export async function retryForgets(): Promise<number> {
     for (const k of await listKeys(kv, FORGET_PREFIX, 1000)) {
         const job = k.metadata as Forget | undefined;
         if (!job?.who) { await kv.delete(k.name); continue; }
-        if (await postForget(job)) { await kv.delete(k.name); done++; }
+        if (!(await postForget(job))) break;
+        await kv.delete(k.name);
+        done++;
     }
     return done;
 }

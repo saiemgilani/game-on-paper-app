@@ -449,8 +449,15 @@ def _page(args):
     }
 
 
-# an address as astro utils/pro.ts normalizeEmail leaves it (isEmail refuses whitespace, ',', ';' and a second '@')
-_WHO = re.compile(r"[^@\s,;]{1,64}@[^@\s,;]{1,190}")
+# astro utils/pro.ts isEmail, exactly: what the Worker logs, this must take back to erase. JavaScript's \s spelled
+# out (Python's also matches \x1c-\x1f and \x85, and not \ufeff).
+_JS_SPACE = "\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff"
+_EMAIL = re.compile(f"[^{_JS_SPACE}@;,]+@[^{_JS_SPACE}@;,]+\\.[^{_JS_SPACE}@;,]+")
+
+
+def _is_addr(s):
+    """An address isEmail would take (254 characters at most)."""
+    return len(s) <= 254 and _EMAIL.fullmatch(s) is not None
 # customerKey, what error_log.context carries for a signed-in visitor
 _KEY = re.compile(r"[0-9a-f]{32}")
 
@@ -477,7 +484,7 @@ def forget():
         return jsonify({"ok": False}), 401
     body = request.get_json(force=True, silent=True) or {}
     who, to, until = _text(body.get("who")), body.get("to"), _iso(body.get("until"))
-    if not _WHO.fullmatch(who) or (to is not None and not _WHO.fullmatch(_text(to))) or until is None:
+    if not _is_addr(who) or (to is not None and not _is_addr(_text(to))) or until is None:
         return jsonify({"ok": False, "error": "who, to and until"}), 400
     dsn = os.environ.get("GOP_PG_DSN")
     if not dsn:
@@ -507,7 +514,7 @@ def _customers(args):
 
     `who` is a comma-joined list of addresses, sent in a POST body. `recent` is everyone's latest attempts.
     """
-    who = [w for w in _text(args.get("who")).split(",") if _WHO.fullmatch(w)][:100]
+    who = [w for w in _text(args.get("who")).split(",") if _is_addr(w)][:100]
     setup = _signin_setup()
     empty = {"setup": setup, "seen": [], "signins": [], "recent": [], "week": []}
     if not setup:
@@ -532,7 +539,7 @@ def _customer(args):
     """One customer's sign-in attempts (`who`, the address) and the errors logged while they were signed in
     (`key`, their customerKey, which is what error_log carries)."""
     who, key = _text(args.get("who")), _text(args.get("key"))
-    if not _WHO.fullmatch(who):
+    if not _is_addr(who):
         return {"setup": False, "seen": None, "signins": [], "errors": []}
     p = {"who": who}
     setup = _signin_setup()
@@ -702,6 +709,8 @@ def admin(name):
     fn = _ADMIN.get(name)
     if fn is None:
         return jsonify({"error": "unknown endpoint"}), 404
-    # POST: the Customers tab's addresses ride in the body, never a URL (which access logs keep)
+    # the Customers tab's addresses ride in a POST body, never a URL (which access logs keep)
+    if name in ("customers", "customer") and request.method != "POST":
+        return jsonify({"error": "POST"}), 405
     body = request.get_json(silent=True) if request.method == "POST" else None
     return jsonify(fn(body if isinstance(body, dict) else request.args))
