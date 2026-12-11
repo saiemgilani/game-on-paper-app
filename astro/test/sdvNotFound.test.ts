@@ -87,9 +87,27 @@ describe('Data API 404s are cached', () => {
         expect(tablePuts().map((p) => p.ttl)).toEqual([3_600]);
     });
 
+    // ACC-2026-0122: the player page's seasons and splits reads, with the 404 bodies the live Data API answered
+    // on 2026-12-11 (a player with no season rows; C.J. Stroud's 2025 splits; NFL id 9's 2025 splits). If sdv-db
+    // rewords these, rowMissing stops matching and every repeat miss goes upstream again: this test catches it.
+    test('player seasons and splits 404s are cached an hour each, from one Data API call', async () => {
+        const reads: [string, (sdv: Awaited<ReturnType<typeof load>>['sdv']) => Promise<unknown[]>][] = [
+            ['{"detail":"no cfb season rows for ESPN id 4426514"}', (sdv) => sdv.retrievePlayerSeasons('4426514', 'cfb')],
+            ['{"detail":"no cfb plays for ESPN id 4432577 in 2025"}', (sdv) => sdv.retrievePlayerSplits('4432577', 2025, 'cfb')],
+            ['{"detail":"no nfl plays for ESPN id 9 in 2025"}', (sdv) => sdv.retrievePlayerSplits('9', 2025, 'nfl')],
+        ];
+        for (const [body, read] of reads) {
+            notFoundBody = body;
+            const { sdv } = await load();
+            expect([await read(sdv), await read(sdv)]).toEqual([[], []]);
+        }
+        expect(tableCalls()).toBe(reads.length);
+        expect(tablePuts().map((p) => p.ttl)).toEqual([3_600, 3_600, 3_600]);
+    });
+
     test('any 404 but an id lookup\'s (a route or table not served yet, a cohort, a proxy page) is never cached', async () => {
         const bodies = ['{"detail":"Not Found"}', '{"detail":"unknown table cfb.players"}', '{"detail":"unknown schema \'x\'"}',
-            '{"detail":"no cfb split with >= 30 player-seasons"}', '{"detail":["for ESPN id 9"]}', '{}', '<html>404</html>'];
+            '{"detail":"no cfb split with >= 30 player-seasons"}', '{"detail":"no player index for league \'mbb\'"}', '{"detail":["for ESPN id 9"]}', '{}', '<html>404</html>'];
         for (const body of bodies) {
             notFoundBody = body;
             const { sdv, lg } = await load();
