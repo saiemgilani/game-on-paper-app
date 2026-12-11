@@ -178,15 +178,18 @@ function featureRow(name: FeatureEvent, tier: string, path: string, gameId: stri
   return { table: 'client_event', row: { type: `feature:${tier}`, name, value: null, path: path.slice(0, 300), game_id: gameId, ua: null, ip: null } };
 }
 
-/** A feature event counted on the server. Rides the request's collector like auditAdmin: outside one, dropped.
- * A request carrying the Cloudflare skip rule's cookie is the evidence job's or the journey's, not a reader's. */
-export function featureEvent(name: FeatureEvent, tier: string | undefined, path: string, cookieHeader: string | null): void {
-  if (isJobRequest(cookieHeader)) return;
+/** A feature event counted on the server. Rides the request's collector like auditAdmin: outside one, dropped;
+ * a request that is not a reader's (isJobRequest) is not counted. */
+export function featureEvent(name: FeatureEvent, tier: string | undefined, path: string, headers: Headers): void {
+  if (isJobRequest(headers.get('cookie'), headers.get('user-agent') ?? '')) return;
   gopStorage.getStore()?.events.push(featureRow(name, tier ?? 'free', path, null));
 }
 
-/** scripts/flag-evidence.mjs and scripts/journey-check.mjs send the skip rule's cookie on every request. */
-export const isJobRequest = (cookieHeader: string | null): boolean => /(?:^|;\s*)gop_evidence=/.test(cookieHeader ?? '');
+/** Not a reader: the evidence job and the journey (scripts/flag-evidence.mjs, scripts/journey-check.mjs send the
+ * skip rule's cookie on every request), or a crawler by its own user agent (a teaser page is there to be crawled,
+ * and a crawler that runs scripts would count as a paywall view). */
+export const isJobRequest = (cookieHeader: string | null, ua = ''): boolean =>
+  /(?:^|;\s*)gop_evidence=/.test(cookieHeader ?? '') || /bot|crawl|spider|slurp|lighthouse|headless/i.test(ua);
 
 /** `tier` is the viewer's plan for a feature event ('free' without one): pages/api/client-log.ts reads it from the session. */
 export function validateClientEvent(body: ClientEventBody, ua: string, ip: string | null, tier = 'free'): GopEvent | null {

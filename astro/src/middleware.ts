@@ -416,7 +416,9 @@ export const onRequest = defineMiddleware(async (context, next) => {
   }
   // 'Flag Preview Opened': a page of the /preview surface rendered for a cookie holder
   if (previewRewrite && response.status === 200 && (response.headers.get('content-type') ?? '').startsWith('text/html')) {
-    gopStorage.run(collector, () => featureEvent('Flag Preview Opened', context.locals.plus?.tier, url.pathname, context.request.headers.get('cookie')));
+    // locals.plus is read on Plus paths only; elsewhere the plan is read here for the count (no session, no KV read)
+    const viewer = context.locals.plus ?? await readPlusViewer(context.request.headers.get('cookie'));
+    gopStorage.run(collector, () => featureEvent('Flag Preview Opened', viewer?.tier, url.pathname, context.request.headers));
   }
   emit(context, collector, url, response, response.status, t0, key);
   return withPlusTeaserNext(withFontPreload(withPageCacheTag(context, withPreviewCacheGuard(context, response))), plusTeaserNext, url);

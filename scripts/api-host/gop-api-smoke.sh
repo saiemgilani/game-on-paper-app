@@ -23,8 +23,9 @@ GAME_ID=${GOP_API_SMOKE_GAME:-401856682}
 HOSTNAME_FQDN="api.gameonpaper.com"
 
 # the slot nginx serves (gop-api-switch writes the file); before the blue/green setup the compose project on 3000/3001
-# gop-api-switch check names the serving slot (and fails mid-switch), as gop-healthprobe.sh reads it; else the file
-SLOT=$("${GOP_API_SWITCH:-/usr/local/sbin/gop-api-switch}" check 2>/dev/null) || SLOT=$(cat "$SLOT_FILE" 2>/dev/null || true)
+# gop-api-switch check names the serving slot (and fails mid-switch); it takes root's lock, so it runs through the
+# deploy user's sudo rule as gop-api-deploy.sh runs it. Else the file. stdin closed: this script arrives on it.
+SLOT=$(sudo -n "${GOP_API_SWITCH:-/usr/local/sbin/gop-api-switch}" check 2>/dev/null </dev/null) || SLOT=$(cat "$SLOT_FILE" 2>/dev/null || true)
 if [ "$SLOT" = green ]; then HEAVY_PORT=3010; LIGHT_PORT=3011; else SLOT=blue; HEAVY_PORT=3000; LIGHT_PORT=3001; fi
 
 TMP=$(mktemp -d)

@@ -41,7 +41,6 @@
             onChangeValue(s, c, m)
         } else {
             const keep = filter ? filterSearch(filter.conference, filter.tier) : '';
-            track('Leaderboard Filter');
             window.location = leaguePath(league, `/year/${s}/teams/${c}?sort=${m}${keep}`);
         }
     }

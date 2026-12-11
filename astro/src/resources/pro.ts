@@ -288,7 +288,8 @@ export async function signInEntitlement(email: string, locals: App.Locals): Prom
 export async function proSignInResponse(email: string, secret: string, requestUrl: string, locals: App.Locals, issuedS?: number,
                                         cookieHeader?: string | null): Promise<Response> {
     const plusOn = isFeatureEnabled('gop-plus', locals);
-    const tier = (await readStoredEntitlement(email))?.tier;
+    // with 'gop-plus' off the plan is read for the 'Sign In' count alone: a failed read counts as free, never a failed sign-in
+    const tier = (plusOn ? await readStoredEntitlement(email) : await readStoredEntitlement(email).catch(() => null))?.tier;
     const landing = signInLanding(plusOn ? tier : undefined, isFeatureEnabled('pro', locals), plusOn);
     // read and cleared whatever the flag says; followed only while 'gop-plus' is on, so a value left from a time
     // it was on is not followed by a sign-in after it comes back
@@ -303,8 +304,8 @@ export async function proSignInResponse(email: string, secret: string, requestUr
     });
     // spent either way: a stale or refused value is not tried again on the next sign-in
     if (nextRaw !== null) res.headers.append('Set-Cookie', sessionCookie(PLUS_NEXT_COOKIE, '', 0, requestUrl));
-    // counted here: the sign-in is a redirect no page script sees
-    featureEvent('Sign In', tier, new URL(requestUrl).pathname, cookieHeader ?? null);
+    // counted here: the sign-in is a redirect no page script sees. A POST retried inside PRO_AUTH_RETRY_S counts twice.
+    featureEvent('Sign In', tier, new URL(requestUrl).pathname, new Headers(cookieHeader ? { cookie: cookieHeader } : {}));
     return res;
 }
 
