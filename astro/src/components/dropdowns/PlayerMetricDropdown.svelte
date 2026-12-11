@@ -45,7 +45,6 @@
     function onChangeValue(s, c, m) {
 		// the all-time board has no filter, so it drops one; a season board keeps it
 		const keep = filter ? filterSearch(filter.conference, filter.tier) : '';
-		track('Leaderboard Filter');
 		window.location = leaguePath(league, (s === ALL_TIME || s === null) ? `/all-time/players/${c}?sort=${m}` : `/year/${s}/players/${c}?sort=${m}${keep}${classSearch}${weekSearch(s)}`);
     }
 

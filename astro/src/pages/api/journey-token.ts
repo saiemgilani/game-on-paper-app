@@ -18,8 +18,9 @@ export const prerender = false;
 // address holds a live entitlement (granted in /admin like any customer's). It names no other address, grants
 // nothing and reads nothing. A leaked key is a session as the test customer: remove that customer's entitlement in
 // /admin first (a session already minted lasts 30 days, and the entitlement is what it opens), then rotate both
-// secrets and grant it again. A wrong key is the same 404 as an unset one. The sign-in form's per-IP limit
-// (PRO_LOGIN_RATE) comes before the key check, so a burst of guesses is answered 429 whatever it sends.
+// secrets and grant it again. A wrong key is the same plain 404 as an unset one. Once set up, the sign-in form's
+// per-IP limit (PRO_LOGIN_RATE) comes before the key check, so a burst of guesses is answered 429 whatever it
+// sends (which does tell a prober the route is set up; it tells them nothing else).
 // JOURNEY_EMAIL is a role address made for this, never a person's: the evidence job screenshots pages signed in
 // as it, and /plus shows the signed-in address.
 const noStore = { 'Cache-Control': 'no-store' };

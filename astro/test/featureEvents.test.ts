@@ -72,6 +72,19 @@ describe('POST /api/client-log, a feature event', () => {
         expect(await log({ type: 'feature', name: 'Paywall Seen', path: '/preview/year/2025/teams/turnover-luck' }, 'gop_evidence=x')).toEqual({ status: 200, row: null });
     });
 
+    test('a crawler that runs the page\'s scripts is not counted', async () => {
+        vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}'));
+        const res = await POST({
+            request: new Request('https://gameonpaper.com/api/client-log', {
+                method: 'POST', body: JSON.stringify({ type: 'feature', name: 'Paywall Seen', path: '/year/2025/teams/turnover-luck' }),
+                headers: { 'content-type': 'application/json', 'user-agent': 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)', 'cf-connecting-ip': '10.9.9.9' },
+            }),
+            locals: {},
+        } as any) as Response;
+        expect(res.status).toBe(200);
+        expect(globalThis.fetch).not.toHaveBeenCalled();
+    });
+
     test('an unknown name is refused; a web vital still keeps its user agent and ip', async () => {
         expect(await log({ type: 'feature', name: 'Anything Else', path: '/' })).toEqual({ status: 400, row: null });
         expect(await log({ type: 'feature', name: 'Sign In', path: '/pro/auth' })).toEqual({ status: 400, row: null }); // the server's to count
@@ -128,6 +141,14 @@ describe('the events the server counts', () => {
         expect(rows).toEqual([{ type: 'feature:plus', name: 'Sign In', value: null, path: '/pro/auth', game_id: null, ua: null, ip: null }]);
         expect(res.headers.getSetCookie().map((c) => c.split('=')[0])).toEqual([PRO_COOKIE]);
         expect((await signIn('nobody@example.com')).rows[0].type).toBe('feature:free');
+    });
+
+    test('Sign In: with \'gop-plus\' off, a failed plan read counts as free and the sign-in still answers', async () => {
+        vi.spyOn(kv, 'get').mockRejectedValue(new Error('KV down'));
+        const c = createCollector();
+        const res = await gopStorage.run(c, () => proSignInResponse('fan@example.com', 'pro-secret', 'https://gameonpaper.com/pro/auth', {} as App.Locals));
+        expect(res.status).toBe(303);
+        expect(c.events.map((e) => e.row.type)).toEqual(['feature:free']);
     });
 
     test('Sign In: the journey\'s and the evidence job\'s sign-ins (the skip rule\'s cookie) are not counted', async () => {

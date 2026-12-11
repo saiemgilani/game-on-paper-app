@@ -102,15 +102,16 @@ describe('validateClientEvent', () => {
   test('featureEvent rides the request\'s collector, skips the evidence job, and is dropped outside a request', () => {
     const c = createCollector();
     gopStorage.run(c, () => {
-      featureEvent('Sign In', 'plus', '/pro/auth', 'a=1; gop_pro=x');
-      featureEvent('Sign In', undefined, '/pro/auth', null);
-      featureEvent('Flag Preview Opened', 'pro', '/preview/plus', 'gop_preview=y; gop_evidence=z');
+      featureEvent('Sign In', 'plus', '/pro/auth', new Headers({ cookie: 'a=1; gop_pro=x', 'user-agent': 'Mozilla/5.0 Chrome/131' }));
+      featureEvent('Sign In', undefined, '/pro/auth', new Headers());
+      featureEvent('Flag Preview Opened', 'pro', '/preview/plus', new Headers({ cookie: 'gop_preview=y; gop_evidence=z' }));
+      featureEvent('Flag Preview Opened', 'pro', '/preview/plus', new Headers({ 'user-agent': 'Mozilla/5.0 (compatible; Googlebot/2.1)' }));
     });
     expect(c.events.map((e) => [e.row.type, e.row.name, e.row.path, e.row.ip, e.row.ua])).toEqual([
       ['feature:plus', 'Sign In', '/pro/auth', null, null], ['feature:free', 'Sign In', '/pro/auth', null, null],
     ]);
-    expect(() => featureEvent('Sign In', 'plus', '/pro/auth', null)).not.toThrow();
-    expect(isJobRequest('not_gop_evidence=1')).toBe(false);
+    expect(() => featureEvent('Sign In', 'plus', '/pro/auth', new Headers())).not.toThrow();
+    expect(isJobRequest('not_gop_evidence=1', 'Mozilla/5.0 (iPhone) Safari/604.1')).toBe(false);
   });
 });
 
