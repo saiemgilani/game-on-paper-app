@@ -567,4 +567,12 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         gates: ['owner-decision'], prs: [541, 720, 721],
         todo: "promoting this also opens the NFL fourth-down view ('nfl-fourth-down', on since #742), which no card checks: look at /plus/fourth-downs?league=nfl&season=2025 with a Plus session first",
     },
+    'admin-accounts': {
+        // owner-only, behind the admin login: no public route renders it, and no preview viewer without an owner session sees it
+        leagues: ['site'], routes: ['/admin/login'], reads: [],
+        sources: ['KV: GOP_ADMIN admin:account:<user> and admin:sessver:<user>', 'the ADMIN_ACCOUNTS secret'],
+        selector: null, gates: ['owner-decision'], prs: [767],
+        todo: 'before promotion: the owner adds a reviewer, signs in as them through the first-sign-in password change, '
+            + 'resets and removes them, and checks each step in the Audit tab; then the README calls admin-accounts.ps1 break-glass only',
+    },
 };

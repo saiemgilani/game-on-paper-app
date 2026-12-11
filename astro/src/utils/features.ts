@@ -908,6 +908,14 @@ export const FLAGS: Record<string, FeatureState> = {
     // out. Same markup and colours as the chart's (utils/geiRamp.ts is shared). A live game or a game with no plays
     // is unchanged. Off: the page and the chart's props are byte-for-byte today's.
     'static-wp-line': 'preview',
+    // ACC-2026-0141: admin accounts managed in /admin instead of the owner's script (the spec is in the PR that
+    // added this flag). Reviewer accounts live in KV (GOP_ADMIN admin:account:<user>,
+    // utils/adminAccounts.ts) beside the ADMIN_ACCOUNTS secret, which keeps the owner and always wins on a name.
+    // Not 'off': those reviewers can sign in (sign-in can't wait on a preview cookie), a new one must choose a
+    // password first (/admin/password), and the owner gets the Accounts tab (with the preview cookie while
+    // 'preview'). 'off' is the kill switch: KV accounts are ignored, the tab and its APIs are gone, and sign-in is
+    // byte-for-byte today's. scripts/admin-accounts.ps1 keeps working either way (it never touches admin:account:*).
+    'admin-accounts': 'preview',
 };
 
 /** The flags an admin can flip per request -- what the admin tools list. */

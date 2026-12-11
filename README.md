@@ -108,6 +108,16 @@ they are sent. On a machine without that folder it refuses to replace a live lis
 unless you pass `-Rebuild` and re-add everyone. `-Reviewers <file>` adds entries reviewers
 made themselves (below), and `-DryRun` builds and validates the list and changes nothing.
 
+**Accounts tab (preview, flag `admin-accounts`, ACC-2026-0141).** The owner can also manage
+reviewers from `/admin` → *Accounts* (with the preview cookie while the flag is `preview`): add a
+reviewer (a generated password, shown once as a ready-to-send invite), reset a password, remove
+someone, or end anyone's sessions. Those reviewers live in KV (`GOP_ADMIN` `admin:account:<user>`,
+hashes only), beside the secret, which keeps the owner and wins on any name; a new or reset reviewer
+must choose their own password at `/admin/password` before anything else in `/admin` opens, and can
+change it there later. Every change is an `admin-account` row in the Audit tab. Accounts in the secret
+are changed with the script as before. Setting the flag to `off` ignores every KV account. When it is
+promoted, the script becomes break-glass only: it is still how the owner is set up or recovered.
+
 By hand, the two secrets are:
 
 - `ADMIN_SESSION_SECRET`: 32+ random characters that sign admin sessions only.
