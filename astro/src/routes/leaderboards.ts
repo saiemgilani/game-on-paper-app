@@ -6,13 +6,13 @@
  * components.
  */
 import type { AstroGlobal } from 'astro';
-import { CFB_FLAGGED_TEAM_CATEGORIES, CURRENT_YEAR, NFL_FLAGGED_TEAM_CATEGORIES, METRIC_YEAR, SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_UNRANKED_COLUMNS, teamCategoryColumns, teamCategoryFirstSeason } from '../utils/constants';
+import { CFB_FLAGGED_TEAM_CATEGORIES, CURRENT_YEAR, NFL_FLAGGED_TEAM_CATEGORIES, METRIC_YEAR, SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_UNRANKED_COLUMNS, teamBoardColumns, teamCategoryFirstSeason } from '../utils/constants';
 import { leaguePath, teamCategoriesFor, type League } from '../utils/league';
 import { modifyMetricForCategory } from '../utils/misc';
 import { isFeatureEnabled } from '../utils/features';
 import { parseClass, type PlayerClass } from '../utils/classFilter';
 import { retrieveClassIds } from '../resources/playerClass';
-import { retrieveWeek, retrieveWeeks, WEEKLY_CATEGORIES, type WeekRead, type WeeklyCategory } from '../resources/weeklyLeaders';
+import { retrieveWeek, retrieveWeeks, WEEKLY_CATEGORIES, WEEKLY_FLAG, type WeekRead, type WeeklyCategory } from '../resources/weeklyLeaders';
 import { uncacheable } from './player';
 import { retrieveDefenseVsPosition, retrieveDeservedWins, retrieveDriveEfficiency, sdvIngestStamp, sdvPin, type SdvPin, type SDVTeamSummary } from '../resources/sdv';
 import { PLAYER_LEADERBOARD_CATEGORIES } from '../utils/seo';
@@ -55,6 +55,9 @@ export const DEFENSE_VS_POSITION = 'position-defense';
 // The NFL Plus boards (owner 2026-12-06): published nfl.team_summaries columns behind their own flags
 export const TURNOVER_LUCK = 'turnover-luck';
 export const SITUATIONAL = 'situational';
+// The college boards on NFL slugs (Q4, owner 2026-12-10): Situational (a Plus board) and Fourth Downs, behind 'cfb-situational'
+// and 'cfb-fourth-downs'. The college Fourth Downs board reads cfb.team_tendencies (resources/sdv.ts retrieveCfbFourthDowns)
+export const FOURTH_DOWNS = 'fourth-downs';
 /** A league's flagged team categories, [slug, flag]; none for a league without any. */
 export function flaggedTeamCategoryFlags(league: League): readonly (readonly [string, string])[] {
     return league === 'cfb' ? CFB_FLAGGED_TEAM_CATEGORIES : league === 'nfl' ? NFL_FLAGGED_TEAM_CATEGORIES : [];
@@ -84,9 +87,9 @@ export function prepareTeamCategory(Astro: AstroGlobal, league: League): Leaderb
     // a column of THIS category without a producer rank is shown but never the sort: ?sort=deserved_wins on the
     // deserved-wins board falls back to the default (other boards keep whatever ?sort= did before)
     const sort = Astro.url.searchParams.get("sort");
-    // so does one the league does not publish (?sort=fei_net on the NFL drive board, constants.ts teamCategoryColumns)
-    const own = SDV_TEAM_METRIC_CATEGORIES[category] ?? {};
-    const unranked = !!sort && Object.hasOwn(own, sort) && (SDV_TEAM_UNRANKED_COLUMNS.includes(sort) || !Object.hasOwn(teamCategoryColumns(category, league), sort));
+    // so does one the league does not publish (?sort=fei_net on the NFL drive board, constants.ts teamBoardColumns)
+    const own = teamBoardColumns(category, league) ?? {};
+    const unranked = !!sort && (Object.hasOwn(own, sort) ? SDV_TEAM_UNRANKED_COLUMNS.includes(sort) : Object.hasOwn(SDV_TEAM_METRIC_CATEGORIES[category] ?? {}, sort));
     const metric = sort && !unranked ? sort : modifyMetricForCategory(category, "net_adj_epa", league);
     return { season, category, metric };
 }
@@ -192,17 +195,18 @@ export function prepareCoachCareers(Astro: AstroGlobal, league: League): CoachBo
 }
 
 /**
- * TFD-1 ('weekly-leaders', college only): a player board's ?week= read, done here in the page's frontmatter for the
+ * TFD-1 ('weekly-leaders'; the NFL's, N8, 'nfl-weekly-leaders'): a player board's ?week= read, done here in the page's frontmatter for the
  * reason prepareClassRead gives below. A degraded week board (the read failed, or the passers' sacks did not come
  * back) must be uncacheable; set from the component, the opt-out landed after the headers, and the /year/* route
  * rule cached the board for 3 days. `weeks` lists the season's weeks for the week select; `week` is set only when
  * ?week= names one of them, and `read` is null when that week's read failed. Undefined when the board has no weeks
- * (the flag off, the NFL, or a category with no weekly board).
+ * (the league's flag off, a league with none, or a category with no weekly board).
  */
 export interface WeekBoardRead { weeks: number[]; week?: number; read?: WeekRead | null }
 export async function prepareWeekRead(Astro: AstroGlobal, league: League, season: number, category: string): Promise<WeekBoardRead | undefined> {
-    if (league !== 'cfb' || !isFeatureEnabled('weekly-leaders', Astro.locals) || !(WEEKLY_CATEGORIES as readonly string[]).includes(category)) return undefined;
-    const weeks = await retrieveWeeks(season);
+    const flag = WEEKLY_FLAG[league];
+    if (!flag || (league !== 'cfb' && league !== 'nfl') || !isFeatureEnabled(flag, Astro.locals) || !(WEEKLY_CATEGORIES as readonly string[]).includes(category)) return undefined;
+    const weeks = await retrieveWeeks(season, league);
     // an absent or empty ?week is the season board (Number(null) and Number('') are 0, a real week in some seasons)
     const asked = Number(Astro.url.searchParams.get('week') || NaN);
     if (!weeks.includes(asked)) {
@@ -211,7 +215,7 @@ export async function prepareWeekRead(Astro: AstroGlobal, league: League, season
         if (weeks.length === 0 && Astro.url.searchParams.get('week')) uncacheable(Astro);
         return { weeks };
     }
-    const read = await retrieveWeek(season, asked, [category as WeeklyCategory]).catch((e) => {
+    const read = await retrieveWeek(season, asked, [category as WeeklyCategory], league).catch((e) => {
         console.error(`ERROR while loading the ${season} week ${asked} ${category} board: ${e}`);
         return null;
     });

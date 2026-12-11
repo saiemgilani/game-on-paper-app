@@ -1,7 +1,7 @@
 ---
 import { retrieveTeamSummaries, type SDVTeamSummary } from '../../resources/sdv';
 import { espnLogoLeague, leaguePath } from '../../utils/league';
-import { teamCategoryColumns, NFL_TEAM_METRIC_HOVER_TEXT, SDV_TEAM_METRIC_FORMATTING_VALUES, SDV_TEAM_METRIC_HOVER_TEXT, SDV_TEAM_PERCENT_COLUMNS, SDV_TEAM_STYLE_COLUMNS, SESSION_FAVORITES_DEFAULT } from '../../utils/constants';
+import { NFL_TEAM_METRIC_HOVER_TEXT, SDV_TEAM_METRIC_FORMATTING_VALUES, SDV_TEAM_METRIC_HOVER_TEXT, SDV_TEAM_PERCENT_COLUMNS, SDV_TEAM_STYLE_COLUMNS, SESSION_FAVORITES_DEFAULT, teamBoardColumns } from '../../utils/constants';
 import { roundNumber, cleanField, retrieveValue, generateColorRampValue, shouldInvertSortForMetric, STANDARD_THEME_COLOR, isTeamFavorite, formatRank, generateMarginalString  } from '../../utils/misc';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import { isFeatureEnabled } from '../../utils/features';
@@ -21,8 +21,8 @@ interface Props {
 }
 
 const { season, category, metric, rows, filter, filterName } = Astro.props;
-// the league's own columns (the NFL drive board has no fei_*)
-const columns = teamCategoryColumns(category, Astro.locals.league);
+// the league's own columns (constants.ts teamBoardColumns: a college board on an NFL slug, the NFL drive board without fei_*)
+const columns = teamBoardColumns(category, Astro.locals.league) ?? {};
 // the glossary is the college one (FBS-only copy, links to the cfb boards), so the NFL twin gets no help yet
 const help = isFeatureEnabled('metric-help', Astro.locals) && Astro.locals.league !== 'nfl';
 const helpAbove = help && isFeatureEnabled('metric-help-above', Astro.locals);
@@ -91,7 +91,7 @@ function generateMetricCell(team: any, category: string, m: string, visibility =
     // 2004-05 teams (null, which parseFloat would print as NaN). CFBE-5g: Wins is missing where the Data API has no
     // paper_index_wins for the season (resources/sdv.ts retrieveDeservedWins), and the college page never works it out from luck_wins (the NFL
     // publishes no paper_index_wins, so retrieveDeservedWins derives the NFL's as deserved_wins + luck_wins)
-    if ((category == "position-defense" || category == "drive-efficiency" || category == "deserved-wins") && retrieveValue(team, m) == null) return `<td class="text-center${visibility ? ` ${visibility}` : ''}" colspan="1">-</td>`;
+    if ((category == "position-defense" || category == "drive-efficiency" || category == "deserved-wins" || category == "fourth-downs") && retrieveValue(team, m) == null) return `<td class="text-center${visibility ? ` ${visibility}` : ''}" colspan="1">-</td>`;
     const value = parseFloat(retrieveValue(team, m)) * multiplier;
     let valString = category == "differential" ? generateMarginalString(value, power10, fixed) : roundNumber(value, power10, fixed);
     valString += ((SDV_TEAM_PERCENT_COLUMNS.includes(m)) ? "%" : "");

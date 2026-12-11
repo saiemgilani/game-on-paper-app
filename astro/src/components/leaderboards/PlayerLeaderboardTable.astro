@@ -1,6 +1,6 @@
 ---
 import { formatStat, cleanField, retrieveValue, generateColorRampValue, isTeamFavorite, STANDARD_THEME_COLOR, formatRank } from '../../utils/misc';
-import { espnLogoLeague, leaguePath } from '../../utils/league';
+import { espnLogoLeague, leaguePath, LEAGUES } from '../../utils/league';
 import { retrievePlayerSummaries, type SDVPlayerSummary, SummaryType }  from '../../resources/sdv';
 import { formatPlayerMetric, playerBoardSort } from '../../utils/players';
 import { allTimeMetrics, playerMetricsFor, SESSION_FAVORITES_DEFAULT } from '../../utils/constants';
@@ -59,6 +59,8 @@ const allTimeRk = allTime ? allTimeRanks(content.map((p) => parseFloat(retrieveV
 const columns = allTime ? allTimeMetrics(category, Astro.locals.league) : playerMetricsFor(category, consistency);
 // the glossary is the college one (FBS-only copy, links to the cfb boards), so the NFL twin gets no help yet
 const help = isFeatureEnabled('metric-help', Astro.locals) && Astro.locals.league !== 'nfl';
+// a filtered board's rank column: the FBS rank on college boards, the NFL rank on an AFC / NFC / division board
+const pool = LEAGUES[Astro.locals.league ?? 'cfb'].pool;
 const helpAbove = help && isFeatureEnabled('metric-help-above', Astro.locals);
 
 // Phones (below md): the sorted metric is the 9th column, off-screen at 390 px, so a copy of it sits
@@ -135,9 +137,9 @@ const BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAI
     <div class="row mb-3">
         <div class="col-12">
             <div class="table-responsive">
-                <table class="table table-sm table-responsive">
+                <table class="table table-sm table-responsive" data-flag={consistency && Astro.locals.league === 'nfl' ? 'nfl-leaderboard-consistency' : undefined}>
                     <thead>
-                        <th class="text-right" colspan="1">{filterName && isMetricRanked ? <abbr title="Rank among all FBS players, kept when the board is filtered">FBS Rk</abbr> : "Rk"}</th>
+                        <th class="text-right" colspan="1">{filterName && isMetricRanked ? <abbr title={`Rank among all ${pool} players, kept when the board is filtered`}>{pool} Rk</abbr> : "Rk"}</th>
                         <th class="text-left" colspan="1">Player</th>
                         {phoneSorted && (<th class={`text-center ${PHONE_ONLY}`} colspan="1">{helpAbove && metricHelpButton(metric, true)
                             ? (<span class={HELP_ABOVE}><span>{columns[metric].title} <i class="bi bi-arrow-down"></i></span><Fragment set:html={metricHelpButton(metric, true)} /></span>)

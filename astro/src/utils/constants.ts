@@ -837,7 +837,7 @@ export const DVP_FIRST_SEASON = 2014;
 // sitemap both read this, so a board's promotion is one flag flip for both
 export const CFB_FLAGGED_TEAM_CATEGORIES: readonly (readonly [string, string])[] = [
     ['drive-efficiency', 'cfb-drive-efficiency'], ['deserved-wins', 'cfb-deserved-wins'], ['position-defense', 'cfb-defense-vs-position'],
-    ['turnover-luck', 'cfb-turnover-luck'],
+    ['turnover-luck', 'cfb-turnover-luck'], ['situational', 'cfb-situational'], ['fourth-downs', 'cfb-fourth-downs'],
 ];
 // The NFL team boards behind their own flags (Plus boards, owner 2026-12-06), [category slug, flag]: published
 // nfl.team_summaries columns, read like the public NFL categories (retrieveTeamSummaries selects each with its `_rank`)
@@ -856,12 +856,6 @@ export const teamCategoryFirstSeason = (category: string, league: string = 'cfb'
 // the opponent-adjusted drive rating (fei_*) is college only until an NFL producer publishes it
 const NFL_UNPUBLISHED_TEAM_COLUMNS = ['fei_net', 'fei_off', 'fei_def'];
 /** A team board's columns in a league: the category's, less any the league's producer does not publish. */
-export function teamCategoryColumns(category: string, league: string = 'cfb'): Record<string, string> {
-    const columns = SDV_TEAM_METRIC_CATEGORIES[category] ?? {};
-    if (league !== 'nfl' || category !== 'drive-efficiency') return columns;
-    return Object.fromEntries(Object.entries(columns).filter(([k]) => !NFL_UNPUBLISHED_TEAM_COLUMNS.includes(k)));
-}
-
 export const SDV_TEAM_METRIC_CATEGORIES: Record<string, Record<string, string>> = {
     // NFL-only categories (rbsdm.com parity) -- columns the nfl-data producer
     // adds to team_summaries; the college grid never has them (utils/league.ts
@@ -903,7 +897,7 @@ export const SDV_TEAM_METRIC_CATEGORIES: Record<string, Record<string, string>> 
         "turnover_margin": "TO Margin/G",
         "expected_turnover_margin": "Exp TO Margin/G",
     },
-    // NFL only, behind 'nfl-situational': early downs, third downs and the red zone, offense and defense
+    // Both leagues, behind 'nfl-situational' and 'cfb-situational': early downs, third downs and the red zone, offense and defense
     "situational": {
         "early_down_EPA_off": "Early Down EPA/Play",
         "early_down_EPA_def": "Opp Early Down EPA/Play",
@@ -996,6 +990,31 @@ export const SDV_TEAM_METRIC_CATEGORIES: Record<string, Record<string, string>> 
     }
 }
 
+// College boards that share an NFL board's slug but not its columns. 'cfb-fourth-downs' (/year/<y>/teams/fourth-downs):
+// cfb.team_summaries has no fourth_go_* columns, so the board reads cfb.team_tendencies, the head-coach Fourth Downs
+// board's producer columns, ranked over the FBS teams here (resources/sdv.ts rankCfbFourthDowns). Model Go Rate is the
+// producer's fourth_model_go over fourth_decisions; every other value is the producer's own column.
+export const CFB_TEAM_METRIC_CATEGORIES: Record<string, Record<string, string>> = {
+    "fourth-downs": {
+        "fourth_decisions": "Decisions",
+        "go_rate": "Go Rate",
+        "fourth_model_go_rate": "Model Go Rate",
+        "go_rate_when_model_says_go": "Went When Told Go",
+        "fourth_agreement_rate": "Model Agreement",
+        "fourth_conversion_rate": "Conversion Rate",
+        "fourth_wp_left_per_decision": "WP Left/Decision",
+        "fourth_wp_left": "Total WP Left",
+    },
+};
+/** A team board's columns for a league: the college override where there is one, otherwise the shared map. */
+export function teamBoardColumns(category: string, league?: string): Record<string, string> | undefined {
+    if (league === 'cfb' && Object.hasOwn(CFB_TEAM_METRIC_CATEGORIES, category)) return CFB_TEAM_METRIC_CATEGORIES[category];
+    const columns = Object.hasOwn(SDV_TEAM_METRIC_CATEGORIES, category) ? SDV_TEAM_METRIC_CATEGORIES[category] : undefined;
+    // the NFL publishes no opponent-adjusted drive rating: its drive board has no fei_* (NFL_UNPUBLISHED_TEAM_COLUMNS)
+    if (!columns || league !== 'nfl' || category !== 'drive-efficiency') return columns;
+    return Object.fromEntries(Object.entries(columns).filter(([k]) => !NFL_UNPUBLISHED_TEAM_COLUMNS.includes(k)));
+}
+
 export const SDV_TEAM_METRIC_FORMATTING_VALUES: Record<string, Record<string, number[]>> = {
     // [multiplier, power10, fixed]; pass_oe / neutral_pass_oe are already percentage points
     "tendencies": {
@@ -1015,6 +1034,15 @@ export const SDV_TEAM_METRIC_FORMATTING_VALUES: Record<string, Record<string, nu
         "fourth_go_over_expected_off": [ 100, 2, 1 ],
         "fourth_go_boost_off": [ 1, 2, 2 ],
         "fourth_go_when_recommended_off": [ 100, 2, 1 ],
+        // the college board's columns (CFB_TEAM_METRIC_CATEGORIES); the two WP-left columns are already percentage points
+        "fourth_decisions": [ 1, 0, 0 ],
+        "go_rate": [ 100, 2, 1 ],
+        "fourth_model_go_rate": [ 100, 2, 1 ],
+        "go_rate_when_model_says_go": [ 100, 2, 1 ],
+        "fourth_agreement_rate": [ 100, 2, 1 ],
+        "fourth_conversion_rate": [ 100, 2, 1 ],
+        "fourth_wp_left_per_decision": [ 1, 2, 2 ],
+        "fourth_wp_left": [ 1, 1, 1 ],
     },
     "luck": {
         "luck_fumble_rec_pct_off": [ 100, 2, 1 ],
@@ -1149,6 +1177,15 @@ export const SDV_TEAM_METRIC_HOVER_TEXT: Record<string, Record<string, string>> 
         "fourth_go_expected_off": "Share of this team's fourth-down decisions on which the win-probability model recommended going for it.",
         "fourth_go_boost_off": "Average win-probability gain (points) of going, on the decisions where the model recommended going.",
         "fourth_go_when_recommended_off": "Share of model-recommended go decisions on which the team actually went for it.",
+        // the college board's columns (the head-coach Fourth Downs board's copy)
+        "fourth_decisions": "Fourth-down runs, passes, sacks, punts and field goals that stood, plus any non-kick snap the defense's foul made a first down; kneels and other snaps a penalty wiped out are left out.",
+        "go_rate": "Share of fourth-down decisions where the offense went for it.",
+        "fourth_model_go_rate": "Share of fourth-down decisions where the model said go.",
+        "go_rate_when_model_says_go": "Go rate on the fourth downs where the model said go.",
+        "fourth_agreement_rate": "Share of fourth-down decisions matching the model's exact call: go, field goal or punt.",
+        "fourth_conversion_rate": "Share of fourth-down attempts converted.",
+        "fourth_wp_left_per_decision": "Win probability left on the field per fourth-down decision, in percentage points. Lower is better; ranked with the lowest first.",
+        "fourth_wp_left": "Win probability left on the field over every fourth-down decision, in percentage points. Lower is better; ranked with the lowest first.",
     },
     "luck": {
         "luck_opp_fg_pct_def": "Opponents' field-goal percentage against this team. Lower is luckier; ranked with the lowest first.",
@@ -1358,6 +1395,8 @@ export const SDV_TEAM_STYLE_COLUMNS: string[] = [
     "luck_wins", "luck_z", "paper_index_wins", "deserved_wins", "paper_index_games_n",
     // the turnover-luck boards (college and NFL): the same rule, luck is not quality
     "turnover_luck", "turnover_luck_off", "turnover_luck_def",
+    // the college Fourth Downs board: volume and aggressiveness are style, as on the NFL board
+    "fourth_decisions", "go_rate", "fourth_model_go_rate",
 ];
 
 // Team-board columns shown without a producer `_rank`. They are not offered as a sort: the table drops every row
@@ -1379,6 +1418,7 @@ export const SDV_TEAM_PERCENT_COLUMNS: string[] = [
     "qb_success_rate_allowed", "rb_success_rate_allowed", "wr_success_rate_allowed", "te_success_rate_allowed",
     "pass_rate_off", "xpass_rate_off", "neutral_pass_rate_off", "neutral_xpass_rate_off",
     "fourth_go_rate_off", "fourth_go_expected_off", "fourth_go_over_expected_off", "fourth_go_when_recommended_off",
+    "go_rate", "fourth_model_go_rate", "go_rate_when_model_says_go", "fourth_agreement_rate", "fourth_conversion_rate", "fourth_wp_left_per_decision",
     "luck_fumble_rec_pct_off", "luck_fumble_rec_pct_def", "luck_opp_fg_pct_def",
     "series_conv_off", "series_conv_def",
     "third_down_success_off", "third_down_success_def", "red_zone_success_off", "red_zone_success_def",

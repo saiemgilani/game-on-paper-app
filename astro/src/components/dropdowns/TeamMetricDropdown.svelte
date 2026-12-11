@@ -1,5 +1,5 @@
 <script>
-    import { SDV_TEAM_UNRANKED_COLUMNS, teamCategoryColumns, teamCategoryFirstSeason } from "../../utils/constants";
+    import { SDV_TEAM_UNRANKED_COLUMNS, teamBoardColumns, teamCategoryFirstSeason } from "../../utils/constants";
     import { toTitleCase, modifyMetricForCategory } from "../../utils/misc";
     import { LEAGUES, leaguePath, teamCategoriesFor } from "../../utils/league";
     import { filterChoice, filterChoiceSearch, filterSearch } from "../../utils/conferenceFilter";
@@ -50,8 +50,8 @@
     let optGroupMap = {};
     {
         const c = category;
-        // the league's own columns (the NFL drive board has no fei_*)
-        for (const [key, title] of Object.entries(teamCategoryColumns(c, league))) {
+        // the league's own columns (constants.ts teamBoardColumns: a college board on an NFL slug, the NFL drive board without fei_*)
+        for (const [key, title] of Object.entries(teamBoardColumns(c, league) ?? {})) {
             // shown on the board, but with no producer rank it is never the sort (CFBE-5g)
             if (SDV_TEAM_UNRANKED_COLUMNS.includes(key)) continue;
             let subcat = "other"

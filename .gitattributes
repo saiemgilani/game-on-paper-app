@@ -1,2 +1,4 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+# the API host runs these: LF even in a Windows checkout
+scripts/api-host/** text eol=lf

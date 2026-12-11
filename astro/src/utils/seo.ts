@@ -327,7 +327,10 @@ export const LEADERBOARD_COPY: Record<string, LeaderboardCopy> = {
     'fourth-downs': {
         h1: (s, l) => `${s} ${sportTitle(l)} Fourth Down Decisions`,
         title: (s, l) => `${s} ${sportTitle(l)} Fourth Down Aggressiveness: Go Rate vs the Model | Game on Paper`,
-        description: (s, l) => `Every ${poolNoun(l)} team in ${s} by fourth-down go rate, the go rate the win-probability model recommends, the gap between them, and the average boost of going when the model says go.`,
+        // the college board ('cfb-fourth-downs') reads other columns: no gap column and no boost, but agreement, conversions and WP left
+        description: (s, l) => l === 'nfl'
+            ? `Every ${poolNoun(l)} team in ${s} by fourth-down go rate, the go rate the win-probability model recommends, the gap between them, and the average boost of going when the model says go.`
+            : `Every ${poolNoun(l)} team in ${s} by fourth-down go rate, the go rate the win-probability model recommends, agreement with the model, conversion rate, and win probability left on the field.`,
         intro: 'On every fourth down the model compares the win probability of going for it, kicking and punting. Go rate over expected is how often a team goes minus how often the model would; boost is the average win-probability edge of going on the plays where going was recommended.',
     },
     luck: {
@@ -343,7 +346,7 @@ export const LEADERBOARD_COPY: Record<string, LeaderboardCopy> = {
         description: (s, l) => `Every ${poolNoun(l)} team in ${s} by giveaways and takeaways per game, the counts a model expects from the plays each offense and defense ran, and the turnover luck between them.`,
         intro: 'Turnovers swing games, and a large share of them comes down to bounces. Expected turnovers count what an average team would give away or take away on the same plays; turnover luck is the gap, and it tends not to last.',
     },
-    // NFL only, behind 'nfl-situational' (a Plus board while 'gop-plus' is on)
+    // both leagues, behind 'nfl-situational' and 'cfb-situational' (a Plus board while 'gop-plus' is on)
     situational: {
         h1: (s, l) => `${s} ${sportTitle(l)} Situational Rankings: Early Downs, Third Downs, Red Zone`,
         title: (s, l) => `${s} ${sportTitle(l)} Situational Efficiency: Early-Down EPA, Third Down and Red Zone Success | Game on Paper`,

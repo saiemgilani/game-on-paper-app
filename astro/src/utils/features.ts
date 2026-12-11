@@ -373,8 +373,9 @@ export const FLAGS: Record<string, FeatureState> = {
     'cfb-schedule-effect': 'on',
     // N2.3 on the NFL team-season page: the same Schedule Effect panel, from nfl-data's nfl_team_adjustment_ledger (served
     // as nfl/team_adjustment_ledger; the season Adj EPA/Play of the NFL team summaries, regular season only). Its own flag,
-    // so the NFL panel is promoted on its own. Off: no read, and the page is today's.
-    'nfl-schedule-effect': 'preview',
+    // so the NFL panel is promoted on its own. Off: no read, and the page as it was before the panel. 'on' (owner
+    // 2026-12-10, "Promote the 2 free ones now").
+    'nfl-schedule-effect': 'on',
     // The NFL Plus team boards (owner 2026-12-06, Option 1): /nfl/year/<y>/teams/turnover-luck (giveaways and takeaways
     // against the producer's expected turnovers, and its turnover luck) and /nfl/year/<y>/teams/situational (early downs,
     // third downs, red zone), from published nfl.team_summaries columns (routes/leaderboards.ts NFL_FLAGGED_TEAM_CATEGORIES).
@@ -416,6 +417,18 @@ export const FLAGS: Record<string, FeatureState> = {
     // (utils/fiveFactors.ts). Off: the route 404s and the category menu does not offer it, as today. Promoting it while
     // 'gop-plus' is already on: the college season team pages cached before it still show those rows, so purge PAGE_CACHE_TAG then.
     'cfb-turnover-luck': 'preview',
+    // The college twins of two NFL boards (parity Q4, owner 2026-12-10 "All four now"). 'cfb-situational':
+    // /year/<y>/teams/situational, the NFL Situational board's columns from cfb.team_summaries (every season carries them,
+    // with ranks), a Plus page while 'gop-plus' is on (utils/plus.ts PLUS_TEAM_BOARDS). 'cfb-fourth-downs':
+    // /year/<y>/teams/fourth-downs, a free board of the FBS teams' fourth-down decisions from cfb.team_tendencies, ranked
+    // here (resources/sdv.ts retrieveCfbFourthDowns; cfb.team_summaries has no fourth_go_* columns). Off: the routes 404 and
+    // the category menu does not offer them, as today.
+    'cfb-situational': 'preview',
+    'cfb-fourth-downs': 'preview',
+    // The college season board on the Plus fourth-down history (/plus/fourth-downs before a team is picked): every FBS
+    // team's go rate, agreement with the bot and win probability left, as the NFL view has ('nfl-fourth-down'), from
+    // cfb.team_tendencies. Off: the college page asks for a team, as today.
+    'cfb-plus-fourth-downs': 'preview',
     // The college football team-season page's Adjusted Breakdowns table, from the producer's adjusted_breakdowns release
     // (sdv-py cfb_adjusted_breakdowns): EPA/play and success rate by play type, down, half and quarter for offense and
     // defense, shrunk toward the national average by sample size, each marked Adjusted (opponent-adjusted) or Raw (where
@@ -574,6 +587,22 @@ export const FLAGS: Record<string, FeatureState> = {
     // five best player games by total EPA (the scoreboard's latest week with rows). Off: ?week= is never read, the
     // boards and the scoreboard are today's byte for byte, and no weekly read is made (test/weeklyLeaders.render.test.ts).
     'weekly-leaders': 'on',
+    // N8 (parity Q3, owner 2026-12-10): 'weekly-leaders' for the NFL. A Week select on /nfl/year/N/players[/category] whose
+    // ?week=N board ranks that regular-season week's player games (per-game adv_passing / adv_rushing / adv_receiving,
+    // linked to ESPN athlete ids through the week's espn_player_box, or to the season tables' gsis ids where the rows
+    // carry nflverse short names, 2002-2013), and a Top performances list under the NFL scoreboard and week pages. A
+    // rusher's count is his rushes less kneel-downs, which the NFL box score counts and the EPA leaves out. Off: ?week= is
+    // never read on the NFL, the boards and the scoreboard are today's byte for byte (test/nflPlayerBoards.render.test.ts).
+    'nfl-weekly-leaders': 'preview',
+    // N9 (parity Q3): the five consistency columns ('leaderboard-consistency') on the NFL season player boards, read as
+    // the nfl-data producer publishes them on nfl.passing / rushing / receiving (same definitions as college: population
+    // σ of per-game EPA/play, linear 10th / 90th percentiles, boom / bust past one σ, null under 3 games). Off: today's boards.
+    'nfl-leaderboard-consistency': 'preview',
+    // N10 (parity Q3, "also add the division filter"): an All NFL / AFC / NFC / division select on the NFL season and week
+    // player boards, read from ?conference=<slug> as the college filter is (utils/conferenceFilter.ts: a division option
+    // filters the rows' `division` column), each row's conference and division in that season. Off: the parameter is not
+    // read on the NFL and the boards and their reads are today's.
+    'nfl-leaderboard-division-filter': 'preview',
     // TFD-3: the CFB scoreboard gets a sort row (live first, the default; closest projected margin; closest win %,
     // live for games in progress; a game-quality index, from current ratings) and a "red zone now" row of the games in progress with
     // the ball inside the 20 (utils/slateSort.ts, components/schedule/SchedulePage.astro). CFB only until the NFL has a
@@ -826,7 +855,7 @@ export const FLAGS: Record<string, FeatureState> = {
     'season-target-tree': 'on',
     // Both target share trees colour each receiver's arc by his EPA per target against the league's that season, green above
     // and purple below, four steps deep, after a pull toward the league figure (80 targets' worth, fit on cfb
-    // receiver-seasons; utils/targetEpaShade.ts). Only where the league has a figure (cfb; nfl's behind 'target-tree-epa-nfl'), and not in a season whose
+    // receiver-seasons; utils/targetEpaShade.ts). Only where the league has a figure (cfb, and nfl with 'target-tree-epa-nfl' too), and not in a season whose
     // play-by-play names few receivers on incompletions (cfb 2004, 2008, 2021-2024), a box with a targeted receiver
     // lacking target_epa (sportsdataverse-py #1486), one without the team's target count, or one naming a receiver on
     // under 80% of its targets: a note says which. Rows that carry no target_epa at all (the processor's box before its
@@ -835,9 +864,11 @@ export const FLAGS: Record<string, FeatureState> = {
     // The same receiver colouring on the NFL's game-page tree, against NFL figures for 2008-2025 measured from
     // espn_nfl_pbp (python/tools/target_epa_base.py), not in 2002-2007, whose play-by-play names a receiver only on
     // catches. Needs 'target-tree-epa' too. The season team page's tree is coloured the same way, from the Data API's
-    // nfl.adv_player_usage target_epa (utils/targetEpaShade.ts SEASON_TARGET_EPA); until that table carries the column,
-    // it stays grey. Off: NFL arcs keep their grey and the season read selects no target_epa, as today.
-    'target-tree-epa-nfl': 'preview',
+    // nfl.adv_player_usage target_epa (utils/targetEpaShade.ts SEASON_TARGET_EPA); a table without the column answers 400
+    // and the read repeats without it, which draws the grey tree. Kept as the NFL's own switch. Off: NFL arcs keep their
+    // grey and the season read selects no target_epa, as before the colouring. 'on' (owner 2026-12-10, "Promote the 2
+    // free ones now").
+    'target-tree-epa-nfl': 'on',
     // ACC-2026-0153 (on; owner 2026-12-05): a team logo or player headshot that fails to load (a broken-image icon or a gap today), a TBD
     // playoff slot and ESPN's generic art (default-team-logo, nophoto) show the site's own grey art: a shield for a
     // team, a silhouette for a player (public/assets/img/fallback/). One inline script from the Footer

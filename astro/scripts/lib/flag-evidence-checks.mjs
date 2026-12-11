@@ -111,7 +111,7 @@ export function entitlementGated(route) {
     const pro = path === '/pro' || path.startsWith('/pro/');
     const plus = path === '/plus' || path.startsWith('/plus/');
     // the public pages 'gop-plus' gates (src/middleware.ts isPlusGatedPage), which /preview turns on
-    const plusPage = /^\/year\/\d{4}\/teams\/(drive-efficiency|deserved-wins|position-defense|turnover-luck)$/.test(path)
+    const plusPage = /^\/year\/\d{4}\/teams\/(drive-efficiency|deserved-wins|position-defense|turnover-luck|situational)$/.test(path)
         || /^\/nfl\/year\/\d{4}\/teams\/(turnover-luck|situational|drive-efficiency|deserved-wins|position-defense)$/.test(path)
         // a week's NFL Next Gen Stats board (src/utils/ngs.ts isNgsPlusView: 2016 to the current season, weeks 1 to the
         // season's last postseason week, 17 + 4 before 2021 and 18 + 4 since); the season board stays free

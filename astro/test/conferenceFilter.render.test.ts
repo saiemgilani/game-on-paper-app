@@ -173,7 +173,8 @@ describe('filter off', () => {
         expect(t).not.toContain(FILTER_SELECT);
     }, 60_000);
     test('the NFL boards never get it, flag or not', async () => {
-        const html = await players(2024, '?tier=g6', { league: 'nfl', preview: true });
+        // the NFL's own select is 'nfl-leaderboard-division-filter' (test/nflPlayerBoards.render.test.ts); off, the college flag adds nothing
+        const html = await players(2024, '?tier=g6', { league: 'nfl', preview: true, flagOverrides: { 'nfl-leaderboard-division-filter': false } });
         expect(html).not.toContain(FILTER_SELECT);
         expect(reads.every((r) => r === undefined)).toBe(true);
     }, 60_000);

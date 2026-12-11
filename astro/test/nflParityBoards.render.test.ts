@@ -11,7 +11,7 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { FLAGS } from '../src/utils/features';
-import { NFL_FLAGGED_TEAM_CATEGORIES, teamCategoryColumns, teamCategoryFirstSeason } from '../src/utils/constants';
+import { NFL_FLAGGED_TEAM_CATEGORIES, teamBoardColumns, teamCategoryFirstSeason } from '../src/utils/constants';
 import { modifyMetricForCategory } from '../src/utils/misc';
 import { plusTeamBoard, teamBoardLive } from '../src/utils/plus';
 import { paperIndexSpanNote } from '../src/utils/paperIndexSpan';
@@ -82,8 +82,8 @@ describe('the NFL boards behind their own flags', () => {
     });
 
     test('the NFL drive board has no fei_* column and sorts by net points per drive; the college board keeps them', () => {
-        expect(Object.keys(teamCategoryColumns('drive-efficiency', 'nfl'))).not.toContain('fei_net');
-        expect(Object.keys(teamCategoryColumns('drive-efficiency'))).toContain('fei_net');
+        expect(Object.keys(teamBoardColumns('drive-efficiency', 'nfl'))).not.toContain('fei_net');
+        expect(Object.keys(teamBoardColumns('drive-efficiency'))).toContain('fei_net');
         expect(modifyMetricForCategory('drive-efficiency', 'net_adj_epa', 'nfl')).toBe('pts_per_drive_margin');
         expect(modifyMetricForCategory('drive-efficiency', 'net_adj_epa')).toBe('fei_net');
     });
