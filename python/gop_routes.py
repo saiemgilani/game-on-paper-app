@@ -11,6 +11,7 @@ import hmac
 import ipaddress
 import json
 import logging
+import math
 import os
 import re
 import threading
@@ -517,6 +518,8 @@ def _queries(args):
 def _cell(v):
     """One result value as JSON: times as ISO-8601 (jsonify alone writes an HTTP date), numerics as numbers,
     jsonb and arrays as JSON text, anything else (inet) as its text."""
+    if isinstance(v, float) and not math.isfinite(v):
+        return str(v)  # NaN and Infinity are not JSON
     if v is None or isinstance(v, (bool, int, float, str)):
         return v
     if isinstance(v, (datetime.datetime, datetime.date)):
@@ -583,6 +586,9 @@ def _digest(args):
     """The last 24 hours in numbers for the daily Discord digest (astro resources/dailyDigest.ts). Each part
     is null when its read failed or its table is not set up, so the digest says "unavailable", never zero."""
     day = "ts > now() - interval '24 hours'"
+    # the digest scrubs a message before it cuts it; a message cut here first loses its last run, so half an
+    # address or a token is never what is left
+    msg = "CASE WHEN length(message) > 300 THEN regexp_replace(left(message, 300), '[^[:space:]]*$', '') ELSE message END"
     setup = _signin_setup()
     signins = _q(f"""SELECT count(*) FILTER (WHERE ok AND step = 'signin')::int AS ok,
             count(*) FILTER (WHERE NOT ok)::int AS failed FROM gop.signin_log WHERE {day}""", strict=True) if setup else None
@@ -596,9 +602,9 @@ def _digest(args):
         "new_customers": customers[0]["new"] if customers else None,
         "first_signins": customers[0]["signin"] if customers else None,
         # a cron task's failure is an error_log row with service 'cron' (astro worker.ts): its own line, not a top error
-        "errors": _q(f"""SELECT left(message, 120) AS message, service, count(*)::int AS n FROM gop.error_log
+        "errors": _q(f"""SELECT {msg} AS message, service, count(*)::int AS n FROM gop.error_log
             WHERE {day} AND service <> 'cron' GROUP BY 1, 2 ORDER BY n DESC LIMIT 5""", strict=True),
-        "cron_failed": _q(f"""SELECT left(message, 120) AS message, count(*)::int AS n FROM gop.error_log
+        "cron_failed": _q(f"""SELECT {msg} AS message, count(*)::int AS n FROM gop.error_log
             WHERE {day} AND service = 'cron' GROUP BY 1 ORDER BY n DESC LIMIT 5""", strict=True),
         "slow": _q(f"""SELECT route_pattern AS route, count(*)::int AS n,
                 round(percentile_cont(0.95) WITHIN GROUP (ORDER BY duration_ms)::numeric)::int AS p95_ms

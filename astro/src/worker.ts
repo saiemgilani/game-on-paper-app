@@ -137,7 +137,7 @@ export default withSentry((env: Env) => sentryOptions(env as any), {
         // switch: without its secret each says "not set up".
         if (at.getUTCHours() === 9 && at.getUTCMinutes() === 0) {
             ctx.waitUntil(runStripeCheck(env, controller.scheduledTime)
-                .then((c) => console.info(`Stripe check: ${c.error ?? `${c.paying} paying, ${c.paidNoAccess.length} paid without access, ${c.accessNoPayment.length} access without payment`}`))
+                .then((c) => console.info(`Stripe check: ${c.error ?? `${c.paying} paying, ${c.paidNoAccess.length} paid without access, ${c.accessNoPayment.length} access without payment, ${c.outOfStep?.length ?? 0} out of step`}`))
                 .catch(failed('the Stripe check')));
         }
         if (at.getUTCHours() === 13 && at.getUTCMinutes() === 0) {

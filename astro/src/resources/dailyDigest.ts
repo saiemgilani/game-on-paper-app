@@ -11,7 +11,7 @@ import { redactAddresses } from './pro';
 import { applySubscriptions, PAID, subscriptionState, type SubscriptionState } from '../utils/billing';
 import { entitlementParts } from '../utils/entitlements';
 import { webhookUrl } from '../utils/feedback';
-import { listEntries, OPEN_STATUSES } from '../utils/feedbackTracker';
+import { OPEN_STATUSES, THREAD_ID, type FeedbackStatus } from '../utils/feedbackTracker';
 import { getMany, listKeys } from '../utils/kvList';
 import { FILTERED, scrubString } from '../utils/sentryScrub';
 import { apiHeaders, sendToIngest } from '../utils/telemetry';
@@ -36,6 +36,9 @@ export type StripeCheck = {
     canceled: number;
     paidNoAccess: Mismatch[];
     accessNoPayment: Mismatch[];
+    /** access is there and paid for, but the webhook's merge would still change the row: a missed upgrade or
+     *  renewal, or a part still named for a subscription that ended (absent from a result stored before this field) */
+    outOfStep?: Mismatch[];
     /** customers with live access no subscription pays for: granted by hand in /admin */
     handMade: number;
     /** a cap was hit or a read failed: the lists may be short */
@@ -46,14 +49,17 @@ export type StripeCheck = {
  * What Stripe's subscriptions and the stored entitlements disagree on, by the rule the webhook itself applies
  * (utils/billing.ts applySubscriptions). Access that rule would grant and the row lacks is paid without access. A
  * subscription's access that rule would end, or whose subscription Stripe does not list, is access without payment.
+ * Any other change the rule would make to a row (its tier, its end, the subscription it names) is out of step.
  * `rows` holds every row read (null: none stored); an address missing from it is judged only when `allRows`.
  */
 export function reconcile(states: SubscriptionState[], rows: Map<string, unknown>,
-    o: { now: number; allSubs: boolean; allRows: boolean }): Pick<StripeCheck, 'paidNoAccess' | 'accessNoPayment' | 'handMade'> {
+    o: { now: number; allSubs: boolean; allRows: boolean }): Required<Pick<StripeCheck, 'paidNoAccess' | 'accessNoPayment' | 'outOfStep' | 'handMade'>> {
     const byEmail = new Map<string, SubscriptionState[]>();
     for (const s of states) if (s.email) byEmail.set(s.email, [...(byEmail.get(s.email) ?? []), s]);
     const listed = new Set(states.map((s) => s.id));
-    const paidNoAccess: Mismatch[] = [], accessNoPayment: Mismatch[] = [];
+    const paidNoAccess: Mismatch[] = [], accessNoPayment: Mismatch[] = [], outOfStep: Mismatch[] = [];
+    const say = (p: ReturnType<typeof entitlementParts>) => [p.pro && `${p.pro.tier} to ${p.pro.expires.slice(0, 10)}`,
+        p.plus && `plus to ${p.plus.expires.slice(0, 10)}`].filter(Boolean).join(' and ') || 'no live access';
     let handMade = 0;
     for (const email of new Set([...byEmail.keys(), ...rows.keys()])) {
         if (!rows.has(email) && !o.allRows) continue;
@@ -62,6 +68,7 @@ export function reconcile(states: SubscriptionState[], rows: Map<string, unknown
         const have = entitlementParts(row, o.now);
         const merged = applySubscriptions(row, subs, o.now);
         const want = merged.changed ? entitlementParts(merged.row, o.now) : have;
+        const before = paidNoAccess.length + accessNoPayment.length;
         for (const part of ['pro', 'plus'] as const) {
             const h = have[part], w = want[part];
             const of = (id: string | undefined) => subs.find((s) => s.id === id);
@@ -74,10 +81,15 @@ export function reconcile(states: SubscriptionState[], rows: Map<string, unknown
                     why: `${s ? `${s.status}${s.hold ? `, held (${s.hold})` : ''}` : 'not listed'} in Stripe, access to ${h.expires.slice(0, 10)}` });
             }
         }
+        if (merged.changed && paidNoAccess.length + accessNoPayment.length === before) {
+            outOfStep.push({ sub: subs[0]?.id ?? '', customer: subs[0]?.customer ?? null, why: `the row has ${say(have)}; Stripe: ${merged.detail}` });
+        }
         if ((have.pro && !have.pro.sub) || (have.plus && !have.plus.sub)) handMade++;
     }
-    return { paidNoAccess, accessNoPayment, handMade };
+    return { paidNoAccess, accessNoPayment, outOfStep, handMade };
 }
+
+const blank = (at: number): StripeCheck => ({ at, paying: 0, started: 0, canceled: 0, paidNoAccess: [], accessNoPayment: [], outOfStep: [], handMade: 0, partial: false });
 
 /** The nightly check: the result, also stored under STRIPE_CHECK_KEY. Only GET requests go to Stripe. */
 export async function runStripeCheck(env: Env, now = Date.now()): Promise<StripeCheck> {
@@ -86,7 +98,7 @@ export async function runStripeCheck(env: Env, now = Date.now()): Promise<Stripe
         await ((env as any).GOP_ADMIN as KVNamespace | undefined)?.put(STRIPE_CHECK_KEY, JSON.stringify(c));
         return c;
     };
-    const none: StripeCheck = { at: now, paying: 0, started: 0, canceled: 0, paidNoAccess: [], accessNoPayment: [], handMade: 0, partial: false };
+    const none = blank(now);
 
     const all: any[] = [];
     let allSubs = false;
@@ -128,6 +140,9 @@ export async function runStripeCheck(env: Env, now = Date.now()): Promise<Stripe
         else unread.add(e);
     }
     const allRows = keys !== null && keys.length <= ROW_CAP;
+    // without the list of holds (it failed, or filled its page) a refunded customer would read as paid for: judge nobody
+    const holdsKnown = holdKeys !== null && holdKeys.length < 1000;
+    if (!holdsKnown) { states = []; rows.clear(); }
 
     const since = (now - DAY) / 1000;
     return save({
@@ -136,7 +151,7 @@ export async function runStripeCheck(env: Env, now = Date.now()): Promise<Stripe
         started: mine.filter((s) => s.created >= since).length,
         canceled: mine.filter((s) => s.canceled_at >= since).length,
         ...reconcile(states.filter((s) => !s.email || !unread.has(s.email)), rows, { now, allSubs, allRows }),
-        partial: !allSubs || !allRows || unread.size > 0 || !holdKeys || holdKeys.length >= 1000,
+        partial: !allSubs || !allRows || unread.size > 0 || !holdsKnown,
     });
 }
 
@@ -152,14 +167,18 @@ export type HostDigest = {
 };
 
 const NA = 'unavailable';
-const IPV6 = /\b[0-9a-f]{1,4}(?::[0-9a-f]{0,4}){3,7}\b/gi;
+// with a `::` in it, or four or more groups
+const IPV6 = /\b(?:[0-9a-f]{1,4}:){1,7}:[0-9a-f:]*|(?<![\w:])::[0-9a-f][0-9a-f:]*|\b[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){3,7}\b/gi;
+const QUERY = /\?[^\s"'<>]*=[^\s"'<>]*/g;
 /**
  * Text from a log or an upstream error, fit to post or store, on one line: the Sentry scrubber's rules (secrets,
- * tokens, query parameters, addresses, IPv4), then IPv6 and anything else shaped like an address. A browser's error
- * message is text a visitor sent.
+ * tokens, addresses, IPv4), then every query string whole, IPv6, and anything else shaped like an address. A
+ * browser's error message is text a visitor sent. The cut comes after the scrub and counts code points, so it leaves
+ * neither half an address nor half an emoji.
  */
-export const logText = (v: unknown, max = 120) =>
-    redactAddresses(scrubString(String(v ?? '')).replace(IPV6, FILTERED)).replace(/[`\r\n]+/g, ' ').trim().slice(0, max);
+export const logText = (v: unknown, max = 120) => Array.from(
+    redactAddresses(scrubString(String(v ?? '')).replace(QUERY, `?${FILTERED}`).replace(IPV6, FILTERED)).replace(/[`\r\n]+/g, ' ').trim(),
+).slice(0, max).join('');
 // our own wording with a status in it
 const plain = (v: unknown) => redactAddresses(String(v ?? '')).replace(/[`*~|\r\n]+/g, ' ').trim().slice(0, 160);
 // an id, a route or text from the logs, in code marks so Discord formats none of it
@@ -182,14 +201,15 @@ export function digestMessage(p: { now: number; host: HostDigest | null; check: 
     const ran = check && !check.error;
     const stale = check && now - check.at > DAY / 2 ? `last ran ${new Date(check.at).toISOString().slice(0, 10)}, ` : '';
     if (!check) out.push('**Subscriptions:** the Stripe check has not run yet');
-    else if (check.error) out.push(`**Subscriptions:** the Stripe check could not run (${stale}${plain(check.error)})`);
+    else if (check.error) out.push(`**Subscriptions:** no Stripe check result (${stale}${plain(check.error)})`);
     else {
-        out.push(`**Subscriptions:** ${check.paying} active or trialing · ${check.started} started, ${check.canceled} canceled in the day to the check (${stale}${hhmm(check.at)} UTC)`
+        out.push(`**Subscriptions:** ${check.paying} active or trialing · ${check.started} started, ${check.canceled} canceled or set to cancel in the day to the check (${stale}${hhmm(check.at)} UTC)`
             + ` · ${check.handMade} with hand-made access${check.partial ? ' · partial: a cap was hit or a read failed' : ''}`);
     }
     out.push(`**Inbox:** ${inbox ? `${inbox.open} open (${inbox.fresh} new)` : NA}`);
-    for (const [label, list] of ran ? [['Paid without access', check.paidNoAccess], ['Access without payment', check.accessNoPayment]] as const : []) {
-        if (!list.length) { out.push(`**${label}:** none`); continue; }
+    for (const [label, list] of ran ? [['Paid without access', check.paidNoAccess], ['Access without payment', check.accessNoPayment],
+        ['Row out of step with Stripe', check.outOfStep ?? []]] as const : []) {
+        if (!list.length) { out.push(`**${label}:** ${check?.partial ? 'none in what was read' : 'none'}`); continue; }
         out.push(`**${label} (${list.length}):**`, ...list.slice(0, 5).map((m) => `• ${m.sub ? code(m.sub) : 'no subscription id'}: ${plain(m.why)}`));
         if (list.length > 5) out.push(`• and ${list.length - 5} more`);
     }
@@ -209,6 +229,15 @@ export function digestMessage(p: { now: number; host: HostDigest | null; check: 
     return kept.join('\n');
 }
 
+/** Open and new items in the feedback inbox (utils/feedbackTracker.ts), read 100 to an operation. null: a read failed. */
+async function inboxCounts(admin: KVNamespace): Promise<{ open: number; fresh: number } | null> {
+    const names = (await listKeys(admin, 'feedback:', 1000)).map((k) => k.name).filter((n) => THREAD_ID.test(n.slice('feedback:'.length)));
+    const read = await getMany(admin, names);
+    if (read.size < names.length) return null;
+    const status = [...read.values()].map((e) => (e as { status?: FeedbackStatus } | null)?.status);
+    return { open: status.filter((s) => s && OPEN_STATUSES.includes(s)).length, fresh: status.filter((s) => s === 'new').length };
+}
+
 /** Build the digest and post it. 'unset': no webhook is configured, so nothing was posted. Throws when Discord refuses it. */
 export async function runDailyDigest(env: Env, now = Date.now()): Promise<'sent' | 'unset'> {
     const e = env as any;
@@ -219,10 +248,9 @@ export async function runDailyDigest(env: Env, now = Date.now()): Promise<'sent'
         !e.PYTHON_HTTP_URL ? null : fetch(`${e.PYTHON_HTTP_URL}/gop/admin/digest`, {
             headers: { 'X-GOP-Key': e.GOP_INGEST_KEY ?? '', ...apiHeaders(e.GOP_ORIGIN_KEY) }, signal: AbortSignal.timeout(15_000),
         }).then((r) => (r.ok ? r.json() as Promise<HostDigest> : null)).catch(() => null),
-        !admin ? null : admin.get<StripeCheck>(STRIPE_CHECK_KEY, 'json').catch(() => null),
-        !admin ? null : listEntries(admin).then((all) => ({
-            open: all.filter((x) => OPEN_STATUSES.includes(x.status)).length, fresh: all.filter((x) => x.status === 'new').length,
-        })).catch(() => null),
+        // null is "never ran"; a read that failed says so
+        !admin ? null : admin.get<StripeCheck>(STRIPE_CHECK_KEY, 'json').catch(() => ({ ...blank(now), error: 'the stored result could not be read' })),
+        !admin ? null : inboxCounts(admin).catch(() => null),
     ]);
     const res = await fetch(hook, {
         method: 'POST',

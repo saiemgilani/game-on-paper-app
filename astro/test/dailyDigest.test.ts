@@ -47,11 +47,6 @@ const ROWS: Record<string, unknown> = {
 const states = (holds: Record<string, string> = { sub_held: 'refund ch_1' }) =>
     SUBS.filter((s) => s.metadata.gop_email).map(subscriptionState).map((s) => ({ ...s, hold: holds[s.id] ?? null }));
 const rows = () => new Map(Object.entries(ROWS));
-/** GOP_ADMIN: memKV, taking the options object the feedback tracker reads with. */
-const adminKV = () => {
-    const kv = memKV();
-    return { ...kv, get: (k: string, t?: string | { type?: string }) => kv.get(k, typeof t === 'object' ? t.type : t) };
-};
 
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); for (const k of Object.keys(secrets)) delete secrets[k]; SESSION.m.clear(); });
 
@@ -64,6 +59,7 @@ describe('reconcile: Stripe against the stored rows, by the rule the webhook app
             { sub: 'sub_held', customer: 'cus_held', why: `active, held (refund ch_1) in Stripe, access to ${PAID_TO.slice(0, 10)}` },
             { sub: 'sub_lost', customer: null, why: `not listed in Stripe, access to ${iso(20).slice(0, 10)}` },
         ]);
+        expect(r.outOfStep).toEqual([]);
         expect(r.handMade).toBe(1);
         expect(JSON.stringify(r)).not.toContain('@');  // ids, never an address
     });
@@ -79,6 +75,22 @@ describe('reconcile: Stripe against the stored rows, by the rule the webhook app
         expect(part.paidNoAccess).toEqual([]);
         // every row read and none stored: that is paid without access
         expect(reconcile(states(), some, { now: NOW, allSubs: true, allRows: true }).paidNoAccess.map((m) => m.sub)).toEqual(['sub_ok', 'sub_paid']);
+    });
+
+    test('access that is there but is not what Stripe pays for is out of step: a missed upgrade, a missed renewal', () => {
+        const subs = [sub('sub_up', 'up@x.org', { key: 'gop_analyst_monthly' }), sub('sub_late', 'late@x.org'), sub('sub_ok', 'ok@x.org')].map(subscriptionState);
+        const stored = new Map<string, unknown>([
+            ['up@x.org', { tier: 'pro', expires: PAID_TO, sub: 'sub_up' }],     // pays for Analyst, has Pro
+            ['late@x.org', { tier: 'plus', expires: iso(2), sub: 'sub_late' }],  // renewed in Stripe, the row ends in two days
+            ['ok@x.org', ROWS['ok@x.org']],
+        ]);
+        const r = reconcile(subs, stored, { now: NOW, allSubs: true, allRows: true });
+        expect(r.paidNoAccess).toEqual([]);
+        expect(r.accessNoPayment).toEqual([]);
+        expect(r.outOfStep).toEqual([
+            { sub: 'sub_up', customer: 'cus_up', why: `the row has pro to ${PAID_TO.slice(0, 10)}; Stripe: sub_up active: analyst to ${PAID_TO.slice(0, 10)}` },
+            { sub: 'sub_late', customer: 'cus_late', why: `the row has plus to ${iso(2).slice(0, 10)}; Stripe: sub_late active: plus to ${PAID_TO.slice(0, 10)}` },
+        ]);
     });
 
     test('without its hold a refunded subscription reads as paid for', () => {
@@ -100,7 +112,7 @@ describe('runStripeCheck', () => {
         });
         return calls;
     }
-    const env = () => ({ SESSION, GOP_ADMIN: adminKV() }) as any;
+    const env = () => ({ SESSION, GOP_ADMIN: memKV() }) as any;
     beforeEach(async () => {
         secrets.STRIPE_SECRET_KEY = 'rk_test_only';
         for (const [email, row] of Object.entries(ROWS)) await SESSION.put(`pro:ent:${email}`, JSON.stringify(row));
@@ -116,7 +128,7 @@ describe('runStripeCheck', () => {
         expect(calls.map((c) => c.url.searchParams.get('starting_after'))).toEqual([null, 'sub_paid', 'sub_held']);
         expect(calls.every((c) => c.url.pathname === '/v1/subscriptions' && c.url.searchParams.get('status') === 'all')).toBe(true);
         expect(JSON.stringify([...SESSION.m])).toBe(before);
-        expect(check).toMatchObject({ at: NOW, paying: 4, started: 1, canceled: 1, handMade: 1, partial: false });
+        expect(check).toMatchObject({ at: NOW, paying: 4, started: 1, canceled: 1, handMade: 1, partial: false, outOfStep: [] });
         expect(check.error).toBeUndefined();
         expect(check.paidNoAccess.map((m) => m.sub)).toEqual(['sub_paid']);
         expect(check.accessNoPayment.map((m) => m.sub)).toEqual(['sub_gone', 'sub_held', 'sub_lost']);
@@ -172,7 +184,8 @@ describe('runStripeCheck', () => {
             expect(check.partial).toBe(true);
             expect(check.error).toBeUndefined();
             expect(await e.GOP_ADMIN.get(STRIPE_CHECK_KEY, 'json')).toEqual(check);
-            if (prefix === 'pro:ent:') expect(check).toMatchObject({ paidNoAccess: [], accessNoPayment: [] });
+            // without the rows, or without knowing who is held (a refunded customer would read as paid for), nobody is judged
+            expect(check).toMatchObject({ paidNoAccess: [], accessNoPayment: [], outOfStep: [] });
             down.mockRestore();
         }
     });
@@ -232,11 +245,12 @@ describe('the digest', () => {
         expect(text.split('\n')).toEqual([
             '**Game on Paper daily digest** · 24 hours to 2026-12-12 13:00 UTC',
             '**Customers:** 2 new · 5 first seen at sign-in · sign-ins: 41 ok, 3 failed attempts',
-            '**Subscriptions:** 57 active or trialing · 2 started, 1 canceled in the day to the check (09:00 UTC) · 4 with hand-made access',
+            '**Subscriptions:** 57 active or trialing · 2 started, 1 canceled or set to cancel in the day to the check (09:00 UTC) · 4 with hand-made access',
             '**Inbox:** 7 open (3 new)',
             '**Paid without access (1):**',
             '• `sub_paid`: active in Stripe, no live plus access',
             '**Access without payment:** none',
+            '**Row out of step with Stripe:** none',
             '**Failed scheduled jobs (Worker cron):**',
             '• 2× `prediction snapshot cfb: boom`',
             '**Top errors:**',
@@ -252,7 +266,12 @@ describe('the digest', () => {
             errors: [{ service: 'client', n: 1, message: 'GET /pro/auth?token=abc123def456&email=a%40b.org failed for 203.0.113.9 and 2001:db8::8a2e:370:7334' }],
             cron_failed: [{ n: 1, message: 'the daily digest: Bearer abcdefgh12345678 sk_live_abcdefghij1234 `x`' }] } });
         for (const leak of ['abc123def456', 'b.org', '203.0.113.9', '2001:db8', 'abcdefgh12345678', 'sk_live', '`x`']) expect(text).not.toContain(leak);
-        expect(text).toContain('GET /pro/auth?token=[Filtered]');
+        expect(text).toContain('GET /pro/auth?[Filtered] failed for [Filtered] and [Filtered]');
+        // a query string goes whole, whatever its parameters are called; short IPv6 forms; a clock time stays
+        expect(logText('GET /x?ref=jane.doe&uid=abc123 from 2a02::1, ::1 and fe80::1ff:fe23:4567:890a at 12:30:45')).toBe('GET /x?[Filtered] from [Filtered], [Filtered] and [Filtered] at 12:30:45');
+        // scrubbed before it is cut, and cut by code point
+        expect(logText(`${'x'.repeat(100)} mail jane.doe%40gmail.com now`, 120)).toBe(`${'x'.repeat(100)} mail [Filtered] now`);
+        expect(logText('😀'.repeat(9), 5)).toBe('😀'.repeat(5));
         expect(logText('a\nb `c` '.repeat(40), 30)).toBe('a b  c  a b  c  a b  c  a b  c');
     });
 
@@ -264,7 +283,7 @@ describe('the digest', () => {
         expect(none).not.toMatch(/Top errors|\b0 new/);
         const partly = digestMessage({ now: at, host: { ...host, signins: null, new_customers: null, first_signins: null, errors: null, slow: [], cron_failed: [] }, check: { ...check, error: 'not set up: STRIPE_SECRET_KEY is not set' }, inbox: { open: 0, fresh: 0 } });
         expect(partly).toContain('**Customers:** unavailable (the sign-in log is not set up, or its read failed)');
-        expect(partly).toContain('the Stripe check could not run (not set up: STRIPE_SECRET_KEY is not set)');
+        expect(partly).toContain('**Subscriptions:** no Stripe check result (not set up: STRIPE_SECRET_KEY is not set)');
         expect(partly).toContain('**Top errors:**\n• unavailable');
         expect(partly).toContain('**Slowest routes (p95):**\n• none');
         expect(partly).not.toContain('Paid without access');
@@ -277,10 +296,12 @@ describe('the digest', () => {
         // last night's check failed, so the stored one is yesterday's: 28 hours old at the digest, and said to be
         expect(digestMessage({ now: NOW + 28 * 3600_000, host, check, inbox: null })).toContain('(last ran 2026-12-12, 09:00 UTC)');
         expect(digestMessage({ now: NOW + 28 * 3600_000, host, check: { ...check, error: 'stripe GET subscriptions 500' }, inbox: null }))
-            .toContain('could not run (last ran 2026-12-12, stripe GET subscriptions 500)');
+            .toContain('no Stripe check result (last ran 2026-12-12, stripe GET subscriptions 500)');
         expect(digestMessage({ now: at, host, check, inbox: null })).not.toContain('last ran');
         expect(text).toContain('partial: a cap was hit or a read failed');
         expect(text).toContain('**Access without payment (40):**');
+        expect(text).toContain('**Paid without access (1):**');
+        expect(text).toContain('**Row out of step with Stripe:** none in what was read');  // partial: "none" would claim too much
         expect(text).toContain('• and 35 more');
         const long = digestMessage({ now: at, host: { ...host, errors: Array.from({ length: 5 }, (_, i) => ({ message: `${i}`.repeat(400), service: 's'.repeat(400), n: 1 })),
             slow: Array.from({ length: 5 }, () => ({ route: 'r'.repeat(400), n: 1, p95_ms: 1 })), cron_failed: Array.from({ length: 5 }, () => ({ message: 'c'.repeat(400), n: 1 })) },
@@ -307,7 +328,7 @@ describe('the digest', () => {
         return { posts, calls };
     }
     const env = async () => {
-        const GOP_ADMIN = adminKV();
+        const GOP_ADMIN = memKV();
         await GOP_ADMIN.put(STRIPE_CHECK_KEY, JSON.stringify(check));
         await GOP_ADMIN.put('feedback:1234567890', JSON.stringify({ id: '1234567890', created_at: '2026-12-10', status: 'new' }));
         await GOP_ADMIN.put('feedback:1234567891', JSON.stringify({ id: '1234567891', created_at: '2026-12-09', status: 'in-progress' }));
@@ -331,6 +352,15 @@ describe('the digest', () => {
         expect(quiet.calls).toEqual([]);
         world(500);
         await expect(runDailyDigest(await env(), at)).rejects.toThrow(/HTTP 500/);
+    });
+
+    test('a stored check or an inbox that could not be read is said, not shown as never run or as zero', async () => {
+        const { posts } = world();
+        const e = await env();
+        vi.spyOn(e.GOP_ADMIN, 'get').mockRejectedValue(new Error('kv'));
+        expect(await runDailyDigest(e, at)).toBe('sent');
+        expect(posts[0].content).toContain('**Subscriptions:** no Stripe check result (the stored result could not be read)');
+        expect(posts[0].content).toContain('**Inbox:** unavailable');
     });
 
     test('the API host and the admin KV missing: the digest still posts, saying so', async () => {

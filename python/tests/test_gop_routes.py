@@ -249,6 +249,8 @@ def test_run_query_without_a_database_and_cell_values(monkeypatch):
     assert [gop_routes._cell(v) for v in [None, True, 3, 1.5, "x", when, when.date(), decimal.Decimal("2.50"),
                                           ipaddress.ip_address("203.0.113.7")]] == [
         None, True, 3, 1.5, "x", "2026-12-11T09:30:00+00:00", "2026-12-11", 2.5, "203.0.113.7"]
+    # NaN is not JSON: a real column holding one must not break the whole answer
+    assert gop_routes._cell(float("nan")) == "nan" and gop_routes._cell(float("inf")) == "inf"
     # jsonb and arrays as JSON, not Python's repr
     assert gop_routes._cell({"a": [1, None]}) == '{"a": [1, null]}' and gop_routes._cell(["x", when.date()]) == '["x", "2026-12-11"]'
 
@@ -328,6 +330,8 @@ def test_digest_says_unavailable_not_zero(client, monkeypatch):
         if "service = 'cron'" in sql:
             return [{"message": "the daily digest: boom", "n": 1}]
         assert "service <> 'cron'" in sql
+        # a message is cut for grouping at a space, so the digest's scrub never meets half an address
+        assert "regexp_replace(left(message, 300)" in sql and "left(message, 120)" not in sql
         return [{"message": "boom", "service": "astro", "n": 3}]
     monkeypatch.setattr(gop_routes, "_q", fake_q)
     got = client.get("/gop/admin/digest", headers={"X-GOP-Key": "k"}).get_json()
