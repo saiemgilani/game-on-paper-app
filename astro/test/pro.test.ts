@@ -872,7 +872,7 @@ describe('a PFF-free build (gop-pro GOP_PRO_PFF=0)', () => {
             expect(compareCsv([profile('1'), profile('2')]).split('\r\n')[0]).not.toMatch(/unit|usd/);
             const method = await render('../src/pages/pro/methodology.astro', '/pro/methodology');
             expect(method).toContain('id="pro-no-grades"');
-            expect(method).not.toMatch(/PFF|id="valuation"|valuation\.pdf|Valuation \(below\)|Dollar values/);
+            expect(method).not.toMatch(/PFF|id="valuation"|valuation\.pdf|Valuation \(below\)|Dollar values|pro-no-band-value/);
         } finally {
             await PRO_BUCKET.delete(Object.keys(objects));
         }
@@ -880,6 +880,7 @@ describe('a PFF-free build (gop-pro GOP_PRO_PFF=0)', () => {
         const method = await render('../src/pages/pro/methodology.astro', '/pro/methodology');
         expect(method).toContain('PFF figures');
         expect(method).toContain('valuation methodology PDF');
+        expect(method).toContain('id="pro-no-band-value"');  // gop-pro#5: board and reports rank where the profile shows no band
         const unvalued = ['1', '2'].map((id) => ({ ...fixture(`players/${id}.json`), value: null }));
         await PRO_BUCKET.put('pro/2026/players/1.json', JSON.stringify(unvalued[0]));
         await PRO_BUCKET.put('pro/2026/players/2.json', JSON.stringify(unvalued[1]));

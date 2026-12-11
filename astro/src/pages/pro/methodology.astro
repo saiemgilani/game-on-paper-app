@@ -67,6 +67,17 @@ const hasGrades = playersIndex?.grades !== false;
                     that was running back receiving EPA (no measurable spread between players) and running back rushing EPA
                     (the prior was worth about 620 carries; the most anyone had was 295).
                 </p>
+                {hasGrades && (
+                    <p id="pro-no-band-value">
+                        The valuation still needs a quality for every player, so it ranks the shrunk rate among qualifiers
+                        the same way, and the portal board, valuation reports and role reports show that percentile even where
+                        the profile says "no band". Once the prior is worth more than four times the busiest player's plays,
+                        the shrunk rate mostly measures how much a player played, so the valuation gets no percentile there
+                        either, and a position left without one for too many players stops the build instead of publishing.
+                        After the December 2026 data refresh, the profile-only case covered quarterbacks' passing EPA in 2024
+                        and wide receivers' receiving EPA in 2026.
+                    </p>
+                )}
 
                 <h2 class="fs-4 mt-4">Receiving data, 2021&ndash;24, and comparing seasons</h2>
                 <p>
