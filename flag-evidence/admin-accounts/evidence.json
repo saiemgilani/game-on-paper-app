@@ -1,8 +1,8 @@
 {
  "flag": "admin-accounts",
- "generated_at": "2026-12-11T06:22:29.911Z",
+ "generated_at": "2026-12-11T07:34:39.910Z",
  "base": "https://gameonpaper.com",
- "commit": "755ecd145e013270f9ea20ed3d40583d838031ed",
+ "commit": "e888b3ad9b73ffa1ea897d9c4031cd816a723def",
  "method": "production-preview",
  "summary": "ACC-2026-0141: admin accounts managed in /admin instead of the owner's script (the spec is in the PR that added this flag). Reviewer accounts live in KV (GOP_ADMIN admin:account:<user>, utils/adminAccounts.ts) beside the ADMIN_ACCOUNTS secret, which keeps the owner and always wins on a name. Not 'off': those reviewers can sign in (sign-in can't wait on a preview cookie), a new one must choose a password first (/admin/password), and the owner gets the Accounts tab (with the preview cookie while 'preview'). 'off' is the kill switch: KV accounts are ignored, the tab and its APIs are gone, and sign-in is byte-for-byte today's. scripts/admin-accounts.ps1 keeps working either way (it never touches admin:account:*).",
  "manifest": {
@@ -68,7 +68,7 @@
      "cls": null,
      "lcp_ms": null,
      "runs": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.0000025700922468739904,
      "status": "fail",
      "error": "left the preview surface for /admin/login"
     }
@@ -87,8 +87,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "755ecd145e013270f9ea20ed3d40583d838031ed",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48727176495"
+    "sha": "b1e8abde73f61f0e93861c2836b2d1b028938422",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48729444926"
    }
   },
   "E6": {
@@ -99,7 +99,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-11T06:22:29.911Z"
+   "generated_at": "2026-12-11T07:34:39.910Z"
   },
   "E5": {
    "status": "n/a",

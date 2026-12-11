@@ -1,8 +1,8 @@
 {
  "flag": "pro",
- "generated_at": "2026-12-11T06:22:29.911Z",
+ "generated_at": "2026-12-11T07:34:39.910Z",
  "base": "https://gameonpaper.com",
- "commit": "755ecd145e013270f9ea20ed3d40583d838031ed",
+ "commit": "e888b3ad9b73ffa1ea897d9c4031cd816a723def",
  "method": "production-preview",
  "summary": "Game on Paper Pro: /pro/** (the paid player profiles, portal board and their files), /pricing, the \"Pro profile\" link on the free player page and the header's Pro entry. Gated in middleware like 'nfl': without the preview cookie every one of those paths is the site's 404. Behind the flag, /pro/** also needs a live entitlement (utils/pro.ts, resources/pro.ts) except login, auth, logout and methodology. Promote to 'on' at launch.",
  "manifest": {
@@ -35,35 +35,53 @@
    "releases": []
   },
   "E2": {
-   "status": "pass",
-   "reason": "2 loads clean",
+   "status": "fail",
+   "reason": "/pricing @ mobile: 4 console errors: %c%d font-size:0;color:transparent NaN; /pricing @ desktop: 8 console errors: %c%d font-size:0;color:transparent NaN",
    "loads": [
     {
      "route": "/pricing",
      "device": "mobile",
      "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
+     "ok": false,
+     "problems": [
+      "4 console errors: %c%d font-size:0;color:transparent NaN"
+     ],
+     "errors": [
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}"
+     ]
     },
     {
      "route": "/pricing",
      "device": "desktop",
      "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
+     "ok": false,
+     "problems": [
+      "8 console errors: %c%d font-size:0;color:transparent NaN"
+     ],
+     "errors": [
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}"
+     ]
     }
    ]
   },
   "E3": {
    "status": "warn",
-   "reason": "/pricing: CLS 0.058, LCP 2044 ms",
+   "reason": "/pricing: CLS 0.058, LCP 2304 ms",
    "routes": [
     {
      "route": "/pricing",
      "cls": 0.05806605835970177,
-     "lcp_ms": 2043.5050500000004,
+     "lcp_ms": 2303.8695000000002,
      "runs": 3,
      "cls_observed": 0.056516890041518865,
      "status": "warn"
@@ -108,8 +126,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "755ecd145e013270f9ea20ed3d40583d838031ed",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48727176495"
+    "sha": "b1e8abde73f61f0e93861c2836b2d1b028938422",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48729444926"
    }
   },
   "E6": {
@@ -127,7 +145,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-11T06:22:29.911Z"
+   "generated_at": "2026-12-11T07:34:39.910Z"
   },
   "E5": {
    "status": "n/a",
@@ -161,5 +179,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "03ff5cd6992777bbc075d1eb58a5a37bf50549b552ee41ebe57ac723de66dff4"
+ "verdict_digest": "7ca413d23fba98739a06faa756eb22288f86f659e11cbb9c2992f749ee5e608f"
 }

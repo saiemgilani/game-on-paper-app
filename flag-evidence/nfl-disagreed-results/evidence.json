@@ -1,8 +1,8 @@
 {
  "flag": "nfl-disagreed-results",
- "generated_at": "2026-12-11T06:22:29.911Z",
+ "generated_at": "2026-12-11T07:34:39.910Z",
  "base": "https://gameonpaper.com",
- "commit": "755ecd145e013270f9ea20ed3d40583d838031ed",
+ "commit": "e888b3ad9b73ffa1ea897d9c4031cd816a723def",
  "method": "production-preview",
  "summary": null,
  "manifest": {
@@ -32,7 +32,7 @@
      "read": "nfl/paper_index_games",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-10T15:07:52.261308+00:00",
+     "ingested_at": "2026-12-11T07:20:44.111702+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -100,7 +100,7 @@
     {
      "route": "/nfl/year/2025/type/2/week/10",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 1717.7511,
+     "lcp_ms": 1833.7716000000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -108,7 +108,7 @@
     {
      "route": "/nfl/year/2024/type/3/week/1",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2046.6392999999998,
+     "lcp_ms": 1967.1695,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -126,8 +126,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "755ecd145e013270f9ea20ed3d40583d838031ed",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48727176495"
+    "sha": "b1e8abde73f61f0e93861c2836b2d1b028938422",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48729444926"
    }
   },
   "E6": {
@@ -138,7 +138,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-11T06:22:29.911Z"
+   "generated_at": "2026-12-11T07:34:39.910Z"
   },
   "E5": {
    "status": "n/a",

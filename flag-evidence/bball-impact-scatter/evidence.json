@@ -1,8 +1,8 @@
 {
  "flag": "bball-impact-scatter",
- "generated_at": "2026-12-11T06:22:29.911Z",
+ "generated_at": "2026-12-11T07:34:39.910Z",
  "base": "https://gameonpaper.com",
- "commit": "755ecd145e013270f9ea20ed3d40583d838031ed",
+ "commit": "e888b3ad9b73ffa1ea897d9c4031cd816a723def",
  "method": "production-preview",
  "summary": "The scatter's impact and team views (BB-G10) on /nba/scatter and /wnba/scatter, inside each league's flag: the player view adds player_impact's RAPM and SPM families (O- and D-RAPM, never the offset o_adj_rapm / d_adj_rapm) to the shooting axes and opens on O-RAPM against D-RAPM with the median crosshair; `?view=teams` plots team_strength's ratings and four factors. Off: no read and the scatter page is today's, byte for byte. College is unchanged either way.",
  "manifest": {
@@ -165,15 +165,15 @@
     {
      "route": "/nba/scatter?season=2027",
      "cls": 0.01232524079412613,
-     "lcp_ms": 2313.8631,
+     "lcp_ms": 2313.0251999999996,
      "runs": 3,
-     "cls_observed": 0.0206268226867442,
+     "cls_observed": 0.020629392778991073,
      "status": "pass"
     },
     {
      "route": "/nba/scatter?season=2027&view=teams",
-     "cls": 0.005591327455672651,
-     "lcp_ms": 2476.2792,
+     "cls": 0,
+     "lcp_ms": 2482.0969,
      "runs": 3,
      "cls_observed": 0.012995844225629046,
      "status": "pass"
@@ -181,7 +181,7 @@
     {
      "route": "/wnba/scatter",
      "cls": 0.01232524079412613,
-     "lcp_ms": 2311.6246,
+     "lcp_ms": 2480.4835000000003,
      "runs": 3,
      "cls_observed": 0.020629392778991073,
      "status": "pass"
@@ -205,8 +205,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "755ecd145e013270f9ea20ed3d40583d838031ed",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48727176495"
+    "sha": "b1e8abde73f61f0e93861c2836b2d1b028938422",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48729444926"
    }
   },
   "E6": {
@@ -219,7 +219,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-11T06:22:29.911Z"
+   "generated_at": "2026-12-11T07:34:39.910Z"
   },
   "E5": {
    "status": "n/a",

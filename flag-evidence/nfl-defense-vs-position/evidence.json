@@ -1,8 +1,8 @@
 {
  "flag": "nfl-defense-vs-position",
- "generated_at": "2026-12-11T06:22:29.911Z",
+ "generated_at": "2026-12-11T07:34:39.910Z",
  "base": "https://gameonpaper.com",
- "commit": "755ecd145e013270f9ea20ed3d40583d838031ed",
+ "commit": "e888b3ad9b73ffa1ea897d9c4031cd816a723def",
  "method": "production-preview",
  "summary": "The college Plus boards' NFL twins (owner 2026-12-10, parity Q2 \"All three + Drive Efficiency\"), Plus pages while 'gop-plus' is on like the two above (utils/plus.ts PLUS_NFL_TEAM_BOARDS); off, the route 404s and the menu does not offer it. 'nfl-defense-vs-position': /nfl/year/<y>/teams/position-defense from nfl.defense_vs_position (every team, postseason included). 'nfl-deserved-wins': /nfl/year/<y>/teams/deserved-wins from nfl.team_summaries' Paper Index columns, 2008 on (wins are deserved_wins + luck_wins; resources/sdv.ts retrieveDeservedWins). 'nfl-drive-efficiency': /nfl/year/<y>/teams/drive-efficiency, points per drive (nfl.team_tendencies) and drives and strength faced (nfl.team_summaries), without the opponent-adjusted drive rating the NFL does not publish yet. 'nfl-disagreed-results': the NFL week page's \"Where the numbers disagreed\" (components/schedule/DisagreedResults.astro) from nfl.paper_index_games, 2008 on; free on the week page as the college section is.",
  "manifest": {
@@ -41,66 +41,62 @@
    "releases": []
   },
   "E2": {
-   "reason": "4 of 4 loads not measured: /nfl/year/2025/teams/position-defense @ mobile: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /nfl/year/2025/teams/position-defense @ desktop: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /nfl/year/2012/teams/position-defense @ mobile: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /nfl/year/2012/teams/position-defense @ desktop: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)",
+   "status": "pass",
+   "reason": "4 loads clean",
    "loads": [
     {
      "route": "/nfl/year/2025/teams/position-defense",
      "device": "mobile",
      "http": 200,
-     "ok": null,
-     "problems": [
-      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
-     ],
+     "ok": true,
+     "problems": [],
      "errors": []
     },
     {
      "route": "/nfl/year/2025/teams/position-defense",
      "device": "desktop",
      "http": 200,
-     "ok": null,
-     "problems": [
-      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
-     ],
+     "ok": true,
+     "problems": [],
      "errors": []
     },
     {
      "route": "/nfl/year/2012/teams/position-defense",
      "device": "mobile",
      "http": 200,
-     "ok": null,
-     "problems": [
-      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
-     ],
+     "ok": true,
+     "problems": [],
      "errors": []
     },
     {
      "route": "/nfl/year/2012/teams/position-defense",
      "device": "desktop",
      "http": 200,
-     "ok": null,
-     "problems": [
-      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
-     ],
+     "ok": true,
+     "problems": [],
      "errors": []
     }
    ]
   },
   "E3": {
-   "reason": "/nfl/year/2025/teams/position-defense: not measured: needs an entitlement the job does not hold (redirected to /pricing); /nfl/year/2012/teams/position-defense: not measured: needs an entitlement the job does not hold (redirected to /pricing)",
+   "status": "warn",
+   "reason": "/nfl/year/2025/teams/position-defense: CLS 0.000, LCP 2896 ms; /nfl/year/2012/teams/position-defense: CLS 0.000, LCP 2967 ms",
    "routes": [
     {
      "route": "/nfl/year/2025/teams/position-defense",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "error": "not measured: needs an entitlement the job does not hold (redirected to /pricing)"
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 2895.5386000000003,
+     "runs": 3,
+     "cls_observed": 0.000005140184493747981,
+     "status": "warn"
     },
     {
      "route": "/nfl/year/2012/teams/position-defense",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "error": "not measured: needs an entitlement the job does not hold (redirected to /pricing)"
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 2966.50075,
+     "runs": 3,
+     "cls_observed": 0.000005140184493747981,
+     "status": "warn"
     }
    ]
   },
@@ -117,8 +113,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "755ecd145e013270f9ea20ed3d40583d838031ed",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48727176495"
+    "sha": "b1e8abde73f61f0e93861c2836b2d1b028938422",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48729444926"
    }
   },
   "E6": {
@@ -129,25 +125,23 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-11T06:22:29.911Z"
+   "generated_at": "2026-12-11T07:34:39.910Z"
   },
   "E5": {
    "status": "n/a",
-   "complete": false,
+   "complete": true,
    "shots": [
     {
      "route": "/nfl/year/2025/teams/position-defense",
      "surface": "preview",
      "device": "mobile",
-     "path": null,
-     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+     "path": "shots/nfl-year-2025-teams-position-defense/preview-mobile.jpg"
     },
     {
      "route": "/nfl/year/2025/teams/position-defense",
      "surface": "preview",
      "device": "desktop",
-     "path": null,
-     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+     "path": "shots/nfl-year-2025-teams-position-defense/preview-desktop.jpg"
     },
     {
      "route": "/nfl/year/2025/teams/position-defense",
@@ -165,15 +159,13 @@
      "route": "/nfl/year/2012/teams/position-defense",
      "surface": "preview",
      "device": "mobile",
-     "path": null,
-     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+     "path": "shots/nfl-year-2012-teams-position-defense/preview-mobile.jpg"
     },
     {
      "route": "/nfl/year/2012/teams/position-defense",
      "surface": "preview",
      "device": "desktop",
-     "path": null,
-     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+     "path": "shots/nfl-year-2012-teams-position-defense/preview-desktop.jpg"
     },
     {
      "route": "/nfl/year/2012/teams/position-defense",
@@ -190,6 +182,6 @@
    ]
   }
  },
- "automated_state": "incomplete",
- "verdict_digest": "12fdfcf6f42c2794a3979eded1709fa460b5be97f0ce6b9679124012e62b5d2a"
+ "automated_state": "passing",
+ "verdict_digest": "8888615968c65dcd2d6a77ef56342c2bfdfc22455e617082d291156cbfbb6665"
 }
