@@ -398,6 +398,12 @@ export const FLAGS: Record<string, FeatureState> = {
     // do not promote this with 'gop-plus' on before counsel answers whether Plus may show NGS-derived boards (ACC-2026-0185).
     // Off: the routes 404 and the NFL player boards do not link them, as today.
     'nfl-ngs': 'preview',
+    // GoP N15 (owner 2026-12-10, "build it now"): the NFL playoff picture at /nfl/playoff-picture, the NBA standings
+    // page's layout on sdv-db's daily NFL season snapshots (nfl.season_sims and nfl.season_standings: sdv-py's nflseedR
+    // port and the official tiebreakers). Views: the standings with division / bye / playoff / title odds, the seed
+    // distribution, the divisions, each round's odds, the wild-card bracket and the draft order; /nfl/standings links it.
+    // Off: the page is the site's 404 and /nfl/standings is today's.
+    'nfl-playoff-picture': 'preview',
     // The college Turnover Luck Plus board (owner 2026-12-07): /year/<y>/teams/turnover-luck, the NFL board's columns from
     // cfb.team_summaries (every season 2004 on carries them, with ranks). While 'gop-plus' is on it is a Plus page
     // (utils/plus.ts PLUS_TEAM_BOARDS), and the season team page's Five Factors table drops its Expected and Luck rows

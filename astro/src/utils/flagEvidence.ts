@@ -447,6 +447,11 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         gates: ['owner-decision', 'counsel-ngs-licensing'], prs: [738],
         todo: 'NGS is NFL-owned data: counsel (ACC-2026-0185) answers whether Plus may show the weekly NGS boards before this goes on with gop-plus',
     },
+    'nfl-playoff-picture': {
+        leagues: ['nfl'], routes: ['/nfl/playoff-picture', '/nfl/playoff-picture?view=seeds', '/nfl/playoff-picture?view=bracket'],
+        reads: ['nfl/season_sims', 'nfl/season_standings', 'nfl/team_info'], gates: ['owner-decision'], prs: [0],
+        todo: 'the sdv-db nfl_season snapshots need their first production run (an owner ask with a timeline) before the page has data',
+    },
     'nfl-situational': {
         leagues: ['nfl'], routes: ['/nfl/year/2025/teams/situational', '/nfl/year/2021/teams/situational'], reads: ['nfl/team_summaries'],
         gates: ['owner-decision'], prs: [723],
