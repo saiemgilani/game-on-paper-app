@@ -1479,13 +1479,15 @@ export const SDV_RATINGS_PREDICTION_CONFIG: Partial<Record<League, { net_points_
 // Behind 'nfl-pregame-projection': only a caller that passes gamesPlayed gets an NFL number.
 // Numbers from sportsdataverse-py tools/models/nfl_prediction/pregame_constants.json ("summaries"), __SDVPY_REF__.
 // Every season 2006-2025, 4,130 games with both teams on 4+ games. Walk-forward 2011-2025 (3,126 games): MAE 10.44
-// vs the closing spread's 10.00 and an HFA-only margin's 11.27; Brier 0.221 vs the market's 0.208; calibration slope
-// 1.04-1.17 per bucket. 2026 weeks 5-13, scored once with these: MAE 9.85 vs the market's 9.17.
+// vs the closing spread's 10.00 and an HFA-only margin's 11.27; Brier 0.221 vs the market's 0.207; calibration slope
+// 1.04 (0.94-1.07 per bucket). 2026 weeks 5-13, scored with these (never fit on): MAE 9.85 vs the market's 9.17.
+// margin_sd here is sdv-py's win_prob_sd: the probit scale fit by maximum likelihood on the winners, not the
+// margin's residual SD (13.64), which left the win probabilities too timid.
 // [lo, hi, points per net Adj EPA/play] by games behind the weaker rating; under 4 games there is no projection.
 export const NFL_PREGAME_PREDICTION: { slope_by_games: [number, number, number][], hfa_points: number, margin_sd: number } = {
     slope_by_games: [[4, 5, 17.9739], [6, 8, 22.5217], [9, 99, 29.541]],
     hfa_points: 2.1231,
-    margin_sd: 13.643
+    margin_sd: 12.7683
 };
 
 // Mirrors: https://github.com/sportsdataverse/sportsdataverse-py/blob/main/sportsdataverse/cfb/cfb_game_predict.py

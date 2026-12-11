@@ -32,11 +32,11 @@ const render = async (flagOverrides: Record<string, boolean> = {}, preview = tru
 const ROOT = 'data-flag="nfl-pregame-projection"';
 
 describe('NFL Matchup Builder: nfl-pregame-projection', () => {
-    test('flag on: BUF by 2.95 (shown 3.0) at a neutral site: the 9+ games slope 29.541 x 0.10, and Phi(2.954 / 13.643) = 58.6%', async () => {
+    test('flag on: BUF by 2.95 (shown 3.0) at a neutral site: the 9+ games slope 29.541 x 0.10, and Phi(2.954 / 12.7683) = 59.1%', async () => {
         const html = await render();
         expect(html).toContain(ROOT);
         expect(html).toContain('Projected Winner');
-        expect(html).toContain('by 3.0 pts (58.6%) at a neutral site');
+        expect(html).toContain('by 3.0 pts (59.1%) at a neutral site');
     }, 60_000);
 
     test('flag off, or a public viewer: no projection, as before', async () => {

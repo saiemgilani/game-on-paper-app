@@ -170,7 +170,7 @@ describe('PreGamePage renders a scheduled NFL game as an NFL page', () => {
 });
 
 // 'nfl-pregame-projection' (preview): the NFL game's projection. Both teams rate 0.11, so the margin is home field alone,
-// ATL by 2.1 at 56% (Phi(2.1231 / 13.643)); the fixture is a 2026 game, so a 2025 summary is last season's.
+// ATL by 2.1 at 57% (Phi(2.1231 / 12.7683) = 0.566); the fixture is a 2026 game, so a 2025 summary is last season's.
 describe('PreGamePage: nfl-pregame-projection', () => {
     const ROOT = 'data-flag="nfl-pregame-projection"';
     const at = async (season: number, validGames: number, flagOverrides: Record<string, boolean> = {}) => {
@@ -183,7 +183,7 @@ describe('PreGamePage: nfl-pregame-projection', () => {
         const html = await at(2026, 10);
         expect(html).toContain(ROOT);
         expect(html).toContain('<span>ATL by 2.1</span>');
-        expect(html).toContain('56% by Net Adj EPA/play, 2026');
+        expect(html).toContain('57% by Net Adj EPA/play, 2026');
         expect(fetched.some(u => /\/v1\/nfl\/team_summaries\?.*select=[^&]*valid_games/.test(decodeURIComponent(u)))).toBe(true);
     }, 60_000);
 
