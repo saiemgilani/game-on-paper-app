@@ -54,10 +54,15 @@ def test_each_side_carries_its_expected_points(monkeypatch, league, gid, band):
                 "fast_break_poss",
                 "second_chance_poss",
                 "corner3_fga",
+                "midrange_fga",
+                "above_break3_fga",
+                "unlocated_fga",
             ):
                 assert e[k] == a[k], k
-            # sdv-py #1588 (2026-12-06) redrew the rim (under 4 ft, coordinates where the whole-foot distance reads 4),
-            # after these rows were read: a shot or two per side crosses the rim / short-mid line, and no other zone moves
+            # sdv-py redrew the rim after these rows were read: #1588 (NBA/WNBA: under 4 ft, coordinates where the
+            # whole-foot distance reads 4) and #1589 (college: under 4 ft, not at or under). A shot or two per side
+            # crosses the rim / short-mid line, and no other zone moves
+            # shortcut: restore an exact rim_fga once the Data API's game_team_expected is rebuilt and this fixture re-read
             assert (
                 e["rim_fga"] + e["short_mid_fga"] == a["rim_fga"] + a["short_mid_fga"]
             )
