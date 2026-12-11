@@ -6,7 +6,7 @@
  * components.
  */
 import type { AstroGlobal } from 'astro';
-import { CFB_FLAGGED_TEAM_CATEGORIES, CURRENT_YEAR, NFL_FLAGGED_TEAM_CATEGORIES, METRIC_YEAR, SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_UNRANKED_COLUMNS, teamCategoryFirstSeason } from '../utils/constants';
+import { CFB_FLAGGED_TEAM_CATEGORIES, CURRENT_YEAR, NFL_FLAGGED_TEAM_CATEGORIES, METRIC_YEAR, SDV_TEAM_UNRANKED_COLUMNS, teamBoardColumns, teamCategoryFirstSeason } from '../utils/constants';
 import { leaguePath, teamCategoriesFor, type League } from '../utils/league';
 import { modifyMetricForCategory } from '../utils/misc';
 import { isFeatureEnabled } from '../utils/features';
@@ -86,7 +86,7 @@ export function prepareTeamCategory(Astro: AstroGlobal, league: League): Leaderb
     // a column of THIS category without a producer rank is shown but never the sort: ?sort=deserved_wins on the
     // deserved-wins board falls back to the default (other boards keep whatever ?sort= did before)
     const sort = Astro.url.searchParams.get("sort");
-    const unranked = !!sort && SDV_TEAM_UNRANKED_COLUMNS.includes(sort) && Object.hasOwn(SDV_TEAM_METRIC_CATEGORIES[category] ?? {}, sort);
+    const unranked = !!sort && SDV_TEAM_UNRANKED_COLUMNS.includes(sort) && Object.hasOwn(teamBoardColumns(category, league) ?? {}, sort);
     const metric = sort && !unranked ? sort : modifyMetricForCategory(category, "net_adj_epa", league);
     return { season, category, metric };
 }

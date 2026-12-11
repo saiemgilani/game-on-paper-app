@@ -454,7 +454,8 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     'cfb-plus-fourth-downs': {
         // a /plus page: the live check needs a Plus session while 'gop-plus' is in preview
         leagues: ['cfb'], routes: ['/plus/fourth-downs?season=2025'], reads: ['cfb/team_tendencies', 'cfb/team_summaries'],
-        requires: ['gop-plus'], gates: ['owner-decision'], prs: [758],
+        // its caption points at the free college Fourth Downs board, so that board goes first
+        requires: ['gop-plus', 'cfb-fourth-downs'], gates: ['owner-decision'], prs: [758],
         todo: "a /plus page: the live check needs a Plus session; promoting it opens nothing until 'gop-plus' is on",
     },
     'prediction-tracker': {

@@ -38,9 +38,9 @@ const NFL_BOARD_FIXTURE = vi.hoisted(() => [
     { pos_team_id: 7, pos_team: 'Denver Broncos', fourth_decisions: 140, go_rate: 0.15714285714285714, fourth_agreement_rate: 0.6,
       go_rate_when_model_says_go: 0.24242424242424243, fourth_wp_left_per_decision: 0.5799059930291901, fourth_wp_left: 81.18683902408661 },
 ]);
-// three FBS rows of the college board ('cfb-plus-fourth-downs', resources/sdv.ts retrieveCfbFourthDowns: team_summaries keys
-// plus team_tendencies columns), season 2025 as served 2026-12-10; Alabama sorts first by name and second by go rate, and
-// a team with no graded decision is off the board
+// three made-up FBS rows in the college board's shape ('cfb-plus-fourth-downs', resources/sdv.ts retrieveCfbFourthDowns:
+// team_summaries keys plus team_tendencies columns; the real 2025 rows are test/fixtures/cfb-fourth-downs-tendencies-2025.json);
+// Alabama sorts first by name and second by go rate, and Auburn, with no graded decision, is off the board
 const CFB_BOARD_FIXTURE = vi.hoisted(() => [
     { team_id: 333, pos_team_id: 333, pos_team: 'Alabama', conference: 'SEC', fourth_decisions: 75, go_rate: 0.2, fourth_agreement_rate: 0.6533333333333333,
       go_rate_when_model_says_go: 0.4642857142857143, fourth_wp_left_per_decision: 0.4421, fourth_wp_left: 33.1575 },
