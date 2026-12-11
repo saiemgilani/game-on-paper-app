@@ -12,9 +12,11 @@ interface Props {
     homeAdjEpa?: number | null
     awayAdjEpa?: number | null
     metricYear: number
+    // the NFL only ('nfl-pregame-projection'): games behind the weaker team's rating; without it, no NFL projection
+    gamesPlayed?: number | null
 }
 
-const { summary, homeTeam, awayTeam, neutralSite, homeAdjEpa, awayAdjEpa, metricYear } = Astro.props;
+const { summary, homeTeam, awayTeam, neutralSite, homeAdjEpa, awayAdjEpa, metricYear, gamesPlayed } = Astro.props;
 
 // ESPN writes a line as "<ABBR> -3.5". Swap its abbreviation for ours so a
 // meme-list team reads the same here as everywhere else on the page.
@@ -29,7 +31,7 @@ const cleanLineDetails = (details?: string | null): string => {
     return details;
 };
 
-const margin = calculatePredictedPointMargin(awayAdjEpa ?? undefined, homeAdjEpa ?? undefined, neutralSite, Astro.locals.league);
+const margin = calculatePredictedPointMargin(awayAdjEpa ?? undefined, homeAdjEpa ?? undefined, neutralSite, Astro.locals.league, gamesPlayed);
 const winProb = calculatePredictedWinProb(margin, Astro.locals.league);
 const favorite = margin == null ? null : (margin >= 0 ? homeTeam : awayTeam);
 const favProb = winProb == null ? null : (margin != null && margin >= 0 ? winProb : 1 - winProb);
@@ -59,7 +61,7 @@ const hasAnything = favorite != null || line != null || venue != null;
             <div class="card-body py-3">
                 <div class="row text-center gy-3 justify-content-center">
                     {favorite != null && (
-                    <div class="col-md-4 col-12">
+                    <div class="col-md-4 col-12" data-flag={Astro.locals.league === 'nfl' ? 'nfl-pregame-projection' : undefined}>
                         <p class="small text-muted text-uppercase mb-1">Projection</p>
                         <p class="mb-0 fw-bold d-flex align-items-center justify-content-center gap-1">
                             <img class={`team-logo-${favorite.id}`} width="24" height="24" src={`https://a.espncdn.com/i/teamlogos/${espnLogoLeague(Astro.locals.league)}/500/${favorite.id}.png`} alt={cleanAbbreviation(favorite)} />

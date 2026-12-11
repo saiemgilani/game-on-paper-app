@@ -8,6 +8,7 @@ import DarkModeLogos from "../../components/DarkModeLogos.astro";
 import { isTeamFavorite } from "../../utils/misc";
 import { SESSION_FAVORITES_DEFAULT } from "../../utils/constants";
 import { leaguePath, meetingLabel } from "../../utils/league";
+import { isFeatureEnabled } from "../../utils/features";
 import type { MatchupParams } from "../../routes/matchup";
 
 // Route component: the page (per league) made the 404/cache decisions in
@@ -20,11 +21,14 @@ allTeamSeasons.sort((a, b) => {
     return a.name.localeCompare(b.name)
 })
 
+// the NFL projects only behind 'nfl-pregame-projection', which alone reads valid_games: its slope is set by the games
+// behind the weaker team-season. No same-season check: the builder pairs any two team-seasons, a what-if
+const nflProjection = league === 'nfl' && isFeatureEnabled('nfl-pregame-projection', Astro.locals);
 let awayTeam = (!awaySeason || !awayTeamId) ? null : await retrieveTeamSeasonInformation(awaySeason, awayTeamId, league)
-let awayTeamData = (!awaySeason || !awayTeamId) ? [] : await retrieveTeamSummaries({ season: Number(awaySeason), team_id: awayTeamId, maxLookback: Number(awaySeason), league });
+let awayTeamData = (!awaySeason || !awayTeamId) ? [] : await retrieveTeamSummaries({ season: Number(awaySeason), team_id: awayTeamId, maxLookback: Number(awaySeason), league, withGames: nflProjection });
 let awayTeamSummary = (awayTeamData.length > 0) ? awayTeamData[0] : null
 let homeTeam = (!homeSeason || !homeTeamId) ? null : await retrieveTeamSeasonInformation(homeSeason, homeTeamId, league)
-let homeTeamData = (!homeSeason || !homeTeamId) ? [] : await retrieveTeamSummaries({ season: Number(homeSeason), team_id: homeTeamId, maxLookback: Number(homeSeason), league });
+let homeTeamData = (!homeSeason || !homeTeamId) ? [] : await retrieveTeamSummaries({ season: Number(homeSeason), team_id: homeTeamId, maxLookback: Number(homeSeason), league, withGames: nflProjection });
 let homeTeamSummary = (homeTeamData.length > 0) ? homeTeamData[0] : null
 // EVERY completed meeting in that season, not one: two teams can meet more than
 // once (NFL division rivals play twice and can meet again in January), and the
@@ -42,7 +46,9 @@ if (homeTeamId && awayTeamId) {
     }
 }
 
-const predMargin = calculatePredictedPointMargin(awayTeamSummary?.net_adj_epa, homeTeamSummary?.net_adj_epa, true, league)
+const nflGamesPlayed = nflProjection
+    ? Math.min(homeTeamSummary?.valid_games ?? NaN, awayTeamSummary?.valid_games ?? NaN) : null
+const predMargin = calculatePredictedPointMargin(awayTeamSummary?.net_adj_epa, homeTeamSummary?.net_adj_epa, true, league, nflGamesPlayed)
 const predWinProb = calculatePredictedWinProb(predMargin, league)
 
 const projection = (homeTeamSummary && awayTeamSummary && predWinProb) ? {

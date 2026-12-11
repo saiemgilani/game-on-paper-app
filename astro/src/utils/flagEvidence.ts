@@ -412,6 +412,13 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         leagues: ['cfb'], routes: ['/', '/?sort=quality', '/?sort=wp'], reads: ['cfb/team_summaries'],
         sources: ['ESPN scoreboard'], gates: ['live-game-check'], prs: [568],
     },
+    'nfl-pregame-projection': {
+        // the Matchup Builder renders it for two chosen team-seasons; an unplayed game's page from week 5, this season only
+        leagues: ['nfl'], routes: ['/nfl/game/matchup?awaySeason=2024&awayTeamId=12&homeSeason=2025&homeTeamId=2'],
+        reads: [], sources: ['nfl/team_summaries (net_adj_epa, already read by both pages; valid_games, read only with the flag on)'],
+        gates: ['owner-decision'], prs: [762],
+        todo: 'an unplayed NFL game page shows it only in season (week 5 on, both teams on 4+ games of this season); add one to routes then. The share card, prediction tracker and slate sort pass no games played, so they show no NFL projection yet',
+    },
     'nfl-turnover-luck': {
         // a Plus board: promoting it with 'gop-plus' on puts it behind the Plus card
         leagues: ['nfl'], routes: ['/nfl/year/2025/teams/turnover-luck', '/nfl/year/2021/teams/turnover-luck'], reads: ['nfl/team_summaries'],

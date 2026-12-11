@@ -233,11 +233,11 @@ describe('NbaPregameProjection', () => {
         const html = await container.renderToString(NbaGameRoute, { props: { data }, locals: { league: 'mbb' } as App.Locals });
         expect(html).toMatch(/id="pregame-projection"[\s\S]*<span>MICH by 7\.9<\/span>/);
         const { r: off } = await prep('mbb', '401909524', FX.pages['401909524'], OFF);
-        expect(await container.renderToString(NbaGameRoute, { props: { data: off }, locals: { league: 'mbb' } as App.Locals })).not.toContain('pregame-projection');
+        expect(await container.renderToString(NbaGameRoute, { props: { data: off }, locals: { league: 'mbb' } as App.Locals })).not.toContain('id="pregame-projection"');
     });
     test('no projection: no card', async () => {
         const html = await container.renderToString(NbaPreGamePage, { props: { espnGame: FX.pages['401909524'], projection: null }, locals: { league: 'mbb' } as App.Locals });
-        expect(html).not.toContain('pregame-projection');
+        expect(html).not.toContain('id="pregame-projection"');
     });
 });
 
