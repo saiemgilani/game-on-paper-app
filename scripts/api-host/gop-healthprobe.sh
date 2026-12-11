@@ -90,15 +90,26 @@ fi
 
 # --- 1b. full external path through Cloudflare -----------------------------
 # Exercises DNS, the Cloudflare proxy and the public cert chain -- the parts a
-# loopback check deliberately bypasses. Soft-failed: if this breaks while the
-# local check passes, the origin is fine and the problem is DNS/Cloudflare, so
-# it is worth saying out loud but it is not the origin's fault.
-code=$(curl -s -o /dev/null -w '%{http_code}' -m 15 \
-        "https://${HOSTNAME_FQDN}/healthz" 2>/dev/null)
+# loopback check deliberately bypasses. A failure here alerts like any other,
+# worded so the reader knows that when the local check passes, the origin is
+# fine and the problem is DNS/Cloudflare.
+#
+# Super Bot Fight Mode answers curl from this datacenter IP with a managed
+# challenge: 403 plus a `cf-mitigated: challenge` header, from the edge itself.
+# That reply still proves DNS, the Cloudflare proxy and the public cert chain
+# (curl verified it), so it passes, but the request never reached the origin
+# and the line says so. A Cloudflare skip rule for this box's IP on /healthz
+# turns it back into the full path (200). Any other 403 still fails.
+edge=$(curl -s -o /dev/null -D - -w '%{http_code}' -m 15 \
+        "https://${HOSTNAME_FQDN}/healthz" 2>/dev/null | tr -d '\r')
+code=${edge##*$'\n'}   # -w prints the status after the headers, on the last line
+[[ "$code" =~ ^[1-9][0-9][0-9]$ ]] || code="no response"
 if [[ "$code" == "200" ]]; then
     pass "edge via Cloudflare -> 200"
+elif [[ "$code" == "403" ]] && grep -qiE '^cf-mitigated:[[:space:]]*challenge' <<<"$edge"; then
+    pass "edge via Cloudflare -> 403 bot challenge (DNS, edge and TLS up; origin hop not checked)"
 else
-    fail "edge via Cloudflare -> ${code:-no response} (DNS/Cloudflare, origin may be fine)"
+    fail "edge via Cloudflare -> ${code} (DNS/Cloudflare, origin may be fine)"
 fi
 
 # --- 2. application --------------------------------------------------------
