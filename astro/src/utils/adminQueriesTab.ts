@@ -95,7 +95,8 @@ function download(r: QueryResult) {
     add(document.body, a);
     a.click();
     a.remove();
-    URL.revokeObjectURL(a.href);
+    // after the click has started the download: revoking at once cancels it in some browsers
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
 export function wireQueries() {

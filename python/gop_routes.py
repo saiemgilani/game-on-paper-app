@@ -9,6 +9,7 @@ import datetime
 import decimal
 import hmac
 import ipaddress
+import json
 import logging
 import os
 import re
@@ -515,13 +516,15 @@ def _queries(args):
 
 def _cell(v):
     """One result value as JSON: times as ISO-8601 (jsonify alone writes an HTTP date), numerics as numbers,
-    anything else (inet, arrays, json) as its text."""
+    jsonb and arrays as JSON text, anything else (inet) as its text."""
     if v is None or isinstance(v, (bool, int, float, str)):
         return v
     if isinstance(v, (datetime.datetime, datetime.date)):
         return v.isoformat()
     if isinstance(v, decimal.Decimal):
         return float(v)
+    if isinstance(v, (dict, list)):
+        return json.dumps(v, default=str)
     return str(v)
 
 
@@ -529,7 +532,8 @@ def _run_query(sql):
     """One named query through gop_reader, in a read-only transaction with a statement timeout.
 
     (columns, rows, truncated), or None when it could not run: no read-only DSN, a table that is
-    not there yet, or the timeout.
+    not there yet, or the timeout. The driver loads a whole result before fetchmany cuts it, so every
+    file carries its own LIMIT (tests/test_gop_routes.py holds them to it).
     """
     global _ro_conn
     dsn = os.environ.get("GOP_PG_DSN_RO")
@@ -582,11 +586,15 @@ def _digest(args):
     setup = _signin_setup()
     signins = _q(f"""SELECT count(*) FILTER (WHERE ok AND step = 'signin')::int AS ok,
             count(*) FILTER (WHERE NOT ok)::int AS failed FROM gop.signin_log WHERE {day}""", strict=True) if setup else None
-    customers = _q("""SELECT count(*)::int AS n FROM gop.customer_seen
+    # a first entitlement row is a new customer; a first sign-in the log saw is, for the weeks after the table
+    # landed, mostly a customer from before it
+    customers = _q("""SELECT count(*) FILTER (WHERE source = 'entitlement')::int AS new,
+            count(*) FILTER (WHERE source = 'signin')::int AS signin FROM gop.customer_seen
         WHERE first_seen > now() - interval '24 hours'""", strict=True) if setup else None
     return {
         "signins": signins[0] if signins else None,
-        "new_customers": customers[0]["n"] if customers else None,
+        "new_customers": customers[0]["new"] if customers else None,
+        "first_signins": customers[0]["signin"] if customers else None,
         # a cron task's failure is an error_log row with service 'cron' (astro worker.ts): its own line, not a top error
         "errors": _q(f"""SELECT left(message, 120) AS message, service, count(*)::int AS n FROM gop.error_log
             WHERE {day} AND service <> 'cron' GROUP BY 1, 2 ORDER BY n DESC LIMIT 5""", strict=True),

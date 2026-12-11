@@ -6,3 +6,4 @@ FROM gop.signin_log
 WHERE ts > now() - interval '30 days'
 GROUP BY 1, 2, 3
 ORDER BY day DESC, step, method
+LIMIT 500

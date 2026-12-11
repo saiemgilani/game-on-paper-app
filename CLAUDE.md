@@ -456,7 +456,8 @@ Logic and tests: `utils/adminCustomersTab.ts`, `test/adminCustomers.test.ts`, `t
 **Queries tab** (the `/admin` *Queries* tab, an admin tool with no flag; the owner only). A fixed list of saved
 queries, one `.sql` file each under `python/sql/queries/` (its first line, a `-- ` comment, is the label): the tab
 shows a result as a table, 50 rows to a page, with a CSV download. **Adding a query is adding a file**: one read-only
-statement, no placeholders, written for the `gop` schema. Nobody types SQL: the route (`pages/admin/api/queries.ts`)
+statement, no placeholders, written for the `gop` schema, ending in its own `LIMIT` of 1,000 or less (a test holds
+every file to it). Nobody types SQL: the route (`pages/admin/api/queries.ts`)
 passes only a name, and the API host (`gop_routes.py` `_query`) looks it up in the directory listing and runs it
 through `gop_reader` in a read-only transaction with a 5 second `statement_timeout` and a 1,000-row cap. The image
 must carry the files (`python/Dockerfile` copies `sql/queries`). CSV cells that a spreadsheet would run as a formula
@@ -468,13 +469,16 @@ get a leading apostrophe (`toCsv`). Logic and tests: `utils/adminQueriesTab.ts`,
   `pro:ent:*` row, and runs the webhook's own merge (`applySubscriptions`) without writing: access it would grant
   that the row lacks is *paid without access*; a subscription's access it would end, or whose subscription Stripe
   does not list, is *access without payment*. It only reads (GET requests to Stripe, no KV write but its own result
-  under `ops:stripe-check` in `GOP_ADMIN`). Past 2,000 subscriptions, 700 rows or 100 held subscriptions it says
-  `partial`.
+  under `ops:stripe-check` in `GOP_ADMIN`). Past 2,000 subscriptions, 700 rows or 100 held subscriptions, or when
+  a KV read fails, it says `partial` and leaves out what it could not read (a hold or a row not read is never judged).
+  Rows are read 100 to an operation (`getMany` in `utils/kvList.ts`): the cron minute's tasks share 1,000 operations.
 - **13:00 UTC, the digest:** one Discord message to `DISCORD_ALERT_WEBHOOK_URL` (the uptime alerts' channel): new
   customers and sign-ins, subscriptions started and canceled, the two mismatch lists, top five errors, slowest
-  routes, open inbox items, failed cron tasks. The Postgres half comes from `/gop/admin/digest`. It carries Stripe
-  ids, never an address; a part whose source is missing reads "unavailable" or "not set up". No webhook: nothing is
-  posted.
+  routes, open inbox items, failed cron tasks. The Postgres half comes from `/gop/admin/digest`. It carries
+  subscription ids, never an address or a customer id, and log text goes through `logText` (the Sentry scrubber's
+  rules plus IPv6) inside code marks. A part whose source is missing reads "unavailable" or "not set up", and a
+  Stripe check older than 12 hours is marked "last ran". The one-line parts come first and whole lines are dropped
+  from the end to fit Discord's 2,000 characters. No webhook: nothing is posted.
 - **Failed cron tasks:** a task's `.catch` in `worker.ts` (`failed('<task>')`) also writes an `error_log` row with
   service `cron` (`recordCronFailure`), which the digest lists. A new cron task uses the same `failed` helper.
 Tests: `test/dailyDigest.test.ts`.

@@ -3,23 +3,25 @@
 //                                 Stripe and KV and changes neither; its result is one GOP_ADMIN key the digest reads.
 //   runDailyDigest     13:00 UTC  one Discord message to DISCORD_ALERT_WEBHOOK_URL (the uptime alerts' channel).
 //   recordCronFailure             a failed cron task as an error_log row, which the digest lists.
-// The digest names no customer: it carries Stripe ids (sub_, cus_), never an address, and error text has addresses
-// taken out. Each part says "unavailable" or "not set up" when its source is missing, so nothing here needs a
-// secret or a table to exist.
+// The digest names no customer: it carries subscription ids (sub_), never an address or a customer id, and text from
+// the logs goes through the Sentry scrubber first (addresses, IP addresses, tokens). Each part says "unavailable" or
+// "not set up" when its source is missing, so nothing here needs a secret or a table to exist.
 import { stripe, StripeError, withHolds } from './billing';
 import { redactAddresses } from './pro';
 import { applySubscriptions, PAID, subscriptionState, type SubscriptionState } from '../utils/billing';
 import { entitlementParts } from '../utils/entitlements';
 import { webhookUrl } from '../utils/feedback';
 import { listEntries, OPEN_STATUSES } from '../utils/feedbackTracker';
-import { inChunks, listKeys } from '../utils/kvList';
+import { getMany, listKeys } from '../utils/kvList';
+import { FILTERED, scrubString } from '../utils/sentryScrub';
 import { apiHeaders, sendToIngest } from '../utils/telemetry';
 
 export const STRIPE_CHECK_KEY = 'ops:stripe-check';
 const DAY = 86_400_000;
-// ponytail: one cron run gets 1,000 subrequests. 700 entitlement rows, 20 pages of 100 subscriptions (canceled ones
-// included) and 100 hold rows fit; past any of them the check says it is partial. The upgrade is a cursor kept in
-// GOP_ADMIN so the next night carries on where this one stopped.
+// ponytail: one cron run gets 1,000 operations and shares them with that minute's other tasks. At the caps this
+// uses about 130: 20 pages of 100 subscriptions (canceled ones included), the hold listing, 100 hold rows, and 700
+// entitlement rows read 100 to an operation. Past a cap the check says it is partial. The upgrade is a cursor kept
+// in GOP_ADMIN so the next night carries on where this one stopped.
 const ROW_CAP = 700;
 const PAGE_CAP = 20;
 const HOLD_CAP = 100;
@@ -98,28 +100,34 @@ export async function runStripeCheck(env: Env, now = Date.now()): Promise<Stripe
             allSubs = page?.has_more !== true || !after;
         }
     } catch (err) {
-        const unset = err instanceof StripeError && err.status === 503;
-        return save({ ...none, error: unset ? 'not set up: STRIPE_SECRET_KEY is not set' : String((err as Error)?.message ?? err).slice(0, 200) });
+        // billing.ts stripe() answers 503 for a missing key; a 503 from Stripe itself is an outage, not "not set up"
+        const unset = err instanceof StripeError && err.status === 503 && /unset/.test(err.message);
+        return save({ ...none, error: unset ? 'not set up: STRIPE_SECRET_KEY is not set' : logText((err as Error)?.message ?? err, 200) });
     }
     // Game on Paper's own: Checkout stamps metadata.gop_email on every subscription it makes (the account may hold others)
     const mine = all.filter((s) => typeof s?.metadata?.gop_email === 'string' && s.metadata.gop_email);
     let states = mine.map(subscriptionState);
 
+    // An address whose hold or row could not be read is left out of the check: a held subscription read as paid, or a
+    // row read as missing, would be a false alarm. A KV failure makes the result partial; it never stops the check.
+    const unread = new Set<string>();
     // holds are keyed by subscription: one listing says which of them to read
     const holdKeys = await listKeys(session, 'bill:hold:', 1000).catch(() => null);
     const held = new Set((holdKeys ?? []).map((k) => k.name.slice('bill:hold:'.length)));
     const toRead = states.filter((s) => held.has(s.id));
-    const withHold = new Map((await withHolds(toRead.slice(0, HOLD_CAP))).map((s) => [s.id, s]));
+    const withHold = new Map((await withHolds(toRead.slice(0, HOLD_CAP)).catch(() => [])).map((s) => [s.id, s]));
+    for (const s of toRead) if (!withHold.has(s.id) && s.email) unread.add(s.email);
     states = states.map((s) => withHold.get(s.id) ?? s);
 
-    const keys = await listKeys(session, 'pro:ent:', ROW_CAP + 1);
-    const emails = keys.slice(0, ROW_CAP).map((k) => k.name.slice('pro:ent:'.length));
-    const raws = await inChunks(emails, (e) => session.get(`pro:ent:${e}`, 'json').catch(() => undefined));
+    const keys = await listKeys(session, 'pro:ent:', ROW_CAP + 1).catch(() => null);
+    const emails = (keys ?? []).slice(0, ROW_CAP).map((k) => k.name.slice('pro:ent:'.length));
+    const read = await getMany(session, emails.map((e) => `pro:ent:${e}`));
     const rows = new Map<string, unknown>();
-    // a row KV could not read: that address is left out of the check, not read as "no row"
-    const unread = new Set<string>();
-    emails.forEach((e, i) => { if (raws[i] === undefined) unread.add(e); else rows.set(e, raws[i]); });
-    const allRows = keys.length <= ROW_CAP;
+    for (const e of emails) {
+        if (read.has(`pro:ent:${e}`) && !unread.has(e)) rows.set(e, read.get(`pro:ent:${e}`));
+        else unread.add(e);
+    }
+    const allRows = keys !== null && keys.length <= ROW_CAP;
 
     const since = (now - DAY) / 1000;
     return save({
@@ -128,57 +136,77 @@ export async function runStripeCheck(env: Env, now = Date.now()): Promise<Stripe
         started: mine.filter((s) => s.created >= since).length,
         canceled: mine.filter((s) => s.canceled_at >= since).length,
         ...reconcile(states.filter((s) => !s.email || !unread.has(s.email)), rows, { now, allSubs, allRows }),
-        partial: !allSubs || !allRows || unread.size > 0 || !holdKeys || holdKeys.length >= 1000 || toRead.length > HOLD_CAP,
+        partial: !allSubs || !allRows || unread.size > 0 || !holdKeys || holdKeys.length >= 1000,
     });
 }
 
 /** The API host's half of the digest (python/gop_routes.py _digest): a part is null when it could not be read. */
 export type HostDigest = {
     signins: { ok: number; failed: number } | null;
+    /** first-seen rows of the day: by a first entitlement row, and by a first sign-in the log saw */
     new_customers: number | null;
+    first_signins: number | null;
     errors: { message: string; service: string; n: number }[] | null;
     cron_failed: { message: string; n: number }[] | null;
     slow: { route: string; n: number; p95_ms: number }[] | null;
 };
 
 const NA = 'unavailable';
-// our own wording with a status or an id in it: one line, addresses out
+const IPV6 = /\b[0-9a-f]{1,4}(?::[0-9a-f]{0,4}){3,7}\b/gi;
+/**
+ * Text from a log or an upstream error, fit to post or store, on one line: the Sentry scrubber's rules (secrets,
+ * tokens, query parameters, addresses, IPv4), then IPv6 and anything else shaped like an address. A browser's error
+ * message is text a visitor sent.
+ */
+export const logText = (v: unknown, max = 120) =>
+    redactAddresses(scrubString(String(v ?? '')).replace(IPV6, FILTERED)).replace(/[`\r\n]+/g, ' ').trim().slice(0, max);
+// our own wording with a status in it
 const plain = (v: unknown) => redactAddresses(String(v ?? '')).replace(/[`*~|\r\n]+/g, ' ').trim().slice(0, 160);
 // an id, a route or text from the logs, in code marks so Discord formats none of it
-const code = (v: unknown) => `\`${redactAddresses(String(v ?? '')).replace(/[`\r\n]+/g, ' ').trim().slice(0, 120)}\``;
+const code = (v: unknown) => `\`${logText(v)}\``;
 const hhmm = (ms: number) => new Date(ms).toISOString().slice(11, 16);
 const bullets = <T>(rows: T[] | null | undefined, line: (r: T) => string) => (!rows ? [`• ${NA}`] : rows.length ? rows.map((r) => `• ${line(r)}`) : ['• none']);
 
-/** The digest as one Discord message (2,000 characters at most). Pure. */
+/** The digest as one Discord message (2,000 characters at most). Pure. The one-line parts come first, so a long day
+ *  loses rows of a list, not a count. */
 export function digestMessage(p: { now: number; host: HostDigest | null; check: StripeCheck | null; inbox: { open: number; fresh: number } | null }): string {
     const { now, host, check, inbox } = p;
     const out = [`**Game on Paper daily digest** · 24 hours to ${new Date(now).toISOString().slice(0, 16).replace('T', ' ')} UTC`];
     if (!host) out.push(`**Site numbers:** ${NA} (the API host did not answer)`);
     else {
         out.push(host.signins && host.new_customers !== null
-            ? `**Customers:** ${host.new_customers} new · sign-ins: ${host.signins.ok} ok, ${host.signins.failed} failed`
+            ? `**Customers:** ${host.new_customers} new · ${host.first_signins ?? 0} first seen at sign-in · sign-ins: ${host.signins.ok} ok, ${host.signins.failed} failed attempts`
             : `**Customers:** ${NA} (the sign-in log is not set up, or its read failed)`);
     }
+    // the check runs four hours before the digest: one older than half a day is a night that was missed
+    const ran = check && !check.error;
+    const stale = check && now - check.at > DAY / 2 ? `last ran ${new Date(check.at).toISOString().slice(0, 10)}, ` : '';
     if (!check) out.push('**Subscriptions:** the Stripe check has not run yet');
-    else if (check.error) out.push(`**Subscriptions:** the Stripe check could not run (${plain(check.error)})`);
+    else if (check.error) out.push(`**Subscriptions:** the Stripe check could not run (${stale}${plain(check.error)})`);
     else {
-        const stale = now - check.at > 1.5 * DAY ? `last ran ${new Date(check.at).toISOString().slice(0, 10)}, ` : '';
-        out.push(`**Subscriptions:** ${check.paying} paying · ${check.started} started, ${check.canceled} canceled in the day to the check (${stale}${hhmm(check.at)} UTC)`
+        out.push(`**Subscriptions:** ${check.paying} active or trialing · ${check.started} started, ${check.canceled} canceled in the day to the check (${stale}${hhmm(check.at)} UTC)`
             + ` · ${check.handMade} with hand-made access${check.partial ? ' · partial: a cap was hit or a read failed' : ''}`);
-        for (const [label, list] of [['Paid without access', check.paidNoAccess], ['Access without payment', check.accessNoPayment]] as const) {
-            if (!list.length) { out.push(`**${label}:** none`); continue; }
-            out.push(`**${label} (${list.length}):**`, ...list.slice(0, 5).map((m) => `• ${m.sub ? code(m.sub) : 'no subscription id'}${m.customer ? ` (${code(m.customer)})` : ''}: ${plain(m.why)}`));
-            if (list.length > 5) out.push(`• and ${list.length - 5} more`);
-        }
-    }
-    if (host) {
-        out.push('**Top errors:**', ...bullets(host.errors, (e) => `${e.n}× ${code(e.service)}: ${code(e.message)}`));
-        out.push('**Slowest routes (p95):**', ...bullets(host.slow, (s) => `${code(s.route)}: ${s.p95_ms} ms over ${s.n} requests`));
-        out.push('**Failed scheduled jobs (Worker cron):**', ...bullets(host.cron_failed, (c) => `${c.n}× ${code(c.message)}`));
     }
     out.push(`**Inbox:** ${inbox ? `${inbox.open} open (${inbox.fresh} new)` : NA}`);
-    const text = out.join('\n');
-    return text.length > 2000 ? `${text.slice(0, 1990)}\n…` : text;
+    for (const [label, list] of ran ? [['Paid without access', check.paidNoAccess], ['Access without payment', check.accessNoPayment]] as const : []) {
+        if (!list.length) { out.push(`**${label}:** none`); continue; }
+        out.push(`**${label} (${list.length}):**`, ...list.slice(0, 5).map((m) => `• ${m.sub ? code(m.sub) : 'no subscription id'}: ${plain(m.why)}`));
+        if (list.length > 5) out.push(`• and ${list.length - 5} more`);
+    }
+    if (host) {
+        out.push('**Failed scheduled jobs (Worker cron):**', ...bullets(host.cron_failed, (c) => `${c.n}× ${code(c.message)}`));
+        out.push('**Top errors:**', ...bullets(host.errors, (e) => `${e.n}× ${code(e.service)}: ${code(e.message)}`));
+        out.push('**Slowest routes (p95):**', ...bullets(host.slow, (s) => `${code(s.route)}: ${s.p95_ms} ms over ${s.n} requests`));
+    }
+    // Discord takes 2,000 characters. Whole lines are kept while they fit, so a cut never leaves a code mark open.
+    const kept: string[] = [];
+    let size = 0;
+    for (const line of out) {
+        if (size + line.length + 1 > 1950) { kept.push(`… ${out.length - kept.length} more lines did not fit`); break; }
+        kept.push(line);
+        size += line.length + 1;
+    }
+    return kept.join('\n');
 }
 
 /** Build the digest and post it. 'unset': no webhook is configured, so nothing was posted. Throws when Discord refuses it. */
@@ -211,6 +239,6 @@ export async function recordCronFailure(env: Env, task: string, err: unknown): P
     const e = env as any;
     if (!e.PYTHON_HTTP_URL || e.TELEMETRY_ENABLED === '0') return;
     await sendToIngest([{ table: 'error_log', row: {
-        service: 'cron', level: 'error', message: redactAddresses(`${task}: ${err}`).slice(0, 500), stack: null, path: null, game_id: null, context: null,
+        service: 'cron', level: 'error', message: logText(`${task}: ${err}`, 500), stack: null, path: null, game_id: null, context: null,
     } }], { url: `${e.PYTHON_HTTP_URL}/gop/ingest`, key: e.GOP_INGEST_KEY ?? '', origin: e.GOP_ORIGIN_KEY }).catch(() => {});
 }

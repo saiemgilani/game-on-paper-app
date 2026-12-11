@@ -131,9 +131,10 @@ export default withSentry((env: Env) => sentryOptions(env as any), {
                 .then((r) => { const line = flagNotifyLog(r); if (line) console.info(line); })
                 .catch(failed('flag-ready emails')));
         }
-        // The owner's own numbers (resources/dailyDigest.ts), each in its own run so each gets a full subrequest budget:
-        // 09:00 UTC the read-only Stripe check, 13:00 UTC (8 a.m. Eastern in winter) the daily digest that carries its
-        // result to the Discord alert channel. Neither needs a switch: without its secret each says "not set up".
+        // The owner's own numbers (resources/dailyDigest.ts): 09:00 UTC the read-only Stripe check, 13:00 UTC (8 a.m.
+        // Eastern in winter) the daily digest that carries its result to the Discord alert channel. Each shares its
+        // minute's operation budget with the tasks above, so the check keeps its own use near 130. Neither needs a
+        // switch: without its secret each says "not set up".
         if (at.getUTCHours() === 9 && at.getUTCMinutes() === 0) {
             ctx.waitUntil(runStripeCheck(env, controller.scheduledTime)
                 .then((c) => console.info(`Stripe check: ${c.error ?? `${c.paying} paying, ${c.paidNoAccess.length} paid without access, ${c.accessNoPayment.length} access without payment`}`))

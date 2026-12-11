@@ -6,7 +6,7 @@ vi.mock('astro:env/server', () => ({ getSecret: (k: string) => ({ GOP_INGEST_KEY
 vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV')).memEnv }));
 
 import { POST } from '../src/pages/admin/api/queries';
-import { cellText, pageOf, QUERY_PAGE_SIZE, refreshQueries, toCsv } from '../src/utils/adminQueriesTab';
+import { cellText, pageOf, QUERY_PAGE_SIZE, refreshQueries, toCsv, wireQueries } from '../src/utils/adminQueriesTab';
 
 const OWNER = { adminAuthed: true, adminUser: { user: 'saiem', name: 'Saiem', role: 'owner', source: 'secret' } };
 const RESULT = { ok: true, name: 'top_routes', title: 'Top routes', columns: ['route', 'requests'], rows: [['/cfb/game/[id]', 12]], truncated: false };
@@ -131,5 +131,30 @@ describe("the tab's own half", () => {
         expect(pick.options).toEqual([{ textContent: 'Top routes', value: 'top_routes' }, { textContent: 'top_ips', value: 'top_ips' }]);
         await refreshQueries();
         expect(answers).toBe(2);
+    });
+
+    test('an answer to an earlier run never replaces a later one', async () => {
+        const node = (): any => ({ kids: [] as unknown[], dataset: {}, classList: { add() {} },
+            appendChild(k: unknown) { this.kids.push(k); return k; }, replaceChildren(...k: unknown[]) { this.kids = k; } });
+        let submit: (e: { preventDefault(): void }) => void = () => {};
+        const form = { ...node(), value: '', addEventListener: (_: string, fn: typeof submit) => { submit = fn; } };
+        const say = { textContent: '' };
+        const els: Record<string, unknown> = { 'q-form': form, 'q-page': say, 't-query': node() };
+        vi.stubGlobal('document', { getElementById: (id: string) => els[id] ?? null, createElement: node });
+        vi.stubGlobal('FormData', class { constructor(private f: { value: string }) {} get() { return this.f.value; } });
+        const answer: Record<string, (r: Response) => void> = {};
+        vi.stubGlobal('fetch', (_: unknown, init: RequestInit) => new Promise<Response>((res) => { answer[JSON.parse(String(init.body)).name] = res; }));
+        const result = (name: string, n: number) => Response.json({ ok: true, name, title: name, columns: ['a'], rows: Array.from({ length: n }, (_, i) => [i]), truncated: false });
+        wireQueries();
+        form.value = 'slow';
+        submit({ preventDefault() {} });
+        form.value = 'fast';
+        submit({ preventDefault() {} });
+        answer.fast(result('fast', 2));
+        await vi.waitFor(() => expect(say.textContent).toBe('2 rows · page 1 of 1'));
+        answer.slow(result('slow', 1));
+        await new Promise((r) => setTimeout(r, 5));
+        expect(say.textContent).toBe('2 rows · page 1 of 1');
+        expect(els['t-query']).toMatchObject({ kids: [{}, { kids: [{}, {}] }] });  // the later run's two rows
     });
 });

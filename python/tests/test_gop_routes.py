@@ -233,6 +233,9 @@ def test_every_named_query_is_one_read_only_statement():
         body = "\n".join(line for line in sql.splitlines() if not line.lstrip().startswith("--")).strip()
         assert body.upper().startswith(("SELECT", "WITH")), name
         assert ";" not in body, name  # one statement
+        # its own LIMIT, inside the cap: the driver loads a whole result before _run_query cuts it
+        last = body.splitlines()[-1].split()
+        assert last[0].upper() == "LIMIT" and int(last[1]) <= gop_routes._QUERY_ROWS, name
 
 
 def test_run_query_without_a_database_and_cell_values(monkeypatch):
@@ -246,6 +249,67 @@ def test_run_query_without_a_database_and_cell_values(monkeypatch):
     assert [gop_routes._cell(v) for v in [None, True, 3, 1.5, "x", when, when.date(), decimal.Decimal("2.50"),
                                           ipaddress.ip_address("203.0.113.7")]] == [
         None, True, 3, 1.5, "x", "2026-12-11T09:30:00+00:00", "2026-12-11", 2.5, "203.0.113.7"]
+    # jsonb and arrays as JSON, not Python's repr
+    assert gop_routes._cell({"a": [1, None]}) == '{"a": [1, null]}' and gop_routes._cell(["x", when.date()]) == '["x", "2026-12-11"]'
+
+
+def test_run_query_limits_itself_inside_the_transaction_and_drops_a_failed_connection(monkeypatch):
+    import types
+
+    calls, conns = [], []
+
+    class Cur:
+        description = [types.SimpleNamespace(name="n")]
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def execute(self, sql):
+            calls.append(sql)
+            if sql == "SLOW":
+                raise RuntimeError("canceling statement due to statement timeout")
+
+        def fetchmany(self, n):
+            calls.append(("fetchmany", n))
+            return [(i,) for i in range(n)]
+
+    class Tx:
+        def __enter__(self):
+            calls.append("begin")
+
+        def __exit__(self, *a):
+            calls.append("end")
+            return False
+
+    class Conn:
+        closed = False
+
+        def transaction(self):
+            return Tx()
+
+        def cursor(self):
+            return Cur()
+
+        def close(self):
+            self.closed = True
+            calls.append("close")
+
+    monkeypatch.setitem(sys.modules, "psycopg", types.SimpleNamespace(connect=lambda dsn, **kw: conns.append(Conn()) or conns[-1]))
+    monkeypatch.setenv("GOP_PG_DSN_RO", "dsn")
+    monkeypatch.setattr(gop_routes, "_ro_conn", None)
+    cols, rows, truncated = gop_routes._run_query("SELECT n")
+    # both limits are set inside the transaction, before the query, and end with it
+    assert calls == ["begin", "SET LOCAL statement_timeout = 5000", "SET LOCAL transaction_read_only = on", "SELECT n",
+                     ("fetchmany", 1001), "end"]
+    assert cols == ["n"] and len(rows) == 1000 and rows[-1] == [999] and truncated is True
+    # a timeout or an error: None, and the shared connection is closed and replaced, so no setting can linger on it
+    calls.clear()
+    assert gop_routes._run_query("SLOW") is None
+    assert calls[-2:] == ["end", "close"] and gop_routes._ro_conn is None and conns[0].closed
+    assert gop_routes._run_query("SELECT n") is not None and len(conns) == 2
 
 
 def test_digest_says_unavailable_not_zero(client, monkeypatch):
@@ -255,14 +319,24 @@ def test_digest_says_unavailable_not_zero(client, monkeypatch):
         if "signin_log" in sql:
             return [{"ok": 4, "failed": 1}]
         if "customer_seen" in sql:
-            return [{"n": 2}]
-        return None if "request_log" in sql else [{"message": "boom", "service": "astro", "n": 3}]
+            # a new customer is a first entitlement row; a first sign-in is counted apart
+            assert "source = 'entitlement'" in sql and "source = 'signin'" in sql
+            return [{"new": 2, "signin": 7}]
+        if "request_log" in sql:
+            return None
+        # a cron task's failure is its own list, never a top error
+        if "service = 'cron'" in sql:
+            return [{"message": "the daily digest: boom", "n": 1}]
+        assert "service <> 'cron'" in sql
+        return [{"message": "boom", "service": "astro", "n": 3}]
     monkeypatch.setattr(gop_routes, "_q", fake_q)
     got = client.get("/gop/admin/digest", headers={"X-GOP-Key": "k"}).get_json()
-    assert got["signins"] == {"ok": 4, "failed": 1} and got["new_customers"] == 2
+    assert got["signins"] == {"ok": 4, "failed": 1} and got["new_customers"] == 2 and got["first_signins"] == 7
     assert got["errors"] == [{"message": "boom", "service": "astro", "n": 3}] and got["slow"] is None
+    assert got["cron_failed"] == [{"message": "the daily digest: boom", "n": 1}]
     # the sign-in tables not applied yet: those two parts are null, the rest still answer
     monkeypatch.setattr(gop_routes, "_q", lambda sql, params=None, strict=False: [{"ok": False}] if "to_regclass" in sql else [])
     got = client.get("/gop/admin/digest", headers={"X-GOP-Key": "k"}).get_json()
-    assert got["signins"] is None and got["new_customers"] is None and got["errors"] == [] and got["cron_failed"] == []
+    assert got["signins"] is None and got["new_customers"] is None and got["first_signins"] is None
+    assert got["errors"] == [] and got["cron_failed"] == []
 

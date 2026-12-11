@@ -20,3 +20,14 @@ export async function inChunks<T, R>(items: T[], fn: (item: T) => Promise<R>, si
     for (let i = 0; i < items.length; i += size) out.push(...await Promise.all(items.slice(i, i + size).map(fn)));
     return out;
 }
+
+/** The JSON values of `keys` by bulk read: 100 keys to an operation. A key whose read failed is absent from the map
+ *  (null is a key with no value). */
+export async function getMany(kv: KVNamespace, keys: string[]): Promise<Map<string, unknown>> {
+    const out = new Map<string, unknown>();
+    for (let i = 0; i < keys.length; i += 100) {
+        const got = await kv.get<unknown>(keys.slice(i, i + 100), 'json').catch(() => null);
+        for (const [k, v] of got ?? []) out.set(k, v);
+    }
+    return out;
+}
