@@ -7,11 +7,11 @@ import {
 import { checkBasicAuth } from './resources/admin';
 import {
   PREVIEW_COOKIE, PREVIEW_LINK_PARAM, PREVIEW_PATH_PREFIX, isPrerenderedPath, keepPreviewSurface, previewSetCookie,
-  readCookie, verifyPreviewCookie, verifyPreviewLink,
+  readCookie, sessionCookie, verifyPreviewCookie, verifyPreviewLink,
 } from './utils/preview';
 import { isOpenProPath, isProPath, proAllows } from './utils/pro';
 import { plusViewer, proSessionEmail, readEntitlement } from './resources/pro';
-import { isBasketballPath, isPlusApiPath, isPlusGatedPage, isPlusPath, isSharedSignInPath } from './utils/plus';
+import { isBasketballPath, isPlusApiPath, isPlusGatedPage, isPlusPath, isSharedSignInPath, PLUS_NEXT_COOKIE, PLUS_NEXT_TTL_S, plusNextValue } from './utils/plus';
 import { ADMIN_COOKIE } from './utils/adminSession';
 import { failBuckets, firstThrottleInWindow, loginIp, loginLocked, recordLoginFailure, resolveAdminCookie, serviceUser } from './utils/adminAuth';
 import { applyAdminView } from './utils/adminView';
@@ -276,7 +276,11 @@ export const onRequest = defineMiddleware(async (context, next) => {
         if (isPlusApiPath(effectivePath)) {
           return Response.json({ ok: false, error: 'plus required' }, { status: 401, headers });
         }
-        return new Response(null, { status: 302, headers: { ...headers, Location: keepPreviewSurface('/pricing#plus', url.pathname) } });
+        // the page they came for, so the sign-in that follows lands back on it (utils/plus.ts PLUS_NEXT_COOKIE)
+        const next = plusNextValue(`${url.pathname}${url.search}`);
+        const res = new Response(null, { status: 302, headers: { ...headers, Location: keepPreviewSurface('/pricing#plus', url.pathname) } });
+        if (next) res.headers.append('Set-Cookie', sessionCookie(PLUS_NEXT_COOKIE, next, PLUS_NEXT_TTL_S, url));
+        return res;
       }
     }
   } else if (isPlusLaunched(context.locals) && isBasketballPath(effectivePath)) {

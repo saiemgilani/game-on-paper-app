@@ -38,7 +38,7 @@ if (Astro.request.method === 'POST') {
         return new Response(null, { status: 303, headers: { Location: '/pro/login?err=1', 'Cache-Control': 'no-store' } });
     }
     await recordSignIn(email, 'email');
-    return proSignInResponse(email, secret, Astro.request.url, Astro.locals, session.issuedS);
+    return proSignInResponse(email, secret, Astro.request.url, Astro.locals, session.issuedS, Astro.request.headers.get('cookie'));
 }
 const token = Astro.url.searchParams.get('t') ?? '';
 // This page's URL carries the token, and the form's POST would send it as its Referer,
