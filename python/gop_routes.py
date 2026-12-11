@@ -479,8 +479,8 @@ def _iso(v):
 def forget():
     """Erase an address's sign-in rows (account deletion), or move them to `to` (email change). 200 once the
     database has taken it, or when the tables were never made; 503 when there is no writer DSN, the database could
-    not be reached or the function is missing beside the tables, so the Worker keeps the request for its nightly
-    retry (an unset DSN must never read as erased). 400 (a request that can never succeed) the Worker drops."""
+    not be reached or the function is missing beside the tables, so the Worker keeps the request and tries it again
+    (an unset DSN must never read as erased). 400 (a request that can never succeed) the Worker drops."""
     if not _authed():
         return jsonify({"ok": False}), 401
     body = request.get_json(force=True, silent=True) or {}

@@ -273,6 +273,7 @@ describe('erasing and moving an address', () => {
     test('a deletion is kept, never waits on the API host, and runs once after it settles', async () => {
         await forgetSignIns(' Coach+gop@Example.edu ');
         expect(forgets).toEqual([]);  // the deletion asked nothing of the API host
+        expect((await kept()).map((k: any) => k.metadata?.who)).toEqual(['coach@example.edu']);  // one write, as metadata
         // minutes old: the host may still hold its rows in its buffer, so the run leaves it for the next one
         expect(await runForgets()).toBe(0);
         expect(forgets).toEqual([]);
@@ -297,7 +298,9 @@ describe('erasing and moving an address', () => {
         expect(await runForgets()).toBe(0);
         expect(forgets).toHaveLength(1);  // the first refusal stops the run: C's move never runs before A's
         later(25 * 60);
-        const err = await runForgets().then(() => null, (e: Error) => e);
+        const hour = (m: number) => new Date(Math.floor(Date.now() / 3_600_000) * 3_600_000 + m * 60_000);
+        expect(await runForgets(hour(30))).toBe(0);  // past :15: stopped, not failed (one failure an hour)
+        const err = await runForgets(hour(0)).then(() => null, (e: Error) => e);
         expect(err?.message).toMatch(/has not taken a kept request for 1 d; 0 done/);
         expect(err?.message).not.toMatch(/example/);
         status = 200;
@@ -309,6 +312,26 @@ describe('erasing and moving an address', () => {
         expect(JSON.stringify((await kept()).map((k: any) => k.name))).not.toContain('coach');
     });
 
+    test('KV refusing the metadata keeps the request in the value; a key that is not one of ours is dropped', async () => {
+        const put = memEnv.GOP_ADMIN.put.bind(memEnv.GOP_ADMIN);
+        memEnv.GOP_ADMIN.put = async (k: string, v: string, o?: any) => { if (o?.metadata) throw new Error('metadata too large'); return put(k, v, o); };
+        await forgetSignIns('long@example.edu');
+        expect(forgets).toEqual([]);  // kept, not asked at once
+        await put('ops:forget:not-a-time:x', '', { metadata: { who: 'x@example.edu', to: null, until: '' } });
+        later(16);
+        expect(await runForgets()).toBe(1);
+        expect(forgets.map((f) => f.body.who)).toEqual(['long@example.edu']);
+        expect(await kept()).toEqual([]);
+    });
+
+    test('requests made in the same millisecond still run in the order made', async () => {
+        const who = ['f', 'e', 'd', 'c', 'b', 'a'].map((x) => `${x}@example.edu`);
+        for (const w of who) await forgetSignIns(w);
+        later(16);
+        expect(await runForgets()).toBe(6);
+        expect(forgets.map((f) => f.body.who)).toEqual(who);
+    });
+
     test('one the API host answers 400 can never succeed: dropped, and the run goes on', async () => {
         await forgetSignIns('bad@example.edu');
         await forgetSignIns('good@example.edu');
@@ -318,8 +341,11 @@ describe('erasing and moving an address', () => {
             forgets.push({ url: '', body: JSON.parse(String(init?.body)) });
             return new Response('{}', { status: n++ === 0 ? 400 : 200 });
         });
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
         expect(await runForgets()).toBe(1);
         expect(forgets.map((f) => f.body.who)).toEqual(['bad@example.edu', 'good@example.edu']);
+        expect(warn.mock.calls.map((c) => String(c[0]))).toEqual(['sign-in log erasure refused as malformed (400); dropped']);
+        warn.mockRestore();
         expect(await kept()).toEqual([]);
     });
 

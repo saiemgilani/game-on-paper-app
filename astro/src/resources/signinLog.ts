@@ -67,22 +67,25 @@ async function postForget(job: Forget): Promise<'done' | 'drop' | 'keep'> {
 }
 
 /**
- * Erase an address's sign-in rows (account deletion), or move them to `to` (email change). Never throws, never waits
- * on the API host: the request is kept in GOP_ADMIN and runForgets does it once, in the order requests were made, 15
- * to 30 minutes later. Running each once and in order keeps a move from taking rows a later account wrote at the
- * same address (A moves to B, then C moves to the freed A). The kept request holds the address for at most 30 days:
- * one the API host refuses that long is dropped. Without GOP_ADMIN (or when the put fails) it is asked at once.
+ * Erase an address's sign-in rows (account deletion), or move them to `to` (email change). Never throws. The request
+ * is kept in GOP_ADMIN and runForgets does it once, in the order requests were made, 15 to 30 minutes later. Running
+ * each once and in order keeps a move from taking rows a later account wrote at the same address (A moves to B, then
+ * C moves to the freed A). The kept request holds the address for at most 30 days: one the API host refuses that long
+ * is dropped. Only without GOP_ADMIN (local runs), or when KV refuses both writes, is the API host asked at once.
  */
 export async function forgetSignIns(email: string, to?: string): Promise<void> {
     const job: Forget = { who: normalizeEmail(email), to: to ? normalizeEmail(to) : null, until: new Date().toISOString() };
     // keyed by time (KV lists keys by name), so requests run in the order they were made; never the same millisecond
-    // twice in an isolate, and the address rides in the metadata, not the key name the KV browser shows.
-    // shortcut: metadata is capped at 1,024 bytes, which two long non-ASCII addresses can pass; then it is asked now
+    // twice in an isolate, and the address rides in the metadata (or the value), not the key name the KV browser shows
     lastKeyMs = Math.max(Date.now(), lastKeyMs + 1);
+    const key = `${FORGET_PREFIX}${lastKeyMs}:${crypto.randomUUID()}`;
     const kv = store();
     if (kv) {
-        try { await kv.put(`${FORGET_PREFIX}${lastKeyMs}:${crypto.randomUUID()}`, '', { metadata: job, expirationTtl: FORGET_TTL_S }); return; } catch { /* asked now, below */ }
+        try { await kv.put(key, '', { metadata: job, expirationTtl: FORGET_TTL_S }); return; } catch { /* below */ }
+        // metadata is capped at 1,024 bytes (two long non-ASCII addresses pass it), or KV failed once: the value then
+        try { await kv.put(key, JSON.stringify(job), { expirationTtl: FORGET_TTL_S }); return; } catch { /* below */ }
     }
+    // shortcut: KV down (or unbound): asked now, out of turn and before the host's buffer has flushed
     await postForget(job);
 }
 
@@ -90,24 +93,28 @@ const keyAge = (name: string) => Date.now() - Number(name.slice(FORGET_PREFIX.le
 
 /**
  * Every 15 minutes: the kept requests at least 15 minutes old, oldest first. Each the API host takes is done and
- * removed; one it answers 400 is dropped. It stops at the first it cannot take (down, or not deployed yet), so no
- * request ever runs before an earlier one; when that one is over a day old it throws, so the cron records a failure
- * the daily digest shows (with no address). Returns how many were done.
+ * removed; one it answers 400 is dropped (and logged, without the address). It stops at the first it cannot take
+ * (down, or not deployed yet), so no request ever runs before an earlier one; when that one is over a day old the
+ * run at :00 throws, so the cron records a failure the daily digest shows (with no address), at most once an hour.
+ * Returns how many were done.
  */
-export async function runForgets(): Promise<number> {
+export async function runForgets(at = new Date()): Promise<number> {
     const kv = store();
     if (!kv) return 0;
     let done = 0;
-    // shortcut: 50 a run (a call and a delete each), 4,800 a day; deletions are a handful a day: raise it if they pile up
-    for (const k of await listKeys(kv, FORGET_PREFIX, 50)) {
-        const job = k.metadata as Forget | undefined;
-        if (!job?.who) { await kv.delete(k.name); continue; }
-        if (!(keyAge(k.name) >= FORGET_SETTLE_MS)) break;
+    // shortcut: 20 a run (a call and a delete each, beside the page purge in the same invocation), 1,920 a day;
+    // deletions are a handful a day: raise it if they pile up
+    for (const k of await listKeys(kv, FORGET_PREFIX, 20)) {
+        const age = keyAge(k.name);
+        const job = ((k.metadata as Forget | undefined)?.who ? k.metadata : await kv.get(k.name, 'json').catch(() => null)) as Forget | null;
+        if (!job?.who || Number.isNaN(age)) { await kv.delete(k.name); continue; }  // not one of ours
+        if (age < FORGET_SETTLE_MS) break;
         const got = await postForget(job);
         if (got === 'keep') {
-            if (keyAge(k.name) > 86_400_000) throw new Error(`the API host has not taken a kept request for ${Math.floor(keyAge(k.name) / 86_400_000)} d; ${done} done this run`);
+            if (age > 86_400_000 && at.getUTCMinutes() < 15) throw new Error(`the API host has not taken a kept request for ${Math.floor(age / 86_400_000)} d; ${done} done this run`);
             break;
         }
+        if (got === 'drop') console.warn('sign-in log erasure refused as malformed (400); dropped');
         await kv.delete(k.name);
         if (got === 'done') done++;
     }

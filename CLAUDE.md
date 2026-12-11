@@ -425,10 +425,12 @@ Entitlements are still changed under Overview.
   INSERT). The deletion or change only writes the request to `GOP_ADMIN` (`ops:forget:<ms>:<uuid>`, address in
   the metadata, 30 days); the cron's `runForgets` runs each once, every 15 minutes, once it is 15 minutes old
   (the API host's write buffer has flushed), oldest first, stopping at the first the host cannot take (a 400 is
-  dropped; a day of refusals fails the cron task, which the digest shows). Once and in order, because a repeated
-  move would take rows a later account wrote at the freed address. The cutoff is a minute past `until` (the
-  request's time) on `signin_log.ts`, which the API host stamps on receipt, and on `customer_seen.first_seen`: a
-  row received later (a sign-in attempt made after the deletion) stays, like a stranger's. Rows older than 13
+  dropped and logged; a day of refusals fails the cron task at most hourly, which the digest shows). Once and in
+  order, because a repeated move would take rows a later account wrote at the freed address. The cutoff is 10
+  seconds past `until` (the request's time) on `signin_log.ts`, which the API host stamps on receipt, and a minute
+  past it on `customer_seen.first_seen` (stamped at the host's flush): a row received later (a sign-in attempt made
+  after the deletion) stays, like a stranger's. A new account at the same address within those 15 to 30 minutes
+  keeps its sign-ins but loses its first-seen row until its next sign-in. Rows older than 13
   months are pruned nightly (sdv-db `infra/postgresql/gop_prune.sql`). The tab asks the API host by address in a POST body, never a URL
   (`/gop/admin/customers`, `/gop/admin/customer`). Logs keep the hash: a signed-in customer's render failure or
   script error carries `customerKey` in `error_log.context`, and the detail asks for those by key.
