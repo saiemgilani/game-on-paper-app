@@ -91,9 +91,9 @@ fi
 
 # --- 1b. full external path through Cloudflare -----------------------------
 # Exercises DNS, the Cloudflare proxy and the public cert chain -- the parts a
-# loopback check deliberately bypasses. A failure here alerts like any other,
-# worded so the reader knows that when the local check passes, the origin is
-# fine and the problem is DNS/Cloudflare.
+# loopback check deliberately bypasses. A failure here alerts like any other.
+# When the local check passes, look first at DNS, Cloudflare and the
+# Cloudflare-to-origin hop (a 52x), since nginx itself answered on loopback.
 #
 # A Cloudflare challenge (today Super Bot Fight Mode, which scores curl from
 # this datacenter IP as a bot) answers 403 plus a `cf-mitigated: challenge`
@@ -114,7 +114,7 @@ if [[ "$code" == "200" ]]; then
 elif [[ "$code" == "403" ]] && grep -qiE '^cf-mitigated:[[:space:]]*challenge' <<<"$edge"; then
     note "edge via Cloudflare -> 403 bot challenge (DNS, edge and TLS up; origin hop not checked)"
 else
-    fail "edge via Cloudflare -> ${code} (DNS/Cloudflare, origin may be fine)"
+    fail "edge via Cloudflare -> ${code} (DNS, Cloudflare or the Cloudflare-to-origin hop)"
 fi
 
 # --- 2. application --------------------------------------------------------
