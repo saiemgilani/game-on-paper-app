@@ -12,6 +12,8 @@ export type CustomerRow = {
     who: string;
     /** the live tier, 'expired', or 'unreadable' (the row's read failed) */
     tier: string;
+    /** when the live tier's access ends (the stored row's `expires` can be an earlier part's) */
+    access?: string | null;
     /** the stored row (pro:ent), expired or not */
     entitlement: Record<string, any> | null;
     subs: Record<string, SubscriptionView>;
@@ -79,20 +81,23 @@ export function customerCells(r: CustomerRow): Cell[] {
     const ended = subs.sort((a, b) => (b[1].periodEnd ?? 0) - (a[1].periodEnd ?? 0)).slice(0, 1);
     const stripe: Pill[] = (current.length ? current : ended).map(([id, v]) => subscriptionPill(v, r.holds[id]));
     const [method, last] = Object.entries(r.providers).sort((a, b) => String(b[1]).localeCompare(String(a[1])))[0] ?? [];
-    const signIn: Pill[] = [{ label: last ? `${last} (${method})` : day(r.lastSignIn), cls: 'muted' }];
+    // the account's own record, unless the log has a later one (the account write can fail; the log still gets its row)
+    const logged = day(r.lastSignIn);
+    const signIn: Pill[] = [{ label: last && !(r.lastSignIn && logged > String(last)) ? `${last} (${method})` : logged, cls: 'muted' }];
     if (r.failed7d > 0) signIn.push({ label: `${r.failed7d} failed in 7 days`, cls: 'warn' });
-    return [r.email, tier, day(e.expires), stripe.length ? stripe : [{ label: 'none (entered by hand)', cls: 'muted' }], day(r.firstSeen), signIn];
+    return [r.email, tier, day(r.access ?? e.expires), stripe.length ? stripe : [{ label: 'none (entered by hand)', cls: 'muted' }], day(r.firstSeen), signIn];
 }
 
 export const SIGNIN_HEAD = ['When (UTC)', 'Customer', 'Step', 'Method', 'Result', 'Network'];
 /** Failures that are the site's, not the visitor's. */
 const OURS = new Set(['error', 'send-failed', 'not-configured']);
 
-/** One sign-in attempt. `customer` false leaves the address out (one customer's own list). */
-export function signInCells(s: SignInRow, customer = true): Cell[] {
+/** One sign-in attempt. `customer` false leaves the address out (one customer's own list). `capped`: the list did not
+ * read every customer, so a key with no address is unmatched, not proven a stranger. */
+export function signInCells(s: SignInRow, customer = true, capped = false): Cell[] {
     const result: Pill = s.ok ? { label: s.step === 'request' ? 'link sent' : 'signed in', cls: 'good' }
         : { label: s.reason ?? 'failed', cls: OURS.has(s.reason ?? '') ? 'crit' : 'warn' };
-    return [stamp(s.ts), ...(customer ? [s.email ?? (s.who ? `not a customer (${s.who.slice(0, 8)})` : 'no address')] : []),
+    return [stamp(s.ts), ...(customer ? [s.email ?? (s.who ? `${capped ? 'unmatched key' : 'not a customer'} (${s.who.slice(0, 8)})` : 'no address')] : []),
         s.step === 'request' ? 'link request' : 'sign-in', s.method, [result], s.ip_net ?? '—'];
 }
 
@@ -154,6 +159,8 @@ function fill(table: HTMLElement | null, head: string[], rows: Cell[][], empty: 
 const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T | null;
 const view = { page: 1, pages: 1, q: '', tier: '' };
 let loaded = false;
+// the latest list and customer asked for: an answer to an earlier ask is dropped, so it cannot replace a newer one
+let listAsk = 0, detailAsk = 0;
 
 /** Load the list. Not on the page's 45-second timer: every load reads each entitlement row, so it runs when the
  * tab first opens and when the owner filters or pages (`force`). A first load that fails is not retried by the
@@ -161,9 +168,11 @@ let loaded = false;
 export async function refreshCustomers(force = false): Promise<void> {
     if (loaded && !force) return;
     loaded = true;
+    const ask = ++listAsk;
     // a POST: the filter may hold part of an address, which stays out of URLs
     const d = await fetch('/admin/api/customers', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ page: view.page, q: view.q, tier: view.tier }) }).then((r) => r.json() as Promise<CustomerListing | { ok: false; error?: string }>)
         .catch(() => ({ ok: false as const, error: 'the customer list could not be loaded' }));
+    if (ask !== listAsk) return;
     const note = byId('cust-note');
     if (!d.ok) {
         if (note) { note.textContent = d.error ?? 'unavailable'; note.hidden = false; }
@@ -201,7 +210,7 @@ export async function refreshCustomers(force = false): Promise<void> {
     if (next) next.disabled = d.page >= d.pages;
     const log = byId('cust-log-note');
     if (log) log.textContent = signInNote(d.signin);
-    fill(byId('t-signins'), SIGNIN_HEAD, (d.signin?.recent ?? []).map((s) => signInCells(s)), 'No sign-in attempts recorded yet.');
+    fill(byId('t-signins'), SIGNIN_HEAD, (d.signin?.recent ?? []).map((s) => signInCells(s, true, d.capped)), 'No sign-in attempts recorded yet.');
 }
 
 function section(box: HTMLElement, title: string, head: string[], rows: Cell[][], empty: string) {
@@ -219,7 +228,7 @@ export function showCustomer(box: HTMLElement, d: CustomerDetail) {
     add(head, el('b', d.email, 'mono'), ' ', el('span', d.tier ?? 'no entitlement', d.tier === 'unreadable' ? 'pill warn' : d.tier && d.tier !== 'expired' ? 'pill good' : 'pill crit'));
     box.appendChild(head);
     const facts: [string, string][] = [
-        ['Entitlement row', d.entitlement ? JSON.stringify(d.entitlement) : 'none'],
+        ['Entitlement row', d.entitlement ? JSON.stringify(d.entitlement) : d.tier === 'unreadable' ? 'unreadable: KV did not answer' : 'none'],
         ['Name on the account', d.name ?? '—'],
         ['Last sign-in by method', Object.entries(d.providers).map(([m, on]) => `${m} ${on}`).join(', ') || '—'],
         ['First seen', d.signin?.setup ? day(d.signin.firstSeen) : '—'],
@@ -253,8 +262,10 @@ export function showCustomer(box: HTMLElement, d: CustomerDetail) {
 async function openCustomer(email: string) {
     const say = byId('cust-result'), box = byId('cust-detail');
     if (say) say.textContent = 'loading…';
+    const ask = ++detailAsk;
     const d = await fetch('/admin/api/customers', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) })
         .then((r) => r.json() as Promise<CustomerDetail | { ok: false; error?: string }>).catch(() => ({ ok: false as const, error: 'network error: try again' }));
+    if (ask !== detailAsk) return;
     if (say) say.textContent = d.ok ? '' : d.error ?? 'failed';
     if (!d.ok || !box) return;
     showCustomer(box, d);

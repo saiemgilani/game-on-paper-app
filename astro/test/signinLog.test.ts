@@ -25,12 +25,16 @@ const locals = { preview: true, pro: null } as any;
 
 /** The ingest POSTs made outside a request's batch: each one's events. */
 let posted: GopEvent[][];
+/** Every fetch tried, counted before anything about it is checked. */
+let fetches: number;
 beforeEach(async () => {
     SESSION.m.clear();
     PRO_BUCKET.m.clear();
     await SESSION.put('pro:ent:coach@example.edu', JSON.stringify(live));
     posted = [];
+    fetches = 0;
     vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+        fetches++;
         expect(String(input)).toBe('https://api.test/gop/ingest');
         expect(new Headers(init?.headers).get('X-GOP-Key')).toBe('ingest-key');
         posted.push(JSON.parse(String(init?.body)).events);
@@ -108,6 +112,7 @@ describe('logSignIn', () => {
             if (was === undefined) delete secrets[k]; else secrets[k] = was;
         }
         expect(posted).toEqual([]);
+        expect(fetches).toBe(0);  // not "tried and refused": no request at all
     });
 });
 
@@ -135,6 +140,15 @@ describe('the handlers', () => {
         delete secrets.PRO_COOKIE_SECRET;
         const unset = await post(await createLoginToken('coach@example.edu')).finally(() => { secrets.PRO_COOKIE_SECRET = secret; });
         expect(rows(unset)).toEqual([{ who: null, step: 'signin', method: 'email', ok: false, reason: 'not-configured', ip_net: '203.0.113.0/24' }]);
+        // the session cannot be built (its entitlement read fails): the request fails, and no row says they signed in
+        const token = await createLoginToken('coach@example.edu');
+        const real = SESSION.get.bind(SESSION);
+        const get = vi.spyOn(SESSION, 'get').mockImplementation(async (k, t) => { if (k.startsWith('pro:ent:')) throw new Error('kv down'); return real(k, t); });
+        const failed = await batch(() => c.renderToResponse(Auth, {
+            request: new Request('https://gameonpaper.com/pro/auth', { method: 'POST', body: new URLSearchParams({ t: token }), headers: { ...VISITOR, cookie: `${PRO_AUTH_NONCE_COOKIE}=${'a'.repeat(64)}` } }),
+            locals: { ...locals, featureOverrides: undefined },
+        }).then((r) => expect(r.status).toBe(500), () => {})).finally(() => get.mockRestore());
+        expect(rows(failed).filter((r) => r.ok)).toEqual([]);
     }, 30_000);
 
     test('/pro/login: the request is logged as sent, refused for a stranger, cooling down, or a bad address', async () => {

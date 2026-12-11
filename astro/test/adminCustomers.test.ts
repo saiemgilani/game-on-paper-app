@@ -6,7 +6,7 @@ vi.mock('astro:env/server', () => ({ getSecret: (k: string) => ({ GOP_INGEST_KEY
 vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV')).memEnv }));
 
 import { SESSION } from './helpers/memKV';
-import { POST, READ_CAP } from '../src/pages/admin/api/customers';
+import { HOLD_READS, POST, READ_CAP } from '../src/pages/admin/api/customers';
 import { markEvent } from '../src/resources/billing';
 import { customerKey } from '../src/utils/pro';
 import {
@@ -204,6 +204,27 @@ describe('one customer', () => {
         expect(Math.abs(event.at! - (Date.now() - 29 * DAY))).toBeLessThan(5000);
     });
 
+    test('holds: read for every shown subscription when the hold listing is cut or fails, and never past the budget', async () => {
+        const cy = async () => (await list('?q=cy')).body.rows[0].holds;
+        expect(await cy()).toEqual({ sub_cy: 'refund ch_1' });
+        // 1,000 other holds list first: the listing is cut before sub_cy, so it is no longer trusted as the whole index
+        const hold = SESSION.m.get('bill:hold:sub_cy')!;
+        SESSION.m.delete('bill:hold:sub_cy');
+        for (let i = 0; i < 1000; i++) SESSION.m.set(`bill:hold:sub_a${i}`, hold);
+        SESSION.m.set('bill:hold:sub_cy', hold);
+        expect(await cy()).toEqual({ sub_cy: 'refund ch_1' });
+        // the budget: a page whose subscriptions need more reads than HOLD_READS stops there
+        for (let c = 0; c < 20; c++) {
+            await SESSION.put(`pro:ent:h${c}@h.org`, JSON.stringify({ tier: 'plus', expires: iso(5) }));
+            await SESSION.put(`bill:subs:h${c}@h.org`, JSON.stringify(Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`sub_a${c * 10 + i}`, sub()]))));
+        }
+        const gets = vi.spyOn(SESSION, 'get');
+        const { rows } = (await list('?q=@h.org')).body;
+        expect(rows).toHaveLength(20);
+        expect(rows.flatMap((r) => Object.keys(r.holds))).toHaveLength(HOLD_READS);
+        expect(gets.mock.calls.filter(([k]) => String(k).startsWith('bill:hold:'))).toHaveLength(HOLD_READS);
+    });
+
     test('a row KV could not read says so, in the list and on its own page: not expired, not missing', async () => {
         const real = SESSION.get.bind(SESSION);
         vi.spyOn(SESSION, 'get').mockImplementation(async (k, t) => { if (k === 'pro:ent:ann@x.org') throw new Error('kv'); return real(k, t); });
@@ -240,6 +261,15 @@ describe('the tab\'s rows', () => {
         expect(subscriptionPill(sub({ cancelAtPeriodEnd: true }) as any).label).toBe('gop_pro_monthly active, ends 2027-01-15');
         expect(subscriptionPill(sub({ status: 'past_due', plan: null }) as any)).toEqual({ label: 'no plan past_due', cls: 'warn' });
         expect(customerCells(row({ tier: 'unreadable', entitlement: null }))[1]).toEqual([{ label: 'unreadable', cls: 'warn' }]);
+        // Plus that outlasts the Pro part it came with: the live tier's own end, not the stored row's
+        expect(customerCells(row({ tier: 'plus', access: '2027-03-01T00:00:00.000Z' }))[2]).toBe('2027-03-01');
+        // the log's sign-in when it is later than the account's own record (whose write can fail); else the account's
+        expect(customerCells(row({ lastSignIn: 'Thu, 10 Dec 2026 10:00:00 GMT' }))[5]).toEqual([{ label: '2026-12-10', cls: 'muted' }]);
+        expect(customerCells(row({ lastSignIn: 'Tue, 08 Dec 2026 10:00:00 GMT' }))[5]).toEqual([{ label: '2026-12-09 (google)', cls: 'muted' }]);
+        // a capped list did not read every customer: a key with no address is unmatched, not a stranger
+        const stray = { ts: 'x', who: 'b'.repeat(32), email: null, step: 'signin', method: 'email', ok: true, reason: null, ip_net: null } as any;
+        expect(signInCells(stray)[1]).toBe('not a customer (bbbbbbbb)');
+        expect(signInCells(stray, true, true)[1]).toBe('unmatched key (bbbbbbbb)');
         // only ended subscriptions: the one whose period ended last, wherever it sits in the stored object
         const ended = { sub_a: sub({ status: 'canceled', plan: 'older', periodEnd: 1_700_000_000 }), sub_b: sub({ status: 'canceled', plan: 'newer', periodEnd: 1_750_000_000 }) } as any;
         expect(customerCells(row({ subs: ended }))[3]).toEqual([{ label: 'newer canceled', cls: 'crit' }]);
@@ -271,4 +301,18 @@ describe('the tab\'s loads', () => {
         await refreshCustomers(true);
         expect(fetched).toHaveBeenCalledTimes(2);
     });
+
+    test('an answer to an earlier ask never replaces a later one', async () => {
+        const note = { textContent: '', hidden: true };
+        vi.stubGlobal('document', { getElementById: (id: string) => (id === 'cust-note' ? note : null) });
+        const answers: ((r: Response) => void)[] = [];
+        vi.stubGlobal('fetch', () => new Promise<Response>((r) => { answers.push(r); }));
+        const first = refreshCustomers(true), second = refreshCustomers(true);
+        answers[1](Response.json({ ok: false, error: 'second' }));
+        await second;
+        answers[0](Response.json({ ok: false, error: 'first' }));
+        await first;
+        expect(note.textContent).toBe('second');
+    });
 });
+

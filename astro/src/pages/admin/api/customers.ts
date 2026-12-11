@@ -28,6 +28,8 @@ const kv = (): KVNamespace => (env as any).SESSION;
 // Past READ_CAP customers the listing covers the first READ_CAP by address and says so (`capped`). The upgrade is
 // tier and expiry as KV metadata on the row, which the key listing returns without a read.
 export const READ_CAP = 700;
+/** Hold rows read for one page of the list: with READ_CAP it keeps a load under Workers' 1,000 subrequests. */
+export const HOLD_READS = 150;
 // ponytail: an event stored before its key carried metadata (2026-12), or one whose object names no customer (a
 // dispute), is matched on the ids in its text, newest LEGACY_READS only. Drop the cap's first reason 30 days on.
 const LEGACY_READS = 150;
@@ -75,7 +77,11 @@ async function listing(ask: Record<string, any>): Promise<Response> {
     const emails = keys.slice(0, READ_CAP).map((k) => k.name.slice('pro:ent:'.length));
     // undefined: the read failed, which is not the same as a row that has expired
     const raws = await inChunks(emails, (e) => kv().get(`pro:ent:${e}`, 'json').catch(() => undefined));
-    const all = emails.map((email, i) => ({ email, raw: obj(raws[i]), tier: raws[i] === undefined ? 'unreadable' : activeStoredEntitlement(raws[i], now)?.tier ?? 'expired' }));
+    const all = emails.map((email, i) => {
+        const active = raws[i] === undefined ? null : activeStoredEntitlement(raws[i], now);
+        // `access`: the live tier's own expiry (Plus can outlast the Pro part it came with), else the stored one
+        return { email, raw: obj(raws[i]), tier: raws[i] === undefined ? 'unreadable' : active?.tier ?? 'expired', access: active?.expires ?? obj(raws[i])?.expires ?? null };
+    });
     const counts: Record<string, number> = {};
     for (const c of all) counts[c.tier] = (counts[c.tier] ?? 0) + 1;
 
@@ -86,18 +92,23 @@ async function listing(ask: Record<string, any>): Promise<Response> {
     const page = Math.min(pages, Math.max(1, Number.parseInt(String(ask.page ?? 1), 10) || 1));
     const shown = matched.slice((page - 1) * CUSTOMER_PAGE_SIZE, page * CUSTOMER_PAGE_SIZE);
 
-    // holds are keyed by subscription: one listing says which of this page's subscriptions to read
-    const held = new Set((await listKeys('bill:hold:', 1000).catch(() => [])).map((k) => k.name.slice('bill:hold:'.length)));
+    // holds are keyed by subscription: one listing says which of this page's subscriptions to read. A listing
+    // that failed or was cut at 1,000 is not the whole index, so then every shown subscription is read.
+    // ponytail: HOLD_READS rows a page; past it the later rows show no hold here (the customer's own page reads all).
+    const holdKeys = await listKeys('bill:hold:', 1000).catch(() => null);
+    const held = holdKeys && holdKeys.length < 1000 ? new Set(holdKeys.map((k) => k.name.slice('bill:hold:'.length))) : null;
+    let holdReads = 0;
     const rows: CustomerRow[] = await Promise.all(shown.map(async (c) => {
         const [subs, account, who] = await Promise.all([
             subsOf(c.email), accountOf(c.email), customerKey(c.email),
         ]);
         const holds: Record<string, string> = {};
-        for (const id of Object.keys(subs).filter((s) => held.has(s))) {
+        for (const id of Object.keys(subs).filter((s) => !held || held.has(s))) {
+            if (++holdReads > HOLD_READS) break;
             const reason = holdReason(await readHold(id).catch(() => null));
             if (reason) holds[id] = reason;
         }
-        return { email: c.email, who, tier: c.tier, entitlement: c.raw, subs, holds, providers: account.providers ?? {}, firstSeen: null, lastSignIn: null, failed7d: 0 };
+        return { email: c.email, who, tier: c.tier, access: c.access, entitlement: c.raw, subs, holds, providers: account.providers ?? {}, firstSeen: null, lastSignIn: null, failed7d: 0 };
     }));
 
     const log = await py('customers', rows.map((r) => r.who).join(','));

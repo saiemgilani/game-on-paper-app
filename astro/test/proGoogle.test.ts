@@ -193,8 +193,10 @@ describe('/pro/google and its callback', () => {
         expect(logged).toEqual([row(false, 'state', null)]);
         const secret = secrets.GOOGLE_CLIENT_SECRET;
         delete secrets.GOOGLE_CLIENT_SECRET;
-        await callback(`code=good-code&state=${flow.state}`, flowCookie).finally(() => { secrets.GOOGLE_CLIENT_SECRET = secret; });
+        await callback(`code=good-code&state=${flow.state}`, flowCookie);
         expect(logged).toEqual([row(false, 'not-configured', null)]);
+        await callback(`code=good-code&state=${flow.state}`, null).finally(() => { secrets.GOOGLE_CLIENT_SECRET = secret; });
+        expect(logged).toEqual([]);  // no flow cookie, no row, configured or not
         await callback(`code=other&state=${flow.state}`, flowCookie);
         expect(logged).toEqual([row(false, 'exchange', null)]);
         tokenFor = await idToken({ nonce: flow.nonce, email_verified: false });
