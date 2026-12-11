@@ -877,8 +877,15 @@ describe('pages', () => {
             const card = (await render('../src/pages/pricing.astro', '/pricing', { preview: true })).split('id="plus-card"')[1].split('</table>')[0];
             const cells = [...card.matchAll(/<span class="numeral">([^<]*)<\/span>/g)].map((m) => m[1]);
             expect(cells).toEqual(['$55/yr', '$6/mo']);
-            expect(card).toContain('value="gop_plus_annual"');
-            expect(card).toContain('value="gop_plus_monthly"');
+            // each button submits its lookup key as `plan` through the Checkout form, so the shown price and the plan travel together
+            const buttons = [...card.matchAll(/<button\b[^>]*>/g)].map((m) => m[0]);
+            expect(buttons).toHaveLength(2);
+            for (const [b, plan] of buttons.map((b, i) => [b, ['gop_plus_annual', 'gop_plus_monthly'][i]])) {
+                expect(b).toContain('type="submit"');
+                expect(b).toContain('form="plus-checkout"');
+                expect(b).toContain('name="plan"');
+                expect(b).toContain(`value="${plan}"`);
+            }
         } finally {
             delete secrets.STRIPE_SECRET_KEY;
             delete secrets.STRIPE_WEBHOOK_SECRET;
