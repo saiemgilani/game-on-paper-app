@@ -4,11 +4,11 @@
     import { leaguePath } from "../../utils/league";
     import { filterSearch } from "../../utils/conferenceFilter";
 
-    const { season, category, metric, weeks, week = null, filter = null } = $props()
+    const { season, category, metric, weeks, week = null, filter = null, league = 'cfb' } = $props()
 
     function onChange(e) {
         const keep = filter ? filterSearch(filter.conference, filter.tier) : '';
-        window.location = leaguePath('cfb', `/year/${season}/players/${category}?sort=${metric}${keep}${e.target.value ? `&week=${e.target.value}` : ''}`);
+        window.location = leaguePath(league, `/year/${season}/players/${category}?sort=${metric}${keep}${e.target.value ? `&week=${e.target.value}` : ''}`);
     }
 </script>
 <form class="mb-0 mb-sm-3 d-flex justify-content-xs-start justify-content-md-end">

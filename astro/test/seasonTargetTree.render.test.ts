@@ -226,8 +226,16 @@ describe("EPA per target ('target-tree-epa')", () => {
         expect(afterTree(html)).toMatch(/<div data-flag="target-tree-epa-nfl">\s*<p[^>]*data-epa-key/);
     });
 
-    test("nfl, 'target-tree-epa-nfl' off (an anonymous viewer): today's read and today's grey tree", async () => {
-        const off = await render('nfl', '12', false);
+    test("nfl, a public viewer (no preview, no override): the flag is on, so the read selects target_epa and the arcs colour", async () => {
+        const html = await render('nfl', '12', false);
+        expect(feed.calls).toEqual([{ season: 2025, teamId: '12', league: 'nfl', withTargetEpa: true }]);
+        expect(epaKey(html)).toMatch(/^Receiver colour: EPA per target against the league's 0\.18 in 2025,/);
+        expect(arc(html, 'Tyquan Thornton')).toMatchObject({ cls: 'hulk-text-green', opacity: 0.75 });
+    });
+
+    test("nfl, 'target-tree-epa-nfl' off (an admin override): the pre-flag read and the grey tree", async () => {
+        const offLocals = { flagOverrides: { 'target-tree-epa-nfl': false } };
+        const off = await render('nfl', '12', false, '', offLocals);
         // no target_epa in the select, so an nfl table without the column is never asked for it
         expect(feed.calls).toEqual([{ season: 2025, teamId: '12', league: 'nfl' }]);
         expect(panel(off)).toContain('Travis Kelce');
@@ -238,7 +246,7 @@ describe("EPA per target ('target-tree-epa')", () => {
         // the tree and what follows it are the same markup as over rows with no target_epa at all (the read before this
         // change), so the column's values never reach a flag-off page
         feed.noEpa = 'all';
-        const before = await render('nfl', '12', false);
+        const before = await render('nfl', '12', false, '', offLocals);
         expect(panel(off)).toBe(panel(before));
         expect(afterTree(off)).toBe(afterTree(before));
     });

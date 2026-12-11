@@ -17,7 +17,7 @@ import { PLAYER_STAT_MINIMUMS, playerBoardSort } from "../../utils/players";
 import { isFeatureEnabled } from "../../utils/features";
 import WeeklyLeaderboardTable from "./WeeklyLeaderboardTable.astro";
 import { ngsBoardPath, ngsLive } from "../../utils/ngs";
-import { weekBoard, weekMetric, WEEKLY_METRICS, WEEKLY_MINIMUMS, type WeekRead, type WeekRow, type WeeklyCategory } from "../../resources/weeklyLeaders";
+import { weekBoard, weekMetric, weeklyMinimumLabel, WEEKLY_METRICS, type WeekRead, type WeekRow, type WeeklyCategory } from "../../resources/weeklyLeaders";
 
 interface Props {
     season: number
@@ -46,15 +46,23 @@ if (week !== undefined) metric = weekMetric(weekCategory, metric);
 // 'nfl-ngs': the matching NFL Next Gen Stats board, for a season NGS covers (utils/ngs.ts)
 const ngsHref = league === 'nfl' && ngsLive((f) => isFeatureEnabled(f, Astro.locals)) && ngsBoardPath(`/nfl/year/${season}/ngs/${category}`) ? `/nfl/year/${season}/ngs/${category}` : null;
 const pin = week === undefined ? sdvPin(await sdvIngestStamp(league, category)) : undefined;
-// TFD-5g: the consistency columns, college season boards only (a week board has one game per row)
-const consistency = league === 'cfb' && week === undefined && isFeatureEnabled('leaderboard-consistency', Astro.locals);
+// TFD-5g: the consistency columns on the season boards (a week board has one game per row); the NFL's behind its own
+// flag (N9, 'nfl-leaderboard-consistency')
+const consistency = week === undefined && (league === 'cfb' ? isFeatureEnabled('leaderboard-consistency', Astro.locals)
+    : league === 'nfl' && isFeatureEnabled('nfl-leaderboard-consistency', Astro.locals));
 const { sortBy, ranked, filters: qualifiers } = playerBoardSort(category, metric, consistency);
-// ACC-2026-0092: the conference and Power / Group filter, college only. A filtered board reads the
+// ACC-2026-0092: the conference and Power / Group filter. A filtered board reads the
 // filter's own rows (utils/conferenceFilter.ts filterQueries), so its top 150 is the conference's,
-// not the national top 150 cut down.
-const filterOn = league === 'cfb' && isFeatureEnabled('leaderboard-conference-filter', Astro.locals);
+// not the national top 150 cut down. The NFL's (N10, 'nfl-leaderboard-division-filter') is AFC, NFC or a division,
+// with no tier, in its own select below (rendered here, so the college dropdown's markup is today's).
+const nflFilterOn = league === 'nfl' && isFeatureEnabled('nfl-leaderboard-division-filter', Astro.locals);
+const filterOn = (league === 'cfb' && isFeatureEnabled('leaderboard-conference-filter', Astro.locals)) || nflFilterOn;
 const conferences = filterOn ? await retrieveSeasonConferences(season, league) : [];
-const filter: BoardFilter = filterOn ? parseBoardFilter(Astro.url.searchParams, conferences) : {};
+const filter: BoardFilter = filterOn ? parseBoardFilter(Astro.url.searchParams, conferences, !nflFilterOn) : {};
+// the NFL select's links: this board (its week too) under another filter; `&conference=` is kept across the metric
+// dropdown's changes through its classSearch, which appends it as it does a class
+const nflSearch = nflFilterOn ? filterSearch(filter.conference?.slug) : "";
+const nflFilterUrl = (slug?: string) => leaguePath(league, `/year/${season}/players/${category}?sort=${metric}${filterSearch(slug)}${week !== undefined ? `&week=${week}` : ""}`);
 // ACC-2026-0118 ('leaderboard-class-filter'): ?class=fr|so|jr|sr, college season boards only. A class board reads the
 // whole qualified pool (CLASS_READ) of the filter's reads and keeps that class's ESPN athlete ids, so its top 150 is the
 // class's, not the national top 150 cut down.
@@ -87,13 +95,15 @@ if (week !== undefined) {
 } else {
     rows = pin ? await retrievePlayerSummaries(season, category as SummaryType, null, sortBy, ranked, 150, season, league, pin, qualifiers) : undefined;
 }
-const placeName = filter.conference?.name ?? (filter.tier ? tierLabel(filter.tier, season) : undefined);
+// "No qualifying players in the AFC East" on the NFL
+const placeName = nflFilterOn ? (filter.conference ? `the ${filter.conference.name}` : undefined)
+    : filter.conference?.name ?? (filter.tier ? tierLabel(filter.tier, season) : undefined);
 // a class board's label reads "No qualifying players in the SEC freshman class."
 const filterName = playerClass ? `the ${placeName ? `${placeName} ` : ""}${CLASS_NOUN[playerClass]} class` : placeName;
 // the Class select's links: this board with the season's filter kept (the Svelte dropdowns keep ?class= on their own)
 const classUrl = (c: string) => leaguePath(league, `/year/${season}/players/${category}?sort=${metric}${filterSearch(filter.conference?.slug, filter.tier)}${c ? `&class=${c}` : ""}`);
 const CLASS_NAV = "window.location.href = (location.pathname.startsWith('/preview/') ? '/preview' : '') + this.value";
-const dropdownFilter = filterOn ? {
+const dropdownFilter = filterOn && !nflFilterOn ? {
     conferences,
     conference: filter.conference?.slug ?? '',
     tier: filter.tier ?? '',
@@ -124,7 +134,7 @@ const breadcrumbs: PageBreadcrumb[] = [
 
 
 // the same minimums the player page's "does not qualify" caption quotes
-const statMinimum = (week !== undefined ? WEEKLY_MINIMUMS[weekCategory].label : PLAYER_STAT_MINIMUMS[category] ?? "")
+const statMinimum = (week !== undefined ? weeklyMinimumLabel(weekCategory, league) : PLAYER_STAT_MINIMUMS[category] ?? "")
     + "."
     + (sacksUnavailable ? " This week's sacks could not be read, so these carries are the box score's, sacks included." : "")
 
@@ -148,7 +158,7 @@ const statMinimum = (week !== undefined ? WEEKLY_MINIMUMS[weekCategory].label : 
                 <FreshnessStamp stamp={stamp} />
             </div>
             <div class="ms-auto col-lg-6 col-xs-12">
-                <PlayerMetricDropdown client:idle season={season} category={category} metric={metric} league={league} {...(isFeatureEnabled('all-time-leaderboards', Astro.locals) ? { allTime: true } : {})} {...(dropdownFilter ? { filter: dropdownFilter } : {})} {...(week !== undefined ? { weekly: { week, metrics: WEEKLY_METRICS[weekCategory] } } : {})} {...(consistency ? { consistency: true } : {})} {...(playerClass ? { classSearch: `&class=${playerClass}` } : {})} />
+                <PlayerMetricDropdown client:idle season={season} category={category} metric={metric} league={league} {...(isFeatureEnabled('all-time-leaderboards', Astro.locals) ? { allTime: true } : {})} {...(dropdownFilter ? { filter: dropdownFilter } : {})} {...(week !== undefined ? { weekly: { week, metrics: WEEKLY_METRICS[weekCategory] } } : {})} {...(consistency ? { consistency: true } : {})} {...(playerClass ? { classSearch: `&class=${playerClass}` } : {})} {...(nflSearch ? { classSearch: nflSearch } : {})} />
                 {classOn && (
                     <form class="mb-0 mb-sm-3 d-flex justify-content-xs-start justify-content-md-end" data-flag="leaderboard-class-filter">
                         <div class="row">
@@ -161,7 +171,23 @@ const statMinimum = (week !== undefined ? WEEKLY_MINIMUMS[weekCategory].label : 
                         </div>
                     </form>
                 )}
-                {weeks.length > 0 && <WeekSelect client:idle season={season} category={category} metric={metric} weeks={weeks} week={week ?? null} {...(dropdownFilter ? { filter: { conference: dropdownFilter.conference, tier: dropdownFilter.tier } } : {})} />}
+                {nflFilterOn && (
+                    <form class="mb-0 mb-sm-3 d-flex justify-content-xs-start justify-content-md-end" data-flag="nfl-leaderboard-division-filter">
+                        <div class="row">
+                            <div class="col-auto mb-3 mb-sm-0">
+                                <select id="lb-nfl-filter" class="form-select form-select-md" aria-label="Conference or division" onchange={CLASS_NAV}>
+                                    <option value={nflFilterUrl()} selected={!filter.conference}>All NFL</option>
+                                    {[["Conference", conferences.filter((c) => !c.column)], ["Division", conferences.filter((c) => c.column)]].map(([label, options]) => (options as typeof conferences).length > 0 && (
+                                        <optgroup label={label as string}>
+                                            {(options as typeof conferences).map((c) => (<option value={nflFilterUrl(c.slug)} selected={c.slug === filter.conference?.slug}>{c.name}</option>))}
+                                        </optgroup>
+                                    ))}
+                                </select>
+                            </div>
+                        </div>
+                    </form>
+                )}
+                {weeks.length > 0 && <WeekSelect client:idle season={season} category={category} metric={metric} weeks={weeks} week={week ?? null} {...(dropdownFilter ? { filter: { conference: dropdownFilter.conference, tier: dropdownFilter.tier } } : {})} {...(league === 'nfl' ? { league } : {})} {...(nflSearch ? { filter: { conference: filter.conference!.slug, tier: '' } } : {})} />}
             </div>
         </div>
     </div>

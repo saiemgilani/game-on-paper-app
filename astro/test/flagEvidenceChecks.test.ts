@@ -192,7 +192,8 @@ describe('entitlementRedirect / missingRoots', () => {
             expect(entitlementRedirect(r, '/preview/pricing'), r).toBe(false);
         }
         expect(entitlementRedirect('/nfl/year/2025/teams/luck', '/preview/pricing')).toBe(false);
-        expect(entitlementRedirect('/year/2025/teams/situational', '/preview/pricing')).toBe(false);
+        // college Situational is a Plus board too (parity Q4, 'cfb-situational'); a slug no board has is the route's own failure
+        expect(entitlementRedirect('/year/2025/teams/tendencies', '/preview/pricing')).toBe(false);
         // the harness keeps its own copy of the Plus team boards: every board in utils/plus.ts must be in it
         for (const b of PLUS_TEAM_BOARDS) expect(entitlementRedirect(`/year/2025/teams/${b}`, '/preview/pricing'), b).toBe(true);
         for (const b of PLUS_NFL_TEAM_BOARDS) expect(entitlementRedirect(`/nfl/year/2025/teams/${b}`, '/preview/pricing'), `nfl ${b}`).toBe(true);

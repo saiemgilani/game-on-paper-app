@@ -34,7 +34,7 @@ describe('the flagged college team boards in the sitemap', () => {
     test("'gop-plus' on: the boards Plus gates leave the sitemap (a crawler would get a redirect)", async () => {
         const on = Object.fromEntries([...CFB_FLAGGED_TEAM_CATEGORIES.map(([, f]) => [f, 'on']), ['gop-plus', 'on']]);
         const xml = await withFlags(on, async () => { const x = await sitemap(); expectBoards(x); return x; });
-        for (const c of PLUS_TEAM_BOARDS) expect(xml, c).not.toContain(`/teams/${c}</loc>`);
+        for (const c of PLUS_TEAM_BOARDS) expect(xml, c).not.toMatch(new RegExp(`\\.com/year/\\d+/teams/${c}</loc>`));
         expect(xml).toContain(loc('/year/2024/teams/offensive'));
     });
 
@@ -53,6 +53,7 @@ describe('the flagged college team boards in the sitemap', () => {
     test('all three off: none listed', async () => {
         const off = Object.fromEntries(CFB_FLAGGED_TEAM_CATEGORIES.map(([, f]) => [f, 'preview']));
         const xml = await withFlags(off, sitemap);
-        for (const [c] of CFB_FLAGGED_TEAM_CATEGORIES) expect(xml).not.toContain(`/teams/${c}</loc>`);
+        // college paths only: Fourth Downs and Situational are NFL boards too (/nfl/year/<y>/teams/<slug>)
+        for (const [c] of CFB_FLAGGED_TEAM_CATEGORIES) expect(xml).not.toMatch(new RegExp(`\\.com/year/\\d+/teams/${c}</loc>`));
     });
 });

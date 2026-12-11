@@ -412,11 +412,6 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         leagues: ['cfb'], routes: ['/', '/?sort=quality', '/?sort=wp'], reads: ['cfb/team_summaries'],
         sources: ['ESPN scoreboard'], gates: ['live-game-check'], prs: [568],
     },
-    'nfl-schedule-effect': {
-        leagues: ['nfl'], routes: ['/nfl/year/2025/team/12', '/nfl/year/2024/team/2'], reads: ['nfl/team_adjustment_ledger'],
-        releases: ['nfl_team_adjustment_ledger'], prs: [663],
-        todo: 'the Data API serves nfl/team_adjustment_ledger once sdv-db loads it (sdv-db#295 + its schema-snapshot PR); until then a preview NFL team page makes the read, gets nothing and is not cached',
-    },
     'nfl-pregame-projection': {
         // the Matchup Builder renders it for two chosen team-seasons; an unplayed game's page from week 5, this season only
         leagues: ['nfl'], routes: ['/nfl/game/matchup?awaySeason=2024&awayTeamId=12&homeSeason=2025&homeTeamId=2'],
@@ -429,6 +424,28 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         leagues: ['nfl'], routes: ['/nfl/year/2025/teams/turnover-luck', '/nfl/year/2021/teams/turnover-luck'], reads: ['nfl/team_summaries'],
         gates: ['owner-decision'], prs: [723],
         todo: "while 'gop-plus' is in preview a preview viewer without Plus is sent to the Plus card, so the live check needs a Plus session; promoted while 'gop-plus' is on, purge PAGE_CACHE_TAG (cached season team pages still show the Five Factors Expected and Luck rows)",
+    },
+    'nfl-weekly-leaders': {
+        // the week boards' rows are ESPN's per-game rows; the season boards' are the nflverse-built season tables, so a
+        // week's volumes and EPA are not the season board's split by week
+        leagues: ['nfl'],
+        routes: ['/nfl/year/2025/players/passing?week=1', '/nfl/year/2025/players/rushing?week=13', '/nfl/year/2012/players/receiving?week=9', '/nfl/year/2025/type/2/week/13'],
+        reads: ['nfl/adv_passing', 'nfl/adv_rushing', 'nfl/adv_receiving', 'nfl/espn_player_box', 'nfl/espn_schedule', 'nfl/passing', 'nfl/rushing', 'nfl/receiving'],
+        gates: ['owner-decision'], prs: [760],
+        todo: 'before 2014 the per-game rows name players as nflverse does ("T.Brady"), so their links come only from the season tables by team and name: a name two of a team\'s players share there (2012 Dallas\'s two "D.Bryant"), or one the season row spells otherwise ("T.Duckett" for "T.J. Duckett"), is unlinked',
+    },
+    'nfl-leaderboard-consistency': {
+        leagues: ['nfl'],
+        routes: ['/nfl/year/2025/players/passing?sort=EPAplay_sd', '/nfl/year/2025/players/receiving?sort=boom_rate', '/nfl/year/2008/players/rushing?sort=EPAplay_p10'],
+        reads: ['nfl/passing', 'nfl/rushing', 'nfl/receiving'],
+        gates: ['owner-decision'], prs: [760],
+        todo: 'the column glossary (metric help) is the college one and stays off on the NFL boards, so the NFL columns have no explainer yet',
+    },
+    'nfl-leaderboard-division-filter': {
+        leagues: ['nfl'],
+        routes: ['/nfl/year/2025/players/passing?conference=afc-east', '/nfl/year/2025/players/receiving?conference=nfc', '/nfl/year/2002/players/rushing?conference=nfc-south'],
+        reads: ['nfl/team_summaries', 'nfl/passing', 'nfl/rushing', 'nfl/receiving'],
+        gates: ['owner-decision'], prs: [760],
     },
     'nfl-ngs': {
         // the season board is free; a week's board is a Plus page while 'gop-plus' is on
@@ -447,6 +464,23 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         leagues: ['cfb'], routes: ['/year/2025/teams/turnover-luck', '/year/2012/teams/turnover-luck'], reads: ['cfb/team_summaries'],
         gates: ['owner-decision'], prs: [729],
         todo: "while 'gop-plus' is in preview a preview viewer without Plus is sent to the Plus card, so the live check needs a Plus session; promoted while 'gop-plus' is on, purge PAGE_CACHE_TAG (cached season team pages still show the Five Factors Expected and Luck rows)",
+    },
+    'cfb-situational': {
+        // a Plus board: promoting it with 'gop-plus' on puts it behind the Plus card
+        leagues: ['cfb'], routes: ['/year/2025/teams/situational', '/year/2012/teams/situational'], reads: ['cfb/team_summaries'],
+        gates: ['owner-decision'], prs: [758],
+        todo: "while 'gop-plus' is in preview a preview viewer without Plus is sent to the Plus card, so the live check needs a Plus session",
+    },
+    'cfb-fourth-downs': {
+        leagues: ['cfb'], routes: ['/year/2025/teams/fourth-downs', '/year/2012/teams/fourth-downs'], reads: ['cfb/team_tendencies', 'cfb/team_summaries'],
+        gates: ['owner-decision'], prs: [758],
+    },
+    'cfb-plus-fourth-downs': {
+        // a /plus page: the live check needs a Plus session while 'gop-plus' is in preview
+        leagues: ['cfb'], routes: ['/plus/fourth-downs?season=2025'], reads: ['cfb/team_tendencies', 'cfb/team_summaries'],
+        // its caption points at the free college Fourth Downs board, so that board goes first
+        requires: ['gop-plus', 'cfb-fourth-downs'], gates: ['owner-decision'], prs: [758],
+        todo: "a /plus page: the live check needs a Plus session; promoting it opens nothing until 'gop-plus' is on",
     },
     'prediction-tracker': {
         leagues: ['cfb'], routes: ['/predictions'], reads: ['cfb/team_summaries'], sources: ['KV: pred:v1: (the 30-minute pregame snapshot)'],
@@ -500,12 +534,6 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401772944'], reads: [],
         sources: ["the game page's own payload (GEI, odds, the WP plays) and the season's GEI ladder it already reads"],
         prs: [688],
-    },
-    'target-tree-epa-nfl': {
-        leagues: ['nfl'], routes: ['/nfl/game/401772944', '/nfl/year/2025/team/12'], reads: ['nfl/adv_player_usage'],
-        sources: ["the game page's own payload (the processor's player_usage target_epa)"], releases: ['espn_nfl_adv_player_usage'],
-        requires: ['target-tree-epa', 'season-target-tree'], gates: ['owner-decision'], prs: [665, 670],
-        todo: 'the season tree stays grey until nfl.adv_player_usage is reloaded with target_epa (the rev16 release carries it)',
     },
     'gop-plus': {
         // Promoting this takes the routes after /pricing from free readers (#720): they go to the Plus card without Plus.
