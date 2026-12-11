@@ -1,0 +1,44 @@
+name: journey
+
+# The nightly signed-in journey (astro/scripts/journey-check.mjs): sign in as the test customer through the real
+# magic-link steps, open /account, and render one Plus-gated page. The public-route checks (deploy's smoke check,
+# flag-evidence) never see a broken sign-in, session cookie or entitlement read; this one does.
+#
+# Secrets: JOURNEY_KEY (the Worker holds the same value, with JOURNEY_EMAIL naming the test customer:
+# astro/src/pages/api/journey-token.ts), ADMIN_PASS (the preview cookie, while 'pro' and 'gop-plus' are in preview),
+# CF_EVIDENCE_BYPASS (the Cloudflare skip rule's key, as in flag-evidence) and DISCORD_ALERT_WEBHOOK_URL (where a
+# failure is posted). With JOURNEY_KEY unset the run checks nothing, says "not set up" and passes; with the Discord
+# secret unset the failed run is the only alert.
+
+on:
+  schedule:
+    - cron: '30 10 * * *'  # 05:30 ET in winter, 06:30 in summer: before the flag-evidence run
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: journey
+  cancel-in-progress: false
+
+jobs:
+  journey:
+    if: github.repository == 'saiemgilani/game-on-paper-app'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Sign in, open the account page and a Plus page
+        working-directory: astro
+        env:
+          JOURNEY_KEY: ${{ secrets.JOURNEY_KEY }}
+          ADMIN_PASS: ${{ secrets.ADMIN_PASS }}
+          JOURNEY_BYPASS: ${{ secrets.CF_EVIDENCE_BYPASS }}
+          DISCORD_ALERT_WEBHOOK_URL: ${{ secrets.DISCORD_ALERT_WEBHOOK_URL }}
+        run: node scripts/journey-check.mjs
