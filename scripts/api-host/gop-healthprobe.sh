@@ -71,7 +71,6 @@ DETAILS=()
 pass() { DETAILS+=("[ok]   $1"); }
 fail() { DETAILS+=("[FAIL] $1"); FAILURES+=("$1"); }
 warn() { DETAILS+=("[warn] $1"); FAILURES+=("$1"); }
-note() { DETAILS+=("[note] $1"); }   # reduced coverage worth reading; never alerts
 
 # --- 1. nginx edge, locally ------------------------------------------------
 # --resolve rather than -H "Host:" is deliberate. Pointing curl at the bare IP
@@ -95,16 +94,11 @@ fi
 # When the local check passes, look first at DNS, Cloudflare and the
 # Cloudflare-to-origin hop (a 52x), since nginx itself answered on loopback.
 #
-# A Cloudflare challenge (today Super Bot Fight Mode, which scores curl from
-# this datacenter IP as a bot) answers 403 plus a `cf-mitigated: challenge`
-# header from the edge itself. That reply still proves DNS, the Cloudflare proxy
-# and the public cert chain (curl verified it), so it does not alert, but it is
-# logged as a [note]: the request never reached the origin, so this probe then
-# cannot see the Cloudflare-to-origin hop (52x, origin cert, the Cloudflare
-# allowlist), nor a challenge that also stops real users. The outside uptime
-# monitors cover those. A Cloudflare skip rule for this box's IP on /healthz
-# should bring back the full path (200); drop this branch once it does. Any other
-# non-200, a plain 403 included, still fails.
+# Super Bot Fight Mode scores curl from this datacenter IP as a bot. A Cloudflare
+# custom rule skips it for GET /healthz from this box's IP, so the full path
+# answers 200. If that rule goes missing, the edge answers 403 plus a
+# `cf-mitigated: challenge` header and the request never reaches the origin;
+# that fails like anything else, worded so the fix is obvious.
 edge=$(curl -s -o /dev/null -D - -w '%{http_code}' -m 15 \
         "https://${HOSTNAME_FQDN}/healthz" 2>/dev/null | tr -d '\r')
 code=${edge##*$'\n'}   # -w prints the status after the headers, on the last line
@@ -112,7 +106,7 @@ code=${edge##*$'\n'}   # -w prints the status after the headers, on the last lin
 if [[ "$code" == "200" ]]; then
     pass "edge via Cloudflare -> 200"
 elif [[ "$code" == "403" ]] && grep -qiE '^cf-mitigated:[[:space:]]*challenge' <<<"$edge"; then
-    note "edge via Cloudflare -> 403 bot challenge (DNS, edge and TLS up; origin hop not checked)"
+    fail "edge via Cloudflare -> 403 bot challenge (the Cloudflare skip rule for this box's /healthz is missing or broken)"
 else
     fail "edge via Cloudflare -> ${code} (DNS, Cloudflare or the Cloudflare-to-origin hop)"
 fi

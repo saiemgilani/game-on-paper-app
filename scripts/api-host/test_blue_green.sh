@@ -360,20 +360,20 @@ esac
 EOF
 # probe_1b REPLY: the probe's own helpers and check 1b block, run alone with the stub reply; prints the DETAILS
 # lines, then failures=N (how many would alert)
-# shellcheck disable=SC2034,SC2031,SC2329  # the eval'd block reads HOSTNAME_FQDN and calls pass/fail/note
+# shellcheck disable=SC2034,SC2031,SC2329  # the eval'd block reads HOSTNAME_FQDN and calls pass/fail
 probe_1b() {
   ( set +e; export STUB_EDGE=$1; HOSTNAME_FQDN=api.example.test; DETAILS=(); FAILURES=()
-    eval "$(grep -E '^(pass|fail|warn|note)\(\) \{' "$HERE/gop-healthprobe.sh")"
+    eval "$(grep -E '^(pass|fail|warn)\(\) \{' "$HERE/gop-healthprobe.sh")"
     eval "$(sed -n '/^# --- 1b\./,/^# --- 2\./p' "$HERE/gop-healthprobe.sh")"
     printf '%s\n' "${DETAILS[@]}" "failures=${#FAILURES[@]}" )
 }
 nl=$'\n'
 [ "$(probe_1b ok)" = "[ok]   edge via Cloudflare -> 200${nl}failures=0" ] || fail "probe 1b: 200 $(probe_1b ok)"
-[ "$(probe_1b challenge)" = "[note] edge via Cloudflare -> 403 bot challenge (DNS, edge and TLS up; origin hop not checked)${nl}failures=0" ] \
+[ "$(probe_1b challenge)" = "[FAIL] edge via Cloudflare -> 403 bot challenge (the Cloudflare skip rule for this box's /healthz is missing or broken)${nl}failures=1" ] \
   || fail "probe 1b: challenge $(probe_1b challenge)"
 case "$(probe_1b block)" in "[FAIL] edge via Cloudflare -> 403 ("*"${nl}failures=1") ;; *) fail "probe 1b: plain 403 $(probe_1b block)" ;; esac
 case "$(probe_1b origin)" in "[FAIL] edge via Cloudflare -> 522 ("*"${nl}failures=1") ;; *) fail "probe 1b: 522 $(probe_1b origin)" ;; esac
 case "$(probe_1b down)" in "[FAIL] edge via Cloudflare -> no response ("*"${nl}failures=1") ;; *) fail "probe 1b: no response $(probe_1b down)" ;; esac
-ok "probe: edge check passes 200, notes a Cloudflare challenge, fails a plain 403, a 5xx and no response"
+ok "probe: edge check passes 200, fails a Cloudflare challenge (named), a plain 403, a 5xx and no response"
 
 echo "all $PASS passed"
