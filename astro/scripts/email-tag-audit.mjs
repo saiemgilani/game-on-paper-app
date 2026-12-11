@@ -5,25 +5,38 @@
 //   npx wrangler kv key list --binding SESSION --remote > /tmp/session-keys.json
 //   node scripts/email-tag-audit.mjs /tmp/session-keys.json            # or: ... | node scripts/email-tag-audit.mjs -
 //
-// Prints a JSON report: { scanned, stale: [{ address, canonical, keys, canonicalKeys }], collisions }. Exit 0 when
+// Prints a JSON report: { scanned, stale: [{ address, canonical, keys, canonicalKeys }], collisions, contested }:
+// contested lists canonical addresses with rows of their own or more than one stale form. Exit 0 when
 // nothing is stale, 1 when something is. Addresses are printed: keep the report out of the repo and out of chat.
-// Not covered: the R2 quota counters (keyed by a hash of the address) and Stripe's gop_email metadata, which
-// normalizeEmail now canonicalizes on read.
+// Not covered here, and why each stale address should be moved with the /account email-change flow
+// (resources/account.ts moveAccount) rather than by renaming keys: the R2 quota counters (keyed by a hash of the
+// address) and Stripe subscriptions whose gop_email metadata holds the tagged form (subscriptionsFor searches that
+// field exactly, so it would not find them under the canonical address). moveAccount rewrites both.
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const isEmail = (e) => e.length <= 254 && /^[^\s@;,]+@[^\s@;,]+\.[^\s@;,]+$/.test(e);
 
 /** The same rule as normalizeEmail in src/utils/pro.ts (test/emailTagAudit.test.ts holds them together). */
 export function canonical(raw) {
     const email = String(raw ?? '').trim().toLowerCase();
+    if (!isEmail(email)) return email;
     const at = email.indexOf('@');
-    if (at < 1 || at !== email.lastIndexOf('@')) return email;
     const local = email.slice(0, at);
     return `${local.split('+', 1)[0] || local}${email.slice(at)}`;
 }
 
-/** The address a key names: its one `:`-separated segment holding an `@`, or null. */
+/**
+ * The address a key names, or null. Every email-keyed row is `<a>:<b>:<address>[:<suffix>]` (pro:ent:, plus:teams:,
+ * bill:subs:, pro:chgn:, ...): the two-segment prefix is dropped and the address runs to the first `:` after its `@`
+ * (a domain holds no `:`), so a `:` inside the local part, which isEmail allows, stays in the address.
+ */
 export function keyAddress(key) {
-    const hits = String(key).split(':').filter((s) => s.includes('@'));
-    return hits.length === 1 ? hits[0] : null;
+    const m = /^[a-z]+:[a-z]+:(.+)$/.exec(String(key));
+    if (!m || !m[1].includes('@')) return null;
+    const rest = m[1], at = rest.indexOf('@'), end = rest.indexOf(':', at);
+    return end < 0 ? rest : rest.slice(0, end);
 }
 
 export function audit(names) {
@@ -41,10 +54,14 @@ export function audit(names) {
         stale.push({ address, canonical: c, keys: keys.sort(), canonicalKeys: (byAddress.get(c) ?? []).sort() });
     }
     stale.sort((x, y) => x.address.localeCompare(y.address));
-    return { scanned: names.length, stale, collisions: stale.filter((s) => s.canonicalKeys.length).length };
+    // a destination is contested when the canonical address has rows of its own, or two stale forms map onto it
+    const perDest = new Map();
+    for (const s of stale) perDest.set(s.canonical, (perDest.get(s.canonical) ?? 0) + 1);
+    const contested = [...perDest].filter(([c, n]) => n > 1 || (byAddress.get(c) ?? []).length).map(([c]) => c).sort();
+    return { scanned: names.length, stale, collisions: contested.length, contested };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
     const src = process.argv[2];
     if (!src) { console.error('usage: node scripts/email-tag-audit.mjs <wrangler kv key list JSON file | ->'); process.exit(2); }
     const list = JSON.parse(readFileSync(src === '-' ? 0 : src, 'utf8'));

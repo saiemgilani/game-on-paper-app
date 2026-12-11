@@ -106,9 +106,10 @@ export interface ProViewer extends ProEntitlement { email: string }
  */
 export function normalizeEmail(raw: unknown): string {
     const email = String(raw ?? '').trim().toLowerCase();
+    // not a plain address (two `@`, a space in the tag, ...): left as is for isEmail to refuse. Stripping a "tag"
+    // first could turn it into someone's real address.
+    if (!isEmail(email)) return email;
     const at = email.indexOf('@');
-    // not one plain `@`: left as is for isEmail to refuse (stripping a "tag" could turn it into someone's real address)
-    if (at < 1 || at !== email.lastIndexOf('@')) return email;
     const local = email.slice(0, at);
     return `${local.split('+', 1)[0] || local}${email.slice(at)}`;
 }
@@ -178,7 +179,9 @@ export async function verifyProCookie(value: string | null | undefined, secret: 
     const expiry = Number(expiryRaw);
     if (v !== 'v1' || !Number.isFinite(expiry) || expiry <= nowS || !emailRaw || !sig) return null;
     const email = unb64url(emailRaw);
-    if (!email) return null;
+    // a cookie minted before normalizeEmail dropped the +tag: refused, so the viewer signs in again as the canonical
+    // address rather than reading rows under a form the app no longer writes (or, once moved, none at all)
+    if (!email || normalizeEmail(email) !== email) return null;
     const expected = await hmacHex(secret, `gop-pro:${expiry}:${email}`);
     return (await timingSafeEqual(sig, expected)) ? email : null;
 }

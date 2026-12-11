@@ -17,6 +17,9 @@ describe('scripts/email-tag-audit.mjs', () => {
         expect(keyAddress('plus:teams:a+x@y.org:cfb')).toBe('a+x@y.org');
         expect(keyAddress('pro:chgn:a@y.org:2026-12-11')).toBe('a@y.org');
         expect(keyAddress('pro:chg:0123abcd')).toBeNull();
+        // a `:` in the local part (isEmail allows it) stays in the address
+        expect(keyAddress('pro:ent:a:b+x@y.org')).toBe('a:b+x@y.org');
+        expect(keyAddress('plus:teams:a:b+x@y.org:nfl')).toBe('a:b+x@y.org');
     });
     test('reports stale rows and collisions; canonical rows alone are clean', () => {
         const r = audit(['pro:ent:ann+gop@x.org', 'plus:teams:ann+gop@x.org:cfb', 'pro:ent:ann@x.org', 'pro:ent:Bob@x.org', 'pro:ent:cy@x.org', 'pro:chg:ff']);
@@ -26,6 +29,9 @@ describe('scripts/email-tag-audit.mjs', () => {
             ['Bob@x.org', 'bob@x.org', 1, 0],
         ]);
         expect(r.collisions).toBe(1);
+        expect(r.contested).toEqual(['ann@x.org']);
+        // two stale forms of one address contest it even with no canonical rows yet
+        expect(audit(['pro:ent:ann+one@x.org', 'pro:ent:ann+two@x.org']).contested).toEqual(['ann@x.org']);
         expect(audit(['pro:ent:ann@x.org', 'pro:cust:cy@x.org']).stale).toEqual([]);
     });
     test('the CLI exits 1 on stale rows and 0 on a clean list', () => {

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
-import { isEmail, normalizeEmail } from '../src/utils/pro';
+import { isEmail, mintProCookie, normalizeEmail, verifyProCookie } from '../src/utils/pro';
 
 // Expected values come from the Data API's own functions (sdv-db tiers.py), not written by hand: the fixture's
 // `source` names the sdv-db commit. Regenerate it from sdv-db when its canonical form changes.
@@ -32,5 +32,17 @@ describe('normalizeEmail edge cases', () => {
     });
     test('a tag-only local part is kept whole', () => {
         expect(normalizeEmail('+x@x.org')).toBe('+x@x.org');
+    });
+    test('a malformed tag is not stripped into a valid address', () => {
+        expect(isEmail(normalizeEmail('ann+bad space@x.org'))).toBe(false);
+        expect(isEmail(normalizeEmail('ann+a;b@x.org'))).toBe(false);
+    });
+});
+
+describe('a cookie minted for a non-canonical address', () => {
+    test('is refused, so the viewer signs in again as the canonical address', async () => {
+        expect(await verifyProCookie(await mintProCookie('ann+gop@x.org', 's'), 's')).toBeNull();
+        expect(await verifyProCookie(await mintProCookie('Ann@x.org', 's'), 's')).toBeNull();
+        expect(await verifyProCookie(await mintProCookie('ann@x.org', 's'), 's')).toBe('ann@x.org');
     });
 });
