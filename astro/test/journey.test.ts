@@ -1,0 +1,160 @@
+/**
+ * The nightly signed-in journey: POST /api/journey-token (off until its two secrets are set, one test address only)
+ * and scripts/lib/journey.mjs, the sign-in the journey and the flag-evidence job share.
+ */
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+
+const secrets: Record<string, string | undefined> = {};
+vi.mock('astro:env/server', () => ({ getSecret: (k: string) => secrets[k] }));
+vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV')).memEnv }));
+
+import { memEnv } from './helpers/memKV';
+import { POST } from '../src/pages/api/journey-token';
+import { redeemLoginSession } from '../src/resources/pro';
+import { verifyPreviewCookie } from '../src/utils/preview';
+// @ts-expect-error a plain .mjs script module
+import { gradeJourneyPage, JOURNEY_PAGES, journeyAlert, journeySignIn, keepCookies, mintPreviewCookie, sessionHolds, sessionPaths } from '../scripts/lib/journey.mjs';
+
+const KEY = 'k'.repeat(40);
+const EMAIL = 'journey@example.com';
+const kv = memEnv.SESSION;
+const soon = () => new Date(Date.now() + 30 * 86_400_000).toISOString();
+const ask = (key?: string) => POST({
+    request: new Request('https://gameonpaper.com/api/journey-token', { method: 'POST', headers: key ? { authorization: `Bearer ${key}` } : {} }),
+    locals: { preview: true },
+} as any) as Promise<Response>;
+
+beforeEach(() => {
+    kv.m.clear();
+    memEnv.PRO_BUCKET.m.clear();
+    Object.assign(secrets, { ADMIN_PASS: 'test-secret', PRO_COOKIE_SECRET: 'pro-secret', JOURNEY_KEY: KEY, JOURNEY_EMAIL: EMAIL });
+});
+
+describe('POST /api/journey-token', () => {
+    test('not set up (either secret missing, or a short key): the 404, whatever is sent', async () => {
+        await kv.put(`pro:ent:${EMAIL}`, JSON.stringify({ tier: 'plus', expires: soon() }));
+        for (const unset of [{ JOURNEY_KEY: undefined }, { JOURNEY_EMAIL: undefined }, { JOURNEY_EMAIL: 'not an address' }, { JOURNEY_KEY: 'short' }]) {
+            Object.assign(secrets, { JOURNEY_KEY: KEY, JOURNEY_EMAIL: EMAIL }, unset);
+            expect((await ask(secrets.JOURNEY_KEY ?? KEY)).status).toBe(404);
+        }
+        expect([...kv.m.keys()].filter((k) => k.startsWith('pro:tok:'))).toEqual([]);
+    });
+
+    test('a wrong or missing key is the same 404 and mints nothing', async () => {
+        await kv.put(`pro:ent:${EMAIL}`, JSON.stringify({ tier: 'plus', expires: soon() }));
+        for (const key of [undefined, 'x'.repeat(40), `${KEY}x`, KEY.slice(1)]) {
+            const res = await ask(key);
+            expect(res.status).toBe(404);
+            expect(res.headers.get('cache-control')).toBe('no-store');
+        }
+        expect([...kv.m.keys()].filter((k) => k.startsWith('pro:tok:'))).toEqual([]);
+    });
+
+    test('the sign-in limit comes first: a burst is answered 429 whatever key it sends', async () => {
+        memEnv.PRO_LOGIN_RATE = { limit: async () => ({ success: false }) };
+        try {
+            expect((await ask(KEY)).status).toBe(429);
+            expect((await ask('x'.repeat(40))).status).toBe(429);
+        } finally { delete memEnv.PRO_LOGIN_RATE; }
+    });
+
+    test('the right key, no entitlement on the test address: 409 with the reason, no token', async () => {
+        const res = await ask(KEY);
+        expect(res.status).toBe(409);
+        expect(await res.json()).toEqual({ ok: false, error: 'the test customer has no live entitlement' });
+        expect([...kv.m.keys()].filter((k) => k.startsWith('pro:tok:'))).toEqual([]);
+    });
+
+    test('the right key and a live entitlement: a magic-link token for the test address alone', async () => {
+        await kv.put(`pro:ent:${EMAIL}`, JSON.stringify({ tier: 'plus', expires: soon() }));
+        const res = await ask(KEY);
+        expect(res.status).toBe(200);
+        expect(res.headers.get('cache-control')).toBe('no-store');
+        const { ok, token } = await res.json() as { ok: boolean; token: string };
+        expect(ok).toBe(true);
+        expect((await redeemLoginSession(token, 'a'.repeat(64)))?.email).toBe(EMAIL);
+    });
+});
+
+describe('scripts/lib/journey.mjs', () => {
+    test('mintPreviewCookie mints a cookie the site accepts, until it expires', async () => {
+        const nowS = Math.floor(Date.now() / 1000);
+        const c = mintPreviewCookie('test-secret', nowS, 3600);
+        expect(await verifyPreviewCookie(c, 'test-secret', nowS)).toBe(true);
+        expect(await verifyPreviewCookie(c, 'other-secret', nowS)).toBe(false);
+        expect(await verifyPreviewCookie(c, 'test-secret', nowS + 3601)).toBe(false);
+    });
+
+    test('keepCookies keeps what a response sets and drops what it clears', () => {
+        const res = new Response(null, { headers: [['set-cookie', 'a=1; Path=/; HttpOnly'], ['set-cookie', 'b=; Max-Age=0'], ['set-cookie', '__Host-x=y%3D; Secure']] });
+        expect(keepCookies({ b: 'old', c: 'kept' }, res)).toEqual({ a: '1', c: 'kept', '__Host-x': 'y%3D' });
+    });
+
+    /** A site that answers the three sign-in requests; `over` replaces one step's answer. */
+    const site = (over: Record<string, () => Response> = {}) => {
+        const calls: { url: string; method: string; cookie: string; auth: string | null; origin: string | null; body: string }[] = [];
+        const token = 'ab'.repeat(32);
+        const fetchFn = async (url: string, init: any) => {
+            const h = new Headers(init.headers);
+            calls.push({ url, method: init.method, cookie: h.get('cookie') ?? '', auth: h.get('authorization'), origin: h.get('origin'), body: String(init.body ?? '') });
+            const step = url.endsWith('/api/journey-token') ? 'token' : init.method === 'POST' ? 'post' : 'get';
+            if (over[step]) return over[step]();
+            if (step === 'token') return Response.json({ ok: true, token });
+            if (step === 'get') return new Response('<form>', { headers: { 'set-cookie': '__Host-gop_pro_auth=nonce; Path=/; Secure; HttpOnly' } });
+            return new Response(null, { status: 303, headers: { location: '/plus', 'set-cookie': 'gop_pro=session; Path=/; HttpOnly' } });
+        };
+        return { calls, fetchFn, token };
+    };
+
+    test('journeySignIn: the token, the link, the post; the session cookie and the landing come back', async () => {
+        const s = site();
+        const jar = { gop_evidence: 'skip' };
+        expect(await journeySignIn({ base: 'https://x.test', key: KEY, jar, fetchFn: s.fetchFn })).toEqual({ ok: true, proCookie: 'session', landing: '/plus' });
+        expect(s.calls.map((c) => `${c.method} ${c.url}`)).toEqual([
+            'POST https://x.test/api/journey-token', `GET https://x.test/pro/auth?t=${s.token}`, 'POST https://x.test/pro/auth',
+        ]);
+        expect(s.calls[0].auth).toBe(`Bearer ${KEY}`);
+        expect(s.calls[1].auth).toBeNull();                       // the key goes to the token route only
+        expect(s.calls[2]).toMatchObject({ origin: 'https://x.test', body: `t=${s.token}`, cookie: 'gop_evidence=skip; __Host-gop_pro_auth=nonce' });
+    });
+
+    test('journeySignIn names the step that failed, and never throws', async () => {
+        const run = (over: Record<string, () => Response>) => journeySignIn({ base: 'https://x.test', key: KEY, fetchFn: site(over).fetchFn });
+        expect(await run({ token: () => new Response('Not found', { status: 404 }) })).toMatchObject({ ok: false, step: 'token', problem: expect.stringContaining('404') });
+        expect(await run({ token: () => Response.json({ ok: false, error: 'the test customer has no live entitlement' }, { status: 409 }) }))
+            .toEqual({ ok: false, step: 'token', problem: 'HTTP 409: the test customer has no live entitlement' });
+        expect(await run({ token: () => new Response('<html>Just a moment...', { status: 403 }) })).toEqual({ ok: false, step: 'token', problem: 'HTTP 403' });
+        expect(await run({ get: () => new Response('<form>') })).toEqual({ ok: false, step: 'open the link', problem: 'HTTP 200, no nonce cookie' });
+        expect(await run({ post: () => new Response(null, { status: 303, headers: { location: '/pro/login?e=expired' } }) }))
+            .toEqual({ ok: false, step: 'sign in', problem: 'HTTP 303 to /pro/login?e=expired, no session cookie' });
+        // a thrown message that quotes the URL loses its query string: that is where the token rides
+        expect(await run({ get: () => { throw new TypeError('fetch failed https://x.test/pro/auth?t=abc123'); } }))
+            .toEqual({ ok: false, step: 'open the link', problem: 'no answer: TypeError fetch failed https://x.test/pro/auth' });
+    });
+
+    test('the evidence job\'s session reaches /plus (and /pro on a Pro tier) by whole segments, and no public board', () => {
+        expect(sessionPaths(null)).toEqual([]);
+        expect(sessionPaths('plus')).toEqual(['/plus']);
+        expect(sessionPaths('pro')).toEqual(['/plus', '/pro']);
+        for (const route of ['/plus', '/plus/fourth-downs', '/plus?league=nfl']) expect(sessionHolds('plus', route), route).toBe(true);
+        for (const route of ['/plusx', '/pro/odds', '/pricing', '/year/2025/teams/turnover-luck', '/all-time/players/passing']) expect(sessionHolds('plus', route), route).toBe(false);
+        expect(sessionHolds('pro', '/pro/odds')).toBe(true);
+        expect(sessionHolds('pro', '/profile')).toBe(false);
+        expect(sessionHolds(null, '/plus')).toBe(false);
+    });
+
+    test('gradeJourneyPage: a redirect, a wrong status and a page without its signed-in string each fail', () => {
+        const [account] = JOURNEY_PAGES;
+        expect(gradeJourneyPage(account, { status: 200, body: `<table ${account.expect}>` })).toBeNull();
+        expect(gradeJourneyPage(account, { status: 302, location: '/pro/login' })).toMatch(/redirected to \/pro\/login/);
+        expect(gradeJourneyPage(account, { status: 500 })).toBe('HTTP 500, expected 200');
+        expect(gradeJourneyPage(account, { status: 200, body: '<p id="account-none">' })).toBe(`the page lacks ${account.expect}`);
+    });
+
+    test('journeyAlert names the failures and the run, within Discord\'s limit', () => {
+        const { content } = journeyAlert('https://gameonpaper.com', [{ step: 'sign in', problem: 'HTTP 500' }, { step: 'account', problem: 'x'.repeat(5000) }], 'https://github.com/o/r/actions/runs/1');
+        expect(content).toContain('**Signed-in journey failed on https://gameonpaper.com**\n- sign in: HTTP 500\n- account: xxx');
+        expect(content).toContain('Run: https://github.com/o/r/actions/runs/1');
+        expect(content.length).toBeLessThanOrEqual(1900);
+    });
+});

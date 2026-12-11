@@ -189,6 +189,7 @@ const TYPE_LABELS: Record<keyof typeof FEEDBACK_TAGS, string> = { bug: 'Bug', id
         var res = await fetch('/admin/api/feedback' + (qs ? '?' + qs : ''), { method: 'POST', body: data, credentials: 'same-origin' });
         var out = await res.json().catch(function () { return {}; });
         if (!res.ok || !out.ok) throw new Error(out.error || ('The report was not sent (' + res.status + ').'));
+        document.dispatchEvent(new Event('gop:feedback-sent')); // counted by the script below
         try { localStorage.setItem(FROM_KEY, form.elements.from.value); } catch (err) { /* storage blocked */ }
         lock(false);
         form.reset();
@@ -207,6 +208,10 @@ const TYPE_LABELS: Record<keyof typeof FEEDBACK_TAGS, string> = { bug: 'Bug', id
       }
     });
   })();
+</script>
+<script>
+    import { track } from "../utils/track";
+    document.addEventListener('gop:feedback-sent', () => track('Feedback Sent'));
 </script>
 </Fragment>
 )}

@@ -3,6 +3,7 @@
     import { toTitleCase, modifyMetricForCategory } from "../../utils/misc";
     import { LEAGUES, leaguePath, teamCategoriesFor } from "../../utils/league";
     import { filterChoice, filterChoiceSearch, filterSearch } from "../../utils/conferenceFilter";
+    import { track } from "../../utils/track";
 
     // `league` is passed by the SSR page (Astro.locals.league); cfb default
     // keeps every existing caller unchanged.
@@ -48,6 +49,7 @@
     // its value is '' (All FBS), tier:p4 / tier:g6 or conference:<slug>
     const choice = filter ? filterChoice(filter.conference, filter.tier) : '';
     function onChangeFilter(e) {
+        track('Leaderboard Filter');
         window.location = leaguePath(league, `/year/${season}/teams/${category}?sort=${metric}${filterChoiceSearch(e.target.value)}`);
     }
 

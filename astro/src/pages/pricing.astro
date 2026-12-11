@@ -277,4 +277,10 @@ if (proOn && Astro.request.method === 'POST') {
         </div>
     </div>
     )}
+    <script>
+        import { track } from "../utils/track";
+        for (const form of document.querySelectorAll<HTMLFormElement>('form[action$="/billing/checkout"]')) {
+            form.addEventListener('submit', () => track('Checkout Started', { plan: form.id.replace('-checkout', '') }));
+        }
+    </script>
 </GenericPage>

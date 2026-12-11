@@ -182,7 +182,9 @@ describe('/pro/google and its callback', () => {
         const { flow, flowCookie } = await start();
         tokenFor = await idToken({ nonce: flow.nonce });
         await callback(`code=good-code&state=${flow.state}`, flowCookie);
-        expect(logged).toEqual([row(true, null, who), { table: 'customer_seen', row: { who, source: 'signin' } }]);
+        // with the funnel's 'Sign In' count, which carries the plan and nobody's key (utils/telemetry.ts featureEvent)
+        expect(logged).toEqual([{ table: 'client_event', row: expect.objectContaining({ type: 'feature:pro', name: 'Sign In', ua: null, ip: null }) },
+            row(true, null, who), { table: 'customer_seen', row: { who, source: 'signin' } }]);
         // a state with no flow cookie of its own (a crawler, a cross-site <img>): refused, and not logged
         await callback(`code=good-code&state=${'s'.repeat(43)}`, flowCookie);
         expect(logged).toEqual([]);

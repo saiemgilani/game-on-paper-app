@@ -103,13 +103,18 @@ jobs:
             npm ci
             node scripts/lean-css.mjs
             npm run build
-      # - name: Check that web is live
-      #   uses: jtalk/url-health-check-action@v5
-      #   with:
-      #     url: https://gameonpaper.com/health
-      #     follow-redirect: true
-      #     max-attempts: 10
-      #     retry-delay: 5s
+      # The web half of the post-deploy smoke check (astro/scripts/smoke-check.mjs): about ten real routes, each
+      # wanting its status, a known string and an answer inside its time limit, up to three tries each. The Worker
+      # is already live here, so a failure fails this run loudly and rolls nothing back (and no flag-evidence run
+      # follows a failed deploy). The API half is the smoke-api job.
+      - name: Smoke check the site
+        timeout-minutes: 10
+        working-directory: astro
+        env:
+          # the key of the zone's CI skip rule (the flag-evidence job's), sent as the cookie gop_evidence: without
+          # it Cloudflare challenges the runner, and the check fails saying so
+          SMOKE_BYPASS: ${{ secrets.CF_EVIDENCE_BYPASS }}
+        run: node scripts/smoke-check.mjs
 
   deploy-api:
     runs-on: ubuntu-latest
@@ -192,8 +197,8 @@ jobs:
           chmod 600 ~/.ssh/deploy_key
           # the API host's own key (api-gameonpaper, 104.248.6.191), pinned rather than taken from ssh-keyscan on
           # every run. HostKeyAlias=gop-api on each ssh/sftp call checks the host against it whatever API_HOST and
-          # PORT say. If the host is rebuilt or moved, replace the key in all three workflows that pin it: deploy.yml,
-          # purge-game-cache.yml and packs-backfill.yml (grep gop-api).
+          # PORT say. If the host is rebuilt or moved, replace the key in all three workflows that pin it: deploy.yml
+          # (here and in smoke-api), purge-game-cache.yml and packs-backfill.yml (grep gop-api).
           echo "gop-api ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKtbUCULJ6s6NsqIFsDujPRg4JZD7tKhSZQuCqNPBKwF" > ~/.ssh/known_hosts
       - name: Restart Docker Compose
         env:
@@ -247,10 +252,33 @@ jobs:
             bash ./gop-api-deploy.sh "$1" < /dev/null
           ENDSSH
 
-      # - name: Check that API is live
-      #   uses: jtalk/url-health-check-action@v5
-      #   with:
-      #     url: https://api.gameonpaper.com/healthcheck
-      #     follow-redirect: true
-      #     max-attempts: 10
-      #     retry-delay: 5s
+  smoke-api:
+    # The API half of the post-deploy smoke check, run on the API host (scripts/api-host/gop-api-smoke.sh): nginx's
+    # /healthz, the serving slot's /healthcheck on both pools, and one processed game. On the host because Cloudflare
+    # challenges a runner's requests to api.gameonpaper.com and the CI skip rule covers gameonpaper.com only. Its own
+    # job, beside deploy-web: a failed check fails the run loudly without holding the Worker back from a new API.
+    needs: deploy-api
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: saiemgilani/game-on-paper-app
+      - name: Configure SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          # the API host's pinned key, as in deploy-api above: replace both together
+          echo "gop-api ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKtbUCULJ6s6NsqIFsDujPRg4JZD7tKhSZQuCqNPBKwF" > ~/.ssh/known_hosts
+      - name: Smoke check the API
+        env:
+          SSH_HOST: ${{ secrets.API_HOST }}
+          SSH_USER: ${{ secrets.API_USERNAME }}
+          SSH_PORT: ${{ secrets.PORT }}
+        # the script arrives on stdin (bash -s), so nothing is left on the host; it reads the API token from the
+        # deployed .env there and never prints it
+        run: |
+          ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" -o HostKeyAlias=gop-api -o StrictHostKeyChecking=yes "$SSH_USER@$SSH_HOST" bash -s < scripts/api-host/gop-api-smoke.sh
