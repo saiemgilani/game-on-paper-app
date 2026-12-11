@@ -66,16 +66,6 @@ def test_typed_placeholders_for_inet_jsonb_columns():
     assert "gop.client_event" in sqls  # python owns ALL five tables now
 
 
-def test_client_event_writes_tier():
-    tel, log = make()
-    tel.push("client_event", {"type": "feature:plus", "tier": "plus", "name": "Share Card"})
-    tel.push("client_event", {"type": "web_vital", "name": "LCP", "value": 2100})
-    tel.flush()
-    sql, rows = log[0]
-    cols = sql.split("gop.client_event (")[1].split(")")[0].split(",")
-    assert [r[cols.index("tier")] for r in rows] == ["plus", None]
-
-
 def test_unknown_table_ignored():
     tel, _ = make()
     tel.push("nope", {"a": 1})
@@ -354,3 +344,37 @@ def test_the_light_pool_never_reports_the_host(monkeypatch):
     tel = tmod.Telemetry.__new__(tmod.Telemetry)
     tel._host_lock = None
     assert tel._is_host_reporter() is False
+
+
+def test_client_event_tier_is_written_once_the_live_table_has_it():
+    # sql/2026-12-11_client_event_tier.sql: before it, client_event rows keep flowing without tier
+    declared = list(_TABLES["client_event"])
+    for live, want in (([c for c in declared if c != "tier"], None), (declared, ["plus", None])):
+        class Conn(SchemaConn):
+            LIVE = {"client_event": live}
+
+        log = []
+        tel = Telemetry(enabled=True, conn_factory=lambda: Conn(log))
+        tel.push("client_event", {"type": "feature:plus", "tier": "plus", "name": "Share Card"})
+        tel.push("client_event", {"type": "web_vital", "name": "LCP", "value": 2100})
+        out = tel.flush()
+        assert out["written"] == 2 and out["dropped"] == 0
+        sql, rows = log[0]
+        cols = sql.split("(", 1)[1].split(")", 1)[0].split(",")
+        if want is None:
+            assert "tier" not in cols
+        else:
+            assert [r[cols.index("tier")] for r in rows] == want
+
+
+def test_a_probe_that_fails_never_names_tier():
+    log = []
+
+    class NoProbe(FakeConn):
+        def execute(self, *a):
+            raise RuntimeError("information_schema denied")
+
+    tel = Telemetry(enabled=True, conn_factory=lambda: NoProbe(log))
+    tel.push("client_event", {"type": "feature:plus", "tier": "plus", "name": "Share Card"})
+    assert tel.flush()["written"] == 1
+    assert "tier" not in log[0][0].split("(", 1)[1].split(")", 1)[0].split(",")

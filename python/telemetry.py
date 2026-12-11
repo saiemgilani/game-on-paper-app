@@ -150,7 +150,7 @@ _PROBE_SQL = """SELECT table_name, column_name FROM information_schema.columns
 # Columns written only once a probe has seen them on the live table. Added after the probe
 # existed, so a failed probe must not fall back to naming them: on an un-migrated table that
 # INSERT fails and flush drops the whole batch.
-_PROBED_ONLY = {"stage_ms"}
+_PROBED_ONLY = {"stage_ms", "tier"}
 
 log = logging.getLogger("app.telemetry")
 
