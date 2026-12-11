@@ -7,11 +7,12 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { gunzipSync } from 'node:zlib';
 import { loadGzJson } from './helpers/tables';
 
-// deploy.yml's per-league key (settledProcessor); nfl has none here, so it falls back to PROCESSOR_VERSION
+// deploy.yml's per-league keys (settledProcessor); nfl has none unless a test sets it, so it falls back to PROCESSOR_VERSION
 const CFB_KEY = vi.hoisted(() => 'tree-cfbfingerprint');
+const keys = vi.hoisted((): Record<string, string> => ({ PROCESSOR_VERSION_CFB: CFB_KEY }));
 vi.mock('astro:env/server', async (orig) => {
     const real = await orig<typeof import('astro:env/server')>();
-    return { ...real, getSecret: (k: string) => (k === 'PROCESSOR_VERSION_CFB' ? CFB_KEY : real.getSecret(k)) };
+    return { ...real, getSecret: (k: string) => keys[k] ?? real.getSecret(k) };
 });
 const net = vi.hoisted(() => ({ body: '' as string, status: 200, calls: 0 }));
 const bucket = vi.hoisted(() => new Map<string, { body: ArrayBuffer; meta: Record<string, string> }>());
@@ -105,6 +106,12 @@ describe('buildSettledPack', () => {
         expect(nfl.json).toMatchObject({ processor: PROCESSOR_VERSION, results: [{ state: 'fresh' }] });
         bucket.set(settledKey('cfb', ID), { body: new ArrayBuffer(10), meta: { processor: CFB_KEY } });
         expect((await post({ league: 'cfb', ids: [ID], dryRun: true })).json.results[0].state).toBe('fresh');
+        // each league reads its own var: nfl's, once set, makes its global-key copy stale too
+        keys.PROCESSOR_VERSION_NFL = 'tree-nflfingerprint';
+        try {
+            expect(settledProcessor('nfl')).toBe('tree-nflfingerprint');
+            expect((await post({ league: 'nfl', ids: [ID], dryRun: true })).json.results[0].state).toBe('stale');
+        } finally { delete keys.PROCESSOR_VERSION_NFL; }
         expect(net.calls).toBe(0);
     });
 

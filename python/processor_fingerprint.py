@@ -1,6 +1,7 @@
 """Per-league processor fingerprint for the R2 settled-final copies (deploy.yml, deploy-api).
 
 Run inside the built API image. It hashes the installed sportsdataverse package minus the subpackages of other sports,
+plus every installed distribution's version (the image re-locks sportsdataverse, which can move polars, xgboost, ...),
 so a sportsdataverse-py merge confined to, say, basketball/ or mbb/ leaves the football copies fresh. deploy.yml joins
 each hash with the python/ git tree (which holds CACHE_GENERATION), `<python tree>-<this hash>`, and the Worker checks a
 copy's customMetadata.processor against it (astro/src/resources/python.ts settledProcessor).
@@ -10,14 +11,17 @@ Prints {"cfb": "<sha12>", "nfl": "<sha12>"} (resources/python.ts PACK_LEAGUES).
 Which top-level subpackage belongs to which sport is read off its directory name below. A name not listed counts as
 shared and is hashed for every league: a new league's folder can only mark copies stale until it is listed, never
 leave a changed processor looking fresh. Top-level modules (`_espn_basketball_pbp.py`, ...) are always hashed: football
-code imports some of them.
+code imports some of them. A football file that imports a left-out subpackage is logged (cross_imports); the test
+holds the known ones.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+import re
 import sys
+from importlib.metadata import distributions
 from importlib.util import find_spec
 from pathlib import Path
 
@@ -45,6 +49,11 @@ SPORTS = {
 # families of league folders: nbasl_ca, nbasl_gs, ...; olympics_mbk, olympics_wbk
 PREFIXES = {"nbasl_": "basketball", "olympics_": "basketball"}
 LEAGUE_SPORT = {"cfb": "football", "nfl": "football"}
+# an import statement, not a docstring's :mod: reference
+IMPORT = re.compile(
+    r"^\s*(?:from|import)\s+sportsdataverse\.(\w+)|^\s*from\s+sportsdataverse\s+import\s+(\w+)",
+    re.M,
+)
 
 
 def sport_of(name: str) -> str | None:
@@ -67,10 +76,35 @@ def excluded(pkg_root: Path, league: str) -> list[str]:
     )
 
 
-def fingerprint(pkg_root: Path, league: str) -> str:
-    """sha256 over every installed file's path and content, minus other sports' subpackages and bytecode."""
+def cross_imports(pkg_root: Path, league: str) -> list[str]:
+    """`cfb/x.py -> mbb`: a file of this league's sport importing a subpackage its fingerprint leaves out."""
     skip = set(excluded(pkg_root, league))
-    h = hashlib.sha256()
+    own = [
+        p
+        for p in pkg_root.iterdir()
+        if p.is_dir() and sport_of(p.name) == LEAGUE_SPORT[league]
+    ]
+    found = set()
+    for d in own:
+        for f in d.rglob("*.py"):
+            for m in IMPORT.finditer(f.read_text(encoding="utf-8", errors="replace")):
+                if (name := m[1] or m[2]) in skip:
+                    found.add(f"{f.relative_to(pkg_root).as_posix()} -> {name}")
+    return sorted(found)
+
+
+def dependencies() -> str:
+    """Every installed distribution but sportsdataverse (its files are hashed), `name==version` a line."""
+    pins = {(d.metadata["Name"] or "").lower(): d.version for d in distributions()}
+    return "".join(
+        f"{n}=={v}\n" for n, v in sorted(pins.items()) if n and n != "sportsdataverse"
+    )
+
+
+def fingerprint(pkg_root: Path, league: str, deps: str = "") -> str:
+    """sha256 over every installed file's path and content, minus other sports' subpackages and bytecode, and deps."""
+    skip = set(excluded(pkg_root, league))
+    h = hashlib.sha256(deps.encode())
     files = (p for p in pkg_root.rglob("*") if p.is_file())
     for rel, p in sorted((p.relative_to(pkg_root).as_posix(), p) for p in files):
         parts = rel.split("/")
@@ -90,12 +124,15 @@ def package_root() -> Path:
 
 def main(argv: list[str]) -> int:
     root = Path(argv[1]) if len(argv) > 1 else package_root()
-    out = {league: fingerprint(root, league) for league in LEAGUE_SPORT}
+    deps = dependencies()
+    out = {league: fingerprint(root, league, deps) for league in LEAGUE_SPORT}
     for league in LEAGUE_SPORT:
         print(
             f"{league}: leaves out {', '.join(excluded(root, league)) or 'nothing'}",
             file=sys.stderr,
         )
+        for line in cross_imports(root, league):
+            print(f"{league}: imports a left-out subpackage: {line}", file=sys.stderr)
     shared = sorted(
         p.name
         for p in root.iterdir()

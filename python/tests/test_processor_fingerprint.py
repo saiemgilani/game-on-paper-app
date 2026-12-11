@@ -1,8 +1,14 @@
 """processor_fingerprint.py: the R2 settled-copy key moves with football code and shared code, not with other sports'."""
 
 import json
+from importlib.util import find_spec
+
+import pytest
 
 import processor_fingerprint as fp
+
+# the NCAA browser transport cfb/ncaa_pbp borrows from mbb: not on the ESPN /process path GoP runs
+KNOWN_CROSS_IMPORTS = {"cfb/ncaa_pbp/fetch.py -> mbb"}
 
 
 def _pkg(root):
@@ -22,6 +28,7 @@ def _pkg(root):
         "mlb/mlb_pbp.py": "mlb\n",
         "soccer/x.py": "soccer\n",
         "brand_new_dir/x.py": "unknown\n",
+        "cfb/ncaa.py": '"""see :mod:`sportsdataverse.nba.x`"""\nfrom sportsdataverse.mbb.fetch import F\nfrom sportsdataverse import nhl\n',
     }
     for rel, text in files.items():
         p = root / rel
@@ -99,4 +106,27 @@ def test_main_prints_one_fingerprint_per_pack_league(tmp_path, capsys):
     assert fp.main(["processor_fingerprint.py", str(root)]) == 0
     out = json.loads(capsys.readouterr().out)
     assert set(out) == {"cfb", "nfl"}
+    assert out["cfb"] == out["nfl"]  # both football: one league's change marks the other's copies stale too, by design
     assert all(len(v) == 12 and int(v, 16) >= 0 for v in out.values())
+
+
+def test_a_dependency_version_moves_it(tmp_path):
+    root = _pkg(tmp_path)
+    assert fp.fingerprint(root, "cfb", "polars==2.0.0\n") != fp.fingerprint(root, "cfb", "polars==2.1.0\n")
+    assert "sportsdataverse==" not in fp.dependencies()
+    assert "pytest==" in fp.dependencies()
+
+
+def test_cross_imports_are_reported(tmp_path):
+    root = _pkg(tmp_path)
+    # an import statement counts, a docstring's :mod: reference does not
+    assert fp.cross_imports(root, "cfb") == ["cfb/ncaa.py -> mbb", "cfb/ncaa.py -> nhl"]
+
+
+@pytest.mark.skipif(find_spec("sportsdataverse") is None, reason="sportsdataverse not installed")
+def test_installed_football_imports_no_other_left_out_subpackage():
+    # a new one means a change to that subpackage could reach football copies unhashed: drop it from the exclusion, or
+    # list it here once it is known to be off the /process path
+    root = fp.package_root()
+    for league in fp.LEAGUE_SPORT:
+        assert set(fp.cross_imports(root, league)) <= KNOWN_CROSS_IMPORTS
