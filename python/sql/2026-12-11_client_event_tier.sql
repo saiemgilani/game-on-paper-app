@@ -6,6 +6,8 @@
 -- Not a deploy gate: telemetry.py probes the live column set per connection and inserts only the columns that
 -- exist, so rows keep flowing before this runs. The grants are table-level, so gop_writer and gop_reader need
 -- nothing new.
+-- Rollback: revert the code first, then DROP COLUMN tier (a process that still names it loses one batch
+-- before its connection re-probes).
 
 SET lock_timeout = '5s';
 
