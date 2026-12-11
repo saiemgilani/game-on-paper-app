@@ -22,8 +22,11 @@ const payloads = Object.fromEntries(Object.entries(FIXTURES).map(([league, f]) =
 // every rank is 24th: on the league's own scale that is hulk-bg-level-3 for the
 // NFL (24/32) and hulk-bg-level-8 for cfb (24/134) -- the ramp bug in one class name
 const RANK = 24;
-const summaryRow = (teamId: string) => {
-    const row: Record<string, any> = { team_id: Number(teamId), pos_team: `Team ${teamId}`, season: 2025, net_adj_epa: 0.11, adj_off_epa: 0.2, adj_def_epa: -0.09 };
+// the NFL projection tests set these: the summaries' season and valid_games (served only when the select asks for it)
+const proj = vi.hoisted(() => ({ season: 2025, validGames: 10 }));
+const summaryRow = (teamId: string, select: string[] = []) => {
+    const row: Record<string, any> = { team_id: Number(teamId), pos_team: `Team ${teamId}`, season: proj.season, net_adj_epa: 0.11, adj_off_epa: 0.2, adj_def_epa: -0.09 };
+    if (select.includes('valid_games')) row.valid_games = proj.validGames;
     for (const k of ['net_adj_epa', 'EPAplay_margin', 'yardsplay_margin', 'available_yards_pct_margin', 'success_margin']) {
         row[k] = row[k] ?? 0.05;
         row[`${k}_rank`] = RANK;
@@ -71,7 +74,7 @@ vi.mock('../src/utils/telemetry', async (orig) => ({
             const [, league, table, query] = sdv;
             const params = new URLSearchParams(query);
             const teamId = params.get('team_id');
-            if (table === 'team_summaries' && teamId) return json({ data: [summaryRow(teamId)] });
+            if (table === 'team_summaries' && teamId) return json({ data: [summaryRow(teamId, (params.get('select') ?? '').split(','))] });
             if (['passing', 'rushing', 'receiving'].includes(table) && teamId) return json({ data: [playerRow(table, teamId)] });
             // the matchup-history read: both sides pinned, one orientation per call
             const [homeId, awayId] = [params.get('home_id'), params.get('away_id')];
@@ -164,6 +167,46 @@ describe('PreGamePage renders a scheduled NFL game as an NFL page', () => {
         expect(off).not.toContain('colors&quot;');
         expect(off).not.toContain('light&quot;');
     }, 120_000);
+});
+
+// 'nfl-pregame-projection' (preview): the NFL game's projection. Both teams rate 0.11, so the margin is home field alone,
+// ATL by 2.1 at 56% (Phi(2.1231 / 13.643)); the fixture is a 2026 game, so a 2025 summary is last season's.
+describe('PreGamePage: nfl-pregame-projection', () => {
+    const ROOT = 'data-flag="nfl-pregame-projection"';
+    const at = async (season: number, validGames: number, flagOverrides: Record<string, boolean> = {}) => {
+        proj.season = season; proj.validGames = validGames;
+        try { return await render('nfl', flagOverrides); } finally { proj.season = 2025; proj.validGames = 10; }
+    };
+
+    test('flag on, this season, both teams on 4+ games: the projection, from the NFL fit', async () => {
+        fetched.length = 0;
+        const html = await at(2026, 10);
+        expect(html).toContain(ROOT);
+        expect(html).toContain('<span>ATL by 2.1</span>');
+        expect(html).toContain('56% by Net Adj EPA/play, 2026');
+        expect(fetched.some(u => /\/v1\/nfl\/team_summaries\?.*select=[^&]*valid_games/.test(decodeURIComponent(u)))).toBe(true);
+    }, 60_000);
+
+    test('flag off: no NFL projection, as before', async () => {
+        const html = await at(2026, 10, { 'nfl-pregame-projection': false });
+        expect(html).not.toContain(ROOT);
+        expect(html).not.toContain('by Net Adj EPA/play');
+    }, 60_000);
+
+    test("last season's ratings, or under 4 games: none", async () => {
+        for (const html of [await at(2025, 10), await at(2026, 3)]) {
+            expect(html).not.toContain(ROOT);
+            expect(html).not.toContain('by Net Adj EPA/play');
+        }
+    }, 120_000);
+
+    test('a college game: the CFB projection, no NFL flag root, and no valid_games read', async () => {
+        fetched.length = 0;
+        const html = await render('cfb');
+        expect(html).toContain('by Net Adj EPA/play');
+        expect(html).not.toContain(ROOT);
+        expect(fetched.filter(u => u.includes('/v1/cfb/team_summaries?')).some(u => decodeURIComponent(u).includes('valid_games'))).toBe(false);
+    }, 60_000);
 });
 
 describe('PreGamePage still renders a college game as a college page', () => {

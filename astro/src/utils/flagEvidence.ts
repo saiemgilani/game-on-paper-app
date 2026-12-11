@@ -421,8 +421,8 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         // the Matchup Builder renders it for any two team-seasons; an unplayed game's page from week 5, this season only
         leagues: ['nfl'], routes: ['/nfl/game/matchup', '/nfl/game/matchup?awaySeason=2024&awayTeamId=12&homeSeason=2025&homeTeamId=2'],
         reads: [], sources: ['nfl/team_summaries (net_adj_epa, valid_games), already read by both pages'],
-        prs: [0],
-        todo: 'an unplayed NFL game page shows it only in season (week 5 on, both teams on 4+ games of this season); add one to routes then, and promote only with Akshay and Saiem',
+        gates: ['owner-decision'], prs: [0],
+        todo: 'an unplayed NFL game page shows it only in season (week 5 on, both teams on 4+ games of this season); add one to routes then',
     },
     'nfl-turnover-luck': {
         // a Plus board: promoting it with 'gop-plus' on puts it behind the Plus card

@@ -23,14 +23,14 @@ describe('CFB projection scale', () => {
 
 // The CFB refit must not reach the NFL. The NFL has no fitted constants yet, so it gets no
 // projection at all (margin or win probability) until it has its own fit.
-describe('NFL gets no projection', () => {
+describe('NFL gets no projection without games played (callers outside nfl-pregame-projection)', () => {
     test('no margin, even with both ratings present', () => {
         expect(calculatePredictedPointMargin(0.0, 0.2, true, 'nfl')).toBeNull();
         expect(calculatePredictedPointMargin(0.1, 0.1, false, 'nfl')).toBeNull();
     });
 
-    test('no win probability, even for a finite margin', () => {
-        expect(calculatePredictedWinProb(18.7894, 'nfl')).toBeNull();
+    test('so no win probability either', () => {
+        expect(calculatePredictedWinProb(calculatePredictedPointMargin(0.0, 0.2, true, 'nfl'), 'nfl')).toBeNull();
     });
 
     test('CFB is the default league', () => {
