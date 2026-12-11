@@ -1010,6 +1010,10 @@ describe('pages', () => {
         for (const cell of ['>64<', '>29.7%<', '>75.0%<', '>65.5%<', '>0.30%<', '>19.3<']) expect(rows[0]).toContain(cell);
         // the team list (every team, FCS included) and the FBS board: two reads, no pbp
         expect(sdvCalls).toEqual([['team_tendencies', 2025, 'cfb'], ['cfb_fourth_downs', 2025]]);
+        // a board read that comes back empty says so, rather than looking like the flag-off page
+        const failed = await page('/plus/fourth-downs?season=2024');
+        expect(failed).not.toContain('id="fourth-down-board"');
+        expect(failed).toContain('The season board could not be loaded.');
         // a team picked: its decisions, no board
         sdvCalls.length = 0;
         const team = await page('/plus/fourth-downs?season=2025&team=333');

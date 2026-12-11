@@ -106,7 +106,12 @@ describe("'cfb-fourth-downs': the college Fourth Downs board", () => {
         const fbsTendencies = tendencies.filter((t: any) => fbs.has(String(t.pos_team_id)));
         expect(ids[0]).toBe(String(max(fbsTendencies, 'fourth_decisions').pos_team_id));
         // win probability left: the least left on the field leads
-        expect(order(await render('fourth-downs', 'fourth_wp_left_per_decision'))[0]).toBe(String(min(fbsTendencies, 'fourth_wp_left_per_decision').pos_team_id));
+        const leastLeft = min(fbsTendencies, 'fourth_wp_left_per_decision');
+        expect(fbsTendencies.filter((t: any) => t.fourth_wp_left_per_decision === leastLeft.fourth_wp_left_per_decision)).toHaveLength(1);
+        const wpHtml = await render('fourth-downs', 'fourth_wp_left_per_decision');
+        expect(order(wpHtml)[0]).toBe(String(leastLeft.pos_team_id));
+        // and its app-side rank is 1, shown in the rank column
+        expect(wpHtml.split(`/year/2025/team/${leastLeft.pos_team_id}"`)[0].split('<tr').pop()).toMatch(/>1</);
     }, 60_000);
 
     test('off: not a college category; the NFL board keeps its columns and default sort', () => {

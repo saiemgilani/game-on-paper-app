@@ -160,6 +160,7 @@ const selects: [string, string, Record<string, string>, string | undefined][] = 
                 </table>
             </div>
         )}
+        {cfbBoard && board.length === 0 && <p class="text-danger" data-flag="cfb-plus-fourth-downs">The season board could not be loaded. Try again in a minute.</p>}
         {failed && <p class="text-danger">The play-by-play for that season could not be loaded. Try again in a minute.</p>}
         {sum && (
             <p id="fourth-down-totals">
