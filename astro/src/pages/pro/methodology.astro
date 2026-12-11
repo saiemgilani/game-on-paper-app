@@ -4,8 +4,10 @@
  * (middleware.ts lets it past the entitlement check), and linked from every PDF
  * footer. Every statement here is the code's: gop-pro bands.py (shrinkage, bands,
  * the no-band rule), build.py (snapshots, the receiving-data rule, prior-season
- * deltas, PFF coverage) and export.py (what a profile shows, PFF families, the
- * coverage notes). Change those and this page changes with them.
+ * deltas, PFF coverage), export.py (what a profile shows, PFF families, the
+ * coverage notes) and value.py (UNITS, the quality fallbacks and coverage floors in
+ * player_seasons, read by portal.py, reports.py and roles.py). Change those and this
+ * page changes with them.
  *
  * Not prerendered on purpose: a prerendered page is a static asset, served before
  * the Worker runs, so the 'pro' flag could not hide it.
@@ -64,9 +66,31 @@ const hasGrades = playersIndex?.grades !== false;
                 <p>
                     If the prior is worth more plays than even the busiest player at the position ran, the season can't
                     move anyone off the average, and a band would only restate it. Those metrics say "no band". In 2025
-                    that was running back receiving EPA (no measurable spread between players) and running back rushing EPA
-                    (the prior was worth about 620 carries; the most anyone had was 295).
+                    that included running back receiving EPA (no measurable spread between players) and running back rushing EPA
+                    (the prior was worth about 1,000 carries; the most anyone had was 295).
                 </p>
+                {hasGrades && (
+                    <div id="pro-no-band-value">
+                        <p>
+                            The valuation rates each position on one metric: passing EPA per play for quarterbacks, rushing
+                            success rate for running backs, receiving EPA per target for receivers and tight ends. A metric
+                            the profile marks "no band" can still carry a value percentile in the portal board, valuation
+                            reports, role reports and history, ranked the same way among qualifiers.
+                        </p>
+                        <ul>
+                            <li>There is no rate when players show no measurable spread, or when the prior is worth more than
+                                four times the busiest player's plays (targets for receivers and tight ends): there the rate
+                                mostly measures playing time.</li>
+                            <li>Without a rate, running backs fall back to the PFF offense grade, and receivers and tight ends
+                                to receiving EPA per game, then the PFF offense grade. Quarterbacks have no fallback.
+                                Receivers and tight ends from 2021 to 2024 always fall back (see the next section).</li>
+                            <li>If too many quarterbacks, running backs or (from 2025) receivers and tight ends still have no
+                                quality, the build stops instead of publishing.</li>
+                            <li>After the December 2026 data refresh, 2024 quarterbacks' passing EPA and 2026 receivers'
+                                receiving EPA show no band but a value percentile.</li>
+                        </ul>
+                    </div>
+                )}
 
                 <h2 class="fs-4 mt-4">Receiving data, 2021&ndash;24, and comparing seasons</h2>
                 <p>
