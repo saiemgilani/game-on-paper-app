@@ -11,9 +11,10 @@
 import { env } from 'cloudflare:workers';
 import { getSecret } from 'astro:env/server';
 import {
-    parseAdminAccounts, verifyAdminCookie, verifyAdminSession,
+    ADMIN_USERNAME_RE, parseAdminAccounts, verifyAdminCookie, verifyAdminSession,
     type AdminAccount, type AdminUser,
 } from './adminSession';
+import { kvAccountsLive, readUiAccount, type UiAccount } from './adminAccounts';
 
 export type AdminAuthConfig =
     | { mode: 'accounts'; accounts: AdminAccount[]; sessionSecret: string }
@@ -64,25 +65,58 @@ export async function readSessVer(user: string): Promise<number | null> {
  * another colo can accept an old cookie for up to about a minute. False if KV refused.
  */
 export async function bumpSessVer(user: string): Promise<boolean> {
+    return (await newSessVer(user)) !== null;
+}
+
+/** bumpSessVer, answering the new version (for a caller that signs this browser straight back in), or null. */
+export async function newSessVer(user: string): Promise<number | null> {
     const store = kv();
-    if (!store) return false;
+    if (!store) return null;
     const next = 1 + (crypto.getRandomValues(new Uint32Array(1))[0] % 999_999_999);
-    try { await store.put(sessverKey(user), String(next)); return true; } catch { return false; }
+    try { await store.put(sessverKey(user), String(next)); return next; } catch { return null; }
 }
 
 /**
  * Who a `gop_admin` cookie belongs to. `authed` is what locals.adminAuthed has always
  * meant; `user` is set for a named account only (a v1 shared-login cookie has no name).
  * Revocation fails closed: if KV can't confirm the version, the cookie is not trusted.
+ *
+ * A UI account (utils/adminAccounts.ts, flag 'admin-accounts' not 'off') is a name the secret doesn't
+ * have: its KV row is read beside the version, so a removed account stops verifying. One that still has
+ * to choose its own password is `pending`, never `authed`: the middleware lets it reach /admin/password,
+ * its API and sign-out, and nothing else.
  */
 export async function resolveAdminCookie(value: string, cfg = adminAuthConfig()):
-    Promise<{ authed: boolean; user?: AdminUser }> {
+    Promise<{ authed: boolean; user?: AdminUser; pending?: AdminUser }> {
     if (cfg.mode === 'shared') return { authed: await verifyAdminCookie(value, getSecret('ADMIN_PASS')) };
     const s = await verifyAdminSession(value, cfg.sessionSecret);
-    const acct = s && cfg.accounts.find((a) => a.u === s.user);
-    if (!s || !acct) return { authed: false };
-    if ((await readSessVer(acct.u)) !== s.ver) return { authed: false };
-    return { authed: true, user: { user: acct.u, name: acct.name, role: acct.role } };
+    if (!s) return { authed: false };
+    const acct = cfg.accounts.find((a) => a.u === s.user);
+    if (acct) {
+        if ((await readSessVer(acct.u)) !== s.ver) return { authed: false };
+        return { authed: true, user: { user: acct.u, name: acct.name, role: acct.role, source: 'secret' } };
+    }
+    if (!kvAccountsLive()) return { authed: false };
+    const [ui, ver] = await Promise.all([readUiAccount(s.user), readSessVer(s.user)]);
+    if (!ui || ui === 'unavailable' || ver !== s.ver) return { authed: false };
+    const user: AdminUser = { user: ui.u, name: ui.name, role: ui.role, source: 'ui' };
+    return ui.mustChange ? { authed: false, pending: user } : { authed: true, user };
+}
+
+/**
+ * The account a sign-in names, with the secret first. A UI account is read only when the secret doesn't
+ * have the name and the flag allows it; a KV that can't answer counts as no such account (fails closed).
+ * Every sign-in with named accounts makes the same KV read whether the name exists or not, so response
+ * time doesn't say which store a name lives in.
+ */
+export async function signInCandidates(cfg: Extract<AdminAuthConfig, { mode: 'accounts' }>, u: string):
+    Promise<{ accounts: AdminAccount[]; ui: UiAccount | null; unavailable: boolean }> {
+    if (!kvAccountsLive()) return { accounts: cfg.accounts, ui: null, unavailable: false };
+    const inSecret = cfg.accounts.some((a) => a.u === u);
+    const read = ADMIN_USERNAME_RE.test(u) ? await readUiAccount(u) : null;
+    if (inSecret || read === null) return { accounts: cfg.accounts, ui: null, unavailable: false };
+    if (read === 'unavailable') return { accounts: cfg.accounts, ui: null, unavailable: true };
+    return { accounts: [...cfg.accounts, read], ui: read, unavailable: false };
 }
 
 /** The scripted caller behind ADMIN_USER/ADMIN_PASS basic auth (the purge workflow). */

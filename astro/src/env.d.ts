@@ -21,6 +21,8 @@ declare namespace App {
         adminActor?: string;
         /** who the admin is: a named account (any path) or the service account (/admin paths); unset for a shared-login session */
         adminUser?: import('./utils/adminSession').AdminUser;
+        /** a UI account (utils/adminAccounts.ts) signed in but still to choose its own password: reaches only /admin/password, its API and sign-out; never adminAuthed */
+        adminPending?: import('./utils/adminSession').AdminUser;
         /** which league this request renders; set by the page (pages/nfl/** set 'nfl'), 'cfb' when absent */
         league?: import('./utils/league').League;
         /** 'final-score-first' chip label for this game, set by routes/game.ts; null = no chip */

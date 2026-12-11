@@ -174,6 +174,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
     const session = await resolveAdminCookie(adminCookie);
     context.locals.adminAuthed = session.authed;
     if (session.user) context.locals.adminUser = session.user;
+    if (session.pending) context.locals.adminPending = session.pending;
   }
   // ...and only then may ?view= / ?flags= move the flag state for this one
   // request. For everyone else those parameters are never read, so the render,
@@ -344,7 +345,21 @@ export const onRequest = defineMiddleware(async (context, next) => {
         auditBasic('(unknown user)', 'basic auth: bad credentials', false);
       }
     }
-    if (!open && !adminCookieOk && !basicOk) {
+    // A UI account that still has to choose its own password (utils/adminAccounts.ts): the password page, its API
+    // and sign-out (already open) are its whole admin. Every other /admin page sends it to the password page and
+    // every other API refuses it; it was never adminAuthed, so no admin tool renders for it anywhere else either.
+    const pending = !adminCookieOk && !basicOk ? context.locals.adminPending : undefined;
+    if (pending && !open) {
+      if (url.pathname === '/admin/password' || url.pathname === '/admin/api/password') {
+        context.locals.adminActor = pending.user;
+      } else if (url.pathname.startsWith('/admin/api/')) {
+        return early(Response.json({ ok: false, error: 'choose your password first' },
+          { status: 403, headers: { 'Cache-Control': 'no-store' } }));
+      } else {
+        return early(context.redirect('/admin/password', 302));
+      }
+    }
+    if (!open && !pending && !adminCookieOk && !basicOk) {
       if (url.pathname.startsWith('/admin/api/')) {
         return early(Response.json({ ok: false, error: 'auth required' },
           { status: 401, headers: { 'Cache-Control': 'no-store' } }));
