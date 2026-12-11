@@ -97,7 +97,8 @@ describe("'cfb-fourth-downs': the college Fourth Downs board", () => {
         expect(html).toContain('every game counted, FCS opponents and the postseason included');
         expect(html).not.toContain('FBS vs FBS games only');
         expect(html).toMatch(/\d\.\d%</);
-        expect(html).not.toContain('NaN');
+        // a NaN in a cell's text (CI checks out under a path with 'NaN' in it, so script URLs carry the word)
+        expect(html).not.toMatch(/>[^<>]*NaN[^<>]*</);
         const ids = order(html);
         expect(ids.length).toBe(136);
         // the 100 FCS rows of team_tendencies are not on the board
