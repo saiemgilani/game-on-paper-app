@@ -1,7 +1,9 @@
 import type { APIRoute } from 'astro';
 import { getSecret } from 'astro:env/server';
-import { clientIp, sendToIngest, validateClientEvent } from '../../utils/telemetry';
+import { clientIp, isJobRequest, sendToIngest, validateClientEvent } from '../../utils/telemetry';
 import { capRequest } from '../../utils/feedback';
+import { PRO_COOKIE } from '../../utils/pro';
+import { proSessionEmail, readStoredEntitlement } from '../../resources/pro';
 
 export const prerender = false;
 
@@ -25,8 +27,10 @@ export const POST: APIRoute = async (context) => {
     const capped = await capRequest(context.request, 16 * 1024).catch(() => undefined); // undefined: the upload broke off
     if (capped === null) return json({ ok: false }, 413);
     const body = await capped?.json().catch(() => null);
+    const cookie = context.request.headers.get('cookie');
+    if (body?.type === 'feature' && isJobRequest(cookie)) return json({ ok: true }, 200); // the evidence job's loads are not a reader's
     const event = validateClientEvent(body ?? {}, context.request.headers.get('user-agent') ?? '',
-      ip === 'unknown' ? null : ip);
+      ip === 'unknown' ? null : ip, body?.type === 'feature' ? await viewerTier(cookie) : undefined);
     if (!event) return json({ ok: false }, 400);
 
     const key = getSecret('GOP_INGEST_KEY') ?? '';
@@ -38,6 +42,16 @@ export const POST: APIRoute = async (context) => {
     return json({ ok: true }, 200); // fail-open even here
   }
 };
+
+// The plan a feature event is counted under: the signed-in customer's live tier, else 'free' (no session, no live
+// entitlement, or a lookup that failed). The address is read to find the plan and goes no further.
+async function viewerTier(cookie: string | null): Promise<string> {
+  if (!cookie?.includes(`${PRO_COOKIE}=`)) return 'free';
+  try {
+    const email = await proSessionEmail(cookie, getSecret('PRO_COOKIE_SECRET'));
+    return (email && (await readStoredEntitlement(email))?.tier) || 'free';
+  } catch { return 'free'; }
+}
 
 function json(obj: unknown, status: number) {
   return new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json' } });

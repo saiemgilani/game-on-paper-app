@@ -28,6 +28,7 @@ import { readCapped } from '../utils/feedback';
 import { isFeatureEnabled } from '../utils/features';
 import { PLUS_NEXT_COOKIE, plusReturnPath, signInLanding } from '../utils/plus';
 import { readCookie, sessionCookie } from '../utils/preview';
+import { featureEvent } from '../utils/telemetry';
 import {
     activeEntitlement, activeStoredEntitlement, digestEntrants, digestText, hasPlus, mintProCookie, parseBoardFilters, proCookieIssuedS, verifyProCookie, PRO_ANALYST_PDFS_PER_MONTH, PRO_COOKIE, PRO_COOKIE_TTL_S,
     PRO_AUTH_RETRY_S, PRO_FILES_PER_DAY, PRO_TOKEN_TTL_S, type BoardEntrant, type BoardFilters, type ProEntitlement,
@@ -287,7 +288,8 @@ export async function signInEntitlement(email: string, locals: App.Locals): Prom
 export async function proSignInResponse(email: string, secret: string, requestUrl: string, locals: App.Locals, issuedS?: number,
                                         cookieHeader?: string | null): Promise<Response> {
     const plusOn = isFeatureEnabled('gop-plus', locals);
-    const landing = signInLanding(plusOn ? (await readStoredEntitlement(email))?.tier : undefined, isFeatureEnabled('pro', locals), plusOn);
+    const tier = (await readStoredEntitlement(email))?.tier;
+    const landing = signInLanding(plusOn ? tier : undefined, isFeatureEnabled('pro', locals), plusOn);
     // read and cleared whatever the flag says; followed only while 'gop-plus' is on, so a value left from a time
     // it was on is not followed by a sign-in after it comes back
     const nextRaw = readCookie(cookieHeader ?? null, PLUS_NEXT_COOKIE);
@@ -301,6 +303,8 @@ export async function proSignInResponse(email: string, secret: string, requestUr
     });
     // spent either way: a stale or refused value is not tried again on the next sign-in
     if (nextRaw !== null) res.headers.append('Set-Cookie', sessionCookie(PLUS_NEXT_COOKIE, '', 0, requestUrl));
+    // counted here: the sign-in is a redirect no page script sees
+    featureEvent('Sign In', tier, new URL(requestUrl).pathname, cookieHeader ?? null);
     return res;
 }
 

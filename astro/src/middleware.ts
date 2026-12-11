@@ -2,7 +2,7 @@ import { defineMiddleware } from 'astro:middleware';
 import { getSecret } from 'astro:env/server';
 import { captureException } from '@sentry/cloudflare';
 import {
-  auditAdmin, createCollector, gopStorage, sendToIngest, clientIp, type GopCollector,
+  auditAdmin, createCollector, featureEvent, gopStorage, sendToIngest, clientIp, type GopCollector,
 } from './utils/telemetry';
 import { checkBasicAuth } from './resources/admin';
 import {
@@ -413,6 +413,10 @@ export const onRequest = defineMiddleware(async (context, next) => {
       path: url.pathname.slice(0, 300), game_id: collector.game_id, context: null } });
     emit(context, collector, url, null, 500, t0, key);
     throw err;
+  }
+  // 'Flag Preview Opened': a page of the /preview surface rendered for a cookie holder
+  if (previewRewrite && response.status === 200 && (response.headers.get('content-type') ?? '').startsWith('text/html')) {
+    gopStorage.run(collector, () => featureEvent('Flag Preview Opened', context.locals.plus?.tier, url.pathname, context.request.headers.get('cookie')));
   }
   emit(context, collector, url, response, response.status, t0, key);
   return withPlusTeaserNext(withFontPreload(withPageCacheTag(context, withPreviewCacheGuard(context, response))), plusTeaserNext, url);

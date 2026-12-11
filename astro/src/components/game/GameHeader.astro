@@ -135,9 +135,15 @@ const plusExport = isFeatureEnabled('gop-plus', Astro.locals) && !!game?.plays?.
     </header>
     {spot && homeSide && awaySide && <BallSpotStrip spot={spot} homeTeam={homeSide.team} awayTeam={awaySide.team} />}
     {plusExport && (
+        <Fragment>
         <p class="text-small text-center text-muted m-0 mt-2" id="plus-export">
             Download CSV: <a href={plusExportHref(league, exportId, 'plays.csv')} rel="nofollow">Play-by-play</a> / <a href={plusExportHref(league, exportId, 'box.csv')} rel="nofollow">Box score</a> (Plus)
         </p>
+        <script>
+            import { track } from "../../utils/track";
+            document.getElementById('plus-export')?.addEventListener('click', (e) => { if ((e.target as Element).closest('a')) track('Plus Export'); });
+        </script>
+        </Fragment>
     )}
     {/* Written once here because BOTH game-page twins (components/game and the
         frozen components/game/classic) import this header, so the admin tools

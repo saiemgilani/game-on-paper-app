@@ -1,4 +1,5 @@
 <script>
+    import { track } from "../../utils/track";
     // 'share-card' (preview): share the game's link, or the ?spoilers=off link
     // whose preview leaves the score out. The Web Share sheet where the browser
     // has one; otherwise the link is copied and a toast says so. The menu opens
@@ -13,6 +14,7 @@
 
     async function share(href) {
         open = false;
+        track('Share Card');
         if (navigator.share) {
             try {
                 await navigator.share({ url: href });

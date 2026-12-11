@@ -15,6 +15,10 @@ const { rest } = Astro.props;
 // the path the visitor asked for: on /preview/<path> the render's own URL is the rewrite target
 const here = Astro.originPathname ?? Astro.url.pathname;
 ---
+<script>
+    import { track } from "../../utils/track";
+    track('Paywall Seen');
+</script>
 <div class="container mb-4" data-flag="plus-teasers">
     <div class={`${PLUS_GATED_CLASS} border rounded p-3`} id="plus-teaser">
         <p class="mb-2"><strong>See {rest} with Game on Paper Plus.</strong></p>

@@ -162,10 +162,41 @@ export async function timedFetch(url: string, init?: RequestInit, extra: TimedFe
 
 export type ClientEventBody = { type?: string; name?: unknown; value?: unknown; path?: unknown; game_id?: unknown };
 
-export function validateClientEvent(body: ClientEventBody, ua: string, ip: string | null): GopEvent | null {
-  if (body?.type !== 'js_error' && body?.type !== 'web_vital') return null;
+/** The feature and funnel events, each a gop.client_event row. The browser sends six (utils/track.ts, also a
+ * Plausible custom event of the same name; test/telemetry.test.ts keeps the senders in step); 'Sign In' and
+ * 'Flag Preview Opened' are counted on the server (featureEvent), where a redirect or a rewrite happens. */
+export const FEATURE_EVENTS = ['Paywall Seen', 'Checkout Started', 'Sign In', 'Plus Export', 'Leaderboard Filter',
+  'Flag Preview Opened', 'Share Card', 'Feedback Sent'] as const;
+export type FeatureEvent = (typeof FEATURE_EVENTS)[number];
+/** Counted by the server alone: /api/client-log refuses them, so a browser cannot add to the sign-in count. */
+export const SERVER_FEATURE_EVENTS: readonly unknown[] = ['Sign In', 'Flag Preview Opened'] satisfies FeatureEvent[];
+
+// Who did it is the plan alone: no address, ip or user agent.
+// ponytail: the plan rides in `type` ('feature:plus') because gop.client_event has no column for it; a `tier`
+// column (a schema change) if a query needs to group without LIKE 'feature:%'
+function featureRow(name: FeatureEvent, tier: string, path: string, gameId: string | null): GopEvent {
+  return { table: 'client_event', row: { type: `feature:${tier}`, name, value: null, path: path.slice(0, 300), game_id: gameId, ua: null, ip: null } };
+}
+
+/** A feature event counted on the server. Rides the request's collector like auditAdmin: outside one, dropped.
+ * A request carrying the Cloudflare skip rule's cookie is the evidence job's or the journey's, not a reader's. */
+export function featureEvent(name: FeatureEvent, tier: string | undefined, path: string, cookieHeader: string | null): void {
+  if (isJobRequest(cookieHeader)) return;
+  gopStorage.getStore()?.events.push(featureRow(name, tier ?? 'free', path, null));
+}
+
+/** scripts/flag-evidence.mjs and scripts/journey-check.mjs send the skip rule's cookie on every request. */
+export const isJobRequest = (cookieHeader: string | null): boolean => /(?:^|;\s*)gop_evidence=/.test(cookieHeader ?? '');
+
+/** `tier` is the viewer's plan for a feature event ('free' without one): pages/api/client-log.ts reads it from the session. */
+export function validateClientEvent(body: ClientEventBody, ua: string, ip: string | null, tier = 'free'): GopEvent | null {
+  if (body?.type !== 'js_error' && body?.type !== 'web_vital' && body?.type !== 'feature') return null;
   const gameId = body.game_id ? String(body.game_id).slice(0, 20) : null;
   const path = String(body.path ?? '').slice(0, 300);
+  if (body.type === 'feature') {
+    if (!(FEATURE_EVENTS as readonly unknown[]).includes(body.name) || SERVER_FEATURE_EVENTS.includes(body.name)) return null;
+    return featureRow(body.name as FeatureEvent, tier, path, gameId);
+  }
   if (body.type === 'js_error') {
     return { table: 'error_log', row: {
       service: 'client', level: 'error', message: String(body.name ?? '').slice(0, 500),
