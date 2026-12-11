@@ -16,6 +16,7 @@ import { isPlusGatedPage, plusGatedPageNames, teamBoardLive } from '../src/utils
 const situational = JSON.parse(readFileSync(new URL('./fixtures/cfb-situational-2025.json', import.meta.url)).toString()).data;
 const tendencies = JSON.parse(readFileSync(new URL('./fixtures/cfb-fourth-downs-tendencies-2025.json', import.meta.url)).toString()).data;
 
+const board = vi.hoisted(() => ({ down: false }));
 vi.mock('../src/utils/telemetry', async (orig) => ({
     ...(await orig<typeof import('../src/utils/telemetry')>()),
     wrappedFetch: async () => new Response('{"data":[]}', { status: 200 }),
@@ -29,7 +30,7 @@ vi.mock('../src/resources/sdv', async (orig) => {
             throw new Error(`unexpected team_summaries read ${league} ${category}`);
         },
         // the real join and ranking over the captured rows: the FBS membership is the team_summaries rows
-        retrieveCfbFourthDowns: async () => m.rankCfbFourthDowns(situational, tendencies),
+        retrieveCfbFourthDowns: async () => (board.down ? [] : m.rankCfbFourthDowns(situational, tendencies)),
         retrievePercentiles: async () => [],
         sdvIngestStamp: async () => undefined,
     };
@@ -62,6 +63,7 @@ describe("'cfb-situational': the college Situational board", () => {
         for (const h of ['Early Down EPA/Play', 'Opp 3rd Down SR<', 'Red Zone SR<', 'Opp 3rd Down Distance']) expect(html).toContain(h);
         expect(html).toContain('data-flag="cfb-situational"');
         expect(html).not.toContain('data-flag="nfl-situational"');
+        expect(html.split('<div data-flag="cfb-situational">')[1]).toContain('/year/2025/team/');
         expect(html).toContain('Data shown is from FBS vs FBS games only.');
         expect(html).toMatch(/\d\.\d%</);
         expect(html).not.toContain('>N/A<');
@@ -94,6 +96,9 @@ describe("'cfb-fourth-downs': the college Fourth Downs board", () => {
         for (const h of ['>Decisions<', '>Go Rate<', 'Model Go Rate', 'Went When Told Go', 'Model Agreement', 'Conversion Rate', 'WP Left/Decision', 'Total WP Left']) expect(html).toContain(h);
         for (const h of ['Avg Boost', 'Go Rate Over Expected', 'Went When Told To']) expect(html).not.toContain(h);
         expect(html).toContain('data-flag="cfb-fourth-downs"');
+        // the flag root wraps the table too
+        expect(html.split('<div data-flag="cfb-fourth-downs">')[1]).toContain('/year/2025/team/');
+        expect(html).not.toContain('could not be loaded');
         expect(html).toContain('every game counted, FCS opponents and the postseason included');
         expect(html).not.toContain('FBS vs FBS games only');
         expect(html).toMatch(/\d\.\d%</);
@@ -113,6 +118,13 @@ describe("'cfb-fourth-downs': the college Fourth Downs board", () => {
         expect(order(wpHtml)[0]).toBe(String(leastLeft.pos_team_id));
         // and its app-side rank is 1, shown in the rank column
         expect(wpHtml.split(`/year/2025/team/${leastLeft.pos_team_id}"`)[0].split('<tr').pop()).toMatch(/>1</);
+    }, 60_000);
+
+    test('a failed read says so', async () => {
+        board.down = true;
+        try {
+            expect(await render('fourth-downs')).toContain('The fourth-down board could not be loaded.');
+        } finally { board.down = false; }
     }, 60_000);
 
     test('off: not a college category; the NFL board keeps its columns and default sort', () => {

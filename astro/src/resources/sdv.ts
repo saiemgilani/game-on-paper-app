@@ -1258,6 +1258,8 @@ export async function retrieveDeservedWins(season: number, pin?: SdvPin): Promis
 export const CFB_FOURTH_DOWN_READS = ['fourth_decisions', 'fourth_model_go', 'go_rate', 'go_rate_when_model_says_go', 'fourth_agreement_rate',
     'fourth_conversion_rate', 'fourth_wp_left_per_decision', 'fourth_wp_left'];
 const FOURTH_DOWN_LOWER_IS_BETTER = ['fourth_wp_left', 'fourth_wp_left_per_decision'];
+/** each of the board's two reads gives up after this, and the board says it could not be loaded */
+export const CFB_FOURTH_DOWNS_TIMEOUT_MS = 8000;
 export function rankCfbFourthDowns(teams: Record<string, any>[], tendencies: Record<string, any>[]): SDVTeamSummary[] {
     const byTeam = new Map(tendencies.map((t) => [String(t.pos_team_id), t]));
     const rows = teams.flatMap((s) => {
@@ -1282,7 +1284,7 @@ export function rankCfbFourthDowns(teams: Record<string, any>[], tendencies: Rec
 }
 export async function retrieveCfbFourthDowns(season: number, pin?: SdvPin): Promise<SDVTeamSummary[]> {
     const read = (table: string, select: string[], limit: string, p?: SdvPin) => requestSDV(table, new URLSearchParams({ season: String(season), select: select.join(','), limit }),
-        undefined, 60 * 60 * 24 * 3, true, leagueSource('cfb'), false, undefined, p)
+        undefined, 60 * 60 * 24 * 3, true, leagueSource('cfb'), false, CFB_FOURTH_DOWNS_TIMEOUT_MS, p)
         .then((c: SDVAPIResponse<Record<string, any>>) => c?.data ?? [])
         .catch((err: unknown) => { console.error(`ERROR while loading ${table} for the ${season} fourth-down board: ${err}`); return []; });
     // the stamp the board shows is team_tendencies' (TeamLeaderboardPage.astro), so only that read is pinned

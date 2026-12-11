@@ -41,6 +41,7 @@ const turnoverBoard = category === TURNOVER_LUCK && flagged.includes(category);
 const situationalBoard = category === SITUATIONAL && flagged.includes(category);
 // Q4 'cfb-fourth-downs': the college Fourth Downs board reads cfb.team_tendencies, and its stamp is that table's
 const fourthBoard = league === 'cfb' && category === FOURTH_DOWNS && flagged.includes(category);
+const collegeFlag = league !== 'cfb' ? undefined : fourthBoard ? 'cfb-fourth-downs' : situationalBoard ? 'cfb-situational' : undefined;
 const pin = sdvPin(await sdvIngestStamp(league, dvpBoard ? 'defense_vs_position' : fourthBoard ? 'team_tendencies' : 'team_summaries'));
 // ACC-2026-0092: the conference and Power / Group filter, college only. The board already reads every
 // FBS team, each with its conference in this season, so the filter and its options come from the rows.
@@ -136,5 +137,11 @@ const breadcrumbs: PageBreadcrumb[] = [
             </div>
         </div>
     </div>
-    <TeamLeaderboardTable season={season} category={category} metric={metric} rows={rows} {...(filterName ? { filter, filterName } : {})} />
+    {collegeFlag ? (
+        // the college boards on NFL slugs: the flag root wraps the table too, so the flagged part is the whole board
+        <div data-flag={collegeFlag}>
+            {fourthBoard && rows?.length === 0 && <p class="text-danger">The fourth-down board could not be loaded. Try again in a minute.</p>}
+            <TeamLeaderboardTable season={season} category={category} metric={metric} rows={rows} {...(filterName ? { filter, filterName } : {})} />
+        </div>
+    ) : <TeamLeaderboardTable season={season} category={category} metric={metric} rows={rows} {...(filterName ? { filter, filterName } : {})} />}
 </GenericPage>

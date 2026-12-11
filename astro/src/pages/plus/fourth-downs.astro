@@ -13,7 +13,7 @@ import { retrieveCfbFourthDowns, retrieveTeamFourthDowns, retrieveTeamTendencies
 import { CURRENT_YEAR } from '../../utils/constants';
 import { isFeatureEnabled } from '../../utils/features';
 import { LEAGUES, teamLogoUrl } from '../../utils/league';
-import { roundNumber } from '../../utils/misc';
+import { cleanField, roundNumber } from '../../utils/misc';
 import {
     applyFilters, CHOICE_LABEL, DISTANCES, parseFilters, QUARTERS, SCORES, SORTS, toDecision, totals, VERDICTS, ZONES,
     type FourthDownDecisionRow,
@@ -147,7 +147,7 @@ const selects: [string, string, Record<string, string>, string | undefined][] = 
                     <tbody>
                         {board.map((t) => (
                             <tr>
-                                <td class="text-left text-nowrap"><a href={`/plus/fourth-downs?${leagueQuery}season=${season}&team=${t.pos_team_id}`}>{t.pos_team}</a></td>
+                                <td class="text-left text-nowrap"><a href={`/plus/fourth-downs?${leagueQuery}season=${season}&team=${t.pos_team_id}`}>{league === 'cfb' ? cleanField(t, 'pos_team') : t.pos_team}</a></td>
                                 <td class="text-center numeral">{t.fourth_decisions}</td>
                                 <td class="text-center numeral">{pctCell(t.go_rate)}</td>
                                 <td class="text-center numeral">{pctCell(t.fourth_agreement_rate)}</td>
