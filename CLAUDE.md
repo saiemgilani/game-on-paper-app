@@ -409,10 +409,31 @@ account per 10 minutes). The service account and the shared login can read the t
 - **What approval does:** it only shows "ready to promote". The flip stays a reviewed PR that the owner opens.
 Logic and tests: `utils/flagVotes.ts`, `test/flagVotes.test.ts`.
 
+## Ops checks
+- **Post-deploy smoke** (`deploy.yml`): `deploy-web` ends with `node scripts/smoke-check.mjs` (ten routes in
+  `astro/scripts/lib/smoke-checks.mjs`: status, a known string, a time limit, sent with `CF_EVIDENCE_BYPASS`), and
+  `smoke-api` runs `scripts/api-host/gop-api-smoke.sh` on the API host over SSH (nginx, both pools, one `/process`).
+  The Cloudflare skip rule covers `gameonpaper.com` only, which is why the API is checked on the host. A red smoke
+  step means the deploy is live and wrong: read the step summary; it rolls nothing back.
+- **Nightly signed-in journey** (`journey.yml`, 10:30 UTC): signs in as the test customer through
+  `POST /api/journey-token` and the real `/pro/auth` steps, then opens `/account` and `/plus`. Secrets: Worker
+  `JOURNEY_KEY` + `JOURNEY_EMAIL`, repo `JOURNEY_KEY` (same value) and `DISCORD_ALERT_WEBHOOK_URL`. With the repo
+  key unset the run passes saying "not set up" and the route is a 404; set the Worker secrets before the repo one.
+  `JOURNEY_EMAIL` is a role address, never a person's (the evidence job screenshots pages signed in as it). A leaked
+  key: remove the test customer's entitlement in `/admin`, then rotate both secrets. `flag-evidence` uses the same
+  sign-in for `/plus` and `/pro` pages (its cookie is scoped to those paths, so teaser cards still read as a reader
+  without Plus).
+- **Feature and funnel events**: the names are `FEATURE_EVENTS` (`utils/telemetry.ts`); each is a
+  `gop.client_event` row with `type = 'feature:<tier>'`, `name = <event>` and no ip or user agent. The browser sends
+  one with `track('<name>')` (`utils/track.ts`, also a Plausible custom event), called from the component that owns
+  the action; the server counts `Sign In` and `Flag Preview Opened` with `featureEvent('<name>', ...)`. A new event
+  is a name in the list plus one call; `test/telemetry.test.ts` fails when the two drift. Never add the call to the
+  shared layout or `Scripts.astro`: a script tag there changes every byte-identity capture under `test/`.
+
 ## Guardrails
 - Branch + PR, never push `main`. Stage explicit paths. One logical change per PR.
-- After merging a GOP PR, the deploy runs on push to `main`; smoke the deployed
-  URL (status, and grep the HTML) before calling it shipped.
+- After merging a GOP PR, the deploy runs on push to `main` and smokes itself (above); check the run's
+  `Smoke check the site` and `smoke-api` results before calling it shipped.
 
 ## Model registry
 Fitted constants that ship in `python/`. Each row's artifact is the source of
