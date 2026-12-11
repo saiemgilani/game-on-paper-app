@@ -44,7 +44,11 @@ export async function verifyAdminCookie(value: string | undefined | null, secret
 export type AdminRole = 'owner' | 'reviewer';
 export type AdminAccount = { u: string; name: string; role: AdminRole; salt: string; hash: string; iter: number };
 /** who an admin request is: a named account, or the scripted service account (basic auth) */
-export type AdminUser = { user: string; name: string; role: AdminRole | 'service' };
+export type AdminUser = {
+    user: string; name: string; role: AdminRole | 'service';
+    /** where a named account is kept: the ADMIN_ACCOUNTS secret, or a KV row the Accounts tab manages (utils/adminAccounts.ts) */
+    source?: 'secret' | 'ui';
+};
 
 export const ADMIN_USERNAME_RE = /^[a-z0-9-]{2,24}$/;
 /** the Workers runtime refuses PBKDF2 above 100,000 iterations; every account uses exactly that */
@@ -63,6 +67,30 @@ function b64Bytes(s: unknown, len: number): Uint8Array | null {
 const canonB64 = (b: Uint8Array) => btoa(String.fromCharCode(...b));
 
 /**
+ * Validate one account entry: the ADMIN_ACCOUNTS secret's, or a UI account's KV row (utils/adminAccounts.ts), which
+ * must pass the same checks. `at` names the entry in the error; an error never quotes a value. The account comes
+ * back in canonical form.
+ */
+export function validateAccountEntry(e: unknown, at: string): { account: AdminAccount } | { error: string } {
+    if (!e || typeof e !== 'object') return { error: `${at}: not an object` };
+    const { u, name, role, salt, hash, iter } = e as Record<string, unknown>;
+    if (typeof u !== 'string' || !ADMIN_USERNAME_RE.test(u)) return { error: `${at}: u must match [a-z0-9-]{2,24}` };
+    // the audit actor of a pre-accounts shared-login session; a named account can't take it
+    if (u === 'admin-cookie') return { error: `${at}: u admin-cookie is reserved` };
+    if (typeof name !== 'string' || !name.trim() || name.length > 60) return { error: `${at}: name must be 1-60 characters` };
+    if (role !== 'owner' && role !== 'reviewer') return { error: `${at}: role must be owner or reviewer` };
+    const saltBytes = b64Bytes(salt, 16);
+    if (!saltBytes) return { error: `${at}: salt must be 16 bytes of base64` };
+    const hashBytes = b64Bytes(hash, 32);
+    if (!hashBytes) return { error: `${at}: hash must be 32 bytes of base64` };
+    // one cost for everyone, so an unknown user's dummy hash takes exactly as long as a real one
+    if (iter !== PBKDF2_ITER) return { error: `${at}: iter must be ${PBKDF2_ITER}` };
+    // kept in canonical base64 (atob also takes unpadded or spaced spellings): the login
+    // compares against pbkdf2()'s btoa output, which a non-canonical spelling would never match
+    return { account: { u, name: name.trim(), role, salt: canonB64(saltBytes), hash: canonB64(hashBytes), iter: PBKDF2_ITER } };
+}
+
+/**
  * Parse and validate the ADMIN_ACCOUNTS secret. Never throws: a bad value is an
  * `error` naming the entry and field (never a value), and the caller falls back to
  * the shared login rather than locking everyone out.
@@ -77,24 +105,11 @@ export function parseAdminAccounts(raw: string | undefined | null):
     const accounts: AdminAccount[] = [];
     for (const [i, e] of list.entries()) {
         const at = `entry ${i + 1}`;
-        if (!e || typeof e !== 'object') return { error: `${at}: not an object` };
-        const { u, name, role, salt, hash, iter } = e as Record<string, unknown>;
-        if (typeof u !== 'string' || !ADMIN_USERNAME_RE.test(u)) return { error: `${at}: u must match [a-z0-9-]{2,24}` };
-        // the audit actor of a pre-accounts shared-login session; a named account can't take it
-        if (u === 'admin-cookie') return { error: `${at}: u admin-cookie is reserved` };
-        if (seen.has(u)) return { error: `${at}: duplicate user ${u}` };
-        seen.add(u);
-        if (typeof name !== 'string' || !name.trim() || name.length > 60) return { error: `${at}: name must be 1-60 characters` };
-        if (role !== 'owner' && role !== 'reviewer') return { error: `${at}: role must be owner or reviewer` };
-        const saltBytes = b64Bytes(salt, 16);
-        if (!saltBytes) return { error: `${at}: salt must be 16 bytes of base64` };
-        const hashBytes = b64Bytes(hash, 32);
-        if (!hashBytes) return { error: `${at}: hash must be 32 bytes of base64` };
-        // one cost for everyone, so an unknown user's dummy hash takes exactly as long as a real one
-        if (iter !== PBKDF2_ITER) return { error: `${at}: iter must be ${PBKDF2_ITER}` };
-        // kept in canonical base64 (atob also takes unpadded or spaced spellings): the login
-        // compares against pbkdf2()'s btoa output, which a non-canonical spelling would never match
-        accounts.push({ u, name: name.trim(), role, salt: canonB64(saltBytes), hash: canonB64(hashBytes), iter: PBKDF2_ITER });
+        const v = validateAccountEntry(e, at);
+        if ('error' in v) return v;
+        if (seen.has(v.account.u)) return { error: `${at}: duplicate user ${v.account.u}` };
+        seen.add(v.account.u);
+        accounts.push(v.account);
     }
     const owners = accounts.filter((a) => a.role === 'owner').length;
     if (owners !== 1) return { error: `exactly one owner is required (found ${owners})` };

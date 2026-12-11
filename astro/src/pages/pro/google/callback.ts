@@ -39,7 +39,7 @@ export const GET: APIRoute = async ({ request, url, locals }) => {
     if ('error' in checked) return back(checked.error === 'unverified' ? 'google-address' : 'google');
     if (!(await signInEntitlement(checked.email, locals))) return back('google-none');
     await recordSignIn(checked.email, 'google');
-    const res = await proSignInResponse(checked.email, secret, request.url, locals);
+    const res = await proSignInResponse(checked.email, secret, request.url, locals, undefined, request.headers.get('cookie'));
     res.headers.append('Set-Cookie', clear()['Set-Cookie']);
     return res;
 };

@@ -12,7 +12,9 @@
     // flaggedTeamCategories); the page passes it only when non-empty, so a viewer without one gets today's props.
     // `siteRanked` (G25, 'deserved-wins-sort'): the unranked columns the board ranks itself, offered as a sort; passed only
     // when non-empty, like flaggedCategories
-    const { season, category, metric, onChangeValue, league = 'cfb', filter = null, flaggedCategories = [], siteRanked = [] } = $props()
+    // `plusCategories`: the flagged categories Plus gates for this viewer (utils/plus.ts plusMark), marked ' (Plus)' like the chart
+    // builder's Plus options; the page passes it only when non-empty
+    const { season, category, metric, onChangeValue, league = 'cfb', filter = null, flaggedCategories = [], siteRanked = [], plusCategories = [] } = $props()
     // a flagged board starts at its producer's floor (college position defense, NFL deserved wins); an earlier year is its 404
     const firstSeason = (c) => teamCategoryFirstSeason(c, league) ?? 0;
     const seasons = LEAGUES[league].seasons.filter((s) => s >= firstSeason(category));
@@ -94,7 +96,7 @@
                 <option value="offensive" selected={(category == 'offensive')}>Offensive</option>
                 <option value="defensive" selected={(category == 'defensive')}>Defensive</option>
                 {#each extraCategories as c}
-                <option value={c} selected={(category == c)}>{toTitleCase(c.replace('-', ' '))}</option>
+                <option value={c} selected={(category == c)}>{toTitleCase(c.replace('-', ' '))}{plusCategories.includes(c) ? ' (Plus)' : ''}</option>
                 {/each}
             </select>
         </div>

@@ -333,6 +333,24 @@ describe('the panel', () => {
         expect(html).not.toMatch(/RAPM|BOBAN|defensive possessions|undefined|NaN/);
         expect(await render([PI.mbbTeam.find((r) => r.qualified === false)], 'mbb')).toContain('below the qualifying minutes');
     });
+    // NM-0290: #748's "more with Plus" caption, checked for the two leagues its tests left out, on their real captures
+    // (A'ja Wilson 2025; South Carolina's most-minutes player, 2025-26)
+    test('WNBA and WBB: without Plus, BPM alone and the caption links Plus; the full panel has no such caption', async () => {
+        const note = 'come with <a href="/pricing#plus">GoP Plus</a>.';
+        const cases = [
+            { league: 'wnba', rows: PI.wnba, season: 2025, bpm: 'impact-bpm', gone: ['rapm', 'adj_rapm', 'spm', 'boban_filtered_skill', 'war'] },
+            { league: 'wbb', rows: [top(PI.wbbTeam)], season: 2026, bpm: 'impact-box_bpm', gone: ['rapm_net'] },
+        ];
+        for (const c of cases) {
+            const free = await container.renderToString(PlayerImpact, { props: { rows: c.rows, season: c.season, name: 'Her', bpmOnly: true }, locals: { league: c.league } as any });
+            expect(free, c.league).toContain(`id="${c.bpm}"`);
+            for (const id of c.gone) expect(free, c.league).not.toContain(`id="impact-${id}"`);
+            expect(free.split(note), c.league).toHaveLength(2);
+            const full = await render(c.rows, c.league, c.season);
+            expect(full, c.league).toContain(`id="${c.bpm}"`);
+            expect(full, c.league).not.toContain('/pricing#plus');
+        }
+    });
     test('a failed read says so; no row says so', async () => {
         expect(await render(null, 'nba')).toContain('id="impact-unavailable"');
         expect(await render([], 'wnba', 2025)).toContain('id="impact-empty"');

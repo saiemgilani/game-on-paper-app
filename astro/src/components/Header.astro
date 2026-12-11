@@ -7,6 +7,7 @@ import { carryAdminParams } from "../utils/adminView";
 import { isCupWindow } from "../utils/nbaCup";
 import SiteSearch from "./search/SiteSearch.svelte";
 import { glossaryNavHref } from "../utils/glossaryNav";
+import { plusMark } from "../utils/plus";
 
 const league: League = Astro.locals.league ?? 'cfb';
 const cfg = LEAGUES[league];
@@ -19,6 +20,8 @@ const others = (Object.keys(LEAGUES) as League[]).filter((lg) => lg !== league
     && (football ? (LEAGUES[lg].sport === 'football' || Astro.locals.preview === true || isFeaturePublic(lg, Astro.locals)) : true)
     && (lg === 'cfb' || isFeatureEnabled(lg, Astro.locals)));
 const lp = (p: string) => leaguePath(league, p);
+// ' (Plus)' after an entry whose page Plus gates once Plus has launched (utils/plus.ts plusMark): '' otherwise
+const pm = (p: string) => plusMark(lp(p), Astro.locals);
 // a switch link keeps an admin's ?view= / ?flags= override, so a cookieless ?view=preview lands on the league it offered
 const switchHref = (lg: League) => carryAdminParams(leaguePath(lg, "/"), Astro.url.search);
 ---
@@ -63,7 +66,7 @@ const switchHref = (lg: League) => carryAdminParams(leaguePath(lg, "/"), Astro.u
                             <li><a class="dropdown-item" href={lp(`/year/${METRIC_YEAR}/players/receiving`)}>Receiving</a></li>
                             {/* behind the 'all-time-leaderboards' flag (on): an admin ?flags=all-time-leaderboards:off drops the entry, and middleware 404s the boards */}
                             {isFeatureEnabled("all-time-leaderboards", Astro.locals) && (
-                                <li><a class="dropdown-item" href={lp("/all-time/players/passing")}>All-Time</a></li>
+                                <li><a class="dropdown-item" href={lp("/all-time/players/passing")}>All-Time{pm("/all-time/players/passing")}</a></li>
                             )}
                             {/* the coach boards are behind the 'coaches' flag: middleware 404s them for everyone else */}
                             {isFeatureEnabled("coaches", Astro.locals) && (
@@ -127,10 +130,10 @@ const switchHref = (lg: League) => carryAdminParams(leaguePath(lg, "/"), Astro.u
                             {/* a season tool, like football's Playoff Projection below: under Tools (Nov 17 decisions, #394) */}
                             {(league === 'mbb' || league === 'wbb') && isFeatureEnabled("bball-bracketology", Astro.locals) && (<li><a href={lp("/bracketology")} class="dropdown-item">Bracketology</a></li>)}
                             {/* behind the 'stat-search' flag: middleware 404s the page for everyone else */}
-                            {football && isFeatureEnabled("stat-search", Astro.locals) && (<li><a href={lp("/search/seasons")} class="dropdown-item">Season Search</a></li>)}
+                            {football && isFeatureEnabled("stat-search", Astro.locals) && (<li><a href={lp("/search/seasons")} class="dropdown-item">Season Search{pm("/search/seasons")}</a></li>)}
                             {/* every league, behind 'game-finder': the route is the site's 404 without it; while 'gop-plus' is on the
                                 link stays for everyone, like the Plus team boards in the category menu, and a viewer without Plus gets the Plus card */}
-                            {isFeatureEnabled("game-finder", Astro.locals) && (<li><a href={lp("/games/find")} class="dropdown-item" id="nav-game-finder">Game Finder</a></li>)}
+                            {isFeatureEnabled("game-finder", Astro.locals) && (<li><a href={lp("/games/find")} class="dropdown-item" id="nav-game-finder">Game Finder{pm("/games/find")}</a></li>)}
                             {football && isFeatureEnabled("player-compare", Astro.locals) && (<li><a href={lp("/players/compare")} class="dropdown-item" id="nav-player-compare">Player Compare</a></li>)}
                             {league === 'cfb' && isFeaturePublic("playoff-projection", Astro.locals) && (<li><a href="/playoff" class="dropdown-item">Playoff Projection</a></li>)}
                             {league === 'cfb' && isFeatureEnabled("prediction-tracker", Astro.locals) && (<li><a href={carryAdminParams("/predictions", Astro.url.search)} class="dropdown-item" id="nav-prediction-tracker">Prediction Tracker</a></li>)}

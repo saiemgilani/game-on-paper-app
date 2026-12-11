@@ -123,6 +123,20 @@ export function isPlusGatedPage(path: string, locals?: { preview?: boolean; flag
         || (isPlusLaunched(locals) && isBasketballPlusPage(path, query, (flag) => isFlagLive(flag, locals)));
 }
 
+/** The marker a link to a Plus page carries (the chart builder's metric and Players options use the same words). */
+export const PLUS_MARK = ' (Plus)';
+
+/**
+ * PLUS_MARK for a link to `path` when Plus has launched for this viewer (isPlusLaunched: 'gop-plus' 'on', or an admin's
+ * ?flags=gop-plus:on) and the page is Plus-gated (isPlusGatedPage). Otherwise '' (the link reads as it always has). It waits
+ * for the launch, not a preview cookie, like the Header's other public-only entries: a preview-only marker would change
+ * every preview viewer's Header and every byte-identity snapshot cut from one. Every viewer gets it once launched,
+ * subscribers too, as in the chart builder: it says where the page belongs, not whether this viewer may open it.
+ */
+export function plusMark(path: string, locals?: { preview?: boolean; flagOverrides?: Record<string, boolean> }): string {
+    return isPlusLaunched(locals) && isPlusGatedPage(path, locals) ? PLUS_MARK : '';
+}
+
 /** The public pages Plus adds, as the pricing card names them: only those whose own flags are on for the viewer. */
 /** BBALL_PLUS_FLAGS grouped as the pricing card names them. */
 const BBALL_PLUS_PARTS: Record<string, string[]> = {
@@ -164,6 +178,51 @@ export function isSharedSignInPath(path: string): boolean {
 /** Machine endpoints: no entitlement is a bare status, never a redirect to a page. */
 export function isPlusApiPath(path: string): boolean {
     return path.startsWith('/plus/api/');
+}
+
+// ---- Return-to after sign-in ----
+
+/**
+ * The page a reader without Plus was sent away from: the middleware sets it on the gate's redirect to the Plus card,
+ * and the sign-in that follows (proSignInResponse, magic link or Google) lands there instead of /plus, then clears it.
+ * A cookie, not a ?next= on /pricing, so the pricing URL (and its cache key) never varies and no link can name a target.
+ * Host-only, HttpOnly, SameSite=Lax: a magic link opened in another browser simply lands on /plus as before.
+ */
+export const PLUS_NEXT_COOKIE = 'gop_plus_next';
+/** Long enough to read the pricing card, ask for a link and open it (a link is good for 15 minutes). */
+export const PLUS_NEXT_TTL_S = 30 * 60;
+const NEXT_MAX = 1024;
+const NEXT_BASE = 'https://return.invalid';
+
+/** Where a sign-in may return to: never back into sign-in, billing, the APIs or a download. */
+function returnable(path: string): boolean {
+    const p = path.replace(/^\/preview(?=\/|$)/, '') || '/';
+    return !/^\/(pro|billing|account|admin|api|plus\/api|plus\/export)(\/|$)/.test(p);
+}
+
+/**
+ * The cookie's value for a gated page's path and query, or null when it is not a page to come back to. Encoded, so the
+ * value has no ';' ',' or space.
+ */
+export function plusNextValue(pathAndQuery: string): string | null {
+    const path = plusReturnPath(encodeURIComponent(pathAndQuery));
+    return path ? encodeURIComponent(path) : null;
+}
+
+/**
+ * The same-origin path a cookie value names, or null. Only a plain absolute path survives: one leading '/', no
+ * backslash, no control character, no scheme or host after resolving, at most NEXT_MAX characters, and a returnable page.
+ */
+export function plusReturnPath(raw: string | null | undefined): string | null {
+    if (!raw || raw.length > NEXT_MAX * 3) return null;
+    let v: string;
+    try { v = decodeURIComponent(raw); } catch { return null; }
+    if (v.length > NEXT_MAX || !v.startsWith('/') || v.startsWith('//') || /[\\\x00-\x1f\x7f]/.test(v)) return null;
+    let u: URL;
+    try { u = new URL(v, NEXT_BASE); } catch { return null; }
+    if (u.origin !== NEXT_BASE) return null;
+    const out = `${u.pathname}${u.search}`;
+    return returnable(u.pathname) ? out : null;
 }
 
 /** Downloads: no entitlement goes to the Plus pricing card instead of a bare 403, since a reader clicked it. */

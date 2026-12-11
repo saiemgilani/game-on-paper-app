@@ -388,7 +388,7 @@ describe('the v2 session in the middleware', () => {
         const { cookie } = await signIn('saiem', OWNER_PW);
         const pub = await mw('/players/4433971', { cookie: `${ADMIN_COOKIE}=${cookie}` });
         expect(pub.locals.adminAuthed).toBe(true);
-        expect(pub.locals.adminUser).toEqual({ user: 'saiem', name: 'Saiem', role: 'owner' });
+        expect(pub.locals.adminUser).toEqual({ user: 'saiem', name: 'Saiem', role: 'owner', source: 'secret' });
         expect(pub.res.headers.get('Cache-Control')).toBe('no-store');
         expect(pub.cacheSet).toHaveBeenCalledWith(false);
         const adm = await mw('/admin', { cookie: `${ADMIN_COOKIE}=${cookie}` });

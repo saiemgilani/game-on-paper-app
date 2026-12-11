@@ -415,13 +415,6 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         leagues: ['cfb'], routes: ['/', '/?sort=quality', '/?sort=wp'], reads: ['cfb/team_summaries'],
         sources: ['ESPN scoreboard'], gates: ['live-game-check'], prs: [568],
     },
-    'nfl-pregame-projection': {
-        // the Matchup Builder renders it for two chosen team-seasons; an unplayed game's page from week 5, this season only
-        leagues: ['nfl'], routes: ['/nfl/game/matchup?awaySeason=2024&awayTeamId=12&homeSeason=2025&homeTeamId=2'],
-        reads: [], sources: ['nfl/team_summaries (net_adj_epa, already read by both pages; valid_games, read only with the flag on)'],
-        gates: ['owner-decision'], prs: [762],
-        todo: 'an unplayed NFL game page shows it only in season (week 5 on, both teams on 4+ games of this season); add one to routes then. The share card, prediction tracker and slate sort pass no games played, so they show no NFL projection yet',
-    },
     'nfl-turnover-luck': {
         // a Plus board: promoting it with 'gop-plus' on puts it behind the Plus card
         leagues: ['nfl'], routes: ['/nfl/year/2025/teams/turnover-luck', '/nfl/year/2021/teams/turnover-luck'], reads: ['nfl/team_summaries'],
@@ -584,5 +577,13 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         reads: [], sources: ['KV: saved teams', 'the game page\'s payload (CSV export)'],
         gates: ['owner-decision'], prs: [541, 720, 721],
         todo: "promoting this also opens the NFL fourth-down view ('nfl-fourth-down', on since #742), which no card checks: look at /plus/fourth-downs?league=nfl&season=2025 with a Plus session first",
+    },
+    'admin-accounts': {
+        // owner-only, behind the admin login: no public route renders it, and no preview viewer without an owner session sees it
+        leagues: ['site'], routes: ['/admin/login'], reads: [],
+        sources: ['KV: GOP_ADMIN admin:account:<user> and admin:sessver:<user>', 'the ADMIN_ACCOUNTS secret'],
+        selector: null, gates: ['owner-decision'], prs: [767],
+        todo: 'before promotion: the owner adds a reviewer, signs in as them through the first-sign-in password change, '
+            + 'resets and removes them, and checks each step in the Audit tab; then the README calls admin-accounts.ps1 break-glass only',
     },
 };

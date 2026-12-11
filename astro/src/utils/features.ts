@@ -379,8 +379,9 @@ export const FLAGS: Record<string, FeatureState> = {
     // N1: the NFL pregame projection (favorite, margin, win probability) on an unplayed NFL game's page and in the NFL
     // Matchup Builder, from the team summaries' net_adj_epa with sportsdataverse-py's NFL fit (NFL_PREGAME_PREDICTION in
     // resources/sdv.ts: a slope per games played, so only once both teams have 4+ games, and only on this season's
-    // ratings). Off: the NFL shows no projection, as before (the CFB constants were never fit on NFL ratings).
-    'nfl-pregame-projection': 'preview',
+    // ratings). Off: the NFL shows no projection, as before (the CFB constants were never fit on NFL ratings). 'on'
+    // (owner 2026-12-11 00:54 ET, "turn on if cfb version also available for everyone": the CFB projection has no gate).
+    'nfl-pregame-projection': 'on',
     // The NFL Plus team boards (owner 2026-12-06, Option 1): /nfl/year/<y>/teams/turnover-luck (giveaways and takeaways
     // against the producer's expected turnovers, and its turnover luck) and /nfl/year/<y>/teams/situational (early downs,
     // third downs, red zone), from published nfl.team_summaries columns (routes/leaderboards.ts NFL_FLAGGED_TEAM_CATEGORIES).
@@ -919,11 +920,21 @@ export const FLAGS: Record<string, FeatureState> = {
     // EPA/play, best first, or game order. A page script hides and reorders the row pairs; no request. Both leagues.
     // Off: no bar and the rows carry no data attributes, so the section is byte-for-byte today's.
     'game-drive-filters': 'preview',
-    // G26 (ACC-2026-0358): the Fourth Down Decisions table moves into the Team Stats panel under Turnovers, the
-    // column's white space (SituationalSection.svelte's `decisions` slot; DecisionSummary.astro `embedded`), and its own
-    // panel goes. It keeps the #decision-summary-panel anchor, says the rows are the full game (Team Stats has a span
-    // picker), and sits in the phone layout's Drives tab beside Turnovers. Both leagues. Off: the panel as before.
+    // G26 (ACC-2026-0358): the Fourth Down Decisions table moves into the Team Stats panel, after the island's last
+    // table (Turnovers): in the phone layout's Drives tab right under it, on desktop across the panel's foot
+    // (GamePage.astro, DecisionSummary.astro `embedded`). A sibling of the island, never a slot in it, so the island's
+    // markup never changes. Its own panel goes; it keeps the #decision-summary-panel anchor (a phone jump to it switches
+    // tabs, GamePhoneBlock.astro) and says the rows are the full game (Team Stats has a span picker). Both leagues.
+    // Off: the panel as before, byte-for-byte.
     'decision-in-team-stats': 'preview',
+    // ACC-2026-0141: admin accounts managed in /admin instead of the owner's script (the spec is in the PR that
+    // added this flag). Reviewer accounts live in KV (GOP_ADMIN admin:account:<user>,
+    // utils/adminAccounts.ts) beside the ADMIN_ACCOUNTS secret, which keeps the owner and always wins on a name.
+    // Not 'off': those reviewers can sign in (sign-in can't wait on a preview cookie), a new one must choose a
+    // password first (/admin/password), and the owner gets the Accounts tab (with the preview cookie while
+    // 'preview'). 'off' is the kill switch: KV accounts are ignored, the tab and its APIs are gone, and sign-in is
+    // byte-for-byte today's. scripts/admin-accounts.ps1 keeps working either way (it never touches admin:account:*).
+    'admin-accounts': 'preview',
 };
 
 /** The flags an admin can flip per request -- what the admin tools list. */

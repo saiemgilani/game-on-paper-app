@@ -1,15 +1,21 @@
 ---
 import type { MarkdownLayoutProps } from 'astro';
 import GenericPage, { type PageBreadcrumb } from './GenericPage.astro';
+import { isPlusLaunched } from '../utils/features';
 
 type Props = MarkdownLayoutProps<{
   title: string;
   subtitle: string;
+  /** what on the page is now Plus (a changelog entry written before it was), shown once 'gop-plus' is on: "The all-time boards ..." */
+  plus?: string;
 }>;
 
 // Now, `frontmatter`, `url`, and other Markdown layout properties
 // are accessible with type safety
 const { frontmatter, url } = Astro.props;
+// a sentence naming the features below that Plus now gates, once Plus has launched (not for a preview cookie, as the
+// Header's Plus marks); before that the page is as it was
+const plusNote = frontmatter.plus && isPlusLaunched(Astro.locals) ? frontmatter.plus : null;
 
 const breadcrumbs: PageBreadcrumb[] = [
     { title: "Changelog", url: "/changelog", active: false },
@@ -20,6 +26,7 @@ const breadcrumbs: PageBreadcrumb[] = [
 <GenericPage title={`${frontmatter.title} | Changelog | Game on Paper`} subtitle={frontmatter.subtitle} slug={frontmatter.title} breadcrumbs={breadcrumbs}>
   <div class="container mb-3">
     <h1 class="mb-0">{frontmatter.subtitle}</h1>
+    {plusNote && <p class="text-muted text-small mb-0 mt-1" data-changelog-plus>{plusNote} They come with <a href="/pricing#plus">GoP Plus</a>.</p>}
   </div>
   <div class="container">
   <div class="row mb-3">

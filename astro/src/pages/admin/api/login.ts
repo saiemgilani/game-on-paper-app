@@ -4,7 +4,7 @@ import { getSecret } from 'astro:env/server';
 import {
     ADMIN_COOKIE, ADMIN_SESSION_TTL_S, checkAccountPassword, mintAdminCookie, mintAdminSession, timingSafeEqual,
 } from '../../../utils/adminSession';
-import { adminAuthConfig, failBuckets, firstThrottleInWindow, loginIp, loginLocked, readSessVer, recordLoginFailure } from '../../../utils/adminAuth';
+import { adminAuthConfig, signInCandidates, failBuckets, firstThrottleInWindow, loginIp, loginLocked, readSessVer, recordLoginFailure } from '../../../utils/adminAuth';
 import { sessionCookie } from '../../../utils/preview';
 import { auditAdmin } from '../../../utils/telemetry';
 
@@ -41,18 +41,25 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const lock = await loginLocked(ip, buckets);
     if (lock) {
         // one row per IP, account and window: a locked-out client hammering the form can't flood the log
-        const known = cfg.mode === 'accounts' && cfg.accounts.some((a) => a.u === u);
+        const known = cfg.mode === 'accounts' && cfg.accounts.some((a) => a.u === u);  // a UI account's throttle row reads 'unknown': no KV read before the lock
         if (await firstThrottleInWindow(ip, 'form', known ? u : 'unknown')) audit(known ? u : '(unknown user)', 'throttled', false);
         return back(lock === 'burst' ? 'busy' : 'locked');
     }
 
     let cookie: string | null = null;
     let actor = '(unknown user)';
+    let location = '/admin';
     if (cfg.mode === 'accounts') {
-        const acct = await checkAccountPassword(cfg.accounts, u, p);
-        if (cfg.accounts.some((a) => a.u === u)) actor = u;
+        // the secret's accounts, plus a UI account by this name (utils/adminAccounts.ts) when the flag allows
+        const cand = await signInCandidates(cfg, u);
+        const acct = await checkAccountPassword(cand.accounts, u, p);
+        if (cand.accounts.some((a) => a.u === u)) actor = u;
+        // a UI account that must choose its own password first goes there, and its session reaches nothing else
+        if (acct && cand.ui && acct.u === cand.ui.u && cand.ui.mustChange) location = '/admin/password';
+        // the UI store could not be read: say so, and don't count it as a wrong password
+        if (cand.unavailable) { audit(actor, 'account store unavailable', false); return back('unavailable'); }
         if (acct) {
-            const ver = await readSessVer(acct.u);
+            const ver = await readSessVer(acct.u, cand.ui && acct.u === cand.ui.u ? 'ui' : 'secret');
             if (ver === null) { audit(actor, 'session store unavailable', false); return back('unavailable'); }
             cookie = await mintAdminSession(cfg.sessionSecret, acct.u, ver);
         }
@@ -73,7 +80,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     return new Response(null, {
         status: 303,
         headers: {
-            Location: '/admin',
+            Location: location,
             'Set-Cookie': sessionCookie(ADMIN_COOKIE, cookie, ADMIN_SESSION_TTL_S, request.url),
             'Cache-Control': 'no-store',
         },

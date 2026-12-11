@@ -19,6 +19,9 @@ const entitlementAction = flagsParam ? `/admin/api/pro-entitlement?flags=${encod
 // named accounts set up but unreadable: say why here, to a signed-in admin, never on the public login page
 const authCfg = adminAuthConfig();
 const accountsError = authCfg.mode === "shared" ? authCfg.configError : undefined;
+// 'admin-accounts' (ACC-2026-0141): the owner's Accounts tab, and a password link for a UI account
+const me = Astro.locals.adminUser;
+const showAccounts = isFeatureEnabled("admin-accounts", Astro.locals) && authCfg.mode === "accounts" && me?.role === "owner";
 
 const title = `Admin | Game on Paper`;
 const subtitle = "Operational dashboards for Game on Paper";
@@ -35,6 +38,7 @@ const subtitle = "Operational dashboards for Game on Paper";
     <button class="btn btn-sm btn-outline-info" id="preview-link" title="Mint a shareable link that turns preview mode on in ANY browser (colleagues included) — one click, no login. Valid 14 days; the preview cookie it sets lasts 30.">Copy preview link</button>
     <form method="post" action="/admin/api/logout" class="ms-2 mb-0"><button class="btn btn-sm btn-outline-secondary" type="submit" title={Astro.locals.adminUser && Astro.locals.adminUser.role !== 'service' ? 'End your admin sessions on every device' : 'End this admin session'}>Sign out</button></form>
     {Astro.locals.adminUser && <span class="ms-2 small admin-muted" id="admin-who">Signed in as {Astro.locals.adminUser.name} ({Astro.locals.adminUser.role})</span>}
+    {me?.source === "ui" && <a class="ms-2 small" href="/admin/password">Change password</a>}
     <span class="ms-auto small admin-muted" id="asof"></span>
   </div>
   {accountsError && <div class="alert alert-warning py-2 small" role="status">Named accounts are not active, so the shared login is still in use: {accountsError}.</div>}
@@ -49,6 +53,7 @@ const subtitle = "Operational dashboards for Game on Paper";
     <li class="nav-item"><button class="nav-link" data-t="traffic">Traffic</button></li>
     <li class="nav-item"><button class="nav-link" data-t="system">System</button></li>
     <li class="nav-item"><button class="nav-link" data-t="staleness">Staleness</button></li>
+    {showAccounts && <li class="nav-item"><button class="nav-link" data-t="accounts">Accounts</button></li>}
     <li class="nav-item"><a class="nav-link" href="/admin/changelog">Changelog</a></li>
     <li class="nav-item"><a class="nav-link" href="/admin/flags">Flags</a></li>
   </ul>
@@ -203,6 +208,29 @@ const subtitle = "Operational dashboards for Game on Paper";
     <div class="card mt-2"><h6 class="admin-label mt-0">Behind ESPN (s) · this session</h6><canvas id="c-stale" height="150"></canvas></div>
   </section>
   <section id="feedback"><FeedbackTracker /></section>
+  {showAccounts && (
+    <section id="accounts" data-flag="admin-accounts">
+      <div class="card mb-2"><h6 class="admin-label mt-0">Add a reviewer</h6>
+        <form id="acct-add" class="d-flex flex-wrap gap-2 align-items-center" autocomplete="off">
+          <input class="form-control form-control-sm w-auto" name="user" placeholder="username (a-z, 0-9, -)" size="22" pattern="[a-z0-9\-]{2,24}" required />
+          <input class="form-control form-control-sm w-auto" name="name" placeholder="display name" size="22" maxlength="60" required />
+          <button class="btn btn-sm btn-outline-primary" type="submit">Add reviewer</button>
+          <span class="small admin-muted" id="acct-result" role="status"></span>
+        </form>
+        <div id="acct-invite" class="mt-2" hidden>
+          <label class="small admin-muted" for="acct-invite-text">Invite (shown once: send it as a direct message, then clear it)</label>
+          <textarea class="form-control form-control-sm mono" id="acct-invite-text" rows="7" readonly></textarea>
+          <div class="d-flex gap-2 mt-1">
+            <button type="button" class="btn btn-sm btn-outline-primary" id="acct-invite-copy">Copy invite</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="acct-invite-clear">Clear</button>
+          </div>
+        </div>
+      </div>
+      <div class="alert alert-warning py-2 small" id="acct-store" role="status" hidden></div>
+      <div class="card twrap"><table class="table table-sm mb-0" id="t-accounts"></table></div>
+      <p class="small admin-muted mt-1 mb-0">A new or reset reviewer gets a generated password and must choose their own at first sign-in. Accounts kept in the site's configuration (the owner, and reviewers the account script made) can only have their sessions ended here: change them with <code>astro/scripts/admin-accounts.ps1</code>. A change can take up to a minute to reach every Cloudflare location. Every change is in Recent admin actions as <code>admin-account</code>.</p>
+    </section>
+  )}
 </div>
 </GenericPage>
 
@@ -269,6 +297,7 @@ const subtitle = "Operational dashboards for Game on Paper";
   import { escapeHtml } from '../../utils/misc';
   import { qaGamesTable, qaRulesTable, qaSeasonTable, qaSummary } from '../../utils/adminQa';
   import { refreshFeedback } from '../../utils/adminFeedback';
+  import { refreshAccounts, wireAccounts } from '../../utils/adminAccountsTab';
 
   const S = ['#4d8df0', '#c97a20', '#1d9e7c', '#a95cc6'];
   const STATUS = { good: '#3fae72', warn: '#d9a441', crit: '#e05561' };
@@ -664,6 +693,8 @@ const subtitle = "Operational dashboards for Game on Paper";
   document.getElementById('st-probe').addEventListener('click', () => probeStaleness().catch((e) => console.error(e)));
 
   const refreshers = { overview: () => Promise.all([refreshOverview(), refreshAudit()]), games: refreshGames, upstream: refreshUpstream, errors: refreshErrors, dq: refreshDq, qa: refreshQa, traffic: refreshTraffic, system: refreshSystem, staleness: refreshStaleness, feedback: refreshFeedback };
+  // the Accounts tab exists only in an owner's render while 'admin-accounts' is enabled for them
+  if (document.getElementById('accounts')) { (refreshers as Record<string, () => Promise<unknown>>).accounts = refreshAccounts; wireAccounts(); }
   // The tab is in the URL fragment, so a tab can be linked and a reload comes
   // back to it. An unknown fragment falls back to the overview. ?tab=<name> also
   // picks the tab and leaves the fragment to it: /admin?tab=feedback#<threadId>

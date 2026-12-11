@@ -169,7 +169,7 @@ describe('PreGamePage renders a scheduled NFL game as an NFL page', () => {
     }, 120_000);
 });
 
-// 'nfl-pregame-projection' (preview): the NFL game's projection. Both teams rate 0.11, so the margin is home field alone,
+// 'nfl-pregame-projection' (on): the NFL game's projection. Both teams rate 0.11, so the margin is home field alone,
 // ATL by 2.1 at 57% (Phi(2.1231 / 12.7683) = 0.566); the fixture is a 2026 game, so a 2025 summary is last season's.
 describe('PreGamePage: nfl-pregame-projection', () => {
     const ROOT = 'data-flag="nfl-pregame-projection"';
@@ -197,7 +197,7 @@ describe('PreGamePage: nfl-pregame-projection', () => {
         expect(readsGames()).toBe(false);
     }, 60_000);
 
-    test('a public viewer: none, and no valid_games read', async () => {
+    test("'on': a public viewer gets it too", async () => {
         fetched.length = 0;
         const { id } = FIXTURES.nfl;
         const { default: PreGamePage } = await import('../src/components/game/PreGamePage.astro');
@@ -208,8 +208,9 @@ describe('PreGamePage: nfl-pregame-projection', () => {
                 request: new Request(`https://gameonpaper.com/nfl/game/${id}`),
                 locals: { league: 'nfl', preview: false, flagOverrides: {} },
             });
-            expect(html).not.toContain(ROOT);
-            expect(readsGames()).toBe(false);
+            expect(html).toContain(ROOT);
+            expect(html).toContain('<span>ATL by 2.1</span>');
+            expect(readsGames()).toBe(true);
         } finally { proj.season = 2025; }
     }, 60_000);
 
