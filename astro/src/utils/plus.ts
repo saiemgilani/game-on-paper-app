@@ -39,7 +39,7 @@ const PLUS_TEAM_BOARD_NAMES: Record<typeof PLUS_TEAM_BOARDS[number], string> = {
 /** The NFL team boards Plus opens (/nfl/year/<y>/teams/<slug>), owner 2026-12-06; gated the same way. */
 export const PLUS_NFL_TEAM_BOARDS = ['turnover-luck', 'situational', 'drive-efficiency', 'deserved-wins', 'position-defense'] as const;
 
-const PLUS_NFL_TEAM_BOARD_NAMES: Record<typeof PLUS_NFL_TEAM_BOARDS[number], string> = {
+export const PLUS_NFL_TEAM_BOARD_NAMES: Record<typeof PLUS_NFL_TEAM_BOARDS[number], string> = {
     'turnover-luck': 'Turnover Luck', 'situational': 'Situational', 'drive-efficiency': 'Drive Efficiency',
     'deserved-wins': 'Deserved Wins', 'position-defense': 'Position Defense',
 };

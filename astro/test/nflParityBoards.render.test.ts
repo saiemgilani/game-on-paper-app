@@ -84,6 +84,31 @@ describe('the NFL boards behind their own flags', () => {
         expect(modifyMetricForCategory('drive-efficiency', 'net_adj_epa', 'nfl')).toBe('pts_per_drive_margin');
         expect(modifyMetricForCategory('drive-efficiency', 'net_adj_epa')).toBe('fei_net');
     });
+
+    test('the route: each board a 404 with its flag off or before its floor; ?sort=fei_net falls back on the NFL only', async () => {
+        const { prepareTeamCategory } = await import('../src/routes/leaderboards');
+        const astro = (category: string, flagOverrides: Record<string, boolean>, year = '2025', sort = '') =>
+            ({ params: { year, category }, url: new URL(`https://gameonpaper.com/nfl/year/${year}/teams/${category}${sort}`), locals: { flagOverrides } }) as any;
+        for (const [c, flag] of [['position-defense', 'nfl-defense-vs-position'], ['deserved-wins', 'nfl-deserved-wins'], ['drive-efficiency', 'nfl-drive-efficiency']]) {
+            // the public visitor (no preview, no override) and an explicit off both get the 404; only the board's own flag opens it
+            expect(prepareTeamCategory(astro(c, {}), 'nfl')).toEqual({ notFound: true });
+            expect(prepareTeamCategory(astro(c, { ...ON, [flag]: false }), 'nfl')).toEqual({ notFound: true });
+            expect(prepareTeamCategory(astro(c, { [flag]: true }), 'nfl')).toMatchObject({ season: 2025, category: c });
+        }
+        expect(prepareTeamCategory(astro('deserved-wins', ON, '2007'), 'nfl')).toEqual({ notFound: true });
+        expect(prepareTeamCategory(astro('drive-efficiency', ON, '2025', '?sort=fei_net'), 'nfl')).toEqual({ season: 2025, category: 'drive-efficiency', metric: 'pts_per_drive_margin' });
+        expect(prepareTeamCategory(astro('drive-efficiency', { 'cfb-drive-efficiency': true }, '2025', '?sort=fei_net'), 'cfb')).toMatchObject({ metric: 'fei_net' });
+    });
+
+    test('the NFL week pages hand the route\'s Paper Index rows to the section, as the college ones do', () => {
+        // DisagreedResults.astro reads on its own only when the page passes none, after the headers: a failed read there
+        // could not keep a past week (cached for a year) out of the cache
+        for (const f of ['[year].astro', '[year]/type/[type].astro', '[year]/type/[type]/week/[week].astro']) {
+            const src = readFileSync(new URL(`../src/pages/nfl/year/${f}`, import.meta.url), 'utf8');
+            expect(src, f).toContain('paperIndex } = await loadWeek(Astro, \'nfl\')');
+            expect(src, f).toContain('paperIndex={paperIndex}');
+        }
+    });
 });
 
 describe('NFL Position Defense', () => {
@@ -116,9 +141,13 @@ describe('NFL Deserved Wins', () => {
         for (const r of rows) expect(Number.isInteger(r.paper_index_wins)).toBe(true);
     });
 
-    test('the board: unluckiest-to-luckiest by the producer rank, the NFL span note, no college copy', async () => {
+    test('the board: luckiest first by the producer rank, the NFL span note, no college copy', async () => {
         const html = await board('deserved-wins');
-        expect(order(html).length).toBe(32);
+        const ids = order(html);
+        expect(ids.length).toBe(32);
+        const byRank = [...fx.deserved].sort((a: any, b: any) => a.luck_wins_rank - b.luck_wins_rank);
+        expect(ids[0]).toBe(String(byRank[0].team_id));
+        expect(ids.at(-1)).toBe(String(byRank.at(-1).team_id));
         expect(html).toContain('data-flag="nfl-deserved-wins"');
         expect(html).toContain('Holdout season');
         expect(html).toContain('and its field-position curve');

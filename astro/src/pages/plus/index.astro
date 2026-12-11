@@ -8,7 +8,7 @@ import GenericPage from '../../layouts/GenericPage.astro';
 import { PLUS_TIER } from '../../utils/pro';
 import { METRIC_YEAR } from '../../utils/constants';
 import { isFeatureEnabled } from '../../utils/features';
-import { teamBoardLive } from '../../utils/plus';
+import { PLUS_NFL_TEAM_BOARDS, PLUS_NFL_TEAM_BOARD_NAMES, teamBoardLive } from '../../utils/plus';
 import { ngsLive } from '../../utils/ngs';
 
 export const prerender = false;
@@ -19,7 +19,8 @@ const planName = viewer.tier === PLUS_TIER ? 'Plus' : `Pro (${viewer.tier}), whi
 // a Pro holder with Plus paid past the Pro date keeps Plus to that date (utils/entitlements.ts)
 const BOARD_NAMES = [['drive-efficiency', 'Drive Efficiency'], ['deserved-wins', 'Deserved Wins'], ['position-defense', 'Position Defense'], ['turnover-luck', 'Turnover Luck']] as const;
 const boards = BOARD_NAMES.filter(([slug]) => teamBoardLive(slug, METRIC_YEAR, (f) => isFeatureEnabled(f, Astro.locals)));
-const NFL_BOARD_NAMES = [['turnover-luck', 'Turnover Luck'], ['situational', 'Situational']] as const;
+// every NFL Plus board, in utils/plus.ts's order (the sales copy reads the same list)
+const NFL_BOARD_NAMES = PLUS_NFL_TEAM_BOARDS.map((slug) => [slug, PLUS_NFL_TEAM_BOARD_NAMES[slug]] as const);
 const nflBoards = NFL_BOARD_NAMES.filter(([slug]) => teamBoardLive(slug, METRIC_YEAR, (f) => isFeatureEnabled(f, Astro.locals), 'nfl'));
 const through = (viewer.plusExpires && Date.parse(viewer.plusExpires) > Date.parse(viewer.expires) ? viewer.plusExpires : viewer.expires).slice(0, 10);
 ---
