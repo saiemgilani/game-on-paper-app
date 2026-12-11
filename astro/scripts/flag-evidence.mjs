@@ -30,6 +30,7 @@ import { parseArgs } from 'node:util';
 import { createServer } from 'vite';
 import { launchOptions, loadChromium, slugger } from './lib/browser.mjs';
 import { FIXTURE_EMAIL, SEEDED_SOURCES, mintProCookie } from './lib/local-store-fixtures.mjs';
+import { journeySignIn, mintPreviewCookie, sessionHolds, sessionPaths } from './lib/journey.mjs';
 import {
     automatedState, beaconErrors, entitlementRedirect, fallbackReason as whyFallBack, flagSummary, gradeLocalStoreLoads, gradeRead, gradeVitals, isChallenge,
     lighthouseChallenged, localStores, median, missingRoots, prsFromSubjects, readProbe, splitThrottled, testCoverage, verdictDigest, worst,
@@ -175,10 +176,20 @@ let cookie = null;
 const SEEDED = LOCAL && process.env.FLAG_EVIDENCE_SEEDED === '1' && !!process.env.PRO_COOKIE_SECRET;
 if (LOCAL && process.env.FLAG_EVIDENCE_SEEDED === '1' && !SEEDED) console.warn('FLAG_EVIDENCE_SEEDED=1 without PRO_COOKIE_SECRET: treating the build as unseeded');
 let proCookie = null;
+// what production's test-customer session opens: 'pro' (/plus and /pro pages: a Pro tier), 'plus' (/plus pages only), or
+// null (no session)
+let sessionOpens = null;
 let lighthouseDone = false;
-// a gated Pro or Plus page sent to /pricing because the job holds no entitlement: not measured. With the seeded build's
-// Pro cookie the job does hold one, so the same redirect is the page's failure (the cookie check or entitlement broke).
-const unentitled = (route, final) => !proCookie && entitlementRedirect(route, final);
+// On production the session is the test customer's, signed in as the nightly journey does (lib/journey.mjs, the
+// JOURNEY_KEY secret; the Worker holds the same key and the customer's address). Unset, or a sign-in that fails:
+// no session, and gated pages stay not measured, as before.
+const JOURNEY_KEY = LOCAL ? '' : (process.env.JOURNEY_KEY ?? '').trim();
+// the seeded build's fixture viewer opens every gated page; the test customer's cookie goes only where
+// lib/journey.mjs sessionPaths says
+const holds = (route) => (SEEDED ? !!proCookie : sessionHolds(sessionOpens, route));
+// a gated Pro or Plus page sent to /pricing because the job holds no entitlement for it: not measured. With a session
+// that opens the page, the same redirect is the page's failure (the cookie check or entitlement broke).
+const unentitled = (route, final) => !holds(route) && entitlementRedirect(route, final);
 // a root the flag's own entry says may be absent from its sample page (live only, or a known gap with a todo): its
 // absence is the entry's to explain, never a reason to load the page again
 const rootExpected = (flag) => !entries[flag]?.todo && !(entries[flag]?.gates ?? []).includes('live-game-check');
@@ -189,18 +200,14 @@ const previewCookie = () => ({ name: 'gop_preview', value: cookie, url: BASE, ht
 // host the page loads from (and Lighthouse cannot scope one)
 const bypassCookies = () => (BYPASS ? [{ name: 'gop_evidence', value: BYPASS, url: BASE, httpOnly: true, secure: BASE.startsWith('https:'), sameSite: 'Lax' }] : []);
 
-const fixtureCookies = () => (proCookie ? [{ name: 'gop_pro', value: proCookie, url: BASE, httpOnly: true, secure: false, sameSite: 'Lax' }] : []);
-
-async function hmacHex(secret, msg) {
-    const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-    const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(msg));
-    return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
-
-async function mintCookie(secret, ttlS = 6 * 60 * 60) {
-    const expiry = Math.floor(Date.now() / 1000) + ttlS;
-    return `v1.${expiry}.${await hmacHex(secret, `gop-preview:${expiry}`)}`;
-}
+// the gop_pro session: the seeded build's fixture viewer on every page; production's test customer on sessionPaths
+// only, under the /preview surface every graded load uses (a cookie's Path matches whole segments)
+const sessionCookies = () => {
+    if (!proCookie) return [];
+    const c = { name: 'gop_pro', value: proCookie, httpOnly: true, secure: BASE.startsWith('https:'), sameSite: 'Lax' };
+    if (SEEDED) return [{ ...c, url: BASE }];
+    return sessionPaths(sessionOpens).map((p) => ({ ...c, domain: new URL(BASE).hostname, path: `/preview${p}` }));
+};
 
 
 // Cloudflare answers a client it takes for a bot with its verification page, a rate limit or its block page
@@ -244,7 +251,7 @@ async function loadPage(browser, route, device, surface) {
     const ctx = await browser.newContext({
         viewport: { width: device.width, height: device.height }, colorScheme: 'light', deviceScaleFactor: 1,
     });
-    const jar = [...bypassCookies(), ...fixtureCookies(), ...(surface === 'preview' ? [previewCookie()] : [])];
+    const jar = [...bypassCookies(), ...sessionCookies(), ...(surface === 'preview' ? [previewCookie()] : [])];
     if (jar.length) await ctx.addCookies(jar);
     const page = await ctx.newPage();
     await page.addInitScript(CLS_OBSERVER);
@@ -365,7 +372,7 @@ function lighthouseRun(cli, url, port, reportPath) {
     rmSync(reportPath, { force: true });
     return new Promise((ok) => {
         // Lighthouse never needs the job's secrets: the cookies are already in Chrome's jar
-        const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(ADMIN_PASS|SDV_AUTH_TOKEN|GH_TOKEN|FLAG_EVIDENCE_BYPASS|PYTHON_HTTP_TOKEN|PRO_COOKIE_SECRET)$/.test(k)));
+        const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(ADMIN_PASS|SDV_AUTH_TOKEN|GH_TOKEN|FLAG_EVIDENCE_BYPASS|PYTHON_HTTP_TOKEN|PRO_COOKIE_SECRET|JOURNEY_KEY)$/.test(k)));
         const child = spawn(process.execPath, args, { stdio: 'ignore', env });
         const timer = setTimeout(() => child.kill('SIGKILL'), 300_000);
         child.on('exit', () => {
@@ -386,8 +393,13 @@ function lighthouseRun(cli, url, port, reportPath) {
 // called at the end, once everything writeCards reads is defined
 async function runBrowser() {
     if (!process.env.ADMIN_PASS) { console.error('ADMIN_PASS is needed to mint the preview cookie (or pass --no-browser)'); process.exit(2); }
-    cookie = await mintCookie(process.env.ADMIN_PASS);
+    cookie = mintPreviewCookie(process.env.ADMIN_PASS);
     if (SEEDED) proCookie = mintProCookie(FIXTURE_EMAIL, process.env.PRO_COOKIE_SECRET);
+    if (JOURNEY_KEY) {
+        const s = await journeySignIn({ base: BASE, key: JOURNEY_KEY, jar: { ...(BYPASS ? { gop_evidence: BYPASS } : {}), gop_preview: cookie } });
+        if (s.ok) { proCookie = s.proCookie; sessionOpens = s.landing === '/pro' ? 'pro' : 'plus'; say(`signed in as the test customer (opens ${sessionOpens} pages)`); }
+        else console.warn(`[flag-evidence] no test-customer session, gated pages stay not measured: ${s.step}: ${s.problem}`);
+    }
     const chromium = await loadChromium();
     const browser = await chromium.launch(launchOptions());
     try {
@@ -432,7 +444,7 @@ async function runBrowser() {
         // port and writes it to DevToolsActivePort in its profile.
         const profile = join(tmp, 'profile');
         chrome = await chromium.launchPersistentContext(profile, { ...lo, viewport: null, args: [...(lo.args ?? []), '--remote-debugging-port=0'] });
-        await chrome.addCookies([previewCookie(), ...bypassCookies(), ...fixtureCookies()]);
+        await chrome.addCookies([previewCookie(), ...bypassCookies(), ...sessionCookies()]);
         // the tabs Lighthouse opens keep the telemetry beacon in the page too (CLIENT_LOG_KEEPER): nothing graded reads it here
         await chrome.addInitScript(CLIENT_LOG_KEEPER);
         const port = Number(readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0]);

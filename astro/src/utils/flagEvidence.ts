@@ -496,11 +496,11 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         gates: ['owner-decision'], prs: [758],
     },
     'cfb-plus-fourth-downs': {
-        // a /plus page: the live check needs a Plus session while 'gop-plus' is in preview
+        // a /plus page: the evidence job loads it signed in as the test customer (scripts/lib/journey.mjs, the JOURNEY_KEY secret)
         leagues: ['cfb'], routes: ['/plus/fourth-downs?season=2025'], reads: ['cfb/team_tendencies', 'cfb/team_summaries'],
         // its caption points at the free college Fourth Downs board, so that board goes first
         requires: ['gop-plus', 'cfb-fourth-downs'], gates: ['owner-decision'], prs: [758],
-        todo: "a /plus page: the live check needs a Plus session; promoting it opens nothing until 'gop-plus' is on",
+        todo: "a /plus page: not measured until the JOURNEY_KEY secret gives the evidence job the test customer's Plus session; promoting it opens nothing until 'gop-plus' is on",
     },
     'plus-teasers': {
         // the teaser renders only for a reader without Plus once 'gop-plus' is on: a preview viewer gets it on a Plus board
@@ -533,7 +533,7 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     },
     'pro-odds': {
         leagues: ['site'], routes: ['/pro/odds'], reads: [], sources: ['R2: pro/odds/odds.json (gop-pro odds.py)'],
-        requires: ['pro'], prs: [516], todo: 'needs a Pro entitlement to render: the preview cookie alone is redirected to /pricing, which the job leaves not measured',
+        requires: ['pro'], prs: [516], todo: 'needs a Pro entitlement to render: measured when the evidence job\'s test customer (the JOURNEY_KEY secret) holds a Pro tier; otherwise the preview cookie alone is redirected to /pricing, which the job leaves not measured',
     },
     'lean-game-css': {
         leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401772944'], reads: [],
@@ -583,7 +583,7 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         leagues: ['cfb', 'nfl'], routes: ['/pricing', '/year/2025/teams/deserved-wins', '/search/seasons', '/all-time/players/passing'],
         reads: [], sources: ['KV: saved teams', 'the game page\'s payload (CSV export)'],
         gates: ['owner-decision'], prs: [541, 720, 721],
-        todo: "promoting this also opens the NFL fourth-down view ('nfl-fourth-down', on since #742), which no card checks: look at /plus/fourth-downs?league=nfl&season=2025 with a Plus session first",
+        todo: "promoting this also opens the NFL fourth-down view ('nfl-fourth-down', on since #742), which no card checks: look at /plus/fourth-downs?league=nfl&season=2025 with a Plus session first (the nightly journey's test customer has one)",
     },
     'admin-accounts': {
         // owner-only, behind the admin login: no public route renders it, and no preview viewer without an owner session sees it

@@ -108,6 +108,9 @@ jobs:
           ADMIN_PASS: ${{ secrets.ADMIN_PASS }}
           # the key of the owner's Cloudflare skip rule, sent as the host-only cookie gop_evidence; unset = no key
           FLAG_EVIDENCE_BYPASS: ${{ secrets.CF_EVIDENCE_BYPASS }}
+          # the test customer's sign-in (the journey workflow's key): with it the Plus pages are measured signed in;
+          # unset = no session, and they stay not measured
+          JOURNEY_KEY: ${{ secrets.JOURNEY_KEY }}
           FLAG_EVIDENCE_STEP_MINUTES: '200'
           GH_TOKEN: ${{ github.token }}
           FLAGS_INPUT: ${{ inputs.flags }}
