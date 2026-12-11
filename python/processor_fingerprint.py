@@ -11,8 +11,8 @@ Prints {"cfb": "<sha12>", "nfl": "<sha12>"} (resources/python.ts PACK_LEAGUES).
 Which top-level subpackage belongs to which sport is read off its directory name below. A name not listed counts as
 shared and is hashed for every league: a new league's folder can only mark copies stale until it is listed, never
 leave a changed processor looking fresh. Top-level modules (`_espn_basketball_pbp.py`, ...) are always hashed: football
-code imports some of them. A football file that imports a left-out subpackage is logged (cross_imports); the test
-holds the known ones.
+code imports some of them. A football file that imports another sport's subpackage puts that subpackage back in the
+hash unless the import is listed in KNOWN_CROSS_IMPORTS (off the /process path); deploy logs each one.
 """
 
 from __future__ import annotations
@@ -49,6 +49,9 @@ SPORTS = {
 # families of league folders: nbasl_ca, nbasl_gs, ...; olympics_mbk, olympics_wbk
 PREFIXES = {"nbasl_": "basketball", "olympics_": "basketball"}
 LEAGUE_SPORT = {"cfb": "football", "nfl": "football"}
+# football imports of another sport's subpackage that stay left out: the NCAA browser transport cfb/ncaa_pbp borrows from
+# mbb (a lazy import), off the ESPN /process path GoP runs. Any other is hashed (excluded) until it is listed here.
+KNOWN_CROSS_IMPORTS = {"cfb/ncaa_pbp/fetch.py -> mbb"}
 # an import statement, not a docstring's :mod: reference
 IMPORT = re.compile(
     r"^\s*(?:from|import)\s+sportsdataverse\.(\w+)|^\s*from\s+sportsdataverse\s+import\s+(\w+)",
@@ -66,8 +69,8 @@ def sport_of(name: str) -> str | None:
     )
 
 
-def excluded(pkg_root: Path, league: str) -> list[str]:
-    """The top-level subpackages of other sports than this league's: left out of its fingerprint."""
+def other_sports(pkg_root: Path, league: str) -> list[str]:
+    """The top-level subpackages of other sports than this league's."""
     own = LEAGUE_SPORT[league]
     return sorted(
         p.name
@@ -76,9 +79,16 @@ def excluded(pkg_root: Path, league: str) -> list[str]:
     )
 
 
+def excluded(pkg_root: Path, league: str) -> list[str]:
+    """Other sports' subpackages left out of this league's fingerprint: all but those its own code imports outside
+    KNOWN_CROSS_IMPORTS, which are hashed (a change there could reach this league's processing)."""
+    reached = {line.rsplit(" -> ", 1)[1] for line in cross_imports(pkg_root, league) if line not in KNOWN_CROSS_IMPORTS}
+    return [name for name in other_sports(pkg_root, league) if name not in reached]
+
+
 def cross_imports(pkg_root: Path, league: str) -> list[str]:
-    """`cfb/x.py -> mbb`: a file of this league's sport importing a subpackage its fingerprint leaves out."""
-    skip = set(excluded(pkg_root, league))
+    """`cfb/x.py -> mbb`: a file of this league's sport importing another sport's subpackage."""
+    skip = set(other_sports(pkg_root, league))
     own = [
         p
         for p in pkg_root.iterdir()
@@ -132,7 +142,8 @@ def main(argv: list[str]) -> int:
             file=sys.stderr,
         )
         for line in cross_imports(root, league):
-            print(f"{league}: imports a left-out subpackage: {line}", file=sys.stderr)
+            kept = "left out (known)" if line in KNOWN_CROSS_IMPORTS else "hashed: not in KNOWN_CROSS_IMPORTS"
+            print(f"{league}: imports another sport: {line}, {kept}", file=sys.stderr)
     shared = sorted(
         p.name
         for p in root.iterdir()

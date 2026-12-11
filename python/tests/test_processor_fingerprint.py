@@ -7,9 +7,6 @@ import pytest
 
 import processor_fingerprint as fp
 
-# the NCAA browser transport cfb/ncaa_pbp borrows from mbb: not on the ESPN /process path GoP runs
-KNOWN_CROSS_IMPORTS = {"cfb/ncaa_pbp/fetch.py -> mbb"}
-
 
 def _pkg(root):
     files = {
@@ -17,7 +14,7 @@ def _pkg(root):
         "_espn_basketball_pbp.py": "x = 1\n",
         "dl_utils.py": "shared\n",
         "_common/util.py": "shared\n",
-        "cfb/cfb_pbp.py": "cfb\n",
+        "cfb/cfb_pbp.py": '"""see :mod:`sportsdataverse.nba.x`"""\nfrom sportsdataverse.football import model\n',
         "nfl/nfl_pbp.py": "nfl\n",
         "football/model.py": "fb\n",
         "mbb/mbb_pbp.py": "mbb\n",
@@ -28,7 +25,6 @@ def _pkg(root):
         "mlb/mlb_pbp.py": "mlb\n",
         "soccer/x.py": "soccer\n",
         "brand_new_dir/x.py": "unknown\n",
-        "cfb/ncaa.py": '"""see :mod:`sportsdataverse.nba.x`"""\nfrom sportsdataverse.mbb.fetch import F\nfrom sportsdataverse import nhl\n',
     }
     for rel, text in files.items():
         p = root / rel
@@ -43,6 +39,7 @@ def _both(root):
 
 def test_other_sports_are_left_out(tmp_path):
     root = _pkg(tmp_path)
+    # a docstring's :mod: reference to nba is not an import
     assert fp.excluded(root, "cfb") == [
         "mbb",
         "mlb",
@@ -94,11 +91,45 @@ def test_shared_and_unknown_code_moves_it(tmp_path):
         (root / rel).write_text("changed\n")
         assert _both(root)[0] != before[0], rel
     before = _both(root)
-    (root / "cfb" / "renamed.py").write_text("cfb\n")
+    (root / "cfb" / "renamed.py").write_text("x\n")
     (
         root / "cfb" / "cfb_pbp.py"
     ).unlink()  # same content under another name is another processor
     assert _both(root)[0] != before[0]
+
+
+def test_another_sport_football_imports_is_hashed_unless_known(tmp_path, monkeypatch):
+    root = _pkg(tmp_path)
+    (root / "cfb" / "ncaa.py").write_text(
+        "def f():\n    from sportsdataverse.mbb.fetch import F\nfrom sportsdataverse import nhl\n"
+    )
+    assert fp.cross_imports(root, "cfb") == ["cfb/ncaa.py -> mbb", "cfb/ncaa.py -> nhl"]
+    assert "mbb" not in fp.excluded(root, "cfb") and "nhl" not in fp.excluded(
+        root, "cfb"
+    )
+    before = fp.fingerprint(root, "cfb")
+    (root / "mbb" / "mbb_pbp.py").write_text("changed\n")
+    assert (
+        fp.fingerprint(root, "cfb") != before
+    )  # an mbb change can reach cfb: it moves the key
+    monkeypatch.setattr(fp, "KNOWN_CROSS_IMPORTS", {"cfb/ncaa.py -> mbb"})
+    assert "mbb" in fp.excluded(root, "cfb") and "nhl" not in fp.excluded(root, "cfb")
+
+
+def test_a_dependency_version_moves_it(tmp_path, monkeypatch, capsys):
+    root = _pkg(tmp_path)
+    assert fp.fingerprint(root, "cfb", "polars==2.0.0\n") != fp.fingerprint(
+        root, "cfb", "polars==2.1.0\n"
+    )
+    assert "sportsdataverse==" not in fp.dependencies()
+    assert "pytest==" in fp.dependencies()
+    # main hashes the installed versions
+    outs = []
+    for pins in ("polars==2.0.0\n", "polars==2.1.0\n"):
+        monkeypatch.setattr(fp, "dependencies", lambda pins=pins: pins)
+        fp.main(["processor_fingerprint.py", str(root)])
+        outs.append(json.loads(capsys.readouterr().out))
+    assert outs[0]["cfb"] != outs[1]["cfb"]
 
 
 def test_main_prints_one_fingerprint_per_pack_league(tmp_path, capsys):
@@ -106,27 +137,18 @@ def test_main_prints_one_fingerprint_per_pack_league(tmp_path, capsys):
     assert fp.main(["processor_fingerprint.py", str(root)]) == 0
     out = json.loads(capsys.readouterr().out)
     assert set(out) == {"cfb", "nfl"}
-    assert out["cfb"] == out["nfl"]  # both football: one league's change marks the other's copies stale too, by design
+    assert (
+        out["cfb"] == out["nfl"]
+    )  # both football: one league's change marks the other's copies stale too, by design
     assert all(len(v) == 12 and int(v, 16) >= 0 for v in out.values())
 
 
-def test_a_dependency_version_moves_it(tmp_path):
-    root = _pkg(tmp_path)
-    assert fp.fingerprint(root, "cfb", "polars==2.0.0\n") != fp.fingerprint(root, "cfb", "polars==2.1.0\n")
-    assert "sportsdataverse==" not in fp.dependencies()
-    assert "pytest==" in fp.dependencies()
-
-
-def test_cross_imports_are_reported(tmp_path):
-    root = _pkg(tmp_path)
-    # an import statement counts, a docstring's :mod: reference does not
-    assert fp.cross_imports(root, "cfb") == ["cfb/ncaa.py -> mbb", "cfb/ncaa.py -> nhl"]
-
-
-@pytest.mark.skipif(find_spec("sportsdataverse") is None, reason="sportsdataverse not installed")
-def test_installed_football_imports_no_other_left_out_subpackage():
-    # a new one means a change to that subpackage could reach football copies unhashed: drop it from the exclusion, or
-    # list it here once it is known to be off the /process path
+@pytest.mark.skipif(
+    find_spec("sportsdataverse") is None, reason="sportsdataverse not installed"
+)
+def test_installed_football_imports_only_known_other_sports():
+    # a new one is already hashed (fail-safe), but it stops leaving that subpackage out: check whether it is on the
+    # /process path, and list it in KNOWN_CROSS_IMPORTS if not
     root = fp.package_root()
     for league in fp.LEAGUE_SPORT:
-        assert set(fp.cross_imports(root, league)) <= KNOWN_CROSS_IMPORTS
+        assert set(fp.cross_imports(root, league)) <= fp.KNOWN_CROSS_IMPORTS
