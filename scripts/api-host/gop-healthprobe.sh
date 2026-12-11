@@ -95,18 +95,19 @@ fi
 # Cloudflare-to-origin hop (a 52x), since nginx itself answered on loopback.
 #
 # Super Bot Fight Mode scores curl from this datacenter IP as a bot. A Cloudflare
-# custom rule skips it for GET /healthz from this box's IP, so the full path
-# answers 200. If that rule goes missing, the edge answers 403 plus a
-# `cf-mitigated: challenge` header and the request never reaches the origin;
-# that fails like anything else, worded so the fix is obvious.
-edge=$(curl -s -o /dev/null -D - -w '%{http_code}' -m 15 \
+# custom rule skips it for GET /healthz from this box's IPv4, so the full path
+# answers 200; -4 keeps the probe on IPv4 should the droplet ever get IPv6 (the
+# hostname has AAAA records). A 403 with `cf-mitigated: challenge` means the
+# edge challenged the request and it never reached the origin. That fails like
+# anything else, with the likely causes listed.
+edge=$(curl -4 -s -o /dev/null -D - -w '%{http_code}' -m 15 \
         "https://${HOSTNAME_FQDN}/healthz" 2>/dev/null | tr -d '\r')
 code=${edge##*$'\n'}   # -w prints the status after the headers, on the last line
 [[ "$code" =~ ^[1-9][0-9][0-9]$ ]] || code="no response"
 if [[ "$code" == "200" ]]; then
     pass "edge via Cloudflare -> 200"
 elif [[ "$code" == "403" ]] && grep -qiE '^cf-mitigated:[[:space:]]*challenge' <<<"$edge"; then
-    fail "edge via Cloudflare -> 403 bot challenge (the Cloudflare skip rule for this box's /healthz is missing or broken)"
+    fail "edge via Cloudflare -> 403 challenge, origin not reached (skip rule for this box's IPv4 on /healthz missing or not matching, or Under Attack mode or another challenge rule)"
 else
     fail "edge via Cloudflare -> ${code} (DNS, Cloudflare or the Cloudflare-to-origin hop)"
 fi

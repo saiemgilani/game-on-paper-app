@@ -369,7 +369,7 @@ probe_1b() {
 }
 nl=$'\n'
 [ "$(probe_1b ok)" = "[ok]   edge via Cloudflare -> 200${nl}failures=0" ] || fail "probe 1b: 200 $(probe_1b ok)"
-[ "$(probe_1b challenge)" = "[FAIL] edge via Cloudflare -> 403 bot challenge (the Cloudflare skip rule for this box's /healthz is missing or broken)${nl}failures=1" ] \
+[ "$(probe_1b challenge)" = "[FAIL] edge via Cloudflare -> 403 challenge, origin not reached (skip rule for this box's IPv4 on /healthz missing or not matching, or Under Attack mode or another challenge rule)${nl}failures=1" ] \
   || fail "probe 1b: challenge $(probe_1b challenge)"
 case "$(probe_1b block)" in "[FAIL] edge via Cloudflare -> 403 ("*"${nl}failures=1") ;; *) fail "probe 1b: plain 403 $(probe_1b block)" ;; esac
 case "$(probe_1b origin)" in "[FAIL] edge via Cloudflare -> 522 ("*"${nl}failures=1") ;; *) fail "probe 1b: 522 $(probe_1b origin)" ;; esac
