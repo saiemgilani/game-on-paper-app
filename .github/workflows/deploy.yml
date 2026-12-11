@@ -53,8 +53,8 @@ jobs:
           echo "PROCESSOR_VERSION=$v" >> "$GITHUB_ENV"  # env, not a step output: no secret redaction
           echo "processor version $v"
           # The R2 settled copies' key (resources/python.ts settledProcessor): the python/ tree plus deploy-api's
-          # per-league hash of the installed sportsdataverse minus other sports' subpackages (python/processor_fingerprint.py),
-          # so a basketball-only sportsdataverse-py merge leaves the football copies fresh.
+          # per-league hash of the sportsdataverse files that league's /process can import (python/processor_fingerprint.py),
+          # so a sportsdataverse-py merge outside them leaves the football copies fresh.
           for league in cfb nfl; do
             fp="$(jq -r --arg l "$league" '.[$l] // empty' processor_fingerprints.json)"
             [[ "$fp" =~ ^[0-9a-f]{12}$ ]] || { echo "::error::deploy-api reported no $league processor fingerprint: '$fp'"; exit 1; }

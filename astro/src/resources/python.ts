@@ -1198,8 +1198,8 @@ export const APP_VERSION = getSecret("APP_VERSION") || "dev";
 export const PROCESSOR_VERSION = getSecret("PROCESSOR_VERSION") || APP_VERSION;
 /**
  * The R2 settled copy's freshness key (writeSettled, buildSettledPack): deploy.yml's per-league fingerprint
- * (python/processor_fingerprint.py), which a sportsdataverse-py change to another sport's subpackages does not move,
- * so a basketball-only merge no longer marks every football copy stale. PROCESSOR_VERSION when unset (local, dev).
+ * (python/processor_fingerprint.py): the sportsdataverse files the league's /process can import, so a sportsdataverse-py
+ * merge outside them no longer marks every football copy stale. PROCESSOR_VERSION when unset (local, dev).
  * The edge and API-layer cache keys stay on PROCESSOR_VERSION.
  */
 export const settledProcessor = (league: League): string => getSecret(`PROCESSOR_VERSION_${league.toUpperCase()}`) || PROCESSOR_VERSION;
