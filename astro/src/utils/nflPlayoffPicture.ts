@@ -9,6 +9,8 @@ import type { NflSimRow, NflStandingRow } from '../resources/nflPlayoffPicture';
 
 /** The first season the page offers: the seven-seed format's first (sdv-db builds 2002 on; a season with no snapshot says so). */
 export const NFL_SNAPSHOT_FIRST_SEASON = 2020;
+// ponytail: the pre-2020 format (six seeds, two byes) below is unreachable while the page starts at 2020; it is kept,
+// and unit-tested, for when sdv-db's 2002-2019 snapshots are built and this moves back.
 
 /** The NFL season a day belongs to: the calendar year from March, the year before in January and February (sdv-db nfl_season.live_season). */
 export function nflSeasonOf(day: Date): number {

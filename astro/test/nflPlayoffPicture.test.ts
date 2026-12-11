@@ -13,6 +13,8 @@ vi.mock('../src/resources/sdv', async (orig) => ({
     retrieveRows: vi.fn(async (_league: string, table: string, q: Record<string, string>) => rows.fn(table, q)),
 }));
 import NflPlayoffPictureRoute from '../src/components/routes/NflPlayoffPictureRoute.astro';
+import StandingsRoute from '../src/components/routes/StandingsRoute.astro';
+import PlayoffPicturePage from '../src/pages/nfl/playoff-picture.astro';
 import { prepareNflPlayoffPicture, type NflPlayoffPictureParams } from '../src/routes/nflPlayoffPicture';
 import { SDVRequestError } from '../src/resources/sdv';
 import type { NflSimRow, NflStandingRow } from '../src/resources/nflPlayoffPicture';
@@ -127,6 +129,29 @@ describe('prepareNflPlayoffPicture', () => {
         expect(r.view).toBe('standings');
         expect(r.pick.season).toBe(2025);
     });
+    test.each(['sims', 'standings'] as const)('a day whose %s have not landed is shown but never cached', async (missing) => {
+        rows.fn = (table, q) => (q.limit === '1' ? [fx.snapshot] : table === `season_${missing}` ? [] : table === 'season_sims' ? fx.sims : fx.standings);
+        const A = astroFor('https://gameonpaper.com/nfl/playoff-picture');
+        const r = (await prepareNflPlayoffPicture(A, today)) as NflPlayoffPictureParams;
+        expect(r.data).not.toBeNull();
+        expect(cached(A)).toBe(false);
+        expect(A.response.headers.get('Cache-Control')).toBe('no-store');
+    });
+    test('a current season with no snapshot yet falls back to the latest season that has one', async () => {
+        rows.fn = (table, q) => {
+            asked.push([table, q]);
+            if (q.limit === '1') return q.season === '2026' ? [] : [fx.snapshot];
+            return table === 'season_sims' ? fx.sims : fx.standings;
+        };
+        const r = (await prepareNflPlayoffPicture(astroFor('https://gameonpaper.com/nfl/playoff-picture'), new Date('2026-09-01T12:00:00Z'))) as NflPlayoffPictureParams;
+        expect(r.current).toBe(2026);
+        expect(r.pick).toMatchObject({ season: 2025, fallback: true });
+        expect(r.data!.sims).toHaveLength(32);
+    });
+    test('an explicit past season reads that season only', async () => {
+        await prepareNflPlayoffPicture(astroFor('https://gameonpaper.com/nfl/playoff-picture?season=2023'), today);
+        expect(asked[0]).toEqual(['season_sims', { season: '2023', order: '-as_of_date', limit: '1', select: 'season,as_of_date' }]);
+    });
     test('no snapshot at all: the page, empty, never cached', async () => {
         rows.fn = () => [];
         const A = astroFor('https://gameonpaper.com/nfl/playoff-picture');
@@ -160,7 +185,7 @@ describe('the page', () => {
         const html = await render(params(view));
         expect(html).toContain('data-flag="nfl-playoff-picture"');
         expect(html).toContain('NFL Playoff Picture, 2025');
-        for (const t of view === 'bracket' ? ['DEN', 'HOU', 'CHI'] : ['DEN', 'NYJ', 'LA', 'NYG']) expect(html).toContain(t);
+        for (const t of view === 'bracket' ? ['DEN', 'HOU', 'CHI'] : ['DEN', 'NYJ', 'LA', 'NYG']) expect(html).toMatch(new RegExp(`>${t}<`));
     });
     test('standings: the seed groups head the AFC table', async () => {
         const html = await render(params('standings'));
@@ -168,6 +193,27 @@ describe('the page', () => {
     });
     test('no snapshot: the page says so instead of empty tables', async () => {
         const html = await render({ ...params('standings'), pick: { snapshot: null, season: 2025, fallback: false }, data: null });
+        expect(html).toContain('id="picture-empty">There are no projections for 2025.');
         expect(html).not.toContain('<table');
+    });
+});
+
+describe("the 'nfl-playoff-picture' flag", () => {
+    test('off (a public viewer): the page is the 404', async () => {
+        const res = await container.renderToResponse(PlayoffPicturePage, {
+            request: new Request('https://gameonpaper.com/nfl/playoff-picture'), locals: { preview: false } as App.Locals,
+        }).catch((e: unknown) => e);
+        // the container answers a rewrite with the 404 route's response, or rejects for want of one: either way no page
+        const body = res instanceof Response ? await res.text() : String(res);
+        expect(body).not.toContain('data-flag="nfl-playoff-picture"');
+    });
+    test('/nfl/standings links the page only under the flag', async () => {
+        const link = 'href="/nfl/playoff-picture"';
+        const on = await container.renderToString(StandingsRoute, { props: { league: 'nfl', conferences: [] }, locals: { league: 'nfl', preview: true } as App.Locals });
+        const off = await container.renderToString(StandingsRoute, { props: { league: 'nfl', conferences: [] }, locals: { league: 'nfl', preview: false } as App.Locals });
+        const cfb = await container.renderToString(StandingsRoute, { props: { league: 'cfb', conferences: [] }, locals: { league: 'cfb', preview: true } as App.Locals });
+        expect(on).toContain(link);
+        expect(off).not.toContain(link);
+        expect(cfb).not.toContain('>playoff picture</a>');
     });
 });

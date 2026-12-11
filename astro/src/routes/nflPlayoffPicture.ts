@@ -52,8 +52,8 @@ export async function prepareNflPlayoffPicture(Astro: AstroGlobal, today = new D
         uncacheable(Astro);
         return { unavailable: true };
     }
-    // no snapshot (yet): never hold the empty page for the season window
-    if (data && data.sims.length > 0) setCache(Astro, NFL_SEASON_CACHE);
+    // no snapshot (yet), or a day with one table still landing: never hold that page for the season window
+    if (data && data.sims.length > 0 && data.standings.length > 0) setCache(Astro, NFL_SEASON_CACHE);
     else uncacheable(Astro);
     return { seasons, current, pick, data, view };
 }

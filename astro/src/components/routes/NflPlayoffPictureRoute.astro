@@ -117,6 +117,7 @@ const STANDINGS_COLS = 9;
         <h2 class="fs-5 mt-4 mb-2">{c.name}</h2>
         <div class="table-responsive">
           <table class="table table-sm align-middle table-fix-first-col">
+            <caption class="visually-hidden">{c.name} standings by official seed, with projected records and playoff odds.</caption>
             <thead>
               <tr>
                 <th title="Official seed and team">Team</th>
@@ -165,7 +166,7 @@ const STANDINGS_COLS = 9;
               <tr>
                 <th>Team</th>
                 <th class="text-center" title="Average simulated final conference seed (1-16)">Avg Seed</th>
-                {SEEDS.map((s) => (<th class="text-center">{s}</th>))}
+                {SEEDS.map((s) => (<th class="text-center" title={`Chance of the ${s} seed`}>{s}</th>))}
                 <th class="text-center" title="Chance to make the playoffs">In</th>
               </tr>
             </thead>
