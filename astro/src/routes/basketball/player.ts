@@ -207,7 +207,7 @@ export async function prepareBasketballPlayer(Astro: AstroGlobal, league: Basket
     const zonesP = isFeatureEnabled('bball-shot-profile', Astro.locals) ? readShotZones(league, season, personId, player.team_id) : undefined;
     // BB-G56: the season rating rides on BB-G6's player_impact read (shared when that flag is on too); current_impact is one row
     const withCurrent = isFeatureEnabled('bball-current-impact', Astro.locals) && hasCurrentImpact(league, season);
-    // a BPM-only read (no Plus) skips college RAPM: never reuse it for the full season rating (NM-0281)
+    // defensive (NM-0281): a BPM-only read skips college RAPM, so it is never the season rating; unreachable today, both flags are Plus-gated together
     const seasonImpactP = withCurrent ? (!impactBpmOnly && impactP) || readPlayerImpact(league, season, personId) : undefined;
     const currentP = withCurrent ? readDecorative('current impact', league, season, personId, retrieveCurrentImpact) : undefined;
     // Inside the Game: the same rule; each table settles on its own (resources/insideTheGame.ts), a season without any spends no read

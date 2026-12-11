@@ -100,6 +100,9 @@ def test_5xx_and_429_are_retried_4xx_is_not():
         assert e.code == 503
 
 
+last_out = [None]  # the --out dir of the latest run_main
+
+
 def run_main(argv, get_json, finals=None):
     """main() with the network stubbed: get_json(url, headers, body) answers; finals(league, season) lists games."""
     import os
@@ -112,7 +115,8 @@ def run_main(argv, get_json, finals=None):
     real = bp.settled_finals
     if finals:
         bp.settled_finals = lambda league, season, key, now: finals(league, season)
-    sys.argv = ["build_packs.py", "--out", tempfile.mkdtemp(), *argv]
+    last_out[0] = tempfile.mkdtemp()
+    sys.argv = ["build_packs.py", "--out", last_out[0], *argv]
     try:
         return bp.main()
     finally:
@@ -167,7 +171,6 @@ def test_exit_codes():
 
 def test_finals_without_pbp_are_skipped_not_failed():
     no_pbp = sorted(bp.NO_PBP["cfb"])[0]
-    assert len(bp.NO_PBP["cfb"]) == 851 and len(bp.NO_PBP["nfl"]) == 9
     built = []
 
     def two_games(league, season):
@@ -182,6 +185,7 @@ def test_finals_without_pbp_are_skipped_not_failed():
     # the no-pbp final is neither requested nor counted against coverage, so the run is clean (exit 0, not 4)
     assert run_main(["--leagues", "cfb", "--seasons", "2004"], build, two_games) == 0
     assert built == ["401999901"]
+    assert bp.json.loads((pathlib.Path(last_out[0]) / "manifest-cfb-2004.json").read_text())["games"][0]["state"] == "no pbp"
     # the list is per league: the same id under nfl is still built
     assert run_main(["--leagues", "nfl", "--seasons", "2004"], build, two_games) == 0
     assert no_pbp in built

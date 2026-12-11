@@ -422,6 +422,8 @@ def main() -> int:
             errors += count["failed"]  # a copy whose state could not be read is not coverage
 
             todo = [g for g in games if state[g["id"]]["state"] == "missing" and g["id"] not in no_pbp]
+            for i in no_pbp:  # the manifests say why these have no copy
+                state[i] = {**state[i], "state": "no pbp"}
             if args.stale:
                 todo += [g for g in games if state[g["id"]]["state"] == "stale"]
             if args.max_builds:

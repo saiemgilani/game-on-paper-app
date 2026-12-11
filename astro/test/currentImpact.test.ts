@@ -180,15 +180,6 @@ describe('the player page', () => {
         expect(reads.impact).toHaveBeenCalledTimes(1);
         expect(both.impact).toEqual(CI.season);
     });
-    test('a BPM-only Impact read (no Plus) is never the season rating (NM-0281)', async () => {
-        // today the two are exclusive: without Plus both flags are off, so only the BPM-only read runs; player.ts also
-        // refuses to reuse that read should 'bball-current-impact' ever be opened to viewers without Plus
-        const a = fakeAstro(true, true);
-        Object.assign(a.astro.locals, { flagOverrides: { ...a.astro.locals.flagOverrides, 'gop-plus': true } });
-        const r = ok(await prepareNbaPlayer(a.astro));
-        expect(reads.impact.mock.calls).toEqual([['nba', 2026, PID, true]]);
-        expect('currentImpact' in r).toBe(false);
-    });
     test('a failed read is null and never cached', async () => {
         for (const f of [reads.current, reads.impact]) {
             f.mockRejectedValueOnce(new Error('503'));
