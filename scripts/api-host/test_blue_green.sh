@@ -359,19 +359,20 @@ case "$STUB_EDGE" in
 esac
 EOF
 # probe_1b REPLY: the probe's own check 1b block, run alone with the stub reply; prints its DETAILS line
-# shellcheck disable=SC2034,SC2031,SC2329  # the eval'd block reads HOSTNAME_FQDN and calls pass/fail
+# shellcheck disable=SC2034,SC2031,SC2329  # the eval'd block reads HOSTNAME_FQDN and calls pass/fail/note
 probe_1b() {
   ( set +e; export STUB_EDGE=$1; HOSTNAME_FQDN=api.example.test; DETAILS=()
     pass() { DETAILS+=("[ok]   $1"); }
     fail() { DETAILS+=("[FAIL] $1"); }
+    note() { DETAILS+=("[note] $1"); }
     eval "$(sed -n '/^# --- 1b\./,/^# --- 2\./p' "$HERE/gop-healthprobe.sh")"
     printf '%s\n' "${DETAILS[@]}" )
 }
 [ "$(probe_1b ok)" = "[ok]   edge via Cloudflare -> 200" ] || fail "probe 1b: 200 $(probe_1b ok)"
-case "$(probe_1b challenge)" in "[ok]   edge via Cloudflare -> 403 bot challenge"*) ;; *) fail "probe 1b: challenge $(probe_1b challenge)" ;; esac
+case "$(probe_1b challenge)" in "[note] edge via Cloudflare -> 403 bot challenge"*) ;; *) fail "probe 1b: challenge $(probe_1b challenge)" ;; esac
 case "$(probe_1b block)" in "[FAIL] edge via Cloudflare -> 403 ("*) ;; *) fail "probe 1b: plain 403 $(probe_1b block)" ;; esac
 case "$(probe_1b origin)" in "[FAIL] edge via Cloudflare -> 522 ("*) ;; *) fail "probe 1b: 522 $(probe_1b origin)" ;; esac
 case "$(probe_1b down)" in "[FAIL] edge via Cloudflare -> no response ("*) ;; *) fail "probe 1b: no response $(probe_1b down)" ;; esac
-ok "probe: edge check passes 200 and a Cloudflare bot challenge, fails a plain 403, a 5xx and no response"
+ok "probe: edge check passes 200, notes a Cloudflare challenge, fails a plain 403, a 5xx and no response"
 
 echo "all $PASS passed"
