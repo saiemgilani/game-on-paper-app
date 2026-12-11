@@ -283,16 +283,18 @@ export async function signInEntitlement(email: string, locals: App.Locals): Prom
  * 'gop-plus': a Plus-only subscriber lands on /plus (/pro would send them to /pricing), and so does
  * everyone while 'pro' is off (its pages are the 404). Off: /pro, as before.
  * 'gop-plus' also returns a reader the Plus gate sent to /pricing to the page they came for: `cookieHeader`'s
- * PLUS_NEXT_COOKIE (utils/plus.ts), checked again here and cleared. Without it, or off, the landing as before. */
+ * PLUS_NEXT_COOKIE (utils/plus.ts), checked again here. Without it, or off, the landing as before; cleared either way. */
 export async function proSignInResponse(email: string, secret: string, requestUrl: string, locals: App.Locals, issuedS?: number,
                                         cookieHeader?: string | null): Promise<Response> {
     const plusOn = isFeatureEnabled('gop-plus', locals);
     const landing = signInLanding(plusOn ? (await readStoredEntitlement(email))?.tier : undefined, isFeatureEnabled('pro', locals), plusOn);
-    const nextRaw = plusOn ? readCookie(cookieHeader ?? null, PLUS_NEXT_COOKIE) : null;
+    // read and cleared whatever the flag says; followed only while 'gop-plus' is on, so a value left from a time
+    // it was on is not followed by a sign-in after it comes back
+    const nextRaw = readCookie(cookieHeader ?? null, PLUS_NEXT_COOKIE);
     const res = new Response(null, {
         status: 303,
         headers: {
-            Location: plusReturnPath(nextRaw) ?? landing,
+            Location: (plusOn ? plusReturnPath(nextRaw) : null) ?? landing,
             'Set-Cookie': sessionCookie(PRO_COOKIE, await mintProCookie(email, secret, issuedS), PRO_COOKIE_TTL_S, requestUrl),
             'Cache-Control': 'no-store',
         },

@@ -1236,9 +1236,12 @@ describe('return-to after sign-in', () => {
         const evil = await proSignInResponse('fan@example.com', 'pro-secret', url, plus, undefined, `${PLUS_NEXT_COOKIE}=${encodeURIComponent('//evil.example/')}`);
         expect(evil.headers.get('Location')).toBe('/plus');
         expect(evil.headers.getSetCookie()).toContain(`${PLUS_NEXT_COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`);
-        // gop-plus off for the viewer: the cookie is not read, and the landing is /pro as before
+        // gop-plus off for the viewer: the landing is /pro as before, and a value left from a time it was on is cleared,
+        // so a sign-in after it comes back does not follow it
         const off = await proSignInResponse('coach@example.edu', 'pro-secret', url, {} as App.Locals, undefined, `${PLUS_NEXT_COOKIE}=${value}`);
         expect(off.headers.get('Location')).toBe('/pro');
-        expect(off.headers.getSetCookie().some((c) => c.startsWith(`${PLUS_NEXT_COOKIE}=`))).toBe(false);
+        expect(off.headers.getSetCookie()).toContain(`${PLUS_NEXT_COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`);
+        const offPlain = await proSignInResponse('coach@example.edu', 'pro-secret', url, {} as App.Locals);
+        expect(offPlain.headers.getSetCookie().some((c) => c.startsWith(`${PLUS_NEXT_COOKIE}=`))).toBe(false);
     });
 });
