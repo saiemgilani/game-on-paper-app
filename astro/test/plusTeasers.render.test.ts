@@ -1,0 +1,143 @@
+import { readFileSync } from 'node:fs';
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { loadRenderers } from 'astro:container';
+import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
+import { beforeAll, describe, expect, test, vi } from 'vitest';
+import { modifyMetricForCategory } from '../src/utils/misc';
+import { PLUS_TEASER_ROWS } from '../src/utils/plus';
+import { FLAGS } from '../src/utils/features';
+
+// 'plus-teasers' (SEO plan option B, owner 2026-12-11): a Plus board rendered for a reader without Plus shows its first
+// PLUS_TEASER_ROWS rows, sorted and shaded as on the full board, then the Plus card, with paywall JSON-LD. Real rows:
+// the 2025 NFL team_summaries (team-summaries-nfl-2025.json, captured 2026-09-30, 32 teams) and the all-time passing
+// boards (all-time-passing.json, the Data API's top 5 per league). Without locals.plusTeaser every page is today's.
+const nfl = JSON.parse(readFileSync(new URL('./fixtures/team-summaries-nfl-2025.json', import.meta.url)).toString()).data;
+const allTime = JSON.parse(readFileSync(new URL('./fixtures/all-time-passing.json', import.meta.url)).toString());
+
+vi.mock('../src/utils/telemetry', async (orig) => ({
+    ...(await orig<typeof import('../src/utils/telemetry')>()),
+    wrappedFetch: async () => new Response('{"data":[]}', { status: 200 }),
+}));
+vi.mock('../src/resources/sdv', async (orig) => ({
+    ...(await orig<typeof import('../src/resources/sdv')>()),
+    retrieveTeamSummaries: async () => nfl,
+    retrievePercentiles: async () => [],
+    sdvIngestStamp: async () => undefined,
+}));
+
+let container: AstroContainer;
+beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
+
+const FLAGS_ON = { nfl: true, 'nfl-turnover-luck': true, 'gop-plus': true, 'plus-teasers': true };
+const METRIC = modifyMetricForCategory('turnover-luck', 'net_adj_epa');
+
+async function board(teaser: boolean) {
+    const { default: Page } = await import('../src/components/leaderboards/TeamLeaderboardPage.astro');
+    return container.renderToString(Page, {
+        props: { season: 2025, category: 'turnover-luck', metric: METRIC },
+        request: new Request('https://gameonpaper.com/nfl/year/2025/teams/turnover-luck'),
+        locals: { league: 'nfl', flagOverrides: FLAGS_ON, ...(teaser ? { plusTeaser: true } : {}) } as any,
+    });
+}
+// the board's team rows, in order: each opens with its Rk cell and names its team in the logo link
+const teams = (html: string) => [...html.matchAll(/<tr>\s*<td class="text-right[^"]*" colspan="1">[^<]*<\/td>\s*<td class="text-left text-nowrap" colspan="1">\s*<a href="\/nfl\/year\/2025\/team\/(\d+)"/g)].map((m) => m[1]);
+const rowHtml = (html: string, id: string) => html.split('<tr>').find((r) => r.includes(`/nfl/year/2025/team/${id}"`))!.split('</tr>')[0];
+const jsonLd = (html: string) => [...html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1])).flat();
+
+describe('a Plus team board as a teaser', () => {
+    test('the first rows of the full board, in its order and with its shading, then the Plus card', async () => {
+        const full = await board(false);
+        const teaser = await board(true);
+        const all = teams(full);
+        expect(all.length).toBe(32);
+        expect(teams(teaser)).toEqual(all.slice(0, PLUS_TEASER_ROWS));
+        // shaded against the whole league, as on the full board
+        for (const id of all.slice(0, PLUS_TEASER_ROWS)) expect(rowHtml(teaser, id)).toBe(rowHtml(full, id));
+        expect(teaser).toContain('id="plus-teaser"');
+        expect(teaser).toContain('class="plus-gated border rounded p-3"');
+        expect(teaser).toContain('href="/pricing#plus"');
+        expect(teaser).toContain('See the rest of the 2025 rankings with Game on Paper Plus.');
+        expect(full).not.toContain('plus-teaser');
+    }, 60_000);
+
+    test('no team past the cut reaches the page, logos included', async () => {
+        const teaser = await board(true);
+        const full = await board(false);
+        const all = teams(full);
+        for (const id of all.slice(PLUS_TEASER_ROWS)) {
+            expect(new RegExp(`team-logo-${id}\\b`).test(full), `${id} on the full board`).toBe(true);
+            expect(teaser.includes(`/team/${id}"`), id).toBe(false);
+            // DarkModeLogos writes a rule per shown team; the site's fixed logo overrides (team-logo-59, -61) are not rows
+            expect(new RegExp(`team-logo-${id}\\b`).test(teaser), id).toBe(false);
+        }
+    }, 60_000);
+
+    test('its Dataset says it is not free and names the held-back part; the full board says free', async () => {
+        const ds = (html: string) => jsonLd(html).find((x) => x['@type'] === 'Dataset');
+        expect(ds(await board(true))).toMatchObject({
+            isAccessibleForFree: false,
+            hasPart: { '@type': 'WebPageElement', isAccessibleForFree: false, cssSelector: '.plus-gated' },
+        });
+        const free = ds(await board(false));
+        expect(free.isAccessibleForFree).toBe(true);
+        expect(free.hasPart).toBeUndefined();
+    }, 60_000);
+});
+
+describe('an all-time board as a teaser', () => {
+    async function page(teaser: boolean) {
+        const { default: Page } = await import('../src/components/leaderboards/AllTimePage.astro');
+        return container.renderToString(Page, {
+            props: { category: 'passing', metric: 'TEPA', rows: allTime.cfb_passing, stamp: null },
+            request: new Request('https://gameonpaper.com/all-time/players/passing'),
+            locals: { league: 'cfb', flagOverrides: { 'all-time-leaderboards': true, 'gop-plus': true }, ...(teaser ? { plusTeaser: true } : {}) } as any,
+        });
+    }
+
+    test('the Plus card and paywall JSON-LD; without the teaser, neither', async () => {
+        const teaser = await page(true);
+        expect(teaser).toContain('See the rest of the top 100 with Game on Paper Plus.');
+        expect(jsonLd(teaser).find((x) => x['@type'] === 'Dataset').isAccessibleForFree).toBe(false);
+        const full = await page(false);
+        expect(full).not.toContain('plus-teaser');
+        expect(jsonLd(full).find((x) => x['@type'] === 'Dataset').isAccessibleForFree).toBe(true);
+    });
+
+    test('the table cuts after ranking: the first rows keep their all-time Rk and shading, and the rest are gone', async () => {
+        const { default: Table } = await import('../src/components/leaderboards/PlayerLeaderboardTable.astro');
+        const render = (limit?: number) => container.renderToString(Table, {
+            props: { category: 'passing', metric: 'TEPA', rows: allTime.cfb_passing, allTime: true, ...(limit ? { limit } : {}) },
+            locals: { league: 'cfb' } as any,
+        });
+        const rows = (html: string) => html.split('<tr>').filter((r) => r.includes('text-right numeral') && !r.includes('data-sizer')).map((r) => r.split('</tr>')[0]);
+        const full = rows(await render());
+        expect(full.length).toBe(5);
+        const cut = rows(await render(3));
+        expect(cut).toEqual(full.slice(0, 3));
+        const names = allTime.cfb_passing.map((p: any) => p.passer_player_name ?? p.player_name).filter(Boolean);
+        const html = await render(3);
+        // the sizer row (longest names) is built from the rows shown, so a cut name is nowhere on the page
+        const shown = full.slice(0, 3).join('');
+        for (const n of names) if (!shown.includes(n)) expect(html, n).not.toContain(n);
+    });
+});
+
+describe('the sitemap keeps the teaser boards', () => {
+    test("'gop-plus' and 'plus-teasers' on: the Plus team boards and the all-time boards stay listed", async () => {
+        const { GET } = await import('../src/pages/sitemap.xml');
+        const was = { plus: FLAGS['gop-plus'], t: FLAGS['plus-teasers'], at: FLAGS['all-time-leaderboards'], tl: FLAGS['cfb-turnover-luck'] };
+        try {
+            FLAGS['gop-plus'] = 'on'; FLAGS['all-time-leaderboards'] = 'on'; FLAGS['cfb-turnover-luck'] = 'on';
+            FLAGS['plus-teasers'] = 'preview';
+            const redirecting: string = await ((GET as any)({} as any) as Response).text();
+            expect(redirecting).not.toContain('/all-time/players/');
+            expect(redirecting).not.toContain('/teams/turnover-luck</loc>');
+            FLAGS['plus-teasers'] = 'on';
+            const teasing: string = await ((GET as any)({} as any) as Response).text();
+            expect(teasing).toContain('<loc>https://gameonpaper.com/all-time/players/passing</loc>');
+            expect(teasing).toContain('/year/2025/teams/turnover-luck</loc>');
+        } finally {
+            FLAGS['gop-plus'] = was.plus; FLAGS['plus-teasers'] = was.t; FLAGS['all-time-leaderboards'] = was.at; FLAGS['cfb-turnover-luck'] = was.tl;
+        }
+    });
+});

@@ -8,12 +8,13 @@ import { freshnessStamp } from "../../utils/freshness";
 import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
 import { LEAGUES, leaguePath } from "../../utils/league";
 import { toTitleCase } from "../../utils/misc";
-import { LEADERBOARD_COPY, datasetJsonLd } from "../../utils/seo";
+import { LEADERBOARD_COPY, datasetJsonLd, plusTeaserJsonLd } from "../../utils/seo";
 import TeamLeaderboardTable from "./TeamLeaderboardTable.astro";
 import PhoneFold from "./PhoneFold.astro";
 import TeamMetricDropdown from "../dropdowns/TeamMetricDropdown.svelte";
+import PlusTeaser from "../plus/PlusTeaser.astro";
 import { isFeatureEnabled } from "../../utils/features";
-import { plusMark } from "../../utils/plus";
+import { plusMark, PLUS_TEASER_ROWS } from "../../utils/plus";
 import { conferenceOptions, parseBoardFilter, tierLabel, type BoardFilter } from "../../utils/conferenceFilter";
 
 interface Props {
@@ -99,6 +100,10 @@ const dataset = datasetJsonLd({
         : ["adjusted EPA per play", "EPA per play", "success rate", "explosiveness", "havoc rate"],
 });
 
+// 'plus-teasers': a reader without Plus gets the board's first rows and the Plus card, marked as a paywall (middleware's Plus gate)
+const teaser = Astro.locals.plusTeaser === true;
+const teaserLimit = teaser ? { limit: PLUS_TEASER_ROWS } : {};
+
 const breadcrumbs: PageBreadcrumb[] = [
     { title: "Seasons", active: false },
     { title: `${season}`, url: leaguePath(league, `/year/${season}`), active: false },
@@ -107,7 +112,7 @@ const breadcrumbs: PageBreadcrumb[] = [
 
 ---
 
-<GenericPage title={pageTitle} subtitle={`${categoryTitle} during the ${season} season`} description={copy.description(season, league)} slug={pageUrl} breadcrumbs={breadcrumbs} jsonLd={[dataset]} heading={copy.h1(season, league)}>
+<GenericPage title={pageTitle} subtitle={`${categoryTitle} during the ${season} season`} description={copy.description(season, league)} slug={pageUrl} breadcrumbs={breadcrumbs} jsonLd={[teaser ? plusTeaserJsonLd(dataset) : dataset]} heading={copy.h1(season, league)}>
     <div class="container">
         <div class="row mb-3">
             <div class="col-lg-6 col-xs-12 mb-xs-3">
@@ -153,7 +158,8 @@ const breadcrumbs: PageBreadcrumb[] = [
         // the college boards on NFL slugs: the flag root wraps the table too, so the flagged part is the whole board
         <div data-flag={collegeFlag}>
             {fourthBoard && rows?.length === 0 && <p class="text-danger">The fourth-down board could not be loaded. Try again in a minute.</p>}
-            <TeamLeaderboardTable season={season} category={category} metric={metric} rows={rows} {...(filterName ? { filter, filterName } : {})} />
+            <TeamLeaderboardTable season={season} category={category} metric={metric} rows={rows} {...(filterName ? { filter, filterName } : {})} {...teaserLimit} />
         </div>
-    ) : <TeamLeaderboardTable season={season} category={category} metric={metric} rows={rows} {...(filterName ? { filter, filterName } : {})} />}
+    ) : <TeamLeaderboardTable season={season} category={category} metric={metric} rows={rows} {...(filterName ? { filter, filterName } : {})} {...teaserLimit} />}
+    {teaser && <PlusTeaser rest={`the rest of the ${season} rankings`} />}
 </GenericPage>

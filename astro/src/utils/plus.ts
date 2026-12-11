@@ -55,6 +55,18 @@ export function plusTeamBoard(path: string): { league: 'cfb' | 'nfl'; slug: stri
 
 export const isPlusTeamBoardPath = (path: string): boolean => plusTeamBoard(path) !== null;
 
+/** The rows a teaser shows before the Plus card (the board's top rows, in the order the board sorts them). */
+export const PLUS_TEASER_ROWS = 5;
+
+/**
+ * Whether a gated page answers a reader without Plus with its teaser ('plus-teasers') instead of the 302 to the Plus
+ * card: the Plus team boards and the all-time boards, the gated pages people search for. The rest (Season Search, the
+ * game finder, chart-builder URLs, NGS weeks) keep the redirect: their content is the query, not a page to rank.
+ */
+export function plusTeaserPage(path: string, locals?: { preview?: boolean; flagOverrides?: Record<string, boolean> }): boolean {
+    return isFeatureEnabled('plus-teasers', locals) && (isPlusTeamBoardPath(path) || isAllTimePath(path));
+}
+
 /**
  * Whether a board's own route renders it: its flag on for the viewer and the season at or past its first. Otherwise
  * the route 404s (routes/leaderboards.ts), and Plus must not sell it: the gate leaves that 404 to everyone.

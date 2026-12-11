@@ -31,6 +31,8 @@ declare namespace App {
         pro?: import('./utils/pro').ProViewer | null;
         /** 'gop-plus': the viewer's live entitlement of any tier (Pro includes Plus), resolved by the middleware on /plus paths; null = none */
         plus?: import('./utils/plus').PlusViewer | null;
+        /** 'plus-teasers': a Plus-gated board rendering its teaser for a reader without Plus (middleware's Plus gate) */
+        plusTeaser?: boolean;
     }
   interface SessionData {
     favorites?: {

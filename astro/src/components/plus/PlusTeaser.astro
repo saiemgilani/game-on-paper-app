@@ -1,0 +1,22 @@
+---
+/**
+ * 'plus-teasers': what a Plus-gated board shows a reader without Plus after its first PLUS_TEASER_ROWS rows (middleware's
+ * Plus gate sets locals.plusTeaser). The block JSON-LD names as the part held back (utils/seo.ts plusTeaserJsonLd).
+ * Links keep the /preview surface, as the redirect it replaces did.
+ */
+import { keepPreviewSurface } from "../../utils/preview";
+import { PLUS_GATED_CLASS } from "../../utils/seo";
+
+interface Props {
+    /** what the rest is, in a few words: "the rest of the 2025 rankings" */
+    rest: string
+}
+const { rest } = Astro.props;
+const here = Astro.url.pathname;
+---
+<div class="container mb-4" data-flag="plus-teasers">
+    <div class={`${PLUS_GATED_CLASS} border rounded p-3`} id="plus-teaser">
+        <p class="mb-2"><strong>See {rest} with Game on Paper Plus.</strong></p>
+        <p class="mb-0"><a class="btn btn-sm btn-outline-secondary me-2" href={keepPreviewSurface('/pricing#plus', here)}>See Plus plans</a><span class="text-small text-muted">Already subscribed? <a href={keepPreviewSurface('/pro/login', here)}>Sign in</a></span></p>
+    </div>
+</div>
