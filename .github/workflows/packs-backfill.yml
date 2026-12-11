@@ -77,7 +77,7 @@ jobs:
           SSH_PORT: ${{ secrets.PORT }}
           ADMIN_USER: ${{ secrets.ADMIN_USER }}
           ADMIN_PASS: ${{ secrets.ADMIN_PASS }}
-          SDV_API_KEY: ${{ secrets.SDV_AUTH_TOKEN_API || secrets.SDV_AUTH_TOKEN }}
+          SDV_API_KEY: ${{ secrets.SDV_AUTH_TOKEN_API }}
           EVENT: ${{ github.event_name }}
           LEAGUES: ${{ inputs.leagues || 'cfb,nfl' }}
           SEASONS: ${{ inputs.seasons }}
@@ -108,7 +108,7 @@ jobs:
             MINUTES=$(( end - now - 5 ))
             (( MINUTES >= 10 )) || { echo "::notice::under 10 minutes of the window left: nothing to do"; exit 0; }
           fi
-          [ -n "$ADMIN_USER" ] && [ -n "$ADMIN_PASS" ] && [ -n "$SDV_API_KEY" ] || { echo "::error::ADMIN_USER, ADMIN_PASS or SDV_AUTH_TOKEN(_API) is not set"; exit 1; }
+          [ -n "$ADMIN_USER" ] && [ -n "$ADMIN_PASS" ] && [ -n "$SDV_API_KEY" ] || { echo "::error::ADMIN_USER, ADMIN_PASS or SDV_AUTH_TOKEN_API is not set"; exit 1; }
           # builds keep to the window; only a dispatch with an empty window skips it
           window=""; [ -n "$WINDOW" ] && window="--window $WINDOW"
           # a run idles for minutes at a time (outside the window, between retries): keep the session up.
@@ -139,7 +139,7 @@ jobs:
             0|130) ;;
             4) echo "::warning::some games failed or could not be read; the manifests list them (they are tried again next run)" ;;
             3) echo "::notice::a deploy changed the processor or generation mid-run; the next run re-reads every copy" ;;
-            2) echo "::error::a login was refused: ADMIN_USER/ADMIN_PASS (admin API) or SDV_AUTH_TOKEN (Data API)"; exit 1 ;;
+            2) echo "::error::a login was refused: ADMIN_USER/ADMIN_PASS (admin API) or SDV_AUTH_TOKEN_API (Data API)"; exit 1 ;;
             75) echo "::error::a builder from an earlier run is still running on the API host"; exit 1 ;;
             *) echo "::error::builder exit $code"; exit 1 ;;
           esac
