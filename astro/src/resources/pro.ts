@@ -88,10 +88,17 @@ async function memoGet(key: string, now = Date.now()): Promise<string | null> {
     const epoch = kvMemoEpoch;
     const raw = await kv().get(key);  // a rejection propagates and holds nothing
     if (epoch !== kvMemoEpoch) return raw;
+    if ((kvMemo.get(key)?.at ?? -Infinity) > now) return raw;  // a read that started later already landed: keep it
     kvMemo.delete(key);  // re-inserted last, so the size cap below drops the oldest first
     kvMemo.set(key, { at: now, raw });
     if (kvMemo.size > KV_MEMO.max) kvMemo.delete(kvMemo.keys().next().value!);
     return raw;
+}
+
+/** After a write outside this file removes a viewer's rows (resources/account.ts): this isolate forgets them now. */
+export function forgetPlusViewer(email: string): void {
+    forgetKv(sinceKey(email));
+    forgetKv(`pro:ent:${email}`);
 }
 
 /** For tests: a fresh isolate's empty copy. */

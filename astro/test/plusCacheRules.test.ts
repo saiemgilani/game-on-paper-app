@@ -29,7 +29,7 @@ import { onRequest } from '../src/middleware';
 import { rendersForPlus, skipsCache } from '../src/utils/cacheKey';
 import { FLAGS } from '../src/utils/features';
 import { mintProCookie, PRO_COOKIE } from '../src/utils/pro';
-import { clearPlusViewerMemo, deleteEntitlement, KV_MEMO, plusViewer, PLUS_VIEWER_TTL_MS, signOutEverywhere, updateEntitlement } from '../src/resources/pro';
+import { clearPlusViewerMemo, deleteEntitlement, forgetPlusViewer, KV_MEMO, plusViewer, PLUS_VIEWER_TTL_MS, signOutEverywhere, updateEntitlement } from '../src/resources/pro';
 import { clearPayloadMemo, PAYLOAD_MEMO_MAX_CHARS, payloadMemoStats, retrieveRowsFrom } from '../src/resources/sdv';
 import { createCollector, gopStorage } from '../src/utils/telemetry';
 import { leagueSource } from '../src/utils/league';
@@ -160,6 +160,15 @@ describe('the entitlement copy\'s bounds', () => {
             SESSION.get = (async (k: string, ...rest: any[]) => { sessionGets.push(k); return (get as any)(k, ...rest); }) as any;
         }
         expect(await plusViewer(c, 'pro-secret'), 'the next request: revoked').toBeNull();
+    });
+
+    test('an account move or deletion (resources/account.ts deletes the rows itself) drops the held reads at once', async () => {
+        const c = await cookie('fan@example.com');
+        expect(await plusViewer(c, 'pro-secret')).not.toBeNull();
+        await SESSION.delete('pro:ent:fan@example.com');
+        expect(await plusViewer(c, 'pro-secret'), 'held: KV is not read again within the TTL').not.toBeNull();
+        forgetPlusViewer('fan@example.com');
+        expect(await plusViewer(c, 'pro-secret')).toBeNull();
     });
 
     test('at most KV_MEMO.max keys, the oldest dropped first', async () => {

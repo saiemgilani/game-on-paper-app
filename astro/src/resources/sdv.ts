@@ -746,7 +746,9 @@ function rowMissing(body: string): boolean {
 const PAYLOAD_MEMO_MS = 60_000;
 // a few MB of a 128 MB isolate even at two bytes a character
 export const PAYLOAD_MEMO_MAX_CHARS = 2_000_000;
-const payloadMemo = new Map<string, { until: number; raw: string }>();
+const payloadMemo = new Map<string, { from: number; until: number; raw: string }>();
+// entries at most, so many small bodies cannot outgrow the character cap's intent through keys and map overhead
+export const PAYLOAD_MEMO_MAX_ENTRIES = 2_000;
 let payloadMemoChars = 0;
 
 function dropPayload(key: string): void {
@@ -775,13 +777,14 @@ async function readSDVCache(cacheKey: string, cacheTTL: number | ((content: any)
     const content = JSON.parse(raw);
     const ttlS = content?.[SDV_NOT_FOUND] !== undefined ? SDV_404_TTL.kvMin : typeof cacheTTL === 'function' ? cacheTTL(content) : cacheTTL;
     const hold = Math.min(PAYLOAD_MEMO_MS, ttlS * 500);
-    if (hold > 0 && raw.length <= PAYLOAD_MEMO_MAX_CHARS / 4) {
+    // a read that started later already landed: keep it
+    if (hold > 0 && raw.length <= PAYLOAD_MEMO_MAX_CHARS / 4 && (payloadMemo.get(cacheKey)?.from ?? -Infinity) <= now) {
         dropPayload(cacheKey);  // a parallel render may have copied it meanwhile
-        payloadMemo.set(cacheKey, { until: now + hold, raw });
+        payloadMemo.set(cacheKey, { from: now, until: now + hold, raw });
         payloadMemoChars += raw.length;
         // expired entries (an old ingest stamp's, say) and then the oldest (insertion order) until the copy fits again
         for (const [k, v] of payloadMemo) {
-            if (v.until > now && payloadMemoChars <= PAYLOAD_MEMO_MAX_CHARS) break;  // insertion order: the rest are newer
+            if (v.until > now && payloadMemoChars <= PAYLOAD_MEMO_MAX_CHARS && payloadMemo.size <= PAYLOAD_MEMO_MAX_ENTRIES) break;  // insertion order: the rest are newer
             dropPayload(k);
         }
     }
