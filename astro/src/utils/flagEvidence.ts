@@ -97,7 +97,7 @@ const CFB_FINAL = '/game/401856682';
 const BASKETBALL_SIGNOFF = 'design-owner-signoff';
 
 /** the batch of #gop-inbox asks (G22-G26) */
-const GOP_INBOX_PR = 761;
+const GOP_INBOX_PR = 769;
 
 export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     // ---- the four basketball leagues (namespaces gated in middleware) ----
