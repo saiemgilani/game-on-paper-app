@@ -84,13 +84,16 @@ def module_file(pkg_root: Path, module: str) -> Path | None:
 
 
 def _module_level(tree: ast.Module):
-    """The nodes outside function bodies."""
+    """The nodes Python runs at import: everything but function bodies (a function's decorators and defaults run)."""
     stack = list(tree.body)
     while stack:
         node = stack.pop()
-        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
-            yield node
-            stack.extend(ast.iter_child_nodes(node))
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+            args = node.args
+            stack.extend([*getattr(node, "decorator_list", []), *args.defaults, *filter(None, args.kw_defaults)])
+            continue
+        yield node
+        stack.extend(ast.iter_child_nodes(node))
 
 
 def imported_modules(
@@ -129,18 +132,31 @@ def imported_modules(
     return {m for m in out if m.split(".")[0] == PKG and m != PKG}
 
 
+def _init_bindings(tree: ast.Module) -> dict[str, list[str]]:
+    """Name __init__.py binds by a named sportsdataverse import -> the modules it could come from (`from a import b`
+    binds b from a, or the submodule a.b; `from . import b` is sportsdataverse.b)."""
+    bound: dict[str, list[str]] = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom):
+            module = ".".join(filter(None, [PKG if node.level == 1 else None, node.module]))
+            if module.split(".")[0] == PKG and node.level <= 1:
+                bound.update({a.asname or a.name: [module, f"{module}.{a.name}"] for a in node.names if a.name != "*"})
+        elif isinstance(node, ast.Import):
+            bound.update({a.asname or a.name.split(".")[0]: [a.name] for a in node.names if a.name.startswith(f"{PKG}.")})
+    return bound
+
+
+def _init_used(tree: ast.Module) -> set[str]:
+    """The names __init__.py's body (imports aside) reads."""
+    return {n.id for n in ast.walk(_NoImports().visit(tree)) if isinstance(n, ast.Name)}
+
+
 def package_init_roots(pkg_root: Path) -> list[str]:
     """The sportsdataverse modules whose names __init__.py's own body uses (`_apply_thread_env()`): code that runs on
     every import of any league. Its other imports only re-export functions for users."""
     tree = ast.parse((pkg_root / "__init__.py").read_text(encoding="utf-8"))
-    bound: dict[str, str] = {}
-    for node in ast.walk(tree):
-        if isinstance(node, ast.ImportFrom) and not node.level and (node.module or "").split(".")[0] == PKG:
-            bound.update({a.asname or a.name: node.module for a in node.names if a.name != "*"})
-        elif isinstance(node, ast.Import):
-            bound.update({a.asname or a.name.split(".")[0]: a.name for a in node.names if a.name.startswith(f"{PKG}.")})
-    used = {n.id for n in ast.walk(_NoImports().visit(tree)) if isinstance(n, ast.Name)}
-    return sorted({bound[n] for n in used if n in bound})
+    bound, used = _init_bindings(tree), _init_used(ast.parse((pkg_root / "__init__.py").read_text(encoding="utf-8")))
+    return sorted({m for n in used if n in bound for m in bound[n]} - {PKG})
 
 
 def closure(pkg_root: Path, league: str) -> dict[str, Path]:
@@ -189,18 +205,25 @@ def hashed_files(pkg_root: Path, league: str) -> list[str]:
 
 
 class _NoImports(ast.NodeTransformer):
+    """Drops import statements, except those binding a name in `keep`."""
+
+    def __init__(self, keep: frozenset[str] = frozenset()):
+        self.keep = keep
+
     def visit_Import(self, node):
+        if any((a.asname or a.name.split(".")[0]) in self.keep for a in node.names):
+            return node
         return None  # dropped, not replaced: a new league's import leaves the body as it was
 
     visit_ImportFrom = visit_Import
 
 
 def package_init_body(pkg_root: Path) -> str:
-    """sportsdataverse/__init__.py without its imports: what it runs besides importing (package_init_roots does that)."""
-    tree = _NoImports().visit(
-        ast.parse((pkg_root / "__init__.py").read_text(encoding="utf-8"))
-    )
-    return ast.unparse(tree)
+    """sportsdataverse/__init__.py without the imports whose names its body never uses: what it runs besides importing
+    (package_init_roots follows the modules), including which name the body calls (`import x as f`)."""
+    source = (pkg_root / "__init__.py").read_text(encoding="utf-8")
+    keep = frozenset(_init_used(ast.parse(source)) & set(_init_bindings(ast.parse(source))))
+    return ast.unparse(_NoImports(keep).visit(ast.parse(source)))
 
 
 def dependencies() -> str:

@@ -283,3 +283,23 @@ def test_off_path_holds_only_for_a_function_level_import(tmp_path):
 
 def test_a_relative_import_past_the_top_is_ignored():
     assert fp.imported_modules("from ..... import x", "sportsdataverse.cfb.x", False) == set()
+
+
+def test_init_relative_imports_and_bindings_count(tmp_path):
+    root = _pkg(tmp_path)
+    (root / "_helper.py").write_text("def other(): ...\n")
+    init = root / "__init__.py"
+    init.write_text(init.read_text() + "from . import _helper\n_helper.other()\n")
+    assert "_helper.py" in fp.hashed_files(root, "cfb")
+    init.write_text(init.read_text().replace("import setup\n", "import setup as run\n").replace("setup()", "run()"))
+    before = _keys(root)
+    init.write_text(init.read_text().replace("import setup as run", "import teardown as run"))  # same body text
+    assert all(_keys(root)[lg] != before[lg] for lg in before)
+
+
+def test_a_decorator_import_in_an_off_path_module_is_eager(tmp_path):
+    root = _pkg(tmp_path)
+    (root / "dl_utils.py").write_text(
+        "import importlib\n@importlib.import_module('sportsdataverse.mbb.mbb_ncaa_fetch').wrap\ndef f(): ...\n"
+    )
+    assert "mbb/mbb_ncaa_fetch.py" in fp.hashed_files(root, "nfl")
