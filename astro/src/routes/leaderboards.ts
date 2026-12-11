@@ -6,7 +6,7 @@
  * components.
  */
 import type { AstroGlobal } from 'astro';
-import { CFB_FLAGGED_TEAM_CATEGORIES, CURRENT_YEAR, NFL_FLAGGED_TEAM_CATEGORIES, METRIC_YEAR, SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_UNRANKED_COLUMNS, teamCategoryFirstSeason } from '../utils/constants';
+import { CFB_FLAGGED_TEAM_CATEGORIES, CURRENT_YEAR, NFL_FLAGGED_TEAM_CATEGORIES, METRIC_YEAR, SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_UNRANKED_COLUMNS, teamCategoryColumns, teamCategoryFirstSeason } from '../utils/constants';
 import { leaguePath, teamCategoriesFor, type League } from '../utils/league';
 import { modifyMetricForCategory } from '../utils/misc';
 import { isFeatureEnabled } from '../utils/features';
@@ -75,7 +75,7 @@ export function prepareTeamCategory(Astro: AstroGlobal, league: League): Leaderb
     const season = seasonOf(Astro);
     if (season === null) return { notFound: true };
     // before the producer's floor the board would be empty
-    const first = teamCategoryFirstSeason(category);
+    const first = teamCategoryFirstSeason(category, league);
     if (first !== undefined && season < first) return { notFound: true };
     if (season === CURRENT_YEAR && METRIC_YEAR != CURRENT_YEAR) {
         return { redirect: leaguePath(league, `/year/${METRIC_YEAR}/teams/${category}`) };
@@ -83,8 +83,10 @@ export function prepareTeamCategory(Astro: AstroGlobal, league: League): Leaderb
     // a column of THIS category without a producer rank is shown but never the sort: ?sort=deserved_wins on the
     // deserved-wins board falls back to the default (other boards keep whatever ?sort= did before)
     const sort = Astro.url.searchParams.get("sort");
-    const unranked = !!sort && SDV_TEAM_UNRANKED_COLUMNS.includes(sort) && Object.hasOwn(SDV_TEAM_METRIC_CATEGORIES[category] ?? {}, sort);
-    const metric = sort && !unranked ? sort : modifyMetricForCategory(category, "net_adj_epa");
+    // so does one the league does not publish (?sort=fei_net on the NFL drive board, constants.ts teamCategoryColumns)
+    const own = SDV_TEAM_METRIC_CATEGORIES[category] ?? {};
+    const unranked = !!sort && Object.hasOwn(own, sort) && (SDV_TEAM_UNRANKED_COLUMNS.includes(sort) || !Object.hasOwn(teamCategoryColumns(category, league), sort));
+    const metric = sort && !unranked ? sort : modifyMetricForCategory(category, "net_adj_epa", league);
     return { season, category, metric };
 }
 

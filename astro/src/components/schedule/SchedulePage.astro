@@ -11,7 +11,7 @@ import ScheduleDropdown from "./ScheduleDropdown.svelte";
 import MyTeamsFilter from "./MyTeamsFilter.astro";
 import TopPerformances from "./TopPerformances.astro";
 import DisagreedResults from "./DisagreedResults.astro";
-import type { PaperIndexGameRow } from "../../resources/disagreedResults";
+import { disagreedResultsOn, type PaperIndexGameRow } from "../../resources/disagreedResults";
 import Header from "../Header.astro"
 import Scripts from "../Scripts.astro"
 import { jsonLdScript, websiteJsonLd } from "../../utils/seo"
@@ -118,7 +118,8 @@ const spiceCues = isFeatureEnabled('spice-cues', Astro.locals);
 const topPerformances = league === 'cfb' && isFeatureEnabled('weekly-leaders', Astro.locals) && seasontype === 2 && !!week;
 // TFD-7: the week's finals the Deserved Win % disagreed with, CFB week pages only: the scoreboard is the live week, whose
 // finals the producer scores only in its daily run, so it would rarely list anything
-const disagreed = league === 'cfb' && !isScoreboard && isFeatureEnabled('disagreed-results', Astro.locals) && !!seasontype && !!week;
+// (the NFL's behind its own 'nfl-disagreed-results')
+const disagreed = disagreedResultsOn(league, Astro.locals) && !isScoreboard && !!seasontype && !!week;
 // calculateSpiceLevel never returns Yellow, Orange or Red for an NFL game (no rankings, no FBS/FCS split), so the NFL
 // legend's spice rows are Gray and Green only (test/scoreboardLegend.render.test.ts). A championship's gold outline
 // is not a spice level; the guide names it only for an NFL postseason page with 'nfl-playoff-borders' on.
@@ -317,7 +318,7 @@ if (compactRows && slateSort !== 'live') {
                 }
             </div>
             {topPerformances && <TopPerformances season={season} week={week!} isScoreboard={isScoreboard} />}
-            {disagreed && <DisagreedResults season={season} seasontype={seasontype!} week={week!} games={games} rows={paperIndex} />}
+            {disagreed && <DisagreedResults season={season} seasontype={seasontype!} week={week!} games={games} rows={paperIndex} league={league} />}
             <div class="row mb-3" hidden={!hasActiveGames}>
                 <div class="col-12">
                     <p class="text-small text-muted">

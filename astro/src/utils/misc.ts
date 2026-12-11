@@ -1,5 +1,5 @@
 import type { ESPNCompetition, ESPNScheduleEvent, ESPNTeam, ESPNCompetitor, ESPNStatus } from "../resources/espn";
-import { MEME_LIST, SDV_BASE_METRIC_TITLES, FBS_CONFERENCES, SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_UNRANKED_COLUMNS, TEAM_SEASON_PCTILES, NATIONAL_TRENDS_METRICS } from "./constants";
+import { MEME_LIST, SDV_BASE_METRIC_TITLES, FBS_CONFERENCES, SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_UNRANKED_COLUMNS, teamCategoryColumns, TEAM_SEASON_PCTILES, NATIONAL_TRENDS_METRICS } from "./constants";
 import { espnLogoLeague, leaguePath, type League } from "./league";
 import { GLOBAL_GROUP_LIST } from "../resources/schedule"
 import type { ResolvedMetric } from "../resources/metricRegistry";
@@ -1045,14 +1045,15 @@ export function generateCategoryForMetric(metric: string): string {
     return (metric.includes("_margin") || metric.startsWith("net_")) ? "Differential" : ((metric.includes("_off") || metric.includes("off_")) ? "Offensive" : "Defensive");
 }
 
-export function modifyMetricForCategory(category: string, metric: string) {
+export function modifyMetricForCategory(category: string, metric: string, league: string = 'cfb') {
     // a metric the category does not carry sorts by its first column: an NFL-only
     // category (tendencies / fourth-downs / luck) shares no column with the cfb grid
     // (the leaderboard showed N/A ranks when the default net_adj_epa carried over), and
     // Net Statistics has no pass/rush split or havoc (EPAplay_off_pass -> EPAplay_margin_pass
     // left Metric History charting a metric its dropdown did not list, #330). Its first RANKED column: the
     // deserved-wins board leads with Wins, which has no producer rank and so can never be the sort (CFBE-5g)
-    const own = SDV_TEAM_METRIC_CATEGORIES[category];
+    // the league's own columns: the NFL drive board has no fei_* (constants.ts teamCategoryColumns)
+    const own = SDV_TEAM_METRIC_CATEGORIES[category] && teamCategoryColumns(category, league);
     const mapped = mapMetricToCategory(category, metric);
     if (!own || mapped in own) return mapped;
     const keys = Object.keys(own);

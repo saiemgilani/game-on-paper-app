@@ -247,7 +247,9 @@ describe('the public pages Plus gates', () => {
     test('the paths: three college team boards, the stat search and the all-time boards; nothing else', () => {
         for (const p of GATED) expect(isPlusGatedPage(p), p).toBe(true);
         for (const p of FREE) expect(isPlusGatedPage(p), p).toBe(false);
-        expect(isPlusTeamBoardPath('/nfl/year/2025/teams/deserved-wins')).toBe(false);
+        // the NFL twins are Plus boards too (owner 2026-12-10); an NFL slug the NFL has no Plus board for is not
+        expect(isPlusTeamBoardPath('/nfl/year/2025/teams/deserved-wins')).toBe(true);
+        expect(isPlusTeamBoardPath('/nfl/year/2025/teams/offensive')).toBe(false);
     });
 
     test('the NFL boards: gated only with their own flag on; the public NFL categories and a CFB slug stay free', () => {

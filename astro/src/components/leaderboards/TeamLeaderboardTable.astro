@@ -1,7 +1,7 @@
 ---
 import { retrieveTeamSummaries, type SDVTeamSummary } from '../../resources/sdv';
 import { espnLogoLeague, leaguePath } from '../../utils/league';
-import { SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_METRIC_FORMATTING_VALUES, SDV_TEAM_METRIC_HOVER_TEXT, SDV_TEAM_PERCENT_COLUMNS, SDV_TEAM_STYLE_COLUMNS, SESSION_FAVORITES_DEFAULT } from '../../utils/constants';
+import { teamCategoryColumns, NFL_TEAM_METRIC_HOVER_TEXT, SDV_TEAM_METRIC_FORMATTING_VALUES, SDV_TEAM_METRIC_HOVER_TEXT, SDV_TEAM_PERCENT_COLUMNS, SDV_TEAM_STYLE_COLUMNS, SESSION_FAVORITES_DEFAULT } from '../../utils/constants';
 import { roundNumber, cleanField, retrieveValue, generateColorRampValue, shouldInvertSortForMetric, STANDARD_THEME_COLOR, isTeamFavorite, formatRank, generateMarginalString  } from '../../utils/misc';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import { isFeatureEnabled } from '../../utils/features';
@@ -21,7 +21,8 @@ interface Props {
 }
 
 const { season, category, metric, rows, filter, filterName } = Astro.props;
-const columns = SDV_TEAM_METRIC_CATEGORIES[category];
+// the league's own columns (the NFL drive board has no fei_*)
+const columns = teamCategoryColumns(category, Astro.locals.league);
 // the glossary is the college one (FBS-only copy, links to the cfb boards), so the NFL twin gets no help yet
 const help = isFeatureEnabled('metric-help', Astro.locals) && Astro.locals.league !== 'nfl';
 const helpAbove = help && isFeatureEnabled('metric-help-above', Astro.locals);
@@ -67,7 +68,7 @@ const PHONE_ONLY = "d-md-none";
 const DESKTOP_ONLY = "d-none d-md-table-cell";
 
 function generateMetricHead(key: string, title: string, visibility = ""): string {
-    let abbr = (SDV_TEAM_METRIC_HOVER_TEXT[category] ?? {})[key];
+    let abbr = (Astro.locals.league === 'nfl' ? NFL_TEAM_METRIC_HOVER_TEXT[category]?.[key] : undefined) ?? (SDV_TEAM_METRIC_HOVER_TEXT[category] ?? {})[key];
     // the shared hover copy is the college method; each league gets the note for its own
     if (abbr === METHOD_NOTES.adjusted) abbr = adjustedNote(Astro.locals.league);
     if (abbr) {

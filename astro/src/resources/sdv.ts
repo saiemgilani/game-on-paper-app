@@ -1168,7 +1168,50 @@ export async function retrieveTeamSummaries({ season, week, fbs_class, category,
  * missing from either has no drive rating to show. Nothing is computed here; every value and rank is the API's.
  */
 export const DRIVE_RATING_COLUMNS = ['fei_off', 'fei_def', 'fei_net'];
-export async function retrieveDriveEfficiency(season: number, pin?: SdvPin): Promise<SDVTeamSummary[]> {
+/** Ranks in the order asked (1 first), ties taking their average rank as the producers' `_rank` columns do; a non-number gets none. */
+export function averageRanks(values: unknown[], higherFirst: boolean): (number | undefined)[] {
+    const nums = values.filter((v): v is number => typeof v === 'number' && Number.isFinite(v));
+    // ponytail: O(n^2), a board is at most ~140 teams
+    return values.map((v) => typeof v === 'number' && Number.isFinite(v)
+        ? 1 + nums.filter((q) => (higherFirst ? q > v : q < v)).length + (nums.filter((q) => q === v).length - 1) / 2
+        : undefined);
+}
+function rankColumn(rows: Record<string, any>[], key: string, higherFirst: boolean): void {
+    averageRanks(rows.map((r) => r[key]), higherFirst).forEach((rank, i) => { if (rank !== undefined) rows[i][`${key}_rank`] = rank; });
+}
+// [column, higher first]: the order the college producers rank them in (fewer points allowed, and the stingiest defenses
+// faced, lead; utils/misc.ts shouldInvertSortForMetric)
+const NFL_DRIVE_RANKED: readonly (readonly [string, boolean])[] = [
+    ['pts_per_drive_margin', true], ['pts_per_drive_off', true], ['pts_per_drive_def', false],
+    ['def_strength_faced', false], ['off_strength_faced', true],
+];
+/**
+ * The 'nfl-drive-efficiency' board: nfl.team_summaries' drives per game (with its producer rank) and strength faced,
+ * joined on team_id to nfl.team_tendencies' points per drive for and against. The NFL publishes no opponent-adjusted
+ * drive rating (fei_*), so the board has none (constants.ts teamCategoryColumns), and no rank for points per drive or
+ * strength faced: those ranks are worked out here over the 32 teams, in the producers' order. team_tendencies counts the
+ * postseason too, team_summaries the regular season only (the board's note says so).
+ */
+async function retrieveNflDriveEfficiency(season: number, pin?: SdvPin): Promise<SDVTeamSummary[]> {
+    const read = (endpoint: string, select: string, p?: SdvPin) =>
+        requestSDV(endpoint, new URLSearchParams({ season: String(season), select, limit: '100' }), undefined, 60 * 60 * 24 * 3, true, leagueSource('nfl'), false, undefined, p)
+            .then((c: SDVAPIResponse<Record<string, any>>) => c?.data ?? [])
+            .catch((err: unknown) => { console.error(`ERROR while loading nfl ${endpoint} from SDV: ${err}`); return [] as Record<string, any>[]; });
+    const [summaries, tendencies] = await Promise.all([
+        read('team_summaries', 'team_id,pos_team,season,conference,division,drivesgame_off,drivesgame_off_rank,def_strength_faced,off_strength_faced', pin),
+        read('team_tendencies', 'pos_team_id,pts_per_drive,def_pts_per_drive'),
+    ]);
+    const byTeam = new Map(tendencies.map((t) => [String(t.pos_team_id), t]));
+    const rows = summaries.map((s) => {
+        const t = byTeam.get(String(s.team_id));
+        const off = t?.pts_per_drive ?? null, def = t?.def_pts_per_drive ?? null;
+        return { ...s, pts_per_drive_off: off, pts_per_drive_def: def, pts_per_drive_margin: off != null && def != null ? off - def : null };
+    });
+    for (const [key, higherFirst] of NFL_DRIVE_RANKED) rankColumn(rows, key, higherFirst);
+    return rows as unknown as SDVTeamSummary[];
+}
+export async function retrieveDriveEfficiency(season: number, pin?: SdvPin, league: League = 'cfb'): Promise<SDVTeamSummary[]> {
+    if (league === 'nfl') return retrieveNflDriveEfficiency(season, pin);
     const columns = Object.keys(SDV_TEAM_METRIC_CATEGORIES['drive-efficiency']).filter((c) => !DRIVE_RATING_COLUMNS.includes(c));
     const select = ['team_id', ...DRIVE_RATING_COLUMNS, ...DRIVE_RATING_COLUMNS.map((c) => `${c}_rank`)].join(',');
     const [summaries, ratings] = await Promise.all([
@@ -1209,20 +1252,16 @@ export function pivotDefenseVsPosition(rows: Record<string, any>[]): SDVTeamSumm
         }
     }
     const teams = [...byTeam.values()];
-    // ponytail: O(teams^2) per column, ~140 FBS teams x 11 columns
     for (const key of Object.keys(SDV_TEAM_METRIC_CATEGORIES['position-defense'])) {
-        const pcts = teams.map((t) => t[`${key}_pct`]).filter((p): p is number => typeof p === 'number');
-        for (const t of teams) {
-            const p = t[`${key}_pct`];
-            if (typeof p === 'number') t[`${key}_rank`] = 1 + pcts.filter((q) => q > p).length + (pcts.filter((q) => q === p).length - 1) / 2;
-        }
+        averageRanks(teams.map((t) => t[`${key}_pct`]), true).forEach((rank, i) => { if (rank !== undefined) teams[i][`${key}_rank`] = rank; });
     }
     return teams as SDVTeamSummary[];
 }
-export async function retrieveDefenseVsPosition(season: number, pin?: SdvPin): Promise<SDVTeamSummary[]> {
+/** The NFL table ('nfl-defense-vs-position') has the same columns and every team, so it reads with no division filter. */
+export async function retrieveDefenseVsPosition(season: number, pin?: SdvPin, league: League = 'cfb'): Promise<SDVTeamSummary[]> {
     const select = ['team_id', 'pos_team', 'conference', 'position_group', ...DVP_METRICS, ...DVP_METRICS.map((m) => `${m}_pct`)].join(',');
-    const query = new URLSearchParams({ season: String(season), division: 'fbs', select, limit: '1000' });
-    const content: SDVAPIResponse<Record<string, any>> = await requestSDV('defense_vs_position', query, undefined, 60 * 60 * 24 * 3, true, leagueSource('cfb'), false, undefined, pin);
+    const query = new URLSearchParams({ season: String(season), ...(league === 'cfb' ? { division: 'fbs' } : {}), select, limit: '1000' });
+    const content: SDVAPIResponse<Record<string, any>> = await requestSDV('defense_vs_position', query, undefined, 60 * 60 * 24 * 3, true, leagueSource(league), false, undefined, pin);
     return pivotDefenseVsPosition(content?.data ?? []);
 }
 
@@ -1234,13 +1273,18 @@ export async function retrieveDefenseVsPosition(season: number, pin?: SdvPin): P
  * is a 400). The Data API serves paper_index_wins from sdv-db #291 (2026-12-04); a season whose rows were loaded before
  * the producer published it carries a null there, which the board prints as the dash. Nothing is computed here.
  */
-export async function retrieveDeservedWins(season: number, pin?: SdvPin): Promise<SDVTeamSummary[]> {
-    const columns = Object.keys(SDV_TEAM_METRIC_CATEGORIES['deserved-wins']);
-    const select = ['pos_team', 'team_id', 'season', 'conference', 'division', 'fbs_class', 'paper_index_span', ...columns,
+// The 'nfl-deserved-wins' board: nfl.team_summaries publishes no paper_index_wins (nor fbs_class). luck_wins is wins
+// minus deserved wins over the same games, so the wins are their sum (KC 2025: 8.07 - 2.07 = 6), rounded off the float
+// noise; a tie has no Paper Index row, so the count is whole.
+export async function retrieveDeservedWins(season: number, pin?: SdvPin, league: League = 'cfb'): Promise<SDVTeamSummary[]> {
+    const nfl = league === 'nfl';
+    const columns = Object.keys(SDV_TEAM_METRIC_CATEGORIES['deserved-wins']).filter((c) => !(nfl && c === 'paper_index_wins'));
+    const select = ['pos_team', 'team_id', 'season', 'conference', 'division', ...(nfl ? [] : ['fbs_class']), 'paper_index_span', ...columns,
         ...columns.filter((c) => !SDV_TEAM_UNRANKED_COLUMNS.includes(c)).map((c) => `${c}_rank`)].join(',');
     try {
-        const content: SDVAPIResponse<SDVTeamSummary> = await requestSDV('team_summaries', new URLSearchParams({ season: String(season), select, limit: '150' }), undefined, 60 * 60 * 24 * 3, true, leagueSource('cfb'), false, undefined, pin);
-        return content?.data ?? [];
+        const content: SDVAPIResponse<SDVTeamSummary> = await requestSDV('team_summaries', new URLSearchParams({ season: String(season), select, limit: '150' }), undefined, 60 * 60 * 24 * 3, true, leagueSource(league), false, undefined, pin);
+        const rows = content?.data ?? [];
+        return nfl ? rows.map((r: any) => ({ ...r, paper_index_wins: r.deserved_wins != null && r.luck_wins != null ? Math.round(r.deserved_wins + r.luck_wins) : null })) : rows;
     } catch (err) {
         console.error(`ERROR while loading deserved wins from SDV: ${err}`);
         return [];

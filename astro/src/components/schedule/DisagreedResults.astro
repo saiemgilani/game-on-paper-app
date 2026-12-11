@@ -8,7 +8,7 @@
  */
 import type { ESPNScheduleEvent } from '../../resources/espn';
 import { disagreedGames, type PaperIndexGameRow, retrievePaperIndexWeek } from '../../resources/disagreedResults';
-import { leaguePath } from '../../utils/league';
+import { leaguePath, type League } from '../../utils/league';
 import { paperIndexSpanNote } from '../../utils/paperIndexSpan';
 
 interface Props {
@@ -18,21 +18,23 @@ interface Props {
     games: ESPNScheduleEvent[];
     /** the week route's read; null when it failed (no section) */
     rows?: PaperIndexGameRow[] | null;
+    /** 'nfl' behind 'nfl-disagreed-results': nfl.paper_index_games, the NFL fit's span wording and NFL game links */
+    league?: League;
 }
-const { season, seasontype, week, games } = Astro.props;
-const rows = Astro.props.rows !== undefined ? (Astro.props.rows ?? []) : await retrievePaperIndexWeek(season, seasontype, week).catch(() => []);
+const { season, seasontype, week, games, league = 'cfb' } = Astro.props;
+const rows = Astro.props.rows !== undefined ? (Astro.props.rows ?? []) : await retrievePaperIndexWeek(season, seasontype, week, league).catch(() => []);
 const list = disagreedGames(games, rows);
 // the producer's label for the season (one value per season), worded as the deserved-wins board words it
-const span = paperIndexSpanNote(rows.find((r) => r.paper_index_span)?.paper_index_span, season);
+const span = paperIndexSpanNote(rows.find((r) => r.paper_index_span)?.paper_index_span, season, league);
 ---
 {list.length > 0 && (
-    <section aria-labelledby="disagreed-results-heading" id="disagreed-results" class="mb-3" data-flag="disagreed-results">
+    <section aria-labelledby="disagreed-results-heading" id="disagreed-results" class="mb-3" data-flag={league === 'nfl' ? 'nfl-disagreed-results' : 'disagreed-results'}>
         <h2 id="disagreed-results-heading" class="h4">Where the numbers disagreed</h2>
         <p class="text-muted small mb-2">Finals on this page the model has scored in which a team with a Deserved Win % of at least 60% lost, widest gap first (below that, the model's tested record is too uneven to call a result a disagreement). Deserved Win % is a model's read of how each team played, from eight margins in the play-by-play (success rate, explosive plays, explosiveness, scoring chances, points per chance, field position, havoc and turnovers), the two teams' adding up to 100%: how often teams that won those margins by that much went on to win. The result stands; the model's read of the play differs. The model has no home-field term, so home teams beat their Deserved Win % slightly more often than it says, and a home-heavy schedule reads a little lucky. These are the published season numbers; the game page computes its own read live, and the two can differ.{` ${span[0]}: ${span[1]}`}</p>
         <ul class="mb-0">
             {list.map((g) => (
                 <li class="mb-1" data-disagreed-game={g.game_id}>
-                    <a href={leaguePath('cfb', `/game/${g.game_id}`)}>{g.winner.name} {g.winner.score}, {g.loser.name} {g.loser.score}</a>{' '}
+                    <a href={leaguePath(league, `/game/${g.game_id}`)}>{g.winner.name} {g.winner.score}, {g.loser.name} {g.loser.score}</a>{' '}
                     <span class="text-muted">Deserved Win %: {g.loser.abbreviation} {g.loser.pct}%, {g.winner.abbreviation} {g.winner.pct}%</span>
                 </li>
             ))}

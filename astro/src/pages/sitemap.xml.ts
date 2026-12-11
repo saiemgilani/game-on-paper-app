@@ -73,7 +73,8 @@ function buildEntries(): SitemapEntry[] {
             for (const c of teamCategoriesFor('nfl')) out.push({ loc: `/nfl/year/${year}/teams/${c}`, lastmod, changefreq: freq, priority: '0.6' });
             // the NFL Plus boards once public, and only while free: once 'gop-plus' is on a crawler would get a redirect
             for (const [c, flag] of NFL_FLAGGED_TEAM_CATEGORIES) {
-                if (FLAGS[flag] === 'on' && FLAGS['gop-plus'] !== 'on') out.push({ loc: `/nfl/year/${year}/teams/${c}`, lastmod, changefreq: freq, priority: '0.6' });
+                const first = teamCategoryFirstSeason(c, 'nfl');
+                if (FLAGS[flag] === 'on' && FLAGS['gop-plus'] !== 'on' && (first === undefined || year >= first)) out.push({ loc: `/nfl/year/${year}/teams/${c}`, lastmod, changefreq: freq, priority: '0.6' });
             }
             for (const c of PLAYER_LEADERBOARD_CATEGORIES) out.push({ loc: `/nfl/year/${year}/players/${c}`, lastmod, changefreq: freq, priority: '0.6' });
             // the NFL Next Gen Stats season boards once public (free; only a week's board is a Plus page)

@@ -350,11 +350,11 @@ export const LEADERBOARD_COPY: Record<string, LeaderboardCopy> = {
         description: (s, l) => `Every ${poolNoun(l)} offense and defense in ${s} by EPA per play on early downs, success rate and distance to go on third down, and success rate in the red zone.`,
         intro: 'Early downs set up everything else: an offense that wins first and second down faces shorter third downs. Third-down and red-zone success are where drives are finished or lost.',
     },
-    // college only, behind 'cfb-drive-efficiency'
+    // behind 'cfb-drive-efficiency' and 'nfl-drive-efficiency' (the NFL has no adjusted drive rating yet)
     'drive-efficiency': {
         h1: (s, l) => `${s} ${sportTitle(l)} Drive Efficiency Rankings`,
-        title: (s, l) => `${s} ${sportTitle(l)} Drive Efficiency: Points per Drive, Adjusted EPA per Drive | Game on Paper`,
-        description: (s, l) => `Every ${poolNoun(l)} team in ${s} by points per drive for and against, opponent-adjusted EPA per drive, drives per game and the strength of the offenses and defenses it faced.`,
+        title: (s, l) => `${s} ${sportTitle(l)} Drive Efficiency: Points per Drive${l === 'nfl' ? ', Drives per Game' : ', Adjusted EPA per Drive'} | Game on Paper`,
+        description: (s, l) => `Every ${poolNoun(l)} team in ${s} by points per drive for and against, ${l === 'nfl' ? '' : 'opponent-adjusted EPA per drive, '}drives per game and the strength of the offenses and defenses it faced.`,
         intro: 'Points per drive counts what each possession produced. Adjusted EPA per drive values every drive by the expected points it added and corrects for opponent and home field, and the strength-faced columns show how hard the schedule was on each side of the ball.',
     },
     // college only, behind 'cfb-defense-vs-position'
