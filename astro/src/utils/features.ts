@@ -441,6 +441,12 @@ export const FLAGS: Record<string, FeatureState> = {
     // team's go rate, agreement with the bot and win probability left, as the NFL view has ('nfl-fourth-down'), from
     // cfb.team_tendencies. Off: the college page asks for a team, as today.
     'cfb-plus-fourth-downs': 'preview',
+    // SEO for the Plus-gated boards (owner, 2026-12-11: plan option B): once 'gop-plus' is on, a reader without Plus on a
+    // Plus team board or an all-time board gets the page with its first PLUS_TEASER_ROWS rows and the Plus card in place
+    // of the rest (utils/plus.ts plusTeaserPage, components/plus/PlusTeaser.astro), marked isAccessibleForFree: false,
+    // instead of the 302 to /pricing#plus, and the sitemap keeps those URLs. Off: the 302 as before, and nothing renders
+    // differently. It changes nothing while 'gop-plus' is off.
+    'plus-teasers': 'preview',
     // The college football team-season page's Adjusted Breakdowns table, from the producer's adjusted_breakdowns release
     // (sdv-py cfb_adjusted_breakdowns): EPA/play and success rate by play type, down, half and quarter for offense and
     // defense, shrunk toward the national average by sample size, each marked Adjusted (opponent-adjusted) or Raw (where

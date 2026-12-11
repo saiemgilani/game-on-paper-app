@@ -146,6 +146,21 @@ export function datasetJsonLd(spec: DatasetSpec) {
     };
 }
 
+/** The CSS class of the block a Plus teaser stands in for the rest of a board (components/plus/PlusTeaser.astro). */
+export const PLUS_GATED_CLASS = 'plus-gated';
+
+/**
+ * A page's JSON-LD as a Plus teaser serves it ('plus-teasers'): Google's paywalled-content markup, the page not free and
+ * the Plus card's block named as the part held back, so the shorter page a crawler gets reads as a paywall, not cloaking.
+ */
+export function plusTeaserJsonLd<T extends object>(ld: T): T & { isAccessibleForFree: false; hasPart: object } {
+    return {
+        ...ld,
+        isAccessibleForFree: false,
+        hasPart: { '@type': 'WebPageElement', isAccessibleForFree: false, cssSelector: `.${PLUS_GATED_CLASS}` },
+    };
+}
+
 export interface GameSpec {
     id: string | number;
     /** which league's URL space and copy; cfb when absent */

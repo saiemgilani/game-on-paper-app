@@ -132,7 +132,10 @@ beforeEach(async () => {
     await SESSION.put('pro:ent:coach@example.edu', JSON.stringify(proRow()));
     await SESSION.put('pro:ent:lapsed@example.com', JSON.stringify({ tier: 'plus', expires: new Date(Date.now() - DAY).toISOString() }));
 });
-afterEach(() => { FLAGS['pro'] = 'preview'; FLAGS['gop-plus'] = 'preview'; });
+// The gate's redirect contract is pinned with 'plus-teasers' off (a preview cookie would turn it on); the teaser has its
+// own tests below and in plusTeasers.render.test.ts
+beforeEach(() => { FLAGS['plus-teasers'] = 'off'; });
+afterEach(() => { FLAGS['pro'] = 'preview'; FLAGS['gop-plus'] = 'preview'; FLAGS['plus-teasers'] = 'preview'; });
 
 async function run(path: string, opts: { preview?: boolean; email?: string; method?: string } = {}) {
     const cookies = [
@@ -1243,5 +1246,54 @@ describe('return-to after sign-in', () => {
         expect(off.headers.getSetCookie()).toContain(`${PLUS_NEXT_COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`);
         const offPlain = await proSignInResponse('coach@example.edu', 'pro-secret', url, {} as App.Locals);
         expect(offPlain.headers.getSetCookie().some((c) => c.startsWith(`${PLUS_NEXT_COOKIE}=`))).toBe(false);
+    });
+});
+
+describe("'plus-teasers': the boards people search for render a teaser instead of the redirect", () => {
+    const nextCookie = (res: Response) => (res.headers.getSetCookie?.() ?? []).find((c) => c.startsWith(`${PLUS_NEXT_COOKIE}=`)) ?? null;
+    const TEASED = ['/year/2025/teams/drive-efficiency', '/year/2025/teams/position-defense/', '/all-time/players/passing', '/nfl/all-time/players/rushing'];
+    beforeEach(() => { FLAGS['plus-teasers'] = 'preview'; });
+
+    test('no entitlement: the page renders (200, no-store) with locals.plusTeaser, and remembers the page', async () => {
+        for (const email of [undefined, 'lapsed@example.com']) {
+            for (const p of TEASED) {
+                const { res, locals, rewrittenTo } = await run(p, { preview: true, email });
+                expect(rewrittenTo, `${p} ${email}`).toBeUndefined();
+                expect(res.status, p).toBe(200);
+                expect(locals.plusTeaser, p).toBe(true);
+                expect(res.headers.get('Cache-Control'), p).toBe('no-store');
+                expect(plusReturnPath(nextCookie(res)!.split(';')[0].split('=')[1]), p).toBe(p);
+            }
+        }
+    });
+
+    test('the query pages keep the redirect; a subscriber gets the full page; off for the viewer, nothing changes', async () => {
+        for (const p of ['/search/seasons', '/nfl/search/seasons']) {
+            const { res, locals } = await run(p, { preview: true });
+            expect(res.headers.get('Location'), p).toBe('/pricing#plus');
+            expect(locals.plusTeaser, p).toBeUndefined();
+        }
+        for (const p of TEASED) {
+            const fan = await run(p, { preview: true, email: 'fan@example.com' });
+            expect(fan.locals.plusTeaser, p).toBeUndefined();
+            expect(fan.locals.plus, p).toMatchObject({ email: 'fan@example.com' });
+            expect(nextCookie(fan.res), p).toBeNull();
+            const free = await run(p);
+            expect(free.locals.plusTeaser, p).toBeUndefined();
+            expect(free.res.headers.get('Cache-Control'), p).toBeNull();
+        }
+        // teasers off for the viewer while gop-plus is on: the redirect, as before
+        FLAGS['plus-teasers'] = 'off';
+        expect((await run(TEASED[0], { preview: true })).res.headers.get('Location')).toBe('/pricing#plus');
+    });
+
+    test('promoted with gop-plus: anonymous readers get the teaser, and the boards still skip Workers Caching', async () => {
+        FLAGS['gop-plus'] = 'on';
+        FLAGS['plus-teasers'] = 'on';
+        const { res, locals } = await run(TEASED[0]);
+        expect(locals.plusTeaser).toBe(true);
+        expect(res.status).toBe(200);
+        expect(res.headers.get('Cache-Control')).toBe('no-store');
+        expect(skipsCache(new Request(`https://gameonpaper.com${TEASED[0]}`))).toBe(true);
     });
 });

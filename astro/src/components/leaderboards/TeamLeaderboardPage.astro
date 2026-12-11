@@ -8,13 +8,15 @@ import { freshnessStamp } from "../../utils/freshness";
 import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
 import { LEAGUES, leaguePath } from "../../utils/league";
 import { toTitleCase } from "../../utils/misc";
-import { LEADERBOARD_COPY, datasetJsonLd } from "../../utils/seo";
+import { LEADERBOARD_COPY, datasetJsonLd, plusTeaserJsonLd } from "../../utils/seo";
 import TeamLeaderboardTable from "./TeamLeaderboardTable.astro";
 import PhoneFold from "./PhoneFold.astro";
 import TeamMetricDropdown from "../dropdowns/TeamMetricDropdown.svelte";
+import PlusTeaser from "../plus/PlusTeaser.astro";
 import { isFeatureEnabled } from "../../utils/features";
-import { plusMark } from "../../utils/plus";
-import { conferenceOptions, parseBoardFilter, tierLabel, type BoardFilter } from "../../utils/conferenceFilter";
+import { plusMark, PLUS_TEASER_ROWS, teaserCutsBoard } from "../../utils/plus";
+import { rankedTeamRows } from "../../utils/boardRows";
+import { conferenceOptions, keepRow, parseBoardFilter, tierLabel, type BoardFilter } from "../../utils/conferenceFilter";
 
 interface Props {
     season: number
@@ -99,6 +101,15 @@ const dataset = datasetJsonLd({
         : ["adjusted EPA per play", "EPA per play", "success rate", "explosiveness", "havoc rate"],
 });
 
+// 'plus-teasers': a reader without Plus gets the board's first rows and the Plus card, marked as a paywall (middleware's Plus gate).
+// The teaser reads the rows the table would and counts the ones the table shows (the metric's ranked rows, after the filter):
+// a failed or empty read, or a board no longer than the teaser, is shown as it is, never dressed as a paywall
+const teaser = Astro.locals.plusTeaser === true;
+const teaserRows = teaser ? (rows ?? await retrieveTeamSummaries({ season, category, maxLookback: season, league })) : rows;
+const shownRows = (all: any[]) => filterName ? rankedTeamRows(all, metric).filter(keepRow(filter, season)) : rankedTeamRows(all, metric);
+const teaserShown = teaser && teaserCutsBoard(shownRows(teaserRows ?? []).length);
+const teaserLimit = teaser ? { limit: PLUS_TEASER_ROWS } : {};
+
 const breadcrumbs: PageBreadcrumb[] = [
     { title: "Seasons", active: false },
     { title: `${season}`, url: leaguePath(league, `/year/${season}`), active: false },
@@ -107,7 +118,7 @@ const breadcrumbs: PageBreadcrumb[] = [
 
 ---
 
-<GenericPage title={pageTitle} subtitle={`${categoryTitle} during the ${season} season`} description={copy.description(season, league)} slug={pageUrl} breadcrumbs={breadcrumbs} jsonLd={[dataset]} heading={copy.h1(season, league)}>
+<GenericPage title={pageTitle} subtitle={`${categoryTitle} during the ${season} season`} description={copy.description(season, league)} slug={pageUrl} breadcrumbs={breadcrumbs} jsonLd={[teaserShown ? plusTeaserJsonLd(dataset) : dataset]} heading={copy.h1(season, league)}>
     <div class="container">
         <div class="row mb-3">
             <div class="col-lg-6 col-xs-12 mb-xs-3">
@@ -153,7 +164,8 @@ const breadcrumbs: PageBreadcrumb[] = [
         // the college boards on NFL slugs: the flag root wraps the table too, so the flagged part is the whole board
         <div data-flag={collegeFlag}>
             {fourthBoard && rows?.length === 0 && <p class="text-danger">The fourth-down board could not be loaded. Try again in a minute.</p>}
-            <TeamLeaderboardTable season={season} category={category} metric={metric} rows={rows} {...(filterName ? { filter, filterName } : {})} />
+            <TeamLeaderboardTable season={season} category={category} metric={metric} rows={teaserRows} {...(filterName ? { filter, filterName } : {})} {...teaserLimit} />
         </div>
-    ) : <TeamLeaderboardTable season={season} category={category} metric={metric} rows={rows} {...(filterName ? { filter, filterName } : {})} />}
+    ) : <TeamLeaderboardTable season={season} category={category} metric={metric} rows={teaserRows} {...(filterName ? { filter, filterName } : {})} {...teaserLimit} />}
+    {teaserShown && <PlusTeaser rest={`the rest of the ${season} rankings`} />}
 </GenericPage>
