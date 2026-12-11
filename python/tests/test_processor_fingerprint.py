@@ -10,8 +10,16 @@ PY = Path(__file__).resolve().parents[1]
 
 def _pkg(root):
     files = {
-        "__init__.py": "from sportsdataverse.mbb import *\nfrom sportsdataverse._unused import x\nTHREADS = 1\n",
+        "__init__.py": (
+            "from sportsdataverse.mbb import *\nfrom sportsdataverse._threads import setup\n"
+            "from sportsdataverse._unused import x  # a re-export, not followed\nsetup()\nTHREADS = 1\n"
+        ),
+        "_threads.py": "def setup(): ...\n",  # run on every import: a root for every league
         "py.typed": "",
+        "scrape/__init__.py": "x = 1\n",
+        "scrape/deep.py": "x = 1\n",
+        "cfb/unused_pkg/__init__.py": "",
+        "cfb/unused_pkg/table.json": "{}\n",  # a sub-package's data, the sub-package never imported
         "errors.py": "class NoDataError(Exception): ...\n",
         "dl_utils.py": "def ncaa():\n    from sportsdataverse.mbb.mbb_ncaa_fetch import f\n",  # KNOWN_OFF_PATH
         "_xgb.py": "def load():\n    from sportsdataverse.odds import book\n",  # a lazy import in shared code
@@ -23,7 +31,7 @@ def _pkg(root):
         "validation/__init__.py": "from .core import validate_game\n",
         "validation/core.py": "def validate_game(): ...\n",
         "football/__init__.py": "",
-        "football/model.py": "x = 1\n",
+        "football/model.py": "import sportsdataverse.scrape.deep\n",  # runs scrape/__init__.py first
         "cfb/__init__.py": (
             "from sportsdataverse.cfb.cfb_pbp import CFBPlayProcess\n"
             "from sportsdataverse.cfb import ncaa_pbp\n"
@@ -252,3 +260,26 @@ def test_the_closure_covers_every_football_import_in_the_api():
     reached = set(fp.closure(root, "cfb")) | set(fp.closure(root, "nfl"))
     missing = {m for m in imported if m not in reached and not m.startswith(NOT_PROCESS)}
     assert not missing, missing
+
+
+def test_init_imports_ancestors_and_sub_packages(tmp_path):
+    root = _pkg(tmp_path)
+    files = fp.hashed_files(root, "cfb")
+    assert files == sorted(files)
+    assert "_threads.py" in files and "_threads.py" in fp.hashed_files(root, "nfl")
+    assert "scrape/__init__.py" in files and "scrape/deep.py" in files
+    assert "cfb/unused_pkg/table.json" not in files
+    before = _keys(root)
+    _touch(root, "_threads.py")
+    assert all(_keys(root)[lg] != before[lg] for lg in before)
+
+
+def test_off_path_holds_only_for_a_function_level_import(tmp_path):
+    root = _pkg(tmp_path)
+    assert "mbb/mbb_ncaa_fetch.py" not in fp.hashed_files(root, "nfl")
+    (root / "dl_utils.py").write_text("from sportsdataverse.mbb.mbb_ncaa_fetch import f\n")
+    assert "mbb/mbb_ncaa_fetch.py" in fp.hashed_files(root, "nfl")
+
+
+def test_a_relative_import_past_the_top_is_ignored():
+    assert fp.imported_modules("from ..... import x", "sportsdataverse.cfb.x", False) == set()

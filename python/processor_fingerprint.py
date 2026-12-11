@@ -13,9 +13,12 @@ Prints {"cfb": "<sha12>", "nfl": "<sha12>"} (resources/python.ts PACK_LEAGUES).
 The closure, read with `ast` (never by importing: the package's __init__ imports every league):
 - every import, module-level or inside a function, in every module reached, and the packages each import runs first
   (a.b.c runs a and a.b): fail-closed, a new import is followed until it is listed as off the path;
-- not the imports in KNOWN_OFF_PATH, lazy imports into another sport's code that a football /process never runs;
-- not sportsdataverse/__init__.py's own imports (it star-imports every league); the rest of its body (thread setup, a
-  polars extension type) runs on every import and is hashed.
+- not a function-level import listed in KNOWN_OFF_PATH, into another sport's code a football /process never runs (the
+  same import at module level is followed);
+- sportsdataverse/__init__.py runs on every import: its body without the imports (thread setup, a polars extension
+  type) is hashed, and the modules whose names that body uses (`_xgb`) are roots for every league. Its other imports
+  only re-export functions for users (a star import per league, analytics, cache helpers) and are not followed: their
+  module-level code would have to change shared state to reach /process.
 python/tests/test_processor_fingerprint.py checks that the closure reaches every football import in python/*.py.
 """
 
@@ -41,18 +44,27 @@ _SHARED_ROOTS = [
     f"{PKG}.validation",
 ]
 ROOTS = {
-    "cfb": [f"{PKG}.cfb", f"{PKG}.cfb.cfb_game_rosters", f"{PKG}.cfb.cfb_game_story", *_SHARED_ROOTS],
+    "cfb": [
+        f"{PKG}.cfb",
+        f"{PKG}.cfb.cfb_game_rosters",
+        f"{PKG}.cfb.cfb_game_story",
+        *_SHARED_ROOTS,
+    ],
     "nfl": [f"{PKG}.nfl", f"{PKG}.nfl.nfl_game_story", *_SHARED_ROOTS],
 }
-# (importing module, imported module), each matched with its submodules: lazy imports into another sport's code inside
-# functions a football /process never calls. The NCAA browser transport (cfb/ncaa_pbp, dl_utils' stats.ncaa fetch)
-# borrows mbb's; the shared ESPN parsers branch to golf's for golf; the crosswalk's basketball sources fetch basketball
+# (importing module, imported module), each matched with its submodules: function-level imports into another sport's
+# code inside functions a football /process never calls, or calls without changing its output. cfb/ncaa_pbp's NCAA
+# browser transport borrows mbb's; dl_utils' ESPN proxy legs load mbb's ProxyBonanza pool (they pick a transport, not
+# the payload); the shared ESPN parsers branch to golf's for golf; the crosswalk's basketball sources fetch basketball
 # schedules and teams (football imports only its FetchTally and CrosswalkSourceError).
 KNOWN_OFF_PATH = {
     (f"{PKG}.cfb.ncaa_pbp", f"{PKG}.mbb"),
     (f"{PKG}.dl_utils", f"{PKG}.mbb.mbb_ncaa_fetch"),
     (f"{PKG}._common_espn_parsers", f"{PKG}.golf"),
-    *((f"{PKG}._crosswalk_basketball_sources", f"{PKG}.{lg}") for lg in ("mbb", "nba", "wbb", "wnba")),
+    *(
+        (f"{PKG}._crosswalk_basketball_sources", f"{PKG}.{lg}")
+        for lg in ("mbb", "nba", "wbb", "wnba")
+    ),
 }
 
 
@@ -71,13 +83,26 @@ def module_file(pkg_root: Path, module: str) -> Path | None:
     return None
 
 
-def imported_modules(source: str, module: str, is_package: bool) -> set[str]:
+def _module_level(tree: ast.Module):
+    """The nodes outside function bodies."""
+    stack = list(tree.body)
+    while stack:
+        node = stack.pop()
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+            yield node
+            stack.extend(ast.iter_child_nodes(node))
+
+
+def imported_modules(
+    source: str, module: str, is_package: bool, module_level_only: bool = False
+) -> set[str]:
     """The dotted sportsdataverse names a module imports: absolute, relative (resolved against `module`), each name of
     `from x import a, b` as a possible submodule, and `import_module("sportsdataverse.x")`-style strings, module-level or
-    inside a function. A docstring is not an import."""
+    (unless `module_level_only`) inside a function. A docstring is not an import."""
     package = module.split(".") if is_package else module.split(".")[:-1]
+    tree = ast.parse(source)
     out: set[str] = set()
-    for node in ast.walk(ast.parse(source)):
+    for node in _module_level(tree) if module_level_only else ast.walk(tree):
         if isinstance(node, ast.Import):
             out.update(a.name for a in node.names)
         elif isinstance(node, ast.ImportFrom):
@@ -104,10 +129,24 @@ def imported_modules(source: str, module: str, is_package: bool) -> set[str]:
     return {m for m in out if m.split(".")[0] == PKG and m != PKG}
 
 
+def package_init_roots(pkg_root: Path) -> list[str]:
+    """The sportsdataverse modules whose names __init__.py's own body uses (`_apply_thread_env()`): code that runs on
+    every import of any league. Its other imports only re-export functions for users."""
+    tree = ast.parse((pkg_root / "__init__.py").read_text(encoding="utf-8"))
+    bound: dict[str, str] = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and not node.level and (node.module or "").split(".")[0] == PKG:
+            bound.update({a.asname or a.name: node.module for a in node.names if a.name != "*"})
+        elif isinstance(node, ast.Import):
+            bound.update({a.asname or a.name.split(".")[0]: a.name for a in node.names if a.name.startswith(f"{PKG}.")})
+    used = {n.id for n in ast.walk(_NoImports().visit(tree)) if isinstance(n, ast.Name)}
+    return sorted({bound[n] for n in used if n in bound})
+
+
 def closure(pkg_root: Path, league: str) -> dict[str, Path]:
     """Every sportsdataverse module the league's /process can import, with its file."""
     seen: dict[str, Path] = {}
-    todo = list(ROOTS[league])
+    todo = [*ROOTS[league], *package_init_roots(pkg_root)]
     while todo:
         parts = todo.pop().split(".")
         for i in range(
@@ -117,15 +156,13 @@ def closure(pkg_root: Path, league: str) -> dict[str, Path]:
             if module in seen or (f := module_file(pkg_root, module)) is None:
                 continue
             seen[module] = f
-            names = imported_modules(
-                f.read_text(encoding="utf-8"),
-                module,
-                f.name == "__init__.py",
-            )
+            source, is_package = f.read_text(encoding="utf-8"), f.name == "__init__.py"
+            eager = imported_modules(source, module, is_package, module_level_only=True)
             todo.extend(
                 n
-                for n in names
-                if not any(
+                for n in imported_modules(source, module, is_package)
+                if n in eager
+                or not any(
                     _under(module, a) and _under(n, b) for a, b in KNOWN_OFF_PATH
                 )
             )
@@ -134,29 +171,21 @@ def closure(pkg_root: Path, league: str) -> dict[str, Path]:
 
 def hashed_files(pkg_root: Path, league: str) -> list[str]:
     """The closure's files, plus the data files beside them: every non-.py file under a closure module's folder, down to
-    (not into) a subfolder that is a package of its own; none for a top-level module. Paths relative to pkg_root, sorted."""
+    (not into) a subfolder that is a package of its own; none for a top-level module. Paths relative to pkg_root,
+    sorted."""
     files = set()
     for f in closure(pkg_root, league).values():
         files.add(f)
-        stack = [f.parent] if f.parent != pkg_root else []  # a top-level module: no folder of its own
+        stack = (
+            [f.parent] if f.parent != pkg_root else []
+        )  # a top-level module: no folder of its own
         while stack:
-            d = stack.pop()
-            for p in d.iterdir():
-                if (
-                    p.is_dir()
-                    and p.name != "__pycache__"
-                    and not (p / "__init__.py").exists()
-                ):
+            for p in stack.pop().iterdir():
+                if p.is_dir() and not (p / "__init__.py").exists():
                     stack.append(p)
                 elif p.is_file() and p.suffix not in (".py", ".pyc", ".pyo"):
                     files.add(p)
     return sorted(p.relative_to(pkg_root).as_posix() for p in files)
-
-
-def dependencies() -> str:
-    """Every installed distribution but sportsdataverse (its files are hashed), `name==version` a line."""
-    pins = {(d.metadata["Name"] or "").lower(): d.version for d in distributions()}
-    return "".join(f"{n}=={v}\n" for n, v in sorted(pins.items()) if n and n != PKG)
 
 
 class _NoImports(ast.NodeTransformer):
@@ -167,15 +196,25 @@ class _NoImports(ast.NodeTransformer):
 
 
 def package_init_body(pkg_root: Path) -> str:
-    """sportsdataverse/__init__.py without its imports: what it runs besides importing every league."""
-    tree = _NoImports().visit(ast.parse((pkg_root / "__init__.py").read_text(encoding="utf-8")))
+    """sportsdataverse/__init__.py without its imports: what it runs besides importing (package_init_roots does that)."""
+    tree = _NoImports().visit(
+        ast.parse((pkg_root / "__init__.py").read_text(encoding="utf-8"))
+    )
     return ast.unparse(tree)
+
+
+def dependencies() -> str:
+    """Every installed distribution but sportsdataverse (its files are hashed), `name==version` a line."""
+    pins = {(d.metadata["Name"] or "").lower(): d.version for d in distributions()}
+    return "".join(f"{n}=={v}\n" for n, v in sorted(pins.items()) if n and n != PKG)
 
 
 def fingerprint(pkg_root: Path, league: str, deps: str = "") -> str:
     """sha256 over the league's hashed files (path and content), the package __init__'s body, and deps."""
     h = hashlib.sha256(deps.encode())
-    h.update(f"__init__.py (no imports)\0{hashlib.sha256(package_init_body(pkg_root).encode()).hexdigest()}\n".encode())
+    h.update(
+        f"__init__.py (no imports)\0{hashlib.sha256(package_init_body(pkg_root).encode()).hexdigest()}\n".encode()
+    )
     for rel in hashed_files(pkg_root, league):
         h.update(
             f"{rel}\0{hashlib.sha256((pkg_root / rel).read_bytes()).hexdigest()}\n".encode()
