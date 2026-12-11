@@ -225,8 +225,8 @@ describe('game-phone-layout', () => {
         const src = readFileSync(new URL('../src/components/game/GamePhoneBlock.astro', import.meta.url), 'utf8');
         return transformSync(src.slice(src.lastIndexOf('<script>') + 8, src.lastIndexOf('</script>')), { loader: 'ts' }).code;
     })();
-    async function run(k: Case) {
-        const dom = new JSDOM(await render(k, true), { runScripts: 'outside-only', pretendToBeVisual: true });
+    async function run(k: Case, flags: Record<string, boolean> = {}) {
+        const dom = new JSDOM(await render(k, true, flags), { runScripts: 'outside-only', pretendToBeVisual: true });
         const w = dom.window as any;
         const media: { matches: boolean, listeners: (() => void)[] } = { matches: true, listeners: [] };
         w.matchMedia = () => ({ get matches() { return media.matches; }, addEventListener: (_: string, f: () => void) => media.listeners.push(f) });
@@ -238,6 +238,37 @@ describe('game-phone-layout', () => {
         const doc = w.document as Document;
         return { w, doc, root: doc.querySelector('[data-gp-phone]') as HTMLElement, media, spans };
     }
+
+    test('[cfb] the script: a jump into another tab (4th Downs, under Drives with decision-in-team-stats) switches to it first', async () => {
+        const { w, doc, root, media } = await run('cfb', { 'decision-in-team-stats': true });
+        const target = doc.getElementById('decision-summary-panel')!;
+        expect(target.closest('[data-ptab]')?.getAttribute('data-ptab')).toBe('drives');
+        expect(root.dataset.tab).toBe('box');
+        // the section picker (NavScroller.astro) on a phone; the block hears it first, in the capture phase
+        const picker = doc.createElement('select');
+        picker.id = 'game-section-picker';
+        picker.innerHTML = '<option value="#decision-summary-panel">4th Downs</option><option value="#team-stats-panel">Team Stats</option>';
+        doc.body.append(picker);
+        let tabAtScroll = '';
+        picker.addEventListener('change', () => { tabAtScroll = root.dataset.tab!; });
+        picker.value = '#decision-summary-panel';
+        picker.dispatchEvent(new w.Event('change', { bubbles: true }));
+        expect(tabAtScroll).toBe('drives');
+        // a target outside every tab leaves the tab alone; so does a jump from 768px up, where every table shows
+        picker.value = '#team-stats-panel';
+        picker.dispatchEvent(new w.Event('change', { bubbles: true }));
+        expect(root.dataset.tab).toBe('drives');
+        root.querySelector<HTMLElement>('[data-gp-tab="box"]')!.click();
+        media.matches = false;
+        const link = doc.createElement('a');
+        link.href = '#decision-summary-panel';
+        doc.body.append(link);
+        link.click();
+        expect(root.dataset.tab).toBe('box');
+        media.matches = true;
+        link.click();
+        expect(root.dataset.tab).toBe('drives');
+    });
 
     test('[cfb] the script: tabs, team toggle, the bar driving Team Stats and both player windows, and a rotation', async () => {
         const { w, doc, root, media, spans } = await run('cfb');

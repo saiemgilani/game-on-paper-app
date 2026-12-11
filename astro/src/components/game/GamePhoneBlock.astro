@@ -248,6 +248,21 @@ const bar = spans.length > 0;
             if (strip) backToTop(strip);
         });
 
+        // A jump to a section inside another tab ('decision-in-team-stats' puts 4th Downs under Drives) would scroll to a
+        // display:none target and go nowhere: switch to its tab first. Capture phase, so this runs before the section
+        // picker's own scrollIntoView (NavScroller.astro) and before an anchor's default jump.
+        const reveal = (href: string | null | undefined) => {
+            if (!phone.matches || !href?.startsWith('#') || href.length < 2) return;
+            const tab = root.querySelector(`[id="${CSS.escape(href.slice(1))}"]`)?.closest<HTMLElement>('[data-ptab]')?.dataset.ptab;
+            if (tab && tab !== root.dataset.tab) selectTab(tab);
+        };
+        document.addEventListener('change', (e) => {
+            const t = e.target as HTMLSelectElement;
+            if (t.id === 'game-section-picker') reveal(t.value);
+        }, true);
+        document.addEventListener('click', (e) => reveal((e.target as HTMLElement).closest?.('a[href^="#"]')?.getAttribute('href')), true);
+        reveal(location.hash);
+
         const select = root.querySelector('#gp-span') as HTMLSelectElement | null;
         if (!select) continue;
         // one span for everything the bar covers: Team Stats (SituationalSection.svelte follows the event; a pick made

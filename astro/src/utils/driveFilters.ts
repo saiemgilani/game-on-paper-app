@@ -71,7 +71,10 @@ export const SORT_OPTIONS: [string, string][] = [['', 'Game order'], ['sr', 'Suc
 
 export function compareDrives(sort: string, a: DriveFacts, b: DriveFacts): number {
     if (sort === 'sr' || sort === 'epa' || sort === 'epaPlay') {
-        const d = b[sort] - a[sort];
+        // a drive without the number (NaN) sorts after every drive with one, so the comparator stays consistent
+        const [x, y] = [a[sort], b[sort]];
+        if (Number.isNaN(x) !== Number.isNaN(y)) return Number.isNaN(x) ? 1 : -1;
+        const d = y - x;
         if (d !== 0 && Number.isFinite(d)) return d;
     }
     return a.order - b.order;
@@ -93,4 +96,36 @@ export function readFacts(row: { getAttribute(name: string): string | null }): D
         group: GROUPS.find((g) => g === row.getAttribute('data-drive-group')) ?? '',
         sr: n('data-drive-sr'), epa: n('data-drive-epa'), epaPlay: n('data-drive-epa-play'), order: n('data-drive-order'),
     };
+}
+
+/**
+ * Wires every filter bar under `root` (DriveFilterBar.astro): each drive is its summary row and the chart row after it,
+ * and they move and hide together. Applied once at load too, so a select the browser restored matches the table.
+ */
+export function wireDriveFilters(root: ParentNode): void {
+    for (const bar of root.querySelectorAll<HTMLElement>('[data-drive-filters]')) {
+        const tbody = bar.parentElement?.querySelector(':scope > .table tbody');
+        if (!tbody) continue;
+        const pairs = [...tbody.querySelectorAll<HTMLTableRowElement>('tr[data-drive-order]')]
+            .map((row) => ({ row, chart: row.nextElementSibling as HTMLElement | null, facts: readFacts(row) }));
+        const count = bar.querySelector<HTMLElement>('[data-drive-count]');
+        const choice = (k: keyof DriveChoice) => bar.querySelector<HTMLSelectElement>(`[data-drive-choice="${k}"]`)?.value ?? '';
+        const apply = () => {
+            const c: DriveChoice = { team: choice('team'), period: choice('period'), result: choice('result'), sort: choice('sort') };
+            let shown = 0;
+            for (const p of [...pairs].sort((a, b) => compareDrives(c.sort, a.facts, b.facts))) {
+                const visible = driveVisible(c, p.facts);
+                shown += visible ? 1 : 0;
+                p.row.hidden = !visible;
+                tbody.append(p.row);
+                if (p.chart) {
+                    p.chart.hidden = !visible;
+                    tbody.append(p.chart);
+                }
+            }
+            if (count) count.textContent = shown === pairs.length ? '' : `Showing ${shown} of ${pairs.length} drives`;
+        };
+        bar.addEventListener('change', apply);
+        apply();
+    }
 }
