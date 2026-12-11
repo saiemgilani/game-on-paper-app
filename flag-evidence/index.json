@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-11T04:57:53.129Z",
+ "generated_at": "2026-12-11T06:10:04.690Z",
  "base": "https://gameonpaper.com",
- "commit": "d184d1b402e852bed70be49aa2769bbaa1730b12",
+ "commit": "8a4131e7021673a2a8e48ab5a44cdbcd1e21a583",
  "method": "production-preview",
  "flags": {
   "nba": {
@@ -1539,8 +1539,8 @@
    "verdict_digest": "8447f955d6d22bf2eaf0da90503c33318cf2ddf5fe318ac1cab3f83950f41225"
   },
   "nfl-playoff-picture": {
-   "generated_at": "2026-12-11T04:57:53.129Z",
-   "commit": "d184d1b402e852bed70be49aa2769bbaa1730b12",
+   "generated_at": "2026-12-11T06:10:04.690Z",
+   "commit": "8a4131e7021673a2a8e48ab5a44cdbcd1e21a583",
    "method": "production-preview",
    "summary": "GoP N15 (owner 2026-12-10, \"build it now\"): the NFL playoff picture at /nfl/playoff-picture, the NBA standings page's layout on sdv-db's daily NFL season snapshots (nfl.season_sims and nfl.season_standings: sdv-py's nflseedR port and the official tiebreakers). Views: the standings with division / bye / playoff / title odds, the seed distribution, the divisions, each round's odds, the wild-card bracket and the draft order; /nfl/standings links it. Off: the page is the site's 404 and /nfl/standings is today's.",
    "routes": [
@@ -1548,17 +1548,17 @@
     "/nfl/playoff-picture?view=seeds",
     "/nfl/playoff-picture?view=bracket"
    ],
-   "automated_state": "failing",
+   "automated_state": "passing",
    "statuses": {
-    "E1": "fail",
-    "E2": "fail",
+    "E1": "pass",
+    "E2": "pass",
     "E3": "warn",
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "a1f5d45ea9a05f58a5e42fdf0d657f6c6d0c1ccfa9b569a5be381eedd8a6f87e"
+   "verdict_digest": "658e1f2f5bcdbee1109729e0f6c536029d7f4fe4f636b86abf58dc61fa57a688"
   },
   "nfl-situational": {
    "generated_at": "2026-12-11T04:57:53.129Z",

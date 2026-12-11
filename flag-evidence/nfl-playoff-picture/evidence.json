@@ -1,8 +1,8 @@
 {
  "flag": "nfl-playoff-picture",
- "generated_at": "2026-12-11T04:57:53.129Z",
+ "generated_at": "2026-12-11T06:10:04.690Z",
  "base": "https://gameonpaper.com",
- "commit": "d184d1b402e852bed70be49aa2769bbaa1730b12",
+ "commit": "8a4131e7021673a2a8e48ab5a44cdbcd1e21a583",
  "method": "production-preview",
  "summary": "GoP N15 (owner 2026-12-10, \"build it now\"): the NFL playoff picture at /nfl/playoff-picture, the NBA standings page's layout on sdv-db's daily NFL season snapshots (nfl.season_sims and nfl.season_standings: sdv-py's nflseedR port and the official tiebreakers). Views: the standings with division / bye / playoff / title odds, the seed distribution, the divisions, each round's odds, the wild-card bracket and the draft order; /nfl/standings links it. Off: the page is the site's 404 and /nfl/standings is today's.",
  "manifest": {
@@ -28,144 +28,108 @@
  },
  "checks": {
   "E1": {
-   "status": "fail",
-   "reason": "nfl/season_sims: HTTP 404; nfl/season_standings: HTTP 404",
+   "status": "pass",
+   "reason": "2 reads current",
    "reads": [
     {
      "read": "nfl/season_sims",
-     "http": 404,
-     "newest_season": null,
-     "ingested_at": null,
-     "status": "fail",
-     "reason": "HTTP 404"
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-11T05:28:13.433475+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
     },
     {
      "read": "nfl/season_standings",
-     "http": 404,
-     "newest_season": null,
-     "ingested_at": null,
-     "status": "fail",
-     "reason": "HTTP 404"
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-11T05:27:48.833835+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
     }
    ],
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/nfl/playoff-picture @ mobile: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/playoff-picture, no [data-flag=\"nfl-playoff-picture\"]; /nfl/playoff-picture @ desktop: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/playoff-picture, no [data-flag=\"nfl-playoff-picture\"]; /nfl/playoff-picture?view=seeds @ mobile: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/playoff-picture?view=seeds, no [data-flag=\"nfl-playoff-picture\"]; /nfl/playoff-picture?view=seeds @ desktop: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/playoff-picture?view=seeds, no [data-flag=\"nfl-playoff-picture\"]; /nfl/playoff-picture?view=bracket @ mobile: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/playoff-picture?view=bracket, no [data-flag=\"nfl-playoff-picture\"]; /nfl/playoff-picture?view=bracket @ desktop: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/playoff-picture?view=bracket, no [data-flag=\"nfl-playoff-picture\"]",
+   "status": "pass",
+   "reason": "6 loads clean",
    "loads": [
     {
      "route": "/nfl/playoff-picture",
      "device": "mobile",
-     "http": 503,
-     "ok": false,
-     "problems": [
-      "HTTP 503",
-      "1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/playoff-picture",
-      "no [data-flag=\"nfl-playoff-picture\"]"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/playoff-picture"
-     ]
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
     },
     {
      "route": "/nfl/playoff-picture",
      "device": "desktop",
-     "http": 503,
-     "ok": false,
-     "problems": [
-      "HTTP 503",
-      "1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/playoff-picture",
-      "no [data-flag=\"nfl-playoff-picture\"]"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/playoff-picture"
-     ]
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
     },
     {
      "route": "/nfl/playoff-picture?view=seeds",
      "device": "mobile",
-     "http": 503,
-     "ok": false,
-     "problems": [
-      "HTTP 503",
-      "1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/playoff-picture?view=seeds",
-      "no [data-flag=\"nfl-playoff-picture\"]"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/playoff-picture?view=seeds"
-     ]
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
     },
     {
      "route": "/nfl/playoff-picture?view=seeds",
      "device": "desktop",
-     "http": 503,
-     "ok": false,
-     "problems": [
-      "HTTP 503",
-      "1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/playoff-picture?view=seeds",
-      "no [data-flag=\"nfl-playoff-picture\"]"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/playoff-picture?view=seeds"
-     ]
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
     },
     {
      "route": "/nfl/playoff-picture?view=bracket",
      "device": "mobile",
-     "http": 503,
-     "ok": false,
-     "problems": [
-      "HTTP 503",
-      "1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/playoff-picture?view=bracket",
-      "no [data-flag=\"nfl-playoff-picture\"]"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/playoff-picture?view=bracket"
-     ]
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
     },
     {
      "route": "/nfl/playoff-picture?view=bracket",
      "device": "desktop",
-     "http": 503,
-     "ok": false,
-     "problems": [
-      "HTTP 503",
-      "1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/playoff-picture?view=bracket",
-      "no [data-flag=\"nfl-playoff-picture\"]"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/playoff-picture?view=bracket"
-     ]
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
     }
    ]
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/playoff-picture: CLS 0.000, LCP 2776 ms; /nfl/playoff-picture?view=bracket: CLS 0.000, LCP 3191 ms",
+   "reason": "/nfl/playoff-picture?view=bracket: CLS 0.000, LCP 3636 ms",
    "routes": [
     {
      "route": "/nfl/playoff-picture",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2775.637199999999,
-     "runs": 3,
-     "cls_observed": 0,
-     "status": "warn"
+     "lcp_ms": 2369.672,
+     "runs": 1,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
     },
     {
      "route": "/nfl/playoff-picture?view=seeds",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2304.3852000000006,
-     "runs": 3,
-     "cls_observed": 0,
+     "lcp_ms": 2434.2409185831866,
+     "runs": 1,
+     "cls_observed": 0.0003201394777183801,
      "status": "pass"
     },
     {
      "route": "/nfl/playoff-picture?view=bracket",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3190.8071999999997,
-     "runs": 3,
-     "cls_observed": 0,
+     "lcp_ms": 3636.1002500000013,
+     "runs": 1,
+     "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     }
    ]
@@ -182,8 +146,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "d184d1b402e852bed70be49aa2769bbaa1730b12",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48715042931"
+    "sha": "1e4132d642e31b746fd66e9150160f58d3775b0e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48724767987"
    }
   },
   "E6": {
@@ -194,7 +158,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-11T04:57:53.129Z"
+   "generated_at": "2026-12-11T06:10:04.690Z"
   },
   "E5": {
    "status": "n/a",
@@ -275,6 +239,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "a1f5d45ea9a05f58a5e42fdf0d657f6c6d0c1ccfa9b569a5be381eedd8a6f87e"
+ "automated_state": "passing",
+ "verdict_digest": "658e1f2f5bcdbee1109729e0f6c536029d7f4fe4f636b86abf58dc61fa57a688"
 }
