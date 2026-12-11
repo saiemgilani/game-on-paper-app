@@ -11,7 +11,9 @@ export function memKV() {
     };
     return {
         m,
-        async get(k: string, type?: string) {
+        async get(k: string | string[], type?: string): Promise<any> {
+            // a bulk read: a Map of every key asked for, null where there is no value
+            if (Array.isArray(k)) return new Map(await Promise.all(k.map(async (x) => [x, await this.get(x, type)] as const)));
             const e = live(k);
             return e ? (type === 'json' ? JSON.parse(e.v) : e.v) : null;
         },

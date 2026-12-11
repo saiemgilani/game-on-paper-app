@@ -3,9 +3,11 @@ import { readFileSync } from 'node:fs';
 import { PURGED_FOR_INGEST_KEY, PURGE_SETTLE_MS, SUMMARY_PAGE_TAGS, purgeTarget } from '../src/utils/pagePurge';
 
 // The cron itself (worker.ts), with every read it makes mocked: no Data API, ESPN or Cloudflare call.
-const { purge, sdvPurgeTarget, getCurrentScoreboard } = vi.hoisted(() => ({
+const { purge, sdvPurgeTarget, getCurrentScoreboard, daily } = vi.hoisted(() => ({
     purge: vi.fn(), sdvPurgeTarget: vi.fn(), getCurrentScoreboard: vi.fn(),
+    daily: { runStripeCheck: vi.fn(), runDailyDigest: vi.fn(), recordCronFailure: vi.fn() },
 }));
+vi.mock('../src/resources/dailyDigest', () => daily);
 vi.mock('cloudflare:workers', () => ({ cache: { purge }, env: {}, WorkerEntrypoint: class {} }));
 vi.mock('@astrojs/cloudflare/handler', () => ({ handle: vi.fn() }));
 vi.mock('../src/resources/sdv', () => ({ sdvPurgeTarget }));
@@ -130,5 +132,46 @@ describe('SUMMARY_PAGE_TAGS', () => {
     it('is accepted by the admin purge endpoint', () => {
         const src = readFileSync(new URL('../src/pages/admin/api/purge-game.ts', import.meta.url), 'utf8');
         for (const t of SUMMARY_PAGE_TAGS) expect(src).toContain(`'${t}'`);
+    });
+});
+
+describe("the owner's daily tasks (resources/dailyDigest.ts)", () => {
+    async function runAt(hour: number, minute = 0) {
+        const waits: Promise<unknown>[] = [];
+        const env = { SDV_API_CACHE: { get: async () => ({}), put: async () => {} } } as unknown as Env;
+        const time = Date.UTC(2026, 11, 12, hour, minute);
+        await worker.scheduled!({ scheduledTime: time } as ScheduledController, env,
+            { waitUntil: (p: Promise<unknown>) => waits.push(p), exports: { Site: { purge: async () => ({ success: true }) } } } as unknown as ExecutionContext);
+        await Promise.all(waits);
+        return { env, time };
+    }
+    beforeEach(() => {
+        vi.clearAllMocks();
+        sdvPurgeTarget.mockResolvedValue(null);
+        getCurrentScoreboard.mockResolvedValue(undefined);
+        daily.runStripeCheck.mockResolvedValue({ paying: 1, paidNoAccess: [], accessNoPayment: [] });
+        daily.runDailyDigest.mockResolvedValue('sent');
+    });
+    // the minute's other tasks run for real here and may fail with nothing mocked behind them: only these two count
+    const failures = () => daily.recordCronFailure.mock.calls.filter(([, task]) => /Stripe check|daily digest/.test(task));
+
+    it('runs the Stripe check at 09:00 UTC and the digest at 13:00, once each and at no other minute', async () => {
+        for (const [hour, minute] of [[8, 59], [9, 1], [12, 0], [13, 30], [21, 0]]) await runAt(hour, minute);
+        expect(daily.runStripeCheck).not.toHaveBeenCalled();
+        expect(daily.runDailyDigest).not.toHaveBeenCalled();
+        const nine = await runAt(9);
+        expect(daily.runStripeCheck.mock.calls).toEqual([[nine.env, nine.time]]);
+        expect(daily.runDailyDigest).not.toHaveBeenCalled();
+        const one = await runAt(13);
+        expect(daily.runDailyDigest.mock.calls).toEqual([[one.env, one.time]]);
+        expect(daily.runStripeCheck).toHaveBeenCalledTimes(1);
+        expect(failures()).toEqual([]);
+    });
+
+    it('a task that fails leaves one cron failure row and does not throw out of the handler', async () => {
+        const boom = new Error('Discord said no');
+        daily.runDailyDigest.mockRejectedValue(boom);
+        const { env } = await runAt(13);
+        expect(failures()).toEqual([[env, 'the daily digest', boom]]);
     });
 });

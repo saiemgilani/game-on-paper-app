@@ -119,7 +119,7 @@ export function signInNote(s: CustomerListing['signin']): string {
 
 // ---- the DOM half ----
 
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string, cls?: string): HTMLElementTagNameMap[K] {
+export function el<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string, cls?: string): HTMLElementTagNameMap[K] {
     const e = document.createElement(tag);
     if (text !== undefined) e.textContent = text;
     if (cls) e.className = cls;
@@ -127,7 +127,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string, cls?: 
 }
 
 /** appendChild for several children and text (the Worker's types shadow the DOM's variadic `append`). */
-function add(parent: HTMLElement, ...kids: (HTMLElement | string)[]) {
+export function add(parent: HTMLElement, ...kids: (HTMLElement | string)[]) {
     for (const k of kids) parent.appendChild(typeof k === 'string' ? document.createTextNode(k) : k);
 }
 
@@ -140,7 +140,7 @@ function cell(c: Cell): HTMLTableCellElement {
 
 /** Fill a table from cells; `open` makes each row's first cell a button that opens that customer (the first column
  * stays on screen at any width, where a last one scrolls away on a phone). */
-function fill(table: HTMLElement | null, head: string[], rows: Cell[][], empty: string, open?: (string | null)[]) {
+export function fill(table: HTMLElement | null, head: string[], rows: Cell[][], empty: string, open?: (string | null)[]) {
     if (!table) return;
     const thead = el('thead'), htr = el('tr'), tbody = el('tbody');
     for (const h of head) htr.appendChild(el('th', h));
@@ -164,7 +164,7 @@ function fill(table: HTMLElement | null, head: string[], rows: Cell[][], empty: 
     table.replaceChildren(thead, tbody);
 }
 
-const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T | null;
+export const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T | null;
 const view = { page: 1, pages: 1, q: '', tier: '' };
 let loaded = false;
 // the latest list and customer asked for: an answer to an earlier ask is dropped, so it cannot replace a newer one

@@ -10,6 +10,7 @@
 // refuses the shared pair. Basic auth with that pair stays as the service account.
 import { env } from 'cloudflare:workers';
 import { getSecret } from 'astro:env/server';
+import { capRequest, tooLarge } from './feedback';
 import {
     ADMIN_USERNAME_RE, parseAdminAccounts, verifyAdminCookie, verifyAdminSession,
     type AdminAccount, type AdminUser,
@@ -221,4 +222,20 @@ export async function recordLoginFailure(buckets: FailBucket[]): Promise<void> {
  */
 export function isAdminOwner(locals: Pick<App.Locals, 'adminAuthed' | 'adminUser'>): boolean {
     return locals.adminAuthed === true && locals.adminUser?.role === 'owner';
+}
+
+/**
+ * The JSON object the owner POSTed (same origin, `max` bytes at most), or the refusal to answer with. For the
+ * owner-only read APIs (pages/admin/api/customers.ts, queries.ts): what they are asked travels in a body, never a
+ * URL, so it reaches no request log.
+ */
+export async function ownerPostBody(request: Request, locals: Pick<App.Locals, 'adminAuthed' | 'adminUser'>, max = 1024): Promise<Record<string, any> | Response> {
+    const refuse = (error: string, status: number) => Response.json({ ok: false, error }, { status, headers: { 'Cache-Control': 'no-store' } });
+    if (!isAdminOwner(locals)) return refuse('the owner only', 403);
+    const origin = request.headers.get('origin');
+    if (origin !== null && origin !== new URL(request.url).origin) return refuse('cross-site request refused', 403);
+    const capped = await capRequest(request, max).catch(() => undefined);
+    if (capped === null) return tooLarge();
+    const ask = await capped?.json().catch(() => null);
+    return ask && typeof ask === 'object' && !Array.isArray(ask) ? ask as Record<string, any> : refuse('a JSON body is required', 400);
 }

@@ -55,11 +55,17 @@ describe('the Customers tab', () => {
         expect(html).toContain('data-t="customers"');
         expect(html).toContain('id="cust-filter"');
         expect(html).toContain('id="t-signins"');
+        // and the Queries tab, the owner's too
+        expect(html).toContain('data-t="queries"');
+        expect(html).toContain('id="q-form"');
+        expect(html).toContain('id="t-query"');
     });
     test('a reviewer and the service account get neither', async () => {
         for (const adminUser of [JACK, REV, { user: 'svc:admin', name: 'Service account', role: 'service' }]) {
             const html = await admin({ adminUser, preview: true });
             expect(html).not.toContain('data-t="customers"');
+            expect(html).not.toContain('data-t="queries"');
+            expect(html).not.toContain('id="q-form"');
             expect(html).not.toContain('id="cust-filter"');
         }
     });

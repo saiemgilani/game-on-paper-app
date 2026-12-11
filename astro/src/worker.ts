@@ -15,6 +15,7 @@ import { PREDICTION_LEAGUES, shouldSnapshot } from './utils/predictions';
 import { runPredictionSnapshot } from './resources/predictions';
 import { sentryOptions } from './utils/sentry';
 import { runUptimeProbe } from './resources/uptime';
+import { recordCronFailure, runDailyDigest, runStripeCheck } from './resources/dailyDigest';
 
 // Clear the summary-backed pages once per Data API ingest (utils/pagePurge.ts).
 async function purgePagesAfterIngest(env: Env, ctx: ExecutionContext) {
@@ -31,6 +32,7 @@ async function purgePagesAfterIngest(env: Env, ctx: ExecutionContext) {
     } catch (err) {
         console.error(`ERROR while purging pages after an ingest: ${err}`);
         captureException(err);
+        ctx.waitUntil(recordCronFailure(env, 'page purge after an ingest', err));
     }
 }
 
@@ -70,10 +72,31 @@ export default withSentry((env: Env) => sentryOptions(env as any), {
         // into whole minutes and fire every N minutes.
         const refreshMinutes = Math.max(1, Math.round(config.scoreboardRefreshRate / 60));
         const scheduledMinute = Math.floor(controller.scheduledTime / 60_000);
+        const at = new Date(controller.scheduledTime);
+        // A failed task: its log line, Sentry, and an error_log row the daily digest lists (resources/dailyDigest.ts).
+        const failed = (task: string) => (err: unknown) => {
+            console.error(`ERROR in ${task}: ${err}`);
+            captureException(err);
+            ctx.waitUntil(recordCronFailure(env, task, err));
+        };
         // registered before the scoreboard await, so a stalled ESPN fetch can't skip it
         if (scheduledMinute % 15 == 0) ctx.waitUntil(purgePagesAfterIngest(env, ctx));
         // The API's uptime probe (resources/uptime.ts): every 5 minutes, a Discord post when it goes down or comes back.
         if (scheduledMinute % 5 == 0) ctx.waitUntil(runUptimeProbe(env));
+        // The owner's own numbers (resources/dailyDigest.ts): 09:00 UTC the read-only Stripe check, 13:00 UTC (8 a.m.
+        // Eastern in winter) the daily digest that carries its result to the Discord alert channel. Each shares its
+        // minute's operation budget with the other tasks, so the check keeps its own use near 130. Neither needs a
+        // switch: without its secret each says "not set up". Registered before the scoreboard await, like the purge.
+        if (at.getUTCHours() === 9 && at.getUTCMinutes() === 0) {
+            ctx.waitUntil(runStripeCheck(env, controller.scheduledTime)
+                .then((c) => console.info(`Stripe check: ${c.error ?? `${c.paying} paying, ${c.paidNoAccess.length} paid without access, ${c.accessNoPayment.length} access without payment, ${c.outOfStep?.length ?? 0} out of step`}`))
+                .catch(failed('the Stripe check')));
+        }
+        if (at.getUTCHours() === 13 && at.getUTCMinutes() === 0) {
+            ctx.waitUntil(runDailyDigest(env, controller.scheduledTime)
+                .then((r) => console.info(`daily digest: ${r}`))
+                .catch(failed('the daily digest')));
+        }
 
         if (scheduledMinute % refreshMinutes == 0) {
             try {
@@ -82,6 +105,7 @@ export default withSentry((env: Env) => sentryOptions(env as any), {
             } catch (err) {
                 console.error(`ERROR while refreshing scoreboard cache: ${err}`)
                 captureException(err);
+                ctx.waitUntil(recordCronFailure(env, 'scoreboard refresh', err));
             }
         } else {
             console.info(`Skipping scheduled refresh of scoreboard, cadence: every ${refreshMinutes} min.`)
@@ -97,19 +121,18 @@ export default withSentry((env: Env) => sentryOptions(env as any), {
                 // a cron delivered late must not stamp a projection with a time before the one it was made at
                 ctx.waitUntil(runPredictionSnapshot(league)
                     .then((r) => console.info(`prediction snapshot ${league}: ${r.recorded} recorded, ${r.settled} settled`))
-                    .catch((err) => { console.error(`ERROR in prediction snapshot ${league}: ${err}`); captureException(err); }));
+                    .catch(failed(`prediction snapshot ${league}`)));
             }
         }
 
         // Game on Paper Pro's portal digest, 12:00 UTC (7 a.m. Eastern in the Dec/Jan
         // windows), mailing yesterday's matching entrants. Off unless PRO_DIGEST_ENABLED
         // is "1". ponytail: switched on by hand for each portal window.
-        const at = new Date(controller.scheduledTime);
         // Spent Pro magic-link markers in R2, once a day at 04:00 UTC.
         if (at.getUTCHours() === 4 && at.getUTCMinutes() === 0) {
             ctx.waitUntil(sweepLoginMarkers()
                 .then((n) => console.info(`Pro sign-in markers swept: ${n}`))
-                .catch((err) => { console.error(`ERROR sweeping Pro sign-in markers: ${err}`); captureException(err); }));
+                .catch(failed('the Pro sign-in marker sweep')));
         }
         // "Ready to proof" emails (resources/flagReadyNotify.ts), at :25 past each hour: a passing evidence card for a
         // 'preview' flag nobody has voted on and no block stands on, once per reviewer per verdict digest. Nothing is sent until the owner sets
@@ -120,14 +143,14 @@ export default withSentry((env: Env) => sentryOptions(env as any), {
                 flags: FLAGS, send: sendEmail, now: controller.scheduledTime,
             })
                 .then((r) => { const line = flagNotifyLog(r); if (line) console.info(line); })
-                .catch((err) => { console.error(`ERROR in flag-ready emails: ${err}`); captureException(err); }));
+                .catch(failed('flag-ready emails')));
         }
         if ((env as any).PRO_DIGEST_ENABLED === '1' && at.getUTCHours() === 12 && at.getUTCMinutes() === 0) {
             const today = at.toISOString().slice(0, 10);
             const yesterday = new Date(controller.scheduledTime - 86_400_000).toISOString().slice(0, 10);
             ctx.waitUntil(runProDigest(yesterday, today)
                 .then((n) => console.info(`Pro portal digest: ${n} emails`))
-                .catch((err) => { console.error(`ERROR in Pro portal digest: ${err}`); captureException(err); }));
+                .catch(failed('Pro portal digest')));
         }
     },
 } satisfies ExportedHandler<Env>);

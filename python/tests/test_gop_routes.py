@@ -202,3 +202,151 @@ def test_customer_detail_binds_the_hash_and_refuses_anything_else(client, monkey
     assert [p for _, p in seen if p] == [{"who": who}] * 3
     assert "context->>'who' = %(who)s" in seen[-1][0]
 
+
+def test_the_queries_tab_runs_only_files_from_its_directory(client, monkeypatch):
+    names = [q["name"] for q in client.get("/gop/admin/queries", headers={"X-GOP-Key": "k"}).get_json()["queries"]]
+    assert {"top_routes", "top_ips", "errors_by_route", "web_vitals_by_page", "signins_by_method_day",
+            "new_customers_by_week", "feature_events_by_tier", "slowest_upstream"} <= set(names)
+    ran = []
+    monkeypatch.setattr(gop_routes, "_run_query", lambda sql: ran.append(sql) or (["a"], [[1]], False))
+    # a name is looked up in the listing, never joined into a path, and never run as SQL
+    for bad in ["", "nope", "../2026-12-11_signin_log", "top_routes.sql", "SELECT 1", "top_routes; DROP TABLE x"]:
+        r = client.get("/gop/admin/query", query_string={"name": bad}, headers={"X-GOP-Key": "k"})
+        assert r.get_json() == {"ok": False, "error": "unknown query"}
+    assert ran == []
+    got = client.get("/gop/admin/query?name=top_routes", headers={"X-GOP-Key": "k"}).get_json()
+    assert got["ok"] is True and got["columns"] == ["a"] and got["rows"] == [[1]] and got["truncated"] is False
+    assert got["title"].startswith("Top routes") and len(ran) == 1 and "gop.request_log" in ran[0]
+    # it could not run (no read-only DSN, a missing table, the timeout): said, not a 500 and not an empty table
+    monkeypatch.setattr(gop_routes, "_run_query", lambda sql: None)
+    got = client.get("/gop/admin/query?name=top_routes", headers={"X-GOP-Key": "k"}).get_json()
+    assert got["ok"] is False and "did not run" in got["error"]
+    assert client.get("/gop/admin/query?name=top_routes").status_code == 401
+
+
+def test_every_named_query_is_one_read_only_statement():
+    files = gop_routes._query_files()
+    assert files
+    for name, path in files.items():
+        sql = open(path, encoding="utf-8").read()
+        assert gop_routes._query_title(path), name  # the tab's label
+        body = "\n".join(line for line in sql.splitlines() if not line.lstrip().startswith("--")).strip()
+        assert body.upper().startswith(("SELECT", "WITH")), name
+        assert ";" not in body, name  # one statement
+        # its own LIMIT, inside the cap: the driver loads a whole result before _run_query cuts it
+        last = body.splitlines()[-1].split()
+        assert last[0].upper() == "LIMIT" and int(last[1]) <= gop_routes._QUERY_ROWS, name
+
+
+def test_run_query_without_a_database_and_cell_values(monkeypatch):
+    import datetime
+    import decimal
+    import ipaddress
+
+    monkeypatch.delenv("GOP_PG_DSN_RO", raising=False)
+    assert gop_routes._run_query("SELECT 1") is None
+    when = datetime.datetime(2026, 12, 11, 9, 30, tzinfo=datetime.timezone.utc)
+    assert [gop_routes._cell(v) for v in [None, True, 3, 1.5, "x", when, when.date(), decimal.Decimal("2.50"),
+                                          ipaddress.ip_address("203.0.113.7")]] == [
+        None, True, 3, 1.5, "x", "2026-12-11T09:30:00+00:00", "2026-12-11", 2.5, "203.0.113.7"]
+    # NaN is not JSON: a real column holding one must not break the whole answer
+    assert gop_routes._cell(float("nan")) == "nan" and gop_routes._cell(float("inf")) == "inf"
+    # jsonb and arrays as JSON, not Python's repr
+    assert gop_routes._cell({"a": [1, None]}) == '{"a": [1, null]}' and gop_routes._cell(["x", when.date()]) == '["x", "2026-12-11"]'
+
+
+def test_run_query_limits_itself_inside_the_transaction_and_drops_a_failed_connection(monkeypatch):
+    import types
+
+    calls, conns = [], []
+
+    class Cur:
+        description = [types.SimpleNamespace(name="n")]
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def execute(self, sql):
+            calls.append(sql)
+            if sql == "SLOW":
+                raise RuntimeError("canceling statement due to statement timeout")
+
+        def fetchmany(self, n):
+            calls.append(("fetchmany", n))
+            return [(i,) for i in range(n)]
+
+    class Tx:
+        def __enter__(self):
+            calls.append("begin")
+
+        def __exit__(self, *a):
+            calls.append("end")
+            return False
+
+    class Conn:
+        closed = False
+
+        def execute(self, sql):
+            calls.append(("conn", sql))
+
+        def transaction(self):
+            return Tx()
+
+        def cursor(self):
+            return Cur()
+
+        def close(self):
+            self.closed = True
+            calls.append("close")
+
+    monkeypatch.setitem(sys.modules, "psycopg", types.SimpleNamespace(connect=lambda dsn, **kw: conns.append(Conn()) or conns[-1]))
+    monkeypatch.setenv("GOP_PG_DSN_RO", "dsn")
+    monkeypatch.setattr(gop_routes, "_ro_conn", None)
+    cols, rows, truncated = gop_routes._run_query("SELECT n")
+    # a new connection gets the panels' 15 s bound; the query's own limits are set inside the transaction, before
+    # the query, and end with it
+    assert calls == [("conn", "SET statement_timeout = 15000"), "begin", "SET LOCAL statement_timeout = 5000", "SET LOCAL transaction_read_only = on", "SELECT n",
+                     ("fetchmany", 1001), "end"]
+    assert cols == ["n"] and len(rows) == 1000 and rows[-1] == [999] and truncated is True
+    # a timeout or an error: None, and the shared connection is closed and replaced, so no setting can linger on it
+    calls.clear()
+    assert gop_routes._run_query("SLOW") is None
+    assert calls[-2:] == ["end", "close"] and gop_routes._ro_conn is None and conns[0].closed
+    calls.clear()
+    assert gop_routes._run_query("SELECT n") is not None and len(conns) == 2
+    assert calls[0] == ("conn", "SET statement_timeout = 15000")  # the replacement is bounded too
+
+
+def test_digest_says_unavailable_not_zero(client, monkeypatch):
+    def fake_q(sql, params=None, strict=False):
+        if "to_regclass" in sql:
+            return [{"ok": True}]
+        if "signin_log" in sql:
+            return [{"ok": 4, "failed": 1}]
+        if "customer_seen" in sql:
+            # a new customer is a first entitlement row; a first sign-in is counted apart
+            assert "source = 'entitlement'" in sql and "source = 'signin'" in sql
+            return [{"new": 2, "signin": 7}]
+        if "request_log" in sql:
+            return None
+        # a cron task's failure is its own list, never a top error
+        if "service = 'cron'" in sql:
+            return [{"message": "the daily digest: boom", "n": 1}]
+        assert "service <> 'cron'" in sql
+        # a message is cut for grouping at a space, so the digest's scrub never meets half an address
+        assert "regexp_replace(left(message, 300)" in sql and "left(message, 120)" not in sql
+        return [{"message": "boom", "service": "astro", "n": 3}]
+    monkeypatch.setattr(gop_routes, "_q", fake_q)
+    got = client.get("/gop/admin/digest", headers={"X-GOP-Key": "k"}).get_json()
+    assert got["signins"] == {"ok": 4, "failed": 1} and got["new_customers"] == 2 and got["first_signins"] == 7
+    assert got["errors"] == [{"message": "boom", "service": "astro", "n": 3}] and got["slow"] is None
+    assert got["cron_failed"] == [{"message": "the daily digest: boom", "n": 1}]
+    # the sign-in tables not applied yet: those two parts are null, the rest still answer
+    monkeypatch.setattr(gop_routes, "_q", lambda sql, params=None, strict=False: [{"ok": False}] if "to_regclass" in sql else [])
+    got = client.get("/gop/admin/digest", headers={"X-GOP-Key": "k"}).get_json()
+    assert got["signins"] is None and got["new_customers"] is None and got["first_signins"] is None
+    assert got["errors"] == [] and got["cron_failed"] == []
+
