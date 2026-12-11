@@ -23,10 +23,10 @@ const payloads = Object.fromEntries(Object.entries(FIXTURES).map(([league, f]) =
 // NFL (24/32) and hulk-bg-level-8 for cfb (24/134) -- the ramp bug in one class name
 const RANK = 24;
 // the NFL projection tests set these: the summaries' season and valid_games (served only when the select asks for it)
-const proj = vi.hoisted(() => ({ season: 2025, validGames: 10 }));
+const proj = vi.hoisted(() => ({ season: 2025, validGames: 10, awayGames: null as number | null }));
 const summaryRow = (teamId: string, select: string[] = []) => {
     const row: Record<string, any> = { team_id: Number(teamId), pos_team: `Team ${teamId}`, season: proj.season, net_adj_epa: 0.11, adj_off_epa: 0.2, adj_def_epa: -0.09 };
-    if (select.includes('valid_games')) row.valid_games = proj.validGames;
+    if (select.includes('valid_games')) row.valid_games = teamId === '29' && proj.awayGames != null ? proj.awayGames : proj.validGames;
     for (const k of ['net_adj_epa', 'EPAplay_margin', 'yardsplay_margin', 'available_yards_pct_margin', 'success_margin']) {
         row[k] = row[k] ?? 0.05;
         row[`${k}_rank`] = RANK;
@@ -173,10 +173,11 @@ describe('PreGamePage renders a scheduled NFL game as an NFL page', () => {
 // ATL by 2.1 at 57% (Phi(2.1231 / 12.7683) = 0.566); the fixture is a 2026 game, so a 2025 summary is last season's.
 describe('PreGamePage: nfl-pregame-projection', () => {
     const ROOT = 'data-flag="nfl-pregame-projection"';
-    const at = async (season: number, validGames: number, flagOverrides: Record<string, boolean> = {}) => {
-        proj.season = season; proj.validGames = validGames;
-        try { return await render('nfl', flagOverrides); } finally { proj.season = 2025; proj.validGames = 10; }
+    const at = async (season: number, validGames: number, flagOverrides: Record<string, boolean> = {}, awayGames: number | null = null) => {
+        proj.season = season; proj.validGames = validGames; proj.awayGames = awayGames;
+        try { return await render('nfl', flagOverrides); } finally { proj.season = 2025; proj.validGames = 10; proj.awayGames = null; }
     };
+    const readsGames = () => fetched.some(u => /\/v1\/nfl\/team_summaries\?.*select=[^&]*valid_games/.test(decodeURIComponent(u)));
 
     test('flag on, this season, both teams on 4+ games: the projection, from the NFL fit', async () => {
         fetched.length = 0;
@@ -187,8 +188,33 @@ describe('PreGamePage: nfl-pregame-projection', () => {
         expect(fetched.some(u => /\/v1\/nfl\/team_summaries\?.*select=[^&]*valid_games/.test(decodeURIComponent(u)))).toBe(true);
     }, 60_000);
 
-    test('flag off: no NFL projection, as before', async () => {
+    test('flag off: no NFL projection, and no valid_games read or rendered, as before', async () => {
+        fetched.length = 0;
         const html = await at(2026, 10, { 'nfl-pregame-projection': false });
+        expect(html).not.toContain(ROOT);
+        expect(html).not.toContain('by Net Adj EPA/play');
+        expect(html).not.toContain('valid_games');
+        expect(readsGames()).toBe(false);
+    }, 60_000);
+
+    test('a public viewer: none, and no valid_games read', async () => {
+        fetched.length = 0;
+        const { id } = FIXTURES.nfl;
+        const { default: PreGamePage } = await import('../src/components/game/PreGamePage.astro');
+        proj.season = 2026;
+        try {
+            const html = await container.renderToString(PreGamePage, {
+                props: { id, espnGame: payloads.nfl.playbyplay, league: 'nfl' },
+                request: new Request(`https://gameonpaper.com/nfl/game/${id}`),
+                locals: { league: 'nfl', preview: false, flagOverrides: {} },
+            });
+            expect(html).not.toContain(ROOT);
+            expect(readsGames()).toBe(false);
+        } finally { proj.season = 2025; }
+    }, 60_000);
+
+    test('the weaker team sets the gate: home on 10 games, away on 3, gets none', async () => {
+        const html = await at(2026, 10, {}, 3);
         expect(html).not.toContain(ROOT);
         expect(html).not.toContain('by Net Adj EPA/play');
     }, 60_000);

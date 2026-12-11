@@ -1094,8 +1094,9 @@ export interface SDVTeamSummaryRequest {
     maxLookback?: number
     league?: League
     pin?: SdvPin // a stamped render's pin; see requestSDV
+    withGames?: boolean // also read valid_games: only 'nfl-pregame-projection' asks, so flag-off reads are unchanged
 }
-export async function retrieveTeamSummaries({ season, week, fbs_class, category, team_id, columns, maxLookback, league = 'cfb', pin }: SDVTeamSummaryRequest): Promise<SDVTeamSummary[]> {
+export async function retrieveTeamSummaries({ season, week, fbs_class, category, team_id, columns, maxLookback, league = 'cfb', pin, withGames = false }: SDVTeamSummaryRequest): Promise<SDVTeamSummary[]> {
     if (!LEAGUES[league].sdvEnabled) return [];
     if (!season && !category && !team_id) {
         console.error(`failed to retreive remote league data, must provide 'year' AND/OR 'type'`)
@@ -1140,8 +1141,8 @@ export async function retrieveTeamSummaries({ season, week, fbs_class, category,
     }
     const category_columns: string[] = metric_columns.concat(metric_columns.map(m => `${m}_rank`))
 
-    // the NFL also reads valid_games: the games behind a rating set the NFL projection's slope (NFL_PREGAME_PREDICTION)
-    payload["select"] = (["pos_team", "team_id", "season", "conference", "division", "fbs_class"].concat(week ? ["week"] : []).concat(league === 'nfl' ? ["valid_games"] : []).concat([...new Set(category_columns)])).join(",");
+    // withGames: the games behind a rating set the NFL projection's slope (NFL_PREGAME_PREDICTION)
+    payload["select"] = (["pos_team", "team_id", "season", "conference", "division", "fbs_class"].concat(week ? ["week"] : []).concat(withGames ? ["valid_games"] : []).concat([...new Set(category_columns)])).join(",");
     payload["limit"] = 150;
 
     try {        
@@ -1457,7 +1458,7 @@ export async function retrieveRankedRows({ table, season, metrics, idColumns, le
 // margin from both the opponent fit and a team's own EPA. That widened net_adj_epa (team-game sd
 // 0.19 -> 0.23), and it now equals cfb_ratings' adj_net wherever both exist. So this flat fit's
 // scale matches sportsdataverse-py's net_points_scale. That library serves a games-played slope
-// curve with its own margin_sd, which this page does not use.
+// curve with its own margin_sd, which the CFB projection does not use.
 // 2024-25 near-holdout, 1,202 games: these constants never saw it, but the margin rule was chosen on
 // walk-forward 2014-2025. MAE 13.08 -> 12.81 (dMAE -0.27, 95% CI -0.40 to -0.15), Brier 0.1956 -> 0.1945
 // (a tie), calibration slope 0.777 -> 0.933. The previous scale, 48.459, ran about 20% steep on the

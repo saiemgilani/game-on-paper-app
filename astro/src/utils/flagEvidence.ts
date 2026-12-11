@@ -418,11 +418,11 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         todo: 'the Data API serves nfl/team_adjustment_ledger once sdv-db loads it (sdv-db#295 + its schema-snapshot PR); until then a preview NFL team page makes the read, gets nothing and is not cached',
     },
     'nfl-pregame-projection': {
-        // the Matchup Builder renders it for any two team-seasons; an unplayed game's page from week 5, this season only
-        leagues: ['nfl'], routes: ['/nfl/game/matchup', '/nfl/game/matchup?awaySeason=2024&awayTeamId=12&homeSeason=2025&homeTeamId=2'],
-        reads: [], sources: ['nfl/team_summaries (net_adj_epa, valid_games), already read by both pages'],
+        // the Matchup Builder renders it for two chosen team-seasons; an unplayed game's page from week 5, this season only
+        leagues: ['nfl'], routes: ['/nfl/game/matchup?awaySeason=2024&awayTeamId=12&homeSeason=2025&homeTeamId=2'],
+        reads: [], sources: ['nfl/team_summaries (net_adj_epa, already read by both pages; valid_games, read only with the flag on)'],
         gates: ['owner-decision'], prs: [0],
-        todo: 'an unplayed NFL game page shows it only in season (week 5 on, both teams on 4+ games of this season); add one to routes then',
+        todo: 'an unplayed NFL game page shows it only in season (week 5 on, both teams on 4+ games of this season); add one to routes then. The share card, prediction tracker and slate sort pass no games played, so they show no NFL projection yet',
     },
     'nfl-turnover-luck': {
         // a Plus board: promoting it with 'gop-plus' on puts it behind the Plus card
