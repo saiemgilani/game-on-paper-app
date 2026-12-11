@@ -275,6 +275,9 @@ describe("the 'nfl-playoff-picture' flag", () => {
         const cfb = await container.renderToString(StandingsRoute, { props: { league: 'cfb', conferences: [] }, locals: { league: 'cfb', preview: true } as App.Locals });
         expect(on).toContain(link);
         expect(off).not.toContain(link);
+        // an admin's ?view=preview override rides along, or the link would land on the 404
+        const admin = await container.renderToString(StandingsRoute, { props: { league: 'nfl', conferences: [] }, request: new Request('https://gameonpaper.com/nfl/standings?view=preview'), locals: { league: 'nfl', preview: true } as App.Locals });
+        expect(admin).toContain('href="/nfl/playoff-picture?view=preview"');
         // the header's NFL menu too
         const head = (preview: boolean) => container.renderToString(Header, { request: new Request('https://gameonpaper.com/nfl/standings'), locals: { league: 'nfl', preview } as App.Locals });
         expect(await head(true)).toContain(link);

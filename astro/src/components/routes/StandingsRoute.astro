@@ -5,6 +5,7 @@ import StandingsTable from '../StandingsTable.astro';
 import type { StandingsGroup } from '../../utils/standings';
 import { LEAGUES, leaguePath, type League } from '../../utils/league';
 import { isFeatureEnabled } from '../../utils/features';
+import { carryAdminParams } from '../../utils/adminView';
 
 interface Props {
     league: League
@@ -83,7 +84,7 @@ const teamIds = conferences.flatMap((c) => c.rows.map((r) => r.teamId));
             <div class="col-12">
                 <p class="small text-muted">
                     {league === 'cfb' && (<Fragment>See also the <a href="/rankings">Top 25 rankings</a>. </Fragment>)}
-                    {playoffPicture && (<Fragment>See also the <a href={lp('/playoff-picture')}>playoff picture</a>: seeds, playoff odds and the bracket. </Fragment>)}
+                    {playoffPicture && (<Fragment>See also the <a href={carryAdminParams(lp('/playoff-picture'), Astro.url.search)}>playoff picture</a>: seeds, playoff odds and the bracket. </Fragment>)}
                     Standings data from ESPN.
                 </p>
             </div>
