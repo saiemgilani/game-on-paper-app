@@ -237,11 +237,11 @@ describe("TargetTree.astro: 'target-tree-epa' on the game page", () => {
 });
 
 describe("TargetTree.astro: 'target-tree-epa-nfl' on an nfl game page", () => {
-    test('is preview', () => {
-        expect(FLAGS['target-tree-epa-nfl']).toBe('preview');
+    test('is on (owner 2026-12-10)', () => {
+        expect(FLAGS['target-tree-epa-nfl']).toBe('on');
     });
 
-    // every receiver at exactly 2025's nfl figure (0.176 a target): a preview render keys and keeps the neutral fill
+    // every receiver at exactly 2025's nfl figure (0.176 a target): the render keys and keeps the neutral fill
     const box = () => ({ ...nfl.advBoxScore, player_usage: nfl.advBoxScore.player_usage.map((r: any) => ({ ...r, target_epa: r.targets * 0.176 })) });
     const render = async (locals?: object) => {
         const container = await AstroContainer.create();
@@ -249,8 +249,14 @@ describe("TargetTree.astro: 'target-tree-epa-nfl' on an nfl game page", () => {
         return container.renderToString(Tree, { props: { box: box(), teamId: 27, league: 'nfl', year: 2025 }, ...(locals ? { locals: locals as any } : {}) });
     };
 
-    test('an anonymous viewer gets the grey tree: no root, no key, no colour', async () => {
+    test('an anonymous viewer gets the nfl root and key, as a preview viewer does', async () => {
         const html = await render();
+        expect(html).toMatch(/<div data-flag="target-tree-epa-nfl">\s*<p[^>]*data-epa-key[^>]*>Receiver colour: EPA per target against the league's 0\.18 in 2025/);
+        expect(html).toBe(await render({ preview: true }));
+    });
+
+    test('the flag off (an admin override) gives the grey tree: no root, no key, no colour', async () => {
+        const html = await render({ flagOverrides: { 'target-tree-epa-nfl': false } });
         expect(html).toContain('class="target-tree"');
         expect(html).not.toContain('data-flag="target-tree-epa');
         expect(html).not.toContain('data-epa-key');
@@ -258,7 +264,7 @@ describe("TargetTree.astro: 'target-tree-epa-nfl' on an nfl game page", () => {
         expect(html).not.toContain('EPA/target');
     });
 
-    test("a preview viewer gets the nfl root, keyed by 2025's nfl figure, not cfb's", async () => {
+    test("the nfl root is keyed by 2025's nfl figure, not cfb's", async () => {
         const html = await render({ preview: true });
         expect(html).toMatch(/<div data-flag="target-tree-epa-nfl">\s*<p[^>]*data-epa-key[^>]*>Receiver colour: EPA per target against the league's 0\.18 in 2025/);
         expect(html).not.toContain('data-flag="target-tree-epa">');
@@ -266,7 +272,7 @@ describe("TargetTree.astro: 'target-tree-epa-nfl' on an nfl game page", () => {
         expect(html).toContain('0.18 EPA/target');
     });
 
-    test("a preview viewer's receiver well above 2025's nfl figure is green", async () => {
+    test("a receiver well above 2025's nfl figure is green", async () => {
         const container = await AstroContainer.create();
         const { default: Tree } = await import('../src/components/game/metrics/TargetTree.astro');
         const rows = box().player_usage;

@@ -412,11 +412,6 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         leagues: ['cfb'], routes: ['/', '/?sort=quality', '/?sort=wp'], reads: ['cfb/team_summaries'],
         sources: ['ESPN scoreboard'], gates: ['live-game-check'], prs: [568],
     },
-    'nfl-schedule-effect': {
-        leagues: ['nfl'], routes: ['/nfl/year/2025/team/12', '/nfl/year/2024/team/2'], reads: ['nfl/team_adjustment_ledger'],
-        releases: ['nfl_team_adjustment_ledger'], prs: [663],
-        todo: 'the Data API serves nfl/team_adjustment_ledger once sdv-db loads it (sdv-db#295 + its schema-snapshot PR); until then a preview NFL team page makes the read, gets nothing and is not cached',
-    },
     'nfl-turnover-luck': {
         // a Plus board: promoting it with 'gop-plus' on puts it behind the Plus card
         leagues: ['nfl'], routes: ['/nfl/year/2025/teams/turnover-luck', '/nfl/year/2021/teams/turnover-luck'], reads: ['nfl/team_summaries'],
@@ -510,12 +505,6 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401772944'], reads: [],
         sources: ["the game page's own payload (GEI, odds, the WP plays) and the season's GEI ladder it already reads"],
         prs: [688],
-    },
-    'target-tree-epa-nfl': {
-        leagues: ['nfl'], routes: ['/nfl/game/401772944', '/nfl/year/2025/team/12'], reads: ['nfl/adv_player_usage'],
-        sources: ["the game page's own payload (the processor's player_usage target_epa)"], releases: ['espn_nfl_adv_player_usage'],
-        requires: ['target-tree-epa', 'season-target-tree'], gates: ['owner-decision'], prs: [665, 670],
-        todo: 'the season tree stays grey until nfl.adv_player_usage is reloaded with target_epa (the rev16 release carries it)',
     },
     'gop-plus': {
         // Promoting this takes the routes after /pricing from free readers (#720): they go to the Plus card without Plus.
