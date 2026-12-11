@@ -69,8 +69,8 @@ export async function preparePlayoffPicture(Astro: AstroGlobal, league: ProLeagu
         uncacheable(Astro);
         return { unavailable: true };
     }
-    // no snapshot (yet): never hold the empty page for the season window
-    if (data && data.sims.length > 0 && !weekFailed) setCache(Astro, seasonCache(league));
+    // no snapshot (yet), or a day whose standings step failed: never hold that page for the season window
+    if (data && data.sims.length > 0 && data.standings.length > 0 && !weekFailed) setCache(Astro, seasonCache(league));
     else uncacheable(Astro);
     return { league, seasons, current, pick, data, view, week };
 }

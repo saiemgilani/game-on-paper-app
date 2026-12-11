@@ -31,6 +31,12 @@ const abbr = (r: NflTeam) => r.sim.team;
 
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
+// every test starts from the fixture: a mock one test throws from must not leak into the next
+const fixtureRows = (table: string, q: Record<string, string>): unknown[] =>
+    (q.limit === '1' ? [fx.snapshot] : table === 'season_sims' ? fx.sims : fx.standings);
+beforeEach(() => { rows.fn = fixtureRows; });
+const order = (html: string, ts: string[]) => ts.map((t) => html.search(new RegExp(`>${t}<`)));
+const increasing = (xs: number[]) => xs.every((x, i) => x >= 0 && (i === 0 || x > xs[i - 1]));
 
 describe('the season and its format', () => {
     test('nflSeasonOf: March on is that year; January and February the year before', () => {
@@ -149,8 +155,10 @@ describe('prepareNflPlayoffPicture', () => {
         expect(r.data!.sims).toHaveLength(32);
     });
     test('an explicit past season reads that season only', async () => {
+        rows.fn = (table, q) => { asked.push([table, q]); return fixtureRows(table, q).map((r) => (q.limit === '1' ? { ...(r as object), season: 2023 } : r)); };
         await prepareNflPlayoffPicture(astroFor('https://gameonpaper.com/nfl/playoff-picture?season=2023'), today);
         expect(asked[0]).toEqual(['season_sims', { season: '2023', order: '-as_of_date', limit: '1', select: 'season,as_of_date' }]);
+        expect(asked.every(([, q]) => q.season === '2023')).toBe(true);
     });
     test('no snapshot at all: the page, empty, never cached', async () => {
         rows.fn = () => [];
@@ -191,6 +199,26 @@ describe('the page', () => {
         const html = await render(params('standings'));
         for (const l of ['First-round bye (1)', 'Division leaders (2-4)', 'Wild cards (5-7)', 'Outside the field']) expect(html).toContain(l);
     });
+    test('standings: each conference lists its seeds in order', async () => {
+        const html = await render(params('standings'));
+        expect(increasing(order(html, ['DEN', 'NE', 'JAX', 'PIT', 'LAC', 'BUF', 'HOU']))).toBe(true);
+    });
+    test('draft: teams in mean-pick order', async () => {
+        const html = await render(params('draft'));
+        const first = [...fx.sims].sort((a, b) => (a.mean_pick ?? Infinity) - (b.mean_pick ?? Infinity)).slice(0, 4).map((r) => r.team);
+        expect(increasing(order(html, first))).toBe(true);
+    });
+    test('a fallback season says whose snapshot it is', async () => {
+        const html = await render({ ...params('standings'), current: 2026, pick: { snapshot: fx.snapshot, season: 2025, fallback: true } });
+        expect(html).toContain('id="picture-fallback">The 2026 season has no projections yet.');
+    });
+    test('a day without standings: every team unseeded, dashes, and no bracket', async () => {
+        const p = { ...params('bracket'), data: { sims: fx.sims, standings: [] } };
+        expect(await render(p)).toContain('The standings on this day do not seat every playoff seed.');
+        const html = await render({ ...p, view: 'standings' });
+        expect(html).not.toContain('First-round bye (1)');
+        expect(html).toContain('—');
+    });
     test('no snapshot: the page says so instead of empty tables', async () => {
         const html = await render({ ...params('standings'), pick: { snapshot: null, season: 2025, fallback: false }, data: null });
         expect(html).toContain('id="picture-empty">There are no projections for 2025.');
@@ -199,13 +227,24 @@ describe('the page', () => {
 });
 
 describe("the 'nfl-playoff-picture' flag", () => {
-    test('off (a public viewer): the page is the 404', async () => {
+    const page = async (preview: boolean) => {
+        const read: string[] = [];
+        rows.fn = (table, q) => { read.push(table); return fixtureRows(table, q); };
         const res = await container.renderToResponse(PlayoffPicturePage, {
-            request: new Request('https://gameonpaper.com/nfl/playoff-picture'), locals: { preview: false } as App.Locals,
+            request: new Request('https://gameonpaper.com/nfl/playoff-picture'), locals: { league: 'nfl', preview } as App.Locals,
         }).catch((e: unknown) => e);
         // the container answers a rewrite with the 404 route's response, or rejects for want of one: either way no page
-        const body = res instanceof Response ? await res.text() : String(res);
+        return { body: res instanceof Response ? await res.text() : String(res), read };
+    };
+    test('off (a public viewer): the page is the 404 and reads nothing', async () => {
+        const { body, read } = await page(false);
+        expect(read).toEqual([]);
         expect(body).not.toContain('data-flag="nfl-playoff-picture"');
+    });
+    test('on (a preview viewer): the page', async () => {
+        const { body, read } = await page(true);
+        expect(read).toContain('season_sims');
+        expect(body).toContain('data-flag="nfl-playoff-picture"');
     });
     test('/nfl/standings links the page only under the flag', async () => {
         const link = 'href="/nfl/playoff-picture"';

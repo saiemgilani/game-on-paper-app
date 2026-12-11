@@ -74,6 +74,7 @@ const ROUNDS = [
 
 // the wild-card round, one per conference: the official seeds on this day
 const slot = (u: NflBracketUnit<NflTeam>): BracketSlot | { label: string } =>
+    // ponytail: p_playoffs is never null for a seeded team (the producer's mean over every sim)
     'team' in u ? { seed: u.seed, teamId: key(u.team), pct: u.team.sim.p_playoffs ?? 0 } : u;
 const brackets = conferences.map((c) => {
     const round = nflWildCardRound(pick.season, c.rows);

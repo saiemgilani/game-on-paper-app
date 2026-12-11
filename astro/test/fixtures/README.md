@@ -2134,7 +2134,9 @@ the producer writes plus `as_of_date`, as the Data API serves `nfl.season_sims` 
 **Provenance (2026-12-10):** `sdv_db.nfl_season.season_sims` / `season_standings` at sdv-db `feat/nfl-season-sims`
 f1a61c9 on the sdv-db fixture `tests/fixtures/season_products/nfl_schedule_2024_2025.parquet` (nflverse
 `nfl_schedule`, 2024-2025), the Elo replay started at 2024. No hand edits. The ratings start two seasons back instead of
-1999, so the odds are not the production numbers; the structure and the official seeds are.
+1999, so the odds are not the production numbers; the structure and the official seeds are. The branch's later
+replay change (580d553: exactly the weeks with no game left) gives the same ratings on this day, the first game day of
+week 15 with every earlier game final.
 
 **Used by:** `test/nflPlayoffPicture.test.ts`.
 

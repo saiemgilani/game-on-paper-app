@@ -52,7 +52,8 @@ export async function prepareNflPlayoffPicture(Astro: AstroGlobal, today = new D
         uncacheable(Astro);
         return { unavailable: true };
     }
-    // no snapshot (yet), or a day with one table still landing: never hold that page for the season window
+    // no snapshot (yet), or a day whose standings step failed (sdv-db runs it apart from the sims, so the day is
+    // picked from the sims and its standings can be missing): never hold that page for the season window
     if (data && data.sims.length > 0 && data.standings.length > 0) setCache(Astro, NFL_SEASON_CACHE);
     else uncacheable(Astro);
     return { seasons, current, pick, data, view };
