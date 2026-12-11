@@ -1,8 +1,8 @@
 {
  "flag": "cfb-turnover-luck",
- "generated_at": "2026-12-11T03:51:00.099Z",
+ "generated_at": "2026-12-11T04:57:53.129Z",
  "base": "https://gameonpaper.com",
- "commit": "2a56e3416466f5587becfa1585177cd1ad4b98e0",
+ "commit": "d184d1b402e852bed70be49aa2769bbaa1730b12",
  "method": "production-preview",
  "summary": "The college Turnover Luck Plus board (owner 2026-12-07): /year/<y>/teams/turnover-luck, the NFL board's columns from cfb.team_summaries (every season 2004 on carries them, with ranks). While 'gop-plus' is on it is a Plus page (utils/plus.ts PLUS_TEAM_BOARDS), and the season team page's Five Factors table drops its Expected and Luck rows (utils/fiveFactors.ts). Off: the route 404s and the category menu does not offer it, as today. Promoting it while 'gop-plus' is already on: the college season team pages cached before it still show those rows, so purge PAGE_CACHE_TAG then.",
  "manifest": {
@@ -117,8 +117,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "2a56e3416466f5587becfa1585177cd1ad4b98e0",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48707807963"
+    "sha": "d184d1b402e852bed70be49aa2769bbaa1730b12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48715042931"
    }
   },
   "E6": {
@@ -129,7 +129,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-11T03:51:00.099Z"
+   "generated_at": "2026-12-11T04:57:53.129Z"
   },
   "E5": {
    "status": "n/a",

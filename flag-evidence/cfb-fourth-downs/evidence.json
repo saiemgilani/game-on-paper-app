@@ -1,8 +1,8 @@
 {
  "flag": "cfb-fourth-downs",
- "generated_at": "2026-12-11T03:51:00.099Z",
+ "generated_at": "2026-12-11T04:57:53.129Z",
  "base": "https://gameonpaper.com",
- "commit": "2a56e3416466f5587becfa1585177cd1ad4b98e0",
+ "commit": "d184d1b402e852bed70be49aa2769bbaa1730b12",
  "method": "production-preview",
  "summary": null,
  "manifest": {
@@ -26,16 +26,16 @@
  },
  "checks": {
   "E1": {
-   "status": "fail",
-   "reason": "cfb/team_tendencies: HTTP 429",
+   "status": "pass",
+   "reason": "2 reads current",
    "reads": [
     {
      "read": "cfb/team_tendencies",
-     "http": 429,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2026,
      "ingested_at": "2026-12-08T15:01:22.657560+00:00",
-     "status": "fail",
-     "reason": "HTTP 429"
+     "status": "pass",
+     "reason": "newest season 2026"
     },
     {
      "read": "cfb/team_summaries",
@@ -88,20 +88,20 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/year/2025/teams/fourth-downs: CLS 0.000, LCP 3318 ms; /year/2012/teams/fourth-downs: CLS 0.000, LCP 3318 ms",
+   "reason": "/year/2025/teams/fourth-downs: CLS 0.000, LCP 3935 ms; /year/2012/teams/fourth-downs: CLS 0.000, LCP 3335 ms",
    "routes": [
     {
      "route": "/year/2025/teams/fourth-downs",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3318.48845,
+     "lcp_ms": 3935.26155,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
     },
     {
      "route": "/year/2012/teams/fourth-downs",
-     "cls": 0.000007224264550159739,
-     "lcp_ms": 3318.045096784588,
+     "cls": 0,
+     "lcp_ms": 3335.0015,
      "runs": 3,
      "cls_observed": 0,
      "status": "warn"
@@ -110,17 +110,19 @@
   },
   "E4": {
    "status": "pass",
-   "reason": "1 tests turn it on",
+   "reason": "2 tests turn it on",
    "covering": [
-    "astro/test/cfbParityBoards.render.test.ts"
+    "astro/test/cfbParityBoards.render.test.ts",
+    "astro/test/nflParityBoards.render.test.ts"
    ],
    "naming": [
-    "astro/test/cfbParityBoards.render.test.ts"
+    "astro/test/cfbParityBoards.render.test.ts",
+    "astro/test/nflParityBoards.render.test.ts"
    ],
    "main": {
     "conclusion": "success",
-    "sha": "2a56e3416466f5587becfa1585177cd1ad4b98e0",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48707807963"
+    "sha": "d184d1b402e852bed70be49aa2769bbaa1730b12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48715042931"
    }
   },
   "E6": {
@@ -131,7 +133,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-11T03:51:00.099Z"
+   "generated_at": "2026-12-11T04:57:53.129Z"
   },
   "E5": {
    "status": "n/a",
@@ -188,6 +190,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "cab77ba3824ccffda23d8e131c7654865edcd9b7e254b5b9e4971d063d9b0148"
+ "automated_state": "passing",
+ "verdict_digest": "96ca32457b85fbdba6feff592b97efb2c04554ae525d8f3e6fe093d564fd8f5e"
 }

@@ -1,8 +1,8 @@
 {
  "flag": "bball-epv",
- "generated_at": "2026-12-11T03:51:00.099Z",
+ "generated_at": "2026-12-11T04:57:53.129Z",
  "base": "https://gameonpaper.com",
- "commit": "2a56e3416466f5587becfa1585177cd1ad4b98e0",
+ "commit": "d184d1b402e852bed70be49aa2769bbaa1730b12",
  "method": "production-preview",
  "summary": "BB-G26's EPV box: on /<league>/game/[id] for a final from 2021-22 on, each side's EPV added with the ball and allowed and each player's EPV added on their own events and on-court EPV +/- (sdv-db's epv_player_games / epv_team_games, BB-D24). All four leagues (BB-G46 added the WNBA and college). Off: no read and the game page is today's, byte for byte.",
  "manifest": {
@@ -283,20 +283,20 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/nba/game/401909088: CLS 0.000, LCP 4629 ms; /mbb/game/401920536: CLS 0.000, LCP 3055 ms",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 4827 ms; /mbb/game/401920536: CLS 0.000, LCP 3057 ms",
    "routes": [
     {
      "route": "/nba/game/401909088",
      "cls": 0,
-     "lcp_ms": 4629.049900000002,
+     "lcp_ms": 4826.795799999997,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "fail"
     },
     {
      "route": "/mbb/game/401920536",
-     "cls": 0,
-     "lcp_ms": 3054.576000000001,
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 3056.8190999999997,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -318,8 +318,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "2a56e3416466f5587becfa1585177cd1ad4b98e0",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48707807963"
+    "sha": "d184d1b402e852bed70be49aa2769bbaa1730b12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48715042931"
    }
   },
   "E6": {
@@ -331,7 +331,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-11T03:51:00.099Z"
+   "generated_at": "2026-12-11T04:57:53.129Z"
   },
   "E5": {
    "status": "n/a",

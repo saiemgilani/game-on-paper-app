@@ -1,8 +1,8 @@
 {
  "flag": "cfb-plus-fourth-downs",
- "generated_at": "2026-12-11T03:51:00.099Z",
+ "generated_at": "2026-12-11T04:57:53.129Z",
  "base": "https://gameonpaper.com",
- "commit": "2a56e3416466f5587becfa1585177cd1ad4b98e0",
+ "commit": "d184d1b402e852bed70be49aa2769bbaa1730b12",
  "method": "production-preview",
  "summary": "The college season board on the Plus fourth-down history (/plus/fourth-downs before a team is picked): every FBS team's go rate, agreement with the bot and win probability left, as the NFL view has ('nfl-fourth-down'), from cfb.team_tendencies. Off: the college page asks for a team, as today.",
  "manifest": {
@@ -30,16 +30,16 @@
  },
  "checks": {
   "E1": {
-   "status": "fail",
-   "reason": "cfb/team_tendencies: HTTP 429",
+   "status": "pass",
+   "reason": "2 reads current",
    "reads": [
     {
      "read": "cfb/team_tendencies",
-     "http": 429,
-     "newest_season": null,
+     "http": 200,
+     "newest_season": 2026,
      "ingested_at": "2026-12-08T15:01:22.657560+00:00",
-     "status": "fail",
-     "reason": "HTTP 429"
+     "status": "pass",
+     "reason": "newest season 2026"
     },
     {
      "read": "cfb/team_summaries",
@@ -100,8 +100,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "2a56e3416466f5587becfa1585177cd1ad4b98e0",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48707807963"
+    "sha": "d184d1b402e852bed70be49aa2769bbaa1730b12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48715042931"
    }
   },
   "E6": {
@@ -112,7 +112,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-11T03:51:00.099Z"
+   "generated_at": "2026-12-11T04:57:53.129Z"
   },
   "E5": {
    "status": "n/a",
@@ -148,5 +148,5 @@
   }
  },
  "automated_state": "incomplete",
- "verdict_digest": "571b11d9300ee8c786f8ba0110df65ce767db2f913928fee312e2a0e739ce52d"
+ "verdict_digest": "cafa410543a919f0008de7c182ab5de8826dfb0090144f27b8db594c3435826e"
 }
