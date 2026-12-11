@@ -31,7 +31,7 @@ import { GET as listAccounts, POST as accountsApi } from '../src/pages/admin/api
 import { POST as passwordApi } from '../src/pages/admin/api/password';
 import { ADMIN_COOKIE, pbkdf2 } from '../src/utils/adminSession';
 import { accountKey, generatePassword, GENERATED_LEN, newPasswordProblem, parseUiAccount } from '../src/utils/adminAccounts';
-import { renderAccounts } from '../src/utils/adminAccountsTab';
+import { accountRows } from '../src/utils/adminAccountsTab';
 import { createCollector, gopStorage } from '../src/utils/telemetry';
 
 const SESSION_SECRET = 'x'.repeat(40);
@@ -147,20 +147,22 @@ describe('helpers', () => {
         // anything but an explicit false makes them choose a password
         expect(parseUiAccount({ ...row, mustChange: undefined }, 'jack')!.mustChange).toBe(true);
     });
-    test('the tab table escapes what it shows and offers each account its own actions', () => {
-        const html = renderAccounts([
+    test('the tab rows: each account gets its own actions, and text stays text', () => {
+        const rows = accountRows([
             { u: 'saiem', name: 'Saiem', role: 'owner', source: 'secret' },
             { u: 'rev', name: '<b>Rev</b>', role: 'reviewer', source: 'secret' },
             { u: 'jack', name: 'Jack', role: 'reviewer', source: 'ui', mustChange: true, updated: '2026-12-11T05:00:00Z', updatedBy: 'saiem' },
         ], 'saiem');
-        expect(html).toContain('&lt;b&gt;Rev&lt;/b&gt;');
-        expect(html).not.toContain('<b>Rev</b>');
-        expect(html).toContain('first sign-in pending');
+        const by = Object.fromEntries(rows.map((r) => [r.user, r]));
+        // the DOM builder sets textContent, so markup in a name is shown, never parsed
+        expect(by.rev.cells[1]).toBe('<b>Rev</b>');
+        expect(by.saiem.cells[0]).toBe('saiem (you)');
+        expect(by.jack.state).toEqual({ cls: 'warn', label: 'first sign-in pending' });
+        expect(by.jack.change).toBe('2026-12-11 05:00 · saiem');
         // the owner can't end their own sessions here; secret accounts can't be reset or removed here
-        expect(html).not.toContain('data-acct-action="end-sessions" data-acct-user="saiem"');
-        expect(html).not.toContain('data-acct-action="reset" data-acct-user="rev"');
-        expect(html).toContain('data-acct-action="end-sessions" data-acct-user="rev"');
-        for (const a of ['reset', 'remove', 'end-sessions']) expect(html).toContain(`data-acct-action="${a}" data-acct-user="jack"`);
+        expect(by.saiem.actions).toEqual([]);
+        expect(by.rev.actions.map((a) => a.action)).toEqual(['end-sessions']);
+        expect(by.jack.actions.map((a) => a.action)).toEqual(['reset', 'end-sessions', 'remove']);
     });
 });
 

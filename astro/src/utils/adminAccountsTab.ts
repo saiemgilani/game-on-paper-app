@@ -1,32 +1,74 @@
-// The admin Accounts tab ('admin-accounts', ACC-2026-0141): the client half. renderAccounts is pure
-// (test/adminAccountsTab.test.ts); refreshAccounts and wireAccounts connect it to /admin/api/accounts.
+// The admin Accounts tab ('admin-accounts', ACC-2026-0141): the client half. accountRows is pure
+// (test/adminAccountsUi.test.ts); refreshAccounts and wireAccounts connect it to /admin/api/accounts.
 // The invite a new or reset account gets is shown once in the tab and never kept: reload and it is gone.
 
-import { escapeHtml as esc } from './misc';
 import type { AccountView } from './adminAccounts';
 
-const stamp = (at?: string) => (at ? esc(at.slice(0, 16).replace('T', ' ')) : '—');
+const stamp = (at?: string) => (at ? at.slice(0, 16).replace('T', ' ') : '—');
 
-/** The account table's rows: who, where it is kept, its state, and the actions the owner may take on it. */
-export function renderAccounts(accounts: AccountView[], me: string): string {
-    const head = '<thead><tr><th>Username</th><th>Name</th><th>Role</th><th>Kept in</th><th>State</th><th>Last change</th><th></th></tr></thead>';
-    const rows = accounts.map((a) => {
-        const btn = (action: string, label: string, cls: string) =>
-            `<button type="button" class="btn btn-sm ${cls}" data-acct-action="${action}" data-acct-user="${esc(a.u)}">${label}</button>`;
-        const actions = [
-            a.source === 'ui' ? btn('reset', 'Reset password', 'btn-outline-warning') : '',
-            a.u !== me ? btn('end-sessions', 'End sessions', 'btn-outline-secondary') : '',
-            a.source === 'ui' ? btn('remove', 'Remove', 'btn-outline-danger') : '',
-        ].filter(Boolean).join(' ');
-        const state = a.source === 'ui'
-            ? (a.mustChange ? '<span class="pill warn">first sign-in pending</span>' : '<span class="pill good">active</span>')
-            : '<span class="pill good">active</span>';
-        const change = a.source === 'ui' ? `${stamp(a.updated)}${a.updatedBy ? ` · ${esc(a.updatedBy)}` : ''}` : '—';
-        return `<tr><td class="mono">${esc(a.u)}${a.u === me ? ' (you)' : ''}</td><td>${esc(a.name)}</td><td>${esc(a.role)}</td>`
-            + `<td>${a.source === 'ui' ? 'Accounts tab' : 'site configuration (script)'}</td><td>${state}</td>`
-            + `<td class="mono">${change}</td><td class="text-end text-nowrap">${actions}</td></tr>`;
+export type AccountRow = {
+    user: string;
+    /** username, name, role, where it is kept */
+    cells: string[];
+    /** the last change and who made it (UI accounts) */
+    change: string;
+    state: { cls: 'good' | 'warn'; label: string };
+    actions: { action: 'reset' | 'end-sessions' | 'remove'; label: string; cls: string }[];
+};
+export const ACCOUNT_HEAD = ['Username', 'Name', 'Role', 'Kept in', 'State', 'Last change', ''];
+
+/** The account table's rows as plain text (the DOM is built with textContent, never innerHTML): who, where it is
+ * kept, its state, and the actions the owner may take on it. */
+export function accountRows(accounts: AccountView[], me: string): AccountRow[] {
+    return accounts.map((a) => {
+        const ui = a.source === 'ui';
+        const actions: AccountRow['actions'] = [];
+        if (ui) actions.push({ action: 'reset', label: 'Reset password', cls: 'btn-outline-warning' });
+        if (a.u !== me) actions.push({ action: 'end-sessions', label: 'End sessions', cls: 'btn-outline-secondary' });
+        if (ui) actions.push({ action: 'remove', label: 'Remove', cls: 'btn-outline-danger' });
+        return {
+            user: a.u,
+            cells: [`${a.u}${a.u === me ? ' (you)' : ''}`, a.name, a.role, ui ? 'Accounts tab' : 'site configuration (script)'],
+            state: ui && a.mustChange ? { cls: 'warn', label: 'first sign-in pending' } : { cls: 'good', label: 'active' },
+            change: ui ? `${stamp(a.updated)}${a.updatedBy ? ` · ${a.updatedBy}` : ''}` : '—',
+            actions,
+        };
     });
-    return head + '<tbody>' + rows.join('') + '</tbody>';
+}
+
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string, cls?: string): HTMLElementTagNameMap[K] {
+    const e = document.createElement(tag);
+    if (text !== undefined) e.textContent = text;
+    if (cls) e.className = cls;
+    return e;
+}
+
+/** Fill the table from accountRows, with DOM nodes and text only. */
+export function fillAccounts(table: HTMLTableElement, rows: AccountRow[]) {
+    const thead = el('thead'), htr = el('tr');
+    for (const h of ACCOUNT_HEAD) htr.appendChild(el('th', h));
+    thead.appendChild(htr);
+    const tbody = el('tbody');
+    for (const r of rows) {
+        const tr = el('tr');
+        tr.appendChild(el('td', r.cells[0], 'mono'));
+        for (const c of r.cells.slice(1)) tr.appendChild(el('td', c));
+        const st = el('td');
+        st.appendChild(el('span', r.state.label, `pill ${r.state.cls}`));
+        tr.appendChild(st);
+        tr.appendChild(el('td', r.change, 'mono'));
+        const act = el('td', undefined, 'text-end text-nowrap');
+        for (const a of r.actions) {
+            const b = el('button', a.label, `btn btn-sm ${a.cls} ms-1`);
+            b.type = 'button';
+            b.dataset.acctAction = a.action;
+            b.dataset.acctUser = r.user;
+            act.appendChild(b);
+        }
+        tr.appendChild(act);
+        tbody.appendChild(tr);
+    }
+    table.replaceChildren(thead, tbody);
 }
 
 const CONFIRM: Record<string, (u: string) => string> = {
@@ -60,10 +102,16 @@ function say(msg: string, ok: boolean) {
 export async function refreshAccounts() {
     const d: { ok: boolean; error?: string; me: string; accounts: AccountView[]; storeError?: string } =
         await fetch('/admin/api/accounts').then((r) => r.json());
-    const t = document.getElementById('t-accounts');
+    const t = document.getElementById('t-accounts') as HTMLTableElement | null;
     if (!t) return;
-    if (!d.ok) { t.innerHTML = `<tbody><tr><td>${esc(d.error ?? 'unavailable')}</td></tr></tbody>`; return; }
-    t.innerHTML = renderAccounts(d.accounts, d.me);
+    if (!d.ok) {
+        const tb = el('tbody'), tr = el('tr');
+        tr.appendChild(el('td', d.error ?? 'unavailable'));
+        tb.appendChild(tr);
+        t.replaceChildren(tb);
+        return;
+    }
+    fillAccounts(t, accountRows(d.accounts, d.me));
     const warn = document.getElementById('acct-store');
     if (warn) { warn.textContent = d.storeError ?? ''; warn.hidden = !d.storeError; }
 }
