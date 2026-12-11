@@ -49,6 +49,9 @@ describe('NFL Matchup Builder: nfl-pregame-projection', () => {
         await render({ 'nfl-pregame-projection': false });
         expect(rows.selects).toEqual([false, false]);
         rows.selects.length = 0;
+        await render({}, false);
+        expect(rows.selects).toEqual([false, false]);
+        rows.selects.length = 0;
         await render();
         expect(rows.selects).toEqual([true, true]);
     }, 120_000);

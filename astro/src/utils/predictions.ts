@@ -1,6 +1,7 @@
 /**
- * The model prediction tracker ('prediction-tracker'): the pure half. College football only: the NFL pregame page shows
- * no projection (SDV_RATINGS_PREDICTION_CONFIG has no NFL constants), so there is nothing of the site's to track there. The site's pregame projection is the pregame
+ * The model prediction tracker ('prediction-tracker'): the pure half. College football only: the NFL projection
+ * (NFL_PREGAME_PREDICTION, behind 'nfl-pregame-projection') needs each team's games played, which the tracker does not
+ * read, so it records no NFL game. The site's pregame projection is the pregame
  * page's GameEssentials number: the Net Adj EPA/play margin (resources/sdv.ts calculatePredictedPointMargin, home
  * minus away, home edge unless neutral) and its win probability (calculatePredictedWinProb). It is computed at render
  * and was never stored, so the tracker records it itself: a cron snapshot (resources/predictions.ts) writes each

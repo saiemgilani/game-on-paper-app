@@ -141,7 +141,7 @@ const PLAYOFF_LEGEND = ([
     ['Red', 'afc', 'AFC playoff game'], ['Blue', 'nfc', 'NFC playoff game'], ['Gold', 'championship', 'Conference championship or Super Bowl'],
 ] as const).filter(([, kind]) => playoffKinds.has(kind));
 // TFD-3 'slate-sorts' (preview): the CFB scoreboard's sort row and its "red zone now" row. CFB only: the projection
-// behind three of the four sorts has no NFL fit yet (resources/sdv.ts SDV_RATINGS_PREDICTION_CONFIG). Off, `?sort=` is
+// behind three of the four sorts reads no games played, which the NFL fit needs (resources/sdv.ts NFL_PREGAME_PREDICTION). Off, `?sort=` is
 // never read and the page is unchanged.
 // The page reads the sort and its ratings (routes/scoreboard.ts prepareSlate), so a failed ratings read, shown as the
 // live-first order and said as such, marks the response uncacheable in time.

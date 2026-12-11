@@ -28,6 +28,9 @@ describe('calculatePredictedPointMargin', () => {
 
     test('projects the NFL with the slope of the weaker rating\'s games bucket', () => {
         const { slope_by_games: buckets, hfa_points, margin_sd } = NFL_PREGAME_PREDICTION;
+        // the fit, written out (sportsdataverse-py#1616 pregame_constants.json), so a mistyped constant fails here
+        expect(buckets).toEqual([[4, 5, 17.9739], [6, 8, 22.5217], [9, 99, 29.541]]);
+        expect([hfa_points, margin_sd]).toEqual([2.1231, 12.7683]);
         for (const [lo, hi, slope] of buckets) {
             for (const g of [lo, Math.min(hi, 18)]) {
                 expect(calculatePredictedPointMargin(0.05, 0.2, false, 'nfl', g)).toBeCloseTo(slope * 0.15 + hfa_points, 10);
