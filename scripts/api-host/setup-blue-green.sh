@@ -151,7 +151,16 @@ EOF
   # 3. the probe, slot-aware (before any slot exists it checks gop-api on 3000/3001, as now)
   install_file "$HERE/gop-healthprobe.sh" "$PROBE" 700 root
 
-  # 4 and 5. nginx: the upstream include, and the slot nginx serves. Last: from here on `auto` deploys are blue/green
+  # 4. the slot nginx serves, before nginx includes it: a run cut off between the two leaves a host `auto` still
+  # deploys the legacy way, and a second run finishes it
+  if [ -f "$SLOT_FILE" ]; then
+    say "$SLOT_FILE says $(cat "$SLOT_FILE")"
+  else
+    backup "$SLOT_FILE"
+    if [ "$DRY_RUN" = 1 ]; then echo "DRY-RUN: write blue to $SLOT_FILE"; else echo blue > "$SLOT_FILE"; chmod 644 "$SLOT_FILE"; fi
+  fi
+
+  # 5. nginx: the upstream include. Last: from here on `auto` deploys are blue/green
   if [ -z "$edited" ]; then
     say "$site already includes $INC"
   else
@@ -174,12 +183,6 @@ EOF
         die "nginx -t failed with the include; the site file is back as it was and nothing was reloaded"
       fi
     fi
-  fi
-  if [ -f "$SLOT_FILE" ]; then
-    say "$SLOT_FILE says $(cat "$SLOT_FILE")"
-  else
-    backup "$SLOT_FILE"
-    if [ "$DRY_RUN" = 1 ]; then echo "DRY-RUN: write blue to $SLOT_FILE"; else echo blue > "$SLOT_FILE"; chmod 644 "$SLOT_FILE"; fi
   fi
   if [ "$DRY_RUN" != 1 ]; then
     "$SWITCH" check >/dev/null || die "gop-api-switch check fails after the change (see above); roll back with: sudo bash $0 rollback $STAMP"

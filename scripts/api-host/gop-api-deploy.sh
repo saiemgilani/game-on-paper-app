@@ -133,9 +133,9 @@ legacy() {
   prepare
   # pull with the old containers still serving: a failure (disk, registry) stops here with nothing down
   run dc gop-api pull
-  # After the blue/green setup a slot may hold 3000/3001, or nginx may point at green: stop every project.
-  local p
-  for p in gop-api-green gop-api-blue; do down_project "$p"; done
+  # After the blue/green setup the blue slot may hold 3000/3001: it goes first (the down/up outage of a legacy
+  # deploy). A serving green slot stays up until nginx points at the new gop-api, so a failed switch leaves it serving.
+  down_project gop-api-blue
   run dc gop-api down -t 35 --remove-orphans || true
   # no --pull always: the image is local, and a second pull could race a compose file a later run rewrote
   run dc gop-api up -d
@@ -143,8 +143,9 @@ legacy() {
   check_pools gop-api
   if grep -Fqs "include $NGINX_UPSTREAMS;" "$NGINX_SITE"; then
     # the setup moved nginx's upstreams to gop-api-switch: 3000/3001 is blue, point nginx there and record it
-    run sudo -n "$SWITCH" blue || die "the API is up on 3000/3001 but nginx could not be pointed at it: run 'sudo $SWITCH blue'"
+    run sudo -n "$SWITCH" blue || die "the API is up on 3000/3001 but nginx could not be pointed at it (it still serves what it did): run 'sudo $SWITCH blue'"
   fi
+  down_project gop-api-green
   finish
 }
 
@@ -176,10 +177,11 @@ on_exit() {
   trap '' PIPE HUP TERM INT
   # the runner is gone: what is left goes to a log on the host
   case "$rc" in 129|141) exec >> "$DIR/gop-api-deploy.log" 2>&1; log "$(date -u +%FT%TZ) the SSH session ended (exit $rc)" ;; esac
-  # a signal that lands as gop-api-switch returns 0 runs this before PHASE=switched: nginx may already serve $TARGET
-  if [ "$PHASE" = before-switch ] && grep -qx "# slot: $TARGET" "$NGINX_UPSTREAMS" 2>/dev/null; then
-    log "nginx already serves $TARGET: leaving both slots up" || true
-    PHASE=switched
+  # A signal that lands as gop-api-switch returns runs this before PHASE moves on. If nginx may already serve
+  # $TARGET (the upstream file names it) or nobody knows (a switch left its pending mark), both slots stay up.
+  if [ "$PHASE" = before-switch ] && { grep -qx "# slot: $TARGET" "$NGINX_UPSTREAMS" 2>/dev/null || [ -e "$SLOT_FILE.pending" ]; }; then
+    log "nginx may already serve $TARGET: leaving both slots up" || true
+    PHASE=unknown
   fi
   if [ "$PHASE" = before-switch ]; then
     PHASE=cleanup
@@ -220,7 +222,7 @@ bluegreen() {
 
   # gop-api-switch rewrites the upstream file, runs nginx -t, records the slot and reloads; it undoes all of it
   # when a step fails (exit 1). Exit 2: it could not undo, so the state is unknown and nothing more is removed.
-  rc=0; run sudo -n "$SWITCH" "$target" || rc=$?
+  rc=0; run sudo -n "$SWITCH" "$target" "$active" || rc=$?
   case "$rc" in
     0) ;;
     1) die "the nginx switch failed and was undone: $active still serves" ;;
@@ -263,6 +265,15 @@ boot_stop() {
 }
 
 cd "$DIR"
+if [ "$DRY_RUN" != 1 ]; then
+  # one at a time on the host, whoever starts it (the workflow queues its own runs): a deploy refuses to wait, and
+  # gop-api.service's start/stop waits up to 2 minutes rather than stop or start slots under a running deploy
+  exec 9>"$DIR/.gop-api-deploy.lock"
+  case "$MODE" in
+    start|stop) flock -w 120 9 || die "a deploy held the lock for 2 minutes" ;;
+    *) flock -n 9 || die "another gop-api-deploy.sh is running" ;;
+  esac
+fi
 case "$MODE" in
   start) boot_start; exit 0 ;;
   stop) boot_stop; exit 0 ;;
@@ -274,11 +285,6 @@ case "$MODE" in
   bluegreen|legacy) ;;
   *) die "usage: $0 auto|bluegreen|legacy|start|stop" ;;
 esac
-if [ "$DRY_RUN" != 1 ]; then
-  # one deploy at a time on the host, whoever starts it (the workflow queues its own runs)
-  exec 9>"$DIR/.gop-api-deploy.lock"
-  flock -n 9 || die "another gop-api-deploy.sh is running"
-fi
 # A dropped SSH session (SIGPIPE on the next write, or SIGHUP) or a cancelled run (TERM/INT) exits through on_exit,
 # which removes a slot that never served. Trapped, not ignored: children keep the default SIGPIPE.
 trap 'exit 129' HUP

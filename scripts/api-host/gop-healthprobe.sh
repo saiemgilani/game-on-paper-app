@@ -34,28 +34,36 @@ APP_ENV_FILE_CONF="${APP_ENV_FILE:-}"
 
 mkdir -p "$STATE_DIR"
 
-# The serving blue/green slot. Before the blue/green setup there is no slot file: the compose project gop-api
-# on 3000/3001, which counts as blue (scripts/api-host/gop-api-deploy.sh).
-SLOT=$(cat /var/lib/gop-api/active-slot 2>/dev/null)
+# The serving blue/green slot (scripts/api-host). Once nginx includes gop-api-switch's upstream file, gop-api-switch
+# check names it and fails when its files disagree or a switch was interrupted; before the setup, the compose project
+# gop-api on 3000/3001 serves, which counts as blue.
+SLOT=blue; SLOT_ERR=""
+if grep -Eqs '^[[:space:]]*include[[:space:]]+/etc/nginx/gop-api-upstream\.conf;' /etc/nginx/sites-enabled/api.gameonpaper.com; then
+    SLOT=$(/usr/local/sbin/gop-api-switch check 2>&1) || { SLOT_ERR=$SLOT; SLOT=$(cat /var/lib/gop-api/active-slot 2>/dev/null); }
+fi
 case "$SLOT" in
     green) HEAVY_PORT=3010; LIGHT_PORT=3011; PROJECTS="gop-api-green" ;;
     *)     SLOT=blue; HEAVY_PORT=3000; LIGHT_PORT=3001; PROJECTS="gop-api-blue gop-api" ;;
 esac
-# slot_container SERVICE: the serving slot's container for a compose service (python, python-light), stopped ones
-# included so a crashed pool shows as exited rather than missing. Empty if the slot has none.
-slot_container() {
-    local p id
-    for p in $PROJECTS; do
-        id=$(docker ps -aq --filter "label=com.docker.compose.project=$p" \
-                 --filter "label=com.docker.compose.service=$1" 2>/dev/null | head -1)
-        [[ -n "$id" ]] && { docker inspect -f '{{.Name}}' "$id" 2>/dev/null | sed 's#^/##'; return; }
-    done
+# the slot's compose project that has containers (stopped ones too, so a crashed pool shows as exited)
+PROJECT=""
+for p in $PROJECTS; do
+    [[ -n "$(docker ps -aq --filter "label=com.docker.compose.project=$p" 2>/dev/null)" ]] && { PROJECT=$p; break; }
+done
+# project_container SERVICE: PROJECT's container for a compose service (python, python-light); empty if none
+project_container() {
+    local id
+    [[ -n "$PROJECT" ]] || return 0
+    id=$(docker ps -aq --filter "label=com.docker.compose.project=$PROJECT" \
+             --filter "label=com.docker.compose.service=$1" 2>/dev/null | head -1)
+    [[ -n "$id" ]] && docker inspect -f '{{.Name}}' "$id" 2>/dev/null | sed 's#^/##'
 }
-HEAVY_CTR=$(slot_container python)
-LIGHT_CTR=$(slot_container python-light)
-# the serving slot's own .env (the deploy keeps one per slot), else the last one uploaded
-APP_ENV_FILE="${APP_ENV_FILE_CONF:-/home/gop-api/.env.$SLOT}"
-[[ -z "$APP_ENV_FILE_CONF" && ! -r "$APP_ENV_FILE" ]] && APP_ENV_FILE=/home/gop-api/.env
+HEAVY_CTR=$(project_container python)
+LIGHT_CTR=$(project_container python-light)
+# the .env the serving project runs with: a slot's own copy, or the uploaded one for gop-api
+if [[ -n "$APP_ENV_FILE_CONF" ]]; then APP_ENV_FILE=$APP_ENV_FILE_CONF
+elif [[ "$PROJECT" == gop-api-* ]]; then APP_ENV_FILE=/home/gop-api/.env.$SLOT
+else APP_ENV_FILE=/home/gop-api/.env; fi
 
 FAILURES=()
 DETAILS=()
@@ -103,6 +111,7 @@ else
 fi
 
 # --- 3. container state ----------------------------------------------------
+[[ -z "$SLOT_ERR" ]] || fail "blue/green slot state: $SLOT_ERR (checked $SLOT as the slot file says)"
 cstate=""
 [[ -n "$HEAVY_CTR" ]] && cstate=$(docker inspect "$HEAVY_CTR" --format '{{.State.Status}}/{{.State.Health.Status}}' 2>/dev/null)
 if [[ "$cstate" == "running/healthy" ]]; then

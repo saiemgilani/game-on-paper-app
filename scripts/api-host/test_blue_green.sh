@@ -71,6 +71,7 @@ printf '#!/usr/bin/env bash\nexit 0\n' > "$T/bin/curl"
 printf '#!/usr/bin/env bash\nexit 0\n' > "$T/bin/flock"
 printf '#!/usr/bin/env bash\nexit 0\n' > "$T/bin/sleep"
 chmod +x "$T/bin/"*
+cp -p "$T/bin/nginx" "$T/nginx.ok"
 
 export STUB=$T PATH="$T/bin:$PATH"
 export GOP_API_DIR=$T/home GOP_API_SLOT_FILE=$T/active-slot GOP_API_NGINX_SITE=$T/etc/site
@@ -83,7 +84,7 @@ touch "$T/home/docker-compose.yml" "$T/home/.env" "$T/error.log"
 # reset STATE PROJECTS...: nginx and the slot file on STATE, these compose projects running
 reset() {
   local state=$1; shift
-  rm -f "$T/projects/"* "$T/calls" "$T/out"
+  rm -f "$T/projects/"* "$T/calls" "$T/out" "$T/active-slot.pending"
   echo "include $TEST_INC;" > "$T/etc/site"
   bash "$HERE/gop-api-switch" render "$state" > "$T/etc/upstreams.conf"
   echo "$state" > "$T/active-slot"
@@ -275,6 +276,33 @@ reset blue gop-api-blue
 deploy bluegreen && fail "deploy passed with nginx failing every reload"
 grep -q "could not be undone" "$T/out" && running gop-api-blue && running gop-api-green || fail "exit 2: a slot was removed"
 ok "switch exit 2: both slots left up"
+
+# 15b. a legacy deploy from green whose switch fails: green keeps serving
+cp -p "$T/nginx.ok" "$T/bin/nginx"
+reset green gop-api-green
+STUB_NGINX_T=1 deploy legacy && fail "legacy with a failed switch exited 0"
+running gop-api-green && running gop-api && [ "$(slot_inc)" = green ] || fail "a failed legacy switch removed the serving slot"
+ok "legacy: a failed switch leaves green serving"
+
+# 15c. check refuses what it cannot trust: a pending switch, a commented-out include, edited upstreams
+sw() { bash "$HERE/gop-api-switch" "$@" > "$T/out" 2>&1; }
+reset blue gop-api-blue; touch "$T/active-slot.pending"
+sw check && fail "check passed with a pending switch"
+deploy bluegreen && fail "deploy ran over a pending switch"
+running gop-api-blue && ! running gop-api-green || fail "a refused deploy changed slots"
+reset blue gop-api-blue; echo "# include $TEST_INC;" > "$T/etc/site"
+sw check && fail "check passed with a commented-out include"
+reset blue gop-api-blue; sed -i 's/:3000/:3010/' "$T/etc/upstreams.conf"
+sw check && fail "check passed with upstreams that do not match the slot line"
+ok "check: pending switch, commented include and edited upstreams refused"
+
+# 15d. a switch that expects another slot than the recorded one changes nothing
+reset blue gop-api-blue
+sw green green && fail "switch from the wrong slot exited 0"
+[ "$(slot_inc)" = blue ] && [ "$(cat "$T/active-slot")" = blue ] && [ ! -e "$T/active-slot.pending" ] || fail "a refused switch changed files"
+sw green blue || fail "switch from the right slot failed: $(cat "$T/out")"
+[ "$(slot_inc)" = green ] && [ ! -e "$T/active-slot.pending" ] || fail "switch left a pending mark"
+ok "switch FROM: refused when another switch ran, done otherwise"
 
 # 15. setup: the site file edit moves exactly the two upstream blocks into the include
 cat > "$T/site.in" <<'EOF'
