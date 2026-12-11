@@ -453,6 +453,32 @@ Logic and tests: `utils/adminCustomersTab.ts`, `test/adminCustomers.test.ts`, `t
   is a name in the list plus one call; `test/telemetry.test.ts` fails when the two drift. Never add the call to the
   shared layout or `Scripts.astro`: a script tag there changes every byte-identity capture under `test/`.
 
+**Queries tab** (the `/admin` *Queries* tab, an admin tool with no flag; the owner only). A fixed list of saved
+queries, one `.sql` file each under `python/sql/queries/` (its first line, a `-- ` comment, is the label): the tab
+shows a result as a table, 50 rows to a page, with a CSV download. **Adding a query is adding a file**: one read-only
+statement, no placeholders, written for the `gop` schema. Nobody types SQL: the route (`pages/admin/api/queries.ts`)
+passes only a name, and the API host (`gop_routes.py` `_query`) looks it up in the directory listing and runs it
+through `gop_reader` in a read-only transaction with a 5 second `statement_timeout` and a 1,000-row cap. The image
+must carry the files (`python/Dockerfile` copies `sql/queries`). CSV cells that a spreadsheet would run as a formula
+get a leading apostrophe (`toCsv`). Logic and tests: `utils/adminQueriesTab.ts`, `test/adminQueries.test.ts`,
+`python/tests/test_gop_routes.py`.
+
+**Daily digest and Stripe check** (`resources/dailyDigest.ts`, on the Worker cron in `worker.ts`).
+- **09:00 UTC, the Stripe check:** lists the subscriptions Checkout made (`metadata.gop_email`), reads every
+  `pro:ent:*` row, and runs the webhook's own merge (`applySubscriptions`) without writing: access it would grant
+  that the row lacks is *paid without access*; a subscription's access it would end, or whose subscription Stripe
+  does not list, is *access without payment*. It only reads (GET requests to Stripe, no KV write but its own result
+  under `ops:stripe-check` in `GOP_ADMIN`). Past 2,000 subscriptions, 700 rows or 100 held subscriptions it says
+  `partial`.
+- **13:00 UTC, the digest:** one Discord message to `DISCORD_ALERT_WEBHOOK_URL` (the uptime alerts' channel): new
+  customers and sign-ins, subscriptions started and canceled, the two mismatch lists, top five errors, slowest
+  routes, open inbox items, failed cron tasks. The Postgres half comes from `/gop/admin/digest`. It carries Stripe
+  ids, never an address; a part whose source is missing reads "unavailable" or "not set up". No webhook: nothing is
+  posted.
+- **Failed cron tasks:** a task's `.catch` in `worker.ts` (`failed('<task>')`) also writes an `error_log` row with
+  service `cron` (`recordCronFailure`), which the digest lists. A new cron task uses the same `failed` helper.
+Tests: `test/dailyDigest.test.ts`.
+
 ## Guardrails
 - Branch + PR, never push `main`. Stage explicit paths. One logical change per PR.
 - After merging a GOP PR, the deploy runs on push to `main` and smokes itself (above); check the run's

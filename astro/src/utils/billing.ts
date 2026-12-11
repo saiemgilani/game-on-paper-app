@@ -119,7 +119,7 @@ export function subscriptionState(sub: any): SubscriptionState {
 
 /** Statuses that end access; `past_due`, `incomplete` and the rest leave the row as it is. */
 const OVER = new Set(['canceled', 'unpaid', 'incomplete_expired', 'paused']);
-const PAID = new Set(['active', 'trialing']);
+export const PAID = new Set(['active', 'trialing']);
 const RANK: Record<string, number> = { plus: 0, analyst: 1, pro: 2 };
 
 /**
