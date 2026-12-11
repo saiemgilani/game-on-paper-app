@@ -94,6 +94,13 @@ describe('the three NFL flags off: the NFL pages, byte for byte, and no weekly r
             expect(reads).toEqual([]);
         }
     }, 60_000);
+    test('the 2025 receiving board by EPA/play, asked for a week and a conference', async () => {
+        seasonRows = cons.receiving;
+        for (const [who, locals] of Object.entries(OFF)) {
+            await expect(normalize(await board('?week=13&conference=nfc', locals, { season: 2025, category: 'receiving', metric: 'EPAplay' }))).toMatchFileSnapshot(`./__nfl_player_boards_byte_identity__/board-receiving-2025.${who}.html`);
+            expect(reads).toEqual([]);
+        }
+    }, 60_000);
     test('the scoreboard', async () => {
         for (const [who, locals] of Object.entries(OFF)) {
             await expect(normalize(await scoreboard(locals))).toMatchFileSnapshot(`./__nfl_player_boards_byte_identity__/scoreboard.${who}.html`);
