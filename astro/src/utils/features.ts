@@ -565,7 +565,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // N8 (parity Q3, owner 2026-12-10): 'weekly-leaders' for the NFL. A Week select on /nfl/year/N/players[/category] whose
     // ?week=N board ranks that regular-season week's player games (per-game adv_passing / adv_rushing / adv_receiving,
     // linked to ESPN athlete ids through the week's espn_player_box, or to the season tables' gsis ids where the rows
-    // carry nflverse short names, 2002-2014), and a Top performances list under the NFL scoreboard and week pages. A
+    // carry nflverse short names, 2002-2013), and a Top performances list under the NFL scoreboard and week pages. A
     // rusher's count is his rushes less kneel-downs, which the NFL box score counts and the EPA leaves out. Off: ?week= is
     // never read on the NFL, the boards and the scoreboard are today's byte for byte (test/nflPlayerBoards.render.test.ts).
     'nfl-weekly-leaders': 'preview',

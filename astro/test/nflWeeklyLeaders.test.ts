@@ -42,6 +42,10 @@ describe('buildWeekRows, the NFL', () => {
         expect(buildWeekRows('rushing', schedule, [rush('Bo Nix', 3, 1, 0.5)], season, [], 'nfl')).toHaveLength(1);
         expect(buildWeekRows('rushing', schedule, [rush('Bo Nix', 3, 1, 0.5)], season, [])).toHaveLength(0);
     });
+    test('a season row\'s short name with a space after the initial (2002\'s "M. Faulk") still links the per-game "M.Faulk"', () => {
+        const rows = buildWeekRows('rushing', schedule, [rush('M.Faulk', 20, 5, 0.25)], [{ player_id: '00-0005230', rusher_player_name: 'M. Faulk', team_id: 7, conference: 'NFC', division: 'NFC West' }], [], 'nfl', []);
+        expect(rows[0].player_id).toBe('00-0005230');
+    });
 });
 
 describe('the division filter', () => {

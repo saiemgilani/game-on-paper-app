@@ -425,7 +425,7 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         routes: ['/nfl/year/2025/players/passing?week=1', '/nfl/year/2025/players/rushing?week=13', '/nfl/year/2012/players/receiving?week=9', '/nfl/year/2025/type/2/week/13'],
         reads: ['nfl/adv_passing', 'nfl/adv_rushing', 'nfl/adv_receiving', 'nfl/espn_player_box', 'nfl/espn_schedule', 'nfl/passing', 'nfl/rushing', 'nfl/receiving'],
         gates: ['owner-decision'], prs: [758],
-        todo: 'before 2015 the per-game rows name players as nflverse does ("T.Brady"), so their links come only from the season tables by team and name, and a player missing from those (a few per week) is unlinked',
+        todo: 'before 2014 the per-game rows name players as nflverse does ("T.Brady"), so their links come only from the season tables by team and name: a name two of a team\'s players share there (2012 Dallas\'s two "D.Bryant"), or one the season row spells otherwise ("T.Duckett" for "T.J. Duckett"), is unlinked',
     },
     'nfl-leaderboard-consistency': {
         leagues: ['nfl'],

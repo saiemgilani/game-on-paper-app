@@ -2408,7 +2408,7 @@ week 13, captured 2026-12-11T02:36Z, answers stored verbatim (`data` arrays), no
 (14 games); `espn_player_box` is `nfl/espn_player_box?season=2026&week=13&season_type=2&select=game_id,team_id,athlete_name,athlete_id&limit=5000`
 (1,118 rows); `adv_passing` / `adv_rushing` / `adv_receiving` are each table's week 13 rows
 (`season=2026&week=13&season_type=2&select=game_id,pos_team_id,<name column>,<the module's ADV columns>&limit=5000`: 35,
-110 and 250 player-games); `passing` / `rushing` / `receiving` are the season tables' id rows
+110 and 250 rows; 27 of the receiving rows name no receiver and are left out, so 223 receiving player-games); `passing` / `rushing` / `receiving` are the season tables' id rows
 (`season=2026&select=player_id,<name column>,team_id,conference,division&limit=10000`: 95, 299 and 484);
 `team_summaries` is `nfl/team_summaries?season=2026&select=team_id,conference,division&limit=500` (32 teams). The
 week's top player-game by total EPA is Bo Nix's (Denver vs Miami, +21.8); 17 rushing rows carry more carries than

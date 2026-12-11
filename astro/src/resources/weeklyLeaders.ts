@@ -11,11 +11,14 @@
  * the week's regular-season schedule decides (the postseason restarts its week numbers, so it is left out).
  *
  * The NFL (N8, behind 'nfl-weekly-leaders') reads the same per-game tables, regular season only (season_type 2: the
- * tables carry preseason weeks too), every game of the week. Its rows name the player by ESPN full name from 2015 and by
- * nflverse short name ("T.Brady") before, while its season tables carry short names keyed on gsis ids. So a row's id is
- * the ESPN athlete id of the same name on the same team in the same game of the week's espn_player_box (every 2015+
- * passer, rusher and receiver in 2025 week 1 and 2026 week 13 but two), else the season row's gsis id by team and name
- * as in college (the 2002-2014 rows; the player route resolves a gsis id). Conference and division come from the
+ * tables carry preseason weeks too), every game of the week. Its rows name the player by ESPN full name from 2014 and by
+ * nflverse short name ("T.Brady") before (a few later rows keep one too), while its season tables carry short names,
+ * some with a space ("M. Faulk"), keyed on gsis ids. So a row's id is the ESPN athlete id of the same name on the same
+ * team in the same game of the week's espn_player_box (every passer, rusher and receiver of 2025 week 1 and 2026 week
+ * 13 but two short names), else the season row's gsis id by team and name, the space after the initial dropped on both
+ * sides (the 2002-2013 rows; the player route resolves a gsis id). A player whose rows of one game carry two names (a
+ * short one and a full one) is two entries in Top performances, which adds up a player-game by name. Conference and
+ * division come from the
  * season rows, as the college conference does (no team has changed division since the 2002 realignment, the NFL
  * boards' first season).
  */
@@ -173,6 +176,8 @@ function nflRuns(r: Row): number {
  */
 export function buildWeekRows(category: WeeklyCategory, schedule: readonly Row[], adv: readonly Row[], season: readonly Row[], passing: readonly Row[], league: WeeklyLeague = 'cfb', box: readonly Row[] = []): WeekRow[] {
     const nfl = league === 'nfl';
+    // the NFL's season tables write some short names with a space ("M. Faulk"), its per-game rows never ("M.Faulk")
+    const nameKey = (v: unknown) => (nfl && typeof v === 'string' ? v.replace(/\.\s+/g, '.') : v);
     const sacks = category === 'rushing' && !nfl ? sacksOf(passing) : new Map<string, number>();
     const games = new Map(schedule.filter((g) => nfl || g.fbs_game === true).map((g) => [Number(g.game_id), g]));
     // (game, team, name) -> the ESPN athlete id; a name two athletes share there gets none
@@ -191,7 +196,7 @@ export function buildWeekRows(category: WeeklyCategory, schedule: readonly Row[]
     for (const s of season) {
         if (s.conference) conferences.set(Number(s.team_id), s.conference);
         if (nfl && s.division) divisions.set(Number(s.team_id), s.division);
-        const k = `${Number(s.team_id)}|${s[name]}`;
+        const k = `${Number(s.team_id)}|${nameKey(s[name])}`;
         ids.set(k, ids.has(k) && ids.get(k)?.player_id !== s.player_id ? null : s);
     }
     const out: WeekRow[] = [];
@@ -200,7 +205,7 @@ export function buildWeekRows(category: WeeklyCategory, schedule: readonly Row[]
         const team_id = Number(r.pos_team_id);
         if (!g || !r[name] || (team_id !== Number(g.home_id) && team_id !== Number(g.away_id))) continue;
         const home = team_id === Number(g.home_id);
-        const s = ids.get(`${team_id}|${r[name]}`);
+        const s = ids.get(`${team_id}|${nameKey(r[name])}`);
         const key = playerGame(r.game_id, team_id, r[name]);
         out.push({
             category, name: r[name], team_id, game_id: Number(r.game_id), home,
