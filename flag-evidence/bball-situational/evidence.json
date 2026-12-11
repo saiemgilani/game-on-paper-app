@@ -1,8 +1,8 @@
 {
  "flag": "bball-situational",
- "generated_at": "2026-12-11T07:34:39.910Z",
+ "generated_at": "2026-12-11T08:54:29.411Z",
  "base": "https://gameonpaper.com",
- "commit": "e888b3ad9b73ffa1ea897d9c4031cd816a723def",
+ "commit": "2a81a0cbfeb73164647d088ecd127f545e06dda1",
  "method": "production-preview",
  "summary": "The Situations sections (BB-G25) on /<league>/team/[id] and /<league>/players/[id], inside each league's flag: one Situation select of URLs (All / Clutch / by period / Leading / Tied / Trailing / Home / Away / Transition / Half court / Garbage time out / vs top N) over the team, its players and its five-man units, or over the player's own rows (sdv-db's situational_team / _player / _lineup); and on /<league>/game/[id] for a final, a Situations panel over both teams' rows in the game (situational_team_games). Off: no read and the pages are today's, byte for byte.",
  "manifest": {
@@ -234,7 +234,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "6 loads clean (6 loads reported ResizeObserver loop completed with undelivered notifications. x7, not counted)",
+   "reason": "6 loads clean (6 loads reported ResizeObserver loop completed with undelivered notifications. x6, not counted)",
    "loads": [
     {
      "route": "/nba/team/1610612750?season=2027",
@@ -246,7 +246,7 @@
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 2
+       "count": 1
       }
      ]
     },
@@ -324,12 +324,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612750?season=2027: CLS 0.000, LCP 2894 ms; /nba/game/401809773: CLS 0.000, LCP 3059 ms",
+   "reason": "/nba/team/1610612750?season=2027: CLS 0.000, LCP 2735 ms; /nba/players/1630162?season=2027: CLS 0.000, LCP 3563 ms; /nba/game/401809773: CLS 0.000, LCP 2922 ms",
    "routes": [
     {
      "route": "/nba/team/1610612750?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2893.9725999999996,
+     "lcp_ms": 2734.569399999999,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -337,15 +337,15 @@
     {
      "route": "/nba/players/1630162?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2477.56,
+     "lcp_ms": 3563.0967354980467,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/nba/game/401809773",
-     "cls": 0.000007224264550159739,
-     "lcp_ms": 3058.53315,
+     "cls": 0,
+     "lcp_ms": 2922.4934999999996,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -383,8 +383,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b1e8abde73f61f0e93861c2836b2d1b028938422",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48729444926"
+    "sha": "2a81a0cbfeb73164647d088ecd127f545e06dda1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48745405191"
    }
   },
   "E6": {
@@ -398,7 +398,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-11T07:34:39.910Z"
+   "generated_at": "2026-12-11T08:54:29.411Z"
   },
   "E5": {
    "status": "n/a",

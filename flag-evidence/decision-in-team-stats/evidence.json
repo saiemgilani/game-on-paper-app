@@ -1,0 +1,176 @@
+{
+ "flag": "decision-in-team-stats",
+ "generated_at": "2026-12-11T08:54:29.411Z",
+ "base": "https://gameonpaper.com",
+ "commit": "2a81a0cbfeb73164647d088ecd127f545e06dda1",
+ "method": "production-preview",
+ "summary": "G26 (ACC-2026-0358): the Fourth Down Decisions table moves into the Team Stats panel, after the island's last table (Turnovers): in the phone layout's Drives tab right under it, on desktop across the panel's foot (GamePage.astro, DecisionSummary.astro `embedded`). A sibling of the island, never a slot in it, so the island's markup never changes. Its own panel goes; it keeps the #decision-summary-panel anchor (a phone jump to it switches tabs, GamePhoneBlock.astro) and says the rows are the full game (Team Stats has a span picker). Both leagues. Off: the panel as before, byte-for-byte.",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl"
+  ],
+  "routes": [
+   "/game/401869546",
+   "/nfl/game/401873108"
+  ],
+  "reads": [],
+  "sources": [
+   "the game page's own payload (the plays' Fourth Down Bot cards)"
+  ],
+  "prs": [
+   769
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (the game page's own payload (the plays' Fourth Down Bot cards))",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/game/401869546",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/game/401869546",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/game/401873108",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/game/401873108",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/game/401869546: CLS 0.000, LCP 2916 ms; /nfl/game/401873108: CLS 0.000, LCP 2765 ms",
+   "routes": [
+    {
+     "route": "/game/401869546",
+     "cls": 0,
+     "lcp_ms": 2915.5014,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    },
+    {
+     "route": "/nfl/game/401873108",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2765.1246999999994,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/gamePhoneLayout.render.test.ts",
+    "astro/test/gopInboxGamePage.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/gamePhoneLayout.render.test.ts",
+    "astro/test/gopInboxGamePage.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "2a81a0cbfeb73164647d088ecd127f545e06dda1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48745405191"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    769
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-11T08:54:29.411Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/game/401869546",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/game-401869546/preview-mobile.jpg"
+    },
+    {
+     "route": "/game/401869546",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/game-401869546/preview-desktop.jpg"
+    },
+    {
+     "route": "/game/401869546",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/game-401869546/public-mobile.jpg"
+    },
+    {
+     "route": "/game/401869546",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/game-401869546/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/game/401873108",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-game-401873108/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/game/401873108",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-game-401873108/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/game/401873108",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-game-401873108/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/game/401873108",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-game-401873108/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "e836b8d630f94fdb64ceb3bafb6b762f2bc50356b76d7b7dba524cf86381d5dd"
+}

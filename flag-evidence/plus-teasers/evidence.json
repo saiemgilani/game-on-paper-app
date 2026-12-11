@@ -1,0 +1,232 @@
+{
+ "flag": "plus-teasers",
+ "generated_at": "2026-12-11T08:54:29.411Z",
+ "base": "https://gameonpaper.com",
+ "commit": "2a81a0cbfeb73164647d088ecd127f545e06dda1",
+ "method": "production-preview",
+ "summary": "SEO for the Plus-gated boards (owner, 2026-12-11: plan option B): once 'gop-plus' is on, a reader without Plus on a Plus team board or an all-time board gets the page with its first PLUS_TEASER_ROWS rows and the Plus card in place of the rest (utils/plus.ts plusTeaserPage, components/plus/PlusTeaser.astro), marked isAccessibleForFree: false, instead of the 302 to /pricing#plus, and the sitemap keeps those URLs. Off: the 302 as before, and nothing renders differently. It changes nothing while 'gop-plus' is off.",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl"
+  ],
+  "routes": [
+   "/year/2025/teams/turnover-luck",
+   "/all-time/players/passing",
+   "/nfl/year/2025/teams/situational"
+  ],
+  "reads": [],
+  "sources": [
+   "no read of its own: the boards' reads (team_summaries, the Plus boards' tables, the all-time read)"
+  ],
+  "requires": [
+   "gop-plus"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   770
+  ],
+  "todo": "SEO plan option B (owner, 2026-12-11): promote with 'gop-plus'. After the flip, check a gated board as anonymous answers 200 with #plus-teaser and the sitemap lists it"
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (no read of its own: the boards' reads (team_summaries, the Plus boards' tables, the all-time read))",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "6 loads clean",
+   "loads": [
+    {
+     "route": "/year/2025/teams/turnover-luck",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/year/2025/teams/turnover-luck",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/all-time/players/passing",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/all-time/players/passing",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/year/2025/teams/situational",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/year/2025/teams/situational",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/year/2025/teams/turnover-luck: CLS 0.000, LCP 3185 ms; /all-time/players/passing: CLS 0.000, LCP 2960 ms; /nfl/year/2025/teams/situational: CLS 0.000, LCP 3185 ms",
+   "routes": [
+    {
+     "route": "/year/2025/teams/turnover-luck",
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 3185.4479,
+     "runs": 3,
+     "cls_observed": 0,
+     "status": "warn"
+    },
+    {
+     "route": "/all-time/players/passing",
+     "cls": 0.00001181109918518179,
+     "lcp_ms": 2959.721675,
+     "runs": 3,
+     "cls_observed": 0,
+     "status": "warn"
+    },
+    {
+     "route": "/nfl/year/2025/teams/situational",
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 3184.8050000000003,
+     "runs": 3,
+     "cls_observed": 0.000005140184493747981,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/plus.test.ts",
+    "astro/test/plusTeasers.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/plus.test.ts",
+    "astro/test/plusTeasers.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "2a81a0cbfeb73164647d088ecd127f545e06dda1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48745405191"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    770
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-11T08:54:29.411Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/year/2025/teams/turnover-luck",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/year-2025-teams-turnover-luck/preview-mobile.jpg"
+    },
+    {
+     "route": "/year/2025/teams/turnover-luck",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/year-2025-teams-turnover-luck/preview-desktop.jpg"
+    },
+    {
+     "route": "/year/2025/teams/turnover-luck",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/year-2025-teams-turnover-luck/public-mobile.jpg"
+    },
+    {
+     "route": "/year/2025/teams/turnover-luck",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/year-2025-teams-turnover-luck/public-desktop.jpg"
+    },
+    {
+     "route": "/all-time/players/passing",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/all-time-players-passing/preview-mobile.jpg"
+    },
+    {
+     "route": "/all-time/players/passing",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/all-time-players-passing/preview-desktop.jpg"
+    },
+    {
+     "route": "/all-time/players/passing",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/all-time-players-passing/public-mobile.jpg"
+    },
+    {
+     "route": "/all-time/players/passing",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/all-time-players-passing/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/teams/situational",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-teams-situational/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/teams/situational",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-teams-situational/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/teams/situational",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-teams-situational/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/teams/situational",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-teams-situational/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "1f41e206588efe4b58653c4ec619bb27e6ce31c5cd1705a4e0a46dd632ff700d"
+}

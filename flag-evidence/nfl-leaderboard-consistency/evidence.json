@@ -1,8 +1,8 @@
 {
  "flag": "nfl-leaderboard-consistency",
- "generated_at": "2026-12-11T07:34:39.910Z",
+ "generated_at": "2026-12-11T08:54:29.411Z",
  "base": "https://gameonpaper.com",
- "commit": "e888b3ad9b73ffa1ea897d9c4031cd816a723def",
+ "commit": "2a81a0cbfeb73164647d088ecd127f545e06dda1",
  "method": "production-preview",
  "summary": "N9 (parity Q3): the five consistency columns ('leaderboard-consistency') on the NFL season player boards, read as the nfl-data producer publishes them on nfl.passing / rushing / receiving (same definitions as college: population σ of per-game EPA/play, linear 10th / 90th percentiles, boom / bust past one σ, null under 3 games). Off: today's boards.",
  "manifest": {
@@ -115,12 +115,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/year/2025/players/passing?sort=EPAplay_sd: CLS 0.000, LCP 3043 ms; /nfl/year/2025/players/receiving?sort=boom_rate: CLS 0.000, LCP 2969 ms; /nfl/year/2008/players/rushing?sort=EPAplay_p10: CLS 0.000, LCP 3342 ms",
+   "reason": "/nfl/year/2025/players/passing?sort=EPAplay_sd: CLS 0.000, LCP 3112 ms; /nfl/year/2025/players/receiving?sort=boom_rate: CLS 0.000, LCP 3036 ms; /nfl/year/2008/players/rushing?sort=EPAplay_p10: CLS 0.000, LCP 3336 ms",
    "routes": [
     {
      "route": "/nfl/year/2025/players/passing?sort=EPAplay_sd",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3043.2338,
+     "lcp_ms": 3111.741875,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -128,7 +128,7 @@
     {
      "route": "/nfl/year/2025/players/receiving?sort=boom_rate",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 2968.564525,
+     "lcp_ms": 3036.0430999999994,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -136,9 +136,9 @@
     {
      "route": "/nfl/year/2008/players/rushing?sort=EPAplay_p10",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3342.0850499999997,
+     "lcp_ms": 3336.256250000001,
      "runs": 3,
-     "cls_observed": 0.000005140184493747981,
+     "cls_observed": 0,
      "status": "warn"
     }
    ]
@@ -156,8 +156,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b1e8abde73f61f0e93861c2836b2d1b028938422",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48729444926"
+    "sha": "2a81a0cbfeb73164647d088ecd127f545e06dda1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48745405191"
    }
   },
   "E6": {
@@ -168,7 +168,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-11T07:34:39.910Z"
+   "generated_at": "2026-12-11T08:54:29.411Z"
   },
   "E5": {
    "status": "n/a",

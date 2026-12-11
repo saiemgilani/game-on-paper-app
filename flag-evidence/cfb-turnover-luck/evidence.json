@@ -1,8 +1,8 @@
 {
  "flag": "cfb-turnover-luck",
- "generated_at": "2026-12-11T07:34:39.910Z",
+ "generated_at": "2026-12-11T08:54:29.411Z",
  "base": "https://gameonpaper.com",
- "commit": "e888b3ad9b73ffa1ea897d9c4031cd816a723def",
+ "commit": "2a81a0cbfeb73164647d088ecd127f545e06dda1",
  "method": "production-preview",
  "summary": "The college Turnover Luck Plus board (owner 2026-12-07): /year/<y>/teams/turnover-luck, the NFL board's columns from cfb.team_summaries (every season 2004 on carries them, with ranks). While 'gop-plus' is on it is a Plus page (utils/plus.ts PLUS_TEAM_BOARDS), and the season team page's Five Factors table drops its Expected and Luck rows (utils/fiveFactors.ts). Off: the route 404s and the category menu does not offer it, as today. Promoting it while 'gop-plus' is already on: the college season team pages cached before it still show those rows, so purge PAGE_CACHE_TAG then.",
  "manifest": {
@@ -80,12 +80,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/year/2025/teams/turnover-luck: CLS 0.000, LCP 2891 ms; /year/2012/teams/turnover-luck: CLS 0.000, LCP 2740 ms",
+   "reason": "/year/2025/teams/turnover-luck: CLS 0.000, LCP 3185 ms; /year/2012/teams/turnover-luck: CLS 0.000, LCP 2885 ms",
    "routes": [
     {
      "route": "/year/2025/teams/turnover-luck",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 2891.1025,
+     "lcp_ms": 3185.4479,
      "runs": 3,
      "cls_observed": 0,
      "status": "warn"
@@ -93,7 +93,7 @@
     {
      "route": "/year/2012/teams/turnover-luck",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 2740.4712999999997,
+     "lcp_ms": 2885.4744,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -102,19 +102,21 @@
   },
   "E4": {
    "status": "pass",
-   "reason": "2 tests turn it on",
+   "reason": "3 tests turn it on",
    "covering": [
     "astro/test/fiveFactors.test.ts",
-    "astro/test/plus.test.ts"
+    "astro/test/plus.test.ts",
+    "astro/test/plusTeasers.render.test.ts"
    ],
    "naming": [
     "astro/test/fiveFactors.test.ts",
-    "astro/test/plus.test.ts"
+    "astro/test/plus.test.ts",
+    "astro/test/plusTeasers.render.test.ts"
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b1e8abde73f61f0e93861c2836b2d1b028938422",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48729444926"
+    "sha": "2a81a0cbfeb73164647d088ecd127f545e06dda1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48745405191"
    }
   },
   "E6": {
@@ -125,7 +127,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-11T07:34:39.910Z"
+   "generated_at": "2026-12-11T08:54:29.411Z"
   },
   "E5": {
    "status": "n/a",
