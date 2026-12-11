@@ -34,4 +34,8 @@ jobs:
         working-directory: python
         run: |
           uv export --locked --format requirements-txt --no-hashes --no-emit-project --no-dev -o "$RUNNER_TEMP/requirements.txt"
-          uvx pip-audit@2.10.1 -r "$RUNNER_TEMP/requirements.txt" --disable-pip --no-deps --progress-spinner off
+          # orjson 3.13.0 advisories with no fixed release yet (owner 2026-12-10: ignore until a fix). Drop these four
+          # --ignore-vuln flags when orjson > 3.13.0 ships, and bump python/pyproject.toml's orjson floor to it.
+          uvx pip-audit@2.10.1 -r "$RUNNER_TEMP/requirements.txt" --disable-pip --no-deps --progress-spinner off \
+            --ignore-vuln PYSEC-2026-4403 --ignore-vuln PYSEC-2026-4404 \
+            --ignore-vuln PYSEC-2026-4405 --ignore-vuln PYSEC-2026-4406
