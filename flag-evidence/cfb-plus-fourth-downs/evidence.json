@@ -1,0 +1,152 @@
+{
+ "flag": "cfb-plus-fourth-downs",
+ "generated_at": "2026-12-11T03:51:00.099Z",
+ "base": "https://gameonpaper.com",
+ "commit": "2a56e3416466f5587becfa1585177cd1ad4b98e0",
+ "method": "production-preview",
+ "summary": "The college season board on the Plus fourth-down history (/plus/fourth-downs before a team is picked): every FBS team's go rate, agreement with the bot and win probability left, as the NFL view has ('nfl-fourth-down'), from cfb.team_tendencies. Off: the college page asks for a team, as today.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/plus/fourth-downs?season=2025"
+  ],
+  "reads": [
+   "cfb/team_tendencies",
+   "cfb/team_summaries"
+  ],
+  "requires": [
+   "gop-plus",
+   "cfb-fourth-downs"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   758
+  ],
+  "todo": "a /plus page: the live check needs a Plus session; promoting it opens nothing until 'gop-plus' is on"
+ },
+ "checks": {
+  "E1": {
+   "status": "fail",
+   "reason": "cfb/team_tendencies: HTTP 429",
+   "reads": [
+    {
+     "read": "cfb/team_tendencies",
+     "http": 429,
+     "newest_season": null,
+     "ingested_at": "2026-12-08T15:01:22.657560+00:00",
+     "status": "fail",
+     "reason": "HTTP 429"
+    },
+    {
+     "read": "cfb/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-10T15:02:25.266411+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "reason": "2 of 2 loads not measured: /plus/fourth-downs?season=2025 @ mobile: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /plus/fourth-downs?season=2025 @ desktop: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)",
+   "loads": [
+    {
+     "route": "/plus/fourth-downs?season=2025",
+     "device": "mobile",
+     "http": 200,
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/plus/fourth-downs?season=2025",
+     "device": "desktop",
+     "http": 200,
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "reason": "/plus/fourth-downs?season=2025: not measured: needs an entitlement the job does not hold (redirected to /pricing)",
+   "routes": [
+    {
+     "route": "/plus/fourth-downs?season=2025",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "error": "not measured: needs an entitlement the job does not hold (redirected to /pricing)"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/plus.test.ts"
+   ],
+   "naming": [
+    "astro/test/plus.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "2a56e3416466f5587becfa1585177cd1ad4b98e0",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48707807963"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    758
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-11T03:51:00.099Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": false,
+   "shots": [
+    {
+     "route": "/plus/fourth-downs?season=2025",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/plus/fourth-downs?season=2025",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/plus/fourth-downs?season=2025",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/plus-fourth-downs_season_2025/public-mobile.jpg"
+    },
+    {
+     "route": "/plus/fourth-downs?season=2025",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/plus-fourth-downs_season_2025/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "incomplete",
+ "verdict_digest": "571b11d9300ee8c786f8ba0110df65ce767db2f913928fee312e2a0e739ce52d"
+}

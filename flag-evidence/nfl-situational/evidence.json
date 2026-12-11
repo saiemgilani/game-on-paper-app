@@ -1,8 +1,8 @@
 {
  "flag": "nfl-situational",
- "generated_at": "2026-12-11T02:47:39.053Z",
+ "generated_at": "2026-12-11T03:51:00.099Z",
  "base": "https://gameonpaper.com",
- "commit": "34b5ce4531cb8033108b85b87b50b4f5d7b9795d",
+ "commit": "2a56e3416466f5587becfa1585177cd1ad4b98e0",
  "method": "production-preview",
  "summary": null,
  "manifest": {
@@ -106,19 +106,21 @@
   },
   "E4": {
    "status": "pass",
-   "reason": "2 tests turn it on",
+   "reason": "3 tests turn it on",
    "covering": [
+    "astro/test/cfbParityBoards.render.test.ts",
     "astro/test/nflPlusBoards.render.test.ts",
     "astro/test/plus.test.ts"
    ],
    "naming": [
+    "astro/test/cfbParityBoards.render.test.ts",
     "astro/test/nflPlusBoards.render.test.ts",
     "astro/test/plus.test.ts"
    ],
    "main": {
     "conclusion": "success",
-    "sha": "34b5ce4531cb8033108b85b87b50b4f5d7b9795d",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48700287682"
+    "sha": "2a56e3416466f5587becfa1585177cd1ad4b98e0",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48707807963"
    }
   },
   "E6": {
@@ -129,7 +131,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-11T02:47:39.053Z"
+   "generated_at": "2026-12-11T03:51:00.099Z"
   },
   "E5": {
    "status": "n/a",

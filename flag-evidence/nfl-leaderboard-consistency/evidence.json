@@ -1,0 +1,254 @@
+{
+ "flag": "nfl-leaderboard-consistency",
+ "generated_at": "2026-12-11T03:51:00.099Z",
+ "base": "https://gameonpaper.com",
+ "commit": "2a56e3416466f5587becfa1585177cd1ad4b98e0",
+ "method": "production-preview",
+ "summary": "N9 (parity Q3): the five consistency columns ('leaderboard-consistency') on the NFL season player boards, read as the nfl-data producer publishes them on nfl.passing / rushing / receiving (same definitions as college: population σ of per-game EPA/play, linear 10th / 90th percentiles, boom / bust past one σ, null under 3 games). Off: today's boards.",
+ "manifest": {
+  "leagues": [
+   "nfl"
+  ],
+  "routes": [
+   "/nfl/year/2025/players/passing?sort=EPAplay_sd",
+   "/nfl/year/2025/players/receiving?sort=boom_rate",
+   "/nfl/year/2008/players/rushing?sort=EPAplay_p10"
+  ],
+  "reads": [
+   "nfl/passing",
+   "nfl/rushing",
+   "nfl/receiving"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   760
+  ],
+  "todo": "the column glossary (metric help) is the college one and stays off on the NFL boards, so the NFL columns have no explainer yet"
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "3 reads current",
+   "reads": [
+    {
+     "read": "nfl/passing",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-10T15:07:52.758469+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/rushing",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-10T15:08:04.197273+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/receiving",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-10T15:08:02.616954+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "6 loads clean",
+   "loads": [
+    {
+     "route": "/nfl/year/2025/players/passing?sort=EPAplay_sd",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/year/2025/players/passing?sort=EPAplay_sd",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/year/2025/players/receiving?sort=boom_rate",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/year/2025/players/receiving?sort=boom_rate",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/year/2008/players/rushing?sort=EPAplay_p10",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/year/2008/players/rushing?sort=EPAplay_p10",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/nfl/year/2025/players/passing?sort=EPAplay_sd: CLS 0.000, LCP 2872 ms; /nfl/year/2025/players/receiving?sort=boom_rate: CLS 0.000, LCP 3021 ms; /nfl/year/2008/players/rushing?sort=EPAplay_p10: CLS 0.000, LCP 2898 ms",
+   "routes": [
+    {
+     "route": "/nfl/year/2025/players/passing?sort=EPAplay_sd",
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 2872.0933437635067,
+     "runs": 3,
+     "cls_observed": 0.000005140184493747981,
+     "status": "warn"
+    },
+    {
+     "route": "/nfl/year/2025/players/receiving?sort=boom_rate",
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 3021.1089,
+     "runs": 3,
+     "cls_observed": 0.000005140184493747981,
+     "status": "warn"
+    },
+    {
+     "route": "/nfl/year/2008/players/rushing?sort=EPAplay_p10",
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 2897.709712710193,
+     "runs": 3,
+     "cls_observed": 0.000005140184493747981,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/leaderboardConsistency.render.test.ts",
+    "astro/test/nflPlayerBoards.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/leaderboardConsistency.render.test.ts",
+    "astro/test/nflPlayerBoards.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "2a56e3416466f5587becfa1585177cd1ad4b98e0",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48707807963"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    760
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-11T03:51:00.099Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nfl/year/2025/players/passing?sort=EPAplay_sd",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-players-passing_sort_EPAplay_sd/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/players/passing?sort=EPAplay_sd",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-players-passing_sort_EPAplay_sd/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/players/passing?sort=EPAplay_sd",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-players-passing_sort_EPAplay_sd/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/players/passing?sort=EPAplay_sd",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-players-passing_sort_EPAplay_sd/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/players/receiving?sort=boom_rate",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-players-receiving_sort_boom_rate/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/players/receiving?sort=boom_rate",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-players-receiving_sort_boom_rate/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/players/receiving?sort=boom_rate",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-players-receiving_sort_boom_rate/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/players/receiving?sort=boom_rate",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-players-receiving_sort_boom_rate/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2008/players/rushing?sort=EPAplay_p10",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-year-2008-players-rushing_sort_EPAplay_p10/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2008/players/rushing?sort=EPAplay_p10",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-year-2008-players-rushing_sort_EPAplay_p10/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2008/players/rushing?sort=EPAplay_p10",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-year-2008-players-rushing_sort_EPAplay_p10/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2008/players/rushing?sort=EPAplay_p10",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-year-2008-players-rushing_sort_EPAplay_p10/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "c6158d84180382f61529a4c445c979559e99b6fd9399a1266dedb4e5cec00fa7"
+}

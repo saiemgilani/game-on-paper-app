@@ -1,8 +1,8 @@
 {
  "flag": "bball-series",
- "generated_at": "2026-12-11T02:47:39.053Z",
+ "generated_at": "2026-12-11T03:51:00.099Z",
  "base": "https://gameonpaper.com",
- "commit": "34b5ce4531cb8033108b85b87b50b4f5d7b9795d",
+ "commit": "2a56e3416466f5587becfa1585177cd1ad4b98e0",
  "method": "production-preview",
  "summary": "BB-G59: /<league>/series (a season's playoff series by round) and /<league>/series/<id> (one series: the game strip with the series score after each game, both teams' totals, each player's per-game line and his shift from the regular season), NBA and WNBA, read from sdv-db's playoff_series_games / _teams / _players (sdv-py BB-D43). Off: both routes are the site's 404. MBB / WBB: /<league>/tournaments (a season's tournaments, each with its teams' runs) and /<league>/tournaments/<run_id> (one team's run in the NCAA tournament, a conference tournament, the NIT ...), from tournament_run_games / _teams / _players.",
  "manifest": {
@@ -203,7 +203,7 @@
     {
      "route": "/nba/series?season=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2082.4575,
+     "lcp_ms": 2158.2718500000005,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -211,7 +211,7 @@
     {
      "route": "/nba/series/2025-11-25",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2234.9565000000002,
+     "lcp_ms": 2303.9314,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -219,7 +219,7 @@
     {
      "route": "/mbb/tournaments?season=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2382.179800000001,
+     "lcp_ms": 2310.3081,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -245,8 +245,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "34b5ce4531cb8033108b85b87b50b4f5d7b9795d",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48700287682"
+    "sha": "2a56e3416466f5587becfa1585177cd1ad4b98e0",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48707807963"
    }
   },
   "E6": {
@@ -260,7 +260,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-11T02:47:39.053Z"
+   "generated_at": "2026-12-11T03:51:00.099Z"
   },
   "E5": {
    "status": "n/a",

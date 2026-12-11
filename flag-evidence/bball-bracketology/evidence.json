@@ -1,8 +1,8 @@
 {
  "flag": "bball-bracketology",
- "generated_at": "2026-12-11T02:47:39.053Z",
+ "generated_at": "2026-12-11T03:51:00.099Z",
  "base": "https://gameonpaper.com",
- "commit": "34b5ce4531cb8033108b85b87b50b4f5d7b9795d",
+ "commit": "2a56e3416466f5587becfa1585177cd1ad4b98e0",
  "method": "production-preview",
  "summary": "College bracketology (BB-G22): /mbb/bracketology and /wbb/bracketology and their Header entry, inside each league's flag. sdv-db's daily college snapshots (season_sims, bracketology, team_resume): the projected field on the CFP page's bracket component, the bubble, conference standings with projections and the team sheets. Off: the pages are the site's 404 and the Header is today's.",
  "manifest": {
@@ -125,22 +125,22 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/mbb/bracketology: CLS 0.000, LCP 5925 ms; /wbb/bracketology: CLS 0.000, LCP 5613 ms",
+   "reason": "/mbb/bracketology: CLS 0.000, LCP 5439 ms; /wbb/bracketology: CLS 0.000, LCP 5282 ms",
    "routes": [
     {
      "route": "/mbb/bracketology",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 5925.1852499999995,
+     "lcp_ms": 5439.377650000001,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.00033688523501441845,
      "status": "fail"
     },
     {
      "route": "/wbb/bracketology",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 5613.13266106948,
+     "lcp_ms": 5281.88465,
      "runs": 3,
-     "cls_observed": 0,
+     "cls_observed": 0.0000025700922468739904,
      "status": "fail"
     }
    ]
@@ -160,8 +160,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "34b5ce4531cb8033108b85b87b50b4f5d7b9795d",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48700287682"
+    "sha": "2a56e3416466f5587becfa1585177cd1ad4b98e0",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48707807963"
    }
   },
   "E6": {
@@ -175,7 +175,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-11T02:47:39.053Z"
+   "generated_at": "2026-12-11T03:51:00.099Z"
   },
   "E5": {
    "status": "n/a",

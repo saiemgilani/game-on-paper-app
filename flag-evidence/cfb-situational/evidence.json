@@ -1,0 +1,193 @@
+{
+ "flag": "cfb-situational",
+ "generated_at": "2026-12-11T03:51:00.099Z",
+ "base": "https://gameonpaper.com",
+ "commit": "2a56e3416466f5587becfa1585177cd1ad4b98e0",
+ "method": "production-preview",
+ "summary": "The college twins of two NFL boards (parity Q4, owner 2026-12-10 \"All four now\"). 'cfb-situational': /year/<y>/teams/situational, the NFL Situational board's columns from cfb.team_summaries (every season carries them, with ranks), a Plus page while 'gop-plus' is on (utils/plus.ts PLUS_TEAM_BOARDS). 'cfb-fourth-downs': /year/<y>/teams/fourth-downs, a free board of the FBS teams' fourth-down decisions from cfb.team_tendencies, ranked here (resources/sdv.ts retrieveCfbFourthDowns; cfb.team_summaries has no fourth_go_* columns). Off: the routes 404 and the category menu does not offer them, as today.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/year/2025/teams/situational",
+   "/year/2012/teams/situational"
+  ],
+  "reads": [
+   "cfb/team_summaries"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   758
+  ],
+  "todo": "while 'gop-plus' is in preview a preview viewer without Plus is sent to the Plus card, so the live check needs a Plus session"
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "1 reads current",
+   "reads": [
+    {
+     "read": "cfb/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-10T15:02:25.266411+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "reason": "4 of 4 loads not measured: /year/2025/teams/situational @ mobile: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /year/2025/teams/situational @ desktop: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /year/2012/teams/situational @ mobile: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /year/2012/teams/situational @ desktop: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)",
+   "loads": [
+    {
+     "route": "/year/2025/teams/situational",
+     "device": "mobile",
+     "http": 200,
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/year/2025/teams/situational",
+     "device": "desktop",
+     "http": 200,
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/year/2012/teams/situational",
+     "device": "mobile",
+     "http": 200,
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/year/2012/teams/situational",
+     "device": "desktop",
+     "http": 200,
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "reason": "/year/2025/teams/situational: not measured: needs an entitlement the job does not hold (redirected to /pricing); /year/2012/teams/situational: not measured: needs an entitlement the job does not hold (redirected to /pricing)",
+   "routes": [
+    {
+     "route": "/year/2025/teams/situational",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "error": "not measured: needs an entitlement the job does not hold (redirected to /pricing)"
+    },
+    {
+     "route": "/year/2012/teams/situational",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "error": "not measured: needs an entitlement the job does not hold (redirected to /pricing)"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/cfbParityBoards.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/cfbParityBoards.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "2a56e3416466f5587becfa1585177cd1ad4b98e0",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48707807963"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    758
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-11T03:51:00.099Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": false,
+   "shots": [
+    {
+     "route": "/year/2025/teams/situational",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/year/2025/teams/situational",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/year/2025/teams/situational",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/year-2025-teams-situational/public-mobile.jpg"
+    },
+    {
+     "route": "/year/2025/teams/situational",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/year-2025-teams-situational/public-desktop.jpg"
+    },
+    {
+     "route": "/year/2012/teams/situational",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/year/2012/teams/situational",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/year/2012/teams/situational",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/year-2012-teams-situational/public-mobile.jpg"
+    },
+    {
+     "route": "/year/2012/teams/situational",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/year-2012-teams-situational/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "incomplete",
+ "verdict_digest": "cafa410543a919f0008de7c182ab5de8826dfb0090144f27b8db594c3435826e"
+}
