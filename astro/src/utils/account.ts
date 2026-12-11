@@ -1,6 +1,6 @@
 // The self-serve account (lane G7): the pure half. Storage is resources/account.ts; the page is pages/account.astro.
 
-import { planByKey } from './billing';
+import { planByKey, planOf } from './billing';
 import { entitlementParts, entitlementRow, RANK, type EntitlementRow } from './entitlements';
 
 /** What /account shows of one Stripe subscription, stored by the webhook (bill:subs:<email>). */
@@ -25,7 +25,7 @@ export function subscriptionView(sub: any, now = Date.now()): SubscriptionView {
     const pending = !!inv && typeof inv === 'object' && (inv.status === 'open' || inv.status === 'draft');
     return {
         status: String(sub?.status ?? ''),
-        plan: (planByKey(item?.price?.lookup_key) ?? planByKey(sub?.metadata?.gop_plan))?.key ?? null,  // as utils/billing.ts subscriptionState
+        plan: planOf(sub, item)?.key ?? null,
         periodEnd: num(item?.current_period_end ?? sub?.current_period_end),
         cancelAtPeriodEnd: sub?.cancel_at_period_end === true,
         cancelAt: num(sub?.cancel_at),

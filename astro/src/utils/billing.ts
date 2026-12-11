@@ -6,7 +6,8 @@
 // subscription of that address from Stripe and applies their current states through
 // utils/entitlements.ts: Stripe does not order deliveries, and the current state is always right
 // however late an event arrives. A Portal switch to a price without one of these keys leaves the row
-// as it was, so the Portal must offer only these prices.
+// as it was, so the Portal must offer only these prices. A price whose key moved away (a price change)
+// keeps the plan Checkout recorded, but only while the subscription is still on that same price (planOf).
 //
 // The entitlement row's email comes from the subscription's `metadata.gop_email`, which only this
 // Worker sets (the Checkout route, with the secret key). A subscription without it (a Payment Link,
@@ -30,6 +31,20 @@ export const PLANS: readonly Plan[] = [
 
 export function planByKey(key: unknown): Plan | null {
     return PLANS.find((p) => p.key === key) ?? null;
+}
+
+/**
+ * The plan of a subscription `item`: its price's lookup key, else (that key moved to a new price, so running
+ * subscriptions sit on the old, keyless one) the plan Checkout recorded in the metadata, but only while the item is
+ * still on the price Checkout sold (`gop_price`). A Portal switch keeps the old metadata, so without that match a
+ * Pro subscriber moved onto an old keyless Plus price would keep reading as Pro; subscriptions from before
+ * `gop_price` get no fallback at all.
+ */
+export function planOf(sub: any, item: any): Plan | null {
+    const keyed = planByKey(item?.price?.lookup_key);
+    if (keyed) return keyed;
+    const sold = sub?.metadata?.gop_price;
+    return typeof sold === 'string' && sold !== '' && item?.price?.id === sold ? planByKey(sub?.metadata?.gop_plan) : null;
 }
 
 /** Access runs this long past the paid period's end, so a renewal charged a few hours late never locks anyone out. */
@@ -96,9 +111,7 @@ export function subscriptionState(sub: any): SubscriptionState {
         id: String(sub?.id ?? ''),
         status: String(sub?.status ?? ''),
         email: email || null,
-        // a lookup key moved to a new price (a price change) leaves running subscriptions on the old, keyless price:
-        // they keep their plan from the metadata Checkout wrote (pages/billing/checkout.ts subscription_data)
-        plan: planByKey(item?.price?.lookup_key) ?? planByKey(sub?.metadata?.gop_plan),
+        plan: planOf(sub, item),
         periodEnd: typeof end === 'number' && Number.isFinite(end) ? end : null,
         customer: typeof sub?.customer === 'string' ? sub.customer : (sub?.customer?.id ?? null),
     };

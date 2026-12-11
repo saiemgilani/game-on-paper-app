@@ -98,6 +98,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
             'metadata[gop_plan]': plan.key,
             'subscription_data[metadata][gop_email]': email,
             'subscription_data[metadata][gop_plan]': plan.key,
+            // the price sold: utils/billing.ts planOf keeps gop_plan only while the subscription is on this price
+            'subscription_data[metadata][gop_price]': price.id,
             // {CHECKOUT_SESSION_ID} is filled in by Stripe; the page reads that session to show what was bought
             success_url: `${site}/billing/success?session_id={CHECKOUT_SESSION_ID}`,
             cancel_url: `${site}${with_('cancel')}`,

@@ -127,20 +127,30 @@ describe('applySubscription', () => {
         const r = applySubscription(null, s, now);
         expect(r.changed && r.row).toEqual({ tier: 'analyst', expires: new Date((NOW_S + 30 * 86_400) * 1000 + GRACE_MS).toISOString(), sub: 'sub_1' });
     });
-    test('a subscription left on a price whose lookup key moved keeps its plan from the Checkout metadata', async () => {
-        const old = sub();
-        old.items.data[0].price.lookup_key = null as unknown as string;
-        expect(subscriptionState(old).plan).toBeNull();  // no metadata plan: nothing to grant from
-        Object.assign(old.metadata, { gop_plan: 'gop_plus_annual' });
-        const s = subscriptionState(old);
-        expect(s.plan?.key).toBe('gop_plus_annual');
-        expect(applySubscription(null, s, now).changed).toBe(true);
+    test('a subscription left on the price Checkout sold, after its lookup key moved, keeps the recorded plan', async () => {
         const { subscriptionView } = await import('../src/utils/account');
-        expect(subscriptionView(old).plan).toBe('gop_plus_annual');
-        // the price's own key still wins over stale metadata (a plan switch in the Portal keeps the old metadata)
-        Object.assign(old.metadata, { gop_plan: 'gop_plus_monthly' });
-        old.items.data[0].price.lookup_key = 'gop_plus_annual';
-        expect(subscriptionState(old).plan?.key).toBe('gop_plus_annual');
+        const keyless = (plan: string, sold: string | null, on = 'price_x') => {
+            const s = sub();
+            s.items.data[0].price = { id: on, lookup_key: null as unknown as string };
+            Object.assign(s.metadata, { gop_plan: plan }, sold ? { gop_price: sold } : {});
+            return s;
+        };
+        // still on the price it was sold: the recorded plan grants, to the period end plus grace
+        const moved = keyless('gop_analyst_monthly', 'price_x');
+        expect(subscriptionState(moved).plan).toMatchObject({ key: 'gop_analyst_monthly', tier: 'analyst' });
+        expect(applySubscription(null, subscriptionState(moved), now).row)
+            .toEqual({ tier: 'analyst', expires: new Date((NOW_S + 30 * 86_400) * 1000 + GRACE_MS).toISOString(), sub: 'sub_1' });
+        expect(subscriptionView(moved).plan).toBe('gop_analyst_monthly');
+        // switched in the Portal to another keyless price (Pro onto an old Plus price): the stale metadata grants nothing
+        const switched = keyless('gop_analyst_monthly', 'price_x', 'price_old_plus');
+        expect(subscriptionState(switched).plan).toBeNull();
+        expect(subscriptionView(switched).plan).toBeNull();
+        // sold before gop_price was recorded: no fallback
+        expect(subscriptionState(keyless('gop_plus_annual', null)).plan).toBeNull();
+        // the price's own key wins over stale metadata
+        const keyed = sub({ key: 'gop_plus_annual' });
+        Object.assign(keyed.metadata, { gop_plan: 'gop_analyst_monthly', gop_price: 'price_x' });
+        expect(subscriptionState(keyed).plan?.key).toBe('gop_plus_annual');
     });
     test('past_due changes nothing; canceled ends only its own part', () => {
         expect(applySubscription(null, subscriptionState(sub({ status: 'past_due' })), now).changed).toBe(false);
@@ -472,7 +482,8 @@ describe('POST /billing/checkout', () => {
         expect(Object.fromEntries(made)).toMatchObject({
             mode: 'subscription', 'line_items[0][price]': 'price_x', customer_email: 'a@example.com',
             'metadata[gop_email]': 'a@example.com', 'subscription_data[metadata][gop_email]': 'a@example.com',
-            'subscription_data[metadata][gop_plan]': 'gop_plus_annual', 'automatic_tax[enabled]': 'true',
+            'subscription_data[metadata][gop_plan]': 'gop_plus_annual', 'subscription_data[metadata][gop_price]': 'price_x',
+            'automatic_tax[enabled]': 'true',
             success_url: 'https://gameonpaper.com/billing/success?session_id={CHECKOUT_SESSION_ID}',
         });
         expect(made.get('client_reference_id')).toMatch(/^[0-9a-f]{32}$/);
