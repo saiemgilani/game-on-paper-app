@@ -95,8 +95,9 @@ export async function retryForgets(): Promise<number> {
     const kv = store();
     if (!kv) return 0;
     let done = 0;
-    // shortcut: 1,000 kept requests a night; the rest wait a night (deletions are a handful a day)
-    for (const k of await listKeys(kv, FORGET_PREFIX, 1000)) {
+    // shortcut: 200 kept requests a night (a call and a delete each, about 400 of the cron run's 1,000 subrequests,
+    // beside the marker sweep); the rest wait a night. Deletions are a handful a day: raise it if they pile up
+    for (const k of await listKeys(kv, FORGET_PREFIX, 200)) {
         const job = k.metadata as Forget | undefined;
         if (!job?.who) { await kv.delete(k.name); continue; }
         if (!(Number(k.name.slice(FORGET_PREFIX.length).split(':', 1)[0]) <= Date.now() - FORGET_SETTLE_MS)) break;
