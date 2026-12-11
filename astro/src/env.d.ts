@@ -4,6 +4,9 @@ interface ImportMetaEnv {
   readonly SDV_AUTH_TOKEN: string;
   readonly APP_VERSION: string;
   readonly PROCESSOR_VERSION?: string;
+  /** the R2 settled copies' per-league key (resources/python.ts settledProcessor) */
+  readonly PROCESSOR_VERSION_CFB?: string;
+  readonly PROCESSOR_VERSION_NFL?: string;
   readonly SEASON_MODE: string;
 }
 

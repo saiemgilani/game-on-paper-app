@@ -12,8 +12,9 @@ first; pass 2 rebuilds the stale ones (another processor wrote them; pages keep 
 (`--out`/manifest-<league>-<season>.json) is what this run decided was final, and what each game's copy is now: a
 settled final is `completed` and kicked off two days ago or more, as the page's isSettledFinal. `--dry-run` only
 reports coverage (the per-league launch gate). R2 is the state: a stopped run started again asks what each copy is and
-goes on from there. It lives outside python/ on purpose: PROCESSOR_VERSION hashes that tree, so an edit here would
-mark every copy stale. The run stops (exit 3) if the processor or CACHE_GENERATION changes under it (a deploy):
+goes on from there. It lives outside python/ on purpose: each league's processor fingerprint (deploy.yml) hashes that
+tree, so an edit here would mark every copy stale. The run stops (exit 3) if the league's processor or CACHE_GENERATION
+changes under it (a deploy that touched it):
 start it again to re-read what each copy is.
 Exit codes: 0 done, 4 some games failed, 2 login refused, 3 deploy, 130 Ctrl-C; 1 is a crash or missing credentials.
 Rate knobs are flags only (lanes, batch, window); the admin API also caps basic auth at 10 requests a minute per IP.

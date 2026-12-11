@@ -1196,6 +1196,13 @@ export const APP_VERSION = getSecret("APP_VERSION") || "dev";
 // APP_VERSION, keeps a deploy that changes neither from re-processing every game:
 // on 2026-10-29 each deploy sent the whole crawl to a cold, ~17-games-a-minute API.
 export const PROCESSOR_VERSION = getSecret("PROCESSOR_VERSION") || APP_VERSION;
+/**
+ * The R2 settled copy's freshness key (writeSettled, buildSettledPack): deploy.yml's per-league fingerprint
+ * (python/processor_fingerprint.py), which a sportsdataverse-py change to another sport's subpackages does not move,
+ * so a basketball-only merge no longer marks every football copy stale. PROCESSOR_VERSION when unset (local, dev).
+ * The edge and API-layer cache keys stay on PROCESSOR_VERSION.
+ */
+export const settledProcessor = (league: League): string => getSecret(`PROCESSOR_VERSION_${league.toUpperCase()}`) || PROCESSOR_VERSION;
 
 function cleanUpBoxScores(baseData: any[], pbp: ProcessedGame): any[] {
     const statKeys = baseData.length > 0 ? Object.keys(baseData[0]) : []
@@ -1284,7 +1291,7 @@ export async function retrieveProcessedGame(gameId: string | number, cacheTTL: n
         throw e;
     }
     // kept only once it has rendered: a payload this cannot shape must not be kept for good
-    if (key) await writeSettled(key, content);
+    if (key) await writeSettled(key, content, league);
     return pbp;
 }
 
@@ -1715,13 +1722,13 @@ async function readSettled(key: string): Promise<string | null | typeof READ_FAI
 }
 
 /** the gzipped size written, or null when the write failed (the page goes on without it; the builder reports it) */
-async function writeSettled(key: string, content: string): Promise<number | null> {
+async function writeSettled(key: string, content: string, league: League): Promise<number | null> {
     try {
         return await within((async () => {
             const gz = await new Response(new Blob([content]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
             const bucket = (env as any).PRO_BUCKET;
             if (!bucket) throw new Error('no PRO_BUCKET binding');
-            await bucket.put(key, gz, { customMetadata: { processor: PROCESSOR_VERSION } });
+            await bucket.put(key, gz, { customMetadata: { processor: settledProcessor(league) } });
             return gz.byteLength;
         })(), 'write');
     } catch (e) {
@@ -1750,10 +1757,10 @@ export interface PackResult {
 
 /**
  * Precompute (pages/admin/api/packs.ts): one settled final's R2 copy, built before a crawler's first visit makes the
- * processor do it on the page's clock. A copy this processor wrote (customMetadata.processor === PROCESSOR_VERSION) is
+ * processor do it on the page's clock. A copy this processor wrote (customMetadata.processor === settledProcessor(league)) is
  * kept unless `force`, which only rewrites R2 from the processor's answer at this version: the edge may still hold that
- * answer (requestProcessor's cacheKey; no purge reaches it), so `force` repairs a bad copy, not an ESPN correction. Any other copy is processed again and replaced in place, so a processor change marks every copy
- * stale and the builder rewrites them, newest season first, while pages keep serving the copy that is there
+ * answer (requestProcessor's cacheKey; no purge reaches it), so `force` repairs a bad copy, not an ESPN correction. Any other copy is processed again and replaced in place, so a change to this league's processor marks its
+ * copies stale and the builder rewrites them, newest season first, while pages keep serving the copy that is there
  * (retrieveProcessedGame reads whatever this generation holds). A CACHE_GENERATION bump stays the hard reset.
  * The caller must only ask for settled finals (the builder's manifest: completed, kicked off two days ago or more,
  * isSettledFinal's rule): a page reads the copy only when ESPN agrees the game is settled.
@@ -1770,7 +1777,7 @@ export async function buildSettledPack(league: PackLeague, gameId: string, force
     try {
         const head = await within(Promise.resolve(bucket.head(key)), 'head');
         processor = head?.customMetadata?.processor;
-        if (head && !force && processor === PROCESSOR_VERSION) return { state: 'fresh', processor, gzipBytes: head.size, ms: Date.now() - t0 };
+        if (head && !force && processor === settledProcessor(league)) return { state: 'fresh', processor, gzipBytes: head.size, ms: Date.now() - t0 };
         // a status read (the builder's coverage check, the launch gate): what is there, and nothing processed
         if (dryRun) return { state: head ? 'stale' : 'missing', processor, gzipBytes: head?.size, ms: Date.now() - t0 };
     } catch (e) {
@@ -1788,9 +1795,9 @@ export async function buildSettledPack(league: PackLeague, gameId: string, force
         if (!isSettledFinal((game as any).header?.competitions?.[0] ?? {})) {
             return { state: 'failed', processor, error: 'not a settled final (ESPN: not completed, or under two days)', ms: Date.now() - t0 };
         }
-        const gzipBytes = await writeSettled(key, content);
+        const gzipBytes = await writeSettled(key, content, league);
         if (gzipBytes === null) return { state: 'failed', processor, error: 'r2 write failed', ms: Date.now() - t0 };
-        return { state: 'built', processor: PROCESSOR_VERSION, gzipBytes, ms: Date.now() - t0 };
+        return { state: 'built', processor: settledProcessor(league), gzipBytes, ms: Date.now() - t0 };
     } catch (e: any) {
         return { state: 'failed', processor, status: e instanceof ProcessorError ? e.status : undefined, error: String(e?.message ?? e).slice(0, 200), ms: Date.now() - t0 };
     }

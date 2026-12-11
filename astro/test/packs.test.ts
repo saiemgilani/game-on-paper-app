@@ -7,6 +7,12 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { gunzipSync } from 'node:zlib';
 import { loadGzJson } from './helpers/tables';
 
+// deploy.yml's per-league key (settledProcessor); nfl has none here, so it falls back to PROCESSOR_VERSION
+const CFB_KEY = vi.hoisted(() => 'tree-cfbfingerprint');
+vi.mock('astro:env/server', async (orig) => {
+    const real = await orig<typeof import('astro:env/server')>();
+    return { ...real, getSecret: (k: string) => (k === 'PROCESSOR_VERSION_CFB' ? CFB_KEY : real.getSecret(k)) };
+});
 const net = vi.hoisted(() => ({ body: '' as string, status: 200, calls: 0 }));
 const bucket = vi.hoisted(() => new Map<string, { body: ArrayBuffer; meta: Record<string, string> }>());
 const noBucket = vi.hoisted(() => ({ on: false }));
@@ -45,11 +51,11 @@ async function post(body: unknown, headers: Record<string, string> = {}) {
 
 describe('buildSettledPack', () => {
     test('a missing copy is processed and kept under this processor', async () => {
-        const { settledKey, PROCESSOR_VERSION } = await import('../src/resources/python');
+        const { settledKey } = await import('../src/resources/python');
         const { json } = await post({ league: 'cfb', ids: [ID] });
-        expect(json.results[0]).toMatchObject({ id: ID, state: 'built', processor: PROCESSOR_VERSION });
+        expect(json.results[0]).toMatchObject({ id: ID, state: 'built', processor: CFB_KEY });
         expect(net.calls).toBe(1);
-        expect(bucket.get(settledKey('cfb', ID))?.meta.processor).toBe(PROCESSOR_VERSION);
+        expect(bucket.get(settledKey('cfb', ID))?.meta.processor).toBe(CFB_KEY);
         // the kept bytes are the payload a page will read
         const kept = JSON.parse(gunzipSync(Buffer.from(bucket.get(settledKey('cfb', ID))!.body)).toString());
         expect(kept.header.id).toBe(GAME.header.id);
@@ -66,8 +72,8 @@ describe('buildSettledPack', () => {
     });
 
     test("this processor's copy is kept without a processor call, unless forced", async () => {
-        const { settledKey, PROCESSOR_VERSION } = await import('../src/resources/python');
-        bucket.set(settledKey('cfb', ID), { body: new ArrayBuffer(10), meta: { processor: PROCESSOR_VERSION } });
+        const { settledKey } = await import('../src/resources/python');
+        bucket.set(settledKey('cfb', ID), { body: new ArrayBuffer(10), meta: { processor: CFB_KEY } });
         expect((await post({ league: 'cfb', ids: [ID] })).json.results[0].state).toBe('fresh');
         expect(net.calls).toBe(0);
         expect((await post({ league: 'cfb', ids: [ID], force: true })).json.results[0].state).toBe('built');
@@ -75,14 +81,31 @@ describe('buildSettledPack', () => {
     });
 
     test("another processor's copy is stale: rebuilt in place, and a dry run only reports it", async () => {
-        const { settledKey, PROCESSOR_VERSION } = await import('../src/resources/python');
+        const { settledKey } = await import('../src/resources/python');
         bucket.set(settledKey('cfb', ID), { body: new ArrayBuffer(10), meta: { processor: 'older' } });
         expect((await post({ league: 'cfb', ids: [ID, '400869271'], dryRun: true })).json.results.map((r: any) => r.state)).toEqual(['stale', 'missing']);
         expect(net.calls).toBe(0);
         expect(bucket.get(settledKey('cfb', ID))?.meta.processor).toBe('older'); // a dry run writes nothing
         expect(bucket.size).toBe(1);
-        expect((await post({ league: 'cfb', ids: [ID] })).json.results[0]).toMatchObject({ state: 'built', processor: PROCESSOR_VERSION });
-        expect(bucket.get(settledKey('cfb', ID))?.meta.processor).toBe(PROCESSOR_VERSION);
+        expect((await post({ league: 'cfb', ids: [ID] })).json.results[0]).toMatchObject({ state: 'built', processor: CFB_KEY });
+        expect(bucket.get(settledKey('cfb', ID))?.meta.processor).toBe(CFB_KEY);
+    });
+
+    test('the copy is keyed per league: a global-key copy reads stale once the league has its own key', async () => {
+        const { settledKey, settledProcessor, PROCESSOR_VERSION } = await import('../src/resources/python');
+        expect(PROCESSOR_VERSION).not.toBe(CFB_KEY);
+        expect(settledProcessor('cfb')).toBe(CFB_KEY);
+        expect(settledProcessor('nfl')).toBe(PROCESSOR_VERSION); // unset: the global key, as local and dev run
+        // every copy written before the switch carries PROCESSOR_VERSION
+        bucket.set(settledKey('cfb', ID), { body: new ArrayBuffer(10), meta: { processor: PROCESSOR_VERSION } });
+        bucket.set(settledKey('nfl', ID), { body: new ArrayBuffer(10), meta: { processor: PROCESSOR_VERSION } });
+        const cfb = await post({ league: 'cfb', ids: [ID], dryRun: true });
+        expect(cfb.json).toMatchObject({ processor: CFB_KEY, results: [{ state: 'stale', processor: PROCESSOR_VERSION }] });
+        const nfl = await post({ league: 'nfl', ids: [ID], dryRun: true });
+        expect(nfl.json).toMatchObject({ processor: PROCESSOR_VERSION, results: [{ state: 'fresh' }] });
+        bucket.set(settledKey('cfb', ID), { body: new ArrayBuffer(10), meta: { processor: CFB_KEY } });
+        expect((await post({ league: 'cfb', ids: [ID], dryRun: true })).json.results[0].state).toBe('fresh');
+        expect(net.calls).toBe(0);
     });
 
     test('a payload that cannot render, or a processor error, keeps nothing', async () => {

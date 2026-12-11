@@ -48,9 +48,19 @@ jobs:
         run: |
           SDV_SHA="$(cat sdv_py_sha.txt)"
           [[ "$SDV_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::deploy-api reported no sportsdataverse-py sha: '$SDV_SHA'"; exit 1; }
-          v="$(git rev-parse --short=12 HEAD:python)-${SDV_SHA:0:12}"
+          tree="$(git rev-parse --short=12 HEAD:python)"
+          v="$tree-${SDV_SHA:0:12}"
           echo "PROCESSOR_VERSION=$v" >> "$GITHUB_ENV"  # env, not a step output: no secret redaction
           echo "processor version $v"
+          # The R2 settled copies' key (resources/python.ts settledProcessor): the python/ tree plus deploy-api's
+          # per-league hash of the installed sportsdataverse minus other sports' subpackages (python/processor_fingerprint.py),
+          # so a basketball-only sportsdataverse-py merge leaves the football copies fresh.
+          for league in cfb nfl; do
+            fp="$(jq -r --arg l "$league" '.[$l] // empty' processor_fingerprints.json)"
+            [[ "$fp" =~ ^[0-9a-f]{12}$ ]] || { echo "::error::deploy-api reported no $league processor fingerprint: '$fp'"; exit 1; }
+            echo "PROCESSOR_VERSION_${league^^}=$tree-$fp" >> "$GITHUB_ENV"
+            echo "$league settled-copy processor $tree-$fp"
+          done
       # /admin/changelog's data (scripts/admin-changelog.mjs): merged PRs from GitHub, written before the
       # build reads it. Never blocks a deploy: on failure the page says it was not generated.
       - name: Admin changelog data
@@ -90,6 +100,8 @@ jobs:
           vars: |
             APP_VERSION
             PROCESSOR_VERSION
+            PROCESSOR_VERSION_CFB
+            PROCESSOR_VERSION_NFL
           # lean-css.mjs regenerates the game page's lean stylesheet ('lean-game-css') from the merged tree, so two PRs
           # that each kept it current can't ship a stale one
           preCommands: |
@@ -155,10 +167,15 @@ jobs:
           [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::the image reports no sportsdataverse-py sha: '$sha'"; exit 1; }
           printf '%s' "$sha" > sdv_py_sha.txt
           echo "image installed sportsdataverse-py @ $sha"
+          # per-league hash of what the image installed, for the R2 settled copies' key (deploy-web, Processor version)
+          docker run --rm --entrypoint python "ghcr.io/saiemgilani/saiemgilani/game-on-paper-python-api:${GITHUB_SHA}" /code/processor_fingerprint.py > processor_fingerprints.json
+          echo "processor fingerprints $(cat processor_fingerprints.json)"
       - uses: actions/upload-artifact@v7
         with:
           name: sdv-py-sha
-          path: sdv_py_sha.txt
+          path: |
+            sdv_py_sha.txt
+            processor_fingerprints.json
           retention-days: 30  # GitHub's re-run window: a re-run deploy-web still finds it
       - name: Update SHA for docker compose
         run: |

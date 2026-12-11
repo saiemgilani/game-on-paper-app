@@ -10,7 +10,8 @@ const failing = new Set<string>();  // keys whose R2 read throws
 // distinct, so the stored metadata is seen to name the processor version, not the app's
 vi.mock('astro:env/server', async (orig) => {
     const real = await orig<typeof import('astro:env/server')>();
-    const versions: Record<string, string> = { APP_VERSION: 'app-test', PROCESSOR_VERSION: 'processor-test' };
+    // cfb has its per-league key (deploy.yml); nfl has none, so its copies fall back to PROCESSOR_VERSION
+    const versions: Record<string, string> = { APP_VERSION: 'app-test', PROCESSOR_VERSION: 'processor-test', PROCESSOR_VERSION_CFB: 'cfb-test' };
     return { ...real, getSecret: (k: string) => versions[k] ?? real.getSecret(k) };
 });
 
@@ -36,11 +37,16 @@ describe('settled finals in R2', () => {
         expect([...bucket.keys()]).toEqual([key]);
         const stored = await new Response(new Blob([bucket.get(key)!.body]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
         expect(stored.plays[0].id).toBe(1);
-        expect(bucket.get(key)!.meta).toEqual({ processor: 'processor-test' });
+        expect(bucket.get(key)!.meta).toEqual({ processor: 'cfb-test' });
 
         const again = await retrieveProcessedGame('252810251', 60, 'cfb', undefined, false, 600, true);
         expect(processorCalls).toHaveLength(1);
         expect(again.plays[0].id).toBe(1);
+    });
+    test("a page's write carries its league's settled-copy key, else PROCESSOR_VERSION", async () => {
+        const { retrieveProcessedGame } = await import('../src/resources/python');
+        await retrieveProcessedGame('401547353', 60, 'nfl', undefined, false, 600, true);
+        expect(bucket.get(`processed/g${GEN}/nfl/401547353.json.gz`)!.meta).toEqual({ processor: 'processor-test' });
     });
     test('a game that is not settled, or carries a source, never touches R2', async () => {
         const { retrieveProcessedGame } = await import('../src/resources/python');
@@ -73,7 +79,7 @@ describe('settled finals in R2', () => {
         const got = await retrieveProcessedGame('252810254', 60, 'cfb', undefined, false, 600, true);
         expect(got.plays[0].id).toBe(1);
         expect(processorCalls).toHaveLength(1);
-        expect(bucket.get(key)!.meta).toEqual({ processor: 'processor-test' });
+        expect(bucket.get(key)!.meta).toEqual({ processor: 'cfb-test' });
     });
 });
 
