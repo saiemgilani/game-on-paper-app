@@ -376,4 +376,57 @@ case "$(probe_1b origin)" in "[FAIL] edge via Cloudflare -> 522 ("*"${nl}failure
 case "$(probe_1b down)" in "[FAIL] edge via Cloudflare -> no response ("*"${nl}failures=1") ;; *) fail "probe 1b: no response $(probe_1b down)" ;; esac
 ok "probe: edge check passes 200, fails a Cloudflare challenge (named), a plain 403, a 5xx and no response"
 
+# --- gop-api-smoke.sh (the deploy's API smoke check) against a stub curl ------------------------------------------
+cat > "$T/bin/curl" <<'STUBEOF'
+#!/usr/bin/env bash
+# as curl -o FILE -w '%{http_code} %{time_total}' URL: the body to FILE, then "<code> <seconds>"; logs the URL
+out=""; prev=""
+for a in "$@"; do [ "$prev" = -o ] && out=$a; prev=$a; done
+url=${*: -1}
+echo "curl $url" >> "$STUB/calls"
+body='{"status":"ok","plays":[]}'
+code=200
+case "$url" in */process) code=${STUB_PROCESS_CODE:-200} ;; esac
+[ -n "$out" ] && printf '%s' "${STUB_BODY-$body}" > "$out"
+printf '%s 0.01' "$code"
+STUBEOF
+# no gop-api-switch here unless a test makes one: the slot file decides
+export GOP_API_SWITCH=$T/bin/no-gop-api-switch
+smoke() { : > "$T/calls"; bash "$HERE/gop-api-smoke.sh" > "$T/out" 2>&1; }
+echo 'PYTHON_HTTP_TOKEN=test-token' > "$T/home/.env"
+
+echo blue > "$T/active-slot"
+smoke || fail "smoke: a healthy blue slot failed"
+grep -qx "all API smoke checks passed" "$T/out" || fail "smoke: no pass line"
+grep -qx "curl http://127.0.0.1:3000/cfb/401856682/process" "$T/calls" && grep -qx "curl http://127.0.0.1:3001/healthcheck" "$T/calls" \
+  || fail "smoke: blue is not checked on 3000/3001"
+grep -q "test-token" "$T/out" && fail "smoke: the token is printed"
+ok "smoke: healthy blue slot passes on 3000/3001, token not printed"
+
+echo green > "$T/active-slot"
+smoke || fail "smoke: a healthy green slot failed"
+grep -qx "curl http://127.0.0.1:3010/cfb/401856682/process" "$T/calls" && grep -qx "curl http://127.0.0.1:3011/healthcheck" "$T/calls" \
+  || fail "smoke: green is not checked on 3010/3011"
+ok "smoke: green slot is checked on 3010/3011"
+
+# gop-api-switch check names the serving slot, as gop-healthprobe.sh reads it: it wins over a stale file
+printf '#!/usr/bin/env bash\necho blue\n' > "$T/bin/switch-says-blue"; chmod +x "$T/bin/switch-says-blue"
+GOP_API_SWITCH=$T/bin/switch-says-blue smoke || fail "smoke: failed with gop-api-switch naming blue"
+grep -qx "curl http://127.0.0.1:3000/healthcheck" "$T/calls" || fail "smoke: gop-api-switch's slot is not the one checked"
+ok "smoke: the slot gop-api-switch names is checked"
+
+STUB_BODY='{"status":"bad"}' smoke && fail "smoke: an answer without the known string passed"
+grep -qF "FAIL app /healthcheck (green heavy, 3010) -> the answer lacks '\"ok\"'" "$T/out" || fail "smoke: missing string not named"
+ok "smoke: a 200 without the known string fails, named"
+
+STUB_PROCESS_CODE=503 smoke && fail "smoke: a 503 data route passed"
+[ "$(grep -c '/process$' "$T/calls")" = 3 ] || fail "smoke: the data route is not tried 3 times"
+grep -qF "process (green, 3010) -> HTTP 503, expected 200" "$T/out" && grep -qx "1 API smoke check(s) failed" "$T/out" || fail "smoke: 503 not reported"
+ok "smoke: a data route still 503 after 3 tries fails the check"
+
+: > "$T/home/.env"
+smoke && fail "smoke: passed with no API token"
+grep -qF "no PYTHON_HTTP_TOKEN in" "$T/out" || fail "smoke: missing token not named"
+ok "smoke: a missing API token fails, named"
+
 echo "all $PASS passed"
