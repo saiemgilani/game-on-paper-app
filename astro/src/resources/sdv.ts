@@ -4,7 +4,7 @@ import { ALL_TIME_MIN_SAMPLE, CURRENT_YEAR, MIN_PERCENTILE_WEEK, SDV_PLAYER_METR
 import type { ESPNGameHeader } from "./espn";
 import { env } from "cloudflare:workers";
 import { calculateNormCdf, cleanUpParams, safeCachePut } from "../utils/misc";
-import { wrappedFetch } from "../utils/telemetry"
+import { gopStorage, wrappedFetch } from "../utils/telemetry"
 import { LEAGUES, type League, type SdvSource, leagueSource, teamCategoriesFor } from '../utils/league';
 import { coachMetricColumns, type CoachRow } from '../utils/coaches';
 import { formatRecord } from '../utils/resume';
@@ -734,6 +734,63 @@ function rowMissing(body: string): boolean {
     }
 }
 
+/**
+ * A Plus render (middleware.ts sets the request's `payloadMemo`) is never served from Workers Caching, so each one would
+ * re-read every table it shows from SDV_API_CACHE: one KV read per table per view, where a cached anonymous view costs
+ * none. Its reads go through this per-isolate copy of what SDV_API_CACHE answered instead, under the same hashed,
+ * ingest-stamped key. Data, never HTML, and never per viewer: the rows are the same for everyone, and the gate still
+ * decides per request what renders. Held at most PAYLOAD_MEMO_MS and at most half the read's own TTL past the KV read
+ * (a live 60 s read: 30 s), bounded in characters; each caller parses its own copy, so no render shares mutable rows.
+ * Every other render reads KV exactly as before. Only KV hits are copied: a miss's live read is stored in KV as before.
+ */
+const PAYLOAD_MEMO_MS = 60_000;
+// a few MB of a 128 MB isolate even at two bytes a character
+export const PAYLOAD_MEMO_MAX_CHARS = 2_000_000;
+const payloadMemo = new Map<string, { from: number; until: number; raw: string }>();
+// entries at most, so many small bodies cannot outgrow the character cap's intent through keys and map overhead
+export const PAYLOAD_MEMO_MAX_ENTRIES = 2_000;
+let payloadMemoChars = 0;
+
+function dropPayload(key: string): void {
+    const hit = payloadMemo.get(key);
+    if (!hit) return;
+    payloadMemoChars -= hit.raw.length;
+    payloadMemo.delete(key);
+}
+
+/** For tests: a fresh isolate's empty copy. */
+export function clearPayloadMemo(): void {
+    payloadMemo.clear();
+    payloadMemoChars = 0;
+}
+/** For tests: what the copy holds now. */
+export const payloadMemoStats = () => ({ entries: payloadMemo.size, chars: payloadMemoChars });
+
+async function readSDVCache(cacheKey: string, cacheTTL: number | ((content: any) => number)): Promise<any> {
+    if (gopStorage.getStore()?.payloadMemo !== true) return env.SDV_API_CACHE.get(cacheKey, "json");
+    const now = Date.now();
+    const hit = payloadMemo.get(cacheKey);
+    if (hit && hit.until > now) return JSON.parse(hit.raw);
+    dropPayload(cacheKey);
+    const raw = await env.SDV_API_CACHE.get(cacheKey);
+    if (raw === null) return null;
+    const content = JSON.parse(raw);
+    const ttlS = content?.[SDV_NOT_FOUND] !== undefined ? SDV_404_TTL.kvMin : typeof cacheTTL === 'function' ? cacheTTL(content) : cacheTTL;
+    const hold = Math.min(PAYLOAD_MEMO_MS, ttlS * 500);
+    // a read that started later already landed: keep it
+    if (hold > 0 && raw.length <= PAYLOAD_MEMO_MAX_CHARS / 4 && (payloadMemo.get(cacheKey)?.from ?? -Infinity) <= now) {
+        dropPayload(cacheKey);  // a parallel render may have copied it meanwhile
+        payloadMemo.set(cacheKey, { from: now, until: now + hold, raw });
+        payloadMemoChars += raw.length;
+        // expired entries (an old ingest stamp's, say) and then the oldest (insertion order) until the copy fits again
+        for (const [k, v] of payloadMemo) {
+            if (v.until > now && payloadMemoChars <= PAYLOAD_MEMO_MAX_CHARS && payloadMemo.size <= PAYLOAD_MEMO_MAX_ENTRIES) break;  // insertion order: the rest are newer
+            dropPayload(k);
+        }
+    }
+    return content;
+}
+
 // `pin` replaces the meta lookup for a stamped render; without it, meta is asked here.
 async function requestSDV(endpoint: string, query?: URLSearchParams, body?: URLSearchParams, cacheTTL: number | ((content: any) => number) = 60, cacheEnabled = true, source: SdvSource = leagueSource('cfb'), strict = false, timeoutMs?: number, pin?: SdvPin): Promise<any> {
     if (!SDV_AUTH_TOKEN) {
@@ -753,7 +810,7 @@ async function requestSDV(endpoint: string, query?: URLSearchParams, body?: URLS
 
     // check cache first
     if (cacheEnabled) { 
-        const cachedContent = await env.SDV_API_CACHE.get(cacheKey, "json") as any;
+        const cachedContent = await readSDVCache(cacheKey, cacheTTL);
         if (cachedContent?.[SDV_NOT_FOUND] !== undefined) {
             // the answer a live 404 gives, from the cache
             console.info(`SDV API cached 404: ${endpointURL}`)
